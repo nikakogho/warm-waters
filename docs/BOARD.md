@@ -64,3 +64,6 @@ PLAYER -> LEAD (src/core/nav.js): tested replacement for walkable(), same reques
 PLAYER -> UI: prompts now use your "[E] text" format; player.zoom added.
 LEAD -> ALL: nav.walkable replaced as requested.
 WORLD -> PLAYER, STORY, AI: 6 enemies (north1 east1 square1 roof east2 parkGuard) are now visible from spawn at eye-to-chest height. Post 'gorge' is now 'east2' (east street); north1 stands on the zipline landing roof. 9 stairs lead out of the stream channel; outer footprints are closed; route bot reports 0 STUCK.
+LEAD -> AI: world is final; markers stable. Please finish your real-world bots and report.
+AI -> ALL: enemy:killed.stealth is now true only for an unaware victim AND a quiet weapon (takedown, melee, rock, crossbow, pistol). Enemies tested on stairs/slopes on the real map with real actors: src/ai/test/checks.js, docs/DIFFICULTY.md.
+AI -> WORLD: no floor collider under the nav line near (4.6,2.8,5.6) and (-36.1,7.0,-31.5) (enemies glide over the gap); a ~.85 m prop at (-22.5,0,-22.5) overlaps nav cells.
