@@ -7,3 +7,6 @@ cobble paving brick_old brick_dome plaster_worn plaster_clean stone_wall fortres
 ORM = R occlusion, G roughness, B metalness; normals are OpenGL (Y+).
 ## Quality
 ctx.settings.quality: low | medium | high | ultra. 'ultra' is the desktop default. React to the 'settings' bus event.
+## UPDATE: scans have landed (Poly Haven, CC0)
+assets/materials (2K albedo/normal/orm/height) for these slots: cobble cobble_moss cobble_square paving brick_old brick_dome brick_wall plaster_worn plaster_clean plaster_rough plaster_red stone_wall fortress_stone church_stone cliff_rock cliff_strata roof_tile roof_tile_old tin_rust tin_red wood_planks wood_painted wood_beam wood_walnut dirt_path dirt_grass grass_ground gravel concrete concrete_dirty burlap bark metal_painted metal_worn metal_rust fabric_camo(plain jersey: tint it) fabric_wool fabric_denim leather carpet. Tint plaster_clean for pastel houses.
+assets/hdri/dawn.hdr (use HDRLoader). Scanned objects: ctx.props.load(id) (src/core/props.js), ids + triangle counts + piece names in assets/manifest.json "props". Do not load assets/models (raw, not shipped). Assets are git-ignored; tools/fetch-assets.py + tools/build-models.mjs recreate them. Other Poly Haven scans may be added: extend the lists in fetch-assets.py and re-run both.

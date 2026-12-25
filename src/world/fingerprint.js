@@ -1,0 +1,5 @@
+// Collision, nav and marker fingerprint, to prove a visual change did not touch gameplay. Compare the output against docs of an earlier build.
+export async function run(g){const h=a=>{let x=2166136261;for(let i=0;i<a.length;i++){x^=Math.round(a[i]*200)|0;x=Math.imul(x,16777619)}return(x>>>0).toString(16)},o={};
+ const w=g.world;for(const m of w.colliders){const s=m.userData.surface,p=m.geometry.attributes.position.array,ix=m.geometry.index;const k=o[s]??={tris:0,h:0,min:9e9,sum:0};k.tris+=(ix?ix.count:p.length/3)/3;const q=ix?Array.from(ix.array).flatMap(i=>[p[i*3],p[i*3+1],p[i*3+2]]):p;k.h=h([k.h?parseInt(k.h,16)/200%1e5:0,...(q.length>3e5?Array.from(q):q)]);delete k.min;delete k.sum}
+ const M=[];const walk=v=>{if(v&&v.isVector3)M.push(v.x,v.y,v.z);else if(v&&v.isBox3){walk(v.min);walk(v.max)}else if(Array.isArray(v))v.forEach(walk);else if(typeof v==='number')M.push(v);else if(v&&typeof v==='object')Object.values(v).forEach(walk)};walk(w.markers);
+ return{surfaces:o,markers:[M.length,h(M)],nav:[g.nav.nodes.length,h(g.nav.nodes.flatMap(n=>[n.x,n.y,n.z,n.blocked?1:0,n.nb.length]))]}}

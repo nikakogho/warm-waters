@@ -1,0 +1,13 @@
+// assets/models/<id>/<id>.gltf (raw scan) -> assets/props/<id>.glb with nodes LOD0, LOD1, LOD2 (merged by material). Raw folder is not shipped.
+import fs from 'fs';import {NodeIO,Logger} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {weld,simplify,flatten,join,dedup,prune,cloneDocument} from '@gltf-transform/functions';import {MeshoptSimplifier} from 'meshoptimizer';
+const root=new URL('../assets/',import.meta.url).pathname,man=JSON.parse(fs.readFileSync(root+'manifest.json'));const[,,part='0/1']=process.argv,[pi,pn]=part.split('/').map(Number);await MeshoptSimplifier.ready;
+const SKIP=['tree_small_02','island_tree_01','island_tree_02'],BIG=/tree|shrub|searsia|electricity|grass|plant|fern/;fs.mkdirSync(root+'props',{recursive:true});
+const io=new NodeIO().registerExtensions(ALL_EXTENSIONS),tris=d=>d.getRoot().listMeshes().reduce((s,m)=>s+m.listPrimitives().reduce((a,p)=>a+(p.getIndices()?.getCount()||p.getAttribute('POSITION').getCount())/3,0),0);
+const out={};const ids=Object.keys(man.models).filter(k=>!SKIP.includes(k)).filter((_,i)=>i%pn===pi);
+for(const id of ids){try{const f=`${root}props/${id}.json`;if(fs.existsSync(f)&&fs.existsSync(f.replace('.json','.glb')))continue;
+ const src=await io.read(root+man.models[id].file);src.setLogger(new Logger(Logger.Verbosity.ERROR));const names=src.getRoot().listNodes().filter(n=>n.getMesh()).map(n=>n.getName());const multi=/grass|stones|moss_set|electricity|cables|gutter|street_lamp|shrub|nettle|dandelion|periwinkle|weed|fern|branches|boulders/.test(id);
+ await src.transform(dedup(),flatten(),...(multi?[]:[join({keepNamed:false})]),weld());const n0=tris(src),T0=Math.min(n0,BIG.test(id)?40000:14000);const info={raw:Math.round(n0),lods:[]};
+ for(const [i,t] of [T0,T0*.3,T0*.07].entries()){const d=cloneDocument(src);d.setLogger(new Logger(Logger.Verbosity.ERROR));const r=t/n0;if(r<.99)await d.transform(simplify({simplifier:MeshoptSimplifier,ratio:r,error:[.01,.03,.12][i]}));await d.transform(prune());
+  if(i>0){for(const x of d.getRoot().listTextures())x.dispose()} // LOD1+ reuse LOD0 materials by name at load time
+  fs.writeFileSync(`${root}props/${id}${i?'.lod'+i:''}.glb`,await io.writeBinary(d));info.lods.push(Math.round(tris(d)))}
+ info.nodes=multi?names.slice(0,40):undefined;fs.writeFileSync(f,JSON.stringify(info));console.log(id,JSON.stringify(info.lods),'raw',info.raw)}catch(e){console.log('FAIL',id,e.message)}}

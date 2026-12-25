@@ -1,1 +1,1759 @@
-{"materials":{},"hdri":{}}
+{
+ "materials": {
+  "cobble": {
+   "size": 2.0,
+   "source": "cobblestone_floor_08",
+   "albedo": "materials/cobble/albedo.jpg",
+   "normal": "materials/cobble/normal.jpg",
+   "orm": "materials/cobble/orm.jpg",
+   "height": "materials/cobble/height.jpg"
+  },
+  "cobble_moss": {
+   "size": 1.5,
+   "source": "cobblestone_floor_04",
+   "albedo": "materials/cobble_moss/albedo.jpg",
+   "normal": "materials/cobble_moss/normal.jpg",
+   "orm": "materials/cobble_moss/orm.jpg",
+   "height": "materials/cobble_moss/height.jpg"
+  },
+  "cobble_square": {
+   "size": 1.0,
+   "source": "cobblestone_square",
+   "albedo": "materials/cobble_square/albedo.jpg",
+   "normal": "materials/cobble_square/normal.jpg",
+   "orm": "materials/cobble_square/orm.jpg",
+   "height": "materials/cobble_square/height.jpg"
+  },
+  "paving": {
+   "size": 1.96,
+   "source": "rock_tile_floor",
+   "albedo": "materials/paving/albedo.jpg",
+   "normal": "materials/paving/normal.jpg",
+   "orm": "materials/paving/orm.jpg",
+   "height": "materials/paving/height.jpg"
+  },
+  "brick_old": {
+   "size": 1.5,
+   "source": "castle_brick_02_red",
+   "albedo": "materials/brick_old/albedo.jpg",
+   "normal": "materials/brick_old/normal.jpg",
+   "orm": "materials/brick_old/orm.jpg",
+   "height": "materials/brick_old/height.jpg"
+  },
+  "brick_dome": {
+   "size": 2.0,
+   "source": "medieval_red_brick",
+   "albedo": "materials/brick_dome/albedo.jpg",
+   "normal": "materials/brick_dome/normal.jpg",
+   "orm": "materials/brick_dome/orm.jpg",
+   "height": "materials/brick_dome/height.jpg"
+  },
+  "brick_wall": {
+   "size": 3.0,
+   "source": "brick_wall_006",
+   "albedo": "materials/brick_wall/albedo.jpg",
+   "normal": "materials/brick_wall/normal.jpg",
+   "orm": "materials/brick_wall/orm.jpg",
+   "height": "materials/brick_wall/height.jpg"
+  },
+  "plaster_worn": {
+   "size": 1.85,
+   "source": "damaged_plaster",
+   "albedo": "materials/plaster_worn/albedo.jpg",
+   "normal": "materials/plaster_worn/normal.jpg",
+   "orm": "materials/plaster_worn/orm.jpg",
+   "height": "materials/plaster_worn/height.jpg"
+  },
+  "plaster_clean": {
+   "size": 2.0,
+   "source": "painted_plaster_wall",
+   "albedo": "materials/plaster_clean/albedo.jpg",
+   "normal": "materials/plaster_clean/normal.jpg",
+   "orm": "materials/plaster_clean/orm.jpg",
+   "height": "materials/plaster_clean/height.jpg"
+  },
+  "plaster_rough": {
+   "size": 1.5,
+   "source": "rough_plasterbrick_05",
+   "albedo": "materials/plaster_rough/albedo.jpg",
+   "normal": "materials/plaster_rough/normal.jpg",
+   "orm": "materials/plaster_rough/orm.jpg",
+   "height": "materials/plaster_rough/height.jpg"
+  },
+  "plaster_red": {
+   "size": 2.0,
+   "source": "red_plaster_weathered",
+   "albedo": "materials/plaster_red/albedo.jpg",
+   "normal": "materials/plaster_red/normal.jpg",
+   "orm": "materials/plaster_red/orm.jpg",
+   "height": "materials/plaster_red/height.jpg"
+  },
+  "stone_wall": {
+   "size": 2.5,
+   "source": "castle_wall_slates",
+   "albedo": "materials/stone_wall/albedo.jpg",
+   "normal": "materials/stone_wall/normal.jpg",
+   "orm": "materials/stone_wall/orm.jpg",
+   "height": "materials/stone_wall/height.jpg"
+  },
+  "fortress_stone": {
+   "size": 2.0,
+   "source": "stone_wall",
+   "albedo": "materials/fortress_stone/albedo.jpg",
+   "normal": "materials/fortress_stone/normal.jpg",
+   "orm": "materials/fortress_stone/orm.jpg",
+   "height": "materials/fortress_stone/height.jpg"
+  },
+  "church_stone": {
+   "size": 3.0,
+   "source": "sandstone_blocks_05",
+   "albedo": "materials/church_stone/albedo.jpg",
+   "normal": "materials/church_stone/normal.jpg",
+   "orm": "materials/church_stone/orm.jpg",
+   "height": "materials/church_stone/height.jpg"
+  },
+  "cliff_rock": {
+   "size": 2.7,
+   "source": "rock_face_03",
+   "albedo": "materials/cliff_rock/albedo.jpg",
+   "normal": "materials/cliff_rock/normal.jpg",
+   "orm": "materials/cliff_rock/orm.jpg",
+   "height": "materials/cliff_rock/height.jpg"
+  },
+  "cliff_strata": {
+   "size": 1.83,
+   "source": "cliff_side",
+   "albedo": "materials/cliff_strata/albedo.jpg",
+   "normal": "materials/cliff_strata/normal.jpg",
+   "orm": "materials/cliff_strata/orm.jpg",
+   "height": "materials/cliff_strata/height.jpg"
+  },
+  "roof_tile": {
+   "size": 2.6,
+   "source": "clay_roof_tiles_03",
+   "albedo": "materials/roof_tile/albedo.jpg",
+   "normal": "materials/roof_tile/normal.jpg",
+   "orm": "materials/roof_tile/orm.jpg",
+   "height": "materials/roof_tile/height.jpg"
+  },
+  "roof_tile_old": {
+   "size": 4.0,
+   "source": "roof_09",
+   "albedo": "materials/roof_tile_old/albedo.jpg",
+   "normal": "materials/roof_tile_old/normal.jpg",
+   "orm": "materials/roof_tile_old/orm.jpg",
+   "height": "materials/roof_tile_old/height.jpg"
+  },
+  "tin_rust": {
+   "size": 1.8,
+   "source": "worn_corrugated_iron",
+   "albedo": "materials/tin_rust/albedo.jpg",
+   "normal": "materials/tin_rust/normal.jpg",
+   "orm": "materials/tin_rust/orm.jpg",
+   "height": "materials/tin_rust/height.jpg"
+  },
+  "tin_red": {
+   "size": 2.0,
+   "source": "box_profile_metal_sheet",
+   "albedo": "materials/tin_red/albedo.jpg",
+   "normal": "materials/tin_red/normal.jpg",
+   "orm": "materials/tin_red/orm.jpg",
+   "height": "materials/tin_red/height.jpg"
+  },
+  "wood_planks": {
+   "size": 2.0,
+   "source": "old_planks_02",
+   "albedo": "materials/wood_planks/albedo.jpg",
+   "normal": "materials/wood_planks/normal.jpg",
+   "orm": "materials/wood_planks/orm.jpg",
+   "height": "materials/wood_planks/height.jpg"
+  },
+  "wood_painted": {
+   "size": 1.4,
+   "source": "worn_planks",
+   "albedo": "materials/wood_painted/albedo.jpg",
+   "normal": "materials/wood_painted/normal.jpg",
+   "orm": "materials/wood_painted/orm.jpg",
+   "height": "materials/wood_painted/height.jpg"
+  },
+  "wood_beam": {
+   "size": 0.5,
+   "source": "rough_wood",
+   "albedo": "materials/wood_beam/albedo.jpg",
+   "normal": "materials/wood_beam/normal.jpg",
+   "orm": "materials/wood_beam/orm.jpg",
+   "height": "materials/wood_beam/height.jpg"
+  },
+  "wood_walnut": {
+   "size": 2.0,
+   "source": "dark_wood",
+   "albedo": "materials/wood_walnut/albedo.jpg",
+   "normal": "materials/wood_walnut/normal.jpg",
+   "orm": "materials/wood_walnut/orm.jpg",
+   "height": "materials/wood_walnut/height.jpg"
+  },
+  "dirt_path": {
+   "size": 1.3,
+   "source": "brown_mud_dry",
+   "albedo": "materials/dirt_path/albedo.jpg",
+   "normal": "materials/dirt_path/normal.jpg",
+   "orm": "materials/dirt_path/orm.jpg",
+   "height": "materials/dirt_path/height.jpg"
+  },
+  "dirt_grass": {
+   "size": 1.0,
+   "source": "grass_path_2",
+   "albedo": "materials/dirt_grass/albedo.jpg",
+   "normal": "materials/dirt_grass/normal.jpg",
+   "orm": "materials/dirt_grass/orm.jpg",
+   "height": "materials/dirt_grass/height.jpg"
+  },
+  "grass_ground": {
+   "size": 2.0,
+   "source": "leafy_grass",
+   "albedo": "materials/grass_ground/albedo.jpg",
+   "normal": "materials/grass_ground/normal.jpg",
+   "orm": "materials/grass_ground/orm.jpg",
+   "height": "materials/grass_ground/height.jpg"
+  },
+  "gravel": {
+   "size": 2.0,
+   "source": "rocky_trail",
+   "albedo": "materials/gravel/albedo.jpg",
+   "normal": "materials/gravel/normal.jpg",
+   "orm": "materials/gravel/orm.jpg",
+   "height": "materials/gravel/height.jpg"
+  },
+  "concrete": {
+   "size": 2.16,
+   "source": "concrete_wall_007",
+   "albedo": "materials/concrete/albedo.jpg",
+   "normal": "materials/concrete/normal.jpg",
+   "orm": "materials/concrete/orm.jpg",
+   "height": "materials/concrete/height.jpg"
+  },
+  "concrete_dirty": {
+   "size": 3.0,
+   "source": "dirty_concrete",
+   "albedo": "materials/concrete_dirty/albedo.jpg",
+   "normal": "materials/concrete_dirty/normal.jpg",
+   "orm": "materials/concrete_dirty/orm.jpg",
+   "height": "materials/concrete_dirty/height.jpg"
+  },
+  "burlap": {
+   "size": 0.269,
+   "source": "hessian_230",
+   "albedo": "materials/burlap/albedo.jpg",
+   "normal": "materials/burlap/normal.jpg",
+   "orm": "materials/burlap/orm.jpg",
+   "height": "materials/burlap/height.jpg"
+  },
+  "bark": {
+   "size": 1.5,
+   "source": "bark_platanus",
+   "albedo": "materials/bark/albedo.jpg",
+   "normal": "materials/bark/normal.jpg",
+   "orm": "materials/bark/orm.jpg",
+   "height": "materials/bark/height.jpg"
+  },
+  "metal_painted": {
+   "size": 1.0,
+   "source": "green_metal_rust",
+   "albedo": "materials/metal_painted/albedo.jpg",
+   "normal": "materials/metal_painted/normal.jpg",
+   "orm": "materials/metal_painted/orm.jpg",
+   "height": "materials/metal_painted/height.jpg"
+  },
+  "metal_worn": {
+   "size": 0.5,
+   "source": "metal_plate",
+   "albedo": "materials/metal_worn/albedo.jpg",
+   "normal": "materials/metal_worn/normal.jpg",
+   "orm": "materials/metal_worn/orm.jpg",
+   "height": "materials/metal_worn/height.jpg"
+  },
+  "metal_rust": {
+   "size": 1.0,
+   "source": "rusty_metal_02",
+   "albedo": "materials/metal_rust/albedo.jpg",
+   "normal": "materials/metal_rust/normal.jpg",
+   "orm": "materials/metal_rust/orm.jpg",
+   "height": "materials/metal_rust/height.jpg"
+  },
+  "fabric_camo": {
+   "size": 0.264,
+   "source": "cotton_jersey",
+   "albedo": "materials/fabric_camo/albedo.jpg",
+   "normal": "materials/fabric_camo/normal.jpg",
+   "orm": "materials/fabric_camo/orm.jpg",
+   "height": "materials/fabric_camo/height.jpg"
+  },
+  "fabric_wool": {
+   "size": 0.27,
+   "source": "poly_wool_herringbone",
+   "albedo": "materials/fabric_wool/albedo.jpg",
+   "normal": "materials/fabric_wool/normal.jpg",
+   "orm": "materials/fabric_wool/orm.jpg",
+   "height": "materials/fabric_wool/height.jpg"
+  },
+  "fabric_denim": {
+   "size": 0.1,
+   "source": "denim_fabric",
+   "albedo": "materials/fabric_denim/albedo.jpg",
+   "normal": "materials/fabric_denim/normal.jpg",
+   "orm": "materials/fabric_denim/orm.jpg",
+   "height": "materials/fabric_denim/height.jpg"
+  },
+  "leather": {
+   "size": 0.4,
+   "source": "brown_leather",
+   "albedo": "materials/leather/albedo.jpg",
+   "normal": "materials/leather/normal.jpg",
+   "orm": "materials/leather/orm.jpg",
+   "height": "materials/leather/height.jpg"
+  },
+  "carpet": {
+   "size": 0.6,
+   "source": "dirty_carpet",
+   "albedo": "materials/carpet/albedo.jpg",
+   "normal": "materials/carpet/normal.jpg",
+   "orm": "materials/carpet/orm.jpg",
+   "height": "materials/carpet/height.jpg"
+  }
+ },
+ "models": {
+  "exterior_aircon_unit": {
+   "file": "models/exterior_aircon_unit/exterior_aircon_unit.gltf",
+   "tris": 18986,
+   "dims": [
+    1799.971342086792,
+    374.15920197963715,
+    927.8970956802368
+   ]
+  },
+  "barrel_03": {
+   "file": "models/barrel_03/barrel_03.gltf",
+   "tris": 1473,
+   "dims": [
+    633.943498134613,
+    638.5995149612427,
+    930.4736243899824
+   ]
+  },
+  "Barrel_01": {
+   "file": "models/Barrel_01/Barrel_01.gltf",
+   "tris": 2682,
+   "dims": [
+    563.0351305007935,
+    563.0352199077606,
+    880.0000050105155
+   ]
+  },
+  "old_military_crate": {
+   "file": "models/old_military_crate/old_military_crate.gltf",
+   "tris": 10476,
+   "dims": [
+    1815.3856992721558,
+    979.0960550308228,
+    300.932839512825
+   ]
+  },
+  "wooden_military_crate": {
+   "file": "models/wooden_military_crate/wooden_military_crate.gltf",
+   "tris": 22986,
+   "dims": [
+    1242.0655488967896,
+    519.7786092758179,
+    464.8151993751526
+   ]
+  },
+  "ammo_box": {
+   "file": "models/ammo_box/ammo_box.gltf",
+   "tris": 4382,
+   "dims": [
+    86.56343817710876,
+    257.8783482313156,
+    177.47706174850464
+   ]
+  },
+  "metal_jerrycan_green": {
+   "file": "models/metal_jerrycan_green/metal_jerrycan_green.gltf",
+   "tris": 9636,
+   "dims": [
+    373.92209470272064,
+    170.86732387542725,
+    500.91034173965454
+   ]
+  },
+  "concrete_road_barrier": {
+   "file": "models/concrete_road_barrier/concrete_road_barrier.gltf",
+   "tris": 80776,
+   "dims": [
+    1545.3570485115051,
+    640.9457623958588,
+    835.279269143939
+   ]
+  },
+  "covered_car": {
+   "file": "models/covered_car/covered_car.gltf",
+   "tris": 12592,
+   "dims": [
+    1788.962960243225,
+    4380.25426864624,
+    1411.1130833625793
+   ]
+  },
+  "modular_electricity_poles": {
+   "file": "models/modular_electricity_poles/modular_electricity_poles.gltf",
+   "tris": 200610,
+   "dims": [
+    13119.13776397705,
+    1957.2706818580627,
+    7000.0002812594175
+   ]
+  },
+  "modular_electric_cables": {
+   "file": "models/modular_electric_cables/modular_electric_cables.gltf",
+   "tris": 42078,
+   "dims": [
+    2076.6327381134033,
+    214.5041599869728,
+    757.2520458308203
+   ]
+  },
+  "modular_metal_gutter": {
+   "file": "models/modular_metal_gutter/modular_metal_gutter.gltf",
+   "tris": 16490,
+   "dims": [
+    2268.4829235076904,
+    1514.7015303373337,
+    1842.6082134246826
+   ]
+  },
+  "power_box_01": {
+   "file": "models/power_box_01/power_box_01.gltf",
+   "tris": 21272,
+   "dims": [
+    377.4920701980591,
+    418.45703125,
+    503.142774105072
+   ]
+  },
+  "utility_box_01": {
+   "file": "models/utility_box_01/utility_box_01.gltf",
+   "tris": 4404,
+   "dims": [
+    520.0002193450928,
+    431.999996304512,
+    1120.3334331512451
+   ]
+  },
+  "street_lamp_01": {
+   "file": "models/street_lamp_01/street_lamp_01.gltf",
+   "tris": 30610,
+   "dims": [
+    704.3362259864807,
+    386.49316132068634,
+    3870.5554008483887
+   ]
+  },
+  "street_lamp_02": {
+   "file": "models/street_lamp_02/street_lamp_02.gltf",
+   "tris": 20338,
+   "dims": [
+    386.49316132068634,
+    806.7893021069672,
+    1675.0419437885284
+   ]
+  },
+  "planter_pot_clay": {
+   "file": "models/planter_pot_clay/planter_pot_clay.gltf",
+   "tris": 3080,
+   "dims": [
+    265.9967243671417,
+    263.4630501270294,
+    221.87034250237048
+   ]
+  },
+  "potted_plant_01": {
+   "file": "models/potted_plant_01/potted_plant_01.gltf",
+   "tris": 96030,
+   "dims": [
+    588.9185070991516,
+    636.6117596626282,
+    1350.7787585258484
+   ]
+  },
+  "potted_plant_02": {
+   "file": "models/potted_plant_02/potted_plant_02.gltf",
+   "tris": 69806,
+   "dims": [
+    701.1570334434509,
+    657.3865860700607,
+    841.1787391305552
+   ]
+  },
+  "potted_plant_04": {
+   "file": "models/potted_plant_04/potted_plant_04.gltf",
+   "tris": 6097,
+   "dims": [
+    170.27407884597778,
+    185.9453096985817,
+    267.5964875961654
+   ]
+  },
+  "planter_box_01": {
+   "file": "models/planter_box_01/planter_box_01.gltf",
+   "tris": 8094,
+   "dims": [
+    912.6113951206207,
+    413.6679768562317,
+    424.96823612600565
+   ]
+  },
+  "painted_wooden_bench": {
+   "file": "models/painted_wooden_bench/painted_wooden_bench.gltf",
+   "tris": 630,
+   "dims": [
+    1164.9435758590698,
+    496.5430945158005,
+    889.2914750613272
+   ]
+  },
+  "painted_wooden_chair_01": {
+   "file": "models/painted_wooden_chair_01/painted_wooden_chair_01.gltf",
+   "tris": 724,
+   "dims": [
+    431.75144493579865,
+    539.8241728544235,
+    956.4821355743334
+   ]
+  },
+  "painted_wooden_table": {
+   "file": "models/painted_wooden_table/painted_wooden_table.gltf",
+   "tris": 600,
+   "dims": [
+    2405.603766441345,
+    1136.9839906692505,
+    958.6371183395386
+   ]
+  },
+  "plastic_monobloc_chair_01": {
+   "file": "models/plastic_monobloc_chair_01/plastic_monobloc_chair_01.gltf",
+   "tris": 3356,
+   "dims": [
+    641.8611407279968,
+    627.5919079780579,
+    879.8411972820759
+   ]
+  },
+  "wooden_crate_01": {
+   "file": "models/wooden_crate_01/wooden_crate_01.gltf",
+   "tris": 6576,
+   "dims": [
+    825.2729177474976,
+    408.9537411928177,
+    349.6182831004262
+   ]
+  },
+  "wooden_crate_02": {
+   "file": "models/wooden_crate_02/wooden_crate_02.gltf",
+   "tris": 5176,
+   "dims": [
+    1166.325867176056,
+    529.1010439395905,
+    463.95453810691833
+   ]
+  },
+  "wooden_barrels_01": {
+   "file": "models/wooden_barrels_01/wooden_barrels_01.gltf",
+   "tris": 33142,
+   "dims": [
+    4440.432071685791,
+    3344.5359468460083,
+    956.7059241235256
+   ]
+  },
+  "wine_barrel_01": {
+   "file": "models/wine_barrel_01/wine_barrel_01.gltf",
+   "tris": 10820,
+   "dims": [
+    741.9015169143677,
+    756.035715341568,
+    871.2633550167084
+   ]
+  },
+  "wicker_basket_01": {
+   "file": "models/wicker_basket_01/wicker_basket_01.gltf",
+   "tris": 22276,
+   "dims": [
+    383.2242637872696,
+    295.01520097255707,
+    117.42293369024992
+   ]
+  },
+  "metal_trash_can": {
+   "file": "models/metal_trash_can/metal_trash_can.gltf",
+   "tris": 13960,
+   "dims": [
+    1846.9352722167969,
+    556.2898814678192,
+    906.1697272554738
+   ]
+  },
+  "trashbag": {
+   "file": "models/trashbag/trashbag.gltf",
+   "tris": 4482,
+   "dims": [
+    528.0700623989105,
+    462.893009185791,
+    574.9993845820427
+   ]
+  },
+  "old_tyre": {
+   "file": "models/old_tyre/old_tyre.gltf",
+   "tris": 2880,
+   "dims": [
+    600.0000238418579,
+    164.99999910593033,
+    600.0000238418579
+   ]
+  },
+  "portable_generator": {
+   "file": "models/portable_generator/portable_generator.gltf",
+   "tris": 26419,
+   "dims": [
+    818.3408081531525,
+    564.0000104904175,
+    576.9232391612604
+   ]
+  },
+  "portable_searchlight": {
+   "file": "models/portable_searchlight/portable_searchlight.gltf",
+   "tris": 18802,
+   "dims": [
+    165.27599096298218,
+    253.3835619688034,
+    185.3470355272293
+   ]
+  },
+  "cement_bag": {
+   "file": "models/cement_bag/cement_bag.gltf",
+   "tris": 844,
+   "dims": [
+    462.4738246202469,
+    699.5841264724731,
+    179.9098700284958
+   ]
+  },
+  "wooden_ladder": {
+   "file": "models/wooden_ladder/wooden_ladder.gltf",
+   "tris": 8492,
+   "dims": [
+    959.1718018054962,
+    500.0000149011612,
+    1334.923267364502
+   ]
+  },
+  "wooden_bucket_01": {
+   "file": "models/wooden_bucket_01/wooden_bucket_01.gltf",
+   "tris": 5116,
+   "dims": [
+    366.97085201740265,
+    342.2211855649948,
+    549.862340092659
+   ]
+  },
+  "watering_can_metal_01": {
+   "file": "models/watering_can_metal_01/watering_can_metal_01.gltf",
+   "tris": 11837,
+   "dims": [
+    191.01857393980026,
+    452.33607292175293,
+    196.81852799840271
+   ]
+  },
+  "security_light": {
+   "file": "models/security_light/security_light.gltf",
+   "tris": 4668,
+   "dims": [
+    323.14473390579224,
+    417.2230511903763,
+    530.9766530990601
+   ]
+  },
+  "water_manhole_cover": {
+   "file": "models/water_manhole_cover/water_manhole_cover.gltf",
+   "tris": 6301,
+   "dims": [
+    690.7604932785034,
+    690.7604932785034,
+    67.61780008673668
+   ]
+  },
+  "vintage_radio_transceiver": {
+   "file": "models/vintage_radio_transceiver/vintage_radio_transceiver.gltf",
+   "tris": 42350,
+   "dims": [
+    618.1803643703461,
+    417.8741127252579,
+    434.39279100857675
+   ]
+  },
+  "binoculars": {
+   "file": "models/binoculars/binoculars.gltf",
+   "tris": 19248,
+   "dims": [
+    166.93278402090073,
+    288.1428301334381,
+    76.575618237257
+   ]
+  },
+  "boulder_01": {
+   "file": "models/boulder_01/boulder_01.gltf",
+   "tris": 123976,
+   "dims": [
+    1272.6830840110779,
+    1830.7338953018188,
+    1003.8918256759644
+   ]
+  },
+  "rock_07": {
+   "file": "models/rock_07/rock_07.gltf",
+   "tris": 27830,
+   "dims": [
+    169.10234838724136,
+    320.554181933403,
+    143.77418451476842
+   ]
+  },
+  "rock_09": {
+   "file": "models/rock_09/rock_09.gltf",
+   "tris": 23280,
+   "dims": [
+    74.13503155112267,
+    144.81624960899353,
+    32.94885210925713
+   ]
+  },
+  "rock_moss_set_01": {
+   "file": "models/rock_moss_set_01/rock_moss_set_01.gltf",
+   "tris": 63127,
+   "dims": [
+    8004.603862762451,
+    6948.764801025391,
+    1768.319845199585
+   ]
+  },
+  "rock_moss_set_02": {
+   "file": "models/rock_moss_set_02/rock_moss_set_02.gltf",
+   "tris": 57647,
+   "dims": [
+    8278.153419494629,
+    3410.416603088379,
+    1368.368238210678
+   ]
+  },
+  "namaqualand_boulders_01": {
+   "file": "models/namaqualand_boulders_01/namaqualand_boulders_01.gltf",
+   "tris": 76590,
+   "dims": [
+    1059.0761452913284,
+    586.6308808326721,
+    252.1759569644928
+   ]
+  },
+  "namaqualand_stones_01": {
+   "file": "models/namaqualand_stones_01/namaqualand_stones_01.gltf",
+   "tris": 106602,
+   "dims": [
+    1022.2714990377426,
+    112.1760904788971,
+    84.22087505459785
+   ]
+  },
+  "stone_01": {
+   "file": "models/stone_01/stone_01.gltf",
+   "tris": 71916,
+   "dims": [
+    147.15217798948288,
+    89.41811323165894,
+    71.89157977700233
+   ]
+  },
+  "grass_medium_01": {
+   "file": "models/grass_medium_01/grass_medium_01.gltf",
+   "tris": 1606633,
+   "dims": [
+    7266.327619552612,
+    1259.2098712921143,
+    1177.0583391189575
+   ]
+  },
+  "grass_medium_02": {
+   "file": "models/grass_medium_02/grass_medium_02.gltf",
+   "tris": 1043926,
+   "dims": [
+    3579.970385879278,
+    1406.527042388916,
+    1448.2848644256592
+   ]
+  },
+  "grass_bermuda_01": {
+   "file": "models/grass_bermuda_01/grass_bermuda_01.gltf",
+   "tris": 223596,
+   "dims": [
+    3135.906159877777,
+    1073.481559753418,
+    1059.9278211593628
+   ]
+  },
+  "weed_plant_02": {
+   "file": "models/weed_plant_02/weed_plant_02.gltf",
+   "tris": 17062,
+   "dims": [
+    2125.253051519394,
+    290.9194082021713,
+    75.0729264691472
+   ]
+  },
+  "nettle_plant": {
+   "file": "models/nettle_plant/nettle_plant.gltf",
+   "tris": 46195,
+   "dims": [
+    1084.1034203767776,
+    94.6834422647953,
+    218.78226287662983
+   ]
+  },
+  "dandelion_01": {
+   "file": "models/dandelion_01/dandelion_01.gltf",
+   "tris": 64099,
+   "dims": [
+    4214.337892830372,
+    257.75373727083206,
+    170.49064673483372
+   ]
+  },
+  "periwinkle_plant": {
+   "file": "models/periwinkle_plant/periwinkle_plant.gltf",
+   "tris": 67388,
+   "dims": [
+    1248.7584352493286,
+    334.93997156620026,
+    410.85796465631574
+   ]
+  },
+  "fern_02": {
+   "file": "models/fern_02/fern_02.gltf",
+   "tris": 6232,
+   "dims": [
+    1972.5302457809448,
+    1724.0281701087952,
+    427.6947118341923
+   ]
+  },
+  "shrub_01": {
+   "file": "models/shrub_01/shrub_01.gltf",
+   "tris": 282224,
+   "dims": [
+    2586.938261985779,
+    218.97432953119278,
+    395.9742886945605
+   ]
+  },
+  "shrub_02": {
+   "file": "models/shrub_02/shrub_02.gltf",
+   "tris": 52317,
+   "dims": [
+    5340.904712677002,
+    2060.703456401825,
+    2070.5229938030243
+   ]
+  },
+  "shrub_03": {
+   "file": "models/shrub_03/shrub_03.gltf",
+   "tris": 16955,
+   "dims": [
+    1366.9319450855255,
+    151.20302885770798,
+    402.78380597010255
+   ]
+  },
+  "shrub_04": {
+   "file": "models/shrub_04/shrub_04.gltf",
+   "tris": 47813,
+   "dims": [
+    746.7864416539669,
+    186.9201734662056,
+    280.6698549538851
+   ]
+  },
+  "tree_small_02": {
+   "file": "models/tree_small_02/tree_small_02.gltf",
+   "tris": 4652585,
+   "dims": [
+    2921.434998512268,
+    4292.873501777649,
+    4649.933725595474
+   ]
+  },
+  "island_tree_01": {
+   "file": "models/island_tree_01/island_tree_01.gltf",
+   "tris": 3729692,
+   "dims": [
+    12464.419603347778,
+    4818.506717681885,
+    5027.44660153985
+   ]
+  },
+  "island_tree_02": {
+   "file": "models/island_tree_02/island_tree_02.gltf",
+   "tris": 1762064,
+   "dims": [
+    8485.51321029663,
+    4078.6155462265015,
+    3408.9039135724306
+   ]
+  },
+  "jacaranda_tree": {
+   "file": "models/jacaranda_tree/jacaranda_tree.gltf",
+   "tris": 312356,
+   "dims": [
+    24169.849395751953,
+    18028.766632080078,
+    19829.095542430878
+   ]
+  },
+  "searsia_lucida": {
+   "file": "models/searsia_lucida/searsia_lucida.gltf",
+   "tris": 841648,
+   "dims": [
+    4782.970905303955,
+    2844.3095684051514,
+    2339.1980212181807
+   ]
+  },
+  "dead_tree_trunk": {
+   "file": "models/dead_tree_trunk/dead_tree_trunk.gltf",
+   "tris": 101802,
+   "dims": [
+    3051.015019416809,
+    277.52751111984253,
+    290.43155536055565
+   ]
+  },
+  "tree_stump_01": {
+   "file": "models/tree_stump_01/tree_stump_01.gltf",
+   "tris": 41046,
+   "dims": [
+    1425.5504608154297,
+    1590.3143286705017,
+    572.6675391197205
+   ]
+  },
+  "dry_branches_medium_01": {
+   "file": "models/dry_branches_medium_01/dry_branches_medium_01.gltf",
+   "tris": 16803,
+   "dims": [
+    1059.486210346222,
+    1299.152910709381,
+    340.9853130578995
+   ]
+  }
+ },
+ "hdri": {
+  "dawn": "hdri/dawn.hdr",
+  "source": "kloppenheim_06_puresky"
+ },
+ "credits": [
+  "Scanned materials and objects: Poly Haven (polyhaven.com), CC0",
+  "Artists: Amal Kumar, Benny Weimer, Charles Nderitu, Charlotte Baglioni, DanKit, Dario Barresi, Derek Wight, Dimitrios Savva, Elijah Cragg, Greg Zaal, GurJas Studios, Jack Mavar, James Ray Cock, Jan Burghardt, Jarod Guest, Jenelle van Heerden, Jorge Camacho, Josh Dean, Jurita Burger, Kirill Sannikov, Kless Gyzen, Kuutti Siitonen, MP, Mateusz Sadek, Maxim Domnin, Maximilian Schuster, Miroslav Turura, Monsta3D, PierreB3D, Prabhjinder Singh, Raunox, Rico Cilliers, Rob Tuytel, Rohit Seervi, Serhii Khromov, Ulan Cabanilla, Yann Kervran, colormass"
+ ],
+ "props": {
+  "Barrel_01": {
+   "raw": 2682,
+   "lods": [
+    2682,
+    803,
+    344
+   ]
+  },
+  "ammo_box": {
+   "raw": 4382,
+   "lods": [
+    4382,
+    1314,
+    568
+   ]
+  },
+  "barrel_03": {
+   "raw": 1473,
+   "lods": [
+    1473,
+    440,
+    161
+   ]
+  },
+  "binoculars": {
+   "raw": 19248,
+   "lods": [
+    13998,
+    4194,
+    1667
+   ]
+  },
+  "boulder_01": {
+   "raw": 66122,
+   "lods": [
+    54146,
+    54122,
+    54122
+   ]
+  },
+  "cement_bag": {
+   "raw": 844,
+   "lods": [
+    844,
+    252,
+    58
+   ]
+  },
+  "concrete_road_barrier": {
+   "raw": 60928,
+   "lods": [
+    14000,
+    4194,
+    978
+   ]
+  },
+  "covered_car": {
+   "raw": 12592,
+   "lods": [
+    12592,
+    3763,
+    1393
+   ]
+  },
+  "dandelion_01": {
+   "raw": 54764,
+   "lods": [
+    13677,
+    4190,
+    1272
+   ],
+   "nodes": [
+    "dandelion_01_a_LOD0",
+    "dandelion_01_b_LOD0",
+    "dandelion_01_c_LOD0",
+    "dandelion_01_d_LOD0",
+    "dandelion_01_e_LOD0"
+   ]
+  },
+  "dead_tree_trunk": {
+   "raw": 101802,
+   "lods": [
+    40000,
+    11998,
+    2800
+   ]
+  },
+  "dry_branches_medium_01": {
+   "raw": 16803,
+   "lods": [
+    13997,
+    4193,
+    2665
+   ],
+   "nodes": [
+    "dry_branches_medium_01_c",
+    "dry_branches_medium_01_b",
+    "dry_branches_medium_01_a"
+   ]
+  },
+  "exterior_aircon_unit": {
+   "raw": 18986,
+   "lods": [
+    13996,
+    4210,
+    1268
+   ]
+  },
+  "fern_02": {
+   "raw": 6232,
+   "lods": [
+    6232,
+    1867,
+    434
+   ],
+   "nodes": [
+    "fern_02_b",
+    "fern_02_c",
+    "fern_02_a",
+    "fern_02_d"
+   ]
+  },
+  "grass_bermuda_01": {
+   "raw": 941,
+   "lods": [
+    941,
+    383,
+    128
+   ],
+   "nodes": [
+    "grass_bermuda_01_dead_a",
+    "grass_bermuda_01_dead_b",
+    "grass_bermuda_01_flattened_a",
+    "grass_bermuda_01_medium_a",
+    "grass_bermuda_01_medium_b",
+    "grass_bermuda_01_medium_c",
+    "grass_bermuda_01_medium_d",
+    "grass_bermuda_01_medium_e",
+    "grass_bermuda_01_medium_f",
+    "grass_bermuda_01_seedling_a",
+    "grass_bermuda_01_seedling_b",
+    "grass_bermuda_01_seedling_c",
+    "grass_bermuda_01_seedling_d",
+    "grass_bermuda_01_single_a",
+    "grass_bermuda_01_single_b",
+    "grass_bermuda_01_small_a",
+    "grass_bermuda_01_small_b",
+    "grass_bermuda_01_small_c",
+    "grass_bermuda_01_small_d",
+    "grass_bermuda_01_small_e",
+    "grass_bermuda_01_small_f"
+   ]
+  },
+  "grass_medium_01": {
+   "raw": 24730,
+   "lods": [
+    24730,
+    7417,
+    1722
+   ],
+   "nodes": [
+    "grass_medium_01_small_a_LOD0",
+    "grass_medium_01_large_b_LOD0",
+    "grass_medium_01_mid_b_LOD0",
+    "grass_medium_01_tall_b_LOD0",
+    "grass_medium_01_tall_a_LOD0",
+    "grass_medium_01_tall_c_LOD0",
+    "grass_medium_01_small_b_LOD0",
+    "grass_medium_01_mid_c_LOD0",
+    "grass_medium_01_mid_a_LOD0",
+    "grass_medium_01_large_a_LOD0",
+    "grass_medium_01_large_c_LOD0",
+    "grass_medium_01_tiny_c_LOD0",
+    "grass_medium_01_tiny_a_LOD0",
+    "grass_medium_01_tiny_b_LOD0",
+    "grass_medium_01_tiny_d_LOD0",
+    "grass_medium_01_tiny_e_LOD0",
+    "grass_medium_01_tiny_f_LOD0"
+   ]
+  },
+  "grass_medium_02": {
+   "raw": 7842,
+   "lods": [
+    7842,
+    2351,
+    547
+   ],
+   "nodes": [
+    "grass_medium_02_a",
+    "grass_medium_02_b",
+    "grass_medium_02_c",
+    "grass_medium_02_d",
+    "grass_medium_02_e"
+   ]
+  },
+  "jacaranda_tree": {
+   "raw": 3863832,
+   "lods": [
+    51549,
+    33647,
+    27832
+   ]
+  },
+  "metal_jerrycan_green": {
+   "raw": 9636,
+   "lods": [
+    9636,
+    2889,
+    665
+   ]
+  },
+  "metal_trash_can": {
+   "raw": 13960,
+   "lods": [
+    13960,
+    4185,
+    948
+   ]
+  },
+  "modular_electric_cables": {
+   "raw": 42078,
+   "lods": [
+    16588,
+    10628,
+    8255
+   ],
+   "nodes": [
+    "cable_straight_medium",
+    "cable_straight_short",
+    "cable_mount",
+    "cable_end",
+    "cable_straight_long",
+    "cable_scurve_1",
+    "cable_scurve_4",
+    "cable_turn_long",
+    "cable_turn_short",
+    "cable_corner_towards",
+    "cable_10cm",
+    "cable_5cm",
+    "cable_2cm",
+    "cable_scurve_2",
+    "cable_scurve_3",
+    "cable_bridge_2",
+    "cable_bridge_3",
+    "cable_bridge_1",
+    "cable_corner_away",
+    "cable_3way_junction",
+    "cable_double",
+    "cable_double_10cm",
+    "cable_double_alt_long",
+    "cable_double_alt_short",
+    "cable_double_alt_turn",
+    "cable_double_end",
+    "cable_double_junction",
+    "cable_double_mount",
+    "cable_double_scurve",
+    "cable_double_turn_long",
+    "cable_double_turn_short",
+    "cable_double_uturn",
+    "cable_to_double_1",
+    "cable_to_double_2",
+    "cable_to_double_3",
+    "cable_to_double_4",
+    "cable_box_3way",
+    "cable_box_4way",
+    "cable_box_double",
+    "cable_box_double_to_single"
+   ]
+  },
+  "modular_electricity_poles": {
+   "raw": 106430,
+   "lods": [
+    42100,
+    23759,
+    21785
+   ],
+   "nodes": [
+    "bolt_large",
+    "bolt_small",
+    "cap",
+    "connection_large_01",
+    "connection_large_02",
+    "connection_large_offset_01",
+    "connection_large_offset_02",
+    "connection_single_01",
+    "connection_single_02",
+    "connection_single_03",
+    "connection_small_01",
+    "connection_small_02",
+    "fastener",
+    "fastener_bolt",
+    "fastener_connection",
+    "fastener_loop",
+    "fastener_nut",
+    "fuse_01",
+    "fuse_02",
+    "insulator_01",
+    "insulator_02",
+    "insulator_03",
+    "insulator_cable_01",
+    "insulator_cable_02",
+    "insulator_cable_03",
+    "insulators_large",
+    "insulators_small",
+    "nail",
+    "nail_bent",
+    "nut",
+    "pole",
+    "pole_large",
+    "pole_small",
+    "ring_large",
+    "ring_small",
+    "support_large_01",
+    "support_large_02",
+    "support_large_offset_01",
+    "support_large_offset_02",
+    "support_small_01"
+   ]
+  },
+  "modular_metal_gutter": {
+   "raw": 16490,
+   "lods": [
+    13987,
+    4226,
+    1349
+   ],
+   "nodes": [
+    "modular_metal_gutter_outlet",
+    "modular_metal_gutter_coupler",
+    "modular_metal_gutter_funnel",
+    "modular_metal_gutter_bend",
+    "modular_metal_gutter_bracing",
+    "modular_metal_gutter_gutter_plug",
+    "modular_metal_gutter",
+    "modular_metal_gutter_gutter_bracing",
+    "modular_metal_gutter_corner",
+    "modular_metal_gutter_shower_receiver",
+    "modular_metal_gutter_gutter_coupler",
+    "modular_metal_gutter_section"
+   ]
+  },
+  "namaqualand_boulders_01": {
+   "raw": 40850,
+   "lods": [
+    13998,
+    4198,
+    978
+   ],
+   "nodes": [
+    "namaqualand_rocks_01_a",
+    "namaqualand_rocks_01_b"
+   ]
+  },
+  "namaqualand_stones_01": {
+   "raw": 70124,
+   "lods": [
+    13978,
+    4192,
+    974
+   ],
+   "nodes": [
+    "namaqualand_stones_01_a",
+    "namaqualand_stones_01_b",
+    "namaqualand_stones_01_c",
+    "namaqualand_stones_01_d",
+    "namaqualand_stones_01_e"
+   ]
+  },
+  "nettle_plant": {
+   "raw": 31304,
+   "lods": [
+    31304,
+    9388,
+    4042
+   ],
+   "nodes": [
+    "nettle_plant_medium_a_LOD0",
+    "nettle_plant_medium_b_LOD0",
+    "nettle_plant_small_a_LOD0",
+    "nettle_plant_small_b_LOD0",
+    "nettle_plant_tall_a_LOD0",
+    "nettle_plant_tall_b_LOD0"
+   ]
+  },
+  "old_military_crate": {
+   "raw": 20952,
+   "lods": [
+    14000,
+    4182,
+    1686
+   ]
+  },
+  "old_tyre": {
+   "raw": 2880,
+   "lods": [
+    2880,
+    864,
+    200
+   ]
+  },
+  "painted_wooden_bench": {
+   "raw": 630,
+   "lods": [
+    630,
+    188,
+    136
+   ]
+  },
+  "painted_wooden_chair_01": {
+   "raw": 724,
+   "lods": [
+    724,
+    348,
+    340
+   ]
+  },
+  "painted_wooden_table": {
+   "raw": 600,
+   "lods": [
+    600,
+    180,
+    78
+   ]
+  },
+  "periwinkle_plant": {
+   "raw": 34350,
+   "lods": [
+    34350,
+    10282,
+    6534
+   ],
+   "nodes": [
+    "periwinkle_plant_04_LOD0",
+    "periwinkle_plant_06_LOD0",
+    "periwinkle_plant_03_LOD0",
+    "periwinkle_plant_02_LOD0",
+    "periwinkle_plant_05_LOD0",
+    "periwinkle_plant_01_LOD0"
+   ]
+  },
+  "planter_box_01": {
+   "raw": 8094,
+   "lods": [
+    8094,
+    2427,
+    566
+   ]
+  },
+  "planter_pot_clay": {
+   "raw": 3080,
+   "lods": [
+    3080,
+    924,
+    214
+   ]
+  },
+  "plastic_monobloc_chair_01": {
+   "raw": 3356,
+   "lods": [
+    3356,
+    1006,
+    580
+   ]
+  },
+  "portable_generator": {
+   "raw": 26419,
+   "lods": [
+    13988,
+    4322,
+    4066
+   ]
+  },
+  "portable_searchlight": {
+   "raw": 18802,
+   "lods": [
+    13998,
+    4198,
+    978
+   ]
+  },
+  "potted_plant_01": {
+   "raw": 176226,
+   "lods": [
+    39996,
+    11971,
+    7324
+   ]
+  },
+  "potted_plant_02": {
+   "raw": 69806,
+   "lods": [
+    39998,
+    11986,
+    2934
+   ]
+  },
+  "potted_plant_04": {
+   "raw": 8929,
+   "lods": [
+    8929,
+    2676,
+    614
+   ]
+  },
+  "power_box_01": {
+   "raw": 21272,
+   "lods": [
+    14000,
+    4194,
+    3977
+   ]
+  },
+  "rock_07": {
+   "raw": 14844,
+   "lods": [
+    14000,
+    4198,
+    980
+   ]
+  },
+  "rock_09": {
+   "raw": 12416,
+   "lods": [
+    12416,
+    3724,
+    868
+   ]
+  },
+  "rock_moss_set_01": {
+   "raw": 63127,
+   "lods": [
+    13988,
+    4194,
+    1036
+   ],
+   "nodes": [
+    "rock_moss_set_01_rock01",
+    "rock_moss_set_01_rock02",
+    "rock_moss_set_01_rock03",
+    "rock_moss_set_01_rock04",
+    "rock_moss_set_01_rock05",
+    "rock_moss_set_01_rock06"
+   ]
+  },
+  "rock_moss_set_02": {
+   "raw": 57647,
+   "lods": [
+    13992,
+    4192,
+    976
+   ],
+   "nodes": [
+    "rock_moss_set_02_rock08",
+    "rock_moss_set_02_rock09",
+    "rock_moss_set_02_rock12",
+    "rock_moss_set_02_rock13",
+    "rock_moss_set_02_rock10",
+    "rock_moss_set_02_rock11",
+    "rock_moss_set_02_rock07"
+   ]
+  },
+  "searsia_lucida": {
+   "raw": 377192,
+   "lods": [
+    39499,
+    11356,
+    2762
+   ]
+  },
+  "security_light": {
+   "raw": 4668,
+   "lods": [
+    4668,
+    1400,
+    357
+   ]
+  },
+  "shrub_01": {
+   "raw": 156012,
+   "lods": [
+    39938,
+    11898,
+    2791
+   ],
+   "nodes": [
+    "shrub_01_a"
+   ]
+  },
+  "shrub_02": {
+   "raw": 27254,
+   "lods": [
+    27254,
+    8160,
+    1867
+   ],
+   "nodes": [
+    "shrub_02_a",
+    "shrub_02_b",
+    "shrub_02_c",
+    "shrub_02_d"
+   ]
+  },
+  "shrub_03": {
+   "raw": 8287,
+   "lods": [
+    8287,
+    2483,
+    572
+   ],
+   "nodes": [
+    "shrub_03_a",
+    "shrub_03_b",
+    "shrub_03_c",
+    "shrub_03_d"
+   ]
+  },
+  "shrub_04": {
+   "raw": 27327,
+   "lods": [
+    27327,
+    8108,
+    1832
+   ],
+   "nodes": [
+    "shrub_04"
+   ]
+  },
+  "stone_01": {
+   "raw": 53520,
+   "lods": [
+    13998,
+    4200,
+    980
+   ]
+  },
+  "street_lamp_01": {
+   "raw": 30610,
+   "lods": [
+    30610,
+    9256,
+    2150
+   ],
+   "nodes": [
+    "street_lamp_01"
+   ]
+  },
+  "street_lamp_02": {
+   "raw": 20338,
+   "lods": [
+    20338,
+    6174,
+    1432
+   ],
+   "nodes": [
+    "street_lamp_02"
+   ]
+  },
+  "trashbag": {
+   "raw": 4482,
+   "lods": [
+    4482,
+    1344,
+    312
+   ]
+  },
+  "tree_stump_01": {
+   "raw": 41046,
+   "lods": [
+    40000,
+    12000,
+    2797
+   ]
+  },
+  "utility_box_01": {
+   "raw": 4404,
+   "lods": [
+    4404,
+    1320,
+    389
+   ]
+  },
+  "vintage_radio_transceiver": {
+   "raw": 42350,
+   "lods": [
+    13835,
+    8995,
+    8801
+   ]
+  },
+  "water_manhole_cover": {
+   "raw": 6301,
+   "lods": [
+    6301,
+    1889,
+    798
+   ]
+  },
+  "watering_can_metal_01": {
+   "raw": 11837,
+   "lods": [
+    11837,
+    3551,
+    826
+   ]
+  },
+  "weed_plant_02": {
+   "raw": 11116,
+   "lods": [
+    11116,
+    3328,
+    933
+   ],
+   "nodes": [
+    "weed_plant_02_a_LOD0",
+    "weed_plant_02_b_LOD0",
+    "weed_plant_02_c_LOD0",
+    "weed_plant_02_d_LOD0",
+    "weed_plant_02_e_LOD0"
+   ]
+  },
+  "wicker_basket_01": {
+   "raw": 22276,
+   "lods": [
+    14000,
+    4184,
+    932
+   ]
+  },
+  "wine_barrel_01": {
+   "raw": 10820,
+   "lods": [
+    10820,
+    3246,
+    1966
+   ]
+  },
+  "wooden_barrels_01": {
+   "raw": 33142,
+   "lods": [
+    13998,
+    6506,
+    5690
+   ]
+  },
+  "wooden_bucket_01": {
+   "raw": 5116,
+   "lods": [
+    5116,
+    1534,
+    376
+   ]
+  },
+  "wooden_crate_01": {
+   "raw": 6576,
+   "lods": [
+    6576,
+    1972,
+    442
+   ]
+  },
+  "wooden_crate_02": {
+   "raw": 5176,
+   "lods": [
+    5176,
+    1552,
+    361
+   ]
+  },
+  "wooden_ladder": {
+   "raw": 8492,
+   "lods": [
+    8492,
+    2546,
+    1444
+   ]
+  },
+  "wooden_military_crate": {
+   "raw": 22986,
+   "lods": [
+    13999,
+    4200,
+    1534
+   ]
+  }
+ }
+}

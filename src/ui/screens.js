@@ -1,5 +1,5 @@
 // Full-screen states: loading, menu, difficulty, settings, controls, credits, pause, papers, death, results.
-import{h,ka}from'./dom.js';import{DIFFICULTY}from'../core/difficulty.js';import{lettering,facadeHead,poster,domesArt}from'./ornament.js';
+import{h,ka}from'./dom.js';import{QUALITIES}from'./settings.js';import{DIFFICULTY}from'../core/difficulty.js';import{lettering,facadeHead,poster,domesArt}from'./ornament.js';
 const DIFF=[
  ['story','Story','ამბავი','Soldiers are slower to notice you and shoot worse. You recover quickly. For the walk, and the company.'],
  ['rebel','Rebel','მეამბოხე','The intended balance. Soldiers call for help, and one alarm brings trucks from the embankment.'],
@@ -25,37 +25,42 @@ export function createScreens(ctx,root,store,story){
  // Second press confirms, so nobody loses a run to a stray click.
  const confirmBtn=(en,ge,ask,fn)=>{let armed=0;const b=btn(en,ge,()=>{if(armed){clearTimeout(armed);armed=0;return fn()}b.firstChild.textContent=ask;b.classList.add('armed');armed=setTimeout(()=>{armed=0;b.firstChild.textContent=en;b.classList.remove('armed')},3000)});return b};
  const toMenu=()=>{ctx.reset();ctx.setState('menu')};
+ const quitBtn=label=>!!window.desktop?.quit&&confirmBtn(label,'გასვლა','Quit? Press again',()=>window.desktop.quit());
  const resume=()=>{ctx.input.clear?.();ctx.setState('playing')};
  const slider=(label,key,min,max,step,fmt)=>{const out=h('output',{},fmt(ctx.settings[key])),id='set-'+key;
   const i=h('input',{type:'range',id,min,max,step,value:ctx.settings[key]});const fill=()=>i.style.setProperty('--f',(i.value-min)/(max-min));
   i.addEventListener('input',()=>{store.set(key,+i.value);out.textContent=fmt(+i.value);fill()});fill();
   return h('div',{class:'row'},h('label',{for:id},label),i,out)};
- const choice=(label,key,opts)=>h('div',{class:'row pick',role:'radiogroup','aria-label':label},h('span',{},label),h('div',{class:'seg'},opts.map(([v,t])=>{const i=h('input',{type:'radio',name:'set-'+key,checked:ctx.settings[key]===v,onchange:()=>{click();store.set(key,v)}});return h('label',{},i,h('span',{},t))})));
+ const ON=[[true,'On'],[false,'Off']];
+ const choice=(label,key,opts=ON,val=ctx.settings[key],put=v=>store.set(key,v))=>h('div',{class:'row pick',role:'radiogroup','aria-label':label},h('span',{},label),h('div',{class:'seg'},opts.map(([v,t])=>{const i=h('input',{type:'radio',name:'set-'+key,value:String(v),checked:val===v,onchange:()=>{click();put(v)}});return h('label',{},i,h('span',{},t))})));
  const S={
   loading:()=>{const bar=h('i'),msg=h('p',{class:'msg',role:'status'},'Loading'),tip=h('p',{class:'tip'});const tips=story.loadingTips||[];let n=Math.floor(Math.random()*tips.length);const next=()=>{tip.textContent=tips[n++%tips.length]||''};next();timers.push(setInterval(next,7000));
    const e=h('div',{class:'screen loading'},h('div',{class:'art',html:poster()}),h('div',{class:'plate'},logo(),h('div',{class:'bar',role:'progressbar','aria-label':'Loading'},bar),msg,tip));e.bar=bar;e.msg=msg;return e},
   menu:()=>h('div',{class:'screen left'},facade('',logo(),h('nav',{class:'items','aria-label':'Main menu'},
-     btn('Start the mission','დაწყება',()=>show('difficulty'),'primary'),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),btn('Credits','ავტორები',()=>show('credits'))),h('div',{class:'domes',html:domesArt()})),
+     btn('Start the mission','დაწყება',()=>show('difficulty'),'primary'),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),btn('Credits','ავტორები',()=>show('credits')),quitBtn('Quit')),h('div',{class:'domes',html:domesArt()})),
     h('aside',{class:'dateline'},h('p',{class:'when'},D().mission?.time||'05:40'),h('p',{class:'where'},D().mission?.place||'Abanotubani, Tbilisi'),h('p',{class:'tag'},D().tagline||''))),
   difficulty:()=>{const last=store.lastDifficulty||'rebel';return h('div',{class:'screen left'},facade('wide',heading('How hard a morning?','სირთულე'),h('div',{class:'cards'},DIFF.map(([id,en,ge,d])=>h('button',{type:'button',class:'card','data-focus':id===last,onclick:()=>{click();store.lastDifficulty=id;start(id)}},h('span',{class:'en'},DIFFICULTY[id]?.label||en),ka(ge),h('span',{class:'desc'},DIFFICULTY[id]?.blurb||d)))),backBtn()),
     h('aside',{class:'dateline brief'},h('p',{class:'tag'},D().mission?.brief||'')))},
-  settings:()=>h('div',{class:'screen left'},facade('wide',heading('Settings','პარამეტრები'),h('div',{class:'form'},
-    slider('Mouse sensitivity','sensitivity',.2,3,.05,v=>v.toFixed(2)),slider('Field of view','fov',60,100,1,v=>v+'°'),slider('Volume','volume',0,1,.05,v=>Math.round(v*100)+'%'),slider('Music','musicVolume',0,1,.05,v=>Math.round(v*100)+'%'),
-    choice('Invert vertical look','invertY',[[false,'Off'],[true,'On']]),choice('Camera sway','headBob',[[true,'On'],[false,'Off']]),choice('Subtitles','subtitles',[[true,'On'],[false,'Off']]),choice('Graphics','quality',[['low','Low'],['medium','Medium'],['high','High']])),backBtn())),
-  controls:()=>h('div',{class:'screen left'},facade('wide',heading('Controls','მართვა'),h('dl',{class:'controls'},KEYS.map(([a,k])=>h('div',{},h('dt',{},a),h('dd',{},kbd(k))))),backBtn())),
-  credits:()=>h('div',{class:'screen left'},facade('wide',heading('Credits','ავტორები'),h('div',{class:'prose scroll',tabindex:0},
+  settings:()=>{const pc=v=>Math.round(v*100)+'%';return h('div',{class:'screen left'},facade('ledger',heading('Settings','პარამეტრები'),h('div',{class:'form'},
+    h('section',{},h('h3',{},'Picture'),choice('Graphics','quality',QUALITIES),slider('Render scale','renderScale',.5,1,.05,pc),slider('Field of view','fov',60,100,1,v=>v+'°'),
+     choice('Full screen','fullscreen',ON,store.fullscreen,v=>store.setFullscreen(v)),choice('Show frame rate','showFps')),
+    h('section',{},h('h3',{},'Play and sound'),slider('Mouse sensitivity','sensitivity',.2,3,.05,v=>v.toFixed(2)),choice('Invert vertical look','invertY'),choice('Camera sway','headBob'),
+     slider('Volume','volume',0,1,.05,pc),slider('Music','musicVolume',0,1,.05,pc),choice('Subtitles','subtitles'))),backBtn()))},
+  controls:()=>h('div',{class:'screen left'},facade('wide',heading('Controls','მართვა'),h('dl',{class:'controls'},[...KEYS,...(window.desktop?[['Full screen','F11']]:[])].map(([a,k])=>h('div',{},h('dt',{},a),h('dd',{},kbd(k))))),backBtn())),
+  credits:()=>{const cr=ctx.mats?.manifest?.credits,credited=Array.isArray(cr)?cr.filter(c=>typeof c==='string'&&c):[];return h('div',{class:'screen left'},facade('wide',heading('Credits','ავტორები'),h('div',{class:'prose scroll',tabindex:0},
     h('p',{},'The quarter is real. Streets, buildings and slopes come from open map data of Abanotubani and Narikala; the soldiers, the brigade and the story are invented.'),
     h('h3',{},'Map data'),h('p',{},'© OpenStreetMap contributors, Overture Maps Foundation. OpenStreetMap data is available under the Open Database License (ODbL).'),h('p',{},'Terrain: Mapzen / AWS Terrain Tiles.'),
-    h('h3',{},'Software'),h('p',{},'three.js and three-mesh-bvh, MIT License.'),
-    h('h3',{},'Made here'),h('p',{},'All models, textures, sound, lettering and tilework are generated in code. Written, built and tested by a team of Claude agents.'),
-    h('p',{class:'thanks'},ka('გაიხარეთ'),' Thank you for playing.')),backBtn())),
+    credited.length>0&&[h('h3',{},'Photo-scanned materials and sky'),h('ul',{class:'credits'},credited.map(c=>h('li',{},c)))],
+    h('h3',{},'Software and type'),h('p',{},'three.js and three-mesh-bvh, MIT License.',window.desktop?' Electron, MIT License.':'',' Noto Sans and Noto Sans Georgian by the Noto Project Authors, SIL Open Font License 1.1.'),
+    h('h3',{},'Made here'),h('p',{},(credited.length?'Models, sound, lettering, tilework and all other textures':'All models, textures, sound, lettering and tilework')+' are generated in code. Written, built and tested by a team of Claude agents.'),
+    h('p',{class:'thanks'},ka('გაიხარეთ'),' Thank you for playing.')),backBtn()))},
   pause:()=>{const papers=ctx.story?.collected?.length||0;return h('div',{class:'screen left'},facade('',heading('Paused','პაუზა'),h('nav',{class:'items','aria-label':'Pause menu'},
     btn('Resume','გაგრძელება',resume,'primary'),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
-    confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),confirmBtn('Quit to menu','გასვლა','Quit? Press again',toMenu)),h('div',{class:'domes',html:domesArt()})),
+    confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),confirmBtn('Quit to menu','მენიუ','Quit? Press again',toMenu),quitBtn('Quit to desktop')),h('div',{class:'domes',html:domesArt()})),
     h('aside',{class:'orders'},h('h3',{},'Orders'),h('ul',{},(ctx.story?.objectives||[]).filter(o=>o.state!=='hidden').map(o=>h('li',{class:o.state+(o.optional?' opt':'')},o.text,o.optional&&h('small',{},'Optional'))))))},
   papers:()=>h('div',{class:'screen left'},facade('wide',heading('Papers found','საბუთები'),h('div',{class:'papers scroll',tabindex:0},(ctx.story?.collected||[]).map(n=>typeof n==='string'?D().notes?.find(x=>x.id===n):n).filter(Boolean).map(n=>paper(n))),backBtn())),
   dead:()=>{const fail=ctx.story?.failReason==='civilian',lines=D().deathLines||[];const line=ctx.story?.deathLine||lines[Math.floor(Math.random()*lines.length)]||'';
-   return h('div',{class:'screen dead'},h('div',{class:'band'}),h('div',{class:'mid'},ka(fail?'არა':'დაეცი','huge'),h('h2',{},fail?'Mission failed':'You fell'),h('p',{class:'line'},line),h('nav',{class:'items across','aria-label':'After death'},btn('Try again','თავიდან',()=>start(ctx.difficultyId||'rebel',true),'primary'),btn('Quit to menu','გასვლა',toMenu))),h('div',{class:'band'}))},
+   return h('div',{class:'screen dead'},h('div',{class:'band'}),h('div',{class:'mid'},ka(fail?'არა':'დაეცი','huge'),h('h2',{},fail?'Mission failed':'You fell'),h('p',{class:'line'},line),h('nav',{class:'items across','aria-label':'After death'},btn('Try again','თავიდან',()=>start(ctx.difficultyId||'rebel',true),'primary'),btn('Quit to menu','მენიუ',toMenu))),h('div',{class:'band'}))},
   complete:()=>{const s=ctx.stats,r=s.rank||'C',acc=s.shots?Math.min(100,Math.round(s.hits/s.shots*100))+'%':'No shots fired';
    const m=ctx.world?.markers||{},of=(n,t)=>t?`${n||0} of ${t}`:String(n||0);
    const rows=[['Time',mmss(s.time??ctx.time-(s.startTime||0))],['Difficulty',DIFF.find(d=>d[0]===ctx.difficultyId)?.[1]||'Rebel'],['Soldiers defeated',s.kills||0],['Without a sound',s.stealthKills||0],['Headshots',s.headshots||0],['Accuracy',acc],['Times spotted',s.detected||0],['Alarms sounded',s.alarms||0],['Neighbours freed',of(s.captives,s.captivesTotal??m.cages?.length)],['Papers found',of(s.intel,s.intelTotal??m.intel?.length)]];
@@ -65,7 +70,9 @@ export function createScreens(ctx,root,store,story){
  const BASE=new Set(['loading','menu','pause','dead','complete']);
  function show(n){timers.forEach(clearInterval);timers=[];root.classList.toggle('menu-open',!!n&&n!=='loading');cur?.remove();cur=null;name=n;if(!n){el.classList.remove('on');document.activeElement?.blur?.();return}
   if(BASE.has(n))base=n;cur=S[n]();cur.dataset.name=n;el.classList.add('on');el.append(cur);
-  if(n!=='loading')(cur.querySelector('[data-focus]')||cur.querySelector('.primary')||cur.querySelector('button,input'))?.focus({preventScroll:true})}
+  if(n!=='loading')(cur.querySelector('[data-focus]')||cur.querySelector('.primary')||cur.querySelector('button,input:not([type=radio]),input:checked'))?.focus({preventScroll:true})}
+ // F11 or Esc may change full screen while the settings are open.
+ addEventListener('resize',()=>{const i=cur?.querySelector(`[name=set-fullscreen][value=${store.fullscreen}]`);if(i)i.checked=true});
  // Menus own the keyboard while open: the game's input layer must not swallow Tab or Space.
  document.addEventListener('keydown',e=>{if(!name||name==='loading'||e.ctrlKey||e.metaKey||e.altKey)return;e.stopPropagation();
   const range=e.target.type==='range'||e.target.type==='radio';

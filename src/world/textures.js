@@ -3,9 +3,12 @@ import * as THREE from 'three';
 import {rng,clamp,lerp,smooth,hash} from './geo.js';
 export const S=512;
 // name:[metres per tile]
-export const LAYERS=['plaster','plasterWorn','brick','rubble','ashlar','cobble','pavers','asphalt','dirt','grass','rock','planks','woodTrim','tin','terracotta','tileBlue','tileBand','concrete','metal','burlap','window','shutter','door','lattice','fret','leaves','cypress','grassBlade','vine','wire','signs','gravel','facadeA','facadeB','shingle','cloth','galleryWin'];
-export const L=Object.fromEntries(LAYERS.map((n,i)=>[n,i]));
-export const SIZE={plaster:4,plasterWorn:5,brick:1.5,rubble:2.1,ashlar:3,cobble:1.7,pavers:3,asphalt:6,dirt:5,grass:4,rock:5,planks:1.6,woodTrim:1,tin:2.4,terracotta:2,tileBlue:1.6,tileBand:1,concrete:4,metal:2,burlap:1,gravel:3,shingle:2,cloth:2};
+const L_={};export const LAYERS=['plaster','plasterWorn','brick','rubble','ashlar','cobble','pavers','asphalt','dirt','grass','rock','planks','woodTrim','tin','terracotta','tileBlue','tileBand','concrete','metal','burlap','window','shutter','door','lattice','fret','leaves','cypress','grassBlade','vine','wire','signs','gravel','facadeA','facadeB','shingle','cloth','galleryWin','glass','brickDome','fortress','beam','metalWorn','bark','camo','carpet','paint','leafLitter'];
+// foliage cards live in their own larger array: layer = FOL + index
+export const FOL=64;export const FOLIAGE=['plane','fig','cypressSpray','grape','ivy','blades','weeds','shrubLeaf','flowers','dry'];FOLIAGE.forEach((n,i)=>L_[n]=FOL+i);
+
+LAYERS.forEach((n,i)=>L_[n]=i);export const L=L_;
+export const SIZE={brickDome:1.5,fortress:3.4,beam:1.4,metalWorn:2,bark:1,camo:1.6,carpet:1,paint:2,leafLitter:2,plaster:4,plasterWorn:5,brick:1.5,rubble:2.1,ashlar:3,cobble:1.7,pavers:3,asphalt:6,dirt:5,grass:4,rock:5,planks:1.6,woodTrim:1,tin:2.4,terracotta:2,tileBlue:1.6,tileBand:1,concrete:4,metal:2,burlap:1,gravel:3,shingle:2,cloth:2};
 export const sizeOf=l=>SIZE[LAYERS[l]]||1;
 
 let F=null;
@@ -19,7 +22,7 @@ const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t],mu
 const vor=(x,y,n,j=.8,seed=0)=>{const c=S/n,u=x/c,v=y/c,i=Math.floor(u),k=Math.floor(v);let a=9,b=9,id=0;for(let dj=-1;dj<=1;dj++)for(let di=-1;di<=1;di++){const ii=(i+di+n)%n,kk=(k+dj+n)%n,px=i+di+.5+(hash(ii,kk,seed)-.5)*j,py=k+dj+.5+(hash(ii,kk,seed+7)-.5)*j,d=Math.hypot(u-px,v-py);if(d<a){b=a;a=d;id=ii*131+kk}else if(d<b)b=d}return[a,b,id]};
 // Running-bond masonry: [edge distance px, id]
 const bond=(x,y,rows,cols,varh=0)=>{const h=S/rows,w=S/cols,r=Math.floor(y/h),o=(r%2)*.5+varh*hash(r,3),u=((x/w+o)%cols+cols)%cols,c=Math.floor(u),fx=(u-c)*w,fy=y-r*h;return[Math.min(fx,w-fx,fy,h-fy),r*97+c,fx/w,fy/h]};
-const brickCol=id=>{const r=hash(id,1),q=hash(id,2);let c=mix([184,116,84],[158,94,70],r);if(q>.88)c=[200,142,108];if(q<.06)c=[130,82,66];return c};
+const brickCol=id=>{const r=hash(id,1),q=hash(id,2);let c=mix([176,120,92],[150,98,76],r);if(q>.86)c=[190,146,114];if(q<.08)c=[118,84,70];return c};
 // painter per layer: (x,y)->[r,g,b,height 0..1,roughness 0..1,alpha?]
 const P={
  plaster(x,y){const a=f(0,x,y),b=f(1,x,y),d=f(5,x,y),st=smooth(.62,.95,f(4,x*4,y));let c=232-a*26-st*34+d*8;const crack=smooth(.985,1,f(3,x,y));c-=crack*70;return[c,c*.985,c*.955,.6+b*.12-crack*.4+d*.05,.9]},
@@ -62,7 +65,17 @@ const P={
  facadeA(x,y){return P.facade(x,y,1)},
  // wooden balcony bay repeated: posts, rail, dark gallery behind
  facadeB(x,y){const cx=S/3,u=(x%(cx/1.5))/(cx/1.5),v=(y%cx)/cx,n=f(2,x,y*.3);const wd=k=>[...mul([172,136,98],k*(.84+n*.2)),.8,.8];if(v<.09||v>.93)return wd(.95);if(u<.09||u>.91)return wd(1.05);if(v<.36)return((x%16)<8)?wd(.85):[64,52,44,.2,.9];const ar=v-.72-.18*Math.sqrt(Math.max(0,1-(u*2-1)**2));if(ar>0)return wd(.92);return[...mix([70,62,56],[112,98,84],u*.5+f(0,x,y)*.4),.1,.9]}};
-P.facadeB=P.facadeB;
+Object.assign(P,{
+ glass(){return[128,128,128,.5,.1]},
+ brickDome(x,y){return P.brick(x,y)},
+ fortress(x,y){const xx=x+(f(1,x,y)-.5)*26,yy=y*1.7+(f(1,y,x)-.5)*20,[a,b,id]=vor(xx,yy%512,13,.8,17),e=b-a,n=f(2,x,y),g=f(0,x,y),c0=mix([196,172,132],[150,130,102],hash(id,1)),c1=hash(id,2)>.86?[176,120,92]:c0;if(e<.1){const m=.72+n*.25;return[158*m,142*m,114*m,.1+n*.2,.97]}const k=.72+n*.36+g*.14;return[c1[0]*k,c1[1]*k,c1[2]*k,.35+smooth(.05,.3,e)*.4+n*.25,.93]},
+ beam(x,y){const g=f(2,x*8,y),h=f(4,x*3,y*.5|0),k=.6+g*.4-smooth(.86,1,h)*.4;return[150*k,124*k,98*k,.4+g*.5-smooth(.86,1,h)*.4,.88]},
+ metalWorn(x,y){const n=f(5,x,y),g=f(1,x,y),r=smooth(.5,.7,g+.2*(n-.5));const c=mix([150,148,142],[112,70,46],r);return[...mul(c,.8+n*.3),.5-r*.1+n*.1,.42+r*.45]},
+ bark(x,y){const g=f(3,x*3,y),n=f(2,x*2,y),k=.45+g*.45+n*.2;return[138*k,122*k,102*k,g*.8+n*.2,.95]},
+ camo(x,y){const a=f(0,x,y),b=f(1,y,x),n=f(5,x,y);let c=[104,108,78];if(a>.52)c=[74,80,56];if(b>.62)c=[122,112,82];if(b<.3&&a<.45)c=[52,54,42];const w=((x&3)<2)^((y&3)<2)?.94:1.02;return[...mul(c,w*(.86+n*.2)),.5+n*.1,.95]},
+ carpet(x,y){const u=x/S,v=y/S,q=64,a=Math.abs((x%q)/q-.5),b=Math.abs((y%q)/q-.5),e=Math.min(u,1-u,v,1-v),n=f(5,x,y);let c=[132,30,30];if(e<.13)c=[30,34,62];if(e>.045&&e<.075)c=[206,168,96];if(e<.13&&a+b<.22)c=[196,120,60];if(e>=.13){const d=Math.abs(u-.5)*1.5+Math.abs(v-.5);if(d<.42)c=[28,44,72];if(d<.36)c=[150,38,32];if(d<.2)c=[214,182,120];if(d<.14)c=[34,60,74];if(a+b<.2)c=mix(c,[222,190,130],.8);if(Math.abs(d-.42)<.015)c=[220,190,130]}const w=.8+.2*Math.sin(x*1.6)*Math.sin(y*1.6);return[...mul(c,w*(.8+n*.3)),.5+.2*w,.98]},
+ paint(x,y){const n=f(5,x,y),g=f(1,x,y);return[214-g*14+n*8,214-g*14+n*8,212-g*14+n*8,.5+n*.04,.38+g*.12]},
+ leafLitter(x,y){const d=P.dirt(x,y);for(let k=0;k<2;k++){const[a,b,id]=vor(x+k*131,y+k*57,18,.9,31+k);if(hash(id,k,2)>.5&&a<.34){const h=hash(id,k,5);const c=mix([150,104,50],[120,78,36],h);return[...mul(c,.7+a*1.2),.7+a*.4,.85]}}return d}});
 
 // Canvas-drawn alpha cards for leaves
 function card(kind){const c=document.createElement('canvas');c.width=c.height=S;const g=c.getContext('2d'),r=rng(kind.length*77+3);g.clearRect(0,0,S,S);

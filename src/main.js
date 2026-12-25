@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {Bus} from './core/bus.js';import {Input} from './core/input.js';import {Physics} from './core/physics.js';import {Nav} from './core/nav.js';import {loadMatlib} from './core/matlib.js';import {DIFFICULTY} from './core/difficulty.js';
+import {Bus} from './core/bus.js';import {Input} from './core/input.js';import {Physics} from './core/physics.js';import {Nav} from './core/nav.js';import {loadMatlib} from './core/matlib.js';import {createProps} from './core/props.js';import {DIFFICULTY} from './core/difficulty.js';
 const Q=new URLSearchParams(location.search),canvas=document.getElementById('view'),boot=document.getElementById('boot');
 // ?real=world,ai loads only those real systems (others = stubs). ?stub=ui stubs just those. ?auto=1 skips menu+intro.
 const real=Q.get('real')?.split(','),stub=Q.get('stub')?.split(',')||[];
@@ -19,7 +19,7 @@ const resize=()=>{const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);c
 async function load(n){const useReal=(!real||real.includes(n))&&!stub.includes(n);if(useReal)try{const o=await(await import(`./${n}/index.js`)).create(ctx);o.isReal=true;return o}catch(e){console.error('SYSTEM',n,'failed, using stub',e);ctx.errors.push(n+': '+(e.stack||e))}return(await import(`./stubs/${n}.js`)).create(ctx)}
 const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
 (async()=>{
- ctx.mats=await loadMatlib(renderer,say);
+ ctx.mats=await loadMatlib(renderer,say);ctx.props=createProps(renderer);
  for(const n of ORDER){say('Loading '+n+'…');ctx[n]=await load(n);if(n==='world'){say('Building collision…');await new Promise(r=>setTimeout(r));physics.build(ctx.world.colliders);await ctx.nav.build(ctx.world.bounds,{onProgress:p=>say('Mapping the streets… '+Math.round(p*100)+'%')})}}
  for(const n of ORDER)await ctx[n].init?.();                     // everything exists now
  resize();ctx.ready=true;boot.remove();bus.emit('ready');

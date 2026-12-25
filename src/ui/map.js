@@ -1,6 +1,6 @@
 // Minimap and full map, drawn once from the real footprints and then only rotated and blitted.
 import{h,surface,cls}from'./dom.js';import{C,starPoints}from'./ornament.js';
-const HALF=330,PX=2.6; // metres each side, baked pixels per metre
+const HALF=330,PX=screen.height*(devicePixelRatio||1)>1200?5:3.2; // metres each side, baked pixels per metre
 const BATH=/bath|abano|აბანო/i,HOLY=/church|cathedral|mosque|synagogue|monastery|sioni|metekhi/i;
 const ROADW={primary:11,secondary:9,tertiary:7,residential:5.5,unclassified:5.5,pedestrian:5,living_street:5,service:3.6,footway:2,path:1.6,steps:2.4,track:2.2,cycleway:1.8};
 function bake(geo){const c=document.createElement('canvas');c.width=c.height=HALF*2*PX;const g=c.getContext('2d'),X=v=>(v+HALF)*PX;
@@ -31,5 +31,6 @@ export async function createMap(ctx,root){
  function drawBig(u){const{g,s,w,h:hh}=big,k=Math.max(w/VIEW.w,hh/VIEW.h),P=ctx.player;g.setTransform(s,0,0,s,w/2*s,hh/2*s);g.drawImage(base,-(VIEW.x+HALF)*k,-(VIEW.z+HALF)*k,HALF*2*k,HALF*2*k);
   g.font=`600 ${u*.86}px ${getFont()}`;g.textAlign='center';g.lineJoin='round';for(const[t,x,z]of LABELS){const X=(x-VIEW.x)*k,Y=(z-VIEW.z)*k;g.strokeStyle='rgba(15,10,8,.85)';g.lineWidth=u*.26;g.strokeText(t,X,Y);g.fillStyle=C.paper;g.fillText(t,X,Y)}
   dots(g,k,u*1.15,0,VIEW.x,VIEW.z,1e4);g.save();g.translate((P.pos.x-VIEW.x)*k,(P.pos.z-VIEW.z)*k);g.rotate(-P.yaw);arrow(g,u*.75);g.restore()}
- let u=16;return{el:mm,get open(){return open},toggle(v=!open){if(v!==open)ctx.audio?.play?.('ui_page');open=v;cls(bm,'on',open);acc=1},fit(r){u=r;mini.fit(Math.round(10.4*u),Math.round(10.4*u));const hh=Math.min(innerHeight-9.5*u,40*u);big.fit(Math.round(Math.min(hh*1.32,innerWidth*.6)),Math.round(hh));font='';acc=1},
+ let u=16;return{el:mm,get open(){return open},toggle(v=!open){if(v!==open)ctx.audio?.play?.('ui_page');open=v;cls(bm,'on',open);acc=1},fit(r){u=r;mini.fit(Math.round(10.4*u),Math.round(10.4*u));const hh=Math.min(innerHeight-15.2*u,48*u); // leaves room for subtitles underneath
+  const W=Math.round(Math.min(hh*1.32,innerWidth*.6)),Y=Math.round(hh),pad=Math.round(u),bar=Math.round(2.9*u);big.fit(W,Y);bm.style.setProperty('--pad',pad+'px');bm.style.setProperty('--bar',bar+'px');bm.style.left=Math.round((innerWidth-W)/2)-pad+'px';bm.style.top=Math.max(Math.round(1.6*u),Math.round((innerHeight-Y)/2)-bar-Math.round(3*u))+'px';font='';acc=1},
   update(dt){acc+=dt;if(acc<(open?.05:.032))return;acc=0;if(open)drawBig(u);else drawMini(u)}}}

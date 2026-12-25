@@ -1,5 +1,5 @@
 // World-anchored markers (tagged enemies, objectives) and the compass strip. DOM is pooled; only transforms change per frame.
-import{h,text,cls,xf,op,clamp,wrap}from'./dom.js';import{icon}from'./ornament.js';
+import{h,text,cls,xf,op,wrap}from'./dom.js';import{icon}from'./ornament.js';
 export const TYPE={rifleman:'Rifleman',heavy:'Heavy',sniper:'Sniper',officer:'Officer'};
 const PXDEG=.26,SPAN=57; // rem per degree, half-width in degrees shown
 export function createMarkers(ctx,root){
@@ -21,7 +21,7 @@ export function createMarkers(ctx,root){
     const front=proj(e.pos.x,e.pos.y+2.15,e.pos.z,P),vis=front&&P.x>-20&&P.x<W+20&&P.y>0&&P.y<H&&seen(),dist=Math.hypot(e.pos.x-pl.pos.x,e.pos.y-pl.pos.y,e.pos.z-pl.pos.z);
     op(m.e,vis?1:0);cls(m.e,'combat',e.state==='combat');cls(m.e,'wary',e.state!=='combat'&&(e.awareness>.25||/susp|search|invest/.test(e.state||'')));
     pipAt(m.pip,e.pos,true);if(!vis)continue;text(m.ds,Math.round(dist)+' m');const c=Math.hypot(P.x-W/2,P.y-H/2);let clash=false;for(const q of used)if(Math.abs(q[0]-P.x)<5.4*u&&Math.abs(q[1]-P.y)<2.4*u){clash=true;break}
-    used.push([P.x,P.y]);cls(m.e,'named',c<H*.16&&!clash);cls(m.e,'bare',clash);xf(m.e,`translate(${P.x.toFixed(1)}px,${P.y.toFixed(1)}px) scale(${clamp(1.12-dist/260,.72,1.05).toFixed(2)})`)}
+    used.push([P.x,P.y]);cls(m.e,'named',c<H*.16&&!clash);cls(m.e,'bare',clash);xf(m.e,`translate(${P.x.toFixed(1)}px,${P.y.toFixed(1)}px)`);cls(m.e,'mid',dist>45&&dist<=110);cls(m.e,'far',dist>110)}
    for(let i=n;i<E.length;i++){op(E[i].e,0);op(E[i].pip,0)}
    n=0;const ob=ctx.story?.objectives||[];
    for(let i=0;i<ob.length;i++){const o=ob[i];if(o.state!=='active'||!o.pos||typeof o.pos.x!=='number')continue;const m=O[n]||(O[n]=mkO());n++;

@@ -16,7 +16,7 @@ export function createReticle(ctx,root){
   const path=k=>{const e=half*k,x=Math.sin(e)*r,y=-Math.cos(e)*r,t=-r-H*(.55+k*.9);g.beginPath();g.arc(0,0,r,-Math.PI/2-e,-Math.PI/2+e);g.quadraticCurveTo(x*.72,y-H*.75*k,0,t);g.quadraticCurveTo(-x*.72,y-H*.75*k,-x,y);g.closePath()};
   path(1);g.fillStyle='rgba(15,10,8,.62)';g.fill();g.strokeStyle='rgba(244,234,216,.85)';g.lineWidth=1.3*R;g.stroke();if(fill>.02){path(clamp(fill,.12,1));g.fillStyle=col;g.fill()}g.restore()}
  let u=16;const rem16=()=>u;
- return{fit(){u=rem();R=u/16;S.fit(Math.round(24*u),Math.round(24*u));key=''},reset(){dmg.length=0;spotted.clear();hit=0},
+ return{fit(){u=rem();R=u/16;const n=2*Math.round(12*u);S.fit(n,n);key=''},reset(){dmg.length=0;spotted.clear();hit=0},
   update(dt,overlay){const P=ctx.player,W=ctx.weapons||{};hit-=dt;
    for(let i=dmg.length;i--;)if((dmg[i].t-=dt)<=0)dmg.splice(i,1);for(const[e,t]of spotted)t<=dt||!e.alive?spotted.delete(e):spotted.set(e,t-dt);
    const hide=W.aiming||P.sprinting||P.handsBusy||overlay||(P.mode&&P.mode!=='walk');alpha=clamp(alpha+(hide?-1:1)*dt*8,0,1);
