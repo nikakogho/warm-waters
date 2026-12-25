@@ -36,6 +36,7 @@ export function terrain(G,mats,scene,B,C,river){const{H,nx,nz,ix}=G,cols=[];
 export function streamAndBridges(G,mats,scene,B,C){const S=G.stream,H=G.heightAt;
  // water ribbon
  {const p=[],u=[],I=[];let d=0;S.forEach((s,k)=>{if(k)d+=Math.hypot(s.x-S[k-1].x,s.z-S[k-1].z);const w=s.gorge?1.75:s.x<-150?1.6:2.7,y=s.y+(s.gorge?.16:.13);p.push(s.x-s.tz*w,y,s.z+s.tx*w,s.x+s.tz*w,y,s.z-s.tx*w);u.push(0,d,w*2,d);if(k&&!(S[k-1].y-s.y>.8)){const a=(k-1)*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(I);g.computeVertexNormals();if(g.attributes.normal.getY(0)<0){for(let k=0;k<I.length;k+=3)[I[k],I[k+1]]=[I[k+1],I[k]];g.setIndex(I);g.computeVertexNormals()}
+  {const N=g.attributes.normal;for(let k=0;k<N.count;k++)if(!(Math.abs(N.getX(k))+Math.abs(N.getY(k))+Math.abs(N.getZ(k))>1e-4))N.setXYZ(k,0,1,0)} // unused strip vertices have no faces: zero normals made NaN pixels
   const m=new THREE.Mesh(g,mats.water({color:0x6c8a78,alpha:.72,scale:2.6,flow:2.2,amp:.22,foam:1.32}));m.name='w:stream';m.receiveShadow=true;scene.add(m)}
  // masonry channel walls through town: .52 m parapet, dropped to deck level where bridges cross
  const CH=G.CH,KB=.52,vis=S.filter(s=>!s.gorge&&s.x>-150&&s.z<112),atBridge=(x,z)=>G.bridges.find(b=>!b.gorge&&Math.abs((x-b.x)*-b.dz+(z-b.z)*b.dx)<b.half+.16&&Math.abs((x-b.x)*b.dx+(z-b.z)*b.dz)<4.8);

@@ -31,5 +31,8 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
   for(const n of ORDER)ctx[n].update?.(ctx.dt,dt);for(const n of ORDER)ctx[n].lateUpdate?.(ctx.dt,dt);ctx.input.endFrame();if(draw)ctx.render(ctx.dt)};
  ctx.step=(s,h=1/30)=>{for(let t=0;t<s;t+=h)tick(h,false);ctx.render(0)};
  ctx.hold=Q.get('hold')==='1';                                   // ?hold=1: no automatic loop, tests drive step()
- const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(!ctx.hold)tick(dt)};requestAnimationFrame(loop);
+ // Slow computers: step quality down until it is playable, unless the player picked a level.
+ let slowT=0,slowN=0,userQ=ctx.settings.quality;const autoQ=raw=>{if(ctx.state!=='playing'||raw>1||document.hidden){slowT=slowN=0;return}if(ctx.settings.quality!==userQ){userQ=null;return}if(userQ===null)return;
+  slowT+=raw;if(++slowN<120)return;const avg=slowT/slowN;slowT=slowN=0;const next=avg>1/38?{high:'medium',medium:'low'}[userQ]:null;if(next){userQ=ctx.settings.quality=next;ctx.ui.toast?.('Graphics set to '+next+' for smoother play')}};
+ const loop=now=>{requestAnimationFrame(loop);const raw=(now-last)/1000,dt=Math.min(.05,raw);last=now;if(!ctx.hold){tick(dt);autoQ(raw)}};requestAnimationFrame(loop);
 })().catch(e=>{console.error(e);boot.textContent='Failed to load: '+e.message;ctx.errors.push(e.stack)});
