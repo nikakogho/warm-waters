@@ -1,16 +1,50 @@
 {
-  "name": "tbilisi-game",
-  "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
-  "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+ "name": "warm-water",
+ "version": "0.2.0",
+ "description": "",
+ "main": "desktop/main.cjs",
+ "scripts": {
+  "start": "electron .",
+  "dist:win": "electron-builder --win zip --x64",
+  "dist": "electron-builder"
+ },
+ "keywords": [],
+ "author": "",
+ "license": "ISC",
+ "productName": "Warm Water",
+ "private": true,
+ "devDependencies": {
+  "electron": "^45.8.2",
+  "electron-builder": "^26.18.0",
+  "three": "^0.180.0",
+  "three-mesh-bvh": "^0.9.1"
+ },
+ "build": {
+  "appId": "ge.warmwater.game",
+  "productName": "Warm Water",
+  "directories": {
+   "output": "dist"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "dependencies": {
-    "three": "^0.180.0",
-    "three-mesh-bvh": "^0.9.1"
+  "files": [
+   "desktop/**",
+   "index.html",
+   "src/**",
+   "!src/**/test/**",
+   "!src/**/tests/**",
+   "!**/*.md",
+   "lib/**",
+   "assets/**"
+  ],
+  "asar": true,
+  "win": {
+   "target": "zip",
+   "signAndEditExecutable": false
+  },
+  "mac": {
+   "target": "zip"
+  },
+  "linux": {
+   "target": "zip"
   }
+ }
 }
