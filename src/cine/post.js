@@ -5,7 +5,7 @@ import {Pass} from 'three/addons/postprocessing/Pass.js';
 import {ShaderPass} from 'three/addons/postprocessing/ShaderPass.js';
 import {createAO} from './ao.js';
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
-const FINAL={uniforms:{tDiffuse:{value:null},exposure:{value:.80},time:{value:0},hurt:{value:0},low:{value:0},sat:{value:1.0},vig:{value:.30},grain:{value:.022},fade:{value:0},asp:{value:1.6},px:{value:new THREE.Vector2()},aa:{value:0},tAO:{value:null},aoK:{value:0}},
+const FINAL={uniforms:{tDiffuse:{value:null},exposure:{value:.80},time:{value:0},hurt:{value:0},low:{value:0},sat:{value:1.04},vig:{value:.30},grain:{value:.022},fade:{value:0},asp:{value:1.6},px:{value:new THREE.Vector2()},aa:{value:0},tAO:{value:null},aoK:{value:0}},
  vertexShader:'varying vec2 vUv;void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
  fragmentShader:`uniform sampler2D tDiffuse,tAO;uniform float aoK,exposure,time,hurt,low,sat,vig,grain,asp,aa;uniform vec2 px;varying vec2 vUv;
  vec3 aces(vec3 c){const mat3 I=mat3(.59719,.07600,.02840,.35458,.90834,.13383,.04823,.01566,.83777),O=mat3(1.60475,-.10208,-.00327,-.53108,1.10813,-.07276,-.07367,-.00605,1.07602);

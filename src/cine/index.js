@@ -34,7 +34,7 @@ export async function create(ctx){
    if(ctx.state==='dead')fx.deathCam(rawDt);else dir.update(rawDt);
    warm+=(warmTo-warm)*Math.min(1,rawDt*.35);lights.warm(warm);sky.uniforms.warm.value=warm;
    hurt=Math.max(0,hurt-rawDt*1.9);const pl=ctx.player,u=post.u;if(u){u.time.value=(u.time.value+rawDt)%97;u.hurt.value=hurt;
-    const inGame=['playing','dead','paused'].includes(ctx.state),hp=pl?pl.health/pl.maxHealth:1,low=!inGame?0:ctx.state==='dead'?1:THREE.MathUtils.clamp((.38-hp)/.38,0,1);u.low.value+=(low-u.low.value)*Math.min(1,rawDt*3);u.sat.value=1.0+.06*warm}
+    const inGame=['playing','dead','paused'].includes(ctx.state),hp=pl?pl.health/pl.maxHealth:1,low=!inGame?0:ctx.state==='dead'?1:THREE.MathUtils.clamp((.38-hp)/.38,0,1);u.low.value+=(low-u.low.value)*Math.min(1,rawDt*3);u.sat.value=1.04+.06*warm}
    vap.update(clock);vap.steam.u.amount.value=dir.steam},
   frame(id,t=0){return dir.frame(id,t)}};
  return o}

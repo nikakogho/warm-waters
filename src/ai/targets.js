@@ -2,6 +2,7 @@ import {Vector3,Ray} from 'three';
 import {TYPES,PART,clamp,wrap,yawTo,d2,d3} from './types.js';
 import {hear} from './perception.js';
 // Being shot at: raycast against hit zones, damage, death, takedowns, blast.
+const QUIET=/^(takedown|knife|melee|rock|crossbow|pistol)$/;
 const r=new Ray(),a=new Vector3(),b=new Vector3(),c=new Vector3();
 export function raycast(A,o,d,max=300){r.origin.copy(o);r.direction.copy(d).normalize();let best=null,bt=max,part='';
  for(const e of A.enemies){if(!e.alive)continue;c.copy(e.pos);c.y+=.95;if(r.distanceSqToPoint(c)>1.7)continue;const along=c.sub(o).dot(r.direction);if(along<-1.3||along-1.3>max)continue;
@@ -15,7 +16,7 @@ export function damage(A,e,i={}){if(!e.alive)return;const mul=i.part==='head'?TY
  if(i.by==='player'||i.by===undefined){ // he knows roughly where that came from
   if(e.sees<=0){const D=d3(e.pos,A.P.pos),err=i.weapon==='rock'?2:2+D*.12;e.mem.pos.copy(A.P.pos);e.mem.pos.x+=(Math.random()-.5)*err*2;e.mem.pos.z+=(Math.random()-.5)*err*2;A.paths.snap(e.mem.pos,e.mem.pos);e.mem.t=A.t;e.mem.known=true}
   if(e.state!=='combat'&&e.state!=='alarm')A.engage(e);A.report(e,true)}}
-export function kill(A,e,i={}){if(!e.alive)return;const stealth=(e.state!=='combat'&&e.state!=='alarm')||(e.shoutT>0&&A.level!=='combat');
+export function kill(A,e,i={}){if(!e.alive)return;const stealth=e.state!=='combat'&&e.state!=='alarm'&&e.awareness<1&&(i.by??'player')==='player'&&(!!i.takedown||QUIET.test(i.weapon?.id??i.weapon??'')); // unaware victim AND a quiet weapon
  e.alive=false;e.health=0;e.awareness=0;e.sees=0;e.token=0;e.state='dead';e.spot=null;e.claim=null;e.chat=null;A.paths.cancel(e);e.path=null;A.alive--;
  A.glint?.off(e);e.actor.highlight?.(false);e.actor.aimAt?.(null);e.actor.die?.({dir:i.dir,part:i.part,takedown:i.takedown,weapon:i.weapon});
  const s=A.ctx.stats;s.kills=(s.kills||0)+1;if(stealth)s.stealthKills=(s.stealthKills||0)+1;if(i.part==='head')s.headshots=(s.headshots||0)+1;

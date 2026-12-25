@@ -6,7 +6,7 @@ export function create(ctx){const{THREE}=ctx;
   // extras (docs/BOARD.md)
   mode:'walk',sprinting:false,sliding:false,grounded:false,speed:0,surface:'stone',bobPhase:0,bobAmp:0,lean:0,binoculars:false,binocZoom:2.5,tagProgress:0,tagTarget:null,healing:0,lowHealth:false,blocked:false,rockAim:false,interactProgress:0,
   stepOffset:0,landDip:0,mantleT:0,tdT:0,shoveT:0,throwT:0,cam:null,rockLanding:new THREE.Vector3(),
-  get handsBusy(){return P.binoculars||P.mode!=='walk'||P.healing>0||P.rockAim||P.throwT>0||P.shoveT>0||!P.alive}};
+  get zoom(){return P.binoculars?P.binocZoom:1},get handsBusy(){return P.binoculars||P.mode!=='walk'||P.healing>0||P.rockAim||P.throwT>0||P.shoveT>0||!P.alive}};
  const move=createMovement(ctx,P),view=createView(ctx,P,move),stealth=createStealth(ctx,P,move);
  const health=createHealth(ctx,P,view),combat=createCombat(ctx,P,move,view),gadgets=createGadgets(ctx,P,move,view),interact=createInteract(ctx,P,move,combat),hands=createHands(ctx,P);
  P.eye=()=>view.eye(new THREE.Vector3());P.addRecoil=(p,y=0)=>view.recoil(p,y);P.stopSprint=()=>move.stopSprint();P.teleport=(p,yaw)=>{move.teleport(p);if(yaw!=null)P.yaw=yaw};P._={move,view,stealth,health,combat,gadgets,interact,hands};
