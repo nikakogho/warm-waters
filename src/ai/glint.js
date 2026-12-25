@@ -1,0 +1,8 @@
+// Scope glint: one additive sprite per sniper. Faint when he scans your way (useful for scouting), swelling while he charges a shot.
+export function makeGlint(A){const{THREE,scene}=A.ctx,cv=document.createElement('canvas');cv.width=cv.height=64;const g=cv.getContext('2d');let q=g.createRadialGradient(32,32,0,32,32,30);q.addColorStop(0,'rgba(255,255,255,1)');q.addColorStop(.18,'rgba(255,240,205,.85)');q.addColorStop(.5,'rgba(255,190,120,.18)');q.addColorStop(1,'rgba(255,170,90,0)');g.fillStyle=q;g.fillRect(0,0,64,64);
+ g.globalCompositeOperation='lighter';q=g.createLinearGradient(0,32,64,32);q.addColorStop(0,'rgba(255,220,170,0)');q.addColorStop(.5,'rgba(255,245,225,.9)');q.addColorStop(1,'rgba(255,220,170,0)');g.fillStyle=q;g.fillRect(0,31,64,2);g.fillRect(31,8,2,48);
+ const map=new THREE.CanvasTexture(cv),live=new Map(),v=new THREE.Vector3();
+ return{update(){for(const e of A.enemies){if(e.type!=='sniper'||!e.alive)continue;let s=live.get(e);if(!s){s=new THREE.Sprite(new THREE.SpriteMaterial({map,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,fog:false}));s.renderOrder=5;scene.add(s);live.set(e,s)}
+   v.subVectors(A.P.eye,e.eye);const d=v.length()||1,f=-(v.x*Math.sin(e.yaw)+v.z*Math.cos(e.yaw))/d,idle=Math.max(0,(f-.93)/.07)*(.35+.25*Math.sin(A.t*2.3+e.n)),k=e.charge>0?.35+e.charge*1.5+.15*Math.sin(A.t*30)*e.charge:idle*.5;
+   s.visible=k>.02&&d>8;if(!s.visible)continue;s.position.copy(e.eye).addScaledVector(v,.45/d);s.scale.setScalar(k*(.4+d*.022));s.material.opacity=Math.min(1,.4+k*.6)}},
+  off(e){const s=live.get(e);if(s){s.removeFromParent();s.material.dispose();live.delete(e)}},reset(){for(const e of [...live.keys()])this.off(e)}}}

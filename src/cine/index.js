@@ -1,0 +1,40 @@
+// Cinematography & lighting. See docs/CONTRACT.md. Test any shot with cine.frame(id,t) (ids: menu, intro and outro shot ids; t 0..1).
+import * as THREE from 'three';
+import {patchFog,SUN} from './look.js';
+import {createSky,createLights} from './sky.js';
+import {createBackdrop,farHeight} from './backdrop.js';
+import {createVapour} from './vapour.js';
+import {createPost,QUALITY} from './post.js';
+import {createCamFx} from './camfx.js';
+import {createDirector} from './director.js';
+import {gondola} from './gondola.js';
+patchFog();
+export async function create(ctx){
+ const {renderer:R,scene,camera:cam,bus}=ctx,bg=new THREE.Scene(),raw=R.render.bind(R);
+ const sky=createSky(ctx,bg),lights=createLights(ctx,bg),fx=createCamFx(ctx),post=createPost(ctx,bg);
+ let vap,dir,back,warm=0,warmTo=0,hurt=0,clock=0,shadowT=0;const P=new THREE.Vector3(),F=new THREE.Vector3();
+ const setQ=()=>{const q=ctx.settings.quality||'high';if(q===post.quality)return;const o=post.apply(q);lights.size(o.shadow)};
+ ctx.render=dt=>{setQ();fx.apply();cam.updateMatrixWorld();const fc=dir?.playing?dir.focusExt:null,e=fc??QUALITY[post.quality].ext;
+  // centre the shadow box a little ahead of the camera
+  cam.getWorldPosition(P);F.set(0,0,-1).applyQuaternion(cam.quaternion).setY(0);if(F.lengthSq()>1e-4)F.normalize();
+  if(dir?.playing&&dir.focus)P.copy(dir.focus);else P.addScaledVector(F,e*.62);const sh=lights.sun.shadow;sh.autoUpdate=post.quality==='high'||!!dir?.playing;if(!sh.autoUpdate&&(shadowT^=1))sh.needsUpdate=true;lights.follow(P,e);post.render(dt||.016);fx.restore()};
+ const o={shake:fx.shake,kick:fx.kick,focus:fx.focus,slowmo:fx.slowmo,sky,lights,post,fx,bg,SUN,
+  init(){lights.claim();back=createBackdrop(ctx,bg,ctx.world.farInner||330);vap=createVapour(ctx,bg,farHeight);scene.add(gondola());dir=createDirector(ctx,o);o.director=dir;o.vapour=vap;
+   setQ();
+   bus.on('resize',()=>{post.resize()});bus.on('settings',setQ);
+   bus.on('explosion',({pos,radius=6})=>{if(!pos)return;const d=pos.distanceTo(cam.getWorldPosition(P)),k=Math.max(0,1-d/(radius*7));if(k<=0)return;fx.shake(.25+1.1*k*k,.35+.75*k);F.copy(pos).sub(P).applyQuaternion(cam.quaternion.clone().invert());fx.kick(.05*k,0,(F.x>0?-1:1)*.05*k);if(d<radius*1.5)hurt=Math.max(hurt,.5)});
+   bus.on('player:damaged',({amount=8,from})=>{const k=Math.min(1,amount/35);hurt=Math.min(1,hurt+.35+k*.6);let r=1,p=.5;if(from?.isVector3){cam.getWorldPosition(P);F.copy(from).sub(P).normalize().applyQuaternion(cam.quaternion.clone().invert());r=F.x>0?1:-1;p=F.z<0?1:-.7}fx.kick(.022*p*(.5+k),0,.05*r*(.5+k));fx.shake(.12+.3*k,.25)});
+   bus.on('player:land',({speed=0})=>{if(speed>6)fx.kick(-Math.min(.05,(speed-5)*.006))});
+   bus.on('player:died',i=>{fx.die(i?.from||null)});
+   bus.on('outpost:cleared',()=>{if(ctx.state==='playing'){fx.slowmo(.22,1.9);fx.focus(.10,1.7)}});
+   bus.on('state',({state,prev})=>{if(state==='intro')dir.play('intro');else if(state==='outro')dir.play('outro');else if(dir.playing&&state!=='paused')dir.stop();if(state==='playing'||state==='menu')fx.clearDeath();if(state==='menu')dir.menu();warmTo=state==='outro'||state==='complete'?1:0;if(state==='intro')warm=0})},
+  reset(){dir?.stop();fx.reset();hurt=0;warm=warmTo=0},
+  update(){},
+  lateUpdate(dt,rawDt){clock+=ctx.state==='paused'?0:rawDt*(ctx.state==='playing'?ctx.timeScale:1);fx.update(rawDt);
+   if(ctx.state==='dead')fx.deathCam(rawDt);else dir.update(rawDt);
+   warm+=(warmTo-warm)*Math.min(1,rawDt*.35);lights.warm(warm);sky.uniforms.warm.value=warm;
+   hurt=Math.max(0,hurt-rawDt*1.9);const pl=ctx.player,u=post.u;if(u){u.time.value=(u.time.value+rawDt)%97;u.hurt.value=hurt;
+    const inGame=['playing','dead','paused'].includes(ctx.state),hp=pl?pl.health/pl.maxHealth:1,low=!inGame?0:ctx.state==='dead'?1:THREE.MathUtils.clamp((.38-hp)/.38,0,1);u.low.value+=(low-u.low.value)*Math.min(1,rawDt*3);u.sat.value=1.0+.06*warm}
+   vap.update(clock);vap.steam.u.amount.value=dir.steam},
+  frame(id,t=0){return dir.frame(id,t)}};
+ return o}

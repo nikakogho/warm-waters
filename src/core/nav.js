@@ -14,7 +14,8 @@ export class Nav{
   for(const n of this.nodes){n.blocked=false;for(let k=0;k<4;k++){dir.set(D[k][0],0,D[k][1]);if(this.ph.raycast(o.set(n.x,n.y+.9,n.z),dir,.35)){n.blocked=true;break}}
    if(n.id%4000===0)await new Promise(r=>setTimeout(r))}
   for(const n of this.nodes){n.nb=[];if(n.blocked)continue;for(const[dx,dz,c]of D){const i=n.i+dx,j=n.j+dz;if(i<0||j<0||i>=this.nx||j>=this.nz)continue;
-    for(const m of this.cols[j*this.nx+i])if(!m.blocked&&Math.abs(m.y-n.y)<maxStep*c){o.set(n.x,Math.max(n.y,m.y)+.6,n.z);dir.set(m.x-n.x,0,m.z-n.z);if(!this.ph.raycast(o,dir,cell*c))n.nb.push([m,c*cell+Math.abs(m.y-n.y)])}}}}
+    for(const m of this.cols[j*this.nx+i])if(!m.blocked&&Math.abs(m.y-n.y)<maxStep*c){const dy=Math.abs(m.y-n.y);if(dy>.46){const g=this.ph.raycast(o.set((n.x+m.x)/2,Math.max(n.y,m.y)+.5,(n.z+m.z)/2),dir.set(0,-1,0),2);if(!g||Math.abs(g.point.y-(n.y+m.y)/2)>dy*.5-.04)continue}
+     o.set(n.x,Math.max(n.y,m.y)+.6,n.z);dir.set(m.x-n.x,0,m.z-n.z);if(!this.ph.raycast(o,dir,cell*c))n.nb.push([m,c*cell+Math.abs(m.y-n.y)])}}}}
  nearest(p,rad=4){const ci=Math.floor((p.x-this.b.min.x)/this.cell),cj=Math.floor((p.z-this.b.min.z)/this.cell);let best=null,bd=1e9;
   for(let r=0;r<=rad&&(!best||r<2);r++)for(let j=cj-r;j<=cj+r;j++)for(let i=ci-r;i<=ci+r;i++){if(i<0||j<0||i>=this.nx||j>=this.nz||Math.max(Math.abs(i-ci),Math.abs(j-cj))!==r)continue;for(const n of this.cols[j*this.nx+i]){if(n.blocked||!n.nb.length)continue;const d=(n.x-p.x)**2+(n.z-p.z)**2+3*(n.y-p.y)**2;if(d<bd){bd=d;best=n}}}
   return best}

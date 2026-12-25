@@ -1,0 +1,12 @@
+// Allocation-free quaternion/vector helpers on flat arrays (offsets are element indices).
+const{sin,cos,sqrt,abs}=Math;
+export const qEuler=(o,i,x,y,z)=>{const a=cos(x/2),b=cos(y/2),c=cos(z/2),d=sin(x/2),e=sin(y/2),f=sin(z/2);o[i]=d*b*c+a*e*f;o[i+1]=a*e*c-d*b*f;o[i+2]=a*b*f-d*e*c;o[i+3]=a*b*c+d*e*f}; // YXZ
+export const qMul=(o,i,A,a,B,b)=>{const ax=A[a],ay=A[a+1],az=A[a+2],aw=A[a+3],bx=B[b],by=B[b+1],bz=B[b+2],bw=B[b+3];o[i]=ax*bw+aw*bx+ay*bz-az*by;o[i+1]=ay*bw+aw*by+az*bx-ax*bz;o[i+2]=az*bw+aw*bz+ax*by-ay*bx;o[i+3]=aw*bw-ax*bx-ay*by-az*bz};
+export const rot=(o,i,Q,q,x,y,z)=>{const qx=Q[q],qy=Q[q+1],qz=Q[q+2],qw=Q[q+3],tx=2*(qy*z-qz*y),ty=2*(qz*x-qx*z),tz=2*(qx*y-qy*x);o[i]=x+qw*tx+qy*tz-qz*ty;o[i+1]=y+qw*ty+qz*tx-qx*tz;o[i+2]=z+qw*tz+qx*ty-qy*tx};
+export const unrot=(o,i,Q,q,x,y,z)=>{const qx=-Q[q],qy=-Q[q+1],qz=-Q[q+2],qw=Q[q+3],tx=2*(qy*z-qz*y),ty=2*(qz*x-qx*z),tz=2*(qx*y-qy*x);o[i]=x+qw*tx+qy*tz-qz*ty;o[i+1]=y+qw*ty+qz*tx-qx*tz;o[i+2]=z+qw*tz+qx*ty-qy*tx};
+export const qBasis=(o,i,xx,xy,xz,yx,yy,yz,zx,zy,zz)=>{const t=xx+yy+zz;let s;if(t>0){s=.5/sqrt(t+1);o[i+3]=.25/s;o[i]=(yz-zy)*s;o[i+1]=(zx-xz)*s;o[i+2]=(xy-yx)*s}else if(xx>yy&&xx>zz){s=2*sqrt(Math.max(1+xx-yy-zz,1e-6));o[i+3]=(yz-zy)/s;o[i]=.25*s;o[i+1]=(yx+xy)/s;o[i+2]=(zx+xz)/s}else if(yy>zz){s=2*sqrt(Math.max(1+yy-xx-zz,1e-6));o[i+3]=(zx-xz)/s;o[i]=(yx+xy)/s;o[i+1]=.25*s;o[i+2]=(zy+yz)/s}else{s=2*sqrt(Math.max(1+zz-xx-yy,1e-6));o[i+3]=(xy-yx)/s;o[i]=(zx+xz)/s;o[i+1]=(zy+yz)/s;o[i+2]=.25*s}};
+export const qSlerp=(o,i,A,a,B,b,t)=>{let d=A[a]*B[b]+A[a+1]*B[b+1]+A[a+2]*B[b+2]+A[a+3]*B[b+3],s=d<0?-1:1;const u=1-t;s*=t;let x=A[a]*u+B[b]*s,y=A[a+1]*u+B[b+1]*s,z=A[a+2]*u+B[b+2]*s,w=A[a+3]*u+B[b+3]*s;const l=1/(sqrt(x*x+y*y+z*z+w*w)||1);o[i]=x*l;o[i+1]=y*l;o[i+2]=z*l;o[i+3]=w*l};
+// Orientation whose -y axis follows (dx,dy,dz) and whose x axis is as close as possible to (hx,hy,hz)
+export const qLimb=(o,i,dx,dy,dz,hx,hy,hz)=>{let l=1/(sqrt(dx*dx+dy*dy+dz*dz)||1);const yx=-dx*l,yy=-dy*l,yz=-dz*l;let d=hx*yx+hy*yy+hz*yz;hx-=yx*d;hy-=yy*d;hz-=yz*d;l=sqrt(hx*hx+hy*hy+hz*hz);if(l<1e-4){if(abs(yx)<.9){hx=1-yx*yx;hy=-yx*yy;hz=-yx*yz}else{hx=-yz*yx;hy=-yz*yy;hz=1-yz*yz}l=sqrt(hx*hx+hy*hy+hz*hz)||1}hx/=l;hy/=l;hz/=l;qBasis(o,i,hx,hy,hz,yx,yy,yz,hy*yz-hz*yy,hz*yx-hx*yz,hx*yy-hy*yx)};
+export const wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a};
+export const damp=(a,b,k,dt)=>a+(b-a)*(1-Math.exp(-k*dt));

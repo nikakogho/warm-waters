@@ -1,0 +1,67 @@
+import {Vector3} from 'three';
+import {TYPES,clamp,wrap,yawTo,d2,d3,rnd} from './types.js';
+import {go,halt} from './move.js';
+import {dropToken} from './fire.js';
+// Firefight behaviour. Roles are handed out by the squad (assign): hold = cover and peek, flank, hunt, guard, retreat; heavy / sniper have their own.
+const a=new Vector3(),b=new Vector3(),c=new Vector3(),t=new Vector3();
+const eyeAt=(p,h,o)=>o.set(p.x,p.y+h,p.z);
+// Is p a place where crouching hides me from the target, with a spot to shoot from? -> {hide,peek,low}|null
+function rate(A,e,p){eyeAt(e.mem.pos,1.55,t);if(A.los(eyeAt(p,.75,a),t))return null;if(A.los(eyeAt(p,1.6,a),t))return{hide:p.clone(),peek:p.clone(),low:true};
+ const dx=t.x-p.x,dz=t.z-p.z,l=Math.hypot(dx,dz)||1;for(const s of[1.2,-1.2,2,-2]){c.set(p.x-dz/l*s,p.y,p.z+dx/l*s);if(A.paths.ok(c.x,c.y,c.z,.6)&&A.los(eyeAt(c,1.6,b),t))return{hide:p.clone(),peek:c.clone(),low:false}}return null}
+function findSpot(A,e,lo,hi,ideal){const C=[],T=e.mem.pos;const add=(p,bonus)=>{const d=d2(p,T);if(d<lo||d>hi||Math.abs(p.y-e.pos.y)>7)return;for(const q of A.enemies)if(q!==e&&q.alive&&q.spot&&d2(q.spot.hide,p)<1.8)return;C.push([d2(p,e.pos)+Math.abs(d-ideal)*.45+Math.random()*4-bonus,p])};
+ for(const k of A.cover)if(Math.abs(k.x-e.pos.x)<24&&Math.abs(k.z-e.pos.z)<24)add(k,5);
+ for(let i=0;i<7;i++)add(A.paths.near(e.pos,14,new Vector3()),0);
+ C.sort((x,y)=>x[0]-y[0]);for(let i=0;i<Math.min(6,C.length);i++){const s=rate(A,e,C[i][1]);if(s)return s}return null}
+function retreatSpot(A,e){eyeAt(e.mem.pos,1.55,t);const d0=d2(e.pos,e.mem.pos);let best=null,bs=1e9;for(let i=0;i<10;i++){const p=A.paths.near(e.pos,18,new Vector3()),d=d2(p,e.mem.pos);if(d<Math.min(d0,14)||A.los(eyeAt(p,1.2,a),t))continue;const s=d2(p,e.pos)-d*.4;if(s<bs){bs=s;best=p}}return best}
+export function enterCombat(A,e){halt(A,e);e.chat=null;e.claim=null;e.curious=false;e.awareness=1;e.role=null;e.spot=null;e.spotCd=rnd(0,.5);e.phase='';e.crouch=false;e.canShoot=true;e.flankCd=rnd(3,7);e.charge=0;e.bursts=0;e.shotsHere=0;e.suppressN=2;A.enter(e,'combat');e.actor.play?.('aim')}
+const sameRole=(e,r)=>{if(e.role===r)return;e.role=r;e.phase='';e.spot=null;e.canShoot=r!=='retreat';e.crouch=false};
+export function assign(A){const S=A.squad,age=A.t-S.t,D=A.D,L=[];let guards=0,flank=0,hunt=0;
+ for(const e of A.enemies){if(!e.alive||e.state!=='combat')continue;if(e.type==='heavy'||e.type==='sniper'){e.role=e.type;continue}
+  const d=d2(e.pos,e.mem.pos);if(!e.role)sameRole(e,d>58&&!e.reinf?'guard':'hold');
+  if(e.role==='retreat')continue;if(e.role==='guard'){if(e.sees>0&&d<55)sameRole(e,'hold');else{guards++;continue}}
+  if(e.type==='officer')continue;if(e.role==='flank')flank++;if(e.role==='hunt')hunt++;L.push(e)}
+ L.sort((x,y)=>d2(x.pos,S.pos)-d2(y.pos,S.pos));
+ const wantHunt=age>4.2?Math.min(1+D.flankers,Math.max(1,Math.ceil(L.length*.6))):0;
+ if(age<1.2)for(const e of L)if(e.role==='hunt'){sameRole(e,'hold');hunt--}
+ for(const e of L){if(hunt<wantHunt&&(e.role==='hold')&&e.reload<=0){sameRole(e,'hunt');e.flankSide=hunt%2?(e.n&1?1:-1):0;hunt++;A.bark(e,'hunt')}
+  else if(!wantHunt&&flank<D.flankers&&L.length>1&&A.combatT>4&&e.role==='hold'&&e.flankCd<=0&&e!==L[0]){const d=d2(e.pos,S.pos);if(d>9&&d<55){sameRole(e,'flank');e.flankSide=flank%2?-A.flankSign:A.flankSign;flank++;A.bark(e,'flank')}}}
+ // pull distant guards in one at a time as the fight drags on or thins out
+ A.pullT-=1;if(guards&&(A.pullT<=0||L.length<3)){A.pullT=9;let g=null,gd=1e9;for(const e of A.enemies)if(e.alive&&e.state==='combat'&&e.role==='guard'){const d=d2(e.pos,S.pos);if(d<gd){gd=d;g=e}}if(g){sameRole(g,'hold')}}}
+export function thinkCombat(A,e,dt){const S=A.squad,T=TYPES[e.type],age=A.t-S.t;e.flankCd-=dt;e.spotCd-=dt;e.pt2-=dt;
+ if(S.known&&S.t>e.mem.t+.3){e.mem.pos.copy(S.pos);e.mem.vel.copy(S.vel);e.mem.t=S.t}
+ if(e.busyT>0)return;if(!e.role)assign(A);
+ const d=d2(e.pos,e.mem.pos);
+ if(e.health<e.maxHealth*.38&&!e.fled&&(e.type==='rifleman'||e.type==='officer')&&A.alive>1){e.fled=true;const p=retreatSpot(A,e);if(p){sameRole(e,'retreat');dropToken(e,3);go(A,e,p,T.run);e.pt2=rnd(5,8);A.bark(e,'hurt',true)}}
+ switch(e.role){
+ case'retreat':if(e.arrived&&!e.waiting){e.crouch=true;if(e.pt2<=0||(e.sees>0&&d<9))sameRole(e,'hold')}return;
+ case'guard':e.canShoot=true;if(e.pt2<=0&&!e.path&&e.sees<=0){e.pt2=rnd(5,9)}return;
+ case'heavy':return heavy(A,e,d,age);
+ case'sniper':return sniper(A,e,d);
+ case'flank':return flank(A,e,d);
+ case'hunt':return hunt(A,e,d);
+ default:return hold(A,e,dt,d,age)}}
+function hold(A,e,dt,d,age){const T=TYPES[e.type],far=e.type==='officer';e.wait-=dt;
+ if(e.phase==='move'){if(e.waiting)return;if(e.arrived){e.phase='hide';e.wait=rnd(.2,.9);e.canShoot=false}else{e.canShoot=d2(e.pos,e.goal)<5;if(e.sees>0&&d<8&&d2(e.pos,e.goal)>7){halt(A,e);e.spot=null;e.phase='';e.canShoot=true;e.spotCd=2.5}}return}
+ if(e.phase==='hide'){e.crouch=true;e.canShoot=false;if(e.sees>0&&e.st>.5){e.spot=null;e.phase='';e.crouch=false;e.canShoot=true;e.spotCd=rnd(.5,1.5);return}
+  if(e.wait<=0&&e.reload<=0){e.phase='peek';e.wait=rnd(3,5);e.bursts=0;if(e.spot.low)e.crouch=false;else{e.crouch=false;go(A,e,e.spot.peek,2.6,{direct:true})}e.canShoot=true}return}
+ if(e.phase==='peek'){const spent=e.bursts>=2&&e.token<=0;if(e.reload>0||e.wait<=0||spent){
+   if(e.bursts===0&&age<2.5&&e.sees<=0){e.spot=null;e.phase='';e.spotCd=0;return}   // he can't be seen from here any more: move
+   e.phase='hide';e.wait=rnd(.9,2.1)*(e.reload>0?1.6:1);e.bursts=0;e.canShoot=false;dropToken(e);if(!e.spot.low){go(A,e,e.spot.hide,2.6,{direct:true})}
+   if(Math.random()<.22){e.spot=null;e.phase='';e.spotCd=0}}return}
+ // no cover yet
+ if(e.spotCd<=0&&A.spotBudget>0){A.spotBudget--;const s=far?findSpot(A,e,16,48,28):findSpot(A,e,6,36,17);if(s){e.spot=s;e.phase='move';const D=d2(e.pos,s.hide);go(A,e,s.hide,D>5?T.run:2.8);e.canShoot=false;return}
+  e.spotCd=rnd(2,3.5)}
+ e.canShoot=true;                                                              // caught in the open: keep moving sideways, close in if too far
+ if(!e.path&&!e.waiting&&e.wait<=0){e.wait=rnd(1.4,2.8);const dx=(e.pos.x-e.mem.pos.x)/(d||1),dz=(e.pos.z-e.mem.pos.z)/(d||1),s=rnd(2,4)*(Math.random()<.5?-1:1),r=e.sees>0?(d>28?-3:d<9?3:0):d>16?-6:0;
+  a.set(e.pos.x-dz*s+dx*r,e.pos.y,e.pos.z+dx*s+dz*r);if(A.paths.ok(a.x,a.y,a.z))go(A,e,a,2.3)}}
+function flank(A,e,d){if(e.phase===''){const ang=Math.atan2(e.pos.z-e.mem.pos.z,e.pos.x-e.mem.pos.x);let ok=false;for(const k of[1.6,1.2,2,.8]){const y=ang+k*e.flankSide,R=clamp(d*.75,9,15);a.set(e.mem.pos.x+Math.cos(y)*R,e.mem.pos.y,e.mem.pos.z+Math.sin(y)*R);if(A.paths.snap(a,b,4)&&Math.abs(b.y-e.mem.pos.y)<6){ok=true;break}}
+   if(!ok){e.flankCd=9;sameRole(e,'hold');return}e.phase='run';e.canShoot=false;go(A,e,b.clone(),TYPES[e.type].run*.92,{avoid:{pos:e.mem.pos.clone(),r:10}});return}
+ if((e.arrived&&!e.waiting)||(e.sees>=.6&&d<13&&e.st>2)){halt(A,e);e.flankCd=rnd(11,17);sameRole(e,'hold');e.spotCd=1.5}}
+function hunt(A,e,d){if(e.sees>0){halt(A,e);sameRole(e,'hold');e.spotCd=1.2;return}
+ if(e.phase===''){e.phase='go';e.huntPos=e.mem.pos.clone();go(A,e,e.mem.pos,2.5,e.flankSide?{avoid:{pos:e.mem.pos.clone().setX(e.mem.pos.x+e.flankSide*4),r:9}}:{});return}
+ if(d2(e.huntPos,e.mem.pos)>3){e.phase='';return}
+ if((e.arrived&&!e.waiting)||(d<6.5&&A.los(e.eye,eyeAt(e.mem.pos,1,a))))A.lost(e)}
+function heavy(A,e,d,age){e.canShoot=true;e.crouch=false;if(e.sees>0&&d<11){if(e.path||e.waiting)halt(A,e);return}
+ if(age>5&&e.arrived&&!e.waiting&&d<4){A.lost(e);return}
+ if(e.pt2<=0&&(!e.path||d2(e.goal,e.mem.pos)>2.5)&&!e.waiting&&d>3){e.pt2=1.6;go(A,e,e.mem.pos,e.sees>0?1.5:TYPES.heavy.run);if(Math.random()<.3)A.bark(e,'advance')}}
+function sniper(A,e,d){e.canShoot=!e.path;if(e.shotsHere>=3&&e.sees<=0&&!e.path&&!e.waiting){e.shotsHere=0;A.paths.near(e.home,7,b);go(A,e,b.clone(),3)}}

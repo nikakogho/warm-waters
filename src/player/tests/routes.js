@@ -1,0 +1,20 @@
+// Walks the real map with injected input. run(g,{fuzz:seconds}) -> report
+export async function run(g,{fuzz=60,sprint=true,legs}={}){const{THREE,input,player:P,nav}=g,m=g.world.markers,out=[];const draw=g.render;g.render=()=>{};const tick=h=>g.step(h*.5,h);
+ g.ai.reset?.call;for(const e of g.ai.enemies||[]){e.pos&&0}
+ P.godMode=true;const targets=[];const add=(n,p)=>targets.push([n,p]);add('flag',m.flag.pos);for(const k of['alarms','cages','intel','enemySpawns'])for(const x of m[k]||[])add(k+':'+x.id,x.pos);(m.ammoCrates||[]).forEach((p,i)=>add('ammo'+i,p));(m.medkits||[]).forEach((p,i)=>add('medkit'+i,p));add('extraction',m.extraction.pos);(m.reinforcementSpawns||[]).forEach((x,i)=>add('reinf'+i,x.pos));add('spawn',m.playerSpawn.pos);
+ const f=v=>v.toArray().map(x=>+x.toFixed(1)).join(','),via=(legs||targets);let stuck=0;const rescues=P._.move.rescues;rescues.length=0;
+ function follow(name,to){const path=nav.path(P.pos,to,{maxNodes:200000});if(!path)return out.push('NOPATH '+name+' from '+f(P.pos)+' to '+f(to));let i=1,t=0,best=1e9,since=0,air=0,jerk=0,ly=null,lv=0,spd=0,n=0,hops=0;const where=[];const lim=30+path.reduce((a,p,k)=>k?a+p.distanceTo(path[k-1]):0,0)/2;
+  while(i<path.length&&t<lim){const q=path[i],dx=q.x-P.pos.x,dz=q.z-P.pos.z,d=Math.hypot(dx,dz);if(d<(i===path.length-1?.5:.45)&&Math.abs(q.y-P.pos.y)<1.6){i++;best=1e9;since=0;continue}
+   P.yaw=Math.atan2(-dx,-dz);P.pitch=0;input.set('forward',true);input.set('sprint',sprint&&d>2);if(d<best-.05){best=d;since=0}else since+=1/60;if(since>.45&&since<.47){input.set('jump',true);if(!hops++||hops<4)where.push(f(P.pos)+'>'+f(q))}else if(since>.7||since===0)input.set('jump',false);
+   if(since>2.2){stuck++;out.push('STUCK '+name+' at '+f(P.pos)+' -> '+f(q)+' d='+d.toFixed(2)+' grounded='+P.grounded+' wall='+P._.move.motor.hitWall+' steep='+P._.move.motor.s.steep+' mode='+P.mode);P.teleport(q.clone().setY(q.y+.1));i++;best=1e9;since=0;continue}
+   tick(1/60);t+=1/60;n++;if(!P.grounded&&P.mode==='walk')air++;const y=g.camera.position.y;if(ly!==null){const v=(y-ly)*60;jerk=Math.max(jerk,Math.abs(v-lv));lv=v}ly=y;spd+=P.speed}
+  input.clear();out.push((i>=path.length?'ok ':'TIMEOUT ')+name+' '+t.toFixed(0)+'s v='+(spd/n).toFixed(1)+' air='+(air/n*100).toFixed(0)+'% jerk='+jerk.toFixed(1)+(hops?' hops='+hops+' at '+where.join(' ; '):''))}
+ P.teleport(m.playerSpawn.pos.clone());for(const[n,p]of via)follow(n,p);
+ // fuzz: random stick, jumps and crouches from random nav spots; nothing may trap or lose the player
+ const R=(s=>()=>(s=(s*16807)%2147483647)/2147483647)(4242),V=new THREE.Vector3();let lost=0,wedged=0;if(!P.godMode)P.godMode=true;const nodes=[],seen=new Set(),Q=[nav.nearest(m.playerSpawn.pos)];seen.add(Q[0].id);while(Q.length){const n=Q.pop();nodes.push(n);for(const[q]of n.nb)if(!seen.has(q.id)){seen.add(q.id);Q.push(q)}}out.push('reachable nav cells '+nodes.length+' of '+nav.nodes.length);
+ for(let t=0,seg=0;t<fuzz;seg++){if(seg%8===0){const n=nodes[Math.floor(R()*nodes.length)];P.teleport(V.set(n.x,n.y+.05,n.z).clone());P._.move.setCrouch(false)}
+  P.yaw=R()*6.283;input.clear();input.set('forward',true);if(R()<.7)input.set('sprint',true);const a=P.pos.clone();for(let k=0;k<90;k++){if(k%30===10&&R()<.6)input.set('jump',true);if(k%30===20)input.set('jump',false);if(k===50&&R()<.2)input.tap('crouch');tick(1/60);t+=1/60}
+  if(P.pos.y<g.world.heightAt(P.pos.x,P.pos.z)-3){lost++;out.push('BELOW '+f(P.pos)+' ground '+g.world.heightAt(P.pos.x,P.pos.z).toFixed(1))}
+  // trapped: none of 8 headings (with jumps) gets us 1.5 m away
+  if(seg%8===7){const o=P.pos.clone(),y=P.yaw;let ok=false;for(let k=0;k<8&&!ok;k++){P.teleport(o.clone());P.yaw=k*.785;input.clear();input.set('forward',true);for(let j=0;j<50&&!ok;j++){if(j===8)input.set('jump',true);tick(1/60);t+=1/60;if(Math.hypot(P.pos.x-o.x,P.pos.z-o.z)>1.5)ok=true}}if(!ok){wedged++;out.push('TRAPPED '+f(o))}}}
+ input.clear();P.godMode=false;g.render=draw;out.push(`stuck ${stuck} lost ${lost} trapped ${wedged} rescues `+rescues.map(r=>r.why+'@'+f(r.at)).join(' | '));return out}

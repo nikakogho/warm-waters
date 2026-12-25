@@ -1,0 +1,50 @@
+// Actors: skinned procedural people. See docs/CONTRACT.md for the interface; extras are listed in README-style comments below.
+//  spawn(type,{look,variant,seat}) -> actor. play(): idle aim lower fire reload hit alert point salute sit stand surrender takedown throw talk cheer
+//  toast valve flag wave panic bound. play('hit',{dir,part}) reacts by direction. play('aim') raises the gun, aimAt(p) turns head+torso to p.
+import * as THREE from 'three';
+import {Kit,charMaterial} from './kit.js';import {resolved as resolve,resetSerial} from './types.js';import {B,NB} from './bones.js';import {Rig} from './rig.js';import {Ragdoll} from './ragdoll.js';import {rot} from './vmath.js';
+const geoCache=new Map();
+const geometry=(key,spec,lod)=>{const k=key+'|'+lod;let g=geoCache.get(k);if(!g){const kit=new Kit({lod});spec.build(kit);g=kit.build();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.5);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1.2,-.3,-1.2),new THREE.Vector3(1.2,2.2,1.2));geoCache.set(k,g)}return g};
+class Palette extends THREE.Skeleton{constructor(){const b=new Array(NB).fill(null).map(()=>null);super(b,b.map(()=>new THREE.Matrix4()));this.dirty=true;this.computeBoneTexture()}update(){if(this.dirty){this.boneTexture.needsUpdate=true;this.dirty=false}}}
+export function create(ctx){
+ const mat=charMaterial(),actors=new Set(),tmp=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0),org=new THREE.Vector3(),camP=new THREE.Vector3(),sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),pm=new THREE.Matrix4(),t4=new Float32Array(4);let frame=0;
+ const ground=(x,y,z)=>{const h=ctx.physics.raycast(org.set(x,y+.55,z),down,1.2);return h&&h.normal.y>.5?h.point.y:y};
+ // see-through silhouette: only where something nearer hides the person (GREATER depth), drawn before the actors themselves
+ const sils=new Map(),silMat=c=>{const k=new THREE.Color(c).getHex();let m=sils.get(k);if(!m){m=new THREE.MeshBasicMaterial({color:k,depthTest:true,depthWrite:false,depthFunc:THREE.GreaterDepth,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,opacity:.62,fog:false,toneMapped:false});
+   m.onBeforeCompile=s=>{s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vNv;varying vec3 vVv;').replace('#include <begin_vertex>','#include <begin_vertex>\nvec3 objectNormal=normal;').replace('#include <skinning_vertex>','#include <skinbase_vertex>\n#include <skinnormal_vertex>\n#include <skinning_vertex>').replace('#include <fog_vertex>','#include <fog_vertex>\nvNv=normalize(normalMatrix*objectNormal);vVv=normalize(-mvPosition.xyz);');s.vertexShader=s.vertexShader.replace(/#if defined \( USE_ENVMAP \) \|\| defined \( USE_SKINNING \)[\s\S]*?#endif/,'#include <skinbase_vertex>').replace('#include <skinbase_vertex>\n#include <skinnormal_vertex>','#include <skinnormal_vertex>');
+    s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vNv;varying vec3 vVv;').replace('#include <opaque_fragment>','#include <opaque_fragment>\nfloat rim=1.-abs(dot(normalize(vNv),normalize(vVv)));gl_FragColor=vec4(outgoingLight*(.65+rim*1.1),mix(.28,.95,smoothstep(.25,.85,rim)));')};
+   sils.set(k,m)}return m};
+ class Actor{
+  constructor(type,opts){const{key,spec}=resolve(type,opts);this.type=type;this.key=key;this.spec=spec;this.scale=spec.scale||1;this.root=new THREE.Group();this.root.name='actor:'+key;this.root.rotation.order='YXZ';this.pal=new Palette();spec.officer=key.startsWith('officer')||key==='named_belsky';
+   this.rig=new Rig(spec,this.pal.boneMatrices);this.rig.seat=opts?.seat;this.lod=1;this.geos=[null,null,null];this.mesh=new THREE.SkinnedMesh(this.geo(1),mat);const m=this.mesh;m.bindMode=THREE.DetachedBindMode;m.bind(this.pal,new THREE.Matrix4());m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);m.boundingBox=this.geo(1).boundingBox;m.castShadow=true;m.receiveShadow=true;m.renderOrder=1;m.scale.setScalar(this.scale);m.raycast=()=>{};
+   this.root.add(m);ctx.scene.add(this.root);this.dead=false;this.skip=0;this.acc=0;this.t=0;const hv=key.startsWith('heavy'),r=hv?1.3:1;
+   const Z=(part,r)=>({part,a:new THREE.Vector3(),b:new THREE.Vector3(),r}),s=this.scale;this.zones=[{part:'head',c:new THREE.Vector3(),r:(hv?.145:.128)*s},Z('body',.20*s*r),Z('body',.175*s*r),Z('legs',.095*s*r),Z('legs',.095*s*r),Z('legs',.07*s*r),Z('legs',.07*s*r),Z('arms',.065*s*r),Z('arms',.065*s*r),Z('arms',.055*s*r),Z('arms',.055*s*r)];actors.add(this);this.rig.dt=0;this.rig.snap=true;this.posed=false}
+  geo(l){return this.geos[l]||(this.geos[l]=geometry(this.key,this.spec,l))}
+  pose(){if(!this.posed&&!this.dead){this.rig.dt=0;this.rig.snap=true;this.rig.update(0,this.root,ground,true);this.pal.dirty=true;this.posed=true}}
+  setMove(f=0,s=0,c=false){this.rig.vf=f||0;this.rig.vs=s||0;this.rig.crouch=!!c}
+  play(name,o){if(this.dead||!name)return;this.rig.play(name,name==='hit'&&o?{...o,yaw:this.root.rotation.y}:o)}
+  aimAt(p){this.rig.target=p?(this.aim??=new THREE.Vector3()).copy(p):null}
+  // bone-local point -> world
+  world(b,x,y,z,out){const r=this.rig,q=r.X;rot(t4,0,r.Q,b*4,x,y,z);out.set(t4[0]+q[b*3],t4[1]+q[b*3+1],t4[2]+q[b*3+2]).multiplyScalar(this.scale);const R=this.root;if(R.rotation.x||R.rotation.z||R.parent!==ctx.scene||R.scale.x!==1){R.updateWorldMatrix(true,false);return out.applyMatrix4(R.matrixWorld)}
+   const S=Math.sin(R.rotation.y),C=Math.cos(R.rotation.y),X=out.x,Z=out.z;out.x=X*C+Z*S+R.position.x;out.z=-X*S+Z*C+R.position.z;out.y+=R.position.y;return out}
+  muzzle(out=new THREE.Vector3()){this.pose();const g=this.rig.gun;return g&&this.rig.weaponVis?this.world(B.weapon,g.muzzle[0],g.muzzle[1],g.muzzle[2],out):this.world(B.chest,.1,.1,-.4,out)}
+  head(out=new THREE.Vector3()){this.pose();return this.world(B.head,0,.095,-.01,out)}
+  hand(left=false,out=new THREE.Vector3()){this.pose();return this.world(left?B.handL:B.handR,0,-.08,0,out)}
+  hitZones(){this.pose();const z=this.zones,w=(i,k,b,x=0,y=0,q=0)=>this.world(b,x,y,q,z[i][k]);w(0,'c',B.head,0,.10,-.005);w(1,'a',B.hips,0,-.02,0);w(1,'b',B.chest,0,.03,0);w(2,'a',B.chest,-.07,.10,0);w(2,'b',B.chest,.07,.10,0);
+   w(3,'a',B.thighR);w(3,'b',B.shinR);w(4,'a',B.thighL);w(4,'b',B.shinL);w(5,'a',B.shinR);w(5,'b',B.footR,0,-.02,-.03);w(6,'a',B.shinL);w(6,'b',B.footL,0,-.02,-.03);w(7,'a',B.armR);w(7,'b',B.foreR);w(8,'a',B.armL);w(8,'b',B.foreL);w(9,'a',B.foreR);w(9,'b',B.handR,0,-.07,0);w(10,'a',B.foreL);w(10,'b',B.handL,0,-.07,0);return z}
+  die(o={}){if(this.dead)return;this.pose();this.dead=true;const d=o?.isVector3?{dir:o}:(o||{});this.rag=new Ragdoll(this,ctx.physics,d);this.mesh.boundingSphere.radius=2.6}
+  highlight(on){if(!on){if(this.sil){this.root.remove(this.sil);this.sil=null}return}const c=on===true?0xff5a2a:on;if(!this.sil){const s=this.sil=new THREE.SkinnedMesh(this.mesh.geometry,silMat(c));s.bindMode=THREE.DetachedBindMode;s.bind(this.pal,new THREE.Matrix4());s.boundingSphere=this.mesh.boundingSphere;s.boundingBox=this.mesh.boundingBox;s.scale.copy(this.mesh.scale);s.renderOrder=.5;s.castShadow=false;s.raycast=()=>{};this.root.add(s)}else this.sil.material=silMat(c)}
+  setWeaponVisible(b){this.rig.weaponVis=!!b}
+  dispose(){if(this.gone)return;this.gone=true;actors.delete(this);this.root.removeFromParent();this.pal.dispose()}
+  update(dt,near){const r=this.root;if(!r.visible&&!this.dead){this.acc=0;return}
+   const wp=r.position,d=wp.distanceTo(camP)*near;sphere.center.copy(wp);sphere.center.y+=1;sphere.radius=2.4;const vis=frustum.intersectsSphere(sphere);this.vis=vis;
+   const L=this.lod,want=d<(L===0?11:9)?0:d<(L<=1?38:34)?1:2;if(want!==L||this.fresh!==true){this.fresh=true;this.lod=want;this.mesh.geometry=this.geo(want)}if(this.sil)this.sil.geometry=this.geo(2);this.mesh.castShadow=wp.distanceTo(camP)<75;
+   this.acc+=dt;const every=vis?(d<40?1:d<90?2:3):(d<12?2:4);if(this.posed&&(frame+this.skip)%every)return;const h=Math.min(this.acc,.12);this.acc=0;if(this.dead){if(this.rag.update(h))this.pal.dirty=true;return}
+   this.rig.dt=h;this.rig.update(h,r,ground,d>40);this.posed=true;this.pal.dirty=true}}
+ let serial=0;
+ const api={list:actors,material:mat,spawn(type='civilian',opts={}){const a=new Actor(type,opts||{});a.skip=serial++;return a},
+  // build geometry ahead of time so the first spawn does not hitch
+  init(){for(const[t,v]of[['rifleman',4],['heavy',1],['sniper',1],['officer',1],['captive',3],['hero',1]])for(let i=0;i<v;i++){const r=resolve(t,{variant:i});for(const l of[2,1])geometry(r.key,r.spec,l)}},
+  reset(){resetSerial()},
+  update(dt){frame++;const c=ctx.camera;c.getWorldPosition(camP);const near=Math.tan(c.fov*Math.PI/360)/.767/(c.zoom||1);frustum.setFromProjectionMatrix(pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const a of actors)a.update(dt,near)}};
+ return api}

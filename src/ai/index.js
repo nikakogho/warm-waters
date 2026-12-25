@@ -1,0 +1,92 @@
+import {Vector3} from 'three';
+import {TYPES,clamp,yawTo,d2,d3,rnd} from './types.js';
+import {Paths} from './paths.js';
+import {move,halt,go} from './move.js';
+import {look,hear,remember} from './perception.js';
+import {fireControl} from './fire.js';
+import {Grenades} from './grenades.js';
+import {makeGlint} from './glint.js';
+import {barker} from './barks.js';
+import * as T from './targets.js';
+import {home,thinkCalm,thinkSuspicious,thinkInvestigate,thinkSearch,thinkAlarm,startSearch,sendRunner,goHome} from './calm.js';
+import {enterCombat,thinkCombat,assign} from './combat.js';
+// The garrison. A = shared blackboard for all modules; the returned object is the public ctx.ai interface.
+// enemy.state: post patrol return | suspicious investigate search | combat alarm | dead
+const RANK={post:0,patrol:0,return:0,suspicious:1,investigate:1,search:1,combat:2,alarm:2,dead:-1},LEVEL=['calm','suspicious','combat'];
+const THINK={post:thinkCalm,patrol:thinkCalm,return:thinkCalm,suspicious:thinkSuspicious,investigate:thinkInvestigate,search:thinkSearch,alarm:thinkAlarm,combat:thinkCombat};
+export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSent=false,levelT=0,assignT=0,runnerCd=0,msSum=0,msN=0;
+ const A={ctx,enemies:[],alive:0,t:0,frame:0,level:'calm',paths:null,bodies:[],boxes:[],hides:[],cover:[],off:new Set(),badAlarm:new Set(),raised:false,running:false,pending:[],joins:[],
+  get D(){return ctx.difficulty},stats:{stuck:0,shots:0,hits:0,ms:0,worst:0},spotBudget:1,combatT:0,flankSign:1,pullT:9,lastFight:-99,ownBlast:false,
+  P:{pos:new Vector3(),eye:new Vector3(),chest:new Vector3(),vel:new Vector3(),speed:0,vis:1,noise:0,hidden:false,crouched:false,active:false},
+  squad:{pos:new Vector3(),vel:new Vector3(),t:-99,known:false},search:{on:false,center:new Vector3(),t0:0,done:[]},
+  los:(a,b)=>physics.lineOfSight(a,b)};
+ const barks=barker(A);A.bark=barks.say;let grenades=null;
+ A.enter=(e,s)=>{if(e.state===s)return;const was=RANK[e.state]??0,now=RANK[s];if(e.state==='combat'){e.token=0;e.crouch=false;e.spot=null;e.charge=0;e.busyT=0}e.state=s;e.st=0;e.moving=false;if(now>was)bus.emit('enemy:alert',{enemy:e,level:LEVEL[now]})};
+ // ---- squad knowledge
+ A.report=(e,heard=false)=>{const S=A.squad;if(e.mem.t<=S.t&&heard)return;S.pos.copy(e.mem.pos);S.vel.copy(heard?S.vel.set(0,0,0):A.P.vel);S.t=A.t;S.known=true;if(e.state!=='combat'&&e.state!=='alarm'){A.engage(e)}};
+ A.engage=(e,{quiet=false}={})=>{if(!e.alive||e.state==='combat')return;const first=A.level!=='combat';if(first&&!quiet){A.flankSign=Math.random()<.5?-1:1;A.combatT=0;runnerCd=A.D.runnerDelay}
+  enterCombat(A,e);e.shoutT=quiet?-1:A.D.comms;if(!quiet)A.bark(e,e.sees>0?'spotted':'shot',true);A.search.on=false};
+ // the shout reached the others: near ones at once, the rest only while an officer with a radio is alive
+ const shout=e=>{const officer=A.enemies.some(q=>q.alive&&q.type==='officer');for(const q of A.enemies)if(q!==e&&q.alive&&RANK[q.state]<2){const d=d3(q.pos,e.pos);if(d<42||(officer&&d<110))A.joins.push({e:q,t:A.t+rnd(.3,1)+d*.02})}};
+ A.heardFight=(e,pos,d,kind)=>{if(e.state==='combat'||e.state==='alarm'){if(kind!=='allyshot'&&A.t-e.lastSeen>1){remember(A,e,pos,1+d*.1);A.report(e,true)}return}
+  if(kind==='allyshot'){if(!A.joins.some(j=>j.e===e))A.joins.push({e,t:A.t+rnd(.6,1.8)});return}
+  e.stim.copy(pos);remember(A,e,pos,1.5+d*.14);e.awareness=Math.max(e.awareness,.9);
+  if(/explo|grenade/.test(kind)){if(e.state!=='search'&&!A.joins.some(j=>j.e===e))A.joins.push({e,t:A.t+rnd(.3,1),search:true})}else if(!A.joins.some(j=>j.e===e))A.joins.push({e,t:A.t+rnd(.25,.9),own:true})};
+ A.bodyFound=(e,b)=>{A.bark(e,'body',true);const who=[e];for(const q of A.enemies)if(q!==e&&q.alive&&RANK[q.state]<2&&d3(q.pos,e.pos)<38)who.push(q);e.actor.play?.('point');bus.emit('enemy:body',{enemy:e,body:b.enemy,pos:b.pos});A.bodyAlarm=true;runnerCd=Math.max(runnerCd,A.D.runnerDelay);startSearch(A,b.pos,who)};
+ // somebody reached the last known position and nobody is there
+ A.lost=e=>{const who=A.enemies.filter(q=>q.alive&&q.state==='combat');startSearch(A,A.squad.known?A.squad.pos:e.pos,who,A.squad.vel);A.squad.known=false;A.squad.t=-99};
+ // ---- alarm and reinforcements
+ A.raise=(al,e)=>{if(A.raised||A.off.has(al.id))return;A.raised=true;A.bark(e,'reinf',true);bus.emit('alarm:triggered',{id:al.id,pos:al.pos.clone(),enemy:e});wave(A.D.reinforcements,A.D.reinforceDelay);A.pullT=0;for(const q of A.enemies)if(q.alive&&RANK[q.state]<2)A.joins.push({e:q,t:A.t+rnd(.5,2.5),search:!A.squad.known})};
+ const wave=(count,delay)=>{A.pending.push({t:A.t+delay,count})};
+ const spawnWave=w=>{const S=(ctx.world.markers.reinforcementSpawns||[]).map(s=>({s,p:A.paths.snap(s.pos,new Vector3(),12)})).filter(x=>x.p);if(!S.length){A.pending.splice(A.pending.indexOf(w),1);A.checkCleared();return}
+  const hid=x=>{v.copy(x.p);v.y+=1.5;const d=d3(v,A.P.eye);return(d>60?2:d>30?1:-3)+(A.los(v,A.P.eye)?-2:1)};S.sort((a,b)=>hid(b)-hid(a));const use=S.slice(0,w.count>3?2:1);A.pending.splice(A.pending.indexOf(w),1);
+  const kinds=['rifleman','rifleman','heavy','rifleman','rifleman','rifleman','rifleman'];for(let i=0;i<w.count;i++){const s=use[i%use.length],p=A.paths.near(s.p,3.5,new Vector3()),e=make({id:'r'+(A.enemies.length),type:kinds[i%kinds.length],yaw:s.s.yaw||0,patrol:[]},p,true);e.wary=true;if(ctx.world.markers.flag)e.home=A.paths.near(ctx.world.markers.flag.pos,12,new Vector3());
+   if(A.squad.known||A.level==='combat'){e.mem.pos.copy(A.squad.t>0?A.squad.pos:A.P.pos);e.mem.t=A.squad.t;A.engage(e,{quiet:true})}else startSearch(A,A.search.center.lengthSq()?A.search.center:e.home,[e])}
+  bus.emit('reinforcements',{count:w.count,pos:use[0].p.clone()})};
+ A.checkCleared=()=>{if(clearedSent||A.alive>0||!A.running)return;if(A.pending.length){for(const w of A.pending)w.t=Math.min(w.t,A.t+4);return}clearedSent=true;bus.emit('outpost:cleared')};
+ const liveAlarm=e=>{let b=null,bd=75;for(const al of ctx.world.markers.alarms||[]){if(A.off.has(al.id)||A.badAlarm.has(al.id))continue;const d=d2(al.pos,e.pos);if(d<bd){bd=d;b=al}}return b&&{al:b,d:bd}};
+ const runner=()=>{if(A.raised||runnerCd>0||(A.level!=='combat'&&!A.bodyAlarm))return;let best=null,bs=1e9;for(const e of A.enemies){if(!e.alive)continue;if(e.state==='alarm')return;if(e.shoutT>0||e.stagger>0||e.type==='heavy'||e.type==='sniper'||(e.state!=='combat'&&e.state!=='search'))continue;const n=liveAlarm(e);if(!n)continue;const s=n.d+(e.sees>0?14:0)+(d2(e.pos,A.squad.pos)<10?10:0);if(s<bs){bs=s;best={e,al:n.al}}}
+  if(best){runnerCd=12;A.bodyAlarm=false;sendRunner(A,best.e,best.al)}else runnerCd=2};
+ // officer with a radio: a smaller second wave. The radio relays through the alarm line, so cutting every alarm silences him too.
+ const radio=(e,dt)=>{if(e.radioed||e.state!=='combat'||A.combatT<14||A.D.reinforcements<4)return;const al=ctx.world.markers.alarms||[];if(e.stagger>0){e.radioT=0;return}if(e.sees>0||A.pending.length)return;
+  if(e.radioT===0){e.actor.play?.('talk');A.bark(e,'radio',true)}e.radioT+=dt;e.canShoot=false;if(e.radioT>5){e.radioed=true;if(al.length&&al.every(a=>A.off.has(a.id))){A.bark(e,'alarmDead',true);return}wave(Math.floor(A.D.reinforcements/2),A.D.reinforceDelay*.8);bus.emit('officer:radio',{enemy:e})}};
+ // ---- spawning
+ let serial=0;const make=(s,p,reinf=false)=>{const type=TYPES[s.type]?s.type:'rifleman',actor=ctx.actors.spawn(type,s);actor.root.position.copy(p);actor.root.rotation.y=s.yaw||0;const n=serial++,mh=TYPES[type].health*ctx.difficulty.enemyHealth;
+  const route=(s.patrol||[]).map(q=>A.paths.snap(q)).filter(Boolean);
+  const e={id:s.id,n,type,actor,pos:actor.root.position,yaw:s.yaw||0,health:mh,maxHealth:mh,alive:true,state:'',awareness:0,tagged:false,sees:0,rate:0,calmT:9,lastSeen:-99,lostT:-99,had:false,mem:{pos:new Vector3().copy(p),vel:new Vector3(),t:-99,known:false},
+   stim:new Vector3().copy(p),heard:'',curious:false,wary:false,bodyT:0,home:p.clone(),postYaw:s.yaw||0,route,ri:0,gait:rnd(.92,1.1),eye:new Vector3(p.x,p.y+1.64,p.z),gy:p.y,speed:0,speedWant:0,path:null,pi:0,goal:p.clone(),arrived:true,waiting:false,noPath:false,avoid:null,stuck:0,stuckT:0,lastD:1e9,lastPath:null,segW:null,segY:p.y,segL:1,
+   faceYaw:null,lookT:rnd(.5,3),baseYaw:s.yaw||0,wait:rnd(1,14),st:0,crouch:false,chat:null,chatCd:rnd(1,20),chatT:0,talkT:0,glanceT:0,speaks:false,away:false,moving:false,phase:'',claim:null,watch:false,alarm:null,
+   role:null,spot:null,spotCd:0,flankCd:0,flankSide:0,fled:false,pt2:0,canShoot:false,token:0,tokenCd:0,burst:0,burstCd:0,bursts:0,shotT:0,mag:TYPES[type].mag,reload:0,react:0,ramp:0,suppress:false,suppressN:0,charge:0,coolS:0,shotsHere:0,shots:0,stagger:0,hitT:-9,busyT:0,busy:false,barkT:0,shoutT:-1,reinf,radioed:false,radioT:0,pt:Math.random()*.15};
+  A.enemies.push(e);A.alive++;home(A,e);e.wait=rnd(1,14);return e};
+ const syncPlayer=()=>{const p=ctx.player,P=A.P;P.pos.copy(p.pos);P.vel.copy(p.vel||P.vel.set(0,0,0));P.speed=Math.hypot(P.vel.x,P.vel.z);P.eye.copy(p.eye());P.chest.copy(P.pos);P.chest.y+=(P.eye.y-P.pos.y)*.68;P.vis=clamp(p.visibility??1,0,1);P.noise=p.noise||0;P.hidden=!!p.hidden;P.crouched=!!p.crouched;P.active=ctx.state==='playing'&&p.alive!==false&&A.t>1};
+ const ai={enemies:A.enemies,alert:'calm',debug:A,
+  raycast:(o,d,m)=>T.raycast(A,o,d,m),damage:(e,i)=>T.damage(A,e,i),kill:(e,i)=>T.kill(A,e,i),explosion:(p,r,d)=>T.explosion(A,p,r,d),
+  noise(pos,radius,kind='noise'){hear(A,pos,radius,kind)},takedownTarget:(p,y)=>T.takedownTarget(A,p,y),takedown(e){T.kill(A,e,{part:'takedown',weapon:'knife',by:'player',takedown:true})},
+  disableAlarm(id){if(id==null||A.off.has(id))return;A.off.add(id);ctx.world.setAlarmDisabled?.(id);bus.emit('alarm:disabled',{id})},alarmDisabled:id=>A.off.has(id),
+  get reinforcementsPending(){return A.pending.length>0},get alarmRaised(){return A.raised},get reinforcementsIn(){return A.pending.length?Math.max(0,Math.min(...A.pending.map(w=>w.t))-A.t):null},get grenades(){return grenades?.live||[]},
+  init(){A.paths=new Paths(ctx.nav);grenades=new Grenades(A);A.glint=makeGlint(A);
+   bus.on('interact',i=>{if(i.kind==='alarm')ai.disableAlarm(i.id)});bus.on('alarm:disabled',i=>{A.off.add(i.id)});
+   bus.on('shot',s=>{if(!A.running)return;const l=s.loudness||50;if(s.by==='enemy')hear(A,s.pos,l*.8,'allyshot');else hear(A,s.pos,l,s.suppressed?'quiet':'shot')});
+   bus.on('explosion',x=>hear(A,x.pos,75,'explosion'));bus.on('noise',x=>hear(A,x.pos,x.radius,x.kind));
+   bus.on('impact',i=>{if(A.level!=='combat'&&i.point)hear(A,i.point,4.5,'impact')});
+   bus.on('conversation',({enemies:L,on})=>{if(!L||L.length<2)return;const[a,b]=L;for(const[e,q]of[[a,b],[b,a]]){if(!e?.alive)continue;if(!on){if(e.chat===q)e.chatT=Math.min(e.chatT,rnd(.5,3));continue}if((RANK[e.state]??1)>0)continue;halt(A,e);e.chat=q;e.chatT=40;e.talkT=e===a?0:3;e.speaks=e===a;e.lookT=99;e.glanceT=0;e.barkT=A.t+30}});
+   bus.on('player:died',()=>{for(const e of A.enemies)if(e.alive&&e.state==='combat'){e.token=0;e.burst=0;e.canShoot=false}})},
+  reset(){A.running=false;for(const e of A.enemies)e.actor.dispose?.();A.glint?.reset();A.enemies.length=0;A.alive=0;A.paths?.clear();Object.assign(A,{t:0,frame:0,level:'calm',raised:false,combatT:0,lastFight:-99,pullT:9,bodyAlarm:false});ai.alert='calm';A.bodies.length=A.pending.length=A.joins.length=0;A.off.clear();A.badAlarm.clear();A.squad.known=false;A.squad.t=-99;A.search.on=false;A.search.center.set(0,0,0);barks.reset();clearedSent=false;levelT=0;runnerCd=0;serial=0;Object.assign(A.stats,{stuck:0,shots:0,hits:0,ms:0,worst:0});msSum=msN=0;
+   if(!A.paths)return;const M=ctx.world.markers;A.boxes=M.hideZones||[];A.hides=A.boxes.map(b=>b.getCenter(new Vector3()).setY(b.min.y+.3));A.cover=(M.cover||[]).map(c=>A.paths.snap(c.pos,new Vector3(),2)).filter(Boolean);grenades.reset();
+   for(const s of M.enemySpawns||[]){const p=A.paths.snap(s.pos,new Vector3());if(p)make(s,p);else console.warn('ai: spawn off the nav mesh',s.id)}A.running=true},
+  update(dt){if(!A.running||!(dt>0))return;const t0=performance.now();A.t+=dt;A.frame++;A.spotBudget=1;syncPlayer();
+   for(let i=A.joins.length-1;i>=0;i--){const j=A.joins[i];if(A.t<j.t)continue;A.joins.splice(i,1);const e=j.e;if(!e.alive||RANK[e.state]===2)continue;if(j.search&&A.level!=='combat'){startSearch(A,e.stim,[e]);continue}if(j.own&&!A.squad.known)A.report(e,true);else if(A.squad.known){e.mem.pos.copy(A.squad.pos);e.mem.t=A.squad.t}A.engage(e,{quiet:!j.own})}
+   for(let i=A.pending.length-1;i>=0;i--)if(A.t>=A.pending[i].t)spawnWave(A.pending[i]);
+   let top=0,fighting=false;
+   for(let i=0;i<A.enemies.length;i++){const e=A.enemies[i];if(!e.alive)continue;e.st+=dt;e.stagger-=dt;if(e.busyT>0)e.busyT-=dt;
+    if(e.shoutT>0&&(e.shoutT-=dt)<=0)shout(e);
+    e.pt-=dt;if(e.pt<=0){const h=e.state==='combat'?.11:.14,step=h-e.pt;e.pt=h;e.busy=!!e.chat;look(A,e,Math.min(step,.3));if(e.alive)THINK[e.state](A,e,Math.min(step,.3));if(e.type==='officer')radio(e,step)}
+    if(e.state==='combat'){fighting=true;const run=e.path&&e.speedWant>3.2&&!e.canShoot;e.faceYaw=run?null:yawTo(e.pos,e.mem.pos);if(run)e.actor.aimAt?.(null);else e.actor.aimAt?.(e.sees>0?A.P.chest:v.copy(e.mem.pos).setY(e.mem.pos.y+1.2));fireControl(A,e,dt,e.canShoot&&e.busyT<=0)}
+    move(A,e,dt);let r=RANK[e.state];if(r===2&&e.shoutT>0&&A.level!=='combat')r=1;if(r>top)top=r}   // until he has shouted, only he knows: drop him now and nobody was alerted
+   A.paths.update(.6);runnerCd-=dt;
+   if(fighting){A.combatT+=dt;assignT-=dt;if(assignT<=0){assignT=1;assign(A);if(A.t-A.squad.t>17){const e=A.enemies.find(q=>q.alive&&q.state==='combat');if(e)A.lost(e)}}}
+   if(A.P.active)runner();grenades.update(dt);A.glint.update();
+   // aggregate alert: rises at once, falls after a moment
+   const l=LEVEL[Math.max(0,top)];if(l!==A.level){if(top>LEVEL.indexOf(A.level)||(levelT+=dt)>1.5){const prev=A.level;A.level=ai.alert=l;levelT=0;bus.emit('alert',{level:l,prev})}}else levelT=0;
+   const ms=performance.now()-t0;msSum+=ms;msN++;A.stats.ms=msSum/msN;if(ms>A.stats.worst){A.stats.worst=ms;A.stats.worstAt=A.t}}};
+ return ai}

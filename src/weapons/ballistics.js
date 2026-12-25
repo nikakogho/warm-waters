@@ -1,0 +1,69 @@
+// Shots, projectiles, explosions, fire. All hits resolve here.
+import * as THREE from 'three';
+import {DEFS,THROW} from './defs.js';
+import {boltModel} from './models/crossbow.js';import {grenade,molotov} from './models/throwables.js';
+const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
+export function createBallistics(ctx,vm,fx){
+ const{bus,physics,scene}=ctx,W={};for(const k in vm.M)if(vm.M[k].isMaterial){const o=vm.M[k].clone();o.name='world-'+k;W[k]=o}
+ const a=V(),b=V(),c=V(),d2=V(),q=new THREE.Quaternion(),NZ=V(0,0,-1);const gone=new Set(),pending=[],hurtT=new Map();
+ const mk=f=>{const g=f();const r=g.root||g;r.visible=false;scene.add(r);r.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.renderOrder=0;m.castShadow=true}});return r};
+ const pools={bolt:[...Array(8)].map(()=>mk(()=>boltModel(W))),grenade:[...Array(4)].map(()=>mk(()=>grenade(W))),molotov:[...Array(3)].map(()=>mk(()=>molotov(W)))};const live=[],stuck=[],fires=[];
+ const take=k=>{let o=pools[k].find(o=>!o.visible);if(!o){const i=stuck.findIndex(s=>s.o.userData.k===k);if(i>=0)o=stuck.splice(i,1)[0].o;else return pools[k][0]}o.userData.k=k;o.visible=true;return o};
+ // --- explosive barrels: capsule test around the marker
+ const barrel=(o,d,max)=>{let best=null;for(const x of ctx.world.markers?.explosives||[]){if(gone.has(x.id))continue;a.set(x.pos.x-o.x,0,x.pos.z-o.z);const dh=Math.hypot(d.x,d.z);if(dh<1e-4)continue;const t=(a.x*d.x+a.z*d.z)/(dh*dh);if(t<0)continue;const px=o.x+d.x*t-x.pos.x,pz=o.z+d.z*t-x.pos.z,m=Math.hypot(px,pz);if(m>.40)continue;const s=t-Math.sqrt(.16-m*m)/dh,y=o.y+d.y*s-x.pos.y;if(y<-.1||y>1.1||s>max+.25||s<0)continue;if(!best||s<best.distance)best={x,distance:s}}return best};
+ const detonate=(x,by,delay=0)=>{if(gone.has(x.id))return;gone.add(x.id);pending.push({t:delay,x,by})};
+ const enemyAlive=()=>{const s=new Set();for(const e of ctx.ai.enemies||[])if(e.alive)s.add(e);return s};
+ function hitEnemy(h,def,dir,amount,dist){const e=h.enemy;if(!e.alive)return;const before=e.health;ctx.ai.damage(e,{amount,part:h.part,point:h.point.clone(),dir:dir.clone(),weapon:def,by:'player'});fx.flesh(h.point,dir);ctx.stats.hits=(ctx.stats.hits||0)+1;bus.emit('weapon:hit',{part:h.part,killed:!e.alive,distance:dist,amount:before-e.health});return true}
+ const B={gone,barrel,live,fires,stuck,
+  // Player hitscan. o: camera position, d: unit direction, m: visible muzzle position
+  fire(def,o,d,m){const w=physics.raycast(o,d,def.range),wd=w?w.distance:def.range;let h=ctx.ai.raycast(o,d,wd);const br=barrel(o,d,wd),civ=ctx.story?.raycastCivilian?.(o,d,wd);let D=wd;
+   if(civ&&civ.distance<=(h?h.distance:wd)&&civ.distance<=(br?br.distance:wd)){D=civ.distance;ctx.story.hurtCivilian?.();b.copy(o).addScaledVector(d,D);fx.flesh(b,d);h=null}
+   else if(br&&br.distance<=(h?h.distance:Infinity)){D=Math.min(br.distance,wd);h=null;b.copy(o).addScaledVector(d,D);c.copy(d).negate();fx.impact(b,c,'metal');bus.emit('impact',{point:b.clone(),normal:c.clone(),surface:'metal'});detonate(br.x,'player',.05)}
+   else if(h){D=h.distance;const[f0,f1,k]=def.falloff,t=Math.min(1,Math.max(0,(D-f0)/(f1-f0)));hitEnemy(h,def.id,d,def.dmg*(1-(1-k)*t),D)}
+   else if(w){fx.impact(w.point,w.normal,w.surface,def.id==='carbine'?1.35:1);bus.emit('impact',{point:w.point,normal:w.normal,surface:w.surface})}
+   b.copy(o).addScaledVector(d,D);if(!def.suppressed)fx.tracer(m,b,{speed:320,color:[6,3.8,1.6],len:4,width:.009});return{point:b.clone(),distance:D,enemy:h?.enemy,part:h?.part,surface:w?.surface}},
+  // Crossbow bolt: flies from the eye line, converging from the visible bow
+  bolt(def,o,d,m){const g=take('bolt');live.push({k:'bolt',o:g,def,p:o.clone().addScaledVector(d,.25),v:d.clone().multiplyScalar(def.projectile),off:m.clone().sub(o),t:0,trail:0})},
+  throw(kind,o,v,m){const g=take(kind),T=THROW[kind];live.push({k:kind,o:g,p:o.clone(),v:v.clone(),off:m?m.clone().sub(o):V(),t:0,fuse:T.fuse,w:V(-9-Math.random()*5,Math.random()*3,Math.random()*4),rest:0,by:'player',n:0});ctx.audio.play?.('throw');return live[live.length-1]},
+  enemyFire(o,d,{damage=8,type='rifle',enemy}={}){d=c.copy(d).normalize().clone();const P=ctx.player,w=physics.raycast(o,d,180),wd=w?w.distance:180;const H=P.height||1.75,eye=P.eye();let hit=false;
+   // closest approach between the shot and the player's body axis
+   if(P.alive!==false){b.set(P.pos.x,P.pos.y+.25,P.pos.z);a.set(eye.x,Math.min(eye.y,P.pos.y+H-.12),eye.z);const u=d2.subVectors(a,b),r=V().subVectors(o,b),A1=u.dot(u),B1=u.dot(d),D1=u.dot(r),E1=d.dot(r),den=A1-B1*B1;let s=den>1e-5?(D1-B1*E1)/den:.5;s=Math.min(1,Math.max(0,s));let t=s*B1-E1;if(t>0){const px=o.x+d.x*t-(b.x+u.x*s),py=o.y+d.y*t-(b.y+u.y*s),pz=o.z+d.z*t-(b.z+u.z*s),m=Math.sqrt(px*px+py*py+pz*pz);
+     if(t<wd+.2){if(m<.34){hit=true;P.damage(damage,{from:o.clone(),type:type||'bullet',enemy})}}}}
+   const D=hit?Math.min(wd,o.distanceTo(eye)-.5):wd;b.copy(o).addScaledVector(d,D);const big=type==='sniper'?1.5:type==='lmg'?1.2:1;fx.tracer(o,b,{speed:type==='sniper'?340:210,len:type==='sniper'?11:6.5,width:.016*big,color:type==='sniper'?[9,4.2,1.6]:[7.5,3.2,.9]});
+   fx.worldFlash(o,d,big);if(ctx.camera.position.distanceToSquared(o)<900)fx.light(d2.copy(o).addScaledVector(d,.4),16*big,.06);fx.muzzle(o,d,{light:false});
+   if(!hit&&w){fx.impact(w.point,w.normal,w.surface);bus.emit('impact',{point:w.point,normal:w.normal,surface:w.surface})}
+   if(!hit){const t=d2.subVectors(eye,o).dot(d);if(t>1&&t<wd+1){d2.copy(o).addScaledVector(d,t);const n=d2.distanceTo(eye);if(n<2.6)bus.emit('nearmiss',{pos:d2.clone(),distance:n,from:o.clone()})}}
+   bus.emit('shot',{by:'enemy',pos:o.clone(),dir:d.clone(),loudness:type==='pistol'?50:70,weapon:type,enemy});return hit},
+  explode(pos,r=6,dmg=120,by){pos=pos.clone();const g=physics.raycast(a.copy(pos).setY(pos.y+.4),b.set(0,-1,0),3);by=(typeof by==='object'?by?.by:by)||(ctx.ai.ownBlast?'enemy':'player');fx.explosion(pos,r,g);const was=by==='player'?enemyAlive():null;
+   ctx.ai.explosion?.(pos.clone(),r,dmg);bus.emit('explosion',{pos:pos.clone(),radius:r,by});if(was){let k=0;for(const e of was)if(!e.alive)k++;if(k)bus.emit('weapon:hit',{part:'body',killed:true,count:k})}
+   const P=ctx.player,e=P.eye(),D=Math.min(e.distanceTo(pos),P.pos.distanceTo(pos));if(P.alive!==false&&D<r*1.15&&(physics.lineOfSight(a.copy(pos).setY(pos.y+.5),e)||D<1.2)){const k=1-Math.max(0,D-1)/(r*1.15);P.damage(dmg*.62*Math.max(0,k),{from:pos.clone(),type:'explosion'})}
+   for(const x of ctx.world.markers?.explosives||[]){if(gone.has(x.id))continue;const D=x.pos.distanceTo(pos);if(D<r*1.1)detonate(x,by,.10+D*.045+Math.random()*.08)}},
+  ignite(pos,normal){const g=normal.y>.4?{point:pos}:physics.raycast(a.copy(pos).addScaledVector(normal,.25),b.set(0,-1,0),12);const p=(g?g.point:pos).clone();if(fires.length>=5)fires.shift();fx.splash(pos);const f={p,t:0,dur:8.5,tick:0,pts:[],r:THROW.molotov.radius};for(let i=0;i<16;i++){const A=i*2.4,R=Math.sqrt(i/16)*f.r;a.set(p.x+Math.cos(A)*R,p.y+.7,p.z+Math.sin(A)*R);const h=physics.raycast(a,b.set(0,-1,0),2.4);if(h&&h.surface!=='water'&&physics.lineOfSight(d2.copy(p).setY(p.y+.6),a))f.pts.push(h.point)}if(!f.pts.length)f.pts.push(p.clone());fires.push(f);const h=physics.raycast(a.copy(p).setY(p.y+.4),b.set(0,-1,0),2);if(h)fx.decal(h.point,h.normal,6,f.r*1.7,null,.75);
+   bus.emit('noise',{pos:p.clone(),radius:18,kind:'fire'});ctx.audio.playAt?.('impact_glass',p,{volume:1.3})},
+  burn(f,dt){f.t+=dt;const k=f.t>f.dur-1.6?Math.max(0,(f.dur-f.t)/1.6):Math.min(1,f.t*4+.3);let r=dt*85*k;while(r>0){if(Math.random()<r){const p=f.pts[(Math.random()*f.pts.length)|0];a.set(p.x+(Math.random()-.5)*.8,p.y+.06,p.z+(Math.random()-.5)*.8);fx.flame(a,1.9*k+.5,1)}r-=1}if(Math.random()<dt*3.5*k){a.copy(f.p).setY(f.p.y+1.1);fx.smoke(a,.7,.10)}
+   f.tick-=dt;if(f.tick<=0){f.tick=.33;const T=THROW.molotov;for(const e of ctx.ai.enemies||[])if(e.alive&&Math.abs(e.pos.y-f.p.y)<1.6&&Math.hypot(e.pos.x-f.p.x,e.pos.z-f.p.z)<f.r+.3){ctx.ai.damage(e,{amount:T.dmg,part:'body',point:e.pos.clone().setY(e.pos.y+.8),dir:V(0,1,0),weapon:'molotov',by:'player'});bus.emit('weapon:hit',{part:'body',killed:!e.alive})}
+    const P=ctx.player;if(P.alive!==false&&Math.abs(P.pos.y-f.p.y)<1.4&&Math.hypot(P.pos.x-f.p.x,P.pos.z-f.p.z)<f.r)P.damage(6,{from:f.p.clone(),type:'fire'});for(const x of ctx.world.markers?.explosives||[])if(!gone.has(x.id)&&Math.hypot(x.pos.x-f.p.x,x.pos.z-f.p.z)<f.r+.2&&f.t>.8)detonate(x,'player',.1)}return f.t<f.dur},
+  // trajectory preview sampler shared with the throw aim arc
+  arc(o,v,out,n=26,dt=.055){const p=a.copy(o),u=d2.copy(v);let k=0,hit=null;for(;k<n;k++){out[k].copy(p);c.copy(u).multiplyScalar(dt);const l=c.length(),h=physics.raycast(p,c,l);if(h){hit=h;out[k+1<out.length?k+1:k].copy(h.point);k++;break}p.add(c);u.y-=12*dt}return{n:Math.min(k+1,out.length),hit}},
+  update(dt){if(dt<=0)return;
+   for(let i=pending.length-1;i>=0;i--){const x=pending[i];if((x.t-=dt)<=0){pending.splice(i,1);ctx.world.removeExplosive?.(x.x.id);B.explode(a.copy(x.x.pos).setY(x.x.pos.y+.4).clone(),6.5,150,x.by)}}
+   for(let i=live.length-1;i>=0;i--){const o=live[i];o.t+=dt;const dead=o.k==='bolt'?flyBolt(o,dt):toss(o,dt);if(dead)live.splice(i,1)}
+   for(let i=stuck.length-1;i>=0;i--){const s=stuck[i];if(s.e){if(!s.e.actor?.root?.parent){s.o.visible=false;stuck.splice(i,1);continue}}if((s.t+=dt)>40){s.o.visible=false;stuck.splice(i,1)}}
+   let F=null,best=1e9;for(let i=fires.length-1;i>=0;i--){if(!B.burn(fires[i],dt)){fires.splice(i,1);continue}const D=fires[i].p.distanceToSquared(ctx.camera.position);if(D<best){best=D;F=fires[i]}}if(F)fx.setFire(a.copy(F.p).setY(F.p.y+.8),32*Math.min(1,F.t*3,(F.dur-F.t)/1.5));else fx.setFire(null,0)},
+  reset(){for(const k in pools)for(const o of pools[k])o.visible=false;live.length=stuck.length=fires.length=pending.length=0;gone.clear()},
+  warm(on){for(const k in pools){const o=pools[k][0];o.visible=on;if(on)o.position.set(0,-900,0)}}};
+ function place(o,k){const f=Math.max(0,1-o.t*4.5);o.o.position.copy(o.p).addScaledVector(o.off,f)}
+ function flyBolt(o,dt){const n=Math.max(1,Math.ceil(o.v.length()*dt/3)),h=dt/n;for(let i=0;i<n;i++){o.v.y-=7*h;const l=o.v.length()*h,dir=c.copy(o.v).normalize().clone(),w=physics.raycast(o.p,dir,l),e=ctx.ai.raycast(o.p,dir,w?w.distance:l),br=barrel(o.p,dir,w?w.distance:l),civ=ctx.story?.raycastCivilian?.(o.p,dir,w?w.distance:l);q.setFromUnitVectors(NZ,dir);
+   if(civ){ctx.story.hurtCivilian?.();o.o.visible=false;return true}if(br&&(!e||br.distance<e.distance)){detonate(br.x,'player',.05);o.o.visible=false;return true}
+   if(e){hitEnemy(e,o.def.id,dir,o.def.dmg,o.p.distanceTo(ctx.camera.position));o.o.visible=false;return true}
+   if(w){o.o.position.copy(w.point).addScaledVector(dir,-.27);o.o.quaternion.copy(q);fx.impact(w.point,w.normal,w.surface,.5);bus.emit('impact',{point:w.point,normal:w.normal,surface:w.surface});bus.emit('noise',{pos:w.point.clone(),radius:5,kind:'impact'});if(w.surface==='metal'||w.surface==='glass'||w.surface==='water')o.o.visible=false;else{stuck.push({o:o.o,t:0});ctx.audio.playAt?.('impact_bolt',w.point)}return true}
+   o.p.addScaledVector(dir,l)}
+  o.o.quaternion.copy(q);place(o);if(o.t>4||o.p.y<-60){o.o.visible=false;return true}}
+ function toss(o,dt){const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n,R=.045;for(let i=0;i<n;i++){if(o.rest<1){o.v.y-=12*h;const l=o.v.length()*h;if(l>1e-6){const dir=c.copy(o.v).normalize().clone(),w=physics.raycast(o.p,dir,l+R);let e=null;if(o.k==='molotov'||o.n===0)e=ctx.ai.raycast(o.p,dir,(w?w.distance:l)+R);
+     if(o.k==='molotov'&&(e||w)){const p=e?e.point:w.point;o.o.visible=false;B.ignite(p,e?UP:w.normal);return true}
+     if(e&&o.n===0){o.n++;o.v.multiplyScalar(-.15);o.v.y=1}
+     else if(w){const v=o.v.dot(w.normal);o.p.addScaledVector(dir,Math.max(0,w.distance-R));o.v.addScaledVector(w.normal,-v*1.42).multiplyScalar(w.surface==='grass'||w.surface==='dirt'?.62:.74);o.w.multiplyScalar(.7);if(-v>.8){o.n++;ctx.audio.playAt?.('grenade_bounce',o.p,{volume:Math.min(1,-v/8)});bus.emit('noise',{pos:o.p.clone(),radius:7,kind:'grenade'})}else if(w.normal.y>.75&&o.v.lengthSq()<.35){o.rest=1;o.v.set(0,0,0)}}
+     else o.p.addScaledVector(dir,l)}}}
+  if(!o.rest){const w=o.w.length();q.setFromAxisAngle(a.copy(o.w).divideScalar(w||1),w*dt);o.o.quaternion.premultiply(q)}place(o);
+  if(o.k==='molotov'&&Math.random()<dt*40)fx.flame(a.copy(o.o.position).setY(o.o.position.y+.1),.55,.4);if(o.k==='grenade'&&o.t>=o.fuse){o.o.visible=false;const T=THROW.grenade;B.explode(o.p,T.radius,T.dmg,'player');return true}if(o.t>9||o.p.y<-60){o.o.visible=false;return true}}
+ return B}

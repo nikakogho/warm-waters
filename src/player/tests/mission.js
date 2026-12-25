@@ -1,0 +1,19 @@
+// Plays the mission end to end with every real system: scout, tag, takedown, alarms, captives, clear, flag.
+export async function run(g){const{THREE,input,player:P,ai}=g,m=g.world.markers,out=[],ev={};g.bus.on('*',(t)=>ev[t]=(ev[t]||0)+1);const draw=g.render;g.render=()=>{};
+ const step=s=>{for(let t=0;t<s-1e-6;t+=1/60)g.step(.008,1/60)},log=(n,ok,x)=>out.push((ok?'ok   ':'FAIL ')+n+(x===undefined?'':' '+JSON.stringify(x))),face=(p,dy=1.2)=>{const e=P.eye(),dx=p.x-e.x,dz=p.z-e.z;P.yaw=Math.atan2(-dx,-dz);P.pitch=Math.atan2(p.y+dy-e.y,Math.hypot(dx,dz))};
+ let pr=null;const up=g.ui.prompt;g.ui.prompt=(...a)=>{pr=a[0];return up?.apply(g.ui,a)};P.godMode=true;step(1);
+ log('playing',g.state==='playing',g.state);log('weapon',!!g.weapons.current,g.weapons.current?.id);
+ // scout: find the best standing spot near the start
+ const s0=m.playerSpawn.pos,vis=q=>ai.enemies.filter(e=>{const h=e.pos.clone();h.y+=1.5;return g.physics.lineOfSight(q,h)}).length;let bs=null,bn=-1;for(let r=0;r<16;r+=1.5)for(let a=0;a<6.28;a+=.5){const n=g.nav.nearest(new THREE.Vector3(s0.x+Math.cos(a)*r,s0.y,s0.z+Math.sin(a)*r),1);if(!n)continue;const q=new THREE.Vector3(n.x,n.y+1.62,n.z),c=vis(q);if(c>bn){bn=c;bs=q}}
+ out.push('visible from spawn '+vis(P.eye())+', best within 16 m '+bn+' at '+bs.toArray().map(x=>x.toFixed(1)));P.teleport(bs.clone().setY(bs.y-1.6));step(.3);
+ input.tap('binoculars');step(.6);let seen=0;for(const e of ai.enemies){face(e.pos);step(1.1);if(e.tagged)seen++}log('tagged from the overlook',seen>0,seen+'/'+ai.enemies.length);input.tap('binoculars');step(.4);
+ const near=(p,d=1.4)=>{let n=null,bd=9;for(let a=0;a<6.28;a+=.4){const q=g.nav.nearest(new THREE.Vector3(p.x+Math.cos(a)*d,p.y,p.z+Math.sin(a)*d),1);if(q){const l=Math.hypot(q.x-p.x,q.z-p.z);if(l>.6&&l<2&&Math.abs(l-d)<bd&&g.physics.lineOfSight(new THREE.Vector3(q.x,q.y+1.5,q.z),new THREE.Vector3(p.x,p.y+1,p.z))){bd=Math.abs(l-d);n=q}}}const a=n?new THREE.Vector3(n.x,n.y+.05,n.z):p.clone();P.teleport(a);step(.1);face(p,1);step(.15)};
+ // takedown from behind
+ const calm=ai.enemies.filter(e=>e.alive&&e.type!=='heavy');let done=false;for(const e of calm){const b=e.pos.clone();b.x+=Math.sin(e.yaw)*1.3;b.z+=Math.cos(e.yaw)*1.3;P.teleport(b);P.yaw=e.yaw;P.pitch=0;P._.move.setCrouch(true);step(.12);if(P._.combat.target){input.tap('melee');step(1.3);done=!e.alive;log('takedown '+e.id,done,[ev['player:takedown'],g.stats.stealthKills]);break}}if(!done)log('takedown',false,pr);
+ for(const a of m.alarms){near(a.pos);const p=pr;input.set('interact',true);step(2);input.clear();step(.1);log('alarm '+a.id,!!ai.alarmDisabled?.(a.id),[p,P.pos.distanceTo(a.pos).toFixed(2)])}
+ for(const c of m.cages){near(c.pos);const p=pr,n=ev['captive:freed']||0;input.set('interact',true);step(2);input.clear();step(2.5);log('cage '+c.id,(ev['captive:freed']||0)>n,[p,P.pos.distanceTo(c.pos).toFixed(2)])}
+ for(const x of m.intel){near(x.pos);const p=pr;input.tap('interact');step(.2);log('intel '+x.id,/papers/.test(p||''),[p,P.pos.distanceTo(x.pos).toFixed(2)])}
+ for(const[k,L]of[['ammo',m.ammoCrates],['medkit',m.medkits]])L.forEach((x,i)=>{P.medkits=1;near(x);const p=pr;input.tap('interact');step(.2);log(k+i,!!p&&P.lastInteract?.id===k+i,[p,P.pos.distanceTo(x).toFixed(2)])});
+ for(let r=0;r<6&&ai.enemies.some(e=>e.alive);r++){for(const e of ai.enemies)if(e.alive)ai.kill(e,{by:'player',weapon:'ak',part:'body'});step(3)}step(3);log('cleared',ai.enemies.every(e=>!e.alive),[ev['outpost:cleared'],g.story.canRaiseFlag]);
+ near(m.flag.pos);const p=pr;input.set('interact',true);step(1.5);g.render=draw;g.render(0);g.render=()=>{};step(2);input.clear();step(1.5);log('flag',g.state==='outro'||g.state==='complete',[p,g.state,P.pos.distanceTo(m.flag.pos).toFixed(2)]);
+ g.render=draw;g.ui.prompt=up;out.push(JSON.stringify(ev),'errors '+g.errors.length,'rescues '+P._.move.rescues.length);return out}

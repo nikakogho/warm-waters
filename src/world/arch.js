@@ -1,0 +1,31 @@
+// Shared architectural pieces: faces, arches, domes, crenellations, stairs.
+import {L} from './textures.js';
+import {shade} from './batch.js';
+import {lerp,clamp} from './geo.js';
+export function face(a,b){const len=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0])/len,tz=(b[1]-a[1])/len,nx=-tz,nz=tx;return{len,tx,tz,nx,nz,at:(u,d=0)=>[a[0]+tx*u+nx*d,a[1]+tz*u+nz*d],F:(u,y,d=0)=>[a[0]+tx*u+nx*d,y,a[1]+tz*u+nz*d],ry:Math.atan2(-tz,tx)}}
+// height of a pointed (k>1) or round (k=1) arch over half width 1, s in [-1,1]
+export const archY=(s,k)=>{s=Math.abs(s);if(k<=1.001)return Math.sqrt(Math.max(0,1-s*s));const R=(1+k*k)/2;return Math.sqrt(Math.max(0,R*R-(s+R-1)**2))};
+// Wall bay u0..u1,y0..y1 with an arched opening, recess depth d; returns nothing. back: layer behind (null = open)
+export function archBay(B,F,u0,u1,y0,y1,{w,b=y0,spring,k=1.25,d=.4,lay,col=0xffffff,back=L.window,backCol=0xffffff,rev=lay,revCol=col,trim,trimCol=0xffffff,tw=.16,em=0,n=6,e=0,backUV=true,uvm}={}){const c=(u0+u1)/2,l=c-w/2,r=c+w/2,hw=w/2,q=(ua,ya,ub,yb,uc,yc,ud,yd)=>B.quad(F(ua,ya,e),F(ub,yb,e),F(uc,yc,e),F(ud,yd,e),lay,col,{uv:uvm&&[ua/uvm,ya/uvm,ub/uvm,yb/uvm,uc/uvm,yc/uvm,ud/uvm,yd/uvm]});
+ q(u0,y0,l,y0,l,y1,u0,y1);q(r,y0,u1,y0,u1,y1,r,y1);if(b>y0)q(l,y0,r,y0,r,b,l,b);
+ const X=i=>c-hw+w*i/(2*n),Y=i=>spring+hw*archY((X(i)-c)/hw,k),top=Y(n);const sh=shade(revCol,.7);
+ B.quad(F(l,b,e),F(l,b,-d),F(l,spring,-d),F(l,spring,e),rev,sh);B.quad(F(r,b,-d),F(r,b,e),F(r,spring,e),F(r,spring,-d),rev,sh);if(b>y0)B.quad(F(l,b,e),F(r,b,e),F(r,b,-d),F(l,b,-d),rev,revCol);
+ for(let i=0;i<2*n;i++){const a=X(i),g=X(i+1),ya=Y(i),yg=Y(i+1);q(a,ya,g,yg,g,y1,a,y1);B.quad(F(a,ya,-d),F(g,yg,-d),F(g,yg,e),F(a,ya,e),rev,shade(revCol,.5));
+  if(back!==null){const U=u=>(u-l)/w,V=y=>(y-b)/(top-b);B.quad(F(a,b,-d),F(g,b,-d),F(g,yg,-d),F(a,ya,-d),back,backCol,{em,uv:backUV?[U(a),0,U(g),0,U(g),V(yg),U(a),V(ya)]:undefined,ao:[.95,.95,.65,.65]})}
+  if(trim!==undefined){const o=t=>{const x=X(t),y=Y(t);const s=(x-c)/hw,m=Math.hypot(s,.9);return[x+s/m*tw,y+.9/m*tw]};const[pa,pya]=o(i),[pg,pyg]=o(i+1);B.quad(F(a,ya,e+.05),F(g,yg,e+.05),F(pg,pyg,e+.05),F(pa,pya,e+.05),trim,trimCol)}}
+ if(trim!==undefined)for(const[p,g]of[[l-tw,l],[r,r+tw]])B.quad(F(p,b,e+.05),F(g,b,e+.05),F(g,spring+.02,e+.05),F(p,spring+.02,e+.05),trim,trimCol)}
+// horizontal strip proud of a face
+export function band(B,F,u0,u1,y,h,d,lay,col=0xffffff,o={}){B.quad(F(u0,y,d),F(u1,y,d),F(u1,y+h,d),F(u0,y+h,d),lay,col,o.uvTile?{uv:[u0/o.uvTile,0,u1/o.uvTile,0,u1/o.uvTile,1,u0/o.uvTile,1]}:{});B.quad(F(u0,y+h,d),F(u1,y+h,d),F(u1,y+h),F(u0,y+h),lay,col);B.quad(F(u0,y),F(u1,y),F(u1,y,d),F(u0,y,d),lay,shade(col,.55));B.quad(F(u0,y),F(u0,y,d),F(u0,y+h,d),F(u0,y+h),lay,col);B.quad(F(u1,y,d),F(u1,y),F(u1,y+h),F(u1,y+h,d),lay,col)}
+// Sulphur-bath beehive dome with lantern vent
+export function bathDome(B,C,x,y,z,r,seed=0){const big=r>2.2,n=big?20:14,pr=[[r*1.1,0],[r*1.1,.32],[r*1.0,.36]],h=r*.98;for(let i=1;i<=8;i++){const a=i/8*Math.PI/2*.93;pr.push([r*Math.cos(a),.36+h*Math.sin(a)*(1+.05*i/8)])}const col=[0xf6d8c4,0xe9c6ae,0xffe4d0,0xdcbca4][seed%4];B.lathe(x,y,z,pr,n,L.brick,col,{ao:[.5,.75,.72,.86,.94,1,1,1,1.02,1.04,1.04]});
+ const ly=y+pr[10][1]-.08,lr=big?.46:.3,lh=big?.75:.5;B.lathe(x,ly,z,[[lr*1.35,0],[lr*1.35,.14],[lr,.16],[lr,.2]],8,L.brick,0xe8c8b0);for(let i=0;i<8;i++){const a=(i+.5)/8*6.283,c=Math.cos(a),s=Math.sin(a);B.box(x+c*lr*.92,ly+.18,z+s*lr*.92,.13,lh,.13,L.brick,0xf0d4bc,{ry:-a,skip:'bt'})}B.lathe(x,ly+.18,z,[[lr*.72,0],[lr*.72,lh]],8,L.window,0x394048,{uv:true});B.lathe(x,ly+.16+lh,z,[[lr*.4,.02],[lr*1.35,0],[lr*1.35,.08],[lr*1.05,.22],[lr*.6,.4],[0,.52]],8,L.brick,0xe6c0a6);
+ if(C){C.cyl('brick',x,y,z,r*1.12,.36+h*.55,8,r*.85);C.cyl('brick',x,y+.36+h*.55,z,r*.85,h*.45,8,r*.3);C.cyl('brick',x,ly,z,lr,lh+.5,6)}}
+export function smallDome(B,x,y,z,r,h,lay,col,n=12,fin=true){const pr=[];for(let i=0;i<=7;i++){const t=i/7;pr.push([r*(1+.1*Math.sin(t*3.14))*Math.cos(t*1.5),h*Math.sin(t*1.5)])}pr.push([0,h*1.06]);B.lathe(x,y,z,pr,n,lay,col);if(fin){B.cyl(x,y+h,z,.03,.7,5,L.metal,0xd8b060);B.lathe(x,y+h+.35,z,[[0,-.12],[.12,0],[0,.12]],6,L.metal,0xe0b860)}}
+// straight flight of real steps, p0 (low) -> p1 (high), with collider ramp
+export function flight(B,C,p0,p1,w,lay,col,{rail,solid=true,surface='stone',treadLay=lay}={}){const dx=p1[0]-p0[0],dz=p1[2]-p0[2],l=Math.hypot(dx,dz),h=p1[1]-p0[1],n=Math.max(1,Math.round(h/.185)),ry=Math.atan2(-dz,dx),t=l/n;
+ B.at(p0[0],p0[1],p0[2],ry,B=>{for(let i=0;i<n;i++){const y=(i+1)*h/n;if(solid){B.quad([i*t,-.6,w/2],[(i+1)*t,-.6,w/2],[(i+1)*t,y,w/2],[i*t,y,w/2],lay,col);B.quad([(i+1)*t,-.6,-w/2],[i*t,-.6,-w/2],[i*t,y,-w/2],[(i+1)*t,y,-w/2],lay,col);B.quad([i*t,i*h/n,-w/2],[i*t,i*h/n,w/2],[i*t,y,w/2],[i*t,y,-w/2],lay,shade(col,.8));B.quad([i*t,y,w/2],[(i+1)*t,y,w/2],[(i+1)*t,y,-w/2],[i*t,y,-w/2],treadLay,col)}else B.box((i+.5)*t,y-.06,0,t+.04,.06,w,treadLay,col,{skip:''})}
+  if(!solid)for(const s of[1,-1])B.beam([0,-.05,s*w/2],[l,h-.05,s*w/2],.07,.24,lay,col);
+  if(rail!==undefined)for(const s of rail==='both'?[1,-1]:rail==='r'?[1]:[-1]){B.beam([0,1,s*w/2],[l,h+1,s*w/2],.07,.06,L.woodTrim,0x7a5638);const m=Math.max(2,Math.round(l/1.1));for(let i=0;i<=m;i++)B.box(l*i/m,h*i/m-.1,s*w/2,.07,1.12,.07,L.woodTrim,0x7a5638)}});
+ const c=Math.cos(ry),s=Math.sin(ry),W=(x,y,z)=>[p0[0]+x*c+z*s,p0[1]+y,p0[2]-x*s+z*c];C.quad(surface,W(-.15,0,w/2),W(l,h,w/2),W(l,h,-w/2),W(-.15,0,-w/2));if(solid)for(const e of[w/2,-w/2])C.quad(surface,W(0,-.6,e),W(l,-.6,e),W(l,h-.05,e),W(0,-.05,e));if(rail!==undefined)for(const e of rail==='both'?[1,-1]:rail==='r'?[1]:[-1])C.quad('wood',W(0,0,e*w/2),W(l,h,e*w/2),W(l,h+1,e*w/2),W(0,1,e*w/2))}
+// Rough wall between two points: base follows ground, stepped crenellated top
+export function sign(B,F,u,y,w,h,cell,d=.08,{board=true}={}){const cx=cell%4,cy=3-(cell>>2),e=.004,U=[cx/4+e,cy/4+e,(cx+1)/4-e,cy/4+e,(cx+1)/4-e,(cy+1)/4-e,cx/4+e,(cy+1)/4-e];B.quad(F(u-w/2,y,d),F(u+w/2,y,d),F(u+w/2,y+h,d),F(u-w/2,y+h,d),L.signs,0xffffff,{uv:U});if(board)for(const[a,b,c,e]of[[[u+w/2,d],[u+w/2,0],0,0],[[u-w/2,0],[u-w/2,d],0,0]])B.quad(F(a[0],y,a[1]),F(b[0],y,b[1]),F(b[0],y+h,b[1]),F(a[0],y+h,a[1]),L.woodTrim,0x6a4a34);if(board)B.quad(F(u-w/2,y+h,d),F(u+w/2,y+h,d),F(u+w/2,y+h,0),F(u-w/2,y+h,0),L.woodTrim,0x6a4a34)}

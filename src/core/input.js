@@ -12,7 +12,7 @@ export class Input{
   addEventListener('contextmenu',e=>e.preventDefault());
   addEventListener('mousemove',e=>{if(this.locked||(this.fallback&&e.buttons)){this.look(e.movementX,e.movementY)}});
   addEventListener('wheel',e=>{this.wheel+=Math.sign(e.deltaY)},{passive:true});
-  document.addEventListener('pointerlockchange',()=>{const was=this.locked;this.locked=document.pointerLockElement===canvas;if(was&&!this.locked)this.onUnlock?.()});
+  document.addEventListener('pointerlockchange',()=>{const was=this.locked;this.locked=document.pointerLockElement===canvas;if(this.locked)this.fallback=false;if(was&&!this.locked)this.onUnlock?.()});
   document.addEventListener('pointerlockerror',()=>{this.fallback=true})}
  lock(){if(this.usingTouch)return;try{const p=this.canvas.requestPointerLock();p?.catch?.(()=>{this.fallback=true})}catch{this.fallback=true}}
  unlock(){if(document.pointerLockElement)document.exitPointerLock()}

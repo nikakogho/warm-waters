@@ -1,0 +1,52 @@
+// In-mission HUD. Every setter is cached (see dom.js) so an unchanged frame touches no DOM.
+import{h,ka,text,cls,xf,op,clamp,rem}from'./dom.js';import{icon,ARCH}from'./ornament.js';
+import{createReticle}from'./reticle.js';import{createMarkers}from'./markers.js';import{createMap}from'./map.js';
+const SEG=5;
+export async function createHud(ctx,ui){
+ const root=h('div',{class:'hud','aria-hidden':'true'});ui.append(root);
+ const vig=h('div',{class:'vig'}),flash=h('div',{class:'hurt'});root.append(vig,flash);
+ // Optics overlays sit under the readouts
+ const range=h('b'),mag=h('span'),bino=h('div',{class:'optic bino',html:`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet"><path fill="#0b0807" fill-rule="evenodd" d="M-2000-1000H3600V1900H-2000ZM800 170A372 372 0 1 0 800 730A372 372 0 1 0 800 170Z"/><path d="M800 170A372 372 0 1 0 800 730A372 372 0 1 0 800 170Z" fill="none" stroke="#0b0807" stroke-width="26" opacity=".45"/><g stroke="#f4ead8" stroke-width="2" opacity=".85"><path d="M640 450h120M840 450h120M800 370v50M800 480v110"/><path d="M680 440v20M720 443v14M880 443v14M920 440v20M790 510h20M785 540h30M790 570h20"/></g></svg>`}),
+  read=h('div',{class:'range'},range,mag),ring=h('div',{class:'tagring',html:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="p" cx="20" cy="20" r="17" pathLength="100"/></svg>'}),ringP=ring.querySelector('.p'),
+  scope=h('div',{class:'optic scope',html:`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet"><path fill="#0b0807" fill-rule="evenodd" d="M-2000-1000H3600V1900H-2000ZM800 60A390 390 0 1 0 800 840A390 390 0 1 0 800 60Z"/><circle cx="800" cy="450" r="380" fill="none" stroke="#0b0807" stroke-width="26" opacity=".5"/><g stroke="#120c0a" stroke-width="7"><path d="M420 450H620M980 450H1180M800 640V830"/></g><g stroke="#120c0a" stroke-width="2"><path d="M620 450H784M816 450H980M800 270V434M800 466V640"/><path d="M788 500h24M784 540h32M788 580h24M784 620h32M700 440v20M900 440v20"/></g><path d="M792 460L800 446L808 460" fill="none" stroke="#d1402b" stroke-width="3"/></svg>`});
+ root.append(bino,scope,ring,read);
+ const reticle=createReticle(ctx,root),markers=createMarkers(ctx,root),map=await createMap(ctx,root);
+ // Status under the compass
+ const alarms=h('div',{class:'alarms'}),word=h('span'),status=h('div',{class:'status'},word);root.append(alarms,status);const A=[];
+ // Health
+ const segs=Array.from({length:SEG},()=>{const f=h('i',{class:'fill'}),e=h('span',{class:'hp',html:`<svg viewBox="0 0 20 31"><path d="${ARCH}"/></svg>`});e.append(f);return{e,f}}),kit=h('b'),kitE=h('span',{class:'kit',html:icon('medkit')}),hid=h('div',{class:'hidden',html:icon('grass')}),healbar=h('i'),heal=h('div',{class:'healbar'},healbar);kitE.append(kit,h('kbd',{},'H'));hid.append(h('span',{},'Hidden'));
+ const vitals=h('div',{class:'vitals'},hid,h('div',{class:'segs'},segs.map(s=>s.e),kitE),heal);root.append(vitals);
+ // Weapon
+ const wn=h('span',{class:'wname'}),wk=ka('','wka'),mg=h('b',{class:'mag'}),rs=h('span',{class:'res'}),rel=h('span',{class:'rel'}),slots=h('div',{class:'slots'}),mk=(ic,k)=>{const n=h('b'),e=h('span',{class:'thr',html:icon(ic)});e.append(n,h('kbd',{},k));return{e,n}},rock=mk('rock','G'),gren=mk('grenade','T');const SL=[];
+ const arms=h('div',{class:'arms'},h('div',{class:'throws'},rock.e,gren.e),h('div',{class:'wline'},wk,wn),h('div',{class:'aline'},rel,mg,rs),slots);root.append(arms);
+ // Objectives
+ const olist=h('ul'),orders=h('div',{class:'orders-hud'},h('header',{},ka('დავალება'),h('b',{},'Orders'),h('kbd',{},'Tab')),olist);root.append(orders);const OB=[];let expand=false,oFresh=0,oSig='';
+ // Prompt
+ const pk=h('kbd'),pt=h('span'),pb=h('i'),prompt=h('div',{class:'prompt'},pk,pt,h('div',{class:'hold'},pb));root.append(prompt);let want=null,wantP=0,wantHold=false,pk0='';
+ const hint=h('div',{class:'lockhint'});root.append(hint);
+ let u=16,rangeT=0,hurt=0,alarmOn=0,reinf=0,emptyT=0;const {bus}=ctx,eye=new ctx.THREE.Vector3(),dir=new ctx.THREE.Vector3();
+ bus.on('player:damaged',e=>{hurt=clamp(.35+(e.amount||8)/40,.35,.9)});bus.on('weapon:empty',()=>{emptyT=.35});
+ bus.on('alarm:triggered',e=>{alarmOn=9;ringing.add(e.id)});bus.on('alarm:disabled',e=>ringing.delete(e.id));bus.on('reinforcements',()=>{reinf=8});
+ const ringing=new Set();
+ function health(P){const v=clamp(P.health/(P.maxHealth||100),0,1)*SEG,low=P.lowHealth===true||v/SEG<=.3;for(let i=0;i<SEG;i++){const f=clamp(v-i,0,1);xf(segs[i].f,`scaleY(${f.toFixed(2)})`);cls(segs[i].e,'part',f>0&&f<1)}cls(vitals,'low',low&&P.alive);
+  text(kit,String(P.medkits??0));cls(kitE,'none',!(P.medkits>0));cls(hid,'on',P.hidden);const hl=typeof P.healing==='number'?P.healing:0;cls(heal,'on',hl>0);if(hl>0)xf(healbar,`scaleX(${hl.toFixed(2)})`)}
+ function weapon(W,P,dt){const c=W.current;emptyT-=dt;cls(arms,'gone',!c);if(!c)return;text(wn,c.name||'');text(wk,c.ka||'');text(mg,String(c.mag??0));text(rs,'/ '+(c.reserve??0));const low=!c.mag||(c.magSize>2&&c.mag<=c.magSize*.25);cls(mg,'low',low);cls(mg,'empty',emptyT>0);
+  text(rel,W.reloading?'Reloading':c.mag===0?(c.reserve>0?'Press R':'Empty'):'');text(rock.n,String(P.rocks??0));cls(rock.e,'none',!(P.rocks>0));const gn=W.grenades??0;text(gren.n,String(gn));cls(gren.e,'none',!(gn>0));cls(gren.e,'mol',W.throwable==='molotov');
+  const S=W.slots||[],n=Math.max(4,S.length);for(let i=0;i<n;i++){const s=S[i];if(!SL[i])slots.append(SL[i]=h('i',{},String(i+1)));cls(SL[i],'has',s);cls(SL[i],'cur',s&&(s===c||s.id===c.id))}}
+ function objectives(dt){const L=ctx.story?.objectives||[];let sig='';for(const o of L)sig+=o.id+o.state+o.text+';';if(sig!==oSig){oSig=sig;oFresh=9;for(let i=0;i<L.length;i++){const o=L[i];let m=OB[i];if(!m){const t=h('span'),d=h('small');m=OB[i]={e:h('li',{},h('i',{html:icon('star')}),h('div',{},t,d)),t,d};olist.append(m.e)}text(m.t,o.text);text(m.d,o.optional?'Optional':'');cls(m.e,'done',o.state==='done');cls(m.e,'failed',o.state==='failed');cls(m.e,'opt',o.optional);cls(m.e,'off',o.state==='hidden');m.on=o.state==='active'}for(let i=L.length;i<OB.length;i++)cls(OB[i].e,'off',true)}
+  oFresh-=dt;const main=L.findIndex(o=>o.state==='active'&&!o.optional),show=expand||oFresh>0;for(let i=0;i<L.length;i++)cls(OB[i].e,'fold',!(expand||i===main||(show&&L[i].state==='active')));cls(orders,'open',expand);cls(orders,'none',!L.length)}
+ function alert(dt){const al=ctx.ai?.alert||'calm',list=ctx.world?.markers?.alarms||[];alarmOn-=dt;reinf-=dt;
+  for(let i=0;i<list.length;i++){const a=list[i];let m=A[i];if(!m){m=A[i]={e:h('span',{class:'alarm'}),st:''};alarms.append(m.e)}const st=ctx.ai?.alarmDisabled?.(a.id)?'cut':ringing.has(a.id)?'ring':'live';if(m.st!==st){m.st=st;m.e.innerHTML=icon(st==='cut'?'bellcut':'bell');m.e.className='alarm '+st}}
+  let t='',k='';const eta=ctx.ai?.reinforcementsIn;if(typeof eta==='number'&&eta>0){t='Reinforcements in '+Math.ceil(eta)+' s';k='bad'}else if(reinf>0){t='Reinforcements arriving';k='bad'}else if(alarmOn>0){t='Alarm sounding';k='bad'}else if(al==='combat'){t='Spotted';k='bad'}else if(ctx.ai?.alarmRaised&&al!=='calm'){t='They are hunting you';k='bad'}else if(al==='suspicious'){t='Soldiers suspicious';k='warn'}if(t)text(word,t);cls(status,'on',t);cls(status,'bad',k==='bad');cls(status,'warn',k==='warn')}
+ function optics(P,W,dt){const b=!!P.binoculars,s=!!(W.scope&&W.aiming)&&!b;cls(bino,'on',b);cls(scope,'on',s);cls(read,'on',b);const tp=P.tagProgress||0;cls(ring,'on',b&&tp>0&&tp<1);if(tp>0)ringP.style.strokeDashoffset=(100-tp*100).toFixed(0);
+  if(b){rangeT-=dt;if(rangeT<=0){rangeT=.15;ctx.camera.getWorldPosition(eye);ctx.camera.getWorldDirection(dir);const r=ctx.physics.raycast(eye,dir,600);text(range,r?Math.round(r.distance)+' m':'– m');text(mag,'×'+(+(P.binocZoom||P.zoom||4)).toFixed(1).replace('.0',''))}}return b?1:s?2:0}
+ const o={root,map,prompt(t,p,opt){want=t||null;wantP=p;wantHold=!!opt?.hold||p!=null},
+  fit(){u=rem();reticle.fit();markers.fit(u);map.fit(u)},
+  reset(){reticle.reset();ringing.clear();alarmOn=reinf=hurt=0;expand=false;oSig='';map.toggle(false);want=null},
+  update(dt,rawDt){const on=ctx.state==='playing';cls(root,'on',on);if(!on){want=null;return}
+   const P=ctx.player,W=ctx.weapons||{},I=ctx.input;if(I.pressed('map'))map.toggle();if(I.pressed('objectives')){expand=!expand;ctx.audio?.play?.('ui_page')}
+   const ov=optics(P,W,dt);cls(root,'optics',ov);cls(root,'mapped',map.open);cls(ui,'map-open',map.open);health(P);weapon(W,P,dt);objectives(dt);alert(dt);reticle.update(dt,ov);markers.update(expand,ov);map.update(rawDt);
+   const hp=clamp(P.health/(P.maxHealth||100),0,1),lo=clamp((.4-hp)/.4,0,1);op(vig,lo*(.72+.2*Math.sin(ctx.time*5)));hurt=Math.max(0,hurt-dt*1.8);op(flash,hurt);
+   if(want){if(pk0!==want){pk0=want;const m=/^\[([^\]]+)\]\s*(.*)$/.exec(want);text(pk,m?m[1]:'E');text(pt,m?m[2]:want)}cls(prompt,'holds',wantHold);xf(pb,`scaleX(${clamp(wantP||0,0,1).toFixed(2)})`)}cls(prompt,'on',!!want&&!map.open);want=null;
+   const need=!I.locked;cls(hint,'on',need);if(need)text(hint,I.fallback?'Move the mouse to look, or hold a button and drag. Push against a side to keep turning.':'Click to take control of the view')}};
+ return o}

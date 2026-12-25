@@ -1,0 +1,41 @@
+// One prompt at a time: whatever is nearest and best centred. Holds show progress. Pickups are one-use.
+const FACE={alarm:1.2,cage:1.2,intel:.9,ammo:.4,medkit:.5,flag:1.2,talk:1.4};
+export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=()=>ctx.world.markers,a=new THREE.Vector3(),b=new THREE.Vector3(),f=new THREE.Vector3();
+ let list=[],extra=[],used=new Set(),hold=0,cur=null,scan=0,cleared=false,latch=false,hintT=0;
+ const key=i=>i.kind+':'+i.id;
+ const add=(kind,id,pos,o)=>list.push({kind,id,pos,radius:2.1,hold:0,...o});
+ function build(){list=[];const m=M();
+  (m.alarms||[]).forEach(x=>add('alarm',x.id,x.pos,{hold:1.6,text:'Cut the alarm wire',enabled:()=>!ctx.ai?.alarmDisabled?.(x.id)}));
+  (m.cages||[]).forEach(x=>add('cage',x.id,x.pos,{hold:1.4,text:'Break the lock',radius:2.4}));
+  (m.intel||[]).forEach((x,index)=>add('intel',x.id,x.pos,{text:'Take the papers',index}));
+  (m.ammoCrates||[]).forEach((p,i)=>add('ammo','ammo'+i,p,{index:i,text:'Take ammunition'}));
+  (m.medkits||[]).forEach((p,i)=>add('medkit','medkit'+i,p,{index:i,text:'Take bandages',enabled:()=>P.medkits<P.maxMedkits}));
+  if(m.flag)add('flag','flag',m.flag.pos,{hold:3,radius:2.6,text:'Raise the flag',enabled:()=>isClear()})}
+ const isClear=()=>ctx.story?.canRaiseFlag!==undefined?!!ctx.story.canRaiseFlag:cleared||(ctx.ai?.enemies?.length>0&&ctx.ai.enemies.every(e=>!e.alive)&&!ctx.ai.reinforcementsPending);
+ P.addInteractable=o=>{const i={kind:'talk',radius:2.2,hold:0,text:'Talk',...o};extra.push(i);return()=>{const k=extra.indexOf(i);if(k>=0)extra.splice(k,1)}};
+ bus.on('outpost:cleared',()=>{cleared=true});bus.on('alarm:disabled',e=>used.add('alarm:'+e.id));bus.on('captive:freed',e=>used.add('cage:'+e.id));
+ function score(i){if(used.has(key(i)))return 0;a.copy(i.pos).sub(P.pos);const dy=a.y;if(dy<-1.6||dy>2)return 0;const hd=Math.hypot(a.x,a.z);if(hd>i.radius)return 0;if(i.enabled&&!i.enabled())return 0;
+  a.set(i.pos.x,i.pos.y+(FACE[i.kind]??1),i.pos.z);b.set(P.pos.x,P.pos.y+(P.crouched?1:1.6),P.pos.z);a.sub(b).normalize();f.set(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));const dot=a.dot(f);if(hd>1.1&&dot<.45)return 0;if(hd<=1.1&&dot<-.5)return 0;
+  if(hd>.9){a.set(i.pos.x,i.pos.y+1,i.pos.z);if(!ctx.physics.lineOfSight(b,a)){a.y+=.7;if(!ctx.physics.lineOfSight(b,a)){a.y-=1.15;if(i.kind!=='cage'||!ctx.physics.lineOfSight(b,a))return 0}}}return 1.4-hd/i.radius*.6+dot*.8}
+ function use(i){const pos=i.pos.clone?i.pos.clone():i.pos,payload={kind:i.kind,id:i.id,pos,index:i.index};
+  if(i.onUse){if(i.once!==false)used.add(key(i));i.onUse()}else if(i.kind!=='talk')used.add(key(i));
+  if(i.kind==='medkit')P.medkits=Math.min(P.maxMedkits,P.medkits+1);if(i.kind==='ammo'){ctx.weapons?.addAmmo?.();P.rocks=5}
+  if(['ammo','medkit','intel'].includes(i.kind))bus.emit('pickup',payload);bus.emit('interact',payload);P.lastInteract=payload}
+ const k=(word,name)=>input.usingTouch?name:'['+word+'] '+name;
+ return{reset(){used.clear();extra.length=0;cleared=false;hold=0;cur=null;latch=false;P.interactProgress=0;P.lastInteract=null;build()},get list(){return list},get current(){return cur},used,
+  update(dt){const ui=ctx.ui,show=(t,p,o)=>{P.promptText=t;ui?.prompt?.(t,p,o)};if(!input.down('interact'))latch=false;
+   if(P.blocked||P.mode==='mantle'||P.binoculars||!P.alive){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=null;hold=0;P.interactProgress=0;return show(null)}
+   if(P.mode==='climb')return show(k('Space','Let go'),undefined,{action:'jump'});if(P.mode==='zip')return show(k('Space','Drop'),undefined,{action:'jump'});
+   scan-=dt;if(scan<=0||(cur&&hold<=0)){scan=.06;let best=null,bs=0;for(const i of list){const s=score(i)+(i===cur?.15:0);if(s>bs&&score(i)){bs=s;best=i}}for(const i of extra){const s=score(i);if(s>bs){bs=s;best=i}}
+    if(best!==cur){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=best;hold=0}}
+   const td=combat.target,ladder=!cur&&move.climbTarget,zip=!cur&&!ladder&&move.zipTarget;
+   if(cur){const press=input.pressed('interact'),down=input.down('interact');
+    if(cur.hold){if(down&&!latch)hold+=dt;else if(hold>0)hold=Math.max(0,hold-dt*3);const p=Math.min(1,hold/cur.hold);P.interactProgress=p;if(cur.kind==='flag'&&(down||p>0))ctx.world.raiseFlag?.(p);
+     if(p>=1){const i=cur;latch=true;cur=null;hold=0;P.interactProgress=0;use(i);return show(null)}return show(k('E','Hold: '+cur.text.toLowerCase()),p,{action:'interact',hold:true})}
+    P.interactProgress=0;if(press){const i=cur;cur=null;latch=true;use(i);return show(null)}return show(k('E',cur.text),undefined,{action:'interact'})}
+   hold=0;P.interactProgress=0;
+   if(ladder){if(input.pressed('interact')||(ladder.end==='mid'&&input.down('forward')&&P.vel.y<2)){latch=true;move.startClimb(ladder);return show(null)}return show(k('E',ladder.end==='top'?'Climb down':'Climb'),undefined,{action:'interact'})}
+   if(zip){if(input.pressed('interact')){latch=true;move.startZip(zip);return show(null)}return show(k('E','Ride the cable'),undefined,{action:'interact'})}
+   if(td)return show(k('F',combat.chaining?'Next one':'Takedown'),undefined,{action:'melee'});
+   hintT=move.ledge&&move.ledge.h>.62&&P.grounded&&!P.sprinting?hintT+dt:0;if(hintT>.35)return show(k('Space',move.ledge.vault?'Vault':'Climb up'),undefined,{action:'jump'});
+   show(null)}}}
