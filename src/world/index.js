@@ -15,6 +15,8 @@ export async function create(ctx){const{scene,renderer}=ctx,say=t=>ctx.loadProgr
  streamAndBridges(G,mats,scene,B,C);steps(G,B);
  const play=b=>b.c[0]>-196&&b.c[0]<126&&b.c[1]>-97&&b.c[1]<171;G.play=play;
  let k=0;for(const b of G.blds)if(play(b)&&!CUSTOM.has(b.id)){house(G,B,C,b,G.houseOpts?.[b.id]);if(++k%25===0)await pause()}
+ // buildings centred beyond the edge that reach into the play area still need walls and a lid
+ for(const b of G.blds)if(!play(b)&&b.poly.some((p,i)=>{const q=b.poly[(i+1)%b.poly.length];return[0,.25,.5,.75].some(t=>{const x=p[0]+(q[0]-p[0])*t,z=p[1]+(q[1]-p[1])*t;return x>-192&&x<122&&z>-94&&z<167})})){const ys=b.poly.map(p=>G.heightAt(...p)),y1=Math.max(...ys)+3.2*(b.floors||2);C.walls('plaster',b.poly,Math.min(...ys)-2,y1);C.poly('plaster',b.poly,y1)}
  landmarks(G,B,C);await pause();narikala(G,B,C);await pause();
  far(G,mats,scene);await pause();dressing(G,B,C);nature(G,B,C,mats,scene);await pause();
  // invisible edge keeps the player on the map without a visible wall

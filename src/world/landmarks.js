@@ -11,7 +11,7 @@ export function prepare(G){const by=id=>G.blds.find(b=>b.id===id),deck=(P,y)=>G.
  G.by=by;const R=by(621).poly,E=by(623).poly;const yr=G.yRoyal=Math.max(3.1,G.heightAt(3,8)+2),ye=G.yErekle=Math.max(4.3,G.heightAt(2.6,34)+2);deck(R,yr);deck(E,ye);
  G.houseOpts={628:{floors:2,bal:0,flat:false},654:{floors:2,flat:true,noBal:true,ph:.36},651:{floors:2},632:{floors:2},653:{floors:2}};
  G.TOWER={x:-22.5,z:-14.5,h:4.3};G.TOWER.y=G.heightAt(-22.5,-14.5)+4.3;G.decks.push({in:(x,z)=>Math.abs(x-G.TOWER.x)<1.4&&Math.abs(z-G.TOWER.z)<1.4,y:G.TOWER.y});
- G.spots={sniper:[6.4,41.5],roofA:[6.3,3],roofB:[25,12],roofAmmo:[24.4,-7],roofIntel:[25.3,3.5]};
+ G.spots={sniper:[6.4,41.5],roofA:[12.5,3],roofB:[25,12],roofAmmo:[24.4,-7],roofIntel:[25.3,3.5]};
  // steps down into the stream channel on the quiet side of each bridge
  G.climbs.length=0}
 

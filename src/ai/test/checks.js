@@ -1,0 +1,21 @@
+// Scripted checks against the real systems:
+// node tools/shot.mjs --q "auto=1" --js "return (await import('/src/ai/test/checks.js')).run(g)"
+import {go} from '../move.js';
+export function run(g){const V=g.THREE.Vector3,A=g.ai.debug,out=[],m=g.world.markers,ok=(n,c,x='')=>out.push((c?'ok   ':'FAIL ')+n+(x!==''?' '+x:''));g.render=()=>{};
+ const spawns=m.enemySpawns,flat=A.paths.near(m.flag.pos,5,new V());let ev=null;const off=g.bus.on('enemy:killed',e=>{ev=e});
+ const solo=(type='rifleman')=>{m.enemySpawns=[{id:'t',type,pos:flat,yaw:0,patrol:[]}];g.startMission('rebel',{skipIntro:true});g.player.godMode=true;g.player.pos.copy(m.playerSpawn.pos);ev=null;return g.ai.enemies[0]};
+ // ---- stealth flag: unaware victim AND quiet weapon
+ for(const[weapon,aware,want]of[['crossbow',0,true],['pistol',0,true],['ak',0,false],['carbine',0,false],['explosion',0,false],['molotov',0,false],['crossbow',1,false],['pistol',1,false],['ak',1,false]]){const e=solo();if(aware)A.engage(e);g.ai.damage(e,{amount:999,part:'body',weapon,by:'player',dir:new V(0,0,1)});ok(`kill ${weapon} ${aware?'alerted':'unaware'} -> stealth ${want}`,ev?.stealth===want,ev?.stealth)}
+ {const e=solo();g.ai.takedown(e);ok('takedown -> stealth true',ev?.stealth===true);ok('stats count one stealth kill',g.stats.stealthKills===1&&g.stats.kills===1)}
+ {solo();g.ai.explosion(flat.clone().setY(flat.y+.5),6,400);ok('grenade -> stealth false',ev?.stealth===false)}
+ // the real trigger, through the weapons system
+ for(const[slot,id,want]of[[2,'ak',false],[1,'pistol',true],[4,'crossbow',true]]){const e=solo();let p=null;for(let i=0;i<400&&!p;i++){const q=A.paths.near(flat,14,new V());if(q.distanceTo(flat)>6&&A.los(q.clone().setY(q.y+1.6),e.eye))p=q}g.player.teleport?.(p,0);e.faceYaw=e.postYaw=e.yaw=Math.atan2(-(e.pos.x-p.x),-(e.pos.z-p.z));e.lookT=99;e.wait=99;g.weapons.give?.(id);g.input.tap('slot'+slot);g.step(1.2);
+  const shoot=()=>{const h=e.actor.head(),d=new V().copy(h).sub(g.player.eye());g.player.yaw=Math.atan2(-d.x,-d.z);g.player.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))};g.input.set('aim',true);for(let i=0;i<12;i++){shoot();g.step(.03)}const w=g.weapons.current?.id,st=e.state;shoot();g.input.set('fire',true);g.step(.03);g.input.set('fire',false);for(let i=0;i<10&&e.alive;i++)g.step(.05);g.input.set('aim',false);
+  if(e.alive)ok(`fired ${id}: no kill to judge`,false,`${w} ${st} hp ${e.health}`);else ok(`fired ${w} at ${st} -> stealth ${want}`,w===id&&ev.stealth===want,ev.stealth)}
+ // ---- stairs and slopes: walk and run every long route, compare feet with the real floor each step
+ const pts=[m.playerSpawn.pos,...spawns.map(s=>s.pos),...m.reinforcementSpawns.map(s=>s.pos)].map(p=>A.paths.snap(p,new V(),12)).filter(Boolean),down=new V(0,-1,0),o=new V();let climb=0,worst=0,bad=0,steps=0,jump=0,sink=[];
+ const e=solo();g.player.alive=false;for(const[speed,name]of[[1.35,'walk'],[4.4,'run']]){let fail=[],up=0,stuck0=A.stats.stuck,dist=0;for(let k=0;k<pts.length;k++){const a=pts[k],b=pts[(k*7+3)%pts.length];if(a.distanceTo(b)<12)continue;e.pos.copy(a);e.gy=a.y;e.path=null;e.segW=null;e.speed=0;e.lookT=e.wait=99;e.awareness=0;e.state='return';e.home.copy(b);go(A,e,b,speed);let t=0,last=e.pos.clone(),done=false;const cap=a.distanceTo(b)*4/speed+60;
+   while(t<cap){g.step(1/60,1/30);t+=1/30;const dy=e.pos.y-last.y,dh=Math.hypot(e.pos.x-last.x,e.pos.z-last.z);dist+=dh;up+=Math.abs(dy);if(Math.abs(dy)>jump)jump=Math.abs(dy);last.copy(e.pos);const h=g.physics.raycast(o.set(e.pos.x,e.pos.y+.9,e.pos.z),down,3);steps++;const f=h?Math.abs(h.distance-.9):3;if(f>.25){bad++;if(sink.length<10)sink.push(name+' '+f.toFixed(2)+' @'+e.pos.toArray().map(x=>x.toFixed(1)))}else worst=Math.max(worst,f);if(e.arrived&&!e.waiting||e.state==='post'){done=true;break}}
+   if(!done||e.pos.distanceTo(b)>1.5)fail.push(a.toArray().map(Math.round)+'>'+b.toArray().map(Math.round)+' ended '+e.pos.toArray().map(Math.round)+(e.noPath?' NOPATH':''))}
+  ok(`${name}: every route arrives (${dist.toFixed(0)} m, ${up.toFixed(0)} m of climb and descent, ${A.stats.stuck-stuck0} stuck)`,!fail.length,fail.slice(0,5).join(' ; '))}
+ ok('feet within .25 m of the floor',bad/steps<.01,`${bad}/${steps} off; ${sink.join(' | ')}`);ok('no vertical pops over .3 m a frame',jump<.3,jump.toFixed(2));off();g.player.alive=true;m.enemySpawns=spawns;return out}

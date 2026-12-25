@@ -7,15 +7,15 @@ export function setup(g){const T=g.THREE,p=g.player,S={hp:100,alive:true,since:9
  p.eye=()=>eye.set(p.pos.x,p.pos.y+(p.crouched?1.02:1.62),p.pos.z).clone();
  p.damage=(n,info={})=>{if(!S.alive)return;S.hp-=n;S.taken+=n;S.hits++;S.since=0;p.health=S.hp;g.bus.emit('player:damaged',{amount:n,health:S.hp,...info});if(S.hp<=0){S.alive=p.alive=false;g.bus.emit('player:died',{});g.setState('dead')}};
  const ray=new T.Ray(),c0=V(),c1=V(),q0=V(),q1=V();
- g.weapons.enemyFire=(o,d,{damage=8}={})=>{g.bus.emit('shot',{by:'enemy',pos:o,loudness:60});ray.set(o,d);c0.copy(p.pos).y+=.4;c1.copy(p.pos).y+=p.crouched?.95:1.5;if(ray.distanceSqToSegment(c0,c1,q0,q1)<.16){const w=g.physics.raycast(o,d,200);if(!w||w.distance>o.distanceTo(q1)-.3)p.damage(damage,{from:o})}};
- g.weapons.explode=(pos,r,dmg,i={})=>{g.bus.emit('explosion',{pos,radius:r,by:i.by});g.ai.explosion(pos,r,dmg);a.copy(p.pos).y+=1;const d=a.distanceTo(pos);if(d<r&&los(b.copy(pos).setY(pos.y+.3),a))p.damage(dmg*(1-d/r*.85),{from:pos})};
+ if(!g.weapons.isReal)g.weapons.enemyFire=(o,d,{damage=8}={})=>{g.bus.emit('shot',{by:'enemy',pos:o,loudness:60});ray.set(o,d);c0.copy(p.pos).y+=.4;c1.copy(p.pos).y+=p.crouched?.95:1.5;if(ray.distanceSqToSegment(c0,c1,q0,q1)<.16){const w=g.physics.raycast(o,d,200);if(!w||w.distance>o.distanceTo(q1)-.3)p.damage(damage,{from:o})}};
+ if(!g.weapons.isReal)g.weapons.explode=(pos,r,dmg,i={})=>{g.bus.emit('explosion',{pos,radius:r,by:i.by});g.ai.explosion(pos,r,dmg);a.copy(p.pos).y+=1;const d=a.distanceTo(pos);if(d<r&&los(b.copy(pos).setY(pos.y+.3),a))p.damage(dmg*(1-d/r*.85),{from:pos})};
  S.go=(to,sp,cr=false)=>{S.path=g.nav.path(p.pos,to);S.pi=1;S.speed=sp;p.crouched=cr;S.goal=to.clone();return !!S.path};S.stop=()=>{S.path=null};
  S.shootAt=(e,dt,skill=1)=>{const d=e.pos.distanceTo(p.pos);S.gunT-=dt;if(S.reload>0||S.gunT>0)return;S.gunT=.1;S.burst=(S.burst||0)+1;if(S.burst>5){S.burst=0;S.gunT=.45}S.gun--;if(S.gun<=0){S.reload=2.4;S.gun=30}g.bus.emit('shot',{by:'player',pos:ey(),loudness:70});
   const chance=cl(.5*skill/(1+(d/32)**2)*(p.vel.length()>1?.65:1),0,.8);if(Math.random()<chance)g.ai.damage(e,{amount:34,part:Math.random()<.12?'head':Math.random()<.2?'legs':'body',dir:a.subVectors(e.pos,p.pos).normalize().clone(),weapon:'ak',by:'player'})};
  let foli=false,ft=0;
  p.update=dt=>{if(g.state!=='playing'||!S.alive||!(dt>0))return;S.t+=dt;S.since+=dt;if(S.reload>0)S.reload-=dt;
   const next=Math.min(100,Math.ceil((S.hp+1e-6)/25)*25);if(S.since>5&&S.hp<next)S.hp=Math.min(next,S.hp+7*g.difficulty.playerRegen*dt);
-  if(S.healT>0){S.healT-=dt;if(S.healT<=0)S.hp=Math.min(100,S.hp+65)}p.health=S.hp;
+  if(S.healT>0){S.healT-=dt;if(S.healT<=0)S.hp=Math.min(100,S.hp+65)}p.health=S.hp;p.height=p.crouched?1.2:1.75;
   const bx=p.pos.x,bz=p.pos.z;if(S.lock>0)S.lock-=dt;else{S.brain?.(dt);if(S.path&&S.healT<=0){let left=S.speed*dt;while(left>0&&S.path){const w=S.path[S.pi];if(!w){S.path=null;break}a.subVectors(w,p.pos);a.y=0;const d=a.length();if(d<=left+.05){p.pos.copy(w);left-=d;if(++S.pi>=S.path.length)S.path=null}else{p.pos.addScaledVector(a,left/d);p.pos.y+=(w.y-p.pos.y)*left/d;left=0}}}}
   p.vel.set((p.pos.x-bx)/dt,0,(p.pos.z-bz)/dt);const sp=Math.min(8,p.vel.length());if(sp>7.9)p.vel.set(0,0,0);
   if(sp>.4){S.stride+=sp*dt;const st=p.crouched?1.35:sp>6?2.55:1.75;if(S.stride>st){S.stride=0;g.ai.noise(p.pos.clone(),p.crouched?(sp>1.6?2.2:1.2):sp>6?14:sp>3.4?6:3.2,'step')}}p.noise=sp>.4?(p.crouched?.07:.3):0;
@@ -77,7 +77,7 @@ export function sneak(g,S){const p=g.player,A=g.ai.debug,V=g.THREE.Vector3,fight
   const key=to===al?.pos?al.id:best.id;if(!S.path||S.key!==key||S.t>S.planT){S.planT=S.t+3.5;S.key=key;const r=quiet(to,live)||(S.go(to,sp,cr)&&S.path);if(!r)return;S.path=r;S.pi=1}S.speed=sp;p.crouched=cr;
   // look before stepping: where will I be in a second and a half
   let left=sp*1.5;const q=p.pos.clone();for(let i=1;i<S.path.length&&left>0;i++){const d=q.distanceTo(S.path[i]);q.lerp(S.path[i],Math.min(1,left/(d||1)));left-=d}
-  const here=danger(p.pos,true,live),there=danger(q,cr,live);if(there>.06+nerve&&there>here){S.stop();p.crouched=true;held=.5;nerve+=.004;if(nerve>.25&&tgt)bad.set(tgt,S.t+25)}else nerve=Math.max(0,nerve-.002)}}
+  const here=danger(p.pos,true,live),there=danger(q,cr,live);if(there>.06+nerve&&there>here){S.speed=0;p.crouched=true;held=.5;nerve+=.004;if(nerve>.25&&tgt)bad.set(tgt,S.t+25)}else nerve=Math.max(0,nerve-.002)}}
 export function mission(g,S,diff,kind,n,cap=600){const R=[];const sp=g.world.markers.enemySpawns,P=g.world.markers.playerSpawn.pos;let det=0;g.bus.on('alert',a=>{if(a.level==='combat')det++});let clear=false;g.bus.on('outpost:cleared',()=>{clear=true});
  for(let k=0;k<n;k++){det=0;clear=false;S.start(diff,P,sp,k+500);S.brain=(kind==='stealth'?sneak:brawl)(g,S);let first=null;while(S.alive&&!clear&&S.t<cap){g.step(.5);if(first===null&&det)first=S.t}const s=g.ai.debug.stats;
   R.push({res:clear?'clear':S.alive?'timeout':'dead',t:S.t,det,first,taken:S.taken,stealth:g.stats.stealthKills||0,kills:g.stats.kills,alarm:g.ai.alarmRaised,ms:s.ms,worst:s.worst,stuck:s.stuck,left:g.ai.enemies.filter(e=>e.alive).map(e=>e.type+':'+e.state+':'+e.pos.toArray().map(Math.round))})}

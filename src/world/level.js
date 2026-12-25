@@ -4,21 +4,21 @@ export function level(G){const V=(x,z,y)=>new THREE.Vector3(x,y??G.ground(x,z),z
  const look=(x,z,tx,tz)=>Math.atan2(-(tx-x),-(tz-z));
  const E=(id,x,z,type,tx,tz,...patrol)=>({id,pos:V(x,z),yaw:look(x,z,tx,tz),type,patrol:patrol.length?P([x,z],...patrol):[]});
  const enemySpawns=[
-  E('north1',-19,-46,'rifleman',-20,-70,[-17,-28],[-18,-60]),
+  E('north1',-27.5,-31.5,'rifleman',-12,-20,[-27.5,-24.5]),
   E('north2',G.TOWER.x,G.TOWER.z,'rifleman',-18,-60),
-  E('east1',34,-9,'rifleman',60,6,[52,1],[22,-14]),
+  E('east1',33.5,-16,'rifleman',60,6,[41.5,-12],[23.5,-16]),
   E('flagHeavy',-15.5,-9,'heavy',-16,-40),
   E('officer',-15.5,4,'officer',-10,20,[-14,16],[-15,-3]),
-  E('square1',-12.5,22,'rifleman',-20,44,[-12,38],[-13,8]),
+  E('square1',11.5,-18,'rifleman',9,-14,[-13,8],[-12.5,22]),
   E('cageGuard',-13.5,37,'rifleman',-10,20,[-13.4,29.8],[-13.5,43]),
   E('southHeavy',-10.5,51,'heavy',6,70,[3,52.5],[-12,46]),
   E('sniper',...G.spots.sniper,'sniper',0,60),
   E('roof',...G.spots.roofA,'rifleman',-14,10,G.spots.roofB),
   E('street1',-43,24,'rifleman',-43,60,[-43,4],[-47,52]),
   E('street2',-59,81,'rifleman',-75,102,[-73,100],[-53,65]),
-  E('chreli',2.5,78,'rifleman',6,100,[-2,63],[5.4,88.5]),
-  E('gorge',14.5,103,'rifleman',-10,130,[15,90],[10,115.5]),
-  E('parkGuard',2.5,-37,'rifleman',4,-60,[2,-26],[1,-48])];
+  E('chreli',2.5,78,'rifleman',6,100,[-2,63],[14.5,103]),
+  E('east2',33.5,20,'rifleman',50,10,[24.5,23],[39.5,14]),
+  E('parkGuard',2.5,-37,'rifleman',4,-60,[3.5,-43],[-17,-46])];
  const boxZone=(x,z,w,d,h=1.7)=>{const y=G.ground(x,z);return new THREE.Box3(new THREE.Vector3(x-w/2,y-1.2,z-d/2),new THREE.Vector3(x+w/2,y+h,z+d/2))};
  const sp=[-118.7,21.2];
   const W=(x,z,h)=>V(x,z).add(new THREE.Vector3(0,h,0));G.ziplines.push({from:W(-120.6,17.6,2.3),to:W(-31.5,-27.4,2.4)});
