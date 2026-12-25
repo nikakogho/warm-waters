@@ -1,0 +1,35 @@
+import * as THREE from 'three';
+import {Bus} from './core/bus.js';import {Input} from './core/input.js';import {Physics} from './core/physics.js';import {Nav} from './core/nav.js';import {DIFFICULTY} from './core/difficulty.js';
+const Q=new URLSearchParams(location.search),canvas=document.getElementById('view'),boot=document.getElementById('boot');
+// ?real=world,ai loads only those real systems (others = stubs). ?stub=ui stubs just those. ?auto=1 skips menu+intro.
+const real=Q.get('real')?.split(','),stub=Q.get('stub')?.split(',')||[];
+const ORDER=['audio','ui','story','world','actors','weapons','player','ai','cine'];
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(75,1,.05,1500);camera.rotation.order='YXZ';scene.add(camera);
+const bus=new Bus(),physics=new Physics();
+const ctx={THREE,renderer,scene,camera,bus,physics,nav:new Nav(physics),input:new Input(canvas),state:'loading',time:0,dt:0,timeScale:1,
+ difficulty:DIFFICULTY.rebel,settings:{sensitivity:1,fov:75,volume:.8,invertY:false,quality:'high',subtitles:true},stats:{},
+ // menu | intro | playing | paused | dead | outro | complete
+ setState(s){if(s===ctx.state)return;const prev=ctx.state;ctx.state=s;ctx.input.enabled=s==='playing';if(s==='playing')ctx.input.lock();else if(s!=='intro'&&s!=='outro')ctx.input.unlock();bus.emit('state',{state:s,prev})},
+ startMission(d='rebel',{skipIntro=false}={}){ctx.difficulty=DIFFICULTY[d]||DIFFICULTY.rebel;ctx.difficultyId=d;ctx.reset();ctx.setState(skipIntro?'playing':'intro')},
+ reset(){ctx.stats={kills:0,stealthKills:0,headshots:0,shots:0,hits:0,alarms:0,detected:0,startTime:ctx.time};ctx.timeScale=1;for(const n of ORDER)ctx[n].reset?.();bus.emit('reset')},
+ render(){renderer.render(scene,camera)}}; // cine may replace ctx.render to add post-processing
+window.__game=ctx;ctx.errors=[];addEventListener('error',e=>ctx.errors.push(e.message));addEventListener('unhandledrejection',e=>ctx.errors.push(String(e.reason?.stack||e.reason)));
+const resize=()=>{const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();bus.emit('resize',{w,h})};addEventListener('resize',resize);
+async function load(n){const useReal=(!real||real.includes(n))&&!stub.includes(n);if(useReal)try{const o=await(await import(`./${n}/index.js`)).create(ctx);o.isReal=true;return o}catch(e){console.error('SYSTEM',n,'failed, using stub',e);ctx.errors.push(n+': '+(e.stack||e))}return(await import(`./stubs/${n}.js`)).create(ctx)}
+const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
+(async()=>{
+ for(const n of ORDER){say('Loading '+n+'…');ctx[n]=await load(n);if(n==='world'){say('Building collision…');await new Promise(r=>setTimeout(r));physics.build(ctx.world.colliders);await ctx.nav.build(ctx.world.bounds,{onProgress:p=>say('Mapping the streets… '+Math.round(p*100)+'%')})}}
+ for(const n of ORDER)await ctx[n].init?.();                     // everything exists now
+ resize();ctx.ready=true;boot.remove();bus.emit('ready');
+ if(Q.get('auto'))ctx.startMission(Q.get('diff')||'rebel',{skipIntro:true});else ctx.setState('menu');
+ ctx.input.onUnlock=()=>{if(ctx.state==='playing')ctx.setState('paused')};
+ let last=performance.now();
+ // Fixed-step hook for tests: __game.step(seconds) advances simulation without waiting for frames.
+ const tick=(dt,draw=true)=>{if(ctx.state==='playing'&&ctx.input.edge.has('pause'))ctx.setState('paused');
+  ctx.rawDt=dt;const sim=['playing','intro','outro','dead'].includes(ctx.state);ctx.dt=sim?dt*ctx.timeScale:0;ctx.time+=ctx.dt;
+  for(const n of ORDER)ctx[n].update?.(ctx.dt,dt);for(const n of ORDER)ctx[n].lateUpdate?.(ctx.dt,dt);ctx.input.endFrame();if(draw)ctx.render(ctx.dt)};
+ ctx.step=(s,h=1/30)=>{for(let t=0;t<s;t+=h)tick(h,false);ctx.render(0)};
+ ctx.hold=Q.get('hold')==='1';                                   // ?hold=1: no automatic loop, tests drive step()
+ const loop=now=>{requestAnimationFrame(loop);const dt=Math.min(.05,(now-last)/1000);last=now;if(!ctx.hold)tick(dt)};requestAnimationFrame(loop);
+})().catch(e=>{console.error(e);boot.textContent='Failed to load: '+e.message;ctx.errors.push(e.stack)});
