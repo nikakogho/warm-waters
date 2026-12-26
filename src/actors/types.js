@@ -48,7 +48,10 @@ const T={
  named_belsky(){return T.officer(9)},named_petya(){return T.rifleman(2)}};
 import {M as K} from './kit.js';
 T.hero=()=>T.named_tako();
-export const NAMED=['tako','otar','luka','zaira','nanuli','belsky','petya'];
+// Gela, 58, second driver of the bus in the winter mission: parka, wool cap, a ski pole bound to his broken right shin
+T.named_gela=()=>({scale:1.0,build(k){const d={sh:1.04,belly:.045,wa:1.14,ch:1.06};Bd.legs(k,d,{c:0x3d4048,s:S.wool,loose:1.06});Bd.boots(k,{c:0x3a2618,h:.20});Bd.torso(k,d,{c:0x7a3d28,pad:.034,hem:.86,collar:'stand',zip:0xb79a63,fold:.006,blouse:.012});Bd.arms(k,d,{c:0x7a3d28,loose:1.20,fold:.006,skin:0xc48a63});G.scarf(k,{c:0x8f8a78,chunky:1.05});H.head(k,{skin:0xc98c68,old:.85,nose:1.2,browC:0x8a847a,browT:1.35,stub:.5});H.hair(k,{grey:.8,front:.175,cap:true});H.beard(k,{full:false,grey:.8,big:1.45});G.beanie(k,0x2f3d46);
+ k.bone(22,()=>{for(const s of[-1,1])k.tube([[.095+s*.062,.56,.0,.009],[.095+s*.058,.10,.0,.009]],{c:0xb7bdbf,seg:6});for(const y of[.18,.32,.46])k.loft([{y:y-.022,rx:.068,rz:.066,x:.095,z:0},{y:y+.022,rx:.070,rz:.068,x:.095,z:0}],{seg:14,c:0xe0d8c6,s:S.cloth,cap0:false,cap1:false})})}});
+export const NAMED=['tako','otar','luka','zaira','nanuli','belsky','petya','gela'];
 const COUNT={rifleman:4,civilian:6,captive:3,rebel:3};let serial={};
 export function resolve(type,opts={}){let l=opts.look;const n=typeof l==='string'?l.toLowerCase():typeof l==='object'&&l?l.name?.toLowerCase():null;if(n){const m=NAMED.find(x=>n.includes(x)||(x==='tako'&&/hero|tamar/.test(n)));if(m)return{key:'named_'+m,spec:T['named_'+m](),v:0}}
  const t=T[type]&&!type.startsWith('named_')?type:NAMED.includes(type)?'named_'+type:'civilian';let v=typeof l==='number'?l:(l?.variant??opts.variant);if(v==null){v=serial[t]=(serial[t]??-1)+1}v=v%(COUNT[t]||1);if(t==='officer'&&l?.towel)v=9;const spec=T[t](v);return{key:t+v,spec,v}}

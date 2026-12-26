@@ -2,7 +2,7 @@
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,damp=(k,dt)=>1-Math.exp(-k*dt),TAU=Math.PI*2;
 export const angDiff=(a,b)=>{let d=(a-b)%TAU;if(d>Math.PI)d-=TAU;if(d<-Math.PI)d+=TAU;return d};
 export function createView(ctx,P,move){
- const{THREE,camera,input,physics,settings}=ctx,a=new THREE.Vector3(),b=new THREE.Vector3(),right=new THREE.Vector3(),f=new THREE.Vector3(),eye=new THREE.Vector3();
+ const{THREE,camera,input,physics,settings}=ctx,a=new THREE.Vector3(),b=new THREE.Vector3(),right=new THREE.Vector3(),f=new THREE.Vector3(),eye=new THREE.Vector3(),fq=new THREE.Quaternion();
  let eyeH=1.62,dip=0,dipV=0,roll=0,lean=0,peek=0,leanT=0,want=0,wantPeek=0,fovNow=0,rec=0,recY=0,punchP=0,punchR=0,deadT=0,bobX=0,bobY=0,amp=0;
  const V={
   reset(){eyeH=1.62;dip=dipV=roll=lean=peek=want=wantPeek=rec=recY=punchP=punchR=deadT=amp=0;fovNow=0;P.lean=0;P.stepOffset=0;P.cam=null;P.bobPhase=0;V.apply(0)},
@@ -34,7 +34,7 @@ export function createView(ctx,P,move){
    V.apply(dt)},
   apply(dt){if(P.cam){camera.position.copy(P.cam.pos);camera.rotation.set(P.cam.pitch,P.cam.yaw,P.cam.roll)}
    else{V.eye(eye);if(lean||peek){a.set(P.pos.x,P.pos.y+eyeH,P.pos.z);b.copy(eye).sub(a);const l=b.length();if(l>.05){const h=physics.raycast(a,b,l+.15);if(h)eye.copy(a).addScaledVector(b,Math.max(0,h.distance-.15)/l)}}
-    const sk=P.ski?.active?P.ski.cam:null,sx=sk?sk.x:0;camera.position.set(eye.x+right.x*(bobX+sx),eye.y+bobY+dip+(sk?sk.y:0),eye.z+right.z*(bobX+sx));camera.rotation.set(clamp(P.pitch+(sk?sk.pitch:0)+punchP+dip*.12-(P.mode==='mantle'?Math.sin(P.mantleT*3.14)*.1:0),-1.55,1.55),P.yaw,roll+punchR+bobX*.12)}
+    const sk=P.ski?.active?P.ski.cam:null,sx=sk?sk.x:0;camera.position.set(eye.x+right.x*(bobX+sx),eye.y+bobY+dip+(sk?sk.y:0),eye.z+right.z*(bobX+sx));camera.rotation.set(clamp(P.pitch+(sk?sk.pitch:0)+punchP+dip*.12-(P.mode==='mantle'?Math.sin(P.mantleT*3.14)*.1:0),-1.55,1.55),P.yaw,roll+punchR+bobX*.12);if(sk?.flip){const c=Math.cos(sk.axis),s=Math.sin(sk.axis);b.set(c,0,-s);fq.setFromAxisAngle(b,sk.flip);camera.quaternion.premultiply(fq);a.set(P.pos.x,P.pos.y+sk.pivot,P.pos.z);camera.position.sub(a).applyQuaternion(fq).add(a)}}
    // FOV
    const base=settings.fov||75,w=ctx.weapons;let zoom=1,kick=0;if(P.binoculars)zoom=P.binocZoom;else if(w?.aiming)zoom=typeof w.zoom==='number'&&w.zoom>0?w.zoom:w.scope?4:1.3;else{if(P.sprinting)kick=5;if(P.sliding)kick=9;if(P.mode==='zip')kick=Math.min(14,(P.zipV||0));if(P.ski?.active)kick=P.ski.cam.kick;if(!P.grounded&&P.vel.y<-9)kick=Math.max(kick,Math.min(10,(-P.vel.y-9)*.9))}
    if(settings.reduceMotion)kick*=.25;const t=2*Math.atan(Math.tan((base+kick)*Math.PI/360)/zoom)*180/Math.PI;fovNow=fovNow&&dt?fovNow+(t-fovNow)*damp(zoom>1?14:8,dt):t;

@@ -5,12 +5,17 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const rng=s=>()=>{s=s*16807%2147483647;return(s-1)/2147483646};
 // left 3/4: a bough seen from above, tip up, snow on it. Right strip: bark below, dark inner green above
 function paint(){const c=document.createElement('canvas');c.width=c.height=1024;const g=c.getContext('2d'),R=rng(77);g.clearRect(0,0,1024,1024);
- const twig=(x,y,a,l,w)=>{const n=Math.round(l/3.2);for(let i=0;i<n;i++){const t=i/n,px=x+Math.sin(a)*l*t,py=y-Math.cos(a)*l*t,q=w*(1-t*.55)*(.75+R()*.5);for(const s of[-1,1]){const b=a+s*(.75+R()*.45);const v=26+R()*34;g.strokeStyle=`rgb(${v*.62|0},${v*1.12|0},${v*.72|0})`;g.lineWidth=2.2+R()*1.6;g.beginPath();g.moveTo(px,py);g.lineTo(px+Math.sin(b)*q,py-Math.cos(b)*q);g.stroke()}}
-  g.strokeStyle='#2c2218';g.lineWidth=3;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(a)*l,y-Math.cos(a)*l);g.stroke()};
- const parts=[];for(let i=0;i<15;i++){const y=985-i*60,l=(340-i*19)*(.85+R()*.25);if(l<40)continue;for(const s of[-1,1]){const a=s*(1.02-i*.022+(R()-.5)*.16);parts.push([384,y-R()*22,a,l]);}}
- parts.push([384,1010,0,900]);for(const p of parts)twig(...p,40);for(const[x,y,a,l]of parts)for(let k=1;k<4;k++){const t=k/4.2+R()*.08,s=k%2?1:-1;twig(x+Math.sin(a)*l*t,y-Math.cos(a)*l*t,a+s*.75,l*(.36-.05*k),30)}
- // snow pads follow the twigs
- for(const[x,y,a,l]of parts){const n=Math.round(l/11);for(let i=0;i<n;i++){const t=(i+R()*.6)/n;if(R()<.06)continue;const px=x+Math.sin(a)*l*t+(R()-.5)*12,py=y-Math.cos(a)*l*t+(R()-.5)*12,r=(17+R()*20)*(1-t*.42),v=228+R()*27;g.fillStyle=`rgb(${v*.95|0},${v*.98|0},${Math.min(255,v*1.02)|0})`;g.beginPath();g.ellipse(px,py,r*.72,r*(1+R()*.5),a,0,7);g.fill()}}
+ // half width of the bough at height t (0 stem .. 1 tip), torn at the edge: one lump of needles, not a feather
+ const E=[0,1].map(()=>Array.from({length:60},()=>R())),half=(t,s)=>{const k=t*52,i=k|0,e=E[s];return(52+300*Math.pow(1-t,.72)*Math.min(1,t*7+.25))*(.66+.44*(e[i]+(e[i+1]-e[i])*(k-i)))},at=(t,u)=>[384+u*half(t,u<0?0:1),1000-t*960];
+ const needle=(x,y,a,l,v)=>{g.strokeStyle=`rgb(${v*.60|0},${v*1.05|0},${v*.72|0})`;g.lineWidth=2+R()*2.2;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+Math.sin(a)*l*.6,y-Math.cos(a)*l*.6,x+Math.sin(a)*l,y-Math.cos(a)*l+l*.10);g.stroke()};
+ for(let i=0;i<9500;i++){const t=R(),u=(R()+R()-1)*.98,[x,y]=at(t,u);needle(x,y,u*1.25+(R()-.5)*.9,24+R()*30,14+R()*26+18*Math.abs(u))}
+ g.strokeStyle='#2c2218';for(let i=0;i<16;i++){const t=i/16,s=i%2?1:-1,[x,y]=at(t,0),[X,Y]=at(Math.min(.98,t+.13),s*.7);g.lineWidth=4;g.beginPath();g.moveTo(x,y);g.quadraticCurveTo((x+X)/2,Y+10,X,Y);g.stroke()}
+ // snow: heavy cushions along the middle, crumbs further out; each cushion has a blue underside
+ const pad=(x,y,r,a)=>{const v=226+R()*29;for(const[dx,dy,k,c]of[[3,6,1.04,`rgb(${v*.60|0},${v*.72|0},${v*.90|0})`],[0,0,1,`rgb(${v*.93|0},${v*.97|0},${Math.min(255,v*1.03)|0})`]]){g.fillStyle=c;g.beginPath();for(let q=0;q<11;q++){const w=q/11*6.283,j=r*k*(.74+.46*Math.abs(Math.sin(w*1.5+a*7+r))),px=x+dx+Math.cos(w)*j*.95,py=y+dy+Math.sin(w)*j*.72;q?g.lineTo(px,py):g.moveTo(px,py)}g.fill()}};
+ for(let i=0;i<620;i++){const t=.02+.95*R(),q=(R()+R()+R())/1.5-1,u=q*.86,[x,y]=at(t,u),c=1-Math.abs(u);if(R()>.30+c*.72)continue;pad(x,y,(9+R()*22)*(.45+.75*c)*(1-t*.30),R())}
+ for(let i=0;i<900;i++){const t=R(),u=(R()*2-1)*.92,[x,y]=at(t,u),v=215+R()*40;g.fillStyle=`rgb(${v*.9|0},${v*.95|0},${v|0})`;g.fillRect(x,y,2+R()*5,2+R()*4)}
+ // needle tips over the edge of the snow
+ for(let i=0;i<1500;i++){const t=R(),s=R()<.5?-1:1,u=s*(.62+R()*.36),[x,y]=at(t,u);needle(x,y,u*1.2+(R()-.5)*.7,16+R()*20,24+R()*34)}
  for(let y=0;y<1024;y+=4)for(let x=800;x<1024;x+=4){const b=y>512,v=b?38+R()*34:34+R()*26;g.fillStyle=b?`rgb(${v*1.25|0},${v|0},${v*.8|0})`:(v>90?`rgb(${v*.94|0},${v|0},${v*1.04|0})`:`rgb(${v*.6|0},${v|0},${v*.65|0})`);g.fillRect(x,y,4,4)}
  const I=g.getImageData(0,0,1024,1024),d=I.data;for(let i=0;i<d.length;i+=4)if(d[i+3]<8){d[i]=26;d[i+1]=44;d[i+2]=32}g.putImageData(I,0,0);
  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
