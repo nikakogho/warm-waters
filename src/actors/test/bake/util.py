@@ -1,5 +1,5 @@
 import numpy as np,json
-OUT='/home/user/tbilisi-game/shots/tmp_act/'
+OUT='shots/tmp_act/'
 def tris(F):
     F=np.asarray(F)
     if F.shape[1]==3:return F

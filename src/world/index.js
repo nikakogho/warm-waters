@@ -1,12 +1,12 @@
 // WORLD: Abanotubani, Tbilisi, built from real footprints, terrain and roads.
 import * as THREE from 'three';
 import {buildGeo} from './geo.js';import {buildTextures} from './textures.js';import {makeMaterials} from './material.js';
-import {Batch,Colliders} from './batch.js';import {terrain,streamAndBridges,steps} from './terrain.js';import {house} from './buildings.js';
+import {waterMaterial} from './water.js';import {Lod} from './lod.js';import {Batch,Colliders} from './batch.js';import {terrain,streamAndBridges,steps} from './terrain.js';import {house} from './buildings.js';
 import {level} from './level.js';import {prepare,landmarks,CUSTOM} from './landmarks.js';import {narikala} from './narikala.js';
 import {far,riverPoly} from './far.js';import {nature} from './nature.js';import {dressing} from './props.js';import {climbs,cable} from './climbs.js';import {interactive} from './interact.js';
 export async function create(ctx){const{scene,renderer}=ctx,say=t=>ctx.loadProgress?.(t),pause=()=>new Promise(r=>setTimeout(r));
  const geo=await(await fetch(new URL('./geo-data.json',import.meta.url))).json();const G=buildGeo(geo);G.geo=geo;await pause();
- const tex=await buildTextures(renderer,()=>say('Painting tile and plaster…')),mats=makeMaterials(tex);
+ const tex=await buildTextures(renderer,()=>say('Painting tile and plaster…')),mats=makeMaterials(tex,ctx,G);mats.water=o=>waterMaterial(mats.shared,o);
  const B=new Batch({chunk:66}),C=new Colliders();
  G.spots={};G.hides=[];G.climbs=[];G.ziplines=[];G.decks=[];G.channelGaps=[];G.coverPts=[];
  G.ground=(x,z)=>{for(const d of G.decks)if(d.in(x,z))return typeof d.y==='function'?d.y(x,z):d.y;return G.heightAt(x,z)};
@@ -22,12 +22,11 @@ export async function create(ctx){const{scene,renderer}=ctx,say=t=>ctx.loadProgr
  // invisible edge keeps the player on the map without a visible wall
  const b=new THREE.Box3(new THREE.Vector3(-190,-20,-92),new THREE.Vector3(120,75,165));C.walls('stone',[[b.min.x+1,b.min.z+1],[b.max.x-1,b.min.z+1],[b.max.x-1,b.max.z-1],[b.min.x+1,b.max.z-1]],-30,140);
  climbs(G,B);const markers=level(G);cable(G,B,C,markers.ziplines);const inter=interactive(ctx,G,B,C,markers);
- G.stats={tris:B.tris()};const fine=B.build(scene,mats).filter(m=>m.userData.detail);inter.finish(mats);await pause();colliders.push(...C.build());
+ G.stats={tris:B.tris()};const lod=new Lod(ctx,mats);lod.add(B.build(scene,mats));inter.finish(mats);await pause();colliders.push(...C.build());
  // default light: the cine system restyles or replaces these
  const sun=new THREE.DirectionalLight(0xffd2a0,3.2);sun.position.set(170,72,105);sun.target.position.set(-20,0,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-150,right:150,top:120,bottom:-120,near:10,far:480});sun.shadow.bias=-.0006;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
  const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);if(!scene.background)scene.background=new THREE.Color(0xe6c39a);if(!scene.fog)scene.fog=new THREE.Fog(0xe0bd98,120,620);
  return{colliders,bounds:b,heightAt:G.heightAt,groundAt:G.ground,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,materials:mats,...inter.api,
   reset(){inter.reset()},update(dt,raw){mats.shared.uTime.value+=raw||0;
-   // window trim, shutters and brackets drop out with distance (zoom extends the range)
-   const c=ctx.camera,k=75*.767/Math.tan(c.fov*Math.PI/360);for(const m of fine){const s=m.geometry.boundingSphere;m.visible=c.position.distanceTo(s.center)<s.radius+k}
+   lod.update();
    inter.update(dt,raw)}}}

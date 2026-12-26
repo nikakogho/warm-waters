@@ -89,7 +89,7 @@ def explosion(N,dt=1.):
     for step in range(1,int(T[-1])+1):
         ex=(s.t>.25)*np.clip(s.t,0,1.5);div=ex*(.30*np.exp(-step/8.)+.008);s.v+=dt*(.105*L*s.t-.004*s.d);s.confine(.34 if step<60 else .2,dt)
         if step<40: s.u+=(fbm(s.sh,N*.1,s.rng,2)-.5)*s.t*.5;s.w+=(fbm(s.sh,N*.1,s.rng,2)-.5)*s.t*.5
-        s.project(div.astype(np.float32));cl=6.0;s.u=np.clip(s.u,-cl,cl);s.v=np.clip(s.v,-cl,cl);s.w=np.clip(s.w,-cl,cl);s.adv(dt)
+        s.project(div.astype(np.float32));cl=12.*L;s.u=np.clip(s.u,-cl,cl);s.v=np.clip(s.v,-cl,cl);s.w=np.clip(s.w,-cl,cl);s.adv(dt)
         burn=np.clip(s.t,0,2);s.t=np.clip(s.t-(.008+.020*burn**3),0,None);s.d=s.d*(.9985 if step<60 else .980)+.05*(burn>.12)*(burn<.75)*(step<45)
         f=.994 if step<30 else .985;s.u*=f;s.v*=f;s.w*=f
         if step in want: frames.append(render(s.d*(1-.55*np.clip(s.t-.4,0,1)),np.clip(s.t-.10,0,None)**2,256,.115*144/N));

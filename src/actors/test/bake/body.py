@@ -3,7 +3,7 @@ from mh import *
 BN='hips spine chest neck head jaw lid clavR armR foreR handR faR fbR thR clavL armL foreL handL faL fbL thL thighR shinR footR toeR thighL shinL footL toeL weapon mag skirtF skirtB asR asL ftR ftL eyeR eyeL'.split()
 B={n:i for i,n in enumerate(BN)};NB=len(BN)
 EYE=[.0315,1.668,-.067]
-RX=dict(hips=[0,.97,0],spine=[0,1.09,0],chest=[0,1.25,.005],neck=[0,1.475,.018],head=[0,1.565,.008],jaw=[0,1.615,0],lid=[0,1.668,-.067],clavR=[.03,1.44,.005],armR=[.19,1.43,.008],foreR=[.19,1.145,.008],handR=[.19,.888,.008],faR=[.185,.796,.008],fbR=[.185,.752,.008],thR=[.178,.860,-.026],thighR=[.095,.93,0],shinR=[.095,.50,-.004],footR=[.095,.09,.012],toeR=[.095,.03,-.115],eyeR=EYE)
+RX=dict(hips=[0,.97,0],spine=[0,1.09,0],chest=[0,1.25,.005],neck=[0,1.49,.018],head=[0,1.58,.008],jaw=[0,1.63,.002],lid=[0,1.668,-.067],clavR=[.03,1.43,.005],armR=[.178,1.405,.008],foreR=[.178,1.12,.008],handR=[.178,.863,.008],faR=[.173,.771,.008],fbR=[.173,.727,.008],thR=[.166,.835,-.026],thighR=[.095,.93,0],shinR=[.095,.50,-.004],footR=[.095,.09,.012],toeR=[.095,.03,-.115],eyeR=EYE)
 RX={k:np.array(v,float) for k,v in RX.items()}
 for k in list(RX):
     if k.endswith('R'):RX[k[:-1]+'L']=RX[k]*[-1,1,1]

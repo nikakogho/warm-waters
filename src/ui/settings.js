@@ -12,5 +12,5 @@ export function loadSettings(ctx){const s=read(),t=ctx.settings;t.musicVolume??=
  const keep=o=>{Object.assign(s,o);try{localStorage.setItem(KEY,JSON.stringify(s))}catch{/* storage blocked: settings last for this visit */}};
  return{lastDifficulty:s.lastDifficulty,save:keep,set(k,v){t[k]=v;keep({[k]:v});ctx.bus.emit('settings',t)},
   // F11 can change this behind our back, so ask the window rather than remember.
-  get fullscreen(){return!!document.fullscreenElement||(!!window.desktop&&innerWidth>=screen.width&&innerHeight>=screen.height)},
+  get fullscreen(){return!!document.fullscreenElement||(!!window.desktop&&innerWidth>=screen.width-4&&innerHeight>=screen.height-4)},
   setFullscreen(on){if(window.desktop){window.desktop.fullscreen?.(on);keep({fullscreen:on})}else if(on)document.documentElement.requestFullscreen?.()?.catch?.(()=>{});else if(document.fullscreenElement)document.exitFullscreen()}}}

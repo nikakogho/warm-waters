@@ -1,5 +1,6 @@
 // Procedural texture ARRAY: every surface in the world is one layer, so everything can merge into a few draw calls.
 import * as THREE from 'three';
+import {foliageArray} from './foliage-tex.js';
 import {rng,clamp,lerp,smooth,hash} from './geo.js';
 export const S=512;
 // name:[metres per tile]
@@ -100,5 +101,6 @@ export async function buildTextures(renderer,onProgress){fields();const n=LAYERS
   if(cv&&name!=='signs'){let r=0,g=0,b=0,c=0;for(let i=0;i<S*S;i++){const k=o+i*4;if(A[k+3]>128){r+=A[k];g+=A[k+1];b+=A[k+2];c++}}for(let i=0;i<S*S;i++){const k=o+i*4;if(A[k+3]<40){A[k]=r/c;A[k+1]=g/c;A[k+2]=b/c}}}
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=o+(y*S+x)*4,dx=(h[y*S+((x+1)&511)]-h[y*S+((x-1)&511)])*str,dy=(h[((y+1)&511)*S+x]-h[((y-1)&511)*S+x])*str,m=1/Math.hypot(dx,dy,1);B[k]=(-dx*m*.5+.5)*255;B[k+1]=(-dy*m*.5+.5)*255}
   if(l%4===3){onProgress?.(l/n);await new Promise(r=>setTimeout(r))}}
+ const means=[];for(let l=0;l<n;l++){const m=[0,0,0];for(let i=0;i<S*S;i+=97)for(let k=0;k<3;k++)m[k]+=Math.pow(A[(l*S*S+i)*4+k]/255,2.2);means.push(m.map(v=>v/Math.ceil(S*S/97)))}
  const mk=(d,srgb)=>{const t=new THREE.DataArrayTexture(d,S,S,n);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
- return{color:mk(A,true),detail:mk(B,false)}}
+ return{color:mk(A,true),detail:mk(B,false),means,foliage:foliageArray(renderer)}}

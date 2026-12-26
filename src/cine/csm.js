@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import {uniforms} from './gi.js';
 import {SUN} from './look.js';
-class CascadeShadow extends THREE.LightShadow{
+const LightShadow=Object.getPrototypeOf(new THREE.DirectionalLight().shadow.constructor); // three does not export LightShadow
+class CascadeShadow extends LightShadow{
  constructor(){super(new THREE.OrthographicCamera(-1,1,1,-1,.5,600));this.isDirectionalLightShadow=true;this._frameExtents.set(2,2);this._viewports=[0,1,2,3].map(i=>new THREE.Vector4(i&1,i>>1,1,1));this._viewportCount=4;this.c=[0,1,2,3].map(()=>({p:new THREE.Vector3(),e:10}))}
  updateMatrices(light,vp=0){const q=this.c[vp],k=this.camera,M=uniforms.cineCSM.value[vp];k.left=k.bottom=-q.e;k.right=k.top=q.e;k.updateProjectionMatrix();k.position.copy(q.p).addScaledVector(SUN,300);k.up.set(0,1,0);k.lookAt(q.p);k.updateMatrixWorld();
   PV.multiplyMatrices(k.projectionMatrix,k.matrixWorldInverse);this._frustum.setFromProjectionMatrix(PV);M.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(PV);this.matrix.copy(M)}}
