@@ -2,7 +2,7 @@
 // Real player, weapons, soldiers, sound and screens; no map of the park and no mission. Start it with: node tools/bunker.mjs --play
 import * as THREE from 'three';
 import {FX,hash} from '../world/geo.js';import {buildTextures,L} from '../world/textures.js';import {makeMaterials} from '../world/material.js';import {Batch,Colliders} from '../world/batch.js';import {Scans} from '../world/scans.js';import {Lod} from '../world/lod.js';import {kit} from '../world/kit.js';import {plants} from '../world/nature.js';import {leafTime} from '../core/props.js';
-import {bunker,GRASS} from '../world/bunker.js';import {doors} from '../world/doors.js';import {bunkerLight} from '../world/bunkerlight.js';import {bunkerSound} from '../world/bunkersound.js';import {torches} from '../world/torch.js';import {cameras} from '../world/cameras.js';import {createWatch} from '../ai/watch.js';import {broadcast,commotion} from '../world/broadcast.js';import {pierce} from '../world/interior.js';
+import {bunker,GRASS} from '../world/bunker.js';import {drawPlan,wallPlan} from '../world/bunkerplan.js';import {doors} from '../world/doors.js';import {bunkerLight} from '../world/bunkerlight.js';import {bunkerSound} from '../world/bunkersound.js';import {torches} from '../world/torch.js';import {cameras} from '../world/cameras.js';import {createWatch} from '../ai/watch.js';import {broadcast,commotion} from '../world/broadcast.js';import {pierce} from '../world/interior.js';
 const Y=GRASS,X0=-128,X1=124,Z0=-40,Z1=60;
 export async function create(ctx){const{scene,renderer,bus}=ctx,V=(x,z,y=Y)=>new THREE.Vector3(x,y,z),ground=()=>Y;
  const nx=FX.x1-FX.x0+1,nz=FX.z1-FX.z0+1,G={nx,nz,H:new Float32Array(nx*nz).fill(Y),near:new Float32Array(nx*nz).fill(9),sd:new Float32Array(nx*nz).fill(9),ground,heightAt:ground,coverPts:[],noTree:[],hides:[],bldAt:()=>null,streamDist:()=>99,roadDist:()=>99,deep:0};
@@ -53,14 +53,18 @@ export async function create(ctx){const{scene,renderer,bus}=ctx,V=(x,z,y=Y)=>new
  const pad=new THREE.Group(),pb=new Batch({chunk:0,name:'padlock'});pb.box(0,-.05,0,.035,.075,.075,L.metalWorn,0xc8b070,{skip:''});for(const z of[-.024,.024])pb.box(0,.02,z,.012,.05,.012,L.metalWorn,0xd0d0c8,{skip:''});pb.box(0,.06,0,.012,.012,.06,L.metalWorn,0xd0d0c8,{skip:''});pb.box(-.03,.02,-.02,.012,.05,.2,L.metal,0x8a5a40,{skip:''});for(const m of pb.build(null,mats)){m.matrixAutoUpdate=true;pad.add(m)}pad.position.copy(data.hatch.lock);scene.add(pad);
  const watchCams=cameras(ctx,M.cameras,{screens:[{pos:V(-96.2,-2.205,Y+1.0),yaw:0,w:.42},{pos:V(-95.55,-2.205,Y+1.0),yaw:0,w:.42}]});watchCams.build(mats);
  const cast=broadcast(ctx,{src:new URL('../../assets/music/anthem.mp3',import.meta.url),desk:data.hot.mic,horns:[b(14,18.4,2.2),b(44,18.4,2.2),b(30,5.8,2.2),{pos:V(-8.6,16.6,Y+3),street:true},{pos:V(-93.6,1.4,Y+3),street:true},{pos:V(21.6,9.2,Y+5),street:true}]}),noise=commotion(ctx,cast,{radio:b(28.4,12.6,1.2),above:V(30,-20),above2:V(-30,40),duty:b(12.3,15,1),tunnel:b(70,5.4,.3),corridor:b(36,19,.2),door:b(30.5,18,1.2)}),torch=torches(ctx),watch=createWatch(ctx,watchCams),cam=ctx.camera;
- let far=true,valve=false,dying=0,kickT=0;const power={get on(){return light.on},cut(how='switch'){if(!light.on)return;light.power(false);ctx.audio?.playAt?.('power_down',data.hot.diesel[0],{occlude:false});bus.emit('power:cut',{by:how})},restore(by='player'){if(light.on||valve)return false;light.power(true);ctx.audio?.playAt?.('power_up',data.hot.diesel[0],{occlude:false});bus.emit('power:on',{by});return true}};
+ const plan=wallPlan(b(9.4,20.17,1.5));scene.add(plan);
+ let far=true,mapped=false,valve=false,dying=0,kickT=0;const power={get on(){return light.on},cut(how='switch'){if(!light.on)return;light.power(false);ctx.audio?.playAt?.('power_down',data.hot.diesel[0],{occlude:false});bus.emit('power:cut',{by:how})},restore(by='player'){if(light.on||valve)return false;light.power(true);ctx.audio?.playAt?.('power_up',data.hot.diesel[0],{occlude:false});bus.emit('power:on',{by});return true}};
  const lockT={p:data.hatch.lock,r:.2,hit:()=>breakLock('shot')},hold=t=>({hold:t,once:false,blind:true});
  function breakLock(how){const d=D.get('hatch');if(!d.locked)return false;d.locked=false;ctx.audio?.playAt?.('lock_snap',data.hatch.lock);const r={wrench:5,kick:18,shot:0}[how];if(r)ctx.player.makeNoise(r,'lock',data.hatch.lock.clone());bus.emit('hatch:broken',{how});D.set(d,true,{quiet:how==='wrench'});return true}
  const clash=(p,r)=>D.list.some(d=>!d.open&&Math.hypot(p.x-d.x,p.z-d.z)<r);
  const world={colliders:C.build(),bounds:new THREE.Box3(new THREE.Vector3(X0,-3,Z0),new THREE.Vector3(X1,Y+14,Z1)),heightAt:ground,groundAt:ground,sun,hemi,surfaces:{},steam:[],geo:G,scans:scan,materials:mats,markers:M,raiseFlag(){},
   navSkip:['water','ceiling'],navLinks:[],navAreas:[V(0,40),b(30,19)],sector:p=>p.y<20?1:0,beforeNav:()=>D.prep(),
   under:()=>{const p=cam.position;return Math.min(1,Math.max(0,(Y-.2-p.y)/2.6))},lightAt:p=>light.lightAt(p),powered:()=>light.on,ambience:bunkerSound(ctx,data,{on:()=>light.on}),
-  bunker:{data,doors:D,light,power,cams:watchCams,watch,cast,breakLock,get valve(){return valve}},
+  // paper maps: the park from the start, the bunker once the plan by the airlock is taken
+  sheets:[{title:['Vera Park','ვერის პარკი'],half:130,at:[-2,10],view:{x:-2,z:10,w:256,h:120},span:42,labels:[['Bar',-14.8,20.7],['Guard hut',-95.8,-5]],when:p=>p.y>Y-2,draw(g,X,Z,k){g.fillStyle='#2f3d2c';g.fillRect(X(X0),Z(Z0),(X1-X0)*k,(Z1-Z0)*k);g.strokeStyle='#77665a';g.lineWidth=2.6*k;g.beginPath();PATH.forEach((p,i)=>i?g.lineTo(X(p[0]),Z(p[1])):g.moveTo(X(p[0]),Z(p[1])));g.stroke();g.fillStyle='#b9684a';for(const[a,c,d,e]of[[-97.8,-2.8,4,4],[-20.8,16.2,12,9],[-61.6,44.4,3.2,3.2]])g.fillRect(X(a),Z(c),d*k,e*k)}},
+   {title:['Shelter','თავშესაფარი'],half:60,at:[46,18],view:{x:46,z:17,w:100,h:44},span:20,labels:[['Way in',2.2,16.4],['Control',21.8,12],['Announcer',30.6,15.4],['Diesel',44,27.4],['Filters',19,24.8],['Tunnel',78,3]],when:p=>p.y<=Y-2,known:()=>mapped,draw:drawPlan}],
+  bunker:{get mapped(){return mapped},data,doors:D,light,power,cams:watchCams,watch,cast,breakLock,get valve(){return valve}},
   init(){light.init();cast.load();ctx.torch=torch;
    bus.on('player:melee',({pos})=>{if(D.get('hatch').locked&&pos.distanceTo(data.hatch.pos)<1.5)breakLock('kick')});
    bus.on('explosion',({pos})=>{if(data.hot.diesel.some(q=>q.distanceTo(pos)<5)){valve=true;power.cut('explosion')}if(pos.distanceTo(data.hatch.pos)<3)breakLock('shot')});
@@ -68,6 +72,7 @@ export async function create(ctx){const{scene,renderer,bus}=ctx,V=(x,z,y=Y)=>new
    bus.on('reset',()=>{if(ctx.ai.debug)ctx.ai.debug.alive++;const P=ctx.player;watchCams.arm();ctx.weapons.ball?.traps?.push(lockT);D.offer();watch.reset();ctx.weapons.give('crossbow');ctx.weapons.select('pistol');
     const add=o=>P.addInteractable({kind:'job',radius:1.7,...o});
     add({id:'lock',pos:data.hatch.lock.clone().setY(Y-.4),text:'Break the lock',...hold(2.5),enabled:()=>D.get('hatch').locked&&P.pos.x>3.7,onUse:()=>breakLock('wrench')});
+    add({id:'plan',pos:b(9.4,19.9),text:'Take the evacuation plan',enabled:()=>!mapped,onUse:()=>{mapped=true;plan.visible=false;ctx.audio?.play?.('ui_page')}});
     add({id:'cable',pos:V(-40.8,10.4),text:'Cut the camera cable',...hold(2),enabled:()=>!watchCams.list.some(k=>k.cut),onUse:()=>{ctx.audio?.playAt?.('wire_cut',V(-40.8,10.4,Y+1));watchCams.cut()}});
     add({id:'mainoff',pos:b(47.4,14.8),text:'Throw the main switch',...hold(.6),enabled:()=>light.on,onUse:()=>power.cut('switch')});
     add({id:'mainon',pos:b(47.4,14.8),text:'Switch the power back on',...hold(.6),enabled:()=>!light.on&&!valve,onUse:()=>power.restore('player')});
@@ -76,9 +81,9 @@ export async function create(ctx){const{scene,renderer,bus}=ctx,V=(x,z,y=Y)=>new
     add({id:'valve2',pos:b(40.3,30.9,-1.5),text:'Open the fuel valve',...hold(1.5),enabled:()=>valve,onUse:()=>{valve=false;dying=0;if(!light.on)power.restore('player')}});
     add({id:'desk',pos:b(32.2,14.9),text:'Play the tape over the loudspeakers',...hold(1.5),enabled:()=>light.on&&!cast.playing,onUse:()=>cast.play()});
     add({id:'desk0',pos:b(32.2,14.9),text:'Dead',deny:'The desk has no power',enabled:()=>!light.on,onUse(){}})});
-   bus.on('power:cut',()=>cast.stop());
+   // a tape that has started plays to the end, whatever they do to the power (owner)
    bus.on('state',({state})=>{if(state==='intro'||state==='outro')setTimeout(()=>{if(ctx.state===state)ctx.setState('playing')})})},
-  reset(){valve=false;dying=0;light.reset();D.reset();watchCams.reset();torch.reset()},
+  reset(){valve=mapped=false;plan.visible=true;dying=0;light.reset();D.reset();watchCams.reset();torch.reset()},
   update(dt,raw){if(far){far=false;for(const s of[scene,ctx.cine?.bg])s?.traverse(o=>{if(/^(far-|landmarks|gondola)/.test(o.name))o.visible=false})}
    mats.shared.uTime.value+=raw||0;leafTime.value=mats.shared.uTime.value;lod.update();scan.update();if(dying>0&&(dying-=dt)<=0)power.cut('valve');pg.visible=world.under()>.5;pad.visible=D.get('hatch').locked;D.update(dt);light.update(dt);watchCams.update(dt);watch.update(dt);cast.update(raw);noise.update(dt);torch.update(dt)},
   lateUpdate(dt,raw){torch.lateUpdate(raw)}};

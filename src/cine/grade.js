@@ -2,6 +2,7 @@
 const YC=`float L(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
 vec3 fix(vec3 c){if(any(isnan(c))||any(isinf(c)))return vec3(0.);return clamp(c,0.,60.);}`;
 // ambient occlusion + volumetric light, and depth into alpha
+import {LOOK} from './look.js';
 export const COMP=`uniform sampler2D tC,tD,tAO,tV;uniform vec2 px;uniform float aoK,vK;${YC}
 void main(){vec3 c=fix(texture2D(tC,vUv).rgb);float d=texture2D(tD,vUv).x,z=d<.042?0.:d>=.99999?-1.:lin(d);
  if(aoK>0.&&z>0.){float ao=texture2D(tAO,vUv).x;ao=mix(ao,1.,.45*smoothstep(.5,1.8,L(c)));vec3 alb=clamp(c/(L(c)+.25),0.,.8);c*=mix(vec3(1.),max(vec3(ao),((2.04*alb-.33)*ao+(-4.8*alb+.64))*ao*ao+(2.76*alb+.69)*ao),aoK);}
@@ -35,7 +36,7 @@ void main(){vec4 c=texture2D(tC,vUv);c.rgb=fix(c.rgb);if(amt<.0004){gl_FragColor
 export const LUM=`uniform sampler2D tC;${YC}
 void main(){float s=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec4 c=texture2D(tC,vUv+(vec2(x,y)-1.5)/vec2(128.,72.));s+=log2(clamp(L(fix(c.rgb)),.02,6.));}gl_FragColor=vec4(s/16.);}`;
 export const EXPO=`uniform sampler2D tL,tE;uniform float k;void main(){float s=0.,w=0.;for(int y=0;y<18;y++)for(int x=0;x<32;x++){vec2 u=(vec2(x,y)+.5)/vec2(32.,18.);float m=1.-.75*length(u-vec2(.5,.45));s+=texelFetch(tL,ivec2(x,y),0).x*m;w+=m;}
- float avg=exp2(s/w),e=clamp(pow(.42/avg,.62),.62,2.7);float o=texture2D(tE,vec2(.5)).x;if(!(o>0.))o=e;gl_FragColor=vec4(mix(o,e,k));}`;
+ float avg=exp2(s/w),e=clamp(pow(.42/avg,.62),.62,${LOOK.expo||'2.7'});float o=texture2D(tE,vec2(.5)).x;if(!(o>0.))o=e;gl_FragColor=vec4(mix(o,e,k));}`;
 export const FINAL=`uniform sampler2D tC,tE;uniform float exposure,time,hurt,low,sat,vig,grain,asp,aa,sharp;uniform vec2 px;${YC}
  const mat3 I=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405381588,.761241990602591,.0767994186031903,.0482516061458583,.101439036467562,.811302368396859);
  const mat3 O=mat3(1.1271005818144368,-.1413297634984383,-.14132976349843826,-.11060664309660323,1.157823702216272,-.11060664309660294,-.016493938717834573,-.016493938717834257,1.2519364065950405);

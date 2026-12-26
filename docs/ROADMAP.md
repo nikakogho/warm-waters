@@ -201,6 +201,9 @@ Verified: about 1.1 MB of source and tools, of which 210 KB is src/cine/far-data
 8. **Fresh session per task.** Keep HANDOFF.md short and current, move finished notes out of BOARD.md, commit after each working step so a new session starts from `git log` and the map.
 
 ## Batch 3 status (branch `batch-3`, 2026-12-26)
+**Merged to `main` on 2026-12-26:** mission 2 "The Stairs" (Sololaki, own map file in `src/world/maps`), the enterable house with breakable glass, detailed faraway buildings, varied fronts, doors and posters, ladders held by the rungs, no music in fights (22 s of quiet after; the `combat` mood in `score.js` waits for a real fight score), one paper map per world (`world.sheets` in `src/ui/map.js`, may be unknown until found).
+Still in their own branches: `winter` (ski sandbox, story), `bunker` (torch, dark, cameras, broadcast). Next steps and the owner's notes: `FEEDBACK-2026-12-26.md`; story: `LORE.md`, `missions/two-cups-and-vera-script.md`.
+
 Owner's wishes added: more detailed faraway buildings outside the play area; cheap variety among play-area houses (walls, doors, windows); correct door heights; posters never across doors.
 - Done: doors stand on the highest ground across their width with a step below, heads level with the windows (`house()` in buildings.js). Each entry of `G.faces` now has `open`, `clear(u0,u1,y0,y1)` and `door(u,r)`: use them for anything hung on or stood against a wall.
 - Done: house variety (per-house character from `hash` in `house()`), steps under doors that follow the slope, windows with a room behind the glass.

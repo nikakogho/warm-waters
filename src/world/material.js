@@ -1,7 +1,9 @@
 // World materials. Attributes: uv (tiles), color (sqrt tint*AO, a = age), fx = [layer, emissive, wind, streak].
+import {MAP} from './maps/index.js';
 import * as THREE from 'three';
 import {L,FOL} from './textures.js';
 import {FX} from './geo.js';
+import {FACADE} from './facade.js';import {SUNG} from '../cine/look.js';
 import {scanArrays,groundTexture,noiseTexture} from './surface.js';
 export const QL={low:0,medium:1,high:2,ultra:3};
 const VH=`attribute vec4 fx;varying vec2 vU;varying vec4 vFx;varying vec3 vW,vNw;flat varying float vL;uniform float uTime;`;
@@ -46,10 +48,11 @@ if(gB.x!=0.||gB.y!=0.){vec3 r1=cross(q1,normal),r2=cross(normal,q0);float dt=dot
 #endif
 }`;
 // interior seen through a window: a box room behind the pane, furniture-free, with curtains, some lamps lit
+const NIGHT=MAP.look?'.22':'1.'; // daylight that reaches into a room
 const GLASS=`vec3 room(vec2 u,float id,vec3 V,float lit,out float curtain){vec3 h=fract(sin(vec3(id*12.99,id*78.23,id*37.7))*43758.5);vec3 d=vec3(V.xy/vec2(1.05,1.65),V.z);d.z=min(d.z,-.08);vec3 lo=vec3(-.9-h.x,-.55,-2.6-h.y),hi=vec3(1.7+h.z,1.35,0.);vec3 p=vec3(u,0.);vec3 t=max((lo-p)/d,(hi-p)/d);t=mix(t,vec3(99.),vec3(lessThan(abs(d),vec3(1e-4))));float k=min(t.x,min(t.y,t.z));vec3 q=p+d*k;vec3 wall=mix(vec3(.52,.42,.30),mix(vec3(.30,.38,.36),vec3(.48,.30,.24),h.x),step(.4,h.y));vec3 c=k==t.y?(d.y<0.?vec3(.20,.12,.07):vec3(.55,.52,.46)):wall;
  if(k==t.z){vec2 f=abs(q.xy-vec2(.3+h.z*.5,.62));if(max(f.x*1.2,f.y)<.2)c=mix(vec3(.12,.08,.05),vec3(.45,.40,.28),step(max(f.x*1.2,f.y),.165));if(q.y<.12+h.x*.2&&abs(q.x-h.y)<.5)c=vec3(.10,.06,.04);}
- float fall=1./(1.+dot(q-vec3(.5,1.1,-1.3),q-vec3(.5,1.1,-1.3))*1.1);vec3 e=c*(vec3(1.,.62,.30)*lit*fall*3.2+vec3(.05,.065,.085)*(1.+q.z*.25));
- float cx=min(u.x,1.-u.x),wd=.08+.24*h.z+.03*sin(u.y*7.+id);float fold=.5+.5*sin(u.x*70.+h.x*9.+sin(u.y*5.)*.8);curtain=(1.-smoothstep(wd-.01,wd+.01,cx))*step(.25,h.x);float lace=step(.7,h.y)*step(u.y,.62);curtain=max(curtain,lace*.75);vec3 cc=mix(vec3(.62,.58,.50),vec3(.46,.20,.16),step(.75,h.z)*(1.-lace))*(.45+.5*fold);e=mix(e,cc*(vec3(1.,.7,.42)*lit*.55+vec3(.16,.17,.19)),curtain);return e;}`;
+ float fall=1./(1.+dot(q-vec3(.5,1.1,-1.3),q-vec3(.5,1.1,-1.3))*1.1);vec3 e=c*(vec3(1.,.62,.30)*lit*fall*3.2+vec3(.05,.065,.085)*${NIGHT}*(1.+q.z*.25));
+ float cx=min(u.x,1.-u.x),wd=.08+.24*h.z+.03*sin(u.y*7.+id);float fold=.5+.5*sin(u.x*70.+h.x*9.+sin(u.y*5.)*.8);curtain=(1.-smoothstep(wd-.01,wd+.01,cx))*step(.25,h.x);float lace=step(.7,h.y)*step(u.y,.62);curtain=max(curtain,lace*.75);vec3 cc=mix(vec3(.62,.58,.50),vec3(.46,.20,.16),step(.75,h.z)*(1.-lace))*(.45+.5*fold);e=mix(e,cc*(vec3(1.,.7,.42)*lit*.55+vec3(.16,.17,.19)*${NIGHT}),curtain);return e;}`;
 export function makeMaterials(tex,ctx,G){const q0=ctx.settings.quality,mats=ctx.mats;let scan=scanArrays(ctx.renderer,mats,q0,tex.means),level=QL[q0]??2;
  const shared={uC:{value:tex.color},uD:{value:tex.detail},uF:{value:tex.foliage},uSC:{value:scan.C},uSD:{value:scan.D},uMap:{value:scan.map},uAvg:{value:scan.avg},uG:{value:groundTexture(G)},uN:{value:noiseTexture()},uTime:{value:0},uGrass:{value:60}},all=[];
  const reg=(m,key,fn)=>{m.defines={...m.defines,QL:level};m.onBeforeCompile=s=>{Object.assign(s.uniforms,shared);fn(s)};m.customProgramCacheKey=()=>key+m.defines.QL;all.push(m);return m};
@@ -86,6 +89,19 @@ else{samp(li,vU,dX,dY,c,d);
 gD=d;diffuseColor.a=1.;`).replace('#include <color_fragment>','')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(gD.z,.04,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=gM;')
    .replace('#include <normal_fragment_maps>',BUMP).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gE;').replace('#include <aomap_fragment>',aoMap)});
+ // fronts outside the play area: windows, galleries and trim are drawn (facade.js). fx = [style+8*floors, seed, bay width /10 m, flags: 1 shop 2 brick 4 stone]; uv = bays, floors
+ const farWall=reg(new THREE.MeshStandardMaterial({vertexColors:true,roughness:1,metalness:0}),'tbw',s=>{vert(s);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+SAMP+FH+FACADE)
+   .replace('#include <map_fragment>',`gUV=vU;gB=vec2(0.);gM=0.;int sn=int(vL+.5),fl=int(vFx.w*255.+.5);float sd=floor(vFx.y*255.+.5);vec2 m=vec2(vFx.z*10.,3.2),pm=vU*m,dX=dFdx(pm),dY=dFdy(pm);vec3 Nw=normalize(vNw),T=normalize(vec3(Nw.z,0.,-Nw.x)+1e-5),vd=normalize(vW-cameraPosition);
+int li=(fl&2)!=0?${L.brick}:(fl&4)!=0?${L.ashlar}:${L.plaster};float ms=(fl&2)!=0?1.5:(fl&4)!=0?3.:4.;vec4 c,d;raw(li,pm/ms+sd*.37,dX/ms,dY/ms,c,d);c.rgb*=vColor.rgb;
+#if QL>0
+vec4 n1=texture(uN,vec2(vW.x+vW.z,vW.y)*.19),n2=texture(uN,(vW.xz+vW.yy*vec2(.7,.3))*.035);float st=texture(uN,vec2((vW.x+vW.z)*.4,vW.y*.028)).b;
+c.rgb*=mix(vec3(.82,.83,.86),vec3(1.12,1.09,1.03),smoothstep(.25,.75,n2.b));c.rgb*=1.-.30*vColor.a*smoothstep(.45,.75,st);
+if(li==${L.plaster}){float t=smoothstep(.72,.75,n2.r*.5+n1.g*.36+vColor.a*.24);c.rgb=mix(c.rgb,vec3(.30,.185,.125)*(.7+.6*n1.a),t*.8);c.rgb*=.92+.16*n1.r;}
+#endif
+float gl,lit;vec2 tl,w=abs(dX)+abs(dY);facade(vU,w,m,sn&7,float(sn>>3),sd,float(fl&1),vec3(dot(vd,T),vd.y,dot(vd,Nw)),vec3(dot(${SUNG},T),${SUNG}.y,dot(${SUNG},Nw)),c.rgb,gl,lit,tl);
+float ff=smoothstep(.05,.6,max(w.x,w.y));gE=vec3(1.,.60,.27)*lit*.55;gD=vec4(mix(d.xy,vec2(.5)+tl*.035,gl),mix(d.z,mix(.07,.32,ff),gl),1.);gAO=1.;diffuseColor.rgb=c.rgb;diffuseColor.a=1.;`).replace('#include <color_fragment>','')
+   .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(gD.z,.05,1.);').replace('#include <normal_fragment_maps>',BUMP).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gE;').replace('#include <aomap_fragment>',aoMap)});
  // leaves and cut-out panels; leaves let the sun through
  const LEAF=`void RE_Direct_Leaf(const in IncidentLight dl,const in vec3 gp,const in vec3 gn,const in vec3 gv,const in vec3 cc,const in PhysicalMaterial mt,inout ReflectedLight r){RE_Direct_Physical(dl,gp,gn,gv,cc,mt,r);if(gLeaf>.5){float b=clamp(-dot(gn,dl.direction)*.8+.35,0.,1.),fw=pow(clamp(dot(-gv,dl.direction)*.5+.5,0.,1.),4.);r.directDiffuse+=dl.color*mt.diffuseColor*vec3(1.05,1.25,.35)*(b*.24+fw*.30)*gTh;}}
 #undef RE_Direct
@@ -133,5 +149,5 @@ d.z=mix(d.z,.3,vB.w);c.rgb*=(1.-.4*vB.w)*(.8+.4*n2.r);
 d.z=mix(d.z,max(d.z,.88),clamp(vA.w+vB.x+vB.y,0.,1.)*(1.-vB.w)*(1.-pud)); // dry soil, grass and rock never shine
 gD=d;gAO=d.a;diffuseColor.rgb*=c.rgb;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(gD.z,.03,1.);').replace('#include <normal_fragment_maps>',BUMP).replace('#include <aomap_fragment>',aoMap)});
- return{opaque,cutout,cutDepth,grass,terrain,shared,noise:shared.uN.value,
+ return{opaque,farWall,cutout,cutDepth,grass,terrain,shared,noise:shared.uN.value,
   setQuality(q){const n=QL[q]??2;if(n===level)return;if(n>level&&scan.C.image?.width>1||n>=2){scan.dispose();scan=scanArrays(ctx.renderer,mats,q,tex.means);shared.uSC.value=scan.C;shared.uSD.value=scan.D;shared.uMap.value=scan.map;shared.uAvg.value=scan.avg}level=n;for(const m of all){m.defines.QL=n;m.needsUpdate=true}}}}

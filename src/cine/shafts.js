@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {pass,target,LIN} from './fsq.js';
 import {glsl,uniforms} from './gi.js';
-import {SUNG} from './look.js';
+import {SUNG,LOOK} from './look.js';
 const FS=`uniform sampler2D tD;uniform mat4 invVP;uniform vec3 eye;uniform float time,K;uniform vec3 sunC;${LIN}${glsl}
 float vh(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float vn(vec3 x){vec3 p=floor(x),f=fract(x);f=f*f*(3.-2.*f);return mix(mix(mix(vh(p),vh(p+vec3(1,0,0)),f.x),mix(vh(p+vec3(0,1,0)),vh(p+vec3(1,1,0)),f.x),f.y),mix(mix(vh(p+vec3(0,0,1)),vh(p+vec3(1,0,1)),f.x),mix(vh(p+vec3(0,1,1)),vh(p+vec3(1,1,1)),f.x),f.y),f.z);}
@@ -17,6 +17,6 @@ void main(){float d=textureLod(tD,vUv,0.).x;vec4 q=invVP*vec4(vUv*2.-1.,1.,1.);v
   float v=cineSunVis(p),s=hz+bank;L+=T*dt*(s*v*ph*sunC+bank*amb*.9);T*=exp(-bank*dt);}
  gl_FragColor=vec4(L*K,mix(1.,T,K));}`;
 export function createShafts(steps){const a=target(),v=()=>({value:new THREE.Vector2()});
- const P=pass(FS,{...uniforms,tD:{value:null},invVP:{value:new THREE.Matrix4()},eye:{value:new THREE.Vector3()},time:{value:0},K:{value:1},sunC:{value:new THREE.Vector3(7.6,5.0,2.7)},nf:v()},{STEPS:steps});
+ const P=pass(FS,{...uniforms,tD:{value:null},invVP:{value:new THREE.Matrix4()},eye:{value:new THREE.Vector3()},time:{value:0},K:{value:1},sunC:{value:new THREE.Vector3(...LOOK.shaft)},nf:v()},{STEPS:steps});
  return{texture:a.texture,u:P.u,size(w,h){a.setSize(Math.max(1,w>>1),Math.max(1,h>>1))},
   render(R,depth,cam,invVP,time){const u=P.u;u.tD.value=depth;u.nf.value.set(cam.near,cam.far);u.invVP.value.copy(invVP);u.eye.value.setFromMatrixPosition(cam.matrixWorld);u.time.value=time;P.render(R,a)},dispose(){a.dispose();P.dispose()}}}

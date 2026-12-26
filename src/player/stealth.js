@@ -13,5 +13,5 @@ export function createStealth(ctx,P,move){const{THREE,bus,physics}=ctx,p=new THR
    glow=P.lit=ctx.world.lightAt?ctx.world.lightAt(P.pos):-1;if(glow>=0&&ctx.torch)glow=P.lit=Math.max(glow,ctx.torch.beamAt(P.pos))}
   const low=P.crouched||P.sliding,sp=P.speed;let v=low?.5:1;v*=.85+clamp(sp/7.3,0,1)*.35;v*=shade;
   if(P.inFoliage)v*=low?(sp<.3?.12:.25):.65;if(P.mode==='climb')v*=.8;if(P.lean)v*=.8;
-  if(glow>=0){v*=.5+.5*Math.min(1,glow*1.6);if(ctx.torch?.on)v=Math.max(v,.75)} // a dark place (ai/dark.js has the ranges); one's own torch gives one away
+  if(glow>=0){v*=.5+.5*Math.min(1,glow*1.6);if(ctx.world.MAP&&glow>.9)v=Math.max(v,P.inFoliage&&low?.35:.9);if(ctx.torch?.on)v=Math.max(v,.75)} // a dark place (ai/dark.js has the ranges); one's own torch gives one away
   P.visibility+=(clamp(v,.03,1)-P.visibility)*Math.min(1,dt*6);P.hidden=P.inFoliage&&low&&sp<2.4}}}

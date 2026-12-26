@@ -1,18 +1,28 @@
 // Shared look: sun direction, sky/haze colours, and the height-fog shader chunk every fogged material picks up.
 import * as THREE from 'three';
-const az=118*Math.PI/180,el=19*Math.PI/180;
-export const SUN=new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)).normalize();
+import {MAP} from '../world/maps/index.js';
+// The time of day is the map's (maps/*.js, look): it is inlined into the shaders, so it is fixed while a page lives. SUN is whatever casts the shadows, glow where the horizon is brightest.
+// expo: how far the eye opens (2.7 by day). fill: share of the open sky's light added everywhere, so that night alleys keep their shapes. haze: far horizon away from the glow, near it, the glow, its halo (colour, wide, narrow). zen, mid: sky colours away from and towards the glow. cloud: lit x2, shade x2. refl: sky in far windows and water.
+const LOOKS={
+ dawn:{sun:[118,19],col:[1,.72,.46],K:7.6,haze:[[.36,.46,.63],[.56,.54,.60],[1.00,.60,.31],[1.45,.74,.28],.26,.75],glowK:[-.1,.98,.92],zen:[[.085,.17,.36],[.13,.22,.40]],mid:[[.27,.41,.62],[.76,.47,.32]],halo:[[1.40,.74,.30],.24,.42],cloud:[[1.50,.88,.55],[1.9,1.10,.55],[.33,.38,.52],[.52,.42,.42]],
+  disc:[[1,.88,.72],26,.0105,.0080,.8],env:[.30,.25,.21],shaft:[7.6,5.0,2.7],vap:1,refl:[.22,.36,.60],glint:[2.6,1.5,.7],sat:1},
+ // before sunrise: a moon in the south-west, first light in the east
+ bluehour:{sun:[236,37],glow:[103,3],col:[.60,.77,1],K:1.15,haze:[[.050,.078,.150],[.085,.105,.180],[.36,.235,.20],[.20,.10,.05],.26,.3],glowK:[.05,1,.85],zen:[[.016,.032,.085],[.026,.048,.115]],mid:[[.040,.070,.150],[.125,.115,.175]],halo:[[.20,.11,.06],.24,.2],cloud:[[.055,.060,.095],[.24,.14,.11],[.020,.030,.060],[.05,.045,.07]],
+  disc:[[.80,.90,1],5,.0082,.0072,.05],env:[.030,.036,.052],shaft:[.55,.75,1.05],vap:.16,refl:[.045,.075,.15],glint:[.25,.30,.4],stars:1,sat:.9,fill:1,expo:'3.7'}};
+export const LOOK=LOOKS[MAP.look]||LOOKS.dawn;
+const dir=([a,e])=>{const az=a*Math.PI/180,el=e*Math.PI/180;return new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)).normalize()};
+export const SUN=dir(LOOK.sun);
 export const FOG=.0009;                                        // nominal scene.fog.density; the shader works relative to it
-const f=n=>Number(n).toFixed(5),v3=a=>`vec3(${a.map(f).join(',')})`;
-export const SUNG=v3(SUN.toArray());
+const f=n=>Number(n).toFixed(5);export const v3=a=>`vec3(${a.map(f).join(',')})`;
+export const SUNG=v3(SUN.toArray()),GLOWG=LOOK.glow?v3(dir(LOOK.glow).toArray()):SUNG;const Z=LOOK.haze,GK=LOOK.glowK.map(f);
 // Linear HDR. The haze function is used by both the sky horizon and the fog so distant hills melt into the sky exactly.
 export const HAZE=`
 vec3 cineHaze(vec3 d){
- vec2 h=normalize(d.xz+vec2(1e-5));float s=dot(h,normalize(${SUNG}.xz));
- vec3 c=mix(vec3(.36,.46,.63),vec3(.56,.54,.60),smoothstep(-1.,.25,s));
- c=mix(c,vec3(1.00,.60,.31),smoothstep(-.1,.98,s)*.92);
- float g=max(dot(normalize(d),${SUNG}),0.);
- return c+vec3(1.45,.74,.28)*(.26*pow(g,6.)+.75*pow(g,50.));
+ vec2 h=normalize(d.xz+vec2(1e-5));float s=dot(h,normalize(${GLOWG}.xz));
+ vec3 c=mix(${v3(Z[0])},${v3(Z[1])},smoothstep(-1.,.25,s));
+ c=mix(c,${v3(Z[2])},smoothstep(${GK[0]},${GK[1]},s)*${GK[2]});
+ float g=max(dot(normalize(d),${GLOWG}),0.);
+ return c+${v3(Z[3])}*(${f(Z[4])}*pow(g,6.)+${f(Z[5])}*pow(g,50.));
 }`;
 // Haze hugging the river: sigma(y)=base+low*exp(-(y+9)/H), integrated analytically along the view ray.
 export const FOGFN=`${HAZE}

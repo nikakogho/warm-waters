@@ -83,9 +83,9 @@ export function createMovement(ctx,P){
      const wx=k.bottom.x-k.normal.x*.4-P.pos.x,wz=k.bottom.z-k.normal.z*.4-P.pos.z,l=Math.hypot(wx,wz)||1,s=-(Math.sin(P.yaw)*wx+Math.cos(P.yaw)*wz)/l-l*.15+(end==='top'?-1:1)*P.pitch*.8;if(s>bs){bs=s;best={k,end}}}}
    // grab mid-way while falling or jumping past
    if(!P.grounded&&P.pos.y>k.bottom.y&&P.pos.y<k.top.y-.8){const t=(P.pos.y-k.bottom.y)/(k.top.y-k.bottom.y),x=k.bottom.x+(k.top.x-k.bottom.x)*t,z=k.bottom.z+(k.top.z-k.bottom.z)*t;if(Math.hypot(P.pos.x-x,P.pos.z-z)<1.1)return{k,end:'mid',t}}}return best}
- // Line the climber hangs on: vertical above the bottom marker, out from the wall.
+ // Line the climber hangs on: in front of the rungs (`hold`), or out from the wall where the world does not say.
  function startClimb(tg){const k=tg.k,n=V();if(k.normal)n.copy(k.normal).setY(0);if(n.lengthSq()<.01)n.set(k.bottom.x-k.top.x,0,k.bottom.z-k.top.z);if(n.lengthSq()<.01)n.set(0,0,1);n.normalize();
-  const line=k.bottom.clone();a.copy(k.bottom);a.y+=1.4;b.copy(n).negate();const w=physics.raycast(a,b,1.6);if(w)line.copy(w.point).addScaledVector(n,.42).setY(k.bottom.y);
+  const line=k.bottom.clone();a.copy(k.bottom);a.y+=1.4;b.copy(n).negate();const w=!k.hold&&physics.raycast(a,b,1.6);if(k.hold)line.copy(k.hold);else if(w)line.copy(w.point).addScaledVector(n,.42).setY(k.bottom.y);
   const H=k.top.y-k.bottom.y;climb={k,n,line,H,s:tg.end==='top'?H-.9:tg.end==='mid'?tg.t*H:.25,in:0,from:P.pos.clone(),rung:0,exit:null};P.mode='climb';P.vel.set(0,0,0);P.sliding=P.sprinting=false;M.setCrouch(false);P.crouched=false;P.height=STAND;P.stepOffset=0;P.faceYaw=Math.atan2(n.x,n.z);P.grounded=false;P.setHands();bus.emit('player:climb',{on:true,pos:P.pos})}
  function endClimb(vx=0,vy=0,vz=0){climb=null;P.mode='walk';climbCd=.45;motor.grounded=false;airTop=P.pos.y;P.vel.set(vx,vy,vz);P.setHands();bus.emit('player:climb',{on:false,pos:P.pos})}
  const turnTo=(y,k)=>{let q=(y-P.yaw)%6.28319;if(q>Math.PI)q-=6.28319;if(q<-Math.PI)q+=6.28319;P.yaw+=q*k};

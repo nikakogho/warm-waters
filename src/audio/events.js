@@ -4,15 +4,18 @@ const surf=s=>SURF.has(s)?s:'stone',rnd=(a,b)=>a+Math.random()*(b-a);
 export function gunName(w){w=String(w?.id||w||'').toLowerCase();return/cross|arbal|bow/.test(w)?'crossbow':/launch|rocket/.test(w)?'launcher':/pist|makar|\bpm\b|nagan|revol|tt/.test(w)?'pistol':/shot|toz|pump|izh/.test(w)?'shotgun':/snip|svd|mosin|scout|marks|carb/.test(w)?'sniper':/lmg|pkm|rpk|heavy|machine/.test(w)?'lmg':/smg|uzi|ppsh|bizon/.test(w)?'smg':'ak'}
 const BARK=[[/pain|hit|hurt/,'vox_pain'],[/death|die/,'vox_death'],[/calm|idle|chat|bore|joke|talk|smok|radio/,'vox_mumble'],[/clear|relax|nothing|giveup|give_up|return|stand/,'vox_relief'],[/susp|hear|heard|what|investig|noise|curious|lost|search|look|body/,'vox_notice'],[/./,'vox_alert']];
 export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o),at=(n,p,o)=>A.playAt(n,p,o),on=(t,f)=>bus.on(t,d=>{if(A.engine?.on)f(d||{})});
- const S={voice:new Map(),steps:new Map(),alarms:new Map(),reload:[],heart:0,conv:null,convT:0,level:'calm',radio:null,fires:[],zip:null,manual:false,combatT:0};
+ const S={voice:new Map(),steps:new Map(),alarms:new Map(),reload:[],heart:0,conv:null,convT:0,level:'calm',radio:null,fires:[],zip:null,manual:false,combatT:0,hush:0,air:false};
  const head=e=>{const p=e?.pos;return p?{x:p.x,y:p.y+1.6,z:p.z}:null};
  const vox=(e,n,gap=.7,o={})=>{const p=head(e);if(!p)return;const t=E().ac.currentTime,k=e.id??e;if(t<(S.voice.get(k)||0))return;S.voice.set(k,t+gap);const h=String(k).split('').reduce((a,c)=>a*31+c.charCodeAt(0)|0,7);return at(n,p,{pitch:.9+(Math.abs(h)%100)/100*.2,...o})};
- const mood=()=>{if(S.manual)return;const s=ctx.state;A.setMood(s==='menu'||s==='loading'?'menu':s==='intro'?'calm':s==='outro'||s==='complete'?'victory':s==='dead'?'none':A.cleared?'calm':{combat:'combat',suspicious:'tense'}[S.level]||'calm')};
+ const HUSH=22; // seconds without music after a fight
+ // No music in a fight, for a while after it, or while the loudspeakers play something (broadcast). The 'combat' mood in score.js waits for a real fight score.
+ const mood=()=>{if(S.manual)return;const s=ctx.state;A.setMood(s==='menu'||s==='loading'?'menu':s==='intro'?'calm':s==='outro'||s==='complete'?'victory':s==='dead'?'none':S.level==='combat'||S.hush>0||S.air?'none':S.level==='suspicious'&&!A.cleared?'tense':'calm')};
  A.refreshMood=mood;A.fx=S;
  bus.on('state',({state,prev})=>{if(state!=='paused'&&prev!=='paused')S.manual=false;if(!A.engine?.on)return;if(state==='paused'||prev==='paused'){A.pause(state==='paused');if(state==='paused')return}if(state==='menu')A.quiet();mood()});
- bus.on('reset',()=>{A.cleared=false;S.manual=false;A.quiet();S.voice.clear();S.steps.clear();S.conv=null;S.level='calm';if(A.engine?.on)mood()});
+ bus.on('reset',()=>{A.cleared=false;S.hush=0;S.air=false;S.manual=false;A.quiet();S.voice.clear();S.steps.clear();S.conv=null;S.level='calm';if(A.engine?.on)mood()});
  bus.on('settings',()=>A.applySettings());
- bus.on('alert',({level})=>{S.level=level});
+ bus.on('alert',({level})=>{if(S.level==='combat'||level==='combat')S.hush=HUSH;S.level=level});
+ for(const[n,v]of[['start',true],['end',false]])bus.on('broadcast:'+n,()=>{S.air=v;S.manual=false;if(!v)S.hush=HUSH;mood()});
  on('alert',({level,prev})=>{S.manual=false;if(A.cleared&&level!=='combat')return;if(level==='combat'){S.combatT=0;play('sting_detect');A.mixer.duck(.45,.5)}else if(level==='suspicious'&&prev!=='combat')play('sting_suspicious');else if(level==='calm'&&prev)play('sting_clear');mood()});
  on('outpost:cleared',()=>{A.cleared=true;S.manual=false;play('sting_cleared',{delay:.5});A.mixer.duck(.6,2);for(const id of [...S.alarms.keys()])alarm(id,null);mood()});
  // --- gunfire: near layer, far layer by distance, and the speed of sound
@@ -71,6 +74,7 @@ export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o
    for(let i=S.fires.length;i--;){const f=S.fires[i];if((f.t-=dt)<0){f.h.stop(1.2);S.fires.splice(i,1)}}
    for(const a of S.alarms.values()){a.t+=dt;if(a.t>14&&!a.low){a.low=true;a.h.setVolume?.(.5)}}   // step back once the point is made
    if(ctx.state!=='playing')return;
+   if(S.hush>0&&S.level!=='combat'&&!S.air&&(S.hush-=dt)<=0)mood();
    const h=P?.health/(P?.maxHealth||100);if(P?.alive&&h<.35){if((S.heart-=dt)<0){S.heart=.62+h*1.1;play('heartbeat',{volume:.55+1.3*(.35-h)})}}A.health=P?.alive&&h<.35?h/.35:1;
    const L=ctx.ai?.enemies||[];let near=0;for(const n of L){if(!n.alive||!n.pos)continue;const d=e.ear.distanceTo(n.pos);if(n.state==='combat'||n.awareness>=1)near+=d<60?1:.4;const s=S.steps.get(n.id)||S.steps.set(n.id,{x:n.pos.x,z:n.pos.z,a:0}).get(n.id),m=Math.hypot(n.pos.x-s.x,n.pos.z-s.z);s.x=n.pos.x;s.z=n.pos.z;if(m>2){s.a=0;continue}s.a+=m;const sp=dt>0?m/dt:0,stride=sp>3?1.25:.78;
     if(s.a>stride){s.a=0;if(d<30){let k='stone';try{groundV.copy(n.pos);groundV.y+=.5;k=surf(ctx.physics?.raycast?.(groundV,down,1.4)?.surface)}catch{}at('step_'+k,n.pos,{volume:(sp>3?3.4:2.4)*(n.type==='heavy'?1.35:1),pitch:n.type==='heavy'?.82:rnd(.92,1.04)})}}}

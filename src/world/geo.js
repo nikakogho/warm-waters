@@ -1,5 +1,6 @@
 // Real map data -> fine heightfield with roads levelled, stream gorge carved, plus polygon helpers.
-export const FX={x0:-200,x1:130,z0:-100,z1:175};                       // 1 m grid area
+import {MAP} from './maps/index.js';
+export const FX=MAP.fx;                                                // 1 m grid area
 export const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
 export const hash=(x,y=0,s=0)=>{let h=Math.imul((x*73856093)|0^(y*19349663)|0^(s*83492791)|0,0x5bd1e995);h^=h>>>13;h=Math.imul(h,0x5bd1e995);h^=h>>>15;return(h>>>0)/4294967296};
 export function rng(seed){let a=(seed*2654435761)>>>0;return()=>{a=(a+0x6D2B79F5)|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
@@ -19,11 +20,7 @@ export function offset(P,d){const n=P.length,s=area(P)>0?1:-1,o=[];for(let i=0;i
   const nx=uz*s,nz=-ux*s,mx=vz*s,mz=-vx*s;let k=1+nx*mx+nz*mz;k=Math.max(k,.5);o.push([b[0]+(nx+mx)*d/k,b[1]+(nz+mz)*d/k])}return o}
 
 const HALF={trunk:5,primary:5,secondary:4.5,residential:3.1,service:2.3,footway:1.5,pedestrian:2.5,steps:1.4,path:1.1};
-// Bed elevation keyed along the real Leghvtakhevi course (upstream -> river).
-const BED=[[-212.8,133.7,31],[-184.5,117.4,28.5],[-162.2,126.6,26.5],[-157.5,137.8,25],[-154.6,146.5,24],[-152.4,150.8,9.6],[-143.9,158.6,9],[-119.2,151.1,8],[-99,149.2,7.2],[-66,159,5.8],[-41.4,148.1,4.4],[-16.5,129.7,3.2],[11,108,1.8],[7.7,84.6,1.35],[-.1,56.1,.2],[-5,29.5,-1.6],[-6.5,.5,-3.3],[-7.8,-27.4,-5],[-4.9,-56.9,-6.2],[.8,-115.5,-9.5]];
-export const GORGE_ROADS=new Set([212,213,214,215,216,217,218,219,221,223]);
-const EXTRA=[{cls:'steps',pts:[[-111.9,-58.9],[-117,-44],[-122.6,-31.1]]},{cls:'steps',pts:[[-124.8,133.2],[-112,135],[-100,138],[-97,144]],ys:[22.5,16.2,10,8.6]},
- {cls:'steps',pts:[[-78.1,18.5],[-68,14],[-57,11.5],[-43,12]]},{cls:'steps',pts:[[-101,111.5],[-101,118],[-101,121]]},{cls:'steps',pts:[[-130.4,21],[-123,22.5],[-117.6,31],[-110.5,36.8]],ys:[46.2,45,40.4,36.2]}];
+const GORGE_ROADS=new Set(MAP.gorge||[]),EXTRA=MAP.roads||[];
 
 export function buildGeo(geo){
  const T=geo.terrain,raw=(i,j)=>T.heights[clamp(j,0,T.n-1)*T.n+clamp(i,0,T.n-1)];
@@ -33,9 +30,8 @@ export function buildGeo(geo){
  const base=H.slice();{const B=H.slice();for(let r=0;r<6;r++){for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++)B[ix(i,j)]=(H[ix(i,j)]*2+H[ix(i-1,j)]+H[ix(i+1,j)]+H[ix(i,j-1)]+H[ix(i,j+1)])/6;H.set(B)}}
  const sample=(A,x,z)=>{const u=clamp(x-FX.x0,0,nx-1.001),v=clamp(z-FX.z0,0,nz-1.001),i=u|0,j=v|0,a=u-i,b=v-j;return a>b?A[ix(i,j)]*(1-a)+A[ix(i+1,j)]*(a-b)+A[ix(i+1,j+1)]*b:A[ix(i,j)]*(1-b)+A[ix(i,j+1)]*(b-a)+A[ix(i+1,j+1)]*a};
  // ---- stream
- const bedKeys=BED.map(b=>b.slice());let L=0;bedKeys.forEach((b,i)=>{if(i)L+=Math.hypot(b[0]-bedKeys[i-1][0],b[1]-bedKeys[i-1][1])});
- const s1=geo.water.find(w=>w.cls==='stream'&&w.pts.length>50).pts,s2=geo.water.filter(w=>w.cls==='stream'&&w.pts.length===4)[0].pts;
- const line=densify([...s1.filter(p=>p[0]>-212.9),...s2.slice(1)],1).filter(p=>p[1]>-112);
+ const bedKeys=(MAP.bed||[]).map(b=>b.slice());let L=0;bedKeys.forEach((b,i)=>{if(i)L+=Math.hypot(b[0]-bedKeys[i-1][0],b[1]-bedKeys[i-1][1])});
+ const line=MAP.stream?densify(MAP.stream(geo),1).filter(p=>p[1]>-112):[];
  const stream=line.map(([x,z])=>{let bi=0,bd=1e9,bt=0;for(let i=0;i<bedKeys.length-1;i++){const[d,t]=segDist(x,z,bedKeys[i],bedKeys[i+1]);if(d<bd){bd=d;bi=i;bt=t}}return{x,z,y:lerp(bedKeys[bi][2],bedKeys[bi+1][2],bt),gorge:z>112&&x>-154?1:0}});
  for(let i=1;i<stream.length;i++)stream[i].y=Math.min(stream[i].y,stream[i-1].y);
  for(let i=0;i<stream.length;i++){const p=stream[i],q=stream[Math.min(i+2,stream.length-1)],o=stream[Math.max(i-2,0)];const l=Math.hypot(q.x-o.x,q.z-o.z)||1;p.tx=(q.x-o.x)/l;p.tz=(q.z-o.z)/l}
@@ -46,7 +42,7 @@ export function buildGeo(geo){
  const gorged=H.slice();
  // church terrace and the overlook ledge behind the breached wall
  const pad=(x0,x1,z0,z1,y,f)=>{for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=FX.x0+i,z=FX.z0+j,d=Math.hypot(Math.max(x0-x,x-x1,0),Math.max(z0-z,z-z1,0));if(d<f)H[ix(i,j)]=lerp(y,H[ix(i,j)],smooth(0,f,d))}};
- pad(-158,-132,15,37,46.6,7);pad(-126,-117.8,15.5,24.5,45,2.2);gorged.set(H);
+ for(const p of MAP.pads||[])pad(...p);gorged.set(H);
  // ---- roads: longitudinally smoothed profiles stamped across their width
  const inF=p=>p[0]>FX.x0-10&&p[0]<FX.x1+10&&p[1]>FX.z0-10&&p[1]<FX.z1+10;
  const roads=[...geo.roads.map((r,id)=>({...r,id})),...EXTRA.map((r,i)=>({...r,id:9000+i,extra:true}))].filter(r=>r.pts.some(inF)&&HALF[r.cls]).map(r=>{
@@ -59,8 +55,7 @@ export function buildGeo(geo){
  for(const r of roads){const f=r.half<2?1.6:2.6,R=Math.ceil(r.half+f+1),bd=new Map();r.pts.forEach((p,k)=>{const ci=Math.round(p[0]-FX.x0),cj=Math.round(p[1]-FX.z0);for(let j=cj-R;j<=cj+R;j++)for(let i=ci-R;i<=ci+R;i++){if(i<0||j<0||i>=nx||j>=nz)continue;const d=Math.hypot(FX.x0+i-p[0],FX.z0+j-p[1]),q=ix(i,j),o=bd.get(q);if(!o||d<o[0])bd.set(q,[d,k])}});
   for(const[q,[d,k]]of bd){const w=1-smooth(r.half,r.half+f,d);if(w<=0)continue;const ww=w*w*(r.half>2?2:1);sw[q]+=ww;sy[q]+=ww*r.ys[k];sm[q]=Math.max(sm[q],w);if(d-r.half<sd[q]){sd[q]=d-r.half;surf[q]=r.gorge?4:SK[r.cls]||1}}}
  for(let q=0;q<N;q++)if(sm[q]>0)H[q]=lerp(H[q],sy[q]/sw[q],sm[q]);
- // overlook ledge: flat right up to the breached wall, natural drop beyond it
- for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=FX.x0+i,z=FX.z0+j;if(x-z>-136.2&&x-z<-127&&z>10&&z<29&&x<-106){H[ix(i,j)]=Math.min(H[ix(i,j)],base[ix(i,j)]);continue}if(x-z>-136.2||x<-125||z<15.5||z>26)continue;const d=Math.hypot(Math.max(-122.6-x,0),Math.max(z-24.2,0));H[ix(i,j)]=lerp(45,H[ix(i,j)],smooth(0,1.8,d))}
+ MAP.edit?.({nx,nz,ix,H,base,x0:FX.x0,z0:FX.z0,lerp,smooth,vnoise,inside});
  // ---- stream channel carved last (bridges are geometry)
  const CH=2.1;for(let q=0;q<N;q++)if(nidx[q]>=0){const p=stream[nidx[q]],d=near[q];if(p.gorge){if(d<2.4)H[q]=Math.min(H[q],lerp(p.y,p.y+.75,smooth(1,2.4,d)))}else if(p.x<-150){if(d<1.8)H[q]=Math.min(H[q],p.y)}else if(d<CH+.95)H[q]=Math.min(H[q],p.y)}
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const e=Math.min(i,j,nx-1-i,nz-1-j);if(e<8)H[ix(i,j)]=lerp(base[ix(i,j)],H[ix(i,j)],smooth(0,8,e))}
