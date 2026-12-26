@@ -58,6 +58,7 @@ export function createScreens(ctx,root,store,story){
   credits:()=>{const cr=ctx.mats?.manifest?.credits,credited=Array.isArray(cr)?cr.filter(c=>typeof c==='string'&&c):[];return h('div',{class:'screen left'},facade('wide',heading('Credits','ავტორები'),h('div',{class:'prose scroll',tabindex:0},
     h('p',{},'The quarter is real. Streets, buildings and slopes come from open map data of Abanotubani and Narikala; the soldiers, the brigade and the story are invented.'),
     h('h3',{},'Map data'),h('p',{},'© OpenStreetMap contributors, Overture Maps Foundation. OpenStreetMap data is available under the Open Database License (ODbL).'),h('p',{},'Terrain: Mapzen / AWS Terrain Tiles.'),
+    h('h3',{},'Characters'),h('p',{},'Soldier bodies and faces: Microsoft Rocketbox Avatar Library, © Microsoft Corporation, MIT License. Uniforms repainted for this game.'),
     credited.length>0&&[h('h3',{},'Photo-scanned materials and sky'),h('ul',{class:'credits'},credited.map(c=>h('li',{},c)))],
     h('h3',{},'Software and type'),h('p',{},'three.js and three-mesh-bvh, MIT License.',window.desktop?' Electron, MIT License.':'',' Noto Sans and Noto Sans Georgian by the Noto Project Authors, SIL Open Font License 1.1.'),
     h('h3',{},'Made here'),h('p',{},(credited.length?'Models, sound, lettering, tilework and all other textures':'All models, textures, sound, lettering and tilework')+' are generated in code. Written, built and tested by a team of Claude agents.'),

@@ -41,7 +41,8 @@
    "!**/*.md",
    "lib/**",
    "assets/**",
-   "!assets/models/**"
+   "!assets/models/**",
+   "!assets/rocketbox/**"
   ],
   "asar": true,
   "win": {

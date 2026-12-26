@@ -9,8 +9,8 @@ def noise(s,h=S,w=S):
   n=nd.gaussian_filter(rng.standard_normal((h,w)),s,mode='wrap');return n/n.std()
 def camo(h,w):
   # same printed colours as the coded soldiers: olive ground, brown and dark green blotches, a little sand
-  a,b,c=noise(15,h,w)+.3*noise(5,h,w),noise(13,h,w)+.3*noise(4,h,w),noise(8,h,w);o=np.empty((h,w,3),np.float32);o[:]=(.300,.310,.240)
-  for m,k in((a>.55,(.225,.188,.132)),(b>.75,(.140,.158,.112)),(c>1.35,(.375,.360,.285))):
+  a,b,c=noise(15,h,w)+.3*noise(5,h,w),noise(13,h,w)+.3*noise(4,h,w),noise(8,h,w);o=np.empty((h,w,3),np.float32);o[:]=(.375,.385,.300)
+  for m,k in((a>.55,(.285,.238,.168)),(b>.75,(.185,.206,.148)),(c>1.35,(.455,.435,.345))):
     s=nd.gaussian_filter(m.astype(np.float32),.7)[...,None];o=o*(1-s)+np.array(k,np.float32)*s
   return o
 lum=lambda c:c@np.array([.3,.59,.11],np.float32)
@@ -31,9 +31,9 @@ boots=(warm&box(.70,1,.18,.82))|(warm&box(.40,.52,0,.29))|(warm&box(.40,.52,.71,
 flag=box(.525,.565,.148,.200);patch=box(.562,.632,.128,.200)|box(.525,.635,.795,.875);red=nd.binary_dilation((B[...,0]-B[...,1]>.16)&vest,iterations=4)
 lf=l.copy();lf[flag|patch|red]=np.median(l)
 o=camo(S,S)*folds(BN,lf,~(vest|boots|gloves),9)[...,None]
-v=tint(np.where((red)[...,None],np.median(B[vest],0),B),(.150,.160,.120),1.15);o=np.where(vest[...,None],v,o)
-o=np.where(boots[...,None],tint(np.where(boots[...,None],B,B[boots].mean(0)),(.105,.080,.060),1.3),o)
-g=np.where(gloves[...,None],B,B[gloves].mean(0));o=np.where(gloves[...,None],tint(g,(.085,.083,.072),1.2),o)
+v=tint(np.where((red)[...,None],np.median(B[vest],0),B),(.265,.275,.205),1.0);o=np.where(vest[...,None],v,o)
+o=np.where(boots[...,None],tint(np.where(boots[...,None],B,B[boots].mean(0)),(.170,.130,.098),1.2),o)
+g=np.where(gloves[...,None],B,B[gloves].mean(0));o=np.where(gloves[...,None],tint(g,(.135,.132,.112),1.1),o)
 im=Image.fromarray((np.clip(o,0,1)*255).astype(np.uint8));d=ImageDraw.Draw(im)
 ys,xs=np.where((B[...,2]-B[...,0]>.05)&box(.50,.60,.10,.24)|(B[...,0]-B[...,2]>.12)&box(.52,.57,.14,.21));print('flag found at',xs.min()/S,xs.max()/S,ys.min()/S,ys.max()/S)
 x0,x1,y0,y1=[int(q*S) for q in(.151,.197,.531,.563)]
