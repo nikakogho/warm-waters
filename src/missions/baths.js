@@ -23,7 +23,7 @@ export default{id:'baths',title:'Warm Water',ka:'თბილი წყალი
  reinforcements:{kinds:['rifleman','rifleman','heavy','rifleman','rifleman','rifleman','rifleman'],rally:'flag',
   from:[{at:[-20,-86],look:[-18,-40]},{at:[-18.5,-82],look:[-18,-40]},{at:[112,45],look:[60,6]},{at:[108,42],look:[60,6]},{at:[-126,120.5],look:[-80,112]}]},
  alarms:['alarmNorth','alarmSouth'],captives:{c0:'otar',c1:'luka',c2:'zaira'}, // fixtures of the map by id
- ammo:[[-18.6,-1.5],[-8.2,41.5],'roofAmmo',[-49.3,63.5],[-120.5,24.5]],medkits:[[-18.4,14.6],[5.8,60.5],[-45.6,32],[1,-24.8],[-96,149.6]],
+ ammo:[[-18.6,-1.5],[-8.2,41.5],'roofAmmo',[-49.3,63.5],[-120.5,24.5],[9,48.2]],medkits:[[-18.4,14.6],[5.8,60.5],[-45.6,32],[1,-24.8],[-96,149.6],[12.4,49.3]],
  barrels:[{id:'fuel0',at:[-11,-26]},{id:'fuel1',at:[-9.8,33]},{id:'fuel2',at:[24,-9.4]},{id:'fuel3',at:[-19.2,-51]},{id:'fuel4',at:[-8,57]}],
  papers:[{id:'map',at:[-16.9,6.4]},{id:'roster',at:'roofIntel'},{id:'letter',at:[-90,145.3]},{id:'orders',at:[-44.8,44.4]},{id:'ledger',at:[12.6,99.2]}], // text.notes, in this order
  // the first is in hand at the start; ammunition, throwables and gear are the defaults of weapons/defs.js and the player
