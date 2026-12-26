@@ -1,6 +1,6 @@
 // Remote mines and tripwires. Hold [X]: ghost preview, wheel or [Q] switches kind, release places, [R] cancels. [Z] sets off every mine. [E] takes a trap back.
 // Also the two supply spots with the launcher and spare mines (SUPPLIES), and the mine refill at ammo crates.
-import {mine as mineModel,wire as wireModel,grenade as grenadeModel} from '../weapons/models/throwables.js';import {launcher as launcherModel} from '../weapons/models/launcher.js';import {Part,box} from '../weapons/geo.js';
+import {warm} from '../core/warm.js';import {mine as mineModel,wire as wireModel,grenade as grenadeModel} from '../weapons/models/throwables.js';import {launcher as launcherModel} from '../weapons/models/launcher.js';import {Part,box} from '../weapons/geo.js';
 export const TRAP={max:3,start:1,reach:2.6,mine:{radius:6.5,dmg:240},wire:{radius:6.5,dmg:230,min:.7,max:4,height:.36,delay:.12},notice:{range:4.5,chance:.25,every:.25}};
 // near: marker the spot is searched around (story/world markers stay untouched)
 export const SUPPLIES=[{id:'launcher',near:m=>m.intel?.find(i=>i.id==='orders')?.pos||m.intel?.[0]?.pos,text:'Take the rocket launcher',n:1},{id:'mines',near:m=>m.ammoCrates?.[4]||m.ammoCrates?.[0],text:'Take the mines',n:2}];
@@ -12,7 +12,7 @@ export function createTraps(ctx,P,view){const{THREE,bus,input,physics,scene}=ctx
  const make={mine(){const g=ball.mk(()=>mineModel(M)),l=new THREE.Mesh(lampG,lampOff);l.position.set(0,.060,0);g.add(l);g.userData.lamp=l;return g},
   wire(){const g=new THREE.Group(),w=ball.mk(()=>wireModel(M)),n=ball.mk(()=>grenadeModel(M));w.visible=n.visible=true;n.rotation.z=.25;g.add(w,n);g.userData={w,n};g.visible=false;scene.add(g);return g}};
  for(let i=0;i<4;i++)free.mine.push(make.mine());free.wire.push(make.wire());
- const ghostM=new THREE.MeshBasicMaterial({color:OK,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide,fog:false}),ghost={};for(const k of['mine','wire']){const g=ghost[k]=make[k]();g.traverse(m=>{if(m.isMesh){m.material=ghostM;m.castShadow=false}})}
+ const ghostM=new THREE.MeshBasicMaterial({color:OK,transparent:true,opacity:.5,depthWrite:false,side:THREE.DoubleSide,fog:false}),ghost={};for(const k of['mine','wire']){const g=ghost[k]=make[k]();g.traverse(m=>{if(m.isMesh){m.material=ghostM;m.castShadow=false}})}warm(ctx,...Object.values(ghost));
  let kind='mine',open=false,serial=0,spotsOf=null,noticeT=0,spots=null,crate=null,gear=null,toastT=0,left={},undo=[];
  const have=k=>k==='mine'?P.mines:W().throwables?.grenade||0,say=(t,k='info')=>{if(toastT<=0||k!=='warn')ctx.ui?.toast?.(t,k);if(k==='warn')toastT=1.5};
  const aim=()=>{view.eye(o);d.set(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch))};

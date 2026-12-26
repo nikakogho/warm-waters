@@ -37,10 +37,11 @@ export async function create(ctx){const{scene,renderer}=ctx,V=(x,y,z)=>new THREE
  const P=(x,z)=>V(x,ground(x,z)+.02,z),start=near(-92,141)[0],foe=near(150,-90)[0],fp=pts[foe],spawns=[{id:'crew-driver',type:'rifleman',pos:P(fp.x-6,fp.z),yaw:0},{id:'crew-gunner',type:'rifleman',pos:P(fp.x-7,fp.z+3),yaw:0},{id:'gate1',type:'rifleman',pos:P(-22,-102),yaw:gy+3.1},{id:'gate2',type:'officer',pos:P(-20,-97),yaw:2},{id:'gate3',type:'rifleman',pos:P(-58,-105),yaw:gy},{id:'bend1',type:'rifleman',pos:P(97,-6),yaw:-1.4},{id:'bend2',type:'heavy',pos:P(98,14),yaw:-1.2,patrol:[P(98,14),P(88,30)]}];
  const M={playerSpawn:{pos:P(-94,136),yaw:-2.6},extraction:{pos:P(-94,136)},flag:null,enemySpawns:spawns,reinforcementSpawns:[],alarms:[],ammoCrates:[P(-86,133.6)],medkits:[P(-84,134)],explosives:[],intel:[],cover:G.coverPts.map(([x,z,a,b])=>({pos:P(x,z),normal:V(a,0,b)})),hideZones:[],cages:[],climbs:[],ziplines:[],cineAnchors:{},
   vehicles:[{id:'player',paint:'sand',pos:P(pts[start].x,pts[start].z+1.6),yaw:dirAt(start)},{id:'foe',paint:'green',pos:P(fp.x,fp.z),yaw:dirAt(foe),crew:{driver:'crew-driver',gunner:'crew-gunner'}}]};
- const world={colliders:C.build(),bounds:new THREE.Box3(V(-194,-2,-194),V(194,34,194)),heightAt:ground,groundAt:ground,sun,hemi,surfaces:{},steam:[],geo:G,scans:scan,materials:mats,markers:M,road:{pts,width:WIDTH,step:len/n,length:len},spots:{ramp:P(-10,62),wall:P(64,-30),field:P(0,-10),slope:pts[near(136,-40)[0]].clone()},raiseFlag(){},
+ let far=true;const world={colliders:C.build(),bounds:new THREE.Box3(V(-194,-2,-194),V(194,34,194)),heightAt:ground,groundAt:ground,sun,hemi,surfaces:{},steam:[],geo:G,scans:scan,materials:mats,markers:M,road:{pts,width:WIDTH,step:len/n,length:len},spots:{ramp:P(-10,62),wall:P(64,-30),field:P(0,-10),slope:pts[near(136,-40)[0]].clone()},raiseFlag(){},
   init(){ctx.vehicles=vehicles(ctx);ctx.vehicles.init();
    // no mission here: no story stages, and clearing the soldiers ends nothing
    ctx.bus.on('reset',()=>{if(ctx.ai.debug)ctx.ai.debug.alive++;ctx.weapons.give('launcher');ctx.weapons.select('pistol')});ctx.bus.on('state',({state})=>{if(state==='intro'||state==='outro')setTimeout(()=>{if(ctx.state===state)ctx.setState('playing')})})},
   reset(){ctx.vehicles.reset()},
-  update(dt,raw){mats.shared.uTime.value+=raw||0;leafTime.value=mats.shared.uTime.value;lod.update();scan.update();ctx.vehicles.update(dt)}};
+  update(dt,raw){if(far){far=false;for(const s of[scene,ctx.cine?.bg])s?.traverse(o=>{if(/^(far-|landmarks|gondola)/.test(o.name))o.visible=false})} // Tbilisi stands around the city map, not around this one
+   mats.shared.uTime.value+=raw||0;leafTime.value=mats.shared.uTime.value;lod.update();scan.update();ctx.vehicles.update(dt)}};
  return world}

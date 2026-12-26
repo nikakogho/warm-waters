@@ -23,3 +23,9 @@ Complete: story, mission director, UI, audio, characters v1, weapons v1, player,
 - Everything was written on Linux. Watch for path and `python3` vs `python` issues on Windows.
 ## Data and licences
 Map: Overture Maps/OpenStreetMap (ODbL, attribution required), AWS terrain tiles; tools/geo regenerates src/world/geo-data.json. Scans: Poly Haven, CC0. Fonts: Noto, OFL (licences in assets/fonts). Scans are git-ignored; recreate with `npm run assets`.
+
+## Open notes (2026-12-26)
+- Rare slow spell: in 2 of about 13 test fights (once before batch 2, once after) frames took 50-70 ms for up to 6 s with the GPU at 100 %. Not smoke, not a burning barrel; not reproduced in 3 minutes of forced fighting. Cause unknown.
+- Driving sandbox: `node tools/drive.mjs --play`. Numbers in src/vehicles/tune.js. It wraps player, ai and weapon methods at runtime (list in src/vehicles/index.js); renaming those breaks it. Mines do not react to cars yet.
+- New objects that appear mid-game should go through src/core/warm.js once at load, otherwise the first sight of them freezes the game.
+- Launcher and mine supplies follow each mission's papers and crates (src/player/traps.js); weapon finds are in src/weapons/finds.js.

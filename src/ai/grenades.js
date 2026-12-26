@@ -1,9 +1,9 @@
 import {Vector3} from 'three';
-import {TYPES,d2,rnd} from './types.js';
+import {TYPES,d2,rnd} from './types.js';import {warm} from '../core/warm.js';
 const d=new Vector3();
 // Enemy grenades: thrown at players who sit still behind the same cover. Announced by a shout, 3 s fuse, bounce, visible.
 export class Grenades{
- constructor(A){this.A=A;this.live=[];const{THREE}=A.ctx;this.geo=new THREE.SphereGeometry(.07,8,6);this.mat=new THREE.MeshStandardMaterial({color:0x3f4a30,emissive:0xff3010,emissiveIntensity:0,roughness:.6})}
+ constructor(A){this.A=A;this.live=[];const{THREE}=A.ctx;this.geo=new THREE.SphereGeometry(.07,8,6);this.mat=new THREE.MeshStandardMaterial({color:0x3f4a30,emissive:0xff3010,emissiveIntensity:0,roughness:.6});warm(A.ctx,new THREE.Mesh(this.geo,this.mat))}
  reset(){for(const g of this.live)g.mesh.removeFromParent();this.live.length=0;this.left=this.A.D.grenades;this.cd=this.A.D.grenadeCooldown*.4;this.anchor=null;this.camp=0}
  update(dt){const A=this.A,S=A.squad;this.cd-=dt;if(this.live.length)this.mat.emissiveIntensity=Math.sin(A.t*22)>0?3:0;
   // camping: the garrison's idea of where you are has not moved for a while

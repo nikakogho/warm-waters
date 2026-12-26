@@ -8,8 +8,8 @@ Each batch ends playable and merged. Items inside a batch touch different files 
 
 | Batch | Parallel tracks | Why now |
 |---|---|---|
-| 1 | Mines, tripwires, launcher (weapons) / checkpoints and saved results (story, ui, main) / carry and hide bodies (player, ai) / combat stutters (core, actors) | Improves the mission we have; every later mission reuses it |
-| 2 | Missions as data (world, story; blocks everything after it): **done 2026-12-26, same map only** / imported character models (actors) / more guns and attachments (weapons) | Second mission needs the first; art and guns do not depend on it |
+| 1 (done) | Mines, tripwires, launcher (weapons) / checkpoints and saved results (story, ui, main) / carry and hide bodies (player, ai) / combat stutters (core, actors) | Improves the mission we have; every later mission reuses it |
+| 2 (done, except faces for the other characters) | Missions as data (world, story; blocks everything after it): **done 2026-12-26, same map only** / imported character models (actors) / more guns and attachments (weapons) | Second mission needs the first; art and guns do not depend on it |
 | 3 | Mission 2 "The Stairs" / one enterable house with breakable windows / radio operator and other enemy types | |
 | 4 | Vehicle prototype in the sandbox (drive, shoot from, enemy drivers) / snow and ski prototype in the sandbox | Both need new movement and AI; prove the fun before building a map |
 | 5 | Mission 3, winter: lift, skiing, snowmobile chase | |

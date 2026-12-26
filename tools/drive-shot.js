@@ -1,6 +1,6 @@
 // four views of the driving sandbox on one sheet: at the wheel, outside, chase with the pistol out, explosion (run by drive.mjs --shot)
 const w=960,h=540,cv=document.createElement('canvas');cv.width=w*2;cv.height=h*2;const c2=cv.getContext('2d'),cam=g.camera,R=W.road.pts,n=R.length;let k=0;
-const grab=()=>{g.render();c2.drawImage(g.renderer.domElement,(k%2)*w,(k>>1)*h,w,h);k++},vis=(s,h2=1/60)=>{const m=Math.round(s/h2);for(let i=0;i<m;i++)g.step(h2,h2)};
+const grab=()=>{g.render();c2.drawImage(g.renderer.domElement,(k%2)*w,(k>>1)*h,w,h);k++},vis=(s,h2=1/60)=>{const m=Math.round(s/h2);for(let i=0;i<m;i++)g.step(h2*.5,h2)};
 const from=(p,at)=>{const hr=P._.hands.root.visible;P._.hands.root.visible=false;cam.position.copy(p);cam.rotation.set(0,0,0);cam.lookAt(at);cam.updateMatrixWorld();grab();P._.hands.root.visible=hr};
 const onRoad=(car,i)=>{const p=R[(i+n)%n],q=R[(i+1+n)%n];put(car,p.x,p.z,Math.atan2(-(q.x-p.x),-(q.z-p.z)))};
 g.hold=true;start();quiet();onRoad(me,S.crew.near(V(105,0,132))-22);step(.4);drive();P.pitch=-.12;keys('forward');step(1.6);keys('forward','left');vis(.35);grab();
