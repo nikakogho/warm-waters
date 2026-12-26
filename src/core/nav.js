@@ -3,9 +3,9 @@ import * as THREE from 'three';
 const D=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
 export class Nav{
  constructor(ph){this.ph=ph;this.cell=1}
- async build(b,{cell=1,maxStep=.75,headroom=1.8,onProgress,links=[],skip=['water']}={}){this.b=b;this.cell=cell;this.nx=Math.floor((b.max.x-b.min.x)/cell);this.nz=Math.floor((b.max.z-b.min.z)/cell);this.cols=new Array(this.nx*this.nz);this.nodes=[];
+ async build(b,{cell=1,maxStep=.75,headroom=1.8,onProgress,links=[],skip=['water'],where}={}){this.b=b;this.cell=cell;this.nx=Math.floor((b.max.x-b.min.x)/cell);this.nz=Math.floor((b.max.z-b.min.z)/cell);this.cols=new Array(this.nx*this.nz);this.nodes=[];
   const o=new THREE.Vector3(),d=new THREE.Vector3(0,-1,0);let t=performance.now();
-  for(let j=0;j<this.nz;j++){for(let i=0;i<this.nx;i++){o.set(b.min.x+(i+.5)*cell,b.max.y+50,b.min.z+(j+.5)*cell);const hs=this.ph.raycastAll(o,d,b.max.y-b.min.y+100),L=[];let above=1e9;
+  for(let j=0;j<this.nz;j++){for(let i=0;i<this.nx;i++){if(where&&!where(b.min.x+(i+.5)*cell,b.min.z+(j+.5)*cell)){this.cols[j*this.nx+i]=[];continue}o.set(b.min.x+(i+.5)*cell,b.max.y+50,b.min.z+(j+.5)*cell);const hs=this.ph.raycastAll(o,d,b.max.y-b.min.y+100),L=[];let above=1e9;
     for(const h of hs){const y=h.point.y;if(Math.abs(h.face.normal.y)>.62&&above-y>headroom&&!skip.includes(this.ph.surfaces[this.ph.surf[h.faceIndex]])){const n={id:this.nodes.length,i,j,x:o.x,y,z:o.z,nb:null};this.nodes.push(n);L.push(n)}above=y}
     this.cols[j*this.nx+i]=L}
    if(performance.now()-t>30){onProgress?.(j/this.nz);await new Promise(r=>setTimeout(r));t=performance.now()}}

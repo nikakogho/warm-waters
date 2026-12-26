@@ -5,7 +5,7 @@ import {hear,concealed} from './perception.js';
 const QUIET=/^(takedown|knife|melee|rock|crossbow|pistol)$/;
 const r=new Ray(),a=new Vector3(),b=new Vector3(),c=new Vector3();
 export function raycast(A,o,d,max=300){r.origin.copy(o);r.direction.copy(d).normalize();let best=null,bt=max,part='';
- for(const e of A.enemies){if(!e.alive&&!e.yielded)continue;c.copy(e.pos);c.y+=.95;if(r.distanceSqToPoint(c)>1.7)continue;const along=c.sub(o).dot(r.direction);if(along<-1.3||along-1.3>max)continue;
+ for(const e of A.enemies){if(!e.alive&&!e.yielded||e.shield?.(o,d))continue;c.copy(e.pos);c.y+=.95;if(r.distanceSqToPoint(c)>1.7)continue;const along=c.sub(o).dot(r.direction);if(along<-1.3||along-1.3>max)continue;
   for(const z of e.actor.hitZones()){let q,D2;if(z.c){q=z.c;D2=r.distanceSqToPoint(z.c)}else{D2=r.distanceSqToSegment(z.a,z.b,a,b);q=b}
    if(D2>=z.r*z.r)continue;const t=c.copy(q).sub(o).dot(r.direction)-Math.sqrt(z.r*z.r-D2);if(t>-.2&&t<bt){bt=Math.max(t,0);best=e;part=z.part}}}
  return best?{enemy:best,part,distance:bt,point:r.at(bt,new Vector3())}:null}

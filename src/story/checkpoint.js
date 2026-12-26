@@ -8,14 +8,14 @@ export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THRE
  const spawnOf=(id,m=M())=>m.enemySpawns?.find(s=>s.id===id),marksOf=id=>id===cur()?M():ctx.world.layoutOf?.(id),post=e=>!e.reinf&&spawnOf(e.id)?.pos||e.home||e.pos;
  function extras(){const P=ctx.player,W=ctx.weapons,L=[['weapons',W],['ai',ctx.ai],['player',P],['world',ctx.world]];for(const k in P._||{})L.push(['player.'+k,P._[k]]);for(const k of['ball','traps','fx'])L.push(['weapons.'+k,W[k]]);return L}
  // ---- is this a good moment? Nobody alert, nothing in the air, feet on the ground, and no soldier's post right in front of us (they return to their posts on a restore)
- function quiet(){const P=ctx.player,W=ctx.weapons,ai=ctx.ai;if(ctx.state!=='playing'||story.stage?.type==='tag'||!P.alive||P.mode!=='walk'||!P.grounded||P.healing>0||W.throwing)return false;
+ function quiet(){const P=ctx.player,W=ctx.weapons,ai=ctx.ai;if(ctx.state!=='playing'||story.stage?.type==='tag'||!P.alive||P.mode!=='walk'&&!(P.mode==='ski'&&P.speed<1&&!P.ski.man&&!P.ski.fall)||!P.grounded||P.healing>0||W.throwing)return false;
   if(ai.alert!=='calm'||ai.grenades?.length||W.ball?.live?.length||W.ball?.fires?.length)return false;
   const eye=P.eye();for(const e of ai.enemies){if(!e.alive)continue;if(!CALM.test(e.state)||e.awareness>.2)return false;a.copy(post(e));a.y+=1.6;if(a.distanceTo(eye)<POST_GAP&&ctx.physics.lineOfSight(a,eye))return false}return true}
  // ---- capture
  function snapshot(why=''){const P=ctx.player,W=ctx.weapons,ai=ctx.ai,A=ai.debug,s={v:V,mission:cur(),why,difficulty:ctx.difficultyId||'rebel'};
   s.player={pos:P.pos.toArray(),yaw:P.yaw,pitch:P.pitch,health:P.health,medkits:P.medkits,rocks:P.rocks,crouched:!!P.crouched};
   s.weapons={current:W.current?.id,slots:W.slots.map(w=>({id:w.id,mag:w.mag,reserve:w.reserve})),stock:{...W.throwables}};
-  s.enemies=ai.enemies.filter(e=>e.alive).map(e=>({id:e.id,type:e.type,health:e.health,tagged:!!e.tagged,radioed:!!e.radioed,reinf:!!e.reinf,pos:post(e).toArray(),yaw:e.postYaw??e.yaw}));
+  s.enemies=ai.enemies.filter(e=>e.alive&&!e.script).map(e=>({id:e.id,type:e.type,health:e.health,tagged:!!e.tagged,radioed:!!e.radioed,reinf:!!e.reinf,pos:post(e).toArray(),yaw:e.postYaw??e.yaw}));
   s.raised=!!ai.alarmRaised;s.waves=(A?.pending||[]).map(w=>({count:w.count,t:Math.max(0,w.t-A.t)}));
   s.alarmsCut=(M().alarms||[]).filter(x=>ai.alarmDisabled(x.id)).map(x=>x.id);s.barrels=[...W.ball?.gone||[]];s.used=[...P._?.interact?.used||[]].filter(k=>KEEP.has(k.split(':')[0]));
   s.stats={...ctx.stats};delete s.stats.startTime;s.story=story.snapshot();s.extra={};for(const[k,o]of extras())if(typeof o?.snapshot==='function')try{s.extra[k]=o.snapshot()}catch(e){console.error('checkpoint',k,e)}

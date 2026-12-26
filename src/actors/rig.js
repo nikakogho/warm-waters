@@ -20,7 +20,7 @@ export class Rig{
   case'fire':this.aimOn=true;if(this.aimW>.5||!this.armed){this.kickV+=this.hold==='mg'?1.3:this.sniper?3.4:this.hold==='pistol'?2.6:1.9;this.sp[1]+=(Math.random()-.5)*.5;this.sp[3]+=.5}break;
   case'hit':this.hit(o);break;case'sit':this.setMode('sit');this.clipOut();break;
   case'surrender':case'panic':case'takedown':case'struggle':case'bound':this.setMode(name);this.aimOn=false;this.clipOut();break;
-  default:if(CLIPS[name]){if(name==='reload'&&!this.armed)break;if(['valve','flag','cheer','salute'].includes(name)&&this.mode!=='normal')this.setMode('normal');if(this.clip&&this.clip!==CLIPS[name])this.holdPose();this.clip=CLIPS[name];this.clipT=0;this.clipOutT=-1;if(this.clip.loop)this.clipLoop=true}}}
+  default:if(CLIPS[name]){if(name==='reload'&&!this.armed)break;if(['valve','flag','cheer','salute','dig'].includes(name)&&this.mode!=='normal')this.setMode('normal');if(this.clip&&this.clip!==CLIPS[name])this.holdPose();this.clip=CLIPS[name];this.clipT=0;this.clipOutT=-1;if(this.clip.loop)this.clipLoop=true}}}
  holdPose(){} setMode(m){if(m!==this.mode){this.mode=m;this.modeT=0}} clipOut(){if(this.clip&&this.clipOutT<0)this.clipOutT=0}
  hit({dir,part,yaw=0,power=1}={}){let x=(Math.random()-.5),z=1;if(dir){const S=sin(yaw),K=cos(yaw);x=dir.x*K-dir.z*S;z=dir.x*S+dir.z*K}const p=7*power,s=this.sp; // dir: travel direction of the shot, character space
   s[1]+=z*p*.75;s[3]+=-x*p*.6;s[5]+=(Math.random()-.5)*p*.8+x*2;s[7]+=(part==='head'?1.8:.7)*z*p;s[9]+=-x*p*.6;if(part==='legs')s[11]+=3.2;else s[11]+=1.1;this.lidHit=.25}

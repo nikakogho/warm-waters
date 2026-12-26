@@ -1,6 +1,6 @@
 // Snow materials. Loaded only by a world with snow. Built on MeshStandardMaterial, so the game's cascaded shadows, fog and sky light apply.
 //   const S=createSurface(ctx,{map,rect,tracks}); S.ground (terrain: groomed cords, wind ripples, tracks, ice), S.soft (roofs, cushions), S.cap(material) (snow lying on top of any object)
-// map: half-float RGBA over rect [x0,z0,w,d]: R groomed 0..1, G metres across the piste, B slope of the piste line dx/dz, A ice 0..1.
+// map: half-float RGBA over rect [x0,z0,w,d]: R groomed 0..1, G metres across the piste, B slope of the piste line dx/dz (or, with angle:true, the direction across it in radians from +x to +z), A ice 0..1.
 import * as THREE from 'three';
 const TAU=6.2831853;
 // one tiling texture: RG slope of soft lumps, BA slope of wind ripples (they run along x; the shader turns them)
@@ -60,7 +60,7 @@ const END=`
  reflectedLight.indirectSpecular+=vec3(.55,.75,1.)*snGlint(vSW+3.7,sN,normalize(V+vec3(.1,1.,-.2)),px)*smoothstep(18.,2.,dist)*.5;
  // light that went into the snow comes out blue
  reflectedLight.indirectDiffuse*=vec3(.93,.99,1.07);}`;
-export function createSurface(ctx,{map,rect,tracks,sun}){
+export function createSurface(ctx,{map,rect,tracks,sun,angle=false}){
  const S=new THREE.Vector3().copy(sun).normalize(),U={sRel:{value:relief()},sMap:{value:map},sRect:{value:new THREE.Vector4(...rect)},sT:{value:0},...tracks.uniforms()};
  const varying=s=>{Object.assign(s.uniforms,U);s.vertexShader='varying vec3 vSW;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
 #ifdef USE_INSTANCING
@@ -72,7 +72,7 @@ vSW=(modelMatrix*vec4(transformed,1.)).xyz;
    // roughness is chosen before the normal in three's order, so both land in the normal block
    s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',body).replace('#include <lights_fragment_end>',END)};m.customProgramCacheKey=()=>'snow'+key;return m};
  const caps=new Map();
- return{uniforms:U,ground:mk(GROUND,'ground'),soft:mk(SOFT,'soft'),
+ return{uniforms:U,ground:mk(angle?GROUND.replace('vec2(1.,-M.b)/sqrt(1.+M.b*M.b)','vec2(cos(M.b),sin(M.b))'):GROUND,'ground'+(angle?'A':'')),soft:mk(SOFT,'soft'),
   // snow on whatever faces the sky, with a ragged edge. Returns a changed copy; the shared original stays as it is
   cap(src,amount=.5){const k=src.uuid+amount;if(caps.has(k))return caps.get(k);const m=src.clone(),ob=src.onBeforeCompile,ck=src.customProgramCacheKey?.bind(src);m.onBeforeCompile=(s,r)=>{ob?.call(m,s,r);varying(s);
     s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',`#include <normal_fragment_maps>

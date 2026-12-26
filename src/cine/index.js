@@ -13,7 +13,7 @@ import {gondola} from './gondola.js';
 patchFog();patchLighting();                                    // before any material compiles
 export async function create(ctx){
  const {renderer:R,scene,camera:cam,bus}=ctx,bg=new THREE.Scene(),clouds=await new THREE.TextureLoader().loadAsync('assets/cine/clouds.webp').then(t=>{t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t}).catch(()=>null);
- if(new URLSearchParams(location.search).get('gi')!=='0')await loadVolume(MAP.gi);
+ if(MAP.gi!==null&&new URLSearchParams(location.search).get('gi')!=='0')await loadVolume(MAP.gi);
  const sky=createSky(ctx,bg,clouds),lights=createLights(ctx,bg),fx=createCamFx(ctx),post=createPost(ctx,bg);
  let sunless=0,vap,dir,back,warm=0,warmTo=0,hurt=0,clock=0,skip=0,scale=0;const P=new THREE.Vector3(),F=new THREE.Vector3(),LP=new THREE.Vector3(1e9,0,0),LF=new THREE.Vector3();
  const mirror=createMirror(bg);post.mirror=(r,far)=>mirror(r,far,post.o.mirror||0);post.cascades=lights.casc;

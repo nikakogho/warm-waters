@@ -11,7 +11,10 @@ const LOOKS={
   disc:[[.80,.90,1],5,.0082,.0072,.05],env:[.030,.036,.052],shaft:[.55,.75,1.05],vap:.16,refl:[.045,.075,.15],glint:[.25,.30,.4],stars:1,sat:.9,fill:1,expo:'3.7'},
  // close to midnight: the moon high in the south-west, a little lamplight of the city along the horizon
  night:{sun:[222,44],glow:[150,2],col:[.60,.76,1],K:.80,haze:[[.026,.036,.066],[.046,.050,.076],[.10,.075,.060],[.05,.030,.016],.2,.2],glowK:[-.3,1,.8],zen:[[.007,.013,.034],[.010,.017,.040]],mid:[[.016,.027,.058],[.034,.036,.060]],halo:[[.035,.022,.012],.24,.2],cloud:[[.030,.032,.048],[.05,.038,.036],[.010,.014,.027],[.016,.017,.028]],
-  disc:[[.80,.90,1],5,.0082,.0072,.05],env:[.020,.024,.036],shaft:[.4,.55,.8],vap:.12,refl:[.022,.034,.068],glint:[.25,.30,.4],stars:1,sat:.9,fill:.45,expo:'3.7'}};
+  disc:[[.80,.90,1],5,.0082,.0072,.05],env:[.020,.024,.036],shaft:[.4,.55,.8],vap:.12,refl:[.022,.034,.068],glint:[.25,.30,.4],stars:1,sat:.9,fill:.45,expo:'3.7'},
+ // an April evening in the snow: low sun in the west, pink haze, blue shade
+ dusk:{sun:[257,15],col:[1,.70,.46],K:7.4,haze:[[.40,.46,.64],[.60,.52,.60],[1.02,.62,.40],[1.35,.66,.32],.24,.6],glowK:[-.1,.98,.92],zen:[[.075,.15,.34],[.13,.20,.40]],mid:[[.30,.40,.62],[.78,.46,.38]],halo:[[1.35,.70,.34],.22,.36],cloud:[[1.55,.86,.62],[1.9,1.05,.62],[.34,.38,.54],[.54,.42,.46]],
+  disc:[[1,.86,.70],26,.0105,.0080,.7],env:[.27,.26,.27],shaft:[6.4,4.2,2.6],vap:1,refl:[.24,.36,.60],glint:[2.4,1.4,.8],sat:1}};
 export const LOOK=LOOKS[MAP.look]||LOOKS.dawn;
 const dir=([a,e])=>{const az=a*Math.PI/180,el=e*Math.PI/180;return new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)).normalize()};
 export const SUN=dir(LOOK.sun);
