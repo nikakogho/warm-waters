@@ -7,3 +7,5 @@ assets/props
 assets/hdri
 __pycache__/
 assets/rocketbox
+.env
+.env.*
