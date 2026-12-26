@@ -46,7 +46,7 @@ export function create(ctx){
   open(stage());if(T().side?.undetected)add('undetected',T().side.undetected,true);if(stage().type!=='tag')optionals();cue(runs++?'restart':'start')}
  function finish(last){if(S.over)return;if(last.type==='clear')obj(last.id).text=clearText(0);mark(last.id,'done');mark('undetected',S.detected?'failed':'done');for(const x of o.objectives)if(x.state==='active')mark(x.id,x.optional?'failed':'done');
   score();ctx.stats.record=results.record(ctx.difficultyId||'rebel',ctx.stats);cp.clear();S.over=true;S.raise=last.type==='flag'?.35:null;dlg.clear();ctx.ui.prompt?.(null);ctx.setState(text().outro.length?'outro':'complete')}
- function fail(reason){if(!live())return;S.over=true;o.failReason=reason;o.deathLine=pick(text().civilianFail);dlg.clear();ctx.stats.failReason=reason;bus.emit('mission:failed',{reason,text:o.deathLine});ctx.setState('dead')}
+ function fail(reason,line){if(!live())return;S.over=true;o.failReason=reason;o.deathLine=typeof line==='string'?line:pick(text().civilianFail);dlg.clear();ctx.stats.failReason=reason;bus.emit('mission:failed',{reason,text:o.deathLine});ctx.setState('dead')}
  function sync(){const m=world();Object.assign(ctx.stats,{detected:S.detected,alarms:S.alarms,captives:S.freed.size,captivesTotal:m.cages?.length||0,intel:S.papers.size,intelTotal:m.intel?.length||0,dark:!!S.dark,time:S.time,takedownsOnly:S.kills>0&&S.byHand===S.kills})}
  function score(){sync();const s=ctx.stats,part=(n,t)=>t?n/t:1;
   const v=Math.round(40+(S.detected===0?25:S.detected===1?10:0)+(S.alarms?0:15)+12*part(s.captives,s.captivesTotal)+8*part(s.intel,s.intelTotal)),r=v>=95?'S':v>=75?'A':v>=55?'B':'C';
@@ -69,6 +69,7 @@ export function create(ctx){
   else if(S.recent.length>=5)cue('manyKills');else if(S.total>5&&left<=S.total/2)cue('half')});
  on('shot',({by,suppressed,pos})=>{if(by!=='player')return;S.shots++;if(!suppressed)cue('loud');
   const c=ctx.camera;if(civ.list.length&&weaponIsGun())civ.shot(c.getWorldPosition(new ctx.THREE.Vector3()),c.getWorldDirection(new ctx.THREE.Vector3()))});
+ on('stage:done',({id})=>{if(stage().id===id&&stage().type==='event')next()});
  const weaponIsGun=()=>!/grenade|knife|launcher/i.test(ctx.weapons.current?.id||'');
  on('explosion',({pos,radius=6,by})=>{if(pos&&by!=='enemy'){civ.blast(pos,radius);if(live()&&flat(pos,ctx.player.pos)<120)cue('grenade')}});
  for(const t of['enemy:hit','civilian:hurt'])on(t,({enemy,by})=>{if(t==='civilian:hurt'?by!=='enemy':by==='player'&&/civilian|captive/.test(enemy?.type||''))fail('civilian')});
@@ -120,7 +121,7 @@ export function create(ctx){
  const noteAt=i=>{const n=text().notes;return n[i%n.length]||{title:'Papers',body:''}};
  const o={get data(){return text()},results:null,checkpoint:null,objectives:[],collected:[],deathLine:'',failReason:null,canRaiseFlag:false,
   get phase(){return S.phase},get stage(){return stage()},get cleared(){return!!S.wiped},get civilians(){return civ.list},raycastCivilian:(a,d,max)=>civ.raycast(a,d,max),
-  hurtCivilian:()=>fail('civilian'),
+  hurtCivilian:()=>fail('civilian'),lose:(reason,line)=>fail(reason,line),
   say:(speaker,text,{priority=2,ttl=8,channel='radio'}={})=>dlg.add({id:'say',p:priority,ttl,channel,lines:[[speaker,text]]}),
   // ---- checkpoints: everything the director knows, as plain data; restoring says and counts nothing
   snapshot(){const s={spawn:S.spawn.toArray(),objectives:o.objectives.map(x=>({...x,pos:x.pos?.toArray()||null})),said:[...dlg.done],last:[...dlg.last],now:dlg.now};for(const k of KEPT)s[k]=S[k];for(const k of SETS)s[k]=[...S[k]];return s},

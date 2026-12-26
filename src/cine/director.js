@@ -35,7 +35,7 @@ export function createDirector(ctx,cine){
    T+=raw;const s=seq[i];
    if(live&&T>=s.seconds){D.next();if(!D.playing||!seq)return}
    const c=seq[i],t=ctx.state==='complete'?c.seconds+(T-c.seconds)*.35:T;
-   if(live&&!ending)for(;said<(c.lines?.length||0)&&T>=c.lines[said].at;said++){const l=c.lines[said];ctx.ui.subtitle?.(l.speaker,l.text,l.seconds);ctx.bus.emit('dialogue',{...l,channel:l.via==='vo'||l.via==='live'?'self':l.via})}
+   if(live&&!ending)for(;said<(c.lines?.length||0)&&T>=c.lines[said].at;said++){const l=c.lines[said];if(l.voice&&ctx.world.speak){ctx.world.speak(l.voice,l);continue}ctx.ui.subtitle?.(l.speaker,l.text,l.seconds);ctx.bus.emit('dialogue',{...l,channel:l.via==='vo'||l.via==='live'?'self':l.via})}
    if(cardEl&&(cardEl._t-=raw)<0){cardEl.style.opacity=0;const x=cardEl;cardEl=null;setTimeout(()=>x.remove(),1000)}
    if(live&&mode==='intro'&&i===seq.length-1&&T>c.seconds-1)ctx.ui.letterbox?.(false);
    c.update?.(t,raw,D);D.pose(c,t)},
