@@ -1,63 +1,85 @@
 # The Second Winter (მეორე ზამთარი): story and design
-Draft, 2026-12-26. Nothing here is built. Files: `second-winter-text.js` (all words), `second-winter-map.svg` (top view), `second-winter-slope.json` (the slope as numbers). Numbers marked (e) are estimates or computed with a simple formula, never played.
+Draft 2, 2026-12-26: villain, new ending and new date after the owner's review. This is a design; the ski and snow prototype is separate. The plot of the whole game is in `../STORY-ARC.md`, the tone of captivity in `captivity-lines.md`. Files: `second-winter-text.js` (all words), `second-winter-map.svg` (top view), `second-winter-slope.json` (the slope as numbers). Numbers marked (e) are estimates or computed with a simple formula, never played.
 
 ## 1. Story
-**In short.** January, about fifteen months before the baths. The brigade drives Tako up to Gudauri to mend the heating in the ski hotel it has taken. A boiler-room telephone rings: Nanuli, retired from the exchange, is getting calls on a line everybody thinks is dead. Nine people are trapped in an avalanche gallery on the closed road. At 18:00 the brigade will blast the slope above them down, because the form says a closed road is an empty road. Tako rides the lift up, pulls the firing key, skis to the gas house to shut the valves, and beats the last slide to the gallery.
+**In short.** April, five weeks after the baths. Winter comes back and buries the mountain road. On the old exchange set that Tako carried home from "The Stairs", Nanuli hears a line ringing: a prison bus is trapped in an avalanche gallery, eight prisoners and a commandeered driver. Their guards walked away. The brigade knows they are there. Colonel Lyutov will blast the slope down on them at 19:30, because nine buried people cannot tell anyone what his section does. Tako rides up, pulls the firing key, shuts the gas, outruns the last slide, and finds Lyutov at the door with a firing line. She kills him. Only then do the soldiers refuse, and dig.
 
-**Why the brigade is there.** The military road is its land link home: wages, boots and replacements come that way. Snow closes it, so whoever controls the slope above controls the road. The resort also gives beds, heat, a lift, a lookout and a mast. The convoy is waiting on the far side.
+**Why the brigade is there.** The road is its land link home, and whoever controls the slope controls the road. The resort gives beds, heat, a lift and a mast.
 
-**What is wrong, and whose fault.** Nobody means to kill anyone. Corporal Zimin heard voices and reported them twice. Captain Ostrovoy passed it on. Major Belsky, then in the supply office, signed the order. The gallery roof would hold; its two ends would be sealed.
+**The villain: Lieutenant Colonel Rodion Lyutov**, 52, head of the brigade's Order Section (all invented). White sheepskin, a medal he awarded himself, a tuning fork he taps before he speaks. He makes prisoners sing for their bread and calls them his choir. He is tone-deaf, and in three years nobody has dared to tell him. That is the joke, and it is also the subject: a dozen armed men who will not say "you are flat" will not say "there are people in there" either.
+- *Comic:* the vanity, the fork, the "perfect pitch confirmed by everyone I have asked", the same spelling mistake in every confession he writes for others.
+- *Not comic:* what he does. A soldier loses fingers singing without gloves. Vazha's face. Eight identical confessions. Nine names marked "transferred north", dated tomorrow. The music stops when he acts.
+- *Planted here:* the terrace scene in the intro, Vazha's bruise, his voice stopping the lift, two loudspeaker lines, four papers. *Planted earlier:* the baths and "The Stairs" (`captivity-lines.md`).
 
-**What it means for Tako.** She has only shot at paper. This is the first time she chooses to do more, and the first time anyone calls her Forty-One.
+**Everybody else knew.** Zimin wrote it down and stopped. Ostrovoy said "perhaps tomorrow?" and then "Yes, Colonel". Lomov looked at his plate. Belsky signed an order that carefully asks nothing. The ending does not forgive them: Maro asks who heard the knocking, "I did, I wrote it down", "And then?", and he has no answer. Eteri climbs out without taking the hand he offers.
 
-**The ending.** She digs at the gallery door and the soldiers arrive behind her. Zimin shouts "Don't shoot, there are people in there." They put down their rifles and dig. Belsky, by telephone: "Then amend the form."
+**Tako and Nanuli.** Eteri met a man in a cellar "under a park" who told a recipe through the wall: Nanuli's son Vakho, taken two years ago. Nanuli never told Tako. This is the first crack between them and the road to Vera Park.
 
 ### People and voices
 | Who | Voice |
 |---|---|
-| **Tako**, 33 | As in the baths, less sure of herself. Cross-country racer on downhill skis: "Mine went uphill." |
-| **Nanuli**, 70 | A neighbour on the telephone, not yet "Balcony". Exact, bossy about food, short when afraid |
-| **Vazha**, 61, lift mechanic | Dry, few words, speaks by lift bell. One go, two stop, three is his opinion. Stays unharmed at the lower station |
-| **Maro**, 44, minibus driver | Runs the gallery like a bus: rota, tangerines, no panic |
-| **Captain Gleb Ostrovoy**, 44 | Voice only. The perfect host of a hotel with no guests. Never skied. His fault is that he does not check |
-| **Corporal Mitya Zimin**, 23 | Avalanche technician. Right, junior, unheard. Voice and one scene; cannot be shot |
-| **Belsky** | Signature on the order, one phone call |
-
-### How it ties the missions together
-| Mission | What this one explains (no change needed there) | Optional small addition |
-|---|---|---|
-| 1 Warm Water | Where the radio, "Forty-One" and "Balcony" come from. Private Lomov's letter: he is glad to be moved somewhere with hot baths. Belsky was "given a neighbourhood" afterwards | None |
-| 2 The Stairs | Why there is a listening post and why radios are confiscated: the brigade is looking for the voice it heard that winter | One paper: "Voice, female, elderly. Asks if people have eaten." |
-| Vera Park bunker | Paper 5 lists "Line 4, Tbilisi, Vera. Do not ask who answers", with an echo like a big cellar | Tako recognises the line number on a bunker telephone. Check against `vera-bunker.md`, which I have not seen |
-
-Play order: after Vera Park, as a flashback, with a card that says so. The road stays closed a few more days and the convoy waits; the occupation goes on. She saved nine people, she did not win.
+| **Tako**, 34 | Hunted now. "Nobody ever looks at the plumber." A cross-country racer on downhill skis |
+| **Nanuli**, 71 | Exact, bossy about food, short when afraid. At the end, for once, no joke |
+| **Lyutov** | Warm, musical, delighted with himself. Never shouts. Threats sound like praise |
+| **Captain Ostrovoy**, 44 | Voice only. The perfect host of a hotel with no guests. Half-sentences that die |
+| **Corporal Zimin**, 23 | Precise. Runs out of words when asked what he did next |
+| **Private Lomov**, 20 | In all three missions so far. The first to say no |
+| **Vazha**, 61, lift mechanic | Lift bells. The only one who told Lyutov he was flat |
+| **Maro**, 44, driver | Runs the gallery like a bus. No panic, no small talk with soldiers |
+| **Eteri**, 66, geography teacher | Describes the cellar exactly, "does not describe the rest" |
+| **Belsky** | Signature and one phone call |
 
 ### Facts checked, and how we bend them
 - Gudauri is at about 2,200 m on a south-facing plateau, on the military road, about 120 km north of Tbilisi ([Wikipedia](https://en.wikipedia.org/wiki/Gudauri)).
 - Lifts run from about 1,990 m; the Kudebi chair climbs 328 m over 1,230 m ([resort](https://gudauri.com/about/ski-lifts.html)). Ours climbs 181 m over 571 m.
 - The Gudauri-Kobi road often closes in winter for avalanche danger ([Agenda.ge](https://agenda.ge/en/news/2019/123)), with traffic sometimes allowed only through [avalanche protection tunnels](https://1tv.ge/en/news/traffic-to-move-through-avalanche-protection-tunnels-at-gudauri-kobi-section/). OpenStreetMap shows such tunnels directly west of the ski area, so a gallery below the slope is true to the place. A new 9 km tunnel bypass [has been reported open](https://bm.ge/en/news/9-km-long-tunnel-connecting-kvesheti-kobi-opens); in our present it is not in use.
 - Remote avalanche systems (24 units) were installed from 2019 ([maker's page](https://mnd.com/en/references/gudauri)). Our "gas cannons" are an invented type: no brand, and the hand-firing procedure is fiction.
-- January averages near -9 °C, nights near -14 °C ([climate data](https://en.climate-data.org/asia/georgia/mtskheta-mtianeti/gudauri-47157/)).
+- **April snow is real here:** the same road was closed to all traffic for avalanche danger on [10 April 2026](https://caliber.az/en/post/road-to-russian-georgian-border-closed-again), and the ski season is usually given as December to mid-April or April. The weather in the mission (a late storm, wind, about -8 °C) is our choice, not a record.
 - **No forest.** The slopes are above the tree line. We have one planted belt of small pines low down, and otherwise rocks, poles, fences and drifts.
 - **Gergeti church cannot be seen from here.** I checked sight lines with coarse (30 m) public height data from three high points: ridges rise 260 m or more above the line. Leave it out. Mount Kazbek does show from two of the three (Sadzele West and the Kobi pass lift top, not Kudebi): use it as the one landmark peak.
 - **A real accident:** on 16 March 2018 a Gudauri chairlift ran backwards and injured about ten people ([Al Jazeera](https://www.aljazeera.com/news/2018/3/19/georgia-tries-damage-control-as-gudauri-accident-video-goes-viral)). Our lift only stops. It never runs back, nobody is thrown off, and lift, hotel and piste names are invented.
-- Sun, computed for late January: about 11° high at 16:50, 4° at 17:35, sets about 18:07 in the west-south-west. She skis down into it.
+- Sun, computed for mid-April: about 15° high at 18:20, 7° at 19:05, sets about 19:40 in the west-north-west. Low warm light from the right on the way down.
+- The prison bus, the order and the firing are fiction. No real place of detention or case is shown.
 
 ## 2. The mission
-Length 15-20 minutes the first time (e). Skiing is required: the lift is dead after the key is pulled, she wears ski boots (1.1 m/s, no sprint), and the 465 m to the gas house would take 7 minutes on foot against a 5 minute limit.
+Length 18-23 minutes the first time (e). Skiing is required: the lift is dead after the key is pulled, she wears ski boots (1.1 m/s, no sprint), and the 465 m to the gas house would take 7 minutes on foot against a 5 minute limit.
 
 | # | Beat | Time | What happens | Save |
 |---|---|---|---|---|
-| 0 | Intro | 0:50 | Road, hotel, telephone, gallery | |
+| 0 | Intro | 0:57 | Road, telephone, gallery, Lyutov's choir | |
 | 1 | Out of the boiler room | 2:30 | Coal hatch, hotel yard, 3 soldiers. Teaches footprints: cross fresh snow, or use the trodden path. Patrol hut: stove, flare gun | |
-| 2 | Lower station | 0:40 | Vazha, skis, the bell | yes |
+| 2 | Lower station | 0:40 | Vazha and his bruise, skis, the bell | yes |
 | 3 | Lift ride | 3:15 | Section 3 | |
 | 4 | Top station | 4:00 | 6 soldiers. Pull the key at the panel. Optional: radio in the mast hut, papers | on arrival, and with the key |
 | 5 | First descent | 1:00-2:00 | Learn to ski, 5:00 clock. Two skiers follow if she was seen | |
 | 6 | Gas house | 1:30 | 3 soldiers. Shut the feed, open the vent: a fitter's job, 4 s each | yes |
-| 7 | The chase | 1:00-1:30 | One cannon was already full. Slide behind, skiers and a snowmobile beside | |
-| 8 | Gallery | 0:40 | Dig (5 s). Soldiers arrive, see the people, stand down. No fight near civilians | |
-| 9 | Outro | 0:46 | | |
+| 7 | The chase | 1:00-1:30 | One cannon was already full; Lyutov fires it at her. Slide behind, skiers and a snowmobile beside | |
+| 8 | The door | 1:30-2:30 | The last fight, below | on arrival |
+| 9 | The refusal, and digging | 0:50 | Playable, no fight | when he falls |
+| 10 | Outro | 1:10 | | |
+
+### The last fight: "On my note"
+**Place.** The run-out ends at the road beside the gallery's east door, packed with snow. A stuck plough 21 m from the door is the main cover. Lyutov stands on the step of the piste machine on the road, about 70 m from the plough. Four soldiers of the line, Lomov among them, stand by the road. Two men of his own Section, in grey coats, stand at the machine. Coordinates: `arena` in the JSON.
+
+**Nobody can be hit by accident.** The prisoners are not in the scene until the door is dug: concrete and three metres of snow are between them and every bullet. The player shoots along the road, away from the door. We hear knocking and Maro on the telephone.
+
+| Step | What happens | What the player can do |
+|---|---|---|
+| 1. The order, 20 s | *Ting.* "One woman at the door, nine mistakes behind it." He counts the line in like a choir. "And..." Nobody fires. Nobody speaks either | Full control. Take cover, or shoot him in mid-sentence: that counts, go to step 4 |
+| 2. The line fires | He names Lomov and the cage, and counts again. The four fire, **wide on purpose, never hitting**. The two grey coats and Lyutov aim for real | Learn to tell them apart: grey coats, tracers that come close, and barks ("Aim higher. Higher.") |
+| 3. The machine | "Then I shall do it myself, as usual." It drives at the door to bury it for good: 85 m in 90 s | Rifle through the slit in the plate at the driver; flare into the cab, 10 s blind; or ski past in a gust and pull Lyutov off the step. A stopped machine starts again after 15 s while a grey coat lives. Lyutov steps out whenever it stops, and after 45 s at the latest |
+| 4. He falls | The fork rings on the ice. Four seconds of nothing. All shooting stops; remaining grey coats drop their guns and run | Weapon lowers by itself |
+| 5. The refusal | Ostrovoy on the radio, politely: "The Colonel's order stands until it is withdrawn. Please carry on." Lomov: "Нет." Then: "There are people in there. We've known for three days." One rifle goes into the snow, then the others. Zimin comes with shovels | Watch, or start digging. The order is given again after the leader is dead, so the no is a real no |
+| 6. Digging | Hold [E] for 5 s. The living soldiers dig beside her | |
+
+Lyutov is a person, not a bullet sponge: health 160, normal head damage, a deadly pistol, no armour behind the medal.
+
+**If the player shoots the wrong people**
+- *A soldier of the line, before Lyutov falls:* allowed, they are armed and firing. Nanuli: "That one was missing you on purpose." One pair of hands fewer; the goal *One man* is lost. If Lomov is dead, another man of the line says his words and Lomov's line in the outro is cut. Zimin only arrives after the refusal.
+- *The whole line gone:* no refusal scene. Tako digs alone, 15 s. "Is nobody helping you?" "There's nobody left to." The two soldiers' lines in the outro are cut, and Maro's question goes unanswered.
+- *Anyone after the rifles are down:* same rule as civilians, the mission fails ("He had put it down. You saw him put it down.") and restarts after Lyutov's fall. Takedown prompts are off and the weapon must be raised on purpose, so it cannot happen by reflex.
+
+**Checkpoints.** One on arrival, before the order; one when he falls. The speech is skippable on a retry.
 
 ### Three routes where it matters
 **At the top station:** (1) stay on to the ramp, fast and seen; (2) slip off 20 m early beyond pylon T8 into the drift and come round below the cornice; (3) the maintenance ladder and catwalk under the station into the wheel room.
@@ -79,7 +101,7 @@ Length 15-20 minutes the first time (e). Skiing is required: the lift is dead af
 ## 3. The lift ride
 - Chair arrives every 6 s (24 m apart at 4 m/s; 1 m/s inside the stations). [E] to sit, free look, binoculars and tagging allowed. Ride about 2:35 plus one stop.
 - What you see, in order: hotel yard and the groomer (T1-T2), gas house and its guards (T3-T4), two men walking the track below (T5), the top post and mast (T6-T8). The view gives away all three later fights.
-- **The stop,** between T5 and T6, feet about 6 m above the snow, 35 s. The patrol passes underneath with a lamp. [C] lies flat along the seat: only the seat is visible. Movement, shooting or standing out fills their awareness. A gust at second 20 helps.
+- **The stop,** between T5 and T6, feet about 6 m above the snow, 35 s. Lyutov halts the lift because he wants "to hear the mountain", and names the note. It is wrong and everyone agrees. The patrol passes underneath with a lamp. [C] lies flat along the seat: only the seat is visible. Movement, shooting or standing out fills their awareness. A gust at second 20 helps.
 - If seen: the top post waits for her at the ramp, routes 2 and 3 still work. No instant failure.
 - One bell go, two bells stop: a sound the player learns here and hears again.
 
@@ -99,7 +121,7 @@ Metres. x east, z south, y up; lower station (0, 40, 0), upper station (30, 221,
 | P6 | Gully | 155 | 16 | 28 % | 43.4 | Left, right, left, 53 m | 22 / 14 | Banked walls 3-5 m, jump J3 |
 | P7 | Pine belt | 130 | 45 | 20 % | 26.0 | Right, then left | 19 / 11 | About 60 pines, 2-4 m high, 3 lanes at least 6 m wide |
 | P8 | Run-out | 80 | 50 | 10 % | 8.0 | Gentle right | 15 / 7 | The slide stops here. Road signs, half-buried fence |
-| P9 | Gallery roof | 30 | 30 | 5 % | 1.5 | Straight | 13 / 5 | Hockey stop, step down to the door |
+| P9 | Gallery roof | 30 | 30 | 5 % | 1.5 | Straight | 13 / 5 | Hockey stop, 3 m bank down to the road and the door |
 
 **Speeds** come from gravity, snow friction 0.06 and air drag 0.0043 (tuck) or 0.011 (upright), rolling start, no turning loss or falls. Whole run about 80 s tucked, 113 s upright. The prototype's tuning replaces them.
 
@@ -148,9 +170,12 @@ Warmth never kills on Story and Rebel. Tools from other missions still work; min
 | Heavy (exists) | Machine gun | At the gas house stove | 1 |
 | Lieutenant (officer, exists) | Pistol | Calls reinforcements if a flare man is alive | 1 |
 | Ski soldier (new) | SMG, one hand | Follows the piste line, brakes to shoot, can fall and be left behind | 1 + 4 in the chase |
+| Section man, grey coat (new look, existing rifleman) | Rifle | Loyal to Lyutov, aims to kill, runs when he falls | 2 at the door |
+| The line (new behaviour) | Rifle | Obeys, shoots wide, lays down arms after Lyutov | 4 at the door |
+| Lyutov (new) | Pistol, tuning fork, loudspeaker | Only in the intro, by voice, and at the door | 1 |
 | Snowmobile pair (new) | Driver and gunner | Groomed snow and road only; loud, one lamp; crashes, does not explode | 1 |
 
-Fourteen at the start: 3 at the base, 2 on the track, 6 at the top, 3 at the gas house. In the chase at most 3 pursuers are close at once.
+Fourteen at the start: 3 at the base, 2 on the track, 6 at the top, 3 at the gas house. The soldiers of the terrace choir are inside the hotel during play. In the chase at most 3 pursuers are close at once.
 
 ### Weapons that first appear here
 - **Club rifle** (bolt-action, from the hotel's ski-club cabinet). Must differ from our scoped Hunting Carbine, which is already bolt-action: iron aperture sight, light, fast straight-pull bolt, 5 rounds, fires during a straight glide. It is close to what she raced with. Start: damage 70, 0.55 s cycle.
@@ -161,7 +186,7 @@ Fourteen at the start: 3 at the base, 2 on the track, 6 at the top, 3 at the gas
 Pistol or flare gun one-handed at any speed, wide spread while carving. Rifle only when gliding straight or stopped. A knock-down takedown while passing within 1.5 m. A fall costs 2 s and all speed, not health, unless above 18 m/s.
 
 ### Failure and checkpoints
-Fails: she dies; a civilian is hurt; 18:00 comes (the clock runs out); the slide catches her. The slide restarts from the gas house, never earlier. Saves: lower station, top arrival, key, valves, gallery. A restart on the slope always gives 3 s standing still.
+Fails: she dies; a civilian or a soldier who has laid down his rifle is hurt; the firing clock runs out; the slide catches her; the machine buries the door. The slide restarts from the gas house, never earlier. Saves: lower station, top arrival, key, valves, gallery, Lyutov's fall. A restart on the slope always gives 3 s standing still.
 
 ### Difficulty
 | | Story | Rebel | Partisan |
@@ -170,6 +195,7 @@ Fails: she dies; a civilian is hurt; 18:00 comes (the clock runs out); the slide
 | Slide speed (starts 70 m behind at s 600) | 14 m/s | 17 | 19 |
 | Seconds of slack for that stretch, tuck / upright (e) | 12 / 3 | 7 / -1.5 | 5 / -4 |
 | Ski pursuers | 2 | 4 | 5 |
+| Machine reaches the door in | 120 s | 90 s | 75 s |
 | Footprints last | 90 s | 180 s | 240 s |
 | Warmth | Slow | Normal | Fast, hurts at zero |
 | Steering help | Strong | Light | Off |
@@ -177,19 +203,19 @@ Fails: she dies; a civilian is hurt; 18:00 comes (the clock runs out); the slide
 So on Rebel you must tuck for part of the way. Whether that feels tense or unfair needs a player.
 
 ### Optional goals and replay
-Optional: undetected until the key is out, the brigade's radio, six papers. Replay: *Fresh snow* (undetected to the gas house), *Dark sky* (no enemy flare), *Only paper* (kill nobody), *On both feet* (no falls), *Better than forty-first* (under 14 minutes), *The hard way* (Partisan).
+Optional: undetected until the key is out, the brigade's radio, six papers. Replay: *Fresh snow* (undetected to the gas house), *Dark sky* (no enemy flare), *One man* (nobody dead but the Colonel), *On both feet* (no falls), *Better than forty-first* (under 16 minutes), *The hard way* (Partisan).
 
 ## 6. Designs from Half Breath
-**What I saw.** The site runs. I looked at the menu, settings, credits, the 12-second title clip of "Thin Air" and four title stills. I did not play: the game's first start downloads about 294 MB and this task allowed no downloads. So its **HUD, gear in hand, footprints, breath, pacing and its own ski run are not judged here**, and I heard no sound (muted). Rows marked * rest on earlier notes in ROADMAP 3b or on his credits list only.
+**What I saw.** The site runs. I looked at the menu, settings, credits, the 12-second title clip of "Thin Air" and four title stills. I did not play (first start downloads about 294 MB). The owner knows the game, says it has no skiing, and wants no further study. Rows marked * rest on earlier notes in ROADMAP 3b or on its credits list only.
 
 | Take | Seen | In our game |
 |---|---|---|
-| Low sun, two-colour snow | Warm cream where lit, deep blue in shade, almost no grey | The look for beats 4-8. Ours is Georgian dusk, a little pinker, with lamps coming on |
+| Low sun, two-colour snow | Warm cream where lit, deep blue in shade, almost no grey | The look for beats 4-8. Ours is an April evening, a little pinker, with lamps coming on |
 | Your own shadow | The title shot is only the hero's shadow with a rifle on the slope | First seconds after leaving the lift, and long shadows that give away people behind drifts |
 | One sharp peak | A single pyramid summit anchors every view | Kazbek, always up-valley, so the player knows which way is down |
 | Crusty snow surface | Fine lumps and a few sparkles, not smooth white | Snow material: grain near, broad drifts far |
 | Wind wisps | Faint blown snow at a ridge edge | Spindrift on the cornice; it also announces a gust |
-| Mission card | Title, one sentence, three facts ("06:40", "Hard wind", "600 m range") | Our mission select: "16:50 / Gusts / 1 km descent" |
+| Mission card | Title, one sentence, three facts ("06:40", "Hard wind", "600 m range") | Our mission select: "18:20 / Gusts / 1 km descent" |
 | Settings that explain themselves | One sentence under the list says what the choice does; camera movement as a percentage | Add a camera-movement slider for skiing and one-line explanations |
 | Narrow route, rich detail * | Detail concentrated near the path | Dress a 30 m band along the centreline |
 | Scenery painted over his own renders * | Credits | Our far peaks, from height data, with a painted layer |
@@ -197,7 +223,7 @@ Optional: undetected until the key is out, the brigade's radio, six papers. Repl
 
 **Not taken:** his mission, story, characters, text, sniper dialling, name or logo.
 
-**Credit wording (proposal):** "Snow light, mission card and settings ideas after *Half Breath* / *Thin Air* by [name he prefers], used with his permission. half-breath.kviskr.workers.dev". Ask him for the name, and for a short written yes to file.
+**Credit wording (owner's decision: the website, no personal name):** "Snow light, mission card and settings ideas after *Half Breath*, https://half-breath.kviskr.workers.dev/, used with permission." Below it, each source from its credits list that we really use, in its own licence wording. Sources we do not use are not listed.
 
 ### Third-party material on his list
 His permission does not cover these. Each needs its own terms. Licences are as stated in his credits unless linked.
@@ -239,17 +265,16 @@ Sizes as in ROADMAP (S under a day, M a few days, L a week or more; agent work, 
 | I. Winter clothing, gloves, skis, poles, snowcat | src/actors, assets | M | - |
 | J. Sounds | src/audio | S | - |
 | K. Objective types `ride`, `use`, ski mode; clock; slide; cutscenes | src/story, src/missions, src/cine | M | B, C |
+| L. The last fight: `boss` objective, wide fire, laying down arms, machine, refusal, alone version | src/ai, src/story, src/vehicles | M-L | Needs no snow: test on flat ground in the sandbox now |
 
-Now, in parallel: A, C, G, H, I, J. Then B and D. Then E, F, K. Then playtest and tune.
+Now, in parallel: A, C, G, H, I, J, and L on flat ground. Then B and D. Then E, F, K. Then playtest and tune.
 **Gate:** do not build B in full until A is fun on a bare slope with no enemies.
-If time is short, cut in this order: snowmobile, warmth, breath, route E. Keep skis, lift, footprints, slide.
+If time is short, cut in this order: snowmobile, warmth, breath, route E. Keep skis, lift, footprints, slide and the last fight. If the machine is too much, Lyutov walks to the door with a charge on the same clock.
 
-**Risks.** Ski AI is new and could eat the schedule: pursuers on a fixed line with some freedom are enough. Fast travel over a map this size may show pop-in. The slide is mostly particles and sound: test its cost early.
+**Risks.** Players may not notice that the line shoots wide: grey coats, close tracers and barks must read within ten seconds, so test it with someone who has not read this. Ski AI is new and could eat the schedule: pursuers on a fixed line with some freedom are enough. Fast travel over a map this size may show pop-in. The slide is mostly particles and sound: test its cost early.
 
 ## 9. Questions for the owner
-1. **Tone:** the last scene is soldiers and Tako digging together, no final shoot-out. Good? (Recommended.)
-2. **Place in the game:** a flashback after Vera Park, or playable right after the baths?
-3. **Friend's credit:** which name does he want, and may we load his game (294 MB) for a closer look at the ski run and HUD?
-4. **Killing nobody** as a real way to finish: worth supporting properly?
+1. Lyutov's joke (tone-deaf, tuning fork, choir): right kind of ridiculous?
+2. Nanuli's missing son Vakho as the thread through all missions: yes?
 
 **For a native check:** Georgian and Russian lines marked CHECK in the text file.
