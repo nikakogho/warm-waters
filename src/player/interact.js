@@ -26,6 +26,7 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
  return{reset(){used.clear();extra.length=0;cleared=false;hold=0;cur=null;latch=false;P.interactProgress=0;P.lastInteract=null;build()},get list(){return list},get current(){return cur},used,
   update(dt){const ui=ctx.ui,show=(t,p,o)=>{P.promptText=t;ui?.prompt?.(t,p,o)};if(!input.down('interact'))latch=false;
    if(P.blocked||P.mode==='mantle'||P.binoculars||!P.alive){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=null;hold=0;P.interactProgress=0;return show(null)}
+   const sp=P.ski?.prompt(dt);if(P.mode==='lift'){if(input.pressed('interact')&&!latch){latch=true;P.ski.lift.use()}return show(sp)}
    if(P.mode==='climb')return show(k('Space','Let go'),undefined,{action:'jump'});if(P.mode==='zip')return show(k('Space','Drop'),undefined,{action:'jump'});
    if(P.carrying){cur=null;hold=0;P.interactProgress=0;if(P._.carry.phase!=='carry')return show(null);if(input.pressed('interact')&&!latch){latch=true;P.putDown();return show(null)}return show(k('E','Put him down'),undefined,{action:'interact'})} // with a body on the shoulder [E] means one thing only
    scan-=dt;if(scan<=0||(cur&&hold<=0)){scan=.06;let best=null,bs=0;for(const i of list){const s=score(i)+(i===cur?.15:0);if(s>bs&&score(i)){bs=s;best=i}}for(const i of extra)if(!i.low){const s=score(i);if(s>bs){bs=s;best=i}}

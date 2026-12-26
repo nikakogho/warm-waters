@@ -103,8 +103,9 @@ function signs(ru){const c=document.createElement('canvas');c.width=c.height=102
   at(12,()=>{g.fillStyle='#cfc4ac';g.fillRect(0,0,256,256);scrawl('რუსეთი',124,88,58,'#a3201a');scrawl('ოკუპანტია',130,158,58,'#a3201a')});at(13,()=>{g.fillStyle='#cfc4ac';g.fillRect(0,0,256,256);scrawl('წადით',118,92,60,'#1d3f7a');scrawl('სახლში',134,162,60,'#1d3f7a')});cell(14,'#1d3f7a',W,[['ул. БАННАЯ',36,128]]);cell(15,'#2b4a7a',W,[['КПП',92,132]])}
  const o=document.createElement('canvas');o.width=o.height=S;const q=o.getContext('2d');q.drawImage(c,0,0,S,S);return q.getImageData(0,0,S,S).data}
 
-export async function buildTextures(renderer,onProgress){fields();const n=LAYERS.length,A=new Uint8Array(S*S*4*n),B=new Uint8Array(S*S*4*n),h=new Float32Array(S*S);
- for(let l=0;l<n;l++){const name=LAYERS[l],o=l*S*S*4,cv=['leaves','cypress','grassBlade','vine'].includes(name)?card(name):name==='signs'?signs():name==='signsRu'?signs(true):null,fn=P[name];let str=name==='rock'||name==='rubble'?5:name==='cobble'?4:3;
+export async function buildTextures(renderer,onProgress,only=null){ // only: paint just these layers (small worlds), the rest stay grey
+ fields();const n=LAYERS.length,A=new Uint8Array(S*S*4*n),B=new Uint8Array(S*S*4*n),h=new Float32Array(S*S);
+ for(let l=0;l<n;l++){const name=LAYERS[l],o=l*S*S*4;if(only&&!only.includes(name)){A.fill(170,o,o+S*S*4);B.fill(128,o,o+S*S*4);continue}const cv=['leaves','cypress','grassBlade','vine'].includes(name)?card(name):name==='signs'?signs():name==='signsRu'?signs(true):null,fn=P[name];let str=name==='rock'||name==='rubble'?5:name==='cobble'?4:3;
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,k=o+i*4;let v;if(cv){const s=((S-1-y)*S+x)*4;v=[cv[s],cv[s+1],cv[s+2],.5,name.startsWith('signs')?.6:.8,cv[s+3]/255]}else v=fn(x,y);
    A[k]=clamp(v[0],0,255);A[k+1]=clamp(v[1],0,255);A[k+2]=clamp(v[2],0,255);A[k+3]=v[5]===undefined?255:v[5]*255;h[i]=v[3];B[k+2]=clamp(v[4])*255;B[k+3]=clamp(v[3])*255}
   if(cv&&!name.startsWith('signs')){let r=0,g=0,b=0,c=0;for(let i=0;i<S*S;i++){const k=o+i*4;if(A[k+3]>128){r+=A[k];g+=A[k+1];b+=A[k+2];c++}}for(let i=0;i<S*S;i++){const k=o+i*4;if(A[k+3]<40){A[k]=r/c;A[k+1]=g/c;A[k+2]=b/c}}}

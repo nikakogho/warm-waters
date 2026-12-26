@@ -3,7 +3,7 @@ const clamp=(v,a,b)=>v<a?a:v>b?b:v,ZOOMS=[2.5,4,7],DWELL=.65,ROCKS=5,REFILL=14,R
 export function createGadgets(ctx,P,move,view){const{THREE,bus,input,physics,scene}=ctx,V=()=>new THREE.Vector3(),o=V(),d=V(),a=V(),b=V(),q=new THREE.Quaternion(),m=new THREE.Matrix4(),one=new THREE.Vector3(1,1,1);
  let zi=1,held=0,opened=false,cand=null,dwell=0,refill=0,cd=0,scan=0;
  // ---- binoculars
- function open(){if(P.binoculars||P.mode!=='walk'&&P.mode!=='zip')return;P.binoculars=true;zi=0;P.binocZoom=ZOOMS[0];P.sprinting=false;P.rockAim=false;P.setHands();bus.emit('player:binoculars',{on:true,zoom:P.binocZoom})}
+ function open(){if(P.binoculars||P.mode!=='walk'&&P.mode!=='zip'&&!P.ski?.calm)return;P.binoculars=true;zi=0;P.binocZoom=ZOOMS[0];P.sprinting=false;P.rockAim=false;P.setHands();bus.emit('player:binoculars',{on:true,zoom:P.binocZoom})}
  P.dropBinoculars=()=>{if(!P.binoculars)return;P.binoculars=false;P.tagProgress=0;cand=null;P.setHands();bus.emit('player:binoculars',{on:false})};
  P.tag=e=>{if(!e||e.tagged||!e.alive)return false;e.tagged=true;P.tagged.push(e);e.actor?.highlight?.(true);bus.emit('enemy:tagged',{enemy:e});return true};
  function centred(max,tan){ctx.camera.getWorldPosition(o);ctx.camera.getWorldDirection(d);let best=null,bs=1;for(const e of ctx.ai?.enemies||[]){if(!e.alive||e.tagged)continue;a.copy(e.pos);a.y+=1.2;b.copy(a).sub(o);const f=b.dot(d);if(f<2||f>max)continue;const off=Math.sqrt(Math.max(0,b.lengthSq()-f*f)),lim=.55+f*tan;if(off/lim<bs){b.copy(e.pos);b.y+=1.62;if(physics.lineOfSight(o,a)||physics.lineOfSight(o,b)){bs=off/lim;best=e}}}return best}
@@ -35,4 +35,4 @@ export function createGadgets(ctx,P,move,view){const{THREE,bus,input,physics,sce
      if(r.b>5||(h.normal.y>.7&&r.vel.lengthSq()<.5)){r.vel.set(0,0,0);r.t=Math.max(r.t,5);break}}
     if(r.t<5)r.vel.y-=RG*dt;r.mesh.rotation.x+=dt*r.vel.length()*2;if(r.t>9||pos.y<-80){r.live=false;r.mesh.visible=false}}}
  return{reset(){P.binoculars=false;P.binocZoom=ZOOMS[0];P.tagProgress=0;P.tagTarget=null;P.tagged.length=0;P.rocks=ROCKS;P.rockAim=false;P.throwT=0;P.lastRock=null;cand=null;dwell=refill=cd=held=0;opened=false;arc.visible=ring.visible=false;for(const r of pool){r.live=false;r.mesh.visible=false}},
-  update(dt){if(P.mode==='walk'||P.mode==='zip')binoc(dt);else if(P.binoculars)P.dropBinoculars();tagging(dt);rocks(dt)}}}
+  update(dt){if(P.mode==='walk'||P.mode==='zip'||P.ski?.calm)binoc(dt);else if(P.binoculars)P.dropBinoculars();tagging(dt);rocks(dt)}}}

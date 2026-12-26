@@ -14,7 +14,7 @@ export function createMovement(ctx,P){
   setCrouch(on){if(on===P.crouched)return true;if(!on&&!canStand())return false;P.crouched=on;P.height=on?CROUCH:STAND;return true},
   get ledge(){return ledge},get climbTarget(){return nearClimb()},get zipTarget(){return nearZip()},
   startClimb,startZip,teleport(p){P.pos.copy(p);P.vel.set(0,0,0);motor.grounded=motor.over=false;P.mode='walk';man=climb=zip=null;const s=motor.support(P.pos,1.5,4);if(s.hit){P.pos.y=s.y;motor.grounded=true}motor.resolve(P.pos,P.height,false);airTop=P.pos.y},
-  update(dt){climbCd-=dt;
+  update(dt){climbCd-=dt;if(P.ski?.active)return P.ski.update(dt); // skis, chairlift (src/player/ski.js); only a world with snow has them
    if(P.mode==='mantle')return mantleStep(dt);if(P.mode==='climb')return climbStep(dt);if(P.mode==='zip')return zipStep(dt);if(P.mode==='takedown')return;
    walk(dt);recover(dt)}};
  const canStand=()=>motor.fits(P.pos,STAND,.05)&&motor.headroom(P.pos,STAND);
@@ -36,7 +36,7 @@ export function createMovement(ctx,P){
   ledgeT-=dt;if(ledgeT<=0||sinceJump<dt*1.5||!grounded){ledgeT=.08;ledge=P.carrying?null:findLedge()}
   if(ledge&&climbCd<=0&&(sinceJump<BUFFER&&(grounded||sinceGround<COYOTE)&&ledge.h>.62||(!grounded&&ax.y>.2&&(input.down('jump')||sinceJump<.5)&&P.vel.y<3.2&&ledge.h>.35)))return startMantle(ledge);
   const water=grounded&&motor.s.surface==='water';P.inWater=water;
-  const run=P.sprinting?SPRINT:P.crouched?CREEP:aiming||P.rockAim?AIM:P.healing>0?2.4:WALK,load=P.carrying?P.loadK:1;
+  const run=P.sprinting?SPRINT:P.crouched?CREEP:aiming||P.rockAim?AIM:P.healing>0?2.4:WALK,load=(P.carrying?P.loadK:1)*(P.wade??1);
   if(P.sliding){slideT+=dt;const n=motor.s.normal,sp=Math.hypot(P.vel.x,P.vel.z),down=grounded?(n.x*P.vel.x+n.z*P.vel.z)/Math.max(sp,.1):0,na=sp+(-6.2+down*17)*dt*(water?2:1);
     const k=Math.max(0,na)/Math.max(sp,.1);P.vel.x=P.vel.x*k+wish.x*3*dt;P.vel.z=P.vel.z*k+wish.z*3*dt;
     if(na<2.6||slideT>2.6||(grounded&&motor.hitWall&&sp<3)){P.sliding=false;P.crouched=true}
@@ -110,7 +110,7 @@ export function createMovement(ctx,P){
 
  // ---- never stuck, never lost
  function recover(dt){const B=ctx.world.bounds,W=1.2;
-  if(B){const x=clamp(P.pos.x,B.min.x+W,B.max.x-W),z=clamp(P.pos.z,B.min.z+W,B.max.z-W);if(x!==P.pos.x||z!==P.pos.z){if(x!==P.pos.x)P.vel.x=0;if(z!==P.pos.z)P.vel.z=0;P.pos.x=x;P.pos.z=z;if(oobT<=0){oobT=6;ctx.ui?.toast?.('Patrols own everything past here. Back to the baths.','warn')}}}
+  if(B){const x=clamp(P.pos.x,B.min.x+W,B.max.x-W),z=clamp(P.pos.z,B.min.z+W,B.max.z-W);if(x!==P.pos.x||z!==P.pos.z){if(x!==P.pos.x)P.vel.x=0;if(z!==P.pos.z)P.vel.z=0;P.pos.x=x;P.pos.z=z;if(oobT<=0){oobT=6;ctx.ui?.toast?.(ctx.world.edgeText||'Patrols own everything past here. Back to the baths.','warn')}}}
   oobT-=dt;
   safeT-=dt;if(P.grounded&&safeT<=0&&!motor.hitWall&&P.surface!=='water'){safeT=.7;const n=ctx.nav?.nearest?.(P.pos,1);if(n&&Math.hypot(n.x-P.pos.x,n.z-P.pos.z)<1.2&&Math.abs(n.y-P.pos.y)<.8){const l=safe[safe.length-1];if(!l||l.distanceTo(P.pos)>1.5){safe.push(P.pos.clone());if(safe.length>8)safe.shift()}}}
   // fell out of the world

@@ -5,7 +5,8 @@ export class Ambience{
  constructor(ctx,en,mx){this.ctx=ctx;this.en=en;this.mx=mx;this.reset()}
  reset(){this.hush=0;this.t={bird:1,swift:4,dog:9,drip:2};this.gust=.5;this.gustT=0;this.gustTo=.5}
  V(x,z,up=.5){const y=this.ctx.world?.heightAt?.(x,z);return new this.ctx.THREE.Vector3(x,(Number.isFinite(y)?y:0)+up,z)}
- start(){if(this.loops)return;const E=this.en,L=this.loops={};L.wind=E.play('wind',{volume:.3,fade:2});L.city=E.play('city',{fade:3});
+ start(){if(this.loops||this.ctx.world?.wild)return; // a wild place brings its own wind (src/snow/sound.js)
+  const E=this.en,L=this.loops={};L.wind=E.play('wind',{volume:.3,fade:2});L.city=E.play('city',{fade:3});
   this.line=STREAM.map(p=>this.V(...p));L.stream=E.playAt('stream',this.line[0],{occlude:false});L.stream2=E.playAt('stream',this.line[1],{occlude:false,pitch:1.13,volume:.8});
   L.falls=FALLS.map(([x,z,v])=>E.playAt('waterfall',this.V(x,z,3),{volume:v,occlude:false,pitch:v<1?1.2:1}));
   const st=this.ctx.world?.steam;this.baths=(st?.length?st:BATHS.map(p=>this.V(p[0],p[1],4)));L.steam=[0,1].map(i=>E.playAt('steam',this.baths[i%this.baths.length],{occlude:false,pitch:1+i*.12}));
@@ -16,7 +17,7 @@ export class Ambience{
   const at=(i,u)=>{i=Math.max(0,Math.min(P.length-2,i));const a=P[i],b=P[i+1];return{x:a.x+(b.x-a.x)*u,y:a.y+(b.y-a.y)*u,z:a.z+(b.z-a.z)*u}};this.loops.stream.move(at(bi,bu));this.loops.stream2.move(at(bi+1,Math.min(1,bu+.35)));
   const n=[...this.baths].sort((a,b)=>a.distanceToSquared(e)-b.distanceToSquared(e));this.loops.steam.forEach((s,i)=>s.move(n[Math.min(i,n.length-1)]))}
  scatter(name,near,far,up,o){const e=this.en.ear,a=Math.random()*6.283,d=near+Math.random()*(far-near),x=e.x+Math.cos(a)*d,z=e.z+Math.sin(a)*d,p=this.V(x,z,0);p.y=Math.max(p.y,name==='swift'?e.y:p.y)+up+Math.random()*up*.6;return this.en.playAt(name,p,o)}
- startle(){if(this.hush<=0&&Math.random()<.8)this.scatter('pigeons',14,34,9,{delay:.15+Math.random()*.3,occlude:false});this.hush=22}
+ startle(){if(this.ctx.world?.wild)return;if(this.hush<=0&&Math.random()<.8)this.scatter('pigeons',14,34,9,{delay:.15+Math.random()*.3,occlude:false});this.hush=22}
  update(dt){if(!this.loops)return;const e=this.en.ear,L=this.loops;
   if((this.tick=(this.tick||0)-dt)<0){this.tick=.25;this.follow();
    if((this.gustT-=.25)<0){this.gustT=2+Math.random()*4;this.gustTo=.25+Math.random()*.95}this.gust+=(this.gustTo-this.gust)*.12;

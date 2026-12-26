@@ -1,5 +1,5 @@
 // Footsteps, noise and visibility. Radii in metres are what the AI hears.
-const clamp=(v,a,b)=>v<a?a:v>b?b:v,SURF={metal:1.35,wood:1.2,glass:1.4,water:1.5,brick:1,stone:1,plaster:1,dirt:.8,grass:.6};
+const clamp=(v,a,b)=>v<a?a:v>b?b:v,SURF={metal:1.35,wood:1.2,glass:1.4,water:1.5,brick:1,stone:1,plaster:1,dirt:.8,grass:.6,snow:.7};
 export function createStealth(ctx,P,move){const{THREE,bus,physics}=ctx,p=new THREE.Vector3(),s=new THREE.Vector3();let dist=0,t=0,shade=1,pulse=0,foot=0;
  P.makeNoise=(radius,kind,pos=P.pos)=>{if(radius<=0)return;ctx.ai?.noise?.(pos.clone(),radius,kind);if(pos===P.pos)pulse=Math.max(pulse,clamp(radius/22,0,1))};
  return{reset(){dist=t=pulse=0;shade=1;P.noise=0;P.visibility=1;P.hidden=false},

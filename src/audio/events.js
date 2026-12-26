@@ -1,6 +1,6 @@
 // Everything the game says on the bus, turned into sound.
 const SURF=new Set(['stone','brick','wood','metal','dirt','grass','water','glass','plaster']);
-const surf=s=>SURF.has(s)?s:'stone',rnd=(a,b)=>a+Math.random()*(b-a);
+const surf=s=>SURF.has(s)?s:s==='snow'?'dirt':'stone',rnd=(a,b)=>a+Math.random()*(b-a);
 export function gunName(w){w=String(w?.id||w||'').toLowerCase();return/cross|arbal|bow/.test(w)?'crossbow':/launch|rocket/.test(w)?'launcher':/pist|makar|\bpm\b|nagan|revol|tt/.test(w)?'pistol':/shot|toz|pump|izh/.test(w)?'shotgun':/snip|svd|mosin|scout|marks|carb/.test(w)?'sniper':/lmg|pkm|rpk|heavy|machine/.test(w)?'lmg':/smg|uzi|ppsh|bizon/.test(w)?'smg':'ak'}
 const BARK=[[/pain|hit|hurt/,'vox_pain'],[/death|die/,'vox_death'],[/calm|idle|chat|bore|joke|talk|smok|radio/,'vox_mumble'],[/clear|relax|nothing|giveup|give_up|return|stand/,'vox_relief'],[/susp|hear|heard|what|investig|noise|curious|lost|search|look|body/,'vox_notice'],[/./,'vox_alert']];
 export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o),at=(n,p,o)=>A.playAt(n,p,o),on=(t,f)=>bus.on(t,d=>{if(A.engine?.on)f(d||{})});
@@ -38,9 +38,9 @@ export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o
  on('weapon:hit',({part,killed})=>play(killed?'hit_kill':part==='head'?'hit_head':'hit'));
  on('grenade:thrown',({pos,by})=>{if(pos&&by!=='player')at('grenade_pin',pos);else play('throw')});
  // --- the player's body
- on('player:step',({surface,speed=3,crouched,pos,climb})=>{if(climb)return play('climb');const v=crouched?.32:Math.max(.5,Math.min(1.5,speed/4.2));play('step_'+surf(surface),{volume:v*.8,pitch:rnd(.95,1.05)*(crouched?.93:1)});if(speed>5&&Math.random()<.6)play('cloth',{volume:.8})});
+ on('player:step',({surface,speed=3,crouched,pos,climb})=>{if(climb)return play('climb');if(surface==='snow')return;const v=crouched?.32:Math.max(.5,Math.min(1.5,speed/4.2));play('step_'+surf(surface),{volume:v*.8,pitch:rnd(.95,1.05)*(crouched?.93:1)});if(speed>5&&Math.random()<.6)play('cloth',{volume:.8})});
  on('player:jump',()=>{play('jump');if(Math.random()<.4)play('vox_effort',{volume:.35,pitch:1.55})});
- on('player:land',({speed=5,surface})=>{const v=Math.max(.25,Math.min(1.4,speed/9));play('land',{volume:v});play('step_'+surf(surface),{volume:v})});
+ on('player:land',({speed=5,surface})=>{const v=Math.max(.25,Math.min(1.4,speed/9));play('land',{volume:v});if(surface!=='snow')play('step_'+surf(surface),{volume:v})});
  on('player:slide',()=>{play('cloth',{volume:2,pitch:.8});play('step_dirt',{volume:1.3,pitch:.7})});on('player:mantle',()=>{play('cloth',{volume:1.6});play('climb',{volume:.8});play('vox_effort',{volume:.4,pitch:1.5})});
  on('player:zip',({on})=>{S.zip?.stop?.(.15);S.zip=on?play('zipline'):null;if(!on)play('land',{volume:.6})});
  on('player:melee',({hit})=>{play('melee_swing');if(hit)play('melee_hit',{delay:.08})});
