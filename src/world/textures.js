@@ -2,14 +2,15 @@
 import * as THREE from 'three';
 import {foliageArray} from './foliage-tex.js';
 import {rng,clamp,lerp,smooth,hash} from './geo.js';
+import {bunkerArt} from './bunker-tex.js';
 export const S=512;
 // name:[metres per tile]
-const L_={};export const LAYERS=['plaster','plasterWorn','brick','rubble','ashlar','cobble','pavers','asphalt','dirt','grass','rock','planks','woodTrim','tin','terracotta','tileBlue','tileBand','concrete','metal','burlap','window','shutter','door','lattice','fret','leaves','cypress','grassBlade','vine','wire','signs','gravel','facadeA','facadeB','shingle','cloth','galleryWin','glass','brickDome','fortress','beam','metalWorn','bark','camo','carpet','paint','leafLitter','signsRu'];
+const L_={};export const LAYERS=['plaster','plasterWorn','brick','rubble','ashlar','cobble','pavers','asphalt','dirt','grass','rock','planks','woodTrim','tin','terracotta','tileBlue','tileBand','concrete','metal','burlap','window','shutter','door','lattice','fret','leaves','cypress','grassBlade','vine','wire','signs','gravel','facadeA','facadeB','shingle','cloth','galleryWin','glass','brickDome','fortress','beam','metalWorn','bark','camo','carpet','paint','leafLitter','signsRu','corrugated','grating','signsBunker'];
 // foliage cards live in their own larger array: layer = FOL + index
 export const FOL=64;export const FOLIAGE=['plane','fig','cypressSpray','grape','ivy','blades','weeds','shrubLeaf','flowers','dry'];FOLIAGE.forEach((n,i)=>L_[n]=FOL+i);
 
 LAYERS.forEach((n,i)=>L_[n]=i);export const L=L_;
-export const SIZE={brickDome:1.5,fortress:3.4,beam:1.4,metalWorn:2,bark:1,camo:1.6,carpet:1,paint:2,leafLitter:2,plaster:4,plasterWorn:5,brick:1.5,rubble:2.1,ashlar:3,cobble:1.7,pavers:3,asphalt:6,dirt:5,grass:4,rock:5,planks:1.6,woodTrim:1,tin:2.4,terracotta:2,tileBlue:1.6,tileBand:1,concrete:4,metal:2,burlap:1,gravel:3,shingle:2,cloth:2};
+export const SIZE={brickDome:1.5,fortress:3.4,beam:1.4,metalWorn:2,bark:1,camo:1.6,carpet:1,paint:2,leafLitter:2,plaster:4,plasterWorn:5,brick:1.5,rubble:2.1,ashlar:3,cobble:1.7,pavers:3,asphalt:6,dirt:5,grass:4,rock:5,planks:1.6,woodTrim:1,tin:2.4,terracotta:2,tileBlue:1.6,tileBand:1,concrete:4,metal:2,burlap:1,gravel:3,shingle:2,cloth:2,corrugated:1,grating:.5};
 export const sizeOf=l=>SIZE[LAYERS[l]]||1;
 
 let F=null;
@@ -55,6 +56,8 @@ const P={
  shutter(x,y){const u=x/S,v=y/S,ed=Math.min(u,1-u,v,1-v),n=f(2,x*3,y*.1);if(ed<.05||Math.abs(u-.5)<.03||Math.abs(v-.5)<.03)return[...mul([220,220,214],.84+n*.2),.85,.75];const s=(y%16)/16;return[...mul([210,210,204],.55+s*.4+n*.1),.4+s*.3,.8]},
  door(x,y){const u=x/S,v=y/S,h=Math.abs(u-.5),n=f(2,x*3,y*.12);const k=.8+n*.26;if(h<.012)return[40,30,24,.1,.9];if(h>.46||v>.97)return[...mul([150,112,76],k),.9,.75];const pu=Math.abs(h-.24),pv=v<.36?Math.abs(v-.19)/.13:v<.62?Math.abs(v-.5)/.08:Math.abs(v-.8)/.12,ins=pu<.15&&pv<1,ed=pu>.13||pv>.88;if(ins&&!ed&&v>.68)return[40,46,50,.3,.2];if(Math.hypot(u-.44,(v-.47)*2)<.02)return[200,170,90,.95,.4];return[...mul([176,130,88],k*(ins?(ed?.62:.9):1)),ins?.55:.8,.7]},
  // turned balusters / carved lattice, tileable in x, alpha cut
+ corrugated(x,y){const u=(x%64)/64,k=.5+.5*Math.cos(u*Math.PI*2),n=f(1,x,y),b=f(5,x,y),ru=smooth(.62,.8,f(0,x,y)+.2*(n-.5));const c=150+k*70-n*24+b*8;return[c-ru*30,c*.99-ru*66,c*.95-ru*92,k*.8+b*.04,.55+ru*.35]},
+ grating(x,y){const a=x%32,b=y%64,on=a<7||b<7,n=f(5,x,y);const c=120+n*40;return[c,c*.95,c*.88,.6,.6,on?1:0]},
  lattice(x,y){const v=y/S,u=(x%64)/64-.5,n=f(2,x,y*.2),k=.84+n*.22;let r=.12+.13*Math.pow(Math.abs(Math.sin(v*Math.PI*3)),2);if(Math.abs(v-.5)<.05)r=.34;const dia=Math.abs(((x/64+v*2)%1)-.5)<.07||Math.abs(((x/64-v*2+8)%1)-.5)<.07;const on=v<.06||v>.94||Math.abs(u)<r||(v>.78&&dia)||Math.abs(v-.78)<.02||Math.abs(v-.2)<.02;return[...mul([216,206,194],k*(Math.abs(u)<r?.8+.3*(u+.5):.95)),.7,.8,on?1:0]},
  // carved arch fringe that hangs between balcony posts: one arch per tile
  fret(x,y){const u=x/S*2-1,v=y/S,n=f(2,x,y*.3),au=Math.abs(u);const arch=.10+.62*Math.sqrt(Math.max(0,1-Math.pow(au/.93,2))),sc=.035*Math.abs(Math.sin(u*Math.PI*6));let on=v>arch+.0-sc;if(v<.93&&on){const q=Math.hypot(((au*4.2)%1)-.5,((v*4.2)%1)-.5);if(q<.26&&v>arch+.1&&v<.88)on=false;if(Math.hypot(au-.8,v-.68)<.13&&Math.hypot(au-.8,v-.68)>.06)on=false}return[...mul([216,206,194],.84+n*.2),.7,.8,on?1:0]},
@@ -105,7 +108,7 @@ function signs(ru){const c=document.createElement('canvas');c.width=c.height=102
 
 export async function buildTextures(renderer,onProgress,only=null){ // only: paint just these layers (small worlds), the rest stay grey
  fields();const n=LAYERS.length,A=new Uint8Array(S*S*4*n),B=new Uint8Array(S*S*4*n),h=new Float32Array(S*S);
- for(let l=0;l<n;l++){const name=LAYERS[l],o=l*S*S*4;if(only&&!only.includes(name)){A.fill(170,o,o+S*S*4);B.fill(128,o,o+S*S*4);continue}const cv=['leaves','cypress','grassBlade','vine'].includes(name)?card(name):name==='signs'?signs():name==='signsRu'?signs(true):null,fn=P[name];let str=name==='rock'||name==='rubble'?5:name==='cobble'?4:3;
+ for(let l=0;l<n;l++){const name=LAYERS[l],o=l*S*S*4;if(only&&!only.includes(name)){A.fill(170,o,o+S*S*4);B.fill(128,o,o+S*S*4);continue}const cv=['leaves','cypress','grassBlade','vine'].includes(name)?card(name):name==='signs'?signs():name==='signsRu'?signs(true):name==='signsBunker'?bunkerArt(S):null,fn=P[name];let str=name==='rock'||name==='rubble'?5:name==='cobble'?4:3;
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,k=o+i*4;let v;if(cv){const s=((S-1-y)*S+x)*4;v=[cv[s],cv[s+1],cv[s+2],.5,name.startsWith('signs')?.6:.8,cv[s+3]/255]}else v=fn(x,y);
    A[k]=clamp(v[0],0,255);A[k+1]=clamp(v[1],0,255);A[k+2]=clamp(v[2],0,255);A[k+3]=v[5]===undefined?255:v[5]*255;h[i]=v[3];B[k+2]=clamp(v[4])*255;B[k+3]=clamp(v[3])*255}
   if(cv&&!name.startsWith('signs')){let r=0,g=0,b=0,c=0;for(let i=0;i<S*S;i++){const k=o+i*4;if(A[k+3]>128){r+=A[k];g+=A[k+1];b+=A[k+2];c++}}for(let i=0;i<S*S;i++){const k=o+i*4;if(A[k+3]<40){A[k]=r/c;A[k+1]=g/c;A[k+2]=b/c}}}

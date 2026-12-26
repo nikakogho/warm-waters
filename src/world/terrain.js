@@ -1,6 +1,7 @@
 // Ground meshes: 1 m play area with splat weights, 5 m surroundings, stream water, channel walls, bridges, steps.
 import * as THREE from 'three';
 import {FX,smooth,clamp,lerp,vnoise,inside} from './geo.js';
+import {MAP} from './maps/index.js';
 import {L} from './textures.js';
 import {shade} from './batch.js';
 export function terrain(G,mats,scene,B,C,river){const{H,nx,nz,ix}=G,cols=[];
@@ -10,12 +11,12 @@ export function terrain(G,mats,scene,B,C,river){const{H,nx,nz,ix}=G,cols=[];
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const q=ix(i,j),h=H[q];let s=0,n=0,w=0;for(const[a,b]of[[3,0],[-3,0],[0,3],[0,-3],[2,2],[-2,2],[2,-2],[-2,-2]]){const ii=clamp(i+a,0,nx-1),jj=clamp(j+b,0,nz-1);s+=Math.max(-1,H[ix(ii,jj)]-h);n++}for(const[a,b]of[[1,0],[-1,0],[0,1],[0,-1]])if(G.mask[ix(clamp(i+a,0,nx-1),clamp(j+b,0,nz-1))]>=0)w=1;ao[q]=clamp(1-Math.max(0,s/n)*.16-w*.2,.42,1);
   const dx=H[ix(Math.min(i+1,nx-1),j)]-H[ix(Math.max(i-1,0),j)],dz=H[ix(i,Math.min(j+1,nz-1))]-H[ix(i,Math.max(j-1,0))],l=Math.hypot(dx,2,dz);nor[q*3]=-dx/l;nor[q*3+1]=2/l;nor[q*3+2]=-dz/l;
   const x=FX.x0+i,z=FX.z0+j,slope=1-nor[q*3+1],n1=vnoise(x*.22,z*.22,1),n2=vnoise(x*.07,z*.07,2),d=G.sd[q],on=1-smooth(-.2,.9+n1*.6,d);
-  const W=[0,0,0,0,0,0,0];const rock=smooth(.24,.42,slope+n1*.08);const town=x>-60&&x<130&&z>-100&&z<112&&!(x<-20&&z>60&&d>8),gr=town?smooth(3.5,8,d)*.9:smooth(.8,3,d);
+  const W=[0,0,0,0,0,0,0];const rock=smooth(.24,.42,slope+n1*.08);const town=MAP.town(x,z,d),gr=town?smooth(3.5,8,d)*.9:smooth(.8,3,d);
   const sIdx=G.nidx[q],gorge=sIdx>=0&&G.stream[sIdx].gorge&&G.near[q]<8;
   let grass=clamp((gr+n2*.7-.35)*1.4)*(gorge?.5:1),dirt=1-grass;if(gorge){W[6]+=.55*(1-grass)*(1-rock);dirt*=.9}
   W[4]=grass*(1-rock)*(1-on);W[3]+=dirt*(1-rock)*(1-on);W[5]=rock*(1-on*.75);W[6]*=(1-on);
-  if(on>0){const k=G.surf[q];if(k===1)W[0]+=on;else if(k===2){W[1]+=on*(x<-85?.35:1);if(x<-85)W[6]+=on*.65}else if(k===3)W[2]+=on;else{W[6]+=on*.5;W[3]+=on*.5}}
-  if(!town&&d>.5&&x<-60)W[6]+=.25*n1*(1-rock);
+  if(on>0){const k=G.surf[q];if(k===1)W[0]+=on;else if(k===2){W[1]+=on*(MAP.rough(x,z)?.35:1);if(MAP.rough(x,z))W[6]+=on*.65}else if(k===3)W[2]+=on;else{W[6]+=on*.5;W[3]+=on*.5}}
+  if(!town&&d>.5&&MAP.hill(x,z))W[6]+=.25*n1*(1-rock);
   let t=0;for(const v of W)t+=v;for(let k=0;k<4;k++)wA[q*4+k]=clamp(W[k]/t)*255;for(let k=0;k<3;k++)wB[q*4+k]=clamp(W[k+4]/t)*255;
   const st=sIdx>=0?G.near[q]:99;wB[q*4+3]=255*(st<9?smooth(gorge?4:2.8,1.5,st)*.9:0)}
  const step=55;for(let cj=0;cj*step<nz-1;cj++)for(let ci=0;ci*step<nx-1;ci++){const x0=ci*step,z0=cj*step,x1=Math.min(x0+step,nx-1),z1=Math.min(z0+step,nz-1),w=x1-x0+1,h=z1-z0+1;const p=new Float32Array(w*h*3),n=new Int8Array(w*h*3),a=new Uint8Array(w*h*4),b=new Uint8Array(w*h*4),c=new Uint8Array(w*h*3),I=[];
@@ -27,13 +28,13 @@ export function terrain(G,mats,scene,B,C,river){const{H,nx,nz,ix}=G,cols=[];
   const S={};for(let k=0;k<I.length;k+=3){const v=I[k]*4;const s=b[v+1]>150?'stone':b[v]>130?'grass':a[v]+a[v+1]+a[v+2]>120?'stone':'dirt';(S[s]||(S[s]=[])).push(I[k],I[k+1],I[k+2])}
   for(const s in S){const g2=new THREE.BufferGeometry();g2.setAttribute('position',g.attributes.position);g2.setIndex(S[s]);const m2=new THREE.Mesh(g2);m2.userData.surface=s;cols.push(m2)}}
  // surroundings, 5 m grid with a hole for the play area; river bed sunk
- {const R=G.farR||345,s=5,n=2*R/s+1,p=[],nn=[],c=[],a=[],b=[],I=[],Y=(x,z)=>{let y=G.coarse(x,z);if(river&&inside(river,x,z))y=Math.min(y,-17);return y};
-  for(let j=0;j<n;j++)for(let i=0;i<n;i++){const x=-R+i*s,z=-R+j*s,y=Y(x,z),dx=Y(x+s,z)-Y(x-s,z),dz=Y(x,z+s)-Y(x,z-s),l=Math.hypot(dx,2*s,dz),sl=1-2*s/l,n1=vnoise(x*.06,z*.06,4);p.push(x,y,z);nn.push(-dx/l*127,2*s/l*127,-dz/l*127);const k=.8+.2*n1;c.push(k*255,k*255,k*255);const rock=smooth(.2,.36,sl+n1*.06),hill=(x<-60||z>120)?1:.35,g=(1-rock)*clamp(hill*.6+n1*.6);a.push(0,0,0,(1-rock-g)*255);b.push(g*255,rock*255,0,0);
-   if(i<n-1&&j<n-1&&!(x>=FX.x0&&x+s<=FX.x1&&z>=FX.z0&&z+s<=FX.z1)){const k=j*n+i;I.push(k,k+n,k+n+1,k,k+n+1,k+1)}}
-  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(nn),3,true));g.setAttribute('color',new THREE.BufferAttribute(new Uint8Array(c),3,true));g.setAttribute('wa',new THREE.BufferAttribute(new Uint8Array(a),4,true));g.setAttribute('wb',new THREE.BufferAttribute(new Uint8Array(b),4,true));g.setIndex(I);g.computeBoundingSphere();const m=new THREE.Mesh(g,mats.terrain);m.receiveShadow=true;m.name='w:far-ground';scene.add(m)}
+ {const s=5,[ax,bx,az,bz]=MAP.far,X0=ax-15,Z0=az-15,n=(bx-ax+30)/s+1,m=(bz-az+30)/s+1,p=[],nn=[],c=[],a=[],b=[],I=[],Y=(x,z)=>{let y=G.coarse(x,z);if(river&&inside(river,x,z))y=Math.min(y,-17);return y};
+  for(let j=0;j<m;j++)for(let i=0;i<n;i++){const x=X0+i*s,z=Z0+j*s,y=Y(x,z),dx=Y(x+s,z)-Y(x-s,z),dz=Y(x,z+s)-Y(x,z-s),l=Math.hypot(dx,2*s,dz),sl=1-2*s/l,n1=vnoise(x*.06,z*.06,4);p.push(x,y,z);nn.push(-dx/l*127,2*s/l*127,-dz/l*127);const k=.8+.2*n1;c.push(k*255,k*255,k*255);const rock=smooth(.2,.36,sl+n1*.06),hill=MAP.hill(x,z)?1:.35,g=(1-rock)*clamp(hill*.6+n1*.6);a.push(0,0,0,(1-rock-g)*255);b.push(g*255,rock*255,0,0);
+   if(i<n-1&&j<m-1&&!(x>=FX.x0&&x+s<=FX.x1&&z>=FX.z0&&z+s<=FX.z1)){const k=j*n+i;I.push(k,k+n,k+n+1,k,k+n+1,k+1)}}
+  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(nn),3,true));g.setAttribute('color',new THREE.BufferAttribute(new Uint8Array(c),3,true));g.setAttribute('wa',new THREE.BufferAttribute(new Uint8Array(a),4,true));g.setAttribute('wb',new THREE.BufferAttribute(new Uint8Array(b),4,true));g.setIndex(I);g.computeBoundingSphere();const M=new THREE.Mesh(g,mats.terrain);M.receiveShadow=true;M.name='w:far-ground';scene.add(M)}
  return cols}
 
-export function streamAndBridges(G,mats,scene,B,C){const S=G.stream,H=G.heightAt;
+export function streamAndBridges(G,mats,scene,B,C){const S=G.stream,H=G.heightAt;if(!S.length){G.flights=[];return}
  // water ribbon
  {const p=[],u=[],I=[];let d=0;S.forEach((s,k)=>{if(k)d+=Math.hypot(s.x-S[k-1].x,s.z-S[k-1].z);const w=s.gorge?2.6:s.x<-150?2.2:2.7,y=s.y+(s.gorge?.16:.13);p.push(s.x-s.tz*w,y,s.z+s.tx*w,s.x+s.tz*w,y,s.z-s.tx*w);u.push(0,d,w*2,d);if(k&&!(S[k-1].y-s.y>.8)){const a=(k-1)*2;I.push(a,a+2,a+1,a+1,a+2,a+3)}});const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(I);g.computeVertexNormals();if(g.attributes.normal.getY(0)<0){for(let k=0;k<I.length;k+=3)[I[k],I[k+1]]=[I[k+1],I[k]];g.setIndex(I);g.computeVertexNormals()}
   {const N=g.attributes.normal;for(let k=0;k<N.count;k++)if(!(Math.abs(N.getX(k))+Math.abs(N.getY(k))+Math.abs(N.getZ(k))>1e-4))N.setXYZ(k,0,1,0)} // unused strip vertices have no faces: zero normals made NaN pixels

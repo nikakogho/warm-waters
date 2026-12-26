@@ -1,5 +1,5 @@
 // One prompt at a time: whatever is nearest and best centred. Holds show progress. Pickups are one-use.
-const FACE={alarm:1.2,cage:1.2,intel:.9,ammo:.4,medkit:.5,flag:1.2,talk:1.4,loot:.1,carry:.1};
+const FACE={alarm:1.2,cage:1.2,intel:.9,ammo:.4,medkit:.5,flag:1.2,talk:1.4,power:.8,radio:.6,loot:.1,carry:.1};
 export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=()=>ctx.world.markers,a=new THREE.Vector3(),b=new THREE.Vector3(),f=new THREE.Vector3();
  let list=[],extra=[],used=new Set(),hold=0,cur=null,scan=0,cleared=false,latch=false,hintT=0;
  const key=i=>i.kind+':'+i.id;
@@ -8,6 +8,8 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
   (m.alarms||[]).forEach(x=>add('alarm',x.id,x.pos,{hold:1.6,text:'Cut the alarm wire',enabled:()=>!ctx.ai?.alarmDisabled?.(x.id)}));
   (m.cages||[]).forEach(x=>add('cage',x.id,x.pos,{hold:1.4,text:'Break the lock',radius:2.4}));
   (m.intel||[]).forEach((x,index)=>add('intel',x.id,x.pos,{text:'Take the papers',index}));
+  if(m.generator)add('power','generator',m.generator.pos,{hold:2,radius:2.4,text:'Cut the generator',enabled:()=>!!ctx.world.power?.on});
+  (m.radios||[]).forEach((x,index)=>add('radio',x.id,x.pos,{hold:.8,text:'Take the radio',index}));
   (m.ammoCrates||[]).forEach((p,i)=>add('ammo','ammo'+i,p,{index:i,text:'Take ammunition'}));
   (m.medkits||[]).forEach((p,i)=>add('medkit','medkit'+i,p,{index:i,text:'Take bandages',enabled:()=>P.medkits<P.maxMedkits}));
   if(m.flag)add('flag','flag',m.flag.pos,{hold:3,radius:2.6,text:'Raise the flag',enabled:()=>isClear()})}
@@ -16,11 +18,11 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
  bus.on('outpost:cleared',()=>{cleared=true});bus.on('alarm:disabled',e=>used.add('alarm:'+e.id));bus.on('captive:freed',e=>used.add('cage:'+e.id));
  function score(i){if(used.has(key(i)))return 0;a.copy(i.pos).sub(P.pos);const dy=a.y;if(dy<-1.6||dy>2)return 0;const hd=Math.hypot(a.x,a.z);if(hd>i.radius)return 0;if(i.enabled&&!i.enabled())return 0;
   a.set(i.pos.x,i.pos.y+(FACE[i.kind]??1),i.pos.z);b.set(P.pos.x,P.pos.y+(P.crouched?1:1.6),P.pos.z);a.sub(b).normalize();f.set(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));const dot=a.dot(f);if(hd>1.1&&dot<.45)return 0;if(hd<=1.1&&dot<-.5)return 0;
-  if(hd>.9){a.set(i.pos.x,i.pos.y+1,i.pos.z);if(!ctx.physics.lineOfSight(b,a)){a.y+=.7;if(!ctx.physics.lineOfSight(b,a)){a.y-=1.15;if(i.kind!=='cage'||!ctx.physics.lineOfSight(b,a))return 0}}}return 1.4-hd/i.radius*.6+dot*.8}
+  if(hd>.9&&!i.blind){a.set(i.pos.x,i.pos.y+1,i.pos.z);if(!ctx.physics.lineOfSight(b,a)){a.y+=.7;if(!ctx.physics.lineOfSight(b,a)){a.y-=1.15;if(i.kind!=='cage'||!ctx.physics.lineOfSight(b,a))return 0}}}return 1.4-hd/i.radius*.6+dot*.8}
  function use(i){const pos=i.pos.clone?i.pos.clone():i.pos,payload={kind:i.kind,id:i.id,pos,index:i.index};
   if(i.onUse){if(i.once!==false)used.add(key(i));i.onUse()}else if(i.kind!=='talk')used.add(key(i));
   if(i.kind==='medkit')P.medkits=Math.min(P.maxMedkits,P.medkits+1);if(i.kind==='ammo'){ctx.weapons?.addAmmo?.();P.rocks=5}
-  if(['ammo','medkit','intel'].includes(i.kind))bus.emit('pickup',payload);bus.emit('interact',payload);P.lastInteract=payload}
+  if(['ammo','medkit','intel','radio'].includes(i.kind))bus.emit('pickup',payload);bus.emit('interact',payload);P.lastInteract=payload}
  const offer=()=>combat.target||move.climbTarget||move.zipTarget;
  const k=(word,name)=>input.usingTouch?name:'['+word+'] '+name;
  return{reset(){used.clear();extra.length=0;cleared=false;hold=0;cur=null;latch=false;P.interactProgress=0;P.lastInteract=null;build()},get list(){return list},get current(){return cur},used,

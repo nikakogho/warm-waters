@@ -2,22 +2,23 @@ import {Vector3} from 'three';
 const A1=new Vector3(),B1=new Vector3();
 // Time-sliced A* over the shared nav grid: requests queue up and never cost more than the per-frame budget.
 export class Paths{
- constructor(nav){this.nav=nav;this.q=[];this.job=null;this.stamp=0;const N=nav.nodes,n=N.length;this.g=new Float32Array(n);this.seen=new Uint32Array(n);this.done=new Uint32Array(n);this.from=new Int32Array(n);this.hf=[];this.hi=[];this.tight=new Uint8Array(n);
+ // areas: places that are not joined to each other but all in use (world.navAreas); by default only the biggest connected piece counts
+ constructor(nav,areas){this.nav=nav;this.q=[];this.job=null;this.stamp=0;const N=nav.nodes,n=N.length;this.g=new Float32Array(n);this.seen=new Uint32Array(n);this.done=new Uint32Array(n);this.from=new Int32Array(n);this.hf=[];this.hi=[];this.tight=new Uint8Array(n);
   // connected components: impossible goals are refused at once instead of flooding the map
   this.comp=new Int32Array(n).fill(-1);const size=[];const st=[];
   for(const s of N){if(this.comp[s.id]>=0||s.blocked)continue;const c=size.length;let k=0;st.push(s);this.comp[s.id]=c;while(st.length){const a=st.pop();k++;for(const[m]of a.nb||[])if(this.comp[m.id]<0){this.comp[m.id]=c;st.push(m)}}size.push(k)}
-  this.main=size.indexOf(Math.max(...size.slice(0,50000)));}
+  this.main=size.indexOf(Math.max(...size.slice(0,50000)));this.use=new Set([this.main]);for(const p of areas||[]){const n=nav.nearest(p,6);if(n)this.use.add(this.comp[n.id])}}
  // closest node in the wanted component (default: the big one)
- node(p,comp=this.main,rad=6){const nv=this.nav,n0=nv.nearest(p,rad);if(n0&&this.comp[n0.id]===comp)return n0;
+ node(p,comp,rad=6){const nv=this.nav,n0=nv.nearest(p,rad),fits=c=>comp===undefined?this.use.has(c):c===comp;if(n0&&fits(this.comp[n0.id]))return n0;
   const ci=Math.floor((p.x-nv.b.min.x)/nv.cell),cj=Math.floor((p.z-nv.b.min.z)/nv.cell);let best=null,bd=1e9;
-  for(let j=cj-rad;j<=cj+rad;j++)for(let i=ci-rad;i<=ci+rad;i++){if(i<0||j<0||i>=nv.nx||j>=nv.nz)continue;for(const n of nv.cols[j*nv.nx+i]){if(this.comp[n.id]!==comp)continue;const d=(n.x-p.x)**2+(n.z-p.z)**2+3*(n.y-p.y)**2;if(d<bd){bd=d;best=n}}}
+  for(let j=cj-rad;j<=cj+rad;j++)for(let i=ci-rad;i<=ci+rad;i++){if(i<0||j<0||i>=nv.nx||j>=nv.nz)continue;for(const n of nv.cols[j*nv.nx+i]){if(!fits(this.comp[n.id]))continue;const d=(n.x-p.x)**2+(n.z-p.z)**2+3*(n.y-p.y)**2;if(d<bd){bd=d;best=n}}}
   return best}
- snap(p,out=new Vector3(),rad){const n=this.node(p,this.main,rad);return n?out.set(n.x,n.y,n.z):null}
+ snap(p,out=new Vector3(),rad){const n=this.node(p,undefined,rad);return n?out.set(n.x,n.y,n.z):null}
  // is this exact spot standable (used to validate pushes and side-steps)
  ok(x,y,z,tol=.9){const nv=this.nav,i=Math.floor((x-nv.b.min.x)/nv.cell),j=Math.floor((z-nv.b.min.z)/nv.cell);if(i<0||j<0||i>=nv.nx||j>=nv.nz)return false;const c=nv.cols[j*nv.nx+i];for(let k=0;k<c.length;k++)if(!c[k].blocked&&Math.abs(c[k].y-y)<tol)return true;return false}
- near(p,r,out=new Vector3()){for(let t=0;t<8;t++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*r;out.set(p.x+Math.cos(a)*d,p.y,p.z+Math.sin(a)*d);const n=this.nav.nearest(out,2);if(n&&this.comp[n.id]===this.main&&Math.abs(n.y-p.y)<8)return out.set(n.x,n.y,n.z)}return this.snap(p,out)||out.copy(p)}
+ near(p,r,out=new Vector3()){for(let t=0;t<8;t++){const a=Math.random()*6.283,d=Math.sqrt(Math.random())*r;out.set(p.x+Math.cos(a)*d,p.y,p.z+Math.sin(a)*d);const n=this.nav.nearest(out,2);if(n&&this.use.has(this.comp[n.id])&&Math.abs(n.y-p.y)<8)return out.set(n.x,n.y,n.z)}return this.snap(p,out)||out.copy(p)}
  // cb(path|null). avoid {pos,r}: nodes within r cost more, so flankers go round. One live request per owner.
- request(owner,from,to,cb,avoid=null){this.cancel(owner);const a=this.node(from),b=this.node(to);if(!a||!b){cb(null);return}
+ request(owner,from,to,cb,avoid=null){this.cancel(owner);const a=this.node(from),b=a&&this.node(to,this.comp[a.id]);if(!a||!b){cb(null);return}
   if(a===b){cb([new Vector3(b.x,b.y,b.z)]);return}this.q.push({owner,a,b,cb,avoid})}
  cancel(owner){if(this.job?.owner===owner)this.job=null;const i=this.q.findIndex(j=>j.owner===owner);if(i>=0)this.q.splice(i,1)}
  clear(){this.q.length=0;this.job=null}

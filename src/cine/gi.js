@@ -2,7 +2,7 @@
 // material gets: baked irradiance volume, cascaded soft sun shadows, specular occlusion and screen-space reflections.
 // Custom ShaderMaterials: prepend `glsl`, Object.assign(uniforms, `uniforms`), call cineIndirect() / cineSunShadow().
 import * as THREE from 'three';
-import {SUNG} from './look.js';
+import {SUNG,LOOK} from './look.js';
 const blank=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);blank.needsUpdate=true;
 const blankH=new THREE.DataTexture(new Float32Array([0,0,0,-1]),1,1,THREE.RGBAFormat,THREE.FloatType);blankH.needsUpdate=true;
 const blank3=new THREE.Data3DTexture(new Uint8Array(4),1,1,1);blank3.needsUpdate=true;
@@ -39,7 +39,7 @@ float cineE(vec4 c,vec3 n){float R0=max(c.x,1e-5),l=length(c.yzw),k=min(l/R0,.98
 vec3 cineSky(vec3 n){return vec3(cineE(cineSkyR,n),cineE(cineSkyG,n),cineE(cineSkyB,n))*cineAmb;}
 float cineVolSample(vec3 p,out vec4 r,out vec4 g,out vec4 b){r=cineSkyR;g=cineSkyG;b=cineSkyB;if(cineVolOn<.5)return 0.;
  vec3 u=(p-cineVolMin)*cineVolInv;vec3 e=min(u,1.-u);float w=smoothstep(0.,.03,min(e.x,e.z))*smoothstep(0.,.05,1.-u.y);if(w<=0.)return 0.;
- float h=.5/cineVolDim.y,y=clamp(u.y,h,1.-h)/3.;r=mix(r,textureLod(cineVol,vec3(u.x,y,u.z),0.),w);g=mix(g,textureLod(cineVol,vec3(u.x,y+1./3.,u.z),0.),w);b=mix(b,textureLod(cineVol,vec3(u.x,y+2./3.,u.z),0.),w);return w;}
+ float h=.5/cineVolDim.y,y=clamp(u.y,h,1.-h)/3.;r=mix(r,textureLod(cineVol,vec3(u.x,y,u.z),0.),w);g=mix(g,textureLod(cineVol,vec3(u.x,y+1./3.,u.z),0.),w);b=mix(b,textureLod(cineVol,vec3(u.x,y+2./3.,u.z),0.),w);${LOOK.fill?`r+=cineSkyR*${LOOK.fill.toFixed(3)};g+=cineSkyG*${LOOK.fill.toFixed(3)};b+=cineSkyB*${LOOK.fill.toFixed(3)};`:''}return w;}
 vec3 cineIndirect(vec3 wp,vec3 wn){vec4 r,g,b;cineVolSample(wp+wn*.75,r,g,b);return vec3(cineE(r,wn),cineE(g,wn),cineE(b,wn))*cineAmb;}
 `;
 export const glsl=pars;

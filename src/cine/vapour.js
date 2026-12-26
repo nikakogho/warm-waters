@@ -1,6 +1,6 @@
 // Steam over the bath domes, river mist, distant smoke: camera-facing puffs animated entirely in the vertex shader. One draw call each.
 import * as THREE from 'three';
-import {SUNG,FOGFN,SUN} from './look.js';
+import {SUNG,FOGFN,LOOK} from './look.js';import {MAP} from '../world/maps/index.js';
 function puffTex(){const n=128,d=new Uint8Array(n*n*4),h=(x,y)=>{const s=Math.sin(x*127.1+y*311.7)*43758.5453;return s-Math.floor(s)};
  const ns=(x,y)=>{const i=Math.floor(x),j=Math.floor(y),a=x-i,b=y-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return(h(i,j)*(1-u)+h(i+1,j)*u)*(1-v)+(h(i,j+1)*(1-u)+h(i+1,j+1)*u)*v};
  for(let y=0;y<n;y++)for(let x=0;x<n;x++){const u=x/n*2-1,v=y/n*2-1,r=Math.hypot(u,v),f=ns(x/17,y/17)*.5+ns(x/8+9,y/8)*.3+ns(x/4,y/4+5)*.2;
@@ -23,14 +23,14 @@ export function vapour(sources,{color=[1,1,1],lit=1,near=1.5,amount=1}={}){tex??
   vR=c-cameraPosition;vL=p.y*.5+.5;gl_Position=projectionMatrix*mv;}`,fragmentShader:`
  uniform sampler2D map;uniform vec3 tint;uniform float lit;varying vec2 vU;varying float vA;varying vec3 vR;varying float vL;${FOGFN}
  void main(){vec4 t=texture2D(map,vU);float a=t.a*vA;if(a<.003)discard;vec3 S=${SUNG};float g=max(dot(normalize(vR),S),0.);
-  vec3 c=tint*(vec3(.50,.55,.66)*(.6+.4*t.r)+vec3(1.25,.80,.46)*lit*(.30+.45*vL*t.r+1.5*pow(g,5.)));
+  vec3 c=tint*${LOOK.vap.toFixed(3)}*(vec3(.50,.55,.66)*(.6+.4*t.r)+vec3(1.25,.80,.46)*lit*(.30+.45*vL*t.r+1.5*pow(g,5.)));
   c=mix(c,cineHaze(vR),cineFog(vR,cameraPosition.y,1.));gl_FragColor=vec4(c*a,a);}`}));
  m.frustumCulled=false;m.renderOrder=20;m.name='vapour';return{mesh:m,u:U}}
 
 const v=(x,y,z)=>new THREE.Vector3(x,y,z),wind=[2.2,-.9];
 export function createVapour(ctx,bg,H){
  const W=ctx.world,gy=(x,z)=>ctx.physics.groundAt?.(x,z)?.point.y??W.heightAt?.(x,z)??0;
- let domes=(W.steam||[]).slice(0,24);if(!domes.length)domes=[[8,8],[16,6],[24,11],[10,30],[17,34],[24,-38],[10,-32],[-6,72],[-3,92],[44,-34]].map(([x,z])=>v(x,gy(x,z),z));
+ let domes=(W.steam||[]).slice(0,24);if(!domes.length&&MAP.id!=='sololaki')domes=[[8,8],[16,6],[24,11],[10,30],[17,34],[24,-38],[10,-32],[-6,72],[-3,92],[44,-34]].map(([x,z])=>v(x,gy(x,z),z));
  const steam=vapour(domes.map((p,i)=>({p,n:Math.max(5,Math.min(9,Math.round(130/domes.length))),rise:7+(i*7%5),size:1.5+(i*3%4)*.35,life:10+(i%3)*2,drift:[wind[0]*1.3,wind[1]*1.3],alpha:domes.length>14?.26:.34,spread:.9})),{lit:1});
  // slow mist lying on the Mtkvari
  const mist=[];for(let i=0;i<15;i++){const t=i/14;const x=-120+t*430,z=x<0?-250+(x+120)*.8:-150+Math.sin(i*2.1)*18+x*.08;mist.push({p:v(x,-8.5,z),n:5,rise:2,size:24,life:60,drift:[16,2],alpha:.075,spread:44})}

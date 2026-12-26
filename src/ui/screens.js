@@ -5,7 +5,7 @@ const DIFF=[
  ['rebel','Rebel','მეამბოხე','The intended balance. Soldiers call for help, and one alarm brings trucks from the embankment.'],
  ['partisan','Partisan','პარტიზანი','Sharp eyes, hard hits, slow recovery, and twice the reinforcements. Go quietly.']];
 const KEYS=[['Move','W A S D'],['Look','Mouse'],['Fire','Left mouse'],['Aim','Right mouse (hold)'],['Reload','R'],['Sprint','Left Shift'],['Crouch','C or Ctrl'],['Jump, climb','Space'],
- ['Interact','E'],['Carry a body (hold)','E'],['Take down','F'],['Binoculars','B'],['Heal','H'],['Throw rock','G'],['Grenade (hold to aim)','T'],['Place a trap (hold)','X'],['Set off mines','Z'],['Weapons','1 2 3 4 5'],['Next weapon','Q or wheel'],['Map','M'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
+ ['Interact','E'],['Carry a body (hold)','E'],['Take down','F'],['Binoculars','B'],['Heal','H'],['Throw rock','G'],['Grenade (hold to aim)','T'],['Place a trap (hold)','X'],['Set off mines','Z'],['Torch, where you carry one','L'],['Weapons','1 2 3 4 5'],['Next weapon','Q or wheel'],['Map','M'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
 const mmss=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 export function createScreens(ctx,root,store,story){
  const el=h('div',{class:'screens'});root.append(el);
@@ -58,10 +58,11 @@ export function createScreens(ctx,root,store,story){
   credits:()=>{const cr=ctx.mats?.manifest?.credits,credited=Array.isArray(cr)?cr.filter(c=>typeof c==='string'&&c):[];return h('div',{class:'screen left'},facade('wide',heading('Credits','ავტორები'),h('div',{class:'prose scroll',tabindex:0},
     h('p',{},'The quarter is real. Streets, buildings and slopes come from open map data of Abanotubani and Narikala; the soldiers, the brigade and the story are invented.'),
     h('h3',{},'Map data'),h('p',{},'© OpenStreetMap contributors, Overture Maps Foundation. OpenStreetMap data is available under the Open Database License (ODbL).'),h('p',{},'Terrain: Mapzen / AWS Terrain Tiles.'),
+    h('h3',{},'Music'),h('p',{},'Georgian national anthem, from the video “',ka('საქართველოს ჰიმნი'),' / GEORGIAN ANTHEM WITH LYRICS” by GeorgianPeople, https://www.youtube.com/watch?v=4RRHnPnqFNE'),
     h('h3',{},'Characters'),h('p',{},'Soldier bodies and faces: Microsoft Rocketbox Avatar Library, © Microsoft Corporation, MIT License. Uniforms repainted for this game.'),
     credited.length>0&&[h('h3',{},'Photo-scanned materials and sky'),h('ul',{class:'credits'},credited.map(c=>h('li',{},c)))],
     h('h3',{},'Software and type'),h('p',{},'three.js and three-mesh-bvh, MIT License.',window.desktop?' Electron, MIT License.':'',' Noto Sans and Noto Sans Georgian by the Noto Project Authors, SIL Open Font License 1.1.'),
-    h('h3',{},'Made here'),h('p',{},(credited.length?'Models, sound, lettering, tilework and all other textures':'All models, textures, sound, lettering and tilework')+' are generated in code. Written, built and tested by a team of Claude agents.'),
+    h('h3',{},'Made here'),h('p',{},(credited.length?'Models, sound effects, score, lettering, tilework and all other textures':'All models, textures, sound effects, score, lettering and tilework')+' are generated in code. Written, built and tested by a team of Claude agents.'),
     h('p',{class:'thanks'},ka('გაიხარეთ'),' Thank you for playing.')),backBtn()))},
   pause:()=>{const papers=ctx.story?.collected?.length||0;return h('div',{class:'screen left'},facade('',heading('Paused','პაუზა'),h('nav',{class:'items','aria-label':'Pause menu'},
     btn('Resume','გაგრძელება',resume,'primary'),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
@@ -72,7 +73,7 @@ export function createScreens(ctx,root,store,story){
    return h('div',{class:'screen dead'},h('div',{class:'band'}),h('div',{class:'mid'},ka(fail?'არა':'დაეცი','huge'),h('h2',{},fail?'Mission failed':'You fell'),h('p',{class:'line'},line),h('nav',{class:'items across','aria-label':'After death'},!!CP()?.memory&&btn('Last checkpoint','ბოლო შენახვა',()=>load(CP().memory),'primary'),btn('Restart mission','თავიდან',()=>start(ctx.difficultyId||'rebel',true),CP()?.memory?'':'primary'),btn('Quit to menu','მენიუ',toMenu))),h('div',{class:'band'}))},
   complete:()=>{const s=ctx.stats,r=s.rank||'C',nb=s.record||{},acc=s.shots?Math.min(100,Math.round(s.hits/s.shots*100))+'%':'No shots fired';
    const m=ctx.world?.markers||{},of=(n,t)=>t?`${n||0} of ${t}`:String(n||0);
-   const rows=[['Time',mmss(s.time??ctx.time-(s.startTime||0))],['Difficulty',diffName(ctx.difficultyId)],['Soldiers defeated',s.kills||0],['Without a sound',s.stealthKills||0],['Headshots',s.headshots||0],['Accuracy',acc],['Times spotted',s.detected||0],['Alarms sounded',s.alarms||0],['Neighbours freed',of(s.captives,s.captivesTotal??m.cages?.length)],['Papers found',of(s.intel,s.intelTotal??m.intel?.length)]];
+   const rows=[['Time',mmss(s.time??ctx.time-(s.startTime||0))],['Difficulty',diffName(ctx.difficultyId)],['Soldiers defeated',s.kills||0],['Without a sound',s.stealthKills||0],['Headshots',s.headshots||0],['Accuracy',acc],['Times spotted',s.detected||0],['Alarms sounded',s.alarms||0],...(s.captivesTotal??m.cages?.length)?[['Neighbours freed',of(s.captives,s.captivesTotal??m.cages?.length)]]:[],['Papers found',of(s.intel,s.intelTotal??m.intel?.length)]];
    return h('div',{class:'screen left results'},facade('ledger',heading(...(ctx.mission.won||[`${ctx.mission.title}: done`])),
     h('div',{class:'cols'},h('div',{class:'rank'},h('div',{class:'seal'},h('span',{},r)),nb.rank&&h('em',{},'New best rank'),h('h3',{},s.rankTitle||''),h('p',{},s.rankText||''),goals(nb.goals,false)),h('dl',{class:'stats'},rows.map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},k==='Time'&&nb.time&&h('em',{},'New best'),String(v)))))),
     h('nav',{class:'items across','aria-label':'After the mission'},btn('Play again','თავიდან',()=>show('difficulty'),'primary'),btn('Credits','ავტორები',()=>show('credits')),btn('Main menu','მენიუ',toMenu))))}};

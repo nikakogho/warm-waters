@@ -50,8 +50,8 @@ A mission is one data file in `src/missions/`, listed in `missions` in `src/miss
 - **Goals:** `goals[{id,name,text}]`, ids from TEST in `src/story/results.js` (`fast` also takes `under` seconds).
 - **Loadout:** `weapons` (first one in hand), `throwables`, `medkits`, `rocks`, `mines`; anything left out keeps the game's default.
 - **Words:** `text` (mission card, intro, outro, barks, notes, deathLines, civilianFail: story/data.js), `radio`, `places`, `talk`, `pa`, `ranks`, `won`. `notes` belong to `papers` in order. Without `intro` or `outro` that scene is skipped; a new shot id needs a camera in `src/cine/shots.js`.
-- **Another map** is not possible yet: the world builds one at load (`MAP` in `src/world/index.js`), and startMission refuses a mission of another one. See ROADMAP section 3.
-- The content rules above hold for every mission. Test: `node tools/check.mjs --only missions,mission,checkpoint`.
+- **Another map**: everything about a place is data in `src/world/maps/<id>.js` (play box, roads, climbs, props, lights, labels, `look` = time of day, `gi` = light file, optional `power` = generator and searchlights, src/world/power.js), all maps in one city frame (origin: the Royal Bath). A page builds only the map of the chosen mission; choosing a mission on another one leaves a note and reloads (`src/core/launch.js`; `?mission=stairs` opens one directly). Bake its light with `node tools/bake-gi.mjs --mission <id>`.
+- The content rules above hold for every mission. Test: `node tools/check.mjs --only missions,mission,checkpoint,stairs,maps`.
 
 ## Testing
 `node tools/shot.mjs --q "real=NAME[,OTHER]&auto=1" --out shots/TEAM-x.png --js "..."`. JS runs with g=ctx, THREE; g.step(seconds) advances the sim; return JSON. ALWAYS look at your screenshots with Read, and iterate until genuinely good, not merely working. One run at a time per team (4 cores shared; software rendering is slow, so fps there is meaningless: check renderer.info and triangle counts). Finally test with every real system present (drop `real=`).

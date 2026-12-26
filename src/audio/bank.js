@@ -1,6 +1,6 @@
 // Bakes recipes to AudioBuffers. No AudioContext needed, so it can run while the game loads.
 import {SOUNDS} from './registry.js';
-import './recipes-weapons.js';import './recipes-body.js';import './recipes-ui.js';import './recipes-ambience.js';
+import './recipes-weapons.js';import './recipes-body.js';import './recipes-ui.js';import './recipes-ambience.js';import './recipes-bunker.js';
 import {SR,rng,loudness,peak} from './dsp.js';
 const hash=s=>{let h=7;for(const c of s)h=Math.imul(h,31)+c.charCodeAt(0)|0;return h>>>0};
 export function bake(name,i){const s=SOUNDS.get(name),out=s.make(rng(hash(name)+i*977+1),i),ch=Array.isArray(out)?out:[out],L=loudness(ch,s.win);
