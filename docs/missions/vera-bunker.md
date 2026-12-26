@@ -1,9 +1,9 @@
 # Vera bunker: research and design notes (2026-12-26)
-Working title **"Under the Park" (პარკის ქვეშ)**. Broad daylight above, darkness below: a garrisoned Vera Park, a knee-high hatch behind the bar with a weak lock and two cameras on it, a very long ladder, a Soviet shelter in use again.
+Working title **"Under the Park" (პარკის ქვეშ)**. Broad daylight above, darkness below: a garrisoned Vera Park, a low, plain concrete box behind the bar with a weak lock and two cameras on it, a very long ladder, a Soviet shelter in use again.
 
 How to read this: sections 1 and 2 are **observed facts** with sources; anything uncertain there is marked. Sections 3 to 8 are **invention** for the game. No code was written and no map data was saved in the repository.
 
-**Decided by the owner, 2026-12-26:** the bar is in the middle of the park; the entry is outside, just behind it; cameras, a monitor guard about 100 m away, two walking guards; three ways past them; dark enough to need the torch, never pure black; Tako broadcasts at the end. Sections 3, 6, 7 and 9 were revised for this.
+**Decided by the owner, 2026-12-26:** the bar is in the middle of the park; the entry is outside, just behind it; cameras, a monitor guard about 100 m away, two walking guards; three ways past them; dark enough to need the torch, never pure black; Tako uses the place to broadcast. **Later the same day:** the opening is as high as a crouched player (no pit); she says nothing and plays the national anthem in full, over the noise of Russians trying to stop it. Sections 3, 6, 7 and 9 follow this.
 
 ## 1. The video (observed)
 Source: Geo Stalk, "ყველაზე დიდი ბუნკერი თბილისში" ("The biggest bunker in Tbilisi"), 5 July 2021, 33:13, https://www.youtube.com/watch?v=-OGI23Wy-E0
@@ -160,7 +160,7 @@ z  32                                  #######################
 | R2 | Bunk room | 10.5, 6.5 | 16.5, 12.9 | 6.0 x 6.4 | 38 | 0 | 3.0 | vaulted; 2-tier bunks |
 | R3 | Control room | 16.8, 6.5 | 26.8, 17.7 | 10.0 x 11.2 | 112 | 0 | 3.0 | console, line panel, glass-and-sheet partition |
 | R4 | Map room | 27.1, 6.5 | 34.1, 11.9 | 7.0 x 5.4 | 38 | 0 | 2.8 | plotting table, board with grid |
-| R5 | Announcer's room | 27.1, 12.2 | 34.1, 17.7 | 7.0 x 5.5 | 38 | 0 | 2.8 | microphone, amplifiers, carpets on the wall |
+| R5 | Announcer's room | 27.1, 12.2 | 34.1, 17.7 | 7.0 x 5.5 | 38 | 0 | 2.8 | tape machine, amplifiers, shelf of confiscated tapes, carpets on the wall |
 | R6 | Stores | 34.4, 6.5 | 41.4, 17.7 | 7.0 x 11.2 | 78 | 0 | 3.2 | vaulted hall; crates, gas masks, shelves |
 | R7 | Washroom | 41.7, 12.2 | 46.7, 17.7 | 5.0 x 5.5 | 28 | 0 | 2.6 | cubicles, trough, 3 cm of water |
 | R8 | Old first-aid room (holding room) | 41.7, 6.5 | 46.7, 11.9 | 5.0 x 5.4 | 27 | 0 | 2.6 | captive(s) |
@@ -204,24 +204,24 @@ z  32                                  #######################
 Vaults: R2 and R6 are barrel vaults, springing at 1.8 m. Corridors: flat collision ceiling with an arched mesh. Collision for all rooms: boxes. Checked by script: no rooms overlap, each door touches both its rooms, every room can be reached; losing any single room cuts off nothing except beyond the single entrance (S, A1, C1) and the single exit (C2, A2, T).
 
 ### The entry
-**Does 0.5 m work? As something to look at, yes. As a hole to crawl through, no.** The crouched player is a capsule 1.12 m high and 0.64 m wide (`CROUCH`, `R` in `src/player`), and there is no prone stance. So the block stays 0.5 m above the grass, but its door goes down into a small sunken pit in front, like a cellar light-well. From 10 m one sees a low slab and the top 0.4 m of a mesh door.
+Owner, second thoughts: the opening is simply as high as a crouched player. No pit, no 0.5 m block.
 
-Heights: **park ground = +25.6** above the bunker floor.
+It is a plain concrete box, 3.0 x 3.0 m and **1.32 m high**, with a rusty mesh door on the side away from the bar. Between a bin store, two gas bottles and elder bushes it passes for a ventilation head. A real shaft head of about that height (1.5 m) is mapped on this very spot.
+
+Heights: **park ground = +24.8** above the bunker floor.
 | Part | x0, z0 to x1, z1 | Height (bunker floor = 0) | Relative to the grass |
 |---|---|---|---|
-| Block, roof slab 0.1 m thick | 0.7, 17.8 to 3.7, 20.8 | top +26.1, underside +26.0 | +0.5, +0.4 |
-| Outer step of the pit | 4.9, 18.6 to 5.3, 19.8 | +25.2 | -0.4 |
-| Pit floor (stand and crouch here) | 3.7, 18.6 to 4.9, 19.8 | +24.8 | -0.8 |
-| Mesh door, in the east face, z 18.75 to 19.65 | x 3.7 | +24.8 to +26.0 | **clear 0.90 wide, 1.20 high** |
-| Inner step | 3.1, 18.6 to 3.4, 19.8 | +24.4 | -1.2 |
-| Entry chamber floor (top of the ladder) | 2.2, 18 to 3.1, 20.4 | +24.0 | -1.6 |
+| Box, roof slab 0.12 m thick | 0.7, 17.8 to 3.7, 20.8 | top +26.12, underside +26.0 | +1.32, +1.20 |
+| Mesh door, in the east face, z 18.75 to 19.65 | x 3.7 | +24.8 to +26.0 | **clear 0.90 wide, 1.20 high, level with the grass** |
+| Inner step | 3.1, 18.6 to 3.4, 19.8 | +24.4 | -0.4 |
+| Entry chamber floor (top of the ladder) | 2.2, 18 to 3.1, 20.4 | +24.0 | -0.8 |
 | Ladder hole | 1, 18 to 2.2, 20.4 | open | |
 
-- Steps are 0.40 m; the player can climb 0.46 (`STEP`).
-- The door gives a crouched player 8 cm above and 13 cm on each side. Tight, but no special crawl movement is needed. Do not make the door lower.
-- Inside there are 2.0 m of headroom, because `climbStep` returns the player at full standing height (1.78 m). With a lower chamber the code would have to change.
-- The door swings inward over the inner step, so it never pushes the player. She pulls it shut behind her.
-- To test in the sandbox: the change from crouch to ladder in this small space, and the way back up.
+- The crouched player is 1.12 m high and 0.64 m wide (`CROUCH`, `R` in `src/player`): 8 cm free above, 13 cm on each side. She walks in crouched; nothing new to program. Do not make the door lower.
+- Two steps down inside (0.40 m each; the limit is 0.46) give 2.0 m of headroom, because the ladder code returns the player at full standing height (1.78 m).
+- The door swings inward over the step. She pulls it shut behind her.
+- **Cover:** crouched at the door she is hidden by the box from anyone to the west more than about 1.5 m from it, and from camera 1. She is open to the north, east and south.
+- To test in the sandbox: from crouch to ladder in this small space, and back up.
 
 **The lock.** A small padlock on a rusty hasp; two of the four screws are gone.
 | Way | Time | Noise radius | Trace |
@@ -234,7 +234,7 @@ Heights: **park ground = +25.6** above the bunker floor.
 
 **The shaft.** From +24.0 to 0 in four ladders of 6 m on alternating walls, grating landings at +18, +12 and +6; the gap in each lies over the next ladder. At the present climbing speed (2.5 m/s in `movement.js`) that is only about 10 s plus landings; use about 1.6 m/s here if it should feel huge. A fall kills, but the landings catch most slips. The first ladder has daylight through the mesh, the next two almost none, at the bottom a weak red lamp. Warm air and a hum rise.
 
-**Fit to the hill.** Shaft centre at the mapped ventilation shaft, E-27 N10. Then **E = x - 29.2, N = 29.2 - z**. The bar's back wall is 9.5 m west of the block, whose door faces east, away from the bar. The bunker lies under the dog park and the tunnel ends at about E63 N24, beside the real one-storey service building. The ground is about 440 m at the entry and 416 m at the exit; with the shaft 25.6 m below the grass the tunnel floor is about 414 m, so it may need to rise 1 to 2 m. All this is only as good as the SRTM heights; check it with the real terrain. The nearest religious building is about 40 m from the bunker, the Blue Monastery more than 60 m from its tunnel.
+**Fit to the hill.** Shaft centre at the mapped ventilation shaft, E-27 N10. Then **E = x - 29.2, N = 29.2 - z**. The bar's back wall is 9.5 m west of the box, whose door faces east, away from the bar. The bunker lies under the dog park and the tunnel ends at about E63 N24, beside the real one-storey service building. The ground is about 440 m at the entry and 416 m at the exit; with the bunker floor 24.8 m below the grass the tunnel floor is about 415 m, close to the exit. All this is only as good as the SRTM heights; check it with the real terrain. The nearest religious building is about 40 m from the bunker, the Blue Monastery more than 60 m from its tunnel.
 
 **Build it elsewhere.** `world.heightAt(x,z)` has one height per place, and several systems use it. Safest: build the bunker well outside the play area (say 400 m away, own flat height), and move the player between two identical middle sections of the shaft, in the dark on the ladder. This also keeps sounds, sight lines, sun and grass apart. Soldiers do not use the ladder; the park and the bunker are two separate nav islands, which the rule "all markers mutually connected" in CONTRACT.md does not allow yet.
 
@@ -297,10 +297,10 @@ Positions in metres E/N as in section 2.
 | Thing | Where | Note |
 |---|---|---|
 | Bar | E-50..-38, N4..13 | closed, empty of civilians; one soldier inside with coffee, facing the front |
-| Hatch block, pit on its east side | E-28.5..-25.5, N8.4..11.4 | 9.5 m behind the bar |
+| Concrete box with the hatch, door on its east side | E-28.5..-25.5, N8.4..11.4 | 9.5 m behind the bar |
 | Station hut | E-125 N30, door east, window south to the path | 100 m from the hatch; one guard, one monitor, telephone, alarm |
 | Path of the two guards | E-20 N16, E-36 N18, E-120 N24, E-145 N34 | 127 m; north of the bar, past the station window, 20 m beyond it |
-| Camera 1, on the bar's rear corner | E-38 N12.5, 3.2 m up, fixed, looking ENE, 50 degrees wide | sees the path and the ground north of the hatch, **not** the pit: the block hides it |
+| Camera 1, on the bar's rear corner | E-38 N12.5, 3.2 m up, fixed, looking ENE, 50 degrees wide | sees the path and the ground north of the hatch, **not** the door: the box hides it |
 | Camera 2, on a lamp post | E-8 N20, 4 m up, 40 degrees wide, swinging | the only one that sees the door |
 | Cable box, for both cameras | E-70 N20, on the path | 45 m from the hatch |
 | Other soldiers | 2 at the fountain, 1 at the lookout | over 100 m from the hatch; they come only for an alarm |
@@ -308,7 +308,7 @@ Positions in metres E/N as in section 2.
 Seven soldiers above: 2 walking, 1 at the monitor, 1 in the bar, 2 at the fountain, 1 at the lookout. Start: the south gate on Nikoladze Street, then behind the Chess Palace to the bar.
 
 ### Rules
-**Walking guards.** 1.35 m/s, 94 s each way, 8 s standing at each end; a lap is 205 s. They walk in **opposite phase**, so one is at the hatch about every 100 s, and they are never together except in passing. These two need fixed pauses: `ai/calm.js` waits a random 2 to 6 s today. Because the door faces east and the block is 0.5 m high, a player crouched in the pit is hidden from anyone to the west more than about 3 m from the block. A guard sees into the pit for 11 s per lap.
+**Walking guards.** 1.35 m/s, 94 s each way, 8 s standing at each end; a lap is 205 s. They walk in **opposite phase**, so one is at the hatch about every 100 s, and they are never together except in passing. These two need fixed pauses: `ai/calm.js` waits a random 2 to 6 s today. Because the door faces east and the box is 1.32 m high, a player crouched at the door is hidden from anyone to the west more than about 1.5 m from the box. Each guard sees that spot for about 10 s per lap.
 
 **Cameras.** Range 30 m. Camera 2 rests 3 s on the door, swings 80 degrees away in 8 s, rests 3 s, swings back: 22 s, of which the door is in view for 7 and free for 15. A small lamp and a motor sound show its direction. Each has its own meter: full after 1.5 s at 8 m, 3.5 s at 30 m, longer when crouched (x 1.7); it empties in 2 s.
 
@@ -324,25 +324,26 @@ Seven soldiers above: 2 walking, 1 at the monitor, 1 in the bar, 2 at the founta
 | A walking guard is missing | the other notices when they fail to meet twice (100 to 205 s) and looks along the path. The monitor man goes out if nobody has passed for 180 s |
 
 ### The three ways, checked
-Method: a small simulation, not the game. It uses the sight formula of `perception.js` on Normal, flat ground, the block, bar, pit, path and cameras above, and tries a start every half second. A run counts as a success when no guard reaches 0.35 awareness (where he would stop and look) and no camera meter fills. The run: from the bar's south-east corner, 20 m round to the pit from the south at crouching speed (10 s), lock and door (3.1 s), in (0.8 s): **14 s**.
+Method: a small simulation, not the game. It uses the sight formula of `perception.js` on Normal, flat ground, the box, bar, path and cameras above, and tries a start every half second. A run counts as a success when no guard reaches 0.35 awareness (where he would stop and look) and no camera meter fills. The run: from the bar's south-east corner, 19 m round to the door from the south at crouching speed (8.5 s), lock and door (3.1 s), in (0.8 s): **12.4 s**. Repeated for the new entry; it is easier than with the pit, because the way is shorter and the taller box hides more.
 
 | Way | Starts that work | A chance to start stays open for | Longest wait |
 |---|---|---|---|
-| **(a) Sneak in**, touch nobody | 43% | 10 s on average, 14 at most | 44 s |
-| (a) on Partisan (sharper guards) | 41% | 12 s | not measured |
-| (a) with a kick | 53% | 12 s | not measured |
-| **(b) Both walking guards gone**, cameras live | 66% | 14 s, every 22 s | 8 s |
-| (b) only one gone | 54% | 12 s | 44 s |
-| **(c) Cameras blind**, guards walking | 65% | 33 s on average, 66 at most | 20 s |
+| **(a) Sneak in**, touch nobody | 61% | 13 s on average, 16 at most | 21 s |
+| (a) on Partisan (sharper guards) | 58% | 12 s | 23 s |
+| (a) with a kick | 74% | 15 s | 15 s |
+| **(b) Both walking guards gone**, cameras live | 71% | 15 s, every 22 s | 6 s |
+| (b) only one gone | 66% | 14 s | 20 s |
+| **(c) Cameras blind**, or only camera 2 | 86% | 88 s | 14 s |
 
 - **(a) works:** she waits behind the bar until camera 2 turns away and the nearer guard has turned his back. Nothing is luck; both can be seen from the bar corner.
 - **(b) works:** the guards are far apart for most of the lap, and on the stretch E-60 to E-100 out of both cameras' range. Taking the first leaves 100 s or more before the second begins to search. Bodies must be off the path.
 - **(c) works, with these times:**
-  - *Monitor man knocked out:* safe for at least 90 s, at most about 150 s. Needed: 24 s to walk the 100 m upright, or 46 s crouched, plus 14 s for the hatch.
-  - *Cable cut:* blind for about 71 s. From the box to the hatch 10 to 20 s plus 14.
-  - *Camera 2 shot:* a guard is sent there and looks right at the pit. Safe only if both guards are 40 m or more away: at least 8 + 21 = 29 s against 14.
+  - *Monitor man knocked out:* safe for at least 90 s, at most about 150 s. Needed: 24 s to walk the 100 m upright, or 46 s crouched, plus 12.4 s for the hatch.
+  - *Cable cut:* blind for about 71 s. From the cable box to the hatch 10 to 20 s plus 12.4.
+  - *Camera 2 shot:* a guard is sent there and looks right at the door. Safe only if both guards are 40 m or more away: at least 8 + 21 = 29 s against 12.4.
   - *Stone against the hut:* 20 s is **not** enough to reach the hatch. It is only good for slipping into the hut.
 - A mistake is not the end: the first full meter only brings one man.
+- (a) may now be too easy. To tighten it, give the guards 15 s at the hatch or camera 2 a slower swing.
 - To repeat with the real terrain, trees and lamp posts, on foot. The numbers are starting points.
 
 ### Objectives
@@ -354,15 +355,87 @@ Method: a small simulation, not the game. It uses the sight formula of `percepti
 | 4 | Take the exchange | R3. 9 soldiers below: 1 R1, 1 asleep R2, 2 R3, 1 C2, 1 R6, 1 D, 1 at R8, Vetrov R5. Cut the power first (R9 or D), or go through the lit corridors |
 | 5 | Clear the bunker | Same rule as "Clear the quarter", bunker only. Alarm bell in R1 and R3; if it rings, 3 to 5 more come through the tunnel |
 | 6 | Put the power back | Only if it was cut: switch in R9, or the valve in D |
-| 7 | Speak to the city | R3 connects the lines, R5 has the microphone |
-| 8 | Get out | Through the tunnel to the slope. The flag goes up at the lookout. Men still in the park when she comes out drive off, or fight if the alarm rang |
+| 7 | Let the city hear it | R3 connects the lines, R5 has the tape machine. The anthem in full, see below |
+| 8 | Get out | The reinforcements are inside. R4, C2, A2, tunnel, slope. The mission ends at the grille |
 
-**The broadcast.** Three switches on the console in R3, each with a clunk; the lamps for the loudspeakers come on, row by row. Hold [E] at the microphone in R5. She has nothing prepared. She says who she is not, and that the hot water is on. Cut to three places above: the bath square, a stairwell, Nanuli's balcony, where the radio had been silent. **Hook, and nothing more:** as she leaves, one lamp on the console, for a line marked as dead, begins to blink. Nobody answers it; nothing says who it is.
+### The ending: the anthem
+Tako says nothing. She plays the national anthem of Georgia, "Tavisupleba", **in full**, on every loudspeaker in the city, and the men who own the loudspeakers try to stop it. (The owner quotes its first line, "ჩემი ხატია სამშობლო". The words are not reproduced here or in the game.)
 
+**Where the music comes from.** A shelf of tapes taken from the public radio, in R5. By law the radio plays the anthem every day when morning broadcasting begins ([Law on the use of state symbols, art. 17](https://matsne.gov.ge/en/document/view/4370734), version of 2020 to 2022). One box says "06:00". For three years nobody has needed it.
+
+**Played or watched?** Played, with one watched passage of 24 s. The player stands at the desk, can walk in R5 and R4, look, and bar the doors. She cannot stop the tape, and neither can they in time. If she leaves early, the anthem goes on from every loudspeaker.
+
+Times are for the recommended recording, **85.6 s** long; 0 is the first note. I have not listened to it, so move the cuts to its phrases.
+| Time (s) | Picture | Anthem | Commotion |
+|---|---|---|---|
+| before 0 | R3: three switches, each a clunk; lamps for the loudspeakers come on row by row. R5: she threads the tape, [E] | hiss of the line | none |
+| 0-10 | R5, played. Her hand lies on the desk | small desk speaker, thin, mono | none. The diesel hums |
+| 10-34 | **watched, three shots of 8 s:** the bath square, people stop with bags in their hands; a stairwell, doors open one by one; a kitchen with two plates, Nanuli stands up | street horns, echoing between houses, each a little late | from 14, far off: a radio asks what that is, then a second one; at 26 a truck starts |
+| 34-46 | R5, played. Prompt: bar the doors (2 x 1 s) | desk speaker, now also from the corridor loudspeakers through the door | telephones ring in R1 and R3, first one, then all; an officer orders it off; nobody knows where the switch is |
+| 46-58 | R5, played | corridors louder, long echo | grille of the tunnel thrown open, boots in the tunnel, in C2, C4, C1; torchlight under the door |
+| 58-72 | R5, played. Dust falls from the frame | desk and corridor together | fists, then a rifle butt on the door; shouting, two men contradict each other; more engines above |
+| 72-85.6 | R5. The game does nothing with the player except let her stand there | **the thin speakers widen into the full recording** | goes on, but sinks below the music. One man outside has stopped shouting |
+| 85.6-88 | the tape runs out and flaps | none | silence for two seconds. Then the boots, very close |
+| 88 | one lamp on the desk, on a line marked dead, begins to blink | | |
+
+Then play goes on.
+
+**Getting away.** This is what the two corridors are for. Six men came in: four are in C1 at the door of R5, two stayed at A2. She goes from R5 through R4 into C2, 22 m east past R9's corner, then A2 and the tunnel. The door gives way 20 s after the last note. The two at A2 can be passed when they turn at the noise, or fought. More men follow after 40 s, so staying to clear the bunker again is not the idea. If the player fights her way through C1 instead, that is allowed.
+
+**Where it ends.** At the grille of the tunnel, on the slope. Trucks go up the hill road to the park; nobody looks down. From the city side comes what the loudspeakers cannot: people have gone on humming where the tape stopped. A few seconds, then black. No flag goes up here: the park is not held, only heard. This replaces the flag at the lookout.
+
+**Hook.** The blinking lamp. The plot proposal (`docs/STORY-ARC.md` in the winter branch, not yet decided) makes it line nine, where the prisoners were moved. The scene works without that: here it is only a lamp on a dead line, and nobody answers.
+
+**Rules for the scene**
+- Nobody on our side speaks from the first note to the last, Nanuli included. No score, no hints on screen except the door prompt, no jokes.
+- The Russians are angry, frightened of their own superiors and disorganised, not ridiculous. One or two stand still and listen.
+- Voices use the game's existing wordless shouts with subtitles through a radio filter. Drafts, to be checked by a native speaker: "Что это играет?" (What is that playing?) / "Выключить! Немедленно!" (Off! At once!) / "Откуда идёт?" (Where is it coming from?) / "Из-под парка." (From under the park.) / "Все машины к парку!" (All vehicles to the park!) / "Ломайте дверь!" (Break the door!)
+- The player cannot be hurt before 85.6 s while she stays in R5 or R4. Save just before the first note.
+- Skipping is possible only once the scene has been heard to the end.
+- The music follows the player's volume settings; at zero a caption says that the anthem is playing.
+
+**Sound design.** One playback, four outputs faded against each other, so they never drift apart.
+| Output | Treatment (starting values) |
+|---|---|
+| Desk speaker | mono, 300 to 3400 Hz, dry, quiet |
+| Corridor loudspeakers | mono, 400 to 4000 Hz, bunker echo of 2.5 s, two or three positions |
+| Street horns | mono, 350 to 5000 Hz, slightly distorted, copies delayed by 0.15, 0.4 and 0.9 s |
+| Full | the recording as it is, stereo, only from 72 s |
+
+The commotion ducks under the anthem (about 6 dB down, 12 dB after 72 s), never the other way round. The game has no audio files so far (`src/audio` makes everything), so this is the first: stream it through a media element instead of decoding it whole, which would take about 30 MB of memory. Pausing the game must pause it too.
+
+### The anthem: rights and recordings
+Checked 2026-12-26 from public pages. Not legal advice. Nothing was downloaded.
+
+**The work.** Music from Zakaria Paliashvili's operas *Abesalom da Eteri* and *Daisi*, arranged by Ioseb Kechakmadze, words by Davit Magradze, adopted 20 May 2004 ([Wikipedia](https://en.wikipedia.org/wiki/Tavisupleba)).
+- **In Georgia the anthem has no copyright.** Article 8(1)(b) of the copyright law excludes official state symbols and names anthems ([WIPO, unofficial translation](https://www.wipo.int/wipolex/en/text/481370)). The law on using state symbols has no rule about games or commercial use in the version I could read; later amendments (2022, 2025) were not shown.
+- **Abroad** the exclusion does not automatically apply. The opera music is old enough (Commons gives the composer's death as 1933), but the 2004 arrangement and the words are recent. Small remaining risk; smaller still if no words are sung or printed.
+- **A recording is a separate thing.** The same Georgian law gives performers and producers their own rights for 50 to 70 years (articles 47, 48, 57). A free anthem does not make its recordings free.
+
+**Length.** 80.4 s (official vocal), 80.6 s (official instrumental), 85.6 s (U.S. Navy Band). So "in full" is about 80 to 86 s.
+
+| Recording | Length, size | Stated licence | Judgement |
+|---|---|---|---|
+| **[U.S. Navy Band, instrumental, MP3](https://commons.wikimedia.org/wiki/File:Georgian_national_anthem,_performed_by_the_United_States_Navy_Band.mp3)**, about 2006 | 85.6 s, **2,054,532 bytes (2.05 MB)**, 192 kbit/s | Performance: public domain as a work of the U.S. government; composition: public domain | **Recommended**, with the reservations below |
+| [The same as FLAC](https://commons.wikimedia.org/wiki/File:Georgian_national_anthem.flac) | 85.7 s, 15.1 MB | same | No gain: its source is the same MP3 |
+| [Official instrumental](https://commons.wikimedia.org/wiki/File:Tavisupleba_instrumental.ogg), once on the president's site | 80.6 s, 1.18 MB | "exempt" as a state symbol | Not without written permission: that covers the anthem, not the players' recording; performers unnamed |
+| [Official vocal](https://commons.wikimedia.org/wiki/File:Tavisupleba_vocal.ogg), once on the government's site | 80.4 s, 1.49 MB | same | Same. The one to ask for if it should be sung |
+
+**Reservations about the Navy recording**
+1. The law ([17 U.S.C. 105](https://www.law.cornell.edu/uscode/text/17/105)) makes it free inside the United States. The notes to it say protection abroad is not affected.
+2. According to search excerpts, one old page of the band's site limited its anthem files to official use, with exceptions case by case, while its disclaimer page called the site's content public domain. I could not open either page.
+3. So: use it now, and **write to the band's public affairs office before a public release**. Credit it, and do not suggest that the Navy endorses the game.
+4. A U.S. military band playing in a game about a Russian occupation could be read as a statement. Nobody hears it in the sound, but it stands in the credits.
+
+**Our own recording** is the clean answer in the long run: a Georgian choir or brass band, or a few singers recorded several times over, with a signed release that covers games, downloads and all countries. The arrangement still falls under the points above. **Synthesised:** `src/audio/choir.js` can already sing three parts without words, so a version from the official score (annex 5 of the [Organic Law on State Symbols](https://matsne.gov.ge/en/document/view/4368486)) costs no licence for a recording. It would do for the desk speaker, hardly for the last 13 seconds.
+
+**Credit line:** "Tavisupleba", national anthem of Georgia. Music: Zakaria Paliashvili, arranged by Ioseb Kechakmadze. Performed by the United States Navy Band. Public domain (U.S. government work), via Wikimedia Commons.
+
+### Extras
 **Optional:** free Gia (R8: bolt outside in C2, or through the hole from the washroom); 5 papers (drill plan 1978, soup complaint, list of tapped numbers, Vetrov's crossword, order about the lawns); the guards' timetable in the bar, which draws their path and the cameras on the map; stay unseen; no alarm.
-**Goals:** *Nobody saw a thing* / *Like the cat*: enter the hatch without touching anyone above / *Lights out*: clear the bunker with the power off / *By ear*: never switch on the torch / *Lineman*: bring Gia out / *Closing time*: under 15 minutes.
+**Goals:** *On your feet*: stay in the room until the last note / *Nobody saw a thing* / *Like the cat*: enter the hatch without touching anyone above / *Lights out*: clear the bunker with the power off / *By ear*: never switch on the torch / *Lineman*: bring Gia out / *Closing time*: under 15 minutes.
 **Finds:** SMG in R1, shotgun in R6.
-**Saves:** bar reached, bottom of the ladder, exchange taken, broadcast.
+**Saves:** bar reached, bottom of the ladder, exchange taken, before the first note.
 **Rank:** as in STORY.md.
 
 ## 7. Torch and darkness (proposal)
@@ -380,7 +453,7 @@ This makes the torch a tool: shine at a wall, switch off, step aside.
 
 **Enemy torches.** With power on only the C2 patrol has one. After the cut the guards still awake light theirs after 2 to 4 s, move in pairs and check rooms. Anyone in a beam counts as lit (1.0). A soldier who falls drops his torch, which stays lit on the floor. In the player's own beam a soldier within 8 m is dazzled for about 1 s and shoots wide.
 
-**Power.** Lamps on: pools of light under caged lamps, dark between. Off by the switch in R9 (quiet, a man comes to look after 20 s), by the fuel valve in D (engine dies slowly, quiet) or by explosion (loud). `world/power.js` already has generator, `power:cut` and `lightAt`; it needs a bunker version, and one that can be switched on again. Red emergency lamps at A1, R3 and A2 stay on. The guards send one repairman, once. The player can put the power back herself, and must for the broadcast.
+**Power.** Lamps on: pools of light under caged lamps, dark between. Off by the switch in R9 (quiet, a man comes to look after 20 s), by the fuel valve in D (engine dies slowly, quiet) or by explosion (loud). `world/power.js` already has generator, `power:cut` and `lightAt`; it needs a bunker version, and one that can be switched on again. Red emergency lamps at A1, R3 and A2 stay on. The guards send one repairman, once. The player can put the power back herself, and must for the anthem.
 
 **Cost for the renderer.** In three.js the number and kind of lights, and of shadow-casting ones, is compiled into the materials. So **a fixed pool, created at load and never changed**:
 | Light | Shadow | Use |
@@ -399,22 +472,23 @@ This makes the torch a tool: shine at a wall, switch off, step aside.
 - Targets to check, not measurements: both torch shadows together under 1.5 ms at 1080p, no new shader program during the cut or the first use of a torch (`renderer.info.programs.length` constant).
 
 ### Work plan
-Sizes as in ROADMAP.md (S, M, L; estimates). A to G need no park map and mostly touch different files, so they can run side by side (E after A; C and D agree on their interface first).
+Sizes as in ROADMAP.md (S, M, L; estimates). A to G and K need no park map and mostly touch different files, so they can run side by side (E after A, K after the first rooms of B; C and D agree on their interface first).
 
 | Piece | Contents | Needs | Size |
 |---|---|---|---|
 | **Before the park map** | | | |
-| A. Test ground | Small flat map in `src/world/maps`: bar box, hatch block with pit, hut, path, grey boxes; hidden test mission | nothing; do it first, E waits for it | S |
+| A. Test ground | Small flat map in `src/world/maps`: bar box, box with the hatch, hut, path, grey boxes; hidden test mission | nothing; do it first, E waits for it | S |
 | B. Bunker shell | Geometry from the tables, collision, nav (0.5 m cells), doors, entry and shaft, grey first | tables above | L |
 | C. Torch and light | Player's torch, fixed light pool, `lightAt` by position, eye adaptation | any dark room; C1 and F from B later | M |
 | D. Sight in the dark | Enemies see torch and lit spot, carry torches, react to the power cut | agree with C on `lightAt` and a `torch` object first | M |
 | E. Cameras, monitor, hatch | Camera cones and meter, monitor man, cable box, lock, guards with fixed timing | A | M |
 | F. Look and sound | Materials, props, diesel, console, two reverbs, sounds | palette above; fits B's rooms | L |
-| G. Words | Radio, talk, papers, broadcast | nothing | S |
+| G. Words | Radio, talk, papers, shouted orders | nothing | S |
+| K. Anthem scene | One playback with four outputs, the commotion, door and lamp; timing with grey boxes. Ask for the rights at the same time | R5, R4 and corridors from B | M |
 | **After it** | | | |
 | H. Park map | Download, terrain, paths, fountain, trees, Chess Palace, skyline | data list in section 2 | L |
 | I. Joining | Hatch into terrain, swap in the shaft, two nav islands (rule in CONTRACT.md), park soldiers, tunnel exit | A, B, H | M |
-| J. Mission file and tuning | Objectives incl. new kinds (enter, power back, broadcast), saves, goals; measure the three ways again | all | M |
+| J. Mission file and tuning | Objectives incl. new kinds (enter, power back, anthem), saves, goals; measure the three ways again | all | M |
 
 H can also start at once, beside the others; only I and J must wait. **First proof:** A plus E (is getting in fun?) and C1 with F, one soldier and the torch (is it tense?). If either is not, change it before dressing anything.
 
@@ -423,10 +497,12 @@ H can also start at once, beside the others; only I and J must wait. **First pro
 - No objective, soldier, spawn or patrol at the Blue Monastery, St John's, the chapel or the building at E22 N-43. One quiet respectful line at most.
 - Civilians are never targets. No civilian is in the bar or the park; people only outside the fence.
 - The German prisoners are hearsay: one neighbour says it, someone doubts it, the game never confirms it. No jokes about prisoners.
+- The anthem is never cut, talked over by our side, remixed or used as a joke. Its words are not printed.
 - Soldiers are people: the sleeping one wakes with his hands up if the exchange is already down (optional idea).
 - Bar, hatch, bunker, ladder and tunnel in this park are fiction: say so in Credits. The video is a visual reference only: no frames, plan or logo in the game. Ask Geo Stalk before crediting them by name.
 
 ## 9. Still open
-Nothing blocks the work. Two things for the owner, whenever convenient:
-1. What Tako says in the broadcast. The draft has her say only that the hot water is on.
+Nothing blocks the work.
+1. **Sung or played?** The recommended recording has no voices. If the words should be heard, we need written permission for the official recording, or our own choir.
 2. Which place the mission has in the order (third or fourth). It depends on the park map, not on the snow chapter.
+3. `STORY-ARC.md` (winter branch) proposes a darker Captain Vetrov, who records forced confessions. His description in section 6 is still the old one and should follow that decision.
