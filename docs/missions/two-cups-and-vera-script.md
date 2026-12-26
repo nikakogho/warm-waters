@@ -37,7 +37,7 @@ Maro stays with the bus. The man on the slope is **Gela, 58**, the second driver
 | Silent | Nothing. Only breathing. Smooth skiing brings him back: "...You were saying. Pipes." |
 | Down | "You can put me down now. No? All right." |
 
-## 5. "Two Cups" (between winter and Vera Park, about 6 minutes)
+## 5. "Two Cups" (between winter and Vera Park, about 8 minutes)
 ### 5a. The correction (watched, 50 s)
 Night. Nanuli's kitchen, exchange set on the table. The strange line rings. Belsky speaks Russian, courteously, reading.
 | Who | Subtitle | Voice |
@@ -56,30 +56,45 @@ Night. Nanuli's kitchen, exchange set on the table. The strange line rings. Bels
 NANULI: "Tako. Come home. I have made tea." / „თაკო. მოდი სახლში. ჩაი დავადგი."
 **The three signs, none pointed out:** she says Tako and not შვილო; she does not ask whether she has eaten; it is 23:40 and there is no recipe.
 
-### 5c. The table (played; you can look around, sit, or go to the window)
-Two cups. One plate. The second plate is in the sink, broken. The photograph is face down. When Tako sits, or tries the door, the lock turns.
+### 5c. The table (played, about 1 minute; you can look around, sit, or go to the window)
+Tako leaves rifle and pistol by the door, as she always does here. Two cups. One plate; the second is in the sink, broken. A photograph lies face down. Outside no dog barks.
 | Who | Subtitle | KA |
 |---|---|---|
 | NANULI | Sit down. It's getting cold. | დაჯექი. ცივდება. |
-| TAKO | You locked it. | დაკეტე. |
-| NANULI | There's a draught. | ორპირი ქრის. |
-| TAKO | Nanuli. | ნანული. |
-| NANULI | He's alive. | ცოცხალია. |
+| | *The spoon in Tako's cup begins to tremble against the china, very lightly. A heavy engine, idling, somewhere below. It stops. So does the spoon.* | |
+| TAKO | That's a truck. | სატვირთოა. |
+| NANULI | It's the baker. | მეპურეა. |
+| TAKO | At midnight. | შუაღამისას. |
+| NANULI | He's alive, Tako. | ცოცხალია, თაკო. |
 | TAKO | Who is? | ვინ? |
-| NANULI | They gave me a box, Tako. It was light. I knew it was light. | ყუთი მომცეს, თაკო. მსუბუქი იყო. ვიცოდი, რომ მსუბუქი იყო. |
-| TAKO | How long have I got? | რამდენი დრო მაქვს? |
-| NANULI | Drink your tea. | დალიე ჩაი. |
+| NANULI | They gave me a box. It was light. I knew it was light. | ყუთი მომცეს. მსუბუქი იყო. ვიცოდი, რომ მსუბუქი იყო. |
+| TAKO | Nanuli. How many are downstairs? | ნანული. ქვემოთ რამდენია? |
+She does not answer. Tako stands up. That is what does it.
 
-### 5d. The fight (about 2 minutes, melee only)
-**The problem to solve:** Nanuli is 71 and Tako is an athlete of 34. A fair boxing match would be absurd and ugly. So she is not strong, she is *ahead*: it is her kitchen, she has thrown the light switch, she has the key round her neck, and she only has to last until the trucks come. The difficulty is getting the key without hurting her.
-- Tako lays knife and guns on the table herself. No weapon keys work.
-- Nanuli comes with what is in reach, in this order: kettle (dodge), pan (block), chair (sidestep), the bread knife (disarm), then bare hands (hold). Each is one lesson of the melee system: dodge, block, step, disarm, grapple.
-- Tako's strike key does not strike. She catches and pushes away.
-- Between attacks she talks, out of breath: "He is my son." (ჩემი შვილია.) / "You would do it. For Otar you would do it." (შენც ასე იზამდი. ოთარისთვის იზამდი.) Tako: "Yes." (კი.) / "Then stand still." (მაშინ გაჩერდი.)
-- **Losing:** three hits, or the trucks arrive (headlights climb the ceiling from 80 s). Restart at the table. Fail line: "The form is signed. Nobody checks the box."
-- **End:** Tako has her wrists. Neither moves. Tako lets go first. Nanuli takes the key from her neck and puts it on the table, beside the full cup.
-- No line here. Tako turns the photograph over, looks at the green stripe, takes it. At the door she stops. She does not turn round. Boots on the stairs. She goes by the roof.
-- Last shot: Nanuli opens the door to a lieutenant. LIEUTENANT: «Где она?» ("Where is she?") NANULI, in Russian for the first time in the game: «Чай будете?» ("Will you have tea?") *She has just chosen, too late for both of them.*
+### 5d. The knife (played, 30-45 s, melee only)
+Nanuli panics and goes for her with the bread knife. She is 71 and has never hurt anyone; it is fast, clumsy and real. The danger is the knife, not her strength.
+- Three exchanges: dodge, catch the wrist, turn the knife out of her hand. No weapons for the player; the strike key catches and pushes away. Tako can be cut; she cannot hurt Nanuli.
+- "He is my son!" (ჩემი შვილია!) / "You would do it. For Otar you would do it." (შენც ასე იზამდი. ოთარისთვის იზამდი.) / TAKO: "Yes." (კი.)
+- **Losing:** she holds on until the door comes in. Fail line: "The form is signed. Nobody checks the box."
+
+### 5e. The stare (8 s, nearly still)
+Tako has the knife now. Nanuli is against the cupboard. Both out of breath, neither looks away. The player can only move the view; the one action offered is to lower the knife, and after 8 s Tako does it herself. She lays it on the table with the handle towards Nanuli.
+On the floor the photograph has turned over: Vakho, today's paper, a wall with a green stripe. Tako takes it.
+From the yard a loudhailer: «Дом окружён. Выходите, чай допьёте потом.» ("The house is surrounded. Come out, you can finish your tea later.") Tako picks up her guns. No goodbye.
+
+### 5f. The house (played, 4-5 minutes)
+An old Tbilisi courtyard house: wooden galleries on three floors round a yard, an outside staircase, a passage to the street. 10 soldiers. Shutters close one after another; no neighbour is ever in the line of fire.
+**Belsky needs her alive for his form**, so the first men come with their hands: that is why this is a melee fight at first.
+1. **The door:** the first man grabs her rifle: the first gun struggle in the game. The second comes along the gallery with a baton.
+2. **Galleries:** two more at close quarters, washing lines to duck behind, lamps to put out. «Живой брать! Живой!» ("Take her alive! Alive!")
+3. **The yard:** when four are down the order changes. «Отставить живой!» ("Forget alive!") Now it is a shootout: the calm music has been gone since the call, and here the combat music starts.
+4. **The passage:** the truck's lights fill it. Past it or through it. The rest may surrender.
+- **Ways out:** down through the yard and passage, or over the galleries to the neighbouring roof. The objective is to get away; the owner's version is that she beats them, so the roof opens only once the yard is clear.
+- **Fail (caught):** "The Major is pleased. The form is complete."
+- On the way out Tako looks back once. A lit window on the third floor, somebody standing in it.
+
+### 5g. After (watched, 12 s)
+Nanuli's kitchen. The knife on the table, handle towards her. Two cups, both full. The exchange set rings: Belsky's line. She watches it ring. She does not pick up. It keeps ringing over the cut to black.
 
 **Who identifies the wall:** old Shota, who swept the bar in Vera Park: "Green stripe? That's downstairs. We used to keep the beer there. Built by German prisoners after the war, they said. They said a lot of things."
 
@@ -90,7 +105,7 @@ Tako in the bushes, afternoon, children's swings standing still. The earpiece cl
 |---|---|---|
 | NANULI | ...Tako. | ...თაკო. |
 | NANULI | Have you eaten? | გიჭამია? |
-Prompt: the radio key. The player switches her off (after 12 s of silence Tako does it herself). Afterwards the key gives only static. **Nobody speaks to the player for the rest of the mission.** Objectives appear as Tako's own pencilled notes: "In behind the bar." "Find a map." "Find him."
+Prompt: the radio key. The player switches her off (after 12 s of silence Tako does it herself). Afterwards the key gives only static. **Nanuli says nothing more for the rest of the mission.** Objectives appear as Tako's own pencilled notes: "In behind the bar." "Find a map." "Find him."
 
 ### Found map
 Evacuation plan by the ladder, 1978. Tako, to herself: "You are here." (აქ ხართ.) Beat. "Apparently."
@@ -140,7 +155,7 @@ A street. A boy fixing a bicycle, humming it, badly. A soldier across the road h
 | Unarmed off-duty | Я не на смене! | I'm off shift! |
 
 ## 9. For the owner to decide
-1. Section 5d keeps Nanuli at 71 and makes the fight about the key and the clock. If a harder, more equal fight is wanted, the simplest way is that a soldier is already hiding in the flat.
+1. ~~The fight~~ Decided: soldiers surround the house, Tako guesses, Nanuli panics with a knife, a stare, then Tako fights her way out.
 2. Vakho's message that only his coat was in the box: keep, or leave the box unexplained?
 
 ## 10. Voices (checked 2026-12-26 at the makers' own pages; nothing heard, bought or signed up for)
