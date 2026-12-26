@@ -60,7 +60,8 @@ reflectedLight.indirectDiffuse*=gAO;reflectedLight.indirectSpecular*=gAO*gAO;`;
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\n'+SAMP+FH+GLASS)
    .replace('#include <map_fragment>',`gUV=vU;gB=vec2(0.);gE=vec3(0.);gM=0.;int li=int(vL+.5);vec2 dX=dFdx(vU),dY=dFdy(vU);vec4 c,d;vec3 Nw=normalize(vNw);float age=vColor.a;
 if(li==${L.glass}){vec2 u=fract(vU);float id=floor(vU.x+.0001)+floor(vU.y+.0001)*17.;vec3 vd=normalize(vW-cameraPosition),T=normalize(vec3(Nw.z,0.,-Nw.x)+1e-5);vec3 V=vec3(dot(vd,T),vd.y,dot(vd,Nw));
- float ed=min(min(u.x,1.-u.x),min(u.y,1.-u.y)),fw=max(fwidth(vU.x),fwidth(vU.y));float fr=max(1.-smoothstep(.052-fw,.052+fw,ed),max(1.-smoothstep(.03-fw,.03+fw,abs(u.x-.5)),1.-smoothstep(.02-fw,.02+fw,abs(u.y-.7))));
+ float ed=min(min(u.x,1.-u.x),min(u.y,1.-u.y)),fw=max(fwidth(vU.x),fwidth(vU.y));int ps=int(vFx.w*8.+.5);float mx=ps==2?.36:.5,my=ps==1?.36:.7,mt=ps==1?.017:.02;
+ float fr=max(1.-smoothstep(.052-fw,.052+fw,ed),max(1.-smoothstep(.03-fw,.03+fw,abs(u.x-mx)),ps==2?0.:1.-smoothstep(mt-fw,mt+fw,abs(u.y-my))));if(ps==1)fr=max(fr,1.-smoothstep(mt-fw,mt+fw,abs(u.y-.68)));if(ps==3)fr=max(fr,step(u.y,.7)*(1.-smoothstep(.010-fw,.010+fw,abs(abs(u.x-.5)-.24))));
  float cu;vec3 e=room(u,id,V,vFx.y,cu);float dust=texture(uN,vW.xy*.7+vW.z*.7).r;vec4 pc,pd;raw(${L.woodTrim},vU*vec2(1.,1.6),dX,dY,pc,pd);c=vec4(mix(vec3(.018,.021,.022)+dust*dust*.03,pc.rgb*vColor.rgb*(.75+.4*dust),fr),1.);gE=e*(1.-fr);d=vec4(mix(vec2(.5)+(texture(uN,vW.xz*.31+vW.y*.27).rg-.5)*.012,pd.xy,fr),mix(.05+dust*.14,.6,fr),1.);diffuseColor.rgb=c.rgb;gAO=1.;}
 else{samp(li,vU,dX,dY,c,d);
 #if QL>0

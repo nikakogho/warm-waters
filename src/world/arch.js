@@ -6,12 +6,12 @@ export function face(a,b){const len=Math.hypot(b[0]-a[0],b[1]-a[1]),tx=(b[0]-a[0
 // height of a pointed (k>1) or round (k=1) arch over half width 1, s in [-1,1]
 export const archY=(s,k)=>{s=Math.abs(s);if(k<=1.001)return Math.sqrt(Math.max(0,1-s*s));const R=(1+k*k)/2;return Math.sqrt(Math.max(0,R*R-(s+R-1)**2))};
 // Wall bay u0..u1,y0..y1 with an arched opening, recess depth d; returns nothing. back: layer behind (null = open)
-export function archBay(B,F,u0,u1,y0,y1,{w,b=y0,spring,k=1.25,d=.4,lay,col=0xffffff,back=L.window,backCol=0xffffff,rev=lay,revCol=col,trim,trimCol=0xffffff,tw=.16,em=0,n=6,e=0,backUV=true,uvm}={}){const c=(u0+u1)/2,l=c-w/2,r=c+w/2,hw=w/2,q=(ua,ya,ub,yb,uc,yc,ud,yd)=>B.quad(F(ua,ya,e),F(ub,yb,e),F(uc,yc,e),F(ud,yd,e),lay,col,{uv:uvm&&[ua/uvm,ya/uvm,ub/uvm,yb/uvm,uc/uvm,yc/uvm,ud/uvm,yd/uvm]});
+export function archBay(B,F,u0,u1,y0,y1,{w,b=y0,spring,k=1.25,d=.4,lay,col=0xffffff,back=L.window,backCol=0xffffff,rev=lay,revCol=col,trim,trimCol=0xffffff,tw=.16,em=0,n=6,e=0,backUV=true,uvm,uvo=0,streak=0}={}){const c=(u0+u1)/2,l=c-w/2,r=c+w/2,hw=w/2,q=(ua,ya,ub,yb,uc,yc,ud,yd)=>B.quad(F(ua,ya,e),F(ub,yb,e),F(uc,yc,e),F(ud,yd,e),lay,col,{uv:uvm&&[ua/uvm,ya/uvm,ub/uvm,yb/uvm,uc/uvm,yc/uvm,ud/uvm,yd/uvm]});
  q(u0,y0,l,y0,l,y1,u0,y1);q(r,y0,u1,y0,u1,y1,r,y1);if(b>y0)q(l,y0,r,y0,r,b,l,b);
  const X=i=>c-hw+w*i/(2*n),Y=i=>spring+hw*archY((X(i)-c)/hw,k),top=Y(n);const sh=shade(revCol,.7);
  B.quad(F(l,b,e),F(l,b,-d),F(l,spring,-d),F(l,spring,e),rev,sh);B.quad(F(r,b,-d),F(r,b,e),F(r,spring,e),F(r,spring,-d),rev,sh);if(b>y0)B.quad(F(l,b,e),F(r,b,e),F(r,b,-d),F(l,b,-d),rev,revCol);
  for(let i=0;i<2*n;i++){const a=X(i),g=X(i+1),ya=Y(i),yg=Y(i+1);q(a,ya,g,yg,g,y1,a,y1);B.quad(F(a,ya,-d),F(g,yg,-d),F(g,yg,e),F(a,ya,e),rev,shade(revCol,.5));
-  if(back!==null){const U=u=>(u-l)/w,V=y=>(y-b)/(top-b);B.quad(F(a,b,-d),F(g,b,-d),F(g,yg,-d),F(a,ya,-d),back,backCol,{em,uv:backUV?[U(a),0,U(g),0,U(g),V(yg),U(a),V(ya)]:undefined,ao:[.95,.95,.65,.65]})}
+  if(back!==null){const U=u=>(u-l)/w,V=y=>(y-b)/(top-b);B.quad(F(a,b,-d),F(g,b,-d),F(g,yg,-d),F(a,ya,-d),back,backCol,{em,streak,uv:backUV?[uvo+U(a),0,uvo+U(g),0,uvo+U(g),V(yg),uvo+U(a),V(ya)]:undefined,ao:[.95,.95,.65,.65]})}
   if(trim!==undefined){const o=t=>{const x=X(t),y=Y(t);const s=(x-c)/hw,m=Math.hypot(s,.9);return[x+s/m*tw,y+.9/m*tw]};const[pa,pya]=o(i),[pg,pyg]=o(i+1);B.quad(F(a,ya,e+.05),F(g,yg,e+.05),F(pg,pyg,e+.05),F(pa,pya,e+.05),trim,trimCol)}}
  if(trim!==undefined)for(const[p,g]of[[l-tw,l],[r,r+tw]])B.quad(F(p,b,e+.05),F(g,b,e+.05),F(g,spring+.02,e+.05),F(p,spring+.02,e+.05),trim,trimCol)}
 // horizontal strip proud of a face

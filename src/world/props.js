@@ -50,7 +50,7 @@ function clutter(G,C,K,P){const H=G.ground,M=[[-118.7,21.2],[-9.5,14],[-12.2,-13
   else if(q<.48)at(f.len*.7,.45,(x,y,z)=>{P(q<.43?'painted_wooden_chair_01':'plastic_monobloc_chair_01',x,y,z,ry+(q*50%1-.5),1);P('wicker_basket_01',x+nz*.6,H(x+nz*.6,z-nx*.6),z-nx*.6,q*70,1.2)});
   else if(q<.58)at(f.len*.4,.42,(x,y,z)=>{P('wine_barrel_01',x,y,z,q*60,1);C.cyl('wood',x,y,z,.37,.87,7);P('wooden_bucket_01',x+nz*.65,H(x+nz*.65,z-nx*.65),z-nx*.65,q*30,.7)});
   else if(q<.66)at(f.len*.6,.4,(x,y,z)=>{P('wooden_crate_01',x,y,z,ry,1.1);P('watering_can_metal_01',x+nz*.7,H(x+nz*.7,z-nx*.7),z-nx*.7,q*50,1)});
-  if(f.eave-f.base>5&&hash(f.b.id,f.len*7|0,77)<.3){const u=f.len*(.25+q*.5),g=H(...f.at(u,.4)),p=f.F(u,g+3.0+q*.5,.24);P('exterior_aircon_unit',p[0],p[1],p[2],ry,.95,{piece:q>.5?'rusted':'unit$',range:80})}}}
+  if(f.eave-f.base>5&&hash(f.b.id,f.len*7|0,77)<.3){const u=f.len*(.25+q*.5),g=H(...f.at(u,.4)),yy=g+3.0+q*.5,p=f.F(u,yy,.24);if(f.clear(u-.5,u+.5,yy-.1,yy+.75))P('exterior_aircon_unit',p[0],p[1],p[2],ry,.95,{piece:q>.5?'rusted':'unit$',range:80})}}}
 
 function watchTower(G,B,C,K){const{x,z,h,y}=G.TOWER,g=G.heightAt(x,z),W=L.woodTrim,c=0x8a7456;for(const a of[-1.25,1.25])for(const b of[-1.25,1.25])B.box(x+a,g-.4,z+b,.16,h+2.6,.16,W,c);for(const s of[-1.25,1.25]){B.beam([x-1.25,g+.3,z+s],[x+1.25,y-.3,z+s],.08,.08,W,c);B.beam([x+s,g+.3,z+1.25],[x+s,y-.3,z-1.25],.08,.08,W,c)}
  B.box(x,y-.14,z,2.8,.14,2.8,L.planks,0xc0a27c,{skip:''});C.box('wood',x,y-.14,z,2.8,.14,2.8);
