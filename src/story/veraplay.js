@@ -1,7 +1,7 @@
 // What happens in "Lamp Nine" besides the plain objectives: the call at the start, the people below, the tape and the minute after it. Made by story/index.js for a mission with `script`.
 // The world side (doors, desk, plan, broadcast) is world/shelter.js through ctx.world.shelter and ctx.world.hooks. Lines: voices/vera.js.
 import * as THREE from 'three';
-import {VERA as V,DURING} from './voices/vera.js';import {speak} from './voices/speak.js';import {bucket} from '../cine/setdress.js';
+import {VERA as V,DURING} from './voices/vera.js';import {bucket} from '../cine/setdress.js';
 const P3=(x,z,y=0)=>new THREE.Vector3(x,y,z),WAIT=12,KEY='[N] ';
 const GIA=P3(45.3,9.5),VET=P3(32.7,10.9),FIRE=P3(33.35,11.35),DOOR=P3(30.5,18.3,1.2),FOOT=P3(2.6,18.9),CORNER=P3(54.9,5.1),BACK=P3(54.9,13);
 // what each part of the recording is heard from (DURING), and the three looks at the city, as shares of it
@@ -12,7 +12,7 @@ export function veraplay(ctx,story){const{bus}=ctx;let st={},seq=null,own=[],gia
  const SH=()=>ctx.world.shelter,D=()=>SH().api.doors,active=()=>ctx.mission.script===veraplay,snd=(n,o)=>ctx.audio?.play?.(n,o),at=(n,p,o)=>ctx.audio?.playAt?.(n,p,o);
  // lines one after the other: [[line,opts,gap after]], then done()
  const say=(list,done)=>{seq?.h?.stop();seq={list,i:-1,t:0,done,h:null}},hush=()=>{seq?.h?.stop();seq=null};
- function talk(dt){if(!seq)return;if((seq.t-=dt)>0)return;const q=seq;if(++q.i>=q.list.length){seq=null;q.done?.();return}const[l,o,gap=.35]=q.list[q.i];q.h=speak(ctx,l,o||{});q.t=q.h.seconds+gap}
+ function talk(dt){if(!seq)return;if((seq.t-=dt)>0)return;const q=seq;if(++q.i>=q.list.length){seq=null;q.done?.();return}const[l,o,gap=.35]=q.list[q.i];q.h=ctx.voice.say(l,o||{});q.t=q.h.seconds+gap}
  const near=(p,r)=>{const a=ctx.player.pos;return Math.abs(a.y-p.y)<2&&Math.hypot(a.x-p.x,a.z-p.z)<r},sees=p=>ctx.physics.lineOfSight(ctx.player.eye(),p.clone().setY(p.y+1.45)),calm=()=>ctx.ai.alert==='calm';
  const ask=t=>ctx.ui.ask?.(t);
 
@@ -40,7 +40,7 @@ export function veraplay(ctx,story){const{bus}=ctx;let st={},seq=null,own=[],gia
  // ---- the tape
  const can=()=>st.gia!=='cell'&&st.gia!=='talk'&&ctx.ai.alert!=='combat'&&!st.end;
  function play(){story.checkpoint.save('tape');const d=D();for(const id of['d10','d11']){const q=d.get(id);d.set(q,false,{quiet:true});q.locked=true;q.sealed=true}at('lock_snap',DOOR);st.was=!!ctx.player.godMode;ctx.player.godMode=true;st.end=1;st.t=0;st.n=st.w=0;story.job('tape');ctx.ui.toast?.('On the box: "For the school. Do not record over."');SH().cast.play();return true}
- function tape(){const c=SH().cast,D0=c.duration;if(!c.playing||!D0)return;const k=c.time/D0;while(st.n<DURING.length&&k>=DURING[st.n][0]){const[,id,w]=DURING[st.n++];speak(ctx,V[id],HEAR[w])}
+ function tape(){const c=SH().cast,D0=c.duration;if(!c.playing||!D0)return;const k=c.time/D0;while(st.n<DURING.length&&k>=DURING[st.n][0]){const[,id,w]=DURING[st.n++];ctx.voice.say(V[id],HEAR[w])}
   if(st.w<LOOKS.length&&k>=LOOKS[st.w][0])ctx.cine.director?.play(LOOKS[st.w++][1])}
  bus.on('broadcast:end',({finished})=>{if(active()&&finished&&st.end===1){st.end=2;st.t=0}});
  // two seconds of nothing; lamp nine; her radio, a kitchen, two people who do not speak

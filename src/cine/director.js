@@ -12,7 +12,9 @@ export function createDirector(ctx,cine){
   prop(o){ctx.scene.add(o);cast.push({dispose(){ctx.scene.remove(o);o.traverse(m=>{m.geometry?.dispose();m.material?.dispose?.()})}});return o},
   ground(x,z,from=60){return ctx.physics.raycast(v.set(x,from,z),w.set(0,-1,0),200)?.point.y??ctx.world.heightAt?.(x,z)??0},
   // shot list: [{id,seconds,lines,card}] merged with camera/staging from shots.js
-  build(kind){const src=ctx.story?.data?.[kind]?.length?ctx.story.data[kind]:S.fallback[kind];return src.map(s=>({...s,...(S.shots[s.id]||S.shots[s.anchor]||S.shots.river),id:s.id,seconds:s.seconds||8}))},
+  build(kind){const src=ctx.story?.data?.[kind]?.length?ctx.story.data[kind]:S.fallback[kind];return src.map(s=>({...s,...(S.shots[s.id]||S.shots[s.anchor]||S.shots.river),id:s.id,seconds:s.seconds||8})).map(D.timed)},
+  // recorded lines keep their real length: later lines move back, and the shot waits for the last word
+  timed(s){let end=-1;const V=ctx.voice,lines=(s.lines||[]).map(l=>{const r=V?.find(l.speaker,l.text),at=Math.max(l.at,end+.15),seconds=r&&V.has(r)?Math.max(l.seconds,V.seconds(r)):l.seconds;end=at+seconds;return{...l,at,seconds}});return{...s,lines,seconds:Math.max(s.seconds,end+.2)}},
   hideEnemies(on){for(const h of hidden)h.visible=true;hidden=[];if(on){for(const e of ctx.ai?.enemies||[])if(e.actor?.root?.visible){e.actor.root.visible=false;hidden.push(e.actor.root)}}},
   clearCast(){for(const a of cast)try{a.dispose()}catch(e){console.error(e)}cast=[];D.focus=null;D.focusExt=null},
   play(kind){D.stop();S??=createShots(ctx,cine,D);seq=D.build(kind);mode=kind;D.playing=true;i=-1;ending=0;elapsed=0;ctx.weapons?.setHidden?.(true);ctx.ui.letterbox?.(true);D.hideEnemies(true);
