@@ -1,6 +1,6 @@
 // assets/models/<id>/<id>.gltf (raw scan) -> assets/props/<id>.glb with nodes LOD0, LOD1, LOD2 (merged by material). Raw folder is not shipped.
-import fs from 'fs';import {NodeIO,Logger} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {weld,simplify,flatten,join,dedup,prune,cloneDocument} from '@gltf-transform/functions';import {MeshoptSimplifier} from 'meshoptimizer';
-const root=new URL('../assets/',import.meta.url).pathname,man=JSON.parse(fs.readFileSync(root+'manifest.json'));const[,,part='0/1']=process.argv,[pi,pn]=part.split('/').map(Number);await MeshoptSimplifier.ready;
+import fs from 'fs';import {fileURLToPath} from 'url';import {NodeIO,Logger} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {weld,simplify,flatten,join,dedup,prune,cloneDocument} from '@gltf-transform/functions';import {MeshoptSimplifier} from 'meshoptimizer';
+const root=fileURLToPath(new URL('../assets/',import.meta.url)),man=JSON.parse(fs.readFileSync(root+'manifest.json'));const[,,part='0/1']=process.argv,[pi,pn]=part.split('/').map(Number);await MeshoptSimplifier.ready;
 const SKIP=['tree_small_02','island_tree_01','island_tree_02'],BIG=/tree|shrub|searsia|electricity|grass|plant|fern/;fs.mkdirSync(root+'props',{recursive:true});
 const io=new NodeIO().registerExtensions(ALL_EXTENSIONS),tris=d=>d.getRoot().listMeshes().reduce((s,m)=>s+m.listPrimitives().reduce((a,p)=>a+(p.getIndices()?.getCount()||p.getAttribute('POSITION').getCount())/3,0),0);
 const out={};const ids=Object.keys(man.models).filter(k=>!SKIP.includes(k)).filter((_,i)=>i%pn===pi);
@@ -11,3 +11,6 @@ for(const id of ids){try{const f=`${root}props/${id}.json`;if(fs.existsSync(f)&&
   if(i>0){for(const x of d.getRoot().listTextures())x.dispose()} // LOD1+ reuse LOD0 materials by name at load time
   fs.writeFileSync(`${root}props/${id}${i?'.lod'+i:''}.glb`,await io.writeBinary(d));info.lods.push(Math.round(tris(d)))}
  info.nodes=multi?names.slice(0,40):undefined;fs.writeFileSync(f,JSON.stringify(info));console.log(id,JSON.stringify(info.lods),'raw',info.raw)}catch(e){console.log('FAIL',id,e.message)}}
+
+// Record the results in the manifest (fetch-assets.py rewrites it without them).
+const M=JSON.parse(fs.readFileSync(root+'manifest.json'));M.props={};for(const k of Object.keys(M.models).sort())if(fs.existsSync(`${root}props/${k}.json`))M.props[k]=JSON.parse(fs.readFileSync(`${root}props/${k}.json`));fs.writeFileSync(root+'manifest.json',JSON.stringify(M,null,1));

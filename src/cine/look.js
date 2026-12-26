@@ -9,10 +9,10 @@ export const SUNG=v3(SUN.toArray());
 export const HAZE=`
 vec3 cineHaze(vec3 d){
  vec2 h=normalize(d.xz+vec2(1e-5));float s=dot(h,normalize(${SUNG}.xz));
- vec3 c=mix(vec3(.36,.46,.63),vec3(.56,.54,.60),smoothstep(-1.,.25,s));
- c=mix(c,vec3(1.08,.76,.60),smoothstep(-.1,.98,s)*.92);
+ vec3 c=mix(vec3(.36,.47,.68),vec3(.56,.53,.60),smoothstep(-1.,.25,s));
+ c=mix(c,vec3(1.02,.56,.27),smoothstep(.05,.98,s)*.92);
  float g=max(dot(normalize(d),${SUNG}),0.);
- return c+vec3(1.45,.98,.66)*(.26*pow(g,6.)+.75*pow(g,60.));
+ return c+vec3(1.5,.66,.20)*(.34*pow(g,7.)+.8*pow(g,48.));
 }`;
 // Haze hugging the river: sigma(y)=base+low*exp(-(y+9)/H), integrated analytically along the view ray.
 export const FOGFN=`${HAZE}

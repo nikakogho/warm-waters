@@ -1,7 +1,7 @@
 {
  "materials": {
   "cobble": {
-   "size": 2.0,
+   "size": 2,
    "source": "cobblestone_floor_08",
    "albedo": "materials/cobble/albedo.jpg",
    "normal": "materials/cobble/normal.jpg",
@@ -17,7 +17,7 @@
    "height": "materials/cobble_moss/height.jpg"
   },
   "cobble_square": {
-   "size": 1.0,
+   "size": 1,
    "source": "cobblestone_square",
    "albedo": "materials/cobble_square/albedo.jpg",
    "normal": "materials/cobble_square/normal.jpg",
@@ -41,7 +41,7 @@
    "height": "materials/brick_old/height.jpg"
   },
   "brick_dome": {
-   "size": 2.0,
+   "size": 2,
    "source": "medieval_red_brick",
    "albedo": "materials/brick_dome/albedo.jpg",
    "normal": "materials/brick_dome/normal.jpg",
@@ -49,7 +49,7 @@
    "height": "materials/brick_dome/height.jpg"
   },
   "brick_wall": {
-   "size": 3.0,
+   "size": 3,
    "source": "brick_wall_006",
    "albedo": "materials/brick_wall/albedo.jpg",
    "normal": "materials/brick_wall/normal.jpg",
@@ -65,7 +65,7 @@
    "height": "materials/plaster_worn/height.jpg"
   },
   "plaster_clean": {
-   "size": 2.0,
+   "size": 2,
    "source": "painted_plaster_wall",
    "albedo": "materials/plaster_clean/albedo.jpg",
    "normal": "materials/plaster_clean/normal.jpg",
@@ -81,7 +81,7 @@
    "height": "materials/plaster_rough/height.jpg"
   },
   "plaster_red": {
-   "size": 2.0,
+   "size": 2,
    "source": "red_plaster_weathered",
    "albedo": "materials/plaster_red/albedo.jpg",
    "normal": "materials/plaster_red/normal.jpg",
@@ -97,7 +97,7 @@
    "height": "materials/stone_wall/height.jpg"
   },
   "fortress_stone": {
-   "size": 2.0,
+   "size": 2,
    "source": "stone_wall",
    "albedo": "materials/fortress_stone/albedo.jpg",
    "normal": "materials/fortress_stone/normal.jpg",
@@ -105,7 +105,7 @@
    "height": "materials/fortress_stone/height.jpg"
   },
   "church_stone": {
-   "size": 3.0,
+   "size": 3,
    "source": "sandstone_blocks_05",
    "albedo": "materials/church_stone/albedo.jpg",
    "normal": "materials/church_stone/normal.jpg",
@@ -137,7 +137,7 @@
    "height": "materials/roof_tile/height.jpg"
   },
   "roof_tile_old": {
-   "size": 4.0,
+   "size": 4,
    "source": "roof_09",
    "albedo": "materials/roof_tile_old/albedo.jpg",
    "normal": "materials/roof_tile_old/normal.jpg",
@@ -153,7 +153,7 @@
    "height": "materials/tin_rust/height.jpg"
   },
   "tin_red": {
-   "size": 2.0,
+   "size": 2,
    "source": "box_profile_metal_sheet",
    "albedo": "materials/tin_red/albedo.jpg",
    "normal": "materials/tin_red/normal.jpg",
@@ -161,7 +161,7 @@
    "height": "materials/tin_red/height.jpg"
   },
   "wood_planks": {
-   "size": 2.0,
+   "size": 2,
    "source": "old_planks_02",
    "albedo": "materials/wood_planks/albedo.jpg",
    "normal": "materials/wood_planks/normal.jpg",
@@ -185,7 +185,7 @@
    "height": "materials/wood_beam/height.jpg"
   },
   "wood_walnut": {
-   "size": 2.0,
+   "size": 2,
    "source": "dark_wood",
    "albedo": "materials/wood_walnut/albedo.jpg",
    "normal": "materials/wood_walnut/normal.jpg",
@@ -201,7 +201,7 @@
    "height": "materials/dirt_path/height.jpg"
   },
   "dirt_grass": {
-   "size": 1.0,
+   "size": 1,
    "source": "grass_path_2",
    "albedo": "materials/dirt_grass/albedo.jpg",
    "normal": "materials/dirt_grass/normal.jpg",
@@ -209,7 +209,7 @@
    "height": "materials/dirt_grass/height.jpg"
   },
   "grass_ground": {
-   "size": 2.0,
+   "size": 2,
    "source": "leafy_grass",
    "albedo": "materials/grass_ground/albedo.jpg",
    "normal": "materials/grass_ground/normal.jpg",
@@ -217,7 +217,7 @@
    "height": "materials/grass_ground/height.jpg"
   },
   "gravel": {
-   "size": 2.0,
+   "size": 2,
    "source": "rocky_trail",
    "albedo": "materials/gravel/albedo.jpg",
    "normal": "materials/gravel/normal.jpg",
@@ -233,7 +233,7 @@
    "height": "materials/concrete/height.jpg"
   },
   "concrete_dirty": {
-   "size": 3.0,
+   "size": 3,
    "source": "dirty_concrete",
    "albedo": "materials/concrete_dirty/albedo.jpg",
    "normal": "materials/concrete_dirty/normal.jpg",
@@ -257,7 +257,7 @@
    "height": "materials/bark/height.jpg"
   },
   "metal_painted": {
-   "size": 1.0,
+   "size": 1,
    "source": "green_metal_rust",
    "albedo": "materials/metal_painted/albedo.jpg",
    "normal": "materials/metal_painted/normal.jpg",
@@ -273,7 +273,7 @@
    "height": "materials/metal_worn/height.jpg"
   },
   "metal_rust": {
-   "size": 1.0,
+   "size": 1,
    "source": "rusty_metal_02",
    "albedo": "materials/metal_rust/albedo.jpg",
    "normal": "materials/metal_rust/normal.jpg",
