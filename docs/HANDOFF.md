@@ -9,7 +9,7 @@ A first-person stealth-action game in an alternate, occupied Tbilisi that looks 
 | 3 Winter (`winter`) | missions/winter.js, src/winter, src/snow, player/ski*.js | docs/missions/second-winter.md |
 | 4 Two Cups (`cups`) | missions/cups.js, world/cups*.js | docs/missions/two-cups-and-vera-script.md (wins over older texts) |
 | 5 Vera Park (`vera`) | missions/vera.js, world/vera.js, world/bunker*.js | the same script, vera-bunker*.md |
-Rows 3-5 are finished on branches `winter`, `two-cups`, `bunker` and arrive in main one by one; `objects` brings surrender and breakable objects. Start one directly with `?mission=<id>`. Sandboxes: `?gym=bunker|snow|drive`.
+All five are in main (2026-12-27), tested by script, not yet played by hand. Surrender: ai/surrender.js. Breakable objects: world/breakables.js. The winter mountain is invented (far mountains in snow/far-relief.js, slope in winter/land.js); swapping in real Copernicus heights needs the owner's OK for the download. Start one directly with `?mission=<id>`. Sandboxes: `?gym=bunker|snow|drive`.
 Lore: docs/LORE.md, tone: docs/missions/captivity-lines.md (friendly and cruel guards side by side, nobody intervenes, traces and not acts, threads may stay open). Owner's playtest notes: docs/FEEDBACK-2026-12-26.md.
 **Undecided, do not plant or hint at it:** the "unsigned treaty" idea.
 ## Voices
@@ -19,6 +19,8 @@ The files made so far come from a FREE ElevenLabs plan: placeholders, to be reco
 Written permission for assets/music/anthem.mp3 (now only linked and credited); voices on a paid plan; credits complete (map attribution, scans, anthem, inspiration for the ski mission).
 ## Lighting
 After changing world geometry, the sun or the sky run `node tools/bake-gi.mjs` (2-4 minutes). Without the file the game falls back to open-sky ambient.
+## Speed (ultra, 1920x1080, laptop on Balanced, 2026-12-27)
+Baths 80-88 fps, Sololaki 72-92, winter 73-84, Two Cups 114-148, Vera Park 63-66. Version 5185adb measured the same in the baths that day (80-88), so differences to older notes come from the machine. Use `perf.mjs --vsync 1` to judge stutter: without screen sync the driver queue makes every 7th frame look slow. A test copy left behind by a crashed script holds up to 5 GB of graphics memory: check for stray electron.exe with a temp profile (`ww-*`) before measuring.
 ## Known gaps
 Heavy, sniper, officers and civilians still have the older coded bodies. Leaf transparency of some plant scans is missing (fern_02, shrub_01-04 unusable). Nobody has listened to the sound effects critically. `npm run dist:win` was never tried.
 ## Testing
