@@ -2,14 +2,14 @@
 import * as THREE from 'three';
 import {buildGeo} from './geo.js';import {buildTextures} from './textures.js';import {makeMaterials} from './material.js';
 import {waterMaterial} from './water.js';import {Lod} from './lod.js';import {Batch,Colliders} from './batch.js';import {terrain,streamAndBridges,steps} from './terrain.js';import {house} from './buildings.js';
-import {level} from './level.js';import {prepare,landmarks,CUSTOM} from './landmarks.js';import {narikala} from './narikala.js';
+import {level} from './level.js';import {panes} from './glass.js';import {prepare,landmarks,CUSTOM} from './landmarks.js';import {narikala} from './narikala.js';
 import {far,riverPoly} from './far.js';import {nature} from './nature.js';import {dressing} from './props.js';import {climbs,cable} from './climbs.js';import {interactive} from './interact.js';import {missions} from '../missions/index.js';import {Scans} from './scans.js';import {leafTime} from '../core/props.js';
 const MAP='abanotubani'; // the one map there is; a mission names its map
 export async function create(ctx){const{scene,renderer}=ctx,say=t=>ctx.loadProgress?.(t),pause=()=>new Promise(r=>setTimeout(r));
  const geo=await(await fetch(new URL('./geo-data.json',import.meta.url))).json();const G=buildGeo(geo);G.geo=geo;await pause();
  const tex=await buildTextures(renderer,()=>say('Painting tile and plaster…')),mats=makeMaterials(tex,ctx,G);mats.water=o=>waterMaterial(mats.shared,o);
  const B=new Batch({chunk:66}),C=new Colliders();
- G.spots={};G.hides=[];G.climbs=[];G.ziplines=[];G.decks=[];G.channelGaps=[];G.coverPts=[];const scan=G.scan=new Scans(ctx);
+ G.spots={};G.hides=[];G.climbs=[];G.ziplines=[];G.decks=[];G.channelGaps=[];G.coverPts=[];G.navLinks=[];G.panes=[];const scan=G.scan=new Scans(ctx);
  G.ground=(x,z)=>{for(const d of G.decks)if(d.in(x,z))return typeof d.y==='function'?d.y(x,z):d.y;return G.heightAt(x,z)};
  prepare(G);                                                       // spots, decks and ground edits the rest relies on
  const colliders=terrain(G,mats,scene,B,C,riverPoly(geo));await pause();say('Raising the old town…');
@@ -29,7 +29,8 @@ export async function create(ctx){const{scene,renderer}=ctx,say=t=>ctx.loadProgr
  // default light: the cine system restyles or replaces these
  const sun=new THREE.DirectionalLight(0xffd2a0,3.2);sun.position.set(170,72,105);sun.target.position.set(-20,0,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-150,right:150,top:120,bottom:-120,near:10,far:480});sun.shadow.bias=-.0006;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
  const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);if(!scene.background)scene.background=new THREE.Color(0xe6c39a);if(!scene.fog)scene.fog=new THREE.Fog(0xe0bd98,120,620);
+ const glass=panes(ctx,G.panes,scene,mats);ctx.physics.onGlass=(id,p)=>glass.smash(id,p);
  return{colliders,bounds:b,heightAt:G.heightAt,groundAt:G.ground,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,map:MAP,setMission,layoutOf:id=>id===now?markers:layouts.get(id)||null,
-  reset(){inter.reset()},update(dt,raw){mats.shared.uTime.value+=raw||0;
+  navLinks:G.navLinks,glass,reset(){inter.reset();glass.reset()},update(dt,raw){mats.shared.uTime.value+=raw||0;
    leafTime.value=mats.shared.uTime.value;lod.update();scan.update();
    inter.update(dt,raw)}}}
