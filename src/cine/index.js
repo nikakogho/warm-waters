@@ -1,6 +1,6 @@
 // Cinematography & lighting. See docs/CONTRACT.md. Test any shot with cine.frame(id,t) (ids: menu, intro and outro shot ids; t 0..1).
 import * as THREE from 'three';
-import {patchFog,SUN} from './look.js';
+import {patchFog,SUN,FOG} from './look.js';
 import {patchLighting,loadVolume} from './gi.js';
 import {createMirror} from './mirror.js';
 import {createSky,createLights} from './sky.js';
@@ -15,14 +15,16 @@ export async function create(ctx){
  const {renderer:R,scene,camera:cam,bus}=ctx,bg=new THREE.Scene(),clouds=await new THREE.TextureLoader().loadAsync('assets/cine/clouds.webp').then(t=>{t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t}).catch(()=>null);
  if(new URLSearchParams(location.search).get('gi')!=='0')await loadVolume('assets/gi.bin');
  const sky=createSky(ctx,bg,clouds),lights=createLights(ctx,bg),fx=createCamFx(ctx),post=createPost(ctx,bg);
- let vap,dir,back,warm=0,warmTo=0,hurt=0,clock=0,skip=0,scale=0;const P=new THREE.Vector3(),F=new THREE.Vector3(),LP=new THREE.Vector3(1e9,0,0),LF=new THREE.Vector3();
+ let sunless=0,vap,dir,back,warm=0,warmTo=0,hurt=0,clock=0,skip=0,scale=0;const P=new THREE.Vector3(),F=new THREE.Vector3(),LP=new THREE.Vector3(1e9,0,0),LF=new THREE.Vector3();
  const mirror=createMirror(bg);post.mirror=(r,far)=>mirror(r,far,post.o.mirror||0);post.cascades=lights.casc;
+ // below ground (world.under(): 0 outdoors .. 1): no sun, no sky glow, no haze, no shafts of light, and the sun's shadows are not redrawn
+ const under=k=>{if(!k&&!sunless)return;sunless=k;lights.sun.intensity*=1-k;scene.environmentIntensity=1-k*.97;scene.fog.density=FOG*(1-k*.98);post.T.comp.u.vK.value=post.vol?1-k:0};
  const setQ=()=>{const q=QUALITY[ctx.settings.quality]?ctx.settings.quality:'high',k=ctx.settings.renderScale||1;if(q===post.quality&&k===scale)return;scale=k;const c=post.apply(q);lights.casc.config(c.casc,c.shadow);skip=0};
  ctx.render=dt=>{setQ();fx.apply();cam.updateMatrixWorld();cam.getWorldPosition(P);cam.getWorldDirection(F);
   // a camera cut must not smear the previous shot into this one
   if(P.distanceToSquared(LP)>4||F.dot(LF)<.9)post.cut=true;LP.copy(P);LF.copy(F);
   // low and medium redraw shadows every other frame
-  const sh=lights.sun.shadow,every=post.o.casc>2&&post.quality!=='medium'||post.cut;sh.autoUpdate=false;if(every||(skip^=1)){lights.casc.update(cam,post.o.dist);sh.needsUpdate=true}
+  const sh=lights.sun.shadow,every=post.o.casc>2&&post.quality!=='medium'||post.cut;sh.autoUpdate=false;if(sunless<1&&(every||(skip^=1))){lights.casc.update(cam,post.o.dist);sh.needsUpdate=true}
   const f=dir?.playing?dir.focusDist:0;post.dof.amount=f?Math.min(.007,.035/f):0;post.dof.focus=f||10;post.render(dt||.016);fx.restore()};
  const o={shake:fx.shake,kick:fx.kick,focus:fx.focus,slowmo:fx.slowmo,sky,lights,post,fx,bg,SUN,
   init(){lights.claim();back=createBackdrop(ctx,bg,ctx.world.farInner||330);vap=createVapour(ctx,bg,farHeight);scene.add(gondola());dir=createDirector(ctx,o);o.director=dir;o.vapour=vap;
@@ -38,7 +40,7 @@ export async function create(ctx){
   update(){},
   lateUpdate(dt,rawDt){clock+=ctx.state==='paused'?0:rawDt*(ctx.state==='playing'?ctx.timeScale:1);fx.update(rawDt);
    if(ctx.state==='dead')fx.deathCam(rawDt);else dir.update(rawDt);
-   warm+=(warmTo-warm)*Math.min(1,rawDt*.35);lights.warm(warm);sky.uniforms.warm.value=warm;
+   warm+=(warmTo-warm)*Math.min(1,rawDt*.35);lights.warm(warm);under(ctx.world.under?.()||0);sky.uniforms.warm.value=warm;
    hurt=Math.max(0,hurt-rawDt*1.9);const pl=ctx.player,u=post.u;if(u){u.time.value=(u.time.value+rawDt)%97;u.hurt.value=hurt;
     const inGame=['playing','dead','paused'].includes(ctx.state),hp=pl?pl.health/pl.maxHealth:1,low=!inGame?0:ctx.state==='dead'?1:THREE.MathUtils.clamp((.38-hp)/.38,0,1);u.low.value+=(low-u.low.value)*Math.min(1,rawDt*3);u.sat.value=1+.05*warm}
    vap.update(clock);vap.steam.u.amount.value=dir.steam},

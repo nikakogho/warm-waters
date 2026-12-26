@@ -79,9 +79,10 @@ export function createMovement(ctx,P){
   if(m.t>=1){P.pos.copy(m.to);P.mode='walk';P.mantleT=0;if(m.l.low){P.crouched=true;P.height=CROUCH}fwd(d);P.vel.set(d.x*m.sp,0,d.z*m.sp);motor.grounded=!m.l.vault;airTop=P.pos.y;climbCd=.2;man=null;P.setHands();P.makeNoise(4,'land')}}
 
  // ---- ladders / vines
- function nearClimb(){if(P.carrying||P.mode!=='walk'||climbCd>0)return null;for(const k of ctx.world.markers.climbs||[]){for(const end of['bottom','top']){const e=k[end];if(Math.abs(P.pos.y-e.y)<1.4&&Math.hypot(P.pos.x-e.x,P.pos.z-e.z)<1.35)return{k,end}}
+ function nearClimb(){if(P.carrying||P.mode!=='walk'||climbCd>0)return null;let best=null,bs=-9;for(const k of ctx.world.markers.climbs||[]){for(const end of['bottom','top']){const e=k[end];if(Math.abs(P.pos.y-e.y)<1.4&&Math.hypot(P.pos.x-e.x,P.pos.z-e.z)<1.35){if(!k.look)return{k,end}; // on a small landing two ladders are in reach: the one looked at counts
+     const wx=k.bottom.x-k.normal.x*.4-P.pos.x,wz=k.bottom.z-k.normal.z*.4-P.pos.z,l=Math.hypot(wx,wz)||1,s=-(Math.sin(P.yaw)*wx+Math.cos(P.yaw)*wz)/l-l*.15+(end==='top'?-1:1)*P.pitch*.8;if(s>bs){bs=s;best={k,end}}}}
    // grab mid-way while falling or jumping past
-   if(!P.grounded&&P.pos.y>k.bottom.y&&P.pos.y<k.top.y-.8){const t=(P.pos.y-k.bottom.y)/(k.top.y-k.bottom.y),x=k.bottom.x+(k.top.x-k.bottom.x)*t,z=k.bottom.z+(k.top.z-k.bottom.z)*t;if(Math.hypot(P.pos.x-x,P.pos.z-z)<1.1)return{k,end:'mid',t}}}return null}
+   if(!P.grounded&&P.pos.y>k.bottom.y&&P.pos.y<k.top.y-.8){const t=(P.pos.y-k.bottom.y)/(k.top.y-k.bottom.y),x=k.bottom.x+(k.top.x-k.bottom.x)*t,z=k.bottom.z+(k.top.z-k.bottom.z)*t;if(Math.hypot(P.pos.x-x,P.pos.z-z)<1.1)return{k,end:'mid',t}}}return best}
  // Line the climber hangs on: vertical above the bottom marker, out from the wall.
  function startClimb(tg){const k=tg.k,n=V();if(k.normal)n.copy(k.normal).setY(0);if(n.lengthSq()<.01)n.set(k.bottom.x-k.top.x,0,k.bottom.z-k.top.z);if(n.lengthSq()<.01)n.set(0,0,1);n.normalize();
   const line=k.bottom.clone();a.copy(k.bottom);a.y+=1.4;b.copy(n).negate();const w=physics.raycast(a,b,1.6);if(w)line.copy(w.point).addScaledVector(n,.42).setY(k.bottom.y);
@@ -89,8 +90,8 @@ export function createMovement(ctx,P){
  function endClimb(vx=0,vy=0,vz=0){climb=null;P.mode='walk';climbCd=.45;motor.grounded=false;airTop=P.pos.y;P.vel.set(vx,vy,vz);P.setHands();bus.emit('player:climb',{on:false,pos:P.pos})}
  const turnTo=(y,k)=>{let q=(y-P.yaw)%6.28319;if(q>Math.PI)q-=6.28319;if(q<-Math.PI)q+=6.28319;P.yaw+=q*k};
  function climbStep(dt){const k=climb;if(k.in<1&&!k.exit)turnTo(P.faceYaw,1-Math.exp(-14*dt));if(k.exit){const e=k.exit;e.t+=dt/.55;const t=Math.min(1,e.t),u=smooth(Math.min(1,t*1.6)),f=smooth(clamp((t-.3)/.7,0,1));P.pos.set(e.from.x+(e.to.x-e.from.x)*f,e.from.y+(e.to.y-e.from.y)*u,e.from.z+(e.to.z-e.from.z)*f);if(e.t>=1){endClimb();P.pos.copy(e.to);const s=motor.support(P.pos,.6,.8);if(s.hit){P.pos.y=s.y;motor.grounded=true;P.grounded=true}motor.resolve(P.pos,STAND,false)}return}
-  const y=input.axis().y,v=y*(input.down('sprint')?3.3:2.5);k.s+=v*dt;P.speed=Math.abs(v);k.in=Math.min(1,k.in+dt*5);a.copy(k.line);a.y+=k.s;P.pos.lerpVectors(k.from,a,smooth(k.in));if(k.in<1)k.from.y+=v*dt;
-  k.rung+=Math.abs(v)*dt;if(k.rung>.55){k.rung=0;bus.emit('player:step',{surface:'wood',speed:2,crouched:false,pos:P.pos,climb:true});P.makeNoise(3,'step')}
+  const y=input.axis().y,v=y*(input.down('sprint')?k.k.fast||3.3:k.k.speed||2.5);k.s+=v*dt;P.speed=Math.abs(v);k.in=Math.min(1,k.in+dt*5);a.copy(k.line);a.y+=k.s;P.pos.lerpVectors(k.from,a,smooth(k.in));if(k.in<1)k.from.y+=v*dt;
+  k.rung+=Math.abs(v)*dt;if(k.rung>.55){k.rung=0;bus.emit('player:step',{surface:k.k.surface||'wood',speed:2,crouched:false,pos:P.pos,climb:true});P.makeNoise(3,'step')}
   if(input.pressed('jump')&&k.in>=1){P.pos.addScaledVector(k.n,.1);return endClimb(k.n.x*3.2,2.6,k.n.z*3.2)}
   if(input.pressed('crouch'))return endClimb(k.n.x*.6,0,k.n.z*.6);
   if(k.s<=.02&&y<0){k.s=0;a.copy(k.k.bottom);P.pos.copy(a);endClimb();const s=motor.support(P.pos,1,1.2);if(s.hit){P.pos.y=s.y;motor.grounded=P.grounded=true}motor.resolve(P.pos,STAND,false);return}

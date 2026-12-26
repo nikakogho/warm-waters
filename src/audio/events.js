@@ -38,7 +38,7 @@ export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o
  on('weapon:hit',({part,killed})=>play(killed?'hit_kill':part==='head'?'hit_head':'hit'));
  on('grenade:thrown',({pos,by})=>{if(pos&&by!=='player')at('grenade_pin',pos);else play('throw')});
  // --- the player's body
- on('player:step',({surface,speed=3,crouched,pos,climb})=>{if(climb)return play('climb');const v=crouched?.32:Math.max(.5,Math.min(1.5,speed/4.2));play('step_'+surf(surface),{volume:v*.8,pitch:rnd(.95,1.05)*(crouched?.93:1)});if(speed>5&&Math.random()<.6)play('cloth',{volume:.8})});
+ on('player:step',({surface,speed=3,crouched,pos,climb})=>{if(climb)return play(surface==='metal'?'rung':'climb');const v=crouched?.32:Math.max(.5,Math.min(1.5,speed/4.2));play('step_'+surf(surface),{volume:v*.8,pitch:rnd(.95,1.05)*(crouched?.93:1)});if(speed>5&&Math.random()<.6)play('cloth',{volume:.8})});
  on('player:jump',()=>{play('jump');if(Math.random()<.4)play('vox_effort',{volume:.35,pitch:1.55})});
  on('player:land',({speed=5,surface})=>{const v=Math.max(.25,Math.min(1.4,speed/9));play('land',{volume:v});play('step_'+surf(surface),{volume:v})});
  on('player:slide',()=>{play('cloth',{volume:2,pitch:.8});play('step_dirt',{volume:1.3,pitch:.7})});on('player:mantle',()=>{play('cloth',{volume:1.6});play('climb',{volume:.8});play('vox_effort',{volume:.4,pitch:1.5})});

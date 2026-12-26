@@ -20,6 +20,7 @@ export function thinkCalm(A,e,dt){
  if(e.chatCd<=0&&e.pathless!==1)for(const q of A.enemies)if(q!==e&&q.alive&&!q.chat&&q.chatCd<=0&&(q.state==='post'||q.state==='patrol')&&d3(q.pos,e.pos)<3.4&&A.los(e.eye,q.eye)){
   const T=e.route.length>1||q.route.length>1?rnd(7,13):rnd(40,90);for(const[a,b]of[[e,q],[q,e]]){a.chat=b;a.chatT=T;a.talkT=a===e?0:3;a.speaks=a===e;a.lookT=rnd(4,8);a.glanceT=0;halt(A,a)}return}
  if(e.state==='return'){if(e.arrived&&!e.waiting)home(A,e);else e.faceYaw=null;return}
+ if(e.duty&&e.duty(A,e,dt)!==false)return; // a fixed job (ai/watch.js): timed rounds, a man at a screen, a sleeper
  if(e.state==='patrol'){if(e.path||e.waiting){e.faceYaw=null;return}
   if(e.moving){e.moving=false;e.wait=rnd(2,6);e.lookT=.3;e.baseYaw=e.yaw}               // reached a waypoint: pause, look about
   if(e.wait>0){glance(A,e,dt,e.baseYaw,1.3,1.2,2.6);return}
@@ -35,7 +36,7 @@ export function goHome(A,e){e.curious=false;e.body=null;e.crouch=false;e.actor.a
 export function thinkInvestigate(A,e,dt){
  if(e.rate>0){e.stim.copy(e.mem.pos);e.faceYaw=yawTo(e.pos,e.stim);if(e.awareness<.9&&d2(e.pos,e.goal)>1&&A.t-e.goalAt>1.5&&d2(e.goal,e.stim)>3){go(A,e,e.stim,1.9);e.goalAt=A.t}}
  else if(e.phase==='walk'){e.faceYaw=null;if(d2(e.goal,e.stim)>3.5&&A.t-e.goalAt>1.2){go(A,e,e.stim,1.9);e.goalAt=A.t}}
- if(e.phase==='walk'&&e.arrived&&!e.waiting){e.phase='look';e.wait=rnd(4,6.5);e.lookT=.2;e.baseYaw=e.yaw}
+ if(e.phase==='walk'&&e.arrived&&!e.waiting){e.phase='look';e.wait=e.lookFor||rnd(4,6.5);e.lookFor=0;e.lookT=.2;e.baseYaw=e.yaw}
  if(e.phase==='look'){if(d2(e.goal,e.stim)>3.5){e.phase='walk';go(A,e,e.stim,1.9);e.goalAt=A.t;return}e.wait-=dt;if(e.rate<=0)glance(A,e,dt,e.baseYaw,2.2,.9,1.7);if(e.wait<=0&&e.awareness<.85){A.bark(e,'nothing');e.wary=true;goHome(A,e)}}
  if(e.st>45)goHome(A,e)}
 // Search: one shared area, every man claims the point farthest from the others' claims, the circle widens with time.

@@ -16,7 +16,7 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
  bus.on('outpost:cleared',()=>{cleared=true});bus.on('alarm:disabled',e=>used.add('alarm:'+e.id));bus.on('captive:freed',e=>used.add('cage:'+e.id));
  function score(i){if(used.has(key(i)))return 0;a.copy(i.pos).sub(P.pos);const dy=a.y;if(dy<-1.6||dy>2)return 0;const hd=Math.hypot(a.x,a.z);if(hd>i.radius)return 0;if(i.enabled&&!i.enabled())return 0;
   a.set(i.pos.x,i.pos.y+(FACE[i.kind]??1),i.pos.z);b.set(P.pos.x,P.pos.y+(P.crouched?1:1.6),P.pos.z);a.sub(b).normalize();f.set(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch));const dot=a.dot(f);if(hd>1.1&&dot<.45)return 0;if(hd<=1.1&&dot<-.5)return 0;
-  if(hd>.9){a.set(i.pos.x,i.pos.y+1,i.pos.z);if(!ctx.physics.lineOfSight(b,a)){a.y+=.7;if(!ctx.physics.lineOfSight(b,a)){a.y-=1.15;if(i.kind!=='cage'||!ctx.physics.lineOfSight(b,a))return 0}}}return 1.4-hd/i.radius*.6+dot*.8}
+  if(hd>.9&&!i.blind){a.set(i.pos.x,i.pos.y+1,i.pos.z);if(!ctx.physics.lineOfSight(b,a)){a.y+=.7;if(!ctx.physics.lineOfSight(b,a)){a.y-=1.15;if(i.kind!=='cage'||!ctx.physics.lineOfSight(b,a))return 0}}}return 1.4-hd/i.radius*.6+dot*.8}
  function use(i){const pos=i.pos.clone?i.pos.clone():i.pos,payload={kind:i.kind,id:i.id,pos,index:i.index};
   if(i.onUse){if(i.once!==false)used.add(key(i));i.onUse()}else if(i.kind!=='talk')used.add(key(i));
   if(i.kind==='medkit')P.medkits=Math.min(P.maxMedkits,P.medkits+1);if(i.kind==='ammo'){ctx.weapons?.addAmmo?.();P.rocks=5}

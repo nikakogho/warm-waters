@@ -17,7 +17,8 @@ export class Physics{
  // like raycast, for things that fly through glass: breaks panes on the way (world sets onGlass) and reports what lies behind
  shot(o,d,max=500){for(let i=0;i<6;i++){const h=this.raycast(o,d,max);if(!h?.part||!this.onGlass?.(h.part,h.point))return h}return this.raycast(o,d,max)}
  raycastAll(o,d,max=500){ray.origin.copy(o);ray.direction.copy(d).normalize();return this.bvh.raycast(ray,THREE.DoubleSide,0,max).sort((a,b)=>a.distance-b.distance)}
- lineOfSight(a,b){v2.subVectors(b,a);const l=v2.length();if(l<.01)return true;ray.origin.copy(a);ray.direction.copy(v2).divideScalar(l);const h=this.bvh.raycastFirst(ray,THREE.DoubleSide,0,l-.05);if(!h)return true;if(!this.partOf.has(h.faceIndex))return false;return !this.bvh.raycast(ray,THREE.DoubleSide,0,l-.05).some(q=>!this.partOf.has(q.faceIndex))} // sight passes window glass
+ lineOfSight(a,b){v2.subVectors(b,a);const l=v2.length();if(l<.01)return true;ray.origin.copy(a);ray.direction.copy(v2).divideScalar(l);const h=this.bvh.raycastFirst(ray,THREE.DoubleSide,0,l-.05);if(!h)return true;if(!this.clear(h.faceIndex))return false;return !this.bvh.raycast(ray,THREE.DoubleSide,0,l-.05).some(q=>!this.clear(q.faceIndex))} // sight passes window glass
+ clear(i){const p=this.partOf.get(i);return p!==undefined&&!p.includes('#door')} // a part one can see through: panes, not door leaves
  groundAt(x,z,fromY=300){return this.raycast(new THREE.Vector3(x,fromY,z),new THREE.Vector3(0,-1,0),600)}
  // pos = feet. Mutates pos and vel. Caller applies gravity. Returns {grounded,normal,surface,hitWall}
  moveCapsule(pos,vel,r,h,dt,step=.45){const steps=Math.min(8,Math.max(1,Math.ceil(vel.length()*dt/(r*.5))));let res={grounded:false,normal:null,hitWall:false};
