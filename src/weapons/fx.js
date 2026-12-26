@@ -70,9 +70,11 @@ gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-vAdd));}`});
  const cg=new THREE.CylinderGeometry(.0056,.006,.038,10).rotateX(Math.PI/2),cas=new THREE.InstancedMesh(cg,new THREE.MeshStandardMaterial({color:0xd6a24a,metalness:.85,roughness:.35,envMap:W.env}),CAS);cas.frustumCulled=false;cas.name='casings';for(let i=0;i<CAS;i++)cas.setMatrixAt(i,Z0);cas.count=0;scene.add(cas);const C=[...Array(CAS)].map(()=>({p:V(),v:V(),q:new THREE.Quaternion(),w:V(),t:-1,s:1,rest:false,hit:null}));let ci=0,cUsed=0;
  // --- lights: always present so material programs never change
  const muzzleL=new THREE.PointLight(0xffb060,0,14,2),fireL=new THREE.PointLight(0xff7a28,0,26,2);scene.add(muzzleL,fireL);let ml=0,mlT=1,boom=0,boomP=V(),fireI=0;
- const nrm=V(),tan=V(),bit=V();const basis=k=>{tan.set(k.y,k.z,k.x).cross(k).normalize();bit.crossVectors(k,tan)};
+ const nrm=V(),tan=V(),bit=V(),UPN=V(0,1,0);const basis=k=>{tan.set(k.y,k.z,k.x).cross(k).normalize();bit.crossVectors(k,tan)};
  const cone=(k,sp,s)=>{const a=R()*6.28,q=Math.sqrt(R())*sp;return v2.copy(k).addScaledVector(tan,Math.cos(a)*q).addScaledVector(bit,Math.sin(a)*q).normalize().multiplyScalar(s)};
- const F={P,decal,muzzleL,fireL,count:()=>n,
+ const F={P,decal,
+  // marks on something that is gone go with it; a burst without a mark
+  wipe(c,r){let hit=false;for(let i=0;i<dUsed;i++){dec.getMatrixAt(i,m4);v1.setFromMatrixPosition(m4);if(v1.distanceToSquared(c)<r*r){dec.setMatrixAt(i,Z0);hit=true}}if(hit)dec.instanceMatrix.needsUpdate=true},puffs(p,surface){const i=di,u=dUsed;F.impact(p,UPN,surface,1.3);if(di!==i){dec.setMatrixAt(i,Z0);di=i;dUsed=u;dec.count=Math.max(1,u)}},muzzleL,fireL,count:()=>n,
   impact(p,k,surface='stone',power=1){const S=SURF[surface]||SURF.stone,[r,gr,b]=S.c;nrm.copy(k);basis(nrm);const x=p.x+k.x*.02,y=p.y+k.y*.02,z=p.z+k.z*.02;
    if(S.d>=0)decal(p,k,S.d===0&&R()<.4?1:S.d,S.s*rr(.85,1.25)*(.7+power*.4),S.t);
    if(surface==='water'){for(let i=0;i<10;i++){cone(nrm,.45,rr(1.5,4));P(x,y,z,v2.x,v2.y,v2.z,rr(.35,.7),.018,.01,.8,.9,.95,.7,0,14,9.8,0)}P(x,y,z,0,.1,0,.6,.06,.5,.8,.88,.92,.5,0,10);return}

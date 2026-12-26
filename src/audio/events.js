@@ -46,7 +46,18 @@ export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o
  on('player:land',({speed=5,surface})=>{const v=Math.max(.25,Math.min(1.4,speed/9));play('land',{volume:v});if(surface!=='snow')play('step_'+surf(surface),{volume:v})});
  on('player:slide',()=>{play('cloth',{volume:2,pitch:.8});play('step_dirt',{volume:1.3,pitch:.7})});on('player:mantle',()=>{play('cloth',{volume:1.6});play('climb',{volume:.8});play('vox_effort',{volume:.4,pitch:1.5})});
  on('player:zip',({on})=>{S.zip?.stop?.(.15);S.zip=on?play('zipline'):null;if(!on)play('land',{volume:.6})});
- on('player:melee',({hit})=>{play('melee_swing');if(hit)play('melee_hit',{delay:.08})});
+ // --- things that break, doors kicked in, men who give up: layered from the sounds above
+ const O={occlude:false},spill=(n,p,k,v,lo,hi)=>{for(let i=0;i<k;i++)at(n,p,{...O,volume:v*rnd(.35,.8),pitch:rnd(lo,hi),delay:.07+i*.07+rnd(0,.07)})};
+ on('object:break',({kind,material,pos})=>{if(!pos)return;const big=kind==='crate'||kind==='door';
+  if(material==='wood'){at('door_wood',pos,{...O,volume:big?3.2:2,pitch:big?.85:1.25});at('impact_wood',pos,{...O,volume:1.5,pitch:.7});spill('impact_wood',pos,big?6:3,.6,.8,1.5)}
+  else if(material==='clay'){at('impact_brick',pos,{...O,volume:1.4,pitch:.8});spill('impact_plaster',pos,5,.8,.9,1.5)}
+  else{at('impact_glass',pos,{...O,volume:kind==='lamp'?1.4:1,pitch:material==='ceramic'?.7:rnd(.95,1.2)});spill('impact_glass',pos,3,.4,material==='ceramic'?.8:1.3,material==='ceramic'?1.1:1.9)}});
+ on('object:crack',({material,pos})=>pos&&at(material==='wood'?'impact_wood':'impact_brick',pos,{...O,volume:.8,pitch:.75}));
+ on('door:kick',({pos})=>{if(!pos)return;at('impact_wood',pos,{...O,volume:2.2,pitch:.5});at('door_wood',pos,{...O,volume:4,pitch:.75,delay:.03})});
+ on('enemy:disarmed',({pos,quiet})=>{if(!pos||quiet)return;at('impact_metal',pos,{...O,volume:.5,pitch:.7,delay:.35});at('impact_wood',pos,{...O,volume:.5,pitch:.8,delay:.42})});
+ on('enemy:surrender',({enemy})=>vox(enemy,'vox_relief',2));on('enemy:tied',({pos})=>{if(pos)for(let i=0;i<3;i++)at('cloth',pos,{...O,volume:2,pitch:.8+i*.12,delay:i*.22})});
+ on('enemy:freed',({enemy,pos})=>{const q=pos||enemy?.pos;if(q)at('cloth',q,{volume:2})});on('enemy:slip',({pos})=>pos&&at('cloth',pos,{volume:2,pitch:1.2}));
+ on('player:melee',({hit,kind})=>{play('melee_swing',{pitch:kind==='kick'?.7:1});if(hit&&kind!=='kick')play('melee_hit',{delay:.08})});
  on('player:struggle',({phase,enemy})=>{if(phase==='push')return play('cloth',{volume:1.1,pitch:rnd(.85,1.1)});if(phase==='start'){play('melee_hit',{volume:.7});return vox(enemy,'vox_pain',.6)}play('melee_hit',{pitch:phase==='win'?1.05:.85});if(phase==='win')vox(enemy,'vox_pain',.9)});
  on('player:takedown',({enemy})=>{if(enemy?.pos)S.voice.set(enemy.id??enemy,E().ac.currentTime+3);play('takedown')});
  on('player:damaged',({amount=10})=>{play('hurt',{volume:Math.min(1.3,.6+amount/40)});if(amount>14&&Math.random()<.5)play('vox_pain',{volume:.28,pitch:1.5});A.mixer.duck(.25,.3)});

@@ -16,7 +16,7 @@ export function level(G){const V=(x,z,y)=>new THREE.Vector3(x,y??G.ground(x,z),z
  const facing=o=>({pos:at(o.at),yaw:o.look?look(...xz(o.at).slice(0,2),...o.look):0});
  const pick=(k,id)=>{const f=fixed[k].find(f=>f.id===id);if(!f)throw new Error('no '+id+' among the '+k+' of this map');return f};
  const layout=m=>{const o={playerSpawn:facing(m.spawn),extraction:{pos:at(m.exit||m.spawn.at)},goals:{},
-   enemySpawns:(m.enemies||[]).map(e=>({id:e.id,...facing(e),type:e.type,...e.loot&&{loot:e.loot},...e.as&&{look:e.as},patrol:e.patrol?[e.at,...e.patrol].map(at):[]})),
+   enemySpawns:(m.enemies||[]).map(e=>({id:e.id,...facing(e),type:e.type,...e.loot&&{loot:e.loot},...e.as&&{look:e.as},...e.surrender!==undefined&&{surrender:e.surrender},patrol:e.patrol?[e.at,...e.patrol].map(at):[]})),
    reinforcementSpawns:(m.reinforcements?.from||[]).map(facing),reinforcementKinds:m.reinforcements?.kinds||null,rally:null,
    alarms:(m.alarms||[]).map(id=>pick('alarms',id)),cages:Object.entries(m.captives||{}).map(([id,who])=>({...pick('cages',id),who})),
    ammoCrates:(m.ammo||[]).map(at),medkits:(m.medkits||[]).map(at),explosives:(m.barrels||[]).map(b=>({id:b.id,pos:at(b.at)})),intel:(m.papers||[]).map(p=>({id:p.id,pos:at(p.at)})),radios:(m.radios||[]).map(p=>({id:p.id,pos:at(p.at)}))};
