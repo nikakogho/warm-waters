@@ -31,9 +31,10 @@ export const CUPS={
  dontShoot:{who:'soldier2',en:'Don\'t shoot. Don\'t. That\'s it.',say:'Не стреляй. Не стреляй, всё.',dir:'hurt, frightened'},
  tula:{who:'young',en:'My mother\'s in Tula.',say:'У меня мать в Туле.',dir:'hurt, frightened'},
  drop:{who:'soldier3',en:'Drop it. Drop it, I said.',say:'Брось. Брось, говорю.',dir:'low, tense'},
- rag:{who:'sergeant',en:'Pick up that rifle, you rag!',say:'Подними автомат, тряпка!',dir:'shouting'},
+ rag:{who:'soldier4',en:'Pick up that rifle, you rag!',say:'Подними автомат, тряпка!',dir:'shouting'},
  give:{who:'soldier',en:'Give it! Give it!',say:'Отдай! Отдай!',dir:'struggling'},
  hold:{who:'soldier4',en:'Hold fire! You\'ll hit him!',say:'Не стрелять! Своего заденешь!',dir:'shouting'},
  knife:{who:'soldier2',en:'Ah! A knife! She has a knife!',say:'А! Нож! У неё нож!',dir:'cry of pain'},
  shift:{who:'young',en:'I\'m off shift!',say:'Я не на смене!',dir:'panicking'}};
-export const NAMES={belsky:'Major Belsky',nanuli:'Nanuli',tako:'Tako',sergeant:'Sergeant',soldier:'Soldier',soldier2:'Soldier',soldier3:'Soldier',soldier4:'Soldier',young:'Soldier'}; // used only where the game has no voice player
+// the same recordings when they come up as shouts in the fight, where the subtitle shows both languages
+export const CUPS_SHOUTS=Object.fromEntries(['drop','hold','rag','dontShoot','tula','shift'].map(k=>[k,{...CUPS[k],en:`${CUPS[k].say} (${CUPS[k].en})`}]));

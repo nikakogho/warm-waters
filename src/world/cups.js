@@ -134,6 +134,6 @@ export async function create(ctx){const{scene,renderer,bus}=ctx,V=(x,y,z)=>new T
   cups:{doors:D,light,prop,sills},play:null,
   init(){light.init();world.play.init()},
   reset(){D.reset();world.play.reset()},snapshot:()=>world.play.snapshot(),restore:s=>world.play.restore(s),takeAlive:(A,e,dt)=>world.play.takeAlive(A,e,dt),shots:(...a)=>world.play.shots(...a),speak:(...a)=>world.play.speak(...a),
-  update(dt,raw){if(far){far=false;for(const s of[scene,ctx.cine?.bg])s?.traverse(o=>{if(/^gondola/.test(o.name))o.visible=false})}mats.shared.uTime.value+=raw||0;leafTime.value=mats.shared.uTime.value;lod.update();scan.update();D.update(dt);prop.update(dt);world.play.update(dt,raw)},
+  update(dt,raw){if(far){far=false;for(const s of[scene,ctx.cine?.bg])s?.traverse(o=>{if(/^(gondola|far-water|landmarks)/.test(o.name))o.visible=false;if(/^far-(terrain|city)/.test(o.name)){o.position.y-=16;o.updateMatrix()}if(o.name==='far-terrain')o.material.color.setRGB(.30,.33,.42)})}mats.shared.uTime.value+=raw||0;leafTime.value=mats.shared.uTime.value;lod.update();scan.update();D.update(dt);prop.update(dt);world.play.update(dt,raw)},
   lateUpdate(dt,raw){world.play.lateUpdate(dt,raw)}};
  world.colliders=C.build();world.play=cupsPlay(ctx,world,{D,light,prop,V});return world}
