@@ -3,14 +3,14 @@
 // Guards open what is in their way and it falls shut behind them. nav must be built with every leaf away: call prep() before, reset() after.
 import * as THREE from 'three';
 import {L} from './textures.js';
-import {Batch} from './batch.js';
-const LOOK={wood:{t:.05,s:'wood',noise:3,c:0xcfc3a0},padded:{t:.09,s:'wood',noise:1.6,c:0x5a3a30},steel:{t:.07,s:'metal',noise:5,c:0xb09a92},pressure:{t:.14,s:'metal',noise:9,c:0xa9a48e},mesh:{t:.04,s:'metal',noise:3,c:0x6a4a36}},SWING=1.75;
+import {Batch,shade} from './batch.js';
+const LOOK={wood:{t:.05,s:'wood',noise:3,c:0xa89f72},padded:{t:.09,s:'wood',noise:1.6,c:0x4a322c},steel:{t:.07,s:'metal',noise:5,c:0xa89c84},pressure:{t:.14,s:'metal',noise:9,c:0xa89c84},mesh:{t:.04,s:'metal',noise:3,c:0x6a4a36}},SWING=1.75;
 export function doors(ctx,G,C,list){const{physics,bus}=ctx,D=list.map(q=>({...q,part:LOOK[q.kind].s+'#door:'+q.id,open:false,locked:false,t:0,auto:0,pos:new THREE.Vector3(q.x,q.y,q.z)})),by=new Map(D.map(d=>[d.id,d]));
  for(const d of D){const K=LOOK[d.kind],T=K.t;C.box(d.part,d.x,d.y,d.z,d.alongX?d.w:T,d.h,d.alongX?T:d.w);
   const g=d.g=new THREE.Group(),b=d.b=new Batch({chunk:0,name:'door'}),w=d.w,h=d.h,m=L.metal;g.name='door:'+d.id;g.position.set(d.x-(d.alongX?w/2:0),d.y,d.z+(d.alongX?0:w/2));d.base=d.alongX?0:Math.PI/2;const bx=(x,y,z,a,q,c,l=m,k=K.c)=>b.box(x,y,z,a,q,c,l,k,{skip:''});
-  if(d.kind==='wood'){bx(w/2,.02,0,w-.02,h-.03,T,L.door);for(const z of[-1,1]){for(const[y,q]of[[.15,.7],[1.05,.75]])bx(w/2,y,z*T*.55,w*.62,q,.015,L.woodTrim,0xbdb08c);bx(w-.12,.98,z*.05,.03,.03,.06,L.metalWorn,0x9a8a60);bx(w-.18,.98,z*.08,.14,.025,.02,L.metalWorn,0x9a8a60)}}
+  if(d.kind==='wood'){for(let k=0;k<6;k++)bx(w/2,.02+k*.33,0,w-.02,.318,T,L.woodTrim,shade(K.c,.84+((k*7+(d.x*3|0))%5)*.05));bx(w/2,.03,0,w-.04,h-.06,T*.6,L.woodTrim,0x5a4a34);for(const z of[-1,1]){bx(w-.12,.98,z*.05,.03,.03,.06,L.metalWorn,0x9a8a60);bx(w-.18,.98,z*.08,.14,.025,.02,L.metalWorn,0x9a8a60)}}
   else if(d.kind==='padded'){bx(w/2,.02,0,w-.02,h-.03,T,L.cloth);for(const z of[-1,1])for(let j=0;j<6;j++)for(let i=0;i<4;i++)bx(.18+i*(w-.36)/3,.2+j*.32,z*T*.5,.035,.035,.02,L.metalWorn,0xb09a58);for(const z of[-1,1])bx(w-.1,.95,z*.08,.03,.18,.05,L.metalWorn,0x9a8a60)}
-  else if(d.kind==='steel'){bx(w/2,.02,0,w-.02,h-.03,T);for(const z of[-1,1]){for(const y of[.35,1.55])bx(w/2,y,z*T*.6,w-.12,.09,.03,m,0x5e6e6a);bx(w-.16,.95,z*.07,.22,.045,.03,L.metalWorn,0x8a8a80)}}
+  else if(d.kind==='steel'){bx(w/2,.02,0,w-.02,h-.03,T);for(const z of[-1,1]){for(const y of[.35,1.55])bx(w/2,y,z*T*.6,w-.12,.09,.03,m,0x8a7c66);for(const x of[.05,w-.05])bx(x,.04,z*T*.51,.07,h-.08,.006,m,0x6e4a34);bx(w/2,.03,z*T*.515,w-.06,.1,.006,m,0x5a3a28);bx(w-.16,.95,z*.07,.22,.045,.03,L.metalWorn,0x8a8a80)}}
   else if(d.kind==='mesh'){for(const[x,y,a,q]of[[.025,0,.05,h],[w-.025,0,.05,h],[w/2,0,w,.05],[w/2,h-.05,w,.05],[w/2,h*.5,w,.04]])bx(x,y,0,a,q,T);b.kind='cutout';b.quad([0,0,.005],[w,0,.005],[w,h,.005],[0,h,.005],L.grating,0x7a5a44);b.quad([w,0,-.005],[0,0,-.005],[0,h,-.005],[w,h,-.005],L.grating,0x7a5a44);b.kind='opaque'}
   else{bx(w/2,.01,0,w+.14,h+.05,T*.7);bx(w/2,.08,0,w-.06,h-.12,T);for(const z of[-1,1]){for(const y of[.45,1.5])bx(w/2,y,z*T*.56,w-.05,.13,.05,m,0x7f7a68);for(let k=0;k<12;k++){const a=k/12*6.283,q=(k+1)/12*6.283;b.beam([w/2+Math.cos(a)*.21,1.04+Math.sin(a)*.21,z*.15],[w/2+Math.cos(q)*.21,1.04+Math.sin(q)*.21,z*.15],.03,.03,m,0x8a2a1c)}for(let k=0;k<2;k++){const a=k*1.57+.4;b.beam([w/2-Math.cos(a)*.2,1.04-Math.sin(a)*.2,z*.15],[w/2+Math.cos(a)*.2,1.04+Math.sin(a)*.2,z*.15],.025,.025,m,0x8a2a1c)}b.beam([w/2,1.04,z*.05],[w/2,1.04,z*.16],.05,.05,m,DKK)}for(const y of[.25,1.7])bx(-.02,y,0,.1,.16,T+.06,m,0x5e5a4c)}
   ctx.scene.add(g)}
