@@ -82,4 +82,4 @@ export function createShots(ctx,cine,D){
    for(const c of s.cast||[]){const q=V(c.at[0],0,c.at[1]);q.y=gy(q.x,q.z,l.y+3);const a=D.spawn(c.type,{look:c.look,seed:c.at[0]*7|0},q,face(q,V(c.to[0],0,c.to[1])));a.setWeaponVisible?.(false);a.play?.(c.anim||'idle')}}};
  if(W.map==='vera'&&W.mats)veraShots(S,ctx,D);
  const L=(id,seconds)=>({id,seconds,lines:[]});
- return{shots:S,fallback:{intro:[L('river',9),L('domes',9),L('church',8),L('overlook',9)],outro:[L('flag',8),L('supra',8),L('bridge',6)]}}}
+ Object.assign(S,ctx.world.shots?.(D));return{shots:S,fallback:{intro:[L('river',9),L('domes',9),L('church',8),L('overlook',9)],outro:[L('flag',8),L('supra',8),L('bridge',6)]}}}

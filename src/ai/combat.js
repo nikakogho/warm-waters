@@ -27,7 +27,7 @@ export function assign(A){const S=A.squad,age=A.t-S.t,D=A.D,L=[];let guards=0,fl
   else if(!wantHunt&&flank<D.flankers&&L.length>1&&A.combatT>4&&e.role==='hold'&&e.flankCd<=0&&e!==L[0]){const d=d2(e.pos,S.pos);if(d>9&&d<55){sameRole(e,'flank');e.flankSide=flank%2?-A.flankSign:A.flankSign;flank++;A.bark(e,'flank')}}}
  // pull distant guards in one at a time as the fight drags on or thins out
  A.pullT-=1;if(guards&&(A.pullT<=0||L.length<3)){A.pullT=9;let g=null,gd=1e9;for(const e of A.enemies)if(e.alive&&e.state==='combat'&&e.role==='guard'){const d=d2(e.pos,S.pos);if(d<gd){gd=d;g=e}}if(g){sameRole(g,'hold')}}}
-export function thinkCombat(A,e,dt){const S=A.squad,T=TYPES[e.type],age=A.t-S.t;e.flankCd-=dt;e.spotCd-=dt;e.pt2-=dt;
+export function thinkCombat(A,e,dt){if(A.ctx.world.takeAlive?.(A,e,dt))return;const S=A.squad,T=TYPES[e.type],age=A.t-S.t;e.flankCd-=dt;e.spotCd-=dt;e.pt2-=dt;
  if(S.known&&S.t>e.mem.t+.3){e.mem.pos.copy(S.pos);e.mem.vel.copy(S.vel);e.mem.t=S.t}
  if(e.busyT>0)return;if(!e.role)assign(A);
  const d=d2(e.pos,e.mem.pos);

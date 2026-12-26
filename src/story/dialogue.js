@@ -22,5 +22,5 @@ export class Dialogue{
   if((this.wait-=dt)>0)return;
   if(c){if(c.i<c.lines.length)return this.speak(c);this.cur=null;this.wait=c.p===0?.3:.9;c.end?.(true);return}
   while(this.queue.length){const q=this.queue.shift();if(this.now-q.t0>q.ttl||q.valid&&!q.valid()){q.end?.(false);continue}q.i=0;this.cur=q;return this.speak(q)}}
- speak(c){const[speaker,text,info]=c.lines[c.i++],s=this.seconds(text,speaker);this.wait=s+.18;this.say(speaker,text,s,{channel:c.channel||'radio',id:c.id,...info})}
+ speak(c){const[speaker,text,info]=c.lines[c.i++],s=this.seconds(text,speaker,info?.voice);this.wait=s+.18;this.say(speaker,text,s,{channel:c.channel||'radio',id:c.id,...info})}
 }

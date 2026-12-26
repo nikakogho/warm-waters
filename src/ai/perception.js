@@ -35,7 +35,7 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
 const LOUD=/shot|gun|explo|grenade|fight/,STEP=/step|foot|run|walk|land|jump|slide/;
 const last={kind:'',t:-9,x:0,z:0};
 export function hear(A,pos,radius,kind='noise',src=null){if(!(radius>0)||!A.running)return;
- if(last.kind===kind&&A.t-last.t<.08&&Math.abs(last.x-pos.x)+Math.abs(last.z-pos.z)<1.5)return; // the same sound arriving by two routes
+ if(last.kind===kind&&Math.abs(A.t-last.t)<.08&&Math.abs(last.x-pos.x)+Math.abs(last.z-pos.z)<1.5)return; // the same sound arriving by two routes
  last.kind=kind;last.t=A.t;last.x=pos.x;last.z=pos.z;
  const loud=LOUD.test(kind),step=STEP.test(kind);let near=null,nd=1e9;
  for(const e of A.enemies){if(!e.alive||e===src||A.apart(e.pos,pos))continue;let d=d3(e.eye,pos)*(e.asleep?2:1);if(d>radius)continue;
@@ -44,6 +44,6 @@ export function hear(A,pos,radius,kind='noise',src=null){if(!(radius>0)||!A.runn
   if(loud){A.heardFight(e,pos,d,kind);continue}
   if(e.state==='combat'||e.state==='alarm'){if(A.t-e.lastSeen>1.5&&s>.25&&step){remember(A,e,pos,1+d*.12);A.report(e,true)}continue}
   if(step){e.awareness=Math.min(Math.max(e.awareness,.72),e.awareness+.05+.22*s);if(e.awareness>.3){e.stim.copy(pos);e.stim.x+=rnd(-1,1)*d*.1;e.stim.z+=rnd(-1,1)*d*.1;e.calmT=0;e.heard=kind}}
-  else{e.awareness=Math.max(e.awareness,.4+.12*s);e.calmT=0;e.stim.copy(pos);e.heard=kind;if(d<nd){nd=d;near=e}}}
+  else{e.awareness=Math.max(e.awareness,.4+.12*s);e.calmT=0;e.stim.copy(pos);e.heard=kind;if(d<nd&&e.type!=='sniper'&&!e.yielded){nd=d;near=e}}} // a sniper stays at his post, so he is never the one sent
  // a thrown rock or a thud: the closest one goes to look, the rest only turn their heads
  if(near&&near.state!=='search'){near.awareness=Math.max(near.awareness,.66);near.curious=true}}

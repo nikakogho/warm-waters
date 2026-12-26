@@ -46,7 +46,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   const M=ctx.world.markers,kinds=M.reinforcementKinds||['rifleman'],rally=M.rally||M.flag?.pos;for(let i=0;i<w.count;i++){const s=use[i%use.length],p=A.paths.near(s.p,3.5,new Vector3()),e=make({id:'r'+(A.enemies.length),type:kinds[i%kinds.length],yaw:s.s.yaw||0,patrol:[]},p,true);e.wary=true;if(rally)e.home=A.paths.near(rally,12,new Vector3());
    if(A.squad.known||A.level==='combat'){e.mem.pos.copy(A.squad.t>0?A.squad.pos:A.P.pos);e.mem.t=A.squad.t;A.engage(e,{quiet:true})}else startSearch(A,A.search.center.lengthSq()?A.search.center:e.home,[e])}
   bus.emit('reinforcements',{count:w.count,pos:use[0].p.clone()})};
- A.checkCleared=()=>{if(clearedSent||A.alive>0||!A.running)return;if(A.pending.length){for(const w of A.pending)w.t=Math.min(w.t,A.t+4);return}clearedSent=true;bus.emit('outpost:cleared')};
+ A.checkCleared=()=>{if(clearedSent||ctx.mission?.noClear||A.alive>0||!A.running)return;if(A.pending.length){for(const w of A.pending)w.t=Math.min(w.t,A.t+4);return}clearedSent=true;bus.emit('outpost:cleared')};
  const liveAlarm=e=>{let b=null,bd=75;for(const al of ctx.world.markers.alarms||[]){if(A.off.has(al.id)||A.badAlarm.has(al.id)||A.apart(al.pos,e.pos))continue;const d=d2(al.pos,e.pos);if(d<bd){bd=d;b=al}}return b&&{al:b,d:bd}};A.liveAlarm=liveAlarm;
  const runner=()=>{if(A.raised||runnerCd>0||(A.level!=='combat'&&!A.bodyAlarm))return;let best=null,bs=1e9;for(const e of A.enemies){if(!e.alive)continue;if(e.state==='alarm')return;if(e.shoutT>0||e.stagger>0||e.type==='heavy'||e.type==='sniper'||(e.state!=='combat'&&e.state!=='search'))continue;const n=liveAlarm(e);if(!n)continue;const s=n.d+(e.sees>0?14:0)+(d2(e.pos,A.squad.pos)<10?10:0);if(s<bs){bs=s;best={e,al:n.al}}}
   if(best){runnerCd=12;A.bodyAlarm=false;sendRunner(A,best.e,best.al)}else runnerCd=2};
@@ -91,6 +91,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    let top=0,fighting=false;
    for(let i=0;i<A.enemies.length;i++){const e=A.enemies[i];if(!e.alive){if(e.yielded)yields.tick(e,dt);continue}e.st+=dt;e.stagger-=dt;if(e.busyT>0)e.busyT-=dt;
     if(e.held){fighting=true;top=2;e.path=null;e.speedWant=0;e.mem.pos.copy(A.P.pos);e.mem.t=A.t;e.faceYaw=yawTo(e.pos,A.P.pos);move(A,e,dt);continue}
+    if(e.script&&e.script(e,dt)){if(!e.ghost)move(A,e,dt);continue} // a mission's script has him (winter/finale.js); ghost: it moves him too
     if(e.shoutT>0&&(e.shoutT-=dt)<=0)shout(e);
     e.pt-=dt;if(e.pt<=0){const h=e.state==='combat'?.11:.14,step=h-e.pt;e.pt=h;e.busy=!!e.chat;look(A,e,Math.min(step,.3));if(e.freeing&&e.state==='search')yields.free(e,Math.min(step,.3));else if(e.alive)THINK[e.state](A,e,Math.min(step,.3));if(e.state==='combat'||e.disarmed&&e.state==='alarm')yields.consider(e,Math.min(step,.3));if(!e.alive)continue;if(e.type==='officer')radio(e,step)}
     if(e.state==='combat'){fighting=true;const run=e.path&&e.speedWant>3.2&&!e.canShoot;e.faceYaw=run?null:yawTo(e.pos,e.mem.pos);if(run)e.actor.aimAt?.(null);else e.actor.aimAt?.(e.sees>0?A.P.chest:v.copy(e.mem.pos).setY(e.mem.pos.y+1.2));fireControl(A,e,dt,e.canShoot&&e.busyT<=0)}

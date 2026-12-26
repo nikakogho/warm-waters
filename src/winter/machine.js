@@ -1,0 +1,12 @@
+// The piste machine: red cab, tracks, a blade as wide as the gallery door. put(x,z,yaw) sets it on the snow; side(k) is the step beside the cab.
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+export function createMachine(ctx,ground){const G=new THREE.Group(),col=(g,hex)=>{g=g.toNonIndexed();const c=new THREE.Color(hex),n=g.attributes.position.count,a=new Float32Array(n*3);for(let i=0;i<n;i++)c.toArray(a,i*3);g.setAttribute('color',new THREE.BufferAttribute(a,3));g.deleteAttribute('uv');return g};
+ const box=(sx,sy,sz,x,y,z,c,rx=0)=>col(new THREE.BoxGeometry(sx,sy,sz).rotateX(rx).translate(x,y,z),c),R=0xa8261c,D=0x1c1e20,M=0x6a6e70,g=[];
+ for(const s of[-1,1]){g.push(box(1.05,.62,4.4,s*1.35,.42,0,D),box(1.07,.30,.6,s*1.35,.62,-2.3,D,.5),box(1.07,.30,.6,s*1.35,.62,2.3,D,-.5));for(let i=0;i<14;i++)g.push(box(1.12,.07,.09,s*1.35,.76,-2.1+i*.32,M));g.push(box(.55,.08,1.3,s*1.98,1.02,-.5,M),box(.05,.05,1.3,s*2.0,2.05,-.5,M),box(.05,1.0,.05,s*2.0,1.55,.12,M))}
+ g.push(box(1.7,.7,4.1,0,.95,.1,R),box(2.2,.35,1.9,0,1.45,-.55,R),box(2.2,.9,.10,0,1.95,.42,R),box(2.3,.14,2.1,0,3.02,-.55,R));for(const x of[-1.08,1.08]){g.push(box(.08,1.3,.08,x,2.35,-1.45,D),box(.08,1.3,.08,x,2.35,.4,D),box(.06,.5,1.8,x,1.85,-.55,R))}
+ g.push(box(1.9,.5,1.9,0,1.55,1.5,0x3a3d40),box(.14,.9,.14,.7,2.2,1.1,M));for(const x of[-.8,.8])g.push(box(.16,.16,1.3,x,.75,-2.9,M));
+ for(let i=0;i<6;i++){const a=i/5-.5;g.push(box(4.6,.22,.08,0,.12+i*.2,-3.5-(.25-a*a)*.7,i%2?0xc8a020:0xb89018))}
+ const b=new THREE.Mesh(mergeGeometries(g),new THREE.MeshStandardMaterial({vertexColors:true,roughness:.5,metalness:.25}));b.castShadow=b.receiveShadow=true;G.add(b);const lm=new THREE.MeshStandardMaterial({color:0x111111,emissive:0xfff0d0,emissiveIntensity:5});for(const x of[-.85,-.35,.35,.85]){const l=new THREE.Mesh(new THREE.SphereGeometry(.09,10,8),lm);l.position.set(x,3.15,-1.55);G.add(l)}
+ G.name='piste-machine';G.visible=false;ctx.scene.add(G);const n=new THREE.Vector3(),e=new THREE.Euler(0,0,0,'YXZ');
+ return{root:G,x:0,z:0,yaw:0,put(x,z,yaw){this.x=x;this.z=z;this.yaw=yaw;const s=Math.sin(yaw),c=Math.cos(yaw),f=ground(x-s*2,z-c*2),k=ground(x+s*2,z+c*2),l=ground(x-c*1.4,z+s*1.4),r=ground(x+c*1.4,z-s*1.4);G.position.set(x,(f+k+l+r)/4,z);G.rotation.copy(e.set(Math.atan2(f-k,4),yaw,Math.atan2(r-l,2.8)));G.updateMatrixWorld(true)},at(x,y,z,o=n){return o.set(x,y,z).applyMatrix4(G.matrixWorld)}}}

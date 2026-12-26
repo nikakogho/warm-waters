@@ -1,14 +1,13 @@
 // A hurt man in the snow who is carried down on the player's back (skis only). He sits and waits, talks when it goes well, falls silent when it does not.
 //   const G=createRider(ctx,ski,{pos,yaw,home:{pos,yaw},lines:GELA,onDone,onLost}); G.offer() after every reset, G.update(dt) each frame, G.knock(a,why)
 // state: 'waits' | 'rides' | 'home'. step 0 talks, 1 shaken, 2 fading, 3 silent (only breath). Numbers: MAN in player/ski-tune.js.
-import {MAN as K} from '../player/ski-tune.js';
-const cl=(v,a,b)=>v<a?a:v>b?b:v;
-// docs/missions/two-cups-and-vera-script.md, section 4. [speaker, text, seconds]; `new` lines are not in the script yet
-export const GELA={name:'Gela',found:[['Gela','Is the bar open?',2.6]],take:[['Gela','Nine. There are nine down there. I am the tenth, I don\'t count, I left.',5.2]],lifted:[['Gela','I should warn you, I had a big breakfast. On Tuesday.',4]],
- smooth:[[['Gela','My wife says I drive too fast. I would like her to see this.',4.4]],[['Gela','Left is Kobi. Right is a hole. I would take left.',4]],[['Gela','Do you know any songs? No. Nobody ever does when you need them.',4.8]],[['Gela','What did you do before pipes?',2.8],['Tako','I came forty-first.',2.2],['Gela','In what?',1.8],['Tako','In stopping.',2.2]]],
- knock:[[['Gela','Mm.',1.6]],[['Gela','That one I felt.',2.4]]],fading:[[['Gela','I\'m just closing one eye.',3]],[['Gela','Tell me something. Anything. What do you do?',3.6],['Tako','Pipes. Talk to me about pipes.',2.8],['Gela','I know nothing about pipes.',2.8],['Tako','Good. Ask me.',2.4]]],
- silent:[[null,'(He has stopped talking. Slow, shallow breathing.)',4]],back:[['Gela','...You were saying. Pipes.',3.4]],strike:[['Tako','Gela. Gela. Breathe.',2.6]],lost:[[null,'(No breathing.)',3]], // `silent`, `strike` and `lost` are new
- down:[['Gela','You can put me down now. No? All right.',3.8]]};
+import {MAN as K} from '../player/ski-tune.js';import {WINTER as W} from '../story/voices/winter.js';const cl=(v,a,b)=>v<a?a:v>b?b:v;
+// Words: story/voices/winter.js. [speaker, text, seconds, spoken line]; what nobody says has no line
+const L=(id,s)=>[W[id].who==='gela'?'Gela':'Tako',W[id].en,s,W[id]];
+export const GELA={name:'Gela',found:[L('gBar',2.6)],take:[L('gNine',5.2)],lifted:[L('gBreakfast',4)],
+ smooth:[[L('gWife',4.4)],[L('gKobi',4)],[L('gSongs',4.8)],[L('gBefore',2.8),L('gForty',2.2),L('gInWhat',1.8),L('gStopping',2.2)]],
+ knock:[[L('gMm',1.6)],[L('gFelt',2.4)]],fading:[[L('gEye',3)],[L('gTell',3.6),L('gPipes',2.8),L('gNothing',2.8),L('gAsk',2.4)]],
+ silent:[[null,'(He has stopped talking. Slow, shallow breathing.)',4]],back:[L('gSaying',3.4)],strike:[L('gBreathe',2.6)],lost:[[null,'(No breathing.)',3]],down:[L('gDown',3.8)]};
 export function createRider(ctx,ski,{pos,yaw=0,home,lines=GELA,onDone,onLost}){const{THREE,bus}=ctx,P=ctx.player,V=()=>new THREE.Vector3(),q=[],a=V();
  let actor=null,hurt=0,step=0,since=0,calm=0,gap=0,strikes=0,said={},talk=0,breath=0,lift=0,sayT=0,near=false,bye=false;
  const say=(L,cut)=>{if(!L)return;if(cut){q.length=0;sayT=Math.min(sayT,.12)}q.push(...L)},once=(k,L,cut)=>{if(said[k])return false;said[k]=1;say(L,cut);return true};
@@ -18,13 +17,15 @@ export function createRider(ctx,ski,{pos,yaw=0,home,lines=GELA,onDone,onLost}){c
    P.addInteractable({kind:'gela',id:'put',pos:home.pos.clone(),radius:6,blind:true,once:false,hold:.7,text:'Set him down',enabled:()=>S.state==='rides'&&P.speed<2.2&&P.mode==='ski'&&!ski.fall,onUse:S.put})},
   take(){if(S.state!=='waits')return false;if(P.mode!=='ski'){ctx.ui?.toast?.('Put your skis on first','warn');return false}S.state='rides';ski.man=S;ski.B.in.man=1;lift=1;said.found=1;q.length=0;say(said.take?[]:lines.take,true);said.take=1;say(said.lifted?[]:lines.lifted);said.lifted=1;talk=9;calm=9;ski.laden(true);bus.emit('rider',{kind:'take'});return true},
   put(){if(S.state!=='rides')return false;S.state='home';ski.man=null;ski.B.in.man=0;lift=1;ski.laden(false);seat(home.pos,home.yaw);bus.emit('rider',{kind:'home',hurt});onDone?.(S);return true},
+  // he is already where he should be (a save from later on)
+  home(){S.state='home';lift=0;seat(home.pos,home.yaw)},
   // a: 0..1. One knock costs at most one step, and there is time to breathe between two of them. True if it counted
   knock(a,why=''){if(S.state!=='rides'||a<=0||gap>0)return false;calm=0;gap=K.gap;
    if(step===3){if(since<K.settle||a<K.rough)return false;strikes++;S.log.push('strike '+why);if(strikes>=K.strikes){S.state='lost';ski.man=null;ski.B.in.man=0;ski.laden(false);say(lines.lost,true);bus.emit('rider',{kind:'lost',why});onLost?.(S);return true}say(lines.strike,true);breath=.9;bus.emit('rider',{kind:'strike',why});return true}
    const s0=step;hurt=Math.min(K.cap[step],hurt+a);S.log.push(why+' '+hurt.toFixed(2));set();if(step===s0&&step<2&&a>.05)say(lines.knock[a>.16?1:0],true);talk=Math.max(talk,6);return true},
   // steady roughness, per second
   wear(k,dt){if(S.state!=='rides'||step===3)return;calm=0;hurt=Math.min(K.cap[step],hurt+k*dt);set()},
-  update(dt){if(sayT>0)sayT-=dt;if(sayT<=0&&q.length){const[w,t,s]=q.shift();sayT=s+.35;ctx.ui.subtitle?.(w,t,s+.3);bus.emit('dialogue',{speaker:w||'',text:t,seconds:s,channel:'live'});S.log.push('says '+t)}
+  update(dt){if(sayT>0)sayT-=dt;if(sayT<=0&&q.length){let[w,t,s,l]=q.shift();if(l&&ctx.voice){const f=w!=='Gela'?null:S.state!=='rides'&&actor?{pos:actor.root.position}:P;s=ctx.voice.say(l,f?{follow:f,pos:f.pos}:{}).seconds}else{ctx.ui.subtitle?.(w,t,s+.3);bus.emit('dialogue',{speaker:w||'',text:t,seconds:s,channel:'live'})}sayT=s+.35;S.log.push('says '+t)}
    lift=Math.max(0,lift-dt/.9);if(!P.alive)return;
    if(S.state==='waits'){const d=pos.distanceTo(P.pos);if(d<14)once('found',lines.found);actor.aimAt(d<16?a.copy(P.pos).setY(P.pos.y+1.5):null);return}
    if(S.state==='home'){actor.aimAt(a.copy(P.pos).setY(P.pos.y+1.5));return}

@@ -30,7 +30,7 @@ export function vapour(sources,{color=[1,1,1],lit=1,near=1.5,amount=1}={}){tex??
 const v=(x,y,z)=>new THREE.Vector3(x,y,z),wind=[2.2,-.9];
 export function createVapour(ctx,bg,H){
  const W=ctx.world,gy=(x,z)=>ctx.physics.groundAt?.(x,z)?.point.y??W.heightAt?.(x,z)??0;
- let domes=(W.steam||[]).slice(0,24);if(!domes.length&&MAP.id!=='sololaki'&&!MAP.elsewhere)domes=[[8,8],[16,6],[24,11],[10,30],[17,34],[24,-38],[10,-32],[-6,72],[-3,92],[44,-34]].map(([x,z])=>v(x,gy(x,z),z));
+ let domes=(W.steam||[]).slice(0,24);if(!domes.length&&MAP.id==='abanotubani')domes=[[8,8],[16,6],[24,11],[10,30],[17,34],[24,-38],[10,-32],[-6,72],[-3,92],[44,-34]].map(([x,z])=>v(x,gy(x,z),z));
  const steam=vapour(domes.map((p,i)=>({p,n:Math.max(5,Math.min(9,Math.round(130/domes.length))),rise:7+(i*7%5),size:1.5+(i*3%4)*.35,life:10+(i%3)*2,drift:[wind[0]*1.3,wind[1]*1.3],alpha:domes.length>14?.26:.34,spread:.9})),{lit:1});
  // slow mist lying on the Mtkvari
  const mist=[];for(let i=0;i<15;i++){const t=i/14;const x=-120+t*430,z=x<0?-250+(x+120)*.8:-150+Math.sin(i*2.1)*18+x*.08;mist.push({p:v(x,-8.5,z),n:5,rise:2,size:24,life:60,drift:[16,2],alpha:.075,spread:44})}
