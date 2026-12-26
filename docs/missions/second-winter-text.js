@@ -4,12 +4,12 @@
 // NEW = needs code that does not exist yet (shot, bark kind, objective type or goal test).
 
 // To merge into SPEAKER in story/data.js.
-export const SPEAKER={lift:'Vazha',driver:'Maro',teacher:'Eteri',captain:'Captain Ostrovoy',colonel:'Colonel Lyutov',corporal:'Corporal Zimin',private:'Private Lomov'};
+export const SPEAKER={lift:'Vazha',driver:'Maro',teacher:'Eteri',captain:'Captain Ostrovoy',colonel:'Colonel Lyutov'}; // Zimin and Lomov never speak aloud: only their papers do
 export const cast=[
  {id:'lyutov',name:'Lieutenant Colonel Rodion Lyutov',role:'Head of the Order Section',age:52,bio:'White sheepskin, tuning fork, a medal he awarded himself. Makes prisoners sing for their bread and calls them his choir. He has no ear at all. In three years nobody has dared to tell him.'},
  {id:'ostrovoy',name:'Captain Gleb Ostrovoy',role:'Commander, winter post',age:44,bio:'Holds a ski resort with no guests and runs it as if they were late. Perfect manners. He knows there are nine people under the road, and has mentioned it to nobody who did not already know.'},
  {id:'zimin',name:'Corporal Mitya Zimin',role:'Avalanche technician',age:23,bio:'Heard the knocking on the first day. Reported it twice, in good handwriting, and then did as he was told.'},
- {id:'lomov',name:'Private Pyotr Lomov',role:'Soldier',age:20,bio:'Was at the baths, was at the viewpoint. Once left bread by a cage and was sick with fear for a week. Sent up here for riding a cable.'},
+ {id:'lomov',name:'Private Pyotr Lomov',role:'Soldier',age:20,bio:'Was at the baths, was at the viewpoint. An old man in a cage taught him backgammon; he looked away when the sergeant came. Sent up here for riding a cable.'},
  {id:'vazha',name:'Vazha',role:'Lift mechanic',age:61,bio:'Has kept the same cable turning for thirty years, for four different owners. Speaks mostly by lift bell. One ring is go, two is stop, three is his opinion.'},
  {id:'maro',name:'Maro',role:'Minibus driver',age:44,bio:'Tbilisi to Stepantsminda, twice a day. The brigade took her bus to carry prisoners north, and took her with it. Has everyone in the gallery on a rota.'},
  {id:'eteri',name:'Eteri',role:'Prisoner',age:66,bio:'Taught geography for forty years. Fourteen months in a cellar she can describe exactly. She does not describe the rest.'}];
@@ -35,14 +35,11 @@ export const secondWinter={
   {id:'boiler',anchor:'boiler',seconds:8,shot:'Tako wipes her hands and lifts the grate of the coal hatch. Settle into her eyes.',card:'THE SECOND WINTER',
    lines:[{at:.5,seconds:5.5,speaker:'Tako',via:'vo',text:'They are looking for a woman with a rifle. Nobody ever looks at the plumber.'}]}],
 
- outro:[ // 70 s. NEW shots. Lines marked ALIVE are left out when no soldier of the line lived.
-  {id:'light',anchor:'gallery',seconds:15,shot:'Snow falls inward and there is light. Maro climbs out and looks along the soldiers, one face at a time. Their rifles lie in the snow.',
-   lines:[{at:.8,seconds:3,speaker:'Maro',via:'live',text:'Which of you heard us knocking?'}, // ALIVE
-    {at:4.8,seconds:2.6,speaker:'Corporal Zimin',via:'live',text:'I did. On Monday. I wrote it down.'}, // ALIVE
-    {at:8,seconds:1.6,speaker:'Maro',via:'live',text:'And then?'}]}, // ALIVE. He has no answer; hold on him.
-  {id:'hand',anchor:'gallery',seconds:12,shot:'Lomov holds out a hand to an old woman in a thin coat. Eteri looks at it and climbs out without it. She puts a tangerine in Tako\'s glove.',
-   lines:[{at:1,seconds:3.6,speaker:'Private Lomov',via:'live',text:'I left you bread once. At the baths. By the cage.'}, // ALIVE
-    {at:6,seconds:2.4,speaker:'Eteri',via:'live',text:'Yes. Once.'}]}, // ALIVE
+ outro:[ // 67 s. NEW shots. The soldiers say nothing in it. Without living soldiers, use the same shots with nobody beside her.
+  {id:'light',anchor:'gallery',seconds:14,shot:'Snow falls inward and there is light. Maro climbs out. She looks along the soldiers, one face at a time. They look at their shovels. Behind them, rifles lying in the snow.',
+   lines:[{at:7,seconds:3.4,speaker:'Maro',via:'live',text:'We knocked for three days.'}]}, // nobody answers; hold
+  {id:'hand',anchor:'gallery',seconds:10,shot:'Lomov, eyes down, holds out a hand to an old woman in a thin coat. Eteri looks at it and climbs out without it. She puts a tangerine in Tako\'s glove. He goes back to digging, though there is nothing left to dig.',
+   lines:[]},
   {id:'form',anchor:'hotel',seconds:13,shot:'Ostrovoy alone at the reception desk with a telephone and a form. On the terrace behind him, a row of footprints and nobody in it.',
    lines:[{at:.4,seconds:3.4,speaker:'Captain Ostrovoy',via:'live',text:'There were people on the road, Major. Nine. We knew.'},
     {at:4.4,seconds:2.6,speaker:'Major Belsky',via:'radio',text:'The form says none.'},
@@ -72,9 +69,7 @@ export const secondWinter={
   whiteout:['Ничего не вижу! Стоим! (Can\'t see a thing! Stand still!)','Hold the rope! Nobody move!','Ждём, пока пройдёт. (We wait until it passes.)'],
   chase:['Уходит вниз! (She\'s going down!)','Cut her off at the bench!','Не гони, там обрыв! (Slow down, there\'s a drop!)','Where did she learn that?'],
   fell:['Я в порядке! Лыжа где? (I\'m fine! Where\'s my ski?)','Knee! My knee!'],
-  wide:['Выше бери. Выше. (Aim higher. Higher.)','I can\'t see her. I can\'t see her, sir!','Господи, прости. (God forgive me.)','Just shoot at the snow. Just the snow.'], // the line, while he watches them
-  section:['За Полковника! (For the Colonel!)','He is watching, so aim properly!','Дверь! Засыпай дверь! (The door! Bury the door!)'], // his two own men
-  refuse:['Нет. (No.)','Не буду. (I won\'t.)','Лопаты сюда! (Bring shovels!)']},
+  section:['За Полковника! (For the Colonel!)','He is watching, so aim properly!','Дверь! Засыпай дверь! (The door! Bury the door!)']}, // his two own men
 
  // In the order of mission.papers.
  notes:[
@@ -90,12 +85,12 @@ export const secondWinter={
  // NEW: lines for the other ways to fail.
  timeFail:['Half past seven. The slope comes down. The line to the gallery goes quiet, and Nanuli keeps holding the receiver.'],
  doorFail:['The machine pushes the last of the light out of the doorway. On the telephone, Maro says: oh. Then she says it to the others, more gently.'],
- yieldFail:['He had put it down. You saw him put it down.'], // shot a soldier after the refusal
+ yieldFail:['He had a shovel in his hands.'], // shot a soldier who had started digging
  slideFail:['The snow was faster. It has had more practice.'],
- loadingTips:['Snow remembers where you walked. So do the people who read it.','Walk in the soldiers\' own footprints and you leave none of yours.','The piste machine wipes out every track behind it. Walk where it has just been.','When the wind rises, they can\'t hear you and can hardly see you. Move then.','A whiteout is a door. It closes again after about twenty seconds.','Turning costs speed. Tucking gains it. Trees don\'t care either way.','Cold hands shake. A stove or a warm engine fixes that in a few seconds.','If the lift stops, sit still. Everybody looks at the chair that moves.','Fire the rifle while gliding straight, never in a turn.','Not everyone who shoots at you is trying to hit you. Look at who is.','A flare in the snow is bright, loud and very hard to explain. Put it where you aren\'t.']
+ loadingTips:['Snow remembers where you walked. So do the people who read it.','Walk in the soldiers\' own footprints and you leave none of yours.','The piste machine wipes out every track behind it. Walk where it has just been.','When the wind rises, they can\'t hear you and can hardly see you. Move then.','A whiteout is a door. It closes again after about twenty seconds.','Turning costs speed. Tucking gains it. Trees don\'t care either way.','Cold hands shake. A stove or a warm engine fixes that in a few seconds.','If the lift stops, sit still. Everybody looks at the chair that moves.','Fire the rifle while gliding straight, never in a turn.','An order takes a moment to become a shot. Somebody has to want it.','A flare in the snow is bright, loud and very hard to explain. Put it where you aren\'t.']
 };
 
-const N='Nanuli',T='Tako',V='Vazha',M='Maro',O='Captain Ostrovoy',Z='Corporal Zimin',C='Colonel Lyutov',P='Private Lomov';
+const N='Nanuli',T='Tako',V='Vazha',M='Maro',O='Captain Ostrovoy',C='Colonel Lyutov';
 export const RADIO={
  // spine
  start:{p:4,v:[[[N,'There\'s a coal hatch behind the boiler. My cousin worked there. Don\'t ask what he used it for.'],[T,'And the lift?'],[N,'Ask for Vazha. He owes me for a phone call in 1994.']]]},
@@ -114,17 +109,13 @@ export const RADIO={
  valve:{p:5,v:[[[T,'Feed\'s shut. Vent\'s open. It\'s only gas in a pipe.'],[N,'And you\'re only a fitter.'],[C,'One is still full? Then fire one. She is on the slope? Better.'],[N,'Tako. Go. Go!']]]},
  slide:{p:5,v:[[[T,'It\'s coming down. The side gully.'],[N,'How far behind you?'],[T,'Ask me at the bottom.']]]},
  slideOver:{p:4,v:[[[N,'Tako? Tako.'],[T,'Still going.'],[N,'I\'m too old for this, you know. I was too old for it at lunch.']]]},
- // The last fight (NEW). lyutovOrder plays while the player already has control; cut it off at once if he dies.
+ // The last scene (NEW). lyutovOrder plays while the player already has control; cut it off at once if he dies. During the hesitation nobody speaks, Nanuli included.
  gallery:{p:5,v:[[[M,'Somebody\'s knocking. Quiet, everybody, that\'s from outside!'],[T,'It\'s the plumber. Stay back from the door.']]]},
- lyutovOrder:{p:5,v:[[[C,'Good evening! One woman at the door, nine mistakes behind it. We shall correct all ten.'],[C,'Rifles. On my note.'],[C,'One. Two. And...'],[C,'I did not hear you.']]]},
- lyutovAgain:{p:5,v:[[[C,'Lomov. Do you miss the cage? There is always room in the cage.'],[C,'Again. From the top. With joy.']]]},
- lyutovCat:{p:5,v:[[[C,'Then I shall do it myself, as usual. Driver! Close that door.']]]},
- lineWide:{p:4,once:1,ttl:4,v:[[[T,'They\'re shooting over my head.'],[N,'All of them?'],[T,'Not the ones in grey.']]]},
+ lyutovOrder:{p:5,v:[[[C,'Good evening! One woman at the door, nine mistakes behind it. We shall correct all ten.'],[C,'Rifles.'],[C,'On my note.']]]}, // then the fork, and silence
+ lyutovAlone:{p:5,v:[[[C,'No? Must I do everything myself? Driver. Close that door.']]]}, // the note has died, or a shot missed
  catClose:{p:5,once:1,v:[[[M,'Something\'s pushing the snow in. Tako? It\'s getting darker in here.']]]},
- lyutovDown:{p:5,v:[[[T,'He\'s down.'],[N,'And the others?'],[T,'They\'re just standing there.']]]},
- refuse:{p:5,v:[[[O,'The Colonel\'s order stands until it is withdrawn. Please carry on.'],[P,'Нет.'],[O,'I beg your pardon?'],[P,'No. There are people in there. We\'ve known for three days.']]]},
- digAlone:{p:5,v:[[[N,'Is nobody helping you?'],[T,'There\'s nobody left to.']]]}, // instead of refuse, when the whole line is dead
- lineShot:{p:4,once:1,ttl:6,v:[[[N,'That one was missing you on purpose.'],[T,'I know. I know that now.']]]}, // killed a soldier of the line before Lyutov fell
+ orderUnanswered:{p:5,v:[[[O,'Colonel? The order stands, I assume?'],[O,'Hello?']]]}, // radio on the piste machine, 4 s after he falls; the only words. Nobody picks it up
+ lineShot:{p:4,once:1,ttl:6,v:[[[N,'He hadn\'t raised it.'],[T,'He might have.'],[N,'Yes. He might.']]]}, // killed a soldier of the line before Lyutov fell
  // reactions
  firstTag:{p:3,once:1,ttl:4,v:[[[N,'One. I\'m drawing him with a hat.']]]},
  tagSniper:{p:3,once:1,ttl:8,v:[[[N,'By the mast, with a long rifle. He\'s the only one who likes the view.']]]},
@@ -188,7 +179,7 @@ export const objectives=[
  {id:'key',type:'use',text:'Pull the firing key',at:[30,-574],hold:2,say:'key',nag:'nagKey',save:'key'},
  {id:'valve',type:'use',text:'Ski to the gas house and shut the valves',at:[-28,-228],hold:4,mode:'ski',under:300,say:'valve',nag:'nagValve',save:'valve'},
  {id:'gallery',type:'reach',text:'Ski to the gallery ahead of the snow',at:[-296,166],r:12,mode:'ski',say:'gallery',nag:'nagGallery',save:'gallery'},
- {id:'lyutov',type:'boss',text:'Stop Colonel Lyutov before he closes the door',foe:'lyutov',under:90,say:'lyutovDown',save:'refused'}, // NEW
+ {id:'lyutov',type:'boss',text:'Stop Colonel Lyutov before he closes the door',foe:'lyutov',under:90,say:'orderUnanswered',save:'silence'}, // NEW
  {id:'dig',type:'use',text:'Dig out the door',at:[-304,160],hold:5}];
 export const side={undetected:'Stay undetected until the key is out',radio:'Take the brigade\'s radio from the mast hut',intel:'Collect the winter post\'s papers'}; // radio: NEW
 export const goals=[

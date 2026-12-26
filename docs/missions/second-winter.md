@@ -1,8 +1,8 @@
 # The Second Winter (მეორე ზამთარი): story and design
-Draft 2, 2026-12-26: villain, new ending and new date after the owner's review. This is a design; the ski and snow prototype is separate. The plot of the whole game is in `../STORY-ARC.md`, the tone of captivity in `captivity-lines.md`. Files: `second-winter-text.js` (all words), `second-winter-map.svg` (top view), `second-winter-slope.json` (the slope as numbers). Numbers marked (e) are estimates or computed with a simple formula, never played.
+Draft 3, 2026-12-26: villain, new date, and the silent ending after the owner's reviews. This is a design; the ski and snow prototype is separate. The plot of the whole game is in `../STORY-ARC.md`, the tone of captivity in `captivity-lines.md`. Files: `second-winter-text.js` (all words), `second-winter-map.svg` (top view), `second-winter-slope.json` (the slope as numbers). Numbers marked (e) are estimates or computed with a simple formula, never played.
 
 ## 1. Story
-**In short.** April, five weeks after the baths. Winter comes back and buries the mountain road. On the old exchange set that Tako carried home from "The Stairs", Nanuli hears a line ringing: a prison bus is trapped in an avalanche gallery, eight prisoners and a commandeered driver. Their guards walked away. The brigade knows they are there. Colonel Lyutov will blast the slope down on them at 19:30, because nine buried people cannot tell anyone what his section does. Tako rides up, pulls the firing key, shuts the gas, outruns the last slide, and finds Lyutov at the door with a firing line. She kills him. Only then do the soldiers refuse, and dig.
+**In short.** April, five weeks after the baths. Winter comes back and buries the mountain road. On the old exchange set that Tako carried home from "The Stairs", Nanuli hears a line ringing: a prison bus is trapped in an avalanche gallery, eight prisoners and a commandeered driver. Their guards walked away. The brigade knows they are there. Colonel Lyutov will blast the slope down on them at 19:30, because nine buried people cannot tell anyone what his section does. Tako rides up, pulls the firing key, shuts the gas, outruns the last slide, and finds Lyutov at the door with a firing line. He gives the order. The soldiers hesitate. In that moment she can shoot him. Then the soldiers, without a word, look down and start digging.
 
 **Why the brigade is there.** The road is its land link home, and whoever controls the slope controls the road. The resort gives beds, heat, a lift and a mast.
 
@@ -11,7 +11,7 @@ Draft 2, 2026-12-26: villain, new ending and new date after the owner's review. 
 - *Not comic:* what he does. A soldier loses fingers singing without gloves. Vazha's face. Eight identical confessions. Nine names marked "transferred north", dated tomorrow. The music stops when he acts.
 - *Planted here:* the terrace scene in the intro, Vazha's bruise, his voice stopping the lift, two loudspeaker lines, four papers. *Planted earlier:* the baths and "The Stairs" (`captivity-lines.md`).
 
-**Everybody else knew.** Zimin wrote it down and stopped. Ostrovoy said "perhaps tomorrow?" and then "Yes, Colonel". Lomov looked at his plate. Belsky signed an order that carefully asks nothing. The ending does not forgive them: Maro asks who heard the knocking, "I did, I wrote it down", "And then?", and he has no answer. Eteri climbs out without taking the hand he offers.
+**Everybody else knew.** Zimin wrote it down and stopped. Ostrovoy said "perhaps tomorrow?" and then "Yes, Colonel". Lomov looked at his plate. Belsky signed an order that carefully asks nothing. The ending does not forgive them and does not explain them: they say nothing, before or after. Maro says one sentence, "We knocked for three days", and nobody answers. What they knew stands in two papers the player may have read.
 
 **Tako and Nanuli.** Eteri met a man in a cellar "under a park" who told a recipe through the wall: Nanuli's son Vakho, taken two years ago. Nanuli never told Tako. This is the first crack between them and the road to Vera Park.
 
@@ -22,8 +22,8 @@ Draft 2, 2026-12-26: villain, new ending and new date after the owner's review. 
 | **Nanuli**, 71 | Exact, bossy about food, short when afraid. At the end, for once, no joke |
 | **Lyutov** | Warm, musical, delighted with himself. Never shouts. Threats sound like praise |
 | **Captain Ostrovoy**, 44 | Voice only. The perfect host of a hotel with no guests. Half-sentences that die |
-| **Corporal Zimin**, 23 | Precise. Runs out of words when asked what he did next |
-| **Private Lomov**, 20 | In all three missions so far. The first to say no |
+| **Corporal Zimin**, 23 | Only in his log. The entries get shorter, then stop |
+| **Private Lomov**, 20 | Only in his letters. In all three missions so far. Never speaks aloud here |
 | **Vazha**, 61, lift mechanic | Lift bells. The only one who told Lyutov he was flat |
 | **Maro**, 44, driver | Runs the gallery like a bus. No panic, no small talk with soldiers |
 | **Eteri**, 66, geography teacher | Describes the cellar exactly, "does not describe the rest" |
@@ -54,32 +54,49 @@ Length 18-23 minutes the first time (e). Skiing is required: the lift is dead af
 | 5 | First descent | 1:00-2:00 | Learn to ski, 5:00 clock. Two skiers follow if she was seen | |
 | 6 | Gas house | 1:30 | 3 soldiers. Shut the feed, open the vent: a fitter's job, 4 s each | yes |
 | 7 | The chase | 1:00-1:30 | One cannon was already full; Lyutov fires it at her. Slide behind, skiers and a snowmobile beside | |
-| 8 | The door | 1:30-2:30 | The last fight, below | on arrival |
-| 9 | The refusal, and digging | 0:50 | Playable, no fight | when he falls |
-| 10 | Outro | 1:10 | | |
+| 8 | The door | 0:25, or up to 2:30 | The order and the hesitation, below | on arrival |
+| 9 | Digging | 0:40 | Playable, no fight, no talk | when he falls |
+| 10 | Outro | 1:07 | | |
 
-### The last fight: "On my note"
-**Place.** The run-out ends at the road beside the gallery's east door, packed with snow. A stuck plough 21 m from the door is the main cover. Lyutov stands on the step of the piste machine on the road, about 70 m from the plough. Four soldiers of the line, Lomov among them, stand by the road. Two men of his own Section, in grey coats, stand at the machine. Coordinates: `arena` in the JSON.
+### The last scene: "On my note"
+**Place.** The run-out ends at the road beside the gallery's east door, packed with snow. A stuck plough 21 m from the door is cover. Lyutov stands on the step of the piste machine on the road, about 70 m from the plough. Four soldiers, Lomov among them, stand in a row beside him, and two men of his own Section, in grey coats, behind him. Coordinates: `arena` in the JSON. She arrives, steps out of the skis, and has full control throughout. A hunting carbine lies on the plough's step, so nobody stands here without a weapon that reaches.
 
-**Nobody can be hit by accident.** The prisoners are not in the scene until the door is dug: concrete and three metres of snow are between them and every bullet. The player shoots along the road, away from the door. We hear knocking and Maro on the telephone.
+**Trapped people are never shot at.** They are not in the scene until the door is dug: concrete and three metres of snow lie between them and every bullet. We hear knocking. The player shoots along the road, away from the door.
 
-| Step | What happens | What the player can do |
-|---|---|---|
-| 1. The order, 20 s | *Ting.* "One woman at the door, nine mistakes behind it." He counts the line in like a choir. "And..." Nobody fires. Nobody speaks either | Full control. Take cover, or shoot him in mid-sentence: that counts, go to step 4 |
-| 2. The line fires | He names Lomov and the cage, and counts again. The four fire, **wide on purpose, never hitting**. The two grey coats and Lyutov aim for real | Learn to tell them apart: grey coats, tracers that come close, and barks ("Aim higher. Higher.") |
-| 3. The machine | "Then I shall do it myself, as usual." It drives at the door to bury it for good: 85 m in 90 s | Rifle through the slit in the plate at the driver; flare into the cab, 10 s blind; or ski past in a gust and pull Lyutov off the step. A stopped machine starts again after 15 s while a grey coat lives. Lyutov steps out whenever it stops, and after 45 s at the latest |
-| 4. He falls | The fork rings on the ice. Four seconds of nothing. All shooting stops; remaining grey coats drop their guns and run | Weapon lowers by itself |
-| 5. The refusal | Ostrovoy on the radio, politely: "The Colonel's order stands until it is withdrawn. Please carry on." Lomov: "Нет." Then: "There are people in there. We've known for three days." One rifle goes into the snow, then the others. Zimin comes with shovels | Watch, or start digging. The order is given again after the leader is dead, so the no is a real no |
-| 6. Digging | Hold [E] for 5 s. The living soldiers dig beside her | |
+**The moment**
+| Time | What happens |
+|---|---|
+| 0-12 s | "Good evening! One woman at the door, nine mistakes behind it. We shall correct all ten." "Rifles." The four raise them halfway. "On my note." |
+| 12 s | *Ting.* He holds the fork up beside his ear, eyes closed, listening. The note rings and slowly fades |
+| **12-20 s: the hesitation** | The rifles stay half raised. Nobody aims, nobody lowers. One looks at the next man, one at the snow, Lomov at the door. **The window is as long as the note:** 8 s on Rebel, 12 on Story, 6 on Partisan |
+| The note dies | He opens his eyes. The window closes |
 
-Lyutov is a person, not a bullet sponge: health 160, normal head damage, a deadly pistol, no armour behind the medal.
+He can also be shot earlier, in mid-sentence. The result is the same.
 
-**If the player shoots the wrong people**
-- *A soldier of the line, before Lyutov falls:* allowed, they are armed and firing. Nanuli: "That one was missing you on purpose." One pair of hands fewer; the goal *One man* is lost. If Lomov is dead, another man of the line says his words and Lomov's line in the outro is cut. Zimin only arrives after the refusal.
-- *The whole line gone:* no refusal scene. Tako digs alone, 15 s. "Is nobody helping you?" "There's nobody left to." The two soldiers' lines in the outro are cut, and Maro's question goes unanswered.
-- *Anyone after the rifles are down:* same rule as civilians, the mission fails ("He had put it down. You saw him put it down.") and restarts after Lyutov's fall. Takedown prompts are off and the weapon must be raised on purpose, so it cannot happen by reflex.
+**How it reads without a prompt.** Everything stops except him: the wind drops, the engine idles down, the music is gone, the knocking pauses. He is the only white figure, upright on the step, in the machine's lamp, standing still. The soldiers' eyes go to him and never to her. The fading note is the clock: one hears time running out. No marker, no slow motion, no "shoot" text; the objective, set on arrival, says only "Stop Colonel Lyutov". Nanuli says nothing.
 
-**Checkpoints.** One on arrival, before the order; one when he falls. The speech is skippable on a retry.
+**If the player shoots and hits:** he falls. Go to *Silence*. A body hit anywhere kills here; it is about the choice, not about aim.
+
+**If the player waits, misses, or shoots someone else first**
+- The four still do nothing. They let the rifles sink and step back against the snowbank, out of the line of fire, and stay there. They neither help her nor him.
+- Lyutov ducks behind the machine's steel plate: "No? Must I do everything myself? Driver. Close that door." His two men open fire at Tako, and mean it. The machine drives at the door to bury it for good: 85 m in 90 s.
+- So a missed moment becomes a real fight, with a second chance: shoot the driver through the slit in the plate, blind the cab with a flare (10 s), or pull Lyutov off the step in a gust. He leans out about every 10 s, and steps out whenever the machine stops. A stopped machine starts again after 15 s while one of his men lives. Now he has health 160 and a deadly pistol.
+- If the machine reaches the door, it goes dark in there; we hear it on the telephone and see nothing. The mission fails and restarts at the order.
+
+**His two men.** When he falls in the moment, they look along the row for someone to give the next order. Nobody does. They walk off up the road, then run. If they are already fighting, they drop their guns and run. Shooting at them as they go is possible and earns nothing.
+
+**Silence**
+1. The fork rings once more on the ice. Four seconds of nothing.
+2. The radio on the machine: Ostrovoy, politely: "Colonel? The order stands, I assume?" A pause. "Hello?" Nobody picks it up. The silence that served Lyutov now works the other way.
+3. Nobody looks at Tako. The soldiers look down. One lays his rifle in the snow, then the others. They take shovels from the plough and start digging. No word, no nod, no music.
+4. The player digs too: hold [E], 5 s. Beside her only shovels and breath.
+
+**If the player shoots soldiers of the row**
+- *Before Lyutov falls:* possible, they are armed, but they never fire. It counts as "someone else first". Nanuli: "He hadn't raised it." "He might have." "Yes. He might." The goal *One man* is lost and there is one shovel fewer.
+- *All four dead:* Tako digs alone, 15 s. Nobody says anything about it. The outro uses the same shots without them.
+- *After they have looked down:* same rule as civilians, the mission fails ("He had a shovel in his hands.") and restarts after Lyutov's fall. The weapon lowers by itself and must be raised on purpose, so it cannot happen by reflex.
+
+**Checkpoints.** One on arrival; from the second try the scene starts at "Rifles." One when he falls.
 
 ### Three routes where it matters
 **At the top station:** (1) stay on to the ramp, fast and seen; (2) slip off 20 m early beyond pylon T8 into the drift and come round below the cornice; (3) the maintenance ladder and catwalk under the station into the wheel room.
@@ -170,8 +187,8 @@ Warmth never kills on Story and Rebel. Tools from other missions still work; min
 | Heavy (exists) | Machine gun | At the gas house stove | 1 |
 | Lieutenant (officer, exists) | Pistol | Calls reinforcements if a flare man is alive | 1 |
 | Ski soldier (new) | SMG, one hand | Follows the piste line, brakes to shoot, can fall and be left behind | 1 + 4 in the chase |
-| Section man, grey coat (new look, existing rifleman) | Rifle | Loyal to Lyutov, aims to kill, runs when he falls | 2 at the door |
-| The line (new behaviour) | Rifle | Obeys, shoots wide, lays down arms after Lyutov | 4 at the door |
+| Section man, grey coat (new look, existing rifleman) | Rifle | Loyal to Lyutov. Fires only if the moment passes; runs when he falls | 2 at the door |
+| The row (new behaviour) | Rifle, then shovel | Hesitates, never fires, says nothing, digs after Lyutov | 4 at the door |
 | Lyutov (new) | Pistol, tuning fork, loudspeaker | Only in the intro, by voice, and at the door | 1 |
 | Snowmobile pair (new) | Driver and gunner | Groomed snow and road only; loud, one lamp; crashes, does not explode | 1 |
 
@@ -186,7 +203,7 @@ Fourteen at the start: 3 at the base, 2 on the track, 6 at the top, 3 at the gas
 Pistol or flare gun one-handed at any speed, wide spread while carving. Rifle only when gliding straight or stopped. A knock-down takedown while passing within 1.5 m. A fall costs 2 s and all speed, not health, unless above 18 m/s.
 
 ### Failure and checkpoints
-Fails: she dies; a civilian or a soldier who has laid down his rifle is hurt; the firing clock runs out; the slide catches her; the machine buries the door. The slide restarts from the gas house, never earlier. Saves: lower station, top arrival, key, valves, gallery, Lyutov's fall. A restart on the slope always gives 3 s standing still.
+Fails: she dies; a civilian, or a soldier who has started digging, is hurt; the firing clock runs out; the slide catches her; the machine buries the door. The slide restarts from the gas house, never earlier. Saves: lower station, top arrival, key, valves, gallery, Lyutov's fall. A restart on the slope always gives 3 s standing still.
 
 ### Difficulty
 | | Story | Rebel | Partisan |
@@ -195,7 +212,8 @@ Fails: she dies; a civilian or a soldier who has laid down his rifle is hurt; th
 | Slide speed (starts 70 m behind at s 600) | 14 m/s | 17 | 19 |
 | Seconds of slack for that stretch, tuck / upright (e) | 12 / 3 | 7 / -1.5 | 5 / -4 |
 | Ski pursuers | 2 | 4 | 5 |
-| Machine reaches the door in | 120 s | 90 s | 75 s |
+| The hesitation lasts | 12 s | 8 s | 6 s |
+| Machine reaches the door in, if it starts | 120 s | 90 s | 75 s |
 | Footprints last | 90 s | 180 s | 240 s |
 | Warmth | Slow | Normal | Fast, hurts at zero |
 | Steering help | Strong | Light | Off |
@@ -265,16 +283,12 @@ Sizes as in ROADMAP (S under a day, M a few days, L a week or more; agent work, 
 | I. Winter clothing, gloves, skis, poles, snowcat | src/actors, assets | M | - |
 | J. Sounds | src/audio | S | - |
 | K. Objective types `ride`, `use`, ski mode; clock; slide; cutscenes | src/story, src/missions, src/cine | M | B, C |
-| L. The last fight: `boss` objective, wide fire, laying down arms, machine, refusal, alone version | src/ai, src/story, src/vehicles | M-L | Needs no snow: test on flat ground in the sandbox now |
+| L. The last fight: `boss` objective, the hesitation, machine and second chance, laying down arms, digging, alone version | src/ai, src/story, src/vehicles | M-L | Needs no snow: test on flat ground in the sandbox now |
 
 Now, in parallel: A, C, G, H, I, J, and L on flat ground. Then B and D. Then E, F, K. Then playtest and tune.
 **Gate:** do not build B in full until A is fun on a bare slope with no enemies.
 If time is short, cut in this order: snowmobile, warmth, breath, route E. Keep skis, lift, footprints, slide and the last fight. If the machine is too much, Lyutov walks to the door with a charge on the same clock.
 
-**Risks.** Players may not notice that the line shoots wide: grey coats, close tracers and barks must read within ten seconds, so test it with someone who has not read this. Ski AI is new and could eat the schedule: pursuers on a fixed line with some freedom are enough. Fast travel over a map this size may show pop-in. The slide is mostly particles and sound: test its cost early.
-
-## 9. Questions for the owner
-1. Lyutov's joke (tone-deaf, tuning fork, choir): right kind of ridiculous?
-2. Nanuli's missing son Vakho as the thread through all missions: yes?
+**Risks.** Players may not understand that they may shoot during the hesitation, or may shoot from habit without noticing it. Test it early with someone who has not read this: do they know afterwards what the soldiers did? Ski AI is new and could eat the schedule: pursuers on a fixed line with some freedom are enough. Fast travel over a map this size may show pop-in. The slide is mostly particles and sound: test its cost early.
 
 **For a native check:** Georgian and Russian lines marked CHECK in the text file.
