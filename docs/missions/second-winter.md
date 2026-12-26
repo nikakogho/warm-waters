@@ -292,3 +292,11 @@ If time is short, cut in this order: snowmobile, warmth, breath, route E. Keep s
 **Risks.** Players may not understand that they may shoot during the hesitation, or may shoot from habit without noticing it. Test it early with someone who has not read this: do they know afterwards what the soldiers did? Ski AI is new and could eat the schedule: pursuers on a fixed line with some freedom are enough. Fast travel over a map this size may show pop-in. The slide is mostly particles and sound: test its cost early.
 
 **For a native check:** Georgian and Russian lines marked CHECK in the text file.
+
+## Owner's feedback on the ski sandbox and new ideas (2026-12-26, not worked out yet)
+- The skiing "feels good". The real mountain may go ahead.
+- **Air tricks (wanted if cheap):** flips, spins, grabs. The jump, fall and landing-quality code is there (`src/player/ski.js`), so a first version is small: rotate the view and body in the air, land within a tolerance or fall. First a short look at what ski games usually offer (spins, flips, grabs, switch landing, butters, rails, a speed boost for a clean landing) and take only what costs little. No score in the story mission; a free-ski mode could have one. Must respect "Calm camera on skis".
+- **Carrying an injured person down (owner's idea, recommended as the heart of the descent):** stop halfway, find someone with a broken leg, ski the rest with them on your back. Handling: no tuck, wider turns, longer stops, no gun or only with one hand, falls hurt them. The body-carrying code (`src/player/carry.js`) is a start. Proposal: the bus driver who climbed out to get help; he knows people are alive under the road. Check the five-minute clock and the chase against it.
+- **Longer run (owner's idea):** decide the length once carrying is in; the second half would ski differently from the first.
+- **Bear chase (owner brainstorming):** recommendation is to leave it out of the story, since the avalanche and the skiers already chase her. Possible as a surprise in free ski.
+- Known fixes: one-handed pistol grip, left arm in a hard stop, ski spray, trees close up.
