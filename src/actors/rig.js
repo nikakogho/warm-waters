@@ -1,6 +1,6 @@
 // Procedural animation for one character: pose blending, gait with planted feet, aim, two-bone IK, springs, skinning palette.
 // All maths is in character space (feet at origin, facing -z), unscaled; `scale` is applied by the mesh.
-import {B,NB,RX,PAR,OFF,LEN} from './bones.js';import {N,I,CLIPS,ss,relaxed,carry,sit,surrender,bound,panic,grabbed,ARMS} from './poses.js';
+import {B,NB,RX,PAR,OFF,LEN} from './bones.js';import {N,I,CLIPS,ss,relaxed,carry,sit,surrender,bound,panic,grabbed,struggle,ARMS} from './poses.js';
 import {qEuler,qMul,rot,unrot,qLimb,qBasis,qSlerp,wrap,damp} from './vmath.js';import {GUN} from './guns.js';
 const {sin,cos,PI,abs,max,min,hypot,sqrt,atan2,exp}=Math,cl=(x,a,b)=>x<a?a:x>b?b:x;
 const A=new Float32Array(N),C=new Float32Array(N),t3=new Float32Array(48),tq=new Float32Array(64);
@@ -19,7 +19,7 @@ export class Rig{
   case'aim':if(this.mode!=='normal'&&this.mode!=='sit')this.setMode('normal');this.aimOn=true;break;case'lower':this.aimOn=false;break;
   case'fire':this.aimOn=true;if(this.aimW>.5||!this.armed){this.kickV+=this.hold==='mg'?1.3:this.sniper?3.4:this.hold==='pistol'?2.6:1.9;this.sp[1]+=(Math.random()-.5)*.5;this.sp[3]+=.5}break;
   case'hit':this.hit(o);break;case'sit':this.setMode('sit');this.clipOut();break;
-  case'surrender':case'panic':case'takedown':case'bound':this.setMode(name);this.aimOn=false;this.clipOut();break;
+  case'surrender':case'panic':case'takedown':case'struggle':case'bound':this.setMode(name);this.aimOn=false;this.clipOut();break;
   default:if(CLIPS[name]){if(name==='reload'&&!this.armed)break;if(['valve','flag','cheer','salute'].includes(name)&&this.mode!=='normal')this.setMode('normal');if(this.clip&&this.clip!==CLIPS[name])this.holdPose();this.clip=CLIPS[name];this.clipT=0;this.clipOutT=-1;if(this.clip.loop)this.clipLoop=true}}}
  holdPose(){} setMode(m){if(m!==this.mode){this.mode=m;this.modeT=0}} clipOut(){if(this.clip&&this.clipOutT<0)this.clipOutT=0}
  hit({dir,part,yaw=0,power=1}={}){let x=(Math.random()-.5),z=1;if(dir){const S=sin(yaw),K=cos(yaw);x=dir.x*K-dir.z*S;z=dir.x*S+dir.z*K}const p=7*power,s=this.sp; // dir: travel direction of the shot, character space
@@ -38,7 +38,7 @@ export class Rig{
   const acc=dt>1e-5?cl((-this.vz-this.lastSpeed)/dt,-6,6):0;this.lastSpeed=-this.vz;this.leanS=damp(this.leanS,acc*.018,6,dt);this.springs(dt);
   // ---- target pose
   const P=this.P,D=A,m=this.mode;this.sitting=m==='sit';
-  if(m==='sit')sit(D,this);else if(m==='surrender')surrender(D,this);else if(m==='panic')panic(D,this);else if(m==='takedown')grabbed(D,this);else if(m==='bound')bound(D,this);else if(this.armed&&this.weaponVis)carry(D,this);else relaxed(D,this);
+  if(m==='sit')sit(D,this);else if(m==='surrender')surrender(D,this);else if(m==='panic')panic(D,this);else if(m==='takedown')grabbed(D,this);else if(m==='struggle')struggle(D,this);else if(m==='bound')bound(D,this);else if(this.armed&&this.weaponVis)carry(D,this);else relaxed(D,this);
   const g=this.gait,run=ss(speed,2.2,4.4),ph=this.phase*2*PI,fwd=cl(-this.vz/max(speed,.5),-1,1);
   if(m!=='sit'){ // crouch and locomotion on top of the stance
    if(cw>.01){D[I.hy]-=(.34-.06*g)*cw;D[I.hz]+=.05*cw;D[I.sx]-=(.30-.1*this.aimW)*cw;D[I.hrx]-=.10*cw;D[I.hdx]+=.28*cw;D[I.hry]-=.22*cw*(1-g)}

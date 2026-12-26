@@ -19,8 +19,17 @@ const ALLV={
  station(){walk(-68,408,.9,.12);run(.6)},
  forest(){walk(Q.line(-60)+34,-60,Math.PI-.5,.02);run(.6)},
  spray(){at(110,0,19);run(.6,'back','left')},
+ sprayR(){at(110,0,19);run(.6,'back','right')},
+ sprayLate(){at(110,0,19);run(1.1,'back','left')},
+ ...Object.fromEntries([['flipA',.22,'back'],['flipB',.45,'back'],['nose',.45,'fire'],['safety',.45,'aim'],['spin',.35,'left'],['calmFlip',.42,'back']].map(([n,s,k])=>[n,()=>{g.settings.skiComfort=n==='calmFlip';const j=Q.jumps[1],q=j.run+12,x=j.x-j.s*q,z=j.z-j.c*q;at(z,x-Q.line(z),20,Math.atan2(-j.s,-j.c));B.dir=P.yaw;P.pitch=-.12;let h=0;for(let i=0;i<300&&h<s;i++){const a=!B.grounded&&P.pos.z>j.z-1&&B.airT>.13;if(a)h+=H;run(.016,...(a?['jump',k]:[]))}}])),
+ gela(){const p=Q.man.actor.root.position;P.teleport(V(p.x-2.6,W.heightAt(p.x-2.6,p.z+1.2),p.z+1.2));P.yaw=-Math.PI/2+.35;S.put(true);P.pitch=-.32;run(1.2)},
+ back(){const p=Q.man.actor.root.position;P.teleport(V(p.x-2.6,W.heightAt(p.x-2.6,p.z),p.z));S.put(true);Q.man.take();at(-165,0,10);run(1.6)},
+ backCarve(){Q.man.take();at(96,0,14);run(.3);run(.8,'left')},
+ backPistol(){Q.man.take();at(-140,0,9);run(1.3,'aim')},
+ home(){const p=V(-37.5,0,398.5);Q.man.take();P.teleport(V(p.x-1.5,W.heightAt(p.x-1.5,p.z-3),p.z-3));S.put(true);Q.man.put();P.yaw=Math.PI-.4;P.pitch=-.3;run(1.6)},
+ pines(){const t=Q.pines.items.flat().filter(q=>Math.abs(q.x)<90&&q.z>-120&&q.z<100).sort((a,b)=>b.h-a.h)[3];walk(t.x-3.6,t.z-2.6,-2.2,.16);run(.5)},
  carve2(){at(-150,36,14,Math.PI-.3);run(.5,'left');run(.75,'right');P.pitch=-.35;draw()},
  steps(){walk(-30,384,.1,-.5);run(3,'forward');P.yaw+=Math.PI;P.pitch=-.4;run(.3)}};
 const list=VIEWS?VIEWS.split(','):Object.keys(ALLV).slice(0,8),cw=800,ch=450,cols=list.length>1?2:1,c=document.createElement('canvas');c.width=cw*cols;c.height=ch*Math.ceil(list.length/cols);const x=c.getContext('2d');x.font='18px sans-serif';
-for(let i=0;i<list.length;i++){const n=list[i];g.startMission('rebel',{skipIntro:true});P.godMode=true;run(.1);ALLV[n]();const kk=[...I.held||[]];draw(3);keys();x.drawImage(g.renderer.domElement,(i%cols)*cw,(i/cols|0)*ch,cw,ch);x.fillStyle='#000a';x.fillRect((i%cols)*cw,(i/cols|0)*ch,90,24);x.fillStyle='#fff';x.fillText(n,(i%cols)*cw+6,(i/cols|0)*ch+18)}
+for(let i=0;i<list.length;i++){const n=list[i];g.settings.skiComfort=false;g.startMission('rebel',{skipIntro:true});P.godMode=true;run(.1);ALLV[n]();const kk=[...I.held||[]];draw(3);keys();x.drawImage(g.renderer.domElement,(i%cols)*cw,(i/cols|0)*ch,cw,ch);x.fillStyle='#000a';x.fillRect((i%cols)*cw,(i/cols|0)*ch,90,24);x.fillStyle='#fff';x.fillText(n,(i%cols)*cw+6,(i/cols|0)*ch+18)}
 return c.toDataURL('image/jpeg',.88);

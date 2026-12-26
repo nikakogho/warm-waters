@@ -13,6 +13,7 @@ export function createViewModel(ctx){
  const hand=m=>{const h=new THREE.Object3D();h.mir=m;h.pose=p=>{h.poseName=p};return h},RH=hand(false),LH=hand(true);
  // Shared character arms: same sleeve and gloves as the hero model
  const arms=createArms(ctx.THREE);{const m=arms.material,ob=m.onBeforeCompile,ck=m.customProgramCacheKey?.bind(m);m.onBeforeCompile=(s,r)=>{ob?.call(m,s,r);Object.assign(s.uniforms,VM);s.vertexShader='uniform float vmK,vmHide;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.xy*=vmK;gl_Position.z=gl_Position.z*.04-gl_Position.w*.96;if(vmHide>.5)gl_Position=vec4(3.,3.,3.,1.);')};m.customProgramCacheKey=()=>'vmarms'+(ck?ck():'');arms.mesh.renderOrder=5;arms.mesh.frustumCulled=false;root.add(arms.group)}
+ let one=0;const ONE={thumb:[.3,.5,.9,.5],index:[.55,1.0,.5,.05],middle:[1.42,1.75,1.1,0],ring:[1.45,1.75,1.1,0],pinky:[1.45,1.7,1.1,0]};
  const FP={grip:'trigger',stock:'trigger',support:'foregrip',cup:'grip',mag:'mag',pinch:'pinch',ball:'rock'},GR={grip:.013,stock:.018,support:.022,cup:.03,mag:.02,pinch:.006,ball:.026},fd=V(),td=V();
  function shared(h,A,dt){const p=h.poseName;fd.set(0,0,-1).applyQuaternion(h.quaternion);td.set(h.mir?1:-1,0,0).applyQuaternion(h.quaternion);A.orient(fd,td);A.radius=GR[p];A.pos.set(0,-(.012+GR[p]),-.012).applyQuaternion(h.quaternion).add(h.position);A.fingers(FP[p],dt>0?1-Math.exp(-dt*16):1)}
  // throwables
@@ -63,7 +64,9 @@ export function createViewModel(ctx){
     hz+P[2]+kz.x*(1-a*.2)+.03*sp+tz*.03+crouch*ia*.012);
    e.set(d.hipR[0]*ia+P[3]+kp.x-iy.x*.55*(1-a*.97)+sB*cB*b*.018-.30*sp-tz*.85-.5*th+land.x*.25*ia+breathe*.003*idle+air*.05*ia,
     d.hipR[1]*ia+P[4]+ix.x*.75*(1-a*.97)+cB*b*.012+.62*sp+tz*.25+.3*th,
-    d.hipR[2]*ia+P[5]+kr.x*(1-a*.5)+ix.x*.9*ia-cB*b*.02-.22*sp+tz*.3-crouch*ia*.05);gun.quaternion.setFromEuler(e);
+    d.hipR[2]*ia+P[5]+kr.x*(1-a*.5)+ix.x*.9*ia-cB*b*.02-.22*sp+tz*.3-crouch*ia*.05);
+   // one hand on skis: arm out further, the gun tipped inwards around the line of sight
+   one+=((pl.ski?.oneHand?1:0)-one)*(1-Math.exp(-9*dt));if(one>.002){const r=.24*one,h=m.sight.rear[1];e.z+=r;gun.position.x+=h*Math.sin(r)*a+.02*one*ia;gun.position.y+=h*(1-Math.cos(r))*a-.012*one*ia;gun.position.z-=.13*one}gun.quaternion.setFromEuler(e);
    // moving parts
    const pt=m.parts;if(pt.mag){pt.mag.position.set(mg[0],mg[1],mg[2]);pt.mag.rotation.set(mg[3],mg[4],mg[5]);pt.mag.visible=mg[1]>-.4}
    if(!A&&S.cyc>0&&!d.manual)bolt=Math.max(bolt,Math.sin(Math.min(1,S.cyc)*Math.PI));if(id==='pistol')pt.bolt.position.z=bolt*.022;if(id==='ak')pt.bolt.position.z=bolt*.075;if(m.travel)pt.bolt.position.z=bolt*m.travel;if(id==='carbine'){pt.bolt.rotation.z=lift*1.15;pt.bolt.position.z=bolt*.088}if(m.setString)m.setString(str);
@@ -79,7 +82,7 @@ export function createViewModel(ctx){
    // throwing hand replaces the gun hand
    for(const k in thr)thr[k].root.visible=false;if(S.throw&&th>.02){const T=S.throw,o=thr[T.kind].root,s=ss(T.swing);pa.set(mix(.20,-.02,s),mix(-.19,-.06,s)-(1-th)*.35-(s>.5?(s-.5)*.6:0),mix(-.34,-.62,s));e.set(mix(.55,-.9,s),mix(-.15,.1,s),mix(-.25,.1,s));q.setFromEuler(e);RH.pose('ball');RH.position.copy(pa);e.set(.15,.1,-Math.PI/2+.25);RH.quaternion.copy(q).multiply(q2.setFromEuler(e));if(!T.released){o.visible=true;o.position.set(T.kind==='molotov'?-.047:-.044,T.kind==='molotov'?.01:.012,-.030).applyQuaternion(q).add(pa);o.quaternion.copy(q);if(thr[T.kind].pin)thr[T.kind].pin.visible=T.t<.22}
     LH.position.y-=.15*th}
-   shared(RH,arms.right,dt);shared(LH,arms.left,dt);arms.left.visible=!pl.ski?.oneHand;if(S.fire&&!S.throw)arms.right.fingers('triggerPull',.8);arms.update()
+   shared(RH,arms.right,dt);shared(LH,arms.left,dt);arms.left.visible=!pl.ski?.oneHand;if(one>.01)arms.right.fingers(ONE,one);if(S.fire&&!S.throw)arms.right.fingers('triggerPull',.8);arms.update()
    // muzzle flash follows the muzzle
    if(flashT>0){flashT-=dt;v.fromArray(m.muzzle).applyMatrix4(gun.matrix);flash.position.copy(v);flash.quaternion.copy(gun.quaternion).multiply(q2.setFromAxisAngle(z3,flashR));flash.scale.setScalar(flashS);if(flashT<=0)flash.visible=false}
    const fov=mix(d.vmFov,d.adsFov,a);VM.vmK.value=1/(camera.projectionMatrix.elements[5]*Math.tan(fov*Math.PI/360))},

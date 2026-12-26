@@ -45,7 +45,7 @@ export function createLift(ctx,{a,b,ground,surface}){const{bus,scene}=ctx,V=(x=0
  const S={pos:V(),get running(){return want>0},get speed(){return run},get riding(){return ride},get waiting(){return wait},len,total,towers,loadPos:null,yaw:face,swing:0,t:0,ends:[a,b].map(p=>V(p[0],ground(p[0],p[1])+2.5,p[1])),
   stop(why=''){if(!want)return;want=0;bus.emit('lift',{kind:'stop',why,riding:ride>=0})},start(){if(want)return;want=1;bus.emit('lift',{kind:'start',riding:ride>=0})},
   reset(){run=want=1;ride=-1;wait=false;blend=1;swing=sv=0},
-  offer(){const p=at(load,{pos:V()}).pos.clone();p.y=ground(p.x,p.z);S.loadPos=p;P().addInteractable?.({kind:'lift',id:'bottom',pos:p,radius:3.4,once:false,text:'Ride the chairlift',enabled:()=>ride<0&&!wait&&!P().carrying&&P().ski&&P().ski.fall<=0,onUse(){wait=true;bus.emit('lift',{kind:'wait'})}})},
+  offer(){const p=at(load,{pos:V()}).pos.clone();p.y=ground(p.x,p.z);S.loadPos=p;P().addInteractable?.({kind:'lift',id:'bottom',pos:p,radius:3.4,once:false,text:'Ride the chairlift',enabled:()=>ride<0&&!wait&&!P().carrying&&P().ski&&!P().ski.man&&P().ski.fall<=0,onUse(){wait=true;bus.emit('lift',{kind:'wait'})}})},
   // drop off the chair here: at the top, or wherever the snow is close enough
   leave(kind='jump'){if(ride<0)return false;const pl=P(),yaw=o.yaw,end=kind==='top';ride=-1;pl.ski.unseat(end?V(-Math.sin(yaw)*T.push,0,-Math.cos(yaw)*T.push):V(-Math.sin(yaw)*T.speed*.6*run,0,-Math.cos(yaw)*T.speed*.6*run),yaw);bus.emit('lift',{kind:'off',at:kind});return true},
   height(){return seat.y-ground(seat.x,seat.z)},

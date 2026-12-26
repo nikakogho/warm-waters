@@ -25,7 +25,7 @@ export function kill(A,e,i={}){if(!e.alive)return;const stealth=e.state!=='comba
  hear(A,e.pos,i.takedown?3:e.type==='heavy'?10:7,'bodyfall',e);A.checkCleared()}
 export function takedownTarget(A,pos,yaw){let best=null,bd=2.1;for(const e of A.enemies){if(!e.alive||Math.abs(e.pos.y-pos.y)>1.1)continue;const d=d2(e.pos,pos);if(d>=bd)continue;
   if(d>.6&&Math.abs(wrap(yawTo(pos,e.pos)-yaw))>.85)continue;                 // player must face him
-  if(Math.abs(wrap(yawTo(e.pos,pos)-e.yaw))<1.1&&(e.awareness>=1||d>1.5))continue; // not into his face unless he has not registered you
-  if(e.state==='combat'&&e.sees>0)continue;a.copy(pos);a.y+=1.2;b.copy(e.pos);b.y+=1.2;if(!A.los(a,b))continue;bd=d;best=e}return best}
+  const open=e.open>A.t;if(!open&&Math.abs(wrap(yawTo(e.pos,pos)-e.yaw))<1.1&&(e.awareness>=1||d>1.5))continue; // not into his face unless he has not registered you
+  if(!open&&e.state==='combat'&&e.sees>0)continue;a.copy(pos);a.y+=1.2;b.copy(e.pos);b.y+=1.2;if(!A.los(a,b))continue;bd=d;best=e}return best}
 export function explosion(A,pos,rad=6,dmg=120){for(const e of A.enemies.slice()){if(!e.alive)continue;a.copy(e.pos);a.y+=1;const d=a.distanceTo(pos);if(d>rad)continue;b.copy(pos);b.y+=.35;
   const cover=A.los(b,a)?1:.3,k=(1-clamp((d-1)/(rad-1||1),0,1)*.85)*cover;a.sub(pos).normalize();damage(A,e,{amount:dmg*k,part:'body',point:e.pos.clone(),dir:a.clone(),weapon:'explosion',by:A.ownBlast?'enemy':'player'})}}

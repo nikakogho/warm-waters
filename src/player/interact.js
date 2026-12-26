@@ -27,6 +27,7 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
  const k=(word,name)=>input.usingTouch?name:'['+word+'] '+name;
  return{reset(){used.clear();extra.length=0;cleared=false;hold=0;cur=null;latch=false;P.interactProgress=0;P.lastInteract=null;build()},get list(){return list},get current(){return cur},used,
   update(dt){const ui=ctx.ui,show=(t,p,o)=>{P.promptText=t;ui?.prompt?.(t,p,o)};if(!input.down('interact'))latch=false;
+   if(P.mode==='struggle'&&P.grip){cur=null;hold=0;return show(k('F',ctx.settings.struggleHold?'Hold: push the rifle away':'Tap: push the rifle away'),P.grip.p,{action:'melee',hold:true})}
    if(P.blocked||P.mode==='mantle'||P.binoculars||!P.alive){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=null;hold=0;P.interactProgress=0;return show(null)}
    const sp=P.ski?.prompt(dt);if(P.mode==='lift'){if(input.pressed('interact')&&!latch){latch=true;P.ski.lift.use()}return show(sp)}
    if(P.mode==='climb')return show(k('Space','Let go'),undefined,{action:'jump'});if(P.mode==='zip')return show(k('Space','Drop'),undefined,{action:'jump'});
@@ -45,4 +46,4 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
    if(zip){if(input.pressed('interact')){latch=true;move.startZip(zip);return show(null)}return show(k('E','Ride the cable'),undefined,{action:'interact'})}
    if(td)return show(k('F',combat.chaining?'Next one':'Takedown'),undefined,{action:'melee'});
    hintT=move.ledge&&move.ledge.h>.62&&P.grounded&&!P.sprinting?hintT+dt:0;if(hintT>.35)return show(k('Space',move.ledge.vault?'Vault':'Climb up'),undefined,{action:'jump'});
-   show(null)}}}
+   show(sp||null)}}}
