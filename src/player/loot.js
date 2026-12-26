@@ -6,15 +6,18 @@ const NAME={pistol:'pistol',ak:'rifle',carbine:'carbine',smg:'submachine gun',sh
 export function createLoot(ctx,P){const{THREE,bus}=ctx,items=[];
  const owns=i=>ctx.weapons.owns?.(i.weapon)??true,room=i=>!owns(i)||ctx.weapons.room(i.weapon)>0; // a gun he does not own yet is only taken with [E]
  // the gun may have slid off a roof or a stair: then the body counts as the place
- const place=i=>{const p=i.actor.rag.p,g=i.actor.rag.n>15;i.body.set(p[0],p[1],p[2]);if(g)i.pos.set(p[45],p[46],p[47]);if(!g||Math.abs(i.pos.y-i.body.y)>1.5||Math.hypot(i.pos.x-i.body.x,i.pos.z-i.body.z)>3)i.pos.copy(i.body)};
+ const place=i=>{if(i.mesh)return;const p=i.actor.rag.p,g=i.actor.rag.n>15;i.body.set(p[0],p[1],p[2]);if(g)i.pos.set(p[45],p[46],p[47]);if(!g||Math.abs(i.pos.y-i.body.y)>1.5||Math.hypot(i.pos.x-i.body.x,i.pos.z-i.body.z)>3)i.pos.copy(i.body)};
  const near=p=>Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<REACH&&Math.abs(p.y-P.pos.y)<1.6;
- function drop(i){i.off?.();const k=items.indexOf(i);if(k>=0)items.splice(k,1);const a=i.actor;if(a.gone)return;a.setWeaponVisible(false);a.rig.palette();a.pal.dirty=true} // a settled ragdoll no longer refreshes its bones
+ function drop(i){i.off?.();const k=items.indexOf(i);if(k>=0)items.splice(k,1);if(i.mesh)return bus.emit('gun:taken',{enemy:i.enemy});const a=i.actor;if(a.gone)return;a.setWeaponVisible(false);a.rig.palette();a.pal.dirty=true} // a settled ragdoll no longer refreshes its bones
  // Takes what fits. Rounds that do not fit stay with the gun; the gun goes once it is empty.
  function take(i,got){const n=ctx.weapons.take(i.weapon,i.n);if(n){i.n-=n;got[i.weapon]=(got[i.weapon]||0)+n}if(i.nade&&ctx.weapons.take('grenade',1)){i.nade=0;got.grenade=(got.grenade||0)+1}if(i.n<=0)drop(i)}
  function tell(got){const t=Object.entries(got).map(([k,n])=>'+'+n+' '+(k==='grenade'?'grenade'+(n>1?'s':''):NAME[k]+' '+(ROUND[k]||'round')+(n>1?'s':'')));if(!t.length)return;ctx.ui?.toast?.(t.join(', '),'info');bus.emit('pickup',{kind:'ammo_loot',id:'body',got,scavenged:true,pos:P.pos.clone()})}
- bus.on('enemy:killed',({enemy:e})=>{const L=e?.loot||LOOT[e?.type];if(!L||!e.actor?.rag||items.some(i=>i.enemy===e))return;items.push({enemy:e,actor:e.actor,weapon:L.weapon,n:L.n,nade:Math.random()<(L.nade||0)?1:0,pos:new THREE.Vector3(),body:new THREE.Vector3(),t:0,off:null})});
+ bus.on('enemy:killed',({enemy:e})=>{const L=e?.loot||LOOT[e?.type];if(!L||!e.actor?.rag||e.disarmed||items.some(i=>i.enemy===e))return;items.push({enemy:e,actor:e.actor,weapon:L.weapon,n:L.n,nade:Math.random()<(L.nade||0)?1:0,pos:new THREE.Vector3(),body:new THREE.Vector3(),t:0,off:null})});
+ // a man who gave up laid his gun down (ai/surrender.js); it is gone again if he gets it back
+ bus.on('enemy:disarmed',({enemy:e,mesh})=>{const L=e.loot||LOOT[e.type];if(L)items.push({enemy:e,actor:e.actor,mesh,weapon:L.weapon,n:L.n,nade:0,pos:mesh.position.clone(),body:mesh.position.clone(),t:0,off:null})});
+ bus.on('enemy:rearmed',({enemy:e})=>{const k=items.findIndex(i=>i.enemy===e&&i.mesh);if(k>=0){items[k].off?.();items.splice(k,1)}});
  return{items,reset(){for(const i of items)i.off?.();items.length=0},
-  update(dt){let got=null;for(let k=items.length-1;k>=0;k--){const i=items[k],r=i.actor.rag;i.t+=dt;if(r.held){i.done=false;i.t=0;continue}if(!r.done)i.done=false;if(!i.done){place(i);i.done=r.done}if(!i.done&&i.t<SETTLE)continue;
+  update(dt){let got=null;for(let k=items.length-1;k>=0;k--){const i=items[k],r=i.mesh?{done:true}:i.actor.rag;i.t+=dt;if(r.held){i.done=false;i.t=0;continue}if(!r.done)i.done=false;if(!i.done){place(i);i.done=r.done}if(!i.done&&i.t<SETTLE)continue;
     i.off??=P.addInteractable({kind:'loot',id:i.enemy.id,pos:i.pos,radius:2.1,low:true,once:false,text:'Take the '+NAME[i.weapon],enabled:()=>!P.carrying&&room(i),onUse(){const g={};if(!owns(i)){ctx.weapons.give(i.weapon,i.n);g[i.weapon]=i.n;i.n=0}take(i,g);tell(g);ctx.weapons.select(i.weapon)}});
     if(near(i.pos)||near(i.body))take(i,got||={})}
    if(got)tell(got)}}}

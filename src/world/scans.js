@@ -10,7 +10,7 @@ export class Scans{
  // o: piece (part of the scan's node name), sy, rx, rz, tint, range (metres, overrides the size rule), shadow
  put(id,x,y,z,ry=0,s=1,o={}){const key=id+'|'+(o.piece||'');let g=this.groups.get(key);if(!g)this.groups.set(key,g={id,piece:o.piece||'',items:[],range:o.range,shadow:o.shadow});if(o.range)g.range=Math.max(g.range||0,o.range);
   M.compose(P.set(x,y,z),Q.setFromEuler(E.set(o.rx||0,ry,o.rz||0,'YXZ')),S.set(s,s*(o.sy||1),s));const self=this,it={x,y,z,s,m:M.toArray(),c:o.tint===undefined?null:C.set(o.tint).toArray(),on:true};g.items.push(it);this.count++;
-  return{get visible(){return it.on},set visible(v){if(it.on!==!!v){it.on=!!v;self.dirty=true}}}}
+  const y0=y;return{lift(h){it.y=y0+h;it.m[13]=y0+h;self.dirty=true},get visible(){return it.on},set visible(v){if(it.on!==!!v){it.on=!!v;self.dirty=true}}}}
  async finish(scene){const ids=[...new Set([...this.groups.values()].map(g=>ALIAS[g.id]||g.id))],lib={};(await this.ctx.props.loadAll(ids)).forEach((p,i)=>lib[ids[i]]=p);
   for(const g of this.groups.values()){const p=lib[ALIAS[g.id]||g.id];if(!p){console.warn('scan missing',g.id);continue}const parts=p.parts.filter(q=>new RegExp(g.piece).test(q.name));if(!parts.length){console.warn('scan piece missing',g.id,g.piece);continue}
    const bb=new THREE.Box3();for(const q of parts)bb.union(q.lods[0].boundingBox||(q.lods[0].computeBoundingBox(),q.lods[0].boundingBox));const cx=g.piece?(bb.min.x+bb.max.x)/2:0,cz=g.piece?(bb.min.z+bb.max.z)/2:0,r=bb.getSize(P).length()/2,n=g.items.length;
