@@ -1,31 +1,40 @@
-# Handoff (written 2026-12-26 by the cloud session)
+# Handoff (updated 2026-12-27)
 ## What the user wants
-A Far Cry 4-style outpost mission (not open world yet) in an alternate-reality occupied Tbilisi, looking like the ACTUAL city. Desktop only, mouse and keyboard. Latest request: much better visuals, as a downloadable desktop game. Their laptop has an RTX 5060. They asked for separate subagent teams per department (plot, cinematography, art, mechanics, weapons, difficulty...), coordinated by a lead, with only HIGH-LEVEL updates in chat. Approved title: Warm Water / თბილი წყალი.
-## State of `main`: runs, mission completable
-Complete: story, mission director, UI, audio, characters v1, weapons v1, player, AI and three difficulties, level from real map data, cutscenes. Last check (software renderer): loads without errors; scripted mission test passes to the flag. Commit `fa0e133` (called "v1-web" in the notes; run `git tag v1-web fa0e133`) = the finished first version before the visual upgrade (use it for before/after).
-## Visual upgrade v2: in progress, all five teams stopped mid-way by a usage limit
-- LIGHTING (src/cine): DONE on branch `lighting-v2` (2026-12-26): cascaded soft shadows, baked bounce light, reflections, TAA, DOF, auto exposure, AgX grade. `wip/lighting-v2` is superseded. After changing world geometry, the sun or the sky run `node tools/bake-gi.mjs` (2-4 minutes, writes assets/gi.bin). Without that file the game falls back to open-sky ambient.
-- WORLD (src/world): scanned props are placed (scans.js: `G.scan.put(id,x,y,z,ry,scale,opts)`, instanced with three detail levels), trees, bushes, grass and rocks replaced (nature.js `plants()`). The scans' leaf transparency was lost in conversion; core/props.js rebuilds it for the ones with a black background (LUMA). fern_02 and shrub_01-04 cannot be used until their alpha maps are fetched. Still to do: building depth, street life, waterfall.
-- CHARACTERS: soldiers rebuilt in code (cloth.js scans, folds, gear; 28-42k triangles near). Riflemen now use an imported body (Microsoft Rocketbox, MIT) fitted to our skeleton: src/actors/people.js, tools/people/README.md. Heavy, sniper, officer and civilians are still the coded ones, with weak bare faces. An unused sculpting pipeline started in src/actors/test/bake (Python + C++, uses the CC0 MakeHuman base mesh from github.com/makehumancommunity/makehuman, path in env MH). Nothing is connected yet.
-- WEAPONS: textures and simulated fire/smoke sheets are baked in src/weapons/tex (scripts in src/weapons/bake) but nothing in the game loads them yet.
-- UI: Ultra level, render scale, fps counter, quit, fonts, credits: written, final checks unfinished. An Electron quit after switching full screen off once failed in a test: recheck. renderScale is applied.
-## Do first on the laptop
-1. Measured on the RTX 5060 laptop, ULTRA at 2560x1440: about 105 fps at the overlook and square, 100 in a firefight, with ~0.1 s hitches in combat still to fix.
-2. Listen to the audio: nobody ever has.
-3. Next: world, characters, weapons. Keep the game running after every step.
-4. Have the user playtest: Rebel stealth may be too hard (bots were detected in every run), dropped guns and some ragdolls settle badly, Georgian menu words and building fronts need the user's eye.
-5. `npm run dist:win` builds a zip in dist/ (never tried). Consider merging lib/ copies if three is upgraded.
+A first-person stealth-action game in an alternate, occupied Tbilisi that looks like the ACTUAL city. Desktop only. RTX 5060 laptop. Title: Warm Water / თბილი წყალი. High-level, plain updates in chat; work split over helpers where it can run in parallel; pictures looked at before anything visual is called done.
+## The story in order, and where it lives
+| Mission | Files | Text |
+|---|---|---|
+| 1 Warm Water (baths) | missions/baths.js, world/maps/abanotubani.js | story/data.js, story/lines.js |
+| 2 The Stairs (Sololaki) | missions/stairs.js, world/maps/sololaki.js | story/stairs.js |
+| 3 Winter (`winter`) | missions/winter.js, src/winter, src/snow, player/ski*.js | docs/missions/second-winter.md |
+| 4 Two Cups (`cups`) | missions/cups.js, world/cups*.js | docs/missions/two-cups-and-vera-script.md (wins over older texts) |
+| 5 Vera Park (`vera`) | missions/vera.js, world/vera.js, world/bunker*.js | the same script, vera-bunker*.md |
+Rows 3-5 are finished on branches `winter`, `two-cups`, `bunker` and arrive in main one by one; `objects` brings surrender and breakable objects. Start one directly with `?mission=<id>`. Sandboxes: `?gym=bunker|snow|drive`.
+Lore: docs/LORE.md, tone: docs/missions/captivity-lines.md (friendly and cruel guards side by side, nobody intervenes, traces and not acts, threads may stay open). Owner's playtest notes: docs/FEEDBACK-2026-12-26.md.
+**Undecided, do not plant or hint at it:** the "unsigned treaty" idea.
+## Voices
+Lines: src/story/voices/*.js, `{who,en,say,dir}` (`en` = subtitle and must equal the text in the story files, `say` = Georgian or Russian). Cast: voices/cast.js. Player: src/audio/voice.js (`ctx.voice.say`; dialogue that only knows its subtitle finds its recording by itself). Recorder: `node tools/voices.mjs [--only baths] [--dry|--check|--prune]`, key `ELEVENLABS_API_KEY` in the git-ignored .env of the main folder; it records only what is missing, `--check` listens back.
+The files made so far come from a FREE ElevenLabs plan: placeholders, to be recorded again on a paid plan before any release (delete assets/voice and run the tool). Only ready-made or designed voices, never a copy of a real person.
+## Before a public release
+Written permission for assets/music/anthem.mp3 (now only linked and credited); voices on a paid plan; credits complete (map attribution, scans, anthem, inspiration for the ski mission).
+## Lighting
+After changing world geometry, the sun or the sky run `node tools/bake-gi.mjs` (2-4 minutes). Without the file the game falls back to open-sky ambient.
+## Known gaps
+Heavy, sniper, officers and civilians still have the older coded bodies. Leaf transparency of some plant scans is missing (fern_02, shrub_01-04 unusable). Nobody has listened to the sound effects critically. `npm run dist:win` was never tried.
 ## Testing
 - Start here, cheap: `node tools/gym.mjs <out> names` (sandbox contact sheet, no city) and `node tools/check.mjs` (text-only tests of the real game; `--views 1`, `--fps 1`). Plans: docs/ROADMAP.md.
 - Real GPU: `node tools/perf.mjs` (fps; `--run "code"` runs a test), `node tools/views.mjs <prefix>` (fixed screenshots into shots/).
 - `node tools/shot.mjs --q "auto=1" --size 1600x900 --js "g.step(2)" --out shots/x.png` (screenshot plus errors; make `shots/` first). It forces the software renderer: remove the swiftshader flags in the script to use the GPU.
+- Suites: `node tools/check.mjs --only mission,missions,stairs,checkpoint,guns,melee,loot,traps,house,carry`; `node tools/bunker.mjs`, `node tools/snow.mjs`, `node tools/drive.mjs` (each also `--play`). In scripts for perf.mjs `--run` the real clock stands still: step with `g.step(s,1/60)`.
 - Mission: `--js "return (await import('/src/player/tests/mission.js')).run(g)"`. Also src/player/tests/{arena,routes,climbs}.js, src/ai/test/checks.js, `node src/ai/test/bots.mjs`, `node src/audio/test/run.mjs`, `node tools/e2e.mjs` (real clicks; calls python3).
 - Everything was written on Linux. Watch for path and `python3` vs `python` issues on Windows.
 ## Data and licences
 Map: Overture Maps/OpenStreetMap (ODbL, attribution required), AWS terrain tiles; tools/geo regenerates src/world/geo-data.json. Scans: Poly Haven, CC0. Fonts: Noto, OFL (licences in assets/fonts). Scans are git-ignored; recreate with `npm run assets`.
 
-## Open notes (2026-12-26)
+## Open notes
 - Rare slow spell: in 2 of about 13 test fights (once before batch 2, once after) frames took 50-70 ms for up to 6 s with the GPU at 100 %. Not smoke, not a burning barrel; not reproduced in 3 minutes of forced fighting. Cause unknown.
 - Driving sandbox: `node tools/drive.mjs --play`. Numbers in src/vehicles/tune.js. It wraps player, ai and weapon methods at runtime (list in src/vehicles/index.js); renaming those breaks it. Mines do not react to cars yet.
 - New objects that appear mid-game should go through src/core/warm.js once at load, otherwise the first sight of them freezes the game.
 - Launcher and mine supplies follow each mission's papers and crates (src/player/traps.js); weapon finds are in src/weapons/finds.js.
+- `carry` "settles on slopes and stairs" failed about 1 run in 10 (random spots). `guns` "checkpoint brings it all back" failed once and never again.
+- Worktrees under .claude/worktrees share node_modules and most of assets through junctions: never delete recursively through them.
