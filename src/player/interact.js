@@ -46,4 +46,4 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
    if(zip){if(input.pressed('interact')){latch=true;move.startZip(zip);return show(null)}return show(k('E','Ride the cable'),undefined,{action:'interact'})}
    if(td)return show(k('F',combat.chaining?'Next one':'Takedown'),undefined,{action:'melee'});
    hintT=move.ledge&&move.ledge.h>.62&&P.grounded&&!P.sprinting?hintT+dt:0;if(hintT>.35)return show(k('Space',move.ledge.vault?'Vault':'Climb up'),undefined,{action:'jump'});
-   show(null)}}}
+   show(sp||null)}}}
