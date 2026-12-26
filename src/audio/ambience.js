@@ -1,3 +1,4 @@
+import {MAP} from '../world/maps/index.js'; // MAP.look: night, no swifts
 // Place-bound ambience. Positions come from the real map (geo-data.json, simplified here).
 const STREAM=[[-246,152],[-220,138],[-200,119],[-184,117],[-169,121],[-162,127],[-157,138],[-153,149],[-144,159],[-127,153],[-110,148],[-84,152],[-72,158],[-56,157],[-41,148],[-28,140],[-16,130],[-8,124],[3,118],[10,111],[11,100],[10,91],[6,78],[4,70],[0,56],[-5,29],[-6,0]]; // open water; beyond this it runs in a culvert
 const FALLS=[[-153.5,149.2,1],[-162.2,126.6,.6]],BATHS=[[15,8],[14,35],[-4,94],[30,-50],[39,3],[49,79],[88,39]];
@@ -23,7 +24,7 @@ export class Ambience{
    const h=Math.max(0,Math.min(1,(e.y-6)/42)),open=1-Math.max(0,this.mx.enc)*.6;L.wind.setVolume((.16+1.15*h**1.2)*open*(.45+.75*this.gust));L.city.setVolume(.55+.75*h);L.flag?.setVolume?.(.5+.7*this.gust)}
   this.hush-=dt;const T=this.t,q=this.hush>0;for(const k in T)T[k]-=dt;
   if(T.bird<0){T.bird=(q?6:1.4)+Math.random()*(q?9:4.2);if(!q||Math.random()<.35){const p=this.scatter('bird',9,48,4,{occlude:false,volume:.55+Math.random()*.5,pitch:.88+Math.random()*.26});if(p.live&&Math.random()<.4)this.scatter('bird',20,60,4,{occlude:false,delay:.9+Math.random(),volume:.6,pitch:.9+Math.random()*.2})}}
-  if(T.swift<0){T.swift=7+Math.random()*13;if(!q)this.scatter('swift',18,60,14,{occlude:false})}
+  if(T.swift<0){T.swift=7+Math.random()*13;if(!q&&!MAP.look)this.scatter('swift',18,60,14,{occlude:false})}
   if(T.dog<0){T.dog=18+Math.random()*36;const s=this.scatter('dog',130,260,2,{occlude:false});if(s.live&&Math.random()<.6)this.scatter('dog',150,300,2,{occlude:false,delay:1.6+Math.random()*2,pitch:.8+Math.random()*.3})}
   if(T.drip<0){T.drip=.5+Math.random()*2.6;const b=this.baths[0];let n=b,bd=1e9;for(const p of this.baths){const d=p.distanceToSquared(e);if(d<bd){bd=d;n=p}}if(bd<500)this.en.playAt('drip',{x:n.x+(Math.random()-.5)*8,y:n.y-2,z:n.z+(Math.random()-.5)*8},{occlude:false,pitch:.8+Math.random()*.5})}}
 }

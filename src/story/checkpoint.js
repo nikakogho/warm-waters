@@ -2,7 +2,7 @@
 // Story state comes from story.snapshot()/restore(). Weapons, player, ai and world are read here through their public properties;
 // any of them (or a part of the player or weapons) may add snapshot()/restore(s) for state of its own, see extras().
 import {DIFFICULTY} from '../core/difficulty.js';import {missions,missionOf,visible} from '../missions/index.js';import {moveOld,OLD_MISSION} from './saves.js';
-const PREFIX='warm-water-checkpoint:',LAST='warm-water-last-checkpoint',OLD='warm-water-checkpoint-1',V=1,KEEP=new Set(['ammo','medkit','intel','alarm','cage']),CALM=/^(post|patrol|return)$/,POST_GAP=10;
+const PREFIX='warm-water-checkpoint:',LAST='warm-water-last-checkpoint',OLD='warm-water-checkpoint-1',V=1,KEEP=new Set(['ammo','medkit','intel','alarm','cage','radio']),CALM=/^(post|patrol|return)$/,POST_GAP=10;
 const copy=s=>JSON.parse(JSON.stringify(s)),num=Number.isFinite,vec=a=>Array.isArray(a)&&a.length===3&&a.every(num);
 export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THREE.Vector3(...a),M=()=>ctx.world.markers,cur=()=>ctx.mission.id,a=new THREE.Vector3(),shelf={};let mem=null,last=null,want=null,t=0,calmT=0;
  const spawnOf=(id,m=M())=>m.enemySpawns?.find(s=>s.id===id),marksOf=id=>id===cur()?M():ctx.world.layoutOf?.(id),post=e=>!e.reinf&&spawnOf(e.id)?.pos||e.home||e.pos;
@@ -21,10 +21,13 @@ export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THRE
   s.stats={...ctx.stats};delete s.stats.startTime;s.story=story.snapshot();s.extra={};for(const[k,o]of extras())if(typeof o?.snapshot==='function')try{s.extra[k]=o.snapshot()}catch(e){console.error('checkpoint',k,e)}
   return copy(s)}
  // ---- check: wrong version, unknown mission or damaged data is no save at all
+ // a save of a mission on another map can only be looked over lightly here; it is checked in full once that map is loaded
+ const elsewhere=id=>{const m=missionOf(id);return!!m&&!!ctx.world.map&&m.map!==ctx.world.map};
+ const roughly=s=>s?.v===V&&Object.hasOwn(DIFFICULTY,s.difficulty)&&vec(s.player?.pos)&&Array.isArray(s.enemies)&&num(s.story?.time)&&!!s.weapons;
  function valid(s){try{const m=!!s&&s.v===V&&missionOf(s.mission)&&marksOf(s.mission);return!!m&&Object.hasOwn(DIFFICULTY,s.difficulty)&&vec(s.player.pos)&&ctx.world.bounds.containsPoint(V3(s.player.pos))&&['yaw','pitch','health','medkits','rocks'].every(k=>num(s.player[k]))&&s.player.health>0
    &&s.weapons.slots.every(w=>num(w.mag)&&num(w.reserve))&&Object.values(s.weapons.stock).every(num)&&s.enemies.every(e=>num(e.health)&&vec(e.pos)&&(e.reinf||!!spawnOf(e.id,m)))
    &&s.waves.every(w=>num(w.t)&&num(w.count))&&[s.alarmsCut,s.barrels,s.used].every(Array.isArray)&&!!s.stats&&story.valid(s.story,missionOf(s.mission))}catch{return false}}
- const ok=(s,id)=>s?.mission===id&&valid(s);
+ const ok=(s,id)=>s?.mission===id&&(elsewhere(id)?roughly(s):valid(s));
  function read(id=cur()){let s=null;try{s=JSON.parse(localStorage.getItem(PREFIX+id))}catch{/* unreadable */}return ok(s,id)?s:ok(shelf[id],id)?shelf[id]:null}
  // for Continue: the newest save of any mission a player may choose
  function latest(){let l=last;try{l??=localStorage.getItem(LAST)}catch{/* fine */}const ids=visible().map(m=>m.id);for(const id of[l,cur(),...ids]){const s=ids.includes(id)&&read(id);if(s)return s}return null}
@@ -39,7 +42,7 @@ export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THRE
   if(A){A.raised=s.raised;for(const q of s.waves)A.pending.push({t:A.t+q.t,count:q.count})}
   for(const id of s.alarmsCut){w.setAlarmDisabled?.(id);bus.emitTo('ai','alarm:disabled',{id})}
   for(const id of s.barrels){W.ball?.gone?.add(id);w.removeExplosive?.(id)}
-  for(const k of s.used){P._?.interact?.used?.add(k);const i=k.indexOf(':'),kind=k.slice(0,i),id=k.slice(i+1);if(['ammo','medkit','intel'].includes(kind))bus.emitTo('world','pickup',{kind,id})}
+  for(const k of s.used){P._?.interact?.used?.add(k);const i=k.indexOf(':'),kind=k.slice(0,i),id=k.slice(i+1);if(['ammo','medkit','intel','radio'].includes(kind))bus.emitTo('world','pickup',{kind,id})}
   Object.assign(ctx.stats,s.stats);ctx.stats.startTime=ctx.time-(s.stats.time||0);story.restore(s.story);
   if(story.cleared){bus.emitTo('player','outpost:cleared');if(ctx.audio)ctx.audio.cleared=true}
   const by=new Map(extras());for(const k in s.extra||{})try{by.get(k)?.restore?.(copy(s.extra[k]))}catch(e){console.error('checkpoint',k,e)}}

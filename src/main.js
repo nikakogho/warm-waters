@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import {Bus} from './core/bus.js';import {Input} from './core/input.js';import {Physics} from './core/physics.js';import {Nav} from './core/nav.js';import {loadMatlib} from './core/matlib.js';import {createProps} from './core/props.js';import {DIFFICULTY} from './core/difficulty.js';import {FIRST,missionOf,textOf,equip} from './missions/index.js';
+import {Bus} from './core/bus.js';import {Input} from './core/input.js';import {Physics} from './core/physics.js';import {Nav} from './core/nav.js';import {loadMatlib} from './core/matlib.js';import {createProps} from './core/props.js';import {DIFFICULTY} from './core/difficulty.js';import {missionOf,textOf,equip} from './missions/index.js';import {launch,relaunch,START} from './core/launch.js';
 const Q=new URLSearchParams(location.search),canvas=document.getElementById('view'),boot=document.getElementById('boot');
 // ?real=world,ai loads only those real systems (others = stubs). ?stub=ui stubs just those. ?auto=1 skips menu+intro.
 // ?gym=1: a small flat sandbox instead of Tbilisi, with real materials, lighting, props, plants and soldiers (tools/gym.mjs)
@@ -10,13 +10,14 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'h
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(75,1,.05,1500);camera.rotation.order='YXZ';scene.add(camera);
 const bus=new Bus(),physics=new Physics();
 const ctx={THREE,renderer,scene,camera,bus,physics,nav:new Nav(physics),input:new Input(canvas),state:'loading',time:0,dt:0,timeScale:1,
- mission:missionOf(Q.get('mission'))||FIRST, // the current mission's data (src/missions); ?mission=id for development
+ mission:START, // the current mission's data (src/missions); ?mission=id for development
  difficulty:DIFFICULTY.rebel,settings:{sensitivity:1,fov:75,volume:.8,invertY:false,quality:'high',subtitles:true},stats:{},
  // menu | intro | playing | paused | dead | outro | complete
  setState(s){if(s===ctx.state)return;const prev=ctx.state;ctx.state=s;ctx.input.enabled=s==='playing';if(s==='playing')ctx.input.lock();else if(s!=='intro'&&s!=='outro')ctx.input.unlock();bus.emit('state',{state:s,prev})},
  // from: a checkpoint (story/checkpoint.js), which brings its own mission; an unusable one starts the mission afresh. mission: id, default the current one
  startMission(d='rebel',{skipIntro=false,from=null,mission=null}={}){if(from)d=from.difficulty;const m=missionOf(from?.mission??mission)||ctx.mission;
-  if(m!==ctx.mission){if(ctx.world.setMission?.(m.id)===false){console.error('mission',m.id,'is on another map');return false}ctx.mission=m}
+  if(m!==ctx.mission){if(ctx.world.setMission?.(m.id)===false)return relaunch({mission:m.id,difficulty:d,skipIntro,from}); // on another map: the page loads again and starts it
+   ctx.mission=m}
   ctx.difficulty=DIFFICULTY[d]||DIFFICULTY.rebel;ctx.difficultyId=d;const back=!!from&&!!ctx.story.checkpoint?.resume(from);if(!back)ctx.reset();ctx.setState(skipIntro||back||!textOf(m).intro.length?'playing':'intro');return true},
  reset(){ctx.stats={kills:0,stealthKills:0,headshots:0,shots:0,hits:0,alarms:0,detected:0,startTime:ctx.time};ctx.timeScale=1;for(const n of ORDER)ctx[n].reset?.();equip(ctx);bus.emit('reset')},
  render(){renderer.render(scene,camera)}}; // cine may replace ctx.render to add post-processing
@@ -26,10 +27,11 @@ async function load(n){if(gym&&n==='world')return(await import(drive?'./stubs/dr
 const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
 (async()=>{
  ctx.mats=await loadMatlib(renderer,say);ctx.props=createProps(renderer);
- for(const n of ORDER){say('Loading '+n+'…');bus.owner=n;ctx[n]=await load(n);if(n==='world'){say('Building collision…');await new Promise(r=>setTimeout(r));physics.build(ctx.world.colliders);await ctx.nav.build(ctx.world.bounds,{onProgress:p=>say('Mapping the streets… '+Math.round(p*100)+'%')})}}
+ for(const n of ORDER){say('Loading '+n+'…');bus.owner=n;ctx[n]=await load(n);if(n==='world'){say('Building collision…');await new Promise(r=>setTimeout(r));physics.build(ctx.world.colliders);await ctx.nav.build(ctx.world.bounds,{links:ctx.world.navLinks,onProgress:p=>say('Mapping the streets… '+Math.round(p*100)+'%')})}}
  for(const n of ORDER){bus.owner=n;await ctx[n].init?.()}bus.owner=null;                     // everything exists now
  resize();ctx.ready=true;boot.remove();bus.emit('ready');
- if(Q.get('auto'))ctx.startMission(Q.get('diff')||'rebel',{skipIntro:true});else ctx.setState('menu');
+ if(launch){ctx.startMission(launch.difficulty,launch);if(ctx.state==='playing')ctx.setState('paused')} // no key was pressed on this page yet, so the first thing he does is press Resume
+ else if(Q.get('auto'))ctx.startMission(Q.get('diff')||'rebel',{skipIntro:true});else ctx.setState('menu');
  ctx.input.onUnlock=()=>{if(ctx.state==='playing')ctx.setState('paused')};
  let last=performance.now();
  // Fixed-step hook for tests: __game.step(seconds) advances simulation without waiting for frames.

@@ -28,7 +28,7 @@ export function createGadgets(ctx,P,move,view){const{THREE,bus,input,physics,sce
   if(input.pressed('throwRock')&&can&&cd<=0){if(P.rocks>0){P.rockAim=true;P.setHands()}else ctx.ui?.toast?.('No stones. Give it a moment.','info')}
   if(P.rockAim){if(!can||input.pressed('aim')||input.pressed('melee')){P.rockAim=false;P.setHands()}else if(!input.down('throwRock')){P.rockAim=false;throwRock();P.setHands()}}
   if(P.rockAim)preview();else if(arc.visible||ring.visible)arc.visible=ring.visible=false;
-  for(const r of pool)if(r.live){r.t+=dt;let left=dt;const pos=r.mesh.position;for(let i=0;i<3&&left>1e-4;i++){a.copy(r.vel).multiplyScalar(left);const l=a.length();if(l<1e-5)break;const h=physics.raycast(pos,a,l);
+  for(const r of pool)if(r.live){r.t+=dt;let left=dt;const pos=r.mesh.position;for(let i=0;i<3&&left>1e-4;i++){a.copy(r.vel).multiplyScalar(left);const l=a.length();if(l<1e-5)break;const h=physics.shot(pos,a,l);
      const en=r.b===0?ctx.ai?.raycast?.(pos,a.clone().normalize(),h?h.distance:l):null;if(en){r.b=1;ctx.ai.noise?.(en.point.clone(),10,'rock');bus.emit('impact',{point:en.point.clone(),normal:a.clone().normalize().negate(),surface:'dirt',by:'rock'});r.vel.multiplyScalar(-.15)}
      if(!h){pos.add(a);left=0;break}pos.copy(h.point).addScaledVector(h.normal,.03);left*=1-h.distance/l;const vn=r.vel.dot(h.normal);r.vel.addScaledVector(h.normal,-1.35*vn).multiplyScalar(.55);r.b++;
      if(r.b<=2){ctx.ai?.noise?.(pos.clone(),r.b===1?17:6,'rock');bus.emit('impact',{point:h.point.clone(),normal:h.normal.clone(),surface:h.surface,by:'rock'});if(r.b===1)P.lastRock=pos.clone()}

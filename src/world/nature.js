@@ -3,9 +3,7 @@ import * as THREE from 'three';
 import {L} from './textures.js';
 import {shade} from './batch.js';
 import {rng,hash,vnoise,lerp} from './geo.js';
-import PL from './plants-data.js';
-// tall grass / fig thickets to hide in: x,z,width,depth
-export const HIDES=[[-108,27,6,6],[-93,21,7,6],[-103,-3,6,8],[-112,-17,6,6],[-113.5,49,5,6],[-105.5,63,5,9],[-104.5,86,5,9],[-119,113.4,6,3],[-67,17.5,8,4],[-66,5,7,5],[-60,-47,6,6],[-12,-62,3,9],[9,-61,7,6],[4,-43,4,5],[17.6,96,2.6,7],[-108,144.4,7,3],[-61,151.5,8,3],[-33,136,5,4],[7,121,6,4],[-3.2,31,2.4,8],[-23,46.5,3,3.4],[-3.4,-34,2.4,7],[-96,128.4,3,3],[-73,28,6,6],[28,-3,2.4,7],[-100,-48,7,7]];
+import {MAP} from './maps/index.js';
 // every plant and rock builder; also used by the sandbox (src/stubs/gym.js)
 export function plants(G,B,C,R=rng(5)){const H=G.ground;
  const P=(...a)=>G.scan.put(...a),nz3=v=>{const l=Math.hypot(...v)||1;return v.map(q=>q/l)},X3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
@@ -22,21 +20,21 @@ export function plants(G,B,C,R=rng(5)){const H=G.ground;
   for(let k=0;k<2;k++){const a=R()*6.283,d=.15+R()*.4,px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;P('grass_medium_02',px,H(px,pz)-.02,pz,a*3,(1.1+R()*.6)*Math.min(1.7,.7+h),{piece:'02_'+'cde'[R()*3|0],range:38,shadow:false})}};
  const rock=(x,y,z,r)=>{const h=hash(x*13|0,z*13|0),k=['08','09','12','13','10','11','07'][h*7|0];P('rock_moss_set_02',x,y-r*.35,z,h*40,r*1.05,{piece:'rock'+k,range:200,sy:1.25})};
  return{plane,fig,cypress,shrub,tuft,rock,P}}
-export function nature(G,B,C,mats,scene){const H=G.ground,R=rng(5),{plane,fig,cypress,shrub,tuft,rock,P}=plants(G,B,C,R);G.hides.push(...HIDES);
+export function nature(G,B,C,mats,scene){const H=G.ground,R=rng(5),{plane,fig,cypress,shrub,tuft,rock,P}=plants(G,B,C,R),HIDES=MAP.hides,PL=MAP.plants,[X0,X1,Z0,Z1]=MAP.scatter;G.hides.push(...HIDES);
  for(const[x,z,w,d]of HIDES){const n=Math.round(w*d*1.15);for(let i=0;i<n;i++){const px=x+(R()-.5)*w,pz=z+(R()-.5)*d;if(G.bldAt(px,pz)||G.streamDist(px,pz)<2.2)continue;tuft(px,pz,1.05+R()*.5,shade(0xe8e0a8,.75+R()*.35))}for(let i=0;i<w*d/9;i++){const px=x+(R()-.5)*w*.8,pz=z+(R()-.5)*d*.8;if(!G.bldAt(px,pz))shrub(px,pz,.8+R()*.4)}}
  const clear=(x,z,m)=>{if(G.bldAt(x,z)||G.roadDist(x,z)<m||G.streamDist(x,z)<3.6)return false;for(const[a,b]of[[m,0],[-m,0],[0,m],[0,-m]])if(G.bldAt(x+a,z+b))return false;return!(G.noTree||[]).some(q=>Math.hypot(q[0]-x,q[1]-z)<q[2])};
  // fixed positions: trunks have colliders. The first seven street trees are full scans.
  PL.p.forEach(([x,z,h],i)=>{if(G.bldAt(x,z))return;if(i<7){P('jacaranda_tree',x,H(x,z)-.05,z,i*1.7,h/19,{range:400});C.cyl('wood',x,H(x,z)-.3,z,.3,3,6)}else plane(x,z,h,shade(0xe6eecc,.85+hash(i,3)*.25))});
  for(const[x,z,h]of PL.f)fig(x,z,h);for(const[x,z,h]of PL.c)cypress(x,z,h);
- let s=0;for(let i=0;i<5200&&s<620;i++){const x=lerp(-196,126,R()),z=lerp(-96,171,R());if(!clear(x,z,.7))continue;const dn=vnoise(x*.09,z*.09,3);if(dn<.42)continue;if(R()<.35)shrub(x,z,.4+R()*.6);else{tuft(x,z,.35+R()*.5,shade(0xe0d898,.75+R()*.4));tuft(x+R(),z+R(),.3+R()*.4,shade(0xe0d898,.75+R()*.4))}s++}
+ let s=0;for(let i=0;i<5200&&s<620;i++){const x=lerp(X0,X1,R()),z=lerp(Z0,Z1,R());if(!clear(x,z,.7))continue;const dn=vnoise(x*.09,z*.09,3);if(dn<.42)continue;if(R()<.35)shrub(x,z,.4+R()*.6);else{tuft(x,z,.35+R()*.5,shade(0xe0d898,.75+R()*.4));tuft(x+R(),z+R(),.3+R()*.4,shade(0xe0d898,.75+R()*.4))}s++}
  // boulders
  cliffs(G,B);
  for(const p of G.stream){if(!p.gorge)continue;for(const sd of[-1,1]){const q=hash(p.x*9|0,p.z*7|0,sd+3);if(q<.24){const d=1.9+q*4,x=p.x-p.tz*d*sd,z=p.z+p.tx*d*sd;if(G.bridges.some(b=>Math.hypot(b.x-x,b.z-z)<2.6)||G.roadDist(x,z)<.1)continue;rock(x,H(x,z)+.1,z,.28+q*2.1)}if(q>.72){const d=7.2+q*1.6,x=p.x-p.tz*d*sd,z=p.z+p.tx*d*sd;if(q<.86||G.roadDist(x,z)<1.6||G.bldAt(x,z))continue;fig(x+.4,z,2.4)}}}
  // waterfall: lip at the bend, plunge pool below
- {const i=G.stream.findIndex(p=>p.y<15&&p.x>-156),a=G.stream[i-2],b=G.stream[Math.min(i+2,G.stream.length-1)],top=a.y+.15,bot=b.y+.1,cx=a.x,cz=a.z,tx=b.tx,tz=b.tz,p=[],u=[],I=[],n=9,m=7;G.falls={x:b.x,z:b.z,top,bot};for(let j=0;j<=n;j++)for(let k=0;k<=m;k++){const t=j/n,w=(k/m-.5)*(1.8+t*1.8),o=Math.sqrt(t)*2.1+.2*Math.sin(k*2.1+j);p.push(cx+tx*o-tz*w,top-(top-bot)*Math.pow(t,1.35),cz+tz*o+tx*w);u.push(k*.35,t*8)}for(let j=0;j<n;j++)for(let k=0;k<m;k++){const q=j*(m+1)+k;I.push(q,q+m+1,q+1,q+1,q+m+1,q+m+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(I);g.computeVertexNormals();const w=new THREE.Mesh(g,mats.water({alpha:1,fall:true,amp:1.2,side:THREE.DoubleSide}));w.name='w:falls';scene.add(w);
+ if(G.stream.length){const i=G.stream.findIndex(p=>p.y<15&&p.x>-156),a=G.stream[i-2],b=G.stream[Math.min(i+2,G.stream.length-1)],top=a.y+.15,bot=b.y+.1,cx=a.x,cz=a.z,tx=b.tx,tz=b.tz,p=[],u=[],I=[],n=9,m=7;G.falls={x:b.x,z:b.z,top,bot};for(let j=0;j<=n;j++)for(let k=0;k<=m;k++){const t=j/n,w=(k/m-.5)*(1.8+t*1.8),o=Math.sqrt(t)*2.1+.2*Math.sin(k*2.1+j);p.push(cx+tx*o-tz*w,top-(top-bot)*Math.pow(t,1.35),cz+tz*o+tx*w);u.push(k*.35,t*8)}for(let j=0;j<n;j++)for(let k=0;k<m;k++){const q=j*(m+1)+k;I.push(q,q+m+1,q+1,q+1,q+m+1,q+m+2)}const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('uv',new THREE.Float32BufferAttribute(u,2));g.setIndex(I);g.computeVertexNormals();const w=new THREE.Mesh(g,mats.water({alpha:1,fall:true,amp:1.2,side:THREE.DoubleSide}));w.name='w:falls';scene.add(w);
   for(let k=0;k<16;k++){const an=k/16*6.283,r=3.4+hash(k,4)*1.4;const x=b.x+Math.cos(an)*r,z=b.z+Math.sin(an)*r;if(G.streamDist(x,z)>1.4)rock(x,H(x,z)+.1,z,.6+hash(k,5)*1)}}
  // vines and creepers on house walls
- B.kind='cutout';for(const f of G.faces||[]){const q=hash(f.b.id,f.len*10|0,17);if(q>.24||f.len<3||f.rd>18||f.want)continue;const w=Math.min(f.len-.2,2.2+q*8),u0=hash(f.b.id,3)*(f.len-w),h=(f.eave-f.base)*(.5+q*2),g=H(...f.at(u0+w/2,.3));for(let k=0;k<2;k++)B.card(f.F(u0+k*.5,g-.1,.09+k*.1),f.F(u0+w-k*.4,g-.1,.09+k*.1),f.F(u0+w-k*.3,Math.min(f.eave-.2,g+h-k*.7),.12+k*.14),f.F(u0+k*.2,Math.min(f.eave-.2,g+h-k*.7),.12+k*.14),q<.12?L.grape:L.ivy,shade(0xe6f0c4,.8+k*.2),{uv:[0,0,w/2.6,0,w/2.6,h/2.6,0,h/2.6],wind:[0,0,.12,.12]})}
+ B.kind='cutout';for(const f of G.faces||[]){const q=hash(f.b.id,f.len*10|0,17);if(q>.24||f.len<3||f.rd>18||f.want)continue;const w=Math.min(f.len-.2,2.2+q*8),u0=hash(f.b.id,3)*(f.len-w),h=(f.eave-f.base)*(.5+q*2),g=H(...f.at(u0+w/2,.3));if(f.door?.(u0+w/2,w/2))continue;for(let k=0;k<2;k++)B.card(f.F(u0+k*.5,g-.1,.09+k*.1),f.F(u0+w-k*.4,g-.1,.09+k*.1),f.F(u0+w-k*.3,Math.min(f.eave-.2,g+h-k*.7),.12+k*.14),f.F(u0+k*.2,Math.min(f.eave-.2,g+h-k*.7),.12+k*.14),q<.12?L.grape:L.ivy,shade(0xe6f0c4,.8+k*.2),{uv:[0,0,w/2.6,0,w/2.6,h/2.6,0,h/2.6],wind:[0,0,.12,.12]})}
  B.kind='opaque'}
 
 // Gorge walls: bedded, displaced rock faces in front of the smooth heightfield, so the canyon reads as cut stone.

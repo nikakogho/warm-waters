@@ -199,3 +199,17 @@ Verified: about 1.1 MB of source and tools, of which 210 KB is src/cine/far-data
 6. **Quiet tools.** shot.mjs and views.mjs: dedupe and cap console output, no full stacks unless `--verbose`. Fix `python3` in tools/e2e.mjs for Windows. Run long bakes in the background and print one line.
 7. **Parallel agents with owned folders.** The CONTRACT ownership rule works: world, ai, player, weapons, ui can run side by side. Give shared files (main.js, core, level.js) one owner, use worktrees for risky work, require reports under 150 words. Parallelism saves time, not tokens: each agent re-reads context, so split only where the work is large.
 8. **Fresh session per task.** Keep HANDOFF.md short and current, move finished notes out of BOARD.md, commit after each working step so a new session starts from `git log` and the map.
+
+## Batch 3 status (branch `batch-3`, 2026-12-26)
+**Merged to `main` on 2026-12-26:** mission 2 "The Stairs" (Sololaki, own map file in `src/world/maps`), the enterable house with breakable glass, detailed faraway buildings, varied fronts, doors and posters, ladders held by the rungs, no music in fights (22 s of quiet after; the `combat` mood in `score.js` waits for a real fight score), one paper map per world (`world.sheets` in `src/ui/map.js`, may be unknown until found).
+Still in their own branches: `winter` (ski sandbox, story), `bunker` (torch, dark, cameras, broadcast). Next steps and the owner's notes: `FEEDBACK-2026-12-26.md`; story: `LORE.md`, `missions/two-cups-and-vera-script.md`.
+
+Owner's wishes added: more detailed faraway buildings outside the play area; cheap variety among play-area houses (walls, doors, windows); correct door heights; posters never across doors.
+- Done: doors stand on the highest ground across their width with a step below, heads level with the windows (`house()` in buildings.js). Each entry of `G.faces` now has `open`, `clear(u0,u1,y0,y1)` and `door(u,r)`: use them for anything hung on or stood against a wall.
+- Done: house variety (per-house character from `hash` in `house()`), steps under doors that follow the slope, windows with a room behind the glass.
+- Done: first enterable house (building 622 at the south post, `houseOpts` in landmarks.js; `interior.js`, `glass.js`; test `tests/house.js`). `physics.shot()` is for things that fly through glass, `physics.setPart()` switches a named collider, `lineOfSight` passes glass, `nav.link()` joins the two sides of a doorway.
+- In progress by helpers: faraway buildings; Mission 2 "The Stairs" with per-map modules.
+- Then: supplies or a guard inside the house, full checks, new view references, merge.
+
+## Owner's next mission: Vera Park and the bunker (2026-12-26)
+Soldiers hold Vera Park. Take out a few quietly, find the ordinary-looking, barely locked door in the bar, climb down a very long ladder in the middle of the park into a dark Soviet bunker, and liberate it. Realistic-ish look; the player gets a flashlight. Reference and layout: docs/missions/vera-bunker.md (being written from the owner's video). Comes as the third mission; the winter and skiing mission follows. Needs its own map data download (ask first).

@@ -1,0 +1,16 @@
+// Window panes that break. Each pane is three small meshes (sash, glass, jagged rest) and a named part of the collision mesh that can be switched off.
+import * as THREE from 'three';
+export function panes(ctx,list,scene,mats){const{bus}=ctx,by=new Map(),v=new THREE.Vector3(),f=new THREE.Vector3();if(!list.length)return{reset(){},smash(){},list:[]};
+ const shard=()=>{const c=document.createElement('canvas');c.width=128;c.height=192;const g=c.getContext('2d');g.fillStyle='#fff';let s=7;const R=()=>(s=(s*16807)%2147483647)/2147483647;const side=(n,fn)=>{for(let i=0;i<n;i++){const a=i/n,b=(i+1)/n,m=a+R()*(b-a),h=.03+R()*R()*.24;g.beginPath();g.moveTo(...fn(a,-.02));g.lineTo(...fn(b,-.02));g.lineTo(...fn(m,h));g.fill()}};side(7,(a,h)=>[a*128,h*192]);side(7,(a,h)=>[a*128,192-h*192]);side(9,(a,h)=>[h*128,a*192]);side(9,(a,h)=>[128-h*128,a*192]);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.NoColorSpace;return t};
+ const glass=new THREE.MeshStandardMaterial({color:0x9fb4b4,roughness:.06,metalness:0,transparent:true,opacity:.24,side:THREE.DoubleSide,depthWrite:false}),jag=glass.clone();jag.alphaMap=shard();jag.alphaTest=.12;jag.opacity=.42;const wood=new Map();
+ for(const p of list){const g=new THREE.Group();g.position.set(...p.at);g.rotation.y=p.ry;const w=p.w,h=p.h,bar=(x,y,a,b)=>{const m=new THREE.BoxGeometry(a,b,.04);m.translate(x,y,0);return m},key=p.col;if(!wood.has(key))wood.set(key,new THREE.MeshStandardMaterial({color:key,roughness:.7}));
+  const pl=new THREE.PlaneGeometry(w,h),a=new THREE.Mesh(pl,glass),b=new THREE.Mesh(pl,jag),sash=new THREE.Group();b.visible=false;for(const q of[bar(0,0,.05,h),bar(0,h*.2,w,.045)]){const m=new THREE.Mesh(q,wood.get(key));m.castShadow=true;sash.add(m)}
+  const rim=new THREE.Group();for(const q of[bar(-w/2+.025,0,.05,h),bar(w/2-.025,0,.05,h),bar(0,h/2-.025,w,.05),bar(0,-h/2+.025,w,.05)]){const m=new THREE.Mesh(q,wood.get(key));m.castShadow=true;rim.add(m)}
+  g.add(a,b,sash,rim);scene.add(g);by.set(p.part,{...p,a,b,sash,broken:false,pos:new THREE.Vector3(...p.at),n:new THREE.Vector3(Math.sin(p.ry),0,Math.cos(p.ry))})}
+ const smash=(part,point,loud=1)=>{const p=by.get(part);if(!p||p.broken)return false;p.broken=true;p.a.visible=p.sash.visible=false;p.b.visible=true;ctx.physics.setPart(part,false);
+  const fx=ctx.weapons?.fx;for(let i=0;i<5;i++){v.copy(p.pos);v.x+=(Math.random()-.5)*p.w*.7*p.n.z;v.z-=(Math.random()-.5)*p.w*.7*p.n.x;v.y+=(Math.random()-.5)*p.h*.7;fx?.impact(v,i%2?p.n:f.copy(p.n).negate(),'glass',1.2)}
+  bus.emit('impact',{point:(point||p.pos).clone(),normal:p.n.clone(),surface:'glass'});bus.emit('noise',{pos:p.pos.clone(),radius:16*loud,kind:'glass'});bus.emit('glass:break',{part,pos:p.pos});return true};
+ const near=(c,r)=>{for(const p of by.values())if(!p.broken&&p.pos.distanceTo(c)<r)smash(p.part,p.pos)};
+ bus.on('explosion',({pos,radius=6})=>{if(pos)near(pos,radius*1.7)});
+ bus.on('player:mantle',()=>{const P=ctx.player;f.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));for(const p of by.values()){v.copy(p.pos).sub(P.pos).setY(0);if(!p.broken&&v.dot(f)>0&&v.length()<1.6&&Math.abs(v.x*f.z-v.z*f.x)<p.w*.6)smash(p.part,p.pos,.8)}});
+ return{smash,list:[...by.values()],reset(){for(const p of by.values())if(p.broken){p.broken=false;p.a.visible=p.sash.visible=true;p.b.visible=false;ctx.physics.setPart(p.part,true)}}}}
