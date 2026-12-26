@@ -8,12 +8,14 @@ Both return a handle `{stop(fadeSeconds),move(pos)}` (loops run until stopped). 
 | name | when |
 |---|---|
 | shot_ak, shot_pistol, shot_smg, shot_shotgun, shot_sniper, shot_lmg | AUTO on `shot` (weapon id is matched loosely: ak/rifle, pistol, smg, shotgun, sniper/svd/carbine, lmg/pkm/heavy) |
+| shot_launcher, rocket_in | AUTO on `shot` / `weapon:reload` with a launcher id (no casing) |
 | shot_crossbow, crossbow_draw | AUTO on `shot` / `weapon:reload` with a crossbow id |
 | impact_bolt | `playAt` where a crossbow bolt sticks |
 | molotov_smash, fire (loop) | AUTO on `noise` kind `fire` or `molotov`{pos,seconds}; or `const h=playAt('fire',pos)` then `h.stop()` |
 | shot_*_sup | AUTO on `shot` with `suppressed:true` |
 | shot_*_far | AUTO, blended by distance and delayed by the speed of sound |
-| mag_out, mag_in, bolt, pump, shell_in | AUTO sequence on `weapon:reload` |
+| mag_out, mag_in, bolt, shell_in | AUTO sequence on `weapon:reload`; the shotgun plays shell_in per `weapon:shell`{id} |
+| pump | AUTO on `weapon:pump`{id} |
 | dry | AUTO on `weapon:empty` |
 | weapon_switch | AUTO on `weapon:switch` |
 | casing | AUTO after player shots |

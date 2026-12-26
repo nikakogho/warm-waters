@@ -1,4 +1,5 @@
 import {C,Part,box,ext,cyl,lathe,tube,screw,wrap,charm,plate,KA,THREE} from './common.js';
+import {suppressor,redDot} from './attachments.js';
 // Origin: trigger. Bore axis y=.052. Sight line y=.100.
 export function ak(M){const G=new THREE.Group(),b=new Part(),B=.052;
  // receiver, trunnion, top cover
@@ -42,12 +43,13 @@ export function ak(M){const G=new THREE.Group(),b=new Part(),B=.052;
  G.add(b.build(M,'body'));
  const pl=plate(M,.046,.0135,256,(x,w,h)=>{x.clearRect(0,0,w,h);x.fillStyle='#2c2822';x.font=`600 ${h*.72}px ${KA}`;x.textAlign='center';x.textBaseline='middle';x.fillText('ნანული',w/2,h*.52)});pl.position.set(-.0278,.049,-.319);pl.rotation.set(0,-Math.PI/2,.03);G.add(pl);
  // magazine: ribbed curved steel with tape marker
- const m=new Part(),arc=(t,o)=>{const a=.10+t*.62,r=.235,cz=-.066-r,cy=.012;return[cz+Math.cos(a-.10)*(r+o),cy-Math.sin(a-.10)*(r+o)*1.0-.0]};
- const prof=[];for(let i=0;i<=12;i++)prof.push(arc(i/12*1.22,.026));for(let i=12;i>=0;i--)prof.push(arc(i/12*1.22,-.032));m.add(ext(prof.map(([z,y])=>[z+.022,y]),.0238,.003),'steel',0x505458);
- for(const o of[-.022,-.004,.013]){const q=[];for(let i=1;i<=11;i++){const[z,y]=arc(i/12*1.22,o);q.push([0,y,z+.022])}for(const s of[-1,1])m.add(tube(q,.0024,16,6),'steel',0x505458,{p:[s*.0112,0,0]})}
- {const[z,y]=arc(1.22,-.003);m.add(box(.0275,.006,.064,.002),'steel',C.gun,{p:[0,y,z+.022],r:[.755,0,0]});const[z1,y1]=arc(.80,-.003);m.add(box(.0262,.024,.0615,.004),'cloth',C.red,{p:[0,y1,z1+.022],r:[.49,0,0],wear:0})}
+ const mkMag=(e,tape)=>{const m=new Part(),arc=(t,o)=>{const a=.10+t*.62,r=.235,cz=-.066-r,cy=.012;return[cz+Math.cos(a-.10)*(r+o),cy-Math.sin(a-.10)*(r+o)*1.0-.0]};
+ const prof=[];for(let i=0;i<=12;i++)prof.push(arc(i/12*e,.026));for(let i=12;i>=0;i--)prof.push(arc(i/12*e,-.032));m.add(ext(prof.map(([z,y])=>[z+.022,y]),.0238,.003),'steel',0x505458);
+ for(const o of[-.022,-.004,.013]){const q=[];for(let i=1;i<=11;i++){const[z,y]=arc(i/12*e,o);q.push([0,y,z+.022])}for(const s of[-1,1])m.add(tube(q,.0024,16,6),'steel',0x505458,{p:[s*.0112,0,0]})}
+ {const[z,y]=arc(e,-.003);m.add(box(.0275,.006,.064,.002),'steel',C.gun,{p:[0,y,z+.022],r:[e*.62,0,0]});const[z1,y1]=arc(.80,-.003);m.add(box(.0262,.024,.0615,.004),'cloth',tape,{p:[0,y1,z1+.022],r:[.49,0,0],wear:0})}
  m.add(cyl(.0056,.030,{seg:12}),'brass',C.brass,{p:[0,.018,-.050]});m.add(cyl(.0040,.012,{r2:.0008,seg:12}),'brass',C.copper,{p:[0,.018,-.080]});
- const mag=new THREE.Group();mag.add(m.build(M));mag.name='mag';G.add(mag);
+ return m.build(M)},std=mkMag(1.22,C.red),big=mkMag(1.72,0x2f6f78);big.visible=false;const mag=new THREE.Group();mag.add(std,big);mag.name='mag';G.add(mag);
  const o=new Part();o.add(box(.004,.011,.058,.001),'steel',C.worn,{p:[.0168,.061,-.050]});o.add(tube([[.014,.0605,-.072],[.026,.0605,-.073],[.036,.063,-.075]],.0038,10,8),'steel',C.worn);o.add(new THREE.SphereGeometry(.0046,10,8),'steel',C.worn,{p:[.0365,.063,-.075]});const bolt=new THREE.Group();bolt.add(o.build(M));bolt.name='bolt';G.add(bolt);
  const ch=charm(M);ch.position.set(-.0205,.030,-.400);G.add(ch);
- return{root:G,parts:{mag,bolt,charm:ch},muzzle:[0,B,-.625],eject:[.02,.062,-.05],sight:{rear:[0,.0995,-.1045],front:[0,.0995,-.531]},grip:{p:[.0225,-.034,.073],r:[-.28,0,-Math.PI/2+.12],pose:'grip'},support:{p:[-.004,.004,-.275],pose:'support'},magHold:{p:[0,-.09,-.095]}}}
+ const sup=suppressor(M,[0,B,-.598],.185,.0180),dot=redDot(M,[0,.0775,-.022],.0365,-.531);G.add(sup,dot);
+ return{root:G,parts:{mag,bolt,charm:ch},att:{suppressor:sup,reddot:dot,bigmag:big},std,muzzle:[0,B,-.625],eject:[.02,.062,-.05],sight:{rear:[0,.0995,-.1045],front:[0,.0995,-.531]},grip:{p:[.0225,-.034,.073],r:[-.28,0,-Math.PI/2+.12],pose:'grip'},support:{p:[-.004,.004,-.275],pose:'support'},magHold:{p:[0,-.09,-.095]}}}

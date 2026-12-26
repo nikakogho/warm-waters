@@ -17,14 +17,19 @@ export function createBallistics(ctx,vm,fx){
  const enemyAlive=()=>{const s=new Set();for(const e of ctx.ai.enemies||[])if(e.alive)s.add(e);return s};
  function hitEnemy(h,def,dir,amount,dist){const e=h.enemy;if(!e.alive)return;const before=e.health;ctx.ai.damage(e,{amount,part:h.part,point:h.point.clone(),dir:dir.clone(),weapon:def,by:'player'});fx.flesh(h.point,dir);ctx.stats.hits=(ctx.stats.hits||0)+1;bus.emit('weapon:hit',{part:h.part,killed:!e.alive,distance:dist,amount:before-e.health});return true}
  const B={gone,barrel,live,fires,stuck,traps,mats:W,mk,
-  // Player hitscan. o: camera position, d: unit direction, m: visible muzzle position
-  fire(def,o,d,m){const w=physics.raycast(o,d,def.range),wd=w?w.distance:def.range;let h=ctx.ai.raycast(o,d,wd);const br=barrel(o,d,wd),tr=trap(o,d,wd),civ=ctx.story?.raycastCivilian?.(o,d,wd);let D=wd;
-   if(civ&&civ.distance<=(h?h.distance:wd)&&civ.distance<=(tr?tr.distance:wd)&&civ.distance<=(br?br.distance:wd)){D=civ.distance;ctx.story.hurtCivilian?.();b.copy(o).addScaledVector(d,D);fx.flesh(b,d);h=null}
+  // One trigger pull of a shotgun: def.pellets rays in a cone (radians) around d. Damage is added up per enemy, so it counts as one hit
+  pellets(def,o,d,m,cone){const bag={hits:new Map(),n:0,civ:false},pts=[],r=V().crossVectors(d,UP).normalize(),u=V().crossVectors(r,d),t0=Math.random()*6.283,n=def.pellets;
+   for(let i=0;i<n;i++){const s=Math.sqrt((i+Math.random())/n)*Math.tan(cone),t=t0+i*2.4;pts.push(B.fire(def,o,d.clone().addScaledVector(r,Math.cos(t)*s).addScaledVector(u,Math.sin(t)*s).normalize(),m,bag).point)}
+   let first=null;for(const[e,x]of bag.hits){x.h.part=Object.entries(x.parts).sort((a,b)=>b[1]-a[1])[0][0];hitEnemy(x.h,def.id,d,x.sum,x.D);const S=def.stagger;if(S&&e.alive&&x.D<S.range&&x.n>=2)e.stagger=Math.max(e.stagger||0,e.type==='heavy'?S.heavy:S.t);first||=x}
+   return{points:pts,point:pts[0],enemy:first?.h.enemy,part:first?.h.part,distance:first?.D,damage:first?.sum||0,pellets:first?.n||0}},
+  // Player hitscan. o: camera position, d: unit direction, m: visible muzzle position. bag: collects the hits of a pellet volley
+  fire(def,o,d,m,bag){const minor=bag&&bag.n++%3>0;const w=physics.raycast(o,d,def.range),wd=w?w.distance:def.range;let h=ctx.ai.raycast(o,d,wd);const br=barrel(o,d,wd),tr=trap(o,d,wd),civ=ctx.story?.raycastCivilian?.(o,d,wd);let D=wd;
+   if(civ&&civ.distance<=(h?h.distance:wd)&&civ.distance<=(tr?tr.distance:wd)&&civ.distance<=(br?br.distance:wd)){D=civ.distance;if(!bag?.civ)ctx.story.hurtCivilian?.();if(bag)bag.civ=true;b.copy(o).addScaledVector(d,D);fx.flesh(b,d);h=null}
    else if(tr&&tr.distance<=(h?h.distance:Infinity)&&tr.distance<=(br?br.distance:Infinity)){D=tr.distance;h=null;b.copy(o).addScaledVector(d,D);c.copy(d).negate();fx.impact(b,c,'metal');tr.t.hit()}
    else if(br&&br.distance<=(h?h.distance:Infinity)){D=Math.min(br.distance,wd);h=null;b.copy(o).addScaledVector(d,D);c.copy(d).negate();fx.impact(b,c,'metal');bus.emit('impact',{point:b.clone(),normal:c.clone(),surface:'metal'});detonate(br.x,'player',.05)}
-   else if(h){D=h.distance;const[f0,f1,k]=def.falloff,t=Math.min(1,Math.max(0,(D-f0)/(f1-f0)));hitEnemy(h,def.id,d,def.dmg*(1-(1-k)*t),D)}
-   else if(w){fx.impact(w.point,w.normal,w.surface,def.id==='carbine'?1.35:1);bus.emit('impact',{point:w.point,normal:w.normal,surface:w.surface})}
-   b.copy(o).addScaledVector(d,D);if(!def.suppressed)fx.tracer(m,b,{speed:320,color:[6,3.8,1.6],len:4,width:.009});return{point:b.clone(),distance:D,enemy:h?.enemy,part:h?.part,surface:w?.surface}},
+   else if(h){D=h.distance;const[f0,f1,k]=def.falloff,t=Math.min(1,Math.max(0,(D-f0)/(f1-f0))),A=def.dmg*(1-(1-k)*t);if(!bag)hitEnemy(h,def.id,d,A,D);else{const x=bag.hits.get(h.enemy)||bag.hits.set(h.enemy,{h,D,sum:0,n:0,parts:{}}).get(h.enemy);x.sum+=A;x.n++;x.parts[h.part]=(x.parts[h.part]||0)+A}}
+   else if(w){fx.impact(w.point,w.normal,w.surface,bag?.6:def.id==='carbine'?1.35:1);if(!minor)bus.emit('impact',{point:w.point,normal:w.normal,surface:w.surface})}
+   b.copy(o).addScaledVector(d,D);if(!def.suppressed&&!minor)fx.tracer(m,b,{speed:320,color:[6,3.8,1.6],len:4,width:.009});return{point:b.clone(),distance:D,enemy:h?.enemy,part:h?.part,surface:w?.surface}},
   // Launcher: leaves slowly, then the motor takes over
   rocket(def,o,d,m){const g=take('rocket');live.push({k:'rocket',o:g,def,p:o.clone().addScaledVector(d,.3),v:d.clone().multiplyScalar(24),off:m.clone().sub(o),t:0,trail:0})},
   // Crossbow bolt: flies from the eye line, converging from the visible bow

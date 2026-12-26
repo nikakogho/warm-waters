@@ -1,0 +1,46 @@
+// Vehicles. The world lists them in markers.vehicles [{id,paint,pos,yaw,crew:{driver,gunner} (enemy ids)}] and gives world.road {pts,width}; without markers nothing here runs.
+// Everything else is reached through ctx: no other folder is edited. The points where this wraps a method of another system are all in hook() and driver.js wrap().
+import * as THREE from 'three';
+import {CAR,HULL,RAM,STEP} from './tune.js';import {Body,collide} from './body.js';import {buildCar} from './model.js';import {createSound} from './sound.js';import {createDriver} from './driver.js';import {createCrew} from './crew.js';
+export * from './tune.js';
+export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3(),a=V(),b=V(),c=V(),d=V(),cars=[],sound=createSound(ctx),iq=new THREE.Quaternion();let acc=0,rays='',lastHit=null,shotDmg=0,driver=null,crew=null,hooked=false;
+ const S={cars,acc:0,alpha:0,get mine(){return driver?.car||null},
+  init(){hook();driver=S.driver=createDriver(ctx,S);crew=S.crew=createCrew(ctx,S);
+   for(const m of ctx.world.markers.vehicles||[]){const view=buildCar(ctx,m.paint);scene.add(view.root);cars.push({id:m.id,m,view,body:new Body(physics),health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0,ram:new Map(),spin:0,by:'player'})}},
+  reset(){acc=0;driver?.reset();crew?.reset();sound.hush(cars);for(const k of cars){const g=physics.groundAt(k.m.pos.x,k.m.pos.z);a.copy(k.m.pos).setY((g?g.point.y:k.m.pos.y)+CAR.ride);k.body.dead=false;k.body.place(a,k.m.yaw);k.body.flips=0;Object.assign(k,{health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0});k.ram.clear();k.view.burn(false);k.view.sync(k.body,1)}},
+  // before the player and the soldiers of this frame
+  update(dt){shotDmg=0;if(dt>0){crew.drive(dt);driver.control(dt);acc+=dt;let n=0;while(acc>=STEP&&n++<12){acc-=STEP;for(const k of cars)k.body.step(STEP);for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)collide(cars[i].body,cars[j].body)}if(n>12)acc=0;S.alpha=acc/STEP;for(const k of cars){k.view.sync(k.body,S.alpha);wear(k,dt);ram(k)}}
+   sound.update(cars,driver.car,dt);driver.hud(dt)},
+  damage(k,n,by='player'){if(k.wreck||!(n>0))return;k.health-=n;k.by=by;if(k.health<=0)blow(k)},
+  shove(k,j,at){k.body.impulse(j,at||a.set(0,0,0))},
+  // ray against the tubs of the vehicles, for bullets
+  raycast(o,dir,max){const l=dir.length()||1;let best=null,bt=max;for(const k of cars){if(o.distanceToSquared(k.body.pos)>(max+4)**2)continue;const q=k.view.root;iq.copy(q.quaternion).invert();c.copy(o).sub(q.position).applyQuaternion(iq);const B=CAR.cabin;if(c.x>B[0]&&c.x<B[3]&&c.y>B[1]&&c.y<B[4]&&c.z>B[2]&&c.z<B[5])continue;d.copy(dir).divideScalar(l).applyQuaternion(iq);
+    for(const x of CAR.box){let t0=0,t1=bt,ax=-1,sg=0;for(let i=0;i<3&&t0<=t1;i++){const p=c.getComponent(i),v=d.getComponent(i);if(Math.abs(v)<1e-7){if(p<x[i]||p>x[i+3])t0=1e9;continue}let u=(x[i]-p)/v,w=(x[i+3]-p)/v,s=-1;if(u>w){[u,w]=[w,u];s=1}if(u>t0){t0=u;ax=i;sg=s}t1=Math.min(t1,w)}
+     if(ax<0||t0>t1||t0>=bt)continue;bt=t0;const n=V();n.setComponent(ax,sg);best={point:o.clone().addScaledVector(dir,t0/l),normal:n.applyQuaternion(q.quaternion),distance:t0,surface:'car',car:k}}}return best},
+  inside(p,k,m=0){a.copy(p);k.body.local(a,b);return Math.abs(b.x)<.9+m&&b.z>-1.95-m&&b.z<2+m&&b.y>-1.2&&b.y<1.6?b:null}};
+ // ---- weapons see vehicles: only while weapon code runs, so that nobody walks on, or takes cover behind, a wall that drives away
+ function hook(){if(hooked)return;hooked=true;const rc=physics.raycast,W=ctx.weapons;
+  physics.raycast=(o,dir,max=500)=>{const h=rc.call(physics,o,dir,max);if(!rays||(dir.x===0&&dir.z===0))return h;const k=S.raycast(o,dir,h?h.distance:max);if(k)lastHit=k.car;return k||h};
+  for(const n of['lateUpdate','enemyFire']){const f=W[n].bind(W);W[n]=(...x)=>{rays=n;try{return f(...x)}finally{rays=''}}}
+  const fi=W.fx.impact;W.fx.impact=(p,n,s,k)=>{if(s!=='car')return fi(p,n,s,k);const P=W.fx.P,R=Math.random;for(let i=0;i<11;i++){const v=2+R()*5;P(p.x,p.y,p.z,n.x*v+(R()-.5)*v,n.y*v+(R()-.3)*v,n.z*v+(R()-.5)*v,.12+R()*.24,.004,.001,6,3.2,1.1,1,1,7,9,1.5,.03+R()*.05)}P(p.x,p.y,p.z,0,.2,0,.7,.05,.3,.5,.48,.45,.35,0,1,-.1,2)};
+  bus.on('shot',e=>{shotDmg=e.by==='player'?HULL.bullet[e.weapon]||0:0});
+  bus.on('impact',e=>{if(e.surface==='car'&&lastHit){const foe=rays==='enemyFire';S.damage(lastHit,(foe?HULL.bullet.enemy:shotDmg||HULL.bullet.crossbow)*(lastHit.burning?HULL.burnt:1),foe?'enemy':'player')}lastHit=null});
+  bus.on('explosion',({pos,radius=6,by})=>{for(const k of cars){const D=Math.max(0,k.body.pos.distanceTo(pos)-1.1),R=radius*1.15;if(D>R)continue;const q=1-D/R;a.copy(k.body.pos).sub(pos);a.y=Math.max(a.y,0)+.9;a.normalize().multiplyScalar(HULL.push*q*CAR.mass);b.set((Math.random()-.5)*1.2,-.1,(Math.random()-.5)*1.6);k.body.impulse(a.clone(),b.clone(),.7);if(!k.wreck)S.damage(k,HULL.scale*q*(radius>7.5?HULL.rocket:1),by||'player')}});
+  bus.on('reset',()=>{driver.offer();crew.mount()});bus.on('enemy:killed',({enemy})=>crew.killed(enemy))}
+ function blow(k){if(k.wreck)return;k.wreck=true;k.health=0;k.burning=false;k.running=false;k.body.dead=true;const p=k.body.pos.clone();p.y+=.2;crew.blown(k);if(driver.car===k)driver.blown();k.view.burn(true);k.fire=9;a.set((Math.random()-.5)*2,7.5,(Math.random()-.5)*2).multiplyScalar(CAR.mass*.7);k.body.impulse(a.clone(),b.set(.5*(Math.random()-.5),0,.6*(Math.random()-.5)).clone(),.8);ctx.weapons.explode(p,HULL.blast.r,HULL.blast.dmg,k.by);bus.emit('vehicle:destroyed',{id:k.id,pos:p,by:k.by})}
+ // smoke, then fire, then the end; crash damage; tyre dust
+ function wear(k,dt){const B=k.body,fx=ctx.weapons.fx,h=k.health/HULL.health;k.crashT-=dt;
+  if(B.hitV>1.5){const v=B.hitV;if(k.crashT<=0){k.crashT=.25;sound.thud(B.pos,v);const[v0,per]=HULL.crash;if(v>v0){S.damage(k,(v-v0)*per,driver.car===k?'player':'enemy');driver.crash(k,v)}if(v>3&&driver.car===k)ctx.cine?.shake?.(Math.min(.6,v*.045),.25);if(v>3){fx.impact(a.copy(B.pos).addScaledVector(B.hitN,-1).clone(),B.hitN.clone(),'car');ctx.ai.noise?.(B.pos.clone(),18+v*2,'crash')}}B.hitV=0}
+  if(!k.wreck&&h<HULL.fire&&!k.burning){k.burning=true;if(driver.car===k)ctx.ui?.toast?.('Fire! Get out','warn')}
+  if(k.burning){S.damage(k,HULL.burn*dt,k.by);if(k.wreck)return}
+  B.world(a.set(0,.5,-1.15),a);if(k.wreck&&(k.fire-=dt)>0||k.burning){if(Math.random()<dt*30)fx.flame(b.copy(a).add(c.set((Math.random()-.5)*.7,-.1,(Math.random()-.5)*.6)),1.1,1)}
+  if(h<HULL.smoke){k.smokeT-=dt;if(k.smokeT<=0){const hot=k.burning||k.wreck;k.smokeT=k.wreck&&k.fire<0?.5:hot?.09:.05+.35*h;fx.smoke(a,hot?.8:.45,hot?.07:.45)}}
+  for(const w of B.wheels)if(w.ground){const loose=w.surface==='dirt'||w.surface==='grass',q=Math.min(1,w.slip*2.2)+(loose?Math.min(.35,B.speed*.014):0);if(q>.12&&Math.random()<dt*22*q){const z=loose?[.5,.42,.31]:[.62,.6,.57];fx.P(w.p.x,w.p.y+.1,w.p.z,-B.vel.x*.08+(Math.random()-.5),.3+Math.random()*.6,-B.vel.z*.08+(Math.random()-.5),1+Math.random(),.2,1+Math.random()*.7,...z,.22*Math.min(1,q+.3),0,Math.random()*4|0,-.05,1.4,0,Math.random()-.5,.12)}}}
+ // people in the way
+ function ram(k){const v=k.body.speed;if(v<RAM.min)return;for(const[e,t]of k.ram)if(ctx.time-t>.8)k.ram.delete(e);const by=driver.car===k?'player':'enemy';
+  for(const e of ctx.ai.enemies||[]){if(!e.alive||e.ride||k.ram.has(e)||e.pos.distanceToSquared(k.body.pos)>9||!S.inside(e.pos,k,.3))continue;k.ram.set(e,ctx.time);a.copy(k.body.vel).setY(0);const dir=a.clone().normalize();if(b.copy(e.pos).sub(k.body.pos).dot(dir)<-.2)continue;
+   ctx.ai.damage(e,{amount:v*(v<RAM.kill?6:RAM.per),part:'body',point:e.pos.clone().setY(e.pos.y+.9),dir,weapon:'vehicle',by});sound.thud(e.pos,4+v*.4);k.body.vel.multiplyScalar(.96);if(!e.alive)S.fling(e,c.copy(k.body.vel).multiplyScalar(.95).setY(RAM.lift+v*.07));else{const s=b.copy(e.pos).sub(k.body.pos).dot(k.body.R)>=0?1:-1,p=e.pos.clone().addScaledVector(k.body.R,s*1.1);if(ctx.ai.debug?.paths?.ok(p.x,p.y,p.z)){e.pos.x=p.x;e.pos.z=p.z}}}
+  const P=ctx.player;if(driver.car!==k&&!driver.car&&P.alive&&!k.ram.has(P)&&S.inside(P.pos,k,.3)){k.ram.set(P,ctx.time);P.damage((v-RAM.min)*RAM.player,{from:k.body.pos.clone(),type:'vehicle'});P.vel.copy(k.body.vel).multiplyScalar(.7);P.vel.y=3.5;P._.move.motor.grounded=false}}
+ // hand a velocity to a fresh ragdoll (it remembers speed as "previous position")
+ S.fling=(e,v)=>{const r=e.actor?.rag;if(!r)return;for(let i=0;i<r.n;i++){r.q[i*3]-=v.x/60;r.q[i*3+1]-=v.y/60*(i<9?1:.75);r.q[i*3+2]-=v.z/60}};
+ return S}

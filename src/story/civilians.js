@@ -3,7 +3,7 @@ const WHO=['otar','luka','zaira'];
 export class Civilians{
  constructor(ctx,onHurt){this.ctx=ctx;this.onHurt=onHurt;this.list=[];this.v=new ctx.THREE.Vector3();this.d=new ctx.THREE.Vector3()}
  reset(){for(const c of this.list)c.actor.dispose?.();this.list=[];
-  (this.ctx.world.markers.cages||[]).forEach((m,i)=>{const who=WHO[i%3],actor=this.ctx.actors.spawn('captive',{look:who,id:'captive-'+m.id,seed:i});
+  (this.ctx.world.markers.cages||[]).forEach((m,i)=>{const who=m.who||WHO[i%3],actor=this.ctx.actors.spawn('captive',{look:who,id:'captive-'+m.id,seed:i});
    actor.root.position.copy(m.pos);actor.root.rotation.y=m.yaw||0;actor.setWeaponVisible?.(false);actor.play?.('sit');
    this.list.push({id:m.id,who,actor,pos:actor.root.position,yaw:m.yaw||0,home:m.pos,state:'held',path:null,i:0,t:0})})}
  get(id){return this.list.find(c=>c.id===id)}

@@ -44,3 +44,9 @@ export class Part{
   if(typeof s!=='number'&&s[0]*s[1]*s[2]<0){for(const a of Object.values(g.attributes)){const q=a.itemSize;for(let i=0;i<n;i+=3)for(let j=0;j<q;j++){const t=a.array[(i+1)*q+j];a.array[(i+1)*q+j]=a.array[(i+2)*q+j];a.array[(i+2)*q+j]=t}}}
   (this.b[mat]=this.b[mat]||[]).push(g);return this}
  build(M,name=''){const G=new THREE.Group();G.name=name;for(const k in this.b){const m=new THREE.Mesh(mergeGeometries(this.b[k]),M[k]);m.frustumCulled=false;m.receiveShadow=true;m.castShadow=false;m.renderOrder=5;G.add(m)}return G}}
+
+// Rounded solid along z through [[z,y,halfWidth,halfHeight],...] (stocks, fore-ends). e<1 squares the section off.
+export function loft(st,e=.72,seg=22){const pos=[],idx=[],n=seg+1;for(const[z,y,rx,ry]of st)for(let k=0;k<n;k++){const a=k/seg*Math.PI*2,c=Math.cos(a),s=Math.sin(a);pos.push(Math.sign(c)*Math.abs(c)**e*rx,y+Math.sign(s)*Math.abs(s)**e*ry,z)}
+ for(let i=0;i<st.length-1;i++)for(let k=0;k<seg;k++){const a=i*n+k,c=a+n;idx.push(a,c,a+1,a+1,c,c+1)}
+ for(const[i,f]of[[0,1],[st.length-1,0]]){const c=pos.length/3;pos.push(0,st[i][1],st[i][0]);for(let k=0;k<seg;k++){const a=c+1+k;pos.push(...pos.slice((i*n+k)*3,(i*n+k)*3+3));if(k<seg-1)f?idx.push(c,a,a+1):idx.push(c,a+1,a)}f?idx.push(c,c+seg,c+1):idx.push(c,c+1,c+seg)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(idx);g.computeVertexNormals();return g}

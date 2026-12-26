@@ -27,6 +27,12 @@ for(const[id,p]of Object.entries(W)){
  def('shot_'+id,{variants:id==='ak'?4:3,db:p.db,ref:7,max:190,roll:.9,cap:p.cap,prio:5,send:.5,early:id==='ak'||id==='pistol'},r=>shot(p,r));
  def(`shot_${id}_sup`,{variants:3,db:-22,ref:4,max:45,cap:6,prio:4,send:.18},r=>supp(p,r));
  def(`shot_${id}_far`,{variants:2,db:p.db-8,ref:30,max:420,roll:.8,cap:5,prio:3,send:.12},r=>far(p,r))}
+// launcher: a hard thump, then the motor tearing away down the street
+const LAUNCH={bodyF:2600,body:.11,f0:120,f1:36,th:.13};
+def('shot_launcher',{variants:2,db:-6.5,ref:8,max:220,roll:.9,cap:2,prio:6,send:.55},r=>{const x=buf(2);mix(x,burst(.07,r,'hp',1300,.7,.007,.0003),0,.9);mix(x,env(filt(noise(1,r),'lp',t=>260+3600*Math.exp(-t/.07),.8),t=>ad(t,.001,.12)),0,2);mix(x,tone(.8,t=>36+90*Math.exp(-t/.05),t=>ad(t,.002,.15)),0,.9);drive(x,2.8);
+ mix(x,env(filt(noise(1.9,r),'bp',t=>650+2300*Math.exp(-t/.28),.8),t=>ad(t,.05,.3)*(.85+.15*Math.sin(t*190))),.04,1.5);mix(x,env(filt(noise(1.9,r,'brown'),'lp',320),t=>ad(t,.06,.4)),.02,.8);tail(x,r,2,.35,800);return norm(fade(x,.0002,.5),.97)});
+def('shot_launcher_far',{variants:2,db:-14,ref:35,max:450,roll:.8,cap:2,prio:4,send:.12},r=>far(LAUNCH,r));
+def('rocket_in',{variants:2,db:-24,ref:2,prio:3},r=>{const x=buf(.8);mix(x,env(filt(noise(.6,r),'bp',t=>700+900*t,1.1),t=>.6*bump(t,.3,.16)),0,.9);mix(x,modes(.3,[[240,.05,.6],[530,.03,.4],[1180,.02,.25]],r,.06),.5,1);mix(x,click(r,900),.5,.6);return norm(fade(x))});
 def('mag_out',{variants:2,db:-25,prio:3,ref:2},r=>{const x=buf(.32);mix(x,click(r,1500),0,.7);mix(x,burst(.16,r,'bp',2400,1.4,.05,.03),.02,.5);mix(x,click(r,950),.13,.5);return norm(fade(x))});
 def('mag_in',{variants:2,db:-23,prio:3,ref:2},r=>{const x=buf(.34);mix(x,burst(.1,r,'bp',2000,1.4,.03,.02),0,.4);mix(x,click(r,1100),.09,1);mix(x,tone(.1,170,t=>ad(t,.001,.018)),.09,.8);mix(x,click(r,2400),.12,.4);return norm(fade(x))});
 def('bolt',{variants:2,db:-22,prio:3,ref:2},r=>{const x=buf(.42);mix(x,click(r,1800),0,.7);mix(x,burst(.1,r,'bp',3200,1.5,.03,.015),.02,.5);mix(x,click(r,1350),.15,1);mix(x,modes(.25,[[1350,.04,.3],[2210,.03,.2],[3700,.03,.15]],r,.03),.15,1);mix(x,tone(.08,140,t=>ad(t,.001,.02)),.15,.6);return norm(fade(x))});

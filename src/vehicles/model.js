@@ -1,0 +1,47 @@
+// The one vehicle: an invented, unmarked, open-top light off-roader. Built in code; heights here are above the ground, shifted to the centre of mass at the end.
+import * as THREE from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {CAR} from './tune.js';
+export const PAINT={sand:0xa8946a,green:0x4b5540};
+const DK=0x1d1e1c,RUB=0x1c1b1a,STEEL=0x74767a,SEAT=0x3a3128,C=new THREE.Color(),Y=-CAR.ride;let shared=null;
+const G=(g,hex,p,r)=>{g=g.index?g.toNonIndexed():g;if(r)g.rotateX(r[0]).rotateY(r[1]).rotateZ(r[2]);if(p)g.translate(...p);const P=g.attributes.position,N=g.attributes.normal,n=P.count,c=new Float32Array(n*3),u=new Float32Array(n*2);C.set(hex);
+ for(let i=0;i<n;i++){c.set([C.r,C.g,C.b],i*3);const x=Math.abs(N.getX(i)),y=Math.abs(N.getY(i)),z=Math.abs(N.getZ(i));if(y>=x&&y>=z)u.set([P.getX(i),P.getZ(i)],i*2);else if(x>=z)u.set([P.getZ(i),P.getY(i)],i*2);else u.set([P.getX(i),P.getY(i)],i*2)}
+ g.setAttribute('color',new THREE.BufferAttribute(c,3));g.setAttribute('uv',new THREE.BufferAttribute(u,2));return g};
+// side profile [[z,y]...] pressed to a width of w, edges rounded by b
+const plate=(prof,w,x,hex,b=.018)=>{const s=new THREE.Shape(prof.map(q=>new THREE.Vector2(...q))),g=new THREE.ExtrudeGeometry(s,{depth:Math.max(.004,w-2*b),bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelOffset:-b,bevelSegments:2,curveSegments:8});g.rotateY(-Math.PI/2).translate(x+w/2-b,0,0);return G(g,hex)};
+const slab=(x,y,z,sx,sy,sz,hex,b=.015,r)=>{const s=new THREE.Shape([[-sx/2,-sy/2],[sx/2,-sy/2],[sx/2,sy/2],[-sx/2,sy/2]].map(q=>new THREE.Vector2(...q)));b=Math.min(b,sx*.3,sy*.3,sz*.3);const g=new THREE.ExtrudeGeometry(s,{depth:sz-2*b,bevelEnabled:true,bevelSize:b,bevelThickness:b,bevelOffset:-b,bevelSegments:2});g.translate(0,0,-sz/2+b);return G(g,hex,[x,y,z],r)};
+const tube=(pts,rad,hex)=>G(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>new THREE.Vector3(...p)),false,'catmullrom',.1),pts.length*7,rad,8),hex);
+const cyl=(p,r,h,hex,rot,n=18)=>G(new THREE.CylinderGeometry(r,r,h,n),hex,p,rot);
+function body(paint){const o=[],add=(...g)=>o.push(...g),dark=new THREE.Color(paint).multiplyScalar(.72).getHex();
+ // hood and nose
+ add(plate([[-1.74,.56],[-1.74,.98],[-1.60,1.05],[-.62,1.13],[-.62,.52]],1.06,0,paint,.035),slab(0,1.125,-1.12,.10,.03,.86,dark,.01,[.075,0,0]));
+ for(let i=0;i<7;i++)add(slab(-.27+i*.09,.80,-1.752,.045,.26,.03,DK,.006));
+ for(const s of[-1,1]){add(cyl([s*.43,.82,-1.755],.095,.05,DK,[Math.PI/2,0,0]),cyl([s*.43,.82,-1.775],.078,.03,0xe9e2c8,[Math.PI/2,0,0]),cyl([s*.70,.98,-1.62],.035,.05,0xd98a2a,[Math.PI/2,0,0]));
+  // front wings, running board, sides with a low door cut
+  add(plate([[-1.76,.86],[-1.70,.95],[-.80,.95],[-.60,.60],[-.60,.55],[-.66,.55],[-.84,.90],[-1.70,.90]],.34,s*.70,paint,.012));
+  add(plate([[-.64,.42],[-.64,1.06],[-.50,1.06],[-.36,.70],[.34,.70],[.50,1.02],[1.74,1.02],[1.74,.74],[1.60,.74],[1.44,.90],[.84,.90],[.68,.74],[.62,.42]],.05,s*.80,paint,.012));
+  add(slab(s*.70,.915,1.14,.26,.03,.80,paint,.008),slab(s*.57,.70,1.14,.025,.42,.82,dark,.008),slab(s*.86,.43,-.02,.16,.04,1.1,DK,.01));
+  // seats in front
+  add(slab(s*.38,.68,.24,.48,.13,.50,SEAT,.04),slab(s*.38,1.00,.53,.46,.56,.11,SEAT,.04,[.16,0,0]),slab(s*.38,.55,.26,.40,.14,.42,DK,.01));
+  add(tube([[s*.70,1.0,.74],[s*.70,1.50,.72],[s*.62,1.62,.72],[0,1.64,.72]],.027,DK),tube([[s*.66,1.50,.74],[s*.66,1.05,1.40]],.02,DK));
+  add(cyl([s*.72,.80,1.80],.04,.03,0x8a1f18,[Math.PI/2,0,0]),slab(s*.36,.44,-1.93,.05,.10,.10,STEEL,.01),slab(s*.45,.45,0,.09,.12,3.5,DK,.01))}
+ add(slab(0,.52,.45,1.56,.05,2.55,0x3d3a33,.01),slab(0,.80,1.735,1.60,.46,.05,paint,.012),slab(0,.56,-1.86,1.62,.15,.10,DK,.02),slab(0,.50,1.84,1.5,.13,.09,DK,.02));
+ add(slab(0,1.02,-.60,1.60,.17,.16,dark,.03),slab(-.38,1.115,-.63,.36,.045,.16,DK,.02));for(const x of[-.47,-.31])add(cyl([x,1.07,-.512],.05,.02,0xd8d2bc,[Math.PI/2,0,0]),cyl([x,1.07,-.505],.008,.02,0x9a2a1c,[Math.PI/2,0,0]));
+ // windscreen folded flat on the hood
+ for(const x of[-.66,0,.66])add(slab(x,1.165,-.94,.035,.03,.56,DK,.008,[.07,0,0]));add(slab(0,1.18,-1.21,1.36,.035,.035,DK,.008),slab(0,1.145,-.67,1.36,.035,.035,DK,.008));
+ // steering column, lever, transfer lever, bench in the bed, spare wheel, can
+ add(tube([[-.38,.70,-.62],[-.38,1.10,-.335]],.02,DK),tube([[.02,.55,-.12],[.04,.90,-.02]],.012,STEEL),G(new THREE.SphereGeometry(.028,10,8),DK,[.04,.92,-.02]),tube([[-.05,.55,.05],[-.06,.74,.09]],.011,STEEL));
+ add(slab(-.42,.72,1.12,.30,.10,.90,SEAT,.03),slab(.42,.72,1.12,.30,.10,.90,SEAT,.03));
+ add(cyl([.12,.92,1.90],.35,.20,RUB,[Math.PI/2,0,0],26),cyl([.12,.92,1.93],.19,.18,dark,[Math.PI/2,0,0]),slab(-.56,.88,1.86,.18,.44,.17,0x59603f,.03),tube([[.55,.40,-.2],[.60,.36,.9],[.62,.38,1.78]],.03,STEEL));
+ const g=mergeGeometries(o);g.translate(0,Y,0);g.computeBoundingSphere();return g}
+function wheel(){const r=CAR.wheel.r,w=CAR.wheel.w/2,o=[],prof=[[.21,-w*.8],[r*.86,-w],[r*.97,-w*.86],[r*.985,-w*.4],[r*.985,w*.4],[r*.97,w*.86],[r*.86,w],[.21,w*.8]].map(q=>new THREE.Vector2(...q)),R=[0,0,Math.PI/2];
+ o.push(G(new THREE.LatheGeometry(prof,28),RUB,null,R));for(let i=0;i<22;i++)for(const s of[-1,1]){const g=new THREE.BoxGeometry(.05,.022,w*.95);g.translate(0,r*.985,0).rotateY(0);g.applyMatrix4(new THREE.Matrix4().makeRotationZ((i+(s>0?.5:0))/22*Math.PI*2).multiply(new THREE.Matrix4().makeTranslation(0,0,s*w*.48)));o.push(G(g.rotateY(Math.PI/2),0x232220))}
+ o.push(G(new THREE.LatheGeometry([[.05,.05],[.12,.055],[.17,.02],[.215,.075],[.222,.08]].map(q=>new THREE.Vector2(...q)),24),0x8a7f62,null,[0,0,-Math.PI/2]),G(new THREE.LatheGeometry([[.222,-.08],[.12,-.05],[.0,-.05]].map(q=>new THREE.Vector2(...q)),24),0x3a382f,null,[0,0,-Math.PI/2]),cyl([.055,0,0],.052,.05,0x55503f,R,14));
+ for(let i=0;i<5;i++){const a=i/5*6.283;o.push(cyl([.058,Math.cos(a)*.085,Math.sin(a)*.085],.011,.02,STEEL,R,6))}return mergeGeometries(o)}
+function rim(){const o=[G(new THREE.TorusGeometry(.185,.0135,10,36),0x16140f),cyl([0,0,-.012],.036,.03,0x16140f,[Math.PI/2,0,0])];for(const a of[0,2.2,-2.2]){const g=new THREE.BoxGeometry(.022,.17,.008).translate(0,-.09,-.006);g.rotateZ(a);o.push(G(g,STEEL))}return mergeGeometries(o)}
+export function buildCar(ctx,paint='sand'){
+ if(!shared){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15,side:THREE.DoubleSide});if(ctx.mats?.apply(m,'metal_painted',{normalScale:.5})){m.map=null;m.metalness=.25}m.name='vehicle';const burnt=new THREE.MeshStandardMaterial({color:0x2a2521,vertexColors:true,roughness:.95,metalness:.1,side:THREE.DoubleSide});shared={m,burnt,wheel:wheel(),rim:rim(),body:{}}}
+ const S=shared,root=new THREE.Group(),mk=(g,p=root)=>{const m=new THREE.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;p.add(m);return m};root.name='vehicle';
+ const b=mk(S.body[paint]||=body(PAINT[paint])),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...CAR.wheelAt);col.rotation.x=-.62;root.add(col);const sw=mk(S.rim,col);sw.castShadow=false;
+ return{root,body:b,wheels,rim:sw,column:col,burn(on){for(const m of[b,sw,...wheels.map(w=>w.m)])m.material=on?S.burnt:S.m;sw.visible=!on},
+  sync(B,k){B.pose(k,root.position,root.quaternion);B.wheels.forEach((w,i)=>{const g=wheels[i];g.g.position.set(w.x,w.y,w.z);g.g.rotation.y=w.front?B.steer:0;g.m.rotation.x=(i%2===0?-1:-1)*w.spin});sw.rotation.z=B.steer*3.4;root.updateMatrixWorld(true)}}}

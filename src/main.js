@@ -1,24 +1,28 @@
 import * as THREE from 'three';
-import {Bus} from './core/bus.js';import {Input} from './core/input.js';import {Physics} from './core/physics.js';import {Nav} from './core/nav.js';import {loadMatlib} from './core/matlib.js';import {createProps} from './core/props.js';import {DIFFICULTY} from './core/difficulty.js';
+import {Bus} from './core/bus.js';import {Input} from './core/input.js';import {Physics} from './core/physics.js';import {Nav} from './core/nav.js';import {loadMatlib} from './core/matlib.js';import {createProps} from './core/props.js';import {DIFFICULTY} from './core/difficulty.js';import {FIRST,missionOf,textOf,equip} from './missions/index.js';
 const Q=new URLSearchParams(location.search),canvas=document.getElementById('view'),boot=document.getElementById('boot');
 // ?real=world,ai loads only those real systems (others = stubs). ?stub=ui stubs just those. ?auto=1 skips menu+intro.
 // ?gym=1: a small flat sandbox instead of Tbilisi, with real materials, lighting, props, plants and soldiers (tools/gym.mjs)
-const gym=Q.has('gym'),real=gym?['actors','cine']:Q.get('real')?.split(','),stub=Q.get('stub')?.split(',')||[];
+// ?gym=drive: the driving sandbox (tools/drive.mjs): real player, weapons, soldiers and screens on a test track, no mission
+const gym=Q.has('gym'),drive=Q.get('gym')==='drive',real=drive?['audio','ui','actors','weapons','player','ai','cine']:gym?['actors','cine']:Q.get('real')?.split(','),stub=Q.get('stub')?.split(',')||[];
 const ORDER=['audio','ui','story','world','actors','weapons','player','ai','cine'];
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(75,1,.05,1500);camera.rotation.order='YXZ';scene.add(camera);
 const bus=new Bus(),physics=new Physics();
 const ctx={THREE,renderer,scene,camera,bus,physics,nav:new Nav(physics),input:new Input(canvas),state:'loading',time:0,dt:0,timeScale:1,
+ mission:missionOf(Q.get('mission'))||FIRST, // the current mission's data (src/missions); ?mission=id for development
  difficulty:DIFFICULTY.rebel,settings:{sensitivity:1,fov:75,volume:.8,invertY:false,quality:'high',subtitles:true},stats:{},
  // menu | intro | playing | paused | dead | outro | complete
  setState(s){if(s===ctx.state)return;const prev=ctx.state;ctx.state=s;ctx.input.enabled=s==='playing';if(s==='playing')ctx.input.lock();else if(s!=='intro'&&s!=='outro')ctx.input.unlock();bus.emit('state',{state:s,prev})},
- // from: a checkpoint (story/checkpoint.js); an unusable one starts the mission afresh
- startMission(d='rebel',{skipIntro=false,from=null}={}){if(from)d=from.difficulty;ctx.difficulty=DIFFICULTY[d]||DIFFICULTY.rebel;ctx.difficultyId=d;const back=!!from&&!!ctx.story.checkpoint?.resume(from);if(!back)ctx.reset();ctx.setState(skipIntro||back?'playing':'intro')},
- reset(){ctx.stats={kills:0,stealthKills:0,headshots:0,shots:0,hits:0,alarms:0,detected:0,startTime:ctx.time};ctx.timeScale=1;for(const n of ORDER)ctx[n].reset?.();bus.emit('reset')},
+ // from: a checkpoint (story/checkpoint.js), which brings its own mission; an unusable one starts the mission afresh. mission: id, default the current one
+ startMission(d='rebel',{skipIntro=false,from=null,mission=null}={}){if(from)d=from.difficulty;const m=missionOf(from?.mission??mission)||ctx.mission;
+  if(m!==ctx.mission){if(ctx.world.setMission?.(m.id)===false){console.error('mission',m.id,'is on another map');return false}ctx.mission=m}
+  ctx.difficulty=DIFFICULTY[d]||DIFFICULTY.rebel;ctx.difficultyId=d;const back=!!from&&!!ctx.story.checkpoint?.resume(from);if(!back)ctx.reset();ctx.setState(skipIntro||back||!textOf(m).intro.length?'playing':'intro');return true},
+ reset(){ctx.stats={kills:0,stealthKills:0,headshots:0,shots:0,hits:0,alarms:0,detected:0,startTime:ctx.time};ctx.timeScale=1;for(const n of ORDER)ctx[n].reset?.();equip(ctx);bus.emit('reset')},
  render(){renderer.render(scene,camera)}}; // cine may replace ctx.render to add post-processing
 window.__game=ctx;ctx.desktop=!!window.desktop;ctx.errors=[];addEventListener('error',e=>ctx.errors.push(e.message));addEventListener('unhandledrejection',e=>ctx.errors.push(String(e.reason?.stack||e.reason)));
 const resize=()=>{const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();bus.emit('resize',{w,h})};addEventListener('resize',resize);
-async function load(n){if(gym&&n==='world')return(await import('./stubs/gym.js')).create(ctx);const useReal=(!real||real.includes(n))&&!stub.includes(n);if(useReal)try{const o=await(await import(`./${n}/index.js`)).create(ctx);o.isReal=true;return o}catch(e){console.error('SYSTEM',n,'failed, using stub',e);ctx.errors.push(n+': '+(e.stack||e))}return(await import(`./stubs/${n}.js`)).create(ctx)}
+async function load(n){if(gym&&n==='world')return(await import(drive?'./stubs/drive.js':'./stubs/gym.js')).create(ctx);const useReal=(!real||real.includes(n))&&!stub.includes(n);if(useReal)try{const o=await(await import(`./${n}/index.js`)).create(ctx);o.isReal=true;return o}catch(e){console.error('SYSTEM',n,'failed, using stub',e);ctx.errors.push(n+': '+(e.stack||e))}return(await import(`./stubs/${n}.js`)).create(ctx)}
 const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
 (async()=>{
  ctx.mats=await loadMatlib(renderer,say);ctx.props=createProps(renderer);

@@ -9,7 +9,7 @@ Each batch ends playable and merged. Items inside a batch touch different files 
 | Batch | Parallel tracks | Why now |
 |---|---|---|
 | 1 | Mines, tripwires, launcher (weapons) / checkpoints and saved results (story, ui, main) / carry and hide bodies (player, ai) / combat stutters (core, actors) | Improves the mission we have; every later mission reuses it |
-| 2 | Missions as data (world, story; blocks everything after it) / imported character models (actors) / more guns and attachments (weapons) | Second mission needs the first; art and guns do not depend on it |
+| 2 | Missions as data (world, story; blocks everything after it): **done 2026-12-26, same map only** / imported character models (actors) / more guns and attachments (weapons) | Second mission needs the first; art and guns do not depend on it |
 | 3 | Mission 2 "The Stairs" / one enterable house with breakable windows / radio operator and other enemy types | |
 | 4 | Vehicle prototype in the sandbox (drive, shoot from, enemy drivers) / snow and ski prototype in the sandbox | Both need new movement and AI; prove the fun before building a map |
 | 5 | Mission 3, winter: lift, skiing, snowmobile chase | |
@@ -81,6 +81,8 @@ The flea market has been closed and its goods hauled to a depot by the river. Re
 Take back the loudspeaker and jamming relay at the top; climb the slope or the track. Great views and sniping. Needs much more terrain, mostly empty hillside, and a new funicular system.
 
 ### What assumes one hard-coded mission and map (verified)
+
+**Done 2026-12-26:** a mission is data (`src/missions`, how-to in CONTRACT.md): placements, objectives, words, goals, loadout, saves and results per mission, mission select. The rows for world/level.js, story/* and the menu half of ui/screens.js are solved for missions on this map. The map itself is still the only one, so the other rows stand. Also open: player/traps.js places the launcher and spare mines once per session from the first mission played; the fixed dawn (cine/look.js, gi.bin) is not a mission setting.
 
 | File | Assumption | Must become |
 |---|---|---|

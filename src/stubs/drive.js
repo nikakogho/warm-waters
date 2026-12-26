@@ -1,0 +1,46 @@
+// Driving sandbox: 400 x 400 m, a road loop of about a kilometre with a hill, bends, a narrow gate, slalom blocks, a ramp and a test wall. ?gym=drive
+// Real player, weapons, soldiers, sound and screens; no city and no mission. Start it with: node tools/drive.mjs --play
+import * as THREE from 'three';
+import {FX,vnoise} from '../world/geo.js';import {buildTextures,L} from '../world/textures.js';import {makeMaterials} from '../world/material.js';import {Batch,Colliders} from '../world/batch.js';import {Scans} from '../world/scans.js';import {Lod} from '../world/lod.js';import {kit} from '../world/kit.js';import {plants} from '../world/nature.js';import {leafTime} from '../core/props.js';import {create as vehicles} from '../vehicles/index.js';
+const LOOP=[[-120,140],[-40,143],[40,143],[105,132],[150,95],[150,40],[112,8],[120,-40],[150,-90],[120,-145],[55,-150],[10,-118],[-40,-112],[-92,-130],[-145,-95],[-138,-35],[-150,40],[-155,105]],WIDTH=8,STEP=2,CELL=4,N=100,HALF=200,LIFT=.14;
+const ss=(x,a,b)=>{x=Math.min(1,Math.max(0,(x-a)/(b-a)));return x*x*(3-2*x)};
+export async function create(ctx){const{scene,renderer}=ctx,V=(x,y,z)=>new THREE.Vector3(x,y,z);
+ // land: a hill in the east, gentle bumps, a rising rim, a flat test field in the middle
+ const land=(x,z)=>{const m=Math.max(Math.abs(x),Math.abs(z)),out=ss(Math.hypot(x,z),85,130);return 21*Math.exp(-((x-132)**2+(z+62)**2)/(2*40*40))+7*Math.exp(-((x+150)**2+(z+95)**2)/(2*38*38))+out*(vnoise(x/26,z/26,3)-.5)*1.6+14*ss(m,176,200)};
+ const curve=new THREE.CatmullRomCurve3(LOOP.map(p=>V(p[0],0,p[1])),true,'centripetal'),len=curve.getLength(),n=Math.round(len/STEP),pts=curve.getSpacedPoints(n).slice(0,n),y0=pts.map(p=>land(p.x,p.z));curve.arcLengthDivisions=2000;
+ pts.forEach((p,i)=>{let s=0;for(let k=-7;k<=7;k++)s+=y0[(i+k+n)%n];p.y=s/15});
+ const near=(x,z)=>{let b=0,m=1e9;for(let i=0;i<n;i++){const d=(pts[i].x-x)**2+(pts[i].z-z)**2;if(d<m){m=d;b=i}}return[b,Math.sqrt(m)]};
+ const Hn=new Float32Array((N+1)**2);for(let j=0;j<=N;j++)for(let i=0;i<=N;i++){const x=i*CELL-HALF,z=j*CELL-HALF,[k,d]=near(x,z);Hn[j*(N+1)+i]=THREE.MathUtils.lerp(pts[k].y-LIFT,land(x,z),ss(d,WIDTH/2+5,WIDTH/2+22))}
+ const h=(i,j)=>Hn[Math.min(N,Math.max(0,j))*(N+1)+Math.min(N,Math.max(0,i))];
+ const field=(x,z)=>{const u=Math.min(N-.001,Math.max(0,(x+HALF)/CELL)),v=Math.min(N-.001,Math.max(0,(z+HALF)/CELL)),i=u|0,j=v|0,a=u-i,b=v-j;return a+b<1?h(i,j)+(h(i+1,j)-h(i,j))*a+(h(i,j+1)-h(i,j))*b:h(i+1,j+1)+(h(i,j+1)-h(i+1,j+1))*(1-a)+(h(i+1,j)-h(i+1,j+1))*(1-b)};
+ const ground=(x,z)=>{const[k,d]=near(x,z);return d<WIDTH/2-.2?Math.max(pts[k].y,field(x,z)):field(x,z)};
+ const nx=FX.x1-FX.x0+1,nz=FX.z1-FX.z0+1,G={nx,nz,H:new Float32Array(nx*nz),near:new Float32Array(nx*nz).fill(9),sd:new Float32Array(nx*nz).fill(9),ground,heightAt:ground,coverPts:[],noTree:[],hides:[],bldAt:()=>null,streamDist:()=>99,roadDist:(x,z)=>near(x,z)[1]};
+ const mats=makeMaterials(await buildTextures(renderer),ctx,G),B=new Batch({chunk:66}),C=new Colliders(),scan=G.scan=new Scans(ctx),K=kit(G,B,C),W=plants(G,B,C),X=i=>i*CELL-HALF;
+ const nr=(i,j)=>{const x=h(i-1,j)-h(i+1,j),z=h(i,j-1)-h(i,j+1),l=Math.hypot(x,2*CELL,z);return[x/l,2*CELL/l,z/l]};
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){const q=[[i,j+1],[i+1,j+1],[i+1,j],[i,j]],p=q.map(([a,b])=>[X(a),h(a,b),X(b)]),cx=X(i)+2,cz=X(j)+2,bare=vnoise(cx/19,cz/19,8)>.56||Math.hypot(cx,cz)<60;B.quad(...p,bare?L.dirt:L.grass,bare?0xd8ccb4:0xc8cc9c,{nrm:q.map(a=>nr(...a)),uv:p.flatMap(v=>[v[0]/3,-v[2]/3])});C.quad(bare?'dirt':'grass',...p)}
+ // road: crown at the profile height, shoulders running down into the land
+ const nrm=i=>{const a=pts[(i-1+n)%n],b=pts[(i+1)%n],l=Math.hypot(b.x-a.x,b.z-a.z);return[-(b.z-a.z)/l,(b.x-a.x)/l]},at=(i,u,dy=0)=>{const p=pts[(i+n)%n],q=nrm((i+n)%n);return[p.x+q[0]*u,p.y+dy,p.z+q[1]*u]},R=[-WIDTH/2-1.6,-WIDTH/2,0,WIDTH/2,WIDTH/2+1.6];
+ for(let i=0;i<n;i++)for(let k=0;k<4;k++){const e=k===0||k===3,dy=u=>Math.abs(u)>WIDTH/2+.1?-LIFT-.12:0,a=at(i,R[k],dy(R[k])),b=at(i,R[k+1],dy(R[k+1])),c=at(i+1,R[k+1],dy(R[k+1])),d=at(i+1,R[k],dy(R[k])),q=[d,c,b,a].reverse(),uv=[[i*STEP,R[k]],[i*STEP,R[k+1]],[(i+1)*STEP,R[k+1]],[(i+1)*STEP,R[k]]].flatMap(v=>[v[0]/3,v[1]/3]);
+   const up=(q[1][2]-q[0][2])*(q[2][0]-q[0][0])-(q[1][0]-q[0][0])*(q[2][2]-q[0][2])>0;const Q=up?q:[q[0],q[3],q[2],q[1]],U=up?uv:[uv[0],uv[1],uv[6],uv[7],uv[4],uv[5],uv[2],uv[3]];B.quad(...Q,e?L.gravel:L.asphalt,e?0xd8d0c0:0xc8c4bc,{uv:U,nrm:[0,0,0,0].map(()=>[0,1,0])});C.quad(e?'dirt':'stone',...Q);if(k===1&&i%6<2){const m=(j,u)=>at(j,u,.012),s=[m(i,-.07),m(i,.07),m(i+1,.07),m(i+1,-.07)],w=(s[1][2]-s[0][2])*(s[2][0]-s[0][0])-(s[1][0]-s[0][0])*(s[2][2]-s[0][2])>0;B.quad(...(w?s:[s[0],s[3],s[2],s[1]]),L.cloth,0xd8d4c4)}}
+ const block=(x,z,sx,sy,sz,ry=0,s='brick',lay=L.brick,c=0xffffff,y=ground(x,z))=>{B.box(x,y-.6,z,sx,sy+.6,sz,lay,c,{ry,ao:.7,top:L.concrete});C.box(s,x,y-.6,z,sx,sy+.6,sz,ry)},dirAt=i=>{const a=pts[(i-1+n)%n],b=pts[(i+1)%n];return Math.atan2(-(b.x-a.x),-(b.z-a.z))};
+ // the narrow gate: two walls, 4 m between them, 9 m long
+ const gate=near(-40,-112)[0],gy=dirAt(gate),gq=nrm(gate);for(const s of[-1,1]){const p=pts[gate];block(p.x+gq[0]*s*2.6,p.z+gq[1]*s*2.6,1.2,2.6,9,gy);block(p.x+gq[0]*s*6.6,p.z+gq[1]*s*6.6,7,1.6,.6,gy)}for(let k=-6;k<=6;k++)pts[(gate+k+n)%n].v=9;
+ // slalom blocks on the west straight, leaving a lane on alternating sides
+ for(const[z,s]of[[-14,1],[6,-1],[26,1]]){const i=near(-145,z)[0],p=pts[i],q=nrm(i);K.jersey(p.x+q[0]*s*3.1,p.z+q[1]*s*3.1,dirAt(i)+Math.PI/2+.0,1)}
+ // test field: ramp facing east, a thin wall across, walls and cover to weave through
+ const wedge=(x,z,l,w,y1)=>{const y=ground(x,z)-.03,a=[x-l/2,y,z+w/2],b=[x+l/2,y+y1,z+w/2],c=[x+l/2,y+y1,z-w/2],d=[x-l/2,y,z-w/2],e=[x+l/2,y-.3,z+w/2],f=[x+l/2,y-.3,z-w/2];B.quad(a,b,c,d,L.planks,0xd8c8a8);B.quad(e,f,c,b,L.planks,0xa89878);B.tri(a,e,b,L.planks,0xa89878);B.tri(f,d,c,L.planks,0xa89878);C.quad('wood',a,b,c,d);C.quad('wood',e,f,c,b);C.tri('wood',a,e,b);C.tri('wood',f,d,c)};
+ wedge(-10,62,9,5,1.7);block(64,-30,.25,3,46,0,'plaster',L.plaster,0xe8dcc0);block(-52,-34,14,2.2,.5,.5);block(-34,30,10,2,.5,-.6);block(18,-52,.6,2.4,12,.2,'stone',L.ashlar);
+ K.crate(-24,-20,.4);K.crate(6,16,1.1);K.barrel(8.2,17);K.barrel(8.9,16.3);K.hesco(30,20,4,.3);K.bags(-6,-34,3.5,.5);K.jersey(36,-8,.9,3);K.bags(-22,-104,3.4,gy+1.57);K.bags(-58,-108,3.4,gy+1.57);K.hesco(100,-2,3,.4);K.crate(97,18,.8);K.table(-20,-99,.4);K.crate(-86,134.5,.1);K.lamp(-80,136,.1);
+ for(const[x,z,s]of[[-70,70,.45],[-88,-60,.4],[84,62,.5],[60,96,.42],[-20,96,.4],[70,-100,.45],[-112,60,.42],[-60,-84,.4],[180,10,.5],[-178,-40,.45],[20,176,.45],[-80,176,.5],[176,150,.4]]){const y=ground(x,z);scan.put('jacaranda_tree',x,y-.05,z,x,s);C.cyl('wood',x,y-.3,z,.28,4,6)}for(let i=0;i<150;i++){const a=i*2.39996,r=60+130*Math.sqrt(i/150),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.max(Math.abs(x),Math.abs(z))<172&&G.roadDist(x,z)>8)i%5?W.tuft(x,z,.5,[.7,.68,.42]):W.shrub(x,z,.6)}
+ C.walls('stone',[[-194,-194],[194,-194],[194,194],[-194,194]],-30,60);
+ const lod=new Lod(ctx,mats);lod.add(B.build(scene,mats));await scan.finish(scene);const sun=new THREE.DirectionalLight(0xffd2a0,3.2);sun.position.set(170,72,105);sun.castShadow=true;scene.add(sun,sun.target);const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);
+ const P=(x,z)=>V(x,ground(x,z)+.02,z),start=near(-92,141)[0],foe=near(150,-90)[0],fp=pts[foe],spawns=[{id:'crew-driver',type:'rifleman',pos:P(fp.x-6,fp.z),yaw:0},{id:'crew-gunner',type:'rifleman',pos:P(fp.x-7,fp.z+3),yaw:0},{id:'gate1',type:'rifleman',pos:P(-22,-102),yaw:gy+3.1},{id:'gate2',type:'officer',pos:P(-20,-97),yaw:2},{id:'gate3',type:'rifleman',pos:P(-58,-105),yaw:gy},{id:'bend1',type:'rifleman',pos:P(97,-6),yaw:-1.4},{id:'bend2',type:'heavy',pos:P(98,14),yaw:-1.2,patrol:[P(98,14),P(88,30)]}];
+ const M={playerSpawn:{pos:P(-94,136),yaw:-2.6},extraction:{pos:P(-94,136)},flag:null,enemySpawns:spawns,reinforcementSpawns:[],alarms:[],ammoCrates:[P(-86,133.6)],medkits:[P(-84,134)],explosives:[],intel:[],cover:G.coverPts.map(([x,z,a,b])=>({pos:P(x,z),normal:V(a,0,b)})),hideZones:[],cages:[],climbs:[],ziplines:[],cineAnchors:{},
+  vehicles:[{id:'player',paint:'sand',pos:P(pts[start].x,pts[start].z+1.6),yaw:dirAt(start)},{id:'foe',paint:'green',pos:P(fp.x,fp.z),yaw:dirAt(foe),crew:{driver:'crew-driver',gunner:'crew-gunner'}}]};
+ const world={colliders:C.build(),bounds:new THREE.Box3(V(-194,-2,-194),V(194,34,194)),heightAt:ground,groundAt:ground,sun,hemi,surfaces:{},steam:[],geo:G,scans:scan,materials:mats,markers:M,road:{pts,width:WIDTH,step:len/n,length:len},spots:{ramp:P(-10,62),wall:P(64,-30),field:P(0,-10),slope:pts[near(136,-40)[0]].clone()},raiseFlag(){},
+  init(){ctx.vehicles=vehicles(ctx);ctx.vehicles.init();
+   // no mission here: no story stages, and clearing the soldiers ends nothing
+   ctx.bus.on('reset',()=>{if(ctx.ai.debug)ctx.ai.debug.alive++;ctx.weapons.give('launcher');ctx.weapons.select('pistol')});ctx.bus.on('state',({state})=>{if(state==='intro'||state==='outro')setTimeout(()=>{if(ctx.state===state)ctx.setState('playing')})})},
+  reset(){ctx.vehicles.reset()},
+  update(dt,raw){mats.shared.uTime.value+=raw||0;leafTime.value=mats.shared.uTime.value;lod.update();scan.update();ctx.vehicles.update(dt)}};
+ return world}

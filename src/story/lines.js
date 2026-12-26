@@ -13,7 +13,6 @@ export const RADIO={
  scoutSkipped:{p:4,v:[[[N,'Going already? Fine. I\'ll count, you walk.']]]},
  allTagged:{p:3,once:1,v:[[[N,'That\'s every one I know about. I\'ve run out of envelope.']]]},
  arrive:{p:4,v:[[[N,'You\'re in the quarter. Two alarm boxes, one wire each. Cut them and nobody comes to help.'],[N,'And your father is by the square. I didn\'t want to say it first.']]]},
- arriveNoCage:{p:4,v:[[[N,'You\'re in the quarter. Each alarm box runs on one wire. Cut it and nobody comes to help.']]]},
  half:{p:3,once:1,v:[[[N,'Half of them gone. Zaira\'s neighbour has opened one shutter.']]]},
  lastTwo:{p:3,once:1,v:[[[N,'Two left. Don\'t hurry now, that\'s when people fall over things.']]]},
  lastOne:{p:4,once:1,v:[[[N,'One left, Tako.']]]},

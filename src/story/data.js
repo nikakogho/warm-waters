@@ -2,7 +2,8 @@
 // Cutscene shots: {id, anchor (suggested world cineAnchor), seconds, shot (direction), card?, lines:[{at, seconds, speaker, via, text}]}
 // via: 'vo' (Tako's thoughts), 'radio', 'pa' (loudspeaker), 'live' (spoken in the scene).
 export const SPEAKER={hero:'Tako',handler:'Nanuli',father:'Otar',student:'Luka',baker:'Zaira',officer:'Major Belsky',pa:'Loudspeaker',soldier:'Soldier'};
-export const data={
+// campaign: true in every mission. baths: the texts of missions/baths.js.
+export const campaign={
  title:{en:'WARM WATER',ka:'თბილი წყალი'},subtitle:'Abanotubani, Tbilisi',
  tagline:'They took the baths. We would like them back.',
  premise:'Three years ago Russia sent the 4th "Granit" Brigade, hired soldiers with their own banner, to Tbilisi for two weeks, to guard a railway. There is no railway in Abanotubani. There is hot water, and they have kept it.',
@@ -14,7 +15,8 @@ export const data={
   {id:'otar',name:'Otar Gelashvili',role:'Captive',age:67,bio:'Mekise at the baths for forty years. Arrested for washing Major Belsky with cold water. Says it was an accident both times.'},
   {id:'luka',name:'Luka',role:'Captive',age:19,bio:'Conservatory student, second-year bassoon. Carried messages in the case until somebody asked him to play.'},
   {id:'zaira',name:'Zaira',role:'Captive',age:58,bio:'Baker from the next courtyard. Raised her prices for soldiers only, and put it on a sign.'},
-  {id:'belsky',name:'Major Arkady Belsky',role:'Outpost commander',age:49,bio:'A tidy man who came to run a supply office and was given a neighbourhood. Polite, tired, and signs every detention order in his own good ink.'}],
+  {id:'belsky',name:'Major Arkady Belsky',role:'Outpost commander',age:49,bio:'A tidy man who came to run a supply office and was given a neighbourhood. Polite, tired, and signs every detention order in his own good ink.'}]};
+export const baths={
  mission:{name:'Warm Water',place:'Abanotubani, Tbilisi',time:'05:40',
   brief:'The garrison has shut the sulfur baths and is holding our neighbours beside them. Come down from the church, clear the quarter, and put our flag up in the bath square.',
   routes:['Down the stairs by the fortress wall','Through the lanes past the Juma Mosque','Along the stream in the Leghvtakhevi gorge']},
@@ -79,4 +81,5 @@ export const data={
  civilianFail:['You hurt a neighbour. There is no version of this where that is all right.','That was one of ours. Nanuli has stopped talking.'],
  loadingTips:['Tag soldiers through the binoculars. You will see them through walls, which is how Nanuli has always lived.','Each alarm post runs on one wire. Cut the box before anyone reaches it.','Tall grass hides you if you crouch. It does not hide a rifle going off.','A thrown rock is the oldest trick in the city. It still works.','Three ways down: the wall stairs, the lanes, and the gorge. The gorge is the quiet one.','Two soldiers talking are two soldiers not looking. Listen first.','If they lose you, stay lost. They get tired of searching before you get tired of hiding.','The smell is sulfur. You stop noticing after about twenty years.','Free the captives whenever it is safe. They know when to keep their heads down.','The Juma Mosque is where everybody prays under one roof. Go around it quietly.']
 };
+export const data={...campaign,...baths};
 export default data;

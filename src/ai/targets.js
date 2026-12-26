@@ -16,7 +16,7 @@ export function damage(A,e,i={}){if(!e.alive)return;const mul=i.part==='head'?TY
  if(i.by==='player'||i.by===undefined){ // he knows roughly where that came from
   if(e.sees<=0){const D=d3(e.pos,A.P.pos),err=i.weapon==='rock'?2:2+D*.12;e.mem.pos.copy(A.P.pos);e.mem.pos.x+=(Math.random()-.5)*err*2;e.mem.pos.z+=(Math.random()-.5)*err*2;A.paths.snap(e.mem.pos,e.mem.pos);e.mem.t=A.t;e.mem.known=true}
   if(e.state!=='combat'&&e.state!=='alarm')A.engage(e);A.report(e,true)}}
-export function kill(A,e,i={}){if(!e.alive)return;const stealth=e.state!=='combat'&&e.state!=='alarm'&&e.awareness<1&&(i.by??'player')==='player'&&(!!i.takedown||QUIET.test(i.weapon?.id??i.weapon??'')); // unaware victim AND a quiet weapon
+export function kill(A,e,i={}){if(!e.alive)return;const stealth=e.state!=='combat'&&e.state!=='alarm'&&e.awareness<1&&(i.by??'player')==='player'&&(!!i.takedown||QUIET.test(i.weapon?.id??i.weapon??'')||!!A.ctx.weapons?.slots?.find(s=>s.id===(i.weapon?.id??i.weapon))?.suppressed); // unaware victim AND a quiet weapon
  e.alive=false;e.health=0;e.awareness=0;e.sees=0;e.token=0;e.state='dead';e.spot=null;e.claim=null;e.chat=null;A.paths.cancel(e);e.path=null;A.alive--;
  A.glint?.off(e);e.actor.highlight?.(false);e.actor.aimAt?.(null);e.actor.die?.({dir:i.dir,part:i.part,takedown:i.takedown,weapon:i.weapon});
  const s=A.ctx.stats;s.kills=(s.kills||0)+1;if(stealth)s.stealthKills=(s.stealthKills||0)+1;if(i.part==='head')s.headshots=(s.headshots||0)+1;

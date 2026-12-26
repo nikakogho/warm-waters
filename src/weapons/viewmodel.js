@@ -1,14 +1,14 @@
 // First-person rig: weapon models, hands, procedural motion (sway, bob, inertia, recoil springs) and animation playback.
 import * as THREE from 'three';
 import {createMaterials,VM} from './mats.js';
-import {DEFS,ANIM,sample} from './defs.js';
-import {pistol} from './models/pistol.js';import {ak} from './models/ak.js';import {carbine} from './models/carbine.js';import {crossbow,boltModel} from './models/crossbow.js';import {launcher} from './models/launcher.js';import {grenade,molotov} from './models/throwables.js';
+import {DEFS as BASE,ANIM,sample} from './defs.js';
+import {pistol} from './models/pistol.js';import {ak} from './models/ak.js';import {carbine} from './models/carbine.js';import {crossbow,boltModel} from './models/crossbow.js';import {launcher} from './models/launcher.js';import {shotgun} from './models/shotgun.js';import {smg} from './models/smg.js';import {grenade,molotov} from './models/throwables.js';
 import {createArms} from '../actors/arms.js';
 const damp=(k,dt)=>1-Math.exp(-k*dt),mix=(a,b,k)=>a+(b-a)*k,ss=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
 class Spring{constructor(k,d){this.k=k;this.d=d;this.x=0;this.v=0}step(dt){const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){this.v+=(-this.k*this.x-this.d*this.v)*h;this.x+=this.v*h}return this.x}zero(){this.x=this.v=0}}
 export function createViewModel(ctx){
  const M=createMaterials(ctx),root=new THREE.Group(),gun=new THREE.Group(),camera=ctx.camera;root.name='viewmodel';root.add(gun);camera.add(root);const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),E=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
- const models={pistol:pistol(M),ak:ak(M),carbine:carbine(M),crossbow:crossbow(M),launcher:launcher(M)};for(const k in models){models[k].root.visible=false;gun.add(models[k].root)}
+ const models={pistol:pistol(M),ak:ak(M),carbine:carbine(M),crossbow:crossbow(M),launcher:launcher(M),shotgun:shotgun(M),smg:smg(M)},DEFS={...BASE};for(const k in models){for(const a in models[k].att)models[k].att[a].visible=false;models[k].base={muzzle:models[k].muzzle,sight:models[k].sight};models[k].root.visible=false;gun.add(models[k].root)}
  // Hand targets (palm frame: fingers -z, palm faces -y); shared() maps them onto the character arms
  const hand=m=>{const h=new THREE.Object3D();h.mir=m;h.pose=p=>{h.poseName=p};return h},RH=hand(false),LH=hand(true);
  // Shared character arms: same sleeve and gloves as the hero model
@@ -24,19 +24,21 @@ export function createViewModel(ctx){
  // state
  const kz=new Spring(420,30),kp=new Spring(380,26),kr=new Spring(300,20),kx=new Spring(260,22),ix=new Spring(120,15),iy=new Spring(120,15),land=new Spring(170,16),chX=new Spring(70,2.2),chZ=new Spring(70,2.2);
  let id='pistol',aim=0,sprint=0,bobP=0,bobA=0,crouch=0,yaw0=null,pitch0=0,air=0,kick=1,vy=0;const P=[0,0,0,0,0,0],mg=[0,0,0,0,0,0],hd={},q=new THREE.Quaternion(),q2=new THREE.Quaternion(),v=V(),w=V(),e=new THREE.Euler(0,0,0,'YXZ'),z3=V(0,0,1);
- const SUP=E(-.10,-1.05,Math.PI+.10),CUP=E(-.30,-.30,Math.PI/2-.35),MAG=E(-.55,-.15,Math.PI/2),PIN=E(-.55,-1.0,-.35),OUTQ=E(-.4,-.4,1),BLQ=E(-.35,-1.25,.35);
+ const SUP=E(-.10,-1.05,Math.PI+.10),CUP=E(-.30,-.30,Math.PI/2-.35),MAG=E(-.55,-.15,Math.PI/2),PIN=E(-.55,-1.0,-.35),OUTQ=E(-.4,-.4,1),SHQ=E(.6,-.75,Math.PI/2+.55),BLQ=E(-.35,-1.25,.35);
  // Left-hand anchor -> position/orientation in weapon space
- function anchor(a,m,d,p,o){let pose=m.support.pose;if(a==='s'){p.fromArray(m.support.p);o.copy(pose==='cup'?CUP:SUP);p.y-=pose==='cup'?0:.036}
+ function anchor(a,m,d,p,o){let pose=m.support.pose;if(a==='s'){p.fromArray(m.support.p);if(d.id==='shotgun')p.z+=bolt*m.travel;o.copy(pose==='cup'?CUP:SUP);p.y-=pose==='cup'?0:.036}
   else if(a==='m'){p.fromArray(m.magHold.p);v.set(mg[0],mg[1],mg[2]);p.add(v);p.x-=.030;p.z+=.02;o.copy(MAG);e.set(mg[3],mg[4],mg[5]);q2.setFromEuler(e);o.premultiply(q2);pose='mag'}
   else if(a==='o'){p.set(-.16,-.42,.10);o.copy(OUTQ);pose='mag'}
-  else if(a==='b'){pose='ball';if(d.id==='crossbow'){p.set(-.012,.068,-.232+str*.215+.012);o.copy(BLQ)}else if(d.id==='ak'){p.set(-.022,.094,-.060+bolt*.075);o.copy(BLQ)}else{p.set(-.034,.066,.046+bolt*.022);o.copy(BLQ)}}
-  else{pose='pinch';const r=m.parts.round;p.copy(r.position);if(d.id==='launcher'){pose='mag';p.add(v.set(-.052,-.006,-.02));o.copy(MAG);return pose}if(d.id==='carbine')p.add(v.set(-.034,.044,.030));else p.add(v.set(-.034,.044,.03));o.copy(PIN);if(a==='q'){p.set(-.12,-.10,.06)}}
+  else if(a==='b'){pose='ball';if(d.id==='crossbow'){p.set(-.012,.068,-.232+str*.215+.012);o.copy(BLQ)}else if(d.id==='ak'){p.set(-.022,.094,-.060+bolt*.075);o.copy(BLQ)}else if(d.id==='smg'){p.set(-.062,.072,-.098+bolt*m.travel);o.copy(BLQ)}else{p.set(-.034,.066,.046+bolt*.022);o.copy(BLQ)}}
+  else{pose='pinch';const r=m.parts.round;p.copy(r.position);if(d.id==='shotgun'){if(a==='q')p.set(-.085,-.120,.010);else p.add(v.set(-.048,-.046,.032));o.copy(SHQ);return pose}if(d.id==='launcher'){pose='mag';p.add(v.set(-.052,-.006,-.02));o.copy(MAG);return pose}if(d.id==='carbine')p.add(v.set(-.034,.044,.030));else p.add(v.set(-.034,.044,.03));o.copy(PIN);if(a==='q'){p.set(-.12,-.10,.06)}}
   return pose}
- let bolt=0,str=1,lift=0;const pa=V(),pb=V(),qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
+ const im=new THREE.Matrix4();let bolt=0,str=1,lift=0;const pa=V(),pb=V(),qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
  const api={root,M,models,thr,VM,flash,
   get aim(){return aim},springs:{kz,kp,kr},
+  // attachments: list of ids on that gun, d: its numbers with them
+  fit(n,list,d){const m=models[n];DEFS[n]=d;m.muzzle=m.base.muzzle;m.sight=m.base.sight;for(const a in m.att){const g=m.att[a],on=list.includes(a);g.visible=on;if(on){m.muzzle=g.userData.muzzle||m.muzzle;m.sight=g.userData.sight||m.sight}}if(m.std)m.std.visible=!list.includes('bigmag')},
   select(n){for(const k in models)models[k].root.visible=k===n;id=n;chX.v+=1.2},
-  kick(mult=1){const d=DEFS[id].kick,a=1-aim*.45;kz.v+=d.z*32*mult*(1-aim*.25);kp.v+=d.p*30*mult*a*(1-aim*.45);kr.v+=(Math.random()<.5?-1:1)*d.r*24*mult;kx.v+=(Math.random()-.5)*.10*mult*(1-aim);chX.v+=1.6*mult;chZ.v+=(Math.random()-.5)*3;if(!DEFS[id].suppressed){flash.visible=true;flashT=.042;flashS=(id==='launcher'?.46:id==='carbine'?.34:.21)*(.85+Math.random()*.35);flashR=Math.random()*6.28}else if(id==='pistol'){flash.visible=true;flashT=.02;flashS=.035}},
+  kick(mult=1){const d=DEFS[id].kick,a=1-aim*.45;kz.v+=d.z*32*mult*(1-aim*.25);kp.v+=d.p*30*mult*a*(1-aim*.45);kr.v+=(Math.random()<.5?-1:1)*d.r*24*mult;kx.v+=(Math.random()-.5)*.10*mult*(1-aim);chX.v+=1.6*mult;chZ.v+=(Math.random()-.5)*3;if(!DEFS[id].suppressed){flash.visible=true;flashT=.042;flashS=(id==='launcher'?.46:DEFS[id].big?.34:id==='smg'?.17:.21)*(.85+Math.random()*.35);flashR=Math.random()*6.28}else if(id!=='crossbow'){flash.visible=true;flashT=.02;flashS=.035}},
   land(s){land.v-=Math.min(1,s*.09)},
   // point in weapon space -> true world position that appears at the same pixel
   toWorld(a,out){const m=models[id];out.fromArray(a);gun.updateMatrixWorld(true);m.root.localToWorld(out);camera.worldToLocal(out);out.x*=VM.vmK.value;out.y*=VM.vmK.value;return camera.localToWorld(out)},
@@ -64,12 +66,13 @@ export function createViewModel(ctx){
     d.hipR[2]*ia+P[5]+kr.x*(1-a*.5)+ix.x*.9*ia-cB*b*.02-.22*sp+tz*.3-crouch*ia*.05);gun.quaternion.setFromEuler(e);
    // moving parts
    const pt=m.parts;if(pt.mag){pt.mag.position.set(mg[0],mg[1],mg[2]);pt.mag.rotation.set(mg[3],mg[4],mg[5]);pt.mag.visible=mg[1]>-.4}
-   if(!A&&S.cyc>0&&id!=='carbine')bolt=Math.max(bolt,Math.sin(Math.min(1,S.cyc)*Math.PI));if(id==='pistol')pt.bolt.position.z=bolt*.022;if(id==='ak')pt.bolt.position.z=bolt*.075;if(id==='carbine'){pt.bolt.rotation.z=lift*1.15;pt.bolt.position.z=bolt*.088}if(m.setString)m.setString(str);
+   if(!A&&S.cyc>0&&!d.manual)bolt=Math.max(bolt,Math.sin(Math.min(1,S.cyc)*Math.PI));if(id==='pistol')pt.bolt.position.z=bolt*.022;if(id==='ak')pt.bolt.position.z=bolt*.075;if(m.travel)pt.bolt.position.z=bolt*m.travel;if(id==='carbine'){pt.bolt.rotation.z=lift*1.15;pt.bolt.position.z=bolt*.088}if(m.setString)m.setString(str);
    if(pt.round){const r=pt.round,R0=m.round0||(id==='carbine'?[.004,.050,-.012]:[0,.0415,-.022]);if(round){r.visible=true;r.position.set(R0[0]+round[0],R0[1]+round[1],R0[2]+round[2]);r.rotation.set(round[3],round[4],0)}else{r.position.fromArray(R0);r.rotation.set(0,0,0);r.visible=(id==='crossbow'||id==='launcher')&&S.loaded&&(!A||A.kind!=='tac')}}
    pt.charm.rotation.set(chX.x*.35-e.x*.8,0,chZ.x*.3-e.z+.0);
    // left hand
    const p1=anchor(L,m,d,pa,qa),p2=anchor(L2,m,d,pb,qb);pa.lerp(pb,Lk);if(L!==L2)pa.y-=Math.sin(Lk*Math.PI)*.025,pa.x-=Math.sin(Lk*Math.PI)*.02;qa.slerp(qb,Lk);LH.pose(Lk<.5?p1:p2);
-   m.root.updateMatrix();gun.updateMatrix();LH.position.copy(pa).applyMatrix4(gun.matrix);LH.quaternion.copy(gun.quaternion).multiply(qa);
+   m.root.updateMatrix();gun.updateMatrix();{const g=m.att?.reddot,u=g?.userData;if(g?.visible){v.set(0,0,0).applyMatrix4(im.copy(gun.matrix).invert());const x=v.x-u.win[0],y=v.y-u.win[1];u.dot.visible=Math.abs(x)<u.win[2]&&Math.abs(y)<u.win[3];u.dot.position.x=x;u.dot.position.y=u.win[1]+y-g.position.y}} // the dot sits where the eye looks along the gun
+   LH.position.copy(pa).applyMatrix4(gun.matrix);LH.quaternion.copy(gun.quaternion).multiply(qa);
    // right hand
    pa.fromArray(m.grip.p);e.set(...m.grip.r);qa.setFromEuler(e);let rp=m.grip.pose;if(Ra==='b'||Rb==='b'){const k=Ra==='b'?(Rb==='b'?1:1-Rk):Rk;const an=lift*1.15;pb.set(.046*Math.cos(an)+.030*Math.sin(an)+.012,.044+.046*Math.sin(an)-.030*Math.cos(an)+.020,.075+bolt*.088);e.set(-.35,.55,-.75);qb.setFromEuler(e);pa.lerp(pb,k);qa.slerp(qb,k);if(k>.45)rp='mag'}
    RH.pose(rp);RH.position.copy(pa).applyMatrix4(gun.matrix);RH.quaternion.copy(gun.quaternion).multiply(qa);

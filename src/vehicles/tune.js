@@ -1,0 +1,23 @@
+// Every number that decides how a vehicle drives, breaks and hurts. Metres, seconds, kilograms, radians. Local axes: +x right, +y up, -z forward;
+// the origin is the centre of mass, CAR.ride above flat ground.
+export const STEP=1/120;                                  // fixed physics step: same result at any frame rate
+export const CAR={mass:1150,inertia:[1500,1900,720],gravity:14,ride:.62,
+ wheel:{r:.38,w:.24,x:.74,front:-1.18,rear:1.14,top:.15},  // hub x/z, and where the suspension starts
+ susp:{len:.90,k:31000,c:3100,bump:.27,kBump:120000,max:22000},
+ // grip: share of the wheel load a tyre can hold. Past `peak` slip angle it drops to `slide`: that is the controllable drift
+ grip:{front:1.02,rear:1.06,peak:.13,slide:.80,fade:.55,handbrake:.36,roll:.62,off:{dirt:.80,grass:.74,metal:.8,wood:.85}},
+ drive:{accel:6.6,power:64,vmax:25,rev:7,revAccel:5,rear:.58,brake:11.5,coast:.9,park:9,drag:.0036,hand:.75},
+ steer:{max:.60,lat:11,slack:.085,rate:3.1,back:4.6,assist:.55},     // max angle falls with speed so that about `lat` m/s2 can be asked for
+ damp:{yaw:.9,roll:1.6,air:1.1,level:3.2},
+ body:{bounce:.12,rub:.28,spin:.55},                       // wall hits: restitution, scraping friction, share of the hit that turns the car
+ // collision spheres [x,y,z,r]
+ hull:[...[-1.52,-.52,.5,1.44].flatMap(z=>[[-.5,.06,z,.38],[.5,.06,z,.38]]),[-.5,.36,-.8,.2],[.5,.36,-.8,.2],[-.62,.94,.72,.12],[.62,.94,.72,.12]],
+ box:[[-.86,-.22,-1.9,.86,.40,1.86]],                      // what bullets hit: the tub; heads and chests above it are open
+ cabin:[-1.1,-.6,-2.1,1.1,2.1,2.1],                        // shots that start inside this never hit their own vehicle
+ seats:{driver:[-.38,-.10,.20],gunner:[.10,-.02,1.10]},    // floor points
+ eye:[-.38,.90,.16],wheelAt:[-.38,.50,-.32],flipTime:1.6};
+export const HULL={health:320,smoke:.55,fire:.26,burn:15,            // health points; fractions; points lost per second when burning (bullets then count `burnt` as much, so there is time to get out)
+ bullet:{pistol:10,ak:9,carbine:42,crossbow:20,smg:10,shotgun:5,enemy:9},burnt:.3,crash:[7,6.5],         // crash: free speed, points per m/s above it
+ blast:{r:6.5,dmg:150},scale:250,rocket:1.7,push:7.5};                 // own explosion; points at the heart of somebody else's explosion; shove m/s
+export const RAM={min:3,kill:6.5,per:22,player:7,lift:2.6};  // running people over: speeds m/s, damage per m/s
+export const CREW={cruise:11,chase:23,lat:7.5,look:[7,.55],spot:85,forget:14,gap:9,side:4.2,near:32,stop:17,bail:26,stuck:1.5};
