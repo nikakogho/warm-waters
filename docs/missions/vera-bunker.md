@@ -1,7 +1,9 @@
 # Vera bunker: research and design notes (2026-12-26)
-Working title **"Under the Park" (პარკის ქვეშ)**. Night mission: a garrisoned Vera Park, a barely locked door in a bar, a very long ladder, a dark Soviet shelter.
+Working title **"Under the Park" (პარკის ქვეშ)**. Broad daylight above, darkness below: a garrisoned Vera Park, a knee-high hatch behind the bar with a weak lock and two cameras on it, a very long ladder, a Soviet shelter in use again.
 
 How to read this: sections 1 and 2 are **observed facts** with sources; anything uncertain there is marked. Sections 3 to 8 are **invention** for the game. No code was written and no map data was saved in the repository.
+
+**Decided by the owner, 2026-12-26:** the bar is in the middle of the park; the entry is outside, just behind it; cameras, a monitor guard about 100 m away, two walking guards; three ways past them; dark enough to need the torch, never pure black; Tako broadcasts at the end. Sections 3, 6, 7 and 9 were revised for this.
 
 ## 1. The video (observed)
 Source: Geo Stalk, "ყველაზე დიდი ბუნკერი თბილისში" ("The biggest bunker in Tbilisi"), 5 July 2021, 33:13, https://www.youtube.com/watch?v=-OGI23Wy-E0
@@ -67,6 +69,8 @@ Marks: **[S]** seen, **[M]** read off the plan or minimap, **[G]** my guess.
 | 30:30 | Next to it | [S] big dark board with a fine grid and red lines like a route or a border map |
 | 31:50 | Beige corridor, south | [S] peeling green paint, a reel of tape lit on the floor |
 
+**Heard by the owner, not by me:** the narrator says it was a main outpost centre in Soviet times, built by German prisoners in the 1960s, closed in the 2010s. The first part does not fit: Soviet-held German prisoners of war had gone home by the mid-1950s. In the game it is only ever something an old neighbour says. The claim is about the bunker in the video, not about Vera Park.
+
 **Doors.** [S] Two families: thick steel ones with cross-bars or long latches, and plain cream wooden ones. [M] Hermetic doors separate sectors as well as entrances.
 **Signs.** [S] Hardly any survive. No readable direction signs, no star or emblem seen. The plan's labels are his, in Georgian.
 **Light.** [S] None works. Only a head torch: a hard bright spot, bluish spill, black beyond roughly 10 to 15 m. That is the look to copy.
@@ -82,7 +86,7 @@ Marks: **[S]** seen, **[M]** read off the plan or minimap, **[G]** my guess.
 - Buildings, in metres east/north of 41.7085 N, 44.7882 E: Chess Palace (E-43 N-38, 4 levels, 1973), big fountain (E-101 N-73), viewpoint (E82 N57), dog park (E4 N10), playground (E-105 N99), toilets (E-20 N-90), one-storey service building (E66 N22), two open shelters (E-126 N47, E-44 N30).
 - **Two ventilation shafts, 1.5 m high, are mapped in the park: E-27 N10 and E-45 N-78.** What they serve is not stated. A gift for the fiction, not proof of a shelter.
 - **Sensitive neighbours:** the Blue Monastery (E65 N-64) and the Church of St John the Theologian (E55 N-90), a chapel, another religious building (E22 N-43), real graves and memorials.
-- **Bars:** none is mapped in the middle of the park. Cafes and bars are around the edge (Kostava side, Nikoladze Street). The bar in this mission is invented.
+- **Bars:** none is mapped in the middle of the park. Cafes and bars are around the edge (Kostava side, Nikoladze Street). The bar in this mission is invented, and stands at E-50..-38, N4..13; check that spot against the real map.
 - **Shelter:** I found no public source for one under Vera Park. That says little: exact places are usually kept back.
 
 ### Shelters in Tbilisi and Soviet practice
@@ -98,7 +102,7 @@ Marks: **[S]** seen, **[M]** read off the plan or minimap, **[G]** my guess.
 | Terrain | same box plus 300 m | Terrarium tiles as in `tools/geo/prep.py`; coarse, so shape terraces by hand from the stairs and walls | a few tiles, under 1 MB |
 | Far skyline: river, east bank, Mtatsminda | 44.770, 41.690, 44.815, 41.725 | same, coarser | 5 to 15 MB before reduction |
 
-Attribution stays as it is: © OpenStreetMap contributors, Overture Maps Foundation, plus the terrain line. In the shared city frame of `prep.py` (origin 41.68815, 44.81085) the invented bar is near **x -1910, z -2268**.
+Attribution stays as it is: © OpenStreetMap contributors, Overture Maps Foundation, plus the terrain line. In the shared city frame of `prep.py` (origin 41.68815, 44.81085) the invented entry is near **x -1910, z -2268**.
 
 ## 3. Our bunker (invention, using the video's vocabulary)
 **Kept:** corridors with ribs of rooms, two coloured sectors, airlocks, filter hall, diesels, vaulted halls, blue console, gridded board, corrugated lining. **Changed for play:**
@@ -106,7 +110,7 @@ Attribution stays as it is: © OpenStreetMap contributors, Overture Maps Foundat
 - **The loop is short.** Two parallel corridors 14 m apart, joined at both ends and through R3, R4-R5, R6 and R2. Never fewer than two ways between corridors.
 - Corridors 2.2 m wide (real ones look about 1.75), so two bodies can pass and the camera has air.
 - 48 m straights are too long to cross under fire: stacked crates, a duct fallen to the floor, half-open steel doors and alcoves break them every 8 to 12 m. Lines of sight at most 20 m, except one deliberate long view down C1.
-- One way in (ladder) but **two exits**: the escape tunnel comes out on the eastern slope.
+- One way in (hatch and ladder) but **two exits**: the escape tunnel comes out on the eastern slope.
 
 Coordinates: metres, x east, z south, floor of the corridors = 0, inner faces of walls. Inner walls 0.3 m, outer 0.6 m. Door centres sit on half metres on purpose: `core/nav.js` samples at cell centres (1 m by default) and needs 0.35 m to a wall. Keep the bunker's offset a whole number of metres, or build its nav at 0.5 m.
 
@@ -146,7 +150,7 @@ z  32                                  #######################
 ```
 | Id | Room | x0, z0 | x1, z1 | Size (m) | Area (m2) | Floor | Height | Notes |
 |---|---|---|---|---|---|---|---|---|
-| S | Ladder shaft | 1, 18 | 3.4, 20.4 | 2.4 x 2.4 | 6 | 0 | 24 | square concrete shaft; 3 grating landings at +6, +12, +18 |
+| S | Ladder shaft | 1, 18 | 3.4, 20.4 | 2.4 x 2.4 | 6 | 0 | 26 | concrete shaft; floor of the entry chamber at +24, 3 grating landings at +18, +12, +6 |
 | A1 | Main airlock | 3.7, 18 | 7.7, 20.2 | 4.0 x 2.2 | 9 | 0 | 2.4 | two pressure doors, 4 m apart |
 | C1 | South corridor (green line) | 8, 18 | 56, 20.2 | 48.0 x 2.2 | 106 | 0 | 2.6 | 48 m; ducts on the ceiling, 2.1 m clear below |
 | C2 | North corridor (yellow line) | 8, 4 | 56, 6.2 | 48.0 x 2.2 | 106 | 0 | 2.6 | 48 m; corrugated lining on both walls |
@@ -199,9 +203,38 @@ z  32                                  #######################
 
 Vaults: R2 and R6 are barrel vaults, springing at 1.8 m. Corridors: flat collision ceiling with an arched mesh. Collision for all rooms: boxes. Checked by script: no rooms overlap, each door touches both its rooms, every room can be reached; losing any single room cuts off nothing except beyond the single entrance (S, A1, C1) and the single exit (C2, A2, T).
 
-**The shaft.** Top y = +24 (the bar's cellar floor), bottom 0. Four ladders of 6 m on alternating walls, with grating landings 1.2 x 2.4 m at +18, +12 and +6; the gap in each lies over the next ladder. At the present climbing speed (2.5 m/s in `movement.js`) that is only about 10 s, plus landings; use about 1.6 m/s here if it should feel huge. A fall kills, but the landings catch most slips. First flight lit by the bar's lamp, the next two dark, at the bottom a weak red lamp. Warm air and a hum rise.
+### The entry
+**Does 0.5 m work? As something to look at, yes. As a hole to crawl through, no.** The crouched player is a capsule 1.12 m high and 0.64 m wide (`CROUCH`, `R` in `src/player`), and there is no prone stance. So the block stays 0.5 m above the grass, but its door goes down into a small sunken pit in front, like a cellar light-well. From 10 m one sees a low slab and the top 0.4 m of a mesh door.
 
-**Fit to the hill.** Put the shaft at the mapped ventilation shaft, E-27 N10. Then **E = x - 29.2, N = 29.2 - z**. The bunker lies under the dog park and the tunnel ends at about E63 N24, beside the real one-storey service building. The ground is about 440 m at the bar and about 416 m at the exit: a difference of 24 m, the depth of the shaft. The fit is as good as the SRTM heights, no better; check it with the real terrain. The nearest religious building is about 40 m from the bunker, the Blue Monastery more than 60 m from its tunnel.
+Heights: **park ground = +25.6** above the bunker floor.
+| Part | x0, z0 to x1, z1 | Height (bunker floor = 0) | Relative to the grass |
+|---|---|---|---|
+| Block, roof slab 0.1 m thick | 0.7, 17.8 to 3.7, 20.8 | top +26.1, underside +26.0 | +0.5, +0.4 |
+| Outer step of the pit | 4.9, 18.6 to 5.3, 19.8 | +25.2 | -0.4 |
+| Pit floor (stand and crouch here) | 3.7, 18.6 to 4.9, 19.8 | +24.8 | -0.8 |
+| Mesh door, in the east face, z 18.75 to 19.65 | x 3.7 | +24.8 to +26.0 | **clear 0.90 wide, 1.20 high** |
+| Inner step | 3.1, 18.6 to 3.4, 19.8 | +24.4 | -1.2 |
+| Entry chamber floor (top of the ladder) | 2.2, 18 to 3.1, 20.4 | +24.0 | -1.6 |
+| Ladder hole | 1, 18 to 2.2, 20.4 | open | |
+
+- Steps are 0.40 m; the player can climb 0.46 (`STEP`).
+- The door gives a crouched player 8 cm above and 13 cm on each side. Tight, but no special crawl movement is needed. Do not make the door lower.
+- Inside there are 2.0 m of headroom, because `climbStep` returns the player at full standing height (1.78 m). With a lower chamber the code would have to change.
+- The door swings inward over the inner step, so it never pushes the player. She pulls it shut behind her.
+- To test in the sandbox: the change from crouch to ladder in this small space, and the way back up.
+
+**The lock.** A small padlock on a rusty hasp; two of the four screws are gone.
+| Way | Time | Noise radius | Trace |
+|---|---|---|---|
+| Pipe wrench, hold [E] (always possible) | 2.5 s | 5 m | broken hasp |
+| Kick | 0.3 s | 18 m | broken hasp |
+| Shot | at once | that of the weapon | broken hasp |
+
+`interact.js` already has a held "Break the lock" (cages); this is the same with other numbers. The broken hasp is noticed at the second visit of a walking guard, not the first. Then the two stand at the hatch (no way back up) and the men below are wary. Nobody climbs down after her.
+
+**The shaft.** From +24.0 to 0 in four ladders of 6 m on alternating walls, grating landings at +18, +12 and +6; the gap in each lies over the next ladder. At the present climbing speed (2.5 m/s in `movement.js`) that is only about 10 s plus landings; use about 1.6 m/s here if it should feel huge. A fall kills, but the landings catch most slips. The first ladder has daylight through the mesh, the next two almost none, at the bottom a weak red lamp. Warm air and a hum rise.
+
+**Fit to the hill.** Shaft centre at the mapped ventilation shaft, E-27 N10. Then **E = x - 29.2, N = 29.2 - z**. The bar's back wall is 9.5 m west of the block, whose door faces east, away from the bar. The bunker lies under the dog park and the tunnel ends at about E63 N24, beside the real one-storey service building. The ground is about 440 m at the entry and 416 m at the exit; with the shaft 25.6 m below the grass the tunnel floor is about 414 m, so it may need to rise 1 to 2 m. All this is only as good as the SRTM heights; check it with the real terrain. The nearest religious building is about 40 m from the bunker, the Blue Monastery more than 60 m from its tunnel.
 
 **Build it elsewhere.** `world.heightAt(x,z)` has one height per place, and several systems use it. Safest: build the bunker well outside the play area (say 400 m away, own flat height), and move the player between two identical middle sections of the shaft, in the dark on the ladder. This also keeps sounds, sight lines, sun and grass apart. Soldiers do not use the ladder; the park and the bunker are two separate nav islands, which the rule "all markers mutually connected" in CONTRACT.md does not allow yet.
 
@@ -250,31 +283,90 @@ Text: old stencils in Russian and Georgian (short), newer Granit paper signs in 
 Shaft: wind across the top, boots on rungs, a dropped bolt that takes long to land, own breath. Bunker: diesel (loud in D, a hum everywhere, **stops when the power is cut**), fans, water drops with long echo, water under boots, sheet metal, relays in R9, lamp buzz, door wheel and groan, telephone ringing in R1. People: soldiers' talk that carries down corridors, a radio with invented music. After the cut: engine runs down, fans spin out, silence, then voices. Surface: crickets, dogs, traffic, the bar's fridge. Two reverbs are needed: narrow concrete (about 1.2 s) and hall (about 2.5 s).
 
 ## 6. Mission outline (invention)
-**"Under the Park" (პარკის ქვეშ).** Vera, 22:40, a warm night. The Brigade has closed the park "for the lawns". Under it, in the old shelter, sits the exchange that carries every loudspeaker and listens to every telephone in Tbilisi. Nanuli knows the place: as a telephone operator she was sent there for drills, and hated the soup. This is why she is exact about the plan and, as always, evasive about how.
+**"Under the Park" (პარკის ქვეშ).** Vera, 16:10, a hot afternoon. The Brigade has closed the park "for the lawns". Tako goes down in full daylight, because at night the gates are shut and the dogs are out.
 
-Officer: **Captain Vetrov, signals** (invented): tired, polite, collects crossword puzzles from other people's calls. Captive: **Gia, 55** (invented), telephone lineman, who is keeping the exchange running, badly, on purpose.
+### What the Brigade does down there
+On paper the site is an irrigation pump. In fact they have reopened the old exchange. Its buried trunk cable is separate from the city network and still reaches every loudspeaker post and public building. From there they feed the loudspeakers and listen to the telephones, and nobody can cut them off from outside, because nobody remembers that the cable exists. Except Nanuli: as a telephone operator she was sent there for drills, and hated the soup.
 
+*The old story:* a neighbour says German prisoners built it in the sixties. Nanuli: "In the sixties the Germans were at home. But you try telling him." Shut in the 2010s; the bar put its spare chairs in the entry.
+
+Officer: **Captain Vetrov, signals** (invented): tired, polite, collects crossword puzzles from other people's calls. Captive: **Gia, 55** (invented), telephone lineman, who keeps the exchange running, badly, on purpose.
+
+### Above ground
+Positions in metres E/N as in section 2.
+| Thing | Where | Note |
+|---|---|---|
+| Bar | E-50..-38, N4..13 | closed, empty of civilians; one soldier inside with coffee, facing the front |
+| Hatch block, pit on its east side | E-28.5..-25.5, N8.4..11.4 | 9.5 m behind the bar |
+| Station hut | E-125 N30, door east, window south to the path | 100 m from the hatch; one guard, one monitor, telephone, alarm |
+| Path of the two guards | E-20 N16, E-36 N18, E-120 N24, E-145 N34 | 127 m; north of the bar, past the station window, 20 m beyond it |
+| Camera 1, on the bar's rear corner | E-38 N12.5, 3.2 m up, fixed, looking ENE, 50 degrees wide | sees the path and the ground north of the hatch, **not** the pit: the block hides it |
+| Camera 2, on a lamp post | E-8 N20, 4 m up, 40 degrees wide, swinging | the only one that sees the door |
+| Cable box, for both cameras | E-70 N20, on the path | 45 m from the hatch |
+| Other soldiers | 2 at the fountain, 1 at the lookout | over 100 m from the hatch; they come only for an alarm |
+
+Seven soldiers above: 2 walking, 1 at the monitor, 1 in the bar, 2 at the fountain, 1 at the lookout. Start: the south gate on Nikoladze Street, then behind the Chess Palace to the bar.
+
+### Rules
+**Walking guards.** 1.35 m/s, 94 s each way, 8 s standing at each end; a lap is 205 s. They walk in **opposite phase**, so one is at the hatch about every 100 s, and they are never together except in passing. These two need fixed pauses: `ai/calm.js` waits a random 2 to 6 s today. Because the door faces east and the block is 0.5 m high, a player crouched in the pit is hidden from anyone to the west more than about 3 m from the block. A guard sees into the pit for 11 s per lap.
+
+**Cameras.** Range 30 m. Camera 2 rests 3 s on the door, swings 80 degrees away in 8 s, rests 3 s, swings back: 22 s, of which the door is in view for 7 and free for 15. A small lamp and a motor sound show its direction. Each has its own meter: full after 1.5 s at 8 m, 3.5 s at 30 m, longer when crouched (x 1.7); it empties in 2 s.
+
+**The man at the monitor** turns the meter into consequences, so cameras alone never raise an alarm.
+| What happens | What he does |
+|---|---|
+| Meter full once | after 4 s, radios the nearer walking guard, who comes to look (as after a noise) |
+| Full again within 30 s, or a body in the picture | alarm after 4 s: bell in the park, men from the fountain and lookout |
+| A stone against the hut | goes out to look for about 20 s; nobody watches |
+| Knocked out or dead | nobody watches. A walking guard speaks to him at the window. The first who passes **more than 90 s** after the blow, and gets no answer, goes in |
+| Cable box cut (2 s, quiet) | snow on the screen. After 10 s he walks out to the box (41 s), blames the squirrels and repairs for 20 s |
+| One camera destroyed | after 8 s sends the nearer walking guard to look at it for 15 s; he is wary afterwards |
+| A walking guard is missing | the other notices when they fail to meet twice (100 to 205 s) and looks along the path. The monitor man goes out if nobody has passed for 180 s |
+
+### The three ways, checked
+Method: a small simulation, not the game. It uses the sight formula of `perception.js` on Normal, flat ground, the block, bar, pit, path and cameras above, and tries a start every half second. A run counts as a success when no guard reaches 0.35 awareness (where he would stop and look) and no camera meter fills. The run: from the bar's south-east corner, 20 m round to the pit from the south at crouching speed (10 s), lock and door (3.1 s), in (0.8 s): **14 s**.
+
+| Way | Starts that work | A chance to start stays open for | Longest wait |
+|---|---|---|---|
+| **(a) Sneak in**, touch nobody | 43% | 10 s on average, 14 at most | 44 s |
+| (a) on Partisan (sharper guards) | 41% | 12 s | not measured |
+| (a) with a kick | 53% | 12 s | not measured |
+| **(b) Both walking guards gone**, cameras live | 66% | 14 s, every 22 s | 8 s |
+| (b) only one gone | 54% | 12 s | 44 s |
+| **(c) Cameras blind**, guards walking | 65% | 33 s on average, 66 at most | 20 s |
+
+- **(a) works:** she waits behind the bar until camera 2 turns away and the nearer guard has turned his back. Nothing is luck; both can be seen from the bar corner.
+- **(b) works:** the guards are far apart for most of the lap, and on the stretch E-60 to E-100 out of both cameras' range. Taking the first leaves 100 s or more before the second begins to search. Bodies must be off the path.
+- **(c) works, with these times:**
+  - *Monitor man knocked out:* safe for at least 90 s, at most about 150 s. Needed: 24 s to walk the 100 m upright, or 46 s crouched, plus 14 s for the hatch.
+  - *Cable cut:* blind for about 71 s. From the box to the hatch 10 to 20 s plus 14.
+  - *Camera 2 shot:* a guard is sent there and looks right at the pit. Safe only if both guards are 40 m or more away: at least 8 + 21 = 29 s against 14.
+  - *Stone against the hut:* 20 s is **not** enough to reach the hatch. It is only good for slipping into the hut.
+- A mistake is not the end: the first full meter only brings one man.
+- To repeat with the real terrain, trees and lamp posts, on foot. The numbers are starting points.
+
+### Objectives
 | # | Objective | Play |
 |---|---|---|
-| 1 | Watch the park and tag 3 soldiers | Start at the upper west gate. 7 soldiers: 2 at the fountain, 2 walking the upper terrace, 1 at the lookout, 1 outside the bar, 1 inside. Lamps, tents, parked truck, generator |
-| 2 | Get to the bar | Not all need to go. Quiet removals: the pair splits at the fountain; the man by the bar smokes alone. Civilians only outside the fence |
-| 3 | Find the way down | An ordinary bar, closed: chairs on tables, a menu on a blackboard. Behind the store-room shelf a plain door, **barely locked**: the padlock hangs on one screw. [E] for 2 s turns the screw out, quiet; a kick is instant and loud |
-| 4 | Climb down | Four ladders. Nanuli's radio breaks up and is gone at the second landing. She has signed off with something about soup |
-| 5 | Shut down the exchange | R3. 9 soldiers below: 1 R1, 1 asleep R2, 2 R3, 1 C2, 1 R6, 1 D, 1 at R8, Vetrov R5. Choice: cut the power first (R9 or D), or go through the lit corridors |
-| 6 | Clear the bunker | Same rule as "Clear the quarter". Alarm bell in R1 and R3; if it rings, 3 to 5 more come through the tunnel |
-| 7 | Speak | Instead of a flag below, Tako opens the line in R5: every loudspeaker in the city works for eight seconds. She has nothing prepared. She says the hot water is on |
-| 8 | Out | Through the tunnel to the slope, the city below, first windows lit. The flag goes up at the lookout |
+| 1 | Find the way down | Reach the bar, look at the hatch. Tagging the guards and cameras is optional |
+| 2 | Get into the hatch | Ways (a), (b), (c), or loud |
+| 3 | Climb down | Four ladders. Nanuli's radio breaks up and is gone at the second landing. She has signed off with something about soup |
+| 4 | Take the exchange | R3. 9 soldiers below: 1 R1, 1 asleep R2, 2 R3, 1 C2, 1 R6, 1 D, 1 at R8, Vetrov R5. Cut the power first (R9 or D), or go through the lit corridors |
+| 5 | Clear the bunker | Same rule as "Clear the quarter", bunker only. Alarm bell in R1 and R3; if it rings, 3 to 5 more come through the tunnel |
+| 6 | Put the power back | Only if it was cut: switch in R9, or the valve in D |
+| 7 | Speak to the city | R3 connects the lines, R5 has the microphone |
+| 8 | Get out | Through the tunnel to the slope. The flag goes up at the lookout. Men still in the park when she comes out drive off, or fight if the alarm rang |
 
-If the owner prefers a strict outpost, 7 can be dropped and 8 is the end.
+**The broadcast.** Three switches on the console in R3, each with a clunk; the lamps for the loudspeakers come on, row by row. Hold [E] at the microphone in R5. She has nothing prepared. She says who she is not, and that the hot water is on. Cut to three places above: the bath square, a stairwell, Nanuli's balcony, where the radio had been silent. **Hook, and nothing more:** as she leaves, one lamp on the console, for a line marked as dead, begins to blink. Nobody answers it; nothing says who it is.
 
-**Optional:** free Gia (R8: bolt outside in C2, or through the hole from the washroom); 5 papers (drill plan 1978, soup complaint, list of tapped numbers, Vetrov's crossword, order about the lawns); stay unseen; no alarm.
-**Goals:** *Nobody saw a thing* / *Lights out*: clear the bunker with the power off / *By ear*: never switch on the torch below / *Lineman*: bring Gia out / *Before last orders*: under 15 minutes.
-**Finds:** the torch on the bar counter, required before the shaft. SMG in R1, shotgun in R6.
-**Saves:** bar reached, bottom of the ladder, power cut, exchange down.
+**Optional:** free Gia (R8: bolt outside in C2, or through the hole from the washroom); 5 papers (drill plan 1978, soup complaint, list of tapped numbers, Vetrov's crossword, order about the lawns); the guards' timetable in the bar, which draws their path and the cameras on the map; stay unseen; no alarm.
+**Goals:** *Nobody saw a thing* / *Like the cat*: enter the hatch without touching anyone above / *Lights out*: clear the bunker with the power off / *By ear*: never switch on the torch / *Lineman*: bring Gia out / *Closing time*: under 15 minutes.
+**Finds:** SMG in R1, shotgun in R6.
+**Saves:** bar reached, bottom of the ladder, exchange taken, broadcast.
 **Rank:** as in STORY.md.
 
 ## 7. Torch and darkness (proposal)
-**Use.** One key, on or off, with a click heard 3 m away. A small angled torch on the strap, so both hands stay free with every weapon. Bright centre, soft edge, about 25 m. No battery to manage. It lags slightly behind the view. Never pure black: a little ambient light (about 2%) and slow adaptation of the eyes, plus a brightness slider check on first use.
+**Use.** The torch is Tako's own, from work, and in her bag from the start. One key, on or off, with a click heard 3 m away. A small angled torch on the strap, so both hands stay free with every weapon. Bright centre, soft edge, about 25 m. No battery to manage. It lags slightly behind the view. **Dark enough to need it, never pure black** (owner): a little ambient light (about 2%, enough to tell a doorway from a wall at 3 m) and slow adaptation of the eyes, plus a brightness slider check on first use.
 
 **How enemies see it.** Three cases, highest wins; all go through what exists (`world.lightAt`, `P.visibility`, `ai/perception.js`):
 | Case | Effect |
@@ -288,7 +380,7 @@ This makes the torch a tool: shine at a wall, switch off, step aside.
 
 **Enemy torches.** With power on only the C2 patrol has one. After the cut the guards still awake light theirs after 2 to 4 s, move in pairs and check rooms. Anyone in a beam counts as lit (1.0). A soldier who falls drops his torch, which stays lit on the floor. In the player's own beam a soldier within 8 m is dazzled for about 1 s and shoots wide.
 
-**Power.** Lamps on: pools of light under caged lamps, dark between. Off by the switch in R9 (quiet, a man comes to look after 20 s), by the fuel valve in D (engine dies slowly, quiet) or by explosion (loud). `world/power.js` already has generator, `power:cut` and `lightAt`; it needs a bunker version. Red emergency lamps at A1, R3 and A2 stay on. Power stays off, but a repairman can be sent once.
+**Power.** Lamps on: pools of light under caged lamps, dark between. Off by the switch in R9 (quiet, a man comes to look after 20 s), by the fuel valve in D (engine dies slowly, quiet) or by explosion (loud). `world/power.js` already has generator, `power:cut` and `lightAt`; it needs a bunker version, and one that can be switched on again. Red emergency lamps at A1, R3 and A2 stay on. The guards send one repairman, once. The player can put the power back herself, and must for the broadcast.
 
 **Cost for the renderer.** In three.js the number and kind of lights, and of shadow-casting ones, is compiled into the materials. So **a fixed pool, created at load and never changed**:
 | Light | Shadow | Use |
@@ -299,23 +391,42 @@ This makes the torch a tool: shine at a wall, switch off, step aside.
 | sun and other existing lights | existing | intensity 0 below ground, shadow updates stopped |
 
 - Switch off by `intensity = 0`, never by `visible`, `castShadow` or adding and removing. Keep any light cookie (`map`) assigned from the start: it counts too.
-- A light at 0 still costs shader time on every lit pixel, so on the park the same spots should be **reused as searchlights**: same settings, no extra lights. The pool must exist on both sides of the ladder.
+- A light at 0 still costs shader time on every lit pixel, and the park is in daylight, where the pool is of no use. Measure that first. If it hurts, give the bunker its own scene with its own light set, prepare its shaders at load, and change scene during the swap in the shaft.
+- `world.lightAt` must return -1 (daylight) in the park and 0 to 1 below, by position; today it is one or the other for a whole map.
 - Further torches: a glowing disc, an additive cone (the beam shader in `power.js`) and a soft decal where the ray lands.
 - Caged lamps: glowing meshes plus **baked** light with one factor for "power on", faded in 0.3 s. No real lights.
 - Shadow lists for the torches: only the current and neighbouring rooms, which also makes room-by-room culling worthwhile.
 - Targets to check, not measurements: both torch shadows together under 1.5 ms at 1080p, no new shader program during the cut or the first use of a torch (`renderer.info.programs.length` constant).
 
-**Build first:** the grey-box corridor C1 with F and one soldier, torch, power cut. If that is not tense, no amount of dressing will help.
+### Work plan
+Sizes as in ROADMAP.md (S, M, L; estimates). A to G need no park map and mostly touch different files, so they can run side by side (E after A; C and D agree on their interface first).
+
+| Piece | Contents | Needs | Size |
+|---|---|---|---|
+| **Before the park map** | | | |
+| A. Test ground | Small flat map in `src/world/maps`: bar box, hatch block with pit, hut, path, grey boxes; hidden test mission | nothing; do it first, E waits for it | S |
+| B. Bunker shell | Geometry from the tables, collision, nav (0.5 m cells), doors, entry and shaft, grey first | tables above | L |
+| C. Torch and light | Player's torch, fixed light pool, `lightAt` by position, eye adaptation | any dark room; C1 and F from B later | M |
+| D. Sight in the dark | Enemies see torch and lit spot, carry torches, react to the power cut | agree with C on `lightAt` and a `torch` object first | M |
+| E. Cameras, monitor, hatch | Camera cones and meter, monitor man, cable box, lock, guards with fixed timing | A | M |
+| F. Look and sound | Materials, props, diesel, console, two reverbs, sounds | palette above; fits B's rooms | L |
+| G. Words | Radio, talk, papers, broadcast | nothing | S |
+| **After it** | | | |
+| H. Park map | Download, terrain, paths, fountain, trees, Chess Palace, skyline | data list in section 2 | L |
+| I. Joining | Hatch into terrain, swap in the shaft, two nav islands (rule in CONTRACT.md), park soldiers, tunnel exit | A, B, H | M |
+| J. Mission file and tuning | Objectives incl. new kinds (enter, power back, broadcast), saves, goals; measure the three ways again | all | M |
+
+H can also start at once, beside the others; only I and J must wait. **First proof:** A plus E (is getting in fun?) and C1 with F, one soldier and the torch (is it tense?). If either is not, change it before dressing anything.
 
 ## 8. Rules that apply here
 - Occupiers are the invented 4th "Granit" Brigade; no real units, insignia, leaders or living people. The Chess Palace carries a living player's name: call it "Chess Palace" only. Real memorials and graves are not reproduced with names, and nobody fights on them.
 - No objective, soldier, spawn or patrol at the Blue Monastery, St John's, the chapel or the building at E22 N-43. One quiet respectful line at most.
-- Civilians are never targets. The bar is closed and empty; people only outside the fence.
+- Civilians are never targets. No civilian is in the bar or the park; people only outside the fence.
+- The German prisoners are hearsay: one neighbour says it, someone doubts it, the game never confirms it. No jokes about prisoners.
 - Soldiers are people: the sleeping one wakes with his hands up if the exchange is already down (optional idea).
-- Bar, bunker, ladder and tunnel under this park are fiction: say so in Credits. The video is a visual reference only: no frames, plan or logo in the game. Ask Geo Stalk before crediting them by name.
+- Bar, hatch, bunker, ladder and tunnel in this park are fiction: say so in Credits. The video is a visual reference only: no frames, plan or logo in the game. Ask Geo Stalk before crediting them by name.
 
-## 9. Questions for the owner
-1. **Where is the bar?** I put it in the middle of the park, with the ladder in its back room, because you mention both. Or should the bar stand on the street at the edge, with a separate hatch in the park?
-2. **Is "Speak" (objective 7) welcome,** or should it end with a plain clear and flag?
-3. **How dark?** I propose dark enough to need the torch, never pure black.
-4. Could you, or anyone who speaks Georgian, note what he says at 2:40-3:20 and 32:40 about the entrance and depth?
+## 9. Still open
+Nothing blocks the work. Two things for the owner, whenever convenient:
+1. What Tako says in the broadcast. The draft has her say only that the hot water is on.
+2. Which place the mission has in the order (third or fourth). It depends on the park map, not on the snow chapter.
