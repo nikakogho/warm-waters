@@ -33,7 +33,7 @@ export function head(k,o={}){const{skin=0xc98f6b,lip,stub=0,stubC=0x3a322c,eye=0
    // lower lid + tear line (static); upper lid on its own bone
    k.at(M(0,0,0,-.42),()=>k.ball(.0133,.0133,.0133,{c:shade(mix(sk,0x8a4a3a,.12),.93),s:S.skin,seg:14,rings:7,y0:-1,y1:.08,cap:false}));
    k.bone(B.lid,()=>k.at(M(0,0,0,.09+(fem?.05:0)-old*.1,0,-.06),()=>{k.ball(.0136,.0136,.0136,{c:shade(sk,.86),s:S.skin,seg:14,rings:7,y0:.10,y1:1,cap:false});k.loft([{y:.0010,rx:.0137,rf:.0141+(fem?.0012:0)},{y:.0024,rx:.0138,rf:.0141}],{seg:14,c:0x1c1310,s:S.hair,cap0:false,cap1:false})}))}));
-  if(swollen)k.at(M(ex,ey+.001,ez,.10,0,-.06),()=>{k.ball(.0168,.0128,.0146,{c:mix(sk,0x5a2238,.55),s:S.skin,seg:14,rings:8});k.tube([[-.0125,-.0012,-.0110,.0008],[0,-.0030,-.0150,.0011],[.0125,-.0012,-.0110,.0008]],{c:shade(mix(sk,0x3a1620,.7),.6),s:S.skin,seg:6})}); // beaten shut
+  if(swollen)k.at(M(ex,ey+.001,ez,.10,0,-.06),()=>{k.ball(.0185,.0150,.0176,{c:mix(sk,0x4a1c34,.62),s:S.skin,seg:14,rings:8});k.tube([[-.0140,-.0020,-.0118,.0008],[0,-.0040,-.0172,.0012],[.0140,-.0020,-.0118,.0008]],{c:shade(mix(sk,0x3a1620,.7),.6),s:S.skin,seg:6})}); // beaten shut
   if(browT)k.both(()=>k.tube([[.0115,HY+.1205,-.0935,.0017*browT],[.018,HY+.1232,-.0945,.0021*browT*(fem?.7:1)],[.027,HY+.1255+(fem?.001:0),-.0925,.0021*browT*(fem?.7:1)],[.037,HY+.1252,-.0865,.0018*browT*(fem?.65:1)],[.0470,HY+.1190,-.0755,.0009]],{c:browC,s:S.hair,seg:7,flat:1.75,up:[0,1,0]}));
  });return k}
 // Hair/beard: an inflated copy of the skull that dives under the skin outside its mask, giving a clean hairline.
