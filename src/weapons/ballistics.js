@@ -23,7 +23,7 @@ export function createBallistics(ctx,vm,fx){
    let first=null;for(const[e,x]of bag.hits){x.h.part=Object.entries(x.parts).sort((a,b)=>b[1]-a[1])[0][0];hitEnemy(x.h,def.id,d,x.sum,x.D);const S=def.stagger;if(S&&e.alive&&x.D<S.range&&x.n>=2)e.stagger=Math.max(e.stagger||0,e.type==='heavy'?S.heavy:S.t);first||=x}
    return{points:pts,point:pts[0],enemy:first?.h.enemy,part:first?.h.part,distance:first?.D,damage:first?.sum||0,pellets:first?.n||0}},
   // Player hitscan. o: camera position, d: unit direction, m: visible muzzle position. bag: collects the hits of a pellet volley
-  fire(def,o,d,m,bag){const minor=bag&&bag.n++%3>0;const w=physics.shot(o,d,def.range),wd=w?w.distance:def.range;let h=ctx.ai.raycast(o,d,wd);const br=barrel(o,d,wd),tr=trap(o,d,wd),civ=ctx.story?.raycastCivilian?.(o,d,wd);let D=wd;
+  fire(def,o,d,m,bag){const minor=bag&&bag.n++%3>0;const w=physics.shot(o,d,def.range,def.dmg),wd=w?w.distance:def.range;let h=ctx.ai.raycast(o,d,wd);const br=barrel(o,d,wd),tr=trap(o,d,wd),civ=ctx.story?.raycastCivilian?.(o,d,wd);let D=wd;
    if(civ&&civ.distance<=(h?h.distance:wd)&&civ.distance<=(tr?tr.distance:wd)&&civ.distance<=(br?br.distance:wd)){D=civ.distance;if(!bag?.civ)ctx.story.hurtCivilian?.();if(bag)bag.civ=true;b.copy(o).addScaledVector(d,D);fx.flesh(b,d);h=null}
    else if(tr&&tr.distance<=(h?h.distance:Infinity)&&tr.distance<=(br?br.distance:Infinity)){D=tr.distance;h=null;b.copy(o).addScaledVector(d,D);c.copy(d).negate();fx.impact(b,c,'metal');tr.t.hit()}
    else if(br&&br.distance<=(h?h.distance:Infinity)){D=Math.min(br.distance,wd);h=null;b.copy(o).addScaledVector(d,D);c.copy(d).negate();fx.impact(b,c,'metal');bus.emit('impact',{point:b.clone(),normal:c.clone(),surface:'metal'});detonate(br.x,'player',.05)}
@@ -35,7 +35,7 @@ export function createBallistics(ctx,vm,fx){
   // Crossbow bolt: flies from the eye line, converging from the visible bow
   bolt(def,o,d,m){const g=take('bolt');live.push({k:'bolt',o:g,def,p:o.clone().addScaledVector(d,.25),v:d.clone().multiplyScalar(def.projectile),off:m.clone().sub(o),t:0,trail:0})},
   throw(kind,o,v,m){const g=take(kind),T=THROW[kind];live.push({k:kind,o:g,p:o.clone(),v:v.clone(),off:m?m.clone().sub(o):V(),t:0,fuse:T.fuse,w:V(-9-Math.random()*5,Math.random()*3,Math.random()*4),rest:0,by:'player',n:0});ctx.audio.play?.('throw');return live[live.length-1]},
-  enemyFire(o,d,{damage=8,type='rifle',enemy}={}){d=c.copy(d).normalize().clone();const P=ctx.player,w=physics.shot(o,d,180),wd=w?w.distance:180;const H=P.height||1.75,eye=P.eye();let hit=false;
+  enemyFire(o,d,{damage=8,type='rifle',enemy}={}){d=c.copy(d).normalize().clone();const P=ctx.player,w=physics.shot(o,d,180,20),wd=w?w.distance:180;const H=P.height||1.75,eye=P.eye();let hit=false;
    // closest approach between the shot and the player's body axis
    if(P.alive!==false){b.set(P.pos.x,P.pos.y+.25,P.pos.z);a.set(eye.x,Math.min(eye.y,P.pos.y+H-.12),eye.z);const u=d2.subVectors(a,b),r=V().subVectors(o,b),A1=u.dot(u),B1=u.dot(d),D1=u.dot(r),E1=d.dot(r),den=A1-B1*B1;let s=den>1e-5?(D1-B1*E1)/den:.5;s=Math.min(1,Math.max(0,s));let t=s*B1-E1;if(t>0){const px=o.x+d.x*t-(b.x+u.x*s),py=o.y+d.y*t-(b.y+u.y*s),pz=o.z+d.z*t-(b.z+u.z*s),m=Math.sqrt(px*px+py*py+pz*pz);
      if(t<wd+.2){if(m<.34){hit=true;P.damage(damage,{from:o.clone(),type:type||'bullet',enemy})}}}}

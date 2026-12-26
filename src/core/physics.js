@@ -15,7 +15,8 @@ export class Physics{
  // Named parts (window panes) can be switched off: their triangles move far away, the tree stays as it is.
  setPart(id,on){const p=this.parts.get(id);if(!p||p.on===on)return;p.on=on;const a=this.geometry.attributes.position.array;for(let i=0;i<p.keep.length;i++)a[p.first*9+i]=on?p.keep[i]:i%3===1?-9999:p.keep[i]*0}
  // like raycast, for things that fly through glass: breaks panes on the way (world sets onGlass) and reports what lies behind
- shot(o,d,max=500){for(let i=0;i<6;i++){const h=this.raycast(o,d,max);if(!h?.part||!this.onGlass?.(h.part,h.point))return h}return this.raycast(o,d,max)}
+ // power: damage it does (weapons/defs.js); onThrough: loose things without colliders on the way (world/breakables.js)
+ shot(o,d,max=500,power=12){let h=null;for(let i=0;i<7;i++){h=this.raycast(o,d,max);if(!h?.part||i===6||!this.onGlass?.(h.part,h.point,power,d))break}this.onThrough?.(o,d,h?h.distance:max,power);return h}
  raycastAll(o,d,max=500){ray.origin.copy(o);ray.direction.copy(d).normalize();return this.bvh.raycast(ray,THREE.DoubleSide,0,max).sort((a,b)=>a.distance-b.distance)}
  lineOfSight(a,b){v2.subVectors(b,a);const l=v2.length();if(l<.01)return true;ray.origin.copy(a);ray.direction.copy(v2).divideScalar(l);const h=this.bvh.raycastFirst(ray,THREE.DoubleSide,0,l-.05);if(!h)return true;if(!this.clear(h.faceIndex))return false;return !this.bvh.raycast(ray,THREE.DoubleSide,0,l-.05).some(q=>!this.clear(q.faceIndex))} // sight passes window glass
  clear(i){const p=this.partOf.get(i);return p!==undefined&&!p.includes('#door')} // a part one can see through: panes, not door leaves

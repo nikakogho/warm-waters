@@ -7,7 +7,7 @@ import {kit} from './kit.js';
 import {MAP} from './maps/index.js';
 const D=MAP.props; // where things stand is the map's data
 export function dressing(G,B,C){G.noTree=G.noTree||[];const K=kit(G,B,C),H=G.ground,PI=Math.PI;
- for(const[x,z,r]of D.lamps(PI)){if(G.bldAt(x,z)||G.streamDist(x,z)<2.5)continue;const lit=hash(x|0,z|0)>(MAP.look?.08:.25);K.lamp(x,z,r,lit);if(lit)(G.lampsLit||=[]).push([x,H(x,z)+3.3,z])}
+ for(const[x,z,r]of D.lamps(PI)){if(G.bldAt(x,z)||G.streamDist(x,z)<2.5)continue;const lit=hash(x|0,z|0)>(MAP.look?.08:.25);K.lamp(x,z,r,lit);if(lit){const l=[x,H(x,z)+3.3,z];(G.lampsLit||=[]).push(l);G.breakables?.push({kind:'lamp',pos:[x,l[1]-.1,z],yaw:r,light:l})}}
  D.garrison(K,PI);
  if(D.tower)watchTower(G,B,C,K);
  // the occupiers' boards at their posts: [x,z,facing,cell,width]
@@ -22,7 +22,7 @@ export function dressing(G,B,C){G.noTree=G.noTree||[];const K=kit(G,B,C),H=G.gro
  const poles=D.poles.filter(p=>!G.bldAt(...p));poles.forEach(([x,z],i)=>{const y=H(x,z);B.lathe(x,y-.2,z,[[.13,0],[.09,7]],7,L.planks,0x9a8468);B.box(x,y+6.2,z,1.3,.09,.09,L.planks,0x8a745a,{skip:''});C.cyl('wood',x,y,z,.14,6,5);if(i){const[a,b]=poles[i-1],q=H(a,b);for(const o of[-.55,.55]){const P=t=>[lerp(a,x,t)+o,lerp(q,y,t)+6.35-3.2*t*(1-t),lerp(b,z,t)];for(let k=0;k<7;k++)B.beam(P(k/7),P((k+1)/7),.025,.025,L.metal,0x242220)}}});
  // pots and benches
  const P=(...a)=>G.scan.put(...a),pot=(x,z)=>{const y=H(x,z),h=hash(x*9|0,z*9|0);if(h<.3)return P('potted_plant_02',x,y,z,h*20,.95,{range:38});if(h<.45)return P('potted_plant_01',x,y,z,h*20,.8,{range:38});P('potted_plant_02',x,y,z,h*20,.7)};
- for(const f of G.faces||[]){if(f.rd>3||f.len<3)continue;const h=hash(f.b.id,9,f.len*3|0),u=.5+h*3;if(h<.45&&u<f.len-.4&&!f.door?.(u,.35)){const q=f.at(u,.38);if(!G.bldAt(...q))pot(...q)}}
+ for(const f of G.faces||[]){if(f.rd>3||f.len<3)continue;const h=hash(f.b.id,9,f.len*3|0),u=.5+h*3;if(h<.45&&u<f.len-.4&&!f.door?.(u,.35)){const q=f.at(u,.38);if(!G.bldAt(...q)){pot(...q);const j=f.at(u+.62,.34),h2=hash(f.b.id,5,f.len*7|0);if(h2<.34&&u+.62<f.len-.4&&f.rd>.5&&!f.door?.(u+.62,.4)&&!G.bldAt(...j)&&!D.keep.some(m=>Math.hypot(m[0]-j[0],m[1]-j[1])<1.3))G.breakables?.push({kind:'jar',pos:[j[0],H(...j)-.01,j[1]],yaw:h2*20,s:.85+h2*.8})}}}
  const bench=(x,z,ry)=>{const y=H(x,z);P('painted_wooden_bench',x,y,z,ry,1.45);C.box('wood',x,y,z,1.7,.55,.6,ry)};
  clutter(G,C,K,P);
  for(const[x,z,r]of D.benches)if(!G.bldAt(x,z))bench(x,z,r);
@@ -38,7 +38,7 @@ function clutter(G,C,K,P){const H=G.ground,M=D.keep;
   else if(q<.38)at(.6,.3,(x,y,z)=>{P('utility_box_01',x,y,z,ry,1);C.box('metal',x,y,z,.52,1.1,.43,ry)});
   else if(q<.48)at(f.len*.7,.45,(x,y,z)=>{P(q<.43?'painted_wooden_chair_01':'plastic_monobloc_chair_01',x,y,z,ry+(q*50%1-.5),1);P('wicker_basket_01',x+nz*.6,H(x+nz*.6,z-nx*.6),z-nx*.6,q*70,1.2)});
   else if(q<.58)at(f.len*.4,.42,(x,y,z)=>{P('wine_barrel_01',x,y,z,q*60,1);C.cyl('wood',x,y,z,.37,.87,7);P('wooden_bucket_01',x+nz*.65,H(x+nz*.65,z-nx*.65),z-nx*.65,q*30,.7)});
-  else if(q<.66)at(f.len*.6,.4,(x,y,z)=>{P('wooden_crate_01',x,y,z,ry,1.1);P('watering_can_metal_01',x+nz*.7,H(x+nz*.7,z-nx*.7),z-nx*.7,q*50,1)});
+  else if(q<.66)at(f.len*.6,.4,(x,y,z)=>{G.breakables?G.breakables.push({kind:'box',pos:[x,y,z],yaw:ry,s:1.1}):P('wooden_crate_01',x,y,z,ry,1.1);P('watering_can_metal_01',x+nz*.7,H(x+nz*.7,z-nx*.7),z-nx*.7,q*50,1)});
   if(f.eave-f.base>5&&hash(f.b.id,f.len*7|0,77)<.3){const u=f.len*(.25+q*.5),g=H(...f.at(u,.4)),yy=g+3.0+q*.5,p=f.F(u,yy,.24);if(f.clear(u-.5,u+.5,yy-.1,yy+.75))P('exterior_aircon_unit',p[0],p[1],p[2],ry,.95,{piece:q>.5?'rusted':'unit$',range:80})}}}
 
 function watchTower(G,B,C,K){const{x,z,h,y}=G.TOWER,g=G.heightAt(x,z),W=L.woodTrim,c=0x8a7456;for(const a of[-1.25,1.25])for(const b of[-1.25,1.25])B.box(x+a,g-.4,z+b,.16,h+2.6,.16,W,c);for(const s of[-1.25,1.25]){B.beam([x-1.25,g+.3,z+s],[x+1.25,y-.3,z+s],.08,.08,W,c);B.beam([x+s,g+.3,z+1.25],[x+s,y-.3,z-1.25],.08,.08,W,c)}

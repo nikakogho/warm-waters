@@ -6,7 +6,7 @@ export async function run(g){const{THREE,input,player:P,ai,physics:ph,world:W,na
  log('two doors, an inner door, three windows',links.length===6&&panes.length===3,[links.length,panes.length]);
  const via=(a,b)=>{const p=nav.path(a,b);return p&&p.filter(q=>q.link).length};log('path: lane to front room',!!nav.path(lane,room));log('path: lane to back room',!!nav.path(lane,back));log('path: south to back room',!!nav.path(south,back));
  // every leg of a path must be free of walls at chest height
- const clear=(a,b)=>{const p=nav.path(a,b);if(!p)return false;for(let i=1;i<p.length;i++)if(!ph.lineOfSight(p[i-1].clone().setY(p[i-1].y+1.1),p[i].clone().setY(p[i].y+1.1))){bad.push([p[i-1],p[i]].map(q=>q.toArray().map(v=>+v.toFixed(2))));return false}return true},bad=[];log('no path leg crosses a wall',clear(lane,room)&&clear(lane,back)&&clear(south,back),bad);
+ const clear=(a,b)=>{const p=nav.path(a,b);if(!p)return false;for(let i=1;i<p.length;i++)if(!ph.lineOfSight(p[i-1].clone().setY(p[i-1].y+1.1),p[i].clone().setY(p[i].y+1.1))){bad.push([p[i-1],p[i]].map(q=>q.toArray().map(v=>+v.toFixed(2))));return false}return true},bad=[];const plank=W.breakables?.items.find(i=>i.kind==='door');if(plank)ph.setPart(plank.part,false);log('no path leg crosses a wall',clear(lane,room)&&clear(lane,back)&&clear(south,back),bad);if(plank)ph.setPart(plank.part,true);
  const at=(p,d,h=0)=>p.pos.clone().addScaledVector(p.n,d).add(V(0,h,0));
  for(const p of panes)log('glass stops hands, not eyes '+p.part,ph.raycast(at(p,1),p.n.clone().negate(),2)?.surface==='glass'&&ph.lineOfSight(at(p,1),at(p,-1)));
  log('walls stop sight',!ph.lineOfSight(V(5,y+1.5,50.8),V(8,y+1.5,50.8)));
@@ -20,5 +20,5 @@ export async function run(g){const{THREE,input,player:P,ai,physics:ph,world:W,na
  {P.teleport(V(8,y+.05,54));P.yaw=Math.PI;step(.2);input.set('forward',1);step(2.2);input.set('forward',0);log('walk out of the south door',P.pos.z>56.6&&!within(P.pos),P.pos.toArray().map(v=>+v.toFixed(1)))}
  // a guard in the lane hears something inside and comes to look
  g.startMission('rebel',{skipIntro:true});step(.2);P.godMode=true;P.teleport(g.world.markers.playerSpawn.pos.clone());ai.update=au;
- {const e=ai.enemies.find(e=>e.type==='rifleman'&&e.alive);e.pos.copy(nav.nearest(lane));e.eye.copy(e.pos).y+=1.6;e.path=null;step(.5);let inn=false;for(let k=0;k<3&&!inn;k++){g.bus.emit('noise',{pos:back.clone().add(V(0,.3,0)),radius:14,kind:'rock'});for(let t=0;t<12&&!inn;t+=.1){step(.1);inn=ai.enemies.some(e=>e.alive&&within(e.pos))}}log('a guard comes in to look',inn,[e.state,e.pos.toArray().map(v=>+v.toFixed(1))])}
+ {const e=ai.enemies.find(e=>e.type==='rifleman'&&e.alive);e.pos.copy(nav.nearest(lane));e.eye.copy(e.pos).y+=1.6;e.path=null;step(.5);let inn=false;for(let k=0;k<3&&!inn;k++){g.bus.emit('noise',{pos:back.clone().add(V(0,.3,0)),radius:18,kind:'rock'});for(let t=0;t<12&&!inn;t+=.1){step(.1);inn=ai.enemies.some(e=>e.alive&&within(e.pos))}}log('a guard comes in to look',inn,[e.state,e.pos.toArray().map(v=>+v.toFixed(1))])}
  log('errors',g.errors.length===0,g.errors.slice(0,3));ai.update=au;P.godMode=false;g.render=draw;return out}

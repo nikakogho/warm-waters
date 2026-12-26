@@ -21,7 +21,7 @@ const ctx={THREE,renderer,scene,camera,bus,physics,nav:new Nav(physics),input:ne
   if(m!==ctx.mission){if(ctx.world.setMission?.(m.id)===false)return relaunch({mission:m.id,difficulty:d,skipIntro,from}); // on another map: the page loads again and starts it
    ctx.mission=m}
   ctx.difficulty=DIFFICULTY[d]||DIFFICULTY.rebel;ctx.difficultyId=d;const back=!!from&&!!ctx.story.checkpoint?.resume(from);if(!back)ctx.reset();ctx.setState(skipIntro||back||!textOf(m).intro.length?'playing':'intro');return true},
- reset(){ctx.stats={kills:0,stealthKills:0,headshots:0,shots:0,hits:0,alarms:0,detected:0,startTime:ctx.time};ctx.timeScale=1;for(const n of ORDER)ctx[n].reset?.();equip(ctx);bus.emit('reset')},
+ reset(){ctx.stats={kills:0,spared:0,stealthKills:0,headshots:0,shots:0,hits:0,alarms:0,detected:0,startTime:ctx.time};ctx.timeScale=1;for(const n of ORDER)ctx[n].reset?.();equip(ctx);bus.emit('reset')},
  render(){renderer.render(scene,camera)}}; // cine may replace ctx.render to add post-processing
 window.__game=ctx;ctx.desktop=!!window.desktop;ctx.errors=[];addEventListener('error',e=>ctx.errors.push(e.message));addEventListener('unhandledrejection',e=>ctx.errors.push(String(e.reason?.stack||e.reason)));
 const resize=()=>{const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();bus.emit('resize',{w,h})};addEventListener('resize',resize);

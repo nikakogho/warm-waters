@@ -70,6 +70,7 @@ export function create(ctx){
   else if(left===1&&S.total>2)cue('lastOne');else if(left===2&&S.total>5)cue('lastTwo');
   else if(stealth&&S.stealth===1)cue('stealthKill');else if(stealth&&S.stealth===5&&!S.detected)cue('stealthFive');
   else if(S.recent.length>=5)cue('manyKills');else if(S.total>5&&left<=S.total/2)cue('half')});
+ on('enemy:surrender',()=>{S.quiet=0;if(stage().type==='tag')next(true);const n=alive().length;refresh(n);if(n===1&&S.total>2)cue('lastOne')});for(const t of['enemy:freed','enemy:slip'])on(t,()=>refresh());
  on('shot',({by,suppressed,pos})=>{if(by!=='player')return;S.shots++;if(!suppressed)cue('loud');
   const c=ctx.camera;if(civ.list.length&&weaponIsGun())civ.shot(c.getWorldPosition(new ctx.THREE.Vector3()),c.getWorldDirection(new ctx.THREE.Vector3()))});
  const weaponIsGun=()=>!/grenade|knife|launcher/i.test(ctx.weapons.current?.id||'');
