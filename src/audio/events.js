@@ -80,5 +80,5 @@ export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o
    const L=ctx.ai?.enemies||[];let near=0;for(const n of L){if(!n.alive||!n.pos)continue;const d=e.ear.distanceTo(n.pos);if(n.state==='combat'||n.awareness>=1)near+=d<60?1:.4;const s=S.steps.get(n.id)||S.steps.set(n.id,{x:n.pos.x,z:n.pos.z,a:0}).get(n.id),m=Math.hypot(n.pos.x-s.x,n.pos.z-s.z);s.x=n.pos.x;s.z=n.pos.z;if(m>2){s.a=0;continue}s.a+=m;const sp=dt>0?m/dt:0,stride=sp>3?1.25:.78;
     if(s.a>stride){s.a=0;if(d<30){let k='stone';try{groundV.copy(n.pos);groundV.y+=.5;k=surf(ctx.physics?.raycast?.(groundV,down,1.4)?.surface)}catch{}at('step_'+k,n.pos,{volume:(sp>3?3.4:2.4)*(n.type==='heavy'?1.35:1),pitch:n.type==='heavy'?.82:rnd(.92,1.04)})}}}
    if(A.music)A.music.intensity+=(Math.min(1,near/5)-A.music.intensity)*Math.min(1,dt);
-   if(S.conv&&(S.convT-=dt)<0){const q=S.conv.filter(x=>x.alive);if(q.length){S.ci=((S.ci||0)+1)%q.length;vox(q[S.ci],'vox_mumble',.1);S.convT=rnd(1.6,2.8)}}}}
+   if(S.conv&&!ctx.voice?.live&&(S.convT-=dt)<0){const q=S.conv.filter(x=>x.alive);if(q.length){S.ci=((S.ci||0)+1)%q.length;vox(q[S.ci],'vox_mumble',.1);S.convT=rnd(1.6,2.8)}}}}
 }
