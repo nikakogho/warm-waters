@@ -87,7 +87,7 @@ export async function create(ctx){const{scene,renderer}=ctx,V=(x,y,z)=>new THREE
    ctx.player.ski=createSki(ctx,{ground,snow:snowAt,tracks,weather:S.weather,sound:S.sound,lift,startOn:true});
    // the hurt second driver, half way down; to the bench by the lower hut
    const gx=lineAt(-52)+10.5,ski=ctx.player.ski,man=S.man=createRider(ctx,ski,{pos:P(gx,-52),yaw:.35,home:{pos:P(-37.5,398.5),yaw:.25},
-    onLost(){if(world.quiet)return;ctx.ui.fade(1,2.2).then(()=>{ctx.ui.clearSubtitles?.();man.reset();ctx.player.teleport(P(gx-3.5,-55));ctx.player.yaw=-Math.PI/2;ski.put(true);ctx.ui.fade(0,1);ctx.ui.toast('Gela did not make it. Try again, softer.','warn')})}});
+    onLost(){if(world.quiet)return;ctx.ui.fade(1,2.2).then(()=>{ctx.ui.clearSubtitles?.();man.reset();ctx.player.teleport(P(gx-2.1,-53.2));ctx.player.yaw=-Math.PI/2;ski.put(true);ctx.ui.fade(0,1);ctx.ui.toast('Gela did not make it. Try again, softer.','warn')})}});
    ctx.bus.on('ski:trick',t=>ctx.ui.toast?.(t.name+(t.clean?'':' (rough)'),t.clean?'info':'warn'));
    ctx.bus.on('reset',()=>{if(ctx.ai.debug)ctx.ai.debug.alive++;ctx.weapons.give?.('smg');ctx.weapons.select('pistol');man.reset();man.offer();lift.offer()});ctx.bus.on('state',({state})=>{if(state==='intro'||state==='outro')setTimeout(()=>{if(ctx.state===state)ctx.setState('playing')})});
    ctx.bus.on('impact',({point,by})=>{for(const t of T)if(!t.t&&Math.abs(point.x-t.x)<.42&&Math.abs(point.z-t.z)<.42&&Math.abs(point.y-t.y)<.42){t.t=25;ctx.physics.setPart(t.id,false);S.hits=(S.hits||0)+1;ctx.audio.playAt?.('impact_metal',V(t.x,t.y,t.z),{volume:1.6,pitch:1.5});ctx.bus.emit('weapon:hit',{part:'body',killed:true})}})},
