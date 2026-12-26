@@ -13,7 +13,8 @@ float torchShadow(sampler2D m,vec2 size,float bias,vec4 c){vec3 p=c.xyz/c.w;p.z+
 #endif`}
 const POWER=260,EPOWER=130,REACH=30,MAX=9,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export function torches(ctx,{dark=()=>true}={}){const{scene,physics,bus,input}=ctx,V=()=>new THREE.Vector3(),pool=[[1024,.6],[512,.46],[0,.46],[0,.46]].map(([s,a],i)=>{const l=new THREE.SpotLight(i?0xffe2b0:0xeaf0ff,0,REACH,a,1,1.45);l.name='torch'+i;l.castShadow=!!s;if(s){l.shadow.mapSize.set(s,s);l.shadow.camera.near=.12;l.shadow.camera.far=REACH;l.shadow.bias=-.0012;l.shadow.normalBias=.02;l.shadow.autoUpdate=false;l.shadow.needsUpdate=true}scene.add(l,l.target);return l});
- const a=V(),b=V(),right=V(),items=[],P=()=>ctx.player;let look=null,castT=0,frame=0,seenT=0;
+ const a=V(),b=V(),right=V(),items=[],P=()=>ctx.player;let look=null,castT=0,frame=0,seenT=0,eye=1; // eye: the pupil closes when a wall right in front throws the beam back
+ 
  const disc=new THREE.CircleGeometry(.055,12),cone=new THREE.ConeGeometry(1,1,18,1,true).translate(0,-.5,0).rotateX(Math.PI/2),dm=new THREE.MeshBasicMaterial({color:new THREE.Color(9,7.6,5.2),fog:false}),cm=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,side:THREE.DoubleSide,uniforms:{k:{value:.05}},vertexShader:'varying float d;varying vec3 n,v;void main(){d=clamp(-position.z,0.,1.);vec4 p=modelViewMatrix*vec4(position,1.);n=normalMatrix*normal;v=-p.xyz;gl_Position=projectionMatrix*p;}',fragmentShader:'varying float d;varying vec3 n,v;uniform float k;void main(){float e=abs(dot(normalize(n),normalize(v)));gl_FragColor=vec4(vec3(1.,.86,.62)*k*pow(1.-d,2.2)*smoothstep(0.,.5,e),1.);}'});
  const shells=Array.from({length:MAX},()=>{const g=new THREE.Group(),d=new THREE.Mesh(disc,dm),c=new THREE.Mesh(cone,cm);c.scale.set(1.9,1.9,6.5);d.position.z=-.01;d.rotation.y=Math.PI;g.add(d,c);g.visible=false;scene.add(g);return g});
  const T={on:false,pool,pos:V(),dir:new THREE.Vector3(0,0,-1),spot:null,normal:V(),items,scale:1,
@@ -32,7 +33,7 @@ export function torches(ctx,{dark=()=>true}={}){const{scene,physics,bus,input}=c
    const c=cam.position;for(const q of items)q.d=q.pos.distanceToSquared(c)-(q.lit?6:0);items.sort((x,y)=>x.d-y.d);
    for(let i=0;i<MAX;i++){const q=items[i],s=shells[i];s.visible=!!q&&q.d<4900;if(s.visible){s.position.copy(q.pos);s.lookAt(b.copy(q.pos).sub(q.dir));}}
    const set=(l,on,pos,dir,pw)=>{l.intensity=on?pw*T.scale:0;if(!on)return;l.position.copy(pos);l.target.position.copy(pos).add(dir);l.updateMatrixWorld();l.target.updateMatrixWorld()};
-   set(pool[0],T.on,T.pos,T.dir,POWER);if(T.on)pool[0].shadow.needsUpdate=true;
+   eye+=(clamp(Math.pow((T.on&&T.spot?T.spot.distanceTo(T.pos):9)/3.6,1.15),.13,1)-eye)*(1-Math.exp(-7*dt));set(pool[0],T.on,T.pos,T.dir,POWER*eye);if(T.on)pool[0].shadow.needsUpdate=true;
    for(let i=1;i<4;i++){const q=items[i-1];let on=!!q&&q.d<2500;if(q){q.lit=on;if(on&&i>1&&(frame+i)%8===0){b.copy(q.pos).addScaledVector(q.dir,3);q.vis=physics.lineOfSight(c,q.pos)||physics.lineOfSight(c,b)}if(i>1&&!q.vis)on=false}set(pool[i],on,q?.pos,q?.dir,EPOWER);if(i===1&&on&&frame&1)pool[1].shadow.needsUpdate=true}
   }};
  return T}

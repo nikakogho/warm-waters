@@ -33,7 +33,13 @@ export function thinkSuspicious(A,e,dt){e.wait-=dt;if(e.rate>0)e.stim.copy(e.mem
  if((e.awareness>=.6||e.curious)&&e.type!=='sniper'){e.curious=false;A.enter(e,'investigate');e.actor.play?.('aim');A.bark(e,'investigate');go(A,e,e.stim,1.9);e.phase='walk';e.goalAt=A.t;return}
  if(e.awareness<.3||(e.st>7&&e.rate<=0)){e.awareness=Math.min(e.awareness,.3);A.bark(e,'nothing');goHome(A,e)}}
 export function goHome(A,e){e.curious=false;e.body=null;e.crouch=false;e.actor.aimAt?.(null);e.actor.play?.('lower');e.awareness=Math.min(e.awareness,.3);A.enter(e,'return');e.chat=null;const to=e.route.length>1?e.route[e.ri]:e.home;go(A,e,to,TYPES[e.type].walk*1.1);e.faceYaw=null}
-export function thinkInvestigate(A,e,dt){
+// A room nobody likes (world.shun={box,door,back,look}): he stops in its doorway, points his lamp at the far wall once, and then keeps watch outside for a while.
+const shunned=(A,p)=>{const s=A.ctx.world.shun;return s&&s.box.containsPoint(p)?s:null};
+function doorstep(A,e,dt,p){if(!A.ctx.world.shun)return false;if(e.shunT!==undefined&&A.t-e.shunT>1)e.shun=0;if(!e.shun){const s=p&&shunned(A,p);if(!s||shunned(A,e.pos))return false;e.shun=1;e.claim=null;go(A,e,s.door,1.9)}
+ const s=A.ctx.world.shun;e.shunT=A.t;if(e.shun===1){e.faceYaw=null;if(e.arrived&&!e.waiting){halt(A,e);e.shun=2;e.wait=3.5}return true}e.wait-=dt;
+ if(e.shun===2){e.faceYaw=yawTo(e.pos,s.look);if(e.wait<=0){e.shun=3;e.wait=20;e.faceYaw=null;go(A,e,s.back,1.4)}return true}
+ if(e.path||e.waiting)return true;if(e.wait>0){glance(A,e,dt,yawTo(s.back,s.door),1.5,1.4,3);return true}e.shun=0;e.stim.copy(e.pos);e.mem.pos.copy(e.pos);e.wary=true;if(e.state==='investigate'){A.bark(e,'nothing');goHome(A,e)}else{e.phase='look';e.wait=.5}return true}
+export function thinkInvestigate(A,e,dt){if(doorstep(A,e,dt,e.rate>0?e.mem.pos:e.stim))return;
  if(e.rate>0){e.stim.copy(e.mem.pos);e.faceYaw=yawTo(e.pos,e.stim);if(e.awareness<.9&&d2(e.pos,e.goal)>1&&A.t-e.goalAt>1.5&&d2(e.goal,e.stim)>3){go(A,e,e.stim,1.9);e.goalAt=A.t}}
  else if(e.phase==='walk'){e.faceYaw=null;if(d2(e.goal,e.stim)>3.5&&A.t-e.goalAt>1.2){go(A,e,e.stim,1.9);e.goalAt=A.t}}
  if(e.phase==='walk'&&e.arrived&&!e.waiting){e.phase='look';e.wait=e.lookFor||rnd(4,6.5);e.lookFor=0;e.lookT=.2;e.baseYaw=e.yaw}
@@ -44,11 +50,12 @@ export function startSearch(A,center,who,vel=null){const S=A.search;S.on=true;S.
  for(const e of who){if(!e.alive||e.state==='alarm')continue;e.curious=false;halt(A,e);e.crouch=false;e.claim=null;e.watch=e.type==='sniper'||(e.role==='guard'&&d2(e.pos,center)>45);A.enter(e,'search');e.awareness=Math.max(Math.min(e.awareness,.7),.55);e.wait=rnd(.2,1.5);e.phase='look';e.baseYaw=yawTo(e.pos,center);e.lookT=0;e.wary=true;e.actor.aimAt?.(null);e.actor.play?.('aim')}
  if(who[0])A.bark(who[0],'search',true)}
 function claim(A,e){const S=A.search,r=Math.min(38,9+(A.t-S.t0)*.75);let best=null,bs=-1e9;
- for(let i=0;i<9;i++){const p=new Vector3();const hz=A.hides.length&&i<2?A.hides[Math.random()*A.hides.length|0]:null;if(hz&&d2(hz,S.center)<r+4){if(!A.paths.snap(hz,p,3))continue}else A.paths.near(S.center,r,p);
+ for(let i=0;i<9;i++){const p=new Vector3();const hz=A.hides.length&&i<2?A.hides[Math.random()*A.hides.length|0]:null;if(hz&&d2(hz,S.center)<r+4){if(!A.paths.snap(hz,p,3))continue}else A.paths.near(S.center,r,p);const no=shunned(A,p);if(no)p.copy(no.back);
   let s=-d2(p,e.pos)*.25;for(const q of A.enemies)if(q!==e&&q.alive&&q.claim)s+=Math.min(d2(p,q.claim),12)-12;for(const q of S.done)s+=(Math.min(d2(p,q),7)-7)*1.5;if(s>bs){bs=s;best=p}}
  e.claim=best;return best}
 export function thinkSearch(A,e,dt){const S=A.search;
  if(e.rate>0){halt(A,e);e.phase='look';e.wait=1.5;e.faceYaw=yawTo(e.pos,e.mem.pos);return}
+ if(e.shun||e.curious){const c=e.curious;e.curious=false;if(doorstep(A,e,dt,c?e.stim:null))return;e.curious=c}
  if(e.curious){e.curious=false;e.claim=e.stim.clone();e.phase='walk';go(A,e,e.claim,2.8)}
  if(A.t-S.t0>A.D.searchTime+(e.n%5)*1.3){e.claim=null;A.bark(e,'lost');goHome(A,e);return}
  if(e.watch){glance(A,e,dt,yawTo(e.pos,S.center),1.1,1.2,2.6);return}
