@@ -2,13 +2,13 @@
 import * as THREE from 'three';
 import {createMaterials,VM} from './mats.js';
 import {DEFS,ANIM,sample} from './defs.js';
-import {pistol} from './models/pistol.js';import {ak} from './models/ak.js';import {carbine} from './models/carbine.js';import {crossbow,boltModel} from './models/crossbow.js';import {grenade,molotov} from './models/throwables.js';
+import {pistol} from './models/pistol.js';import {ak} from './models/ak.js';import {carbine} from './models/carbine.js';import {crossbow,boltModel} from './models/crossbow.js';import {launcher} from './models/launcher.js';import {grenade,molotov} from './models/throwables.js';
 import {createArms} from '../actors/arms.js';
 const damp=(k,dt)=>1-Math.exp(-k*dt),mix=(a,b,k)=>a+(b-a)*k,ss=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
 class Spring{constructor(k,d){this.k=k;this.d=d;this.x=0;this.v=0}step(dt){const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){this.v+=(-this.k*this.x-this.d*this.v)*h;this.x+=this.v*h}return this.x}zero(){this.x=this.v=0}}
 export function createViewModel(ctx){
  const M=createMaterials(ctx),root=new THREE.Group(),gun=new THREE.Group(),camera=ctx.camera;root.name='viewmodel';root.add(gun);camera.add(root);const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),E=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
- const models={pistol:pistol(M),ak:ak(M),carbine:carbine(M),crossbow:crossbow(M)};for(const k in models){models[k].root.visible=false;gun.add(models[k].root)}
+ const models={pistol:pistol(M),ak:ak(M),carbine:carbine(M),crossbow:crossbow(M),launcher:launcher(M)};for(const k in models){models[k].root.visible=false;gun.add(models[k].root)}
  // Hand targets (palm frame: fingers -z, palm faces -y); shared() maps them onto the character arms
  const hand=m=>{const h=new THREE.Object3D();h.mir=m;h.pose=p=>{h.poseName=p};return h},RH=hand(false),LH=hand(true);
  // Shared character arms: same sleeve and gloves as the hero model
@@ -30,13 +30,13 @@ export function createViewModel(ctx){
   else if(a==='m'){p.fromArray(m.magHold.p);v.set(mg[0],mg[1],mg[2]);p.add(v);p.x-=.030;p.z+=.02;o.copy(MAG);e.set(mg[3],mg[4],mg[5]);q2.setFromEuler(e);o.premultiply(q2);pose='mag'}
   else if(a==='o'){p.set(-.16,-.42,.10);o.copy(OUTQ);pose='mag'}
   else if(a==='b'){pose='ball';if(d.id==='crossbow'){p.set(-.012,.068,-.232+str*.215+.012);o.copy(BLQ)}else if(d.id==='ak'){p.set(-.022,.094,-.060+bolt*.075);o.copy(BLQ)}else{p.set(-.034,.066,.046+bolt*.022);o.copy(BLQ)}}
-  else{pose='pinch';const r=m.parts.round;p.copy(r.position);if(d.id==='carbine')p.add(v.set(-.034,.044,.030));else p.add(v.set(-.034,.044,.03));o.copy(PIN);if(a==='q'){p.set(-.12,-.10,.06)}}
+  else{pose='pinch';const r=m.parts.round;p.copy(r.position);if(d.id==='launcher'){pose='mag';p.add(v.set(-.052,-.006,-.02));o.copy(MAG);return pose}if(d.id==='carbine')p.add(v.set(-.034,.044,.030));else p.add(v.set(-.034,.044,.03));o.copy(PIN);if(a==='q'){p.set(-.12,-.10,.06)}}
   return pose}
  let bolt=0,str=1,lift=0;const pa=V(),pb=V(),qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
  const api={root,M,models,thr,VM,flash,
   get aim(){return aim},springs:{kz,kp,kr},
   select(n){for(const k in models)models[k].root.visible=k===n;id=n;chX.v+=1.2},
-  kick(mult=1){const d=DEFS[id].kick,a=1-aim*.45;kz.v+=d.z*32*mult*(1-aim*.25);kp.v+=d.p*30*mult*a*(1-aim*.45);kr.v+=(Math.random()<.5?-1:1)*d.r*24*mult;kx.v+=(Math.random()-.5)*.10*mult*(1-aim);chX.v+=1.6*mult;chZ.v+=(Math.random()-.5)*3;if(!DEFS[id].suppressed){flash.visible=true;flashT=.042;flashS=(id==='carbine'?.34:.21)*(.85+Math.random()*.35);flashR=Math.random()*6.28}else if(id==='pistol'){flash.visible=true;flashT=.02;flashS=.035}},
+  kick(mult=1){const d=DEFS[id].kick,a=1-aim*.45;kz.v+=d.z*32*mult*(1-aim*.25);kp.v+=d.p*30*mult*a*(1-aim*.45);kr.v+=(Math.random()<.5?-1:1)*d.r*24*mult;kx.v+=(Math.random()-.5)*.10*mult*(1-aim);chX.v+=1.6*mult;chZ.v+=(Math.random()-.5)*3;if(!DEFS[id].suppressed){flash.visible=true;flashT=.042;flashS=(id==='launcher'?.46:id==='carbine'?.34:.21)*(.85+Math.random()*.35);flashR=Math.random()*6.28}else if(id==='pistol'){flash.visible=true;flashT=.02;flashS=.035}},
   land(s){land.v-=Math.min(1,s*.09)},
   // point in weapon space -> true world position that appears at the same pixel
   toWorld(a,out){const m=models[id];out.fromArray(a);gun.updateMatrixWorld(true);m.root.localToWorld(out);camera.worldToLocal(out);out.x*=VM.vmK.value;out.y*=VM.vmK.value;return camera.localToWorld(out)},
@@ -65,7 +65,7 @@ export function createViewModel(ctx){
    // moving parts
    const pt=m.parts;if(pt.mag){pt.mag.position.set(mg[0],mg[1],mg[2]);pt.mag.rotation.set(mg[3],mg[4],mg[5]);pt.mag.visible=mg[1]>-.4}
    if(!A&&S.cyc>0&&id!=='carbine')bolt=Math.max(bolt,Math.sin(Math.min(1,S.cyc)*Math.PI));if(id==='pistol')pt.bolt.position.z=bolt*.022;if(id==='ak')pt.bolt.position.z=bolt*.075;if(id==='carbine'){pt.bolt.rotation.z=lift*1.15;pt.bolt.position.z=bolt*.088}if(m.setString)m.setString(str);
-   if(pt.round){const r=pt.round,R0=id==='carbine'?[.004,.050,-.012]:[0,.0415,-.022];if(round){r.visible=true;r.position.set(R0[0]+round[0],R0[1]+round[1],R0[2]+round[2]);r.rotation.set(round[3],round[4],0)}else{r.position.fromArray(R0);r.rotation.set(0,0,0);r.visible=id==='crossbow'&&S.loaded&&(!A||A.kind!=='tac')}}
+   if(pt.round){const r=pt.round,R0=m.round0||(id==='carbine'?[.004,.050,-.012]:[0,.0415,-.022]);if(round){r.visible=true;r.position.set(R0[0]+round[0],R0[1]+round[1],R0[2]+round[2]);r.rotation.set(round[3],round[4],0)}else{r.position.fromArray(R0);r.rotation.set(0,0,0);r.visible=(id==='crossbow'||id==='launcher')&&S.loaded&&(!A||A.kind!=='tac')}}
    pt.charm.rotation.set(chX.x*.35-e.x*.8,0,chZ.x*.3-e.z+.0);
    // left hand
    const p1=anchor(L,m,d,pa,qa),p2=anchor(L2,m,d,pb,qb);pa.lerp(pb,Lk);if(L!==L2)pa.y-=Math.sin(Lk*Math.PI)*.025,pa.x-=Math.sin(Lk*Math.PI)*.02;qa.slerp(qb,Lk);LH.pose(Lk<.5?p1:p2);

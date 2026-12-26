@@ -24,7 +24,7 @@ export function createMovement(ctx,P){
   sinceGround=grounded?0:sinceGround+dt;sinceJump+=dt;noSprint-=dt;if(input.pressed('jump'))sinceJump=0;
   wish.set(ax.x*C-ax.y*S,0,-ax.x*S-ax.y*C);
   // sprint: hold, forward, not aiming/healing
-  const wantSprint=input.down('sprint')&&ax.y>NEED_SPRINT&&!aiming&&P.healing<=0&&!P.rockAim&&noSprint<=0;
+  const wantSprint=input.down('sprint')&&ax.y>NEED_SPRINT&&!aiming&&P.healing<=0&&!P.rockAim&&noSprint<=0&&!P.carrying;
   if(wantSprint&&P.crouched&&!P.sliding&&input.pressed('sprint'))M.setCrouch(false);
   const wasSprint=P.sprinting;P.sprinting=wantSprint&&!P.crouched&&!P.sliding&&(grounded?P.speed>1||wasSprint:wasSprint);
   // crouch: tap toggles, hold = while held; from a sprint it slides
@@ -33,15 +33,15 @@ export function createMovement(ctx,P){
   else if(input.down('crouch'))crouchHeld+=dt;
   if(input.released('crouch')&&crouchHeld>.4&&P.crouched&&!P.sliding&&crouchToggledAt===0)M.setCrouch(false);
   // ledge probe (cheap: a few rays, 12 Hz)
-  ledgeT-=dt;if(ledgeT<=0||sinceJump<dt*1.5||!grounded){ledgeT=.08;ledge=findLedge()}
+  ledgeT-=dt;if(ledgeT<=0||sinceJump<dt*1.5||!grounded){ledgeT=.08;ledge=P.carrying?null:findLedge()}
   if(ledge&&climbCd<=0&&(sinceJump<BUFFER&&(grounded||sinceGround<COYOTE)&&ledge.h>.62||(!grounded&&ax.y>.2&&(input.down('jump')||sinceJump<.5)&&P.vel.y<3.2&&ledge.h>.35)))return startMantle(ledge);
   const water=grounded&&motor.s.surface==='water';P.inWater=water;
-  const run=P.sprinting?SPRINT:P.crouched?CREEP:aiming||P.rockAim?AIM:P.healing>0?2.4:WALK;
+  const run=P.sprinting?SPRINT:P.crouched?CREEP:aiming||P.rockAim?AIM:P.healing>0?2.4:WALK,load=P.carrying?P.loadK:1;
   if(P.sliding){slideT+=dt;const n=motor.s.normal,sp=Math.hypot(P.vel.x,P.vel.z),down=grounded?(n.x*P.vel.x+n.z*P.vel.z)/Math.max(sp,.1):0,na=sp+(-6.2+down*17)*dt*(water?2:1);
     const k=Math.max(0,na)/Math.max(sp,.1);P.vel.x=P.vel.x*k+wish.x*3*dt;P.vel.z=P.vel.z*k+wish.z*3*dt;
     if(na<2.6||slideT>2.6||(grounded&&motor.hitWall&&sp<3)){P.sliding=false;P.crouched=true}
     else if(input.released('crouch')&&slideT>.45){P.sliding=false;M.setCrouch(false)}
-  }else if(grounded){const n=motor.s.normal,up=-(n.x*wish.x+n.z*wish.z),slope=up>0?1-Math.min(.35,up*.5):1,sp=run*(water?.52:1)*slope*(ax.y<-.1?.82:1);
+  }else if(grounded){const n=motor.s.normal,up=-(n.x*wish.x+n.z*wish.z),slope=up>0?1-Math.min(.35,up*.5):1,sp=run*load*(water?.52:1)*slope*(ax.y<-.1?.82:1);
     approach(wish.x*sp,wish.z*sp,(moving?ACC:DEC)*dt)}
   else{const sp=Math.max(run,Math.min(Math.hypot(P.vel.x,P.vel.z),SPRINT+1));if(moving)approach(wish.x*sp,wish.z*sp,AIR*dt)}
   // jump
@@ -79,7 +79,7 @@ export function createMovement(ctx,P){
   if(m.t>=1){P.pos.copy(m.to);P.mode='walk';P.mantleT=0;if(m.l.low){P.crouched=true;P.height=CROUCH}fwd(d);P.vel.set(d.x*m.sp,0,d.z*m.sp);motor.grounded=!m.l.vault;airTop=P.pos.y;climbCd=.2;man=null;P.setHands();P.makeNoise(4,'land')}}
 
  // ---- ladders / vines
- function nearClimb(){if(P.mode!=='walk'||climbCd>0)return null;for(const k of ctx.world.markers.climbs||[]){for(const end of['bottom','top']){const e=k[end];if(Math.abs(P.pos.y-e.y)<1.4&&Math.hypot(P.pos.x-e.x,P.pos.z-e.z)<1.35)return{k,end}}
+ function nearClimb(){if(P.carrying||P.mode!=='walk'||climbCd>0)return null;for(const k of ctx.world.markers.climbs||[]){for(const end of['bottom','top']){const e=k[end];if(Math.abs(P.pos.y-e.y)<1.4&&Math.hypot(P.pos.x-e.x,P.pos.z-e.z)<1.35)return{k,end}}
    // grab mid-way while falling or jumping past
    if(!P.grounded&&P.pos.y>k.bottom.y&&P.pos.y<k.top.y-.8){const t=(P.pos.y-k.bottom.y)/(k.top.y-k.bottom.y),x=k.bottom.x+(k.top.x-k.bottom.x)*t,z=k.bottom.z+(k.top.z-k.bottom.z)*t;if(Math.hypot(P.pos.x-x,P.pos.z-z)<1.1)return{k,end:'mid',t}}}return null}
  // Line the climber hangs on: vertical above the bottom marker, out from the wall.
@@ -99,7 +99,7 @@ export function createMovement(ctx,P){
  // ---- ziplines
  const zinfo=new Map();
  function zi(z){let i=zinfo.get(z);if(!i){const ga=motor.down(z.from.x,z.from.y+.3,z.from.z,6),gb=motor.down(z.to.x,z.to.y+.3,z.to.z,8);const oa=ga?z.from.y-ga.point.y:2.2;i={drop:oa<1.2?0:2.15,standA:ga&&oa<4?ga.point.y:z.from.y-2.15,endY:gb?gb.point.y:z.to.y,len:z.from.distanceTo(z.to),dir:z.to.clone().sub(z.from).normalize()};zinfo.set(z,i)}return i}
- function nearZip(){if(P.mode!=='walk'||climbCd>0)return null;for(const z of ctx.world.markers.ziplines||[]){const i=zi(z);if(Math.hypot(P.pos.x-z.from.x,P.pos.z-z.from.z)<1.9&&Math.abs(P.pos.y-i.standA)<1.8)return z}return null}
+ function nearZip(){if(P.carrying||P.mode!=='walk'||climbCd>0)return null;for(const z of ctx.world.markers.ziplines||[]){const i=zi(z);if(Math.hypot(P.pos.x-z.from.x,P.pos.z-z.from.z)<1.9&&Math.abs(P.pos.y-i.standA)<1.8)return z}return null}
  function startZip(z){const i=zi(z);zip={z,i,s:0,v:2.5,in:0,from:P.pos.clone()};P.mode='zip';P.vel.set(0,0,0);P.sliding=P.sprinting=P.crouched=false;P.height=STAND;P.grounded=false;P.stepOffset=0;P.faceYaw=Math.atan2(-i.dir.x,-i.dir.z);P.setHands();bus.emit('player:zip',{on:true,pos:P.pos})}
  function zipStep(dt){const q=zip,i=q.i,left=i.len-q.s;const target=Math.min(15,2.5+left*1.1);q.v+=clamp(target-q.v,-22*dt,(5+Math.max(0,-i.dir.y)*14)*dt);q.s+=q.v*dt;q.in=Math.min(1,q.in+dt*3.5);const u=Math.min(1,q.s/i.len);if(q.in<1)turnTo(P.faceYaw,1-Math.exp(-7*dt));
   a.lerpVectors(q.z.from,q.z.to,u);a.y-=i.drop+Math.sin(u*3.1416)*i.len*.012;P.speed=q.v;P.zipV=q.v;b.copy(P.pos);P.pos.lerpVectors(q.from,a,smooth(q.in));

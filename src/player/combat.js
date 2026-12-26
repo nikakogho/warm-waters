@@ -18,7 +18,7 @@ export function createCombat(ctx,P,move,view){const{THREE,bus,input}=ctx,V=()=>n
   if(t>=1){P.yaw=c.yaw;P.pitch=c.pitch;P.pos.copy(q.to);td=null;P.cam=null;P.blocked=false;P.mode='walk';move.motor.grounded=true;P.grounded=true;chain=CHAIN;P.setHands();probe=0}}
  return{reset(){td=null;chain=cd=probe=0;target=null;P.tdT=0;P.shoveT=0;P.chain=0},get target(){return target},get chaining(){return targetChain},
   update(dt){cd-=dt;chain=Math.max(0,chain-dt);P.chain=chain/CHAIN;P.shoveT=Math.max(0,P.shoveT-dt);if(td){target=null;return step(dt)}
-   if(P.mode!=='walk'){target=null;return}
+   if(P.mode!=='walk'||P.carrying){target=null;return}
    probe-=dt;const press=input.pressed('melee');if(probe<=0||press){probe=.07;target=find()}if(target&&!target.alive)target=null;
    if(!press||cd>0||P.healing>0)return;if(target)return start(target);
    cd=.65;P.dropBinoculars?.();P.shoveT=.38;let best=null,bd=2.3;for(const e of ctx.ai?.enemies||[]){if(!upright(e))continue;const l=facing(e,.6);if(l&&l<bd&&sees(e)){bd=l;best=e}}

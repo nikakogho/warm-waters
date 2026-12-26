@@ -17,9 +17,10 @@ export function ext(pts,w,b=.0015,opt={}){let sh=pts;if(Array.isArray(pts)){sh=n
  if(opt.round)return smooth(g,opt.angle||50);const f=g.index?g.toNonIndexed():g;f.computeVertexNormals();f.userData.flat=true;return f}
 export const smoothPath=(pts,closed=true,n=40)=>new THREE.SplineCurve(pts.map(([z,y])=>new THREE.Vector2(z,y)).concat(closed?[new THREE.Vector2(...pts[0])]:[])).getPoints(n).slice(0,closed?-1:undefined).map(p=>[p.x,p.y]);
 // Lathe about the z axis: [[radius,z],...]. Hard edges are kept by duplicating profile points.
+// Run the profile from high z to low z: that side faces out (low to high = seen from inside, as in a bore).
 export function lathe(prof,seg=20){const T=[];const N=[];for(let i=0;i<prof.length-1;i++){const[r0,z0]=prof[i],[r1,z1]=prof[i+1],dr=r1-r0,dz=z1-z0,l=Math.hypot(dr,dz)||1,nr=-dz/l,nz=dr/l;
   for(let k=0;k<seg;k++){const a=k/seg*Math.PI*2,b=(k+1)/seg*Math.PI*2,q=(r,z,t)=>V(r*Math.cos(t),r*Math.sin(t),z),nn=t=>V(nr*Math.cos(t),nr*Math.sin(t),nz);
-   const A=q(r0,z0,a),B=q(r1,z1,a),C=q(r1,z1,b),D=q(r0,z0,b),na=nn(a),nb=nn(b);if(r1>1e-6){T.push(A,C,B);N.push(na,nb,na)}if(r0>1e-6){T.push(A,D,C);N.push(na,nb,nb)}}}
+   const A=q(r0,z0,a),B=q(r1,z1,a),C=q(r1,z1,b),D=q(r0,z0,b),na=nn(a),nb=nn(b);if(r1>1e-6){T.push(A,B,C);N.push(na,na,nb)}if(r0>1e-6){T.push(A,C,D);N.push(na,nb,nb)}}}
  const g=fromTris(T),n=g.attributes.normal;N.forEach((v,i)=>n.setXYZ(i,v.x,v.y,v.z));return g}
 // Solid cylinder from z=0 to z=-len with chamfers; bore>0 leaves an open muzzle.
 export function cyl(r,len,{r2=r,bore=0,seg=20,c=.0008}={}){const z=-len;return lathe([[0,0],[r-c,0],[r,-c],[r2,z+c],[r2-c,z],...(bore?[[bore,z],[bore,z+Math.min(.03,len*.8)],[0,z+Math.min(.03,len*.8)]]:[[0,z]])],seg)}

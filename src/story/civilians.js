@@ -8,6 +8,8 @@ export class Civilians{
    this.list.push({id:m.id,who,actor,pos:actor.root.position,yaw:m.yaw||0,home:m.pos,state:'held',path:null,i:0,t:0})})}
  get(id){return this.list.find(c=>c.id===id)}
  free(id){const c=this.get(id);if(!c||c.state!=='held')return null;c.state='freed';c.t=0;c.actor.play?.('idle');return c}
+ // After a checkpoint: those already freed are waiting at the extraction point.
+ restore(ids){const e=this.ctx.world.markers.extraction?.pos;for(const c of this.list)if(ids.has(c.id)){const i=this.list.indexOf(c),n=e&&(this.ctx.nav?.nearest?.(this.v.copy(e).setX(e.x+i*1.1),2)||e);if(n)c.pos.set(n.x,n.y,n.z);c.state='safe';c.path=[];c.actor.play?.('idle');c.actor.setMove?.(0,0,true)}}
  update(dt){const{ctx}=this,p=ctx.player?.pos;
   for(const c of this.list){if(c.state==='held'){if(p&&this.near(c,p,7)){c.near=true;this.turn(c,p,dt)}else c.near=false;continue}
    if(c.state==='safe')continue;c.t+=dt;

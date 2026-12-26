@@ -1,0 +1,20 @@
+import {C,Part,box,ext,cyl,lathe,tube,screw,charm,THREE} from './common.js';
+// Shoulder launcher: plain unmarked tube, sights on the left so the eye looks past it. Origin trigger, bore y=.088
+const B=.088,OL=0x535c3c;
+export function rocket(M,fins=false){const p=new Part();p.add(lathe([[0,.080],[.026,.080],[.0335,.060],[.0335,-.010],[.0325,-.040],[.0265,-.078],[.017,-.108],[.007,-.126],[0,-.128]],24),'steel',0x59623f);p.add(lathe([[.0338,-.012],[.0342,-.014],[.0342,-.026],[.0333,-.028]],24),'steel',C.red,{wear:.3});p.add(cyl(.006,.012,{seg:12}),'brass',C.brass,{p:[0,0,-.118]});
+ if(fins){p.add(cyl(.013,.22,{seg:14}),'steel',C.dark,{p:[0,0,.29]});for(let i=0;i<4;i++){const a=i*Math.PI/2;p.add(box(.002,.045,.07,.0006),'steel',C.gun,{p:[-Math.sin(a)*.035,Math.cos(a)*.035,.25],r:[0,0,a]})}}
+ const G=new THREE.Group();G.add(p.build(M));return G}
+export function launcher(M){const G=new THREE.Group(),b=new Part();
+ b.add(lathe([[.0350,.300],[.0500,.357],[.0555,.357],[.0555,.352],[.0540,.352],[.0430,.318],[.0400,.292],[.0425,.285],[.0425,.262],[.0400,.255],[.0400,-.372],[.0440,-.376],[.0440,-.398],[.0425,-.402],[.034,-.402]],30),'poly',OL,{p:[0,B,0],wear:0});b.add(lathe([[.0335,-.402],[.0335,-.30],[0,-.30]],24),'steel',C.black,{p:[0,B,0],wear:0});b.add(lathe([[0,.306],[.036,.306]],24),'steel',C.black,{p:[0,B,0],wear:0});
+ for(const z of[-.31,-.085,.075,.215])b.add(lathe([[.0398,z],[.0420,z-.001],[.0420,z-.011],[.0398,z-.012]],28),'steel',C.gun,{p:[0,B,0]});
+ // trigger housing, guard, grip, shoulder rest
+ b.add(box(.030,.034,.150,.004),'steel',C.gun,{p:[0,.034,.005]});screw(b,-.0156,.034,.055,.0036,-1);screw(b,-.0156,.034,-.045,.0036,-1);b.add(tube([[0,.018,.022],[0,-.018,.018],[0,-.029,.004],[0,-.029,-.020],[0,-.020,-.032],[0,.018,-.036]],.0022,24,6),'steel',C.gun,{s:[2.6,1,1]});b.add(tube([[0,.018,-.004],[0,-.004,-.007],[0,-.018,-.001],[0,-.023,-.005]],.0026,12,7),'steel',C.worn,{s:[1.5,1,1]});
+ b.add(ext([[.026,.022],[.062,.022],[.064,-.012],[.075,-.045],[.090,-.088],[.086,-.095],[.060,-.099],[.054,-.094],[.046,-.060],[.036,-.030]],.029,.0065,{round:true}),'wood',C.bake,{wear:0});b.add(ext([[.150,.050],[.262,.050],[.262,.022],[.235,.006],[.185,.008],[.150,.030]],.046,.006,{round:true}),'poly',C.poly,{wear:0});
+ // heat guard of wooden slats under the hand
+ for(let i=0;i<9;i++){const a=Math.PI*(1.02+i/8*.96);b.add(box(.0135,.0075,.150,.002),'wood',i%2?0x8a5533:0x9a6340,{p:[Math.cos(a)*.0435,B+Math.sin(a)*.0435,-.205],r:[0,0,a+Math.PI/2],wear:0})}for(const z of[-.128,-.282])b.add(lathe([[.0440,z],[.0485,z-.001],[.0485,z-.007],[.0440,z-.008]],26),'steel',C.worn,{p:[0,B,0]});
+ // sight rail on the left: rear ring, front post
+ for(const z of[-.02,-.255])b.add(box(.040,.007,.012,.0015),'steel',C.gun,{p:[-.052,B+.030,z],r:[0,0,-.35]});b.add(box(.007,.009,.262,.0015),'steel',C.gun,{p:[-.072,B+.037,-.137]});b.add(new THREE.TorusGeometry(.0105,.0016,8,26),'steel',C.gun,{p:[-.072,.150,-.018]});b.add(box(.004,.014,.004,.001),'steel',C.gun,{p:[-.072,.134,-.018]});
+ b.add(box(.0022,.024,.0022,.0004),'steel',C.gun,{p:[-.072,.138,-.262]});b.add(new THREE.SphereGeometry(.0019,8,6),'brass',C.brass,{p:[-.072,.150,-.262]});for(const s of[-1,1])b.add(tube([[-.072+s*.004,.128,-.262],[-.072+s*.012,.138,-.262],[-.072+s*.012,.154,-.262],[-.072+s*.005,.163,-.262]],.0014,12,6),'steel',C.gun);
+ const band=(z,w,n,mat,col)=>{for(let i=0;i<n;i++){const q=z-i*w,r=.0422+(i%2)*.0006;b.add(lathe([[.0395,q],[r,q-.0015],[r+.0004,q-w*.5],[r,q-w+.0008],[.0395,q-w+.0002]],30),mat,col,{p:[0,B,0],wear:0})}};band(.060,.011,3,'cloth',C.wool);band(-.318,.012,3,'cloth',C.tapeD);G.add(b.build(M,'body'));
+ const round=rocket(M);round.name='round';round.visible=false;G.add(round);const ch=charm(M);ch.position.set(-.044,B-.012,-.300);G.add(ch);
+ return{root:G,parts:{round,charm:ch},round0:[0,B,-.392],muzzle:[0,B,-.52],rear:[0,B,.36],eject:[0,B,0],sight:{rear:[-.072,.150,-.018],front:[-.072,.150,-.262]},grip:{p:[.0225,-.034,.073],r:[-.28,0,-Math.PI/2+.12],pose:'grip'},support:{p:[-.004,.036,-.205],pose:'support'},magHold:{p:[0,.02,-.1]}}}

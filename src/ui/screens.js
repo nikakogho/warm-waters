@@ -1,11 +1,11 @@
 // Full-screen states: loading, menu, difficulty, settings, controls, credits, pause, papers, death, results.
-import{h,ka}from'./dom.js';import{QUALITIES}from'./settings.js';import{DIFFICULTY}from'../core/difficulty.js';import{lettering,facadeHead,poster,domesArt}from'./ornament.js';
+import{h,ka}from'./dom.js';import{QUALITIES}from'./settings.js';import{DIFFICULTY}from'../core/difficulty.js';import{lettering,facadeHead,poster,domesArt}from'./ornament.js';import{GOALS,FLAGS}from'../story/results.js';
 const DIFF=[
  ['story','Story','ამბავი','Soldiers are slower to notice you and shoot worse. You recover quickly. For the walk, and the company.'],
  ['rebel','Rebel','მეამბოხე','The intended balance. Soldiers call for help, and one alarm brings trucks from the embankment.'],
  ['partisan','Partisan','პარტიზანი','Sharp eyes, hard hits, slow recovery, and twice the reinforcements. Go quietly.']];
 const KEYS=[['Move','W A S D'],['Look','Mouse'],['Fire','Left mouse'],['Aim','Right mouse (hold)'],['Reload','R'],['Sprint','Left Shift'],['Crouch','C or Ctrl'],['Jump, climb','Space'],
- ['Interact','E'],['Take down','F'],['Binoculars','B'],['Heal','H'],['Throw rock','G'],['Grenade (hold to aim)','T'],['Weapons','1 2 3 4'],['Next weapon','Q or wheel'],['Map','M'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
+ ['Interact','E'],['Carry a body (hold)','E'],['Take down','F'],['Binoculars','B'],['Heal','H'],['Throw rock','G'],['Grenade (hold to aim)','T'],['Place a trap (hold)','X'],['Set off mines','Z'],['Weapons','1 2 3 4 5'],['Next weapon','Q or wheel'],['Map','M'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
 const mmss=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 export function createScreens(ctx,root,store,story){
  const el=h('div',{class:'screens'});root.append(el);
@@ -24,6 +24,10 @@ export function createScreens(ctx,root,store,story){
  const start=(id,skip)=>{store.save({lastDifficulty:id});ctx.input.clear?.();ctx.startMission(id,skip?{skipIntro:true}:{})};
  // Second press confirms, so nobody loses a run to a stray click.
  const confirmBtn=(en,ge,ask,fn)=>{let armed=0;const b=btn(en,ge,()=>{if(armed){clearTimeout(armed);armed=0;return fn()}b.firstChild.textContent=ask;b.classList.add('armed');armed=setTimeout(()=>{armed=0;b.firstChild.textContent=en;b.classList.remove('armed')},3000)});return b};
+ const CP=()=>ctx.story?.checkpoint,R=()=>ctx.story?.results,diffName=id=>DIFF.find(d=>d[0]===id)?.[1]||'Rebel';
+ const load=s=>{ctx.input.clear?.();ctx.startMission(s.difficulty,{from:s})};
+ const goals=(fresh=[],full=true)=>h('ul',{class:'goals'+(full?'':' short')},GOALS.map(g=>{const on=R()?.goal(g.id),nu=fresh.includes(g.id);return h('li',{class:(on?'got':'')+(nu?' new':'')},h('i',{role:'img','aria-label':on?'Done':'Not done',html:'<svg viewBox="0 0 12 12"><path d="M2.2 6.4 4.9 9 9.8 3.2"/></svg>'}),h('span',{},g.name,nu&&h('em',{},'New'),full&&h('small',{},g.text)))}));
+ const bestLine=id=>{const b=R()?.best(id);return!!b&&h('span',{class:'best'},h('b',{},`Best rank ${b.rank}, best time ${mmss(b.time)}`),FLAGS.filter(([f])=>b[f]).map(([,t])=>h('span',{},t)))};
  const toMenu=()=>{ctx.reset();ctx.setState('menu')};
  const quitBtn=label=>!!window.desktop?.quit&&confirmBtn(label,'გასვლა','Quit? Press again',()=>window.desktop.quit());
  const resume=()=>{ctx.input.clear?.();ctx.setState('playing')};
@@ -36,16 +40,17 @@ export function createScreens(ctx,root,store,story){
  const S={
   loading:()=>{const bar=h('i'),msg=h('p',{class:'msg',role:'status'},'Loading'),tip=h('p',{class:'tip'});const tips=story.loadingTips||[];let n=Math.floor(Math.random()*tips.length);const next=()=>{tip.textContent=tips[n++%tips.length]||''};next();timers.push(setInterval(next,7000));
    const e=h('div',{class:'screen loading'},h('div',{class:'art',html:poster()}),h('div',{class:'plate'},logo(),h('div',{class:'bar',role:'progressbar','aria-label':'Loading'},bar),msg,tip));e.bar=bar;e.msg=msg;return e},
-  menu:()=>h('div',{class:'screen left'},facade('',logo(),h('nav',{class:'items','aria-label':'Main menu'},
-     btn('Start the mission','დაწყება',()=>show('difficulty'),'primary'),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),btn('Credits','ავტორები',()=>show('credits')),quitBtn('Quit')),h('div',{class:'domes',html:domesArt()})),
-    h('aside',{class:'dateline'},h('p',{class:'when'},D().mission?.time||'05:40'),h('p',{class:'where'},D().mission?.place||'Abanotubani, Tbilisi'),h('p',{class:'tag'},D().tagline||''))),
-  difficulty:()=>{const last=store.lastDifficulty||'rebel';return h('div',{class:'screen left'},facade('wide',heading('How hard a morning?','სირთულე'),h('div',{class:'cards'},DIFF.map(([id,en,ge,d])=>h('button',{type:'button',class:'card','data-focus':id===last,onclick:()=>{click();store.lastDifficulty=id;start(id)}},h('span',{class:'en'},DIFFICULTY[id]?.label||en),ka(ge),h('span',{class:'desc'},DIFFICULTY[id]?.blurb||d)))),backBtn()),
+  menu:()=>{const s=CP()?.read();return h('div',{class:'screen left'},facade('',logo(),h('nav',{class:'items','aria-label':'Main menu'},
+     !!s&&btn(['Continue',h('small',{},`${diffName(s.difficulty)}, ${mmss(s.story.time)}`)],'გაგრძელება',()=>load(s),'primary'),btn('Start the mission','დაწყება',()=>show('difficulty'),s?'':'primary'),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),btn('Credits','ავტორები',()=>show('credits')),quitBtn('Quit')),h('div',{class:'domes',html:domesArt()})),
+    h('aside',{class:'dateline'},h('p',{class:'when'},D().mission?.time||'05:40'),h('p',{class:'where'},D().mission?.place||'Abanotubani, Tbilisi'),h('p',{class:'tag'},D().tagline||'')))},
+  difficulty:()=>{const last=store.lastDifficulty||'rebel';return h('div',{class:'screen left'},facade('wide',heading('How hard a morning?','სირთულე'),h('div',{class:'cards'},DIFF.map(([id,en,ge,d])=>h('button',{type:'button',class:'card','data-focus':id===last,onclick:()=>{click();store.lastDifficulty=id;start(id)}},h('span',{class:'en'},DIFFICULTY[id]?.label||en),ka(ge),h('span',{class:'desc'},DIFFICULTY[id]?.blurb||d),bestLine(id)))),backBtn()),
+    h('aside',{class:'orders'},h('h3',{},'Replay goals'),goals()),
     h('aside',{class:'dateline brief'},h('p',{class:'tag'},D().mission?.brief||'')))},
   settings:()=>{const pc=v=>Math.round(v*100)+'%';return h('div',{class:'screen left'},facade('ledger',heading('Settings','პარამეტრები'),h('div',{class:'form'},
     h('section',{},h('h3',{},'Picture'),choice('Graphics','quality',QUALITIES),slider('Render scale','renderScale',.5,1,.05,pc),slider('Field of view','fov',60,100,1,v=>v+'°'),
      choice('Full screen','fullscreen',ON,store.fullscreen,v=>store.setFullscreen(v)),choice('Show frame rate','showFps')),
     h('section',{},h('h3',{},'Play and sound'),slider('Mouse sensitivity','sensitivity',.2,3,.05,v=>v.toFixed(2)),choice('Invert vertical look','invertY'),choice('Camera sway','headBob'),
-     slider('Volume','volume',0,1,.05,pc),slider('Music','musicVolume',0,1,.05,pc),choice('Subtitles','subtitles'))),backBtn()))},
+     slider('Volume','volume',0,1,.05,pc),slider('Music','musicVolume',0,1,.05,pc),choice('Subtitles','subtitles'))),(!!R()?.any||!!CP()?.read())&&confirmBtn('Clear saved progress','წაშლა','Delete results and checkpoint? Press again',()=>{CP().clear();R().clear();show('settings')}),backBtn()))},
   controls:()=>h('div',{class:'screen left'},facade('wide',heading('Controls','მართვა'),h('dl',{class:'controls'},[...KEYS,...(window.desktop?[['Full screen','F11']]:[])].map(([a,k])=>h('div',{},h('dt',{},a),h('dd',{},kbd(k))))),backBtn())),
   credits:()=>{const cr=ctx.mats?.manifest?.credits,credited=Array.isArray(cr)?cr.filter(c=>typeof c==='string'&&c):[];return h('div',{class:'screen left'},facade('wide',heading('Credits','ავტორები'),h('div',{class:'prose scroll',tabindex:0},
     h('p',{},'The quarter is real. Streets, buildings and slopes come from open map data of Abanotubani and Narikala; the soldiers, the brigade and the story are invented.'),
@@ -60,12 +65,12 @@ export function createScreens(ctx,root,store,story){
     h('aside',{class:'orders'},h('h3',{},'Orders'),h('ul',{},(ctx.story?.objectives||[]).filter(o=>o.state!=='hidden').map(o=>h('li',{class:o.state+(o.optional?' opt':'')},o.text,o.optional&&h('small',{},'Optional'))))))},
   papers:()=>h('div',{class:'screen left'},facade('wide',heading('Papers found','საბუთები'),h('div',{class:'papers scroll',tabindex:0},(ctx.story?.collected||[]).map(n=>typeof n==='string'?D().notes?.find(x=>x.id===n):n).filter(Boolean).map(n=>paper(n))),backBtn())),
   dead:()=>{const fail=ctx.story?.failReason==='civilian',lines=D().deathLines||[];const line=ctx.story?.deathLine||lines[Math.floor(Math.random()*lines.length)]||'';
-   return h('div',{class:'screen dead'},h('div',{class:'band'}),h('div',{class:'mid'},ka(fail?'არა':'დაეცი','huge'),h('h2',{},fail?'Mission failed':'You fell'),h('p',{class:'line'},line),h('nav',{class:'items across','aria-label':'After death'},btn('Try again','თავიდან',()=>start(ctx.difficultyId||'rebel',true),'primary'),btn('Quit to menu','მენიუ',toMenu))),h('div',{class:'band'}))},
-  complete:()=>{const s=ctx.stats,r=s.rank||'C',acc=s.shots?Math.min(100,Math.round(s.hits/s.shots*100))+'%':'No shots fired';
+   return h('div',{class:'screen dead'},h('div',{class:'band'}),h('div',{class:'mid'},ka(fail?'არა':'დაეცი','huge'),h('h2',{},fail?'Mission failed':'You fell'),h('p',{class:'line'},line),h('nav',{class:'items across','aria-label':'After death'},!!CP()?.memory&&btn('Last checkpoint','ბოლო შენახვა',()=>load(CP().memory),'primary'),btn('Restart mission','თავიდან',()=>start(ctx.difficultyId||'rebel',true),CP()?.memory?'':'primary'),btn('Quit to menu','მენიუ',toMenu))),h('div',{class:'band'}))},
+  complete:()=>{const s=ctx.stats,r=s.rank||'C',nb=s.record||{},acc=s.shots?Math.min(100,Math.round(s.hits/s.shots*100))+'%':'No shots fired';
    const m=ctx.world?.markers||{},of=(n,t)=>t?`${n||0} of ${t}`:String(n||0);
-   const rows=[['Time',mmss(s.time??ctx.time-(s.startTime||0))],['Difficulty',DIFF.find(d=>d[0]===ctx.difficultyId)?.[1]||'Rebel'],['Soldiers defeated',s.kills||0],['Without a sound',s.stealthKills||0],['Headshots',s.headshots||0],['Accuracy',acc],['Times spotted',s.detected||0],['Alarms sounded',s.alarms||0],['Neighbours freed',of(s.captives,s.captivesTotal??m.cages?.length)],['Papers found',of(s.intel,s.intelTotal??m.intel?.length)]];
+   const rows=[['Time',mmss(s.time??ctx.time-(s.startTime||0))],['Difficulty',diffName(ctx.difficultyId)],['Soldiers defeated',s.kills||0],['Without a sound',s.stealthKills||0],['Headshots',s.headshots||0],['Accuracy',acc],['Times spotted',s.detected||0],['Alarms sounded',s.alarms||0],['Neighbours freed',of(s.captives,s.captivesTotal??m.cages?.length)],['Papers found',of(s.intel,s.intelTotal??m.intel?.length)]];
    return h('div',{class:'screen left results'},facade('ledger',heading('Abanotubani is free','აბანოთუბანი თავისუფალია'),
-    h('div',{class:'cols'},h('div',{class:'rank'},h('div',{class:'seal'},h('span',{},r)),h('h3',{},s.rankTitle||''),h('p',{},s.rankText||'')),h('dl',{class:'stats'},rows.map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},String(v)))))),
+    h('div',{class:'cols'},h('div',{class:'rank'},h('div',{class:'seal'},h('span',{},r)),nb.rank&&h('em',{},'New best rank'),h('h3',{},s.rankTitle||''),h('p',{},s.rankText||''),goals(nb.goals,false)),h('dl',{class:'stats'},rows.map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},k==='Time'&&nb.time&&h('em',{},'New best'),String(v)))))),
     h('nav',{class:'items across','aria-label':'After the mission'},btn('Play again','თავიდან',()=>show('difficulty'),'primary'),btn('Credits','ავტორები',()=>show('credits')),btn('Main menu','მენიუ',toMenu))))}};
  const BASE=new Set(['loading','menu','pause','dead','complete']);
  function show(n){timers.forEach(clearInterval);timers=[];root.classList.toggle('menu-open',!!n&&n!=='loading');cur?.remove();cur=null;name=n;if(!n){el.classList.remove('on');document.activeElement?.blur?.();return}

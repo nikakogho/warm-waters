@@ -3,6 +3,11 @@ import {TYPES,clamp,wrap,yawTo,d2,d3,rnd} from './types.js';
 // Eyes and ears. Nobody reads the player's position except here (sight) and through sounds with an error added.
 const a=new Vector3();
 export function remember(A,e,pos,err=0){const m=e.mem;m.pos.copy(pos);if(err){m.pos.x+=rnd(-err,err);m.pos.z+=rnd(-err,err);A.paths.snap(m.pos,m.pos)}m.t=A.t;m.known=true}
+// Is a body lying here out of sight? grass or shrubs, the stream, or a dark place: no sun and at least 4 of 5 looks at the sky blocked (arches, bridges, porches).
+const SKY=[[0,1,0],[.6,1,0],[-.6,1,0],[0,1,.6],[0,1,-.6]],s0=new Vector3(),s1=new Vector3();
+export function concealed(A,pos){const W=A.ctx.world;s0.copy(pos);s0.y+=.3;if(A.boxes.some(x=>x.containsPoint(s0)))return'grass';
+ for(const p of W.geo?.stream||[]){const w=p.gorge?2.4:2.2;if(Math.abs(p.x-pos.x)<w&&Math.hypot(p.x-pos.x,p.z-pos.z)<w&&Math.abs(pos.y-p.y)<.7)return'water'}
+ const sun=W.sun;if(!sun?.isDirectionalLight)return null;s1.copy(sun.position);if(sun.target)s1.sub(sun.target.position);if(s1.lengthSq()<.1||!A.ctx.physics.raycast(s0,s1,120))return null;let n=0;for(const k of SKY)if(A.ctx.physics.raycast(s0,s1.set(...k),9))n++;return n>=4?'dark':null}
 // One perception tick (6-10 Hz per enemy). Sets e.sees (0..1 of the body visible) and moves e.awareness.
 export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='combat'||e.state==='alarm',warm=hot||e.state==='search'||e.state==='investigate'||e.state==='suspicious';
  let rate=0,seen=0;
@@ -14,7 +19,7 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
     if(A.los(e.eye,P.chest))seen=A.los(e.eye,P.eye)?1:.6;else if(A.los(e.eye,P.eye))seen=.4;
     if(seen){const x=1-d/range,focus=ang<inner?1:.42*(1-(ang-inner)/(outer-inner))+.08;
      rate=(.05+1.35*Math.pow(x,2.2))*(.12+.88*vis)*focus*(.5+.5*seen)*(hot?1.7:keen?1.4:1)*(e.wary?1.25:1)*(elev>.45&&!warm?.55:1)*(e.busy?.75:1)*D.detection;
-     if(d<3.5)rate=Math.max(rate,2.2*focus*D.detection);if(d>range*.5&&focus<.42&&!warm)rate*=.4}}}}
+     if(d<3.5)rate=Math.max(rate,2.2*focus*D.detection);if(d>range*.5&&focus<.42&&!warm)rate*=.4;if(P.carry)rate=d<24?99:rate*3}}}} // a comrade over a stranger's shoulder needs no second look
  e.rate=rate;
  if(rate>0){e.awareness=Math.min(1,e.awareness+rate*dt);e.calmT=0;
   if(e.awareness>=1||e.awareness>.3)remember(A,e,P.pos);
@@ -22,7 +27,7 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
  else{e.sees=0;e.calmT+=dt;const floor=e.state==='combat'?1:e.state==='search'||e.state==='alarm'?.55:0;
   if(e.calmT>1.2&&e.awareness>floor)e.awareness=Math.max(floor,e.awareness-dt*(e.state==='investigate'||e.state==='suspicious'?.07:.16))}
  // bodies
- if(!hot&&A.bodies.length){let hit=null;for(const b of A.bodies){if(b.found)continue;const d=d3(e.eye,b.pos);if(d>(b.hidden?3.5:24))continue;if(Math.abs(wrap(yawTo(e.eye,b.pos)-e.yaw))>1.1&&d>1.5)continue;a.copy(b.pos);a.y+=.35;if(!A.los(e.eye,a))continue;hit=b;e.bodyT+=dt*(1.3-d/24);break}
+ if(!hot&&A.bodies.length){let hit=null;for(const b of A.bodies){if(b.found||b.carried)continue;const d=d3(e.eye,b.pos);if(d>(b.hidden?3.5:24))continue;if(Math.abs(wrap(yawTo(e.eye,b.pos)-e.yaw))>1.1&&d>1.5)continue;a.copy(b.pos);a.y+=.35;if(!A.los(e.eye,a))continue;hit=b;e.bodyT+=dt*(1.3-d/24);break}
   if(hit&&e.bodyT>.55){hit.found=true;e.bodyT=0;A.bodyFound(e,hit)}else if(!hit)e.bodyT=Math.max(0,e.bodyT-dt)}}
 // kinds that mean "someone is shooting / blowing things up" versus "what was that?"
 const LOUD=/shot|gun|explo|grenade|fight/,STEP=/step|foot|run|walk|land|jump|slide/;

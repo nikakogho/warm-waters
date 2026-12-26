@@ -97,6 +97,9 @@ gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-vAdd));}`});
    for(let i=0;i<34;i++){const a=R()*6.28,s=rr(4,16)*k,u=R();P(p.x,p.y+.3,p.z,Math.cos(a)*s*(1-u*.5),s*u+2,Math.sin(a)*s*(1-u*.5),rr(.35,1.1),.012,.004,7,3.4,1,1,1,7,9,.8,rr(.08,.2))}
    for(let i=0;i<22;i++){const a=R()*6.28,s=rr(3,9)*k,z=rr(.02,.075);P(p.x,p.y+.3,p.z,Math.cos(a)*s,rr(3,9),Math.sin(a)*s,rr(1,1.8),z,z,.2,.16,.12,1,0,R()<.5?9:13,12,.2,0,rr(-12,12))}
    if(hit)decal(hit.point,hit.normal,6,3.6*k,null,.9);boom=1;boomP.copy(p);boomP.y+=1.2*k},
+  // launcher: fire and dust thrown out behind the tube (d = flight direction)
+  backblast(p,d){nrm.copy(d).negate();basis(nrm);for(let i=0;i<14;i++){cone(nrm,.35,rr(5,13));P(p.x,p.y,p.z,v2.x,v2.y,v2.z,rr(.12,.3),.08,rr(.4,.8),rr(1.5,2.4),rr(.9,1.4),.6,.95,.2,4+(R()*2|0),-.5,4,0,rr(-3,3))}for(let i=0;i<18;i++){cone(nrm,.5,rr(3,11));P(p.x,p.y,p.z,v2.x,v2.y+.2,v2.z,rr(1.2,2.6),.14,rr(.8,1.6),.62,.58,.52,rr(.3,.45),0,(R()*4)|0,-.12,3,0,rr(-1,1),.08)}},
+  trail(p,v){const s=rr(.05,.09);P(p.x,p.y,p.z,-v.x*.03+rr(-.3,.3),-v.y*.03+rr(-.1,.4),-v.z*.03+rr(-.3,.3),rr(1.1,1.9),s,rr(.35,.6),.66,.64,.61,.42,0,(R()*4)|0,-.08,1.5,0,rr(-1,1),.03);P(p.x,p.y,p.z,0,0,0,.07,.16,.05,7,4,1.5,.9,1,6)},
   setFire(p,i){if(p)fireL.position.copy(p);fireI=i},
   setLit(c){mat.uniforms.lit.value.copy(c)},
   update(dt){if(dt>0){for(let i=0;i<n;i++){life[i]+=dt;if(life[i]>=max[i]){n--;if(i<n)copy(i,n);i--;continue}const t=life[i]/max[i],q=i*4,v=i*3,k=drag[i]?Math.exp(-drag[i]*dt):1;A.vel[v]*=k;A.vel[v+1]=A.vel[v+1]*k-grav[i]*dt;A.vel[v+2]*=k;A.pos[q]+=A.vel[v]*dt;A.pos[q+1]+=A.vel[v+1]*dt;A.pos[q+2]+=A.vel[v+2]*dt;const e=1-(1-t)*(1-t);A.pos[q+3]=s0[i]+(s1[i]-s0[i])*e;A.misc[q]+=spin[i]*dt;const add=A.misc[q+2]>.1;let a=al[i]*(add?(t<.6?1:(1-t)/.4):(1-t)*(1-t*.3));if(fin[i])a*=Math.min(1,life[i]/fin[i]);A.col[q+3]=a}

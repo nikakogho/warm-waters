@@ -12,8 +12,12 @@ export const DEFS={
   recoil:[[2.5,.25],[2.5,-.25]],kick:{z:.06,p:.075,r:.03},drawT:.55,cycle:.92,perRound:.52,reload:{tac:0,empty:0},casing:1.35},
  crossbow:{id:'crossbow',name:'Khevsur Crossbow',ka:'ხევსური',mag:1,reserve:14,maxReserve:24,crate:8,dmg:120,rate:.3,auto:false,suppressed:true,loud:3,range:120,falloff:[200,300,1],projectile:62,
   hipSpread:1.7,adsSpread:.03,bloom:0,moveSpread:1.4,zoom:1.5,adsT:.26,adsZ:.40,hip:[.135,-.170,-.32],hipR:[.02,.045,-.04],vmFov:60,adsFov:36,
-  recoil:[[.7,.1]],kick:{z:.018,p:-.02,r:.02},drawT:.5,reload:{tac:1.9,empty:1.9},casing:0}};
-export const ORDER=['pistol','ak','carbine','crossbow'];
+  recoil:[[.7,.1]],kick:{z:.018,p:-.02,r:.02},drawT:.5,reload:{tac:1.9,empty:1.9},casing:0},
+ // found in the level (W.give); radius/dmg are those of the blast
+ launcher:{id:'launcher',name:'Rocket Launcher',ka:'მეხი',found:true,mag:1,reserve:2,maxReserve:3,crate:1,dmg:320,radius:8,rate:.7,auto:false,loud:130,range:300,projectile:72,
+  hipSpread:2.6,adsSpread:.08,bloom:0,moveSpread:2.4,zoom:1.4,adsT:.36,adsZ:.27,hip:[.150,-.215,-.36],hipR:[.012,.03,-.03],vmFov:66,adsFov:46,
+  recoil:[[2.4,.35]],kick:{z:.055,p:.06,r:.035},drawT:.8,reload:{tac:3.8,empty:3.8},casing:0}};
+export const ORDER=['pistol','ak','carbine','crossbow','launcher'];
 // What a dead soldier's gun gives, by enemy type (player/loot.js).
 export const LOOT={rifleman:{weapon:'ak',n:18},heavy:{weapon:'ak',n:45,nade:.35},officer:{weapon:'pistol',n:12,nade:.5},sniper:{weapon:'carbine',n:4}};
 export const THROW={grenade:{n:3,max:5,fuse:3.1,speed:15,radius:7,dmg:170},molotov:{n:2,max:4,speed:13.5,radius:2.7,dmg:14}};
@@ -29,4 +33,6 @@ export const ANIM={
   open:{root:[[0,0,0,0,0,0,0],[1,-.03,.035,.03,.20,.16,.30]],lift:[[0,0],[.35,0],[.55,1],[1,1]],bolt:[[0,0],[.55,0],[.9,1],[1,1]],rhand:[[0,'g'],[.3,'b'],[.92,'b'],[1,'g']],dur:.55},
   round:{root:[[0,-.03,.035,.03,.20,.16,.30],[.55,-.03,.026,.03,.23,.16,.31],[.7,-.03,.036,.03,.19,.16,.30],[1,-.03,.035,.03,.20,.16,.30]],lift:[[0,1],[1,1]],bolt:[[0,1],[1,1]],hand:[[0,'q'],[.45,'p'],[.68,'p'],[1,'q']],round:[[0,-.07,.10,.02,.5,.4,0],[.42,-.006,.038,-.004,.22,.08,0],[.66,0,.0,-.012,0,0,0]],ev:[[.6,'in1']]},
   close:{root:[[0,-.03,.035,.03,.20,.16,.30],[.55,-.02,.02,.01,.1,.1,.2],[1,0,0,0,0,0,0]],lift:[[0,1],[.48,1],[.65,0],[1,0]],bolt:[[0,1],[.12,1],[.48,0],[1,0]],rhand:[[0,'g'],[.1,'b'],[.68,'b'],[.95,'g']],dur:.6}}};
+ANIM.launcher={empty:{root:[[0,0,0,0,0,0,0],[.12,-.02,.03,.10,.10,.10,.10],[.26,-.05,.075,.20,.20,.34,.22],[.62,-.05,.070,.20,.18,.34,.22],[.71,-.05,.074,.225,.17,.34,.22],[.80,-.04,.05,.14,.10,.18,.12],[1,0,0,0,0,0,0]],
+ round:[[.34,-.16,-.24,.05,.5,.2,0],[.52,-.01,.004,-.16,.06,.02,0],[.58,0,0,-.13,0,0,0],[.71,0,0,0,0,0,0]],hand:[[0,'s'],[.14,'s'],[.27,'o'],[.33,'o'],[.36,'p'],[.71,'p'],[.92,'s']],ev:[[.71,'in']]}};ANIM.launcher.tac=ANIM.launcher.empty;
 export function sample(tr,t,out){let i=0;while(i<tr.length-1&&tr[i+1][0]<=t)i++;const a=tr[i],b=tr[Math.min(i+1,tr.length-1)];let k=b[0]>a[0]?(t-a[0])/(b[0]-a[0]):0;k=k<0?0:k>1?1:k;k=k*k*(3-2*k);if(typeof a[1]==='string'){out.a=a[1];out.b=b[1];out.k=k;return out}if(a.length===2)return a[1]+(b[1]-a[1])*k;for(let j=1;j<a.length;j++)out[j-1]=a[j]+(b[j]-a[j])*k;return out}

@@ -1,6 +1,6 @@
 import {Vector3,Ray} from 'three';
 import {TYPES,PART,clamp,wrap,yawTo,d2,d3} from './types.js';
-import {hear} from './perception.js';
+import {hear,concealed} from './perception.js';
 // Being shot at: raycast against hit zones, damage, death, takedowns, blast.
 const QUIET=/^(takedown|knife|melee|rock|crossbow|pistol)$/;
 const r=new Ray(),a=new Vector3(),b=new Vector3(),c=new Vector3();
@@ -20,7 +20,7 @@ export function kill(A,e,i={}){if(!e.alive)return;const stealth=e.state!=='comba
  e.alive=false;e.health=0;e.awareness=0;e.sees=0;e.token=0;e.state='dead';e.spot=null;e.claim=null;e.chat=null;A.paths.cancel(e);e.path=null;A.alive--;
  A.glint?.off(e);e.actor.highlight?.(false);e.actor.aimAt?.(null);e.actor.die?.({dir:i.dir,part:i.part,takedown:i.takedown,weapon:i.weapon});
  const s=A.ctx.stats;s.kills=(s.kills||0)+1;if(stealth)s.stealthKills=(s.stealthKills||0)+1;if(i.part==='head')s.headshots=(s.headshots||0)+1;
- A.bodies.push({pos:e.pos.clone(),found:A.level==='combat'&&!stealth,enemy:e,hidden:A.boxes.some(x=>x.containsPoint(c.copy(e.pos).setY(e.pos.y+.3)))});
+ A.bodies.push({pos:e.pos.clone(),found:A.level==='combat'&&!stealth,enemy:e,carried:false,where:concealed(A,e.pos),get hidden(){return!!this.where}});
  A.ctx.bus.emit('enemy:killed',{enemy:e,by:'player',...i,stealth});if(!stealth){let m=null,md=30;for(const q of A.enemies)if(q.alive&&q.state==='combat'){const d=d3(q.pos,e.pos);if(d<md){md=d;m=q}}if(m)A.bark(m,'mandown')}
  hear(A,e.pos,i.takedown?3:e.type==='heavy'?10:7,'bodyfall',e);A.checkCleared()}
 export function takedownTarget(A,pos,yaw){let best=null,bd=2.1;for(const e of A.enemies){if(!e.alive||Math.abs(e.pos.y-pos.y)>1.1)continue;const d=d2(e.pos,pos);if(d>=bd)continue;

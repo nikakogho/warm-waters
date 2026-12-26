@@ -2,7 +2,7 @@ import {Vector3} from 'three';
 import {TYPES,clamp,yawTo,d2,d3,rnd} from './types.js';
 import {Paths} from './paths.js';
 import {move,halt,go} from './move.js';
-import {look,hear,remember} from './perception.js';
+import {look,hear,remember,concealed} from './perception.js';
 import {fireControl} from './fire.js';
 import {Grenades} from './grenades.js';
 import {makeGlint} from './glint.js';
@@ -17,7 +17,7 @@ const THINK={post:thinkCalm,patrol:thinkCalm,return:thinkCalm,suspicious:thinkSu
 export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSent=false,levelT=0,assignT=0,runnerCd=0,msSum=0,msN=0;
  const A={ctx,enemies:[],alive:0,t:0,frame:0,level:'calm',paths:null,bodies:[],boxes:[],hides:[],cover:[],off:new Set(),badAlarm:new Set(),raised:false,running:false,pending:[],joins:[],
   get D(){return ctx.difficulty},stats:{stuck:0,shots:0,hits:0,ms:0,worst:0},spotBudget:1,combatT:0,flankSign:1,pullT:9,lastFight:-99,ownBlast:false,
-  P:{pos:new Vector3(),eye:new Vector3(),chest:new Vector3(),vel:new Vector3(),speed:0,vis:1,noise:0,hidden:false,crouched:false,active:false},
+  P:{pos:new Vector3(),eye:new Vector3(),chest:new Vector3(),vel:new Vector3(),speed:0,vis:1,noise:0,hidden:false,crouched:false,carry:false,active:false},
   squad:{pos:new Vector3(),vel:new Vector3(),t:-99,known:false},search:{on:false,center:new Vector3(),t0:0,done:[]},
   los:(a,b)=>physics.lineOfSight(a,b)};
  const barks=barker(A);A.bark=barks.say;let grenades=null;
@@ -58,8 +58,12 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    faceYaw:null,lookT:rnd(.5,3),baseYaw:s.yaw||0,wait:rnd(1,14),st:0,crouch:false,chat:null,chatCd:rnd(1,20),chatT:0,talkT:0,glanceT:0,speaks:false,away:false,moving:false,phase:'',claim:null,watch:false,alarm:null,
    role:null,spot:null,spotCd:0,flankCd:0,flankSide:0,fled:false,pt2:0,canShoot:false,token:0,tokenCd:0,burst:0,burstCd:0,bursts:0,shotT:0,mag:TYPES[type].mag,reload:0,react:0,ramp:0,suppress:false,suppressN:0,charge:0,coolS:0,shotsHere:0,shots:0,stagger:0,hitT:-9,busyT:0,busy:false,barkT:0,shoutT:-1,reinf,radioed:false,radioT:0,pt:Math.random()*.15};
   A.enemies.push(e);A.alive++;home(A,e);e.wait=rnd(1,14);return e};
- const syncPlayer=()=>{const p=ctx.player,P=A.P;P.pos.copy(p.pos);P.vel.copy(p.vel||P.vel.set(0,0,0));P.speed=Math.hypot(P.vel.x,P.vel.z);P.eye.copy(p.eye());P.chest.copy(P.pos);P.chest.y+=(P.eye.y-P.pos.y)*.68;P.vis=clamp(p.visibility??1,0,1);P.noise=p.noise||0;P.hidden=!!p.hidden;P.crouched=!!p.crouched;P.active=ctx.state==='playing'&&p.alive!==false&&A.t>1};
- const ai={enemies:A.enemies,alert:'calm',debug:A,
+ const syncPlayer=()=>{const p=ctx.player,P=A.P;P.pos.copy(p.pos);P.vel.copy(p.vel||P.vel.set(0,0,0));P.speed=Math.hypot(P.vel.x,P.vel.z);P.eye.copy(p.eye());P.chest.copy(P.pos);P.chest.y+=(P.eye.y-P.pos.y)*.68;P.vis=clamp(p.visibility??1,0,1);P.noise=p.noise||0;P.hidden=!!p.hidden;P.crouched=!!p.crouched;P.carry=!!p.carrying;P.active=ctx.state==='playing'&&p.alive!==false&&A.t>1};
+ const bodyOf=e=>A.bodies.find(b=>b.enemy===e);
+ const ai={enemies:A.enemies,bodies:A.bodies,
+  // a body on somebody's shoulder cannot be found; laid down it counts from its new place. One that was found stays found.
+  liftBody(e){const b=bodyOf(e);if(b)b.carried=true;return b},placeBody(e,p){const b=bodyOf(e);if(b){b.carried=false;b.pos.copy(p);b.where=concealed(A,p)}return b},concealed:p=>concealed(A,p),
+ alert:'calm',debug:A,
   raycast:(o,d,m)=>T.raycast(A,o,d,m),damage:(e,i)=>T.damage(A,e,i),kill:(e,i)=>T.kill(A,e,i),explosion:(p,r,d)=>T.explosion(A,p,r,d),
   noise(pos,radius,kind='noise'){hear(A,pos,radius,kind)},takedownTarget:(p,y)=>T.takedownTarget(A,p,y),takedown(e){T.kill(A,e,{part:'takedown',weapon:'knife',by:'player',takedown:true})},
   disableAlarm(id){if(id==null||A.off.has(id))return;A.off.add(id);ctx.world.setAlarmDisabled?.(id);bus.emit('alarm:disabled',{id})},alarmDisabled:id=>A.off.has(id),

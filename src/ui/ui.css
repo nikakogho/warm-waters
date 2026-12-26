@@ -81,6 +81,15 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .orders li.done{color:#a8998a}.orders li.done::before{background:var(--tile-c)}.orders li.failed::before{background:var(--red)}.orders small{display:block;color:var(--turq);font-size:.88rem}
 .paper{background:var(--paper);color:var(--ink);padding:1.1rem 1.3rem;margin-bottom:1rem;background-image:repeating-linear-gradient(transparent 0 1.55rem,rgba(28,143,147,.16) 1.55rem 1.6rem)}
 .paper h3{font-size:1.15rem;line-height:1.25}.paper .by{font-size:.9rem;color:#6b5746;margin-bottom:.6rem}.paper p+p{margin-top:.55rem}.paper .remark{color:#9d2413;font-style:italic;border-top:.12rem solid #9d2413;padding-top:.5rem!important}
+/* saved results and goals */
+.item .en small{display:block;font-size:.9rem;font-weight:400;color:var(--dim);line-height:1.2}.item:hover small,.item:focus-visible small{color:var(--paper)}
+.card .best{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:.1rem .9rem;margin-top:.3rem;font-size:.95rem;color:var(--turq)}.card .best b{color:var(--saffron)}.card:hover .best b,.card:focus-visible .best b{color:#fff}
+.goals li,.orders .goals li{display:flex;gap:.7rem;padding:.42rem 0;border-top:1px solid #3d312a;font-weight:700;line-height:1.3;text-align:left}.orders .goals li::before{display:none}
+.goals i{flex:none;width:1.15rem;height:1.15rem;margin-top:.08rem;border:.13rem solid #7a6758}.goals svg{display:none;width:100%;height:100%}.goals path{fill:none;stroke:#fff;stroke-width:2}
+.goals .got i{background:var(--tile-c);border-color:var(--paper)}.goals .got svg{display:block}.goals small,.orders .goals small{display:block;font-weight:400;font-size:.92rem;color:var(--dim)}
+.goals.short{margin-top:1rem!important}.goals.short li{padding:.16rem 0;font-size:.95rem;color:#a8998a}.goals.short .got{color:var(--paper)}
+.results em,.goals em{font-style:normal;font-weight:700;font-size:.82rem;background:var(--saffron);color:var(--ink);padding:.05rem .45rem;margin-left:.5rem}.stats em{margin:0 .7rem 0 0}.rank>em{display:inline-block;margin:0 0 .5rem}
+.results .seal{width:9rem;height:9rem;margin-bottom:.6rem}.results .seal>span:first-child{font-size:4rem}.results .items{margin-top:1.2rem}
 /* loading */
 .loading{background:var(--ink)}.loading .art,.loading .poster{position:absolute;inset:0;width:100%;height:100%}
 .loading .plate{position:absolute;left:max(3.5vw,calc(50vw - 62rem));bottom:2.6rem;width:27rem}

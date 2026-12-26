@@ -7,7 +7,7 @@ const geoCache=new Map();
 const geometry=(key,spec,lod)=>{const k=key+'|'+lod;let g=geoCache.get(k);if(!g){const kit=new Kit({lod});spec.build(kit);g=kit.build();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.5);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1.2,-.3,-1.2),new THREE.Vector3(1.2,2.2,1.2));geoCache.set(k,g)}return g};
 class Palette extends THREE.Skeleton{constructor(){const b=new Array(NB).fill(null).map(()=>null);super(b,b.map(()=>new THREE.Matrix4()));this.dirty=true;this.computeBoneTexture()}update(){if(this.dirty){this.boneTexture.needsUpdate=true;this.dirty=false}}}
 export function create(ctx){
- bindScans(ctx.mats);const mat=charMaterial(),actors=new Set(),tmp=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0),org=new THREE.Vector3(),camP=new THREE.Vector3(),sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),pm=new THREE.Matrix4(),t4=new Float32Array(4);let frame=0;
+ bindScans(ctx.mats);const mat=charMaterial(),actors=new Set(),tmp=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0),org=new THREE.Vector3(),camP=new THREE.Vector3(),sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),pm=new THREE.Matrix4(),t4=new Float32Array(4);let frame=0,warmG=null,warmN=0;
  const ground=(x,y,z)=>{const h=ctx.physics.raycast(org.set(x,y+.55,z),down,1.2);return h&&h.normal.y>.5?h.point.y:y};
  // see-through silhouette: only where something nearer hides the person (GREATER depth), drawn before the actors themselves
  const sils=new Map(),silMat=c=>{const k=new THREE.Color(c).getHex();let m=sils.get(k);if(!m){m=new THREE.MeshBasicMaterial({color:k,depthTest:true,depthWrite:false,depthFunc:THREE.GreaterDepth,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,opacity:.62,fog:false,toneMapped:false});
@@ -44,7 +44,9 @@ export function create(ctx){
  let serial=0;
  const api={list:actors,material:mat,spawn(type='civilian',opts={}){const a=new Actor(type,opts||{});a.skip=serial++;return a},
   // build geometry ahead of time so the first spawn does not hitch
-  init(){for(const[t,v]of[['rifleman',4],['heavy',1],['sniper',1],['officer',1],['captive',3],['hero',1]])for(let i=0;i<v;i++){const r=resolve(t,{variant:i});for(const l of t==='captive'||t==='hero'?[2,1]:[2,1,0])geometry(r.key,r.spec,l)}},
+  init(){for(const[t,v]of[['rifleman',4],['heavy',1],['sniper',1],['officer',1],['captive',3],['hero',1]])for(let i=0;i<v;i++){const r=resolve(t,{variant:i});for(const l of t==='captive'||t==='hero'?[2,1]:[2,1,0])geometry(r.key,r.spec,l)}
+   // draw every prebuilt body once behind the loading screen, below ground: the first soldiers then appear without a freeze
+   const g=new THREE.Group(),pal=new Palette();g.name='actor-warm';for(const geo of geoCache.values()){const m=new THREE.SkinnedMesh(geo,mat);m.bindMode=THREE.DetachedBindMode;m.bind(pal,new THREE.Matrix4());m.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1);m.boundingBox=geo.boundingBox;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.position.y=-60;g.add(m)}ctx.scene.add(g);warmG=g;warmN=3},
   reset(){resetSerial()},
-  update(dt){frame++;const c=ctx.camera;c.getWorldPosition(camP);const near=Math.tan(c.fov*Math.PI/360)/.767/(c.zoom||1);frustum.setFromProjectionMatrix(pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const a of actors)a.update(dt,near)}};
+  update(dt){frame++;if(warmG&&warmN--<=0){ctx.scene.remove(warmG);warmG=null}const c=ctx.camera;c.getWorldPosition(camP);const near=Math.tan(c.fov*Math.PI/360)/.767/(c.zoom||1);frustum.setFromProjectionMatrix(pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const a of actors)a.update(dt,near)}};
  return api}

@@ -5,7 +5,7 @@ export const SPEAKER={hero:'Tako',handler:'Nanuli',father:'Otar',student:'Luka',
 export const data={
  title:{en:'WARM WATER',ka:'თბილი წყალი'},subtitle:'Abanotubani, Tbilisi',
  tagline:'They took the baths. We would like them back.',
- premise:'Three years ago the 4th "Granit" Brigade came to Tbilisi for two weeks, to guard a railway. There is no railway in Abanotubani. There is hot water, and they have kept it.',
+ premise:'Three years ago Russia sent the 4th "Granit" Brigade, hired soldiers with their own banner, to Tbilisi for two weeks, to guard a railway. There is no railway in Abanotubani. There is hot water, and they have kept it.',
  hero:{name:'Tamar Gelashvili',short:'Tako',age:34,callsign:'Forty-One',role:'Pipe fitter, sulfur baths',
   bio:'Tako fixes the pipes under the bath quarter, as nobody else will. Before that she was a biathlete, once forty-first in the world. Her father Otar is a mekise, a bath scrubber, and taught her that everyone is the same size without a uniform.',
   motive:'Get her father out. Get the hot water back on. In that order, whatever he says.'},
@@ -20,10 +20,10 @@ export const data={
   routes:['Down the stairs by the fortress wall','Through the lanes past the Juma Mosque','Along the stream in the Leghvtakhevi gorge']},
 
  intro:[ // 55 s
-  {id:'river',anchor:'river',seconds:9,shot:'Dawn over the Mtkvari. Blue haze, Metekhi on its cliff, slow push toward the domes.',card:'Tbilisi. Third spring of the occupation.',
+  {id:'river',anchor:'river',seconds:9,shot:'Dawn over the Mtkvari. Blue haze, Metekhi on its cliff, slow push toward the domes.',card:'Tbilisi. Third spring of the Russian occupation.',
    lines:[{at:1.5,seconds:7,speaker:'Tako',via:'vo',text:'A king lost his falcon in a hot spring here, and built a city on the spot. Tbilisi. It means warm.'}]},
   {id:'domes',anchor:'domes',seconds:9.5,shot:'Low across the brick domes, steam from the vents. A patrol walks between them.',
-   lines:[{at:.4,seconds:4.8,speaker:'Tako',via:'vo',text:'Three years ago the Granit Brigade came for two weeks, to guard the railway.'},
+   lines:[{at:.4,seconds:4.8,speaker:'Tako',via:'vo',text:'Three years ago the Russians sent the Granit Brigade for two weeks, to guard the railway.'},
     {at:5.7,seconds:3.2,speaker:'Tako',via:'vo',text:'There is no railway in Abanotubani.'}]},
   {id:'loudspeaker',anchor:'square',seconds:10,shot:'Loudspeaker on a carved balcony. Major Belsky below it with a towel over his arm, checking his watch.',
    lines:[{at:.5,seconds:5,speaker:'Major Belsky',via:'pa',text:'Good morning, residents. The baths remain closed to residents.'},
@@ -58,13 +58,13 @@ export const data={
  // Shown (nearby, rate limited) when ai emits enemy:bark{enemy,kind}.
  barks:{
   idle:['Eggs. The whole place smells of eggs.','Whose turn is it on the kettle?','Somebody is on that balcony again.','My socks have been damp since April.','That cat is back. Don\'t feed it. Fine, feed it.','Two weeks, they said.','Who put a carpet over the checkpoint sign?'],
-  suspicious:['Did you hear that?','Hello? Is that the cat?','Something moved over there.','If that is you, Petya, it isn\'t funny.','Hold on. Quiet a second.','Wait there. I\'ll take a look.'],
-  search:['Check behind the domes.','They didn\'t go far. Look in the doorways.','You take the stairs.','Look up. They like balconies here.','Somebody was standing right here.','Slowly. Corners first.'],
-  combat:['Contact! By the wall!','There, there! Shooting!','Get down! Get behind the brick!','I see them, keep them there!','Move left, I\'ve got you!','Don\'t stand in the open!'],
-  reload:['Reloading!','Empty! Cover me!','Changing magazine!','Wait, wait, loading!'],
-  manDown:['He\'s down! Man down!','Petya? Petya!','They got him! Get in cover!','Somebody help him!','We\'ve lost one by the wall!'],
-  allClear:['Nothing. Back to your posts.','Must have been the cat.','All clear. I need to sit down.','Put it in the log as wind.','They\'re gone. Or they\'re very good.'],
-  reinforcements:['Trucks are coming! Hold on!','That\'s the alarm! Help is on the way!','Second section, over here!','Keep them busy, we\'ve got friends coming!']},
+  suspicious:['Слышал? (Did you hear that?)','Hello? Is that the cat?','Там кто-то есть. (Something moved over there.)','If that is you, Petya, it isn\'t funny.','Тихо! Подожди. (Hold on. Quiet a second.)','Wait there. I\'ll take a look.'],
+  search:['Проверь за куполами! (Check behind the domes.)','They didn\'t go far. Look in the doorways.','Ты — по лестнице. (You take the stairs.)','Look up. They like balconies here.','Somebody was standing right here.','Медленно. Сначала углы. (Slowly. Corners first.)'],
+  combat:['Контакт! У стены! (Contact! By the wall!)','Вон там! Стреляют! (There, there! Shooting!)','Ложись! За стену! (Get down! Get behind the brick!)','Вижу! Не выпускай! (I see them, keep them there!)','Move left, I\'ve got you!','Don\'t stand in the open!'],
+  reload:['Перезаряжаюсь! (Reloading!)','Пустой! Прикрой! (Empty! Cover me!)','Changing magazine!','Wait, wait, loading!'],
+  manDown:['Он упал! Раненый! (He\'s down! Man down!)','Petya? Petya!','Его сняли! В укрытие! (They got him! Get in cover!)','Somebody help him!','We\'ve lost one by the wall!'],
+  allClear:['Никого. По местам. (Nothing. Back to your posts.)','Must have been the cat.','Чисто. Мне надо присесть. (All clear. I need to sit down.)','Put it in the log as wind.','They\'re gone. Or they\'re very good.'],
+  reinforcements:['Trucks are coming! Hold on!','Тревога! Помощь идёт! (That\'s the alarm! Help is on the way!)','Второе отделение, ко мне! (Second section, over here!)','Keep them busy, we\'ve got friends coming!']},
 
  // Assigned to world.markers.intel in order. remark = Tako's short reaction.
  notes:[

@@ -23,16 +23,18 @@ export function createHands(ctx,P){const{THREE,camera}=ctx,root=new THREE.Group(
  both('shove',[.1,-.13,-.52],[-.1,1,-.35],[-1,.1,0],'open');both('shoveIn',[.2,-.3,-.3],[0,.8,-.6],[-1,.2,0],'open');
  pose('aim','right',[.25,-.02,-.24],[-.2,1,.25],[-1,0,-.2],'rock');pose('aim','left',[-.2,-.19,-.42],[.15,.35,-1],[.6,1,0],'relaxed');pose('throw','right',[.06,-.03,-.55],[-.1,.1,-1],[-1,.2,0],'open');
  pose('heal','left',[-.06,-.2,-.38],[1,.1,-.25],[.1,1,.1],'fist');pose('heal','right',[.06,-.16,-.36],[-.7,.1,-.7],[-.1,1,0],'pinch');
- both('bino',[.08,-.035,-.2],[-.35,.35,-1],[-.7,-.2,.6],'mag');both('hang',[.17,.04,-.42],[-.1,1,-.25],[-1,0,0],'grip');both('zip',[.13,.33,-.52],[0,.35,-1],[-1,0,.1],'fist');both('ledge',[.19,-.1,-.42],[0,.1,-1],[-1,.15,0],'flat');
+ both('bino',[.08,-.035,-.2],[-.35,.35,-1],[-.7,-.2,.6],'mag');both('hang',[.17,.04,-.42],[-.1,1,-.25],[-1,0,0],'grip');both('zip',[.13,.33,-.52],[0,.35,-1],[-1,0,.1],'fist');pose('carry','left',[-.20,-.185,-.38],[-.75,-.2,-.65],[.65,.1,-.75],'relaxed');both('ledge',[.19,-.1,-.42],[0,.1,-1],[-1,.15,0],'flat');
  const cur={left:null,right:null};for(const s of['left','right'])cur[s]={p:poses.get('hid'+s).p.clone(),q:poses.get('hid'+s).q.clone()};
  const go=(s,name,k,dx=0,dy=0,dz=0)=>{const w=poses.get(name+s),c=cur[s],a=arms[s];tmp.copy(w.p);tmp.x+=dx;tmp.y+=dy;tmp.z+=dz;c.p.lerp(tmp,k);c.q.slerp(w.q,k);a.pos.copy(c.p);a.quat.copy(c.q);a.fingers(w.g,Math.min(1,k*1.3))},tmp=V(0,0,0);
  let hidWant=null,binT=0;
  // Weapons are hidden exactly while our hands are busy.
- P.setHands=()=>{const w=P.binoculars||P.mode==='takedown'||P.mode==='climb'||P.mode==='zip'||(P.mode==='mantle'&&P.bigMantle)||P.rockAim||P.throwT>0||P.shoveT>0||P.healing>0;if(w!==hidWant){hidWant=w;ctx.weapons?.setHidden?.(!!w)}};
- const put=(m,arm,x,y,z,rx,ry,rz)=>{m.visible=true;m.position.copy(arm.pos);m.quaternion.copy(arm.quat);tmp.set(x,y,z).applyQuaternion(arm.quat);m.position.add(tmp);if(rx||ry||rz){m.quaternion.multiply(tq.setFromEuler(eu.set(rx||0,ry||0,rz||0)))}},eu=new THREE.Euler();
+ P.setHands=()=>{const w=P.binoculars||P.mode==='takedown'||P.mode==='climb'||P.mode==='zip'||(P.mode==='mantle'&&P.bigMantle)||!!P.carrying||P.rockAim||P.throwT>0||P.shoveT>0||P.healing>0;if(w!==hidWant){hidWant=w;ctx.weapons?.setHidden?.(!!w)}};
+ const put=(m,arm,x,y,z,rx,ry,rz)=>{m.visible=true;m.position.copy(arm.pos);m.quaternion.copy(arm.quat);tmp.set(x,y,z).applyQuaternion(arm.quat);m.position.add(tmp);if(rx||ry||rz){m.quaternion.multiply(tq.setFromEuler(eu.set(rx||0,ry||0,rz||0)))}},eu=new THREE.Euler(),ax=V(1,0,0);
  return{root,arms,poses,reset(){hidWant=null;binT=0;P.bigMantle=false;for(const s of['left','right']){const h=poses.get('hid'+s);cur[s].p.copy(h.p);cur[s].q.copy(h.q)}root.visible=false;ctx.weapons?.setHidden?.(false)},
   update(dt){arms.right.shoulder.set(.2,-.36,.16);arms.left.shoulder.set(-.2,-.36,.16);const t=P.tdT||0,br=Math.sin(ctx.time*1.7)*.004,E=k=>1-Math.exp(-k*dt);knife.visible=rock.visible=wrap.visible=false;let use=true,k=E(13);
    if(P.mode==='takedown'){k=E(24);const n=t<.3?'td0':t<.45?'td1':t<.74?'td2':'hid';go('left',n,k);go('right',n,k);put(knife,arms.right,0,0,0)}
+   // arm over his legs: fixed to the body, so undo the camera's pitch
+   else if(P.carrying){const w=poses.get('carryleft'),c=cur.left,A=arms.left,on=P._.carry.phase==='carry';if(on){tq.setFromAxisAngle(ax,-P.pitch);tmp.copy(w.p);tmp.y+=br*.6;c.p.lerp(tmp.applyQuaternion(tq),E(22));c.q.slerp(tq.multiply(w.q),E(22));A.pos.copy(c.p);A.quat.copy(c.q);A.fingers(w.g,k);A.shoulder.applyAxisAngle(ax,-P.pitch)}else go('left','hid',k);go('right','hid',k)}
    else if(P.shoveT>0){k=E(30);const n=P.shoveT>.31?'shoveIn':P.shoveT>.15?'shove':'hid';go('left',n,k);go('right',n,k)}
    else if(P.throwT>0){k=E(26);go('right',P.throwT>.17?'throw':'hid',k);go('left','hid',k)}
    else if(P.rockAim){go('right','aim',k,0,br);go('left','aim',k,0,-br);put(rock,arms.right,0,.005,-.02)}

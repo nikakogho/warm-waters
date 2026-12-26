@@ -5,9 +5,9 @@ export function createStealth(ctx,P,move){const{THREE,bus,physics}=ctx,p=new THR
  return{reset(){dist=t=pulse=0;shade=1;P.noise=0;P.visibility=1;P.hidden=false},
  update(dt){const moving=P.mode==='walk'&&P.grounded&&!P.sliding&&P.speed>.4;
   if(moving){const stride=P.crouched?1.35:P.sprinting?2.55:1.75;dist+=P.speed*dt;P.bobPhase+=P.speed*dt/stride*Math.PI;
-   if(dist>=stride){dist-=stride;foot^=1;const m=SURF[P.surface]??1,r=(P.crouched?(P.speed>1.6?2.2:1.2):P.sprinting?14:P.speed>3.4?6:3.2)*m;bus.emit('player:step',{surface:P.surface,speed:P.speed,crouched:P.crouched,pos:P.pos,foot});P.makeNoise(r,'step')}}
+   if(dist>=stride){dist-=stride;foot^=1;const m=SURF[P.surface]??1,r=(P.crouched?(P.speed>1.6?2.2:1.2):P.sprinting?14:P.carrying?7:P.speed>3.4?6:3.2)*(P.carrying&&P.crouched?1.3:1)*m;bus.emit('player:step',{surface:P.surface,speed:P.speed,crouched:P.crouched,pos:P.pos,foot});P.makeNoise(r,'step')}}
   else if(P.grounded)dist=Math.min(dist,.6);
-  pulse=Math.max(0,pulse-dt*1.6);P.noise=clamp(Math.max(pulse,moving?(P.crouched?.07:P.sprinting?.62:.26)*(P.speed/(P.crouched?2.2:P.sprinting?7.3:4.3)):0),0,1);
+  pulse=Math.max(0,pulse-dt*1.6);P.noise=clamp(Math.max(pulse,moving?(P.crouched?.07:P.sprinting?.62:.26)*(P.carrying?1.9:1)*(P.speed/(P.crouched?2.2:P.sprinting?7.3:4.3)):0),0,1);
   t-=dt;if(t<=0){t=.12;P.inFoliage=false;for(const z of ctx.world.markers.hideZones||[])if(P.pos.x>z.min.x&&P.pos.x<z.max.x&&P.pos.z>z.min.z&&P.pos.z<z.max.z&&P.pos.y>z.min.y-1&&P.pos.y<z.max.y+.3){P.inFoliage=true;break}
    shade=1;const sun=ctx.world.sun;if(sun?.isDirectionalLight){s.copy(sun.position);if(sun.target)s.sub(sun.target.position);p.copy(P.pos);p.y+=1;if(s.lengthSq()>.1&&physics.raycast(p,s,120))shade=.82}}
   const low=P.crouched||P.sliding,sp=P.speed;let v=low?.5:1;v*=.85+clamp(sp/7.3,0,1)*.35;v*=shade;

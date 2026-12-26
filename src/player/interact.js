@@ -1,5 +1,5 @@
 // One prompt at a time: whatever is nearest and best centred. Holds show progress. Pickups are one-use.
-const FACE={alarm:1.2,cage:1.2,intel:.9,ammo:.4,medkit:.5,flag:1.2,talk:1.4,loot:.1};
+const FACE={alarm:1.2,cage:1.2,intel:.9,ammo:.4,medkit:.5,flag:1.2,talk:1.4,loot:.1,carry:.1};
 export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=()=>ctx.world.markers,a=new THREE.Vector3(),b=new THREE.Vector3(),f=new THREE.Vector3();
  let list=[],extra=[],used=new Set(),hold=0,cur=null,scan=0,cleared=false,latch=false,hintT=0;
  const key=i=>i.kind+':'+i.id;
@@ -27,10 +27,12 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
   update(dt){const ui=ctx.ui,show=(t,p,o)=>{P.promptText=t;ui?.prompt?.(t,p,o)};if(!input.down('interact'))latch=false;
    if(P.blocked||P.mode==='mantle'||P.binoculars||!P.alive){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=null;hold=0;P.interactProgress=0;return show(null)}
    if(P.mode==='climb')return show(k('Space','Let go'),undefined,{action:'jump'});if(P.mode==='zip')return show(k('Space','Drop'),undefined,{action:'jump'});
+   if(P.carrying){cur=null;hold=0;P.interactProgress=0;if(P._.carry.phase!=='carry')return show(null);if(input.pressed('interact')&&!latch){latch=true;P.putDown();return show(null)}return show(k('E','Put him down'),undefined,{action:'interact'})} // with a body on the shoulder [E] means one thing only
    scan-=dt;if(scan<=0||(cur&&hold<=0)){scan=.06;let best=null,bs=0;for(const i of list){const s=score(i)+(i===cur?.15:0);if(s>bs&&score(i)){bs=s;best=i}}for(const i of extra)if(!i.low){const s=score(i);if(s>bs){bs=s;best=i}}
-    if(!best&&!offer())for(const i of extra)if(i.low){const s=score(i);if(s>bs){bs=s;best=i}} // loot yields to everything else
+    for(const lv of[true,2])if(!best&&!offer())for(const i of extra)if(i.low===lv){const s=score(i);if(s>bs){bs=s;best=i}} // order: mission things, takedown and climbing, loot (low:true), carrying a body (low:2)
     if(best!==cur){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=best;hold=0}}
    if(cur?.low&&offer())cur=null;const td=combat.target,ladder=!cur&&move.climbTarget,zip=!cur&&!ladder&&move.zipTarget;
+   if(cur?.deny){hold=0;P.interactProgress=0;return show('[×] '+cur.deny)}
    if(cur){const press=input.pressed('interact'),down=input.down('interact');
     if(cur.hold){if(down&&!latch)hold+=dt;else if(hold>0)hold=Math.max(0,hold-dt*3);const p=Math.min(1,hold/cur.hold);P.interactProgress=p;if(cur.kind==='flag'&&(down||p>0))ctx.world.raiseFlag?.(p);
      if(p>=1){const i=cur;latch=true;cur=null;hold=0;P.interactProgress=0;use(i);return show(null)}return show(k('E','Hold: '+cur.text.toLowerCase()),p,{action:'interact',hold:true})}

@@ -2,6 +2,23 @@
 
 "Verified" means read in the code (nothing was run). "Estimate" and "assume" mean what they say. Sizes: S = under a day of agent work, M = a few days, L = a week or more (all estimates).
 
+## 0. Build order (decided 2026-12-26)
+
+Each batch ends playable and merged. Items inside a batch touch different files and can run in parallel; batches run in order.
+
+| Batch | Parallel tracks | Why now |
+|---|---|---|
+| 1 | Mines, tripwires, launcher (weapons) / checkpoints and saved results (story, ui, main) / carry and hide bodies (player, ai) / combat stutters (core, actors) | Improves the mission we have; every later mission reuses it |
+| 2 | Missions as data (world, story; blocks everything after it) / imported character models (actors) / more guns and attachments (weapons) | Second mission needs the first; art and guns do not depend on it |
+| 3 | Mission 2 "The Stairs" / one enterable house with breakable windows / radio operator and other enemy types | |
+| 4 | Vehicle prototype in the sandbox (drive, shoot from, enemy drivers) / snow and ski prototype in the sandbox | Both need new movement and AI; prove the fun before building a map |
+| 5 | Mission 3, winter: lift, skiing, snowmobile chase | |
+| 6 | City tiles and streaming; vehicle mission on the wide embankment road; then free roam | Vehicles need long wide roads, which the old town lacks |
+
+**Weapons by mission:** 1 suppressed pistol, rifle, scoped carbine, crossbow, grenades, molotov, mines and tripwires, one launcher to find; 2 shotgun, SMG, attachments found in the level; 3 bolt-action rifle, flare gun; vehicles: mounted machine gun.
+
+**Traps and crafting:** kept, without a crafting menu. Traps are found ready to use or rigged from what is already in the pocket (a grenade plus a tripwire), placed with one key, few at a time. Collecting parts for snares and pit traps only in a forest mission, where it would be the core of that mission rather than a distraction here.
+
 ## 1. Feature scan (single-player only)
 
 FC = Far Cry 3-6, CoD = Call of Duty campaigns, BF = Battlefield campaigns. The series column is general knowledge, not checked game by game.

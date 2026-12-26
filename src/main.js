@@ -12,7 +12,8 @@ const ctx={THREE,renderer,scene,camera,bus,physics,nav:new Nav(physics),input:ne
  difficulty:DIFFICULTY.rebel,settings:{sensitivity:1,fov:75,volume:.8,invertY:false,quality:'high',subtitles:true},stats:{},
  // menu | intro | playing | paused | dead | outro | complete
  setState(s){if(s===ctx.state)return;const prev=ctx.state;ctx.state=s;ctx.input.enabled=s==='playing';if(s==='playing')ctx.input.lock();else if(s!=='intro'&&s!=='outro')ctx.input.unlock();bus.emit('state',{state:s,prev})},
- startMission(d='rebel',{skipIntro=false}={}){ctx.difficulty=DIFFICULTY[d]||DIFFICULTY.rebel;ctx.difficultyId=d;ctx.reset();ctx.setState(skipIntro?'playing':'intro')},
+ // from: a checkpoint (story/checkpoint.js); an unusable one starts the mission afresh
+ startMission(d='rebel',{skipIntro=false,from=null}={}){if(from)d=from.difficulty;ctx.difficulty=DIFFICULTY[d]||DIFFICULTY.rebel;ctx.difficultyId=d;const back=!!from&&!!ctx.story.checkpoint?.resume(from);if(!back)ctx.reset();ctx.setState(skipIntro||back?'playing':'intro')},
  reset(){ctx.stats={kills:0,stealthKills:0,headshots:0,shots:0,hits:0,alarms:0,detected:0,startTime:ctx.time};ctx.timeScale=1;for(const n of ORDER)ctx[n].reset?.();bus.emit('reset')},
  render(){renderer.render(scene,camera)}}; // cine may replace ctx.render to add post-processing
 window.__game=ctx;ctx.desktop=!!window.desktop;ctx.errors=[];addEventListener('error',e=>ctx.errors.push(e.message));addEventListener('unhandledrejection',e=>ctx.errors.push(String(e.reason?.stack||e.reason)));
@@ -21,8 +22,8 @@ async function load(n){if(gym&&n==='world')return(await import('./stubs/gym.js')
 const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
 (async()=>{
  ctx.mats=await loadMatlib(renderer,say);ctx.props=createProps(renderer);
- for(const n of ORDER){say('Loading '+n+'…');ctx[n]=await load(n);if(n==='world'){say('Building collision…');await new Promise(r=>setTimeout(r));physics.build(ctx.world.colliders);await ctx.nav.build(ctx.world.bounds,{onProgress:p=>say('Mapping the streets… '+Math.round(p*100)+'%')})}}
- for(const n of ORDER)await ctx[n].init?.();                     // everything exists now
+ for(const n of ORDER){say('Loading '+n+'…');bus.owner=n;ctx[n]=await load(n);if(n==='world'){say('Building collision…');await new Promise(r=>setTimeout(r));physics.build(ctx.world.colliders);await ctx.nav.build(ctx.world.bounds,{onProgress:p=>say('Mapping the streets… '+Math.round(p*100)+'%')})}}
+ for(const n of ORDER){bus.owner=n;await ctx[n].init?.()}bus.owner=null;                     // everything exists now
  resize();ctx.ready=true;boot.remove();bus.emit('ready');
  if(Q.get('auto'))ctx.startMission(Q.get('diff')||'rebel',{skipIntro:true});else ctx.setState('menu');
  ctx.input.onUnlock=()=>{if(ctx.state==='playing')ctx.setState('paused')};

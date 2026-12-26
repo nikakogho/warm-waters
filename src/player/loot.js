@@ -1,4 +1,5 @@
 // Dropped guns. Each dead soldier leaves his gun where the ragdoll let go of it: walk over it for the ammunition, or [E] to also draw that weapon.
+// With no room for the rounds there is no prompt, so [E] is free for carrying the body. A gun not yet taken travels with a carried body.
 // Enemy gun -> the player's nearest equivalent, in the rounds it takes. Crossbow bolts only come from crates. nade: chance of a grenade on top.
 import {LOOT} from '../weapons/defs.js';
 const NAME={pistol:'pistol',ak:'rifle',carbine:'carbine'},REACH=1.3,SETTLE=1;
@@ -13,7 +14,7 @@ export function createLoot(ctx,P){const{THREE,bus}=ctx,items=[];
  function tell(got){const t=Object.entries(got).map(([k,n])=>'+'+n+' '+(k==='grenade'?'grenade'+(n>1?'s':''):NAME[k]+' round'+(n>1?'s':'')));if(!t.length)return;ctx.ui?.toast?.(t.join(', '),'info');bus.emit('pickup',{kind:'ammo_loot',id:'body',got,scavenged:true,pos:P.pos.clone()})}
  bus.on('enemy:killed',({enemy:e})=>{const L=LOOT[e?.type];if(!L||!e.actor?.rag||items.some(i=>i.enemy===e))return;items.push({enemy:e,actor:e.actor,weapon:L.weapon,n:L.n,nade:Math.random()<(L.nade||0)?1:0,pos:new THREE.Vector3(),body:new THREE.Vector3(),t:0,off:null})});
  return{items,reset(){for(const i of items)i.off?.();items.length=0},
-  update(dt){let got=null;for(let k=items.length-1;k>=0;k--){const i=items[k],r=i.actor.rag;i.t+=dt;if(!i.done){place(i);i.done=r.done}if(!i.done&&i.t<SETTLE)continue;
-    i.off??=P.addInteractable({kind:'loot',id:i.enemy.id,pos:i.pos,radius:2.1,low:true,once:false,text:'Take the '+NAME[i.weapon],enabled:()=>room(i)||ctx.weapons.current.id!==i.weapon,onUse(){const g={};take(i,g);tell(g);ctx.weapons.select(i.weapon)}});
+  update(dt){let got=null;for(let k=items.length-1;k>=0;k--){const i=items[k],r=i.actor.rag;i.t+=dt;if(r.held){i.done=false;i.t=0;continue}if(!r.done)i.done=false;if(!i.done){place(i);i.done=r.done}if(!i.done&&i.t<SETTLE)continue;
+    i.off??=P.addInteractable({kind:'loot',id:i.enemy.id,pos:i.pos,radius:2.1,low:true,once:false,text:'Take the '+NAME[i.weapon],enabled:()=>!P.carrying&&room(i),onUse(){const g={};take(i,g);tell(g);ctx.weapons.select(i.weapon)}});
     if(near(i.pos)||near(i.body))take(i,got||={})}
    if(got)tell(got)}}}

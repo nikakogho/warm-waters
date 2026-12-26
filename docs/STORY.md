@@ -4,7 +4,7 @@ All text lives in `src/story/data.js` (cutscenes, cast, barks, notes, tips) and 
 
 ## Premise
 An alternate present. Three years ago a treaty nobody in Tbilisi remembers signing let the (fictional) 4th "Granit" Brigade in for two weeks, to guard a railway. They stayed. In Abanotubani they shut the sulfur baths to the neighbours, turned the hot main toward one officer's private room, and put anyone who objected in a cage in the bath square. It is an occupation of paperwork, loudspeakers and small humiliations. This morning the neighbours take the quarter back.
-No real leaders, parties, units or insignia. The enemy is an institution; its soldiers are people who would rather be home.
+The occupation is Russian and the game says so: Russian orders on the walls, the Russian flag on the square beside the brigade's own banner, the city renamed "Тифлис" on road signs. The Granit Brigade are mercenaries in Russian service, and invented. No real leaders, parties, units or unit insignia. The enemy is an institution; its soldiers are people who would rather be home.
 
 ## People
 - **Tako (Tamar) Gelashvili, 34, the player.** Pipe fitter under the baths; ex-biathlete, once forty-first in the world (callsign Forty-One), which explains the shooting, the lungs and the modesty. Low, dry voice; short sentences; talks more when nervous. Look: work jacket, dark tied-back hair, rust-red scarf, canvas tool bag. Motive: get her father out, get the hot water on.
