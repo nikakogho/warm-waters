@@ -1,5 +1,5 @@
 // One prompt at a time: whatever is nearest and best centred. Holds show progress. Pickups are one-use.
-const FACE={alarm:1.2,cage:1.2,intel:.9,ammo:.4,medkit:.5,flag:1.2,talk:1.4,power:.8,radio:.6,loot:.1,carry:.1};
+const FACE={alarm:1.2,cage:1.2,intel:.9,ammo:.4,medkit:.5,flag:1.2,talk:1.4,power:.8,radio:.6,loot:.1,carry:.1,tie:1.1};
 export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=()=>ctx.world.markers,a=new THREE.Vector3(),b=new THREE.Vector3(),f=new THREE.Vector3();
  let list=[],extra=[],used=new Set(),hold=0,cur=null,scan=0,cleared=false,latch=false,hintT=0;
  const key=i=>i.kind+':'+i.id;

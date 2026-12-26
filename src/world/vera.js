@@ -103,12 +103,12 @@ function surface(ctx,W,{G,mats},S){const V=(x,z,y=W.heightAt(x,z))=>new THREE.Ve
  // two light volumes: the park's own, baked, and the shelter's, worked out at load. Only one is bound, by where the camera is
  let vol=null;const K=['cineVol','cineVolMin','cineVolInv','cineVolDim','cineVolOn'],take=()=>Object.fromEntries(K.map(k=>[k,GI[k].value?.clone&&k!=='cineVol'?GI[k].value.clone():GI[k].value])),give=s=>{for(const k of K)GI[k].value?.copy&&k!=='cineVol'?GI[k].value.copy(s[k]):GI[k].value=s[k]};let park=null,below=null;
  const swap=on=>{if(vol===on)return;vol=on;N.light.bind(on);if(on){below.cineVol=N.light.tex;give(below)}else give(park)};
- const r0=W.reset,u0=W.update,at=[-4,18],half=150,plain=town({...G.geo,green:[{area:1,pts:[[-112,-102],[48,-102],[98,-70],[98,20],[36,72],[-28,139],[-112,139]]}]},half,...at);
- Object.assign(W,{hooks,mats,navSkip:['water','ceiling'],navAreas:[V(-63,-40),b(30,19)],sector:p=>deep(p)>1.5?1:0,shun:data.shun,beforeNav:()=>D.prep(),under,lightAt:p=>deep(p)>.5?N.light.lightAt(p):-1,powered:()=>N.light.on,ambience:N.ambience,bunker:N.api,shelter:N,edgeText:'The brigade has fenced this side off',
+ const r0=W.reset,u0=W.update,b0=W.beforeNav,s0=W.snapshot,t0=W.restore,at=[-4,18],half=150,plain=town({...G.geo,green:[{area:1,pts:[[-112,-102],[48,-102],[98,-70],[98,20],[36,72],[-28,139],[-112,139]]}]},half,...at);
+ Object.assign(W,{hooks,mats,navSkip:['water','ceiling'],navAreas:[V(-63,-40),b(30,19)],sector:p=>deep(p)>1.5?1:0,shun:data.shun,beforeNav:()=>{b0?.();D.prep()},under,lightAt:p=>deep(p)>.5?N.light.lightAt(p):-1,powered:()=>N.light.on,ambience:N.ambience,bunker:N.api,shelter:N,edgeText:'The brigade has fenced this side off',
   sheets:[{title:MAP.title,half,at,view:{x:-4,z:18,w:264,h:200},keys:['holy','step'],labels:[['Bar',-14.8,21],['Guard hut',-95.8,-5.5],['Playground',-72,-72],['Fountain',-71,103],['Chess Palace',-14,69],['Dog run',35,24]],when:p=>deep(p)<1.5,draw(c,X,Z,k){plain(c,X,Z,k);c.fillStyle='#b9684a';for(const[a,z,d,e]of[[-97.8,-2.8,4,4],[-20.8,16.2,12,9]])c.fillRect(X(a),Z(z),d*k,e*k)}},
    {title:['Shelter','თავშესაფარი'],half:60,at:[46,18],view:{x:46,z:17,w:100,h:76},span:20,labels:[['Way in',2.2,16.4],['Control',21.8,12],['Announcer',30.6,15.4],['Diesel',44,27.4],['Filters',19,24.8],['Tunnel',78,3],['Classroom',55.6,27.4]],when:p=>deep(p)>=1.5,known:()=>N.mapped,draw:drawPlan}],
   init(){park=take();N.init();below=take();vol=true;swap(false)},
-  snapshot:()=>N.snapshot(),restore:s=>N.restore(s),
+  snapshot:()=>({...s0(),...N.snapshot()}),restore(s){t0(s);N.restore(s)},
   reset(){r0();N.reset()},
   update(dt,raw){u0(dt,raw);swap(under()>.02);N.update(dt,raw,under())},
   lateUpdate(dt,raw){N.lateUpdate(dt,raw)}});

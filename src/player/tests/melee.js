@@ -8,6 +8,7 @@ export async function run(g){const{THREE,input,player:P,ai}=g,V=(x,y,z)=>new THR
  const spot=flat(),man=(type='rifleman')=>{const e=ai.enemies.find(e=>e.alive&&!e.keep&&e.type===type);e.keep=true;return e};
  const meet=(e,{d=1.5,fight=true}={})=>{input.clear();ev.length=0;P._.combat.reset();P.mode='walk';P.blocked=false;P.cam=null;P.health=100;P.teleport(V(spot.x,spot.y+.03,spot.z+d),0);P.pitch=0;e.pos.set(spot.x,spot.y,spot.z);e.gy=spot.y;e.eye.copy(e.pos).y+=1.6;e.path=null;e.health=e.maxHealth;e.gripCd=0;e.open=0;e.stagger=0;e.reload=0;e.yaw=fight?Math.PI:0;if(fight){A.P.pos.copy(P.pos);e.lastSeen=e.mem.t=A.t;e.mem.pos.copy(P.pos);e.mem.known=true;A.report(e);e.sees=1;e.pt=.1}e.actor.root.position.copy(e.pos);step(1/60);if(fight){e.sees=1;e.stagger=0}};
  const tap=(s,f)=>{let n=0;step(s,()=>{f?.();if(++n%9===0)input.tap('melee')})},done=e=>{if(e.alive)ai.kill(e,{by:'player',weapon:'ak',part:'body'});step(.3);e.keep=false};
+ const will=g.mission.surrender;g.mission.surrender=0; // nobody gives up here: tests/surrender.js
  try{P.godMode=false;step(1.5);
   {const e=man();meet(e);e.reload=3;let n=0;const h=e.health;input.tap('melee');step(.1);const cut=h-e.health,sl=P.shoveT>0;log('slash cuts, no struggle while he reloads',cut>30&&cut<45&&sl&&!ev.length,[cut,ev]);n=1;while(e.alive&&n<9){e.reload=3;step(.5);e.pos.set(P.pos.x,P.pos.y,P.pos.z-1.4);input.tap('melee');step(.05);n++}log('three cuts kill',!e.alive&&n===3,n);done(e)}
   {const e=man();meet(e);wild=0;input.tap('melee');step(.05);const md=P.mode;step(.3);log('struggle starts',md==='struggle'&&/rifle/.test(pr||'')&&ev[0]==='start'&&e.held,[md,pr,ev]);const d=Math.hypot(P.pos.x-e.pos.x,P.pos.z-e.pos.z);let t=0;tap(4,()=>{if(P.mode==='struggle')t+=1/60});
@@ -22,4 +23,4 @@ export async function run(g){const{THREE,input,player:P,ai}=g,V=(x,y,z)=>new THR
   {const e=man();meet(e);input.tap('melee');step(.3);ai.kill(e,{by:'player',weapon:'explosion',part:'body'});step(.1);log('he dies in the middle: free again',P.mode==='walk'&&!P.blocked&&!P.cam&&!P.grip,[P.mode]);done(e)}
   {const e=man();meet(e);input.tap('melee');step(.3);const m=P.mode;g.startMission('rebel',{skipIntro:true});step(.3);log('restart in the middle',m==='struggle'&&P.mode==='walk'&&!P.blocked&&!P.grip&&!ai.enemies.some(e=>e.held),[m,P.mode])}
  }catch(e){out.push('FAIL threw '+e.stack)}
- input.clear();ai.update=au;g.ui.prompt=up;g.render=draw;for(const f of off)f?.();return out}
+ if(will===undefined)delete g.mission.surrender;else g.mission.surrender=will;input.clear();ai.update=au;g.ui.prompt=up;g.render=draw;for(const f of off)f?.();return out}
