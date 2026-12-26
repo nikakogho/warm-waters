@@ -1,6 +1,6 @@
 // Cinematography & lighting. See docs/CONTRACT.md. Test any shot with cine.frame(id,t) (ids: menu, intro and outro shot ids; t 0..1).
 import * as THREE from 'three';
-import {patchFog,SUN} from './look.js';
+import {patchFog,SUN,LOOK} from './look.js';import {MAP} from '../world/maps/index.js';
 import {patchLighting,loadVolume} from './gi.js';
 import {createMirror} from './mirror.js';
 import {createSky,createLights} from './sky.js';
@@ -13,7 +13,7 @@ import {gondola} from './gondola.js';
 patchFog();patchLighting();                                    // before any material compiles
 export async function create(ctx){
  const {renderer:R,scene,camera:cam,bus}=ctx,bg=new THREE.Scene(),clouds=await new THREE.TextureLoader().loadAsync('assets/cine/clouds.webp').then(t=>{t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t}).catch(()=>null);
- if(new URLSearchParams(location.search).get('gi')!=='0')await loadVolume('assets/gi.bin');
+ if(new URLSearchParams(location.search).get('gi')!=='0')await loadVolume(MAP.gi);
  const sky=createSky(ctx,bg,clouds),lights=createLights(ctx,bg),fx=createCamFx(ctx),post=createPost(ctx,bg);
  let vap,dir,back,warm=0,warmTo=0,hurt=0,clock=0,skip=0,scale=0;const P=new THREE.Vector3(),F=new THREE.Vector3(),LP=new THREE.Vector3(1e9,0,0),LF=new THREE.Vector3();
  const mirror=createMirror(bg);post.mirror=(r,far)=>mirror(r,far,post.o.mirror||0);post.cascades=lights.casc;
@@ -25,7 +25,7 @@ export async function create(ctx){
   const sh=lights.sun.shadow,every=post.o.casc>2&&post.quality!=='medium'||post.cut;sh.autoUpdate=false;if(every||(skip^=1)){lights.casc.update(cam,post.o.dist);sh.needsUpdate=true}
   const f=dir?.playing?dir.focusDist:0;post.dof.amount=f?Math.min(.007,.035/f):0;post.dof.focus=f||10;post.render(dt||.016);fx.restore()};
  const o={shake:fx.shake,kick:fx.kick,focus:fx.focus,slowmo:fx.slowmo,sky,lights,post,fx,bg,SUN,
-  init(){lights.claim();back=createBackdrop(ctx,bg,ctx.world.farInner||330);vap=createVapour(ctx,bg,farHeight);scene.add(gondola());dir=createDirector(ctx,o);o.director=dir;o.vapour=vap;
+  init(){lights.claim();back=createBackdrop(ctx,bg,ctx.world.farInner||330,MAP.farAt);vap=createVapour(ctx,bg,farHeight);scene.add(gondola());dir=createDirector(ctx,o);o.director=dir;o.vapour=vap;
    setQ();
    bus.on('resize',()=>{post.resize()});bus.on('settings',setQ);
    bus.on('explosion',({pos,radius=6})=>{if(!pos||ctx.state==='menu'||ctx.state==='loading')return;const d=pos.distanceTo(cam.getWorldPosition(P)),k=Math.max(0,1-d/(radius*7));if(k<=0)return;fx.shake(.25+1.1*k*k,.35+.75*k);F.copy(pos).sub(P).applyQuaternion(cam.quaternion.clone().invert());fx.kick(.05*k,0,(F.x>0?-1:1)*.05*k);if(d<radius*1.5)hurt=Math.max(hurt,.5)});
@@ -40,7 +40,7 @@ export async function create(ctx){
    if(ctx.state==='dead')fx.deathCam(rawDt);else dir.update(rawDt);
    warm+=(warmTo-warm)*Math.min(1,rawDt*.35);lights.warm(warm);sky.uniforms.warm.value=warm;
    hurt=Math.max(0,hurt-rawDt*1.9);const pl=ctx.player,u=post.u;if(u){u.time.value=(u.time.value+rawDt)%97;u.hurt.value=hurt;
-    const inGame=['playing','dead','paused'].includes(ctx.state),hp=pl?pl.health/pl.maxHealth:1,low=!inGame?0:ctx.state==='dead'?1:THREE.MathUtils.clamp((.38-hp)/.38,0,1);u.low.value+=(low-u.low.value)*Math.min(1,rawDt*3);u.sat.value=1+.05*warm}
+    const inGame=['playing','dead','paused'].includes(ctx.state),hp=pl?pl.health/pl.maxHealth:1,low=!inGame?0:ctx.state==='dead'?1:THREE.MathUtils.clamp((.38-hp)/.38,0,1);u.low.value+=(low-u.low.value)*Math.min(1,rawDt*3);u.sat.value=(1+.05*warm)*LOOK.sat}
    vap.update(clock);vap.steam.u.amount.value=dir.steam},
   frame(id,t=0){return dir.frame(id,t)}};
  return o}

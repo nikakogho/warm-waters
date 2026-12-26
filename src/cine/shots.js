@@ -76,5 +76,9 @@ export function createShots(ctx,cine,D){
 
  // ---- slow menu backdrop: drifting high over the overlook, city and river beyond
  S.menu={cam(t,k,pos,look,D){const a=t*.021,s=Math.sin(a),c=Math.cos(a*.7);pos.set(-112+16*s,63+3*c,34-12*s);look.set(-52+16*s,38+2*c,-150);D.fov=48},enter(){D.focus=V(-40,20,0);D.focusExt=130}};
+ if(A.menu)S.menu={cam(t,k,pos,look,D){const a=t*.02;pos.copy(A.menu.pos).add(V(9*Math.sin(a),2.5*Math.cos(a*.7),6*Math.sin(a*.8)));look.copy(A.menu.look).add(V(9*Math.sin(a*.9),0,0));D.fov=50},enter(){D.focus=A.menu.look.clone();D.focusExt=130}};
+ // plain camera moves between places of the map: anchor 'at:name'; the shot data adds dolly [x,y,z] in metres, fov [from,to] and cast [{type,look,at,to,anim}]
+ for(const k in A)S['at:'+k]={enter(s){const p=A[k].pos,l=A[k].look,d=V(...s.dolly||[0,0,0]),[f0,f1]=s.fov||[46,42];D.focus=l.clone();D.focusExt=60;this.cam=path([[0,p.clone(),l.clone(),f0],[1,p.clone().add(d),l.clone().addScaledVector(d,.25),f1]]);
+   for(const c of s.cast||[]){const q=V(c.at[0],0,c.at[1]);q.y=gy(q.x,q.z,l.y+3);const a=D.spawn(c.type,{look:c.look,seed:c.at[0]*7|0},q,face(q,V(c.to[0],0,c.to[1])));a.setWeaponVisible?.(false);a.play?.(c.anim||'idle')}}};
  const L=(id,seconds)=>({id,seconds,lines:[]});
  return{shots:S,fallback:{intro:[L('river',9),L('domes',9),L('church',8),L('overlook',9)],outro:[L('flag',8),L('supra',8),L('bridge',6)]}}}
