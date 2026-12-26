@@ -3,17 +3,21 @@ import {MeshBVH} from 'three-mesh-bvh';
 // Static world collision. World passes collider meshes; userData.surface tags them (stone,brick,wood,metal,dirt,grass,water,glass,plaster).
 const v1=new THREE.Vector3(),v2=new THREE.Vector3(),seg=new THREE.Line3(),box=new THREE.Box3(),ray=new THREE.Ray();
 export class Physics{
- build(meshes){const pos=[],surf=[];this.surfaces=[];
+ build(meshes){const pos=[],surf=[];this.surfaces=[];this.parts=new Map();this.partOf=new Map();
   for(const m of meshes){m.updateWorldMatrix(true,false);const g=m.geometry,p=g.attributes.position,ix=g.index,n=ix?ix.count:p.count;
    const mats=[];if(m.isInstancedMesh){const t=new THREE.Matrix4();for(let i=0;i<m.count;i++){m.getMatrixAt(i,t);mats.push(m.matrixWorld.clone().multiply(t))}}else mats.push(m.matrixWorld);
-   let s=this.surfaces.indexOf(m.userData.surface||'stone');if(s<0)s=this.surfaces.push(m.userData.surface||'stone')-1;
-   for(const M of mats){for(let i=0;i<n;i++){v1.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(M);pos.push(v1.x,v1.y,v1.z)}for(let i=0;i<n/3;i++)surf.push(s)}}
+   let s=this.surfaces.indexOf(m.userData.surface||'stone');if(s<0)s=this.surfaces.push(m.userData.surface||'stone')-1;const part=m.userData.part,first=surf.length;
+   for(const M of mats){for(let i=0;i<n;i++){v1.fromBufferAttribute(p,ix?ix.getX(i):i).applyMatrix4(M);pos.push(v1.x,v1.y,v1.z)}for(let i=0;i<n/3;i++)surf.push(s)}if(part){this.parts.set(part,{first,n:surf.length-first,keep:Float32Array.from(pos.slice(first*9)),on:true});for(let i=first;i<surf.length;i++)this.partOf.set(i,part)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));
   this.surf=surf;this.bvh=new MeshBVH(g,{indirect:true});this.geometry=g}
  raycast(o,d,max=500){ray.origin.copy(o);ray.direction.copy(d).normalize();const h=this.bvh.raycastFirst(ray,THREE.DoubleSide,0,max);
-  if(!h)return null;const n=h.face.normal.clone();if(n.dot(ray.direction)>0)n.negate();return{point:h.point.clone(),normal:n,distance:h.distance,surface:this.surfaces[this.surf[h.faceIndex]]}}
+  if(!h)return null;const n=h.face.normal.clone();if(n.dot(ray.direction)>0)n.negate();return{point:h.point.clone(),normal:n,distance:h.distance,surface:this.surfaces[this.surf[h.faceIndex]],part:this.partOf.get(h.faceIndex)}}
+ // Named parts (window panes) can be switched off: their triangles move far away, the tree stays as it is.
+ setPart(id,on){const p=this.parts.get(id);if(!p||p.on===on)return;p.on=on;const a=this.geometry.attributes.position.array;for(let i=0;i<p.keep.length;i++)a[p.first*9+i]=on?p.keep[i]:i%3===1?-9999:p.keep[i]*0}
+ // like raycast, for things that fly through glass: breaks panes on the way (world sets onGlass) and reports what lies behind
+ shot(o,d,max=500){for(let i=0;i<6;i++){const h=this.raycast(o,d,max);if(!h?.part||!this.onGlass?.(h.part,h.point))return h}return this.raycast(o,d,max)}
  raycastAll(o,d,max=500){ray.origin.copy(o);ray.direction.copy(d).normalize();return this.bvh.raycast(ray,THREE.DoubleSide,0,max).sort((a,b)=>a.distance-b.distance)}
- lineOfSight(a,b){v2.subVectors(b,a);const l=v2.length();if(l<.01)return true;ray.origin.copy(a);ray.direction.copy(v2).divideScalar(l);return !this.bvh.raycastFirst(ray,THREE.DoubleSide,0,l-.05)}
+ lineOfSight(a,b){v2.subVectors(b,a);const l=v2.length();if(l<.01)return true;ray.origin.copy(a);ray.direction.copy(v2).divideScalar(l);const h=this.bvh.raycastFirst(ray,THREE.DoubleSide,0,l-.05);if(!h)return true;if(!this.partOf.has(h.faceIndex))return false;return !this.bvh.raycast(ray,THREE.DoubleSide,0,l-.05).some(q=>!this.partOf.has(q.faceIndex))} // sight passes window glass
  groundAt(x,z,fromY=300){return this.raycast(new THREE.Vector3(x,fromY,z),new THREE.Vector3(0,-1,0),600)}
  // pos = feet. Mutates pos and vel. Caller applies gravity. Returns {grounded,normal,surface,hitWall}
  moveCapsule(pos,vel,r,h,dt,step=.45){const steps=Math.min(8,Math.max(1,Math.ceil(vel.length()*dt/(r*.5))));let res={grounded:false,normal:null,hitWall:false};

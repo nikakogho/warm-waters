@@ -27,7 +27,7 @@ async function load(n){if(gym&&n==='world')return(await import(drive?'./stubs/dr
 const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
 (async()=>{
  ctx.mats=await loadMatlib(renderer,say);ctx.props=createProps(renderer);
- for(const n of ORDER){say('Loading '+n+'…');bus.owner=n;ctx[n]=await load(n);if(n==='world'){say('Building collision…');await new Promise(r=>setTimeout(r));physics.build(ctx.world.colliders);await ctx.nav.build(ctx.world.bounds,{onProgress:p=>say('Mapping the streets… '+Math.round(p*100)+'%')})}}
+ for(const n of ORDER){say('Loading '+n+'…');bus.owner=n;ctx[n]=await load(n);if(n==='world'){say('Building collision…');await new Promise(r=>setTimeout(r));physics.build(ctx.world.colliders);await ctx.nav.build(ctx.world.bounds,{links:ctx.world.navLinks,onProgress:p=>say('Mapping the streets… '+Math.round(p*100)+'%')})}}
  for(const n of ORDER){bus.owner=n;await ctx[n].init?.()}bus.owner=null;                     // everything exists now
  resize();ctx.ready=true;boot.remove();bus.emit('ready');
  if(launch){ctx.startMission(launch.difficulty,launch);if(ctx.state==='playing')ctx.setState('paused')} // no key was pressed on this page yet, so the first thing he does is press Resume

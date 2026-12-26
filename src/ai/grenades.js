@@ -10,7 +10,7 @@ export class Grenades{
   if(A.level==='combat'&&S.known){if(!this.anchor||d2(this.anchor,S.pos)>5){this.anchor=(this.anchor||new Vector3()).copy(S.pos);this.camp=0}else this.camp+=dt}else this.camp=0;
   if(this.left>0&&this.cd<=0&&this.camp>9&&A.t-S.t<14)this.tryThrow();
   for(let i=this.live.length-1;i>=0;i--){const g=this.live[i];g.fuse-=dt;
-   if(!g.rest){g.vel.y-=11*dt;d.copy(g.vel).multiplyScalar(dt);const L=d.length();const h=L>1e-4&&A.ctx.physics.raycast(g.pos,d,L+.08);
+   if(!g.rest){g.vel.y-=11*dt;d.copy(g.vel).multiplyScalar(dt);const L=d.length();const h=L>1e-4&&A.ctx.physics.shot(g.pos,d,L+.08);
     if(h){g.pos.copy(h.point).addScaledVector(h.normal,.09);const vn=g.vel.dot(h.normal);g.vel.addScaledVector(h.normal,-1.35*vn).multiplyScalar(.5);if(Math.abs(vn)>1)A.ctx.audio.playAt?.('grenade_bounce',g.pos,{volume:.7});if(g.vel.length()<.5&&h.normal.y>.6)g.rest=true}else g.pos.add(d)}
    g.mesh.position.copy(g.pos);
    if(g.fuse<=0){g.mesh.removeFromParent();this.live.splice(i,1);A.ownBlast=true;A.ctx.weapons.explode?.(g.pos.clone(),5.5,80*A.D.enemyDamage,{by:'enemy'});A.ownBlast=false}}}

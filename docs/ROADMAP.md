@@ -203,5 +203,10 @@ Verified: about 1.1 MB of source and tools, of which 210 KB is src/cine/far-data
 ## Batch 3 status (branch `batch-3`, 2026-12-26)
 Owner's wishes added: more detailed faraway buildings outside the play area; cheap variety among play-area houses (walls, doors, windows); correct door heights; posters never across doors.
 - Done: doors stand on the highest ground across their width with a step below, heads level with the windows (`house()` in buildings.js). Each entry of `G.faces` now has `open`, `clear(u0,u1,y0,y1)` and `door(u,r)`: use them for anything hung on or stood against a wall.
-- Next, in order: (1) house variety: arched windows, surrounds, corner stones, painted plinths, two-tone fronts, grilles, boarded windows, canopies, drain and gas pipes, more door types; use `hash`, not the `r()` stream, so heights and routes stay the same. (2) Faraway buildings (`far.js`, `cine/backdrop.js`): real relief on the nearest ring, per-window variation further out. (3) Mission 2 "The Stairs": per-map modules in `src/world/maps`, first map unchanged. (4) First enterable house with breakable windows. (5) Full checks, new view references, merge.
-- (2) and (3) can run in parallel with (1); none of them has any code yet.
+- Done: house variety (per-house character from `hash` in `house()`), steps under doors that follow the slope, windows with a room behind the glass.
+- Done: first enterable house (building 622 at the south post, `houseOpts` in landmarks.js; `interior.js`, `glass.js`; test `tests/house.js`). `physics.shot()` is for things that fly through glass, `physics.setPart()` switches a named collider, `lineOfSight` passes glass, `nav.link()` joins the two sides of a doorway.
+- In progress by helpers: faraway buildings; Mission 2 "The Stairs" with per-map modules.
+- Then: supplies or a guard inside the house, full checks, new view references, merge.
+
+## Owner's next mission: Vera Park and the bunker (2026-12-26)
+Soldiers hold Vera Park. Take out a few quietly, find the ordinary-looking, barely locked door in the bar, climb down a very long ladder in the middle of the park into a dark Soviet bunker, and liberate it. Realistic-ish look; the player gets a flashlight. Reference and layout: docs/missions/vera-bunker.md (being written from the owner's video). Comes as the third mission; the winter and skiing mission follows. Needs its own map data download (ask first).

@@ -9,7 +9,9 @@ const BATH5=[[6.3,-47.5],[4.5,-34.9],[4,-35],[2.6,-24.1],[1.2,-24.2],[.9,-21.6],
 const extent=(G,P)=>{let hi=-1e9,lo=1e9;for(let i=0;i<P.length;i++){const a=P[i],b=P[(i+1)%P.length];for(let t=0;t<1;t+=.2){const y=G.heightAt(lerp(a[0],b[0],t),lerp(a[1],b[1],t));hi=Math.max(hi,y);lo=Math.min(lo,y)}}return[lo,hi]};
 export function prepare(G){const by=id=>G.blds.find(b=>b.id===id),deck=(P,y)=>G.decks.push({in:(x,z)=>inside(P,x,z),y});
  G.by=by;const R=by(621).poly,E=by(623).poly;const yr=G.yRoyal=Math.max(3.1,G.heightAt(3,8)+2),ye=G.yErekle=Math.max(4.3,G.heightAt(2.6,34)+2);deck(R,yr);deck(E,ye);
- G.houseOpts={628:{floors:2,bal:0,flat:false},654:{floors:2,flat:true,noBal:true,ph:.36},651:{floors:2},632:{floors:2},653:{floors:2}};
+ G.houseOpts={628:{floors:2,bal:0,flat:false},654:{floors:2,flat:true,noBal:true,ph:.36},651:{floors:2},632:{floors:2},653:{floors:2},
+  // the house you can enter, at the south post: two rooms, a front door on the lane, a back door to the south
+  622:{enter:{back:5,part:[[7.3,50.62],[13.9,50.62],4.3,1.25],put:K=>{K.table(9.1,53.5,.12);K.chair(9.1,54.5,3.1);K.chair(8.1,53.2,1.3);K.rug(9.3,53.5,0,2.2,2.6);K.stove(13.2,51.1,-Math.PI/2,2.7);K.shelf(13.2,54.2,-Math.PI/2);K.picture(9.4,1.45,50.72,0,.7,.5,0x5a7a8a);K.lamp(9.3,53.4,K.y+2.78);K.bed(13.7,47.95,0);K.cupboard(11.9,47.25,0);K.rug(10.4,48.7,Math.PI/2,1.4,2.2);K.lamp(10.5,48.7,K.y+2.78);K.picture(9.3,1.4,50.52,Math.PI,.5,.65,0x8a5a3a);K.chair(8.2,47.7,.5);K.put('wicker_basket_01',7.9,K.y,55.6,1,1.2);K.put('potted_plant_02',12.9,K.y,55.6,1,.8)}}}};
  G.TOWER={x:-22.5,z:-14.5,h:4.3};G.TOWER.y=G.heightAt(-22.5,-14.5)+4.3;G.decks.push({in:(x,z)=>Math.abs(x-G.TOWER.x)<1.4&&Math.abs(z-G.TOWER.z)<1.4,y:G.TOWER.y});
  G.spots={sniper:[6.4,41.5],roofA:[12.5,3],roofB:[25,12],roofAmmo:[24.4,-7],roofIntel:[25.3,3.5]};
  // steps down into the stream channel on the quiet side of each bridge
