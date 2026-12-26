@@ -8,9 +8,9 @@ export default{id:'baths',title:'Warm Water',ka:'თბილი წყალი
   {id:'north2',type:'rifleman',at:'tower',look:[-18,-60]},
   {id:'east1',type:'rifleman',at:[33.5,-16],look:[60,6],patrol:[[41.5,-12],[23.5,-16]]},
   {id:'flagHeavy',type:'heavy',at:[-15.5,-9],look:[-16,-40]},
-  {id:'officer',type:'officer',at:[-15.5,4],look:[-10,20],patrol:[[-14,16],[-15,-3]]},
+  {id:'officer',type:'officer',as:{towel:true},at:[-15.5,4],look:[-10,20],patrol:[[-14,16],[-15,-3]]},
   {id:'square1',type:'rifleman',at:[11.5,-18],look:[9,-14],patrol:[[-13,8],[-12.5,22]]},
-  {id:'cageGuard',type:'rifleman',at:[-13.5,37],look:[-10,20],patrol:[[-13.4,29.8],[-13.5,43]]},
+  {id:'cageGuard',type:'rifleman',as:'kruchin',at:[-13.5,37],look:[-10,20],patrol:[[-13.4,29.8],[-13.5,43]]},
   {id:'southHeavy',type:'heavy',at:[-10.5,51],look:[6,70],patrol:[[3,52.5],[-12,46]]},
   {id:'sniper',type:'sniper',at:'sniper',look:[0,60]},
   {id:'roof',type:'rifleman',at:'roofA',look:[-14,10],patrol:['roofB']},
@@ -43,4 +43,4 @@ export default{id:'baths',title:'Warm Water',ka:'თბილი წყალი
   {id:'fast',name:'Before breakfast',text:'Finish in under 12 minutes.',under:12*60},
   {id:'partisan',name:'The hard way',text:'Finish on Partisan.'}],
  // ---- words
- text,radio:RADIO,places:PLACES,talk:TALK,ranks:RANKS,pa:{speaker:'Major Belsky',by:'officer',lines:PA,alarm:PA_ALARM},won:['Abanotubani is free','აბანოთუბანი თავისუფალია']};
+ text,radio:RADIO,places:PLACES,talk:TALK,ranks:RANKS,cage:{who:'cageGuard',seen:'cageSeen'},pa:{speaker:'Major Belsky',by:'officer',lines:PA,alarm:PA_ALARM},won:['Abanotubani is free','აბანოთუბანი თავისუფალია']};

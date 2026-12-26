@@ -3,12 +3,12 @@
 const N='Nanuli',T='Tako',O='Otar',L='Luka',Z='Zaira',B='Major Belsky';
 export const RADIO={
  // mission spine
- start:{p:4,v:[[[N,'I have the kettle on and the good chair. Binoculars first, Tako. Count them before they count you.'],[T,'You sound like my coach.'],[N,'Your coach had a worse view.']]]},
+ start:{p:4,v:[[[N,'I have the kettle on and the good chair. Binoculars first, child. Count them before they count you.'],[T,'You sound like my coach.'],[N,'Your coach had a worse view.']]]},
  restart:{p:4,v:[[[N,'Again, from the wall. Binoculars first.']],[[N,'I\'m still here. The tea is not as good, but I\'m still here.']],[[N,'Take your time. They\'re not going anywhere, that\'s the whole problem.']]]},
  firstTag:{p:3,once:1,ttl:4,v:[[[N,'Good, I\'ve got him written down.']]]},
  tagSniper:{p:3,once:1,ttl:8,v:[[[N,'That one has a long rifle and a chair. Stay out of his street.']]]},
  tagHeavy:{p:3,once:1,ttl:8,v:[[[N,'The big one is wearing half a car. Go for the head, or go around.']]]},
- tagOfficer:{p:3,once:1,ttl:8,v:[[[N,'There\'s our Major. Look how he folds that towel.'],[T,'I see him.']]]},
+ tagOfficer:{p:3,once:1,ttl:8,v:[[[N,'That\'s the Major\'s adjutant. Look how he folds that towel.'],[T,'And the Major?'],[N,'Behind his blinds. He doesn\'t like to watch.']]]},
  scouted:{p:4,v:[[[N,'That will do. Three ways down: the wall stairs, the lanes by the mosque, or the gorge. The gorge is the quiet one.'],[T,'And the wet one.']]]},
  scoutSkipped:{p:4,v:[[[N,'Going already? Fine. I\'ll count, you walk.']]]},
  allTagged:{p:3,once:1,v:[[[N,'That\'s every one I know about. I\'ve run out of envelope.']]]},
@@ -29,17 +29,18 @@ export const RADIO={
  lost:{p:4,cool:35,ttl:6,v:[[[N,'They\'ve lost you. Stay lost.']],[[N,'They\'re walking back. Let them.']],[[N,'It\'s gone quiet. Are you all right?'],[T,'Ask me later.']]]},
  grenade:{p:3,cool:90,ttl:4,v:[[[N,'I felt that in the teacups.']],[[N,'Mind the domes. They\'re older than both of us.']]]},
  manyKills:{p:3,once:1,ttl:6,v:[[[N,'Tako. Slow down a little.'],[T,'I\'m trying.']]]},
- officerDown:{p:4,ttl:10,v:[[[N,'The Major\'s down. The loudspeaker has gone quiet.'],[T,'Yes.'],[N,'Finish it and come home.']]]},
- lowHealth:{p:5,cool:45,ttl:3,v:[[[N,'You\'re hurt. Bandage it, now.']],[[N,'I can hear you breathing. Find a doorway and patch yourself up.']],[[N,'Tako. Sit down somewhere and stop bleeding.']]]},
+ officerDown:{p:4,ttl:10,v:[[[N,'The adjutant\'s down. The loudspeaker has gone quiet.'],[T,'And Belsky?'],[N,'His car left by the river road. He took the ink.']]]},
+ lowHealth:{p:5,cool:45,ttl:3,v:[[[N,'You\'re hurt, child. Bandage it, now.']],[[N,'I can hear you breathing. Find a doorway and patch yourself up.']],[[N,'Tako. Sit down somewhere and stop bleeding.']]]},
+ cageSeen:{p:3,once:1,ttl:10,v:[[[N,'The grey coat by the cage is Kruchin. He kicks the bucket out from under your father.'],[T,'And the others?'],[N,'They look at the river. They\'ve become very good at the river.']]]},
  // optional work
  alarmCutFirst:{p:4,v:[[[T,'One box cut.'],[N,'Good. The other one has the same wire. They have a budget.']]]},
  alarmCutAll:{p:4,v:[[[T,'That\'s the last alarm box.'],[N,'Now they can shout all they like. It\'s a good city for shouting.']]]},
  alarm:{p:5,v:[[[N,'That\'s the alarm. Trucks on the embankment, Tako. You have a minute, maybe.']]]},
  reinforcements:{p:5,cool:20,v:[[[N,'They\'re here. I can see headlights and a lot of boots.']],[[N,'More of them. Put a wall between you.']]]},
- otarFree:{p:4,v:[[[O,'You\'re thin.'],[T,'Hello, Papa.'],[O,'Did you see my mitt? They took my mitt.']]]},
- lukaFree:{p:4,v:[[[L,'Is it over? No. All right. Is my bassoon...'],[T,'Go. Stay low.'],[L,'It\'s in the guardroom. I\'ll come back for it.']]]},
+ otarFree:{p:4,v:[[[O,'You\'re thin.'],[T,'Papa. Your eye.'],[O,'I fell on a sergeant. Did you see my mitt? They took my mitt.']]]},
+ lukaFree:{p:4,v:[[[L,'Is he gone? The one in grey?'],[T,'Go. Stay low.'],[L,'I signed something. Tell them I signed it. Is my bassoon...'],[T,'Later, Luka. Go.']]]},
  zairaFree:{p:4,v:[[[Z,'Is that my tablecloth in your bag?'],[T,'Keep your head down, Zaira.'],[Z,'The good one?']]]},
- captivesAll:{p:4,ttl:25,v:[[[N,'All of them out. I\'m going to put more water in the kettle. It\'s nothing, I have something in my eye.']]]},
+ captivesAll:{p:4,ttl:25,v:[[[N,'Three out. There were eleven names on that cage since New Year. I\'m going to put more water in the kettle.']]]},
  intelAll:{p:3,ttl:20,v:[[[N,'That\'s all their paperwork. I\'ll read it to the courtyard. With voices.']]]},
  // nudges when nothing happens for a while
  nagScout:{p:1,cool:60,v:[[[N,'Tag three of them through the binoculars and I\'ll keep track from here.']],[[N,'It\'s a lovely view. It was also lovely before the garrison.']]]},
@@ -63,6 +64,7 @@ export const PA=[
  'Whoever is feeding the cat is asked to stop. The cat has been informed.',
  'The hot water will be restored to residents following a review. The review has not been scheduled.',
  'Good morning again. Backgammon with detainees is not permitted. Losing to them is not permitted either.',
+ 'A resident has complained about shouting near the bath square. The resident has since withdrawn the complaint, and moved.',
  'Would the person singing in the second courtyard please finish the song or not begin it.'];
 export const PA_ALARM='This is Major Belsky. All posts, stay calm, stay in pairs. Residents, please remain indoors. Please.';
 // Overheard while undetected. Lines are [who, text]; who indexes the enemies involved. One-person entries are muttering or a phone.
@@ -73,6 +75,14 @@ export const TALK=[
  {id:'supra',n:2,l:[[0,'I got invited to a dinner. Up those stairs, the blue door.'],[1,'You went?'],[0,'I went to check papers. They gave me a chair.'],[1,'And the papers?'],[0,'Six hours. Nine toasts. One was to my mother. They don\'t know my mother.'],[1,'Don\'t put that in the log.'],[0,'I cried a bit.'],[1,'Really don\'t put that in the log.']]},
  {id:'balcony',n:2,l:[[0,'That old woman is on her balcony again.'],[1,'She\'s hanging washing.'],[0,'It\'s the same shirt. She\'s hung it four times since midnight.'],[1,'Maybe it\'s still wet.'],[0,'She waved at me. By name.']]},
  {id:'bath',n:2,l:[[0,'You ever been in? The baths?'],[1,'Officers only.'],[0,'My first week, before the order. An old man scrubbed me. I lost a layer. I felt about nine years old.'],[1,'Was it worth it?'],[0,'I\'ve been trying to get arrested by him ever since.']]},
+ // who: the soldier who must be person 0
+ {id:'standing',who:'cageGuard',n:2,l:[[0,'Up. Did I say sit? Up!'],[1,'He\'s sixty-seven, Sergeant. He\'s been standing since midnight.'],[0,'Would you like to stand with him?'],[1,'No, Sergeant.'],[0,'Then what do you see over there?'],[1,'The river, Sergeant.']]},
+ {id:'hush',n:2,l:[[0,'So the old man throws a double six, and he looks at me, and he says...'],[1,'Shh. Kruchin.'],[0,'Good evening, Sergeant.'],[1,'Good evening, Sergeant.'],[1,'He\'s gone. What did the old man say?'],[0,'Nothing. I forget.']]},
+ {id:'reeds',who:'cageGuard',n:2,l:[[0,'The student had little reeds for his pipe. In a box. I broke them.'],[1,'All of them?'],[0,'One by one. He counted. Out loud, I made him.'],[1,'Ah.'],[0,'You\'re not laughing.'],[1,'No, no. It\'s funny.']]},
+ {id:'soup',n:2,l:[[0,'Where does their soup go?'],[1,'Down the drain. Kruchin reads them the menu first.'],[0,'Somebody should say something.'],[1,'Somebody should.'],[0,'Cold tonight.'],[1,'Very cold.']]},
+ {id:'fork',n:2,l:[[0,'Is he coming today?'],[1,'Who?'],[0,'With the fork. The Colonel.'],[1,'Don\'t say it out here.'],[0,'The cage goes quiet when they hear it.'],[1,'So do we.']]},
+ {id:'beans',n:2,l:[[0,'Twenty to twelve again. Beans.'],[1,'On the radio? The old woman?'],[0,'Every night. The same beans. Who is she cooking for?'],[1,'Write it down as beans.']]},
+ {id:'cage',who:'cageGuard',n:1,l:[[0,'Quiet in there! Did I ask if you were thirsty? I asked for quiet.'],[0,'Who are you looking at? Nobody\'s coming. Look at them. They\'re all admiring the river.']]},
  {id:'phone',n:1,l:[[0,'No, Mama, it\'s warm. It\'s very warm. That\'s the whole point of the place.'],[0,'Yes, I\'m eating. A woman here charges us triple.'],[0,'No, she\'s right to. I can\'t talk long.'],[0,'Soon. They said soon. I know they said it last time.']]},
  {id:'cat',n:1,l:[[0,'Don\'t look at me like that. I\'ve got nothing.'],[0,'All right. I\'ve got sausage.'],[0,'You didn\'t get it from me. You\'re a civilian.']]},
  {id:'report',n:1,l:[[0,'"Oh-four hundred. Nothing to report. Smell continues."'],[0,'"Oh-five hundred. Nothing to report. Smell continues."'],[0,'How do you spell sulfur?']]}

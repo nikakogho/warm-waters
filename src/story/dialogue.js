@@ -1,7 +1,7 @@
 // One voice at a time. Sequences wait in a priority queue, expire if stale, and only much more urgent lines interrupt.
 export const lineSeconds=t=>Math.max(1.9,Math.min(6.5,1+t.split(/\s+/).length*.31));
 export class Dialogue{
- constructor(say,rand=Math.random){this.say=say;this.rand=rand;this.clear();this.forget()}
+ constructor(say,rand=Math.random,seconds=lineSeconds){this.say=say;this.seconds=seconds;this.rand=rand;this.clear();this.forget()}
  forget(){this.done=new Set();this.last=new Map();this.used=new Map();this.now=0}   // per-mission memory
  clear(){const c=this.cur;this.cur=null;this.queue=[];this.wait=0;c?.end?.(false)}
  get busy(){return!!this.cur||this.queue.length>0}
@@ -22,5 +22,5 @@ export class Dialogue{
   if((this.wait-=dt)>0)return;
   if(c){if(c.i<c.lines.length)return this.speak(c);this.cur=null;this.wait=c.p===0?.3:.9;c.end?.(true);return}
   while(this.queue.length){const q=this.queue.shift();if(this.now-q.t0>q.ttl||q.valid&&!q.valid()){q.end?.(false);continue}q.i=0;this.cur=q;return this.speak(q)}}
- speak(c){const[speaker,text,info]=c.lines[c.i++],s=lineSeconds(text);const q=this.say(speaker,text,s,{channel:c.channel||'radio',id:c.id,...info});this.wait=(q>0?q:s)+.18}
+ speak(c){const[speaker,text,info]=c.lines[c.i++],s=this.seconds(text,speaker,info?.voice);this.wait=s+.18;this.say(speaker,text,s,{channel:c.channel||'radio',id:c.id,...info})}
 }

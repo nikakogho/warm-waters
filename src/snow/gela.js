@@ -1,8 +1,7 @@
 // A hurt man in the snow who is carried down on the player's back (skis only). He sits and waits, talks when it goes well, falls silent when it does not.
 //   const G=createRider(ctx,ski,{pos,yaw,home:{pos,yaw},lines:GELA,onDone,onLost}); G.offer() after every reset, G.update(dt) each frame, G.knock(a,why)
 // state: 'waits' | 'rides' | 'home'. step 0 talks, 1 shaken, 2 fading, 3 silent (only breath). Numbers: MAN in player/ski-tune.js.
-import {MAN as K} from '../player/ski-tune.js';import {WINTER as W} from '../story/voices/winter.js';import {speak} from '../story/speak.js';
-const cl=(v,a,b)=>v<a?a:v>b?b:v;
+import {MAN as K} from '../player/ski-tune.js';import {WINTER as W} from '../story/voices/winter.js';const cl=(v,a,b)=>v<a?a:v>b?b:v;
 // Words: story/voices/winter.js. [speaker, text, seconds, spoken line]; what nobody says has no line
 const L=(id,s)=>[W[id].who==='gela'?'Gela':'Tako',W[id].en,s,W[id]];
 export const GELA={name:'Gela',found:[L('gBar',2.6)],take:[L('gNine',5.2)],lifted:[L('gBreakfast',4)],
@@ -26,7 +25,7 @@ export function createRider(ctx,ski,{pos,yaw=0,home,lines=GELA,onDone,onLost}){c
    const s0=step;hurt=Math.min(K.cap[step],hurt+a);S.log.push(why+' '+hurt.toFixed(2));set();if(step===s0&&step<2&&a>.05)say(lines.knock[a>.16?1:0],true);talk=Math.max(talk,6);return true},
   // steady roughness, per second
   wear(k,dt){if(S.state!=='rides'||step===3)return;calm=0;hurt=Math.min(K.cap[step],hurt+k*dt);set()},
-  update(dt){if(sayT>0)sayT-=dt;if(sayT<=0&&q.length){let[w,t,s,l]=q.shift();if(l&&ctx.voice)s=speak(ctx,l,w,w==='Gela'?{follow:S.state==='rides'?P:actor?{pos:actor.root.position}:P}:{}).seconds;else ctx.ui.subtitle?.(w,t,s+.3);sayT=s+.35;bus.emit('dialogue',{speaker:w||'',text:t,seconds:s,channel:'live'});S.log.push('says '+t)}
+  update(dt){if(sayT>0)sayT-=dt;if(sayT<=0&&q.length){let[w,t,s,l]=q.shift();if(l&&ctx.voice){const f=w!=='Gela'?null:S.state!=='rides'&&actor?{pos:actor.root.position}:P;s=ctx.voice.say(l,f?{follow:f,pos:f.pos}:{}).seconds}else{ctx.ui.subtitle?.(w,t,s+.3);bus.emit('dialogue',{speaker:w||'',text:t,seconds:s,channel:'live'})}sayT=s+.35;S.log.push('says '+t)}
    lift=Math.max(0,lift-dt/.9);if(!P.alive)return;
    if(S.state==='waits'){const d=pos.distanceTo(P.pos);if(d<14)once('found',lines.found);actor.aimAt(d<16?a.copy(P.pos).setY(P.pos.y+1.5):null);return}
    if(S.state==='home'){actor.aimAt(a.copy(P.pos).setY(P.pos.y+1.5));return}

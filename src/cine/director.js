@@ -1,6 +1,6 @@
 // Plays cutscenes and the menu backdrop. Shot content lives in shots.js; dialogue and lengths come from story data.
 import * as THREE from 'three';
-import {createShots} from './shots.js';import {speak} from '../story/speak.js';
+import {createShots} from './shots.js';
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=t=>t*t*(3-2*t);
 export function createDirector(ctx,cine){
  const cam=ctx.camera,look=new THREE.Vector3(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),w=new THREE.Vector3();
@@ -11,7 +11,9 @@ export function createDirector(ctx,cine){
   prop(o){ctx.scene.add(o);cast.push({dispose(){ctx.scene.remove(o);o.traverse(m=>{m.geometry?.dispose();m.material?.dispose?.()})}});return o},
   ground(x,z,from=60){return ctx.physics.raycast(v.set(x,from,z),w.set(0,-1,0),200)?.point.y??ctx.world.heightAt?.(x,z)??0},
   // shot list: [{id,seconds,lines,card}] merged with camera/staging from shots.js
-  build(kind){const src=ctx.story?.data?.[kind]?.length?ctx.story.data[kind]:S.fallback[kind];return src.map(s=>({...s,...(S.shots[s.id]||S.shots[s.anchor]||S.shots.river),id:s.id,seconds:s.seconds||8}))},
+  build(kind){const src=ctx.story?.data?.[kind]?.length?ctx.story.data[kind]:S.fallback[kind];return src.map(s=>({...s,...(S.shots[s.id]||S.shots[s.anchor]||S.shots.river),id:s.id,seconds:s.seconds||8})).map(D.timed)},
+  // recorded lines keep their real length: later lines move back, and the shot waits for the last word
+  timed(s){let end=-1;const V=ctx.voice,lines=(s.lines||[]).map(l=>{const r=V?.find(l.speaker,l.text),at=Math.max(l.at,end+.15),seconds=r&&V.has(r)?Math.max(l.seconds,V.seconds(r)):l.seconds;end=at+seconds;return{...l,at,seconds}});return{...s,lines,seconds:Math.max(s.seconds,end+.2)}},
   hideEnemies(on){for(const h of hidden)h.visible=true;hidden=[];if(on){for(const e of ctx.ai?.enemies||[])if(e.actor?.root?.visible){e.actor.root.visible=false;hidden.push(e.actor.root)}}},
   clearCast(){for(const a of cast)try{a.dispose()}catch(e){console.error(e)}cast=[];D.focus=null;D.focusExt=null},
   play(kind){D.stop();S??=createShots(ctx,cine,D);seq=D.build(kind);mode=kind;D.playing=true;i=-1;ending=0;elapsed=0;ctx.weapons?.setHidden?.(true);ctx.ui.letterbox?.(true);D.hideEnemies(true);
@@ -35,7 +37,7 @@ export function createDirector(ctx,cine){
    T+=raw;const s=seq[i];
    if(live&&T>=s.seconds){D.next();if(!D.playing||!seq)return}
    const c=seq[i],t=ctx.state==='complete'?c.seconds+(T-c.seconds)*.35:T;
-   if(live&&!ending)for(;said<(c.lines?.length||0)&&T>=c.lines[said].at;said++){const l=c.lines[said];if(l.voice)speak(ctx,l.voice,l.speaker,l.sound);else ctx.ui.subtitle?.(l.speaker,l.text,l.seconds);ctx.bus.emit('dialogue',{...l,channel:l.via==='vo'||l.via==='live'?'self':l.via})}
+   if(live&&!ending)for(;said<(c.lines?.length||0)&&T>=c.lines[said].at;said++){const l=c.lines[said];ctx.ui.subtitle?.(l.speaker,l.text,l.seconds);if(l.voice)ctx.voice?.play(l.voice,l.sound);ctx.bus.emit('dialogue',{...l,voiced:!!l.voice,channel:l.via==='vo'||l.via==='live'?'self':l.via})}
    if(cardEl&&(cardEl._t-=raw)<0){cardEl.style.opacity=0;const x=cardEl;cardEl=null;setTimeout(()=>x.remove(),1000)}
    if(live&&mode==='intro'&&i===seq.length-1&&T>c.seconds-1)ctx.ui.letterbox?.(false);
    c.update?.(t,raw,D);D.pose(c,t)},

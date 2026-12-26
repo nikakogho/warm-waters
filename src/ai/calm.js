@@ -20,6 +20,7 @@ export function thinkCalm(A,e,dt){
  if(e.chatCd<=0&&e.pathless!==1)for(const q of A.enemies)if(q!==e&&q.alive&&!q.chat&&q.chatCd<=0&&(q.state==='post'||q.state==='patrol')&&d3(q.pos,e.pos)<3.4&&A.los(e.eye,q.eye)){
   const T=e.route.length>1||q.route.length>1?rnd(7,13):rnd(40,90);for(const[a,b]of[[e,q],[q,e]]){a.chat=b;a.chatT=T;a.talkT=a===e?0:3;a.speaks=a===e;a.lookT=rnd(4,8);a.glanceT=0;halt(A,a)}return}
  if(e.state==='return'){if(e.arrived&&!e.waiting)home(A,e);else e.faceYaw=null;return}
+ if(e.turnT>0){e.turnT-=dt;halt(A,e);e.faceYaw=e.turnYaw;e.lookT=0;return} // told to look, or not to look (story: the cage)
  if(e.duty&&e.duty(A,e,dt)!==false)return; // a fixed job (ai/watch.js): timed rounds, a man at a screen, a sleeper
  if(e.state==='patrol'){if(e.path||e.waiting){e.faceYaw=null;return}
   if(e.moving){e.moving=false;e.wait=rnd(2,6);e.lookT=.3;e.baseYaw=e.yaw}               // reached a waypoint: pause, look about

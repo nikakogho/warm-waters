@@ -1,8 +1,8 @@
 // In front of the gallery. Lyutov speaks, four soldiers raise their rifles and nobody fires. Shoot him then, and it is over: they lay the rifles down and dig, without a word.
 // Wait, and his own two men fight while the piste machine pushes snow into the door. step: idle stand speech window fight silence dig
 import * as THREE from 'three';
-import {go,halt} from '../ai/move.js';import {yawTo,rnd} from '../ai/types.js';import {shoot} from '../ai/fire.js';import {speak} from '../story/speak.js';import {WINTER as W} from '../story/voices/winter.js';import {DOOR} from './land.js';import {createMachine} from './machine.js';
-const NAME={lyutov:'Colonel Lyutov',ostrovoy:'Captain Ostrovoy'},ROW=[[-273,184.6],[-268.5,186.2],[-264,187.2],[-259.5,188]],BACK=[[-262,199.5],[-257,200],[-252,199.5],[-247,199]],SECT=[[-255,178.5],[-252,190.5]],START=[-248.5,184],PATH=[START,[-264,177],[-281,163],[-299,157.6]],SPEED={story:1.25,rebel:1,partisan:.8};
+import {go,halt} from '../ai/move.js';import {yawTo,rnd} from '../ai/types.js';import {shoot} from '../ai/fire.js';import {WINTER as W} from '../story/voices/winter.js';import {DOOR} from './land.js';import {createMachine} from './machine.js';
+const ROW=[[-273,184.6],[-268.5,186.2],[-264,187.2],[-259.5,188]],BACK=[[-262,199.5],[-257,200],[-252,199.5],[-247,199]],SECT=[[-255,178.5],[-252,190.5]],START=[-248.5,184],PATH=[START,[-264,177],[-281,163],[-299,157.6]],SPEED={story:1.25,rebel:1,partisan:.8};
 export function createFinale(ctx,S){const{ground,sound}=S,V=(x,z)=>new THREE.Vector3(x,ground(x,z),z),M=createMachine(ctx,ground),door=V(DOOR.x,DOOR.z).setY(DOOR.y+1.4),v=new THREE.Vector3(),q=new THREE.Vector3(),dif=()=>SPEED[ctx.difficultyId]||1;
  const len=PATH.slice(1).reduce((a,p,i)=>a+Math.hypot(p[0]-PATH[i][0],p[1]-PATH[i][1]),0),along=(d,o)=>{for(let i=1;i<PATH.length;i++){const a=PATH[i-1],b=PATH[i],l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=l||i===PATH.length-1){const k=Math.min(1,d/l);o.x=a[0]+(b[0]-a[0])*k;o.z=a[1]+(b[1]-a[1])*k;o.yaw=Math.atan2(-(b[0]-a[0]),-(b[1]-a[1]));return o}d-=l}};
  const shovels=[0,1,2,3].map(()=>{const g=new THREE.Group(),w=new THREE.MeshStandardMaterial({color:0x8a6a44,roughness:.8}),k=new THREE.MeshStandardMaterial({color:0x4a4e50,roughness:.5,metalness:.5}),a=new THREE.Mesh(new THREE.CylinderGeometry(.018,.018,1.15,8),w),b=new THREE.Mesh(new THREE.BoxGeometry(.24,.30,.02),k);b.position.y=-.70;a.castShadow=b.castShadow=true;g.add(a,b);g.visible=false;ctx.scene.add(g);return g});
@@ -25,7 +25,7 @@ export function createFinale(ctx,S){const{ground,sound}=S,V=(x,z)=>new THREE.Vec
     if(prog>=1)ctx.story.lose('door')}
    else if(F.step!=='silence'&&F.step!=='dig')ride(dt);
    sound.rumble(0,F.step==='idle'?0:Math.max(0,1-Math.hypot(ctx.player.pos.x-M.x,ctx.player.pos.z-M.z)/90)*(F.step==='fight'?.4+.6*mv:.22))}};
- const later=(s,f)=>todo.push([s,f]),line=(id,e,o)=>{const n=NAME[W[id].who],s=speak(ctx,W[id],n,{follow:e,pos:e.pos,...o}).seconds;ctx.bus.emit('dialogue',{speaker:n,text:W[id].en,seconds:s,channel:'live'});return s},wake=e=>{const A=ctx.ai.debug;e.mem.pos.copy(ctx.player.pos);e.mem.t=A.t;e.mem.known=true;A.engage(e)};
+ const later=(s,f)=>todo.push([s,f]),line=(id,e,o)=>ctx.voice.say(W[id],{follow:e,pos:e.pos,...o}).seconds,wake=e=>{const A=ctx.ai.debug;e.mem.pos.copy(ctx.player.pos);e.mem.t=A.t;e.mem.known=true;A.engage(e)};
  const live=()=>ctx.story.phase==='lyutov'||ctx.story.phase==='dig';
  // ---- what each of them does while the script has him
  const stay=(e,yaw)=>{e.path=null;e.speedWant=0;e.stagger-=0;e.faceYaw=yaw};
