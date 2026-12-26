@@ -61,6 +61,7 @@ export function createScreens(ctx,root,store,story){
     h('h3',{},'Map data'),h('p',{},'© OpenStreetMap contributors, Overture Maps Foundation. OpenStreetMap data is available under the Open Database License (ODbL).'),h('p',{},'Terrain: Mapzen / AWS Terrain Tiles.'),
     h('h3',{},'Music'),h('p',{},'Georgian national anthem, from the video “',ka('საქართველოს ჰიმნი'),' / GEORGIAN ANTHEM WITH LYRICS” by GeorgianPeople, https://www.youtube.com/watch?v=4RRHnPnqFNE'),
     h('h3',{},'Characters'),h('p',{},'Soldier bodies and faces: Microsoft Rocketbox Avatar Library, © Microsoft Corporation, MIT License. Uniforms repainted for this game.'),
+    h('h3',{},'Winter'),h('p',{},'Snow light, mission card and settings ideas after ',h('i',{},'Half Breath'),', https://half-breath.kviskr.workers.dev/, used with permission.'),
     credited.length>0&&[h('h3',{},'Photo-scanned materials and sky'),h('ul',{class:'credits'},credited.map(c=>h('li',{},c)))],
     h('h3',{},'Software and type'),h('p',{},'three.js and three-mesh-bvh, MIT License.',window.desktop?' Electron, MIT License.':'',' Noto Sans and Noto Sans Georgian by the Noto Project Authors, SIL Open Font License 1.1.'),
     h('h3',{},'Made here'),h('p',{},(credited.length?'Models, sound effects, score, lettering, tilework and all other textures':'All models, textures, sound effects, score, lettering and tilework')+' are generated in code. Written, built and tested by a team of Claude agents.'),

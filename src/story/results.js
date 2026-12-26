@@ -4,7 +4,7 @@ const PREFIX='warm-water-results:',OLD='warm-water-results-1',RANKS='CBAS',DIFFS
 export const FLAGS=[['ghost','Never detected'],['noAlarm','No alarm'],['takedowns','Takedowns only']];
 // goal id -> reached? s: stats, d: difficulty, g: the goal's own data
 const TEST={ghost:s=>!s.detected,noAlarm:s=>!s.alarms,takedowns:s=>s.takedownsOnly,everyone:s=>s.captivesTotal>0&&s.captives>=s.captivesTotal&&s.intel>=s.intelTotal,
- fast:(s,d,g)=>s.time<g.under,papers:s=>s.intelTotal>0&&s.intel>=s.intelTotal,harmless:s=>!s.kills,partisan:(s,d)=>d==='partisan'};
+ fast:(s,d,g)=>s.time<g.under,papers:s=>s.intelTotal>0&&s.intel>=s.intelTotal,harmless:s=>!s.kills,oneMan:s=>!s.others,noFall:s=>!s.falls,partisan:(s,d)=>d==='partisan'};
 const empty=()=>({v:1,best:{},goals:{}}),goalsOf=id=>missions.find(m=>m.id===id)?.goals||[];
 export function createResults(ctx){let D={};const cur=()=>ctx.mission.id;
  function load(id=cur()){if(D[id])return D[id];const d=D[id]=empty();let r=null;try{r=JSON.parse(localStorage.getItem(PREFIX+id))}catch{/* none */}if(r?.v!==1)return d;

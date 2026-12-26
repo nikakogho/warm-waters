@@ -6,10 +6,10 @@ import {createSkiView} from './ski-view.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(x,a,b)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k,damp=(k,dt)=>1-Math.exp(-k*dt);
 export function createSki(ctx,env){const{THREE,input,bus}=ctx,P=ctx.player,V=()=>new THREE.Vector3(),move=P._.move,motor=move.motor,{tracks,weather,sound,lift}=env,a=V(),b=V(),n=V(),sn={powder:0,ice:0};
  const B=new SkiBody({ground:env.ground,snow:env.snow,resolve:(p,air)=>{motor.skip=ctx.physics.surfaces.indexOf('snow');const c=motor.resolve(p,1.6,air);motor.skip=-1;return c}}),view=createSkiView(ctx);
- let on=false,clip=0,clipTo=false,gun=0,pend=0,charge=-1,idle=0,swayT=0,sx=0,sy=0,sway=0,noiseT=0,mark=null,edgeT=0,plant=0,tip=0,wasDir=0,cut=0,stepD=0,trick=false,lagX=0,lagV=0,lag2=0;
+ let on=false,clip=0,clipTo=false,gun=0,pend=0,charge=-1,idle=0,swayT=0,sx=0,sy=0,sway=0,noiseT=0,mark=null,edgeT=0,plant=0,tip=0,wasDir=0,cut=0,stepD=0,trick=false,fidget=0,lagX=0,lagV=0,lag2=0;
  const cam=S_cam();function S_cam(){return{eye:VIEW.eye.stand,roll:0,x:0,y:0,kick:0,pitch:0,flip:0,axis:0,pivot:.92}}
  const two=()=>!AIM.oneHand.includes(ctx.weapons.current?.id);
- const S={B,cam,view,tune:{K,AIM,VIEW,LIFT},get on(){return on},get active(){return P.mode==='ski'||P.mode==='lift'||clip>0},get fall(){return B.fallT+B.upT},get gunOut(){return gun>0},get lean(){return B.lean},get speed(){return P.speed},get twoHands(){return two()},get clipping(){return clip>0?1-clip/K.on.time:0},
+ const S={B,cam,view,tune:{K,AIM,VIEW,LIFT},get on(){return on},get active(){return P.mode==='ski'||P.mode==='lift'||clip>0},get fall(){return B.fallT+B.upT},get gunOut(){return gun>0},get still(){return P.mode==='lift'&&gun<=0&&fidget<.35},get lean(){return B.lean},get speed(){return P.speed},get twoHands(){return two()},get clipping(){return clip>0?1-clip/K.on.time:0},
   get calm(){return P.mode==='lift'||P.mode==='ski'&&P.speed<4&&!B.down},                      // quiet enough for binoculars and bandages
   lift,get oneHand(){return P.mode==='ski'&&gun>0&&!two()&&P.speed>1&&!ctx.weapons.reloading&&!ctx.weapons.throwing},
   get posed(){return S.active},get charge(){return Math.max(0,charge)},
@@ -79,7 +79,8 @@ export function createSki(ctx,env){const{THREE,input,bus}=ctx,P=ctx.player,V=()=
  function marks(dt){const c=Math.cos(B.dir),s=Math.sin(B.dir),p=P.pos,pw=B.sn.powder;if(!B.grounded||P.speed<.05){mark=null;return}const L=[-1,1].map(q=>[p.x+c*q*.115,p.z-s*q*.115]);
   if(mark){const d=Math.hypot(p.x-mark.x,p.z-mark.z);if(d>4)mark=null;else if(d>.24){const w=B.down?.32:.045+.62*Math.min(1,Math.abs(Math.sin(B.slip)))*(P.speed>1?1:.2),o={w,depth:B.down?.8:mix(.42+.5*Math.abs(B.lean)+.3*B.skid,.95,pw),berm:cl(mix(.22+.75*B.skid,.62+.3*B.skid,pw),0,.95),scrape:(1-pw)*cl(B.skid*1.1,0,.9)};if(w>.24){const x=(L[0][0]+L[1][0])/2,z=(L[0][1]+L[1][1])/2;tracks.add((mark.L[0][0]+mark.L[1][0])/2,(mark.L[0][1]+mark.L[1][1])/2,x,z,{...o,w:w+.05})}else for(const q of[0,1])tracks.add(...mark.L[q],...L[q],o);mark={x:p.x,z:p.z,L}}}else mark={x:p.x,z:p.z,L};
   const v=P.speed,k=cl(Math.max(B.skid*1.25*Math.min(1,v/9),Math.abs(B.lean)*.42*ss(v,6,18),pw*.42*ss(v,3,14),B.down?.7*Math.min(1,v/6):0),0,1);if(k>.03){const side=Math.sign(B.lat||1),o=.12;b.crossVectors(a.set(-s,0,-c),B.n).multiplyScalar(side);const t=Math.random()*1.2-.7;weather.spray(p.x+b.x*o-s*t,p.y+.02,p.z+b.z*o-c*t,b.x,b.y,b.z,k,P.vel,pw,dt)}}
- function seat(dt){hands(dt);P.speed=0;P.grounded=false;P.surface='metal';wasDir=lift.yaw;cam.eye+=(VIEW.eye.sit-cam.eye)*damp(6,dt);cam.roll*=Math.exp(-5*dt);cam.x*=Math.exp(-5*dt);cam.y=0;cam.kick=0;cam.pitch=lift.swing*.6;B.pos.copy(P.pos);B.dir=lift.yaw||P.yaw;B.lean=B.skid=B.lat=0;B.tuck=B.brake=0}
+ function seat(dt){hands(dt);fidget=Math.max(0,Math.min(1.5,fidget+Math.hypot(input.dx,input.dy)*.0011-dt*.55)); // looking about quickly gives one away
+  P.speed=0;P.grounded=false;P.surface='metal';wasDir=lift.yaw;cam.eye+=(VIEW.eye.sit-cam.eye)*damp(6,dt);cam.roll*=Math.exp(-5*dt);cam.x*=Math.exp(-5*dt);cam.y=0;cam.kick=0;cam.pitch=lift.swing*.6;B.pos.copy(P.pos);B.dir=lift.yaw||P.yaw;B.lean=B.skid=B.lat=0;B.tuck=B.brake=0}
  bus.on('player:step',e=>{if(!e.climb&&P.mode==='walk')S.foot(e)});bus.on('lift',e=>{if(e.kind==='tower')sound.tower();if(e.kind==='off')sound.chair()});
  bus.on('player:died',()=>{lift&&lift.reset();on=false;clip=0;view.set(false);sound.hush()});bus.on('state',({state})=>{if(state!=='playing')sound.hush()});
  return S}

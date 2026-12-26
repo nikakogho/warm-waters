@@ -6,6 +6,7 @@ import {level} from './level.js';import {panes} from './glass.js';import {MAP} f
 import {far,riverPoly} from './far.js';import {nature} from './nature.js';import {dressing} from './props.js';import {climbs,cable} from './climbs.js';import {interactive} from './interact.js';import {createPower} from './power.js';import {missions} from '../missions/index.js';import {Scans} from './scans.js';import {leafTime} from '../core/props.js';
 const box=([x0,x1,z0,z1],x,z)=>x>x0&&x<x1&&z>z0&&z<z1;
 export async function create(ctx){const{scene,renderer}=ctx,say=t=>ctx.loadProgress?.(t),pause=()=>new Promise(r=>setTimeout(r));
+ if(MAP.create)return(await MAP.create()).create(ctx);                              // a map that is not part of the city builds itself
  const parts=await MAP.parts(),geo=await(await fetch(new URL('./geo-data.json',import.meta.url))).json(),G=buildGeo(geo),CUSTOM=parts.custom||new Set();G.geo=geo;await pause();
  const tex=await buildTextures(renderer,()=>say('Painting tile and plaster…')),mats=makeMaterials(tex,ctx,G);mats.water=o=>waterMaterial(mats.shared,o);
  const B=new Batch({chunk:66}),C=new Colliders();

@@ -1,6 +1,6 @@
 // Plays cutscenes and the menu backdrop. Shot content lives in shots.js; dialogue and lengths come from story data.
 import * as THREE from 'three';
-import {createShots} from './shots.js';
+import {createShots} from './shots.js';import {speak} from '../story/speak.js';
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=t=>t*t*(3-2*t);
 export function createDirector(ctx,cine){
  const cam=ctx.camera,look=new THREE.Vector3(),M=new THREE.Matrix4(),Q=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0),v=new THREE.Vector3(),w=new THREE.Vector3();
@@ -35,7 +35,7 @@ export function createDirector(ctx,cine){
    T+=raw;const s=seq[i];
    if(live&&T>=s.seconds){D.next();if(!D.playing||!seq)return}
    const c=seq[i],t=ctx.state==='complete'?c.seconds+(T-c.seconds)*.35:T;
-   if(live&&!ending)for(;said<(c.lines?.length||0)&&T>=c.lines[said].at;said++){const l=c.lines[said];ctx.ui.subtitle?.(l.speaker,l.text,l.seconds);ctx.bus.emit('dialogue',{...l,channel:l.via==='vo'||l.via==='live'?'self':l.via})}
+   if(live&&!ending)for(;said<(c.lines?.length||0)&&T>=c.lines[said].at;said++){const l=c.lines[said];if(l.voice)speak(ctx,l.voice,l.speaker,l.sound);else ctx.ui.subtitle?.(l.speaker,l.text,l.seconds);ctx.bus.emit('dialogue',{...l,channel:l.via==='vo'||l.via==='live'?'self':l.via})}
    if(cardEl&&(cardEl._t-=raw)<0){cardEl.style.opacity=0;const x=cardEl;cardEl=null;setTimeout(()=>x.remove(),1000)}
    if(live&&mode==='intro'&&i===seq.length-1&&T>c.seconds-1)ctx.ui.letterbox?.(false);
    c.update?.(t,raw,D);D.pose(c,t)},

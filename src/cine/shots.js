@@ -81,4 +81,5 @@ export function createShots(ctx,cine,D){
  for(const k in A)S['at:'+k]={enter(s){const p=A[k].pos,l=A[k].look,d=V(...s.dolly||[0,0,0]),[f0,f1]=s.fov||[46,42];D.focus=l.clone();D.focusExt=60;this.cam=path([[0,p.clone(),l.clone(),f0],[1,p.clone().add(d),l.clone().addScaledVector(d,.25),f1]]);
    for(const c of s.cast||[]){const q=V(c.at[0],0,c.at[1]);q.y=gy(q.x,q.z,l.y+3);const a=D.spawn(c.type,{look:c.look,seed:c.at[0]*7|0},q,face(q,V(c.to[0],0,c.to[1])));a.setWeaponVisible?.(false);a.play?.(c.anim||'idle')}}};
  const L=(id,seconds)=>({id,seconds,lines:[]});
+ Object.assign(S,ctx.world.shots?.()||{}); // a mission's own pictures
  return{shots:S,fallback:{intro:[L('river',9),L('domes',9),L('church',8),L('overlook',9)],outro:[L('flag',8),L('supra',8),L('bridge',6)]}}}
