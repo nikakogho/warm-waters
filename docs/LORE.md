@@ -45,7 +45,7 @@ Nino recorded it in the hall of School No. 6 in the week the brigade arrived: te
 ## 6. Sololaki: who told them where the radios were
 **Archil**, set seventeen, who "signed that he fell". They had his radio and then they had him for a night. He gave them forty-one kitchens, and left out one: Nanuli's exchange set was found without him.
 - The player pieces it together: the search list is in the order of his bread round, and the paper has his careful sevens.
-- Tako can visit him. He says: "I told them the ones who could afford it." („ისინი დავასახელე, ვისაც გაუძლებდა.“ CHECK) No choice appears on screen. Whatever the player does, he is at the bakery door in the next mission, holding the ladder for the person who writes the names.
+- Tako can visit him. He says: "I only named the ones who could take it." („მარტო ისეთები ჩამოვთვალე, ვინც გაუძლებდა.“ CHECK) No choice appears on screen. Whatever the player does, he is at the bakery door in the next mission, holding the ladder for the person who writes the names.
 
 ## 7. Tako
 - Forty-first in the world: in her last race she hit four and did not fire at the fifth. She had the target, and her hands were steady. She has never explained it, and people assume she missed. **Secret:** she had realised that she liked it.
