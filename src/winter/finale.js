@@ -31,7 +31,7 @@ export function createFinale(ctx,S){const{ground,sound}=S,V=(x,z)=>new THREE.Vec
  const stay=(e,yaw)=>{e.path=null;e.speedWant=0;e.stagger-=0;e.faceYaw=yaw};
  function hold(e){stay(e,yawTo(e.pos,door));e.actor.aimAt(F.step==='window'?door:null);return true}
  function rowDo(e,dt){if(e.stagger>0)e.stagger-=dt;if(e.job==='walk'){if(e.arrived&&!e.waiting){e.job='there';if(F.step==='dig'||F.step==='silence')e.actor.play('dig')}else{e.faceYaw=null;return true}}
-  if(e.job==='there'){stay(e,F.step==='dig'||F.step==='silence'?yawTo(e.pos,door):yawTo(e.pos,M.root.position));if(F.step==='dig'||F.step==='silence'){const s=shovels[e.i],a=e.actor.hand(false,v),b=e.actor.hand(true,q);s.visible=true;s.position.copy(b).lerp(a,.35);s.quaternion.setFromUnitVectors(UP,a.sub(b).normalize());if((snowT-=dt)<0){snowT=.5;S.weather.burst(q.copy(e.pos).add(v.set(rnd(-.8,.8),.3,rnd(-.8,.8))),.18)}}return true}
+  if(e.job==='there'){stay(e,F.step==='dig'||F.step==='silence'?yawTo(e.pos,door):yawTo(e.pos,M.root.position));if(F.step==='dig'||F.step==='silence'){const s=shovels[e.i],a=e.actor.hand(false,v),b=e.actor.hand(true,q);s.visible=ctx.state==='playing';s.position.copy(b).lerp(a,.35);s.quaternion.setFromUnitVectors(UP,a.sub(b).normalize());if((snowT-=dt)<0){snowT=.5;S.weather.burst(q.copy(e.pos).add(v.set(rnd(-.8,.8),.3,rnd(-.8,.8))),.18)}}return true}
   stay(e,yawTo(e.pos,F.step==='silence'?{x:e.pos.x-3,z:e.pos.z-1}:door));e.actor.aimAt(F.step==='window'?door:null);return true}
  const UP=new THREE.Vector3(0,1,0);
  function seated(e){const p=M.at(-.45,1.05,-.75,v);e.pos.copy(p);e.yaw=M.yaw;e.actor.root.rotation.y=e.yaw;e.eye.copy(p).y+=1.1;return true}
