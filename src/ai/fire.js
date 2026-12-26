@@ -26,6 +26,7 @@ export function fireControl(A,e,dt,canShoot){const T=TYPES[e.type],P=A.P,D=A.D;
  const sees=e.sees>0;
  if(sees){if(!e.had){e.had=true;if(A.t-e.lostT>1.2)e.react=D.reaction*rnd(.8,1.35)}e.react-=dt;if(e.react<=0)e.ramp=Math.min(1,e.ramp+dt/D.ramp)}
  else{if(e.had){e.had=false;e.lostT=A.t}e.ramp=Math.max(0,e.ramp-dt*.45)}
+ if(P.grapple){e.burst=0;return} // his friend is in the way
  if(e.stagger>0||!P.active)return;
  if(e.type==='sniper'&&sniper(A,e,dt,canShoot))return;
  if(!canShoot){e.burst=0;return}

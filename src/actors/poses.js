@@ -31,6 +31,8 @@ export function sit(P,a){const t=a.t+a.seed*10,b=sin(t*1.6),h=(a.seat??.44)/a.sc
 export function surrender(P,a){const t=a.t;relaxed(P,a);const w=.004*sin(t*9);rh(P,.30,.30+w,-.10,PI*.95,.1,.1,-.35);lh(P,-.30,.30-w,-.10,-PI*.95,.1,.1,.35);P[I.wr]=P[I.wl]=0;P[I.sx]=.03;P[I.hdx]=-.10;P[I.shrug]=.06;P[I.hy]=-.03}
 export function bound(P,a){relaxed(P,a);const b=sin(a.t*1.4);rh(P,.045,-.27,-.27+.003*b,.9,-.2,.5,.1);lh(P,-.045,-.27,-.27+.003*b,-.9,-.2,.5,-.1);P[I.sx]=-.12;P[I.hdx]=-.12}
 export function panic(P,a){const t=a.t*1.0+a.seed*7,q=sin(t*13)*.006;P.fill(0);P[I.hy]=-.42;P[I.hz]=.06;P[I.sx]=-.75;P[I.hrx]=-.18;P[I.hdx]=-.35;rh(P,.105,.30+q,-.12,2.2,.5,.5,-.8);lh(P,-.105,.30-q,-.12,-2.2,.5,.5,.8);P[I.shrug]=.1;P[I.fr]=P[I.fl]=0}
+// both hands on his own rifle, held across the chest against somebody who wants it. a.push: 1 he is winning, -1 he is losing
+export function struggle(P,a){const t=a.t,u=max(-1,min(1,a.push||0)),j=sin(t*17)*.010+sin(t*11.3)*.008;relaxed(P,a);P[I.wr]=P[I.wl]=1;P[I.hy]=-.09;P[I.hz]=-.05*u;P[I.hrx]=-.10*u;P[I.sx]=-.16*u-.04;P[I.sy]=.10*sin(t*3.1);P[I.sz]=.05*sin(t*2.3);P[I.hdx]=.10+.1*u;P[I.jaw]=.10+.05*sin(t*8);P[I.shrug]=.05;wp(P,.17+j,.10+.03*sin(t*2.7),-.36-.05*u,.02+j,1.42,.16*sin(t*2.1))}
 export function grabbed(P,a){ // taken from behind: pulled back, hands to the throat, knees going
  const t=a.modeT,k=R(t,0,.16),s=R(t,.45,1.1),j=sin(t*26)*.012*(1-s);relaxed(P,a);P[I.hy]=-.07*k-.30*s;P[I.hz]=.05*k+.10*s;P[I.hrx]=.22*k+.12*s;P[I.sx]=.30*k+.05*s;P[I.sy]=.12*sin(t*9)*(1-s);P[I.hdx]=.45*k-.25*s;P[I.hdy]=.3*k+j*3;P[I.jaw]=.22*k*(1-s*.6);
  rh(P,.10+.12*s,.17-.36*s,-.19+j,1.7*(1-s),.4,.55,-.3);lh(P,-.10-.14*s,.17-.34*s,-.19-j,-1.7*(1-s),.4,.55,.3);P[I.wr]=0;P[I.wl]=0;P[I.shrug]=.1*(1-s);P[I.lid]=.5*s}

@@ -5,7 +5,7 @@ const DIFF=[
  ['rebel','Rebel','მეამბოხე','The intended balance. Soldiers call for help, and one alarm brings trucks from the embankment.'],
  ['partisan','Partisan','პარტიზანი','Sharp eyes, hard hits, slow recovery, and twice the reinforcements. Go quietly.']];
 const KEYS=[['Move','W A S D'],['Look','Mouse'],['Fire','Left mouse'],['Aim','Right mouse (hold)'],['Reload','R'],['Sprint','Left Shift'],['Crouch','C or Ctrl'],['Jump, climb','Space'],
- ['Interact','E'],['Carry a body (hold)','E'],['Take down','F'],['Binoculars','B'],['Heal','H'],['Throw rock','G'],['Grenade (hold to aim)','T'],['Place a trap (hold)','X'],['Set off mines','Z'],['Torch, where you carry one','L'],['Weapons','1 2 3 4 5'],['Next weapon','Q or wheel'],['Map','M'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
+ ['Interact','E'],['Carry a body (hold)','E'],['Take down, slash, fight for his rifle','F'],['Binoculars','B'],['Heal','H'],['Throw rock','G'],['Grenade (hold to aim)','T'],['Place a trap (hold)','X'],['Set off mines','Z'],['Torch, where you carry one','L'],['Weapons','1 2 3 4 5'],['Next weapon','Q or wheel'],['Map','M'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
 const mmss=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 export function createScreens(ctx,root,store,story){
  const el=h('div',{class:'screens'});root.append(el);
@@ -52,7 +52,7 @@ export function createScreens(ctx,root,store,story){
   settings:()=>{const pc=v=>Math.round(v*100)+'%';return h('div',{class:'screen left'},facade('ledger',heading('Settings','პარამეტრები'),h('div',{class:'form'},
     h('section',{},h('h3',{},'Picture'),choice('Graphics','quality',QUALITIES),slider('Render scale','renderScale',.5,1,.05,pc),slider('Field of view','fov',60,100,1,v=>v+'°'),
      choice('Full screen','fullscreen',ON,store.fullscreen,v=>store.setFullscreen(v)),choice('Show frame rate','showFps')),
-    h('section',{},h('h3',{},'Play and sound'),slider('Mouse sensitivity','sensitivity',.2,3,.05,v=>v.toFixed(2)),choice('Invert vertical look','invertY'),choice('Camera sway','headBob'),...(ctx.world?.skis?[choice('Calm camera on skis','skiComfort'),choice('Skis follow the look','skiMouse')]:[]),
+    h('section',{},h('h3',{},'Play and sound'),slider('Mouse sensitivity','sensitivity',.2,3,.05,v=>v.toFixed(2)),choice('Invert vertical look','invertY'),choice('Camera sway','headBob'),choice('Hold F in a struggle, no tapping','struggleHold'),...(ctx.world?.skis?[choice('Calm camera on skis','skiComfort'),choice('Skis follow the look','skiMouse')]:[]),
      slider('Volume','volume',0,1,.05,pc),slider('Music','musicVolume',0,1,.05,pc),choice('Subtitles','subtitles'))),(!!R()?.any||!!CP()?.latest())&&confirmBtn('Clear saved progress','წაშლა','Delete results and checkpoint? Press again',()=>{CP().clear(true);R().clear(true);show('settings')}),backBtn()))},
   controls:()=>h('div',{class:'screen left'},facade('wide',heading('Controls','მართვა'),h('dl',{class:'controls'},[...KEYS,...(window.desktop?[['Full screen','F11']]:[])].map(([a,k])=>h('div',{},h('dt',{},a),h('dd',{},kbd(k))))),backBtn())),
   credits:()=>{const cr=ctx.mats?.manifest?.credits,credited=Array.isArray(cr)?cr.filter(c=>typeof c==='string'&&c):[];return h('div',{class:'screen left'},facade('wide',heading('Credits','ავტორები'),h('div',{class:'prose scroll',tabindex:0},

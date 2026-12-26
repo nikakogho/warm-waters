@@ -1,7 +1,7 @@
-// Silent takedowns with a short camera move, chain window, and a shove for everyone else.
-import {angDiff} from './view.js';
-const DUR=.95,CHAIN=1.8,clamp=(v,a,b)=>v<a?a:v>b?b:v,smooth=t=>t*t*(3-2*t);
-export function createCombat(ctx,P,move,view){const{THREE,bus,input}=ctx,V=()=>new THREE.Vector3(),d=V(),a=V(),b=V();let td=null,chain=0,cd=0,probe=0,target=null,targetChain=false;
+// [F]: silent takedowns with a short camera move, chain window; a fight for the rifle with a man who has it on you (struggle.js); a slash of the knife for everyone else.
+import {angDiff} from './view.js';import {createStruggle} from './struggle.js';
+const DUR=.95,CHAIN=1.8,SLASH=37,clamp=(v,a,b)=>v<a?a:v>b?b:v,smooth=t=>t*t*(3-2*t);
+export function createCombat(ctx,P,move,view){const{THREE,bus,input}=ctx,V=()=>new THREE.Vector3(),d=V(),a=V(),b=V();const grip=createStruggle(ctx,P,move,view);let td=null,chain=0,cd=0,probe=0,target=null,targetChain=false;
  const facing=(e,cos)=>{a.copy(e.pos).sub(P.pos);if(Math.abs(a.y)>1.5)return 0;a.y=0;const l=a.length();if(l<.01)return 1;d.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));return a.dot(d)/l>cos?l:0};
  const sees=e=>{a.set(P.pos.x,P.pos.y+1.3,P.pos.z);b.set(e.pos.x,e.pos.y+1.3,e.pos.z);return ctx.physics.lineOfSight(a,b)};
  const upright=e=>e.alive&&e.state!=='dead'&&e.state!=='surrender';
@@ -16,12 +16,14 @@ export function createCombat(ctx,P,move,view){const{THREE,bus,input}=ctx,V=()=>n
   a.copy(q.ex).sub(q.to).setY(0).normalize();c.pos.addScaledVector(a,-.17*k-.05*go*(1-k));c.yaw=q.yaw0+q.dy*go+Math.sin(t*3.14)*.05;c.pitch=q.pitch0*(1-go)+(-.12*go-.62*k)*(1-out*.85);c.roll=q.roll0*(1-go)+Math.sin(clamp((t-.2)/.6,0,1)*3.14)*.14;
   if(!q.hit&&t>.4){q.hit=true;view.punch(0,.03);ctx.cine?.shake?.(.18,.18);P.makeNoise(2.5,'melee')}
   if(t>=1){P.yaw=c.yaw;P.pitch=c.pitch;P.pos.copy(q.to);td=null;P.cam=null;P.blocked=false;P.mode='walk';move.motor.grounded=true;P.grounded=true;chain=CHAIN;P.setHands();probe=0}}
- return{reset(){td=null;chain=cd=probe=0;target=null;P.tdT=0;P.shoveT=0;P.chain=0},get target(){return target},get chaining(){return targetChain},
+ return{grip,reset(){grip.reset();P.slash=0;td=null;chain=cd=probe=0;target=null;P.tdT=0;P.shoveT=0;P.chain=0},get target(){return target},get chaining(){return targetChain},
   update(dt){cd-=dt;chain=Math.max(0,chain-dt);P.chain=chain/CHAIN;P.shoveT=Math.max(0,P.shoveT-dt);if(td){target=null;return step(dt)}
+   if(grip.active){target=null;cd=.35;return grip.update(dt)}
    if(P.mode!=='walk'||P.carrying){target=null;return}
    probe-=dt;const press=input.pressed('melee');if(probe<=0||press){probe=.07;target=find()}if(target&&!target.alive)target=null;
    if(!press||cd>0||P.healing>0)return;if(target)return start(target);
-   cd=.65;P.dropBinoculars?.();P.shoveT=.38;let best=null,bd=2.3;for(const e of ctx.ai?.enemies||[]){if(!upright(e))continue;const l=facing(e,.6);if(l&&l<bd&&sees(e)){bd=l;best=e}}
-   view.punch(-.03,.025);bus.emit('player:melee',{hit:!!best,enemy:best,pos:P.pos});P.makeNoise(best?7:2,'melee');P.setHands();
-   if(!best){a.set(P.pos.x,P.pos.y+1.2,P.pos.z);d.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));if(ctx.story?.raycastCivilian?.(a,d,1.5))ctx.ui?.toast?.('Easy. They are with us.','warn')}
-   if(best){a.copy(best.pos).sub(P.pos).setY(0).normalize();const pt=best.pos.clone();pt.y+=1.25;ctx.ai.damage?.(best,{amount:45,part:'body',point:pt,dir:a.clone(),weapon:'melee',by:'player',stagger:true});ctx.cine?.shake?.(.25,.15)}}}}
+   a.set(P.pos.x,P.pos.y+1.2,P.pos.z);d.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));if(ctx.story?.raycastCivilian?.(a,d,1.6)){cd=.5;ctx.ui?.toast?.('Easy. They are with us.','warn');return} // no blade near our own
+   let best=null,bd=2.3;for(const e of ctx.ai?.enemies||[]){if(!upright(e))continue;const l=facing(e,.6);if(l&&l<bd&&sees(e)){bd=l;best=e}}
+   if(best&&grip.can(best)&&grip.start(best))return;
+   cd=.46;P.dropBinoculars?.();P.shoveT=.4;P.slash=1-(P.slash||0);view.punch(-.02,P.slash?.03:-.03);bus.emit('player:melee',{hit:!!best,enemy:best,pos:P.pos,kind:'slash'});P.makeNoise(best?7:2,'melee');P.setHands();
+   if(best){a.copy(best.pos).sub(P.pos).setY(0).normalize();const pt=best.pos.clone();pt.y+=1.25;ctx.ai.damage?.(best,{amount:SLASH,part:'body',point:pt,dir:a.clone(),weapon:'knife',by:'player'});if(best.alive&&best.type!=='heavy')best.stagger=Math.max(best.stagger,.6);ctx.cine?.shake?.(.2,.12)}}}}
