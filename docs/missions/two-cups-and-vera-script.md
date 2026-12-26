@@ -42,15 +42,16 @@ Maro stays with the bus. The man on the slope is **Gela, 58**, the second driver
 Night. Nanuli's kitchen, exchange set on the table. The strange line rings. Belsky speaks Russian, courteously, reading.
 | Who | Subtitle | Voice |
 |---|---|---|
-| BELSKY | Good evening. Major Belsky. An error has been found in your papers. In your favour. | Добрый вечер. Майор Бельский. В ваших документах обнаружена ошибка. В вашу пользу. |
-| BELSKY | Your son is listed as deceased. That is incorrect. | Ваш сын числится погибшим. Это неверно. |
-| | *She does not move. Something is pushed under the door: a photograph. Vakho, thin, holding today's paper in front of a wall with a green stripe.* | |
-| BELSKY | He is well. He works in his profession. | Он здоров. Работает по специальности. |
-| BELSKY | I can give him back to you. I need one person in exchange. The woman who mends pipes. | Я могу вам его вернуть. Взамен мне нужен один человек. Женщина, которая чинит трубы. |
+| BELSKY | Nanuli Irakliyevna? Don't hang up. But then, you never do. | Нанули Ираклиевна? Не вешайте трубку. Впрочем, вы никогда не вешаете. |
+| BELSKY | I have good news. I so rarely get to give any, forgive me, I'm quite nervous. | У меня хорошая новость. Мне так редко приходится их сообщать, что я, простите, волнуюсь. |
+| BELSKY | Two years ago you were issued a box. We shall need it back. It was issued in error. | Два года назад вам выдали коробку. Её придётся вернуть. Её выдали по ошибке. |
+| | *Something is pushed under the door: a photograph. Vakho, thin, holding today's paper in front of a wall with a green stripe.* | |
+| BELSKY | He coughs. But he works. You brought him up well. | Кашляет. Но работает. Вы его хорошо воспитали. |
+| BELSKY | A son for a plumber. I think you come out ahead. | Сын за водопроводчицу. По-моему, вы в выигрыше. |
 | BELSKY | The form is filled in. It lacks only a signature. | Форма заполнена. Не хватает только подписи. |
 | NANULI | ...Has he eaten? | ...ნაჭამია? |
-| BELSKY | I'm sorry? | Простите? |
-| | *She has said it in Georgian. He does not ask again. He never asks.* | |
+| BELSKY | And I tried your beans. You are right about the garlic. | А фасоль вашу я приготовил. Насчёт чеснока вы правы. |
+| | *The line closes. He never asked what she said.* | |
 
 ### 5b. The call (played, Tako on the roofs)
 NANULI: "Tako. Come home. I have made tea." / „თაკო. მოდი სახლში. ჩაი დავადგი."
@@ -68,7 +69,7 @@ Tako leaves rifle and pistol by the door, as she always does here. Two cups. One
 | NANULI | He's alive, Tako. | ცოცხალია, თაკო. |
 | TAKO | Who is? | ვინ? |
 | NANULI | They gave me a box. It was light. I knew it was light. | ყუთი მომცეს. მსუბუქი იყო. ვიცოდი, რომ მსუბუქი იყო. |
-| TAKO | Nanuli. How many are downstairs? | ნანული. ქვემოთ რამდენია? |
+| TAKO | Nanuli. How many are downstairs? | ნანული. ქვემოთ რამდენი არიან? |
 She does not answer. Tako stands up. That is what does it.
 
 ### 5d. The knife (played, 30-45 s, melee only)
@@ -85,13 +86,14 @@ From the yard a loudhailer: «Дом окружён. Выходите, чай д
 ### 5f. The house (played, 4-5 minutes)
 An old Tbilisi courtyard house: wooden galleries on three floors round a yard, an outside staircase, a passage to the street. 10 soldiers. Shutters close one after another; no neighbour is ever in the line of fire.
 **Belsky needs her alive for his form**, so the first men come with their hands: that is why this is a melee fight at first.
-1. **The door:** the first man grabs her rifle: the first gun struggle in the game. The second comes along the gallery with a baton.
+0. **The floor (owner's idea):** the house stands on a slope: the kitchen is level with the upper lane, the yard is two floors down, and an old cellar stair comes up under the kitchen. The rug moves. Boards lift. The first man comes up through the floor, the second behind him on the stair; that is where the cup's trembling came from too. The hatch can be kicked shut on the second man, which buys a few seconds.
+1. **The floor and the door:** the first man grabs her rifle: the first gun struggle in the game. The next comes along the gallery with a baton. The open hatch is also a way out: down the cellar stair into the yard, behind them.
 2. **Galleries:** two more at close quarters, washing lines to duck behind, lamps to put out. «Живой брать! Живой!» ("Take her alive! Alive!")
 3. **The yard:** when four are down the order changes. «Отставить живой!» ("Forget alive!") Now it is a shootout: the calm music has been gone since the call, and here the combat music starts.
 4. **The passage:** the truck's lights fill it. Past it or through it. The rest may surrender.
 - **Ways out:** down through the yard and passage, or over the galleries to the neighbouring roof. The objective is to get away; the owner's version is that she beats them, so the roof opens only once the yard is clear.
 - **Fail (caught):** "The Major is pleased. The form is complete."
-- On the way out Tako looks back once. A lit window on the third floor, somebody standing in it.
+- On the way out Tako looks back once. A lit window at the top, somebody standing in it.
 
 ### 5g. After (watched, 12 s)
 Nanuli's kitchen. The knife on the table, handle towards her. Two cups, both full. The exchange set rings: Belsky's line. She watches it ring. She does not pick up. It keeps ringing over the cut to black.
@@ -137,7 +139,7 @@ Tako threads the tape. The label is seen: "For the school. Do not record over." 
 Watched, silent: bath square, Otar takes his cap off with bandaged hands; a stairwell; Nanuli's kitchen, two cups. She stands up.
 
 ### After
-Two seconds of nothing. Lamp nine blinks. Tako switches her radio on. We hear a kitchen: a clock, someone breathing. Neither speaks. She switches it off, gently this time, and goes. Card: ჩემი ხატია სამშობლო.
+Two seconds of nothing. Lamp nine blinks: three short, one long. Tako switches her radio on. We hear a kitchen: a clock, someone breathing. Neither speaks. She switches it off, gently this time, and goes. Card: ჩემი ხატია სამშობლო.
 
 ## 7. Next mission, first ten seconds
 A street. A boy fixing a bicycle, humming it, badly. A soldier across the road hears. Looks at the river.
