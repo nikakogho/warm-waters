@@ -1,6 +1,6 @@
 // Persisted player settings. Emits bus 'settings' whenever something changes.
 // Only options the player touched are stored, so defaults (and the automatic quality step-down) never overwrite a choice.
-const KEY='warm-water-settings-2',RANGE={sensitivity:[.2,3],fov:[60,100],volume:[0,1],musicVolume:[0,1],renderScale:[.5,1]},FLAGS=['invertY','subtitles','headBob','showFps'];
+const KEY='warm-water-settings-2',RANGE={sensitivity:[.2,3],fov:[60,100],volume:[0,1],musicVolume:[0,1],renderScale:[.5,1]},FLAGS=['invertY','subtitles','headBob','showFps','skiComfort','skiMouse'];
 export const QUALITIES=[['low','Low'],['medium','Medium'],['high','High'],['ultra','Ultra']];
 const read=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch{return{}}};
 export function loadSettings(ctx){const s=read(),t=ctx.settings;t.musicVolume??=1;t.headBob??=true;t.renderScale??=1;t.showFps??=false;if(window.desktop)t.quality='ultra';

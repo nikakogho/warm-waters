@@ -8,7 +8,7 @@ export function askToken(A,e){if(e.token>0)return true;if(e.tokenCd>0)return fal
 export function dropToken(e,cd=rnd(.9,1.8)){if(e.token>0){e.token=0;e.tokenCd=cd}}
 export function hitChance(A,e,d){const P=A.P,T=TYPES[e.type],k=clamp(e.ramp,0,1);
  let p=T.acc*A.D.enemyAccuracy*(.04+.96*Math.pow(k,1.5));
- p*=1/(1+(d/(e.type==='sniper'?140:48))**2);p*=.45+.55*e.sees;p*=1/(1+P.speed*(e.type==='sniper'?.1:.085));if(P.crouched)p*=.85;if(e.speed>.6)p*=.6;
+ p*=1/(1+(d/(e.type==='sniper'?140:48))**2);p*=.45+.55*e.sees;p*=1/(1+P.speed*(e.type==='sniper'?.1:.085));if(P.crouched)p*=.85;if(e.speed>.6)p*=.6;if(e.dazzle>A.t)p*=.3;
  if(d<6)p=Math.max(p,T.acc*.9*k);return clamp(p,0,.92)}
 export function shoot(A,e,{hit,suppress=false,damage}){const P=A.P,T=TYPES[e.type],M=e.actor.muzzle?.();if(M)m.copy(M);else m.copy(e.eye);
  if(suppress)t.copy(e.mem.pos).setY(e.mem.pos.y+rnd(.7,1.5));else t.copy(e.sees>=.6?P.chest:P.eye);

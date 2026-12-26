@@ -18,7 +18,7 @@ export function createView(ctx,P,move){
    if(P.mode==='climb'){const d=angDiff(P.yaw,P.faceYaw);if(Math.abs(d)>1.9)P.yaw=P.faceYaw+Math.sign(d)*1.9}},
   update(dt){
    if(P.landDip>0){dipV-=P.landDip*3.1;P.landDip=0}dipV+=(-dip*150-dipV*17)*dt;dip=clamp(dip+dipV*dt,-.42,.1);
-   const th=P.sliding?.72:P.mode==='mantle'?1.25:(P.crouched?1.0:1.62)-(P.stoop||0)*(P.crouched?.25:.6),wade=P.inWater&&P.grounded?-.32:0;eyeH+=(th+wade-eyeH)*damp(P.sliding?16:11,dt);
+   const sk=P.ski?.active?P.ski.cam:null,th=sk?sk.eye:P.sliding?.72:P.mode==='mantle'?1.25:(P.crouched?1.0:1.62)-(sk?0:P.stoop||0)*(P.crouched?.25:.6),wade=P.inWater&&P.grounded?-.32:0;eyeH+=(th+wade-eyeH)*damp(P.sliding?16:11,dt);
    P.stepOffset*=Math.exp(-13*dt);if(Math.abs(P.stepOffset)<.0005)P.stepOffset=0;
    f.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));right.set(-f.z,0,f.x);
    // cover lean / pop-up while aiming next to something solid
@@ -29,14 +29,14 @@ export function createView(ctx,P,move){
    // bob is driven by distance (phase advanced with the footsteps) so feet and head agree
    const bobOn=settings.headBob===false?0:1,ta=P.grounded&&!P.sliding&&P.mode==='walk'?clamp(P.speed/7.3,0,1)*(ctx.weapons?.aiming?.25:1)*(P.binoculars?.15:1):0;amp+=(ta-amp)*damp(8,dt);P.bobAmp=amp;
    bobY=-Math.abs(Math.sin(P.bobPhase))*.062*amp*bobOn+.02*amp*bobOn;bobX=Math.cos(P.bobPhase)*.034*amp*bobOn;
-   const strafe=P.mode==='walk'?(P.vel.x*right.x+P.vel.z*right.z):0,tr=-strafe*.0032-lean*.13+(P.sliding?-.055:0)+(P.mode==='zip'?Math.sin(ctx.time*2.1)*.03:0)+(P.mode==='mantle'?Math.sin(P.mantleT*3.14)*.05:0);roll+=(tr-roll)*damp(9,dt);
+   const strafe=P.mode==='walk'?(P.vel.x*right.x+P.vel.z*right.z):0,tr=-strafe*.0032-lean*.13+(P.sliding?-.055:0)+(P.mode==='zip'?Math.sin(ctx.time*2.1)*.03:0)+(P.mode==='mantle'?Math.sin(P.mantleT*3.14)*.05:0);if(sk)roll=sk.roll;else roll+=(tr-roll)*damp(9,dt);
    punchP*=Math.exp(-8*dt);punchR*=Math.exp(-7*dt);
    V.apply(dt)},
   apply(dt){if(P.cam){camera.position.copy(P.cam.pos);camera.rotation.set(P.cam.pitch,P.cam.yaw,P.cam.roll)}
    else{V.eye(eye);if(lean||peek){a.set(P.pos.x,P.pos.y+eyeH,P.pos.z);b.copy(eye).sub(a);const l=b.length();if(l>.05){const h=physics.raycast(a,b,l+.15);if(h)eye.copy(a).addScaledVector(b,Math.max(0,h.distance-.15)/l)}}
-    camera.position.set(eye.x+right.x*bobX,eye.y+bobY+dip,eye.z+right.z*bobX);camera.rotation.set(clamp(P.pitch+punchP+dip*.12-(P.mode==='mantle'?Math.sin(P.mantleT*3.14)*.1:0),-1.55,1.55),P.yaw,roll+punchR+bobX*.12)}
+    const sk=P.ski?.active?P.ski.cam:null,sx=sk?sk.x:0;camera.position.set(eye.x+right.x*(bobX+sx),eye.y+bobY+dip+(sk?sk.y:0),eye.z+right.z*(bobX+sx));camera.rotation.set(clamp(P.pitch+(sk?sk.pitch:0)+punchP+dip*.12-(P.mode==='mantle'?Math.sin(P.mantleT*3.14)*.1:0),-1.55,1.55),P.yaw,roll+punchR+bobX*.12)}
    // FOV
-   const base=settings.fov||75,w=ctx.weapons;let zoom=1,kick=0;if(P.binoculars)zoom=P.binocZoom;else if(w?.aiming)zoom=typeof w.zoom==='number'&&w.zoom>0?w.zoom:w.scope?4:1.3;else{if(P.sprinting)kick=5;if(P.sliding)kick=9;if(P.mode==='zip')kick=Math.min(14,(P.zipV||0));if(!P.grounded&&P.vel.y<-9)kick=Math.max(kick,Math.min(10,(-P.vel.y-9)*.9))}
+   const base=settings.fov||75,w=ctx.weapons;let zoom=1,kick=0;if(P.binoculars)zoom=P.binocZoom;else if(w?.aiming)zoom=typeof w.zoom==='number'&&w.zoom>0?w.zoom:w.scope?4:1.3;else{if(P.sprinting)kick=5;if(P.sliding)kick=9;if(P.mode==='zip')kick=Math.min(14,(P.zipV||0));if(P.ski?.active)kick=P.ski.cam.kick;if(!P.grounded&&P.vel.y<-9)kick=Math.max(kick,Math.min(10,(-P.vel.y-9)*.9))}
    if(settings.reduceMotion)kick*=.25;const t=2*Math.atan(Math.tan((base+kick)*Math.PI/360)/zoom)*180/Math.PI;fovNow=fovNow&&dt?fovNow+(t-fovNow)*damp(zoom>1?14:8,dt):t;
    if(Math.abs(camera.fov-fovNow)>.01){camera.fov=fovNow;camera.updateProjectionMatrix()}},
   dead(dt){deadT+=dt;const t=clamp(deadT/.9,0,1),e=t<1?t*t*(2.2-1.2*t):1;const s=P.mode==='walk'?move.motor.support(P.pos,.5,30):null;if(s?.hit)P.pos.y+=(s.y-P.pos.y)*damp(9,dt);const h=eyeH+(.24-eyeH)*Math.min(1,e);

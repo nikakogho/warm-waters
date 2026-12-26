@@ -8,7 +8,7 @@ const DOWN=new THREE.Vector3(0,-1,0),tmp=new THREE.Vector3(),wn=new THREE.Vector
 const off=[];for(let i=0;i<N;i++)off.push([Math.cos(i/N*6.2832)*RING,Math.sin(i/N*6.2832)*RING]);
 export class Motor{
  constructor(ph){this.ph=ph;this.s={hit:false,y:0,normal:new THREE.Vector3(0,1,0),surface:'stone',steep:false};
-  this.contact={wall:false,ceil:false,deep:0,normal:new THREE.Vector3()};this.vel=null;this.grounded=false;this.over=false}
+  this.contact={wall:false,ceil:false,deep:0,normal:new THREE.Vector3()};this.vel=null;this.grounded=false;this.over=false;this.skip=-1} // skip: a surface that is never a wall (skis: the snow itself)
  down(x,y,z,max){ray.origin.set(x,y,z);ray.direction.copy(DOWN);return this.ph.bvh.raycastFirst(ray,THREE.DoubleSide,0,max)}
  // Resting height of the feet at pos, looking from pos.y+up to pos.y-dn.
  support(pos,up,dn){const s=this.s,oy=pos.y+up,max=up+dn;s.hit=false;s.steep=false;let best=-1e9,h=this.down(pos.x,oy,pos.z,max),cy=-1e9,flat=false;
@@ -21,7 +21,7 @@ export class Motor{
  resolve(pos,h,air){const c=this.contact,bottom=air?.26:STEP;c.wall=c.ceil=false;c.normal.set(0,0,0);c.deep=0;
   for(let it=0;it<5;it++){let any=false;const lo=pos.y+bottom+R,hi=Math.max(lo+.01,pos.y+h-R);seg.start.set(pos.x,lo,pos.z);seg.end.set(pos.x,hi,pos.z);
    box.min.set(pos.x-R,lo-R,pos.z-R);box.max.set(pos.x+R,hi+R,pos.z+R);
-   this.ph.bvh.shapecast({intersectsBounds:b=>b.intersectsBox(box),intersectsTriangle:t=>{const d=t.closestPointToSegment(seg,tp,sp);if(d>=R-1e-4)return false;
+   this.ph.bvh.shapecast({intersectsBounds:b=>b.intersectsBox(box),intersectsTriangle:(t,i)=>{if(this.skip>=0&&this.ph.surf[i]===this.skip)return false;const d=t.closestPointToSegment(seg,tp,sp);if(d>=R-1e-4)return false;
     let nx=sp.x-tp.x,nz=sp.z-tp.z;const dy=sp.y-tp.y;let l=Math.hypot(nx,nz);
     if(dy<-.75*R&&l<.75*R){c.ceil=true;if(air){const k=Math.sqrt(R*R-l*l)+dy;if(k>0){pos.y-=k;seg.start.y-=k;seg.end.y-=k}return false}}
     if(l<1e-4){t.getNormal(tmp);nx=tmp.x;nz=tmp.z;l=Math.hypot(nx,nz);if(l<.05)return false;if(this.vel&&nx*this.vel.x+nz*this.vel.z>0){nx=-nx;nz=-nz}nx/=l;nz/=l;l=0}else{nx/=l;nz/=l}

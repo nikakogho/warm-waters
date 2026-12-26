@@ -28,7 +28,7 @@ export function createHands(ctx,P){const{THREE,camera}=ctx,root=new THREE.Group(
  const go=(s,name,k,dx=0,dy=0,dz=0)=>{const w=poses.get(name+s),c=cur[s],a=arms[s];tmp.copy(w.p);tmp.x+=dx;tmp.y+=dy;tmp.z+=dz;c.p.lerp(tmp,k);c.q.slerp(w.q,k);a.pos.copy(c.p);a.quat.copy(c.q);a.fingers(w.g,Math.min(1,k*1.3))},tmp=V(0,0,0);
  let hidWant=null,binT=0;
  // Weapons are hidden exactly while our hands are busy.
- P.setHands=()=>{const w=P.binoculars||P.mode==='takedown'||P.mode==='climb'||P.mode==='zip'||(P.mode==='mantle'&&P.bigMantle)||!!P.carrying||P.rockAim||P.throwT>0||P.shoveT>0||P.healing>0;if(w!==hidWant){hidWant=w;ctx.weapons?.setHidden?.(!!w)}};
+ P.setHands=()=>{const w=P.binoculars||P.mode==='takedown'||P.mode==='climb'||P.mode==='zip'||(P.mode==='mantle'&&P.bigMantle)||!!P.carrying||P.rockAim||P.throwT>0||P.shoveT>0||P.healing>0||(P.ski?.active&&!P.ski.gunOut);if(w!==hidWant){hidWant=w;ctx.weapons?.setHidden?.(!!w)}};
  const put=(m,arm,x,y,z,rx,ry,rz)=>{m.visible=true;m.position.copy(arm.pos);m.quaternion.copy(arm.quat);tmp.set(x,y,z).applyQuaternion(arm.quat);m.position.add(tmp);if(rx||ry||rz){m.quaternion.multiply(tq.setFromEuler(eu.set(rx||0,ry||0,rz||0)))}},eu=new THREE.Euler(),ax=V(1,0,0);
  return{root,arms,poses,reset(){hidWant=null;binT=0;P.bigMantle=false;for(const s of['left','right']){const h=poses.get('hid'+s);cur[s].p.copy(h.p);cur[s].q.copy(h.q)}root.visible=false;ctx.weapons?.setHidden?.(false)},
   update(dt){arms.right.shoulder.set(.2,-.36,.16);arms.left.shoulder.set(-.2,-.36,.16);const t=P.tdT||0,br=Math.sin(ctx.time*1.7)*.004,E=k=>1-Math.exp(-k*dt);knife.visible=rock.visible=wrap.visible=false;let use=true,k=E(13);
@@ -43,6 +43,7 @@ export function createHands(ctx,P){const{THREE,camera}=ctx,root=new THREE.Group(
    else if(P.mode==='climb'){const s=Math.sin(P.pos.y*3.4)*.14;go('left','hang',k,0,s);go('right','hang',k,0,-s)}
    else if(P.mode==='zip'){arms.right.shoulder.set(.5,-.2,.05);arms.left.shoulder.set(-.5,-.2,.05);go('left','zip',k,0,br);go('right','zip',k,0,br,-.05)}
    else if(P.mode==='mantle'&&P.bigMantle&&P.mantleT<.82){go('left','ledge',E(22),0,-P.mantleT*.32);go('right','ledge',E(22),0,-P.mantleT*.32)}
+   else if(P.ski?.posed)use=P.ski.hands({root,arms},dt);
    else{use=false;go('left','hid',k);go('right','hid',k)}
    binT+=((P.binoculars?1:0)-binT)*E(11);bino.visible=binT>.04&&!(P.binoculars&&binT>.9);if(bino.visible){bino.position.set(0,-.34+.31*binT,-.22+.03*binT);bino.rotation.x=(1-binT)*.8}
    const seen=(use||cur.left.p.y>-.5||cur.right.p.y>-.5)&&!(P.binoculars&&binT>.9);root.visible=seen&&P.alive;if(root.visible)arms.update();P.setHands()}};
