@@ -129,6 +129,7 @@ float pud=0.;
 #else
 d.z=mix(d.z,.3,vB.w);c.rgb*=(1.-.4*vB.w)*(.8+.4*n2.r);
 #endif
+d.z=mix(d.z,max(d.z,.88),clamp(vA.w+vB.x+vB.y,0.,1.)*(1.-vB.w)*(1.-pud)); // dry soil, grass and rock never shine
 gD=d;gAO=d.a;diffuseColor.rgb*=c.rgb;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(gD.z,.03,1.);').replace('#include <normal_fragment_maps>',BUMP).replace('#include <aomap_fragment>',aoMap)});
  return{opaque,cutout,cutDepth,grass,terrain,shared,noise:shared.uN.value,

@@ -27,6 +27,7 @@ export function createDirector(ctx,cine){
    el._t=sec},
   pose(s,t){s.cam(t,cl(t/s.seconds),cam.position,look,D);cam.fov!==D.fov&&(cam.fov=D.fov,cam.updateProjectionMatrix());D.safe(cam.position);if(s.quat)s.quat(t,cam.quaternion,look,D);else{M.lookAt(cam.position,look,UP);cam.quaternion.setFromRotationMatrix(M)}
    if(!s.still){const a=.0016;Q.setFromEuler(new THREE.Euler(Math.sin(elapsed*.9)*a+Math.sin(elapsed*2.1)*a*.4,Math.sin(elapsed*.7+2)*a,Math.sin(elapsed*.5)*a*.8));cam.quaternion.multiply(Q)}},
+  get focusDist(){return Math.max(.8,cam.position.distanceTo(look))},
   safe(p){if(!ctx.physics.depenetrate)return;v.set(p.x,p.y-.25,p.z);ctx.physics.depenetrate(v,.25,.5);p.set(v.x,v.y+.25,v.z)},
   update(raw){if(!D.playing||!seq)return;if(ctx.state==='paused')return;elapsed+=raw;const live=mode!=='menu'&&ctx.state!=='complete';
    if(live){const e=ctx.input.edge;if(elapsed>.6&&(e.has('skip')||e.has('jump')||e.has('pause')||e.has('fire')||e.has('interact')))D.skip();

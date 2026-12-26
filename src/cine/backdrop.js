@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import {GRID,HEIGHTS,WATER,CITY} from './far-data.js';
 import {landmarks} from './landmarks.js';
 import {FOGFN,SUNG} from './look.js';
+import {uniforms as GI} from './gi.js';
 const N=GRID.length,rnd=(a,b=0)=>{const s=Math.sin(a*127.1+b*311.7)*43758.5453;return s-Math.floor(s)};
 const idx=v=>{let a=0,b=N-1;while(b-a>1){const m=a+b>>1;GRID[m]<=v?a=m:b=m}return a};
 export const farHeight=(x,z)=>{x=Math.max(GRID[0],Math.min(GRID[N-1]-1,x));z=Math.max(GRID[0],Math.min(GRID[N-1]-1,z));const i=idx(x),j=idx(z),a=(x-GRID[i])/(GRID[i+1]-GRID[i]),b=(z-GRID[j])/(GRID[j+1]-GRID[j]),h=(i,j)=>HEIGHTS[j*N+i];
@@ -32,11 +33,11 @@ function water(){const gs=[];let pos=[],ix=[];
  // river surface drapes slightly above the coarse bed
  for(let i=0;i<pos.length;i+=3)pos[i+1]=farHeight(pos[i],pos[i+2])+1.2;
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);
- const m=new THREE.Mesh(g,new THREE.ShaderMaterial({side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-40,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 vP;${FOGFN}
+ const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{cinePlane:GI.cinePlane,cinePl:GI.cinePl},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-40,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 vP;uniform sampler2D cinePlane;uniform vec4 cinePl;${FOGFN}
  float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
  void main(){vec3 r=vP-cameraPosition,v=normalize(r);float d=length(r),k=1./(1.+d*.004);float w=ns(vP.xz*vec2(.11,.16))*.6+ns(vP.xz*vec2(.031,.043)+7.)*.4;
   vec3 n=normalize(vec3((w-.5)*.35*k,1.,(ns(vP.zx*.13+3.)-.5)*.35*k)),R=reflect(v,n);float f=.03+.97*pow(1.-max(dot(-v,n),0.),4.);
-  vec3 sky=mix(cineHaze(vec3(R.x,0.,R.z)),vec3(.22,.36,.60),smoothstep(.05,.55,abs(R.y)));vec3 c=mix(vec3(.055,.115,.105)*(1.+.5*w),sky,clamp(f*1.1+.10,0.,1.));
+  vec3 sky=mix(cineHaze(vec3(R.x,0.,R.z)),vec3(.22,.36,.60),smoothstep(.05,.55,abs(R.y)));if(cinePl.x>.5)sky=texture2D(cinePlane,clamp(gl_FragCoord.xy*cinePl.zw+n.xz*vec2(.35,.22),.002,.998)).rgb;vec3 c=mix(vec3(.055,.115,.105)*(1.+.5*w),sky,clamp(f*1.1+.10,0.,1.));
   c+=vec3(2.6,1.5,.7)*pow(max(dot(R,${SUNG}),0.),90.);gl_FragColor=vec4(mix(c,cineHaze(r),cineFog(r,cameraPosition.y,1.)),1.);}`}));m.name='far-water';return m}
 
 const WALLS=[[.66,.55,.42],[.58,.47,.37],[.70,.62,.52],[.52,.36,.28],[.62,.56,.50],[.48,.44,.42],[.64,.50,.34]],ROOFS=[[.44,.17,.09],[.38,.15,.09],[.50,.22,.12],[.33,.20,.15],[.36,.34,.34]];

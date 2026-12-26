@@ -1,6 +1,8 @@
 // Cinematography & lighting. See docs/CONTRACT.md. Test any shot with cine.frame(id,t) (ids: menu, intro and outro shot ids; t 0..1).
 import * as THREE from 'three';
 import {patchFog,SUN} from './look.js';
+import {patchLighting,loadVolume} from './gi.js';
+import {createMirror} from './mirror.js';
 import {createSky,createLights} from './sky.js';
 import {createBackdrop,farHeight} from './backdrop.js';
 import {createVapour} from './vapour.js';
@@ -8,21 +10,25 @@ import {createPost,QUALITY} from './post.js';
 import {createCamFx} from './camfx.js';
 import {createDirector} from './director.js';
 import {gondola} from './gondola.js';
-patchFog();
+patchFog();patchLighting();                                    // before any material compiles
 export async function create(ctx){
- const {renderer:R,scene,camera:cam,bus}=ctx,bg=new THREE.Scene(),raw=R.render.bind(R);
- const sky=createSky(ctx,bg),lights=createLights(ctx,bg),fx=createCamFx(ctx),post=createPost(ctx,bg);
- let vap,dir,back,warm=0,warmTo=0,hurt=0,clock=0,shadowT=0;const P=new THREE.Vector3(),F=new THREE.Vector3();
- const setQ=()=>{const q=ctx.settings.quality||'high';if(q===post.quality)return;const o=post.apply(q);lights.size(o.shadow)};
- ctx.render=dt=>{setQ();fx.apply();cam.updateMatrixWorld();const fc=dir?.playing?dir.focusExt:null,e=fc??QUALITY[post.quality].ext;
-  // centre the shadow box a little ahead of the camera
-  cam.getWorldPosition(P);F.set(0,0,-1).applyQuaternion(cam.quaternion).setY(0);if(F.lengthSq()>1e-4)F.normalize();
-  if(dir?.playing&&dir.focus)P.copy(dir.focus);else P.addScaledVector(F,e*.62);const sh=lights.sun.shadow;sh.autoUpdate=post.quality==='high'||!!dir?.playing;if(!sh.autoUpdate&&(shadowT^=1))sh.needsUpdate=true;lights.follow(P,e);post.render(dt||.016);fx.restore()};
+ const {renderer:R,scene,camera:cam,bus}=ctx,bg=new THREE.Scene(),clouds=await new THREE.TextureLoader().loadAsync('assets/cine/clouds.webp').then(t=>{t.wrapS=THREE.RepeatWrapping;t.generateMipmaps=false;t.minFilter=THREE.LinearFilter;return t}).catch(()=>null);
+ if(new URLSearchParams(location.search).get('gi')!=='0')await loadVolume('assets/gi.bin');
+ const sky=createSky(ctx,bg,clouds),lights=createLights(ctx,bg),fx=createCamFx(ctx),post=createPost(ctx,bg);
+ let vap,dir,back,warm=0,warmTo=0,hurt=0,clock=0,skip=0,scale=0;const P=new THREE.Vector3(),F=new THREE.Vector3(),LP=new THREE.Vector3(1e9,0,0),LF=new THREE.Vector3();
+ const mirror=createMirror(bg);post.mirror=(r,far)=>mirror(r,far,post.o.mirror||0);post.cascades=lights.casc;
+ const setQ=()=>{const q=QUALITY[ctx.settings.quality]?ctx.settings.quality:'high',k=ctx.settings.renderScale||1;if(q===post.quality&&k===scale)return;scale=k;const c=post.apply(q);lights.casc.config(c.casc,c.shadow);skip=0};
+ ctx.render=dt=>{setQ();fx.apply();cam.updateMatrixWorld();cam.getWorldPosition(P);cam.getWorldDirection(F);
+  // a camera cut must not smear the previous shot into this one
+  if(P.distanceToSquared(LP)>4||F.dot(LF)<.9)post.cut=true;LP.copy(P);LF.copy(F);
+  // low and medium redraw shadows every other frame
+  const sh=lights.sun.shadow,every=post.o.casc>2&&post.quality!=='medium'||post.cut;sh.autoUpdate=false;if(every||(skip^=1)){lights.casc.update(cam,post.o.dist);sh.needsUpdate=true}
+  const f=dir?.playing?dir.focusDist:0;post.dof.amount=f?Math.min(.007,.035/f):0;post.dof.focus=f||10;post.render(dt||.016);fx.restore()};
  const o={shake:fx.shake,kick:fx.kick,focus:fx.focus,slowmo:fx.slowmo,sky,lights,post,fx,bg,SUN,
   init(){lights.claim();back=createBackdrop(ctx,bg,ctx.world.farInner||330);vap=createVapour(ctx,bg,farHeight);scene.add(gondola());dir=createDirector(ctx,o);o.director=dir;o.vapour=vap;
    setQ();
    bus.on('resize',()=>{post.resize()});bus.on('settings',setQ);
-   bus.on('explosion',({pos,radius=6})=>{if(!pos)return;const d=pos.distanceTo(cam.getWorldPosition(P)),k=Math.max(0,1-d/(radius*7));if(k<=0)return;fx.shake(.25+1.1*k*k,.35+.75*k);F.copy(pos).sub(P).applyQuaternion(cam.quaternion.clone().invert());fx.kick(.05*k,0,(F.x>0?-1:1)*.05*k);if(d<radius*1.5)hurt=Math.max(hurt,.5)});
+   bus.on('explosion',({pos,radius=6})=>{if(!pos||ctx.state==='menu'||ctx.state==='loading')return;const d=pos.distanceTo(cam.getWorldPosition(P)),k=Math.max(0,1-d/(radius*7));if(k<=0)return;fx.shake(.25+1.1*k*k,.35+.75*k);F.copy(pos).sub(P).applyQuaternion(cam.quaternion.clone().invert());fx.kick(.05*k,0,(F.x>0?-1:1)*.05*k);if(d<radius*1.5)hurt=Math.max(hurt,.5)});
    bus.on('player:damaged',({amount=8,from})=>{const k=Math.min(1,amount/35);hurt=Math.min(1,hurt+.35+k*.6);let r=1,p=.5;if(from?.isVector3){cam.getWorldPosition(P);F.copy(from).sub(P).normalize().applyQuaternion(cam.quaternion.clone().invert());r=F.x>0?1:-1;p=F.z<0?1:-.7}fx.kick(.022*p*(.5+k),0,.05*r*(.5+k));fx.shake(.12+.3*k,.25)});
    bus.on('player:land',({speed=0})=>{if(speed>6)fx.kick(-Math.min(.05,(speed-5)*.006))});
    bus.on('player:died',i=>{fx.die(i?.from||null)});
@@ -34,7 +40,7 @@ export async function create(ctx){
    if(ctx.state==='dead')fx.deathCam(rawDt);else dir.update(rawDt);
    warm+=(warmTo-warm)*Math.min(1,rawDt*.35);lights.warm(warm);sky.uniforms.warm.value=warm;
    hurt=Math.max(0,hurt-rawDt*1.9);const pl=ctx.player,u=post.u;if(u){u.time.value=(u.time.value+rawDt)%97;u.hurt.value=hurt;
-    const inGame=['playing','dead','paused'].includes(ctx.state),hp=pl?pl.health/pl.maxHealth:1,low=!inGame?0:ctx.state==='dead'?1:THREE.MathUtils.clamp((.38-hp)/.38,0,1);u.low.value+=(low-u.low.value)*Math.min(1,rawDt*3);u.sat.value=1.04+.06*warm}
+    const inGame=['playing','dead','paused'].includes(ctx.state),hp=pl?pl.health/pl.maxHealth:1,low=!inGame?0:ctx.state==='dead'?1:THREE.MathUtils.clamp((.38-hp)/.38,0,1);u.low.value+=(low-u.low.value)*Math.min(1,rawDt*3);u.sat.value=1+.05*warm}
    vap.update(clock);vap.steam.u.amount.value=dir.steam},
   frame(id,t=0){return dir.frame(id,t)}};
  return o}
