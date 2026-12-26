@@ -1,13 +1,15 @@
 // Mission director: objectives, radio, overheard talk, win/fail and rank. What happens in which order, and every word, comes from ctx.mission (src/missions).
 // The main objectives are stages, one active at a time. Types: tag (mark `count` soldiers; also ends when one is killed, a fight starts or the player goes `leave` m away),
-// reach (come within r m of `at`; rise, drop: at least that high above sea level zero, that far below the start), clear (nobody left), alarms | captives | intel | radios (all of them; the id is the type), power (cut the generator), flag (hoist it). The last one done wins the mission.
+// reach (come within r m of `at`; rise, drop: at least that high above sea level zero, that far below the start), clear (nobody left), alarms | captives | intel | radios (all of them; the id is the type), power (cut the generator), flag (hoist it), job (whatever calls story.job(id): the mission's own `script`; a later job also ends the ones before it). The last one done wins the mission.
 import {textOf} from '../missions/index.js';import {Dialogue} from './dialogue.js';import {Civilians} from './civilians.js';import {createCheckpoints} from './checkpoint.js';import {createResults} from './results.js';
 // Plain values and sets of S that a checkpoint keeps; the rest are timers.
-const KEPT=['phase','time','tags','tagGoal','total','kills','stealth','byHand','shots','detected','alarms','optional','officerDown','half','pa','paOrder','wiped','dark'],SETS=['tagged','cut','freed','papers','places','heard','radios'];
+const KEPT=['phase','time','tags','tagGoal','total','kills','stealth','byHand','shots','detected','alarms','optional','officerDown','half','pa','paOrder','wiped','dark'],SETS=['tagged','cut','freed','papers','places','heard','radios','jobs'],LATER=['radios','jobs']; // LATER: not in older saves
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),pick=a=>a[Math.floor(Math.random()*a.length)],arr=x=>x==null?[]:[].concat(x);
 const HAS={alarms:['alarms','cut'],captives:['cages','freed'],intel:['intel','papers'],radios:['radios','radios']}; // countable objective -> markers, set in S
 export function create(ctx){
- const{bus}=ctx,world=()=>ctx.world.markers;let S={},runs=0,ran=null,resetting=true;
+ const{bus}=ctx,world=()=>ctx.world.markers;let S={},runs=0,ran=null,resetting=true,made=null;
+ // a mission may bring its own play: script(ctx,story) -> {reset,update(dt),snapshot,restore}
+ const script=()=>{const f=ctx.mission.script;if(!f)return null;if(made?.f!==f)made={f,o:f(ctx,o)};return made.o};
  const T=()=>ctx.mission,text=()=>textOf(T()),stages=()=>T().objectives,at=()=>stages().findIndex(x=>x.id===S.phase),stage=()=>stages()[at()],clearing=()=>stages().find(x=>x.type==='clear');
  const dlg=new Dialogue((speaker,text,seconds,info)=>{ctx.ui.subtitle?.(speaker,text,seconds,info);bus.emit('dialogue',{speaker,text,seconds,...info})});
  const civ=new Civilians(ctx,c=>fail('civilian',c));
@@ -30,7 +32,7 @@ export function create(ctx){
  const complete=id=>{mark(id,'done');if(S.phase===id)next()};
  const clearText=n=>n>0?`${clearing().text} (${n} left)`:clearing().text;
  // ---- stages
- const spot=x=>world().goals?world().goals[x.id]:world().flag?.pos,isDone=x=>x.type==='clear'?S.wiped:x.type==='tag'?S.tags>=S.tagGoal:x.type==='power'?!!S.dark:!!HAS[x.type]&&all(x.id);
+ const spot=x=>world().goals?world().goals[x.id]:world().flag?.pos,isDone=x=>x.type==='clear'?S.wiped:x.type==='tag'?S.tags>=S.tagGoal:x.type==='power'?!!S.dark:x.type==='job'?S.jobs.has(x.id):!!HAS[x.type]&&all(x.id);
  const tagText=x=>count(x.id,x.text,Math.min(S.tags,S.tagGoal),S.tagGoal);
  function open(x){const p=spot(x);if(x.type==='tag'){add(x.id,'');tagText(x)}else if(x.type==='clear'){add(x.id,clearText(alive().length),false,p);S.paT=25}else{add(x.id,x.text,false,p);if(HAS[x.type])tally(x.id)}}
  // The current stage is done: on to the next one, or the end. quiet: something louder is going on, no radio.
@@ -38,6 +40,7 @@ export function create(ctx){
   S.phase=b.id;o.canRaiseFlag=b.type==='flag';if(a.type==='clear')obj(a.id).text=clearText(0);mark(a.id,'done');open(b);if(i===0)optionals();
   const say=arr(a.say),well=a.type==='tag'?S.tags>=S.tagGoal:!(S.detected||S.alarms);if(!quiet&&say.length)cue(say[well?0:1]||say[0]);if(a.save)cp.request(a.save);
   if(isDone(b))next(quiet)}
+ function job(id){if(!live()||S.jobs.has(id))return;const k=stages().findIndex(x=>x.id===id);S.jobs.add(id);S.quiet=0;while(at()<k&&/tag|reach|job/.test(stage().type))next(true);if(stage().id===id)next()}
  // Near enough, and far enough below the start where the mission asks for that; coming close to a post (foe) also counts.
  function reached(x){const p=ctx.player.pos,g=spot(x),below=d=>d==null||p.y<S.spawn.y-d;if(g&&flat(p,g)<x.r&&below(x.drop)&&(x.rise==null||p.y>=x.rise))return true;if(!x.foe)return false;const n=nearest(world().enemySpawns,()=>false);return!!n&&flat(p,n)<x.foe.r&&below(x.foe.drop)}
 
@@ -120,24 +123,24 @@ export function create(ctx){
  const noteAt=i=>{const n=text().notes;return n[i%n.length]||{title:'Papers',body:''}};
  const o={get data(){return text()},results:null,checkpoint:null,objectives:[],collected:[],deathLine:'',failReason:null,canRaiseFlag:false,
   get phase(){return S.phase},get stage(){return stage()},get cleared(){return!!S.wiped},get civilians(){return civ.list},raycastCivilian:(a,d,max)=>civ.raycast(a,d,max),
-  hurtCivilian:()=>fail('civilian'),
+  hurtCivilian:()=>fail('civilian'),job,get script(){return script()},
   say:(speaker,text,{priority=2,ttl=8,channel='radio'}={})=>dlg.add({id:'say',p:priority,ttl,channel,lines:[[speaker,text]]}),
   // ---- checkpoints: everything the director knows, as plain data; restoring says and counts nothing
-  snapshot(){const s={spawn:S.spawn.toArray(),objectives:o.objectives.map(x=>({...x,pos:x.pos?.toArray()||null})),said:[...dlg.done],last:[...dlg.last],now:dlg.now};for(const k of KEPT)s[k]=S[k];for(const k of SETS)s[k]=[...S[k]];return s},
-  valid:(s,m=T())=>m.objectives.some(x=>x.id===s?.phase&&x.type!=='tag')&&['time','tags','total','kills','detected','alarms','now'].every(k=>Number.isFinite(s[k]))&&[...SETS.filter(k=>k!=='radios'||s[k]!==undefined),'objectives','said','last','paOrder','spawn'].every(k=>Array.isArray(s[k]))&&s.objectives.every(x=>x.id&&typeof x.text==='string'),
+  snapshot(){const s={spawn:S.spawn.toArray(),objectives:o.objectives.map(x=>({...x,pos:x.pos?.toArray()||null})),said:[...dlg.done],last:[...dlg.last],now:dlg.now};for(const k of KEPT)s[k]=S[k];for(const k of SETS)s[k]=[...S[k]];const x=script()?.snapshot?.();if(x)s.script=x;return s},
+  valid:(s,m=T())=>m.objectives.some(x=>x.id===s?.phase&&x.type!=='tag')&&['time','tags','total','kills','detected','alarms','now'].every(k=>Number.isFinite(s[k]))&&[...SETS.filter(k=>!LATER.includes(k)||s[k]!==undefined),'objectives','said','last','paOrder','spawn'].every(k=>Array.isArray(s[k]))&&s.objectives.every(x=>x.id&&typeof x.text==='string'),
   restore(s){for(const k of KEPT)S[k]=s[k];for(const k of SETS)S[k]=new Set(s[k]||[]);S.spawn=new ctx.THREE.Vector3(...s.spawn);S.started=true;resetting=false;runs++;S.wiped=!!s.wiped||stages().slice(0,at()).some(x=>x.type==='clear'); // saves from before `wiped` existed
    o.objectives=s.objectives.map(x=>({...x,pos:x.pos&&new ctx.THREE.Vector3(...x.pos)}));o.collected=s.papers.map(id=>noteAt(Math.max(0,world().intel.findIndex(m=>m.id===id))));o.canRaiseFlag=stage().type==='flag';
    dlg.done=new Set(s.said);dlg.last=new Map(s.last);dlg.now=s.now;S.talkAt=S.barkAt=S.time+12;S.idleAt=S.time+15;
-   for(const id of S.freed)ctx.world.openCage?.(id);civ.restore(S.freed)},
+   for(const id of S.freed)ctx.world.openCage?.(id);civ.restore(S.freed);script()?.restore?.(s.script)},
   reset(){if(ran!==T()){ran=T();runs=0}resetting=true;cp.reset();dlg.clear();dlg.forget();const order=(T().pa?.lines||[]).map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
-   S={started:false,over:false,phase:stages()[0].id,wiped:false,level:'calm',time:0,acc:0,tags:0,tagged:new Set(),tagGoal:3,total:0,kills:0,stealth:0,shots:0,recent:[],detected:0,alarms:0,combatAt:0,cut:new Set(),freed:new Set(),papers:new Set(),radios:new Set(),dark:false,places:new Set(),heard:new Set(),
+   S={started:false,over:false,phase:stages()[0].id,wiped:false,level:'calm',time:0,acc:0,tags:0,tagged:new Set(),tagGoal:3,total:0,kills:0,stealth:0,shots:0,recent:[],detected:0,alarms:0,combatAt:0,cut:new Set(),freed:new Set(),papers:new Set(),radios:new Set(),jobs:new Set(),dark:false,places:new Set(),heard:new Set(),
     optional:false,officerDown:false,half:false,byHand:0,quiet:0,talkAt:12,soloT:0,barkAt:0,idleAt:8,paT:40,pa:0,paOrder:order,raise:null};
-   o.objectives=[];o.collected=[];o.failReason=null;o.canRaiseFlag=false;o.deathLine=pick(text().deathLines);civ.reset()},
+   o.objectives=[];o.collected=[];o.failReason=null;o.canRaiseFlag=false;o.deathLine=pick(text().deathLines);civ.reset();script()?.reset?.()},
   update(dt,rawDt=dt){const st=ctx.state;
    if(st==='outro'&&S.raise!=null&&S.raise<1){S.raise=Math.min(1,S.raise+rawDt/7);ctx.world.raiseFlag?.(S.raise)}
    if(dt>0&&(st==='playing'||st==='outro'))civ.update(dt);
    if(st!=='playing'||dt<=0)return;
    if(resetting){resetting=false;begin()}
-   if(S.over)return;S.time+=dt;ctx.stats.time=S.time;dlg.update(rawDt);if((S.acc+=dt)>=.5){S.acc-=.5;slow()}cp.update(dt)}};
+   if(S.over)return;S.time+=dt;ctx.stats.time=S.time;dlg.update(rawDt);if((S.acc+=dt)>=.5){S.acc-=.5;slow()}cp.update(dt);script()?.update?.(dt)}};
  const cp=o.checkpoint=createCheckpoints(ctx,o),results=o.results=createResults(ctx);
  return o}

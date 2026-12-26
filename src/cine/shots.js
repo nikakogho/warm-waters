@@ -1,6 +1,6 @@
 // Composed shots: camera moves + staging. Marker-relative, so they survive level changes; vantage() finds a clear camera position.
 import * as THREE from 'three';
-import * as P from './setdress.js';
+import * as P from './setdress.js';import {veraShots} from './verashots.js';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),ease=t=>t*t*(3-2*t),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),io=t=>ease(cl(t)),lerp=THREE.MathUtils.lerp;
 export const face=(from,to)=>Math.atan2(-(to.x-from.x),-(to.z-from.z));
 export function createShots(ctx,cine,D){
@@ -80,5 +80,6 @@ export function createShots(ctx,cine,D){
  // plain camera moves between places of the map: anchor 'at:name'; the shot data adds dolly [x,y,z] in metres, fov [from,to] and cast [{type,look,at,to,anim}]
  for(const k in A)S['at:'+k]={enter(s){const p=A[k].pos,l=A[k].look,d=V(...s.dolly||[0,0,0]),[f0,f1]=s.fov||[46,42];D.focus=l.clone();D.focusExt=60;this.cam=path([[0,p.clone(),l.clone(),f0],[1,p.clone().add(d),l.clone().addScaledVector(d,.25),f1]]);
    for(const c of s.cast||[]){const q=V(c.at[0],0,c.at[1]);q.y=gy(q.x,q.z,l.y+3);const a=D.spawn(c.type,{look:c.look,seed:c.at[0]*7|0},q,face(q,V(c.to[0],0,c.to[1])));a.setWeaponVisible?.(false);a.play?.(c.anim||'idle')}}};
+ if(W.map==='vera'&&W.mats)veraShots(S,ctx,D);
  const L=(id,seconds)=>({id,seconds,lines:[]});
  return{shots:S,fallback:{intro:[L('river',9),L('domes',9),L('church',8),L('overlook',9)],outro:[L('flag',8),L('supra',8),L('bridge',6)]}}}

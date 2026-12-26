@@ -6,15 +6,15 @@ import {level} from './level.js';import {panes} from './glass.js';import {MAP} f
 import {far,riverPoly} from './far.js';import {nature} from './nature.js';import {dressing} from './props.js';import {climbs,cable} from './climbs.js';import {interactive} from './interact.js';import {createPower} from './power.js';import {missions} from '../missions/index.js';import {Scans} from './scans.js';import {leafTime} from '../core/props.js';
 const box=([x0,x1,z0,z1],x,z)=>x>x0&&x<x1&&z>z0&&z<z1;
 export async function create(ctx){const{scene,renderer}=ctx,say=t=>ctx.loadProgress?.(t),pause=()=>new Promise(r=>setTimeout(r));
- const parts=await MAP.parts(),geo=await(await fetch(new URL('./geo-data.json',import.meta.url))).json(),G=buildGeo(geo),CUSTOM=parts.custom||new Set();G.geo=geo;await pause();
+ const parts=await MAP.parts(),geo=await(await fetch(new URL(MAP.geo||'./geo-data.json',import.meta.url))).json(),G=buildGeo(geo),CUSTOM=parts.custom||new Set();G.geo=geo;if(MAP.deep!==undefined)G.deep=MAP.deep;await pause();
  const tex=await buildTextures(renderer,()=>say('Painting tile and plaster…')),mats=makeMaterials(tex,ctx,G);mats.water=o=>waterMaterial(mats.shared,o);
  const B=new Batch({chunk:66}),C=new Colliders();
  G.spots={};G.hides=[];G.climbs=[];G.ziplines=[];G.decks=[];G.channelGaps=[];G.coverPts=[];G.navLinks=[];G.panes=[];const scan=G.scan=new Scans(ctx);
  G.ground=(x,z)=>{for(const d of G.decks)if(d.in(x,z))return typeof d.y==='function'?d.y(x,z):d.y;return G.heightAt(x,z)};
- G.MAP=MAP;parts.prepare?.(G);                                                 // spots, decks and ground edits the rest relies on
+ G.MAP=MAP;parts.prepare?.(G,ctx);                                               // spots, decks and ground edits the rest relies on
  const colliders=terrain(G,mats,scene,B,C,riverPoly(geo));await pause();say('Raising the old town…');
  streamAndBridges(G,mats,scene,B,C);steps(G,B);
- const play=b=>box(MAP.play,...b.c)||CUSTOM.has(b.id);G.play=play;
+ const play=b=>box(MAP.play,...b.c)&&!(MAP.plain&&b.id>=0)||CUSTOM.has(b.id);G.play=play;
  let k=0;for(const b of G.blds)if(play(b)&&!CUSTOM.has(b.id)){house(G,B,C,b,G.houseOpts?.[b.id]);if(++k%25===0)await pause()}
  // buildings centred beyond the edge that reach into the play area still need walls and a lid
  for(const b of G.blds)if(!play(b)&&b.poly.some((p,i)=>{const q=b.poly[(i+1)%b.poly.length];return[0,.25,.5,.75].some(t=>{const x=p[0]+(q[0]-p[0])*t,z=p[1]+(q[1]-p[1])*t;return box(MAP.lid,x,z)})})){const ys=b.poly.map(p=>G.heightAt(...p)),y1=Math.max(...ys)+3.2*(b.floors||2);C.walls('plaster',b.poly,Math.min(...ys)-2,y1);C.poly('plaster',b.poly,y1)}
@@ -30,9 +30,10 @@ export async function create(ctx){const{scene,renderer}=ctx,say=t=>ctx.loadProgr
  const sun=new THREE.DirectionalLight(0xffd2a0,3.2);sun.position.set(170,72,105);sun.target.position.set(-20,0,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-150,right:150,top:120,bottom:-120,near:10,far:480});sun.shadow.bias=-.0006;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
  const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);if(!scene.background)scene.background=new THREE.Color(0xe6c39a);if(!scene.fog)scene.fog=new THREE.Fog(0xe0bd98,120,620);
  const glass=panes(ctx,G.panes,scene,mats);ctx.physics.onGlass=(id,p)=>glass.smash(id,p);
- return{colliders,bounds:b,heightAt:G.heightAt,groundAt:G.ground,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:power?.api.lightAt,map:MAP.id,MAP,setMission,layoutOf:id=>id===now?markers:layouts.get(id)||null,navLinks:G.navLinks,glass,
+ const world={colliders,bounds:b,heightAt:G.heightAt,groundAt:G.ground,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:power?.api.lightAt,map:MAP.id,MAP,setMission,layoutOf:id=>id===now?markers:layouts.get(id)||null,navLinks:G.navLinks,glass,
   // for checkpoints
   snapshot:()=>({dark:!!power&&!power.api.on}),restore(s){if(s?.dark)power?.api.cut(true)},
   reset(){inter.reset();glass.reset();power?.reset()},update(dt,raw){mats.shared.uTime.value+=raw||0;
    leafTime.value=mats.shared.uTime.value;lod.update();scan.update();
-   inter.update(dt,raw);power?.update(dt,raw)}}}
+   inter.update(dt,raw);power?.update(dt,raw)}};
+ return parts.wrap?.(world,{ctx,G,mats,scene,layouts})||world}

@@ -77,6 +77,7 @@ function city(inner){
   else if(vI.y>-1.5){float k=1.-smoothstep(300.,900.,d);diffuseColor.rgb*=.80+.42*vno(vP.xz*.09)+(k>0.?(vno(vP.xz*.7)-.5)*.30*k:0.);}}`)};
  const mesh=new THREE.Mesh(g,m);mesh.name='far-city';mesh.onBeforeRender=(R,sc,cam)=>{const v=cam.matrixWorld.determinant()<0?1:0;if(v!==uRefl.value){uRefl.value=v;m.uniformsNeedUpdate=true}};return mesh}
 
-export function createBackdrop(ctx,bg,inner=330,at=[0,0]){AT=at;
- const grp=new THREE.Group();grp.add(terrain(inner),water(),city(inner),landmarks(farHeight));grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
- return{group:grp,height:farHeight}}
+// off: a map elsewhere in the city, with its own origin: [x,y,z] to add to city coordinates to get that map's
+export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]-off[0],at[1]-off[2]]:at;
+ const grp=new THREE.Group();const flat=[terrain(inner),water(),city(inner)],marks=landmarks(farHeight);if(off){for(const m of flat)m.geometry.translate(...off);marks.position.add(new THREE.Vector3(...off))}grp.add(...flat,marks);grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
+ return{group:grp,height:off?(x,z)=>farHeight(x-off[0],z-off[2])+off[1]:farHeight}}

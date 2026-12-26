@@ -20,9 +20,9 @@ export async function createHud(ctx,ui){
  const wn=h('span',{class:'wname'}),wk=ka('','wka'),mg=h('b',{class:'mag'}),rs=h('span',{class:'res'}),rel=h('span',{class:'rel'}),slots=h('div',{class:'slots'}),mk=(ic,k)=>{const n=h('b'),e=h('span',{class:'thr',html:icon(ic)});e.append(n,h('kbd',{},k));return{e,n}},rock=mk('rock','G'),gren=mk('grenade','T'),mine=mk('grenade','X');mine.e.querySelector('svg').innerHTML='<path d="M3 15a9 4 0 0 1 18 0v2a9 3.500 0 0 1-18 0z"/><path d="M8 9.500a4 1.800 0 0 1 8 0v1.200H8zM11.200 3h1.600v4h-1.600z"/>';const SL=[];
  const arms=h('div',{class:'arms'},h('div',{class:'throws'},rock.e,gren.e,mine.e),h('div',{class:'wline'},wk,wn),h('div',{class:'aline'},rel,mg,rs),slots);root.append(arms);
  // Objectives
- const olist=h('ul'),orders=h('div',{class:'orders-hud'},h('header',{},ka('დავალება'),h('b',{},'Orders'),h('kbd',{},'Tab')),olist);root.append(orders);const OB=[];let expand=false,oFresh=0,oSig='';
+ const olist=h('ul'),head=h('b',{},'Orders'),orders=h('div',{class:'orders-hud'},h('header',{},ka('დავალება'),head,h('kbd',{},'Tab')),olist);root.append(orders);const OB=[];let expand=false,oFresh=0,oSig='';
  // Prompt
- const pk=h('kbd'),pt=h('span'),pb=h('i'),prompt=h('div',{class:'prompt'},pk,pt,h('div',{class:'hold'},pb));root.append(prompt);let want=null,wantP=0,wantHold=false,pk0='';
+ const pk=h('kbd'),pt=h('span'),pb=h('i'),prompt=h('div',{class:'prompt'},pk,pt,h('div',{class:'hold'},pb));root.append(prompt);let want=null,wantP=0,wantHold=false,pk0='',asked=null;
  const hint=h('div',{class:'lockhint'});root.append(hint);
  let u=16,rangeT=0,hurt=0,alarmOn=0,reinf=0,emptyT=0;const {bus}=ctx,eye=new ctx.THREE.Vector3(),dir=new ctx.THREE.Vector3();
  bus.on('player:damaged',e=>{hurt=clamp(.35+(e.amount||8)/40,.35,.9)});bus.on('weapon:empty',()=>{emptyT=.35});
@@ -42,13 +42,14 @@ export async function createHud(ctx,ui){
   let t='',k='';const eta=ctx.ai?.reinforcementsIn;if(typeof eta==='number'&&eta>0){t='Reinforcements in '+Math.ceil(eta)+' s';k='bad'}else if(reinf>0){t='Reinforcements arriving';k='bad'}else if(alarmOn>0){t='Alarm sounding';k='bad'}else if(al==='combat'){t='Spotted';k='bad'}else if(ctx.ai?.alarmRaised&&al!=='calm'){t='They are hunting you';k='bad'}else if(al==='suspicious'){t='Soldiers suspicious';k='warn'}if(t)text(word,t);cls(status,'on',t);cls(status,'bad',k==='bad');cls(status,'warn',k==='warn')}
  function optics(P,W,dt){const b=!!P.binoculars,s=!!(W.scope&&W.aiming)&&!b;cls(bino,'on',b);cls(scope,'on',s);cls(read,'on',b);const tp=P.tagProgress||0;cls(ring,'on',b&&tp>0&&tp<1);if(tp>0)ringP.style.strokeDashoffset=(100-tp*100).toFixed(0);
   if(b){rangeT-=dt;if(rangeT<=0){rangeT=.15;ctx.camera.getWorldPosition(eye);ctx.camera.getWorldDirection(dir);const r=ctx.physics.raycast(eye,dir,600);text(range,r?Math.round(r.distance)+' m':'– m');text(mag,'×'+(+(P.binocZoom||P.zoom||4)).toFixed(1).replace('.0',''))}}return b?1:s?2:0}
- const o={root,map,prompt(t,p,opt){want=t||null;wantP=p;wantHold=!!opt?.hold||p!=null},
+ const o={root,map,ask(t){asked=t||null},prompt(t,p,opt){want=t||null;wantP=p;wantHold=!!opt?.hold||p!=null},
   fit(){u=rem();reticle.fit();markers.fit(u);map.fit(u)},
-  reset(){reticle.reset();ringing.clear();alarmOn=reinf=hurt=0;expand=false;oSig='';map.toggle(false);want=null},
+  reset(){reticle.reset();ringing.clear();alarmOn=reinf=hurt=0;expand=false;oSig='';map.toggle(false);want=null;cls(orders,'notes',ctx.mission?.notes);text(head,ctx.mission?.notes?'Notes':'Orders')},
   update(dt,rawDt){const on=ctx.state==='playing';cls(root,'on',on);if(!on){want=null;return}
    const P=ctx.player,W=ctx.weapons||{},I=ctx.input;if(I.pressed('map'))map.toggle();if(I.pressed('objectives')){expand=!expand;ctx.audio?.play?.('ui_page')}
    const ov=optics(P,W,dt);cls(root,'optics',ov);cls(root,'mapped',map.open);cls(ui,'map-open',map.open);health(P);weapon(W,P,dt);objectives(dt);alert(dt);reticle.update(dt,ov);markers.update(expand,ov);map.update(rawDt);
    const hp=clamp(P.health/(P.maxHealth||100),0,1),lo=clamp((.4-hp)/.4,0,1);op(vig,lo*(.72+.2*Math.sin(ctx.time*5)));hurt=Math.max(0,hurt-dt*1.8);op(flash,hurt);
+   if(!want&&asked){want=asked;wantP=null;wantHold=false}
    if(want){if(pk0!==want){pk0=want;const m=/^\[([^\]]+)\]\s*(.*)$/.exec(want);text(pk,m?m[1]:'E');text(pt,m?m[2]:want)}cls(prompt,'holds',wantHold);xf(pb,`scaleX(${clamp(wantP||0,0,1).toFixed(2)})`)}cls(prompt,'on',!!want&&!map.open);want=null;
    const need=!I.locked;cls(hint,'on',need);if(need)text(hint,I.fallback?'Move the mouse to look, or hold a button and drag. Push against a side to keep turning.':'Click to take control of the view')}};
  return o}

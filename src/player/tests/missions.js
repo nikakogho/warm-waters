@@ -17,7 +17,7 @@ export async function run(g){const{THREE,input,player:P,ai,weapons:W,story:S,wor
   const L=living();P.tag(L[0]);ai.disableAlarm(m.alarms[0].id);if(m.cages[0])bus.emit('interact',{kind:'cage',id:m.cages[0].id,pos:m.cages[0].pos});bus.emit('pickup',{kind:'intel',id:m.intel[0].id});bus.emit('pickup',{kind:'ammo',id:'ammo0',index:0});W.explode(m.explosives[0].pos.clone().setY(m.explosives[0].pos.y+.4),2,10,'player');
   kill(L[1]);P._.traps.place('mine',{p:P.pos.clone(),n:V(0,1,0)});ai.debug.raised=true;ai.debug.pending.push({t:ai.debug.t,count:2});W.give('launcher');W.throwables.grenade=3;P.medkits=4;step(1.5)};
  try{wipe();
-  log('registry',new Set(missions.map(x=>x.id)).size===missions.length&&visible().map(x=>x.id).join()==='baths,stairs'&&hid.hidden,missions.map(x=>x.id));
+  log('registry',new Set(missions.map(x=>x.id)).size===missions.length&&visible().map(x=>x.id).join()==='baths,stairs,vera'&&hid.hidden,missions.map(x=>x.id));
   // ---- menu
   start('baths');g.reset();g.setState('menu');press('Start the mission');{const c=dom('.card').map(b=>b.textContent);log('a choice of two, the baths first',g.ui.screen==='missions'&&c.length===2&&/Warm Water/.test(c[0])&&/The Stairs/.test(c[1])&&!shown('Test mission'),c)}press('Warm Water');log('its briefing',g.ui.screen==='difficulty'&&shown('garrison has shut'),g.ui.screen);
   hid.hidden=false;g.ui.show('menu');press('Start the mission');const cards=dom('.card').length;log('a third one joins the choice',g.ui.screen==='missions'&&cards===3,cards);press('Test mission');log('its own briefing and goals',g.ui.screen==='difficulty'&&shown('For the tests.')&&dom('.goals li').length===1);

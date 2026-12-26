@@ -16,7 +16,7 @@ if(isMainThread){
  finally{await app.close();try{fs.rmSync(dir,{recursive:true,force:true})}catch{}}
  const buf=Buffer.from(S.pos,'base64'),P0=new Float32Array(buf.buffer.slice(buf.byteOffset,buf.byteOffset+buf.length)),s0=Buffer.from(S.surf,'base64'),[x0,,z0]=S.min,[x1,,z1]=S.max;
  // drop the invisible walls that keep the player on the map
- const keep=[];for(let t=0;t<s0.length;t++){const on=(a,v)=>[0,1,2].every(k=>Math.abs(P0[t*9+k*3+a]-v)<.02);if(!(on(0,x0+1)||on(0,x1-1)||on(2,z0+1)||on(2,z1-1)))keep.push(t)}
+ const keep=[];for(let t=0;t<s0.length;t++){const on=(a,v)=>[0,1,2].every(k=>Math.abs(P0[t*9+k*3+a]-v)<.02);if(S.names[s0[t]]!=='edge'&&!(on(0,x0+1)||on(0,x1-1)||on(2,z0+1)||on(2,z1-1)))keep.push(t)}
  const sab=(T,n)=>new T(new SharedArrayBuffer(n*T.BYTES_PER_ELEMENT)),pos=sab(Float32Array,keep.length*9),surf=sab(Uint8Array,keep.length);keep.forEach((t,i)=>{pos.set(P0.subarray(t*9,t*9+9),i*9);surf[i]=s0[t]});
  const min=[x0,S.y0,z0],nx=Math.floor((x1-x0)/step)+1,nz=Math.floor((z1-z0)/step)+1,ny=Math.floor((S.max[1]-13-min[1])/step)+1,N=nx*ny*nz;
  // open-sky lighting, also used outside the grid: sky above, sunlit ground below

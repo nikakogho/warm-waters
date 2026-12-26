@@ -27,7 +27,7 @@ export async function create(ctx){
   const sh=lights.sun.shadow,every=post.o.casc>2&&post.quality!=='medium'||post.cut;sh.autoUpdate=false;if(sunless<1&&(every||(skip^=1))){lights.casc.update(cam,post.o.dist);sh.needsUpdate=true}
   const f=dir?.playing?dir.focusDist:0;post.dof.amount=f?Math.min(.007,.035/f):0;post.dof.focus=f||10;post.render(dt||.016);fx.restore()};
  const o={shake:fx.shake,kick:fx.kick,focus:fx.focus,slowmo:fx.slowmo,sky,lights,post,fx,bg,SUN,
-  init(){lights.claim();back=createBackdrop(ctx,bg,ctx.world.farInner||330,MAP.farAt);vap=createVapour(ctx,bg,farHeight);scene.add(gondola());dir=createDirector(ctx,o);o.director=dir;o.vapour=vap;
+  init(){lights.claim();back=createBackdrop(ctx,bg,ctx.world.farInner||330,MAP.farAt,MAP.elsewhere);vap=createVapour(ctx,bg,back.height);if(!MAP.elsewhere)scene.add(gondola());dir=createDirector(ctx,o);o.director=dir;o.vapour=vap;
    setQ();
    bus.on('resize',()=>{post.resize()});bus.on('settings',setQ);
    bus.on('explosion',({pos,radius=6})=>{if(!pos||ctx.state==='menu'||ctx.state==='loading')return;const d=pos.distanceTo(cam.getWorldPosition(P)),k=Math.max(0,1-d/(radius*7));if(k<=0)return;fx.shake(.25+1.1*k*k,.35+.75*k);F.copy(pos).sub(P).applyQuaternion(cam.quaternion.clone().invert());fx.kick(.05*k,0,(F.x>0?-1:1)*.05*k);if(d<radius*1.5)hurt=Math.max(hurt,.5)});

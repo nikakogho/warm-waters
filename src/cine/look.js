@@ -9,6 +9,9 @@ const LOOKS={
  // before sunrise: a moon in the south-west, first light in the east
  bluehour:{sun:[236,37],glow:[103,3],col:[.60,.77,1],K:1.15,haze:[[.050,.078,.150],[.085,.105,.180],[.36,.235,.20],[.20,.10,.05],.26,.3],glowK:[.05,1,.85],zen:[[.016,.032,.085],[.026,.048,.115]],mid:[[.040,.070,.150],[.125,.115,.175]],halo:[[.20,.11,.06],.24,.2],cloud:[[.055,.060,.095],[.24,.14,.11],[.020,.030,.060],[.05,.045,.07]],
   disc:[[.80,.90,1],5,.0082,.0072,.05],env:[.030,.036,.052],shaft:[.55,.75,1.05],vap:.16,refl:[.045,.075,.15],glint:[.25,.30,.4],stars:1,sat:.9,fill:1,expo:'3.7'}};
+ // a hot June afternoon: high sun in the south-west, pale sky, dust in the distance
+LOOKS.afternoon={sun:[248,41],col:[1,.90,.74],K:7.4,haze:[[.46,.56,.70],[.60,.65,.72],[.90,.80,.64],[.55,.42,.24],.22,.5],glowK:[-.1,.98,.7],zen:[[.085,.19,.42],[.12,.24,.47]],mid:[[.27,.44,.68],[.46,.54,.66]],halo:[[.80,.62,.38],.22,.35],cloud:[[1.45,1.28,1.05],[1.7,1.42,1.05],[.50,.56,.66],[.62,.62,.64]],
+  disc:[[1,.95,.86],30,.0098,.0080,.6],env:[.36,.36,.34],shaft:[4.2,3.7,2.8],vap:0,refl:[.26,.42,.66],glint:[2.2,1.8,1.2],sat:.98};
 export const LOOK=LOOKS[MAP.look]||LOOKS.dawn;
 const dir=([a,e])=>{const az=a*Math.PI/180,el=e*Math.PI/180;return new THREE.Vector3(Math.sin(az)*Math.cos(el),Math.sin(el),-Math.cos(az)*Math.cos(el)).normalize()};
 export const SUN=dir(LOOK.sun);

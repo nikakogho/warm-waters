@@ -159,6 +159,7 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .orders-hud header{display:none;align-items:center;gap:.6rem;padding:.6rem .9rem .3rem}.orders-hud header b{flex:1}.orders-hud header .ka{color:var(--saffron);font-weight:700}
 .orders-hud.open{background:rgba(21,17,15,.86)}.orders-hud.open header{display:flex}.orders-hud.open ul{padding:0 .9rem .7rem}
 .orders-hud li{display:flex;gap:.6rem;padding:.3rem 0;line-height:1.32;font-weight:700}.orders-hud li>i{color:var(--saffron);flex:none;filter:drop-shadow(0 0 .12rem var(--ink))}.orders-hud li .i{width:1.15rem;height:1.15rem;margin-top:.1rem}
+.orders-hud.notes li{font-family:"Segoe Print","Bradley Hand","Noto Serif Georgian",cursive;font-weight:400;color:#d9d4c8}
 .orders-hud li.opt{font-weight:400}.orders-hud li.opt>i{color:#d8eeea}.orders-hud small{font-size:.85rem;color:#a9e4de;display:block}.orders-hud small:empty{display:none}
 .orders-hud li.done{color:var(--dim)}.orders-hud li.done>i{color:var(--tile-c)}.orders-hud li.failed>i{color:var(--red)}.orders-hud li.fold,.orders-hud li.off{display:none}
 .prompt{position:absolute;left:50%;top:54%;transform:translate(-50%,0);display:grid;grid-template-columns:auto auto;align-items:center;gap:.7rem;padding:.55rem 1.1rem;background:rgba(21,17,15,.88);text-shadow:none;font-weight:700;font-size:1.08rem;white-space:nowrap;opacity:0;transition:opacity .12s}

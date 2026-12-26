@@ -18,7 +18,7 @@ const store=loadSettings(ctx);
  bus.on('resize',()=>hud?.fit());
  const pauseIfPlaying=()=>{if(ctx.state==='playing')ctx.setState('paused')};document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseIfPlaying()});
  return{subtitle:msgs.subtitle,clearSubtitles:msgs.clearSubtitles,toast:msgs.toast,note:msgs.note,card:msgs.card,letterbox:msgs.letterbox,fade:msgs.fade,
-  prompt(t,p,o){hud?.prompt(t,p,o)},show:screens.show,get screen(){return screens.name},
+  prompt(t,p,o){hud?.prompt(t,p,o)},ask(t){hud?.ask(t)}, // ask: a prompt of the mission itself, shown whenever nothing nearer has one; null ends itshow:screens.show,get screen(){return screens.name},
   async init(){hud=await createHud(ctx,root);root.prepend(hud.root);hud.fit()},
   reset(){msgs.reset();hud?.reset()},
   // Wall-clock frame count: rawDt is clamped, so it would flatter slow machines.

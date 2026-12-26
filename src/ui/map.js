@@ -7,7 +7,7 @@ const PX=screen.height*(devicePixelRatio||1)>1200?5:3.2; // metres each side, ba
 const BATH=/bath|abano|აბანო/i,HOLY=/church|cathedral|mosque|synagogue|monastery|sioni|metekhi/i;
 const ROADW={primary:11,secondary:9,tertiary:7,residential:5.5,unclassified:5.5,pedestrian:5,living_street:5,service:3.6,footway:2,path:1.6,steps:2.4,track:2.2,cycleway:1.8};
 function bake(S){const c=document.createElement('canvas');c.width=c.height=S.half*2*PX;const g=c.getContext('2d'),X=v=>(v-S.at[0]+S.half)*PX,Z=v=>(v-S.at[1]+S.half)*PX;g.fillStyle='#2a211c';g.fillRect(0,0,c.width,c.height);g.lineJoin=g.lineCap='round';S.draw(g,X,Z,PX);return c}
-const town=(geo,HALF,CX,CZ)=>(g,X,Z)=>{
+export const town=(geo,HALF,CX,CZ)=>(g,X,Z)=>{
  const trace=(p,close)=>{g.beginPath();p.forEach((q,i)=>i?g.lineTo(X(q[0]),Z(q[1])):g.moveTo(X(q[0]),Z(q[1])));if(close)g.closePath()},near=p=>p.some(q=>Math.abs(q[0]-CX)<HALF+20&&Math.abs(q[1]-CZ)<HALF+20);
  for(const a of geo.green||[])if(a.area&&a.pts.length>2){trace(a.pts,1);g.fillStyle='#2f3d2c';g.fill()}
  for(const w of geo.water||[]){if(w.area){trace(w.pts,1);g.fillStyle='#1b6d7c';g.fill()}else{trace(w.pts);g.strokeStyle='#1b6d7c';g.lineWidth=4*PX;g.stroke()}}
