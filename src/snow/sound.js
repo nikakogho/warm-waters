@@ -28,5 +28,8 @@ export function createSnowSound(ctx){let N=null,L=null,ac=null,live=[];const R=M
   click(n=2){for(let i=0;i<n;i++){hit('white',{f0:2400,f1:900,v:.55,d:.045,q:3,delay:i*.42});hit('white',{f0:420,f1:200,type:'lowpass',v:.45,d:.08,delay:i*.42+.015})}},
   chair(){hit('white',{f0:340,f1:120,type:'lowpass',v:.6,d:.18});hit('white',{f0:1500,f1:900,v:.14,d:.3,q:7,delay:.06})},
   tower(){for(let i=0;i<5;i++)hit('white',{f0:300+R()*80,f1:160,v:.40,d:.07,q:2.2,delay:i*.075})},
+  // a man breathing at your ear: step 0..3 as in gela.js, catches = he has just been hurt while silent
+  breath(step,caught=0){const v=[.05,.10,.16,.24][step],d=[.5,.42,.40,.85][step],r=.96+R()*.08;hit('white',{f0:900*r,f1:1700*r,q:1.1,v:v*(caught?1.25:1),d,a:d*.6});if(caught)hit('white',{f0:700,f1:480,q:2,v:v*.8,d:.12,delay:d*.7});hit('white',{f0:1150*r,f1:480*r,q:.9,v:v*1.15,d:d*1.35,a:d*.3,delay:d*(caught?1.7:1.25)})},
+  trick(){hit('white',{f0:500,f1:1500,v:.22,d:.45,q:.8,a:.2})},
   hush(){if(L)for(const k in L)if(L[k].g)to(L[k].g,0,.05)}};
  return S}

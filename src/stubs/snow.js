@@ -7,7 +7,7 @@ import {Tracks} from '../snow/tracks.js';import {createSurface} from '../snow/su
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,ss=(x,a,b)=>{x=cl((x-a)/(b-a),0,1);return x*x*(3-2*x)},mix=(a,b,k)=>a+(b-a)*k;
 // [from z, degrees]; the start plateau ends at -412, the run-out begins at 372
-export const SECTIONS=[['plateau',-470,0],['start',-412,12],['steep',-335,24],['rollers',-235,10],['bends',-172,18],['table',-62,9],['wall',2,27],['gates',100,14],['drop',200,17],['tail',292,8],['runout',372,1.2],['base',412,0]];
+export const SECTIONS=[['plateau',-470,0],['push',-430,4.5],['start',-412,12],['steep',-335,24],['rollers',-235,10],['bends',-172,18],['table',-62,9],['wall',2,27],['gates',100,14],['drop',200,17],['tail',292,8],['runout',372,1.2],['base',412,0]];
 const HX=110,Z0=-470,Z1=450,NX=HX*2+1,NZ=Z1-Z0+1,LINE=[[-470,4],[-412,4],[-335,14],[-250,-22],[-165,24],[-105,-14],[-45,10],[20,-8],[100,14],[190,-18],[290,12],[372,0],[450,0]],LX=-80;
 // jumps: z of the lip, metres off the piste line, height, run-up, half width
 export const JUMPS=[{z:-20,u:0,h:2.5,run:13,w:5.5},{z:232,u:-5,h:3.3,run:14,w:5},{z:318,u:4,h:1.4,run:9,w:6}];
@@ -63,7 +63,7 @@ export async function create(ctx){const{scene,renderer}=ctx,V=(x,y,z)=>new THREE
  const pole=(x,z,h,c,tip)=>{const y=land(x,z)-.3;B.cyl(x,y,z,.028,h+.3,6,L.cloth,c);B.cyl(x,y+h*.72,z,.034,h*.30,6,L.cloth,tip)};for(let z=-395;z<365;z+=27)for(const s of[-1,1]){const u=lineAt(z)+s*(15+4*Math.sin(z*.021+1)+1.6);pole(u,z,1.9,0x2a2c2e,s<0?0xe06a18:0x2a6ab0)}
  for(let i=0;i<8;i++){const z=106+i*12,c=lineAt(z)+(i%2?5:-5),k=i%2?0xb02a20:0x2456a8;for(const q of[-.9,.9])pole(c+q,z,1.75,k,k);const y=land(c,z);B.quad([c-.9,y+.95,z],[c+.9,y+.95,z],[c+.9,y+1.55,z],[c-.9,y+1.55,z],L.cloth,k);B.quad([c+.9,y+.95,z-.01],[c-.9,y+.95,z-.01],[c-.9,y+1.55,z-.01],[c+.9,y+1.55,z-.01],L.cloth,k)}
  // ---- trees, thick at the edges; rocks through the snow
- const pines=new Pines(ctx),spots=[],free=(x,z,m)=>{if(groom(x,z)>.02||Math.abs(x-lineAt(z))<17.5+m||Math.abs(x-LX)<7.5+m*.5||Math.hypot(x+46,z-398)<10||Math.hypot(x+30,z+438)<8)return false;if(x>26&&x<82&&z>-150&&z<-86)return false;for(const j of JUMPS)if(Math.abs(z-j.z-8)<34&&Math.abs(x-lineAt(z)-j.u)<j.w+13)return false;return true};
+ const pines=new Pines(ctx),spots=[],free=(x,z,m)=>{if(groom(x,z)>.02||Math.abs(x-lineAt(z))<17.5+m||Math.abs(x-LX)<7.5+m*.5||Math.hypot(x+46,z-398)<10||Math.hypot(x+30,z+438)<8)return false;if(x>26&&x<82&&z>-150&&z<-86)return false;if(Math.hypot(x-lineAt(-52)-10.5,z+52)<9)return false;for(const j of JUMPS)if(Math.abs(z-j.z-8)<34&&Math.abs(x-lineAt(z)-j.u)<j.w+13)return false;return true};
  for(let i=0;i<5200&&spots.length<900;i++){const x=(R()-.5)*216,z=mix(Z0+6,Z1-6,R()),e=Math.abs(x-lineAt(z)),d=vnoise(x/26,z/30,9)+ss(e,30,75)*.40;if(d<.58||!free(x,z,1.5)||spots.some(s=>(s[0]-x)**2+(s[1]-z)**2<11))continue;const h=5.5+R()*7.5+(R()<.15?4:0),y=land(x,z);spots.push([x,z]);pines.put(x,y-.25,z,h,R()*6.28);C.cyl('wood',x,y-.4,z,.13+h*.011,Math.min(4,h*.5),6,.12,false)}
  for(let i=0;i<9000;i++){const x=(R()-.5)*1000,z=mix(Z0-380,Z1+380,R());if(Math.abs(x)<HX+2&&z>Z0-4&&z<Z1+4)continue;if(z<Z0&&vnoise(x/60,z/60,5)<.55+ss(Z0-z,40,300)*.4)continue;if(vnoise(x/70,z/80,9)<.36||(Math.abs(x-LX)<9&&z<Z0))continue;if(R()<.62)pines.put(x,raw(x,z)-.4,z,7+R()*9,R()*6.28)}
  const stone=(x,z,s,sy=1)=>{const y=land(x,z),k=['08','09','12','13','10','11','07'][R()*7|0];scan.put('rock_moss_set_02',x,y-s*.42,z,R()*6.28,s,{piece:'rock'+k,range:260,sy});C.cyl('stone',x,y-.5,z,s*.42,.5+s*.42*sy,7,s*.25)};
@@ -83,15 +83,19 @@ export async function create(ctx){const{scene,renderer}=ctx,V=(x,y,z)=>new THREE
  const farH=(x,z)=>{const inn=Math.abs(x)<500&&z>Z0-390&&z<Z1+390,e=Math.max(Math.abs(x)-500,Z0-390-z,z-Z1-390),k=ss(e,0,500);let y=raw(cl(x,-510,510),cl(z,Z0-400,Z1+400));if(inn)return y-10;const r=Math.hypot(x,z),up=ss(-z,300,1700),val=ss(z,500,1500)*(1-ss(z,2100,3300)),rg=ridged(x/2300+3.3,z/2300+1.7);let f=-70+up*(420+rg*780)+(1-up)*(1-val)*ss(r,900,3600)*(300+rg*1750)+val*(rg*90)+(1-up)*rg*150;return mix(y-2,f,k)};
  let first=true;const _n=V();const world={wild:true,skis:true,edgeText:'The trees are too thick here',colliders:C.build(),bounds:new THREE.Box3(V(-HX+1,-30,Z0+1),V(HX-1,330,Z1-1)),navBounds:new THREE.Box3(V(-60,-5,385),V(30,30,440)),heightAt:land,groundAt:land,sun,hemi,surfaces:{},steam:[],geo:G,scans:scan,materials:mats,markers:M,farInner:330,
   snow:{ground,at:snowAt,tracks,surface:surf,lift,targets:T,line:lineAt,sections:SECTIONS,jumps:kick,pines,groom},raiseFlag(){},
-  async init(){const{createSki}=await import('../player/ski.js'),S=world.snow;S.weather=createWeather(ctx,{sun:sunDir});S.sound=createSnowSound(ctx);ctx.settings.skiComfort??=false;ctx.settings.skiMouse??=true;
+  async init(){const{createSki}=await import('../player/ski.js'),{createRider}=await import('../snow/gela.js'),S=world.snow;S.weather=createWeather(ctx,{sun:sunDir});S.sound=createSnowSound(ctx);ctx.settings.skiComfort??=false;ctx.settings.skiMouse??=true;
    ctx.player.ski=createSki(ctx,{ground,snow:snowAt,tracks,weather:S.weather,sound:S.sound,lift,startOn:true});
-   ctx.bus.on('reset',()=>{if(ctx.ai.debug)ctx.ai.debug.alive++;ctx.weapons.give?.('smg');ctx.weapons.select('pistol');lift.offer()});ctx.bus.on('state',({state})=>{if(state==='intro'||state==='outro')setTimeout(()=>{if(ctx.state===state)ctx.setState('playing')})});
+   // the hurt second driver, half way down; to the bench by the lower hut
+   const gx=lineAt(-52)+10.5,ski=ctx.player.ski,man=S.man=createRider(ctx,ski,{pos:P(gx,-52),yaw:.35,home:{pos:P(-37.5,398.5),yaw:.25},
+    onLost(){if(world.quiet)return;ctx.ui.fade(1,2.2).then(()=>{ctx.ui.clearSubtitles?.();man.reset();ctx.player.teleport(P(gx-2.1,-53.2));ctx.player.yaw=-Math.PI/2;ski.put(true);ctx.ui.fade(0,1);ctx.ui.toast('Gela did not make it. Try again, softer.','warn')})}});
+   ctx.bus.on('ski:trick',t=>ctx.ui.toast?.(t.name+(t.clean?'':' (rough)'),t.clean?'info':'warn'));
+   ctx.bus.on('reset',()=>{if(ctx.ai.debug)ctx.ai.debug.alive++;ctx.weapons.give?.('smg');ctx.weapons.select('pistol');man.reset();man.offer();lift.offer()});ctx.bus.on('state',({state})=>{if(state==='intro'||state==='outro')setTimeout(()=>{if(ctx.state===state)ctx.setState('playing')})});
    ctx.bus.on('impact',({point,by})=>{for(const t of T)if(!t.t&&Math.abs(point.x-t.x)<.42&&Math.abs(point.z-t.z)<.42&&Math.abs(point.y-t.y)<.42){t.t=25;ctx.physics.setPart(t.id,false);S.hits=(S.hits||0)+1;ctx.audio.playAt?.('impact_metal',V(t.x,t.y,t.z),{volume:1.6,pitch:1.5});ctx.bus.emit('weapon:hit',{part:'body',killed:true})}})},
   reset(){tracks.clear();for(const t of T){t.t=t.a=0;t.m.rotation.x=0;ctx.physics.setPart(t.id,true)}},
   update(dt,raw){if(first){first=false;for(const s of[scene,ctx.cine?.bg])s?.traverse(o=>{if(/^(far-|landmarks|gondola)/.test(o.name))o.visible=false});ctx.cine.bg.add(mountains(farH));light();ctx.weapons.fx.setLit(new THREE.Color(.92,.90,.90))}
    mats.shared.uTime.value+=raw||0;leafTime.value=mats.shared.uTime.value;surf.update(raw||0);pines.update(raw||0);lod.update();scan.update();const e=ctx.camera.matrixWorld.elements,k={low:.6,medium:.8,high:1,ultra:1.35}[ctx.settings.quality]||1;for(const p of pieces){const d=Math.max(0,Math.hypot(p.x-e[12],p.z-e[14])-36),l=d<34*k?0:d<130*k?1:2;for(let i=0;i<3;i++)p.m[i].visible=i===l}
    for(const t of T){if(t.t>0&&(t.t-=dt)<=0){t.t=0;ctx.physics.setPart(t.id,true)}const w=t.t>0?1.45:0;if(Math.abs(w-t.a)>.001){t.a+=(w-t.a)*(1-Math.exp(-(t.t>0?16:3)*dt));t.m.rotation.x=-t.a}}},
-  lateUpdate(dt){ctx.player.ski?.late(dt)}};
+  lateUpdate(dt){const S=world.snow;if(dt>0){S.man?.update(dt)}S.man?.show();ctx.player.ski?.late(dt)}};
  // a colder, clearer light than the city's dawn; the shared sun direction stays
  async function light(){const{uniforms:U}=await import('../cine/gi.js'),l=ctx.cine.lights;l.sun.color.setRGB(1,.79,.585);ctx.cine.bg.traverse(o=>{if(o.isDirectionalLight)o.color.setRGB(1,.79,.585)});U.cineSkyR.value.set(.33,.04,.17,.035);U.cineSkyG.value.set(.43,.0,.25,.015);U.cineSkyB.value.set(.66,-.05,.36,-.01)}
  return world}

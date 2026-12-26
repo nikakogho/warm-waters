@@ -3,7 +3,7 @@ import {angDiff} from './view.js';
 const SEG=25,HEAL_TIME=1.7,HEAL=65;
 export function createHealth(ctx,P,view){const{bus,input}=ctx;let since=9,healT=0,healed=false,toastT=0;
  const lose=()=>{if(P.healing>0){P.healing=0;healT=0;P.setHands()}};
- P.damage=(amount,info={})=>{if(!P.alive||!(amount>0)||ctx.state!=='playing')return;if(P.mode==='takedown')amount*=.3;if(P.godMode)return;since=0;P.health=Math.max(0,P.health-amount);
+ P.damage=(amount,info={})=>{if(!P.alive||!(amount>0)||ctx.state!=='playing')return;if(P.mode==='takedown'||P.mode==='struggle')amount*=.3;if(P.godMode)return;since=0;P.health=Math.max(0,P.health-amount);
   let angle=0;if(info.from){const dx=info.from.x-P.pos.x,dz=info.from.z-P.pos.z;if(Math.hypot(dx,dz)>.05)angle=-angDiff(Math.atan2(-dx,-dz),P.yaw)}
   const k=Math.min(1,amount/35);view.punch(info.type==='fall'?-.12*k:.05*k,-Math.sin(angle)*.09*k);ctx.cine?.shake?.(.15+.35*k,.25);P.lastDamage={amount,angle,time:ctx.time};P.lowHealth=P.health<=SEG;
   bus.emit('player:damaged',{amount,health:P.health,angle,...info});

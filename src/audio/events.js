@@ -47,6 +47,7 @@ export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o
  on('player:slide',()=>{play('cloth',{volume:2,pitch:.8});play('step_dirt',{volume:1.3,pitch:.7})});on('player:mantle',()=>{play('cloth',{volume:1.6});play('climb',{volume:.8});play('vox_effort',{volume:.4,pitch:1.5})});
  on('player:zip',({on})=>{S.zip?.stop?.(.15);S.zip=on?play('zipline'):null;if(!on)play('land',{volume:.6})});
  on('player:melee',({hit})=>{play('melee_swing');if(hit)play('melee_hit',{delay:.08})});
+ on('player:struggle',({phase,enemy})=>{if(phase==='push')return play('cloth',{volume:1.1,pitch:rnd(.85,1.1)});if(phase==='start'){play('melee_hit',{volume:.7});return vox(enemy,'vox_pain',.6)}play('melee_hit',{pitch:phase==='win'?1.05:.85});if(phase==='win')vox(enemy,'vox_pain',.9)});
  on('player:takedown',({enemy})=>{if(enemy?.pos)S.voice.set(enemy.id??enemy,E().ac.currentTime+3);play('takedown')});
  on('player:damaged',({amount=10})=>{play('hurt',{volume:Math.min(1.3,.6+amount/40)});if(amount>14&&Math.random()<.5)play('vox_pain',{volume:.28,pitch:1.5});A.mixer.duck(.25,.3)});
  on('player:heal',()=>play('heal'));on('player:healed',()=>{S.heart=0});on('player:died',()=>{cancel();play('sting_death',{delay:.15});play('body_fall',{delay:.35});A.quiet(false)});
