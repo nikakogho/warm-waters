@@ -1,6 +1,6 @@
 // Voices: spawning, 3D placement, occlusion, limiting and clean-up.
 import {SOUNDS} from './registry.js';
-const MAX=46,NOOP={stop(){},move(){},live:false};
+const MAX=46,NOOP={stop(){},move(){},setVolume(){},live:false};
 export class Engine{
  constructor(ctx,mx,bank){this.ctx=ctx;this.mx=mx;this.ac=mx.ac;this.bank=bank;this.voices=[];this.ear=new ctx.THREE.Vector3();this.fwd=new ctx.THREE.Vector3(0,0,-1);this.up=new ctx.THREE.Vector3(0,1,0);this.a=new ctx.THREE.Vector3();this.b=new ctx.THREE.Vector3();this.cache=new Map();this.rays=0;this.rate=1;this.spawned=0;this.stolen=0;this.occT=0;this.probe=0;this.dists=new Array(8).fill(20)}
  // 0 = clear, .5 = heard over a wall, 1 = fully blocked. Cached per 2 m cell; at most a few rays per frame.
