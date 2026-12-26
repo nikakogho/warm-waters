@@ -18,7 +18,7 @@ export function sculpt(o){const{nose=1,jaw=1,cheek=0,brow=1,lips=1,fem=0,old=0}=
    d+=.002*g(ax-.022,.005)*g(y-.054,.012)*(1+2*old);
    z-=d*front}
   return[x,y+HY,z]}}
-export function head(k,o={}){const{skin=0xc98f6b,lip,stub=0,stubC=0x3a322c,eye=0x3b2a1c,browC=0x2c211a,browT=1,fem=0,old=0,mask=null,maskS=S.knit,ears=true,neck=true,neckR=fem?.88:1,open=0,yb=HY}=o,sk=col(skin),f=sculpt(o),lipC=lip?col(lip):mix(sk,fem?0x8e4540:0x7d4a40,fem?.50:.38),st=col(stubC);
+export function head(k,o={}){const{skin=0xc98f6b,lip,stub=0,stubC=0x3a322c,eye=0x3b2a1c,browC=0x2c211a,swollen=0,browT=1,fem=0,old=0,mask=null,maskS=S.knit,ears=true,neck=true,neckR=fem?.88:1,open=0,yb=HY}=o,sk=col(skin),f=sculpt(o),lipC=lip?col(lip):mix(sk,fem?0x8e4540:0x7d4a40,fem?.50:.38),st=col(stubC);
  const cf=(q,i,j,C)=>{const x=q[0],y=q[1]-HY,z=q[2],ax=Math.abs(x);if(mask){const ey=g(ax-.026,.03)*g(y-.106,.012);if(ey<.62||z>-.03)return col(mask)}
   let c=sk;const fr=sst(0,-.05,z);c=mix(c,0xa0523e,.13*fr*(g(ax-.044,.016)*g(y-.075,.015)+.7*g(x,.012)*g(y-.069,.01)));c=mix(c,shade(sk,.42),fr*.72*g(ax-.031,.016)*g(y-.106,.009));
   if(stub)c=mix(c,st,stub*sst(.062,.045,y+ax*.12-(ax>.045?.03*sst(.045,.065,ax):0))*(1-.0*fr)*(1-g(y-.0385,.007)*g(x,.017)));
@@ -33,6 +33,7 @@ export function head(k,o={}){const{skin=0xc98f6b,lip,stub=0,stubC=0x3a322c,eye=0
    // lower lid + tear line (static); upper lid on its own bone
    k.at(M(0,0,0,-.42),()=>k.ball(.0133,.0133,.0133,{c:shade(mix(sk,0x8a4a3a,.12),.93),s:S.skin,seg:14,rings:7,y0:-1,y1:.08,cap:false}));
    k.bone(B.lid,()=>k.at(M(0,0,0,.09+(fem?.05:0)-old*.1,0,-.06),()=>{k.ball(.0136,.0136,.0136,{c:shade(sk,.86),s:S.skin,seg:14,rings:7,y0:.10,y1:1,cap:false});k.loft([{y:.0010,rx:.0137,rf:.0141+(fem?.0012:0)},{y:.0024,rx:.0138,rf:.0141}],{seg:14,c:0x1c1310,s:S.hair,cap0:false,cap1:false})}))}));
+  if(swollen)k.at(M(ex,ey+.001,ez,.10,0,-.06),()=>{k.ball(.0168,.0128,.0146,{c:mix(sk,0x5a2238,.55),s:S.skin,seg:14,rings:8});k.tube([[-.0125,-.0012,-.0110,.0008],[0,-.0030,-.0150,.0011],[.0125,-.0012,-.0110,.0008]],{c:shade(mix(sk,0x3a1620,.7),.6),s:S.skin,seg:6})}); // beaten shut
   if(browT)k.both(()=>k.tube([[.0115,HY+.1205,-.0935,.0017*browT],[.018,HY+.1232,-.0945,.0021*browT*(fem?.7:1)],[.027,HY+.1255+(fem?.001:0),-.0925,.0021*browT*(fem?.7:1)],[.037,HY+.1252,-.0865,.0018*browT*(fem?.65:1)],[.0470,HY+.1190,-.0755,.0009]],{c:browC,s:S.hair,seg:7,flat:1.75,up:[0,1,0]}));
  });return k}
 // Hair/beard: an inflated copy of the skull that dives under the skin outside its mask, giving a clean hairline.
