@@ -1,0 +1,19 @@
+// Dropped guns. Each dead soldier leaves his gun where the ragdoll let go of it: walk over it for the ammunition, or [E] to also draw that weapon.
+// Enemy gun -> the player's nearest equivalent, in the rounds it takes. Crossbow bolts only come from crates. nade: chance of a grenade on top.
+import {LOOT} from '../weapons/defs.js';
+const NAME={pistol:'pistol',ak:'rifle',carbine:'carbine'},REACH=1.3,SETTLE=1;
+export function createLoot(ctx,P){const{THREE,bus}=ctx,items=[];
+ const room=i=>ctx.weapons.room(i.weapon)>0;
+ // the gun may have slid off a roof or a stair: then the body counts as the place
+ const place=i=>{const p=i.actor.rag.p,g=i.actor.rag.n>15;i.body.set(p[0],p[1],p[2]);if(g)i.pos.set(p[45],p[46],p[47]);if(!g||Math.abs(i.pos.y-i.body.y)>1.5||Math.hypot(i.pos.x-i.body.x,i.pos.z-i.body.z)>3)i.pos.copy(i.body)};
+ const near=p=>Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<REACH&&Math.abs(p.y-P.pos.y)<1.6;
+ function drop(i){i.off?.();const k=items.indexOf(i);if(k>=0)items.splice(k,1);const a=i.actor;if(a.gone)return;a.setWeaponVisible(false);a.rig.palette();a.pal.dirty=true} // a settled ragdoll no longer refreshes its bones
+ // Takes what fits. Rounds that do not fit stay with the gun; the gun goes once it is empty.
+ function take(i,got){const n=ctx.weapons.take(i.weapon,i.n);if(n){i.n-=n;got[i.weapon]=(got[i.weapon]||0)+n}if(i.nade&&ctx.weapons.take('grenade',1)){i.nade=0;got.grenade=(got.grenade||0)+1}if(i.n<=0)drop(i)}
+ function tell(got){const t=Object.entries(got).map(([k,n])=>'+'+n+' '+(k==='grenade'?'grenade'+(n>1?'s':''):NAME[k]+' round'+(n>1?'s':'')));if(!t.length)return;ctx.ui?.toast?.(t.join(', '),'info');bus.emit('pickup',{kind:'ammo_loot',id:'body',got,scavenged:true,pos:P.pos.clone()})}
+ bus.on('enemy:killed',({enemy:e})=>{const L=LOOT[e?.type];if(!L||!e.actor?.rag||items.some(i=>i.enemy===e))return;items.push({enemy:e,actor:e.actor,weapon:L.weapon,n:L.n,nade:Math.random()<(L.nade||0)?1:0,pos:new THREE.Vector3(),body:new THREE.Vector3(),t:0,off:null})});
+ return{items,reset(){for(const i of items)i.off?.();items.length=0},
+  update(dt){let got=null;for(let k=items.length-1;k>=0;k--){const i=items[k],r=i.actor.rag;i.t+=dt;if(!i.done){place(i);i.done=r.done}if(!i.done&&i.t<SETTLE)continue;
+    i.off??=P.addInteractable({kind:'loot',id:i.enemy.id,pos:i.pos,radius:2.1,low:true,once:false,text:'Take the '+NAME[i.weapon],enabled:()=>room(i)||ctx.weapons.current.id!==i.weapon,onUse(){const g={};take(i,g);tell(g);ctx.weapons.select(i.weapon)}});
+    if(near(i.pos)||near(i.body))take(i,got||={})}
+   if(got)tell(got)}}}

@@ -1,6 +1,6 @@
 // Player system. See docs/CONTRACT.md for the interface; internals are split by concern.
 import {createMovement} from './movement.js';import {createView} from './view.js';import {createStealth} from './stealth.js';import {createHealth} from './health.js';
-import {createCombat} from './combat.js';import {createGadgets} from './gadgets.js';import {createInteract} from './interact.js';import {createHands} from './hands.js';
+import {createCombat} from './combat.js';import {createGadgets} from './gadgets.js';import {createInteract} from './interact.js';import {createLoot} from './loot.js';import {createHands} from './hands.js';
 export function create(ctx){const{THREE}=ctx;
  const P={pos:new THREE.Vector3(),vel:new THREE.Vector3(),yaw:0,pitch:0,health:100,maxHealth:100,height:1.78,crouched:false,noise:0,visibility:1,hidden:false,alive:true,medkits:2,maxMedkits:4,rocks:5,tagged:[],
   // extras (docs/BOARD.md)
@@ -8,13 +8,13 @@ export function create(ctx){const{THREE}=ctx;
   stepOffset:0,landDip:0,mantleT:0,tdT:0,shoveT:0,throwT:0,cam:null,rockLanding:new THREE.Vector3(),
   get zoom(){return P.binoculars?P.binocZoom:1},get handsBusy(){return P.binoculars||P.mode!=='walk'||P.healing>0||P.rockAim||P.throwT>0||P.shoveT>0||!P.alive}};
  const move=createMovement(ctx,P),view=createView(ctx,P,move),stealth=createStealth(ctx,P,move);
- const health=createHealth(ctx,P,view),combat=createCombat(ctx,P,move,view),gadgets=createGadgets(ctx,P,move,view),interact=createInteract(ctx,P,move,combat),hands=createHands(ctx,P);
- P.eye=()=>view.eye(new THREE.Vector3());P.addRecoil=(p,y=0)=>view.recoil(p,y);P.stopSprint=()=>move.stopSprint();P.teleport=(p,yaw)=>{move.teleport(p);if(yaw!=null)P.yaw=yaw};P._={move,view,stealth,health,combat,gadgets,interact,hands};
- P.reset=()=>{const s=ctx.world.markers.playerSpawn;P.pos.copy(s.pos);P.vel.set(0,0,0);P.yaw=s.yaw||0;P.pitch=-.08;P.blocked=false;P.cam=null;P.speed=0;P.landDip=0;P.mantleT=0;P.lean=0;move.reset();health.reset();stealth.reset();gadgets.reset();combat.reset();interact.reset();hands.reset();view.reset()};
+ const health=createHealth(ctx,P,view),combat=createCombat(ctx,P,move,view),gadgets=createGadgets(ctx,P,move,view),interact=createInteract(ctx,P,move,combat),loot=createLoot(ctx,P),hands=createHands(ctx,P);
+ P.eye=()=>view.eye(new THREE.Vector3());P.addRecoil=(p,y=0)=>view.recoil(p,y);P.stopSprint=()=>move.stopSprint();P.teleport=(p,yaw)=>{move.teleport(p);if(yaw!=null)P.yaw=yaw};P._={move,view,stealth,health,combat,gadgets,interact,loot,hands};
+ P.reset=()=>{const s=ctx.world.markers.playerSpawn;P.pos.copy(s.pos);P.vel.set(0,0,0);P.yaw=s.yaw||0;P.pitch=-.08;P.blocked=false;P.cam=null;P.speed=0;P.landDip=0;P.mantleT=0;P.lean=0;move.reset();health.reset();stealth.reset();gadgets.reset();combat.reset();interact.reset();loot.reset();hands.reset();view.reset()};
  P.update=dt=>{const st=ctx.state;
   if(st==='dead'){if(dt>0)view.dead(dt);hands.root.visible=false;return}
   if(st!=='playing'){hands.root.visible=st==='paused'&&hands.root.visible;return}
   if(dt<=0)return;dt=Math.min(dt,.05);
-  view.look(dt);move.update(dt);combat.update(dt);if(ctx.state!=='playing')return;gadgets.update(dt);interact.update(dt);health.update(dt);stealth.update(dt);view.update(dt);hands.update(dt)};
+  view.look(dt);move.update(dt);combat.update(dt);if(ctx.state!=='playing')return;gadgets.update(dt);interact.update(dt);loot.update(dt);health.update(dt);stealth.update(dt);view.update(dt);hands.update(dt)};
  ctx.bus.on('state',({state})=>{if(state==='outro'||state==='complete'||state==='dead'||state==='menu'){hands.root.visible=false;ctx.ui?.prompt?.(null);if(P.binoculars)P.dropBinoculars()}});
  return P}

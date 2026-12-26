@@ -2,12 +2,12 @@
 //  spawn(type,{look,variant,seat}) -> actor. play(): idle aim lower fire reload hit alert point salute sit stand surrender takedown throw talk cheer
 //  toast valve flag wave panic bound. play('hit',{dir,part}) reacts by direction. play('aim') raises the gun, aimAt(p) turns head+torso to p.
 import * as THREE from 'three';
-import {Kit,charMaterial} from './kit.js';import {resolved as resolve,resetSerial} from './types.js';import {B,NB} from './bones.js';import {Rig} from './rig.js';import {Ragdoll} from './ragdoll.js';import {rot} from './vmath.js';
+import {Kit,charMaterial} from './kit.js';import {bindScans} from './cloth.js';import {resolved as resolve,resetSerial} from './types.js';import {B,NB} from './bones.js';import {Rig} from './rig.js';import {Ragdoll} from './ragdoll.js';import {rot} from './vmath.js';
 const geoCache=new Map();
 const geometry=(key,spec,lod)=>{const k=key+'|'+lod;let g=geoCache.get(k);if(!g){const kit=new Kit({lod});spec.build(kit);g=kit.build();g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.5);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1.2,-.3,-1.2),new THREE.Vector3(1.2,2.2,1.2));geoCache.set(k,g)}return g};
 class Palette extends THREE.Skeleton{constructor(){const b=new Array(NB).fill(null).map(()=>null);super(b,b.map(()=>new THREE.Matrix4()));this.dirty=true;this.computeBoneTexture()}update(){if(this.dirty){this.boneTexture.needsUpdate=true;this.dirty=false}}}
 export function create(ctx){
- const mat=charMaterial(),actors=new Set(),tmp=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0),org=new THREE.Vector3(),camP=new THREE.Vector3(),sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),pm=new THREE.Matrix4(),t4=new Float32Array(4);let frame=0;
+ bindScans(ctx.mats);const mat=charMaterial(),actors=new Set(),tmp=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0),org=new THREE.Vector3(),camP=new THREE.Vector3(),sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),pm=new THREE.Matrix4(),t4=new Float32Array(4);let frame=0;
  const ground=(x,y,z)=>{const h=ctx.physics.raycast(org.set(x,y+.55,z),down,1.2);return h&&h.normal.y>.5?h.point.y:y};
  // see-through silhouette: only where something nearer hides the person (GREATER depth), drawn before the actors themselves
  const sils=new Map(),silMat=c=>{const k=new THREE.Color(c).getHex();let m=sils.get(k);if(!m){m=new THREE.MeshBasicMaterial({color:k,depthTest:true,depthWrite:false,depthFunc:THREE.GreaterDepth,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,opacity:.62,fog:false,toneMapped:false});
@@ -44,7 +44,7 @@ export function create(ctx){
  let serial=0;
  const api={list:actors,material:mat,spawn(type='civilian',opts={}){const a=new Actor(type,opts||{});a.skip=serial++;return a},
   // build geometry ahead of time so the first spawn does not hitch
-  init(){for(const[t,v]of[['rifleman',4],['heavy',1],['sniper',1],['officer',1],['captive',3],['hero',1]])for(let i=0;i<v;i++){const r=resolve(t,{variant:i});for(const l of[2,1])geometry(r.key,r.spec,l)}},
+  init(){for(const[t,v]of[['rifleman',4],['heavy',1],['sniper',1],['officer',1],['captive',3],['hero',1]])for(let i=0;i<v;i++){const r=resolve(t,{variant:i});for(const l of t==='captive'||t==='hero'?[2,1]:[2,1,0])geometry(r.key,r.spec,l)}},
   reset(){resetSerial()},
   update(dt){frame++;const c=ctx.camera;c.getWorldPosition(camP);const near=Math.tan(c.fov*Math.PI/360)/.767/(c.zoom||1);frustum.setFromProjectionMatrix(pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const a of actors)a.update(dt,near)}};
  return api}

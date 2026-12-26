@@ -14,6 +14,8 @@ export const DEFS={
   hipSpread:1.7,adsSpread:.03,bloom:0,moveSpread:1.4,zoom:1.5,adsT:.26,adsZ:.40,hip:[.135,-.170,-.32],hipR:[.02,.045,-.04],vmFov:60,adsFov:36,
   recoil:[[.7,.1]],kick:{z:.018,p:-.02,r:.02},drawT:.5,reload:{tac:1.9,empty:1.9},casing:0}};
 export const ORDER=['pistol','ak','carbine','crossbow'];
+// What a dead soldier's gun gives, by enemy type (player/loot.js).
+export const LOOT={rifleman:{weapon:'ak',n:18},heavy:{weapon:'ak',n:45,nade:.35},officer:{weapon:'pistol',n:12,nade:.5},sniper:{weapon:'carbine',n:4}};
 export const THROW={grenade:{n:3,max:5,fuse:3.1,speed:15,radius:7,dmg:170},molotov:{n:2,max:4,speed:13.5,radius:2.7,dmg:14}};
 // Animation tracks. Times are fractions of the action duration. root: [t, x,y,z, rx,ry,rz]; mag likewise (weapon space);
 // hand: [t, anchor] with s=support, m=on magazine, o=out of view, b=bolt handle/slide, p=round at the breech. bolt: [t,0..1]

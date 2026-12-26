@@ -45,7 +45,7 @@ export function createArms(THREE=T3,{sleeve=0x35505e,cuffColor,glove=0x4a3527,sk
    // cuff button and stitched seam
    k.bone(F,()=>{k.at(M(.0395,.049,.012,0,0,-Math.PI/2),()=>k.ball(.0065,.003,.0065,{c:0xb79a63,s:S.metal,seg:10,rings:4}));k.tube([[.0,.068,.047,.0016],[.0,.1,.0525,.0016],[0,.15,.0565,.0016],[0,.2,.059,.0016]],{c:shade(sleeve,.6),seg:4});
     if(!side&&strap)k.loft([{y:.128,rx:.049,rz:.0565,sharp:true,ao:.8},{y:.131,rx:.0515,rz:.059,sharp:true},{y:.149,rx:.0515,rz:.059,sharp:true},{y:.152,rx:.049,rz:.0565,sharp:true,ao:.8}],{seg:24,c:strap,cap0:false,cap1:false})})})}
- const geo=k.build(),mat=charMaterial(),bones=Array.from({length:BPA*2},()=>new THREE.Bone()),inv=[];
+ const geo=k.build({ao:false}),mat=charMaterial(),bones=Array.from({length:BPA*2},()=>new THREE.Bone()),inv=[];
  const REST=[];const thR=thumbRest();
  for(const side of[0,1]){const sx=side?-1:1,m=(x,y,z)=>new THREE.Matrix4().makeTranslation(x*sx,y,z);REST.push(m(0,L1+L2,0),m(0,L2,0),m(0,0,0));
   // thumb joints carry the angled rest frame so flexion is about a sensible axis

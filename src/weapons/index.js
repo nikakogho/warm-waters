@@ -6,7 +6,7 @@ const D2R=Math.PI/180;
 export function create(ctx){
  const{bus,input,camera,scene}=ctx,V=()=>new THREE.Vector3(),vm=createViewModel(ctx),fx=createFx(ctx,vm.M),ball=createBallistics(ctx,vm,fx),scope=createScope(ctx);
  const slots=ORDER.map(k=>{const d=DEFS[k];return{id:k,name:d.name,ka:d.ka,mag:d.mag,reserve:d.reserve,magSize:d.mag,auto:d.auto,suppressed:!!d.suppressed}});
- let cur=slots[0],next=null,draw=1,cd=0,act=null,cyc=0,hidden=false,bloom=0,shotI=0,sinceShot=9,thr=null,buffer=0,needCycle=false,kind='grenade',swayT=0,sx=0,sy=0,breath=1,emptyT=0,rec=[0,0],warmF=0,warm=0,ammoAt=-1;const stock={grenade:0,molotov:0},bodies=[];
+ let cur=slots[0],next=null,draw=1,cd=0,act=null,cyc=0,hidden=false,bloom=0,shotI=0,sinceShot=9,thr=null,buffer=0,needCycle=false,kind='grenade',swayT=0,sx=0,sy=0,breath=1,emptyT=0,rec=[0,0],warmF=0,warm=0,ammoAt=-1;const stock={grenade:0,molotov:0};
  const o=V(),d=V(),m=V(),t1=V(),t2=V(),right=V(),up=V(),arcPts=[...Array(28)].map(V);
  // throw arc: dotted line + landing ring
  const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.BufferAttribute(new Float32Array(28*3),3));const arc=new THREE.Points(ag,new THREE.PointsMaterial({color:new THREE.Color(1.7,1.25,.7),size:.07,transparent:true,opacity:.85,depthWrite:false}));arc.frustumCulled=false;arc.visible=false;const ring=new THREE.Mesh(new THREE.RingGeometry(.22,.28,32),new THREE.MeshBasicMaterial({color:new THREE.Color(1.7,1.2,.6),transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));ring.visible=false;scene.add(arc,ring);
@@ -15,11 +15,14 @@ export function create(ctx){
   give(id){if(id in stock){stock[id]=Math.min(THROW[id].max,stock[id]+1);return}const s=slots.find(s=>s.id===id);if(s){s.reserve=Math.min(DEFS[id].maxReserve,s.reserve+DEFS[id].crate);W.select(id)}},
   // n: rounds for the current weapon; no argument: ammo crate, tops up everything
   addAmmo(n){if(typeof n==='number'){cur.reserve=Math.min(def().maxReserve,cur.reserve+n);return}ammoAt=ctx.time;for(const s of slots)s.reserve=Math.max(s.reserve,Math.min(DEFS[s.id].maxReserve,s.reserve+DEFS[s.id].crate));for(const k in stock)stock[k]=Math.max(stock[k],THROW[k].n)},
+  // looting: how many rounds (or throwables) of this kind still fit, and adding up to n of them; returns how many went in
+  room(id){if(id in stock)return Math.max(0,THROW[id].max-stock[id]);const s=slots.find(s=>s.id===id);return s?Math.max(0,DEFS[id].maxReserve-s.reserve):0},
+  take(id,n){n=Math.min(n,W.room(id));if(n>0){if(id in stock)stock[id]+=n;else slots.find(s=>s.id===id).reserve+=n}return n},
   select(id){const s=slots.find(s=>s.id===id);if(!s||s===(next||cur)||thr)return;if(s===cur){next=null;return}next=s;cancel();bus.emit('weapon:switch',{id:s.id})},
   setHidden(b){hidden=!!b;if(b){W.aiming=false;endThrow()}},
   enemyFire:(o,d,i)=>ball.enemyFire(o,d,i),explode:(p,r,dmg,by)=>ball.explode(p,r,dmg,by),reload:()=>reload(),
   init(){fx.setLit(new THREE.Color(.8,.74,.68))},
-  reset(){ball.reset();fx.clear();vm.reset();slots.forEach(s=>{s.mag=DEFS[s.id].mag;s.reserve=DEFS[s.id].reserve});stock.grenade=THROW.grenade.n;stock.molotov=THROW.molotov.n;kind='grenade';cur=slots[0];next=null;draw=0;act=null;thr=null;cd=cyc=bloom=shotI=buffer=0;needCycle=false;hidden=false;breath=1;rec[0]=rec[1]=0;bodies.length=0;arc.visible=ring.visible=false;vm.select(cur.id);sync()},
+  reset(){ball.reset();fx.clear();vm.reset();slots.forEach(s=>{s.mag=DEFS[s.id].mag;s.reserve=DEFS[s.id].reserve});stock.grenade=THROW.grenade.n;stock.molotov=THROW.molotov.n;kind='grenade';cur=slots[0];next=null;draw=0;act=null;thr=null;cd=cyc=bloom=shotI=buffer=0;needCycle=false;hidden=false;breath=1;rec[0]=rec[1]=0;arc.visible=ring.visible=false;vm.select(cur.id);sync()},
   update(){},
   // Runs after the player has placed the camera and before cinematics adds shake.
   lateUpdate(dt,raw){if(warm<3)return prewarm();
@@ -69,12 +72,10 @@ export function create(ctx){
   // trigger
   const trig=D.auto?input.down('fire')||buffer>0:buffer>0;if(trig&&!busy&&!thr){if(P.sprinting)P.stopSprint?.();if(act&&act.kind==='round'&&cur.mag>0&&input.pressed('fire'))act_stop=true;if(act&&act.kind==='tac'&&cur.id!=='crossbow'&&cur.mag>0&&input.pressed('fire')&&act.t<act.dur*.13)act=null}
   if(can&&!act&&cd<=0){if(needCycle&&cur.id==='carbine'){needCycle=false;startAct('cycle',D.cycle)}else if(trig){if(cur.mag>0){buffer=0;shoot(P)}else if(emptyT<=0){buffer=0;emptyT=.35;bus.emit('weapon:empty',{id:cur.id});vm.springs.kp.v+=.25;if(cur.reserve>0)reload();else{const s=slots.find(s=>s.mag>0||s.reserve>0);if(s&&s!==cur)W.select(s.id)}}}else if(cur.id==='crossbow'&&cur.mag===0&&sinceShot>.45&&cur.reserve>0)reload()}
-  // scavenge rifle rounds from fallen soldiers
-  for(let i=bodies.length-1;i>=0;i--){const b=bodies[i].pos||bodies[i].actor?.root.position;if(!b)continue;if(Math.abs(b.x-P.pos.x)<1.3&&Math.abs(b.z-P.pos.z)<1.3&&Math.abs(b.y-P.pos.y)<1.6){const s=slots[1];if(s.reserve<DEFS.ak.maxReserve){const n=Math.min(18,DEFS.ak.maxReserve-s.reserve);s.reserve+=n;slots[0].reserve=Math.min(DEFS.pistol.maxReserve,slots[0].reserve+6);bus.emit('pickup',{kind:'ammo',id:'body',amount:n,scavenged:true,pos:P.pos.clone()})}bodies.splice(i,1)}}
   W.spread=currentSpread(P);sync()}
  // First frames: draw everything once, off-screen, so programs and textures exist before the first shot.
  function prewarm(){const f=ctx.renderer.info.render.frame;if(warm){if(f===warmF)return;warm=3}else{warm=1;warmF=f}const on=warm<3;vm.VM.vmHide.value=on?1:0;vm.root.visible=on;for(const k in vm.models){vm.models[k].root.visible=on;for(const p of Object.values(vm.models[k].parts))p.visible=true}for(const k in vm.thr)vm.thr[k].root.visible=on;vm.flash.visible=on;ball.warm(on);arc.visible=ring.visible=on;arc.position.y=ring.position.y=on?-900:0;ring.frustumCulled=!on;if(on){fx.warm();scope.warm(true)}else{scope.warm(false);vm.select(cur.id)}}
  bus.on('interact',e=>{if(e.kind==='ammo'&&ammoAt!==ctx.time)W.addAmmo()});
- bus.on('enemy:killed',e=>{if(e.enemy)bodies.push(e.enemy)});bus.on('player:land',e=>vm.land(e.speed||4));
+ bus.on('player:land',e=>vm.land(e.speed||4));
  bus.on('ready',()=>{const c=new THREE.Color(0,0,0);scene.traverse(l=>{if(!l.isLight||!l.visible)return;if(l.isDirectionalLight)c.add(l.color.clone().multiplyScalar(l.intensity*.42/Math.PI));else if(l.isHemisphereLight)c.add(l.color.clone().lerp(l.groundColor,.4).multiplyScalar(l.intensity/Math.PI));else if(l.isAmbientLight)c.add(l.color.clone().multiplyScalar(l.intensity/Math.PI))});const L=Math.max(c.r,c.g,c.b);if(L<.45){c.r+=.45-L*.6;c.g+=.42-L*.6;c.b+=.4-L*.6}fx.setLit(c)});
  vm.select('pistol');return W}

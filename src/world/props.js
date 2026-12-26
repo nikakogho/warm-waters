@@ -29,11 +29,25 @@ export function dressing(G,B,C){G.noTree=G.noTree||[];const K=kit(G,B,C),H=G.gro
  // timber poles and sagging cables
  const poles=[[-20.9,-62],[-20.9,-36],[-20.4,-9.6],[-19.4,16.2],[-13.9,45.4]].filter(p=>!G.bldAt(...p));poles.forEach(([x,z],i)=>{const y=H(x,z);B.lathe(x,y-.2,z,[[.13,0],[.09,7]],7,L.planks,0x9a8468);B.box(x,y+6.2,z,1.3,.09,.09,L.planks,0x8a745a,{skip:''});C.cyl('wood',x,y,z,.14,6,5);if(i){const[a,b]=poles[i-1],q=H(a,b);for(const o of[-.55,.55]){const P=t=>[lerp(a,x,t)+o,lerp(q,y,t)+6.35-3.2*t*(1-t),lerp(b,z,t)];for(let k=0;k<7;k++)B.beam(P(k/7),P((k+1)/7),.025,.025,L.metal,0x242220)}}});
  // pots and benches
- const pot=(x,z)=>{const y=H(x,z),U=[0,1,0];B.lathe(x,y,z,[[.16,0],[.24,.36],[.26,.4],[.2,.38]],8,L.terracotta,0xffffff);B.kind='cutout';for(let k=0;k<3;k++){const a=k*1.05,c=Math.cos(a)*.38,s=Math.sin(a)*.38;B.card([x-c,y+.32,z-s],[x+c,y+.32,z+s],[x+c,y+1,z+s],[x-c,y+1,z-s],L.leaves,0xe8f4c0,{nrm:[U,U,U,U],wind:.1})}B.kind='opaque'};
+ const P=(...a)=>G.scan.put(...a),pot=(x,z)=>{const y=H(x,z),h=hash(x*9|0,z*9|0);if(h<.3)return P('potted_plant_02',x,y,z,h*20,.95,{range:38});if(h<.45)return P('potted_plant_01',x,y,z,h*20,.8,{range:38});P('potted_plant_02',x,y,z,h*20,.7)};
  for(const f of G.faces||[]){if(f.rd>3||f.len<3)continue;const h=hash(f.b.id,9,f.len*3|0),u=.5+h*3;if(h<.45&&u<f.len-.4){const q=f.at(u,.38);if(!G.bldAt(...q))pot(...q)}}
- const bench=(x,z,ry)=>{const y=H(x,z);B.at(x,y,z,ry,B=>{for(const u of[-.75,.75])B.box(u,0,0,.08,.42,.42,L.metal,0x3a4440);for(let i=0;i<3;i++)B.box(0,.42,-.15+i*.15,1.8,.05,.12,L.planks,0xa87c54,{skip:''});for(let i=0;i<2;i++)B.box(0,.6+i*.16,-.24,1.8,.12,.04,L.planks,0xa87c54,{skip:''})});C.box('wood',x,y,z,1.8,.46,.45,ry)};
+ const bench=(x,z,ry)=>{const y=H(x,z);P('painted_wooden_bench',x,y,z,ry,1.45);C.box('wood',x,y,z,1.7,.55,.6,ry)};
+ clutter(G,C,K,P);
  for(const[x,z,r]of[[5,-52,.3],[13,-59.8,3.4],[20.6,-51,1.2],[1.7,-9.2,1.6],[-128,25.4,1.6],[-126.4,31,-1.2]])if(!G.bldAt(x,z))bench(x,z,r);
  {const x=14.4,z=-54.6,y=H(x,z);B.lathe(x,y-.2,z,[[1.7,0],[1.7,.65],[1.45,.65],[1.45,.35],[0,.35]],16,L.ashlar,0xf0e4cc,{smooth:false});B.lathe(x,y,z,[[.3,0],[.2,.8],[.7,1],[.72,1.1],[0,1.05]],12,L.ashlar,0xf0e4cc);C.cyl('stone',x,y-.2,z,1.7,.8,10)}}
+
+// everyday things against house walls, and a few covered cars; deterministic, never in front of doors on the tight lanes
+function clutter(G,C,K,P){const H=G.ground,M=[[-118.7,21.2],[-9.5,14],[-12.2,-13],[-19.6,-24],[-15.3,46],[-18.6,-1.5],[-8.2,41.5],[-49.3,63.5],[-18.4,14.6],[5.8,60.5],[-45.6,32],[1,-24.8],[-11,-26],[-9.8,33],[24,-9.4],[-19.2,-51],[-8,57],[-16.9,6.4],[-44.8,44.4],[12.6,99.2],[-16.5,31.5],[-16.5,35.5],[.5,-31.5]];
+ const free=(x,z,r)=>!G.bldAt(x,z)&&G.streamDist(x,z)>2.6&&!M.some(m=>Math.hypot(m[0]-x,m[1]-z)<r);let cars=0;
+ for(const f of G.faces||[]){if(f.len<2.4||f.rd>9)continue;const a=f.F(0,0,0),b=f.F(0,0,1),nx=b[0]-a[0],nz=b[2]-a[2],ry=Math.atan2(nx,nz),q=hash(f.b.id,f.len*13|0,41),at=(u,d,fn,r=1.2)=>{const p=f.at(u,d);if(free(p[0],p[1],r))fn(p[0],H(p[0],p[1]),p[1])};
+  if(f.len>6&&f.rd<4&&cars<7&&q>.86){const u=f.len*.5,p=f.at(u,1.35);let ok=free(...p,5);for(const du of[-2.4,0,2.4])for(const d of[1.4,2.6,5,6.2])ok&&=!G.bldAt(...f.at(u+du,d));const h=[-2,2].map(d=>H(...f.at(u+d,1.35)));if(ok&&Math.abs(h[0]-h[1])<.5){P('covered_car',p[0],Math.min(...h)-.02,p[1],ry+Math.PI/2,1,{range:220,rx:0});C.box('metal',p[0],Math.min(...h),p[1],1.75,1.3,4.2,ry+Math.PI/2);K.cover2(p[0],p[1],4,ry,1.6);cars++;continue}}
+  if(q<.16)at(.6+q*4,.42,(x,y,z)=>{P('trashbag',x,y,z,q*40,1);P('trashbag',x+nz*.5,H(x+nz*.5,z-nx*.5),z-nx*.5,q*90,.85)});
+  else if(q<.28)at(f.len-.7,.45,(x,y,z)=>{P('metal_trash_can',x,y,z,ry,1,{piece:q<.22?'rust':'left'});C.cyl('metal',x,y,z,.33,.9,6)});
+  else if(q<.38)at(.6,.3,(x,y,z)=>{P('utility_box_01',x,y,z,ry,1);C.box('metal',x,y,z,.52,1.1,.43,ry)});
+  else if(q<.48)at(f.len*.7,.45,(x,y,z)=>{P(q<.43?'painted_wooden_chair_01':'plastic_monobloc_chair_01',x,y,z,ry+(q*50%1-.5),1);P('wicker_basket_01',x+nz*.6,H(x+nz*.6,z-nx*.6),z-nx*.6,q*70,1.2)});
+  else if(q<.58)at(f.len*.4,.42,(x,y,z)=>{P('wine_barrel_01',x,y,z,q*60,1);C.cyl('wood',x,y,z,.37,.87,7);P('wooden_bucket_01',x+nz*.65,H(x+nz*.65,z-nx*.65),z-nx*.65,q*30,.7)});
+  else if(q<.66)at(f.len*.6,.4,(x,y,z)=>{P('wooden_crate_01',x,y,z,ry,1.1);P('watering_can_metal_01',x+nz*.7,H(x+nz*.7,z-nx*.7),z-nx*.7,q*50,1)});
+  if(f.eave-f.base>5&&hash(f.b.id,f.len*7|0,77)<.3){const u=f.len*(.25+q*.5),g=H(...f.at(u,.4)),p=f.F(u,g+3.0+q*.5,.24);P('exterior_aircon_unit',p[0],p[1],p[2],ry,.95,{piece:q>.5?'rusted':'unit$',range:80})}}}
 
 function watchTower(G,B,C,K){const{x,z,h,y}=G.TOWER,g=G.heightAt(x,z),W=L.woodTrim,c=0x8a7456;for(const a of[-1.25,1.25])for(const b of[-1.25,1.25])B.box(x+a,g-.4,z+b,.16,h+2.6,.16,W,c);for(const s of[-1.25,1.25]){B.beam([x-1.25,g+.3,z+s],[x+1.25,y-.3,z+s],.08,.08,W,c);B.beam([x+s,g+.3,z+1.25],[x+s,y-.3,z-1.25],.08,.08,W,c)}
  B.box(x,y-.14,z,2.8,.14,2.8,L.planks,0xc0a27c,{skip:''});C.box('wood',x,y-.14,z,2.8,.14,2.8);

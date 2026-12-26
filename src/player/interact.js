@@ -1,5 +1,5 @@
 // One prompt at a time: whatever is nearest and best centred. Holds show progress. Pickups are one-use.
-const FACE={alarm:1.2,cage:1.2,intel:.9,ammo:.4,medkit:.5,flag:1.2,talk:1.4};
+const FACE={alarm:1.2,cage:1.2,intel:.9,ammo:.4,medkit:.5,flag:1.2,talk:1.4,loot:.1};
 export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=()=>ctx.world.markers,a=new THREE.Vector3(),b=new THREE.Vector3(),f=new THREE.Vector3();
  let list=[],extra=[],used=new Set(),hold=0,cur=null,scan=0,cleared=false,latch=false,hintT=0;
  const key=i=>i.kind+':'+i.id;
@@ -21,14 +21,16 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
   if(i.onUse){if(i.once!==false)used.add(key(i));i.onUse()}else if(i.kind!=='talk')used.add(key(i));
   if(i.kind==='medkit')P.medkits=Math.min(P.maxMedkits,P.medkits+1);if(i.kind==='ammo'){ctx.weapons?.addAmmo?.();P.rocks=5}
   if(['ammo','medkit','intel'].includes(i.kind))bus.emit('pickup',payload);bus.emit('interact',payload);P.lastInteract=payload}
+ const offer=()=>combat.target||move.climbTarget||move.zipTarget;
  const k=(word,name)=>input.usingTouch?name:'['+word+'] '+name;
  return{reset(){used.clear();extra.length=0;cleared=false;hold=0;cur=null;latch=false;P.interactProgress=0;P.lastInteract=null;build()},get list(){return list},get current(){return cur},used,
   update(dt){const ui=ctx.ui,show=(t,p,o)=>{P.promptText=t;ui?.prompt?.(t,p,o)};if(!input.down('interact'))latch=false;
    if(P.blocked||P.mode==='mantle'||P.binoculars||!P.alive){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=null;hold=0;P.interactProgress=0;return show(null)}
    if(P.mode==='climb')return show(k('Space','Let go'),undefined,{action:'jump'});if(P.mode==='zip')return show(k('Space','Drop'),undefined,{action:'jump'});
-   scan-=dt;if(scan<=0||(cur&&hold<=0)){scan=.06;let best=null,bs=0;for(const i of list){const s=score(i)+(i===cur?.15:0);if(s>bs&&score(i)){bs=s;best=i}}for(const i of extra){const s=score(i);if(s>bs){bs=s;best=i}}
+   scan-=dt;if(scan<=0||(cur&&hold<=0)){scan=.06;let best=null,bs=0;for(const i of list){const s=score(i)+(i===cur?.15:0);if(s>bs&&score(i)){bs=s;best=i}}for(const i of extra)if(!i.low){const s=score(i);if(s>bs){bs=s;best=i}}
+    if(!best&&!offer())for(const i of extra)if(i.low){const s=score(i);if(s>bs){bs=s;best=i}} // loot yields to everything else
     if(best!==cur){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=best;hold=0}}
-   const td=combat.target,ladder=!cur&&move.climbTarget,zip=!cur&&!ladder&&move.zipTarget;
+   if(cur?.low&&offer())cur=null;const td=combat.target,ladder=!cur&&move.climbTarget,zip=!cur&&!ladder&&move.zipTarget;
    if(cur){const press=input.pressed('interact'),down=input.down('interact');
     if(cur.hold){if(down&&!latch)hold+=dt;else if(hold>0)hold=Math.max(0,hold-dt*3);const p=Math.min(1,hold/cur.hold);P.interactProgress=p;if(cur.kind==='flag'&&(down||p>0))ctx.world.raiseFlag?.(p);
      if(p>=1){const i=cur;latch=true;cur=null;hold=0;P.interactProgress=0;use(i);return show(null)}return show(k('E','Hold: '+cur.text.toLowerCase()),p,{action:'interact',hold:true})}

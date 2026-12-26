@@ -4,7 +4,7 @@ export const FINGERS=[{n:'index',z:-.0315,y:-.092,l:[.043,.026,.021],r:.0098},{n
 export const THUMB={p:[-.012,-.028,-.034],l:[.038,.030,.022],r:.0122};
 // w: {hand, f:[[a,b,c] x4], th:[a,b,c]} bone indices; opts: glove colour etc.
 export function buildHand(k,w,{c,s=S.leather,skin,bare=false,accent,tips=false,cuff=true,fat=1}={}){
- const seg=k.lod?6:10,H=[[w.hand,1]],col=c;
+ const seg=k.lod?6:8,H=[[w.hand,1]],col=c;
  // palm: slightly cupped, wider at knuckles, with thumb mound
  k.loft([{y:.012,rx:.0205,rz:.029,w:H},{y:-.006,rx:.0195,rz:.031,w:H},{y:-.03,rx:.019,rz:.0385,z:-.002,x:-.001,w:H},{y:-.06,rx:.0175,rz:.0425,w:H},{y:-.083,rx:.0155,rz:.0425,w:H,ao:.96},{y:-.098,rx:.0125,rz:.0385,x:-.002,w:H,ao:.85}],{seg:14,c:col,s,n:2.7,round1:.004});
  k.mid(()=>k.at(M(-.012,-.036,-.022,0,0,0),()=>k.bone(H,()=>k.ball(.0125,.027,.017,{c:col,s,seg:10,rings:6}))));
