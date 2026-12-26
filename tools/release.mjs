@@ -1,0 +1,14 @@
+// node tools/release.mjs [--out folder]   builds a separate copy of the game that plays without this folder: "<main folder>/dist/Warm Water/Warm Water.exe".
+// It takes the COMMITTED state of this branch plus the assets; work in progress never gets in. Close the game first: a running copy is left alone.
+import fs from 'fs';import path from 'path';import {execFileSync} from 'child_process';
+const root=path.resolve(import.meta.dirname,'..'),git=(...a)=>execFileSync('git',a,{cwd:root,maxBuffer:1<<28}),A=process.argv.slice(2),at=A.indexOf('--out');
+const main=path.dirname(path.resolve(root,git('rev-parse','--git-common-dir').toString().trim())),out=at<0?path.join(main,'dist','Warm Water'):path.resolve(A[at+1]),tmp=out+'.new',old=out+'.old';
+for(const d of[tmp,old])fs.rmSync(d,{recursive:true,force:true});
+fs.cpSync(fs.realpathSync(path.join(root,'node_modules/electron/dist')),tmp,{recursive:true});fs.renameSync(path.join(tmp,'electron.exe'),path.join(tmp,'Warm Water.exe'));fs.rmSync(path.join(tmp,'resources/default_app.asar'),{force:true});
+const app=path.join(tmp,'resources/app');fs.mkdirSync(app,{recursive:true});
+const tar=path.join(tmp,'src.tar');git('archive','--format=tar','-o',tar,'HEAD','desktop','index.html','src','lib','assets','package.json');execFileSync(process.platform==='win32'?'C:/Windows/System32/tar.exe':'tar',['-xf',tar,'-C',app]);fs.rmSync(tar);
+// scans and models are not in git; sources the game never loads stay out
+const as=fs.realpathSync(path.join(root,'assets'));fs.cpSync(as,path.join(app,'assets'),{recursive:true,dereference:true,filter:f=>!/^(models|rocketbox)([\\/]|$)/.test(path.relative(as,f))});
+const id=git('log','-1','--format=%h %cs').toString().trim();fs.writeFileSync(path.join(tmp,'version.txt'),id+'\n');
+try{if(fs.existsSync(out))fs.renameSync(out,old)}catch{console.log('The game is running from',out,'- close it and run this again.');fs.rmSync(tmp,{recursive:true,force:true});process.exit(1)}
+fs.renameSync(tmp,out);fs.rmSync(old,{recursive:true,force:true});console.log(id,'->',path.join(out,'Warm Water.exe'));
