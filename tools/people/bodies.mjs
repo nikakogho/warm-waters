@@ -22,7 +22,7 @@ const SLEEVES=[[0,.43,.30,.845],[.70,.43,1,.845]],forearm=p=>{const s=Math.sign(
 const arm=p=>{const s=Math.sign(p.x),a=Math.abs(Math.atan2(p.z-.008,(p.x-.19*s)*s));return[.30+a*.12,.66-(p.y-.88)*.42]};
 // a woman's trousers or skirt with shoes, so that a long skirt from the kit can take their place
 const LOW=(x,y,p)=>p.y<.55||(y>.52&&(x<.335||x>.675)),low=(o={})=>({name:'lower',mat:'body',at:BODY,pick:LOW,...o}),up=(o={})=>({name:'upper',mat:'body',at:BODY,pick:(x,y,p)=>!LOW(x,y,p),...o});
-const TAIL=(x,y)=>y>.62&&x>.215&&Math.hypot(x-.263,y-.935)>.105&&(y>.86||x<.28||x>.72)&&!(y<.80&&x>.28&&x<.72),short=()=>up({name:'short',pick:(x,y,p)=>!LOW(x,y,p)&&p.y>.90}),cards={name:'hair',mat:'opacity',at:CARDS,keep:2};
+const TAIL=(x,y)=>y>.62&&x>.215&&Math.hypot(x-.263,y-.935)>.105&&(y>.86||x<.28||x>.72)&&!(y<.80&&x>.28&&x<.72),short=()=>up({name:'short',pick:(x,y,p)=>!LOW(x,y,p)&&(p.y>.90||Math.abs(p.x)>.12&&(x<.335||x>.665))}),cards={name:'hair',mat:'opacity',at:CARDS,keep:2};
 const set=(src,parts,o={})=>({src:src+'_facial.fbx',blink:true,lods:[1,.42,.13],parts,...o}),whole={name:'body',mat:'body',at:BODY};
 export const BODIES={
  rifleman:{src:'Military_Male_01_facial.fbx',parts:[{name:'body',mat:'body',at:Q.tl},{name:'head',mat:'head',at:Q.tr},{name:'helmet',mat:'helmet',at:Q.bl},{name:'equipment',mat:'equipment',at:[.5,.25,.5,.25]}]},
@@ -34,7 +34,7 @@ export const BODIES={
  gela:set('Gardener_Male_01',[whole,face('head'),cards]),
  boy:set('Male_Child_01',[whole,face('head')]),
  nanuli:set('Female_Adult_09',[up(),short(),low(),face('head',{cheek:-.002,nose:1.06,sag:.002},{AU_11_NasolabialDeepener:.3}),cards]),
- zaira:set('Female_Adult_02',[up({pick:(x,y,p)=>!LOW(x,y,p)&&y<.87}),low({pick:(x,y,p)=>LOW(x,y,p)||y>=.87}),face('head',{jaw:1.05,cheek:.003},{},null,{pick:(x,y)=>!TAIL(x,y)}),face('tail',null,{},null,{pick:TAIL}),cards]),
+ zaira:set('Female_Adult_02',[up({pick:(x,y,p)=>!LOW(x,y,p)&&y<.87}),face('head',{jaw:1.05,cheek:.003},{},null,{pick:(x,y)=>!TAIL(x,y)}),face('tail',null,{},null,{pick:TAIL}),cards]),
  maro:set('Business_Female_03',[up(),low(),face('head',{nose:1.03}),cards]),
  eteri:set('Business_Female_02',[short(),face('head',{cheek:-.002,sag:.002},{AU_11_NasolabialDeepener:.3}),cards]),
  tako:set('Female_Adult_07',[whole,face('head'),cards]),

@@ -82,7 +82,7 @@ const otar=hurt=>({body:[P('gia',['trunk','rolled','forearm'],{top:0xe0d8c6,legs
 const NANULI=[P('nanuli',['short','head','hair'],{top:0x7a3350,hair:0xb4afa8})],TAKO=()=>({body:P('tako',null,{top:0x35505e,legs:0x6a5c46,hair:0x231813}),extras(k){onNeck(k,()=>G.scarf(k,{c:0xb04428,chunky:1.04}),1.06);G.strapBag(k,FEM,{c:0xa08a5c,strap:0x5b4a30});gun(k,'carbine',{wood:0x7a4524})}});
 const LOOK={
  civilian0:()=>({body:[P('otar',['body']),P('gia',['old','oldStache'],{hair:0xa8a299,skin:0xeee9e2})],extras(k){onHead(k,()=>G.flatCap(k,0x5a5348))}}),
- civilian1:()=>({body:[P('zaira',['upper','lower'],{top:0x2f6f78,legs:0x7a3330}),P('maro',['head','hair'])],extras(){}}),
+ civilian1:()=>({body:[P('zaira',['upper'],{top:0x2f6f78}),P('maro',['head','hair'])],extras(k){long(k,0x8a3b3a,{bottom:.36,hose:0x2b2a30,shoe:0x4a2a1c})}}),
  civilian2:()=>({body:[P('zaira',['upper','head'],{top:0x6b4a78,hair:0x8a847c})],extras(k){long(k,0x35405e);onHead(k,()=>G.headscarf(k,{c:0x2c7f7c}),.98)}}),
  civilian3:()=>({body:[P('luka',['body'],{top:0xb07a2a}),P('man',['head'])],extras(k){onNeck(k,()=>G.scarf(k,{c:0x8a6228,tail:0,chunky:.86}),1.0)}}),
  civilian4:()=>({body:[P('nanuli',['upper','lower'],{top:0xb8543a}),P('zaira',['head','tail','hair'])],extras(k){onNeck(k,()=>G.scarf(k,{c:0xe0cda0,tail:0}),1.06)}}),
