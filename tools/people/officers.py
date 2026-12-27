@@ -19,16 +19,17 @@ z=np.zeros((S,S),np.float32)
 def tunic():
   B,N=rd('m004_body_color'),rd('m004_body_normal');l=lum(B);dark=lum(B)<.33;red=(B[...,0]-B[...,1]>.08)&~(box(0,.835,.245,1)&~dark)&~(box(.755,.835,1,1)&~dark)&~(yy>.88);red=nd.binary_dilation(nd.binary_opening(red),iterations=2)
   hands=(box(0,.84,.245,1)|box(.755,.84,1,1))&~red;legs=box(0,0,.305,.44)|box(.695,0,1,.44);shoe=box(.215,.70,.36,1)&~red|box(.64,.70,.785,1)&~red;cloth=~(red|hands|legs|shoe)
+  red|=box(.466,.450,.536,.492);cloth&=~red
   # the check goes, the seams, pockets and folds stay
   b=blur(l,7)/np.maximum(blur(l,40),.02);d=nd.gaussian_filter(N[...,0],1.2,order=(0,1))-nd.gaussian_filter(N[...,1],1.2,order=(1,0));w=.40*np.clip(b,.7,1.2)*np.clip(1-d*2.0,.6,1.2)*(1+.045*noise(.8)+.03*noise(2.5));o=np.where(cloth[...,None],w[...,None],B)
-  m=red.astype(np.float32);f=blur(l,2)/np.maximum(blur(l*m,30)/np.maximum(blur(m,30),1e-3),.02);o=np.where(red[...,None],np.clip(.78*np.clip(f,.55,1.2),0,1)[...,None]*np.array([.98,.95,.86]),o)
+  m=red.astype(np.float32);f=blur(l,2)/np.maximum(blur(l*m,30)/np.maximum(blur(m,30),1e-3),.02);sa=np.clip(blur(m,1.1)*2-1,0,1)[...,None];o=np.where(cloth[...,None]|red[...,None],w[...,None],o);o=o*(1-sa)+sa*np.clip(.78*np.clip(f,.6,1.12),0,1)[...,None]*np.array([.98,.95,.86])
   o=np.where(legs[...,None],np.clip(.36*np.clip(blur(l,1)/np.median(l[legs]),.5,1.6),0,1)[...,None],o)
   # tie
-  x=np.abs(xx-.5015);t=(red&box(.44,.47,.56,.65)&(((yy<.512)&(x<.0145-.10*(yy-.485)))|((yy>=.512)&(x<.0115+.045*(yy-.512))))&(yy>.488));t=blur(t.astype(np.float32),.8);o=o*(1-.35*np.clip(blur(np.roll(t,3,0),4)-t,0,1))[...,None];o=o*(1-t[...,None])+np.array([.17,.185,.15])*(.9+.12*np.sin((xx+yy)*900))[...,None]*t[...,None]
+  x=np.abs(xx-.5015);t=(red&box(.44,.45,.56,.65)&(((yy<.512)&(x<.0175-.22*np.maximum(yy-.487,0)))|((yy>=.512)&(x<.0115+.045*(yy-.512))))&(yy>.474));t=blur(t.astype(np.float32),.8);o=o*(1-.35*np.clip(blur(np.roll(t,3,0),4)-t,0,1))[...,None];o=o*(1-t[...,None])+np.array([.17,.185,.15])*(.9+.12*np.sin((xx+yy)*900))[...,None]*t[...,None]
   for bx,by in((513,660.5),(509,713),(511.5,766),(516,819.5)):
     r=np.hypot(xx*S-bx,yy*S-by);k=np.clip(6.6-r,0,1);s=.75+.35*np.clip((by-yy*S+bx-xx*S)/9,-1,1);o=o*(1-.5*np.clip(1-np.abs(r-7.5)/2.5,0,1))[...,None];o=o*(1-k[...,None])+(np.array([.74,.58,.28])*s[...,None])*k[...,None]
   g=np.median(B[hands&(l>.3)],0);o=np.where(hands[...,None],o*np.clip(np.array([.80,.605,.50])/g,.6,1.3),o)
-  L=lum(lin(o));put('officer',o,N,np.stack([blur(cloth.astype(np.float32),1),blur(legs.astype(np.float32),1),z],2),top=L[cloth&box(.35,.5,.65,.85)].mean(),legs=L[legs&(l>.03)].mean())
+  L=lum(lin(o));put('officer',o,N,np.stack([blur(cloth.astype(np.float32),1)*(1-sa[...,0]),blur(legs.astype(np.float32),1),z],2),top=L[cloth&box(.35,.5,.65,.85)].mean(),legs=L[legs&(l>.03)].mean())
 def lines(v,k=1):
   im=Image.new('L',(S*2,S*2),0);d=ImageDraw.Draw(im);h=np.zeros((S*2,S*2),np.float32)
   for p,w,a in v:
@@ -43,16 +44,16 @@ def age(k):
 P={ # base: hair, ears, skull. face: whose features, how much. old, grey (hair), stub(ble), pouch(es under the eyes), red (cheeks and nose), skin tone
  'belsky':dict(base='m012',face='sm002',k=.75,old=.7,pouch=.5,tone=(.80,.62,.52)),
  'lyutov':dict(base='m004',face='sm022',k=.8,old=.7,red=.5,tone=(.80,.57,.47)),
- 'vetrov':dict(base='sm022',face='m011',k=.6,old=.15,stub=.55,pouch=.9,tone=(.80,.65,.56)),
+ 'vetrov':dict(base='sm022',face='m011',k=.6,old=.15,stub=.65,pouch=1.25,tone=(.80,.65,.56)),
  'ostrovoy':dict(base='m012',face='m004',k=.7,old=.3,red=.25,tone=(.83,.63,.53)),
  'sedov':dict(base='sm022',face='m012',k=.8,old=.45,stub=.25,tone=(.76,.57,.45)),
  'lieutenant':dict(base='sm022',face='sm002',k=.7,old=.0,tone=(.79,.60,.49)),
- 'vazha':dict(base='m004',face='m106',k=.7,old=.9,red=.3,tone=(.75,.55,.44)), # not an officer: the lift mechanic
+ 'vazha':dict(base='m004',face='m106',k=.7,old=.9,red=.2,tone=(.80,.61,.50)), # not an officer: the lift mechanic
  'kruchin':dict(base='sm022',face='m106',k=.6,old=.35,stub=.75,red=.35,tone=(.77,.54,.44),cap=1)}
 FACE=1-sm(.75,1.05,np.sqrt(((xx-.5)/.185)**2+((yy-.335)/.175)**2))
 def head(n,base,face,k,old=0,stub=0,pouch=0,red=0,tone=None,cap=0):
   H,D=rd(base+'_head_color'+('_acu' if base=='sm022' and not os.path.exists(f'{src}/sm022_head_color.jpg') else '')),rd(face+'_head_color');HN,DN=rd(base+'_head_normal'),rd(face+'_head_normal');sk=box(.36,.33,.45,.36)|box(.55,.33,.64,.36)|box(.45,.18,.55,.21)
-  if face=='m106':D=np.where((yy>.37)[...,None],H*(np.median(D[sk],0)/np.median(H[sk],0)),D) # not his beard
+  if face=='m106':w=sm(.33,.385,yy)[...,None];D=D*(1-w)+w*H*(np.median(D[sk],0)/np.median(H[sk],0)) # not his beard
   if face=='sm002':D=np.clip(D,.004,1)**.62 # a dark skin: its drawing is kept, its tone comes from the base
   eye=box(0,.59,.165,1)|box(0,.76,.36,1);fm=(FACE*k*(1-eye))[...,None];s=26;hb,db=blur(np.log(H+.02),s),blur(np.log(D+.02),s)
   lo=hb;G=np.exp(lo+(np.log(D+.02)-db))-.02;G=np.where(np.isfinite(G),G,H);o=H*(1-fm)+np.clip(G,0,1)*fm
@@ -68,9 +69,10 @@ def head(n,base,face,k,old=0,stub=0,pouch=0,red=0,tone=None,cap=0):
   if red:p=np.exp(-((xx-.5)/.02)**2-((yy-.345)/.018)**2)*red;o=o*(1-p[...,None]*np.array([.0,.2,.18]))
   if stub:
     s1=np.abs(xx-.5);top=np.where(s1<.07,.372,.372+.0*s1)-.6*np.maximum(0,s1-.12);m=sm(top-.012,top+.045,yy)*(1-sm(.47,.55,yy))*(1-sm(.15,.24,s1))*(1-np.exp(-((xx-.5)/.05)**4-((yy-.409)/.016)**4))*(1-hm*(yy<.3));o=o*(1-(m*stub*(.33+.07*noise(.8)))[...,None]*np.array([1.05,.92,.80]))
+  if base=='sm022':cloth=box(0,.455,.2,.60)|box(.76,.54,1,.64)|box(.17,.60,1,1)|box(.105,.60,.18,.77)|box(.18,.76,.36,1);cloth&=~nd.binary_opening(blur(H[...,0]-H[...,2],2)>.13,iterations=3);cloth&=~(np.hypot((xx-.267)/.09,(yy-.93)/.10)<1)
   if cap: # field cap: the printed squares go, plain olive cloth with its seams stays
-    c=box(0,.455,.2,.63)|box(.76,.55,1,.64)|box(.17,.60,1,1);c&=~nd.binary_opening(blur(H[...,0]-H[...,2],2)>.13,iterations=3);q=blur(lum(H),6);q=q/np.median(q[c]);dn=nd.gaussian_filter(HN[...,0],1.2,order=(0,1))-nd.gaussian_filter(HN[...,1],1.2,order=(1,0));o=np.where(c[...,None],np.array([.265,.285,.205])*(np.clip(q,.6,1.25)*np.clip(1-dn*2.5,.6,1.25)*(1+.05*noise(.8)))[...,None],o)
-  if not cap and base=='sm022':o=np.where(((yy>.63)&(xx>.17)&~eye|box(0,.45,.175,.59)|box(.85,.53,1,.66))[...,None],np.where((H[...,0]-H[...,2]>.12)[...,None],o,.3),o)
+    c=cloth;q=blur(lum(H),6);q=q/np.median(q[c]);dn=nd.gaussian_filter(HN[...,0],1.2,order=(0,1))-nd.gaussian_filter(HN[...,1],1.2,order=(1,0));o=np.where(c[...,None],np.array([.265,.285,.205])*(np.clip(q,.6,1.25)*np.clip(1-dn*2.5,.6,1.25)*(1+.05*noise(.8)))[...,None],o)
+  if not cap and base=='sm022':o=np.where(cloth[...,None],.3,o)
   put(n,o,N,np.stack([z,z,hm*(~eye)],2),hair=lum(lin(o))[(d)&box(0,.05,1,.4)].mean())
 for n in only or ['officer',*P]:tunic() if n=='officer' else head(n,**P[n])
 json.dump(meta,open(f'{out}/sets.json','w'),indent=0,sort_keys=True)
