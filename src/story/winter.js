@@ -50,7 +50,8 @@ export const RADIO={
  detected:{p:5,cool:30,ttl:3,v:v(['qShout'],['qKnow'])},lost:{p:4,cool:35,ttl:6,v:v(['qCold'],['qLost','qMe'])},alarm:{p:5,cool:20,v:v(['qSiren'])},chase:{p:5,once:1,v:v(['cTwo','cGood','cBetter','cTurn'])},
  fall:{p:3,cool:40,ttl:3,v:v(['fFine','fSound','fMountain'],['fOw','fUp'])},lowHealth:{p:5,cool:45,ttl:3,v:v(['qHurt'])},deadline:{p:5,once:1,v:v(['qMinutes'])},intelAll:{p:3,ttl:20,v:v(['qPages'])},
  nagLift:{p:1,cool:60,v:v(['nHatch'])},nagKey:{p:1,cool:60,v:v(['nPanel'])},nagValve:{p:1,cool:40,v:v(['nGas'])},nagGela:{p:1,cool:40,v:v(['nGela'])},nagGallery:{p:1,cool:40,v:v(['nDown'])}};
-export const PLACES=[{id:'patrol',x:-30,z:18,r:12,v:all('plHut','plBack')},{id:'cornice',x:22,z:-600,r:13,v:all('plEdge')},{id:'kazbek',x:60,z:-550,r:12,v:all('plPeak','plGreet')},{id:'pines',x:-205,z:-10,r:26,v:all('plTrees','plSchool')}];
+// plPeak and plGreet ("I can see Mkinvartsveri") are recorded but not used: with the real heights the ridge of Sadzele hides it from here
+export const PLACES=[{id:'patrol',x:-30,z:18,r:12,v:all('plHut','plBack')},{id:'cornice',x:22,z:-600,r:13,v:all('plEdge')},{id:'pines',x:-205,z:-10,r:26,v:all('plTrees','plSchool')}];
 const pa=id=>{const l=W[id];return{text:l.en,by:NAME[l.who],voice:l}};
 export const PA=['paBoots','paGroom','paWine','paFlag','paTeacher','paPitch','paHalf','paSeven','paRing'].map(pa),PA_ALARM=pa('paAlarm');
 const talk=(id,n,who,k)=>({id,n,l:who.map((w,i)=>[w,W[k+(i+1)].en,W[k+(i+1)]])});

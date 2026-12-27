@@ -266,7 +266,7 @@ Sizes marked (e) are estimates.
 | Snow surfaces | Poly Haven `snow_02`, `snow_03`, `snow_field_aerial`, 2K | - | 10-30 MB each (e) |
 | Sounds | The Freesound items above | - | under 100 MB (e) |
 
-30 m heights are only good for the far view and the general lie of the land. The play slope comes from the table above, set into it. Credits: OpenStreetMap contributors (ODbL), and the Copernicus DEM notice; copy its exact wording from the licence at download time.
+**Done 2026-12-27** (tools/geo/winter.py, src/winter/heights.js): the slope below was fitted onto the real ski area and its heights now follow the real ground (3 m rms along the piste, 9 m at most), so the heights and gradients in section 4 are the first draft, not the built slope. Kazbek is not visible from this place. 30 m heights are only good for the far view and the general lie of the land. The play slope comes from the table above, set into it. Credits: OpenStreetMap contributors (ODbL), and the Copernicus DEM notice; copy its exact wording from the licence at download time.
 
 ## 8. Work plan
 Sizes as in ROADMAP (S under a day, M a few days, L a week or more; agent work, estimates).
