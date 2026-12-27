@@ -1,6 +1,6 @@
 // Mission 3, "The Second Winter": Gudauri in April, a lift up and a kilometre of snow down. Written text: story/winter.js, spoken lines: story/voices/winter.js, what happens beyond the usual objectives: src/winter/script.js.
 import {winter as text,RADIO,PLACES,PA,PA_ALARM,TALK,RANKS} from '../story/winter.js';
-export default{id:'winter',title:'The Second Winter',ka:'მეორე ზამთარი',map:'winter',people:['rifleman','man','otar','luka','gia','gela','nanuli','zaira','maro','eteri','tako'],noClear:true,unseenUntil:'key',        // noClear: an empty post ends nothing here
+export default{id:'winter',title:'The Second Winter',ka:'მეორე ზამთარი',map:'winter',people:['rifleman','officer','lieutenant','ostrovoy','lyutov','vazha','man','otar','luka','gia','gela','nanuli','zaira','maro','eteri','tako'],noClear:true,unseenUntil:'key',        // noClear: an empty post ends nothing here
  // ---- placements: [x,z] in metres
  spawn:{at:[71.4,0],look:[40,-4]},exit:[-302,161],
  enemies:[

@@ -24,7 +24,22 @@ const arm=p=>{const s=Math.sign(p.x),a=Math.abs(Math.atan2(p.z-.008,(p.x-.19*s)*
 const LOW=(x,y,p)=>p.y<.55||(y>.52&&(x<.335||x>.675)),low=(o={})=>({name:'lower',mat:'body',at:BODY,pick:LOW,...o}),up=(o={})=>({name:'upper',mat:'body',at:BODY,pick:(x,y,p)=>!LOW(x,y,p),...o});
 const TAIL=(x,y)=>y>.62&&x>.215&&Math.hypot(x-.263,y-.935)>.105&&(y>.86||x<.28||x>.72)&&!(y<.80&&x>.28&&x<.72),short=()=>up({name:'short',pick:(x,y,p)=>!LOW(x,y,p)&&(p.y>.90||Math.abs(p.x)>.12&&(x<.335||x>.665))}),cards={name:'hair',mat:'opacity',at:CARDS,keep:2};
 const set=(src,parts,o={})=>({src:src+'_facial.fbx',blink:true,lods:[1,.42,.13],parts,...o}),whole={name:'body',mat:'body',at:BODY};
+// ---- officers (officers.py paints them): `mix` moves the face towards another man's, the way the pictures are grafted
+const ell=(x,y)=>1-st(.75,1.05,Math.hypot((x-.5)/.185,(y-.335)/.175)),mixed=(src,k)=>[src+'_facial.fbx',(x,y)=>x<.36&&y>.6?0:k*ell(x,y)],man5={uv:M5,not:CAP},own=(name,sh,mo,mix,o={})=>face(name,sh,mo,null,{at:CARDS,mix,...o}),goatee=(x,y)=>{const s=Math.abs(x-.5);return Math.max(stache(x,y),beard(x,y)*st(.105,.075,s),st(.018,.008,Math.abs(s-.066))*st(.372,.386,y)*st(.47,.45,y))};
+const HANDS=(x,y,p)=>Math.abs(p.x)>.14&&p.y<.93&&y>.80&&(x<.25||x>.75),LEGS=(x,y)=>y<.44&&(x<.305||x>.695),hands=(name,paint)=>({name,mat:'body',at:CARDS,pick:(x,y,p)=>HANDS(x,y,p)&&y>.845,paint});
+const lyutov=own('head',{jaw:1.10,cheek:.004,nose:1.06,brow:.003,neck:1.04},{AU_11_NasolabialDeepener:.3,AK_01_BrowDownLeft:.25,AK_02_BrowDownRight:.25},mixed('Military_Male_05',.8)),ostrovoy=own('head',{jaw:1.09,cheek:.005,nose:.95},{},mixed('Male_Adult_03',.8));
+const vazha=own('head',{...WORN,jaw:1.0,nose:1.14},{...OLD,AK_01_BrowDownLeft:.2,AK_02_BrowDownRight:.2},mixed('Gardener_Male_01',.7),{paint:bruise});
 export const BODIES={
+ vazha:set('Male_Adult_03',[vazha,{...onFace(vazha,'stache',stache,.0078,.5,2,[.04,.10,.22,.30]),mix:vazha.mix}]),
+ officer:set('Male_Adult_03',[{name:'body',mat:'body',at:CARDS,pick:(x,y,p)=>!LEGS(x,y)&&!(HANDS(x,y,p)&&y>.845)&&(p.y>.985||Math.abs(p.x)>.14&&p.y>.6&&(x<.29||x>.71))},{name:'legs',mat:'body',at:CARDS,pick:(x,y,p)=>LEGS(x,y)&&p.y>.33},hands('hands'),hands('gloves',()=>[.20,.17,.15])]),
+ belsky:set('Male_Adult_14',[own('head',{jaw:.93,cheek:-.004,nose:1.05,sag:.003},{AU_11_NasolabialDeepener:.3},mixed('Military_Male_01',.55))]),
+ lyutov:set('Male_Adult_03',[lyutov,{...onFace(lyutov,'goatee',goatee,.0055,.6,2,[.04,.10,.22,.30]),mix:lyutov.mix}]),
+ vetrov:set('Military_Male_05',[own('head',{jaw:.90,cheek:-.007,nose:1.10,neck:.95,ears:1.08},{},mixed('Male_Adult_06',.6),man5)]),
+ ostrovoy:set('Male_Adult_14',[ostrovoy,{...onFace(ostrovoy,'stache',stache,.0045,.5,2,[.05,.20,.20,.36]),mix:ostrovoy.mix}]),
+ sedov:set('Military_Male_05',[own('head',{jaw:1.04,cheek:.002,nose:1.12,sag:.003},{AU_11_NasolabialDeepener:.3},mixed('Male_Adult_14',.8),man5)]),
+ lieutenant:set('Military_Male_05',[own('head',{jaw:.99,cheek:.002},{},mixed('Military_Male_01',.6),man5)]),
+ kruchin:set('Military_Male_05',[own('head',{jaw:1.13,cheek:.004,nose:1.12,brow:.004,neck:1.06},{AK_01_BrowDownLeft:.35,AK_02_BrowDownRight:.35},mixed('Gardener_Male_01',.6),man5),{name:'cap',mat:'head',at:CARDS,uv:[...CAP,[.17,.67,1,1]],pick:(x,y,p)=>p.y>1.66}]),
+ nco:set('Military_Male_01',[{name:'body',mat:'body',at:Q.tl},{name:'equipment',mat:'equipment',at:[.5,.25,.5,.25]}]),
  rifleman:{src:'Military_Male_01_facial.fbx',parts:[{name:'body',mat:'body',at:Q.tl},{name:'head',mat:'head',at:Q.tr},{name:'helmet',mat:'helmet',at:Q.bl},{name:'equipment',mat:'equipment',at:[.5,.25,.5,.25]}]},
  man:set('Military_Male_05',[face('head',{jaw:.97,nose:1.03},{},null,{uv:M5,not:CAP})]),
  otar:set('Male_Adult_03',[whole,elder,beaten,onFace(elder,'elderStache',stache,.0072,.5,2,[.04,.10,.22,.30]),onFace(beaten,'beatenStache',stache,.0072,.5,2,[.04,.10,.22,.30]),cards]),

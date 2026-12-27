@@ -19,7 +19,7 @@ export function veraplay(ctx,story){const{bus}=ctx;let st={},seq=null,own=[],gia
  // ---- people
  function person(id,type,opts,p,yaw,anim='idle'){const actor=ctx.actors.spawn(type,{id,...opts});actor.root.position.copy(p);actor.root.rotation.y=yaw;actor.setWeaponVisible?.(false);actor.play?.(anim);const c={id,who:id,actor,pos:actor.root.position,yaw,home:p.clone(),state:'held',path:null,i:0,t:0};story.civilians.push(c);return c}
  const gone=c=>{if(!c)return;c.actor.dispose?.();const L=story.civilians,i=L.indexOf(c);if(i>=0)L.splice(i,1)};
- function people(){gia=person('gia','civilian',{look:'gia'},GIA,.4);vet=person('vetrov','officer',{look:'officer0',variant:1},VET,.94)}
+ function people(){gia=person('gia','civilian',{look:'gia'},GIA,.4);vet=person('vetrov','officer',{look:'vetrov'},VET,.94)}
  function leave(){const p=ctx.nav.path(gia.pos,FOOT);gia.path=p||[];gia.i=0;gia.t=4;gia.state='freed'} // he goes to the ladder; once there and out of sight he is up and away
  // a soldier who is only met: comes to the corner, sees her, looks at the floor, goes back
  function lomov(dt){if(!st.lomov){if(lom)return;const p=ctx.player.pos;if(!calm()||st.radio!=='off'||Math.abs(p.y)>1||p.x<-69||p.x>-66.8||p.z<38||p.z>52||-Math.cos(ctx.player.yaw)<.8||ctx.ai.enemies.some(e=>e.alive&&(e.pos.distanceTo(CORNER)<9||e.pos.distanceTo(BACK)<4)&&Math.abs(e.pos.y)<1))return;

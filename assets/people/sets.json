@@ -1,4 +1,7 @@
 {
+"belsky": {
+"hair": 0.0389
+},
 "boy": {
 "hair": 0.011,
 "legs": 0.1527,
@@ -21,11 +24,20 @@
 "legs": 0.2049,
 "top": 0.1362
 },
+"kruchin": {
+"hair": 0.0262
+},
+"lieutenant": {
+"hair": 0.0272
+},
 "luka": {
 "cards": 0.0275,
 "hair": 0.031,
 "legs": 0.0234,
 "top": 0.1171
+},
+"lyutov": {
+"hair": 0.1299
 },
 "man": {
 "hair": 0.0257
@@ -42,17 +54,33 @@
 "legs": 0.0146,
 "top": 0.0776
 },
+"officer": {
+"legs": 0.1396,
+"top": 0.1453
+},
+"ostrovoy": {
+"hair": 0.0404
+},
 "otar": {
 "cards": 0.1559,
 "hair": 0.1616,
 "legs": 0.0091,
 "top": 0.0668
 },
+"sedov": {
+"hair": 0.0268
+},
 "tako": {
 "cards": 0.0134,
 "hair": 0.0215,
 "legs": 0.0629,
 "top": 0.0181
+},
+"vazha": {
+"hair": 0.113
+},
+"vetrov": {
+"hair": 0.0282
 },
 "zaira": {
 "cards": 0.0123,

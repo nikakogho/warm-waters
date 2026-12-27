@@ -70,9 +70,9 @@ T.named_vazha=()=>({scale:.98,build(k){const d={sh:1.06,ch:1.04,wa:1.1,belly:.03
 T.named_maro=()=>({scale:.94,build(k){const d={fem:.9,sh:.96,ch:1.0,wa:1.05,hi:1.04,limb:.94},J=0x3b5a78;Bd.legs(k,d,{c:0x3a3a40});Bd.boots(k,{c:0x3a261a,h:.22});Bd.torso(k,d,{c:J,pad:.028,hem:.89,collar:'stand',zip:0xa8a090,fold:.004});Bd.arms(k,d,{c:J,loose:1.14,skin:SKIN[1]});G.scarf(k,{c:0xc08a3a,tail:0});H.head(k,{skin:SKIN[1],fem:1,old:.5,browC:0x1c1411,lips:1});H.hair(k,{style:'tail',c:0x241814,grey:.2,front:.165})}});
 // Eteri, 66, geography teacher
 T.named_eteri=()=>({scale:.90,build(k){const d={fem:.8,sh:.91,ch:.98,wa:1.08,hi:1.05,limb:.9},J=0x4c5a48;Bd.legs(k,d,{c:0x2f2c33,s:S.wool});Bd.boots(k,{c:0x2a2020,h:.18});Bd.torso(k,d,{c:J,s:S.wool,pad:.026,hem:.95,collar:'stand'});Bd.skirt(k,d,{c:J,s:S.wool,top:1.02,bottom:.34,flare:.09,pad:.028,split:true});Bd.arms(k,d,{c:J,s:S.wool,loose:1.1,glove:0x6a5a4a});H.head(k,{skin:SKIN[2],fem:1,old:1.2,browC:0xaaa49a});H.hair(k,{style:'bun',grey:.95,front:.17});G.glasses(k,0x2a241f);G.scarf(k,{c:0x8a3a44,chunky:1.1})}});
-export const NAMED=['boy','gia','tako','otarwell','otarhands','otar','luka','zaira','nanuli','belsky','kruchin','petya','gela','lyutov','section','vazha','maro','eteri'];
+export const NAMED=['boy','gia','tako','otarwell','otarhands','otar','luka','zaira','nanuli','belsky','sedov','vetrov','ostrovoy','kruchin','petya','gela','lyutov','section','vazha','maro','eteri'];
 // Gia, 55, the lineman under Vera Park; the boy with the bicycle
-T.named_gia=()=>({...T.civilian(0),scale:1.0});T.named_boy=()=>({...T.named_luka(),scale:.8});
+T.named_gia=()=>({...T.civilian(0),scale:1.0});T.named_sedov=T.named_vetrov=T.named_ostrovoy=()=>T.officer(0);T.named_boy=()=>({...T.named_luka(),scale:.8});
 // ---- the same people on imported bodies (people.js, tools/people): what each wears of which set, and what the kit adds. Everything above is the stand-in when the files are missing.
 const P=(set,parts,tint)=>({set,parts,tint}),SHIRT={T:Bd.SHIRT},FEM={T:Bd.FEM};
 // long skirt, stockings and flat boots for the older women
@@ -80,7 +80,27 @@ const long=(k,c,{bottom=.26,s=S.wool,top=1.02,flare=.05,pad=.014,hose=0x2f2c33,s
 const cuffs=(k,c)=>k.both(s=>k.bone(s>0?B.foreR:B.foreL,()=>k.loft([[1.062,.047,.052],[1.066,.053,.058],[1.085,.056,.061],[1.105,.055,.060],[1.110,.048,.053]].map(([y,rx,rz],i)=>({y,rx,rz,x:.19,z:.008,ao:i%4?1:.6})),{seg:20,dy:.008,c,s:S.cloth,cap0:false,cap1:false})));
 const otar=hurt=>({body:[P('gia',['trunk','rolled','forearm'],{top:0xe0d8c6,legs:0x55504a}),P('otar',hurt?['beaten','beatenStache','hair']:['elder','elderStache','hair'],{hair:0xb9b3a9})],extras(k){cuffs(k,0xcfc7b5);G.braces(k,SHIRT);if(hurt===2)bandages(k)}});
 const NANULI=[P('nanuli',['short','head','hair'],{top:0x7a3350,hair:0xb4afa8})],TAKO=()=>({body:P('tako',null,{top:0x35505e,legs:0x6a5c46,hair:0x231813}),extras(k){onNeck(k,()=>G.scarf(k,{c:0xb04428,chunky:1.04}),1.06);G.strapBag(k,FEM,{c:0xa08a5c,strap:0x5b4a30});gun(k,'carbine',{wood:0x7a4524})}});
+// ---- officers: a jacket turned into the service tunic, what makes the silhouette (coat skirts, boots, peaked cap) is built round it, measured on it
+const TUNIC={T:[[.84,.205,.168,.142,0],[.92,.203,.170,.141,0],[1,.196,.169,.139,0],[1.08,.191,.163,.129,0],[1.16,.187,.157,.123,0],[1.25,.189,.154,.129,0],[1.33,.190,.139,.139,0],[1.39,.192,.129,.129,0],[1.43,.182,.096,.128,0],[1.462,.165,.094,.108,0],[1.487,.12,.08,.095,0]]};
+const COAT=0x737968,armband=(k,rx=.058,rz=.066)=>k.bone(B.armL,()=>k.loft([[1.225,.93],[1.231,1],[1.294,1.01],[1.30,.94]].map(([y,q])=>({y,rx:rx*q,rz:rz*q,x:-.19,z:.012,sharp:true})),{seg:22,c:KIT.arm,s:S.cloth,cap0:false,cap1:false}));
+const boards=(k,c=0x4d5245)=>k.both(sd=>k.bone([[sd>0?B.clavR:B.clavL,.6],[B.chest,.4]],()=>k.at(K(.142,1.500,.012,0,0,-.27),()=>{k.box(.105,.009,.050,{c,s:S.wool,b:.004});k.at(K(-.040,.007,0),()=>k.box(.012,.006,.012,{c:0xb08d4f,s:S.metal,b:.003}))})));
+const coat=(k,c=COAT,{flare=.10,bottom=.44,pad=.020,cap=c,band=KIT.arm,peaked=true}={})=>{k.dirt=.22;Bd.boots(k,{c:0x16110e,h:.42,thin:false,laces:null});Bd.skirt(k,TUNIC,{c,s:S.wool,top:1.02,bottom,flare,pad,split:true});G.belt(k,TUNIC,{c:0x3a2618,pad:.012,s:S.leather,y:1.025,h:.05,buckle:0xb08d4f});
+ G.strapOn(k,TUNIC,[[1.03,-72],[1.12,-48],[1.24,-8],[1.35,28],[1.43,58],[1.462,92],[1.42,130],[1.33,158],[1.20,188],[1.10,222],[1.03,248]],{c:0x3a2618,s:S.leather,r:.014,flat:.28,pad:.010});G.holster(k);if(peaked)onHead(k,()=>G.peakedCap(k,{c:cap,band}),1.12)};
+// the soldier's neck ends inside his own collar: this closes it behind an open one
+const nape=(k,c)=>k.loft([[1.465,.012],[1.50,.013],[1.54,.014],[1.59,.018]].map(([y,z])=>({y,rx:.0585,rf:.050,rb:.0545,z})),{seg:20,dy:.02,c,s:S.skin,cap0:false,cap1:false,wf:(x,y)=>[[B.neck,1]]});
+const fleece=(q,t)=>{const a=.0035*Math.sin(t*13+q[1]*95)+.0030*Math.sin(t*7-q[1]*160+1)+.002*Math.sin(t*29+q[1]*40),l=Math.hypot(q[0],q[2])||1;return[q[0]+q[0]/l*a,q[1]+a*.5,q[2]+q[2]/l*a]};
+const furCollar=(k,c)=>k.loft([{y:1.415,rx:.158,rf:.108,rb:.146,z:0,ao:.7},{y:1.435,rx:.164,rf:.116,rb:.152,z:0},{y:1.475,rx:.150,rf:.108,rb:.142,z:.002},{y:1.515,rx:.116,rf:.096,rb:.120,z:.006},{y:1.540,rx:.094,rf:.082,rb:.102,z:.010},{y:1.530,rx:.076,rf:.066,rb:.084,z:.012,ao:.6},{y:1.49,rx:.070,rf:.060,rb:.078,z:.012,ao:.4}],{seg:40,dy:.012,c,s:S.wool,cap0:false,cap1:false,wf:(x,y)=>{const t=Math.max(0,Math.min(1,(y-1.44)/.10));return[[B.chest,1-.6*t],[B.neck,.6*t]]},f:fleece});
+const furHat=(k,c)=>k.bone(B.head,()=>k.at(K(0,1.692,.010,-.10,0,0),()=>k.loft([{y:.012,rx:.090,rf:.106,rb:.108,ao:.5},{y:0,rx:.098,rf:.113,rb:.116,ao:.8},{y:.012,rx:.106,rf:.121,rb:.124},{y:.07,rx:.108,rf:.121,rb:.125},{y:.135,rx:.106,rf:.117,rb:.122},{y:.158,rx:.096,rf:.106,rb:.110},{y:.164,rx:.070,rf:.078,rb:.082}],{seg:44,dy:.012,c,s:S.wool,cap0:false,round1:.006,f:fleece})));
+const officer=(head,parts,{neck,hair,skin,bare=true,c=COAT,cap=0x6b7161,more}={})=>()=>({body:[P('officer',['body','legs',bare?'hands':'gloves'],{top:c,legs:0x494d41}),P(head,parts,{hair,skin})],extras(k){coat(k,c,{cap});armband(k);boards(k);more?.(k);k.dirt=0;if(neck)nape(k,neck);gun(k,'pistol')}});
+const BELSKY=officer('belsky',['head'],{hair:0x7d746a,more:k=>{onHead(k,()=>G.glasses(k),1.04);G.towel(k)}});
 const LOOK={
+ officer0:officer('lieutenant',['head'],{neck:0xc9997d,bare:false}),
+ officer8:BELSKY,named_belsky:BELSKY,
+ named_sedov:officer('sedov',['head'],{neck:0xc29173,bare:false,hair:0x4a443e}),named_vetrov:officer('vetrov',['head'],{neck:0xcca68f}),named_ostrovoy:officer('ostrovoy',['head','stache'],{hair:0x8a6a48}),
+ // white sheepskin over a work jacket's cut, fur at the neck, a white hat, no rank to be seen
+ named_lyutov:()=>({body:[P('gela',['body'],{top:0xe4dccb,legs:0x2c2f33}),P('lyutov',['head','goatee'],{hair:0x787067})],extras(k){const W=0xe4dccb,F=0xf2ece0;Bd.skirt(k,TUNIC,{c:W,s:S.wool,top:1.02,bottom:.46,flare:.13,pad:.030,split:true});G.belt(k,TUNIC,{c:0x3a2618,pad:.026,s:S.leather,y:1.03,h:.055,buckle:0xb08d4f});furCollar(k,F);G.holster(k);furHat(k,F);gun(k,'pistol')}}),
+ // a sergeant: the soldiers' kit, a field cap in place of the helmet
+ named_kruchin:()=>({body:[P('nco'),P('kruchin')],extras(k){nape(k,0xc48a70);gun(k,'rifle',{furn:0x34382e})}}),
  civilian0:()=>({body:[P('otar',['body']),P('gia',['old','oldStache'],{hair:0xa8a299,skin:0xeee9e2})],extras(k){onHead(k,()=>G.flatCap(k,0x5a5348))}}),
  civilian1:()=>({body:[P('zaira',['upper'],{top:0x2f6f78}),P('maro',['head','hair'])],lap:1,extras(k){long(k,0x8a3b3a,{bottom:.36,hose:0x2b2a30,shoe:0x4a2a1c})}}),
  civilian2:()=>({body:[P('zaira',['upper','head'],{top:0x6b4a78,hair:0x8a847c})],lap:1,extras(k){long(k,0x35405e);onHead(k,()=>G.headscarf(k,{c:0x2c7f7c}),.98)}}),
@@ -95,7 +115,7 @@ const LOOK={
  named_gia:()=>({body:P('gia',['trunk','sleeves','head']),extras(){}}),
  named_boy:()=>({body:P('boy'),extras(){}}),
  named_gela:()=>({body:P('gela',null,{top:0x7a3d28,legs:0x3d4048}),extras(k){onNeck(k,()=>G.scarf(k,{c:0x8f8a78,chunky:1.05,tail:0}));onHead(k,()=>G.beanie(k,0x2f3d46),1.10);splint(k)}}),
- named_vazha:()=>({body:[P('gela',['body'],{top:0xb8622a,legs:0x3a4048}),P('gia',['worn','wornStache'],{hair:0xa8a299,skin:0xe2dbd2})],extras(k){onNeck(k,()=>G.scarf(k,{c:0x3f5a4a,tail:0}));onHead(k,()=>G.flatCap(k,0x3a3a38))}}),
+ named_vazha:()=>({body:[P('gela',['body'],{top:0xb8622a,legs:0x3a4048}),P('vazha',['head','stache'],{hair:0xa8a299})],extras(k){onNeck(k,()=>G.scarf(k,{c:0x3f5a4a,tail:0}));onHead(k,()=>G.flatCap(k,0x3a3a38))}}),
  named_maro:()=>({body:[P('maro',['upper','head','hair'],{top:0x3b5a78}),P('nanuli',['lower'])],extras(k){onNeck(k,()=>G.scarf(k,{c:0xc08a3a,tail:0}),1.06)}}),
  named_eteri:()=>({body:[P('eteri',['short','head','hair'],{top:0x4c5a48,hair:0xaaa69e})],lap:1,extras(k){long(k,0x4c5a48,{bottom:.34,shoe:0x2a2020});onHead(k,()=>G.glasses(k,0x2a241f),1.03);onNeck(k,()=>G.scarf(k,{c:0x8a3a44,chunky:1.1}),1.06)}}),
 };

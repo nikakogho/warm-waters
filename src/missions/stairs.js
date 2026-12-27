@@ -1,6 +1,6 @@
 // Mission 2, "The Stairs": Sololaki in the last dark hour, three weeks after the baths. Written text: story/stairs.js.
 import {stairs as text,RADIO,PLACES,PA,PA_ALARM,TALK,RANKS} from '../story/stairs.js';
-export default{id:'stairs',title:'The Stairs',ka:'კიბე',map:'sololaki',people:['rifleman','man','otar','luka','gia','gela','nanuli','zaira','maro','tako'],
+export default{id:'stairs',title:'The Stairs',ka:'კიბე',map:'sololaki',people:['rifleman','officer','sedov','man','otar','luka','gia','gela','nanuli','zaira','maro','tako'],
  // ---- placements: [x,z] in metres, [x,z,height] or the name of a spot of the map
  spawn:{at:[-464,-131.5],look:[-457,-119]},exit:[-452,-128.5],
  enemies:[
@@ -15,7 +15,7 @@ export default{id:'stairs',title:'The Stairs',ka:'კიბე',map:'sololaki',p
   {id:'steps',type:'rifleman',at:[-282.4,-50],look:[-270,-66],patrol:[[-271,-63]]},
   {id:'backPath',type:'rifleman',at:[-372,-48.6],look:[-400,-50],patrol:[[-404.6,-53]]},
   {id:'sniper',type:'sniper',at:'tower',look:[-370,-90]},
-  {id:'captain',type:'officer',at:[-332.6,-22.8],look:[-345,-45],patrol:[[-326.4,-16],[-318.6,-19]]},
+  {id:'captain',type:'officer',as:'sedov',at:[-332.6,-22.8],look:[-345,-45],patrol:[[-326.4,-16],[-318.6,-19]]},
   {id:'postHeavy',type:'heavy',at:[-331,-14.6],look:[-350,-20],patrol:[[-331.6,-21]]},
   {id:'ridge',type:'rifleman',at:[-350,2.6],look:[-376,5],patrol:[[-306,1.6]],loot:{weapon:'smg',n:45}}],
  reinforcements:{kinds:['rifleman','rifleman','heavy','rifleman','rifleman','rifleman','rifleman'],rally:'generator',
