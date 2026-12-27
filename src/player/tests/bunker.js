@@ -13,9 +13,10 @@ export function tests(g){const{THREE,player:P,input:I,ai,world:W}=g,A=ai.debug,U
  return{
   rooms(){start();const o={bad:[]};gone();for(const d of D.list)if(d.id!=='hatch'){d.locked=false;D.set(d,true,{quiet:true,who:'test'})}step(.8);
    // nav: every room from the airlock and back
-   const S=g.nav.nearest(V(-1.5,0,19)),ids=Object.keys(R).filter(k=>!['S','W','E'].includes(k)),goal={};for(const k of ids){const n=A.paths.node(mid(k),undefined,4);goal[k]=n&&V(n.x,n.y,n.z);if(!n||!g.nav.path(S,goal[k])||!g.nav.path(goal[k],S))o.bad.push('nav '+k)}
-   // on foot: one tour through all of them
-   put(-1.5,0,19);const T=['A1','C1','R1','R2','R1','CA','N97','N99','H','J','R6','CB','N93','N94','N96','N90','N91','N70','C4','K','F','C6','N30','N33','CP','R8','CP','C2','R7','N45','C3','CD','R9','D','V','R4','R5','N9','C5','R3','CN','N11','N13','F1','N5','N3','CS','C3','N22','N19','CK','C1','A2','T0','T'];let n=0,m=P._.move.rescues.length,secs=0;for(const k of T){const L=g.nav.path(P.pos,goal[k]);const w=L&&walk(L.slice(1),{sprint:true});if(!w)o.bad.push('walk to '+k+' stopped at '+pt(P.pos));else{n++;secs+=w}if(!w)put(goal[k].x,goal[k].y,goal[k].z)}o.walked=n+'/'+T.length;o.seconds=f(secs,0);
+   const S=g.nav.nearest(V(2.4,0,19)),ids=Object.keys(R).filter(k=>!['S','W','E'].includes(k)),goal={};for(const k of ids){const n=A.paths.node(mid(k),undefined,4);goal[k]=n&&V(n.x,n.y,n.z);if(!n||!g.nav.path(S,goal[k])||!g.nav.path(goal[k],S))o.bad.push('nav '+k)}
+   goal.exit=V(91,0,5.4);if(!g.nav.path(S,goal.exit))o.bad.push('nav exit');
+   // on foot, from the ladder: one tour through all of them
+   put(2.4,0,19);const T=['A1','C1','R1','R2','R1','CA','N97','N99','H','J','R6','CB','N93','N94','N96','N90','N91','N70','C4','K','F','C6','N30','N33','CP','R8','CP','C2','R7','N45','C3','CD','R9','D','V','R4','R5','N9','C5','R3','CN','N11','N13','F1','N5','N3','CS','C3','N22','N19','CK','C1','A2','T0','T','exit'];let n=0,m=P._.move.rescues.length,secs=0;for(const k of T){const L=g.nav.path(P.pos,goal[k]);const w=L&&walk(L.slice(1),{sprint:true});if(!w)o.bad.push('walk to '+k+' stopped at '+pt(P.pos));else{n++;secs+=w}if(!w)put(goal[k].x,goal[k].y,goal[k].z)}o.walked=n+'/'+T.length;o.seconds=f(secs,0);
    // the dead ends stay shut: no way in on foot, none on the nav
    for(const k of['W','E']){const q=R[k];for(const n of g.nav.nodes)if(n.y<5&&n.x>q[0]&&n.x<q[2]&&n.z>q[1]&&n.z<q[3]&&!n.blocked&&A.paths.comp[n.id]===A.paths.comp[S.id]){o.bad.push('open '+k);break}}
    put(3.5,0,53.1);if(walk([V(6.5,0,53.1)],{max:3}))o.bad.push('through the grille');put(-85.9,0,51);if(walk([V(-85.9,0,53.5)],{max:3}))o.bad.push('through the stuck door');
