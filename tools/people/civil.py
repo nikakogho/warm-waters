@@ -59,7 +59,7 @@ for n in only or SETS:
   z=np.zeros((S,S),np.float32);HM=np.stack([z,z,hm],2);l=lum(lin(H));M['hair']=float(np.mean(l[(hm>.8)&boxes([(0,.05,1,.4)])]))
   if o.get('body',1):
     B,BN=rd('body_color'),rd('body_normal');legs,hands,shoes=boxes(o['legs']),boxes(o['hands']),boxes(o['shoes'])
-    if n=='nanuli':V=(.60,.57,.52);B=tone(B,boxes([(.462,.45,.538,.585)]),V);H=tone(H,boxes([(.10,.60,.90,.70)])&(hm<.3),V) # a vest up to the neck under the cardigan
+    if n=='nanuli':V=(.60,.57,.52);B=tone(B,boxes([(.462,.45,.538,.585)]),V);H=np.where((boxes([(.10,.60,.90,.66),(.225,.66,.78,.70),(.34,.70,.665,.765),(.36,.765,.56,.85)])&(hm<.3))[...,None],V,H) # a vest up to the neck under the cardigan
     if 'glove' in o:B=tone(B,hands&(lum(B)>.02),o['glove']);bt=boxes(o['boot'])&((B[...,0]-B[...,2])>.25);B=tone(B,(shoes|bt)&((B[...,0]-B[...,2])>.25),o['shoes_c'])
     else:bt=np.zeros((S,S),bool)
     top=like(B,o['top'],o.get('far',1.))&~legs&~hands&~(shoes&~boxes([(.34,0,.66,.875)]))&~((o['p'][0]=='f')&(B[...,0]-B[...,2]>.18)&(B[...,0]>.45));top=nd.binary_opening(nd.binary_closing(top,iterations=5),iterations=2);g=legs&~bt
