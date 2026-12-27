@@ -112,6 +112,8 @@ Attribution stays as it is: © OpenStreetMap contributors, Overture Maps Foundat
 - 48 m straights are too long to cross under fire: stacked crates, a duct fallen to the floor, half-open steel doors and alcoves break them every 8 to 12 m. Lines of sight at most 20 m, except one deliberate long view down C1.
 - One way in (hatch and ladder) but **two exits**: the escape tunnel comes out on the eastern slope.
 
+**Replaced:** the plan, tables, doors, positions and routes below are the first layout. What is built now follows the real plan: docs/missions/vera-bunker-layout.md. Kept for the rooms' own contents and the reasons.
+
 Coordinates: metres, x east, z south, floor of the corridors = 0, inner faces of walls. Inner walls 0.3 m, outer 0.6 m. Door centres sit on half metres on purpose: `core/nav.js` samples at cell centres (1 m by default) and needs 0.35 m to a wall. Keep the bunker's offset a whole number of metres, or build its nav at 0.5 m.
 
 Plan, generated from the tables. One column = 1 m, one row = 1 m, `+` door, `.` corridor; the tunnel runs on to x = 92.

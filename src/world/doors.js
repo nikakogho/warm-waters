@@ -5,7 +5,9 @@ import * as THREE from 'three';
 import {L} from './textures.js';
 import {Batch,shade} from './batch.js';
 const LOOK={plank:{t:.045,s:'wood',noise:4,c:0xb09a80},wood:{t:.05,s:'wood',noise:3,c:0xa89f72},padded:{t:.09,s:'wood',noise:1.6,c:0x4a322c},steel:{t:.07,s:'metal',noise:5,c:0xa89c84},pressure:{t:.14,s:'metal',noise:9,c:0xa89c84},mesh:{t:.04,s:'metal',noise:3,c:0x6a4a36}},SWING=1.75;
-export function doors(ctx,G,C,list){const{physics,bus}=ctx,D=list.map(q=>({...q,part:LOOK[q.kind].s+'#door:'+q.id,open:false,locked:false,t:0,auto:0,pos:new THREE.Vector3(q.x,q.y,q.z)})),by=new Map(D.map(d=>[d.id,d]));
+// holes: ways only a crouching player fits through; stopped up while the nav net is woven, so that no guard plans a way through one
+export function doors(ctx,G,C,list,holes=[]){const{physics,bus}=ctx,D=list.map(q=>({...q,part:LOOK[q.kind].s+'#door:'+q.id,open:false,locked:false,t:0,auto:0,pos:new THREE.Vector3(q.x,q.y,q.z)})),by=new Map(D.map(d=>[d.id,d]));
+ holes.forEach((q,i)=>C.box('stone#hole:'+i,q.x,q.y,q.z,q.alongX?q.w:.1,1.2,q.alongX?.1:q.w));
  for(const d of D){const K=LOOK[d.kind],T=K.t;C.box(d.part,d.x,d.y,d.z,d.alongX?d.w:T,d.h,d.alongX?T:d.w);
   const g=d.g=new THREE.Group(),b=d.b=new Batch({chunk:0,name:'door'}),w=d.w,h=d.h,m=L.metal;g.name='door:'+d.id;g.position.set(d.x-(d.alongX?w/2:0),d.y,d.z+(d.alongX?0:w/2));d.base=d.alongX?0:Math.PI/2;const bx=(x,y,z,a,q,c,l=m,k=K.c)=>b.box(x,y,z,a,q,c,l,k,{skip:''});
   if(d.kind==='plank'){const n=Math.round((w-.02)/.17),q=(w-.02)/n;for(let k=0;k<n;k++)bx(.01+(k+.5)*q,.02+((k*7)%3)*.008,0,q-.008,h-.05-((k*5)%4)*.008,T*.6,L.planks,shade(K.c,.8+((k*7+(d.x*3|0))%5)*.07));for(const z of[-1,1]){for(const y of[.3,h-.42])bx(w/2,y,z*T*.55,w-.08,.1,.02,L.planks,shade(K.c,.8));bx(w-.1,1,z*.045,.02,.13,.03,L.metalWorn,0x6a5a48)}}
@@ -21,7 +23,7 @@ export function doors(ctx,G,C,list){const{physics,bus}=ctx,D=list.map(q=>({...q,
  const api={list:D,get:id=>by.get(id),set,
   prep(){for(const d of D)physics.setPart(d.part,false)},
   finish(mats){for(const d of D){for(const m of d.b.build(null,mats)){m.matrixAutoUpdate=true;d.g.add(m)}delete d.b}},
-  reset(){for(const d of D){d.open=d.start==='open';d.locked=d.start==='locked';d.auto=0;d.t=d.open?1:0;physics.setPart(d.part,!d.open);d.g.rotation.y=d.base-d.side*SWING*d.t}},
+  reset(){holes.forEach((q,i)=>physics.setPart('stone#hole:'+i,false));for(const d of D){d.open=d.start==='open';d.locked=d.start==='locked';d.auto=0;d.t=d.open?1:0;physics.setPart(d.part,!d.open);d.g.rotation.y=d.base-d.side*SWING*d.t}},
   // the player's prompts; the list of extras is emptied on every reset, so call this after it
   offer(){const P=ctx.player;for(const d of D){const near=()=>Math.abs(P.pos.y-d.y)<1.2,o={kind:'door',id:d.id,pos:d.pos,radius:1.75,once:false,blind:true};
    P.addInteractable({...o,id:d.id+'+',hold:d.wheel,text:d.wheel?'Turn the wheel':d.kind==='plank'?'Open the door ([F] kick it in)':'Open the door',enabled:()=>!d.gone&&!d.open&&!d.locked&&near(),onUse:()=>set(d,true)});

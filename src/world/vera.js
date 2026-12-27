@@ -1,7 +1,7 @@
 // Vera Park (maps/vera.js): what the survey does not have. Trees and lamps along the real paths, the Chess Palace, playground, fountain, fences; the closed bar, the guard hut and the hatch
 // behind the bar (invented); and the shelter under it all (shelter.js), with the light, markers and maps that belong to each of the two levels.
 import * as THREE from 'three';
-import {L} from './textures.js';import {shade} from './batch.js';import {MAP} from './maps/index.js';import {hash,vnoise,inside,polyDist,segDist} from './geo.js';import {face} from './arch.js';import {plants} from './nature.js';import {GRASS} from './bunker.js';import {drawPlan} from './bunkerplan.js';import {shelter} from './shelter.js';import {uniforms as GI} from '../cine/gi.js';import {town} from '../ui/map.js';
+import {L} from './textures.js';import {shade} from './batch.js';import {MAP} from './maps/index.js';import {hash,vnoise,inside,polyDist,segDist} from './geo.js';import {face} from './arch.js';import {plants} from './nature.js';import {GRASS} from './bunker.js';import {planSheet} from './bunkerplan.js';import {shelter} from './shelter.js';import {uniforms as GI} from '../cine/gi.js';import {town} from '../ui/map.js';
 const PI=Math.PI,Y=GRASS,CHESS=3,BLUE=22,JOHN=26,[X0,X1,Z0,Z1]=MAP.bounds;
 // the ground of the two churches is not part of the mission: an invisible line keeps the player off it
 const KEEP=[[104,22],[93,22],[78,37],[62,50],[37,77],[20,96],[-2,116],[-20,134],[-28,139]];
@@ -28,7 +28,7 @@ export function parts(){let S,ctx;
     bar(G,B,C,S,scan);hatchYard(G,B,C,scan);poleOf(G,B,C);headwall(G,B,C);playground(G,B,C);fountain(G,B,C);lines(G,B,C);chess(G,B,C);domes(G,B);
     for(let i=0;i<KEEP.length-1;i++)C.walls('edge',[KEEP[i],KEEP[i+1]],-30,140)},
    (G,B,C,mats,scene)=>{for(const m of papers(G))scene.add(m)}],
-  wrap(world,o){return surface(ctx,world,o,S)}}}
+  async wrap(world,o){await S.load();return surface(ctx,world,o,S)}}}
 
 // ---- the closed bar in the middle of the park, with one soldier who likes the shade
 function bar(G,B,C,S,scan){S.hut(Y,-20.8,16.2,-8.8,25.2,3.4,L.plaster,0xd8c8a4,[['w',2,3.4,0,2.2],['w',4.6,7.8,.9,2.3],['s',2,4,1,2.2],['s',7.5,9.5,1,2.2],['n',2,4,1,2.2]]);
@@ -97,19 +97,21 @@ function papers(G){const out=[],put=(w,h,px,x,y,z,ry,fn)=>{const c=document.crea
 function surface(ctx,W,{G,mats},S){const V=(x,z,y=W.heightAt(x,z))=>new THREE.Vector3(x,y,z),b=(x,z,y=0)=>V(x,z,y),M=W.markers,{data,D}=S,g=W.heightAt;D.finish(mats);
  const deep=p=>{if(p.x>-1&&p.x<4&&p.z>16.5&&p.z<21.5)return Y-p.y;return p.y<g(p.x,p.z)-.3?Y-p.y:0}; // metres below the hatch for whoever is under the ground, else 0
  const under=()=>Math.min(1,Math.max(0,(deep(ctx.camera.position)-.2)/2.6));
- const E=(id,x,z,tx,tz)=>S.spawn(id,'rifleman',x,z,tx,tz,0);M.enemySpawns.push(...S.below.filter(e=>e.id!=='officer'),E('corner1',53,18.8,54.4,19.9),E('corner2',54.4,18.5,53.1,18.9)); // in the map room sits a man who will not fight (story/veraplay.js)M.reinforcementSpawns.push({pos:b(88.5,5.4),yaw:PI/2},{pos:b(85,5.4),yaw:PI/2});M.alarms=[...M.alarms,...S.markers.alarms.filter(a=>a.id!=='alarmHut')];M.cover=[...M.cover,...data.cover];
+ const E=(id,x,z,tx,tz)=>S.spawn(id,'rifleman',x,z,tx,tz,0);M.enemySpawns.push(...S.below.filter(e=>e.id!=='officer'),E('corner1',-26.2,19.5,-27.4,18.6),E('corner2',-27.6,19.7,-26.4,19.4)); // in the map room sits a man who will not fight (story/veraplay.js)M.reinforcementSpawns.push({pos:b(30.5,5.4),yaw:PI/2},{pos:b(33.5,5.4),yaw:PI/2});M.alarms=[...M.alarms,...S.markers.alarms.filter(a=>a.id!=='alarmHut')];M.cover=[...M.cover,...data.cover];
  Object.assign(M,{cameras:S.markers.cameras,watch:S.markers.watch,power:S.markers.power,rounds:[{who:['walk1','walk2'],path:[[9.2,13.2],[-6.8,11.2],[-41,8.9],[-88,6],[-101,-8]].map(p=>V(...p)),pause:8,speed:1.35,look:V(4,19.2)}]});
+ // everything built so far is above ground; from the first landing of the shaft down none of it can be seen, so none of it is drawn
+ const PARK=new THREE.Group();PARK.name='park';PARK.matrixAutoUpdate=false;PARK.add(...ctx.scene.children.filter(o=>!o.isLight&&!o.isCamera&&!/^(door:|b:|hatch)/.test(o.name)));ctx.scene.add(PARK);
  const hooks={desk:null,map:null},N=S.open(mats,{boxes:S.markers.alarms.filter(a=>a.id!=='alarmHut'),desk:k=>hooks.desk?.(k),onMap:()=>hooks.map?.()});
  // two light volumes: the park's own, baked, and the shelter's, worked out at load. Only one is bound, by where the camera is
  let vol=null;const K=['cineVol','cineVolMin','cineVolInv','cineVolDim','cineVolOn'],take=()=>Object.fromEntries(K.map(k=>[k,GI[k].value?.clone&&k!=='cineVol'?GI[k].value.clone():GI[k].value])),give=s=>{for(const k of K)GI[k].value?.copy&&k!=='cineVol'?GI[k].value.copy(s[k]):GI[k].value=s[k]};let park=null,below=null;
  const swap=on=>{if(vol===on)return;vol=on;N.light.bind(on);if(on){below.cineVol=N.light.tex;give(below)}else give(park)};
  const r0=W.reset,u0=W.update,b0=W.beforeNav,s0=W.snapshot,t0=W.restore,at=[-4,18],half=150,plain=town({...G.geo,green:[{area:1,pts:[[-112,-102],[48,-102],[98,-70],[98,20],[36,72],[-28,139],[-112,139]]}]},half,...at);
- Object.assign(W,{hooks,mats,navSkip:['water','ceiling'],navAreas:[V(-63,-40),b(30,19)],sector:p=>deep(p)>1.5?1:0,shun:data.shun,beforeNav:()=>{b0?.();D.prep()},under,lightAt:p=>deep(p)>.5?N.light.lightAt(p):-1,powered:()=>N.light.on,ambience:N.ambience,bunker:N.api,shelter:N,edgeText:'The brigade has fenced this side off',
+ Object.assign(W,{hooks,mats,navSkip:['water','ceiling'],navAreas:[V(-63,-40),b(-30,19)],sector:p=>deep(p)>1.5?1:0,shun:data.shun,beforeNav:()=>{b0?.();D.prep()},under,lightAt:p=>deep(p)>.5?N.light.lightAt(p):-1,powered:()=>N.light.on,ambience:N.ambience,bunker:N.api,shelter:N,edgeText:'The brigade has fenced this side off',
   sheets:[{title:MAP.title,half,at,view:{x:-4,z:18,w:264,h:200},keys:['holy','step'],labels:[['Bar',-14.8,21],['Guard hut',-95.8,-5.5],['Playground',-72,-72],['Fountain',-71,103],['Chess Palace',-14,69],['Dog run',35,24]],when:p=>deep(p)<1.5,draw(c,X,Z,k){plain(c,X,Z,k);c.fillStyle='#b9684a';for(const[a,z,d,e]of[[-97.8,-2.8,4,4],[-20.8,16.2,12,9]])c.fillRect(X(a),Z(z),d*k,e*k)}},
-   {title:['Shelter','თავშესაფარი'],half:60,at:[46,18],view:{x:46,z:17,w:100,h:76},span:20,labels:[['Way in',2.2,16.4],['Control',21.8,12],['Announcer',30.6,15.4],['Diesel',44,27.4],['Filters',19,24.8],['Tunnel',78,3],['Classroom',55.6,27.4]],when:p=>deep(p)>=1.5,known:()=>N.mapped,draw:drawPlan}],
+   planSheet(p=>deep(p)>=1.5,()=>N.mapped)],
   init(){park=take();N.init();below=take();vol=true;swap(false)},
   snapshot:()=>({...s0(),...N.snapshot()}),restore(s){t0(s);N.restore(s)},
   reset(){r0();N.reset()},
-  update(dt,raw){u0(dt,raw);swap(under()>.02);N.update(dt,raw,under())},
+  update(dt,raw){const top=PARK.visible=deep(ctx.camera.position)<12;if(ctx.cine?.bg)ctx.cine.bg.visible=top;u0(dt,raw);swap(under()>.02);N.update(dt,raw,under())},
   lateUpdate(dt,raw){N.lateUpdate(dt,raw)}});
  return W}

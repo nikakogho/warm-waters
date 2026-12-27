@@ -3,9 +3,9 @@
 import * as THREE from 'three';
 import {VERA as V,DURING} from './voices/vera.js';import {bucket} from '../cine/setdress.js';
 const P3=(x,z,y=0)=>new THREE.Vector3(x,y,z),WAIT=12,KEY='[N] ';
-const GIA=P3(45.3,9.5),VET=P3(32.7,10.9),FIRE=P3(31.85,10.85),DOOR=P3(30.5,18.3,1.2),FOOT=P3(2.6,18.9),CORNER=P3(54.9,5.1),BACK=P3(54.9,13);
+const GIA=P3(-52.7,53.5),VET=P3(-19.7,61.3),FIRE=P3(-18.85,61.35),DOOR=P3(-17.5,53.9,1.2),FOOT=P3(2.6,18.9),CORNER=P3(-67.9,63.1),BACK=P3(-60.4,63.1);
 // what each part of the recording is heard from (DURING), and the three looks at the city, as shares of it
-const HEAR={radio:{pos:P3(28.4,12.6,1.2),radio:true},phone:{pos:P3(31.7,14.5,.9),phone:true},corridor:{pos:P3(37,19,1.2),muffled:true},outside:{pos:P3(30,14,3.2),muffled:true},door:{pos:DOOR,muffled:true}};
+const HEAR={radio:{pos:P3(-15.4,59.6,1.2),radio:true},phone:{pos:P3(-18.7,57.7,.9),phone:true},corridor:{pos:P3(-24,53.1,1.2),muffled:true},outside:{pos:P3(-17,58.2,3.2),muffled:true},door:{pos:DOOR,muffled:true}};
 const LOOKS=[[.392,'watch1'],[.535,'watch2'],[.862,'watch3']];
 const NINE=[.18,.25,.18,.25,.18,.6,1.1]; // three short, one long: on, off, on ...
 export function veraplay(ctx,story){const{bus}=ctx;let st={},seq=null,own=[],gia=null,vet=null,lom=null,fire=null,nine=null,wall=null;
@@ -19,23 +19,23 @@ export function veraplay(ctx,story){const{bus}=ctx;let st={},seq=null,own=[],gia
  // ---- people
  function person(id,type,opts,p,yaw,anim='idle'){const actor=ctx.actors.spawn(type,{id,...opts});actor.root.position.copy(p);actor.root.rotation.y=yaw;actor.setWeaponVisible?.(false);actor.play?.(anim);const c={id,who:id,actor,pos:actor.root.position,yaw,home:p.clone(),state:'held',path:null,i:0,t:0};story.civilians.push(c);return c}
  const gone=c=>{if(!c)return;c.actor.dispose?.();const L=story.civilians,i=L.indexOf(c);if(i>=0)L.splice(i,1)};
- function people(){gia=person('gia','civilian',{look:'gia'},GIA,.4);vet=person('vetrov','officer',{look:'officer0',variant:1},VET,-2.2)}
+ function people(){gia=person('gia','civilian',{look:'gia'},GIA,.4);vet=person('vetrov','officer',{look:'officer0',variant:1},VET,.94)}
  function leave(){const p=ctx.nav.path(gia.pos,FOOT);gia.path=p||[];gia.i=0;gia.t=4;gia.state='freed'} // he goes to the ladder; once there and out of sight he is up and away
  // a soldier who is only met: comes to the corner, sees her, looks at the floor, goes back
- function lomov(dt){if(!st.lomov){if(lom)return;const p=ctx.player.pos;if(!calm()||st.radio!=='off'||Math.abs(p.y)>1||p.z<4||p.z>6.3||p.x<32||p.x>47||-Math.sin(ctx.player.yaw)<.8||ctx.ai.enemies.some(e=>e.alive&&e.pos.distanceTo(CORNER)<9&&Math.abs(e.pos.z-5.1)<1.5))return;
+ function lomov(dt){if(!st.lomov){if(lom)return;const p=ctx.player.pos;if(!calm()||st.radio!=='off'||Math.abs(p.y)>1||p.x<-69||p.x>-66.8||p.z<38||p.z>52||-Math.cos(ctx.player.yaw)<.8||ctx.ai.enemies.some(e=>e.alive&&(e.pos.distanceTo(CORNER)<9||e.pos.distanceTo(BACK)<4)&&Math.abs(e.pos.y)<1))return;
    try{if(localStorage.getItem('warm-water:lomov')==='dead'){st.lomov=true;return}}catch{/* spared, then */}st.lomov=true;lom=person('lomov','rifleman',{variant:2},BACK,0);lom.state='safe';lom.k=0;lom.w=0;return}
   if(!lom)return;const p=lom.pos,to=lom.k===2?BACK:CORNER,dx=to.x-p.x,dz=to.z-p.z,l=Math.hypot(dx,dz),turn=y=>{const d=Math.atan2(Math.sin(y-lom.yaw),Math.cos(y-lom.yaw));lom.yaw+=d*Math.min(1,dt*6);lom.actor.root.rotation.y=lom.yaw};
-  if(lom.k===1){lom.w+=dt;lom.actor.setMove(0,0,false);const h=ctx.player.eye();turn(Math.atan2(-(h.x-p.x),-(h.z-p.z)));if(lom.w<1.7)lom.actor.aimAt(h);else lom.actor.aimAt(P3(p.x-.9,p.z,.1));if(lom.w>3.1){lom.k=2;lom.actor.aimAt(null)}return}
+  if(lom.k===1){lom.w+=dt;lom.actor.setMove(0,0,false);const h=ctx.player.eye();turn(Math.atan2(-(h.x-p.x),-(h.z-p.z)));if(lom.w<1.7)lom.actor.aimAt(h);else lom.actor.aimAt(P3(p.x,p.z-.9,.1));if(lom.w>3.1){lom.k=2;lom.actor.aimAt(null)}return}
   if(l<.12){if(lom.k===2){gone(lom);lom=null;return}lom.k=1;return}const s=Math.min(l,1.45*dt);p.x+=dx/l*s;p.z+=dz/l*s;lom.actor.setMove(1.45,0,false);turn(Math.atan2(-dx,-dz))}
 
  // ---- things: the fire in the bucket, lamp nine on the desk, the recipe on the wall
  function things(){const G=ctx.scene,b=bucket();b.material.color.set(0x6a6460);b.position.copy(FIRE);b.name='tapes';G.add(b);
   const c=document.createElement('canvas');c.width=64;c.height=128;{const g=c.getContext('2d'),r=g.createRadialGradient(32,96,2,32,84,58);r.addColorStop(0,'rgba(255,232,170,1)');r.addColorStop(.3,'rgba(255,150,50,.85)');r.addColorStop(.7,'rgba(190,50,10,.25)');r.addColorStop(1,'rgba(90,10,0,0)');g.fillStyle=r;g.beginPath();g.moveTo(32,0);g.quadraticCurveTo(62,74,48,122);g.lineTo(16,122);g.quadraticCurveTo(2,74,32,0);g.fill()}
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;fire=new THREE.Group();for(let i=0;i<3;i++){const m=new THREE.Mesh(new THREE.PlaneGeometry(.3,.5).translate(0,.25,0),new THREE.MeshBasicMaterial({map:t,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide,fog:false}));m.rotation.y=i*1.047;fire.add(m)}fire.position.copy(FIRE).setY(.32);G.add(fire);
-  nine=new THREE.Mesh(new THREE.SphereGeometry(.026,14,10),new THREE.MeshStandardMaterial({color:0x5a2a12,emissive:0xff9a3a,emissiveIntensity:0,roughness:.3}));nine.position.set(32.86,.845,14.42);nine.name='nine';G.add(nine);const foot=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,.05,12),new THREE.MeshStandardMaterial({color:0x2a2c2a,roughness:.6}));foot.position.y=-.035;nine.add(foot);
+  nine=new THREE.Mesh(new THREE.SphereGeometry(.026,14,10),new THREE.MeshStandardMaterial({color:0x5a2a12,emissive:0xff9a3a,emissiveIntensity:0,roughness:.3}));nine.position.set(-19.86,.845,57.78);nine.name='nine';G.add(nine);const foot=new THREE.Mesh(new THREE.CylinderGeometry(.03,.034,.05,12),new THREE.MeshStandardMaterial({color:0x2a2c2a,roughness:.6}));foot.position.y=-.035;nine.add(foot);
   const q=document.createElement('canvas');q.width=512;q.height=620;{const g=q.getContext('2d');g.textAlign='left';const L=[['ლობიო',70,90,64],['ხახვი, 2',84,180,50],['ქინძი',80,254,50],['ქონდარი',90,328,50],['ნიორი, 2 კბილი',72,404,50]];
    const cut=(s,x,y,z)=>{g.font=`700 ${z}px "Noto Serif Georgian",serif`;for(const[a,b,k]of[[2,2,'rgba(255,250,235,.35)'],[0,0,'rgba(16,11,7,1)']]){g.strokeStyle=g.fillStyle=k;g.lineWidth=3.2;g.save();g.translate(x+a,y+b);g.rotate(-.02);g.fillText(s,0,0);g.strokeText(s,0,0);g.restore()}};for(const l of L)cut(...l);g.lineWidth=8;g.strokeStyle='rgba(16,11,7,1)';for(const d of[0,9]){g.beginPath();g.moveTo(222,398-d);g.lineTo(424,380+d);g.stroke()}cut('მეტი ნიორი',110,520,72);g.beginPath();g.moveTo(108,548);g.lineTo(440,536);g.stroke()}
-  const w=new THREE.CanvasTexture(q);w.colorSpace=THREE.SRGBColorSpace;w.anisotropy=8;wall=new THREE.Mesh(new THREE.PlaneGeometry(.78,.945),new THREE.MeshStandardMaterial({map:w,transparent:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-2}));wall.position.set(43.38,1.36,6.52);wall.name='recipe';G.add(wall)}
+  const w=new THREE.CanvasTexture(q);w.colorSpace=THREE.SRGBColorSpace;w.anisotropy=8;wall=new THREE.Mesh(new THREE.PlaneGeometry(.78,.945),new THREE.MeshStandardMaterial({map:w,transparent:true,roughness:1,polygonOffset:true,polygonOffsetFactor:-2}));wall.position.set(-54.62,1.36,50.52);wall.name='recipe';G.add(wall)}
 
  // ---- the tape
  const can=()=>st.gia!=='cell'&&st.gia!=='talk'&&ctx.ai.alert!=='combat'&&!st.end;
@@ -56,10 +56,10 @@ export function veraplay(ctx,story){const{bus}=ctx;let st={},seq=null,own=[],gia
  bus.on('reset',()=>{if(!active())return;const W=ctx.world,P=ctx.player,d=D();if(!nine)things();for(const id of['d10','d11']){const q=d.get(id);q.locked=true;q.sealed=true}
   W.hooks.desk=k=>k==='can'?can():play();W.hooks.map=()=>{story.job('map');say([[V.here1,{},1.2],[V.here2]])};
   const add=o=>P.addInteractable({kind:'job',once:false,blind:true,...o});
-  for(const[id,x,z]of[['d10',30.5,12.05],['d11',30.5,17.85]])add({id:id+'k',pos:P3(x,z),radius:1.6,text:'Locked',deny:'Locked. The announcer\'s room',enabled:()=>!st.key,onUse(){}});
+  for(const[id,x,z]of[['d10',-17.5,60.15],['d11',-17.5,54.35]])add({id:id+'k',pos:P3(x,z),radius:1.6,text:'Locked',deny:'Locked. The announcer\'s room',enabled:()=>!st.key,onUse(){}});
   add({id:'key',pos:VET.clone(),radius:2,text:'Take the key to the announcer\'s room',enabled:()=>st.vet===2&&!st.key,onUse(){st.key=true;for(const id of['d10','d11']){const q=d.get(id);q.locked=false;q.sealed=false}snd('ui_page');ctx.ui.toast?.('Key: the announcer\'s room','good')}});
-  add({id:'recipe',pos:P3(43.4,6.75),radius:1.7,text:'Read what is scratched here',onUse(){ctx.ui.note?.({title:'Scratched by the door',author:'',body:'Beans.\nTwo onions.\nCoriander.\nSummer savory.\nGarlic, two cloves.\n\nThe two cloves are struck out, twice. Under them, deeper:\nMORE GARLIC.'});if(!st.garlic){st.garlic=true;if(seq)seq.list.push([V.garlic]);else say([[V.garlic]])}}});
-  add({id:'desknot',pos:P3(32.2,14.9),radius:1.7,text:'The tape desk',deny:'Not yet. First him',enabled:()=>!st.end&&(st.gia==='cell'||st.gia==='talk'),onUse(){}})});
+  add({id:'recipe',pos:P3(-54.6,50.75),radius:1.7,text:'Read what is scratched here',onUse(){ctx.ui.note?.({title:'Scratched by the door',author:'',body:'Beans.\nTwo onions.\nCoriander.\nSummer savory.\nGarlic, two cloves.\n\nThe two cloves are struck out, twice. Under them, deeper:\nMORE GARLIC.'});if(!st.garlic){st.garlic=true;if(seq)seq.list.push([V.garlic]);else say([[V.garlic]])}}});
+  add({id:'desknot',pos:P3(-19.2,57.3),radius:1.7,text:'The tape desk',deny:'Not yet. First him',enabled:()=>!st.end&&(st.gia==='cell'||st.gia==='talk'),onUse(){}})});
  const o={
   reset(){if(st.end&&st.end<6)ctx.player.godMode=st.was;hush();ask(null);if(ctx.input)ctx.input.enabled=ctx.state==='playing';st={radio:'wait',t:0,cool:0,key:false,gia:'cell',vet:0,smoke:false,lomov:false,garlic:false,bar:false,end:0,by:1e9};lom=null;people();if(nine)nine.material.emissiveIntensity=0},
   get state(){return st},get people(){return{gia,vet,lom}},
