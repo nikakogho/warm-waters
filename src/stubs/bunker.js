@@ -21,7 +21,7 @@ export async function create(ctx){const{scene,renderer,bus}=ctx,V=(x,z,y=Y)=>new
  // bin store and gas bottles beside the box, so that it passes for a vent
  for(const[x,z]of[[-1.9,15.2],[-.8,15.2]])scan.put('metal_trash_can',x,Y,z,x,1);C.box('metal',-1.35,Y,15.2,1.7,.9,.6);for(const x of[-1.5,-1.12])C.cyl('metal',x,Y,21.6,.16,1.2,6),B.cyl(x,Y,21.6,.15,1.15,10,L.metal,0xa83a2a);
  for(const[x,z]of[[-.6,17],[-.7,18.6],[-.6,20.2],[1.6,23],[3.4,23.4],[-5.4,29.6],[-1.6,29.4],[8.4,26.2],[-30,4.6],[-46,2.4],[-60,18],[-80,-4.6],[-88,-6],[18,24],[6,31],[-22,34],[-26,28],[-105.4,5]])W.shrub(x,z,.8+hash(x|0,z|0)*.35);
- for(let i=0;i<130;i++){const x=X0+hash(i,1)*(X1-X0),z=Z0+hash(i,2)*(Z1-Z0);if(near(x,z)>3&&Math.hypot(x-2,z-19)>5&&!(x>-23&&x<-7&&z>14&&z<27)&&!(x>-99&&x<-92&&z>-4&&z<3))i%4?W.tuft(x,z,.5,[.7,.7,.45]):W.shrub(x,z,.5)}
+ for(let i=0;i<130;i++){const x=X0+hash(i,1)*(X1-X0),z=Z0+hash(i,2)*100;if(near(x,z)>3&&Math.hypot(x-2,z-19)>5&&!(x>-23&&x<-7&&z>14&&z<27)&&!(x>-99&&x<-92&&z>-4&&z<3))i%4?W.tuft(x,z,.5,[.7,.7,.45]):W.shrub(x,z,.5)}
  for(const[x,z,s]of[[-28,12.5,.45],[-52,-6,.5],[-66,22,.45],[-84,20,.5],[-40,36,.5],[-12,-8,.5],[14,-10,.45],[34,22,.5],[60,4,.45],[84,34,.5],[24,44,.45],[-108,30,.5]]){scan.put('jacaranda_tree',x,Y-.05,z,x,s);C.cyl('wood',x,Y-.3,z,.28,4,6)}
  K.lamp(21.6,9.2,0);block(-60,-0+46,3.2,.5,3.2,0,L.concrete,0xb0aca0,'stone');K.table(-7,45,.3);
  C.walls('stone',[[X0+1,Z0+1],[X1-1,Z0+1],[X1-1,Z1-1],[X0+1,Z1-1]],Y-4,Y+40);
