@@ -9,7 +9,7 @@ MEN=dict(legs=[(0,0,.305,.44),(.695,0,1,.44)],hands=[(0,.835,.245,1),(.755,.835,
 # top / legs: where to read the cloth's own colour, and how far from it still counts; old: strength of painted wrinkles
 SETS={'man':dict(p='sm022',ext='jpg',body=0),'otar':dict(p='m004',**MEN,top=(.40,.1,.6,.3),old=.45),'luka':dict(p='m011',**MEN,top=(.40,.1,.6,.3),far=2.2),'gia':dict(p='m012',**MEN,top=(.40,.2,.6,.4),old=.25),
  'gela':dict(p='m106',**MEN,top=(.40,.1,.6,.3),shoes_c=(.23,.15,.10),glove=(.30,.20,.13),boot=[(0,.345,.27,.47),(.73,.345,1,.47)],beard=1),'boy':dict(p='cm001',**MEN,top=(.40,.1,.6,.3)),
- 'nanuli':dict(p='f009',**WOM,top=(.42,.1,.6,.3),old=1.),'zaira':dict(p='f002',**WOM,top=(.42,.1,.6,.3),old=.5,far=1.5),'maro':dict(p='f016',**WOM,top=(.45,.1,.6,.3),old=.25),'eteri':dict(p='f015',**WOM,top=(.42,.1,.6,.3),old=.9,far=1.6),'tako':dict(p='f007',**WOM,top=(.42,.1,.6,.28),far=1.6)}
+ 'nanuli':dict(p='f009',**WOM,top=(.42,.1,.6,.3),old=1.,far=.7),'zaira':dict(p='f002',**WOM,top=(.42,.1,.6,.3),old=.5,far=1.5),'maro':dict(p='f016',**WOM,top=(.45,.1,.6,.3),old=.25),'eteri':dict(p='f015',**WOM,top=(.42,.1,.6,.3),old=.9,far=1.6),'tako':dict(p='f007',**WOM,top=(.42,.1,.6,.28),far=1.6)}
 lum=lambda c:c@np.array([.3,.59,.11],np.float32);blur=lambda a,s:nd.gaussian_filter(a,(s,s)+(0,)*(a.ndim-2));lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
 rng=np.random.default_rng(7)
 def noise(s):n=nd.gaussian_filter(rng.standard_normal((S,S)),s,mode='wrap');return (n/n.std()).astype(np.float32)
@@ -39,7 +39,9 @@ def hairmask(H,o):
   a,b=f[sk],f[ha];w=np.linalg.solve(np.cov(a.T)+np.cov(b.T)+np.eye(4)*1e-3,b.mean(0)-a.mean(0));d=(f-(a.mean(0)*.55+b.mean(0)*.45))@w>0
   yy,xx=np.mgrid[0:S,0:S]/S;d&=(yy<.56)&(((xx-.5)/.155)**2+((yy-.33)/.165)**2>1)&~boxes([(.205,.30,.30,.45),(.70,.30,.795,.45)]);d=nd.binary_opening(nd.binary_closing(d,iterations=6),iterations=4);lab,k=nd.label(d);d=np.isin(lab,1+np.flatnonzero(nd.sum(d,lab,range(1,k+1))>9000));d=nd.binary_fill_holes(d)&(yy<.56)
   if o.get('tail',1) and o['p'][0]=='f':d|=((boxes([(.225,.62,1,1)])&(blur(lum(H),2)<.42)) if o['p']!='f015' else boxes([(.225,.705,1,1)]))&(((xx-.263)/.10)**2+((yy-.935)/.09)**2>1) # tail or bun
-  brow=(blur(lum(H),1)<np.median(lum(H)[sk])*.80)&boxes([(.38,.228,.468,.268),(.532,.228,.62,.268)]);m=np.maximum(nd.gaussian_filter(d.astype(np.float32),2.5),nd.gaussian_filter(brow.astype(np.float32),1.5)*.9)
+  if o['p']=='f015':d|=boxes([(0,0,.20,.50),(.80,0,1,.50)])
+  if o['p']=='f009':d|=nd.binary_dilation((yy>.36)&(yy<.66)&(np.abs(xx-.5)>.26)&(blur(lum(H),1)<np.median(lum(H)[sk])*.78),iterations=2)&~boxes([(.205,.28,.30,.42),(.70,.28,.795,.42)]) # wisps on the neck
+  brow=(blur(lum(H),1)<np.median(lum(H)[sk])*.80)&boxes([(.38,.228,.468,.268),(.532,.228,.62,.268)]);m=np.maximum(nd.gaussian_filter(d.astype(np.float32),2.5),nd.gaussian_filter(brow.astype(np.float32),1.5)*.5)
   if o.get('beard'):m=np.maximum(m,nd.gaussian_filter((((xx-.5)/.21)**2+((yy-.45)/.12)**2<1).astype(np.float32),8)*np.clip((.30-(H[...,0]-H[...,2]))*8,0,1)*(yy>.36))
   return np.clip(m,0,1)
 def save(a,n,q=90,size=None):

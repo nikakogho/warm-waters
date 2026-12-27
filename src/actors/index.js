@@ -9,7 +9,7 @@ const geometry=(key,spec,lod)=>{const k=key+'|'+lod;let g=geoCache.get(k);if(!g)
 class Palette extends THREE.Skeleton{constructor(){const b=new Array(NB).fill(null).map(()=>null);super(b,b.map(()=>new THREE.Matrix4()));this.dirty=true;this.computeBoneTexture()}update(){if(this.dirty){this.boneTexture.needsUpdate=true;this.dirty=false}}}
 export async function create(ctx){
  // only the bodies that the missions of this map need (`people` in src/missions); the page reloads for another map
- const M=ctx.gym||/[?&]gym/.test(location.search)?[]:missions.filter(m=>m.map===ctx.mission?.map);await loadPeople(M.length&&M.every(m=>m.people)?[...new Set(M.flatMap(m=>m.people))]:undefined);const matFor=s=>hasBody(s.body)?[mat,...bodyMaterials(s.body,s.skin||0)]:mat;
+ const M=ctx.gym||/[?&](gym|allpeople)/.test(location.search)?[]:missions.filter(m=>m.map===ctx.mission?.map);await loadPeople(M.length&&M.every(m=>m.people)?[...new Set(M.flatMap(m=>m.people))]:undefined);const matFor=s=>hasBody(s.body)?[mat,...bodyMaterials(s.body,s.skin||0)]:mat;
  bindScans(ctx.mats);const mat=charMaterial(),actors=new Set(),tmp=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0),org=new THREE.Vector3(),camP=new THREE.Vector3(),sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),pm=new THREE.Matrix4(),t4=new Float32Array(4),bq=new THREE.Quaternion(),bm=new THREE.Matrix4();const warmS=new Map();let frame=0,warmG=null,warmN=0;
  const ground=(x,y,z)=>{const h=ctx.physics.raycast(org.set(x,y+.55,z),down,1.2);return h&&h.normal.y>.5?h.point.y:y};
  // see-through silhouette: only where something nearer hides the person (GREATER depth), drawn before the actors themselves

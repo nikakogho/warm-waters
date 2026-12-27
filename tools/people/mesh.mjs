@@ -53,6 +53,7 @@ const gather=(S,part,mo,shape)=>{const T=[],mid=V(0,0,0);for(const gr of S.group
 for(const part of CFG.parts){const S=get(part.src||CFG.src),mo=S.morphs(part.morph),[ax,ay,aw,ah]=part.at,k0=op.length/3;if(!part.src)shX=S.shX;let T=gather(S,part,mo,part.shape);if(!T.length)throw Error('empty part '+part.name);
  // a changed shape turns its normals by as much as the surface turned
  if(part.shape){const at=smooth(T),T0=gather(S,part,mo),a0=smooth(T0);for(let j=0;j<T.length;j++)for(let k=0;k<3;k++)T[j][k].n.add(at(T[j][k])).sub(a0(T0[j][k])).normalize()}
+ if(part.mat==='opacity')for(const t of T)for(const c of t)c.n.set(c.p.x,c.p.y-1.66,c.p.z-.02).normalize(); // hair cards are lit like the head they lie on
  if(part.to)for(const t of T)for(const c of t)[c.x,c.y]=part.to(c.p);
  const sh=part.shell;if(sh){T=T.filter(t=>t.some(c=>sh.mask(c.x,c.y)>.01));for(let q=0;q<(sh.split||0);q++)T=T.flatMap(([a,b,c])=>{const d=half(a,b),e=half(b,c),f=half(c,a);return[[a,d,f],[d,b,e],[f,e,c],[d,e,f]]});T=T.filter(t=>t.some(c=>sh.mask(c.x,c.y)>.01));
   const done=new Set();for(const t of T)for(const c of t){if(done.has(c))continue;done.add(c);const m=sh.mask(c.x,c.y);c.p.addScaledVector(c.n,-.0025+m*((typeof sh.th==='function'?sh.th(c.x,c.y,c.p):sh.th)+.0025))}
