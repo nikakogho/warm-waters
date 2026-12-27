@@ -20,7 +20,7 @@ Written permission for assets/music/anthem.mp3 (now only linked and credited); v
 ## Lighting
 After changing world geometry, the sun or the sky run `node tools/bake-gi.mjs` (2-4 minutes). Without the file the game falls back to open-sky ambient.
 ## Playable copy
-`node tools/release.mjs` builds `dist/Warm Water/Warm Water.exe` in the main folder from the committed state (close the game first); `node tools/tryrelease.mjs` opens it and starts every mission by the menu. The owner plays from there: refresh it after each merge. Still in the old coded bodies: the officers (Belsky, Lyutov, Vetrov, Ostrovoy).
+`node tools/release.mjs` builds `dist/Warm Water/Warm Water.exe` in the main folder from the committed state (close the game first); `node tools/tryrelease.mjs` opens it and starts every mission by the menu. The owner plays from there: refresh it after each merge. Still in the old coded bodies: heavy, sniper, Lyutov's escort (`named_section`), rebels. Winter voices: 187 lines left to record (`tools/voices.mjs --only winter`) when the ElevenLabs allowance is back.
 ## Speed (ultra, 1920x1080, laptop on Balanced, 2026-12-27)
 Baths 80-88 fps, Sololaki 72-92, winter 73-84, Two Cups 114-148, Vera Park 63-66. Version 5185adb measured the same in the baths that day (80-88), so differences to older notes come from the machine. Use `perf.mjs --vsync 1` to judge stutter: without screen sync the driver queue makes every 7th frame look slow. A test copy left behind by a crashed script holds up to 5 GB of graphics memory: check for stray electron.exe with a temp profile (`ww-*`) before measuring.
 ## Known gaps
