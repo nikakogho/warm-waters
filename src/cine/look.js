@@ -14,7 +14,7 @@ const LOOKS={
   disc:[[.80,.90,1],5,.0082,.0072,.05],env:[.020,.024,.036],shaft:[.4,.55,.8],vap:.12,refl:[.022,.034,.068],glint:[.25,.30,.4],stars:1,sat:.9,fill:.45,expo:'3.7'},
  // an April evening in the snow: low sun in the west, pink haze, blue shade
  dusk:{sun:[257,15],col:[1,.70,.46],K:7.4,haze:[[.40,.46,.64],[.60,.52,.60],[1.02,.62,.40],[1.35,.66,.32],.24,.6],glowK:[-.1,.98,.92],zen:[[.075,.15,.34],[.13,.20,.40]],mid:[[.30,.40,.62],[.78,.46,.38]],halo:[[1.35,.70,.34],.22,.36],cloud:[[1.55,.86,.62],[1.9,1.05,.62],[.34,.38,.54],[.54,.42,.46]],
-  disc:[[1,.86,.70],26,.0105,.0080,.7],env:[.27,.26,.27],shaft:[6.4,4.2,2.6],vap:1,refl:[.24,.36,.60],glint:[2.4,1.4,.8],sat:1}};
+  disc:[[1,.86,.70],26,.0105,.0080,.7],env:[.27,.26,.27],shaft:[6.4,4.2,2.6],vap:1,refl:[.24,.36,.60],glint:[2.4,1.4,.8],sat:1,air:[-480,120,.00004,.00020,.000045]}}; // clear mountain air, haze down in the valley
  // a hot June afternoon: high sun in the south-west, pale sky, dust in the distance
 LOOKS.afternoon={sun:[248,41],col:[1,.90,.74],K:7.4,haze:[[.46,.56,.70],[.60,.65,.72],[.90,.80,.64],[.55,.42,.24],.22,.5],glowK:[-.1,.98,.7],zen:[[.085,.19,.42],[.12,.24,.47]],mid:[[.27,.44,.68],[.46,.54,.66]],halo:[[.80,.62,.38],.22,.35],cloud:[[1.45,1.28,1.05],[1.7,1.42,1.05],[.50,.56,.66],[.62,.62,.64]],
   disc:[[1,.95,.86],30,.0098,.0080,.6],env:[.36,.36,.34],shaft:[4.2,3.7,2.8],vap:0,refl:[.26,.42,.66],glint:[2.2,1.8,1.2],sat:.98};
@@ -33,13 +33,14 @@ vec3 cineHaze(vec3 d){
  float g=max(dot(normalize(d),${GLOWG}),0.);
  return c+${v3(Z[3])}*(${f(Z[4])}*pow(g,6.)+${f(Z[5])}*pow(g,50.));
 }`;
-// Haze hugging the river: sigma(y)=base+low*exp(-(y+9)/H), integrated analytically along the view ray.
+// Haze hugging the river: sigma(y)=base+low*exp(-(y-y0)/H), integrated analytically along the view ray, and more of it beyond 1.5 km. LOOK.air: [y0, H, base, low, beyond]
+const AIR=LOOK.air||[-9,13,.00012,.0006,.00012],AY=AIR[0]<0?'+'+f(-AIR[0]):'-'+f(AIR[0]),A5=AIR.slice(2).map(v=>v.toFixed(7));
 export const FOGFN=`${HAZE}
 float cineFog(vec3 rel,float camY,float k){
- float d=length(rel),H=13.,a0=exp(-clamp((camY+9.)/H,-1.,30.)),dy=rel.y/H;
- float a1=exp(-clamp((camY+rel.y+9.)/H,-1.,30.));
+ float d=length(rel),H=${f(AIR[1])},a0=exp(-clamp((camY${AY})/H,-1.,30.)),dy=rel.y/H;
+ float a1=exp(-clamp((camY+rel.y${AY})/H,-1.,30.));
  float m=abs(dy)>.002?(a0-a1)/dy:.5*(a0+a1);
- return 1.-exp(-d*k*(.00012+.0006*max(m,0.))-max(d-1500.,0.)*k*.00012);
+ return 1.-exp(-d*k*(${A5[0]}+${A5[1]}*max(m,0.))-max(d-1500.,0.)*k*${A5[2]});
 }`;
 let done=false;
 export function patchFog(){if(done)return;done=true;const C=THREE.ShaderChunk;
