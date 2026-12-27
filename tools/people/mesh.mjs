@@ -39,18 +39,21 @@ function source(file){const b=fs.readFileSync(dir+'/'+file),o=new FBXLoader().pa
   if(skirt){const t=cl((skirt.top-P2.y)/.16),f=cl(.5-P2.z*5);if(t>0){for(const k in w)w[k]*=1-t;w[B.hips]=(w[B.hips]||0)+t*(1-t*.92);w[B.skirtF]=t*t*.92*f;w[B.skirtB]=t*t*.92*(1-f)}}
   const L=Object.entries(w).sort((x,y)=>y[1]-x[1]).slice(0,4),S=L.reduce((x,y)=>x+y[1],0);while(L.length<4)L.push([0,0]);return{p:P2,n:N2.normalize(),L,S}};
  return{groups,corner,morphs,uv:i=>[uv.getX(i),uv.getY(i)],shX:torso(P.R_UpperArm).x}}
-// ---- parts. at: [x,y,w,h] of its texture inside the atlas (y up); uv: only triangles whose centre lies in one of these boxes [x0,y0,x1,y1] of its own texture (y down); not: except these
+// ---- parts. at: [x,y,w,h] of its texture inside the atlas (y up); uv: only triangles whose centre lies in one of these boxes [x0,y0,x1,y1] of its own texture (y down); not: except these; pick(x,y,p): or any other choice, p = its centre in rest pose;
+// to(p)->[x,y]: wears another piece of the picture
 // shape(p): moves a vertex; paint(p,x,y)->[r,g,b]: vertex colour, multiplied in the game (bruises). shell:{mask(x,y),th,to,split,lump}: a copy of these triangles pushed
 // out by th where the mask is 1 and sunk under the skin where it is 0, wearing the piece `to` of the texture (box, or a function of x,y): moustaches, beards, thick hair that fit any face
 const op=[],on=[],ou=[],os=[],ow=[],oc=[],PARTS={},src={};const get=f=>src[f]??=source(f);let shX=0;const inB=(L,x,y)=>L.some(b=>x>=b[0]&&x<=b[2]&&y>=b[1]&&y<=b[3]);
 const half=(a,b)=>{const w=new Map();for(const c of[a,b])for(const[k,v]of c.L)if(v)w.set(+k,(w.get(+k)||0)+v/c.S/2);const L=[...w].sort((x,y)=>y[1]-x[1]).slice(0,4),S=L.reduce((x,y)=>x+y[1],0);while(L.length<4)L.push([0,0]);return{p:a.p.clone().lerp(b.p,.5),n:a.n.clone().lerp(b.n,.5).normalize(),L,S,x:(a.x+b.x)/2,y:(a.y+b.y)/2}};
 const smooth=T=>{const k=p=>[p.x,p.y,p.z].map(v=>Math.round(v*2e4)).join(),m=new Map(),e1=V(0,0,0),e2=V(0,0,0);for(const t of T){e1.subVectors(t[1].p,t[0].p);e2.subVectors(t[2].p,t[0].p);const n=e1.clone().cross(e2);for(const c of t){const q=k(c.p),o=m.get(q);o?o.add(n):m.set(q,n.clone())}}return c=>m.get(k(c.p)).clone().normalize()};
-for(const part of CFG.parts){const S=get(part.src||CFG.src),mo=S.morphs(part.morph),[ax,ay,aw,ah]=part.at,k0=op.length/3;if(!part.src)shX=S.shX;let T=[];
- for(const gr of S.groups){if(!gr.mat.includes(part.mat))continue;
-  for(let i=gr.start;i<gr.start+gr.count;i+=3){const U=[0,1,2].map(k=>S.uv(i+k)),x=fr((U[0][0]+U[1][0]+U[2][0])/3),y=1-fr((U[0][1]+U[1][1]+U[2][1])/3);if(part.uv&&!inB(part.uv,x,y)||part.not&&inB(part.not,x,y))continue;
-   T.push([0,1,2].map(k=>{const c=S.corner(i+k,mo,part.skirt);if(part.shape)part.shape(c.p,c.n);let[u,v]=U[k];if(u<-.001||u>1.001)u=fr(u);if(v<-.001||v>1.001)v=fr(v);c.x=u;c.y=1-v;return c}))}}
+const gather=(S,part,mo,shape)=>{const T=[],mid=V(0,0,0);for(const gr of S.groups){if(!gr.mat.includes(part.mat))continue;
+  for(let i=gr.start;i<gr.start+gr.count;i+=3){const U=[0,1,2].map(k=>S.uv(i+k)),x=fr((U[0][0]+U[1][0]+U[2][0])/3),y=1-fr((U[0][1]+U[1][1]+U[2][1])/3);if(part.uv&&!inB(part.uv,x,y)||part.not&&inB(part.not,x,y))continue;const t=[0,1,2].map(k=>S.corner(i+k,mo,part.skirt));
+   if(part.pick){mid.copy(t[0].p).add(t[1].p).add(t[2].p).divideScalar(3);if(!part.pick(x,y,mid))continue}
+   T.push(t.map((c,k)=>{if(shape)shape(c.p,c.n);let[u,v]=U[k];if(u<-.001||u>1.001)u=fr(u);if(v<-.001||v>1.001)v=fr(v);c.x=u;c.y=1-v;return c}))}}return T};
+for(const part of CFG.parts){const S=get(part.src||CFG.src),mo=S.morphs(part.morph),[ax,ay,aw,ah]=part.at,k0=op.length/3;if(!part.src)shX=S.shX;let T=gather(S,part,mo,part.shape);if(!T.length)throw Error('empty part '+part.name);
  // a changed shape turns its normals by as much as the surface turned
- if(part.shape){const at=smooth(T);const T0=[];let j=0;for(const gr of S.groups){if(!gr.mat.includes(part.mat))continue;for(let i=gr.start;i<gr.start+gr.count;i+=3){const U=[0,1,2].map(k=>S.uv(i+k)),x=fr((U[0][0]+U[1][0]+U[2][0])/3),y=1-fr((U[0][1]+U[1][1]+U[2][1])/3);if(part.uv&&!inB(part.uv,x,y)||part.not&&inB(part.not,x,y))continue;T0.push([0,1,2].map(k=>S.corner(i+k,mo,part.skirt)))}}const a0=smooth(T0);for(;j<T.length;j++)for(let k=0;k<3;k++)T[j][k].n.add(at(T[j][k])).sub(a0(T0[j][k])).normalize()}
+ if(part.shape){const at=smooth(T),T0=gather(S,part,mo),a0=smooth(T0);for(let j=0;j<T.length;j++)for(let k=0;k<3;k++)T[j][k].n.add(at(T[j][k])).sub(a0(T0[j][k])).normalize()}
+ if(part.to)for(const t of T)for(const c of t)[c.x,c.y]=part.to(c.p);
  const sh=part.shell;if(sh){T=T.filter(t=>t.some(c=>sh.mask(c.x,c.y)>.01));for(let q=0;q<(sh.split||0);q++)T=T.flatMap(([a,b,c])=>{const d=half(a,b),e=half(b,c),f=half(c,a);return[[a,d,f],[d,b,e],[f,e,c],[d,e,f]]});T=T.filter(t=>t.some(c=>sh.mask(c.x,c.y)>.01));
   const done=new Set();for(const t of T)for(const c of t){if(done.has(c))continue;done.add(c);const m=sh.mask(c.x,c.y);c.p.addScaledVector(c.n,-.0025+m*((typeof sh.th==='function'?sh.th(c.x,c.y,c.p):sh.th)+.0025))}
   const at=smooth(T);for(const c of done)c.n=at(c);const b=sh.box,o=sh.to;for(const c of done){if(typeof o==='function'){[c.x,c.y]=o(c.x,c.y);continue}c.x=o[0]+(c.x-b[0])/(b[2]-b[0])*(o[2]-o[0]);c.y=o[1]+(c.y-b[1])/(b[3]-b[1])*(o[3]-o[1])}}

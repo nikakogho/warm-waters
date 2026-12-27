@@ -1,5 +1,5 @@
 // Hidden: proves that a second mission is only data (player/tests/missions.js). Same map, never offered to players. Not a design for mission 2.
-export default{id:'test',hidden:true,title:'Test mission',map:'abanotubani',people:['rifleman','man'],
+export default{id:'test',hidden:true,title:'Test mission',map:'abanotubani',people:['rifleman','man','otar','luka','gia','gela','nanuli','zaira','maro','tako'],
  spawn:{at:[-45,56],look:[-43,24]},exit:[-43,30],
  enemies:[
   {id:'t1',type:'rifleman',at:[-13.5,37],look:[-10,20],patrol:[[-13.4,29.8]]},

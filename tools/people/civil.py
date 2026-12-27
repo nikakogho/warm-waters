@@ -1,76 +1,73 @@
-# python tools/people/civil.py <body> <dir with converted jpgs> <out dir>. Textures of the townspeople: cloth and hair are stored as neutral light and shade
-# and coloured in the game (people.js, `tint` in a recipe), so one set of pictures dresses many people. Atlas halves/quarters must match bodies.mjs.
-# Writes <body>_a.jpg colour, _n.jpg normal, _r.jpg roughness, _m.png tint mask (R upper garment, G trousers or skirt, B hair and brows).
-import sys,os,numpy as np
+# python -I tools/people/civil.py <dir from conv.py> <out dir> [set ...]  Pictures of the townspeople. Colours stay as photographed; a mask tells the game which texels are
+# upper garment (R), trousers or skirt (G) and hair (B), so people.js can dye them per person (`tint` in a recipe).
+# Writes <set>_a.jpg (2048x1024: body left, head right), <set>_n.jpg, <set>_m.png, <set>_o.webp (hair cards with alpha) and sets.json (mean linear brightness of the dyed areas).
+import sys,os,json,site;sys.path.append(site.getusersitepackages());import numpy as np
 from PIL import Image,ImageDraw,ImageFilter
 from scipy import ndimage as nd
-name,src,out=sys.argv[1:];S=1024;rng=np.random.default_rng(7);yy,xx=np.mgrid[0:S,0:S]/S
-rd=lambda n,s=(S,S):np.asarray(Image.open(f'{src}/{n}.jpg').convert('RGB').resize(s,Image.LANCZOS)).astype(np.float32)/255
-lum=lambda c:c@np.array([.3,.59,.11],np.float32)
-blur=lambda a,s:nd.gaussian_filter(a,(s,s)+(0,)*(a.ndim-2))
+src,out,*only=sys.argv[1:];S=1024
+MEN=dict(legs=[(0,0,.305,.44),(.695,0,1,.44)],hands=[(0,.835,.245,1),(.755,.835,1,1)],shoes=[(.215,.70,.42,1),(.58,.70,.785,1)]);WOM=dict(legs=[(0,.52,.335,1),(.675,.52,1,1)],hands=[(0,0,.20,.275),(.80,0,1,.275)],shoes=[(.14,0,.345,.285),(.655,0,.86,.285)])
+# top / legs: where to read the cloth's own colour, and how far from it still counts; old: strength of painted wrinkles
+SETS={'man':dict(p='sm022',ext='jpg',body=0),'otar':dict(p='m004',**MEN,top=(.40,.1,.6,.3),old=.45),'luka':dict(p='m011',**MEN,top=(.40,.1,.6,.3),far=2.2),'gia':dict(p='m012',**MEN,top=(.40,.2,.6,.4),old=.25),
+ 'gela':dict(p='m106',**MEN,top=(.40,.1,.6,.3),shoes_c=(.23,.15,.10),glove=(.30,.20,.13),boot=[(0,.345,.27,.47),(.73,.345,1,.47)],beard=1),'boy':dict(p='cm001',**MEN,top=(.40,.1,.6,.3)),
+ 'nanuli':dict(p='f009',**WOM,top=(.42,.1,.6,.3),old=1.),'zaira':dict(p='f002',**WOM,top=(.42,.1,.6,.3),old=.5,far=1.5),'maro':dict(p='f016',**WOM,top=(.45,.1,.6,.3),old=.25),'eteri':dict(p='f015',**WOM,top=(.42,.1,.6,.3),old=.9,far=1.6),'tako':dict(p='f007',**WOM,top=(.42,.1,.6,.28),far=1.6)}
+lum=lambda c:c@np.array([.3,.59,.11],np.float32);blur=lambda a,s:nd.gaussian_filter(a,(s,s)+(0,)*(a.ndim-2));lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
+rng=np.random.default_rng(7)
 def noise(s):n=nd.gaussian_filter(rng.standard_normal((S,S)),s,mode='wrap');return (n/n.std()).astype(np.float32)
 def boxes(L):
   m=np.zeros((S,S),bool)
   for x0,y0,x1,y1 in L:m[int(y0*S):int(np.ceil(y1*S)),int(x0*S):int(np.ceil(x1*S))]=True
   return m
-soft=lambda m,s=2:nd.gaussian_filter(m.astype(np.float32),s)
-CLOTH=.66 # mean of neutral cloth in the picture; people.js divides it out again
-def folds(n,l,m,s,crease=2.2):
-  # shape only: broad shadow of the source inside the mask, creases from its normal map. Works for printed cloth too
-  f=m.astype(np.float32);b=nd.gaussian_filter(l*f,s)/np.maximum(nd.gaussian_filter(f,s),1e-3);b/=np.median(b[m]);d=nd.gaussian_filter(n[...,0],1.2,order=(0,1))-nd.gaussian_filter(n[...,1],1.2,order=(1,0));return np.clip(b,.55,1.3)*np.clip(1-d*crease,.62,1.25)
-def neutral(c,m):
-  # real cloth that only has to lose its colour
-  l=lum(c);return np.clip(l/max(np.median(l[m]),.03),.25,1.6)*CLOTH
-def weave(k):return 1+k*(noise(.8)*.5+noise(2.5)*.3+noise(28)*.6)
-def flat(n,m,s=10):
-  # take pockets, tapes and patches out of a normal map
-  w=soft(m,3)[...,None];return n*(1-w)+(blur(n,s)*.5+np.array([.5,.5,1])*.5)*w
-def tone(c,m,rgb,sat=1):
-  l=lum(c);k=(l/np.median(l[m]))[...,None];return np.clip(k*np.array(rgb,np.float32),0,1)
-def wrinkles(strength):
-  # lines of an old face in the shared head layout: depth map -> normal and shade
-  im=Image.new('L',(S*2,S*2),0);d=ImageDraw.Draw(im);L=[]
-  for i,y in enumerate((.172,.192,.212,.232)):L.append(([(.40+.012*(i%2),y+.006),(.45,y-.003),(.5,y+.002),(.55,y-.003),(.60-.012*(i%2),y+.006)],5,.8))
+def feat(c,s=2):b=blur(c,s);t=b.sum(2)+.05;return np.stack([b[...,0]/t*9,b[...,1]/t*9,np.log(t)*.45],2) # colour matters most, brightness a little: creases stay cloth
+def like(c,box,far=1.):f=feat(c);q=np.median(f[boxes([box])],0);return np.sqrt(((f-q)**2).sum(2))<.62*far
+def tone(c,m,rgb):l=lum(c);return np.where(m[...,None],np.clip((l/max(np.median(l[m]),.02))[...,None]**.8*np.array(rgb,np.float32),0,1),c)
+def wrinkles(k):
+  # the lines of an old face, drawn in the shared head layout: depth -> shade and normal
+  im=Image.new('L',(S*2,S*2),0);L=[]
+  for i,y in enumerate((.176,.194,.212,.230)):L.append(([(.41+.012*(i%2),y+.005),(.45,y-.003),(.5,y+.002),(.55,y-.003),(.59-.012*(i%2),y+.005)],5,.55))
   for s in(-1,1):
     f=lambda x,y:(.5+s*x,y)
-    L+=[([f(.012,.232),f(.014,.262)],5,.9),([f(.054,.348),f(.066,.372),f(.074,.402),f(.074,.42)],9,.8),([f(.060,.418),f(.066,.445),f(.063,.468)],6,.4)] # frown, fold from the nose, corner of the mouth
-    for a in((.108,.268,.135,.258),(.110,.279,.142,.280),(.108,.290,.136,.302)):L.append(([f(a[0],a[1]),f(a[2],a[3])],4,.75))
-    L+=[([f(.040,.305),f(.066,.318),f(.092,.308)],6,.8),([f(.046,.318),f(.066,.330),f(.086,.322)],5,.5),([f(.05,.53),f(.09,.545),f(.13,.53)],6,.5),([f(.03,.56),f(.09,.58),f(.16,.565)],6,.5)]
+    L+=[([f(.012,.236),f(.014,.262)],5,.7),([f(.050,.345),f(.062,.368),f(.070,.392),f(.071,.412)],9,.7),([f(.057,.418),f(.062,.440),f(.059,.460)],7,.5)] # frown, fold from the nose, corner of the mouth
+    for a in((.108,.268,.135,.258),(.110,.279,.142,.280),(.108,.290,.136,.302)):L.append(([f(a[0],a[1]),f(a[2],a[3])],4,.6))
+    L+=[([f(.040,.303),f(.066,.316),f(.092,.306)],7,.7),([f(.046,.316),f(.066,.328),f(.086,.320)],6,.4),([f(.085,.345),f(.100,.385),f(.098,.43)],12,.3),([f(.05,.53),f(.09,.545),f(.13,.53)],7,.5),([f(.03,.56),f(.09,.58),f(.16,.565)],7,.5)]
+  for x in(-.030,-.018,-.006,.006,.018,.030):L.append(([(.5+x,.385),(.5+x*.95,.396)],4,.45)) # above the lip
   for p,w,v in L:
-    t=Image.new('L',im.size,0);ImageDraw.Draw(t).line([(int(x*S*2),int(y*S*2)) for x,y in p],fill=int(255*v),width=w,joint='curve');im=Image.fromarray(np.maximum(np.asarray(im),np.asarray(t.filter(ImageFilter.GaussianBlur(w*.6)))))
-  h=np.asarray(im.resize((S,S),Image.LANCZOS)).astype(np.float32)/255;h=(nd.gaussian_filter(h,.8)+.5*nd.gaussian_filter(h,3))*strength
-  return h,nd.sobel(h,1)*.5,nd.sobel(h,0)*.5
-def head(H,N,R,old):
-  warm=nd.gaussian_filter(H[...,0]-H[...,2],2);hair=(lum(blur(H,1.5))<.42)&(warm<.20)&boxes([(0,0,1,.44)])&~boxes([(.385,.20,.615,1),(.225,.335,.29,1),(.71,.335,.775,1)]);hair=nd.binary_opening(nd.binary_closing(hair,iterations=5),iterations=3);lab,k=nd.label(hair);hair=np.isin(lab,1+np.flatnonzero(nd.sum(hair,lab,range(1,k+1))>8000))
-  brow=(lum(H)<.40)&boxes([(.38,.225,.62,.268)]);brow&=~boxes([(.475,.2,.525,.3)]);hm=np.clip(soft(hair,3)+soft(brow,2)*.9,0,1);c=H.copy()
-  if old:
-    h,dx,dy=wrinkles(1);skin=boxes([(0,0,1,.68)])&~hair;spots=np.clip(noise(5)-1.5,0,1)*soft(skin,4);c=c*(1-.20*h[...,None]*np.array([.8,1,1.05]))*(1-.16*spots[...,None]*np.array([.5,1,1.3]));l=lum(c)[...,None];c=c*.88+l*.12*np.array([1.02,.99,.97])
-    N=N.copy();N[...,0]+=dx*.75;N[...,1]-=dy*.75
-  n=np.clip((lum(H)/max(np.median(lum(H)[hair]),.02)),.25,2.6)**.8*.46;w=hm[...,None]
-  # colour at the hairline is chosen so that, once tinted with a dark hair colour, it blends into the skin without a pale rim
-  tt=.30;c=(((1-w)*c**2.2+w*tt*n[...,None]**2.2)/(1-w+w*tt))**(1/2.2)
-  return c,np.clip(N,0,1),R,hm
-def pack(tl,tr,bl,br,ch=3):
-  A=np.zeros((2*S,2*S,ch),np.float32);A[:S,:S]=tl;A[:S,S:]=tr;A[S:,:S]=bl;A[S:,S:]=br;return A
+    t=Image.new('L',im.size,0);ImageDraw.Draw(t).line([(int(x*S*2),int(y*S*2)) for x,y in p],fill=int(255*v),width=w,joint='curve');im=Image.fromarray(np.maximum(np.asarray(im),np.asarray(t.filter(ImageFilter.GaussianBlur(w*.7)))))
+  h=np.asarray(im.resize((S,S),Image.LANCZOS)).astype(np.float32)/255;h=(nd.gaussian_filter(h,.8)+.5*nd.gaussian_filter(h,3))*k;return h,nd.sobel(h,1)*.5,nd.sobel(h,0)*.5
+def hairmask(H,o):
+  # linear discriminant between skin and hair samples, then only the big connected areas; brows by darkness
+  loc=np.sqrt(np.maximum(blur(lum(H)**2,3)-blur(lum(H),3)**2,0));f=np.concatenate([feat(H,2.5),loc[...,None]*8],2);sk=boxes([(.33,.36,.41,.43),(.59,.36,.67,.43),(.45,.19,.55,.22),(.35,.52,.65,.55)]);ha=boxes([(.06,.12,.22,.30),(.78,.12,.94,.30)])
+  a,b=f[sk],f[ha];w=np.linalg.solve(np.cov(a.T)+np.cov(b.T)+np.eye(4)*1e-3,b.mean(0)-a.mean(0));d=(f-(a.mean(0)*.55+b.mean(0)*.45))@w>0
+  yy,xx=np.mgrid[0:S,0:S]/S;d&=(yy<.56)&(((xx-.5)/.155)**2+((yy-.33)/.165)**2>1)&~boxes([(.205,.30,.30,.45),(.70,.30,.795,.45)]);d=nd.binary_opening(nd.binary_closing(d,iterations=6),iterations=4);lab,k=nd.label(d);d=np.isin(lab,1+np.flatnonzero(nd.sum(d,lab,range(1,k+1))>9000));d=nd.binary_fill_holes(d)&(yy<.56)
+  if o.get('tail',1) and o['p'][0]=='f':d|=((boxes([(.225,.62,1,1)])&(blur(lum(H),2)<.42)) if o['p']!='f015' else boxes([(.225,.705,1,1)]))&(((xx-.263)/.10)**2+((yy-.935)/.09)**2>1) # tail or bun
+  brow=(blur(lum(H),1)<np.median(lum(H)[sk])*.80)&boxes([(.38,.228,.468,.268),(.532,.228,.62,.268)]);m=np.maximum(nd.gaussian_filter(d.astype(np.float32),2.5),nd.gaussian_filter(brow.astype(np.float32),1.5)*.9)
+  if o.get('beard'):m=np.maximum(m,nd.gaussian_filter((((xx-.5)/.21)**2+((yy-.45)/.12)**2<1).astype(np.float32),8)*np.clip((.30-(H[...,0]-H[...,2]))*8,0,1)*(yy>.36))
+  return np.clip(m,0,1)
 def save(a,n,q=90,size=None):
-  im=Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8));im=im.resize(size,Image.LANCZOS) if size else im;im.save(f'{out}/{n}',**({'quality':q} if n.endswith('jpg') else {'optimize':True}))
-rough=lambda s,b,k:np.clip(b-s*k,.3,1)
-def man():
-  B,BN,BS=rd('sm022_body_color_acu'),rd('sm022_body_normal'),lum(rd('sm022_body_specular'));l=lum(B)
-  legs=boxes([(0,0,.31,.455),(.69,0,1,.455)]);boots=boxes([(.24,.70,.32,.86),(.68,.70,.76,.86),(.235,.84,.42,1),(.58,.84,.765,1),(.213,.94,.3,1),(.7,.94,.787,1)]);hands=boxes([(0,.838,.235,.94),(0,.94,.213,1),(.765,.838,1,.94),(.787,.94,1,1)])
-  boots&=(nd.gaussian_filter(B[...,0]-B[...,2],3)>.06)&~hands;top=~(legs|boots|hands)
-  badge=boxes([(.13,.50,.21,.62),(.79,.50,.88,.62),(.39,.535,.46,.57),(.53,.535,.605,.57),(.485,.585,.52,.62)]);chest=boxes([(.40,.56,.475,.66),(.53,.56,.60,.66)]);cargo=boxes([(.09,.08,.21,.38),(.79,.08,.91,.38)])
-  # jacket: a plain work jacket and trousers. The bright patches and tapes of the source go, seams and creases stay
-  lf=l.copy();lf[badge]=np.median(l[top]);N=flat(BN,badge,8);f=folds(N,lf,top,11)*weave(.045);t=folds(N,l,legs,11)*weave(.05)
-  c=np.where(top,f,t)*CLOTH;c=np.repeat(c[...,None],3,2);skin=B.copy();leather=tone(B,boots,(.20,.135,.095));c=np.where(boots[...,None],leather,c);c=np.where(hands[...,None],skin,c)
-  R=np.where(boots,rough(BS,.72,.4),np.where(hands,rough(BS,.62,.4),.93));m=np.zeros((S,S,3),np.float32);m[...,0]=top;m[...,1]=legs
-  # shirt: thinner cloth, no pockets, forearms bare, trousers without side pockets, black shoes
-  N2=flat(flat(N,chest,7),cargo,9);arm=boxes([(0,.690,.30,.86),(.70,.690,1,.86)])&~boots&~hands;f2=folds(N2,lf*0+blur(lf,6),top&~arm,14,2.8)*weave(.02);t2=folds(N2,blur(l,6),legs,14)*weave(.035)
-  sk=np.array([.80,.56,.43]);hs=B[int(.875*S):int(.90*S),int(.09*S):int(.18*S)].reshape(-1,3).mean(0);fore=hs*(1+.05*noise(9)+.035*noise(2))[...,None]*(1-.10*np.clip(noise(1.1)-1.2,0,1))[...,None]
-  c2=np.repeat((np.where(top,f2,t2)*CLOTH)[...,None],3,2);c2=np.where(boots[...,None],tone(B,boots,(.105,.085,.075)),c2);c2=np.where(hands[...,None],skin,c2);w=soft(arm,3)[...,None];c2=c2*(1-w)+fore*w
-  wr=soft(boxes([(0,.80,.235,.885),(.765,.80,1,.885)])&~boots,9)[...,None];dark=boxes([(0,.80,.235,.90),(.765,.80,1,.90)])&(lum(B)<.55);c2=np.where((soft(dark,3)*(1-boots))[...,None]>.3,fore,c2);c=np.where((soft(dark&hands,3))[...,None]>.4,fore*.8,c)
-  N2=N2*(1-w)+(np.array([.5,.5,1]))*w;R2=np.where(arm,.62,np.where(boots,rough(BS,.55,.4),R));m2=m.copy();m2[...,0]=(top&~arm);m2=np.clip(blur(m2,1),0,1)
-  H,HN,HS=rd('sm022_head_color_acu'),rd('sm022_head_normal'),lum(rd('sm022_head_specular'));hy,ny,ry,my=head(H,HN,rough(HS,.68,.5),0);ho,no,ro,mo=head(H,HN,rough(HS,.72,.5),1)
-  e=np.zeros((S,S,3),np.float32);h1=e.copy();h1[...,2]=my;h2=e.copy();h2[...,2]=mo
-  save(pack(c,hy,c2,ho),'man_a.jpg');save(pack(N,ny,N2,no),'man_n.jpg',90);g=pack(R[...,None],ry[...,None],R2[...,None],ro[...,None],1);save(np.concatenate([np.ones_like(g),g,np.zeros_like(g)],2),'man_r.jpg',85,(S,S));save(pack(m,h1,m2,h2),'man_m.png',size=(S,S))
-{'man':man}[name]()
+  im=Image.fromarray((np.clip(a,0,1)*255).astype(np.uint8));im=im.resize(size,Image.LANCZOS) if size else im;im.save(f'{out}/{n}',**({'quality':q} if not n.endswith('png') else {'optimize':True}))
+meta=json.load(open(f'{out}/sets.json')) if os.path.exists(f'{out}/sets.json') else {}
+for n in only or SETS:
+  o=SETS[n];e=o.get('ext','png');rd=lambda t,ch='RGB':np.asarray(Image.open(f"{src}/{o['p']}_{t}.{e}").convert(ch)).astype(np.float32)/255
+  H,HN=rd('head_color'),rd('head_normal');gr=nd.binary_dilation(H[...,1]>H[...,0]*1.05,iterations=3)&boxes([(.4,.6,1,1)]);H=np.where(gr[...,None],np.minimum(lum(H),.35)[...,None]*np.array([1.2,.95,.75]),H);hm=hairmask(H,o);M={}
+  if n=='luka': # no necklace
+    c=nd.binary_dilation(boxes([(.10,.59,.90,.73)])&(lum(H)<.42),iterations=4)&boxes([(.10,.59,.90,.70)]);k=nd.distance_transform_edt(c,return_indices=True)[1];H=np.where(c[...,None],blur(H[k[0],k[1]],3),H)
+  if o.get('old'):
+    h,dx,dy=wrinkles(o['old']);skin=boxes([(0,0,1,.68)])*(1-hm);spots=np.clip(noise(5)-1.6,0,1)*skin*min(1,o['old']);H=H*(1-.22*(h*(1-hm))[...,None]*np.array([.8,1,1.05]))*(1-.15*spots[...,None]*np.array([.5,1,1.3]))
+    if o['p'][0]=='f':sk2=(skin*min(1,o['old']))[...,None];l=lum(H)[...,None];H=H*(1-.22*sk2)+l*np.array([1.05,.99,.95])*.22*sk2 # older skin is paler, the lips too
+    HN=HN.copy();HN[...,0]+=dx*.7*(1-hm);HN[...,1]-=dy*.7*(1-hm)
+  z=np.zeros((S,S),np.float32);HM=np.stack([z,z,hm],2);l=lum(lin(H));M['hair']=float(np.mean(l[(hm>.8)&boxes([(0,.05,1,.4)])]))
+  if o.get('body',1):
+    B,BN=rd('body_color'),rd('body_normal');legs,hands,shoes=boxes(o['legs']),boxes(o['hands']),boxes(o['shoes'])
+    if 'glove' in o:B=tone(B,hands&(lum(B)>.02),o['glove']);bt=boxes(o['boot'])&((B[...,0]-B[...,2])>.25);B=tone(B,(shoes|bt)&((B[...,0]-B[...,2])>.25),o['shoes_c'])
+    else:bt=np.zeros((S,S),bool)
+    top=like(B,o['top'],o.get('far',1.))&~legs&~hands&~(shoes&~boxes([(.34,0,.66,.875)]))&~((o['p'][0]=='f')&(B[...,0]-B[...,2]>.18)&(B[...,0]>.45));top=nd.binary_opening(nd.binary_closing(top,iterations=5),iterations=2);g=legs&~bt
+    if o['p'][0]=='f':
+      sk=(B[...,0]-B[...,2]>.18)&(B[...,0]>.45);g&=~nd.binary_dilation(sk,iterations=3)
+    l=lum(lin(B));M['top']=float(np.mean(l[top]));lm=g&(l>.004);M['legs']=float(np.mean(l[lm]));BM=np.stack([blur(top.astype(np.float32),1.2),blur(g.astype(np.float32),1.2),z],2)
+  else:B=np.full((S,S,3),.5,np.float32);BN=np.full((S,S,3),(.5,.5,1),np.float32);BM=np.zeros((S,S,3),np.float32)
+  save(np.concatenate([B,H],1),n+'_a.jpg',88);save(np.concatenate([BN,HN],1),n+'_n.jpg',86,(1536,768));save(np.concatenate([BM,HM],1),n+'_m.png',size=(1024,512))
+  f=f"{src}/{o['p']}_opacity_color.png"
+  if os.path.exists(f):
+    C=np.asarray(Image.open(f)).astype(np.float32)/255;a=C[...,3];w=a>.5;k=nd.distance_transform_edt(~w,return_indices=True)[1];C=C.copy();C[...,:3]=np.where(w[...,None],C[...,:3],C[k[0],k[1],:3]);green=(C[...,1]>C[...,0]*1.08);C[green,:3]=lum(C[green,:3])[:,None]*np.array([1.1,.95,.8]) # no hair ribbon, no dark rims
+    M['cards']=float(np.mean(lum(lin(C[...,:3]))[w]));Image.fromarray((np.clip(C,0,1)*255).astype(np.uint8)).save(f'{out}/{n}_o.webp',quality=82,method=6,alpha_quality=90,exact=True)
+  meta[n]={k:round(v,4) for k,v in M.items()};print(n,meta[n])
+json.dump(meta,open(f'{out}/sets.json','w'),indent=0,sort_keys=True)
