@@ -24,7 +24,8 @@ export async function create(ctx){const{scene,renderer,bus}=ctx,V=(x,z,y=Y)=>new
  for(let i=0;i<130;i++){const x=X0+hash(i,1)*(X1-X0),z=Z0+hash(i,2)*100;if(near(x,z)>3&&Math.hypot(x-2,z-19)>5&&!(x>-23&&x<-7&&z>14&&z<27)&&!(x>-99&&x<-92&&z>-4&&z<3))i%4?W.tuft(x,z,.5,[.7,.7,.45]):W.shrub(x,z,.5)}
  for(const[x,z,s]of[[-28,12.5,.45],[-52,-6,.5],[-66,22,.45],[-84,20,.5],[-40,36,.5],[-12,-8,.5],[14,-10,.45],[34,22,.5],[60,4,.45],[84,34,.5],[24,44,.45],[-108,30,.5]]){scan.put('jacaranda_tree',x,Y-.05,z,x,s);C.cyl('wood',x,Y-.3,z,.28,4,6)}
  K.lamp(21.6,9.2,0);block(-60,-0+46,3.2,.5,3.2,0,L.concrete,0xb0aca0,'stone');K.table(-7,45,.3);
- C.walls('stone',[[X0+1,Z0+1],[X1-1,Z0+1],[X1-1,Z1-1],[X0+1,Z1-1]],Y-4,Y+40);
+ // the fence stays at z 59 though the bunker runs on below it: it also shades the yard, which the sneaking checks are measured with
+ C.walls('stone',[[X0+1,Z0+1],[X1-1,Z0+1],[X1-1,59],[X0+1,59]],Y-4,Y+40);
  const lod=new Lod(ctx,mats),built=B.build(scene,mats);lod.add(built);await scan.finish(scene);await S.load();D.finish(mats);
  const sun=new THREE.DirectionalLight(0xffd2a0,3.2);sun.position.set(170,72,105);sun.castShadow=true;scene.add(sun,sun.target);const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);
  // ---- markers. Two places that are not joined for soldiers: the park (sector 0) and the bunker (sector 1)
