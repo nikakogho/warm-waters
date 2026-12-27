@@ -34,7 +34,7 @@ export function createFinale(ctx,S){const{ground,sound}=S,V=(x,z)=>new THREE.Vec
   if(e.job==='there'){stay(e,F.step==='dig'||F.step==='silence'?yawTo(e.pos,door):yawTo(e.pos,M.root.position));if(F.step==='dig'||F.step==='silence'){const s=shovels[e.i],a=e.actor.hand(false,v),b=e.actor.hand(true,q);s.visible=ctx.state==='playing';s.position.copy(b).lerp(a,.35);s.quaternion.setFromUnitVectors(UP,a.sub(b).normalize());if((snowT-=dt)<0){snowT=.5;S.weather.burst(q.copy(e.pos).add(v.set(rnd(-.8,.8),.3,rnd(-.8,.8))),.18)}}return true}
   stay(e,yawTo(e.pos,F.step==='silence'?{x:e.pos.x-3,z:e.pos.z-1}:door));e.actor.aimAt(F.step==='window'?door:null);return true}
  const UP=new THREE.Vector3(0,1,0);
- function seated(e){const p=M.at(-.45,1.05,-.75,v);e.pos.copy(p);e.yaw=M.yaw;e.actor.root.rotation.y=e.yaw;e.eye.copy(p).y+=1.1;return true}
+ function seated(e){const p=M.at(-.45,1.25,-.75,v);e.pos.copy(p);e.yaw=M.yaw;e.actor.root.rotation.y=e.yaw;e.eye.copy(p).y+=1.1;return true}
  function ruler(e,dt){const p=M.at(1.98+lean*.55,1.06,-.5-lean*.3,v);e.pos.copy(p);e.gy=p.y;const P=ctx.player;e.yaw=yawTo(e.pos,F.step==='fight'?P.pos:F.step==='window'?row[1]?.pos||door:P.pos);e.actor.root.rotation.y=e.yaw;e.actor.setMove(0,0,F.step==='fight'&&lean<.5);e.eye.copy(p).y+=1.64;
   if(F.step==='fight'){e.actor.setWeaponVisible(lean>.3);e.actor.aimAt(lean>.3?ctx.ai.debug.P.chest:null);if(lean>.8&&(e.fireT=(e.fireT??.8)-dt)<=0){e.fireT=.55;if(ctx.ai.debug.los(e.eye,ctx.ai.debug.P.chest))shoot(ctx.ai.debug,e,{hit:Math.random()<.16*(ctx.difficulty.enemyAccuracy||1),damage:10})}}return true}
  function ride(){along(prog*len,M);const y=M.yaw;let d=Math.atan2(Math.sin(y-(F.yaw??y)),Math.cos(y-(F.yaw??y)));F.yaw=(F.yaw??y)+d*.03;M.put(M.x,M.z,F.yaw)}
