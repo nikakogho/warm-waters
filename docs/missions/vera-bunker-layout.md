@@ -61,7 +61,7 @@ Shut on purpose: 89-86, 80-76, 81-84, 73-75, 58/59, 61-69, all toilets but one, 
 Main way: green, yellow (the cell), plant (the switch), beige (control, announcer). Short way: store 101, its side door, room 94, a hole in the wall, the dug passage, room 19, beige. The dug passage's door to the green corridor is bolted on the passage side; chalk arrows lead out through it.
 
 ## Built (exact numbers: ROOMS, DOORS, LINKS, LAMPS in src/world/bunker.js)
-33 enterable rooms besides corridors, locks and the tunnel (before: 14); 2229 m2 of floor without the tunnel (before: 1165). Soldiers below: 11 (before: 9); the two new ones walk the west half of the green corridor and the beige corridor.
+33 enterable rooms besides corridors, locks and the tunnel (before: 14); 2229 m2 of floor without the tunnel (before: 1165). Soldiers below: 11 (before: 9); the two added walk the west half of the green corridor and the beige corridor.
 
 Drawn room by room (src/world/bunkercull.js): only what can be seen through open doorways from the camera's room, and nothing of the park below the first landing. New rooms need no registering: whatever is drawn while `B.room` is set belongs to that room.
 A room's furniture is written once in the coordinates of the first layout and laid down with `place(room, from, to, turn, fn)`.
