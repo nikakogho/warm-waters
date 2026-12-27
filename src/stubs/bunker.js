@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import {FX,hash} from '../world/geo.js';import {buildTextures,L} from '../world/textures.js';import {makeMaterials} from '../world/material.js';import {Batch,Colliders} from '../world/batch.js';import {Scans} from '../world/scans.js';import {Lod} from '../world/lod.js';import {kit} from '../world/kit.js';import {plants} from '../world/nature.js';import {leafTime} from '../core/props.js';
 import {GRASS} from '../world/bunker.js';import {planSheet} from '../world/bunkerplan.js';import {shelter} from '../world/shelter.js';
-const Y=GRASS,X0=-128,X1=124,Z0=-40,Z1=60;
+const Y=GRASS,X0=-128,X1=124,Z0=-40,Z1=84;
 export async function create(ctx){const{scene,renderer,bus}=ctx,V=(x,z,y=Y)=>new THREE.Vector3(x,y,z),ground=()=>Y;
  const nx=FX.x1-FX.x0+1,nz=FX.z1-FX.z0+1,G={nx,nz,H:new Float32Array(nx*nz).fill(Y),near:new Float32Array(nx*nz).fill(9),sd:new Float32Array(nx*nz).fill(9),ground,heightAt:ground,coverPts:[],noTree:[],hides:[],bldAt:()=>null,streamDist:()=>99,roadDist:()=>99,deep:0};
  const mats=makeMaterials(await buildTextures(renderer),ctx,G),B=new Batch({chunk:40}),C=new Colliders(),scan=G.scan=new Scans(ctx),K=kit(G,B,C),W=plants(G,B,C);

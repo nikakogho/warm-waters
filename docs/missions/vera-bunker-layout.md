@@ -20,7 +20,7 @@ Turned by 180 degrees: the plan's east is our west (-x), its north our south (+z
      |58 |C6 |70 |80 |89 |90-91|CK| 93-96 |101 store|
      |C4 | Y |(E)|(-)|(-)| (E) |  |  (E)  |
      | K | E |                 |19|
-     |   | L |  Y33--CP--R8    |C |22 | R3 control  |CN|11 13|  |Filters 1|
+     |   | L |  Y33--CP--R8 |22|C |   | R3 control  |CN|11 13|  |Filters 1|
      | F | L |        R7       |3 |===== C5 BEIGE =================== W (blocked)
      |   | O +==== C2 YELLOW ==|  |9 | R5 | CS      |00| 5 | 3 |
      E   W                     |  |  | R4 |
@@ -33,7 +33,7 @@ Turned by 180 degrees: the plan's east is our west (-x), its north our south (+z
 | C1 green corridor, 83.4 x 2.2 m | x -87..-3.6, z 18..20.2 | length and order [P], width seen about 1.6-1.75, widened for play [G] |
 | C4, the bent arm, 32 m | x -87..-84.8, z 20.2..52 | [P]; the 63 degree bend is squared off to 90 [G] |
 | C6 + C2 yellow corridor, 44 + 36 m | x -69..-66.8; z 62..64.2 | [P]; its slanted middle is squared off [G] |
-| C3 beige north-south 25 m, C5 beige west-east 33 m | x -31..-28.8; z 52.1..54.3 | [P] |
+| C3 beige north-south 25 m, C5 beige west-east 33 m | x -31..-28.8, z 41.3..66.3; x -28.5..4.5, z 52..54.2 | [P] |
 | Duty post R1, bunk room R2 | first block, 6 x 11 m | block [P], use and depth [G] (plan: 6.4 x 7) |
 | 97, 99 and their passage (98 shut) | | [P], bunks [G] |
 | H dolls hall, 6.4 x 14, room 92 | end wall as built | [S][P] |
@@ -59,3 +59,9 @@ Shut on purpose: 89-86, 80-76, 81-84, 73-75, 58/59, 61-69, all toilets but one, 
 
 ## Ways round
 Main way: green, yellow (the cell), plant (the switch), beige (control, announcer). Short way: store 101, its side door, room 94, a hole in the wall, the dug passage, room 19, beige. The dug passage's door to the green corridor is bolted on the passage side; chalk arrows lead out through it.
+
+## Built (exact numbers: ROOMS, DOORS, LINKS, LAMPS in src/world/bunker.js)
+33 enterable rooms besides corridors, locks and the tunnel (before: 14); 2229 m2 of floor without the tunnel (before: 1165). Soldiers below: 11 (before: 9); the two new ones walk the west half of the green corridor and the beige corridor.
+
+Drawn room by room (src/world/bunkercull.js): only what can be seen through open doorways from the camera's room, and nothing of the park below the first landing. New rooms need no registering: whatever is drawn while `B.room` is set belongs to that room.
+A room's furniture is written once in the coordinates of the first layout and laid down with `place(room, from, to, turn, fn)`.
