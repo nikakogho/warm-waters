@@ -19,7 +19,7 @@ z=np.zeros((S,S),np.float32)
 def tunic():
   B,N=rd('m004_body_color'),rd('m004_body_normal');l=lum(B);dark=lum(B)<.33;red=(B[...,0]-B[...,1]>.08)&~(box(0,.835,.245,1)&~dark)&~(box(.755,.835,1,1)&~dark)&~(yy>.88);red=nd.binary_dilation(nd.binary_opening(red),iterations=2)
   hands=(box(0,.84,.245,1)|box(.755,.84,1,1))&~red;legs=box(0,0,.305,.44)|box(.695,0,1,.44);shoe=box(.215,.70,.36,1)&~red|box(.64,.70,.785,1)&~red;cloth=~(red|hands|legs|shoe)
-  red|=box(.466,.450,.536,.492);cloth&=~red
+  red|=box(.466,.450,.536,.492)|box(.462,.955,.538,1);cloth&=~red
   # the check goes, the seams, pockets and folds stay
   b=blur(l,7)/np.maximum(blur(l,40),.02);d=nd.gaussian_filter(N[...,0],1.2,order=(0,1))-nd.gaussian_filter(N[...,1],1.2,order=(1,0));w=.40*np.clip(b,.7,1.2)*np.clip(1-d*2.0,.6,1.2)*(1+.045*noise(.8)+.03*noise(2.5));o=np.where(cloth[...,None],w[...,None],B)
   m=red.astype(np.float32);f=blur(l,2)/np.maximum(blur(l*m,30)/np.maximum(blur(m,30),1e-3),.02);sa=np.clip(blur(m,1.1)*2-1,0,1)[...,None];o=np.where(cloth[...,None]|red[...,None],w[...,None],o);o=o*(1-sa)+sa*np.clip(.78*np.clip(f,.6,1.12),0,1)[...,None]*np.array([.98,.95,.86])

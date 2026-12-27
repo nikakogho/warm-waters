@@ -95,13 +95,13 @@ const officer=(head,parts,{neck,hair,skin,bare=true,c=COAT,cap=0x6b7161,more}={}
 const BELSKY=officer('belsky',['head'],{hair:0x7d746a,more:k=>{onHead(k,()=>G.glasses(k),1.04);G.towel(k)}});
 const LOOK={
  // the Major's adjutant on the bath square is officer8: the towel, his own face
- officer0:officer('lieutenant',['head'],{neck:0xc9997d,bare:false}),
- officer8:officer('lieutenant',['head'],{neck:0xc9997d,more:k=>G.towel(k)}),named_belsky:BELSKY,
- named_sedov:officer('sedov',['head'],{neck:0xc29173,bare:false,hair:0x4a443e}),named_vetrov:officer('vetrov',['head'],{neck:0xcca68f}),named_ostrovoy:officer('ostrovoy',['head','stache'],{hair:0x8a6a48}),
+ officer0:officer('lieutenant',['head'],{neck:0xa27856,bare:false}),
+ officer8:officer('lieutenant',['head'],{neck:0xa27856,more:k=>G.towel(k)}),named_belsky:BELSKY,
+ named_sedov:officer('sedov',['head'],{neck:0x9d7552,bare:false,hair:0x4a443e}),named_vetrov:officer('vetrov',['head'],{neck:0xa8886a}),named_ostrovoy:officer('ostrovoy',['head','stache'],{hair:0x8a6a48}),
  // white sheepskin over a work jacket's cut, fur at the neck, a white hat, no rank to be seen
  named_lyutov:()=>({body:[P('gela',['body'],{top:0xe4dccb,legs:0x2c2f33}),P('lyutov',['head','goatee'],{hair:0x787067})],extras(k){const W=0xe4dccb,F=0xf2ece0;Bd.skirt(k,TUNIC,{c:W,s:S.wool,top:1.02,bottom:.46,flare:.13,pad:.030,split:true});G.belt(k,TUNIC,{c:0x3a2618,pad:.026,s:S.leather,y:1.03,h:.055,buckle:0xb08d4f});furCollar(k,F);G.holster(k);furHat(k,F);gun(k,'pistol')}}),
  // a sergeant: the soldiers' kit, a field cap in place of the helmet
- named_kruchin:()=>({body:[P('nco'),P('kruchin')],extras(k){nape(k,0xc48a70);gun(k,'rifle',{furn:0x34382e})}}),
+ named_kruchin:()=>({body:[P('nco'),P('kruchin')],extras(k){nape(k,0x9f6d4f);gun(k,'rifle',{furn:0x34382e})}}),
  civilian0:()=>({body:[P('otar',['body']),P('gia',['old','oldStache'],{hair:0xa8a299,skin:0xeee9e2})],extras(k){onHead(k,()=>G.flatCap(k,0x5a5348))}}),
  civilian1:()=>({body:[P('zaira',['upper'],{top:0x2f6f78}),P('maro',['head','hair'])],lap:1,extras(k){long(k,0x8a3b3a,{bottom:.36,hose:0x2b2a30,shoe:0x4a2a1c})}}),
  civilian2:()=>({body:[P('zaira',['upper','head'],{top:0x6b4a78,hair:0x8a847c})],lap:1,extras(k){long(k,0x35405e);onHead(k,()=>G.headscarf(k,{c:0x2c7f7c}),.98)}}),
