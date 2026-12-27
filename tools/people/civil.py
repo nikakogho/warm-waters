@@ -7,7 +7,7 @@ from scipy import ndimage as nd
 src,out,*only=sys.argv[1:];S=1024
 MEN=dict(legs=[(0,0,.305,.44),(.695,0,1,.44)],hands=[(0,.835,.245,1),(.755,.835,1,1)],shoes=[(.215,.70,.42,1),(.58,.70,.785,1)]);WOM=dict(legs=[(0,.52,.335,1),(.675,.52,1,1)],hands=[(0,0,.20,.275),(.80,0,1,.275)],shoes=[(.14,0,.345,.285),(.655,0,.86,.285)])
 # top / legs: where to read the cloth's own colour, and how far from it still counts; old: strength of painted wrinkles
-SETS={'man':dict(p='sm022',ext='jpg',body=0),'otar':dict(p='m004',**MEN,top=(.40,.1,.6,.3),old=.45),'luka':dict(p='m011',**MEN,top=(.40,.1,.6,.3),far=2.2),'gia':dict(p='m012',**MEN,top=(.40,.2,.6,.4),old=.25),
+SETS={'man':dict(p='sm022',ext='jpg',body=0),'otar':dict(p='m004',**MEN,top=(.40,.1,.6,.3),old=.45,dark=0),'luka':dict(p='m011',**MEN,top=(.40,.1,.6,.3),far=2.2),'gia':dict(p='m012',**MEN,top=(.40,.2,.6,.4),old=.25),
  'gela':dict(p='m106',**MEN,top=(.40,.1,.6,.3),shoes_c=(.23,.15,.10),glove=(.30,.20,.13),boot=[(0,.345,.27,.47),(.73,.345,1,.47)],beard=1),'boy':dict(p='cm001',**MEN,top=(.40,.1,.6,.3)),
  'nanuli':dict(p='f009',**WOM,top=(.42,.1,.6,.3),old=1.,far=.7),'zaira':dict(p='f002',**WOM,top=(.42,.1,.6,.3),old=.5,far=1.5),'maro':dict(p='f016',**WOM,top=(.45,.1,.6,.3),old=.25),'eteri':dict(p='f015',**WOM,top=(.42,.1,.6,.3),old=.9,far=1.6),'tako':dict(p='f007',**WOM,top=(.42,.1,.6,.28),far=1.6)}
 lum=lambda c:c@np.array([.3,.59,.11],np.float32);blur=lambda a,s:nd.gaussian_filter(a,(s,s)+(0,)*(a.ndim-2));lin=lambda c:np.where(c<=.04045,c/12.92,((c+.055)/1.055)**2.4)
@@ -41,7 +41,8 @@ def hairmask(H,o):
   if o.get('tail',1) and o['p'][0]=='f':d|=((boxes([(.225,.62,1,1)])&(blur(lum(H),2)<.42)) if o['p']!='f015' else boxes([(.225,.705,1,1)]))&(((xx-.263)/.10)**2+((yy-.935)/.09)**2>1) # tail or bun
   if o['p']=='f015':d|=boxes([(0,0,.20,.50),(.80,0,1,.50)])
   if o['p']=='f009':d|=nd.binary_dilation((yy>.36)&(yy<.66)&(np.abs(xx-.5)>.26)&(blur(lum(H),1)<np.median(lum(H)[sk])*.78),iterations=2)&~boxes([(.205,.28,.30,.42),(.70,.28,.795,.42)]) # wisps on the neck
-  brow=(blur(lum(H),1)<np.median(lum(H)[sk])*.80)&boxes([(.38,.228,.468,.268),(.532,.228,.62,.268)]);m=np.maximum(nd.gaussian_filter(d.astype(np.float32),2.5),nd.gaussian_filter(brow.astype(np.float32),1.5)*.5)
+  ls=np.median(lum(H)[sk]);dist=nd.distance_transform_edt(d);bh=blur(H,1.2);red=(bh[...,0]-bh[...,2])/(lum(bh)+.02);rs=np.median(red[sk]);keep=np.clip((ls*.86-lum(bh))/(ls*.28),0,1) if o.get('dark',1) else np.clip((rs*.80-red)/(rs*.35),0,1);keep=1-(1-keep)*np.clip((75-dist)/35,0,1) # between the first hairs the skin stays skin
+  brow=(blur(lum(H),1)<np.median(lum(H)[sk])*.80)&boxes([(.38,.228,.468,.268),(.532,.228,.62,.268)]);m=np.maximum(nd.gaussian_filter(d.astype(np.float32),2.5)*keep,nd.gaussian_filter(brow.astype(np.float32),1.5)*.5)
   if o.get('beard'):m=np.maximum(m,nd.gaussian_filter((((xx-.5)/.21)**2+((yy-.45)/.12)**2<1).astype(np.float32),8)*np.clip((.30-(H[...,0]-H[...,2]))*8,0,1)*(yy>.36))
   return np.clip(m,0,1)
 def save(a,n,q=90,size=None):
