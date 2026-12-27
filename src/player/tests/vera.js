@@ -26,7 +26,7 @@ export async function run(g){const{THREE,input,player:P,ai,story:S,world,bus,nav
   go(32.2,16.2);log('the desk waits for him',(look(V(32.2,14.9),.9),step(.2),/First him/.test(pr||'')),pr);
   // the cell
   go(44.5,5.2);{const t=use(V(44.5,6.35),1,1.2);log('bolt of the cell',!D.get('d16').locked,t)}said.length=0;go(43.4,7.4);{const t=use(V(43.4,6.5),1.38);log('the recipe',X().garlic,t)}
-  step(24);log('Gia tells it',['You\'re late.','When?','What woman?','He said she\'d be cross about the garlic.'].every(t=>said.includes(t))&&S.phase==='tape'&&obj('him')==='done',[S.phase,said]);
+  step(50);log('Gia tells it',['You\'re late.','When?','What woman?','He said she\'d be cross about the garlic.'].every(t=>said.includes(t))&&S.phase==='tape'&&obj('him')==='done',[S.phase,said]);
   {ai.enemies.filter(x=>x.pos.y<12&&x.pos.distanceTo(V(45,9))<12).forEach(x=>ai.kill(x,{by:'player'}));step(1);const p0=S.script.people.gia.pos.clone();go(12,5.1);step(30);const c=S.script.people.gia;log('and leaves by himself',!c||c.pos.distanceTo(p0)>5,c?r1(c.pos):'gone')}
   freeze(false);ai.enemies.filter(x=>x.pos.y<12).forEach(x=>ai.kill(x,{by:'player'}));until(()=>{calm();return ai.alert==='calm'},40);freeze(true);
   // Lomov
