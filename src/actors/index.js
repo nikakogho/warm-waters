@@ -2,13 +2,15 @@
 //  spawn(type,{look,variant,seat}) -> actor. play(): idle aim lower fire reload hit alert point salute sit stand surrender takedown throw talk cheer
 //  toast valve flag wave panic bound. play('hit',{dir,part}) reacts by direction. play('aim') raises the gun, aimAt(p) turns head+torso to p.
 import * as THREE from 'three';
-import {Kit,charMaterial} from './kit.js';import {bindScans} from './cloth.js';import {resolved as resolve,resetSerial} from './types.js';import {B,NB} from './bones.js';import {Rig} from './rig.js';import {Ragdoll} from './ragdoll.js';import {rot} from './vmath.js';import {loadPeople,hasBody,bodyMaterial,withBody} from './people.js';
+import {Kit,charMaterial} from './kit.js';import {bindScans} from './cloth.js';import {resolved as resolve,resetSerial} from './types.js';import {B,NB,RX} from './bones.js';import {Rig} from './rig.js';import {Ragdoll} from './ragdoll.js';import {rot} from './vmath.js';import {loadPeople,hasBody,bodyMaterials,withBody,shoulders} from './people.js';
+import {missions} from '../missions/index.js';
 const geoCache=new Map();
-const geometry=(key,spec,lod)=>{const k=key+'|'+lod;let g=geoCache.get(k);if(!g){const kit=new Kit({lod}),b=spec.body&&hasBody(spec.body);(b?spec.extras:spec.build)(kit);g=kit.build();if(b)g=withBody(g,spec.body,lod);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.5);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1.2,-.3,-1.2),new THREE.Vector3(1.2,2.2,1.2));geoCache.set(k,g)}return g};
+const geometry=(key,spec,lod)=>{const k=key+'|'+lod;let g=geoCache.get(k);if(!g){const kit=new Kit({lod}),b=hasBody(spec.body);(b?spec.extras:spec.build)(kit);g=kit.build();if(b)g=withBody(g,spec.body,lod);g.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.5);g.boundingBox=new THREE.Box3(new THREE.Vector3(-1.2,-.3,-1.2),new THREE.Vector3(1.2,2.2,1.2));geoCache.set(k,g)}return g};
 class Palette extends THREE.Skeleton{constructor(){const b=new Array(NB).fill(null).map(()=>null);super(b,b.map(()=>new THREE.Matrix4()));this.dirty=true;this.computeBoneTexture()}update(){if(this.dirty){this.boneTexture.needsUpdate=true;this.dirty=false}}}
 export async function create(ctx){
- await loadPeople();const matFor=s=>s.body&&hasBody(s.body)?[mat,bodyMaterial(s.body,s.skin||0)]:mat;
- bindScans(ctx.mats);const mat=charMaterial(),actors=new Set(),tmp=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0),org=new THREE.Vector3(),camP=new THREE.Vector3(),sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),pm=new THREE.Matrix4(),t4=new Float32Array(4);const warmS=new Map();let frame=0,warmG=null,warmN=0;
+ // only the bodies that the missions of this map need (`people` in src/missions); the page reloads for another map
+ const M=ctx.gym||/[?&]gym/.test(location.search)?[]:missions.filter(m=>m.map===ctx.mission?.map);await loadPeople(M.length&&M.every(m=>m.people)?[...new Set(M.flatMap(m=>m.people))]:undefined);const matFor=s=>hasBody(s.body)?[mat,...bodyMaterials(s.body,s.skin||0)]:mat;
+ bindScans(ctx.mats);const mat=charMaterial(),actors=new Set(),tmp=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0),org=new THREE.Vector3(),camP=new THREE.Vector3(),sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),pm=new THREE.Matrix4(),t4=new Float32Array(4),bq=new THREE.Quaternion(),bm=new THREE.Matrix4();const warmS=new Map();let frame=0,warmG=null,warmN=0;
  const ground=(x,y,z)=>{const h=ctx.physics.raycast(org.set(x,y+.55,z),down,1.2);return h&&h.normal.y>.5?h.point.y:y};
  // see-through silhouette: only where something nearer hides the person (GREATER depth), drawn before the actors themselves
  const sils=new Map(),silMat=c=>{const k=new THREE.Color(c).getHex();let m=sils.get(k);if(!m){m=new THREE.MeshBasicMaterial({color:k,depthTest:true,depthWrite:false,depthFunc:THREE.GreaterDepth,blending:THREE.CustomBlending,blendSrc:THREE.SrcAlphaFactor,blendDst:THREE.OneMinusSrcAlphaFactor,opacity:.62,fog:false,toneMapped:false});
@@ -16,7 +18,7 @@ export async function create(ctx){
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vNv;varying vec3 vVv;').replace('#include <opaque_fragment>','#include <opaque_fragment>\nfloat rim=1.-abs(dot(normalize(vNv),normalize(vVv)));gl_FragColor=vec4(outgoingLight*(.65+rim*1.1),mix(.28,.95,smoothstep(.25,.85,rim)));')};
    sils.set(k,m)}return m};
  class Actor{
-  constructor(type,opts){const{key,spec}=resolve(type,opts);this.type=type;this.key=key;this.spec=spec;this.scale=spec.scale||1;this.root=new THREE.Group();this.root.name='actor:'+key;this.root.rotation.order='YXZ';this.pal=new Palette();spec.officer=key.startsWith('officer')||key==='named_belsky'||key==='named_lyutov';
+  constructor(type,opts){const{key,spec}=resolve(type,opts);this.type=type;this.key=key;this.spec=spec;this.scale=spec.scale||1;this.root=new THREE.Group();this.root.name='actor:'+key;this.root.rotation.order='YXZ';this.pal=new Palette();if(hasBody(spec.body))spec.shX=shoulders(spec.body)??spec.shX;spec.officer=key.startsWith('officer')||key==='named_belsky'||key==='named_lyutov';
    this.rig=new Rig(spec,this.pal.boneMatrices);this.rig.seat=opts?.seat;this.lod=1;this.geos=[null,null,null];this.mesh=new THREE.SkinnedMesh(this.geo(1),matFor(spec));const m=this.mesh;m.bindMode=THREE.DetachedBindMode;m.bind(this.pal,new THREE.Matrix4());m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);m.boundingBox=this.geo(1).boundingBox;m.castShadow=true;m.receiveShadow=true;m.renderOrder=1;m.scale.setScalar(this.scale);m.raycast=()=>{};
    this.root.add(m);ctx.scene.add(this.root);this.dead=false;this.skip=0;this.acc=0;this.t=0;const hv=key.startsWith('heavy'),r=hv?1.3:1;
    const Z=(part,r)=>({part,a:new THREE.Vector3(),b:new THREE.Vector3(),r}),s=this.scale;this.zones=[{part:'head',c:new THREE.Vector3(),r:(hv?.145:.128)*s},Z('body',.20*s*r),Z('body',.175*s*r),Z('legs',.095*s*r),Z('legs',.095*s*r),Z('legs',.07*s*r),Z('legs',.07*s*r),Z('arms',.065*s*r),Z('arms',.065*s*r),Z('arms',.055*s*r),Z('arms',.055*s*r)];actors.add(this);this.rig.dt=0;this.rig.snap=true;this.posed=false}
@@ -28,6 +30,8 @@ export async function create(ctx){
   // bone-local point -> world
   world(b,x,y,z,out){const r=this.rig,q=r.X;rot(t4,0,r.Q,b*4,x,y,z);out.set(t4[0]+q[b*3],t4[1]+q[b*3+1],t4[2]+q[b*3+2]).multiplyScalar(this.scale);const R=this.root;if(R.rotation.x||R.rotation.z||R.parent!==ctx.scene||R.scale.x!==1){R.updateWorldMatrix(true,false);return out.applyMatrix4(R.matrixWorld)}
    const S=Math.sin(R.rotation.y),C=Math.cos(R.rotation.y),X=out.x,Z=out.z;out.x=X*C+Z*S+R.position.x;out.z=-X*S+Z*C+R.position.z;out.y+=R.position.y;return out}
+  // world transform of a bone: put things in a hand or on a head with it. Local space = rest pose around that joint
+  bone(b,out=new THREE.Matrix4()){const q=this.rig.Q,r=this.root;this.pose();out.makeRotationFromQuaternion(bq.set(q[b*4],q[b*4+1],q[b*4+2],q[b*4+3]));out.setPosition(this.rig.X[b*3],this.rig.X[b*3+1],this.rig.X[b*3+2]);r.updateWorldMatrix(true,false);return out.premultiply(bm.makeScale(this.scale,this.scale,this.scale)).premultiply(r.matrixWorld)}
   muzzle(out=new THREE.Vector3()){this.pose();const g=this.rig.gun;return g&&this.rig.weaponVis?this.world(B.weapon,g.muzzle[0],g.muzzle[1],g.muzzle[2],out):this.world(B.chest,.1,.1,-.4,out)}
   head(out=new THREE.Vector3()){this.pose();return this.world(B.head,0,.095,-.01,out)}
   hand(left=false,out=new THREE.Vector3()){this.pose();return this.world(left?B.handL:B.handR,0,-.08,0,out)}
@@ -43,7 +47,9 @@ export async function create(ctx){
    this.acc+=dt;const every=vis?(d<40?1:d<90?2:3):(d<12?2:4);if(this.posed&&(frame+this.skip)%every)return;const h=Math.min(this.acc,.12);this.acc=0;if(this.dead){if(this.rag.update(h))this.pal.dirty=true;return}
    this.rig.dt=h;this.rig.update(h,r,ground,d>40);this.posed=true;this.pal.dirty=true}}
  let serial=0;
- const api={list:actors,material:mat,spawn(type='civilian',opts={}){const a=new Actor(type,opts||{});a.skip=serial++;return a},
+ const api={list:actors,material:mat,
+  // a loose thing made with the clothing kit, e.g. a cap that is taken off; authored in rest space, origin moved to joint `b`
+  piece(fn,b=0){const k=new Kit({lod:0});fn(k);const g=k.build({ao:false});g.translate(-RX[b*3],-RX[b*3+1],-RX[b*3+2]);const m=new THREE.Mesh(g,mat);m.castShadow=m.receiveShadow=true;return m},spawn(type='civilian',opts={}){const a=new Actor(type,opts||{});a.skip=serial++;return a},
   // build geometry ahead of time so the first spawn does not hitch
   init(){for(const[t,v]of[['rifleman',4],['heavy',1],['sniper',1],['officer',1],['captive',3],['hero',1]])for(let i=0;i<v;i++){const r=resolve(t,{variant:i});for(const l of t==='captive'||t==='hero'?[2,1]:[2,1,0]){geometry(r.key,r.spec,l);warmS.set(r.key,r.spec)}}
    // draw every prebuilt body once behind the loading screen, below ground: the first soldiers then appear without a freeze

@@ -1,6 +1,7 @@
 // Composed shots: camera moves + staging. Marker-relative, so they survive level changes; vantage() finds a clear camera position.
 import * as THREE from 'three';
-import * as P from './setdress.js';import {veraShots} from './verashots.js';
+import * as P from './setdress.js';import {B} from '../actors/bones.js';const CUP=[-.050,-.080,-.010]; // in the right fist
+import {veraShots} from './verashots.js';
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),ease=t=>t*t*(3-2*t),cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),io=t=>ease(cl(t)),lerp=THREE.MathUtils.lerp;
 export const face=(from,to)=>Math.atan2(-(to.x-from.x),-(to.z-from.z));
 export function createShots(ctx,cine,D){
@@ -68,9 +69,11 @@ export function createShots(ctx,cine,D){
   update(t){const w=this.v?.userData.wheel;if(w)w.rotation.z=-ease(cl(t/3))*2.4;D.steam=1+1.6*io((t-2.6)/2.5)}};
  S.supra={enter(){const f=flag(),p=flat(V(f.x,f.y,f.z),2.2,14);D.focus=p;D.focusExt=30;const cam=vantage(p.clone().add(V(0,1.3,0)),325,5.2,.4),fw=p.clone().sub(cam).setY(0).normalize(),r=V(-fw.z,0,fw.x),yaw=face(p,cam),at=(a,b)=>{const q=p.clone().addScaledVector(r,a).addScaledVector(fw,b);q.y=gy(q.x,q.z,p.y+2.2);return q};
    const t=D.prop(P.supra());t.position.copy(at(0,0));t.rotation.y=yaw;const sp=(type,look,a,b,anim,to)=>{const q=at(a,b),x=D.spawn(type,{look},q,face(q,to||cam));x.setWeaponVisible?.(false);x.play?.(anim);return x};const mid=at(0,0);
-   sp('captive','otar',.1,1.05,'toast');sp('captive','zaira',-1.55,.35,'cheer',mid);sp('captive','luka',1.6,.45,'talk',mid);sp('rebel','nanuli',-.85,1.25,'idle',mid);const h=sp('hero','tako',1.05,-.95,'idle',mid);h.play?.('sit');
+   this.o=sp('captive','otar',.1,1.05,'toast');this.cup=D.prop(P.cup());sp('captive','zaira',-1.55,.35,'cheer',mid);sp('captive','luka',1.6,.45,'talk',mid);sp('rebel','nanuli',-.85,1.25,'idle',mid);const h=sp('hero','tako',1.05,-.95,'idle',mid);h.play?.('sit');
    const c=D.prop(P.crate());c.position.copy(at(1.05,-.95));c.rotation.y=face(at(1.05,-.95),mid);
-   this.cam=path([[0,cam.clone().addScaledVector(r,-.8),p.clone().add(V(0,1.1,0)),46],[1,cam.clone().addScaledVector(r,.4).addScaledVector(fw,.8),p.clone().add(V(0,1.35,0)),40]])},exit(){D.steam=1.8}};
+   this.cam=path([[0,cam.clone().addScaledVector(r,-.8),p.clone().add(V(0,1.1,0)),46],[1,cam.clone().addScaledVector(r,.4).addScaledVector(fw,.8),p.clone().add(V(0,1.35,0)),40]])},
+  // the cup stays upright in his fist and tips when he drinks
+  update(){const o=this.o,c=this.cup;if(!o)return;c.position.set(...CUP).applyMatrix4(o.bone(B.handR));const t=o.rig.clip?o.rig.clipT:0,d=cl((t-5.3)/.5)*(1-cl((t-6.3)/.5));c.rotation.set(.9*d,o.root.rotation.y,0,'YXZ')},exit(){D.steam=1.8}};
  S.bridge={enter(){D.focus=V(-10,0,-180);D.focusExt=120;const h=this.h=D.prop(P.headlights());h.rotation.y=Math.atan2(.865,-.5);
    this.cam=path([[0,V(-46,17,-172),V(-28,1,-262),46],[1,V(-62,30,-128),V(-10,4,-300),50]])},update(t){const s=14*(1-ease(cl(t/2.6)));this.h.position.set(-36+.865*s,W.bridgeY??-3.2,-263.8-.5*s)}};
 

@@ -4,7 +4,9 @@ export const lerpW=(...st)=>y=>{for(let i=0;i<st.length-1;i++){const[a,A]=st[i],
 const tw=lerpW([.99,B.hips],[1.10,B.spine],[1.27,B.chest]);export const torsoW=(x,y)=>tw(y);
 // base torso section at height y -> {rx,rf,rb,z,n}
 const T=[[.84,.160,.104,.124,0],[.92,.171,.110,.133,0],[1.0,.162,.106,.115,0],[1.08,.152,.104,.103,0],[1.16,.158,.111,.106,0],[1.25,.171,.122,.118,0],[1.33,.175,.121,.124,.002],[1.39,.173,.110,.124,.006],[1.43,.160,.092,.113,.010],[1.462,.132,.076,.096,.013],[1.487,.092,.063,.077,.015]];
-export function section(y,d={},pad=0){let i=0;while(i<T.length-2&&T[i+1][0]<y)i++;const a=T[i],b=T[i+1],t=Math.max(0,Math.min(1,(y-a[0])/(b[0]-a[0]))),v=a.map((q,j)=>q+(b[j]-q)*t);
+// measured over the jacket of the imported man (assets/people/man.bin), for what is worn over it: {T:MAN}
+export const MAN=[[.84,.212,.168,.134,0],[.92,.207,.169,.134,0],[1.0,.196,.166,.142,0],[1.08,.188,.157,.148,0],[1.16,.183,.149,.147,0],[1.25,.178,.139,.146,0],[1.33,.172,.124,.146,0],[1.39,.180,.103,.139,0],[1.43,.186,.092,.128,0],[1.462,.170,.074,.114,0],[1.487,.12,.07,.105,0]];
+export function section(y,d={},pad=0){const Q=d.T||T;let i=0;while(i<Q.length-2&&Q[i+1][0]<y)i++;const a=Q[i],b=Q[i+1],t=Math.max(0,Math.min(1,(y-a[0])/(b[0]-a[0]))),v=a.map((q,j)=>q+(b[j]-q)*t);
  const G=(c,s)=>Math.exp(-((y-c)**2)/(2*s*s)),wa=1+((d.wa??1)-1)*G(1.08,.09),ch=1+((d.ch??1)-1)*G(1.3,.13),hi=1+((d.hi??1)-1)*G(.92,.1),sh=1+((d.sh??1)-1)*G(1.42,.08);
  let rx=v[1]*wa*ch*hi*sh,rf=v[2]*wa*ch*hi,rb=v[3]*(1+((d.wa??1)-1)*.6*G(1.08,.09))*ch*hi;rf+=(d.belly||0)*G(1.07,.085);if(d.fem){rf+=.026*d.fem*G(1.285,.045);rb+=.010*G(.92,.06)}
  if(d.fem)rx-=.012*d.fem*G(1.10,.07)+.008*d.fem*G(1.36,.06);return{y,rx:rx+pad,rf:rf+pad,rb:rb+pad,z:v[4],n:2.35}}

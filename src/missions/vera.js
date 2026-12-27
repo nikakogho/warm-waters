@@ -1,7 +1,7 @@
 // Mission "Lamp Nine": Vera Park in the afternoon, the shelter below it, one tape. Text: story/vera.js; spoken lines: story/voices/vera.js; its scenes: story/veraplay.js.
 // The men in the shelter, the cameras and the rounds of the two guards belong to the map (world/shelter.js, world/vera.js).
 import {vera as text} from '../story/vera.js';import {veraplay} from '../story/veraplay.js';
-export default{id:'vera',title:'Lamp Nine',ka:'მეცხრე ნათურა',map:'vera',notes:true,script:veraplay, // notes: the orders are Tako's own, in pencil
+export default{id:'vera',title:'Lamp Nine',ka:'მეცხრე ნათურა',map:'vera',people:['rifleman','man'],notes:true,script:veraplay, // notes: the orders are Tako's own, in pencil
  spawn:{at:[-60.2,-42.6],look:[0,19]},exit:[2.4,24],
  enemies:[
   {id:'walk1',type:'rifleman',at:[9.2,13.2],look:[-7,11]},{id:'walk2',type:'rifleman',at:[-100,-7],look:[-90,5]},

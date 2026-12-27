@@ -140,7 +140,8 @@ export class Rig{
   this.skirts();this.palette()}
  skirts(){const Q=this.Q,X=this.X; // tails follow the most forward / most backward thigh, in hips space
   let mxA=-9,mnA=9;for(const T of[B.thighR,B.thighL]){unrot(t3,24,Q,0,X[(T+1)*3]-X[T*3],X[(T+1)*3+1]-X[T*3+1],X[(T+1)*3+2]-X[T*3+2]);const a=atan2(-t3[26],-t3[25]);mxA=max(mxA,a);mnA=min(mnA,a)}
-  this.set(B.skirtF,cl(mxA*.92,-.05,1.6),0,0);this.set(B.skirtB,cl(mnA*.85,-1.2,mxA>1?1.0:.05),0,0)}
+  const fr=mxA*(.58+.34*cl((mxA-.55)/.6,0,1)); // cloth hangs from the knee: only a seated thigh carries all of it
+  this.set(B.skirtF,cl(fr,-.05,1.6),0,0);this.set(B.skirtB,cl(mnA*.85,-1.2,mxA>1?1.0:.05),0,0)}
  palette(){const o=this.out,Q=this.Q,X=this.X;for(let b=0;b<NB;b++){const q=b*4,x=Q[q],y=Q[q+1],z=Q[q+2],w=Q[q+3],k=b*16;let s=1;if(b===B.weapon)s=this.weaponVis&&!this.gunGone?1:0;else if(b===B.mag)s=this.weaponVis&&!this.gunGone&&!this.magOut?1:0;
    const xx=2*x*x,yy=2*y*y,zz=2*z*z,xy=2*x*y,xz=2*x*z,yz=2*y*z,wx=2*w*x,wy=2*w*y,wz=2*w*z,a0=(1-yy-zz)*s,a1=(xy+wz)*s,a2=(xz-wy)*s,b0=(xy-wz)*s,b1=(1-xx-zz)*s,b2=(yz+wx)*s,c0=(xz+wy)*s,c1=(yz-wx)*s,c2=(1-xx-yy)*s,rx=RX[b*3],ry=RX[b*3+1],rz=RX[b*3+2];
    o[k]=a0;o[k+1]=a1;o[k+2]=a2;o[k+3]=0;o[k+4]=b0;o[k+5]=b1;o[k+6]=b2;o[k+7]=0;o[k+8]=c0;o[k+9]=c1;o[k+10]=c2;o[k+11]=0;o[k+12]=X[b*3]-(a0*rx+b0*ry+c0*rz);o[k+13]=X[b*3+1]-(a1*rx+b1*ry+c1*rz);o[k+14]=X[b*3+2]-(a2*rx+b2*ry+c2*rz);o[k+15]=1}}

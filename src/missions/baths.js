@@ -1,6 +1,6 @@
 // Mission 1, "Warm Water": the bath quarter at dawn. Written text: story/data.js (baths) and story/lines.js.
 import {baths as text} from '../story/data.js';import {RADIO,PLACES,PA,PA_ALARM,TALK,RANKS} from '../story/lines.js';
-export default{id:'baths',title:'Warm Water',ka:'თბილი წყალი',map:'abanotubani',
+export default{id:'baths',title:'Warm Water',ka:'თბილი წყალი',map:'abanotubani',people:['rifleman','man'],
  // ---- placements. at, look, patrol: [x,z] in metres or the name of a spot of the map (world/level.js); height comes from the ground
  spawn:{at:[-118.7,21.2],look:[-2,8]},exit:[-9.5,14],
  enemies:[

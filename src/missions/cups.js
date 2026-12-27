@@ -1,6 +1,6 @@
 // Mission "Two Cups": Nanuli's kitchen, at night. Written text: story/cups.js. The house: world/cups.js. What happens in it, step by step: story/cups-play.js (stages of type "event" end when it says so).
 import {cups as text,RANKS} from '../story/cups.js';
-export default{id:'cups',title:'Two Cups',ka:'ორი ჭიქა',map:'cups',
+export default{id:'cups',title:'Two Cups',ka:'ორი ჭიქა',map:'cups',people:['rifleman'],
  loadout:{weapons:['ak','pistol'],throwables:{grenade:1,molotov:0},mines:0},
  objectives:[{id:'home',type:'event',text:'Go home to Nanuli: over the roofs, down the ladder'},{id:'table',type:'event',text:'Sit down with her'},{id:'knife',type:'event',text:'Take the knife from her. Do not hurt her'},{id:'arms',type:'event',text:'Pick up your guns'},{id:'away',type:'event',text:'Get out of the house: the passage to the street'}],
  side:{},

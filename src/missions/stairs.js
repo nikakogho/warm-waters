@@ -1,6 +1,6 @@
 // Mission 2, "The Stairs": Sololaki in the last dark hour, three weeks after the baths. Written text: story/stairs.js.
 import {stairs as text,RADIO,PLACES,PA,PA_ALARM,TALK,RANKS} from '../story/stairs.js';
-export default{id:'stairs',title:'The Stairs',ka:'კიბე',map:'sololaki',
+export default{id:'stairs',title:'The Stairs',ka:'კიბე',map:'sololaki',people:['rifleman','man'],
  // ---- placements: [x,z] in metres, [x,z,height] or the name of a spot of the map
  spawn:{at:[-464,-131.5],look:[-457,-119]},exit:[-452,-128.5],
  enemies:[

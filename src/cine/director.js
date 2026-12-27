@@ -46,5 +46,5 @@ export function createDirector(ctx,cine){
   // Test hook: show shot `id` at normalised time t (0..1). Holds that frame until the state changes.
   frame(id,t=.5){D.stop();S??=createShots(ctx,cine,D);const all=[...['watch1','watch2','watch3'].flatMap(k=>ctx.story?.data?.[k]?D.build(k).map(s=>[s,k]):[]),...D.build('intro').map(s=>[s,'intro']),...D.build('outro').map(s=>[s,'outro']),[{...S.shots.menu,id:'menu',seconds:60},'menu']],f=all.find(a=>a[0].id===id);if(!f)return'unknown shot; have '+all.map(a=>a[0].id);
    seq=[f[0]];mode=f[1];D.playing=true;i=0;ctx.weapons?.setHidden?.(true);D.hideEnemies(mode!=='menu');entered=f[0];f[0].enter?.(f[0]);const h=1/15,end=f[0].seconds*Math.min(t,.999);T=0;
-   for(;T<end;T+=h){f[0].update?.(T,h,D);if(end-T<2.5||T<.5)ctx.actors.update?.(h,h)}elapsed=T;f[0].update?.(T,h,D);D.pose(f[0],T);D.playing=true;seq[0].lines=[];const c=cam.position;return{id,t,cam:[c.x,c.y,c.z].map(n=>+n.toFixed(2)),clear:+(ctx.physics.bvh?.closestPointToPoint(c)?.distance??-1).toFixed(2)}}};
+   for(;T<end;T+=h){f[0].update?.(T,h,D);if(end-T<6||T<.5)ctx.actors.update?.(h,h)}elapsed=T;f[0].update?.(T,h,D);D.pose(f[0],T);D.playing=true;seq[0].lines=[];const c=cam.position;return{id,t,cam:[c.x,c.y,c.z].map(n=>+n.toFixed(2)),clear:+(ctx.physics.bvh?.closestPointToPoint(c)?.distance??-1).toFixed(2)}}};
  return D}

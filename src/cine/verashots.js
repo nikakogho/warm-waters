@@ -1,7 +1,8 @@
 // Shots of "Lamp Nine" that are not in the park: three silent looks at the city while the tape plays, and the street of the next mission.
 // Each is a small set built when its shot starts, far above the map where nothing else is, and taken away after it. Shot data: story/vera.js.
 import * as THREE from 'three';
-import {Batch,shade} from '../world/batch.js';import {L} from '../world/textures.js';import {hash} from '../world/geo.js';
+import {Batch,shade} from '../world/batch.js';import {L} from '../world/textures.js';import {hash} from '../world/geo.js';import {flatCap} from '../actors/gear.js';import {onHead} from '../actors/types.js';import {HATOFF} from '../actors/poses.js';import {B} from '../actors/bones.js';
+const HEAD=B.head,HAND=B.handR;
 const V=(x,y,z)=>new THREE.Vector3(x,y,z),Y=330,io=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 export function veraShots(S,ctx,D){const mats=ctx.world.mats;
  const set=(fn)=>{const g=new THREE.Group(),B=new Batch({chunk:0,name:'set'});B.at(0,Y,0,0,()=>fn(B));for(const m of B.build(null,mats))g.add(m);ctx.scene.add(g);return g},strike=g=>{if(!g)return;ctx.scene.remove(g);g.traverse(m=>{if(m.isMesh){m.geometry.dispose();if(m.userData.own)m.material.dispose()}})};
@@ -12,13 +13,11 @@ export function veraShots(S,ctx,D){const mats=ctx.world.mats;
  // brick domes behind, a dozen people standing where they stopped. The old man takes off his cap; both hands are bandaged
  S.verasquare={enter(){this.g=both(P(0,1.4,0),set(B=>{B.box(0,-.2,-4,60,.2,40,L.cobble,0xd8ccb8);for(const[x,z,r]of[[-5.5,-9,2.6],[1.2,-11,3.1],[7.6,-9.4,2.5],[13,-13,3]]){B.cyl(x,0,z,r*1.02,1,20,L.brick,0xe0b090);B.lathe(x,1,z,[[r,0],[r*.92,r*.4],[r*.68,r*.74],[r*.34,r*.94],[.3,r]],22,L.brickDome,0xe6b48a);B.cyl(x,1+r,z,.32,.5,10,L.brick,0xd8a888)}
     for(let i=0;i<6;i++){const x=-22+i*9,h=8+hash(i,3)*4;B.box(x,0,-21,8.8,h,6,L.plasterWorn,[0xe8cfa4,0xd8b0a0,0xc8d0c0][i%3]);for(let f=0;f<3;f++)for(let k=0;k<3;k++)B.card([x-3+k*2.6,1.2+f*2.7,-17.98],[x-1.9+k*2.6,1.2+f*2.7,-17.98],[x-1.9+k*2.6,2.9+f*2.7,-17.98],[x-3+k*2.6,2.9+f*2.7,-17.98],L.window,0xb0bcc0);B.box(x,h,-21,9.4,.3,6.8,L.tin,0x9a5a44)}}));
-   const o=this.o=man('captive',{look:'otar'},0,0,0,Math.PI-.25);[[-2.4,-2.2,0],[2.6,-1.6,1],[-4.4,-3.8,2],[4.6,-3.4,3],[1.1,-4.6,4],[-1.2,-5.2,5]].forEach(([x,z,v],i)=>man('civilian',{variant:v},x,0,z,Math.PI+(hash(i,8)-.5)*.5));
-   const cap=this.cap=new THREE.Group(),c=plain(new THREE.SphereGeometry(.125,20,8,0,6.3,0,1.45),0x3a3630);c.scale.set(1,.52,1.1);cap.add(c);const br=plain(new THREE.CylinderGeometry(.075,.075,.012,16,1,false,-1.57,3.14),0x322e28);br.scale.set(1.25,1,1);br.position.set(0,.005,-.1);br.rotation.y=Math.PI;cap.add(br);ctx.scene.add(cap);
-   this.w=[false,true].map(l=>{const m=plain(new THREE.CylinderGeometry(.052,.046,.12,12),0xe8e0d0,{roughness:1});ctx.scene.add(m);return m});this.s=0;this.off=0;this.cam=glide([P(-.35,1.5,2.5),P(0,1.45,0)],[P(.15,1.42,1.9),P(0,1.36,0)],38,34)},
-  update(t,dt){const o=this.o,h=o.head(V(0,0,0)),r=o.hand(false,V(0,0,0)),yaw=o.root.rotation.y,q=V(0,0,0);if(t>.5&&!this.s){this.s=1;o.play('salute')}
-   if(t>1.35)this.off=1;const u=io((t-1.35)/.35);q.copy(h);q.y+=.075;if(this.off){const d=r.clone();d.y+=.02;q.lerp(d,u)}this.cap.position.copy(q);this.cap.rotation.set(-u*1.1,yaw,u*.5);
-   this.w.forEach((m,i)=>{const a=o.hand(!!i,V(0,0,0)),b=o.world(i?16:9,0,-.2,0,V(0,0,0));m.position.copy(a).lerp(b,.28);m.quaternion.setFromUnitVectors(V(0,1,0),b.sub(a).normalize())})},
-  exit(){strike(this.g);for(const m of[this.cap,...this.w])strike(m)}};
+   const o=this.o=man('captive',{look:'otarhands'},0,0,0,Math.PI-.25);[[-2.4,-2.2,0],[2.6,-1.6,1],[-4.4,-3.8,2],[4.6,-3.4,3],[1.1,-4.6,4],[-1.2,-5.2,5]].forEach(([x,z,v],i)=>man('civilian',{variant:v},x,0,z,Math.PI+(hash(i,8)-.5)*.5));
+   const cap=this.cap=ctx.actors.piece(k=>onHead(k,()=>flatCap(k,0x3a3630)),HEAD);cap.matrixAutoUpdate=false;ctx.scene.add(cap);this.s=0;this.rel=null;this.cam=glide([P(-.35,1.5,2.5),P(0,1.45,0)],[P(.15,1.42,1.9),P(0,1.36,0)],38,34)},
+  // on his head until the hand has it; from then on it is held exactly as it was gripped
+  update(t){const o=this.o;if(t>.5&&!this.s){this.s=1;o.play('hatoff')}const on=!this.s||o.rig.clipT<HATOFF;if(on)o.bone(HEAD,this.cap.matrix);else{const h=o.bone(HAND);this.rel??=h.clone().invert().multiply(o.bone(HEAD));this.cap.matrix.multiplyMatrices(h,this.rel)}},
+  exit(){strike(this.g);ctx.scene.remove(this.cap);this.cap.geometry.dispose()}};
  // a landing between two flights; the neighbours have come out and stand on the steps
  S.verastair={enter(){this.g=both(P(0,1.6,-2),set(B=>{const W=0xcfd4c0,G=0x7f9a88;B.box(0,-.2,0,3.6,.2,6,L.concrete,0xb8b2a4);B.box(0,0,-3.1,3.6,6,.2,L.plaster,W);for(const s of[-1,1]){B.box(s*1.9,0,0,.2,6,6.4,L.plaster,W);B.box(s*1.795,0,0,.01,1.35,6.4,L.paint??L.plaster,G,{skip:''})}B.box(0,4.6,0,4,.2,6.4,L.concrete,0xc8c2b4);
     for(let i=0;i<9;i++)B.box(.9,i*.17,-.2-i*.3,1.7,.17,.32,L.concrete,shade(0xc0b8a8,.95+hash(i)*.1));B.box(0,1.45,-2.85,3.6,.12,.5,L.concrete,0xb8b0a0,{skip:''});for(let i=0;i<9;i++)B.box(.06,i*.17+.17,-.2-i*.3,.025,.9,.025,L.metal,0x3a4a44);B.beam([.06,1.12,-.1],[.06,2.5,-2.7],.05,.05,L.woodTrim,0x7a4a2a);

@@ -14,4 +14,4 @@ npm start
 Open this folder in Claude Code and say: **"Read docs/HANDOFF.md and continue."**
 
 ## Credits
-Map data © OpenStreetMap contributors, Overture Maps Foundation. Scanned materials and objects: Poly Haven (CC0). Soldier bodies and faces: Microsoft Rocketbox (MIT), repainted. Fonts: Noto (OFL).
+Map data © OpenStreetMap contributors, Overture Maps Foundation. Scanned materials and objects: Poly Haven (CC0). Bodies and faces of soldiers and some townspeople: Microsoft Rocketbox (MIT), repainted. Fonts: Noto (OFL).
