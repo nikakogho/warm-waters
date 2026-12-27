@@ -9,7 +9,7 @@ A first-person stealth-action game in an alternate, occupied Tbilisi that looks 
 | 3 Winter (`winter`) | missions/winter.js, src/winter, src/snow, player/ski*.js | docs/missions/second-winter.md |
 | 4 Two Cups (`cups`) | missions/cups.js, world/cups*.js | docs/missions/two-cups-and-vera-script.md (wins over older texts) |
 | 5 Vera Park (`vera`) | missions/vera.js, world/vera.js, world/bunker*.js | the same script, vera-bunker*.md |
-All five are in main (2026-12-27), tested by script, not yet played by hand. Surrender: ai/surrender.js. Breakable objects: world/breakables.js. The winter mountain is invented (far mountains in snow/far-relief.js, slope in winter/land.js); swapping in real Copernicus heights needs the owner's OK for the download. Start one directly with `?mission=<id>`. Sandboxes: `?gym=bunker|snow|drive`.
+All five are in main (2026-12-27), tested by script, not yet played by hand. Surrender: ai/surrender.js. Breakable objects: world/breakables.js. The winter mountain is real Gudauri (Copernicus GLO-30, origin 42.4804 N 44.48216 E, about 400 m west of the Shino chairlift): winter/heights.bin, made by tools/geo/winter.py, read by winter/heights.js; far mountains out to 31 km in snow/far-relief.js. winter/land.js moves the real ground only for the yards, road, gas house, gallery and part of the piste. Hotel, lift, road and gallery themselves are invented. Kazbek (bearing 7°, 24 km) is hidden by the ridge from here, so its spoken line is unused. Start one directly with `?mission=<id>`. Sandboxes: `?gym=bunker|snow|drive`.
 Lore: docs/LORE.md, tone: docs/missions/captivity-lines.md (friendly and cruel guards side by side, nobody intervenes, traces and not acts, threads may stay open). Owner's playtest notes: docs/FEEDBACK-2026-12-26.md.
 **Undecided, do not plant or hint at it:** the "unsigned treaty" idea.
 ## Voices
@@ -31,7 +31,7 @@ Heavy, sniper, officers and civilians still have the older coded bodies. Leaf tr
 - Mission: `--js "return (await import('/src/player/tests/mission.js')).run(g)"`. Also src/player/tests/{arena,routes,climbs}.js, src/ai/test/checks.js, `node src/ai/test/bots.mjs`, `node src/audio/test/run.mjs`, `node tools/e2e.mjs` (real clicks; calls python3).
 - Everything was written on Linux. Watch for path and `python3` vs `python` issues on Windows.
 ## Data and licences
-Map: Overture Maps/OpenStreetMap (ODbL, attribution required), AWS terrain tiles; tools/geo regenerates src/world/geo-data.json. Scans: Poly Haven, CC0. Fonts: Noto, OFL (licences in assets/fonts). Scans are git-ignored; recreate with `npm run assets`.
+Map: Overture Maps/OpenStreetMap (ODbL, attribution required), AWS terrain tiles; Gudauri heights: Copernicus WorldDEM-30 (notice in Credits is required); tools/geo regenerates src/world/geo-data.json. Scans: Poly Haven, CC0. Fonts: Noto, OFL (licences in assets/fonts). Scans are git-ignored; recreate with `npm run assets`.
 
 ## Open notes
 - Rare slow spell: in 2 of about 13 test fights (once before batch 2, once after) frames took 50-70 ms for up to 6 s with the GPU at 100 %. Not smoke, not a burning barrel; not reproduced in 3 minutes of forced fighting. Cause unknown.

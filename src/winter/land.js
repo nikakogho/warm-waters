@@ -24,7 +24,7 @@ export function createLand(){const{x0,z0,x1,z1}=BOX,st=5,nx=(x1-x0)/st+1,nz=(z1-
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){if(!i||!j||i===nx-1||j===nz-1)fix[K(i,j)]=1}  // H: how far the ground is moved up or down
  const pin=(x,z,y,r=0)=>{const I=(x-x0)/st,J=(z-z0)/st;for(let j=Math.ceil(J-r-.5);j<=J+r+.5;j++)for(let i=Math.ceil(I-r-.5);i<=I+r+.5;i++)if(i>=0&&j>=0&&i<nx&&j<nz&&fix[K(i,j)]<2){H[K(i,j)]=y-real(x,z);fix[K(i,j)]=1}};
  for(const[x,z,y]of ROAD.flatMap((p,i)=>{const q=ROAD[i+1];return q?[0,.2,.4,.6,.8].map(t=>p.map((v,k)=>mix(v,q[k],t))):[p]}))pin(x,z,y,1);
- for(const[a,y]of[[6,-.1],[12,-.3],[18,-.8],[24,-1.8],[30,-3.2]])for(let x=-316;x<=-196;x+=4){const i=x<-285?0:x<-262?1:2,p=ROAD[i],q=ROAD[i+1],t=(x-p[0])/(q[0]-p[0]);pin(x,mix(p[1],q[1],t)+a,mix(p[2],q[2],t)+y,.6)} // the ground falls away below the road here: a shelf wide enough for the last scene
+ for(const[a,y]of[[6,0],[12,0],[18,-.1],[24,-.5],[30,-2.2]])for(let x=-316;x<=-196;x+=4){const i=x<-285?0:x<-262?1:2,p=ROAD[i],q=ROAD[i+1],t=(x-p[0])/(q[0]-p[0]);pin(x,mix(p[1],q[1],t)+a,mix(p[2],q[2],t)+y,.6)} // the ground falls away below the road here: a shelf wide enough for the last scene
  for(const p of line)pin(p.x,p.z,p.y,p.w/st*.7);for(const Y of[YARDS.base,YARDS.top])for(let z=Y[2];z<=Y[3];z+=st)for(let x=Y[0];x<=Y[1];x+=st)pin(x,z,Y[4]);
  for(let it=0;it<300;it++)for(let j=1;j<nz-1;j++)for(let i=1+(j+it)%2;i<nx-1;i+=2){const k=K(i,j);if(!fix[k])H[k]+=((H[k-1]+H[k+1]+H[k-nx]+H[k+nx])/4.012-H[k])*1.8}
  for(let it=0;it<3;it++){const O=H.slice();for(let j=1;j<nz-1;j++)for(let i=1;i<nx-1;i++){const k=K(i,j);H[k]=(O[k]*4+(O[k-1]+O[k+1]+O[k-nx]+O[k+nx])*2+O[k-nx-1]+O[k-nx+1]+O[k+nx-1]+O[k+nx+1])/16}}
