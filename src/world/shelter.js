@@ -12,7 +12,7 @@ export function hutBuilder(B,C){
  return hut}
 // Everything that has to be there before the world's batch and colliders are closed.
 export function shelter(ctx,G,B,C,{scan,g,cable=[-40.8,10.6]}){const{scene,bus}=ctx,V=(x,z,y=g(x,z))=>new THREE.Vector3(x,y,z),b=(x,z,y=0)=>V(x,z,y),hut=hutBuilder(B,C),hy=g(-95.8,-.8);
- const RB=new RoomBatch(),scans=new Scans(ctx),data=bunker({...G,scan:scans},RB,C,{at:[0,0,0]}),hatch={id:'hatch',x:3.7,y:Y,z:19.2,w:.9,h:1.2,kind:'mesh',start:'locked',wheel:0,alongX:false,side:-1,out:0},D=doors(ctx,G,C,[...data.doors,hatch]);
+ const RB=new RoomBatch(),scans=new Scans(ctx),data=bunker({...G,scan:scans},RB,C,{at:[0,0,0]}),hatch={id:'hatch',x:3.7,y:Y,z:19.2,w:.9,h:1.2,kind:'mesh',start:'locked',wheel:0,alongX:false,side:-1,out:0},D=doors(ctx,G,C,[...data.doors,hatch],data.holes);
  // the guard hut: desk along the north wall, two monitors, telephone
  hut(hy,-97.8,-2.8,-93.8,1.2,2.7,L.woodTrim,0x8fa08c,[['e',1.4,2.5,0,2.1],['s',1,3,1,2]],L.planks);
  B.box(-95.8,hy+.74,-2.2,2.6,.05,.75,L.planks,0x9a7a54,{skip:''});for(const x of[-97,-94.6])B.box(x,hy,-2.2,.06,.74,.7,L.metal,0x3a3c38,{skip:''});C.box('wood',-95.8,hy,-2.2,2.6,.79,.75);for(const x of[-96.2,-95.55])B.box(x,hy+.79,-2.38,.5,.42,.34,L.metal,0x3a3c3a,{skip:''});B.box(-94.8,hy+.79,-2.1,.24,.1,.2,L.metal,0x8a2a1c,{skip:''});
