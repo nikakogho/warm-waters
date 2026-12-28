@@ -1,0 +1,113 @@
+// The four city variants share moving wheels and the steering column with
+// the scout. These static parts bake to one vertex-coloured mesh per body.
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {CAR} from './tune.js';
+export function coachwork(key,kit,{G,plate,slab,cyl}){
+ const out=[],add=(...pieces)=>out.push(...pieces);
+ const box=(x,y,z,w,h,d,c,r)=>add(G(new T.BoxGeometry(w,h,d),c,[x,y,z],r));
+ const truck=key==='truck',taxi=key==='taxi',bus=key==='bus';
+ const paint={sedan:0x40637b,taxi:0xf1bd30,truck:0x58603d,bus:0xf3c145}[key];
+ const {tall,roof,eye}=kit,[w,len]=kit.extents,dark=0x202321,chrome=0xbac0ba,seat=truck?0x493e2e:0x393a40;
+ const front=tall?-2.24:-1.13,rear=truck?.01:tall?2.44:1.46;
+ const beam=tall?front+.22:front+.54,back=truck?rear:rear-(tall?.04:.42);
+ const belt=tall?1.26:.99;
+ const paintTrim=truck?0x303627:0x353839;
+ // Wheels sit in open arches. The engine, floor and lower doors are
+ // recessed to leave room for the tyres to steer and the springs to move.
+ box(0,.48,0,1.12,.24,2*len-.26,dark);
+ box(0,.91,0,w*2-.035,.1,len*2-.18,paint);
+ if(tall)box(0,1.095,(front+rear)/2,w*2-.07,.32,rear-front,paint);
+ const a=kit.axle;
+ for(const s of [-1,1]){
+  const x=s*(w-.055);
+  add(plate([[-len+.085,.43],[-len+.085,.91],[len-.085,.91],[len-.085,.43],
+   [a+.49,.43],[a+.43,.66],[a+.28,.84],[a-.28,.84],[a-.43,.66],[a-.49,.43],
+   [-a+.49,.43],[-a+.43,.66],[-a+.28,.84],[-a-.28,.84],[-a-.43,.66],[-a-.49,.43]],
+   .096,x,paint));
+  box(x,.68,0,.10,.5,2*a-.95,paint);
+  box(x,.425,0,.114,.08,2*a-.94,paintTrim);
+  box(x,belt,0,.12,.055,2*len-.16,chrome);
+  const width=rear-front;
+  const pillar=(z,h,tilt=0)=>box(s*(w-.094),belt+(roof-belt)/2,z,.086,h,.078,paintTrim,[tilt,0,0]);
+  pillar((front+beam)/2,Math.hypot(beam-front,roof-belt),Math.atan2(beam-front,roof-belt));
+  pillar((rear+back)/2,Math.hypot(rear-back,roof-belt),Math.atan2(back-rear,roof-belt));
+  if(!truck)pillar(tall?-.48:.53,roof-belt);
+  if(bus)for(const z of [.38,1.43])pillar(z,roof-belt);
+  for(const z of [eye[2]+.31,...(truck?[]:[tall?1.29:1.26])]){
+   box(s*w,belt-.18,z,.055,.036,.19,chrome);
+   box(s*w,.7,z+.1,.012,.43,.018,dark);
+  }
+  const mirrorZ=eye[2]-.53;
+  box(s*w,belt+.055,mirrorZ,.27,.035,.045,dark);
+  add(slab(s*(w+.11),belt+.135,mirrorZ,.18,.12,.09,dark,.026));
+  box(s*(w+.11),belt+.135,mirrorZ+.05,.15,.087,.01,0x93aab7);
+  if(taxi)for(let i=0;i<16;i++)box(s*w,.91-(i%2)*.063,-.69+i*.092,.013,.065,.093,dark);
+  if(bus){
+   box(s*(w+.002),1.085,.4,.025,.13,4.15,0x124f78);
+   for(const z of [-.48,.4,1.41])box(s*(w+.01),.86,z,.026,.72,.019,dark);
+   box(s*(w-.018),roof-.13,.08,.045,.12,4.58,0xf9f4e1);
+  }
+ }
+ add(slab(0,roof,(beam+back)/2,w*2-.09,.123,back-beam+.17,truck?paint:taxi||bus?0xf7edd7:paint,.055));
+ // Windshield is deliberately unobstructed from the driver's eyepoint.
+ const dash=eye[2]-.78;
+ box(0,belt-.055,dash,1.62,.15,.37,dark);
+ box(-.38,belt+.035,dash+.1,.43,.17,.17,dark);
+ for(let i=-1;i<=1;i++){
+  const x=-.38+i*.118;
+  add(cyl([x,belt+.045,dash+.19],.053,.015,0xc7cac0,[Math.PI/2,0,0]));
+  box(x,belt+.045,dash+.2,.009,.082,.009,0xb42615,[0,0,.55+i*.3]);
+ }
+ for(const s of [-1,1]){
+  const x=s*.38;
+  for(const z of [eye[2],...(bus?[.18,1.03,1.89]:truck?[]:[.99])]){
+   const y=tall?.94:.56;
+   add(slab(x,y,z,.56,.13,.49,seat,.044),slab(x,y+.32,z+.26,.55,.61,.1,seat,.03,[.1,0,0]),slab(x,y+.69,z+.3,.26,.16,.12,seat,.035));
+  }
+  for(const end of [-1,1]){
+   const z=end*(len-.09);
+   const color=end===1?0xba1d18:0xfff3cd;
+   box(0,.62,z,w*2-.12,.53,.115,paint);
+   box(0,.454,z+end*.064,w*2,.105,.135,paintTrim);
+   box(s*(w-.33),.777,z+end*.069,.332,.128,.075,color);
+   box(s*(w-.112),.777,z+end*.069,.093,.128,.075,0xf49725);
+   box(0,.564,z+end*.074,.39,.087,.04,0xe9e2cb);
+  }
+ }
+ const nose=-len+.014;
+ box(0,.775,nose,.88,.21,.05,dark);
+ for(let i=-3;i<=3;i++)box(i*.11,.775,nose-.027,.047,.185,.013,truck?paintTrim:chrome);
+ if(tall){
+  box(0,1.105,(front-len)/2,1.86,.31,front+len-.12,paint);
+  if(bus){
+   box(0,1.39,2.457,.08,1.98,.081,dark);
+   box(0,1.84,2.447,1.78,1.12,.03,0x284258);
+   // Route board, upper passenger side. 37 in amber seven-segment numerals.
+   box(.52,2.21,-2.047,.57,.29,.05,dark);
+   for(const [x,strips] of [[.42,[0,1,2,3,4]],[.6,[0,1,2]]]){
+    for(const i of strips){
+     const y=[.102,.05,-.05,-.102,0][i],v=i===1||i===2;
+     box(x+(v?.064:0),2.21+y,-2.076,v?.018:.14,v?.1:.018,.01,0xffc343);
+    }
+   }
+  }else{
+   box(0,1.83,.046,1.89,1.38,.11,paint);
+   box(0,1.8,1.323,1.92,1.53,2.33,0x716e57);
+   for(const s of [-1,1]){
+    for(let i=0;i<4;i++)box(s*.976,1.01+i*.104,1.31,.064,.088,2.42,paint);
+    for(let i=0;i<5;i++)box(s*.985,1.8,.17+i*.56,.045,1.55,.051,0x46463b);
+   }
+   for(let i=0;i<4;i++)box(0,1.01+i*.104,2.506,1.93,.087,.054,paint);
+   add(slab(0,2.544,1.32,2,.164,2.38,0x74725a,.08));
+  }
+ }else{
+  box(0,.955,-1.54,1.6,.086,1,paint);
+  box(0,.977,1.695,1.64,.093,.77,paint);
+  if(taxi){
+   add(slab(0,1.875,.24,.65,.19,.25,0xffc33a,.04));
+   for(const side of [-1,1])for(let i=0;i<6;i++)box(-.24+i*.096,1.843+(i%2)*.071,.24+side*.126,.096,.073,.009,dark);
+  }
+ }
+ return mergeGeometries(out).translate(0,-CAR.ride,0)
+}

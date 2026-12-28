@@ -2,22 +2,23 @@
 // Everything else is reached through ctx: no other folder is edited. The points where this wraps a method of another system are all in hook() and driver.js wrap().
 import * as THREE from 'three';
 import {CAR,HULL,RAM,STEP} from './tune.js';import {Body,collide} from './body.js';import {buildCar} from './model.js';import {createSound} from './sound.js';import {createDriver} from './driver.js';import {createCrew} from './crew.js';
+import {variants} from './transport.js';
 export * from './tune.js';
 export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3(),a=V(),b=V(),c=V(),d=V(),cars=[],sound=createSound(ctx),iq=new THREE.Quaternion();let acc=0,rays='',lastHit=null,shotDmg=0,driver=null,crew=null,hooked=false;
  const S={cars,acc:0,alpha:0,get mine(){return driver?.car||null},
   init(){hook();driver=S.driver=createDriver(ctx,S);crew=S.crew=createCrew(ctx,S);
-   for(const m of ctx.world.markers.vehicles||[]){const view=buildCar(ctx,m.paint);scene.add(view.root);cars.push({id:m.id,m,view,body:new Body(physics),health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0,ram:new Map(),spin:0,by:'player'})}},
+   for(const m of ctx.world.markers.vehicles||[]){const view=buildCar(ctx,m.paint);scene.add(view.root);cars.push({id:m.id,m,view,body:new Body(physics,variants[m.paint]),health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0,ram:new Map(),spin:0,by:'player'})}},
   reset(){acc=0;driver?.reset();crew?.reset();sound.hush(cars);for(const k of cars){const g=physics.groundAt(k.m.pos.x,k.m.pos.z,k.m.pos.y+2);a.copy(k.m.pos).setY((g?g.point.y:k.m.pos.y)+CAR.ride);k.body.dead=false;k.body.place(a,k.m.yaw);k.body.flips=0;Object.assign(k,{health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0});k.ram.clear();k.view.burn(false);k.view.sync(k.body,1)}},
   // before the player and the soldiers of this frame
   update(dt){shotDmg=0;if(dt>0){crew.drive(dt);driver.control(dt);acc+=dt;let n=0;while(acc>=STEP&&n++<12){acc-=STEP;for(const k of cars)k.body.step(STEP);for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)collide(cars[i].body,cars[j].body)}if(n>12)acc=0;S.alpha=acc/STEP;for(const k of cars){k.view.sync(k.body,S.alpha);wear(k,dt);ram(k)}}
    sound.update(cars,driver.car,dt);driver.hud(dt)},
-  damage(k,n,by='player'){if(k.wreck||!(n>0))return;k.health-=n;k.by=by;if(k.health<=0)blow(k)},
+  damage(k,n,by='player'){if(k.wreck||!(n>0))return;k.health-=n/(k.body.kit?.armor||1);k.by=by;if(k.health<=0)blow(k)},
   shove(k,j,at){k.body.impulse(j,at||a.set(0,0,0))},
   // ray against the tubs of the vehicles, for bullets
-  raycast(o,dir,max){const l=dir.length()||1;let best=null,bt=max;for(const k of cars){if(o.distanceToSquared(k.body.pos)>(max+4)**2)continue;const q=k.view.root;iq.copy(q.quaternion).invert();c.copy(o).sub(q.position).applyQuaternion(iq);const B=CAR.cabin;if(c.x>B[0]&&c.x<B[3]&&c.y>B[1]&&c.y<B[4]&&c.z>B[2]&&c.z<B[5])continue;d.copy(dir).divideScalar(l).applyQuaternion(iq);
-    for(const x of CAR.box){let t0=0,t1=bt,ax=-1,sg=0;for(let i=0;i<3&&t0<=t1;i++){const p=c.getComponent(i),v=d.getComponent(i);if(Math.abs(v)<1e-7){if(p<x[i]||p>x[i+3])t0=1e9;continue}let u=(x[i]-p)/v,w=(x[i+3]-p)/v,s=-1;if(u>w){[u,w]=[w,u];s=1}if(u>t0){t0=u;ax=i;sg=s}t1=Math.min(t1,w)}
+  raycast(o,dir,max){const l=dir.length()||1;let best=null,bt=max;for(const k of cars){if(o.distanceToSquared(k.body.pos)>(max+4)**2)continue;const q=k.view.root;iq.copy(q.quaternion).invert();c.copy(o).sub(q.position).applyQuaternion(iq);const B=k.body.kit?.cabin||CAR.cabin;if(c.x>B[0]&&c.x<B[3]&&c.y>B[1]&&c.y<B[4]&&c.z>B[2]&&c.z<B[5])continue;d.copy(dir).divideScalar(l).applyQuaternion(iq);
+    for(const x of k.body.kit?.box||CAR.box){let t0=0,t1=bt,ax=-1,sg=0;for(let i=0;i<3&&t0<=t1;i++){const p=c.getComponent(i),v=d.getComponent(i);if(Math.abs(v)<1e-7){if(p<x[i]||p>x[i+3])t0=1e9;continue}let u=(x[i]-p)/v,w=(x[i+3]-p)/v,s=-1;if(u>w){[u,w]=[w,u];s=1}if(u>t0){t0=u;ax=i;sg=s}t1=Math.min(t1,w)}
      if(ax<0||t0>t1||t0>=bt)continue;bt=t0;const n=V();n.setComponent(ax,sg);best={point:o.clone().addScaledVector(dir,t0/l),normal:n.applyQuaternion(q.quaternion),distance:t0,surface:'car',car:k}}}return best},
-  inside(p,k,m=0){a.copy(p);k.body.local(a,b);return Math.abs(b.x)<.9+m&&b.z>-1.95-m&&b.z<2+m&&b.y>-1.2&&b.y<1.6?b:null}};
+  inside(p,k,m=0){a.copy(p);k.body.local(a,b);const kit=k.body.kit,[x,z]=kit?.extents||[.9,2];return Math.abs(b.x)<x+m&&b.z>-(kit?z:1.95)-m&&b.z<z+m&&b.y>-1.2&&b.y<(kit?kit.roof-CAR.ride:1.6)?b:null}};
  // ---- weapons see vehicles: only while weapon code runs, so that nobody walks on, or takes cover behind, a wall that drives away
  function hook(){if(hooked)return;hooked=true;const rc=physics.raycast,W=ctx.weapons;
   physics.raycast=(o,dir,max=500)=>{const h=rc.call(physics,o,dir,max);if(!rays||(dir.x===0&&dir.z===0))return h;const k=S.raycast(o,dir,h?h.distance:max);if(k)lastHit=k.car;return k||h};

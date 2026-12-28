@@ -6,8 +6,9 @@ const ray=new THREE.Ray(),box=new THREE.Box3(),O=V(),r=V(),n=V(),pv=V(),f=V(),s=
 const W=CAR.wheel,HUBS=[[-W.x,W.front],[W.x,W.front],[-W.x,W.rear],[W.x,W.rear]];
 const tyre=a=>{const G=CAR.grip;return a<G.peak?a/G.peak*(2-a/G.peak):1-(1-G.slide)*min(1,(a-G.peak)/G.fade)};
 export class Body{
- constructor(ph){this.ph=ph;this.pos=V();this.q=new THREE.Quaternion();this.vel=V();this.w=V();this.p0=V();this.q0=new THREE.Quaternion();this.R=V();this.U=V();this.B=V(); // right, up, back
-  this.in={throttle:0,steer:0,hand:false};this.wheels=HUBS.map(([x,z])=>({x,z,front:z<0,y:-.3,spin:0,rate:0,load:0,slip:0,ground:false,surface:'',p:V()}));this.steer=0;this.hitV=0;this.hitN=V();this.dead=false;this.still=0;this.asleep=false;this.flipT=0;this.flips=0;this.spheres=CAR.hull.map(h=>({l:new THREE.Vector3(h[0],h[1],h[2]),c:V(),r:h[3],d:0,n:V()}));this.place(this.pos,0)}
+ constructor(ph,kit){this.ph=ph;this.kit=kit;
+  const axle=kit?.axle,hubs=kit?HUBS.map(([x,z])=>[x,Math.sign(z)*axle]):HUBS;this.pos=V();this.q=new THREE.Quaternion();this.vel=V();this.w=V();this.p0=V();this.q0=new THREE.Quaternion();this.R=V();this.U=V();this.B=V(); // right, up, back
+  this.in={throttle:0,steer:0,hand:false};this.wheels=hubs.map(([x,z])=>({x,z,front:z<0,y:-.3,spin:0,rate:0,load:0,slip:0,ground:false,surface:'',p:V()}));this.steer=0;this.hitV=0;this.hitN=V();this.dead=false;this.still=0;this.asleep=false;this.flipT=0;this.flips=0;this.spheres=(kit?.hull||CAR.hull).map(h=>({l:new THREE.Vector3(h[0],h[1],h[2]),c:V(),r:h[3],d:0,n:V()}));this.place(this.pos,0)}
  place(p,yaw){this.pos.copy(p);this.q.setFromAxisAngle(UP,yaw);this.vel.set(0,0,0);this.w.set(0,0,0);this.steer=this.hitV=this.flipT=this.still=0;this.asleep=false;this.in.throttle=this.in.steer=0;this.in.hand=false;for(const k of this.wheels){k.spin=k.rate=0}this.p0.copy(this.pos);this.q0.copy(this.q);this.axes()}
  axes(){this.R.set(1,0,0).applyQuaternion(this.q);this.U.set(0,1,0).applyQuaternion(this.q);this.B.set(0,0,1).applyQuaternion(this.q)}
  get yaw(){return atan2(this.B.x,this.B.z)}
@@ -21,11 +22,11 @@ export class Body{
  iinv(v,o){o.copy(v).applyQuaternion(iq.copy(this.q).invert());o.x/=CAR.inertia[0];o.y/=CAR.inertia[1];o.z/=CAR.inertia[2];return o.applyQuaternion(this.q)}
  impulse(j,rr,turn=1){this.vel.addScaledVector(j,1/CAR.mass);this.w.addScaledVector(this.iinv(t1.crossVectors(rr,j),t2),turn);this.wake()}
  wake(){this.asleep=false;this.still=0}
- step(h=STEP){const I=this.in,D=CAR.drive,G=CAR.grip,S=CAR.susp,M=CAR.mass;this.p0.copy(this.pos);this.q0.copy(this.q);
+ step(h=STEP){const I=this.in,D=this.kit?.drive||CAR.drive,G=CAR.grip,S=CAR.susp,M=CAR.mass;this.p0.copy(this.pos);this.q0.copy(this.q);
   const idle=!I.throttle&&!I.steer;if(this.asleep){if(idle)return;this.wake()}
   this.axes();const vf=this.fwd,vr=this.vel.dot(this.R),sp=hypot(vf,vr);
   // steering: narrower with speed, turns into a slide by itself a little
-  const Z=CAR.steer,mx=min(Z.max,2.32*Z.lat/max(1,vf*vf)+Z.slack);let want=I.steer*mx;if(vf>5&&!this.dead)want-=Z.assist*cl(atan2(vr,vf),-.6,.6);want=cl(want,-Z.max,Z.max);this.steer+=cl(want-this.steer,-(I.steer?Z.rate:Z.back)*h,(I.steer?Z.rate:Z.back)*h);
+  const Z=CAR.steer,mx=min(Z.max,(this.kit?2*this.kit.axle:2.32)*Z.lat/max(1,vf*vf)+Z.slack);let want=I.steer*mx;if(vf>5&&!this.dead)want-=Z.assist*cl(atan2(vr,vf),-.6,.6);want=cl(want,-Z.max,Z.max);this.steer+=cl(want-this.steer,-(I.steer?Z.rate:Z.back)*h,(I.steer?Z.rate:Z.back)*h);
   let push=0,brake=0;const th=this.dead?0:I.throttle;
   if(th>0){if(vf<-.6)brake=D.brake;else push=min(D.accel,D.power/max(vf,1))*th*(vf>D.vmax?0:1)}else if(th<0){if(vf>.6)brake=D.brake;else push=vf<-D.rev?0:D.revAccel*th}else brake=this.dead?2.5:sp<1.6?D.park:D.coast;
   F.set(0,-CAR.gravity*M,0).addScaledVector(this.vel,-D.drag*M*sp);T.set(0,0,0);let grounded=0;const cs=cos(this.steer),sn=sin(this.steer);
@@ -63,6 +64,6 @@ export class Body{
   this.impulse(jv,rr,turn);if(o)o.impulse(jv.negate(),ro,turn);if(-vn>this.hitV){this.hitV=-vn;this.hitN.copy(nn)}if(o&&-vn>o.hitV){o.hitV=-vn;o.hitN.copy(nn).negate()}return -vn}
  // interpolated pose for drawing
  pose(k,p,q){p.lerpVectors(this.p0,this.pos,k);q.slerpQuaternions(this.q0,this.q,k)}}
-export function collide(a,b){if(a.pos.distanceToSquared(b.pos)>25)return 0;if(a.asleep&&b.asleep)return 0;a.balls();b.balls();let hit=0;const nn=V(),ra=V(),rb=V();
+export function collide(a,b){if(a.pos.distanceToSquared(b.pos)>36)return 0;if(a.asleep&&b.asleep)return 0;a.balls();b.balls();let hit=0;const nn=V(),ra=V(),rb=V();
  for(const x of a.spheres)for(const y of b.spheres){nn.copy(x.c).sub(y.c);const d=nn.length(),R=x.r+y.r;if(d>=R||d<1e-4)continue;nn.divideScalar(d);const p=(R-d)*.5;a.pos.addScaledVector(nn,p);b.pos.addScaledVector(nn,-p);for(const q of a.spheres)q.c.addScaledVector(nn,p);for(const q of b.spheres)q.c.addScaledVector(nn,-p);
   ra.copy(x.c).addScaledVector(nn,-x.r).sub(a.pos);rb.copy(y.c).addScaledVector(nn,y.r).sub(b.pos);hit=max(hit,a.bump(nn,ra,b,rb));a.wake();b.wake()}return hit}

@@ -33,3 +33,12 @@ test('corrupt and out of map data cannot move the car',()=>{
  s[0].at[0]=-290;s[0].rot=[0,0,0,0];restoreCars(a,s,bounds);
  assert.ok(start.equals(a[0].body.pos))
 });
+
+test('the four added vehicles retain factory positions when loading legacy three-car saves',()=>{
+ const a=cars(),b=cars();
+ const old=saveCars(a).filter(s=>['baths-scout','gomi-runabout','vera-scout'].includes(s.id));
+ assert.equal(a.length,7);assert.equal(a[0].id,'baths-scout');assert.equal(a.at(-1).id,'vera-scout');
+ for(const k of b)k.health=320;
+ restoreCars(b,old,bounds);
+ for(const k of b)assert.equal(k.health,old.some(s=>s.id===k.id)?230:320);
+});

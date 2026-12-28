@@ -6,6 +6,10 @@ export {CITY_ROAD};
 export const PARKING=[
  ['baths-scout','green',...CITY_ROAD[0],...CITY_ROAD[1]],
  ['gomi-runabout','courier',-358,-109.8,-346.3,-106.9],
+ ['liberty-saloon','sedan',-259,-282,-270,-282],
+ ['square-taxi','taxi',-333,-290,-322,-290],
+ ['east-transport','truck',-206,-431,-206,-422],
+ ['market-bus','bus',-214,-323,-214,-330],
  ['vera-scout','sand',-333,-459.8,-405,-459.8]
 ];
 

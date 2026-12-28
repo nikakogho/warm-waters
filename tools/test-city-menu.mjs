@@ -32,7 +32,7 @@ try{
   return {errors:g.errors,mission:g.mission.id,phase:g.story.phase,pos:g.player.pos.toArray(),cars:g.vehicles.cars.length,held:!!g.story.checkpoint.memory}
  });
  console.log(r);
- assert.equal(r.held,true);assert.equal(r.cars,3);
+ assert.equal(r.held,true);assert.equal(r.cars,7);
  assert.deepEqual(r.errors,[]);assert.deepEqual(errors,[]);
  assert.equal(r.phase,saved.checkpoint.story.phase);
  assert.deepEqual(r.pos,saved.checkpoint.player.pos)
