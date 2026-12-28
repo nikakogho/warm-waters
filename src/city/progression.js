@@ -43,7 +43,7 @@ export function ledger(changed=()=>{}){
    if(typeof id!=='string'||!id||id.length>160||earned.has(id))return false;
    const before=level(),old=cash,was=xp,local=reward.district;
    earned.add(id);xp=cap(xp+cap(reward.xp,maximum),maximum);
-   cash+=Math.round(cap(reward.cash,100000)*(skills.has('runner')?1.2:1));
+   cash=Math.min(Number.MAX_SAFE_INTEGER,cash+Math.round(cap(reward.cash,100000)*(skills.has('runner')?1.2:1)));
    const gain=cap(reward.rep,100);
    rep=Math.min(100,rep+gain);
    if(Object.hasOwn(DISTRICTS,local))influence[local]=Math.min(100,influence[local]+cap(reward.influence??gain*2,100)*(skills.has('network')?2:1));
@@ -101,7 +101,10 @@ export function installProgression(g){
  const award=data.award;
  const local=(id,xp,cash=0,rep=0)=>award(g.mission.id+':'+id,{xp,cash,rep,district:g.mission.id});
  B.on('enemy:killed',({enemy,stealth,surrendered,by})=>{
-  if(by==='player'&&enemy?.id&&!enemy.reinf&&!enemy.script)local('guard:'+enemy.id,surrendered?45:stealth?35:15,0,surrendered?1:0)
+  if(by==='player'&&!surrendered&&enemy?.id&&!enemy.reinf&&!enemy.script)local('guard:'+enemy.id,stealth?35:15)
+ });
+ B.on('enemy:tied',({enemy})=>{
+  if(enemy?.id&&!enemy.reinf&&!enemy.script)local('guard:'+enemy.id,45,0,1)
  });
  B.on('alarm:disabled',({id})=>local('alarm:'+id,40,0,1));
  B.on('captive:freed',({id})=>local('rescue:'+id,100,40,3));
