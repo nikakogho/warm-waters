@@ -9,7 +9,7 @@ try{
  if(process.argv.includes('--map')){
   const toggle=()=>p.evaluate(()=>{const g=window.__game;g.input.tap('map');g.step(.25)});
   await toggle();
-  const pane=p.locator('.campaign-map.on .street-index');
+  const pane=p.locator('.campaign-map.on .street-index:not(.map-note)');
   await pane.waitFor({timeout:5000});
   await p.keyboard.press('ArrowDown');
   await p.keyboard.press('Enter');
