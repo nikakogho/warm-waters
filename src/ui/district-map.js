@@ -73,7 +73,8 @@ export function controlLayer(g,report,w,h,k,view,u,font){
  g.save();
  g.fillStyle='#101c2590';g.fillRect(-w/2,-h/2,w,h);
  g.lineJoin=g.lineCap='round';g.textBaseline='middle';g.textAlign='center';
- const callouts=[[.35,.263],[-.04,.32],[.27,.135],[.11,-.11],[-.025,-.36],[-.32,.16]];
+ const compact=view.w<1000;
+ const callouts=[[.35,.263],[-.04,.32],[.27,compact ? .068 : .135],[.11,-.11],[-.025,-.36],[-.32,compact ? .065 : .16]];
  for(const [i,r] of report.rows.entries()){
   const [a,b]=callouts[i],x=(r.x-view.x)*k,y=(r.z-view.z)*k;
   const active=i===report.index;
