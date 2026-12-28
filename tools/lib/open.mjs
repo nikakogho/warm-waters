@@ -9,7 +9,12 @@ export async function open({page='',vsync=false,play=false,windowed=true,tag='t'
  const folder=path.join(root,'dist','Warm Water');
  if(packaged)console.log('Testing packaged build',fs.readFileSync(path.join(folder,'version.txt'),'utf8').trim());
  const app=await _electron.launch({cwd:root,...(packaged?{executablePath:path.join(folder,'Warm Water.exe')}:{}),args:[...(packaged?[]:['.']),'--user-data-dir='+dir,...(windowed?['--windowed']:[]),...(page?['--page='+page]:[]),...(vsync||play?[]:['--disable-gpu-vsync','--disable-frame-rate-limit']),...args]});let done=false;
- const close=async()=>{if(done)return;done=true;try{await app.close()}catch{}
+ const close=async()=>{if(done)return;done=true;let timeout;
+  try{
+   // An unresponsive renderer can otherwise keep a failed batch alive indefinitely.
+   timeout=setTimeout(()=>{const child=app.process();if(child.exitCode===null)child.kill()},12000);
+   await app.close()
+  }catch{}finally{clearTimeout(timeout)}
   // swapped in whole, so that two tools at once never leave half a cache
   try{const tmp=store+'-'+process.pid;let n=0;for(const c of CACHES){const s=path.join(dir,c);if(fs.existsSync(s)){fs.cpSync(s,path.join(tmp,c),{recursive:true});n++}}if(n){fs.rmSync(store,{recursive:true,force:true});fs.renameSync(tmp,store)}}catch{fs.rmSync(store+'-'+process.pid,{recursive:true,force:true})}
   try{fs.rmSync(dir,{recursive:true,force:true})}catch{}};

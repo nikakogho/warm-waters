@@ -13,8 +13,8 @@ const ready=async id=>{
  const info=await p.evaluate(()=>{
   const g=window.__game;g.hold=true;
   if(g.state==='menu')g.startMission('rebel',{skipIntro:true});else g.setState('playing');
-  g.step(.6,1/60);
-  return {mission:g.mission.id,hp:g.player.health,state:g.state,phase:g.story.phase,restored:g.story.checkpoint.memory?.why,can:g.canTravel(),errors:g.errors};
+  const arrivalHP=g.player.health;g.step(.6,1/60);
+  return {arrivalHP,mission:g.mission.id,hp:g.player.health,state:g.state,phase:g.story.phase,restored:g.story.checkpoint.memory?.why,can:g.canTravel(),errors:g.errors};
  });console.log(info);assert.deepEqual(info.errors,[]);return info;
 };
 async function go(id){
@@ -43,9 +43,10 @@ try{
   c.position.copy(p);c.updateMatrixWorld();g.render(0);return states;
  });
  console.log(detail);assert.ok(detail[2].evicted>0&&detail[0].loaded<detail[0].total);
- const restored=await go('baths');assert.equal(restored.hp,72);assert.equal(restored.phase,home.phase);assert.equal(restored.restored,'district transfer');
+ const restored=await go('baths');assert.equal(restored.arrivalHP,72);assert.equal(restored.hp,75);assert.equal(restored.phase,home.phase);assert.equal(restored.restored,'district transfer');
  await p.waitForTimeout(500);
  const runs=JSON.parse(fs.readFileSync(path.join(dir,'play-log.json'),'utf8'));
  assert.ok(runs.some(r=>r.events.some(e=>e.enemyId==='fixture')));
  assert.deepEqual(errors,[]);console.log('District, stream and play log checks passed');
 }finally{await close()}
+
