@@ -19,7 +19,7 @@ export function createReticle(ctx,root){
  return{fit(){u=rem();R=u/16;const n=2*Math.round(12*u);S.fit(n,n);key=''},reset(){dmg.length=0;spotted.clear();hit=0},
   update(dt,overlay){const P=ctx.player,W=ctx.weapons||{};hit-=dt;
    for(let i=dmg.length;i--;)if((dmg[i].t-=dt)<=0)dmg.splice(i,1);for(const[e,t]of spotted)t<=dt||!e.alive?spotted.delete(e):spotted.set(e,t-dt);
-   const hide=W.aiming||P.sprinting||P.handsBusy||overlay||(P.mode&&P.mode!=='walk'&&!P.ski?.gunOut);alpha=clamp(alpha+(hide?-1:1)*dt*8,0,1);
+   const hide=W.holstered||W.aiming||P.sprinting||P.handsBusy||overlay||(P.mode&&P.mode!=='walk'&&!P.ski?.gunOut);alpha=clamp(alpha+(hide?-1:1)*dt*8,0,1);
    const fov=ctx.camera.fov*Math.PI/360,gap=clamp(Math.tan(W.spread??.012)/Math.tan(fov)*innerHeight/2,2.5*R,5*u);
    let k=(alpha*20|0)+'|'+(gap*2|0)+'|'+(hit>0?(hit*60|0)+hitKind:''),any=hit>0||alpha>0,busy=dmg.length>0;
    const E=ctx.ai?.enemies||[];for(let i=0;i<E.length;i++){const e=E[i];if(e.alive&&(e.awareness>.03||spotted.has(e))){busy=true;break}}

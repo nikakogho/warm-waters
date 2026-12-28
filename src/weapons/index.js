@@ -12,7 +12,7 @@ export function create(ctx){
  // throw arc: dotted line + landing ring
  const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.BufferAttribute(new Float32Array(28*3),3));const arc=new THREE.Points(ag,new THREE.PointsMaterial({color:new THREE.Color(1.7,1.25,.7),size:.07,transparent:true,opacity:.85,depthWrite:false}));arc.frustumCulled=false;arc.visible=false;const ring=new THREE.Mesh(new THREE.RingGeometry(.22,.28,32),new THREE.MeshBasicMaterial({color:new THREE.Color(1.7,1.2,.6),transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));ring.visible=false;scene.add(arc,ring);
  const def=()=>eff[cur.id],busyHands=()=>!!ctx.player.handsBusy;
- const W={slots,fx,viewRoot:vm.root,vm,ball,aiming:false,zoom:1,scope:null,spread:0,reloading:false,throwing:false,get current(){return cur},get throwables(){return stock},get throwable(){return kind},get grenades(){return stock[kind]},get hidden(){return hidden},
+ const W={holstered:false,slots,fx,viewRoot:vm.root,vm,ball,aiming:false,zoom:1,scope:null,spread:0,reloading:false,throwing:false,get current(){return cur},get throwables(){return stock},get throwable(){return kind},get grenades(){return stock[kind]},get hidden(){return hidden},
   groups:SLOTS,def:id=>eff[id],
   // attachments: W.attach('ak','suppressor'), W.has('ak','suppressor'); fitFor(a) names the gun a found one would go to, W.fit(a) puts it there
   attach(id,a){if(!ATTACH[a]?.fits[id]||W.has(id,a))return false;att[id].push(a);refit(id);bus.emit('weapon:attach',{id,attachment:a});return true},
@@ -29,20 +29,20 @@ export function create(ctx){
   take(id,n){n=Math.min(n,W.room(id));if(n>0){if(id in stock)stock[id]+=n;else slots.find(s=>s.id===id).reserve+=n}return n},
   select(id){const s=slots.find(s=>s.id===id);if(!s||s===(next||cur)||thr)return;if(s===cur){next=null;return}next=s;cancel();bus.emit('weapon:switch',{id:s.id})},
   // checkpoints (story/checkpoint.js) already keep the ordinary slots; this adds the found ones, attachments and finds. Older saves lack the last two
-  snapshot:()=>({found:slots.filter(s=>DEFS[s.id].found).map(s=>({id:s.id,mag:s.mag,reserve:s.reserve})),current:cur.id,attach:Object.fromEntries(Object.entries(att).filter(([,l])=>l.length).map(([k,l])=>[k,[...l]])),finds:finds.snapshot()}),
-  restore(x){for(const s of all){att[s.id]=(x.attach?.[s.id]||[]).filter(a=>ATTACH[a]?.fits[s.id]);refit(s.id)}finds.restore(x.finds);for(const f of x.found||[]){const s=all.find(s=>s.id===f.id);if(!s)continue;if(!W.owns(s.id))own(s);s.mag=Math.min(s.magSize,Math.max(0,f.mag|0));s.reserve=Math.min(DEFS[s.id].maxReserve,Math.max(0,f.reserve|0))}if(DEFS[x.current]?.found)W.select(x.current)},
+  snapshot:()=>({holstered:W.holstered,found:slots.filter(s=>DEFS[s.id].found).map(s=>({id:s.id,mag:s.mag,reserve:s.reserve})),current:cur.id,attach:Object.fromEntries(Object.entries(att).filter(([,l])=>l.length).map(([k,l])=>[k,[...l]])),finds:finds.snapshot()}),
+  restore(x){W.holstered=!!ctx.city&&x.holstered===true;for(const s of all){att[s.id]=(x.attach?.[s.id]||[]).filter(a=>ATTACH[a]?.fits[s.id]);refit(s.id)}finds.restore(x.finds);for(const f of x.found||[]){const s=all.find(s=>s.id===f.id);if(!s)continue;if(!W.owns(s.id))own(s);s.mag=Math.min(s.magSize,Math.max(0,f.mag|0));s.reserve=Math.min(DEFS[s.id].maxReserve,Math.max(0,f.reserve|0))}if(DEFS[x.current]?.found)W.select(x.current)},
   setHidden(b){hidden=!!b;if(b){W.aiming=false;endThrow()}},
   enemyFire:(o,d,i)=>ball.enemyFire(o,d,i),explode:(p,r,dmg,by)=>ball.explode(p,r,dmg,by),reload:()=>reload(),
   init(){fx.setLit(new THREE.Color(.8,.74,.68))},
-  reset(){ball.reset();fx.clear();vm.reset();slots.length=0;slots.push(...all.filter(s=>!DEFS[s.id].found));all.forEach(s=>{att[s.id]=[];refit(s.id);s.mag=DEFS[s.id].mag;s.reserve=DEFS[s.id].reserve;s.rack=false});last.length=0;stock.grenade=THROW.grenade.n;stock.molotov=THROW.molotov.n;kind='grenade';cur=slots[0];next=null;draw=0;act=null;thr=null;cd=cyc=bloom=shotI=buffer=0;act_stop=false;hidden=false;breath=1;rec[0]=rec[1]=0;arc.visible=ring.visible=false;vm.select(cur.id);sync()},
+  reset(){W.holstered=false;ball.reset();fx.clear();vm.reset();slots.length=0;slots.push(...all.filter(s=>!DEFS[s.id].found));all.forEach(s=>{att[s.id]=[];refit(s.id);s.mag=DEFS[s.id].mag;s.reserve=DEFS[s.id].reserve;s.rack=false});last.length=0;stock.grenade=THROW.grenade.n;stock.molotov=THROW.molotov.n;kind='grenade';cur=slots[0];next=null;draw=0;act=null;thr=null;cd=cyc=bloom=shotI=buffer=0;act_stop=false;hidden=false;breath=1;rec[0]=rec[1]=0;arc.visible=ring.visible=false;vm.select(cur.id);sync()},
   update(){},
   // Runs after the player has placed the camera and before cinematics adds shake.
   lateUpdate(dt,raw){if(warm<3)return prewarm();
    const playing=ctx.state==='playing',vis=(playing||ctx.state==='paused')&&!hidden;if(dt>0&&(playing||ctx.state==='dead'||ctx.state==='outro')){ball.update(dt)}fx.update(dt);if(!playing&&ctx.state!=='paused'){vm.root.visible=false;scope.update(0);W.aiming=false;W.scope=null;arc.visible=ring.visible=false;return}
    camera.updateMatrixWorld();const P=ctx.player;if(playing&&dt>0)logic(dt,P);
-   if(vis||draw>0&&hidden&&draw<1||hidden){draw=hidden?Math.max(0,draw-dt/.18):draw}
+   if(hidden||W.holstered)draw=Math.max(0,draw-dt/.18);
    const full=cur.id==='carbine'&&vm.aim>.93&&W.aiming;W.scope=full?DEFS.carbine.zoom:null;scope.update(full&&!ctx.ui.isReal?1:0,sx,sy);
-   vm.root.visible=playing||ctx.state==='paused'?!(full||(hidden&&draw<=0)):false;
+   vm.root.visible=playing||ctx.state==='paused'?!(full||((hidden||W.holstered)&&draw<=0)):false;
    const T=thr;vm.update(dt,{aiming:W.aiming,sprinting:!!P.sprinting||(P.sprinting===undefined&&input.down('sprint')&&P.vel.x**2+P.vel.z**2>25),speed:P.ski?.active?0:Math.hypot(P.vel.x,P.vel.z),crouched:P.crouched,grounded:P.grounded,vy:P.vel.y,bobPhase:P.bobPhase,draw,action:act,empty:cur.mag===0,loaded:cur.mag>0,cyc:cyc>0?1-cyc:0,fire:sinceShot<.09,yaw:P.yaw,pitch:P.pitch,throw:T?{k:T.k,kind,swing:T.swing,released:T.done,t:T.t}:null});
    if(T&&kind==='molotov'&&!T.done&&T.k>.4&&dt>0){const h=vm.thr.molotov;t1.set(...h.wick).applyQuaternion(h.root.quaternion).add(h.root.position);vm.rootToWorld(t1,t2);if(Math.random()<dt*45)fx.P(t2.x,t2.y,t2.z,(Math.random()-.5)*.06,.35+Math.random()*.3,(Math.random()-.5)*.06,.16+Math.random()*.14,.013,.006,2.4,1.7,1,.9,.5,15,0,0,.03+Math.random()*.025)}}};
  function refit(id){const s=all.find(s=>s.id===id),D={...DEFS[id]};for(const a of att[id])Object.assign(D,ATTACH[a].fits[id]);eff[id]=D;s.magSize=D.mag;s.suppressed=!!D.suppressed;if(s.mag>D.mag){s.reserve=Math.min(D.maxReserve,s.reserve+s.mag-D.mag);s.mag=D.mag}vm.fit(id,att[id],D)}
@@ -74,14 +74,24 @@ export function create(ctx){
   if(!T.rel&&T.t>.24){const v=throwVel(V.tmp||=V()),r=ball.arc(m,v,arcPts);const p=ag.attributes.position;for(let i=0;i<28;i++){const q=arcPts[Math.min(i,r.n-1)];p.setXYZ(i,q.x,q.y,q.z)}p.needsUpdate=true;ag.setDrawRange(3,Math.max(0,r.n-3));arc.visible=true;ring.visible=!!r.hit;if(r.hit){ring.position.copy(r.hit.point).addScaledVector(r.hit.normal,.03);ring.quaternion.setFromUnitVectors(t1.set(0,0,1),r.hit.normal)}}
   if(!T.rel&&T.t>.2&&!held){T.rel=true;arc.visible=ring.visible=false;bus.emit('player:throw',{kind,pos:ctx.player.pos})}
   if(T.rel){T.swing=Math.min(1,T.swing+dt/.24);if(!T.done&&T.swing>.55){T.done=true;stock[kind]--;W.lastThrown=ball.throw(kind,m,throwVel(V.tmp||=V()),null);vm.springs.kz.v-=.3}if(T.done){T.k-=dt/.3;if(T.k<=0){endThrow();if(!stock[kind]){const k=kind==='grenade'?'molotov':'grenade';if(stock[k])kind=k}}}}}
- function logic(dt,P){const D=def();const busy=busyHands()||hidden||P.alive===false;cd-=dt;cyc=Math.max(0,cyc-dt/(D.auto?Math.min(.085,D.rate*.9):.11));sinceShot+=dt;buffer-=dt;emptyT-=dt;bloom*=Math.exp(-dt*(sinceShot>.12?7:1.2));if(sinceShot>.28)shotI=0;
+ function logic(dt,P){
+  const D=def(),occupied=busyHands()||hidden||P.alive===false;
+  // Intentional carry state survives binoculars, healing and vehicle changes.
+  if(ctx.city&&!occupied&&!thr){
+   if(input.pressed('holster')){
+    W.holstered=!W.holstered;buffer=0;next=null;
+    ctx.ui.toast?.(W.holstered?'Weapon stowed  ·  [0] Draw weapon':'Weapon drawn');
+    ctx.audio.play?.('weapon_switch')
+   }else if(W.holstered&&(input.wheel||input.pressed('nextWeapon')||input.pressed('aim')||input.pressed('fire')||input.pressed('grenade')||SLOTS.some((_,i)=>input.pressed('slot'+(i+1)))))W.holstered=false
+  }
+  const busy=occupied||W.holstered;cd-=dt;cyc=Math.max(0,cyc-dt/(D.auto?Math.min(.085,D.rate*.9):.11));sinceShot+=dt;buffer-=dt;emptyT-=dt;bloom*=Math.exp(-dt*(sinceShot>.12?7:1.2));if(sinceShot>.28)shotI=0;
   // recoil is fed to the view over a few frames so it reads as a push, not a jump
   if(rec[0]||rec[1]){const k=1-Math.exp(-dt*38),p=rec[0]*k,y=rec[1]*k;rec[0]-=p;rec[1]-=y;P.addRecoil?.(p,y);if(Math.abs(rec[0])<1e-5)rec[0]=rec[1]=0}
   if(!busy){for(let i=0;i<SLOTS.length;i++)if(input.pressed('slot'+(i+1)))slotKey(i);if(!thr&&(input.wheel||input.pressed('nextWeapon'))){const i=slots.indexOf(next||cur),k=input.wheel?Math.sign(input.wheel):1;W.select(slots[(i+k+slots.length)%slots.length].id)}}
   if(input.pressed('fire'))buffer=Math.max(buffer,.16);if(input.pressed('reload')&&!busy&&!thr)reload();if(input.pressed('grenade')&&!busy&&!thr&&!next)startThrow();
   if(thr)runThrow(dt,busy);
   // draw / holster
-  if(next){draw=Math.max(0,draw-dt/(D.drawT*.5));if(draw<=0){cur=next;next=null;last[SLOTS.findIndex(g=>g.includes(cur.id))]=cur.id;shotI=0;bloom=0;vm.select(cur.id)}}else if(!hidden&&draw<1)draw=Math.min(1,draw+dt/def().drawT);
+  if(next){draw=Math.max(0,draw-dt/(D.drawT*.5));if(draw<=0){cur=next;next=null;last[SLOTS.findIndex(g=>g.includes(cur.id))]=cur.id;shotI=0;bloom=0;vm.select(cur.id)}}else if(!hidden&&!W.holstered&&draw<1)draw=Math.min(1,draw+dt/def().drawT);
   if(busy&&act&&act.kind!=='cycle')act=null;runAct(dt);
   const can=!busy&&!thr&&!next&&draw>=1,wantAim=input.down('aim')&&!busy&&!thr&&!next&&draw>.6&&!(act&&act.kind!=='cycle')&&P.mode!=='climb';if(wantAim&&!W.aiming){ctx.audio.play?.('aim_in');P.stopSprint?.()}if(!wantAim&&W.aiming)ctx.audio.play?.('aim_out');W.aiming=wantAim;W.zoom=wantAim?(D.scope?(vm.aim>.93?D.zoom:1.25):D.zoom):1;
   // scope sway; hold Sprint to hold breath

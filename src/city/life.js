@@ -124,6 +124,9 @@ export function installLife(g){
    }
   }
  }
+ bus.on('city:brandish',({observer}={})=>{
+  if(String(observer).startsWith('boulevard-')||apc.position.distanceToSquared(P.pos)<100**2)alarm()
+ });
  function alarm(){
   if(turretOff)return;
   if(!alert){toast('Radio alert   ·   Break sight with the convoy','warn');fire=1.4;burst=0;g.journal?.mark('city:alert',{street:'Rustaveli'})}
