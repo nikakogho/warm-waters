@@ -25,12 +25,16 @@ try{
    if(!g.weapons.holstered)throw Error('Cannot begin civilian handoff with weapon drawn');
    for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
    if(!g.story.roaming)throw Error('Need post-stairs free roam');
+   const {covered,landing}=await import('/src/city/doorsteps.js');
    for(const t of [...trips].reverse()){
     ch.restore({done:trips.slice(0,trips.indexOf(t)).map(q=>q.id)});
     const [x,z]=g.world.uptown.chapters?.[t.id]||[t.x,t.z],y=g.world.groundAt(x,z);
     let ok=false;
-    for(const [a,b] of [[0,1.45],[1.55,0],[0,-1.45],[-1.55,0]]){
-     P.teleport(new g.THREE.Vector3(x+a,y+.21,z+b),Math.atan2(a,b));
+    const entry=g.world.uptown?.survey&&covered.includes(t.id)?landing(g.world.uptown,t.id):null;
+    const at=entry?.at(0,-1.47);
+    const approaches=entry?[[at[0]-x,at[1]-z]]:[[0,1.45],[1.55,0],[0,-1.45],[-1.55,0]];
+    for(const [a,b] of approaches){
+     P.teleport(new g.THREE.Vector3(x+a,y+.21,z+b),entry?.yaw??Math.atan2(a,b));
      P.pitch=-.26;wait(.65);
      if(P.promptText?.includes(tripName(t).toLowerCase())&&P.grounded){ok=true;break}
     }

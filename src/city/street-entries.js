@@ -11,6 +11,34 @@ function entry(B,id){
  B.box(0,3.51,-2.14,5.14,.12,3.04,park?L.tin:L.terracotta,park?0x545955:0xb8785a);
  B.box(0,3.23,-.61,5.06,.12,.18,finish,wood);
  B.box(0,2.49,-.79,2.41,.73,.158,finish,iron);
+ if(home){
+  // Eaves, stone jambs and arched iron grilles on the kitchen court.
+  for(let i=-8;i<=8;i++)B.box(i*.28,3.11,-.56,.12,.14,.28,L.woodTrim,stone);
+  for(const s of [-1,1]){
+   B.box(s*1.015,-.16,-.797,.12,2.56,.18,L.ashlar,stone);
+   B.box(s*1.01,2.35,-.75,.24,.11,.26,L.ashlar,stone);
+   B.beam([s*1.66,2.27,-.88],[s*1.66,2.18,-.36],1.12,.07,L.tin,wood);
+   for(const x of [-.41,.41])B.beam([s*1.66+x,1.99,-.79],[s*1.66+x,2.18,-.37],.032,.03,L.metal,iron);
+   for(let i=-1;i<=1;i++)for(let j=0;j<12;j++){
+    const curl=k=>[s*1.66+i*.235+(.118-.006*k)*Math.cos(.64*k),1.49+(.118-.006*k)*Math.sin(.64*k),-.649];
+    B.beam(curl(j),curl(j+1),.015,.015,L.metal,iron)
+   }
+  }
+  for(let j=0;j<12;j++){
+   const wire=k=>[.4*k-2.4,3.13-.09*Math.sin(Math.PI*k/12),-.39];
+   B.beam(wire(j),wire(j+1),.018,.018,L.metal,iron)
+  }
+ }else if(park){
+  for(const s of [-1,1]){
+   B.box(s*1.67,2.56,-.82,.57,.23,.16,L.metal,iron);
+   B.box(s*1.67,2.61,-.73,.42,.115,.04,L.cloth,0xf3d395,{em:.76});
+   for(let j=-2;j<=2;j++)B.box(s*1.67+.081*j,2.58,-.705,.018,.176,.015,L.metal,iron)
+  }
+ }else{
+  B.box(0,3.095,-.25,5.04,.145,1.2,L.tin,wood);
+  for(let j=-3;j<=3;j++)B.box(j*.697,3.062,.351,.683,.132,.036,L.metal,brass);
+  for(const s of [-1,1])B.beam([s*2.22,2.26,-.776],[s*2.22,3.16,.224],.08,.08,L.metal,iron)
+ }
  // Recessed double door at the end of a short passage.
  B.box(0,-.3,-3.3,2.2,2.89,.16,L.planks,iron);
  for(const s of [-1,1]){

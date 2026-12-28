@@ -39,3 +39,10 @@ export function chapterEntries(C,u){
   })
  }
 }
+
+// Require crossing inwards from the pavement. A restored player may already
+// stand inside a gate after abandoning a mission, so distance alone is unsafe.
+export function crossed(before,now){
+ return !!before&&before[1]>-2.16&&before[1]<=-.75&&now[1]<=-2.16&&
+  now[1]>-3.3&&Math.abs(now[0])<1.89&&Math.abs(before[0])<1.89
+}

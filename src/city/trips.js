@@ -43,6 +43,13 @@ export function returnTrip(id,completed,store,conduct){
  const data=JSON.parse(store.getItem(cityKey));
  const s=data?.chapters;
  if(!s||s.away!==id||nextTrip(s)?.id!==id)return false;
+ // A pedestrian coming back through a gateway faces the street. Preserve
+ // precisely the departure coordinates and all city equipment.
+ if(data.survey&&Number.isFinite(s.exitYaw)&&data.checkpoint?.player){
+  data.checkpoint.player.yaw=s.exitYaw;
+  data.checkpoint.player.pitch=0
+ }
+ delete s.exitYaw;
  s.away=null;
  if(completed){
   s.done.push(id);

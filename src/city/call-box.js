@@ -2,19 +2,12 @@ import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {trips,tripName} from './trips.js';
 
-// Line the call box up with the actual kerb. Compact sites are on the old grid.
-function facing(t,roads){
- if(!roads)return ['rustaveli','mast'].includes(t.id)?Math.PI/2:0;
- const road=roads[t.id==='mast'?1:0];
- let yaw=0,best=Infinity;
- for(let i=1;i<road.length;i++){
-  const [x,z]=road[i-1],dx=road[i][0]-x,dz=road[i][1]-z;
-  const k=T.MathUtils.clamp(((t.x-x)*dx+(t.z-z)*dz)/(dx*dx+dz*dz||1),0,1);
-  const a=x+dx*k-t.x,b=z+dz*k-t.z,d=a*a+b*b;
-  if(d<best){best=d;yaw=Math.atan2(a,b)}
- }
- return yaw
-}
+import {covered,landing,streetYaw} from './doorsteps.js';
+const plates={
+ cups:['სოლოლაკი','Kitchen courtyard'],
+ vera:['ვერის პარკი','Park service gate'],
+ rustaveli:['რუსთაველი','Dispatch office']
+};
 
 function housing(){
  const parts=[];
@@ -52,11 +45,21 @@ export function callBoxes(g){
  const base=housing(),frame=mergeGeometries([new T.PlaneGeometry(.54,.35).translate(0,0,.061),new T.PlaneGeometry(.54,.35).rotateY(Math.PI).translate(0,0,-.061)]);
  return t=>{
   const pos=new T.Vector3(t.x,g.world.groundAt(t.x,t.z),t.z);
+  const u=g.world.uptown,entry=u?.survey&&covered.includes(t.id)?landing(u,t.id):null;
   const root=new T.Group();
   root.name='Departure · '+t.id;
   root.position.copy(pos);
   const c=document.createElement('canvas');c.width=384;c.height=248;
   const a=c.getContext('2d');
+  if(entry){
+   c.height=120;
+   root.position.y=entry.y;
+   a.fillStyle=({cups:'#215854',vera:'#31483f',rustaveli:'#6e281e'})[t.id];
+   a.fillRect(0,0,384,120);
+   a.strokeStyle='#eabb73';a.lineWidth=2;a.strokeRect(7,7,370,106);
+   a.fillStyle='#fce8c2';a.textAlign='center';a.font='bold 43px sans-serif';a.fillText(plates[t.id][0],192,56,352);
+   a.font='600 28px sans-serif';a.fillText(plates[t.id][1].toUpperCase(),192,96,350)
+  }else{
   a.fillStyle='#123333';a.fillRect(0,0,c.width,c.height);
   a.fillStyle='#ffc65c';a.fillRect(0,0,c.width,52);
   a.textAlign='center';a.fillStyle='#173235';
@@ -64,12 +67,15 @@ export function callBoxes(g){
   a.fillStyle='#e1f8e7';a.font='bold 52px sans-serif';a.fillText(t.ka,192,126,355);
   a.fillStyle='#ffce73';a.fillRect(24,151,336,3);
   a.font='bold 38px sans-serif';a.fillText(tripName(t),192,214,355);
+  }
   const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
-  const sign=new T.Mesh(frame,new T.MeshBasicMaterial({map:tex}));
+  const sign=new T.Mesh(entry?new T.PlaneGeometry(2.23,.67):frame,new T.MeshBasicMaterial({map:tex}));
   sign.position.y=1.94;
-  root.rotation.y=facing(t,g.world.uptown?.survey&&g.world.uptown.roads);
-  root.add(base.clone(),sign);root.visible=false;g.scene.add(root);
+  root.rotation.y=streetYaw(t,u?.survey&&u.roads);
+  if(entry)sign.position.set(0,2.855,-.696);
+  else root.add(base.clone());
+  root.add(sign);root.visible=false;g.scene.add(root);
   const idle=sign.material.clone();idle.color.set(0x9ab5c2);
-  return {pos,root,sign,live:sign.material,idle}
+  return {pos,root,sign,live:sign.material,idle,entry}
  }
 }

@@ -1,3 +1,4 @@
+import {crossed} from './doorsteps.js';
 import {callBoxes} from './call-box.js';
 import {trips,tripName,tripLabel,tripKey,departureURL} from './trips.js';
 
@@ -9,9 +10,14 @@ export function installChapters(g){
  });
  const dist=t=>Math.hypot(g.player.pos.x-t.x,g.player.pos.z-t.z);
  let done=[],pending=null,away=null,saveTimer=0,conduct=[];
+ const returnView=()=>{
+  const entry=away&&boards.find(t=>t.id===away)?.entry;
+  return entry?{exitYaw:entry.yaw+Math.PI}:{}
+ };
  const current=()=>g.mission.id==='stairs'&&g.story.roaming&&!away?boards.find(t=>!done.includes(t.id)):null;
  function go(t){
   if(t!==current())return;
+  if(g.city.activities?.snapshot().active){g.ui.toast('Finish the current request before leaving','warn');return}
   if(g.recorder?.busy){g.ui.toast('Stop recording before leaving the city','warn');return}
   away=t.id;
   if(!g.city.save()){
@@ -22,14 +28,19 @@ export function installChapters(g){
  }
  g.bus.on('reset',()=>{
   for(const t of boards){
+   const door=t.pos.clone();
+   if(t.entry){
+    const [x,z]=t.entry.at(0,-3.07);
+    door.set(x,t.entry.y,z)
+   }
    g.player.addInteractable({
-    kind:'departure',id:t.id,once:false,pos:t.pos,radius:2.65,hold:1.2,
-    text:t.action+' · '+tripName(t),enabled:()=>current()===t&&g.player.grounded&&g.player.mode==='walk',
+    kind:'departure',id:t.id,once:false,pos:door,radius:2.65,hold:1.2,
+    text:(t.entry?'Enter':t.action)+' · '+tripName(t),enabled:()=>current()===t&&g.player.grounded&&g.player.mode==='walk',
     onUse:()=>go(t)
    });
    g.player.addInteractable({
     kind:'directions',id:t.id,once:false,pos:t.pos,radius:2.35,hold:.5,
-    text:'Call for directions · Pin next meeting',enabled:()=>done.includes(t.id)&&!!current()&&g.player.grounded&&g.player.mode==='walk',
+    text:t.entry?'Check directions · Pin next meeting':'Call for directions · Pin next meeting',enabled:()=>done.includes(t.id)&&!!current()&&g.player.grounded&&g.player.mode==='walk',
     onUse(){
      const next=current();
      if(!next)return;
@@ -45,14 +56,19 @@ export function installChapters(g){
  function target(){
   const t=current();if(!t)return null;
   // Keep local side operations usable while a dispatch is waiting elsewhere.
+  if(t.entry&&dist(t)<4&&g.player.mode==='walk'){
+   const [a,b]=t.entry.local(g.player.pos);
+   if(Math.abs(a)<1.7&&b<3&&b>-.95)return {x:t.x,z:t.z,label:tripName(t),prompt:'Walk through the gate · '+tripName(t)}
+  }
   const side=g.city.jobs.target()||g.city.home.target();
   if(side&&dist(side)<10&&dist(t)>2.65)return null;
   return {x:t.x,z:t.z,label:tripName(t)+' · '+t.label}
  }
  return {
   get locations(){const t=current();return t?[{x:t.x,z:t.z,label:tripName(t)}]:[]},
-  target,snapshot:()=>({done:[...done],pending,away,...(conduct.length?{conduct}:{})}),
+  target,snapshot:()=>({done:[...done],pending,away,...returnView(),...(conduct.length?{conduct}:{})}),
   restore(s){
+   for(const t of boards)t.previous=null;
    done=trips.filter(t=>s?.done?.includes(t.id)).map(t=>t.id);
    pending=done.includes(s?.pending)?s.pending:null;
    conduct=pending&&Array.isArray(s.conduct)?s.conduct.slice(0,96):[];
@@ -71,7 +87,12 @@ export function installChapters(g){
    if(saveTimer>0&&(saveTimer-=dt)<=0&&!g.city.save())saveTimer=2;
    const active=current();
    for(const t of boards){
-    t.root.visible=(t===active||done.includes(t.id))&&dist(t)<85;
+    t.root.visible=(!!t.entry||t===active||done.includes(t.id))&&dist(t)<85;
+    if(t.entry&&t===active&&dist(t)<5&&g.player.mode==='walk'&&g.player.grounded){
+     const local=t.entry.local(g.player.pos);
+     if(crossed(t.previous,local)&&Math.abs(g.player.pos.y-t.entry.y)<.65)go(t);
+     t.previous=local
+    }else t.previous=null;
     if(t.root.visible)t.sign.material=t===active?t.live:t.idle;
    }
   }
