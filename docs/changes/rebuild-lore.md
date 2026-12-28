@@ -11,6 +11,8 @@
 
 ## Checks
 
-Run `node --test tools/consequences-test.mjs tools/growth-test.mjs tools/chapters-test.mjs tools/residents-test.mjs tools/migration-test.mjs tools/residents-survey-test.mjs` for 20 passing assertions grouped as tests, including pavement clearance, save/restore, event escalation and rewards.
+Run `node --test tools/consequences-test.mjs tools/growth-test.mjs tools/chapters-test.mjs tools/residents-test.mjs tools/migration-test.mjs tools/residents-survey-test.mjs` for 20 passing tests, including pavement clearance, save/restore, event escalation and rewards.
 
 Run `node tools/gpu.mjs tools/test-chapters.mjs` and repeat with `--survey`. The Electron probe stages the player at the five chapter prompts, takes the Winter departure, stages death, restarts, injects the four conduct events and forces victory. It exercises actual saves and the menu return. It does not establish mission difficulty or completion by ordinary play.
+
+Both layouts passed the staged Winter return with cash 335 → 545, reputation 6 → 13, an aid and a confidence report, no unresolved wound and the original replay checkpoint intact. The measured route restored all eight named neighbours and the exact departure position.

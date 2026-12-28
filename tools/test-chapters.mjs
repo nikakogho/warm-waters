@@ -24,7 +24,6 @@ try{
    if(!g.weapons.holstered)throw Error('Cannot begin civilian handoff with weapon drawn');
    for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
    if(!g.story.roaming)throw Error('Need post-stairs free roam');
-   const done=[];
    for(const t of [...trips].reverse()){
     ch.restore({done:trips.slice(0,trips.indexOf(t)).map(q=>q.id)});
     const [x,z]=g.world.uptown.chapters?.[t.id]||[t.x,t.z],y=g.world.groundAt(x,z);
@@ -39,15 +38,20 @@ try{
    }
    if(!g.city.save())throw Error('Could not save departure');
    localStorage.setItem('warm-water-checkpoint:winter','keep-replay');
-   I.set('interact',true);wait(1.35);I.clear();
-   const save=JSON.parse(localStorage.getItem('ww.city.v1'));
-   if(save.chapters.away!=='winter')throw Error('Trip failed to store');
-   return {steps,survey:!!save.survey,pos:save.checkpoint.player.pos,cash:g.city.progression?.cash,rep:g.city.progression.rep}
+   return {steps,survey:!!g.world.uptown.survey,pos:P.pos.toArray(),cash:g.city.progression?.cash,rep:g.city.progression.rep}
   }finally{g.render=render}
  });
- console.log(result);assert.equal(result.survey,survey);await ready('winter');
+ console.log(result);assert.equal(result.survey,survey);
+ // Keep the result independent of the synchronous location.replace on departure.
+ const nav=p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:20000});
+ await p.evaluate(()=>setTimeout(()=>{
+  const g=window.__game;
+  g.input.set('interact',true);g.step(1.35,1/30);g.input.clear()
+ },0));
+ await nav;await ready('winter');
  await p.evaluate(()=>{
   const g=window.__game;
+  if(JSON.parse(localStorage.getItem('ww.city.v1')).chapters.away!=='winter')throw Error('Trip failed to store');
   if(!['intro','paused'].includes(g.state)||g.city||g.travel||g.metro)throw Error('Wrong trip scene');
   if(g.story.checkpoint.key!=='warm-water-trip-checkpoint:winter')throw Error('Checkpoint alias');
   g.setState('dead');g.step(2);
@@ -63,7 +67,7 @@ try{
   g.setState('complete');
   const btn=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Return to city'));
   if(!btn)throw Error('Missing victory exit');
-  btn.click()
+  setTimeout(()=>btn.click(),0)
  });
  await ready('stairs');
  const after=await p.evaluate(()=>{
