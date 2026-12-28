@@ -70,3 +70,15 @@ test('solid perimeter around Vera, park spur and Rustaveli',()=>{
   }
  }
 });
+
+test('the survey leaves Betlemi open, while old campaign colliders stay closed',()=>{
+ for(const open of [true,false]){
+  const c=new Colliders(),world=new Physics();
+  const footprint=[[-496,-180],[-496,164],[119,164],[119,-180]];
+  c.walls('stone',footprint,-30,140,...(open?[false]:[]));
+  world.build(c.build());
+  const hit=world.raycast(new T.Vector3(-405,11,-177),new T.Vector3(0,0,-1),6);
+  assert.equal(!!hit,!open);
+  assert.ok(world.raycast(new T.Vector3(-493,11,-177),new T.Vector3(-1,0,0),6))
+ }
+});
