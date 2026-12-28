@@ -1,5 +1,6 @@
 // node tools/bake-start.mjs baths stairs winter cups vera [--verify]
 // --verify re-opens the page for an exact comparison of nav heights, node ids and adjacency.
+// --nav-only preserves existing materials. Use it when the level geometry changed.
 // --check loads existing bakes without changing anything. Works in a temporary game profile.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -45,7 +46,7 @@ const visit=async(p,id,what)=>{
  }
  return info;
 };
-let tilesDone=false;
+let tilesDone=args.includes('--nav-only');
 const mode=id=>check?'':(id==='winter'||tilesDone?'nav':'navtiles');
 const {app,p,close}=await open({page:'?hold=1&mission='+encodeURIComponent(maps[0])+'&bake='+mode(maps[0]),tag:'bake',args:['--mute-audio','--ww-hidden']});
 try{

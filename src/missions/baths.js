@@ -34,7 +34,7 @@ export default{id:'baths',title:'Warm Water',ka:'თბილი წყალი
   {id:'descend',type:'reach',text:'Get down to the baths',at:'flag',r:95,drop:20,foe:{r:24,drop:12},say:'arrive',nag:'nagDescend'},
   {id:'clear',type:'clear',text:'Clear the quarter',at:'flag',say:['clearedQuiet','clearedLoud'],nag:'nagClear',save:'cleared'},
   {id:'flag',type:'flag',text:'Raise the flag in the bath square',at:'flag',nag:'nagFlag'}],
- side:{undetected:'Stay undetected',alarms:'Cut the alarm boxes',captives:'Free the captives',intel:'Collect the garrison\'s papers'},
+ side:{undetected:'Stay undetected',alarms:'Cut the alarm boxes',captives:'Free captives at any time',intel:'Collect the garrison\'s papers'},
  goals:[
   {id:'ghost',name:'Nobody saw a thing',text:'Finish without being detected.'},
   {id:'noAlarm',name:'Quiet wires',text:'Finish with no alarm sounded.'},

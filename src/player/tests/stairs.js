@@ -28,6 +28,17 @@ export async function run(g){const{THREE,input,player:P,ai,weapons:W,story:S,wor
   // ---- the lights
   freeze(true);const pw=world.power;log('generator runs, three beams',pw.on&&pw.lamps.length===3);let best=null;for(let t=0;t<40&&!best;t+=.25){step(.25);for(const l of pw.lamps){const h=l.far,p=l.o.clone().addScaledVector(l.d,h-2.2),n=nav.nearest(p,3);if(n&&seen.has(n.id)&&Math.abs(n.y-p.y)<2.2){const v=V(n.x,n.y,n.z);if(pw.beamAt(v)){best={l,v};break}}}}
   log('a beam reaches walkable ground',!!best,best&&[best.l.id,r1(best.v)]);if(best){const sp=pw.lamps.map(l=>l.speed);pw.lamps.forEach(l=>l.speed=0);P.teleport(best.v.clone());P._.move.setCrouch(false);step(.5);const lit=P.visibility,k=P.lit;pw.cut(true);step(.4);pw.lamps.forEach((l,i)=>l.speed=sp[i]);log('in the beam one is easy to see, without it hard',k===1&&lit>=.85&&P.visibility<lit*.75,[k,lit?.toFixed?.(2),P.visibility?.toFixed?.(2)])}
+  // Sample actual player lighting on the lower street. Calm guards should see across a moonlit lane, not through a dark one.
+  {
+   const {cap}=await import('../../ai/dark.js'),guard={type:'rifleman'},A={ctx:g,P},samples=[];
+   for(let x=-460;x<-305;x+=8){
+    const n=nav.nearest(V(x,world.groundAt(x,-120),-120),15);if(!n)continue;
+    P.teleport(V(n.x,n.y,n.z));step(.35);
+    samples.push([P.lit,cap(A,guard,false),cap(A,guard,true)]);
+   }
+   const dark=samples.find(([l])=>l===.04),moon=samples.find(([l])=>l===.2);
+   log('outdoor shadow shortens sight, searching extends it',dark&&moon&&dark[1]>10&&dark[1]<moon[1]&&moon[1]<30&&dark[2]>moon[1],[dark,moon]);
+  }
   log('cut lights light nothing',!pw.on&&pw.lamps.every(l=>l.s.intensity<1&&!l.bm.visible));begin();log('restart: they burn again',pw.on&&pw.lamps.every(l=>l.s.intensity>1));freeze(false);
   // ---- the mission with real input
   begin();freeze(true);log('first objective',S.phase==='roof'&&state('roof')==='active',S.objectives.map(o=>o.id));

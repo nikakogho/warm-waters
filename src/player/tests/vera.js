@@ -13,6 +13,12 @@ export async function run(g){const{THREE,input,player:P,ai,story:S,world,bus,nav
   log('the park hangs together',top>15000,[top,nav.nodes.length]);all('soldiers',e.map(x=>[x.id,x.pos]));all('patrols',e.flatMap(x=>(x.patrol||[]).map((p,i)=>[x.id+i,p])));all('reinforcements',m.reinforcementSpawns.map((r,i)=>['r'+i,r.pos]));all('alarms',m.alarms.map(x=>[x.id,x.pos]));all('papers',m.intel.map(x=>[x.id,x.pos]));all('ammunition',m.ammoCrates.map((p,i)=>['ammo'+i,p]));all('bandages',m.medkits.map((p,i)=>['med'+i,p]));all('start, exit',[['start',m.playerSpawn.pos],['exit',m.extraction.pos]]);
   log('a paper for every note',m.intel.length===S.data.notes.length&&m.intel.every((p,i)=>p.id===S.data.notes[i].id));log('nineteen soldiers',e.length===19,e.length);
   {const holy=world.geo.blds.filter(b=>/church|chapel|temple|monastery/i.test((b.cls||'')+' '+(b.name||''))),near=e.flatMap(x=>holy.filter(b=>Math.hypot(b.c[0]-x.pos.x,b.c[1]-x.pos.z)<22).map(b=>[x.id,b.id]));log('no soldier near a church',!near.length,near)}
+  {
+   const lamp=V(-17.4,19.1),gallery=V(-44,19.1),light=SH.light;
+   const exterior=world.lightAt(m.playerSpawn.pos),lit=world.lightAt(lamp),shadow=world.lightAt(gallery);
+   light.power(false,true);const outage=world.lightAt(lamp);light.power(true,true);
+   log('park, working lamp, broken circuit, blackout and restoration',exterior<0&&lit>.55&&shadow<.05&&outage<.05&&world.lightAt(lamp)===lit,[exterior,lit,shadow,outage]);
+  }
   // ---- start undisturbed; the call, answered by the key, and by itself
   {const e0=g.stats.detected;step(20);log('nobody sees the bushes',ai.alert==='calm'&&!g.stats.detected,[ai.alert,e0]);log('she called, twelve seconds later it is quiet',said.includes('...Tako.')&&said.includes('Have you eaten?')&&X().radio==='off',said)}
   begin();freeze(true);said.length=0;step(2);log('the key is offered',X().radio==='call'&&/\[N\]/.test(asks.at(-1)||''),asks.at(-1));input.tap('radio');step(.2);log('switched off at once',X().radio==='off');step(8);log('and she stays silent',!said.includes('Have you eaten?'),said);input.tap('radio');step(1.5);log('afterwards only static',X().radio==='off'&&said.length<=1);
@@ -20,6 +26,10 @@ export async function run(g){const{THREE,input,player:P,ai,story:S,world,bus,nav
   go(16,24,world.heightAt(16,24));step(1);log('checkpoint by the bar',save('bar'),cp.memory?.why);
   go(4.75,19.75,24.8);P._.move.setCrouch(true);step(.3);{const t=use(SH.api.data.hatch.lock,-.05,2.8);log('the lock breaks',!D.get('hatch').locked,t)}P._.move.setCrouch(false);
   // ---- below
+  // On the shaft landing the GI sampler must already reference the tall shaft, before entering the flat tunnel.
+  {const {uniforms}=await import('../../cine/gi.js');go(2.2,19.3,12);
+   log('shaft light volume is bound underground',world.under()===1&&uniforms.cineVol.value?.isData3DTexture&&uniforms.cineVolDim.value.y>50);
+  }
   go(2.8,19.4);step(1.2);log('down the ladder: find a map',S.phase==='map'&&obj('in')==='done',S.phase);log('no plan, no map',!SH.mapped);log('checkpoint at the foot',save('ladder'),cp.memory?.why);const s0=JSON.parse(JSON.stringify(cp.memory));
   said.length=0;go(-5.4,18.8);{const t=use(V(-5.4,20.1),1.1);step(6);log('the plan: you are here',SH.mapped&&S.phase==='him'&&said.includes('You are here.')&&said.includes('Apparently.'),[t,said])}
   said.length=0;go(-38,19.1);look(V(-27,19));step(13);log('do not smoke in there',["Don't smoke in there.",'Why?',"Just don't."].every(t=>said.includes(t)),said);
