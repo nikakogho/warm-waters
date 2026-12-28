@@ -53,10 +53,12 @@ export function createScreens(ctx,root,store,story){
   b.firstChild.setAttribute('role','status');return b;
  };
  const newCity=()=>{picked='baths';campaign=true;show('difficulty')};
+ const chapter=s=>!s.checkpoint?.story?.roaming?missionOf(s.mission).title:
+  s.mission==='baths'?'Betlemi rendezvous':s.jobs?.bits!==15?'Roll call':s.home?.phase===5?'Free roam':'Homecoming';
  const campaignButtons=s=>s?[
-  btn(['Continue campaign',h('small',{},missionOf(s.mission).title+' · '+diffName(s.difficulty))],'გაგრძელება',()=>openCampaign(s),'primary'),
+  btn(['Continue campaign',h('small',{},chapter(s)+' · '+diffName(s.difficulty))],'გაგრძელება',()=>openCampaign(s),'primary'),
   confirmBtn('New campaign','დაწყება','Replace save? Press again',newCity)
- ]:btn(['New campaign',h('small',{},'Abanotubani to Sololaki')],'დაწყება',newCity,'primary');
+ ]:btn(['New campaign',h('small',{},'Old Tbilisi to Mtatsminda')],'დაწყება',newCity,'primary');
  const quitBtn=label=>!!window.desktop?.quit&&confirmBtn(label,'გასვლა','Quit? Press again',()=>window.desktop.quit());
  const resume=()=>{ctx.input.clear?.();ctx.setState('playing')};
  const slider=(label,key,min,max,step,fmt)=>{const out=h('output',{},fmt(ctx.settings[key])),id='set-'+key;
@@ -73,7 +75,7 @@ export function createScreens(ctx,root,store,story){
     h('aside',{class:'dateline'},h('p',{class:'when'},D().mission?.time||'05:40'),h('p',{class:'where'},D().mission?.place||'Abanotubani, Tbilisi'),h('p',{class:'tag'},D().tagline||'')))},
   missions:()=>h('div',{class:'screen left'},facade('wide',heading('Which morning?','მისია'),h('div',{class:'cards scroll'},visible().map(m=>h('button',{type:'button',class:'card','data-focus':m===chosen(),onclick:()=>{click();picked=m.id;show('difficulty')}},h('span',{class:'en'},m.title),m.ka&&ka(m.ka),h('span',{class:'desc'},textOf(m).mission.brief||'')))),backBtn())),
   difficulty:()=>{const last=store.lastDifficulty||'rebel';return h('div',{class:'screen left'},facade('wide',heading(campaign?'New campaign':'How hard a morning?','სირთულე'),h('div',{class:'cards'},DIFF.map(([id,en,ge,d])=>h('button',{type:'button',class:'card','data-focus':id===last,onclick:()=>{click();store.lastDifficulty=id;start(id)}},h('span',{class:'en'},DIFFICULTY[id]?.label||en),ka(ge),h('span',{class:'desc'},DIFFICULTY[id]?.blurb||d),!campaign&&bestLine(id)))),backBtn()),
-    campaign?h('aside',{class:'orders'},h('h3',{},'Old Tbilisi'),h('p',{},'Start at the baths and find your way to Sololaki. Walk the streets or take a vehicle. Save from the pause menu when the street is quiet.')):h('aside',{class:'orders'},h('h3',{},'Replay goals'),goals()),
+    campaign?h('aside',{class:'orders'},h('h3',{},'Old Tbilisi'),h('p',{},'Start at the baths. Follow the contacts across town on foot, by car or by Metro. Press M for the street map. The campaign saves when you are safe and on foot.')):h('aside',{class:'orders'},h('h3',{},'Replay goals'),goals()),
     h('aside',{class:'dateline brief'},h('p',{class:'tag'},textOf(chosen()).mission.brief||'')))},
   settings:()=>{const pc=v=>Math.round(v*100)+'%';return h('div',{class:'screen left'},facade('ledger',heading('Settings','პარამეტრები'),h('div',{class:'form'},
     h('section',{},h('h3',{},'Picture'),choice('Graphics','quality',QUALITIES),slider('Render scale','renderScale',.5,1,.05,pc),slider('Field of view','fov',60,100,1,v=>v+'°'),
@@ -118,7 +120,7 @@ export function createScreens(ctx,root,store,story){
     btn('Resume','გაგრძელება',resume,'primary'),inCity()?saveBtn():DISTRICTS[ctx.mission.id]&&ctx.travel&&btn('Districts','უბნები',()=>show('districts')),btn('Field guide','გზამკვლევი',()=>show('guide')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
     ctx.recorder&&[btn(ctx.recorder.recording?'Stop recording':ctx.recorder.busy?'Saving…':'Record game','F8',()=>ctx.recorder.toggle()),btn('Open recordings','ვიდეოები',()=>ctx.recorder.openFolder())],
     inCity()?confirmBtn('Reload campaign','ჩატვირთვა','Reload? Press again',retryCity):confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),confirmBtn('Quit to menu','მენიუ','Quit? Press again',toMenu),quitBtn('Quit to desktop')),h('div',{class:'domes',html:domesArt()})),
-    h('aside',{class:'orders'},h('h3',{},'Orders'),h('ul',{},(ctx.story?.objectives||[]).filter(o=>o.state!=='hidden').map(o=>h('li',{class:o.state+(o.optional?' opt':'')},o.text,o.optional&&h('small',{},'Optional'))))))},
+    inCity()&&ctx.story.roaming?h('aside',{class:'orders'},h('h3',{},'Across the city'),h('p',{},ctx.city.target()?.label||'Both neighbours accounted for. Explore the city.'),h('p',{},'M opens the street map. Teal marks parked vehicles. Red M marks Metro entrances.')):h('aside',{class:'orders'},h('h3',{},'Orders'),h('ul',{},(ctx.story?.objectives||[]).filter(o=>o.state!=='hidden').map(o=>h('li',{class:o.state+(o.optional?' opt':'')},o.text,o.optional&&h('small',{},'Optional'))))))},
   papers:()=>h('div',{class:'screen left'},facade('wide',heading('Papers found','საბუთები'),h('div',{class:'papers scroll',tabindex:0},(ctx.story?.collected||[]).map(n=>typeof n==='string'?D().notes?.find(x=>x.id===n):n).filter(Boolean).map(n=>paper(n))),backBtn())),
   dead:()=>{const fail=ctx.story?.failReason==='civilian',lines=D().deathLines||[];const line=ctx.story?.deathLine||lines[Math.floor(Math.random()*lines.length)]||'';
    return h('div',{class:'screen dead'},h('div',{class:'band'}),h('div',{class:'mid'},ka(fail?'არა':'დაეცი','huge'),h('h2',{},fail?'Mission failed':'You fell'),h('p',{class:'line'},line),h('nav',{class:'items across','aria-label':'After death'},inCity()?btn('Reload campaign','ჩატვირთვა',retryCity,'primary'):[!!CP()?.memory&&btn('Last checkpoint','ბოლო შენახვა',()=>load(CP().memory),'primary'),btn('Restart mission','თავიდან',()=>start(ctx.difficultyId||'rebel',true),CP()?.memory?'':'primary')],btn('Quit to menu','მენიუ',toMenu))),h('div',{class:'band'}))},

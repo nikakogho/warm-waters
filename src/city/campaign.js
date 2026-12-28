@@ -29,7 +29,7 @@ export function installCity(g){
  let prior=null,countdown=1,pending=false,started=false;
  const dist=t=>Math.hypot(p.pos.x-t.x,p.pos.z-t.z);
  function liberated(){
-  if(!prior)return;
+  if(!Array.isArray(prior?.freed)||!Array.isArray(prior?.cut))return;
   w.raiseFlag(1);
   for(const id of prior.freed)w.openCage(id);
   for(const id of prior.cut)w.setAlarmDisabled(id);
@@ -62,7 +62,9 @@ export function installCity(g){
   if(g.mission.id!=='baths'||!g.story.roaming||dist(meetup)>3.5||p.mode!=='walk'||!p.grounded||life.alerted||g.ai.alert!=='calm')return false;
   const s=cp.snapshot('district transfer'),pos=p.pos.clone();
   prior={freed:s.story.freed,cut:s.alarmsCut};
-  contact?.dispose();contact=null;
+  // Leave the courier at the rendezvous until the player has walked away.
+  // A mission handoff must never make the person in front of the player vanish.
+  contact?.play('talk');
   g.startMission(g.difficultyId,{mission:'stairs',skipIntro:true});
   p.teleport(pos,s.player.yaw);p.pitch=s.player.pitch;cp.restoreGear(s);
   w.restore(s.extra.world);liberated();
@@ -87,6 +89,7 @@ export function installCity(g){
    jobs.update(dt);
    if(!jobs.target())home.update(dt)
   }
+  if(contact&&dist(meetup)>65){contact.dispose();contact=null}
   if(g.story.roaming&&g.mission.id==='baths'&&dist(meetup)<55){
    if(!contact){
     contact=g.actors.spawn('civilian',{id:'courier',variant:3});
