@@ -42,3 +42,10 @@ test('survey index includes active stops and local services but omits legacy rai
  g.story.roaming=false;g.world.uptown.survey=false;
  assert.deepEqual(destinations(g).map(q=>q.label),['vera','rustaveli','funicular','old'])
 });
+
+test('Betlemi to the funicular does not double back around the central island',()=>{
+ const a=marker('betlemi'),b=marker('funicular'),line=surveyRoute(roads,a,b);
+ const shared=branch.steps[3][3];
+ assert.ok(Math.abs(distance(line)-(survey[0].metres+branch.metres-2*shared))<.05);
+ assert.deepEqual(surveyRoute(roads,b,a).reverse(),line)
+});

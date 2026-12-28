@@ -143,10 +143,16 @@ export function surveyRoute(roads,from,to){
  const a=closest(from,roads),b=closest(to,roads);
  if(!a||!b)return [];
  if(a.line===b.line)return onLine(a,b);
- // The spur's first point sits on the main line. Project it rather than
- // relying on any particular vertex surviving the road builder's smoothing.
- const [x,z]=roads[1][0],junction={x,z};
- return [...onLine(a,closest(junction,[a.line])),...onLine(closest(junction,[b.line]),b)]
+ // The spur initially retraces three edges of the square. Join at the
+ // actual fork so arrivals from Betlemi never double back around the island.
+ let junction;
+ for(const [x,z] of roads[1]){
+  const q={x,z};
+  if(junction&&closest(q,[roads[0]]).d>.01)break;
+  junction=q
+ }
+ const left=onLine(a,closest(junction,[a.line]));
+ return left.concat(onLine(closest(junction,[b.line]),b).slice(1))
 }
 
 // The original districts south of the seam still use the layered walking
