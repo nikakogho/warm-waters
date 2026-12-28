@@ -1,0 +1,40 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {trips,nextTrip,tripName,tripLaunch,returnTrip,cityKey,tripKey} from '../src/city/trips.js';
+
+function profile(){
+ const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
+ const save={mission:'stairs',difficulty:'rebel',checkpoint:{story:{roaming:true}},chapters:{away:null,done:[]},life:{turretOff:true}};
+ const put=()=>storage.setItem(cityKey,JSON.stringify(save));
+ put();
+ return {save,storage,put,read:()=>JSON.parse(storage.getItem(cityKey))}
+}
+const query=id=>'?trip='+id+'&mission='+id;
+test('only the current physical departure starts an operation',()=>{
+ const {storage,save,put,read}=profile();
+ for(const t of trips){
+  const {id}=t;
+  assert.ok(tripName(t));
+  assert.equal(nextTrip(save.chapters).id,id);
+  assert.equal(tripLaunch(query(id),storage),null);
+  save.chapters.away=id;put();
+  assert.equal(tripLaunch(query(id),storage).mission,id);
+  assert.equal(tripLaunch('?mission='+id,storage),null);
+  assert.ok(returnTrip(id,true,storage));
+  assert.equal(returnTrip(id,true,storage),false);
+  save.chapters=read().chapters;
+  assert.equal(save.chapters.pending,id);
+  assert.equal(read().life.turretOff,true)
+ }
+ assert.equal(nextTrip(read().chapters),undefined)
+});
+test('abandoning a chapter does not pay out or alias chapter replay saves',()=>{
+ const {storage,save,put,read}=profile();
+ save.chapters.away='winter';put();
+ storage.setItem('warm-water-checkpoint:winter',JSON.stringify({difficulty:'rebel',mission:'winter'}));
+ assert.equal(tripLaunch(query('winter'),storage).from,null);
+ storage.setItem(tripKey('winter'),JSON.stringify({mission:'winter',difficulty:'rebel',test:42}));
+ assert.equal(tripLaunch(query('winter'),storage).from.test,42);
+ assert.equal(returnTrip('winter',false,storage),true);
+ assert.deepEqual(read().chapters,{away:null,done:[]})
+});
