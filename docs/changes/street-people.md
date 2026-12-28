@@ -1,0 +1,13 @@
+# People on surveyed streets
+
+The survey layout now has 106 straight walking routes. Neighbours walk abreast, stop to face each other and take turns talking with gestures. The conversations have no recorded lines or subtitles. Solo passersby sometimes wave. The clock selects commuters, midday errands, later walkers and a small overnight population. Rain shortens stops. Nearby shots, blasts and approaching vehicles on the pavement send people running. A raised weapon beyond four metres needs to be aimed in their direction with clear sight. These are ambient people. Named residents and their jobs still belong to residents.js.
+
+The route generator keeps both companions clear of the scheduled post patrols, shop entrances, chapter markers and parked vehicle starts. Four of the painted crossings had both ends clear and host pedestrians. Crossers wait for gaps in boulevard traffic and moving player vehicles before stepping out. They hurry if a car starts moving nearby. Ambient traffic brakes for pedestrians in its lane. Civilian actors never physically block the player. A deliberate swerve or sudden acceleration can still intersect a person.
+
+## Cost and validation
+
+- Ten pooled actors maximum for this system across companions, solos and crossings. The distance shortlist refreshes every 0.28 s. Actors beyond 98 m are hidden for reuse. Offscreen walks pause. Existing saves retain the phase array format. With the new route distribution, a prior walker can start at a different spot. Crossing phases reset on leaving the area.
+- An offline sweep of all 226 road samples, 11 steps each at 30 Hz, averaged 3.04 active actors at 06:51, 6.02 at 08:30, 5.23 at noon, 6.69 at 18:00 and 0.42 at 23:00. Peaks were 6, 10, 10, 10 and 2. This counts enabled rigs before view-frustum culling. It excludes the separate named residents, soldiers and shopkeepers.
+- Run node --test tools/pedestrians-test.mjs tools/survey-life-test.mjs tools/convoy-test.mjs tools/citylife-test.mjs. All 23 passed. These include two simulated minutes at each active crossing with no ambient traffic intersecting walkers, patrol and door clearance, three vehicle drives using flat tyre support, local responses, rain, shift change and social gestures.
+- Run node tools/gpu.mjs tools/shot-people.mjs for the staged Electron views. The probe advances local time, moves the camera and injects an enemy shot event.
+- Electron visual check passed on the shared development checkout. shots/milestones/survey-people.jpg shows alternating gestures, flight and a civilian in the marked station branch crossing at metre 834. No game errors. The pistol was still drawn in the staged capture despite a single early stow input. This probe does not validate weapon switching.
