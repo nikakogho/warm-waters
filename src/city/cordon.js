@@ -59,8 +59,8 @@ export function buildCordon(B,C,ground,scene){
   const y=ground(x,z),angle=axis==='z'?0:-Math.PI/2,cs=Math.cos(angle),sn=Math.sin(angle);
   const hit=(surface,u,h,v,w,height,d)=>C.box(surface,x+cs*u+sn*v,y+h,z-sn*u+cs*v,w,height,d,angle);
   B.at(x,y,z,angle,()=>{
-   const length=axis==='z'?35:62;
-   B.box(0,.012,6-length/2,width,.012,length,L.asphalt,0xb1aaa4);
+   const length=axis==='z'?35:64,apron=axis==='z'?6:8;
+   B.box(0,.012,apron-length/2,width,.012,length,L.asphalt,0xb1aaa4);
    B.box(0,.031,4.7,width,.01,.32,L.paint,ivory);
    for(let i=0;i<4;i++)B.box(0,.03,-4-i*6,.12,.01,3,L.paint,ivory);
    for(const s of [-1,1]){
