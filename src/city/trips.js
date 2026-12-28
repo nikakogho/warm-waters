@@ -9,6 +9,13 @@ export const trips=[
  ['rustaveli',-287,-387,'Rustaveli · Dispatch office','Intercept the courier','რუსთაველი'],
  ['mast',-475,-313,'Mtatsminda · Tower substation','Start the tower operation','ანძა']
 ].map(([id,x,z,label,action,ka])=>({id,x,z,label,action,ka}));
+// The full-scale road stops at the lower station. Only compact players can
+// walk directly to the mast substation before starting the operation.
+export function tripLabel(t,survey){
+ if(survey&&t.id==='mast')return 'Mtatsminda · Lower funicular station';
+ if(survey&&t.id==='winter')return 'Freedom Square · Gudauri bus';
+ return t.label
+}
 export const tripKey=id=>'warm-water-trip-checkpoint:'+id;
 export const cityKey='ww.city.v1';
 export const nextTrip=(s={})=>trips.find(t=>!s?.done?.includes(t.id));

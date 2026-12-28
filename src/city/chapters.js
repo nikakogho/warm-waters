@@ -1,11 +1,11 @@
 import {callBoxes} from './call-box.js';
-import {trips,tripName,tripKey,departureURL} from './trips.js';
+import {trips,tripName,tripLabel,tripKey,departureURL} from './trips.js';
 
 export function installChapters(g){
  const board=callBoxes(g);
  const boards=trips.map(t=>{
   const [x,z]=g.world.uptown?.chapters?.[t.id]||[t.x,t.z];
-  const at={...t,x,z};return {...at,...board(at)}
+  const at={...t,x,z,label:tripLabel(t,g.world.uptown?.survey)};return {...at,...board(at)}
  });
  const dist=t=>Math.hypot(g.player.pos.x-t.x,g.player.pos.z-t.z);
  let done=[],pending=null,away=null,saveTimer=0,conduct=[];

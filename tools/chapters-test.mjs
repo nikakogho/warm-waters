@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {trips,nextTrip,tripName,tripLaunch,fieldTrip,departureURL,returnTrip,cityKey,tripKey} from '../src/city/trips.js';
+import {trips,nextTrip,tripName,tripLabel,tripLaunch,fieldTrip,departureURL,returnTrip,cityKey,tripKey} from '../src/city/trips.js';
 
 function profile(){
  const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
@@ -51,4 +51,11 @@ test('continue resumes a live trip and drops city-only URL flags',()=>{
  assert.ok(returnTrip('winter',true,storage));
  assert.equal(fieldTrip(read()),null);
  assert.equal(read().survey,true)
+});
+
+test('the tower meeting is at the lower station only in survey mode',()=>{
+ const mast=trips.find(t=>t.id==='mast');
+ assert.match(tripLabel(mast,true),/Lower funicular/);
+ assert.match(tripLabel(mast,false),/Tower substation/);
+ assert.match(tripLabel(trips[0],true),/Freedom Square/)
 });

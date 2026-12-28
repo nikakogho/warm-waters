@@ -1,7 +1,7 @@
 // Full-screen states: loading, menu, missions (only when there is a choice), difficulty, settings, controls, credits, pause, papers, death, results.
 import {trackTripConduct} from '../city/conduct.js';
 import {launch} from '../core/launch.js';
-import {nextTrip,tripName,returnTrip,trips,fieldTrip,departureURL} from '../city/trips.js';
+import {nextTrip,tripName,tripLabel,returnTrip,trips,fieldTrip,departureURL} from '../city/trips.js';
 import {citySave,openCampaign,exitCampaign} from './campaign.js';
 import {fieldGuide} from './guide.js';
 import{h,ka}from'./dom.js';import{QUALITIES}from'./settings.js';import{DIFFICULTY}from'../core/difficulty.js';import{lettering,facadeHead,poster,domesArt}from'./ornament.js';import{FLAGS}from'../story/results.js';import{visible,missionOf,textOf}from'../missions/index.js';
@@ -131,7 +131,7 @@ export function createScreens(ctx,root,store,story){
    const arrival=q.get('city')==='1'&&q.get('cityNew')!=='1'&&citySave()?.chapters?.pending;
    const stop=trips.find(t=>t.id===(trip||arrival));
    const info=stop&&textOf(missionOf(stop.id)).mission;
-   const tips=stop?[trip?info.brief:stop.label]:story.loadingTips||[];let n=Math.floor(Math.random()*tips.length);const next=()=>{tip.textContent=tips[n++%tips.length]||''};next();timers.push(setInterval(next,7000));
+   const tips=stop?[trip?info.brief:tripLabel(stop,q.get('survey')==='1')]:story.loadingTips||[];let n=Math.floor(Math.random()*tips.length);const next=()=>{tip.textContent=tips[n++%tips.length]||''};next();timers.push(setInterval(next,7000));
    const e=h('div',{class:'screen loading'},h('div',{class:'art',html:poster()}),h('div',{class:'plate'},stop?[
     ka(stop.ka),h('h2',{},trip?tripName(stop):'Back in Tbilisi'),
     h('p',{},trip?info.time+'  ·  '+info.place:tripName(stop)+' complete')
