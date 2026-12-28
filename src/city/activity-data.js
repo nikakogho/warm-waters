@@ -12,17 +12,17 @@ export const boards=[
   job('lists','Guest register','The brigade lists every guest. Read both plate numbers through your binoculars.',[
    watch(-30,-22,'Read the first plate'),watch(-17,27,'Read the second plate')],48,140),
   job('boiler','No hot water','Two recording lines run to the boilers. Cut both. The relay will squeal.',[
-   cut(-14,43,'Disconnect the listening line'),cut(-35,-13,'Break the return circuit')],80,190),
+   cut(-14,43,'Disconnect the listening line'),cut(-45,13,'Cut the washhouse circuit')],80,190),
   job('film','Wet negatives','The photographer in Betlemi has a darkroom. Get the film there before it fogs.',[
    collect(-138,-50,'Collect the exposed film'),collect(-346,-134,'Seal the darkroom tin')],100,210,155)
  ]},
  {district:'stairs',label:'Betlemi',x:-362,z:-106,yaw:.4,jobs:[
   job('evening','Evening edition','They took our press. We still have carbon paper. Pick up the copy and post it in two lanes.',[
-   collect(-389,-86,'Take the carbon copies'),collect(-421,-94,'Post the first copy'),collect(-327,-87,'Post the second copy')],65,145),
+   collect(-389,-86,'Take the carbon copies'),collect(-413,-86,'Post the first copy'),collect(-327,-87,'Post the second copy')],65,145),
   job('antenna','Wrong frequency','Use binoculars on the teal relay marker. Then snip the feed near the hill.',[
    watch(-343,-131,'Read the receiver number'),cut(-315,-91,'Disconnect its aerial')],75,180),
   job('bell','Quiet feet','The watchman is asleep. Carry this note past the garrison without shooting.',[
-   collect(-413,-86,'Pick up the folded note'),collect(-307,-105,'Slide it into the postbox')],90,200),
+   collect(-413,-86,'Pick up the folded note'),collect(-315,-91,'Slide it into the postbox')],90,200),
   job('school','The school run','Show our couriers the old west road. Drive through all three turquoise gates.',[
    gate(-388,-156,'Drive up Betlemi'),gate(-405,-210,'Drive through the cutting'),gate(-335,-232,'Drive past the school')],105,220,95)
  ]},
