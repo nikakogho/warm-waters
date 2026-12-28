@@ -2,13 +2,16 @@
 // A script is a generator: `yield 2` waits two seconds, `yield f` waits until f(dt) is true. S.step: roofs table knife stare arms floor alive shoot. A checkpoint keeps the step and starts its script again.
 // Nanuli is an actor of this file and never one of ctx.ai.enemies: nothing a player can fire, throw or swing reaches her.
 import * as THREE from 'three';
-import {CUPS} from './voices/cups.js';import {FORM,MAJOR} from './cups.js';import {TABLE,SEAT} from '../world/cupsprops.js';import {CLIPS,BODY,I,rh,lh} from '../actors/poses.js';import {B} from '../actors/bones.js';import {go,halt} from '../ai/move.js';import {def} from '../audio/registry.js';import {modes,mix,buf,env,norm} from '../audio/dsp.js';
-const Y2=6.4,HX=[-3.2,-.3],HZ=[-15.2,-13.9],SX=-3.2+Y2/.7,stairY=x=>Math.max(0,Math.min(Y2,(SX-x)*.7)),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,sm=t=>{t=cl(t);return t*t*(3-2*t)},lerp=(a,b,k)=>a+(b-a)*k,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a},yawAt=(x,z,X,Z)=>Math.atan2(-(X-x),-(Z-z));
+import {CUPS} from './voices/cups.js';import {FORM,MAJOR} from './cups.js';import {TABLE,SEAT,HATCH} from '../world/cupsprops.js';import {CLIPS,BODY,I,rh,lh} from '../actors/poses.js';import {B} from '../actors/bones.js';import {go,halt} from '../ai/move.js';import {def} from '../audio/registry.js';import {modes,mix,buf,env,norm} from '../audio/dsp.js';
+const Y2=6.4,HX=HATCH.slice(0,2),HZ=HATCH.slice(2),SX=-3.2+Y2/.7,stairY=x=>Math.max(0,Math.min(Y2,(SX-x)*.7)),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,sm=t=>{t=cl(t);return t*t*(3-2*t)},lerp=(a,b,k)=>a+(b-a)*k,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a},yawAt=(x,z,X,Z)=>Math.atan2(-(X-x),-(Z-z));
 export const KNIFE={wind:.85,lunge:.34,open:1.35,cuts:5,limit:80,dmg:12},ORDER=4,ALIVE_FLOOR=14;
 // how she stands with the knife: 0..1 each, set by the fight below
-const K={arm:0,back:0,thrust:0,held:0,shake:0,push:0};
-CLIPS.cupsKnife={dur:4,loop:1,mask:BODY,in:.25,out:.35,fn(P,t){const j=Math.sin(t*23)*.008+Math.sin(t*31)*.006,b=K.back,u=K.thrust,h=K.held,m=(a,b,k)=>a+(b-a)*k;let x=m(.19,.33,b),y=m(-.02,.12,b),z=m(-.32,-.16,b);x=m(x,.05,u);y=m(y,.03,u);z=m(z,-.55,u);x=m(x,.04+.10*K.push,h);y=m(y,.17,h);z=m(z,-.42,h);rh(P,x+j,y+j,z,1.35,-.1,.95,-.2);lh(P,m(-.17,-.10,h),m(-.02,.02,h)-j,m(-.22,-.34,h),-1.2,-.2,.35,.2);
- P[I.sx]=-.10-.26*u+.10*b-.12*h;P[I.sy]=-.18*b+.30*u;P[I.hy]=-.05-.04*u;P[I.hz]=-.10*u;P[I.shrug]=.05;P[I.jaw]=.06+.05*Math.sin(t*5);P[I.hdx]=.02}};
+const K={reach:0,close:0,back:0,thrust:0,held:0,shake:0,push:0};
+CLIPS.cupsKnife={dur:4,loop:1,mask:BODY,in:.25,out:.35,fn(P,t){const j=Math.sin(t*23)*.008+Math.sin(t*31)*.006,b=K.back,u=K.thrust,h=K.held,m=(a,b,k)=>a+(b-a)*k;let x=m(.21,.32,b),y=m(-.04,.11,b),z=m(-.32,-.21,b);x=m(x,.10,u);y=m(y,.055,u);z=m(z,-.52,u);x=m(x,.04+.10*K.push,h);y=m(y,.17,h);z=m(z,-.42,h);const r=K.reach;
+ rh(P,m(x+j,.24,r),m(y+j,-.015,r),m(z,-.52,r),m(.05+.36*b+.72*u-.16*h,.16,r),-.16,m(.85,.14+.71*K.close,r),-.2);lh(P,m(-.25,-.11,h),m(-.21,.02,h)-j,m(-.19,-.34,h),m(.5,-.6,h),.08,.14+.31*h,.16);
+ P[I.sx]=-.10-.26*u+.10*b-.12*h;P[I.sy]=-.18*b+.30*u;P[I.hy]=-.05-.04*u;P[I.hz]=-.10*u;P[I.shrug]=.05;P[I.jaw]=.06+.05*Math.sin(t*5);P[I.hdx]=.02;
+ if(r){P[I.sx]=m(P[I.sx],-.53,r);P[I.hz]=-.16*r;P[I.hy]=m(P[I.hy],-.01,r);P[I.hdx]=-.20*r}
+}};
 CLIPS.cupsSpent={dur:5,loop:1,mask:BODY,in:.5,out:.5,fn(P,t){const b=Math.sin(t*3.1);rh(P,.07,-.05+.006*b,-.21,.9,-.2,.55,.1);lh(P,-.05,-.08+.006*b,-.22,-.9,-.2,.55,-.1);P[I.sx]=-.10+.035*b;P[I.hdx]=-.10;P[I.shrug]=.04+.02*b;P[I.hy]=-.03;P[I.jaw]=.05}};
 CLIPS.cupsStrike={dur:.95,mask:BODY,in:.1,out:.25,fn(P,t){const u=sm(t/.38),v=sm((t-.42)/.14);P[I.wr]=0;rh(P,.24-.16*v,-.05+.50*u-.52*v,-.12-.32*v+.08*u*(1-v),1.6,-.2,.95,-.4);P[I.sx]=.10*u-.34*v;P[I.sy]=-.35*u+.60*v}};
 def('cups_ring',{db:-17,ref:3,max:45,roll:1,cap:2,prio:6,send:.35},r=>{const n=1.7,x=buf(2.6),g=[[1180,.42,1],[1476,.36,.8],[2890,.16,.35],[3610,.1,.2]];for(let t=0,k=0;t<n;t+=.042,k++)mix(x,modes(.5,g.map(([f,a,q])=>[f*(k%2?1.034:1),a,q*(.8+.2*r())])),t,.4);return norm(env(x,t=>t<n?1:Math.exp(-(t-n)*3.2)),.8)});
@@ -21,7 +24,11 @@ export function cupsPlay(ctx,world,{D,light,prop,V}){const{bus,input}=ctx,P=()=>
  const N={x:0,z:0,yaw:0,clip:''};
  const nanAt=(x,z,yaw)=>{N.x=x;N.z=z;N.yaw=yaw;if(!nan)return;nan.root.position.set(x,Y2,z);nan.root.rotation.y=yaw;nan.setMove?.(0,0)},nanPlay=c=>{if(N.clip===c)return;N.clip=c;nan?.play(c)};
  const nanWalk=(x,z,sp,dt,face)=>{const dx=x-N.x,dz=z-N.z,d=Math.hypot(dx,dz),m=Math.min(d,sp*dt),s=d>.02?sp:0;if(d>.001){N.x+=dx/d*m;N.z+=dz/d*m}const f=face??(d>.05?Math.atan2(-dx,-dz):N.yaw);N.yaw=wrap(N.yaw+cl(wrap(f-N.yaw)*8,-6,6)*dt);nan?.root.position.set(N.x,Y2,N.z);if(nan)nan.root.rotation.y=N.yaw;const sy=Math.sin(N.yaw),c=Math.cos(N.yaw),ux=dx/(d||1),uz=dz/(d||1);nan?.setMove?.(-(ux*sy+uz*c)*s,(ux*c-uz*sy)*s);return d<.06};
- const nanSit=()=>{nanAt(SEAT.nanuli[0]-.02,SEAT.nanuli[1],-Math.PI/2);nanPlay('sit')},nanStill=()=>{nanAt(.12,-12.75,Math.PI/2);nanPlay('cupsSpent')};
+ const nanSit=()=>{
+  // Place the bread knife by the near edge, handle toward the seated woman.
+  prop.knife.position.set(-5.375,TABLE.y+.024,-12.22);
+  prop.knife.rotation.set(0,-Math.PI/2,Math.PI/2,'YXZ');
+  nanAt(SEAT.nanuli[0]-.02,SEAT.nanuli[1],-Math.PI/2);nanPlay('sit')},nanStill=()=>{nanAt(.12,-12.75,Math.PI/2);nanPlay('cupsSpent')};
  const ensure=()=>{if(nan&&!nan.gone||!actorsOK())return;nan=ctx.actors.spawn('civilian',{look:'nanuli',seat:.45});S.nanHold={pos:nan.root.position,actor:nan};N.clip=''};
  // ---- the player inside a scene: mode 'scene', the camera is ours
  const hold=(eye=1.62)=>{const p=P();p.dropBinoculars?.();p._.move.setCrouch?.(false);p.mode='scene';p.blocked=true;p.vel.set(0,0,0);p.speed=0;p.sprinting=p.sliding=false;p.scene={hands:null};p.cam={pos:ctx.camera.position.clone(),yaw:p.yaw,pitch:p.pitch,roll:0};S.eye=eye;S.off={y:0,p:0}},
@@ -34,23 +41,53 @@ export function cupsPlay(ctx,world,{D,light,prop,V}){const{bus,input}=ctx,P=()=>
  const glide=(x,z,k)=>{const p=P();p.pos.x=lerp(p.pos.x,x,k);p.pos.z=lerp(p.pos.z,z,k);p.pos.y=Y2};
  const prompt=(t,p,o)=>{S.prompt=[t,p,o]},key=(k,t)=>input.usingTouch?t:'['+k+'] '+t;
  // ---- story
- const done=id=>bus.emit('stage:done',{id}),save=why=>ctx.story?.checkpoint?.save?.(why),kitchen=p=>p.x>-6.95&&p.x<1&&p.z>-15.9&&p.z<-10.35&&p.y>6;
+ const done=id=>bus.emit('stage:done',{id}),save=why=>ctx.story?.checkpoint?.save?.(why),kitchen=p=>p.x>-6.95&&p.x<1&&p.z>-15.9&&p.z<-10.35&&Math.abs(p.y-Y2)<.35;
  const unarm=on=>{P().unarmed=on;P().setHands?.()};
  const lines=function*(L){for(const x of L){if(typeof x==='number'){yield x;continue}const[id,by,gap=.45]=x;yield(by?nanSay(id):say(id,{}))+gap}};
  // ---- 5b, 5c: home, the table
- function* evening(){S.step='roofs';yield 2.4;yield say('call',{radio:true});yield()=>kitchen(P().pos);yield* table()}
+ function* evening(){S.step='roofs';yield 2.4;yield say('call',{radio:true});
+  // The kitchen footprint also covers a walkable roof. Wait until Tako
+  // has crossed the open doorway, cleared its swing and planted both feet.
+  yield()=>{
+   const p=P(),d=D.get('kitchen');
+   if(p.mode!=='walk'||!p.grounded||!kitchen(p.pos)||p.pos.z>-11.04)return false;
+   if(d.open&&!D.set(d,false,{who:'house'}))return false;
+   d.locked=true;
+   return true;
+  };
+  yield* table()}
  function* table(){S.step='table';unarm(true);prop.guns.visible=true;play('cloth',null,{volume:.7});play('body_fall',V(-.6,Y2,-10.6),{volume:.25});done('home');yield 1.1;
-  yield()=>{const d=D.get('kitchen');if(!d.open||D.set(d,false)){d.locked=true;return true}return!kitchen(P().pos)};D.get('kitchen').locked=true;nanSay('sit');S.sit=true;let t=0;yield dt=>(t+=dt)>(S.seated?6:17);
+  nanSay('sit');S.sit=true;let t=0;yield dt=>(t+=dt)>(S.seated?6:17);
   prop.setTruck(true);S.idle=0;engine=play('diesel',V(0,1,14),{volume:1,fade:1.2});yield dt=>{S.idle+=dt;prop.setTremble(cl(S.idle/.8)*(1+.3*Math.sin(S.idle*2)));if((S.clink=(S.clink||0)-dt)<=0){S.clink=.09+Math.random()*.05;play('ui_page',prop.cupT.position,{volume:.10,pitch:2.6})}return S.idle>6};engine?.stop?.(.25);engine=null;prop.setTremble(0);yield 1.8;
   yield* lines([['truck'],['baker',1,.5],['midnight',0,1.6],['alive',1,.7],['who',0,.6],['box',1,1.4],['many',0,2.8]]);
-  S.sit=false;if(S.seated){S.eye=1.62;let k=0;play('cloth');yield dt=>{k+=dt/.8;glide(-2.95,-11.9,sm(k)*.2);P().cam.pos.y=lerp(P().cam.pos.y,Y2+1.62,1-Math.exp(-6*dt));eyeTo(dt,8);look(dt,...face(headOf()),.7);return k>=1};S.seated=false;free()}
-  else if(!kitchen(P().pos))P().teleport(V(-2.4,Y2,-11.8),1.6);
+  S.sit=false;if(S.seated){S.seated=false;S.eye=1.62;let k=0;play('cloth');
+   const a=P().pos.clone();
+   yield dt=>{k+=dt/.8;const u=sm(k);P().pos.set(lerp(a.x,-2.95,u),Y2,lerp(a.z,-11.9,u));eyeTo(dt,8);look(dt,...face(headOf()),.7);return k>=1};free()}
   done('table');yield .05;save('table');yield* knife()}
  const headOf=()=>v.set(N.x,Y2+(N.clip==='sit'?1.12:1.42),N.z).clone();
  // ---- 5d: the knife. Three times: step aside, catch the wrist, turn it
  function* knife(){S.step='knife';if(ctx.story?.phase!=='knife')return;unarm(true);hold();prop.knife.visible=true;S.breath=.6;S.knifeIn='table';let t=0;const sx=-1.5,sz=-12.6;nanPlay('stand');play('step_wood',V(N.x,Y2,N.z));
-  yield dt=>{t+=dt;glide(sx,sz,1-Math.exp(-3*dt));eyeTo(dt);look(dt,...face(headOf()),.5);if(t>.6)nanWalk(-5.45,-11.55,1.1,dt,t<1.4?undefined:-Math.PI*.35);return t>1.7};
-  nanPlay('cupsKnife');S.knifeIn='her';play('weapon_switch',prop.knife.position,{volume:.6});prop.photo.position.set(-3.1,Y2+.012,-11.15);prop.photo.rotation.set(0,.9,0);t=0;Object.assign(K,{back:0,thrust:0,held:0,push:0});
+  // A standing player can be by the far window. Go around the table and
+  // its chairs on that side, then step back into the open floor at walking speed.
+  const p=P(),lane=p.pos.z<TABLE.z?-13.62:-11.42,way=[];
+  if(p.pos.x<-2.95)way.push([p.pos.x,lane],[-2.87,lane]);
+  way.push([sx,sz]);let foot=0;
+  yield dt=>{
+   const [x,z]=way[0]||[sx,sz],d=Math.hypot(x-p.pos.x,z-p.pos.z);
+   glide(x,z,Math.min(1,2.2*dt/(d||1)));
+   if(d<.02&&way.length)way.shift();
+   if(d>.10&&(foot-=dt)<=0){foot=.39;play('step_wood',p.pos,{volume:.36})}
+   eyeTo(dt);look(dt,...face(headOf()),.5);
+   if(p.pos.x>=-3.02)t+=dt;
+   if(t>.45)nanWalk(-6.04,-12.36,.74,dt,-Math.PI/2);
+   return t>1.02&&!way.length
+  };
+  nanPlay('cupsKnife');Object.assign(K,{back:0,thrust:0,held:0,push:0,reach:0,close:0});t=0;
+  yield dt=>{t+=dt;K.reach=sm(t/.48);K.close=sm((t-.41)/.18);eyeTo(dt);look(dt,...face(headOf(),-.22),.5);return t>.59};
+  S.pickup=prop.knife.quaternion.clone();S.pickupT=0;S.knifeIn='her';play('weapon_switch',prop.knife.position,{volume:.6});t=0;
+  yield dt=>{t+=dt;S.pickupT=sm(t/.23);K.reach=1-sm(t/.38);eyeTo(dt);look(dt,...face(headOf(),-.22),.5);return t>.38};S.pickup=null;
+  yield dt=>{eyeTo(dt);look(dt,...face(headOf()),.5);return nanWalk(-5.85,-11.51,1.4,dt,-Math.PI/2)};
+  prop.photo.position.set(-3.1,Y2+.012,-11.15);prop.photo.rotation.set(0,.9,0);t=0;Object.assign(K,{back:0,thrust:0,held:0,push:0,reach:0,close:0});
   yield dt=>{t+=dt;eyeTo(dt);look(dt,...face(headOf()),.5);return nanWalk(-3.5,-11.45,1.7,dt,yawAt(N.x,N.z,P().pos.x,P().pos.z))||t>2.4};
   P().scene.hands=fightHands;const F=S.fight={n:0,ph:'circle',t:0,all:0,cuts:0,bar:0,dir:[0,0],from:[0,0],side:1,hint:0};let end=null;yield dt=>end=fight(F,dt);S.fight=null;
   if(end==='lost'){yield* lost();return}yield* stare()}
@@ -119,7 +156,7 @@ export function cupsPlay(ctx,world,{D,light,prop,V}){const{bus,input}=ctx,P=()=>
   if(m.re<=0&&!e.waiting){m.re=.45;const to=e.sees>0?p.pos:e.mem.pos;if(e.sees>0||Math.hypot(to.x-e.pos.x,to.z-e.pos.z)>1.2)go(A,e,to,d>3?4.3:2.8);else if(A.t-e.mem.t>5){const n=A.paths.near(e.mem.pos,7,new THREE.Vector3());if(n)go(A,e,n,2.4);m.re=2.5}}return true}
  // ---- reset, saves
  function reset(){engine?.stop?.(0);engine=null;S={step:'roofs',said:[],men:{},off:{y:0,p:0},eye:1.62,breath:0,knifeIn:'table',lampsOff:[],kills:0};for(const id in POST)S.men[id]={in:false,hold:false,cd:.4,re:0,wind:0,baton:id==='baton'||id==='gallery2'};if(ctx.player){ctx.player.unarmed=false;ctx.player.scene=null}
-  if(!light.ready)return;prop.reset();prop.guns.visible=false;ensure();if(nan){S.nanHold={pos:nan.root.position,actor:nan};nan.root.visible=true;N.clip='';nanSit()}Object.assign(K,{back:0,thrust:0,held:0,push:0});start(evening())}
+  if(!light.ready)return;prop.reset();prop.guns.visible=false;ensure();if(nan){S.nanHold={pos:nan.root.position,actor:nan};nan.root.visible=true;N.clip='';nanSit()}Object.assign(K,{back:0,thrust:0,held:0,push:0,reach:0,close:0});start(evening())}
  const start=g=>{S.co=g;S.wt=0},lampOff=id=>{if(!prop.lamp(id,false))return;S.lampsOff.push(id);const T=ctx.weapons.ball?.traps,i=T?.findIndex(t=>t.lamp===id)??-1;if(i>=0)T.splice(i,1);bus.emit('cups:lamp',{id})};
  function offers(){D.offer();const p=P(),add=o=>p.addInteractable({kind:'job',once:false,blind:true,...o});
   add({id:'seat',pos:V(SEAT.tako[0],Y2-.3,SEAT.tako[1]),radius:1.5,text:'Sit down',enabled:()=>S.sit&&!S.seated&&p.mode==='walk',onUse(){S.seated=true;hold(1.17);play('cloth')}});
@@ -134,8 +171,15 @@ export function cupsPlay(ctx,world,{D,light,prop,V}){const{bus,input}=ctx,P=()=>
   prop.knife.position.set(TABLE.x+.42,TABLE.y+.024,TABLE.z+.24);prop.knife.rotation.set(0,Math.PI/2,Math.PI/2);S.knifeLaid=true;prop.photo.visible=false;prop.guns.visible=false;nanStill();if(s.gate)gate();start(house())}
  const gate=()=>{const g=D.get('gate');if(S.gate)return;S.gate=true;g.locked=false;D.set(g,true,{who:'house',quiet:true});g.auto=0;play('mesh_door',g.pos,{volume:.8});const o=ctx.story?.objectives?.find(x=>x.id==='away');if(o)o.text='Get out of the house: the passage to the street, or over the roofs to the east'};
  // ---- each frame
+ // A right fist curls toward -X around a line from little finger to thumb.
+ // The knife model's origin is the blade heel, 75 mm ahead of the handle centre.
+ // Orient the blade in the moving hand frame, then align the handle to the palm.
+ const gripQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.38,0,.12)),
+  handMatrix=new THREE.Matrix4(),handle=V(0,0,0),scale=V(0,0,0);
  function follow(){ // things held in a hand, after everybody has moved
-  if(!nan)return;const k=prop.knife;if(S.knifeIn==='her'){nan.world(B.handR,0,-.085,-.01,k.position);const u=K.thrust,h=K.held;k.rotation.set((1-u)*(.95-.35*K.back)*(1-h)+.75*h-.05*u,N.yaw+.15,0,'YXZ')}else if(S.knifeIn==='me'&&P().cam){const h=P()._.hands.arms.right;ctx.camera.updateMatrixWorld();ctx.camera.localToWorld(k.position.copy(h.pos));k.quaternion.copy(ctx.camera.quaternion).multiply(h.quat).multiply(TW)}
+  if(!nan)return;const k=prop.knife;if(S.knifeIn==='her'){nan.bone(B.handR,handMatrix).decompose(k.position,k.quaternion,scale);
+   k.quaternion.multiply(gripQ);if(S.pickup)k.quaternion.slerp(S.pickup,1-S.pickupT);
+   k.position.set(-.034,-.078,0).applyMatrix4(handMatrix).sub(handle.set(0,.001,.075).applyQuaternion(k.quaternion))}else if(S.knifeIn==='me'&&P().cam){const h=P()._.hands.arms.right;ctx.camera.updateMatrixWorld();ctx.camera.localToWorld(k.position.copy(h.pos));k.quaternion.copy(ctx.camera.quaternion).multiply(h.quat).multiply(TW)}
   if(S.photoCam)S.photoCam();
   if(!batons){batons={};const g=new THREE.CylinderGeometry(.013,.016,.52,9).translate(0,.2,0),m=new THREE.MeshStandardMaterial({color:0x161616,roughness:.45});for(const id in S.men)if(S.men[id].baton){const b=batons[id]=new THREE.Mesh(g,m);b.castShadow=true;b.visible=false;ctx.scene.add(b)}}
   for(const id in batons){const e=man(id),b=batons[id];b.visible=!!e&&S.men[id].in&&S.step!=='shoot'&&e.actor.root.visible;if(b.visible){e.actor.world(B.handR,0,-.085,0,b.position);const up=S.men[id].wind>0?.2:1.05;b.rotation.set(-up,e.yaw,0,'YXZ')}}}

@@ -1,11 +1,15 @@
 // "Two Cups" on its own small map: from the roof to the last ring with real input, the fight for the knife won and lost, Nanuli out of harm's way, the hatch, the order "alive" and its end, both ways out, saves.
+import {B} from '../../actors/bones.js';
 export async function run(g){const{THREE,input,player:P,ai,weapons:W,story:S,world,nav}=g,C=world.play,m=world.markers,cp=S.checkpoint,res=S.results,out=[],draw=g.render,kept={...localStorage};g.render=()=>{};
  const V=(x,y,z)=>new THREE.Vector3(x,y,z),step=s=>{for(let t=0;t<s-1e-6;t+=1/60)g.step(.008,1/60)},log=(n,ok,x)=>out.push((ok?'ok   ':'FAIL ')+n+(x===undefined?'':' '+JSON.stringify(x))),r1=p=>p.toArray().map(v=>+v.toFixed(1)).join();let pr=null;const up=g.ui.prompt;g.ui.prompt=(...a)=>{pr=a[0];return up?.apply(g.ui,a)};
  const kill=e=>ai.kill(e,{by:'player',weapon:'ak',part:'body'}),en=id=>ai.enemies.find(e=>e.id===id),until=(f,s)=>{let t=0;while(!f()&&t<s){step(1/60);t+=1/60}return f()?Math.max(.1,+t.toFixed(1)):0},hold0=g.settings.struggleHold;
  const begin=()=>{g.startMission('rebel',{skipIntro:true,mission:'cups'});step(.3)},face=p=>{const e=P.eye();P.yaw=Math.atan2(-(p.x-e.x),-(p.z-e.z));P.pitch=Math.atan2(p.y-e.y,Math.hypot(p.x-e.x,p.z-e.z))};
  const walk=(x,z,s=12)=>{let t=0;input.set('forward',true);while(Math.hypot(P.pos.x-x,P.pos.z-z)>.4&&t<s){if(P.mode==='walk')P.yaw=Math.atan2(-(x-P.pos.x),-(z-P.pos.z));step(1/60);t+=1/60}input.clear();return Math.hypot(P.pos.x-x,P.pos.z-z)<.5};
  // plays the knife: dodge = step aside in time, take = catch and turn
- const fight=({dodge=true,take=true,s=90}={})=>{let t=0;while(C.S.step==='knife'&&t<s){const f=C.S.fight;input.held.delete('right');if(f){if(dodge&&(f.ph==='wind'&&f.t>.55||f.ph==='lunge'))input.held.add('right');if(take&&f.ph==='open'&&f.t>.3)input.tap('melee');if(take&&f.ph==='bar'){if(g.settings.struggleHold)input.held.add('melee');else if(Math.round(t*60)%9===0)input.tap('melee')}else input.held.delete('melee')}step(1/60);t+=1/60}input.clear();return+t.toFixed(1)};
+ let alignment;
+ const fight=({dodge=true,take=true,s=90}={})=>{let t=0;while(C.S.step==='knife'&&t<s){const f=C.S.fight;input.held.delete('right');if(f){
+  if(alignment==null&&f.ph==='lunge'&&f.hit)alignment=V(0,0,-1).applyQuaternion(world.cups.prop.knife.quaternion).dot(V(f.dir[0],0,f.dir[1]));
+  if(dodge&&(f.ph==='wind'&&f.t>.55||f.ph==='lunge'))input.held.add('right');if(take&&f.ph==='open'&&f.t>.3)input.tap('melee');if(take&&f.ph==='bar'){if(g.settings.struggleHold)input.held.add('melee');else if(Math.round(t*60)%9===0)input.tap('melee')}else input.held.delete('melee')}step(1/60);t+=1/60}input.clear();return+t.toFixed(1)};
  const jump=to=>{begin();const order=['home','table','knife','arms'];for(const s of order.slice(0,to==='knife'?2:4))C.done(s);P.teleport(V(-1.9,6.4,-12.4),0);C.restore({step:to,kills:0,lamps:[]});step(.2)};
  const will=g.mission.surrender;g.mission.surrender=0; // giving up has its own suite; here only the last man does
  try{cp.clear(true);res.clear(true);g.settings.struggleHold=false;begin();
@@ -13,16 +17,33 @@ export async function run(g){const{THREE,input,player:P,ai,weapons:W,story:S,wor
   // ---- the ground
   {const seen=new Set(),q=[],n0=nav.nearest(m.playerSpawn.pos,2);if(n0){q.push(n0);seen.add(n0.id)}while(q.length)for(const[k]of q.pop().nb)if(!seen.has(k.id)){seen.add(k.id);q.push(k)}const n1=nav.nearest(m.climbs[0].bottom,2),house=new Set([n1.id]);q.push(n1);while(q.length)for(const[k]of q.pop().nb)if(!house.has(k.id)){house.add(k.id);q.push(k)}
    const at=(n,x,y,z)=>{const k=nav.nearest(V(x,y,z),1.5);return[n,!!k&&house.has(k.id)&&Math.abs(k.y-y)<.8]},L=[at('kitchen',-1.5,6.4,-12),at('top gallery',-6.8,6.4,-3),at('first gallery',6.8,3.2,-6),at('south gallery',0,3.2,3.8),at('yard',2,0,1),at('cellar',6.6,0,-12.8),at('cellar stair',.6,3.6,-14.5),at('passage',0,0,7),at('street',-18,0,14.5),at('terrace',4,6.4,7.5),at('east roof',20,5.8,6)];log('house, stairs, cellar, passage and street hang together',L.every(l=>l[1]),L.filter(l=>!l[1]).map(l=>l[0]));log('start roof reaches the ladder',seen.has(nav.nearest(m.climbs[0].top,2)?.id),seen.size)}
+  // This roof and the cellar occupy the same x/z footprint as the kitchen.
+  P.teleport(V(-1.5,9.95,-12),0);step(6);
+  log('over the kitchen does not start tea',P.pos.y>9&&S.phase==='home'&&!C.S.said.includes('sit'),[r1(P.pos),S.phase]);
+  begin();
   // ---- 5b: over the roofs with real input
   log('she calls',until(()=>C.S.said.includes('call'),5)>0);const legs=[walk(-16,3.3),walk(-11.5,3.4),walk(-8.7,6.5)];face(V(-6,6.4,6.5));step(.3);const top=pr;input.tap('interact');step(.3);const on=P.mode;input.set('back',true);const climbed=until(()=>P.pos.y<6.6&&P.mode==='walk',8);input.clear();
   log('roof, ramp and ladder',legs.every(Boolean)&&climbed>0,[legs,top,on,climbed,r1(P.pos),P.mode]);
-  const l2=[walk(-5.4,6),walk(-5.2,4),walk(-6.6,2.4),walk(-6.7,-9),walk(-1.5,-9.2)];face(V(-1.5,7.4,-10.2));step(.3);const door=pr;input.tap('interact');step(.8);l2.push(walk(-1.5,-11.6));log('terrace, gallery, kitchen door',l2.every(Boolean)&&/door/i.test(door||''),[l2,door,r1(P.pos)]);
+  const l2=[walk(-5.4,6),walk(-5.2,4),walk(-6.6,2.4),walk(-6.7,-9),walk(-1.5,-9.2)];face(V(-1.5,7.4,-10.2));step(.3);const door=pr;input.tap('interact');step(.8);l2.push(walk(-1.5,-10.9));step(2);
+  log('threshold is still outside the conversation',S.phase==='home'&&!C.S.said.includes('sit')&&!world.cups.doors.get('kitchen').locked,[r1(P.pos),S.phase]);
+  l2.push(walk(-1.5,-11.6));log('terrace, gallery, kitchen door',l2.every(Boolean)&&/door/i.test(door||''),[l2,door,r1(P.pos)]);
   step(1);log('guns stay by the door',S.phase==='table'&&P.unarmed&&world.cups.prop.guns.visible,S.phase);{const W0=W.slots[0].mag;input.set('fire',true);step(.6);input.clear();log('no shooting in her kitchen',W.slots[0].mag===W0)}step(2);
   // ---- 5c
-  walk(-2.9,-12.4,4);face(V(-3.55,7.1,-12.45));step(.3);const sit=pr;input.tap('interact');step(1);log('sit down',/Sit/.test(sit||'')&&C.S.seated,sit);const shook=until(()=>world.cups.prop.truck.visible,12);const table=until(()=>C.S.step==='knife',70);
+  walk(-2.9,-12.4,4);face(V(-3.55,7.1,-12.45));step(.3);const sit=pr;input.tap('interact');step(1);log('sit down',/Sit/.test(sit||'')&&C.S.seated,sit);const shook=until(()=>world.cups.prop.truck.visible,12);const prev=P.pos.clone();let jumpDistance=0;
+  const table=until(()=>{jumpDistance=Math.max(jumpDistance,P.pos.distanceTo(prev));prev.copy(P.pos);return C.S.step==='knife'},70);
+  const entered=until(()=>{jumpDistance=Math.max(jumpDistance,P.pos.distanceTo(prev));prev.copy(P.pos);return !!C.S.fight},6);
+  log('stand and step back without teleporting',entered&&jumpDistance<.08,[jumpDistance,r1(P.pos)]);
+  const knife=world.cups.prop.knife;
+  let err=0;
+  for(let j=0;j<170;j++){
+   step(1/60);
+   const centre=V(0,.001,.075).applyQuaternion(knife.quaternion).add(knife.position);
+   err=Math.max(err,centre.distanceTo(C.nan.world(B.handR,-.034,-.078,0,new THREE.Vector3())));
+  }
+  log('knife handle stays inside her fist as she draws back',err<.003,err);
   log('the table: every line in order',table>0&&C.S.said.slice(1).join()==='sit,truck,baker,midnight,alive,who,box,many',[shook,table,C.S.said]);log('checkpoint after the table',cp.memory?.why==='table'&&cp.memory.story.phase==='knife',cp.memory?.why);
   // ---- 5d won
-  const hp=P.health,t1=fight();log('the knife, won',C.S.step==='stare'&&P.health===hp&&['son','otar','yes'].every(x=>C.S.said.includes(x)),[C.S.step,t1,P.health]);log('nobody can hurt her',!ai.enemies.some(e=>e.actor===C.nan)&&!ai.raycast(P.eye(),V(C.N.x-P.pos.x,0,C.N.z-P.pos.z).normalize(),5));
+  const hp=P.health,t1=fight();log('blade points along the lunge at impact',alignment>.7,alignment);log('the knife, won',C.S.step==='stare'&&P.health===hp&&['son','otar','yes'].every(x=>C.S.said.includes(x)),[C.S.step,t1,P.health]);log('nobody can hurt her',!ai.enemies.some(e=>e.actor===C.nan)&&!ai.raycast(P.eye(),V(C.N.x-P.pos.x,0,C.N.z-P.pos.z).normalize(),5));
   const look=until(()=>C.S.step==='arms',40),k=world.cups.prop.knife.position;log('the look, the knife laid down, the photograph',look>12&&S.phase==='arms'&&k.y>7.1&&k.y<7.3&&!world.cups.prop.photo.visible&&C.S.said.includes('surrounded'),[look,S.phase,P.mode]);
   walk(-1,-11.7,5);face(V(-.5,7,-10.6));step(.3);const guns=pr;input.tap('interact');step(.4);log('guns back, second checkpoint',/guns/.test(guns||'')&&!P.unarmed&&W.current?.id==='ak'&&cp.memory?.why==='knife'&&cp.memory.story.phase==='away',[guns,cp.memory?.why]);
   // ---- 5f
