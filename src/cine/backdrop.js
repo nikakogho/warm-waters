@@ -44,7 +44,7 @@ function water(){const gs=[];let pos=[],ix=[];
 
 const WALLS=[[.66,.55,.42],[.58,.47,.37],[.70,.62,.52],[.52,.36,.28],[.62,.56,.50],[.48,.44,.42],[.64,.50,.34]],ROOFS=[[.44,.17,.09],[.38,.15,.09],[.50,.22,.12],[.33,.20,.15],[.36,.34,.34]];
 // keep sculpted landmarks free of their raw footprints
-const CLEAR=[[473,-1043,78],[-511,28,62],[-2099,-827,120],[-276,-354,18],[-762,-949,14],[394,-786,14],[-450,20,45],[-430,-5,40]];
+const CLEAR=[[473,-1043,78],[-515,14,62],[-2152,-851.5,120],[-276,-354,18],[-762,-949,14],[394,-786,14],[-450,20,45],[-430,-5,40]];
 function city(inner,extension){
  const P=[],C=[],W=[];const quad=(a,b,c,d,col,u0,u1,v0,v1,s=0,w=-1)=>{for(const[p,u,v]of[[a,u0,v0],[b,u1,v0],[c,u1,v1],[a,u0,v0],[c,u1,v1],[d,u0,v1]]){P.push(...p);C.push(...col);W.push(u,v,s,w)}}; // aW: bays, floors, seed+256*(style+8*floors), bay width (-1 roof, -2 plain)
  const tri=(a,b,c,col)=>{if((b[2]-a[2])*(c[0]-a[0])<(b[0]-a[0])*(c[2]-a[2]))[b,c]=[c,b];for(const p of[a,b,c]){P.push(...p);C.push(...col);W.push(0,0,0,-1)}};
