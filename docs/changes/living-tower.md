@@ -1,0 +1,7 @@
+# Mtatsminda TV tower
+
+The model uses oxide red and white zones along the pylons, an enclosed red service bridge, a flaring white drum with two rows of windows, and smaller galleries on the slender transmitting mast. The high and low detail versions use the same paint heights and exterior profile in src/world/tower-paint.js. The three playable service balconies and yellow ladder rails are fictional. The colours are a daylight interpretation. This change does not recreate night illuminations.
+
+References inspected for proportions and colour include the [view from Metekhi cliff](https://commons.wikimedia.org/wiki/File:Mt_Mtats%27minda,_Tbilisi,_Georgia_(view_from_Metekhi_cliff).JPG), [St David’s and the drum](https://commons.wikimedia.org/wiki/File:Dzveli_Tbilisi,_Tbilisi,_Georgia_-_panoramio_(339).jpg) and [a closer daytime view](https://visit-tbilisi.com/images/commons/mtatsminda-park-6.jpg). No photographic assets were included.
+
+Run node tools/tower-preview.mjs for a software WebGL inspection sheet of the detailed model at 28 and 41 m half spreads. The sheet uses isolated vertex colours and studio light. Its first spread reflects the original city before later geography changes. In a separate comparison against d1d3166, all 204 collider calls and three ladder records matched the base implementation at spreads 13, 28 and 41 with synthetic uneven ground. Skyline geometry had finite positions. Run the mast chapter checks for ladder behaviour in the integrated game.
