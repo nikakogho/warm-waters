@@ -1,0 +1,120 @@
+// The watch desk only receives confirmed reports. Heat lives through a district
+// crossing, while a cooling search stays centred on the last reported position.
+import {Vector3} from 'three';
+const bands=['Quiet','Notice','Search','Pursuit','Manhunt','Lockdown'];
+const districts=['baths','stairs','liberty','rustaveli','vera','mast'];
+const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
+export function districtAt({x,z}){
+ if(z>=-180)return x< -205?'stairs':'baths';
+ if(x< -408)return 'mast';
+ return z< -460?'vera':z< -310?'rustaveli':'liberty'
+}
+function display(){
+ const root=globalThis.document?.getElementById('ui');
+ if(!root)return ()=>{};
+ const panel=document.createElement('aside');
+ panel.style.cssText='position:absolute;right:2.5%;top:24vh;pointer-events:none;padding:8px 12px;color:#ffdcab;background:#18191ce6;border-left:3px solid #d58548;letter-spacing:.04em;font:600 clamp(12px,1vw,18px) system-ui';
+ panel.hidden=true;root.append(panel);
+ let previous='';
+ return (level,mode)=>{
+  const hide=!level||root.classList.contains('map-open')||root.classList.contains('menu-open');
+  if(panel.hidden!==hide)panel.hidden=hide;
+  if(hide)return;
+  const text='▰'.repeat(level)+'▱'.repeat(5-level)+'   '+bands[level]+'  ·  '+mode;
+  if(previous!==text)panel.textContent=previous=text
+ }
+}
+export function installOccupation(g){
+ const {player:p,bus,ai}=g,show=display(),report=new Vector3(),eye=new Vector3();
+ const pressure=Object.fromEntries(districts.map(k=>[k,0]));
+ let points=0,time=0,last=-60,check=0,hit=-60,seen=-60,tracked='',plateTime=0,cameraOff=false;
+ let dispatch=0,waves=0,next=0,previous=0,readAt=-60;
+ const level=()=>Math.ceil(points/20);
+ const influence=id=>clamp(Number(g.city?.progression?.influence?.[id])||0,0,100);
+ function file(pos,amount,identified=false){
+  if(!pos||g.state!=='playing'||!p.alive)return;
+  const id=districtAt(pos),newIncident=time-last>=6;
+  if(newIncident)pressure[id]=Math.min(3,pressure[id]+1);
+  points=clamp(points+(amount+(newIncident?(pressure[id]-1)*3:0))*(1-influence(id)*.002),0,100);
+  report.copy(pos);last=time;
+  if(identified&&g.vehicles?.mine){
+   tracked=g.vehicles.mine.id;plateTime=120
+  }
+ }
+ bus.on('ai:sighting',({target})=>{
+  if(!Array.isArray(target))return;
+  file(eye.fromArray(target),time-seen>3?18:4,true);seen=time
+ });
+ bus.on('alarm:triggered',({pos})=>file(pos,32));
+ bus.on('city:cameraOff',()=>{cameraOff=true});
+ bus.on('city:patrol',()=>{file(p.pos,26,true);next=time+25});
+ bus.on('city:convoyHit',({by,pos})=>{
+  if(by!=='player'||!pos||time-hit<1.8)return;
+  hit=time;
+  const identified=pos.distanceTo(p.pos)<95&&g.physics.lineOfSight(eye.copy(pos).setY(pos.y+1.65),p.eye());
+  file(identified?p.pos:pos,25,identified)
+ });
+ bus.on('city:convoyDown',({by,pos})=>{if(by==='player')file(pos,28)});
+ bus.on('enemy:killed',({by,stealth,enemy})=>{
+  // A silent takedown without a witness never generates a report.
+  if(by==='player'&&!stealth&&time-seen<3)file(enemy?.pos,11)
+ });
+ bus.on('vehicle:destroyed',({id})=>{if(id===tracked){tracked='';plateTime=0}});
+ bus.on('outpost:cleared',()=>{
+  if(g.mission.id==='baths'&&districtAt(report)==='baths')points=0
+ });
+ function watch(){
+  // A soldier in contact can refresh a report. An alerted but blinded soldier cannot.
+  const observer=ai.enemies.find(e=>e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known);
+  if(observer&&time-seen>=2.5){file(observer.mem.pos,6,true);seen=time}
+  if(!cameraOff&&tracked&&tracked===g.vehicles?.mine?.id&&time-readAt>9){
+   eye.set(-292.18,g.world.groundAt(-292,-349)+1.15,-349);
+   if(eye.distanceToSquared(p.pos)<18**2&&g.physics.lineOfSight(eye,p.eye())){
+    readAt=time;file(p.pos,24,true);g.ui.toast?.('Traffic camera matched the vehicle','warn')
+   }
+  }
+ }
+ function update(dt){
+  if(dt<=0||g.state!=='playing'){show(0);return}
+  time+=dt;
+  if(tracked&&(plateTime-=dt)<=0)tracked='';
+  if((check-=dt)<=0){check=.25;watch()}
+  if(!points&&!previous)return;
+  const district=districtAt(report),car=g.vehicles?.mine?.id;
+  const hidden=!!p.hidden||p.crouched&&p.speed<.35&&!car;
+  const far=p.pos.distanceToSquared(report)>80**2;
+  const cold=time-last>3;
+  if(cold){
+   const rate=1.95*(far?1.6:1)*(hidden?1.3:1)*(hidden&&g.city?.progression?.has('vanish')?1.2:1);
+   points=Math.max(0,points-dt*rate*(1+influence(district)*.003)*(tracked&&car!==tracked?1.25:1))
+  }
+  const n=level();
+  if(n!==previous){
+   g.journal?.mark('city:heat',{level:n,district});bus.emit('city:heat',{level:n,district});
+   if(!n){waves=0;g.ui.toast?.('Search ended','good')}
+   previous=n
+  }
+  // A tier-three report calls one team. Escalating to lockdown can call another.
+  // Garrison missions can only redirect existing guards. Free roam has a finite reserve.
+  if(n>=3&&!cold&&time>=next&&waves<(n===5?2:1)){
+   next=time+8;
+   const count=ai.respondToReport?.(report,dispatch,n);
+   if(count)waves++;
+   if(count>0){
+    dispatch++;next=time+22;
+    g.ui.toast?.(n===5?'Heavy patrol responding':'Patrol moving to the reported location','warn')
+   }
+  }
+  show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):time-seen<3?'Spotted':'Reported')
+ }
+ return {update,get heat(){return level()},get wanted(){return points>0},
+  snapshot:()=>({pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
+  restore(s){
+   // Campaign checkpoints are only issued when a search has ended.
+   points=time=check=previous=next=waves=0;last=seen=hit=readAt=-60;
+   for(const k of districts)pressure[k]=clamp(Number(s?.pressure?.[k])||0,0,3);
+   tracked=typeof s?.tracked==='string'?s.tracked:'';
+   plateTime=clamp(Number(s?.plateTime)||0,0,120);cameraOff=!!s?.cameraOff;
+   dispatch=clamp(Math.floor(Number(s?.dispatch)||0),0,3);show(0)
+  }}
+}

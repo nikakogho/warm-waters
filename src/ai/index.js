@@ -67,6 +67,38 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   // a body on somebody's shoulder cannot be found; laid down it counts from its new place. One that was found stays found.
   liftBody(e){const b=bodyOf(e);if(b)b.carried=true;return b},placeBody(e,p){const b=bodyOf(e);if(b){b.carried=false;b.pos.copy(p);b.where=concealed(A,p)}return b},concealed:p=>concealed(A,p),
  alert:'calm',debug:A,
+  respondToReport(report,serial,level){
+   if(!ctx.world.MAP?.city||!A.running||!A.paths||A.enemies.some(e=>e.alive&&e.state==='search'))return 0;
+   // Keep scripted garrisons intact. A report can draw a local post away
+   // from its route without increasing a mission's remaining enemy count.
+   const available=A.enemies.filter(e=>e.alive&&!e.script&&!e.asleep&&
+    e.type==='rifleman'&&/^(patrol|post|return)$/.test(e.state)&&d3(e.pos,report)<52);
+   if(available.length){
+    available.sort((a,b)=>d3(a.pos,report)-d3(b.pos,report));
+    startSearch(A,report,available.slice(0,2));
+    return -1
+   }
+   if(ctx.mission.id!=='stairs'||!ctx.story.roaming||serial>=3)return 0;
+   // Deploy from a blind approach. Check both nav points at eye height
+   // before creating either actor. The reserve cannot appear in view.
+   const eye=ctx.player.eye(),pair=[];
+   for(let k=0;k<12;k++){
+    const a=k*Math.PI/6,r=34+k%3*5;
+    const x=report.x+Math.cos(a)*r,z=report.z+Math.sin(a)*r;
+    if(x<-480||x>108||z<-560||z>154)continue;
+    const origin=new Vector3(x,ctx.world.groundAt(x,z),z);
+    const points=[-1,1].map(i=>A.paths.snap(origin.clone().add(new Vector3(Math.sin(a)*1.4*i,0,-Math.cos(a)*1.4*i)),new Vector3(),3));
+    if(points.some(q=>!q||Math.abs(q.y-origin.y)>2||q.distanceToSquared(eye)<24**2||
+      A.los(eye,new Vector3(q.x,q.y+1.6,q.z)))||points[0].distanceToSquared(points[1])<1)continue;
+    for(const [i,p] of points.entries()){
+     const id='watch-'+serial+'-'+i;
+     if(A.enemies.some(e=>e.id===id))continue;
+     pair.push(make({id,type:level>=5&&i===1?'heavy':'rifleman',yaw:yawTo(p,report)},p,true))
+    }
+    if(pair.length){startSearch(A,report,pair);break}
+   }
+   return pair.length
+  },
   // Only called in free roam after the second garrison's objectives are closed.
   // Reinforcement IDs survive the ordinary checkpoint serializer.
   dispatchPair(origin,report){
