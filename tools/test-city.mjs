@@ -94,7 +94,16 @@ try{
    check(!V.mine&&P.mode==='walk','could not exit');
   }
   try{
+   // Prime weapon logic before using the same stow key as the player.
+   if(north){tick();tick()}
    g.render=()=>{};P.godMode=assist;wait(.8);
+   if(north){
+    if(!g.weapons.holstered){I.tap('holster');tick();wait(.3)}
+    check(g.weapons.holstered,'weapon did not stow');
+    report.patrols=g.ai.enemies.filter(e=>e.streetPost&&e.alive).length;
+    check(report.patrols===10,'missing street patrols');
+    report.challenges=0;g.bus.on('city:brandish',()=>report.challenges++)
+   }
    const side=V.driver.spot(k);
    check(side&&k.door,'no accessible driver seat');
    const path=g.nav.path(P.pos,side);
@@ -129,6 +138,7 @@ try{
      check(resident.created-resident.evicted===resident.loaded,'incorrect resident cell count')
     }
    }
+   if(north)check(!report.challenges&&g.weapons.holstered,'armed challenge on civilian crossing');
    report.walk={from:xy(from),to:xy(P.pos)};
    check(walkOnly?from.x>-190&&P.pos.x<-260:from.x<-260&&P.pos.x>-190,'did not cross');
    check(P._.move.rescues.length===rescues,'automatic rescue occurred during traversal');
