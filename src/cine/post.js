@@ -42,7 +42,7 @@ class CinePass extends Pass{constructor(P,ctx){super();this.P=P;this.ctx=ctx;thi
   u=T.final.u;u.tC.value=T.b.texture;u.tE.value=E.texture;R.setRenderTarget(null);T.final.render(R,null);P.frame++;P.first=false;P.cut=false}}
 
 export function createPost(ctx,bg){
- const R=ctx.renderer,far=new THREE.PerspectiveCamera(75,1,4,16000);far.rotation.order='YXZ';R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.BasicShadowMap;
+ const R=ctx.renderer,emptyHistory=GI.cineHist.value,far=new THREE.PerspectiveCamera(75,1,4,16000);far.rotation.order='YXZ';R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.BasicShadowMap;
  const px=v2(),U={tC:{value:null},tE:{value:null},px,exposure:{value:1},time:{value:0},hurt:{value:0},low:{value:0},sat:{value:1},vig:{value:.26},grain:{value:.016},asp:{value:1.6},aa:{value:0},sharp:{value:0}};
  const T={a:target({minFilter:THREE.LinearFilter}),b:target(),h:[target(),target()],l:target(),e:[target(),target()],
   comp:pass(LIN+COMP,{tC:{value:null},tD:{value:null},tAO:{value:null},tV:{value:null},nf:v2(),px,aoK:{value:0},vK:{value:0}}),
@@ -51,11 +51,21 @@ export function createPost(ctx,bg){
  T.l.setSize(32,18);T.e.forEach(e=>e.setSize(1,1));T.expo.u.tL.value=T.l.texture;
  const P={quality:null,o:QUALITY.high,far,u:U,composer:null,T,frame:0,frameU:0,time:0,vp:M4(),ivp:M4(),prevVP:M4(),cut:true,first:true,dof:{amount:0,focus:10},mirror:null,cascades:null,
   apply(q){if(!QUALITY[q])q='high';P.quality=q;const o=P.o=QUALITY[q],k=ctx.settings.renderScale||1;P.scale=k;R.setPixelRatio(Math.min(devicePixelRatio||1,o.pr)*k*(q==='low'&&devicePixelRatio<=1?.8:1));R.setSize(innerWidth,innerHeight,false);
-   P.composer?.passes.forEach(p=>p.dispose?.());P.composer?.dispose();P.bloom=null;const s=R.getDrawingBufferSize(new V2());
+   P.composer?.passes.forEach(p=>p.dispose?.());P.composer?.dispose();
+   // Bloom is called manually by CinePass and is outside the composer list.
+   // r180's cleanup misses the separate threshold shader.
+   P.bloom?.materialHighPassFilter.dispose();P.bloom?.dispose();P.bloom=null;
+   // History is sampled only by TAA. Release it when leaving Ultra.
+   if(!o.taa)for(const h of T.h)h.dispose();
+   GI.cineHist.value=emptyHistory;
+   const s=R.getDrawingBufferSize(new V2());
    const rt=new THREE.WebGLRenderTarget(s.x,s.y,{type:THREE.HalfFloatType,samples:o.samples});rt.depthTexture=new THREE.DepthTexture(s.x,s.y,THREE.UnsignedIntType);const C=P.composer=new EffectComposer(R,rt);C.setPixelRatio(1);C.setSize(s.x,s.y);
    P.scenePass=new ScenePass(bg,ctx.scene,ctx.camera,far,P);C.addPass(P.scenePass);P.ao?.dispose();P.vol?.dispose();P.ao=o.ao?createAO(o.ao):null;P.vol=o.vol?createShafts(o.vol):null;
    T.comp.u.tAO.value=P.ao?.texture||null;T.comp.u.aoK.value=P.ao?1:0;T.comp.u.tV.value=P.vol?.texture||null;T.comp.u.vK.value=P.vol?1:0;
-   if(o.bloom){P.bloom=new UnrealBloomPass(s.clone().multiplyScalar(.5),.13,.6,1.6);P.bloom.renderToScreen=false;const m=P.bloom.materialHighPassFilter;m.fragmentShader=m.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel=texture2D(tDiffuse,vUv);if(any(isnan(texel))||any(isinf(texel)))texel=vec4(0.);texel=min(texel,vec4(20.));');m.needsUpdate=true}
+   if(o.bloom){P.bloom=new UnrealBloomPass(s.clone().multiplyScalar(.5),.13,.6,1.6);P.bloom.renderToScreen=false;
+    // Full-screen blur and threshold passes have no occluders.
+    for(const t of [P.bloom.renderTargetBright,...P.bloom.renderTargetsHorizontal,...P.bloom.renderTargetsVertical])t.depthBuffer=false;
+    const m=P.bloom.materialHighPassFilter;m.fragmentShader=m.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel=texture2D(tDiffuse,vUv);if(any(isnan(texel))||any(isinf(texel)))texel=vec4(0.);texel=min(texel,vec4(20.));');m.needsUpdate=true}
    P.cinePass=new CinePass(P,ctx);C.addPass(P.cinePass);U.aa.value=o.aa;U.sharp.value=o.taa?.55:0;
    GI.cineTaps.value.set(...o.taps);GI.cineSSR.value.set(o.ssr[0],o.ssr[1],0,0);P.cut=P.first=true;P.sizes(s);return o},
   sizes(s){for(const t of[T.a,T.b,...T.h])t.setSize(s.x,s.y);P.ao?.size(s.x,s.y);P.vol?.size(s.x,s.y);P.bloom?.setSize(s.x/2,s.y/2);px.value.set(1/s.x,1/s.y);U.asp.value=s.x/s.y;GI.cinePl.value.z=1/s.x;GI.cinePl.value.w=1/s.y;P.cut=true},

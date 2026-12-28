@@ -16,6 +16,29 @@ export function scanArrays(renderer,mats,quality,means){const map=[],avg=[];for(
  const slots=[...new Set(LAYERS.map(n=>SLOT[n]?.[0]).filter(s=>s&&mats?.has(s)))];if(!slots.length)return{C:empty(),D:empty(),map,avg,dispose(){}};
  const res=RES[quality]||1024,mk=srgb=>{const r=new THREE.WebGLArrayRenderTarget(res,res,slots.length,{depthBuffer:false,generateMipmaps:true,minFilter:THREE.LinearMipmapLinearFilter,magFilter:THREE.LinearFilter,format:THREE.RGBAFormat,type:THREE.UnsignedByteType});r.texture.wrapS=r.texture.wrapT=THREE.RepeatWrapping;r.texture.anisotropy=quality==='ultra'?16:8;if(srgb)r.texture.colorSpace=THREE.SRGBColorSpace;return r},A=mk(true),B=mk(false);
  const u={a:{value:null},h:{value:null},n:{value:null},o:{value:null},has:{value:new THREE.Vector3()},mode:{value:0}},m=new THREE.ShaderMaterial({uniforms:u,depthTest:false,depthWrite:false,vertexShader:'varying vec2 v;void main(){v=uv;gl_Position=vec4(position.xy,0.,1.);}',fragmentShader:`uniform sampler2D a,h,n,o;uniform vec3 has;uniform int mode;varying vec2 v;void main(){if(mode==0){vec4 c=texture2D(a,v);float q=has.x>.5?texture2D(h,v).r:clamp(dot(c.rgb,vec3(.4,.5,.1))*1.6,0.,1.);gl_FragColor=vec4(c.rgb,q);}else{vec2 q=has.y>.5?texture2D(n,v).xy:vec2(.5);vec3 r=has.z>.5?texture2D(o,v).rgb:vec3(1.,.85,0.);gl_FragColor=vec4(q,r.g,r.r);}}`}),sc=new THREE.Scene(),cam=new THREE.Camera(),mesh=new THREE.Mesh(new THREE.PlaneGeometry(2,2),m);mesh.frustumCulled=false;sc.add(mesh);
- const old=renderer.getRenderTarget(),ac=renderer.autoClear;renderer.autoClear=false;slots.forEach((s,i)=>{const t=mats.get(s);u.a.value=t.albedo;u.h.value=t.height;u.n.value=t.normal;u.o.value=t.orm;u.has.value.set(t.height?1:0,t.normal?1:0,t.orm?1:0);u.mode.value=0;renderer.setRenderTarget(A,i);renderer.render(sc,cam);u.mode.value=1;renderer.setRenderTarget(B,i);renderer.render(sc,cam)});renderer.setRenderTarget(old);renderer.autoClear=ac;m.dispose();
+ // The render targets own the packed copies. Keep decoded images in the
+ // library for a later quality change, but release each set's GPU uploads as
+ // soon as the two draws are queued. Three reference-counts any shared clones.
+ const old=renderer.getRenderTarget(),ac=renderer.autoClear;
+ renderer.autoClear=false;
+ try{
+  slots.forEach((s,i)=>{
+   const t=mats.get(s);
+   u.a.value=t.albedo;u.h.value=t.height;u.n.value=t.normal;u.o.value=t.orm;
+   u.has.value.set(t.height?1:0,t.normal?1:0,t.orm?1:0);
+   for(const [mode,dst] of [[0,A],[1,B]]){
+    u.mode.value=mode;
+    renderer.setRenderTarget(dst,i);
+    // A mip chain is generated for the entire array at once. Allocate it
+    // normally on first bind, then generate only after writing the last layer.
+    dst.texture.generateMipmaps=i===slots.length-1;
+    renderer.render(sc,cam)
+   }
+   for(const tex of [t.albedo,t.height,t.normal,t.orm])tex?.dispose()
+  })
+ }finally{
+  renderer.setRenderTarget(old);renderer.autoClear=ac;
+  mesh.geometry.dispose();m.dispose()
+ }
  LAYERS.forEach((n,i)=>{const s=SLOT[n];if(!s||!mats.has(s[0]))return;const t=mats.get(s[0]);map[i].set(slots.indexOf(s[0]),sizeOf(i)/t.size,0,s[3]||0);const q=t.albedo?.image?mean(t.albedo.image):[.4,.4,.4],p=means[i];for(let k=0;k<3;k++)avg[i].setComponent(k,1+(Math.min(3,Math.max(.33,p[k]/Math.max(.01,q[k])))-1)*s[1])});
  return{C:A.texture,D:B.texture,map,avg,dispose(){A.dispose();B.dispose()}}}

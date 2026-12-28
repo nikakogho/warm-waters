@@ -170,4 +170,4 @@ d.z=mix(d.z,.18,wet);c.rgb*=1.-.32*wet;
 gD=d;gAO=d.a;diffuseColor.rgb*=c.rgb;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(gD.z,.03,1.);').replace('#include <normal_fragment_maps>',BUMP).replace('#include <aomap_fragment>',aoMap)});
  return{opaque,farWall,cutout,cutDepth,grass,terrain,shared,noise:shared.uN.value,
-  setQuality(q){const n=QL[q]??2;if(n===level)return;if(n>level&&scan.C.image?.width>1||n>=2){scan.dispose();scan=scanArrays(ctx.renderer,mats,q,tex.means);shared.uSC.value=scan.C;shared.uSD.value=scan.D;shared.uMap.value=scan.map;shared.uAvg.value=scan.avg}level=n;for(const m of all){m.defines.QL=n;m.needsUpdate=true}}}}
+  setQuality(q){const n=QL[q]??2;if(n===level)return;if(Math.max(1,n)!==Math.max(1,level)&&scan.C.image?.width>1){scan.dispose();scan=scanArrays(ctx.renderer,mats,q,tex.means);shared.uSC.value=scan.C;shared.uSD.value=scan.D;shared.uMap.value=scan.map;shared.uAvg.value=scan.avg}level=n;for(const m of all){m.defines.QL=n;m.needsUpdate=true}}}}
