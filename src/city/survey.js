@@ -1,3 +1,5 @@
+import {streetEntries} from './street-entries.js';
+import {chapterEntries} from './doorsteps.js';
 import {buildRibbon} from './ribbon.js';
 import {buildFrontage} from './frontage.js';
 import {buildLandmarks} from './survey-landmarks.js';
@@ -20,7 +22,7 @@ export function layout(roads){
   parking:[car('survey-scout','green',10,0),car('liberty-saloon','sedan',702,-9),
    car('square-taxi','taxi',831,9),car('east-transport','truck',1375,-9),
    car('market-bus','bus',1975,9),car('vera-scout','sand',2790,9)],
-  chapters:{winter:point(723),cups:point(68,-11),vera:point(2901,-11),rustaveli:point(1820),mast:point(1214,11,spur)},
+  chapters:{winter:point(723),cups:point(46,-11),vera:point(2901,-11),rustaveli:point(1820),mast:point(1214,11,spur)},
   relays:[point(758,-11),point(1600,-11),point(2861),point(1185,-11,spur)]}
 }
 export async function buildSurvey(G,B,C,mats,scene){
@@ -30,5 +32,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  buildFrontage(G,B,C,mats,scene,data,u);
  buildLandmarks(G,B,C,mats,scene,data,u);
  shopCounters(C,u.ground,u);
+ chapterEntries(C,u);
+ streetEntries(B,u);
  return u
 }
