@@ -29,7 +29,11 @@ async function setup(test,back){
  let air=0,stopped=false;
  const render=()=>draw.call(g,1/30);
  window.surveyProbe={
-  render,
+  render(){
+   render();
+   const {geometries,textures}=g.renderer.info.memory,{calls,tris}=g.cine?.post||{};
+   return {calls,tris,geometries,textures}
+  },
   map(){i.tap('map');wait(.25);render();return !!document.querySelector('.campaign-map.on')},
   enter(){i.set('interact',true);wait(.25);i.clear();wait(.4);check(v.mine===k,'Could not enter scout')},
   drive(metre){
@@ -68,9 +72,9 @@ const {app,p,close}=await open({page:'?city=1&mission=baths&survey=1&auto=1&hold
 const errors=[];
 p.on('pageerror',e=>errors.push(e.message));
 p.on('console',m=>{if(m.type()==='error'&&/SHADER ERROR|Uncaught|GL_INVALID/.test(m.text()))errors.push(m.text().slice(0,350))});
-async function capture(label,isMap=false){
- if(isMap)assert.equal(await p.evaluate(()=>window.surveyProbe.map()),true);
- else await p.evaluate(()=>window.surveyProbe.render());
+async function capture(label){
+ const stats=await p.evaluate(()=>window.surveyProbe.render());
+ console.log('Scene',label,JSON.stringify(stats));
  await p.waitForTimeout(350);
  const image=await app.evaluate(async({BrowserWindow})=>{
   const wc=BrowserWindow.getAllWindows()[0].webContents;
@@ -79,19 +83,42 @@ async function capture(label,isMap=false){
  assert.ok(image,'No viewport image for '+label);
  mkdirSync('shots/milestones',{recursive:true});
  writeFileSync('shots/milestones/survey-'+label+'.jpg',Buffer.from(image,'base64'));
- if(isMap)assert.equal(await p.evaluate(()=>window.surveyProbe.map()),false)
+}
+async function captureMap(name,pin=false){
+ assert.equal(await p.evaluate(()=>window.surveyProbe.map()),true);
+ if(pin){
+  const list=p.locator('.campaign-map.on .street-index:not(.map-note)');
+  await list.waitFor({timeout:4000});
+  const index=await p.evaluate(()=>window.__game.streetIndex().findIndex(p=>p.kind==='Route'&&p.z< -2100));
+  assert.ok(index>=0,'Missing Vera stop');
+  for(let j=0;j<index;j++)await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('Enter');
+  const {label,n}=await p.evaluate(()=>{
+   const g=window.__game;g.step(.15);
+   return {label:g.city.pin?.label,n:g.city.footpath?.length}
+  });
+  assert.equal(label,await list.locator('.chosen span').innerText());
+  assert.ok(label&&n>80,'Expected a long pinned route');
+  console.log('Pinned',label,n,'points');
+  await capture(name);
+  await p.keyboard.press('k');await p.evaluate(()=>window.__game.step(.15));
+  await capture('zoom-vera');
+  await p.keyboard.press('Backspace');
+  assert.equal(await p.evaluate(()=>window.__game.city.pin),null)
+ }else await capture(name);
+ assert.equal(await p.evaluate(()=>window.surveyProbe.map()),false)
 }
 try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:200000,polling:200});
  const start=await p.evaluate('('+setup.toString()+')('+roadTest.toString()+','+JSON.stringify([...WEST_APPROACH].reverse())+')');
  console.log('Staged',start);
- if(map)await capture('map-betlemi',true);
+ if(map)await captureMap('map-betlemi',true);
  await p.evaluate(()=>window.surveyProbe.enter());
  for(const [m,name] of [[36,'seam'],[648,'liberty'],[1110,'parliament'],[1575,'opera'],[2120,'rustaveli'],[start.turn-25,'vera'],[start.turn+30,'return'],[start.end-105,'betlemi'],[start.end+1,null]]){
   const info=await p.evaluate(n=>window.surveyProbe.drive(n),m);
   console.log(name||'arriving',JSON.stringify(info));
   if(views&&name)await capture(name);
-  if(map&&name==='vera')await capture('map-vera',true)
+  if(map&&name==='vera')await captureMap('map-vera')
  }
  const r=await p.evaluate(()=>window.surveyProbe.finish());
  console.log('Result',JSON.stringify(r));
