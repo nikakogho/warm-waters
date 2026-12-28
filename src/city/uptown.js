@@ -275,4 +275,3 @@ export function buildUptown(G,B,C,mats,scene){
  const fair=buildHill(G,B,C,mats,scene,ground);
  return {ground,colliders:[],locations,roads,footprints,update(dt){fair?.spin?.(dt)}};
 }
-
