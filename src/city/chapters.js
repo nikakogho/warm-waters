@@ -13,7 +13,7 @@ function board(g,t){
  a.fillStyle='#183947';a.fillRect(0,0,512,256);
  a.fillStyle='#ffbd56';a.fillRect(0,0,512,12);
  a.fillStyle='#c7f0e2';a.textAlign='center';
- a.font='bold 27px sans-serif';a.fillText('0'+(3+trips.indexOf(t))+'   /   თბილისი',256,63);
+ a.font='bold 27px sans-serif';a.fillText('0'+(3+trips.findIndex(q=>q.id===t.id))+'   /   თბილისი',256,63);
  a.font='bold 50px sans-serif';a.fillText(t.ka,256,138,475);
  a.fillStyle='#fff6dd';a.font='bold 42px sans-serif';a.fillText(tripName(t),256,206,478);
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
@@ -27,7 +27,10 @@ function board(g,t){
  return {pos,root}
 }
 export function installChapters(g){
- const boards=trips.map(t=>({...t,...board(g,t)}));
+ const boards=trips.map(t=>{
+  const [x,z]=g.world.uptown?.chapters?.[t.id]||[t.x,t.z];
+  const at={...t,x,z};return {...at,...board(g,at)}
+ });
  const dist=t=>Math.hypot(g.player.pos.x-t.x,g.player.pos.z-t.z);
  let done=[],pending=null,away=null,saveTimer=0,conduct=[];
  const current=()=>g.mission.id==='stairs'&&g.story.roaming&&!away?boards.find(t=>!done.includes(t.id)):null;

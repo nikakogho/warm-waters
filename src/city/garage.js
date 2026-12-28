@@ -43,7 +43,8 @@ export function installGarage(g){
  const w=g.world;
  if(g.vehicles||!g.player._||!g.weapons.fx||!g.ai.debug)return;
  g.cityRoute=CITY_ROAD;
- w.markers.vehicles=PARKING.filter(([,,x,z])=>w.uptown||z>=-180).map(([id,paint,x,z,tx,tz])=>({
+ const parking=w.uptown?.survey?[...PARKING.slice(0,2),...w.uptown.parking]:PARKING;
+ w.markers.vehicles=parking.filter(([,,x,z])=>w.uptown||z>=-180).map(([id,paint,x,z,tx,tz])=>({
   id,paint,pos:new Vector3(x,w.groundAt(x,z),z),yaw:Math.atan2(x-tx,z-tz)
  }));
  const fleet=g.vehicles=create(g);

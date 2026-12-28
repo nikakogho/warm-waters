@@ -1,3 +1,4 @@
+import {installConsequences} from './consequences.js';
 import {installPosts} from './posts.js';
 import {installProgression} from './progression.js';
 import {installWeather} from './weather.js';
@@ -11,6 +12,7 @@ import {installChapters} from './chapters.js';
 // apply rewards last, after restoring progression and other persistent state.
 const factories=[
  ['progression',installProgression],
+ ['consequences',installConsequences],
  ['weather',installWeather],
  ['occupation',installOccupation],
  ['posts',installPosts],
@@ -23,6 +25,7 @@ const factories=[
 export function installSystems(g){
  const live=[];
  for(const [key,create] of factories){
+  if(g.world.uptown.survey&&key==='funicular')continue;
   const api=create(g);
   live.push([key,api]);
   g.city[key]=api

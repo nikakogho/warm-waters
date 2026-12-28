@@ -2,7 +2,7 @@
 // repeaters are back online. The convoy can hear the test tone too.
 import * as THREE from 'three';
 
-const stations=[
+const compactStations=[
  {x:-280,z:-278,label:'Liberty Square · collect the relay kit',verb:'Take the fuses',seconds:1.1},
  {x:-288,z:-424,label:'Rustaveli · patch the repeater',verb:'Patch the line',seconds:3.5},
  {x:-316,z:-515,label:'Vera Park · patch the repeater',verb:'Patch the line',seconds:3.5},
@@ -32,6 +32,8 @@ function cabinet(scene,x,y,z){
 }
 
 export function installJobs(g){
+ const coords=g.world?.uptown?.relays;
+ const stations=coords?compactStations.map((s,i)=>({...s,x:coords[i][0],z:coords[i][1]})):compactStations;
  const p=g.player,boxes=stations.map(({x,z})=>cabinet(g.scene,x,g.world.groundAt(x,z),z));
  let bits=0,hold=0,progress=-1,prompt,saveDelay=0,elapsed=0;
  const distance=i=>Math.hypot(p.pos.x-stations[i].x,p.pos.z-stations[i].z);

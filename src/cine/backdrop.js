@@ -53,7 +53,7 @@ function city(inner,extension){
  for(const i of order){let[x,z,a,b,deg,h,y]=CITY.slice(i,i+7);
   // This backdrop is rendered with separate depth. Keep raw building
   // footprints outside the playable extension even at the north edge.
-  if(extension&&x>-550&&x<155&&z<-300&&z>-600)continue;
+  if(extension?.survey?extension.distance(x,z)<75:extension&&x>-550&&x<155&&z<-300&&z>-600)continue;
   if(Math.max(Math.abs(x-AT[0]),Math.abs(z-AT[1]))<inner||CLEAR.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]))continue;const s=rnd(x,z);if(h>9)h*=.9+s*.2;
   const t=deg*Math.PI/180,ux=Math.cos(t)*a/2,uz=Math.sin(t)*a/2,vx=-Math.sin(t)*b/2,vz=Math.cos(t)*b/2,lo=y-6,top=y+h;
   const k=[[x-ux-vx,z-uz-vz],[x+ux-vx,z+uz-vz],[x+ux+vx,z+uz+vz],[x-ux+vx,z-uz+vz]],cw=WALLS[s*7|0].map(c=>c*(.85+.3*rnd(z,x))),q=(n,Y)=>[k[n][0],Y,k[n][1]];
@@ -95,5 +95,5 @@ export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]
  // pass as the actual hillside whenever that terrain is built.
  const nearDeda=!off&&ctx.world.geo?.inFine?.(DEDA.x,DEDA.z);
  if(nearDeda)ctx.scene.add(kartlisDeda(ctx.world.groundAt));
- const marks=landmarks(ground,ctx.mission.id==='mast'||ctx.world.MAP?.city,nearDeda);if(off){for(const m of flat)m.geometry.translate(...off);marks.position.add(new THREE.Vector3(...off))}grp.add(...flat,marks);grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
+ const marks=landmarks(ground,ctx.mission.id==='mast'||ctx.world.MAP?.city&&!ctx.world.uptown?.survey,nearDeda);if(off){for(const m of flat)m.geometry.translate(...off);marks.position.add(new THREE.Vector3(...off))}grp.add(...flat,marks);grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
  return{group:grp,height:off?(x,z)=>farHeight(x-off[0],z-off[2])+off[1]:farHeight}}

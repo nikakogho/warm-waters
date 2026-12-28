@@ -1,0 +1,34 @@
+import {buildRibbon} from './ribbon.js';
+import {buildFrontage} from './frontage.js';
+import {buildLandmarks} from './survey-landmarks.js';
+import {shopCounters} from './shop-sites.js';
+
+// All northern interactions in this layout are located by distance along a
+// surveyed road, in the same metre frame as Old Town. Positive offset is right.
+import {along} from './survey-sites.js';
+export {along};
+export function layout(roads){
+ const [main,spur]=roads;
+ const point=(s,o=11,road=main)=>along(road,s,o);
+ const stops=['Betlemi','Freedom Square','Rustaveli Metro','Vera Park','Lower funicular']
+  .map((label,i)=>{
+   const [x,z]=[point(8,0),point(748,0),point(2159,0),point(2924,0),point(1220,0,spur)][i];
+   return {label,x,z}
+  });
+ const car=(id,paint,s,o)=>[id,paint,...point(s,o),...point(s+2,o)];
+ return {survey:true,stops,
+  parking:[car('survey-scout','green',10,0),car('liberty-saloon','sedan',702,-9),
+   car('square-taxi','taxi',831,9),car('east-transport','truck',1375,-9),
+   car('market-bus','bus',1975,9),car('vera-scout','sand',2790,9)],
+  chapters:{winter:point(723),cups:point(68,-11),vera:point(2901,-11),rustaveli:point(1820),mast:point(1214,11,spur)},
+  relays:[point(758,-11),point(1600,-11),point(2861),point(1185,-11,spur)]}
+}
+export async function buildSurvey(G,B,C,mats,scene){
+ const data=await (await fetch(new URL('../world/tbilisi-route.json',import.meta.url))).json();
+ const u=buildRibbon(G,B,C,mats,scene,data);
+ Object.assign(u,layout(u.roads),{along});
+ buildFrontage(G,B,C,mats,scene,data,u);
+ buildLandmarks(G,B,C,mats,scene,data,u);
+ shopCounters(C,u.ground,u);
+ return u
+}

@@ -14,7 +14,8 @@ const WOODS=[0x8a5a3a,0x5c7f86,0x6b8a66,0xa8623c,0x7a4a34,0x93a7a0];
 export const RIVER_Y=-13.2;
 const EXT=335,[AX,AZ]=MAP.farAt||[0,0],holy=b=>/church|chapel|synagogue|mosque|cathedral|monastery/i.test((b.cls||'')+' '+(b.name||''));
 // What each building out there is: size, floors, style. Styles are those of facade.js.
-const extended=(x,z)=>MAP.city&&z<MAP.fx.z0&&x>=MAP.fx.x0&&x<=MAP.fx.x1;
+const survey=MAP.city&&new URLSearchParams(globalThis.location?.search).get('survey')==='1';
+const extended=(x,z)=>MAP.city&&z<MAP.fx.z0&&(survey||x>=MAP.fx.x0&&x<=MAP.fx.x1);
 // Footprint 1226 covers the base of Kartlis Deda, not an apartment.
 const statueBase=b=>b.id===1226&&Math.hypot(b.c[0]+515,b.c[1]-14)<4;
 function specs(G,river){const out=[];for(const b of G.blds){if(statueBase(b)||extended(...b.c)||G.play(b)||Math.abs(b.c[0]-AX)>EXT||Math.abs(b.c[1]-AZ)>EXT||b.A<14||b.name==='Metekhi Church')continue;const P=ccw(b.poly);if(P.some(p=>inside(river,...p)))continue;

@@ -22,14 +22,23 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  for(const f of parts.build||[]){f(G,B,C,mats,scene);await pause()}
  far(G,mats,scene);await pause();dressing(G,B,C);nature(G,B,C,mats,scene);await pause();
  let uptown;
+ const survey=MAP.city&&new URLSearchParams(location.search).get('survey')==='1';
  if(MAP.city){
-  const {buildUptown}=await import('../city/uptown.js');
-  uptown=buildUptown(G,B,C,mats,scene);
+  if(survey){
+   const {buildSurvey}=await import('../city/survey.js');
+   uptown=await buildSurvey(G,B,C,mats,scene)
+  }else{
+   const {buildUptown}=await import('../city/uptown.js');
+   uptown=buildUptown(G,B,C,mats,scene)
+  }
   colliders.push(...uptown.colliders);
   await pause()
  }
  // invisible edge keeps the player on the map without a visible wall
- const[x0,x1,z0,z1]=MAP.bounds,b=new THREE.Box3(new THREE.Vector3(x0,MAP.ys[0],uptown?-575:z0),new THREE.Vector3(x1,uptown?200:MAP.ys[1],z1));C.walls('stone',[[b.min.x+1,b.min.z+1],[b.max.x-1,b.min.z+1],[b.max.x-1,b.max.z-1],[b.min.x+1,b.max.z-1]],-30,140);
+ const[x0,x1,z0,z1]=MAP.bounds,b=new THREE.Box3(new THREE.Vector3(survey?-1930:x0,MAP.ys[0],survey?-2260:uptown?-575:z0),new THREE.Vector3(x1,uptown?200:MAP.ys[1],z1));if(survey){
+  // Survey ribbon owns the northern perimeter, leaving the Betlemi opening.
+  C.walls('stone',[[x0+1,z0],[x0+1,z1-1],[x1-1,z1-1],[x1-1,z0]],-30,140,false)
+ }else C.walls('stone',[[b.min.x+1,b.min.z+1],[b.max.x-1,b.min.z+1],[b.max.x-1,b.max.z-1],[b.min.x+1,b.max.z-1]],-30,140);
  climbs(G,B);const L=level(G),layouts=new Map(missions.filter(m=>m.map===MAP.id||MAP.city&&m.id==='stairs').map(m=>[m.id,L.layout(m)])),markers={...L.fixed};cable(G,B,C,markers.ziplines);const inter=interactive(ctx,G,B,C,L.fixed,layouts),power=createPower(ctx,G,B,C);if(power){
   if(MAP.city)Object.assign(layouts.get('stairs'),power.markers);
   else Object.assign(markers,power.markers)
@@ -46,7 +55,7 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  const glass=panes(ctx,G.panes,scene,mats);ctx.physics.onGlass=(id,p,k,d)=>glass.smash(id,p)||brk.hit(id,p,k,d);ctx.physics.onThrough=brk.through;
  const surface=fn=>uptown?((x,z)=>uptown.ground(x,z)??fn(x,z)):fn;
  const world={stream,uptown,colliders,bounds:b,heightAt:surface(G.heightAt),groundAt:surface(G.ground),
-  navWhere:uptown?((x,z)=>z>=-180||x>=-480&&x<=-135):undefined,
+  navWhere:survey?((x,z)=>z>=-180?x>=x0:uptown.navWhere(x,z)):uptown?((x,z)=>z>=-180||x>=-480&&x<=-135):undefined,
   edgeText:uptown?'Beyond the city perimeter. Turn back.':undefined,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:MAP.city?(p=>now==='stairs'&&p.x<-215&&p.z>=-180?power.api.lightAt(p):-1):power?.api.lightAt,
   get map(){return MAP.city&&now==='stairs'?'sololaki':MAP.id},MAP,setMission,layoutOf:id=>id===now?markers:layouts.get(id)||null,navLinks:G.navLinks,glass,breakables:brk,beforeNav:()=>brk.prep(),
   // for checkpoints

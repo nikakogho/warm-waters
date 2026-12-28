@@ -1,0 +1,24 @@
+// Shared wallet, inventory, casualties, mission receipts and clock. Only spatial
+// data belongs to a layout. Never load old traffic coordinates into a new road.
+export function transferLayout(s){
+ if(!s?.checkpoint?.player||s.activities?.active)throw Error('Unsafe layout transfer');
+ const cp=s.checkpoint,world=cp.extra.world,old=s.otherLayout||{};
+ const cars=world.vehicles||[],life=s.life||{};
+ const archive={cars,life,cameraOff:s.occupation?.cameraOff};
+ const damage=new Map(cars.map(v=>[v.id,v]));
+ world.vehicles=(old.cars||[]).map(v=>{
+  const q=damage.get(v.id);
+  return q?{...q,at:v.at,rot:v.rot}:v
+ });
+ // Cars in Old Town retain their location on the first transfer too.
+ for(const v of cars)if(v.at[2]>-170&&!world.vehicles.some(c=>c.id===v.id))world.vehicles.push(v);
+ const nextLife={...old.life,sent:life.sent,turretOff:life.turretOff,alert:0};
+ const prior=old.life?.traffic||[];
+ nextLife.traffic=life.traffic?.map(a=>{
+  const car=prior.find(v=>v.id===a.id);
+  return {...car,id:a.id,health:a.health,fire:a.fire}
+ });
+ cp.player={...cp.player,pos:[-405,8.75,-179],yaw:.72,pitch:0,crouched:false};
+ return {...s,survey:!s.survey,otherLayout:archive,life:nextLife,
+  occupation:{...s.occupation,cameraOff:!!old.cameraOff},time:Date.now()}
+}

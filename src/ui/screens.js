@@ -57,12 +57,20 @@ export function createScreens(ctx,root,store,story){
   const save=citySave();if(!save)return;
   const url=new URL(location.href);url.searchParams.delete('trip');
   url.searchParams.set('city','1');url.searchParams.set('mission',save.mission);
+  if(save.survey)url.searchParams.set('survey','1');else url.searchParams.delete('survey');
   url.searchParams.set('auto','1');url.searchParams.set('diff',save.difficulty);
   location.replace(url)
  }
  const returnButton=()=>btn('Return to city','ქალაქში დაბრუნება',backToCity,'primary');
  const toMenu=()=>{if(inCity())return exitCampaign();ctx.reset();ctx.setState('menu')};
  const retryCity=()=>{ctx.city.reloading=true;openCampaign(citySave()||{mission:'baths',difficulty:ctx.difficultyId})};
+ const layoutBtn=()=>{
+  const b=confirmBtn(ctx.world.uptown.survey?'Compact city':'Full-scale streets','თბილისი','Travel to Betlemi? Press again',()=>{
+   const why=ctx.city.changeLayout();
+   if(why)b.firstChild.textContent=why
+  });
+  return b
+ };
  const saveBtn=()=>{
   let timeout;
   const b=btn('Save campaign','შენახვა',()=>{
@@ -147,7 +155,7 @@ export function createScreens(ctx,root,store,story){
   },
   guide:()=>h('div',{class:'screen left'},facade('ledger',heading('Field guide','გზამკვლევი'),choice('Show tips in play','guide'),fieldGuide(),backBtn())),
   pause:()=>{const papers=ctx.story?.collected?.length||0;return h('div',{class:'screen left'},facade('',heading('Paused','პაუზა'),h('nav',{class:'items scroll','aria-label':'Pause menu'},
-    btn('Resume','გაგრძელება',resume,'primary'),trip?confirmBtn('Return to city','ქალაქში დაბრუნება','Leave operation? Press again',backToCity):inCity()?saveBtn():DISTRICTS[ctx.mission.id]&&ctx.travel&&btn('Districts','უბნები',()=>show('districts')),btn('Field guide','გზამკვლევი',()=>show('guide')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
+    btn('Resume','გაგრძელება',resume,'primary'),trip?confirmBtn('Return to city','ქალაქში დაბრუნება','Leave operation? Press again',backToCity):inCity()?[saveBtn(),layoutBtn()]:DISTRICTS[ctx.mission.id]&&ctx.travel&&btn('Districts','უბნები',()=>show('districts')),btn('Field guide','გზამკვლევი',()=>show('guide')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
     ctx.recorder&&[btn(ctx.recorder.recording?'Stop recording':ctx.recorder.busy?'Saving…':'Record game','F8',()=>ctx.recorder.toggle()),btn('Open recordings','ვიდეოები',()=>ctx.recorder.openFolder())],
     inCity()?confirmBtn('Reload campaign','ჩატვირთვა','Reload? Press again',retryCity):confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),!trip&&confirmBtn('Quit to menu','მენიუ','Quit? Press again',toMenu),quitBtn('Quit to desktop')),h('div',{class:'domes',html:domesArt()})),
     inCity()&&ctx.story.roaming?cityOrders():h('aside',{class:'orders'},h('h3',{},'Orders'),h('ul',{},(ctx.story?.objectives||[]).filter(o=>o.state!=='hidden').map(o=>h('li',{class:o.state+(o.optional?' opt':'')},o.text,o.optional&&h('small',{},'Optional'))))))},

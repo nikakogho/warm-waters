@@ -1,8 +1,10 @@
+import {transferLayout} from './transfer.js';
 import {upgradeCity} from './migration.js';
 import {installSystems} from './systems.js';
 import {installHome} from './home.js';
 import {installJobs} from './jobs.js';
 import {installLife} from './life.js';
+import {installSurveyLife} from './survey-life.js';
 import {installGarage} from './garage.js';
 
 const KEY='ww.city.v1';
@@ -27,7 +29,10 @@ function compass(g){
 export function installCity(g){
  installGarage(g);
  const w=g.world,p=g.player,cp=g.story.checkpoint,show=compass(g);
- const jobs=installJobs(g),life=installLife(g),home=installHome(g);
+ const survey=!!w.uptown?.survey;
+ const jobs=installJobs(g),life=survey?installSurveyLife(g):installLife(g);
+ let homeState,otherLayout;
+ const home=survey?{snapshot:()=>homeState,restore:s=>{homeState=s},update(){},target:()=>null}:installHome(g);
  let contact=null;
  let prior=null,countdown=1,pending=false,started=false;
  const dist=t=>Math.hypot(p.pos.x-t.x,p.pos.z-t.z);
@@ -43,7 +48,7 @@ export function installCity(g){
   try{
    const checkpoint=cp.snapshot('district transfer');
    if(!cp.valid(checkpoint))return false;
-   const data={...systems.snapshot(),mission:g.mission.id,difficulty:g.difficultyId,checkpoint,prior,home:home.snapshot(),jobs:jobs.snapshot(),life:life.snapshot(),time:Date.now()};
+   const data={...systems.snapshot(),survey,otherLayout,mission:g.mission.id,difficulty:g.difficultyId,checkpoint,prior,home:home.snapshot(),jobs:jobs.snapshot(),life:life.snapshot(),time:Date.now()};
    localStorage.setItem(KEY,JSON.stringify(data));
    pending=false;countdown=45;return true
   }catch(e){console.warn('Campaign save',e);return false}
@@ -55,8 +60,8 @@ export function installCity(g){
    localStorage.removeItem(KEY)
   }
   const data=fresh?null:read(),s=data?.checkpoint;
-  const resume=s&&s.mission===g.mission.id&&cp.valid(s);
-  if(resume){prior=data.prior;home.restore(data.home);jobs.restore(data.jobs);life.restore(data.life);systems.restore(upgradeCity(data))}
+  const resume=s&&!!data.survey===survey&&s.mission===g.mission.id&&cp.valid(s);
+  if(resume){otherLayout=data.otherLayout;prior=data.prior;home.restore(data.home);jobs.restore(data.jobs);life.restore(data.life);systems.restore(upgradeCity(data))}
   g.startMission(q.get('diff')||'rebel',{skipIntro:true,from:resume?s:null});
   liberated();
   if(!q.has('hold'))g.setState('paused');
@@ -119,7 +124,22 @@ export function installCity(g){
   if(g.input.pressed('interact')&&beginStairs())return;
   if((countdown-=dt)<=0&&!save())countdown=pending?1:5
  }
- g.city={jobs,life,home,meetup,start,complete,beginStairs,save,update,target};
+ g.city={surveyStops:w.uptown?.stops,jobs,life,home,meetup,start,complete,beginStairs,save,update,target};
+ g.city.changeLayout=()=>{
+  if(g.recorder?.busy)return 'Stop recording first';
+  if(g.city.activities.snapshot().active)return 'Finish or cancel the active request';
+  if(!save())return 'Resume and find a quiet place on foot';
+  try{
+   const next=transferLayout(read());
+   localStorage.setItem(KEY,JSON.stringify(next));
+   g.city.reloading=true;
+   const url=new URL(location.href);
+   if(next.survey)url.searchParams.set('survey','1');else url.searchParams.delete('survey');
+   url.searchParams.delete('cityNew');url.searchParams.set('mission',next.mission);
+   url.searchParams.set('auto','1');url.searchParams.set('diff',next.difficulty);
+   location.replace(url)
+  }catch{return 'Cannot switch routes. Check available storage.'}
+ };
  g.canTravel=()=>!busy()&&cp.quiet(true);
  const systems=installSystems(g);
  g.city.requestSave=()=>{pending=true;countdown=.35};

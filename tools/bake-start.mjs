@@ -11,7 +11,7 @@ const args=process.argv.slice(2),maps=args.filter(s=>!s.startsWith('--'));
 const verify=args.includes('--verify'),check=args.includes('--check');
 if(!maps.length)maps.push('baths','stairs','winter','cups','vera','rustaveli','mast');
 if(!check)fs.mkdirSync(dst,{recursive:true});
-const query=(id,what)=>'?hold=1&mission='+(id==='city'?'baths&city=1':encodeURIComponent(id))+'&bake='+what;
+const query=(id,what)=>'?hold=1&mission='+(id==='survey'?'baths&city=1&survey=1':id==='city'?'baths&city=1':encodeURIComponent(id))+'&bake='+what;
 const visit=async(p,id,what)=>{
  const url='app://game/index.html'+query(id,what);
  if(p.url()!==url)await p.goto(url);
@@ -21,7 +21,7 @@ const visit=async(p,id,what)=>{
   const g=window.__game,{timings,output,hashParts}=await import('/src/core/baked.js');
   const {packNav}=await import('/src/core/nav-bake.js');
   const navHash=await hashParts(packNav(g.nav),g.nav.nodes.filter(n=>n.link).map(n=>[n.x,n.z]));
-  return {id:g.world.MAP?.city?"city":g.mission.id,errors:g.errors,nodes:g.nav.nodes.length,navHash,timings,keys:Object.keys(output)};
+  return {id:g.world.uptown?.survey?"survey":g.world.MAP?.city?"city":g.mission.id,errors:g.errors,nodes:g.nav.nodes.length,navHash,timings,keys:Object.keys(output)};
  });
  if(info.errors.length||info.id!==id||!info.nodes)throw Error(JSON.stringify(info));
  const {timings:{nav,tiles,sfx}}=info;
