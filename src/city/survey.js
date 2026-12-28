@@ -1,3 +1,4 @@
+import {installSurveyResume} from './survey-resume.js';
 import {streetEntries} from './street-entries.js';
 import {chapterEntries} from './doorsteps.js';
 import {buildRibbon} from './ribbon.js';
@@ -34,5 +35,6 @@ export async function buildSurvey(G,B,C,mats,scene){
  shopCounters(C,u.ground,u);
  chapterEntries(C,u);
  streetEntries(B,u);
+ installSurveyResume(u);
  return u
 }

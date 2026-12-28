@@ -64,8 +64,14 @@ for(const {x,z,dx,dz,s} of crossings(u.roads)){
 for(const [label,x,z,,a,b] of surveyPosts(u.roads).stations)line('post/'+label,x,z,a,b);
 for(const [id,,x,z] of u.parking)sample('car/'+id,x,z);
 for(const [id,[x,z]] of Object.entries(u.chapters))sample('chapter/'+id,x,z);
+function resume(name,[x,z]){
+ const [a,y,b]=u.resumePosition([x,u.ground(x,z),z]);
+ assert.ok(Math.hypot(a-x,b-z)>.5&&Math.abs(y-u.ground(a,b))<.1,'Legacy spawn was not relocated');
+ sample('resume/'+name,a,b)
+}
 for(const id of covered){
  const {at,local,yaw,x,z}=landing(u,id);
+ resume(id,at(1.66,-.97));
  const [ax,az]=at(0,1);
  assert.ok(Math.abs(ax-x-Math.sin(yaw))<1e-6&&Math.abs(az-z-Math.cos(yaw))<1e-6);
  assert.ok(u.distance(ax,az)<u.distance(x,z),'Door faces away from road: '+id);
@@ -110,6 +116,7 @@ for(const {label,points} of u.lanes||[]){
  }
 }
 for(const [i,s] of portals.entries()){
+ resume('station'+i,pointAt(s,-1));
  for(const offset of [-1,-.5,0,.5,1])line('Metro/'+i+'/'+offset,...pointAt(s,.6,offset),...pointAt(s,6,offset))
 }
 const nodes=[...u.stops,...portals,...locationsFor(u),...boxes.map(q=>q.pos),

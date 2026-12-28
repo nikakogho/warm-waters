@@ -9,20 +9,25 @@ export const portals=[
 export function pointAt({x,z,yaw},forward,side=0){
  return [x+Math.sin(yaw)*forward+Math.cos(yaw)*side,z+Math.cos(yaw)*forward-Math.sin(yaw)*side]
 }
+// The save upgrade checks these same solids for legacy street positions.
+export function stationShell(C,s,i,y){
+ const {yaw}=s;
+ if(i){
+  const [a,b]=pointAt(s,-8.5);
+  C.cyl('stone',a,y-2.5,b,8,11,32);
+ }else{
+  const [a,b]=pointAt(s,-2.45);
+  C.box('stone',a,y-1,b,12,6.2,4,yaw)
+ }
+ // Shared bank of folding glazed doors. Geometry stops at the threshold.
+ const [a,b]=pointAt(s,-.53);
+ C.box('metal',a,y-1,b,7.6,4.4,1,yaw);
+}
 export function buildStations(B,C,u){
  const cream=0xf3e9ce,bronze=0x865439,stone=0xceae8d,iron=0x283135;
  for(const [i,s] of portals.entries()){
   const {x,z,yaw}=s,y=u.ground(x,z);
-  if(i){
-   const [a,b]=pointAt(s,-8.5);
-   C.cyl('stone',a,y-2.5,b,8,11,32);
-  }else{
-   const [a,b]=pointAt(s,-2.45);
-   C.box('stone',a,y-1,b,12,6.2,4,yaw)
-  }
-  // Shared bank of folding glazed doors. Geometry stops at the threshold.
-  const [a,b]=pointAt(s,-.53);
-  C.box('metal',a,y-1,b,7.6,4.4,1,yaw);
+  stationShell(C,s,i,y);
   B.at(x,y,z,yaw,()=>{
    if(i){
     B.cyl(0,-2.5,-8.5,8,11,48,L.ashlar,stone);

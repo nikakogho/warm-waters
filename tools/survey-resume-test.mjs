@@ -1,0 +1,48 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+globalThis.location={search:'?city=1&survey=1'};
+const {installSurveyResume}=await import('../src/city/survey-resume.js');
+const {covered,landing}=await import('../src/city/doorsteps.js');
+const {pointAt,portals}=await import('../src/metro/entrances.js');
+const {layout}=await import('../src/city/survey.js');
+const {makeSurvey,roadHeight}=await import('../src/city/ribbon.js');
+const data=JSON.parse(fs.readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url)));
+const {roads}=makeSurvey(data),u={roads,...layout(roads),ground:roadHeight};
+installSurveyResume(u);
+const feet=([x,z])=>[x,roadHeight(x,z),z];
+function relocated(pos,expected){
+ const before=[...pos],out=u.resumePosition(pos);
+ assert.deepEqual(pos,before);
+ assert.deepEqual(out,[expected[0],roadHeight(...expected)+.04,expected[1]]);
+ assert.equal(u.resumePosition(out),out,'migration must be idempotent');
+ assert.equal(u.resumePosition(pos,u.layoutVersion),pos,'current save');
+ assert.equal(u.resumePosition(pos,4),pos,'future save')
+}
+test('legacy positions inside new doorway walls move to the pavement, not beyond the mission trigger',()=>{
+ for(const id of covered){
+  const {at}=landing(u,id);
+  for(const q of [[-1.8,-.97],[1.7,-.97],[2.26,-2],[0,-3.43]])relocated(feet(at(...q)),at(0,1.15));
+  for(const q of [[0,0],[.5,-.97],[-.5,-.97],[0,-2.21],[1.4,-2.1],[2.95,-2]]){
+   const pos=feet(at(...q));assert.equal(u.resumePosition(pos),pos)
+  }
+ }
+});
+test('legacy metro approach guard catches deep interior saves and preserves nearby public space',()=>{
+ for(const [i,s] of portals.entries()){
+  const at=(z,x)=>pointAt(s,z,x);
+  for(const q of [at(-.55),at(-1.08),at(i?-8.5:-2.45),at(-3,3)])relocated(feet(q),at(1.4));
+  for(const q of [at(.6),at(1.4),at(2,1),at(0,7),at(-3,10)]){
+   const pos=feet(q);assert.equal(u.resumePosition(pos),pos)
+  }
+  const roof=feet(at(-2));roof[1]+=15;
+  assert.equal(u.resumePosition(roof),roof)
+ }
+});
+test('old town, transfer seam, all road vertices and active survey saves remain intact',()=>{
+ assert.equal(u.layoutVersion,3);
+ for(const pos of [[-405,8.75,-179],[0,4,0],...roads.flat().map(feet)]){
+  assert.equal(u.resumePosition(pos),pos);
+  assert.equal(u.resumePosition(pos,3),pos)
+ }
+});

@@ -1,0 +1,50 @@
+import {covered,landing,shell} from './doorsteps.js';
+import {portals,pointAt,stationShell} from '../metro/entrances.js';
+import {R} from '../player/motor.js';
+
+// Earlier surveys had no cityLayout field. Their walkable strips now include
+// five new solids. Test the solid footprints as a capsule can start entirely
+// inside a building, with no triangle touching it. Preserve legal doorways.
+const overlaps=(x,z,w,d)=>Math.max(0,Math.abs(x)-w/2)**2+Math.max(0,Math.abs(z)-d/2)**2<R*R;
+function inRotunda(x,z,r,n){
+ // Fold the offset onto the nearest polygon edge of Colliders.cyl.
+ const half=Math.PI/n,t=Math.atan2(z,x);
+ const a=t-(Math.floor(t/(2*half))+.5)*2*half;
+ const len=Math.hypot(x,z);
+ return Math.max(0,len*Math.cos(a)-r*Math.cos(half))**2+
+  Math.max(0,len*Math.abs(Math.sin(a))-r*Math.sin(half))**2<R*R
+}
+export function installSurveyResume(u){
+ u.layoutVersion=3;
+ u.resumePosition=(pos,version)=>{
+  const [x,y,z]=pos;
+  if(version!=null||z>=-180)return pos;
+  const pavement=([a,b])=>[a,u.ground(a,b)+.04,b];
+  for(const id of covered){
+   const [a,b]=u.chapters[id];
+   if(Math.hypot(x-a,z-b)>5)continue;
+   const door=landing(u,id),[side,depth]=door.local({x,z});
+   let blocked=false;
+   shell((cx,cy,cz,w,h,d)=>{
+    const base=door.y+cy;
+    if(y<base+h&&y+1.8>base&&overlaps(side-cx,depth-cz,w,d))blocked=true
+   });
+   if(blocked)return pavement(door.at(0,1.15))
+  }
+  for(const [i,s] of portals.entries()){
+   if(Math.hypot(x-s.x,z-s.z)>18)continue;
+   let blocked=false;
+   stationShell({
+    box(_,a,b,c,w,h,d,yaw){
+     const co=Math.cos(yaw),si=Math.sin(yaw);
+     if(y<b+h&&y+1.8>b&&overlaps((x-a)*co-(z-c)*si,(x-a)*si+(z-c)*co,w,d))blocked=true
+    },
+    cyl(_,a,b,c,r,h,n){
+     if(y<b+h&&y+1.8>b&&inRotunda(x-a,z-c,r,n))blocked=true
+    }
+   },s,i,u.ground(s.x,s.z));
+   if(blocked)return pavement(pointAt(s,1.4))
+  }
+  return pos
+ }
+}
