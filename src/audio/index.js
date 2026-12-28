@@ -1,8 +1,14 @@
 // Sound & music. Listens to the bus; see NAMES.md. No files: everything is synthesised at load, then mixed with WebAudio.
 import {Bank} from './bank.js';import {Mixer} from './mixer.js';import {Engine,NOOP} from './engine.js';import {Ambience} from './ambience.js';import {Music} from './music.js';import {bind} from './events.js';import {createVoice} from './voice.js';
 export function create(ctx,opt={}){
- const AC=globalThis.AudioContext||globalThis.webkitAudioContext,bank=new Bank();let ac=opt.ac||null,ready=false,events,failed=!ac&&!AC;
- const A={bank,engine:null,mixer:null,music(m){if(events)events.S.manual=true;if(m==='none'||m==null)m='none';A.setMood(m)},wanted:'menu',health:1,cleared:false,
+ const AC=globalThis.AudioContext||globalThis.webkitAudioContext,bank=ctx.operationHost?.bank||new Bank();let ac=opt.ac||null,ready=false,events,failed=!ac&&!AC;
+ let dormant=false;
+ const A={dormant(on){
+   dormant=on;
+   if(ac)(on||document.hidden?ac.suspend():ac.resume()).catch(()=>{})
+  },
+  close(){if(ac&&!opt.ac)ac.close().catch(()=>{})},
+  bank,engine:null,mixer:null,music(m){if(events)events.S.manual=true;if(m==='none'||m==null)m='none';A.setMood(m)},wanted:'menu',health:1,cleared:false,
   setMood(m){A.wanted=m;A.score?.set(m)},
   play(n,o){return A.engine?A.engine.play(n,o):NOOP},playAt(n,p,o){return A.engine?A.engine.playAt(n,p,o):NOOP},
   duck(a,s){A.mixer?.duck(a,s)},
@@ -28,8 +34,8 @@ export function create(ctx,opt={}){
  // Music intensity lives on the score object; events writes through this shim.
  Object.defineProperty(A.music,'intensity',{get:()=>A.score?.intensity??0,set:v=>{if(A.score)A.score.intensity=v}});
  if(ac)build();else if(!failed&&globalThis.addEventListener){
-  const wake=()=>{if(failed)return;try{if(!ac){ac=new AC({latencyHint:'interactive'});build()}if(ac.state!=='running'&&!document.hidden)ac.resume()?.catch?.(()=>{})}catch(e){failed=true;ac=null;A.engine=null;console.warn('audio unavailable',e)}};
+  const wake=A.wake=()=>{if(failed||dormant)return;try{if(!ac){ac=new AC({latencyHint:'interactive'});build()}if(ac.state!=='running'&&!document.hidden)ac.resume()?.catch?.(()=>{})}catch(e){failed=true;ac=null;A.engine=null;console.warn('audio unavailable',e)}};
   for(const e of['pointerdown','mousedown','keydown','touchend'])addEventListener(e,wake,{capture:true,passive:true});
-  document.addEventListener('visibilitychange',()=>{if(!ac)return;try{(document.hidden?ac.suspend():ac.resume())?.catch?.(()=>{})}catch{}})}
+  document.addEventListener('visibilitychange',()=>{if(!ac)return;try{(document.hidden||dormant?ac.suspend():ac.resume())?.catch?.(()=>{})}catch{}})}
  if(!opt.lazy)bank.all().catch(()=>{});
  return A}

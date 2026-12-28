@@ -27,12 +27,23 @@ const ctx={THREE,renderer,scene,camera,bus,physics,nav:new Nav(physics),input:ne
   ctx.difficulty=DIFFICULTY[d]||DIFFICULTY.rebel;ctx.difficultyId=d;const back=!!from&&!!ctx.story.checkpoint?.resume(from);if(!back)ctx.reset();ctx.setState(skipIntro||back||!textOf(m).intro.length?'playing':'intro');return true},
  reset(){ctx.stats={kills:0,spared:0,stealthKills:0,headshots:0,shots:0,hits:0,alarms:0,detected:0,startTime:ctx.time};ctx.timeScale=1;for(const n of ORDER)ctx[n].reset?.();equip(ctx);bus.emit('reset')},
  render(){renderer.render(scene,camera)}}; // cine may replace ctx.render to add post-processing
+if(Q.has('stage')&&window!==parent){
+ const id=Q.get('trip');
+ const host=parent.__game?.city?.chapters?.stage?.bind(window,id);
+ if(host){
+  ctx.operationId=id;ctx.operationHost=host;
+  // Electron's preload runs in the main frame. Trusted same-origin chapter
+  // controls still need the existing recording and window buttons.
+  if(!window.desktop&&parent.desktop)window.desktop=parent.desktop
+ }
+}
+const away=()=>!!ctx.city?.chapters?.stage?.active;
 window.__game=ctx;ctx.desktop=!!window.desktop;ctx.errors=[];bus.onError=msg=>{if(ctx.errors.length<100)ctx.errors.push(msg)};addEventListener('error',e=>ctx.errors.push(e.message));addEventListener('unhandledrejection',e=>ctx.errors.push(String(e.reason?.stack||e.reason)));
 const resize=()=>{const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();bus.emit('resize',{w,h})};addEventListener('resize',resize);
 async function load(n){if(gym&&n==='world')return(await import(drive?`./stubs/${Q.get('gym')}.js`:bunker?'./stubs/bunker.js':'./stubs/gym.js')).create(ctx);const useReal=(!real||real.includes(n))&&!stub.includes(n);if(useReal)try{const o=await(await import(`./${n}/index.js`)).create(ctx);o.isReal=true;return o}catch(e){console.error('SYSTEM',n,'failed, using stub',e);ctx.errors.push(n+': '+(e.stack||e))}return(await import(`./stubs/${n}.js`)).create(ctx)}
 const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
 (async()=>{
- ctx.mats=await loadMatlib(renderer,say);ctx.props=createProps(renderer);
+ ctx.mats=await loadMatlib(renderer,say,ctx.operationHost?.images);ctx.props=createProps(renderer);
  for(const n of ORDER){say('Loading '+n+'…');bus.owner=n;ctx[n]=await load(n);if(n==='world'){say('Building collision…');await new Promise(r=>setTimeout(r));physics.build(ctx.world.colliders);ctx.world.beforeNav?.();await ctx.nav.build(ctx.world.navBounds||ctx.world.bounds,{links:ctx.world.navLinks,skip:ctx.world.navSkip,where:ctx.world.navWhere,onProgress:p=>say('Mapping the streets… '+Math.round(p*100)+'%')})}}
  for(const n of ORDER){bus.owner=n;await ctx[n].init?.()}bus.owner=null;                     // everything exists now
  if(!gym){
@@ -43,23 +54,33 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
    }else if(!Q.has('trip'))installTravel(ctx);
    if(!Q.has('trip')&&(!ctx.city||ctx.world.uptown))installMetro(ctx);
   }
-  if(ctx.player.isReal&&ctx.story.isReal&&ctx.ai.isReal)installJournal(ctx);
+  if(!ctx.operationHost&&ctx.player.isReal&&ctx.story.isReal&&ctx.ai.isReal)installJournal(ctx);
+ }
+ let activation;
+ if(ctx.operationHost){
+  if(ctx.errors.length)throw Error(ctx.errors.join(' / '));
+  activation=await new Promise(resolve=>ctx.operationHost.ready(resolve));
+  Object.assign(ctx.settings,ctx.operationHost.settings);
+  ctx.bus.emit('settings',ctx.settings);
+  installJournal(ctx);
+  ctx.audio.wake?.()
  }
  resize();ctx.ready=true;boot.remove();bus.emit('ready');
  if(ctx.city)ctx.city.start(Q);
+ else if(activation)ctx.startMission(activation.difficulty,activation);
  else if(launch){ctx.startMission(launch.difficulty,launch);if(ctx.state==='playing')ctx.setState('paused')} // no key was pressed on this page yet, so the first thing he does is press Resume
  else if(Q.get('auto'))ctx.startMission(Q.get('diff')||'rebel',{skipIntro:true});else ctx.setState('menu');
- ctx.input.onUnlock=()=>{if(ctx.state==='playing')ctx.setState('paused')};
+ ctx.input.onUnlock=()=>{if(!away()&&ctx.state==='playing')ctx.setState('paused')};
  let last=performance.now();
  // Fixed-step hook for tests: __game.step(seconds) advances simulation without waiting for frames.
- const tick=(dt,draw=true)=>{if(ctx.state==='playing'&&ctx.input.edge.has('pause'))ctx.setState('paused');
+ const tick=(dt,draw=true)=>{if(away())return;if(ctx.state==='playing'&&ctx.input.edge.has('pause'))ctx.setState('paused');
   if(ctx.metro?.tick(dt,draw))return;
   ctx.rawDt=dt;const sim=['playing','intro','outro','dead'].includes(ctx.state);ctx.dt=sim?dt*ctx.timeScale:0;ctx.time+=ctx.dt;
-  for(const n of ORDER)ctx[n].update?.(ctx.dt,dt);for(const n of ORDER)ctx[n].lateUpdate?.(ctx.dt,dt);ctx.city?.update(ctx.dt);ctx.journal?.tick(ctx.dt,dt);ctx.input.endFrame();if(draw)ctx.render(ctx.dt)};
- ctx.step=(s,h=1/30)=>{for(let t=0;t<s;t+=h)tick(h,false);if(ctx.metro?.active)ctx.metro.render();else ctx.render(0)};
+  for(const n of ORDER)ctx[n].update?.(ctx.dt,dt);for(const n of ORDER)ctx[n].lateUpdate?.(ctx.dt,dt);ctx.city?.update(ctx.dt);if(away())return;ctx.journal?.tick(ctx.dt,dt);ctx.input.endFrame();if(draw)ctx.render(ctx.dt)};
+ ctx.step=(s,h=1/30)=>{for(let t=0;t<s;t+=h)tick(h,false);if(away())return;if(ctx.metro?.active)ctx.metro.render();else ctx.render(0)};
  ctx.hold=Q.get('hold')==='1';                                   // ?hold=1: no automatic loop, tests drive step()
  // Slow computers: step quality down until it is playable, unless the player picked a level.
  let slowT=0,slowN=0,userQ=ctx.settings.quality;const autoQ=raw=>{if(ctx.state!=='playing'||raw>1||document.hidden){slowT=slowN=0;return}if(ctx.settings.quality!==userQ){userQ=null;return}if(userQ===null)return;
   slowT+=raw;if(++slowN<120)return;const avg=slowT/slowN;slowT=slowN=0;const next=avg>1/38?{ultra:'high',high:'medium',medium:'low'}[userQ]:null;if(next){userQ=ctx.settings.quality=next;bus.emit('settings',ctx.settings);ctx.ui.toast?.('Graphics set to '+next+' for smoother play')}};
- const loop=now=>{requestAnimationFrame(loop);const raw=Math.max(0,(now-last)/1000),dt=Math.min(.05,raw);last=now;if(!ctx.hold){ctx.frameSeconds=raw;tick(dt);autoQ(raw)}};requestAnimationFrame(loop);
-})().catch(e=>{console.error(e);boot.textContent='Failed to load: '+e.message;ctx.errors.push(e.stack)});
+ const loop=now=>{requestAnimationFrame(loop);const raw=Math.max(0,(now-last)/1000),dt=Math.min(.05,raw);last=now;if(!ctx.hold&&!away()){ctx.frameSeconds=raw;tick(dt);autoQ(raw)}};requestAnimationFrame(loop);
+})().catch(e=>{console.error(e);boot.textContent='Failed to load: '+e.message;ctx.errors.push(e.stack);ctx.operationHost?.fail(e)});

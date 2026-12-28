@@ -67,5 +67,10 @@ export function installJournal(g){
   if((flush-=dt)<=0){flush=15;persist()}
  }
  addEventListener('pagehide',()=>{if(run)end('left');else persist()});
- g.journal={tick,recent:()=>runs,city,persist,mark:event,clear(){runs.length=0;run=null;dirty=true;persist()}};
+ function arrive(){
+  const logged=read(key,[]);
+  if(Array.isArray(logged))runs.splice(0,runs.length,...logged.slice(-9));
+  Object.assign(city,read(cityKey,{}));
+ }
+ g.journal={depart(){end('left');persist()},arrive,tick,recent:()=>runs,city,persist,mark:event,clear(){runs.length=0;run=null;dirty=true;persist()}};
 }

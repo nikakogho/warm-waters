@@ -1,3 +1,4 @@
+import {createStage} from './operation.js';
 import {crossed} from './doorsteps.js';
 import {callBoxes} from './call-box.js';
 import {trips,tripName,tripLabel,tripKey,departureURL} from './trips.js';
@@ -21,6 +22,13 @@ export function installChapters(g){
   return entry?{exitYaw:entry.yaw+Math.PI}:{}
  };
  const current=()=>g.mission.id==='stairs'&&g.story.roaming&&!away?boards.find(t=>!done.includes(t.id)):null;
+ const stage=createStage(g,data=>{
+  g.city.chapters.restore(data.chapters);
+  const pose=data.checkpoint.player;
+  if(Number.isFinite(pose.yaw))g.player.yaw=pose.yaw;
+  if(Number.isFinite(pose.pitch))g.player.pitch=pose.pitch;
+  g.city.requestSave()
+ });
  function go(t){
   if(t!==current())return;
   if(g.city.activities?.snapshot().active){g.ui.toast('Finish the current request before leaving','warn');return}
@@ -30,6 +38,7 @@ export function installChapters(g){
    away=null;g.ui.toast('Wait for the search to end before leaving','warn');return
   }
   g.city.reloading=true;
+  if(stage?.enter(t.id))return;
   location.replace(departureURL(location.href,t.id,g.difficultyId))
  }
  g.bus.on('reset',()=>{
@@ -86,7 +95,7 @@ export function installChapters(g){
  }
  return {
   get locations(){const t=current();return t?[{x:t.x,z:t.z,label:tripName(t)}]:[]},
-  target,snapshot:()=>({done:[...done],pending,away,...returnView(),...(conduct.length?{conduct}:{})}),
+  stage,target,snapshot:()=>({done:[...done],pending,away,...returnView(),...(conduct.length?{conduct}:{})}),
   restore(s){
    for(const t of boards)t.previous=null;
    done=trips.filter(t=>s?.done?.includes(t.id)).map(t=>t.id);
@@ -106,6 +115,7 @@ export function installChapters(g){
    }
    if(saveTimer>0&&(saveTimer-=dt)<=0&&!g.city.save())saveTimer=2;
    const active=current();
+   stage?.approach(active?.id,active?dist(active):Infinity);
    for(const t of boards){
     t.root.visible=(t.id==='mast'&&g.world.uptown?.survey||!!t.entry||t===active||done.includes(t.id))&&dist(t)<85;
     if(t.entry&&t===active&&dist(t)<5&&g.player.mode==='walk'&&g.player.grounded){

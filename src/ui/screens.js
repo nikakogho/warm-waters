@@ -43,7 +43,7 @@ export function createScreens(ctx,root,store,story){
  const goals=(fresh=[],full=true)=>h('ul',{class:'goals'+(full?'':' short')},(R()?.goals(chosen().id)||[]).map(g=>{const on=R()?.goal(g.id,chosen().id),nu=fresh.includes(g.id);return h('li',{class:(on?'got':'')+(nu?' new':'')},h('i',{role:'img','aria-label':on?'Done':'Not done',html:'<svg viewBox="0 0 12 12"><path d="M2.2 6.4 4.9 9 9.8 3.2"/></svg>'}),h('span',{},g.name,nu&&h('em',{},'New'),full&&h('small',{},g.text)))}));
  const bestLine=id=>{const b=R()?.best(id,chosen().id);return!!b&&h('span',{class:'best'},h('b',{},`Best rank ${b.rank}, best time ${mmss(b.time)}`),FLAGS.filter(([f])=>b[f]).map(([,t])=>h('span',{},t)))};
  const inCity=()=>!!ctx.city;
- const trip=launch?.trip;
+ const trip=ctx.operationId||launch?.trip;
  if(trip)trackTripConduct(ctx);
  let recorded=false;
  function recordTrip(won){
@@ -56,7 +56,8 @@ export function createScreens(ctx,root,store,story){
   if(ctx.recorder?.busy){ctx.ui?.toast?.('Wait for the recording to finish saving','warn');return}
   if(!recordTrip(ctx.state==='complete'))return;
   const save=citySave();if(!save)return;
-  const url=new URL(location.href);url.searchParams.delete('trip');
+  if(ctx.operationHost?.leave(save))return;
+  const url=new URL(location.href);url.searchParams.delete('trip');url.searchParams.delete('stage');
   url.searchParams.set('city','1');url.searchParams.set('mission',save.mission);
   if(save.survey)url.searchParams.set('survey','1');else url.searchParams.delete('survey');
   url.searchParams.set('auto','1');url.searchParams.set('diff',save.difficulty);
