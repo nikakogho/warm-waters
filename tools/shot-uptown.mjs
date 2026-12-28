@@ -9,8 +9,8 @@ try{
   const g=window.__game,canvas=document.createElement('canvas'),view=g.renderer.domElement,w=590,h=Math.round(w*view.height/view.width),pad=30;
   canvas.width=w*3;canvas.height=(h+pad)*2;
   const c=canvas.getContext('2d');c.fillStyle='#151b24';c.fillRect(0,0,canvas.width,canvas.height);c.font='16px system-ui';c.fillStyle='#f0f4f8';
-  const views=[['Liberty Square',-291,-248,-300,-286,.32],['Rustaveli Avenue',-306,-385,-280,-399,.23],['Vera Park',-328,-512,-351,-516,.11],['Mtatsminda',-456,-398,-456,-264,.42],['Fairground',-442,-250,-456,-209,.40],['Nanuli’s courtyard',-352,-232,-352,-218,.12]];
   if(!g.world.uptown)throw Error("Campaign unavailable "+g.errors);
+  const views=[['Liberty Square',-291,-248,-300,-286,.32],['Rustaveli Avenue',-306,-385,-280,-399,.23],['Vera Park',-328,-512,-351,-516,.11],['Mtatsminda',-456,-398,...g.world.uptown.locations.mast,.42],['Fairground',-442,-250,-456,-209,.40],['Nanuli’s courtyard',-352,-232,-352,-218,.12]];
   g.step(1.2,1/60);
   views.forEach(([label,x,z,a,b,pitch],i)=>{
    g.player.teleport(new g.THREE.Vector3(x,g.world.groundAt(x,z)+.01,z),Math.atan2(x-a,z-b));
