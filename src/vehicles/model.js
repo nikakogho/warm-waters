@@ -3,7 +3,7 @@ import {fleetGeometry} from './fleet.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CAR} from './tune.js';
-export const PAINT={sand:0xa8946a,green:0x4b5540};
+export const PAINT={sand:0xa8946a,green:0x4b5540,courier:0x9a402c};
 const DK=0x1d1e1c,RUB=0x1c1b1a,STEEL=0x74767a,SEAT=0x3a3128,C=new THREE.Color(),Y=-CAR.ride;let shared=null;
 const G=(g,hex,p,r)=>{g=g.index?g.toNonIndexed():g;if(r)g.rotateX(r[0]).rotateY(r[1]).rotateZ(r[2]);if(p)g.translate(...p);const P=g.attributes.position,N=g.attributes.normal,n=P.count,c=new Float32Array(n*3),u=new Float32Array(n*2);C.set(hex);
  for(let i=0;i<n;i++){c.set([C.r,C.g,C.b],i*3);const x=Math.abs(N.getX(i)),y=Math.abs(N.getY(i)),z=Math.abs(N.getZ(i));if(y>=x&&y>=z)u.set([P.getX(i),P.getZ(i)],i*2);else if(x>=z)u.set([P.getZ(i),P.getY(i)],i*2);else u.set([P.getX(i),P.getY(i)],i*2)}
@@ -28,6 +28,29 @@ function body(paint){const o=[],add=(...g)=>o.push(...g),dark=new THREE.Color(pa
   add(cyl([s*.72,.80,1.80],.04,.03,0x8a1f18,[Math.PI/2,0,0]),slab(s*.36,.44,-1.93,.05,.10,.10,STEEL,.01),slab(s*.45,.45,0,.09,.12,3.5,DK,.01))}
  add(slab(0,.52,.45,1.56,.05,2.55,0x3d3a33,.01),slab(0,.80,1.735,1.60,.46,.05,paint,.012),slab(0,.56,-1.86,1.62,.15,.10,DK,.02),slab(0,.50,1.84,1.5,.13,.09,DK,.02));
  add(slab(0,1.02,-.60,1.60,.17,.16,dark,.03),slab(-.38,1.115,-.63,.36,.045,.16,DK,.02));for(const x of[-.47,-.31])add(cyl([x,1.07,-.512],.05,.02,0xd8d2bc,[Math.PI/2,0,0]),cyl([x,1.07,-.505],.008,.02,0x9a2a1c,[Math.PI/2,0,0]));
+ // The local courier uses the same short wheelbase. Its forward view and
+ // side exits stay clear, with a slatted market rack over the rear bench.
+ if(paint===PAINT.courier){
+  const cream=0xe4d2a9,wood=0x9c683a;
+  for(const side of [-1,1]){
+   add(slab(side*.831,.963,1.12,.016,.068,1.22,cream,.004));
+   add(slab(side*.726,1.23,1.62,.042,.59,.04,STEEL,.008));
+   for(let j=0;j<3;j++)add(slab(side*.736,1.07+j*.13,1.17,.032,.10,.98,wood,.006));
+   for(const z of [.76,1.6])add(slab(side*.766,1.18,z,.025,.43,.035,DK,.004));
+   add(slab(side*.675,1.524,1.17,.045,.046,1,STEEL,.006));
+   add(slab(side*.50,.97,.98,.24,.37,.40,0x897a55,.026));
+  }
+  for(let i=0;i<5;i++)add(slab(0,1.56,.79+i*.198,1.52,.035,.12,wood,.009));
+  for(let i=0;i<2;i++){
+   const x=i?.344:-.344;
+   add(slab(x,1.68,1.14,.63,.20,.67,i?0x766848:0x4c635b,.05));
+   for(const dx of [-.19,.19])add(slab(x+dx,1.673,1.14,.045,.235,.69,DK,.012));
+  }
+  add(slab(0,.8,-1.79,.674,.293,.045,DK,.008));
+  for(let i=0;i<4;i++)add(slab(0,.698+i*.064,-1.817,.646,.019,.023,cream,.004));
+  // Two small stays support the folded frame above the crown of the hood.
+  for(const x of [-.46,.46])add(slab(x,1.115,-1.21,.048,.13,.04,DK,.006));
+ }
  // windscreen folded flat on the hood
  for(const x of[-.66,0,.66])add(slab(x,1.165,-.94,.035,.03,.56,DK,.008,[.07,0,0]));add(slab(0,1.18,-1.21,1.36,.035,.035,DK,.008),slab(0,1.145,-.67,1.36,.035,.035,DK,.008));
  // steering column, lever, transfer lever, bench in the bed, spare wheel, can

@@ -1,17 +1,12 @@
 import {Vector3} from 'three';
 import {create,HULL} from '../vehicles/index.js';
 
-// Data Guluas approach, then west on Betlemi. Also used by route validation.
-export const CITY_ROAD=[
- [-99,-1],[-109.6,-14.1],[-123.3,-27.1],[-132.5,-38.6],[-142.4,-54.5],
- [-150.2,-71],[-151.7,-76.7],[-152.6,-87],[-160.7,-90],[-177.9,-92.8],
- [-209.2,-104.1],[-214,-102.6],[-241.9,-114.9],[-252.5,-120.5],
- [-265,-125.7],[-273.4,-126.1],[-294.3,-123.3],[-312.5,-124],
- [-323.4,-126.9],[-339.7,-134.3],[-367,-138.9]
-];
+import {CITY_ROAD} from '../world/maps/old-town-road.js';
+export {CITY_ROAD};
 export const PARKING=[
  ['baths-scout','green',...CITY_ROAD[0],...CITY_ROAD[1]],
- ['gomi-runabout','sand',-358,-109.8,-346.3,-106.9]
+ ['gomi-runabout','courier',-358,-109.8,-346.3,-106.9],
+ ['vera-scout','sand',-333,-459.8,-405,-459.8]
 ];
 
 // Save parked state, including tilt on steep streets. A mission handover never
@@ -43,7 +38,7 @@ export function installGarage(g){
  const w=g.world;
  if(g.vehicles||!g.player._||!g.weapons.fx||!g.ai.debug)return;
  g.cityRoute=CITY_ROAD;
- w.markers.vehicles=PARKING.map(([id,paint,x,z,tx,tz])=>({
+ w.markers.vehicles=PARKING.filter(([,,x,z])=>w.uptown||z>=-180).map(([id,paint,x,z,tx,tz])=>({
   id,paint,pos:new Vector3(x,w.groundAt(x,z),z),yaw:Math.atan2(x-tx,z-tz)
  }));
  const fleet=g.vehicles=create(g);

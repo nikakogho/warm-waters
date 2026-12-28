@@ -1,0 +1,6 @@
+# Campaign garage (citydrive)
+
+- Dependencies: oldtown shared CITY_ROAD in world/maps/old-town-road.js, and the main campaign init calling installGarage once after player, weapons and AI. Only city mode installs these vehicles.
+- Baths has a military scout on the approach to Betlemi. Gomi has a rust-red local courier with a timber cargo rack. On the extended map a sand scout waits at x -333 z -459.8 on the way west toward the mountain, clear of the two moving convoy lanes. All use the existing 4x4 driving model. They are uncrewed, audible to enemies, and can be damaged, stolen and parked.
+- Parked transform, damage and wrecks go into world.snapshot().vehicles and are restored by stable id after a mission handover or a checkpoint load. The save system writes while on foot. Velocity, active driving and detached debris do not persist.
+- node --test tools/garage-test.mjs tools/fleet-test.mjs passed five checks (serialization, invalid data, meshes, collisions, steering). The courier was inspected in a neutral lit Electron render. City QA owns the integrated crossing probe. Check the Gomi and Vera parking spots in the integrated build if geometry changes. The larger convoy vehicles remain AI traffic.
