@@ -1,3 +1,4 @@
+import {buildCordon} from './cordon.js';
 import {buildFunicular} from './funicular.js';
 import {shopCounters} from './shop-sites.js';
 // A compressed, authored northern extension. Coordinates in metres relative to Royal Bath.
@@ -331,6 +332,7 @@ export function buildUptown(G,B,C,mats,scene){
  streets(G,B,C,scene,ground,streetLamps);
  courtyard(B,C,ground);
  shopCounters(C,ground);
+ buildCordon(B,C,ground,scene);
  buildBoulevard(G,B,C,mats,scene,ground);
  const fair=buildHill(G,B,C,mats,scene,ground);
  buildFunicular(B,C,ground);
