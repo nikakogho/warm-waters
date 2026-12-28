@@ -21,8 +21,11 @@ export function landing(u,id){
  const local=p=>[(p.x-x)*cs-(p.z-z)*sn,(p.x-x)*sn+(p.z-z)*cs];
  return {x,z,y,yaw,at,local}
 }
-export function shell(put){
- put(0,-.55,-3.43,4.84,3.85,.2);
+export function shell(put,open=false){
+ if(open){
+  put(0,2.55,-3.43,4.84,.75,.2);
+  for(const sign of [-1,1])put(sign*1.76,-.55,-3.43,1.32,3.1,.2)
+ }else put(0,-.55,-3.43,4.84,3.85,.2);
  put(0,3.28,-2.14,5,.23,2.94);
  put(0,2.47,-.97,4.84,.84,.24);
  for(const s of [-1,1]){
@@ -36,7 +39,7 @@ export function chapterEntries(C,u){
   shell((a,b,c,w,h,d)=>{
    const [x,z]=at(a,c);
    C.box('plaster',x,y+b,z,w,h,d,yaw)
-  })
+  },id==='cups')
  }
 }
 

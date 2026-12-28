@@ -20,7 +20,8 @@ test('all three pedestrian gates leave the kerb and centre aisle open',()=>{
    const [a,b]=at(x,0),[i,j]=local({x:a,z:b});
    assert.ok(Math.abs(i-x)+Math.abs(j)<1e-6);
    const hit=ph.raycast(new Vector3(a,3,b),vector,5);
-   assert.ok(hit?.distance>3&&hit.distance<3.4,id);
+   if(id==='cups')assert.ok(!hit,'The courtyard is open');
+   else assert.ok(hit?.distance>3&&hit.distance<3.4,id);
    assert.ok(distance(a,b)>10.7,id);
    assert.ok(distance(...at(x,-3))>13.5,id)
   }

@@ -59,7 +59,7 @@ function entry(B,id){
  const home=id==='cups',park=id==='vera',wood=home?0x2c7771:park?0x536654:0x792d28;
  const wall=home?L.brick:park?L.concrete:L.ashlar;
  const finish=park?L.metalWorn:L.woodTrim;
- shell((x,y,z,w,h,d)=>B.box(x,y,z,w,h,d,wall,home?0xf5d9bc:park?0xc6beb2:0xf2dcc5,{skip:''}));
+ shell((x,y,z,w,h,d)=>B.box(x,y,z,w,h,d,wall,home?0xf5d9bc:park?0xc6beb2:0xf2dcc5,{skip:''}),home);
  B.box(0,3.51,-2.14,5.14,.12,3.04,park?L.tin:L.terracotta,park?0x545955:0xb8785a);
  B.box(0,3.23,-.61,5.06,.12,.18,finish,wood);
  B.box(0,2.49,-.79,2.41,.73,.158,finish,iron);
@@ -132,9 +132,9 @@ function entry(B,id){
   for(const s of [-1,1])B.beam([s*2.22,2.26,-.776],[s*2.22,3.16,.224],.08,.08,L.metal,iron)
  }
  // Recessed double door at the end of a short passage.
- B.box(0,-.3,-3.3,2.2,2.89,.16,L.planks,iron);
+ if(!home)B.box(0,-.3,-3.3,2.2,2.89,.16,L.planks,iron);
  for(const s of [-1,1]){
-  B.box(s*.492,-.28,-3.2,.964,2.64,.09,park?L.metal:L.planks,wood);
+  if(!home)B.box(s*.492,-.28,-3.2,.964,2.64,.09,park?L.metal:L.planks,wood);
   B.box(s*1.055,-.3,-3.14,.15,2.86,.18,finish,oak);
   B.box(s*1.65,-.28,-.84,1.56,.78,.15,wall,0x978979);
   B.box(s*.944,-.1,-.843,.104,2.59,.129,finish,wood);
@@ -149,11 +149,11 @@ function entry(B,id){
    B.box(s*1.66,.835,-.75,1.126,.1,.35,L.ashlar,stone);
    for(let k=-2;k<=2;k++)B.box(s*1.66+.167*k,.965,-.7,.032,1.18,.04,finish,iron);
    for(const y of [1.13,1.74])B.box(s*1.66,y,-.69,.9,.04,.04,finish,iron);
-   for(const y of [.22,1.18]){
+   if(!home)for(const y of [.22,1.18]){
     B.box(s*.49,y,-3.139,.721,.81,.034,L.woodTrim,oak);
     B.box(s*.49,y+.06,-3.114,.601,.698,.018,L.planks,wood)
    }
-   B.box(s*.49,2.06,-3.121,.72,.22,.024,L.glass,0xffce7b,{em:.46});
+   if(!home)B.box(s*.49,-3.121,.72,.22,.024,L.glass,0xffce7b,{em:.46});
    if(home){
     for(let k=0;k<3;k++){
      const x=s*(1.42+.23*k);
@@ -175,19 +175,20 @@ function entry(B,id){
   }
  }
  // A pinned notice is readable before the story lead activates.
- B.box(-.494,1.325,-3.076,.304,.39,.014,L.cloth,0xf1e3ba);
- B.box(-.494,1.634,-3.064,.228,.024,.014,L.metal,0x412f24);
- for(let k=0;k<5;k++)B.box(-.494,1.417+.036*k,-3.064,k===2?.17:.225,.009,.014,L.metal,iron);
+ const notice=home?-1.55:-.494;
+ B.box(notice,1.325,-3.076,.304,.39,.014,L.cloth,0xf1e3ba);
+ B.box(notice,1.634,-3.064,.228,.024,.014,L.metal,0x412f24);
+ for(let k=0;k<5;k++)B.box(notice,1.417+.036*k,-3.064,k===2?.17:.225,.009,.014,L.metal,iron);
  // The adjacent market canopy reaches 37 cm inside the back wall.
  // Seat its edge behind the park service lintel, above head clearance.
  if(park)B.box(0,2.32,-3.125,4.4,.5,.55,L.concrete,0x887e72,{skip:''});
  else B.box(0,2.375,-3.136,2.26,.16,.18,finish,oak,{skip:''});
  B.box(0,3.07,-2.14,.95,.105,.275,L.metal,iron,{skip:''});
  B.box(0,3.03,-2.14,.86,.07,.2,L.cloth,0xffd381,{em:1,skip:''});
- if(!park){
+ if(!park&&!home){
   B.box(.206,.93,-3.09,.12,.29,.055,L.metal,brass);
   B.beam([.188,1.02,-3.04],[.38,1.02,-3.04],.057,.053,L.metal,brass)
- }else{
+ }else if(park){
   // Dull twin utility pipes and a rusted handwheel.
   for(const x of [-1.91,-1.58]){
    B.cyl(x,-.5,-3.07,.125,3.76,10,L.metalWorn,0x8c8b84);
