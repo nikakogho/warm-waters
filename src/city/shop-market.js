@@ -1,5 +1,5 @@
 import {DEFS,ATTACH} from '../weapons/defs.js';
-import {HULL} from '../vehicles/tune.js';
+import {CAR,HULL} from '../vehicles/tune.js';
 
 // Recompute offers after every transaction. A stale quote can never bill twice.
 export function createMarket(g){
@@ -24,14 +24,27 @@ export function createMarket(g){
     line('sell','Sell a spare dressing','Hand one unused dressing to the night shift',-12,()=>{p.medkits--},p.medkits<1?'None carried':'');
     break;
    case 'car':{
-    const cars=(g.vehicles?.cars||[]).filter(k=>Math.hypot(k.body.pos.x-site.x,k.body.pos.z-site.z)<18);
+    const fleet=g.vehicles?.cars||[];
+    const cars=fleet.filter(k=>!k.wreck&&Math.hypot(k.body.pos.x-site.x,k.body.pos.z-site.z)<18);
     for(const k of cars){
      const missing=Math.max(0,HULL.health-k.health),cost=20+Math.ceil(220*missing/HULL.health);
      line(k.id,'Repair · '+k.id.replaceAll('-',' '),Math.round(100*k.health/HULL.health)+'% condition · restore to full',cost,()=>{
       k.health=HULL.health;k.fire=0;k.burning=false;k.view.burn(false);
-     },k.wreck?'Wrecked':!missing?'Undamaged':k.body.speed>1?'Park first':'')
+     },!missing?'Undamaged':k.body.speed>1?'Park first':'')
     }
-    if(!cars.length)line('empty','No vehicle parked','Bring a damaged vehicle within 18 metres.',0,null,'No vehicle');
+    // Recover only burnt-out vehicles, never a remote working vehicle.
+    // The rebuild bay is parallel to the kerb, nine metres west of the till.
+    const x=site.x-9,z=site.z-1.6;
+    for(const k of fleet.filter(c=>c.wreck)){
+     const blocked=fleet.some(c=>c!==k&&Math.hypot(c.body.pos.x-x,c.body.pos.z-z)<7);
+     line('rebuild.'+k.id,'Rebuild · '+k.id.replaceAll('-',' '),'Collect your vehicle just west of the counter',530,()=>{
+      const point=k.body.pos.clone().set(x,g.world.groundAt(x,z)+CAR.ride,z);
+      k.body.dead=false;k.body.place(point,Math.PI/2);k.body.flips=0;
+      Object.assign(k,{wreck:false,health:HULL.health,burning:false,running:false,fire:0,smokeT:0,crashT:0});
+      k.ram.clear();k.view.burn(false);k.view.sync(k.body,1);
+     },blocked?'Bay occupied':k.fire>0?'Still burning':'')
+    }
+    if(!rows.length)line('empty','No vehicle parked','Bring a damaged vehicle within 18 metres.',0,null,'No vehicle');
     break;
    }
    case 'arms':{

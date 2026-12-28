@@ -1,0 +1,78 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Vector3} from 'three';
+import {createMarket} from '../src/city/shop-market.js';
+import {locations,shopCounters} from '../src/city/shop-sites.js';
+
+function fixture(){
+ const events=[],opts={cash:125,level:1,bargain:false,has(k){return k==='bargain'&&this.bargain},
+  spend(n){if(n>this.cash)return false;this.cash-=n;return true},credit(n){this.cash+=n;return true}};
+ const clock={hour:23.5,advance(n){this.hour=(this.hour+n)%24}};
+ const player={health:90,maxHealth:100,medkits:2,maxMedkits:4,heal(n){this.health=Math.min(this.maxHealth,this.health+n)}};
+ const ak={id:'ak',reserve:90},mods=new Set(),guns=new Set(['ak']);
+ const w={current:ak,slots:[ak],room:()=>210-ak.reserve,take(_,n){ak.reserve+=n;return n},
+  owns:id=>guns.has(id),give:id=>guns.add(id),has:(id,m)=>mods.has(id+m),attach:(id,m)=>mods.add(id+m)};
+ const car={id:'truck',body:{pos:{x:-232,z:-231},speed:0},view:{burn(){}},health:170};
+ const fleet=[car];
+ const m=createMarket({world:{groundAt:()=>10},city:{progression:opts,weather:clock},player,weapons:w,vehicles:{cars:fleet},bus:{emit:(k,e)=>events.push(e)}});
+ const trade=(id,key)=>m.trade(locations.find(l=>l.id===id),key);
+ return {m,trade,opts,fleet,player,events,clock,car,ak,mods,guns}
+}
+test('no bills for unavailable stock, over-capacity or exhausted wallet',()=>{
+ const {trade,opts,player,events}=fixture();
+ assert.ok(trade('bread','bread'));assert.equal(player.health,100);
+ assert.equal(trade('bread','bread'),false);
+ assert.ok(trade('med','kit'));assert.ok(trade('med','kit'));
+ assert.equal(trade('med','kit'),false);assert.equal(player.medkits,4);
+ assert.equal(trade('arms','suppressor'),false);
+ assert.equal(opts.cash,50);assert.equal(events.length,3)
+});
+test('discount, sale and level gates preserve cash and fitted parts',()=>{
+ const {trade,opts,mods,guns}=fixture();
+ opts.bargain=true;opts.cash=2500;
+ assert.ok(trade('med','kit'));assert.ok(trade('med','sell'));assert.equal(opts.cash,2482);
+ assert.ok(trade('arms','suppressor'));assert.ok(mods.has('aksuppressor'));
+ assert.equal(trade('arms','suppressor'),false);
+ assert.equal(trade('arms','smg'),false);
+ opts.level=3;assert.ok(trade('arms','smg'));assert.ok(guns.has('smg'));
+ assert.equal(trade('arms','smg'),false);assert.equal(opts.cash,1631);
+});
+test('locker conserves supplies through JSON restore and partial retrieval',()=>{
+ const {trade,player,m,ak}=fixture();
+ assert.ok(trade('house','put'));assert.ok(trade('house','store'));
+ const saved=JSON.parse(JSON.stringify(m.snapshot()));
+ assert.deepEqual(saved,{kits:1,rounds:30});
+ m.restore(saved);assert.ok(trade('house','get'));assert.equal(player.medkits,2);
+ ak.reserve=204;assert.ok(trade('house','take'));assert.equal(ak.reserve,210);
+ assert.equal(m.snapshot().rounds,24);
+ m.restore({kits:99,rounds:-1});assert.deepEqual(m.snapshot(),{kits:8,rounds:0})
+});
+test('rest crosses midnight, garage rejects wrecks and distant cars',()=>{
+ const {trade,clock,car,opts}=fixture();
+ assert.ok(trade('house','sleep6'));assert.equal(clock.hour,6);
+ opts.cash=500;car.wreck=true;assert.equal(trade('car','truck'),false);
+ car.wreck=false;car.body.pos.z=-280;assert.equal(trade('car','truck'),false);
+ car.body.pos.z=-232;assert.ok(trade('car','truck'));assert.equal(car.health,320);
+ assert.equal(trade('car','truck'),false);assert.equal(opts.cash,376)
+});
+test('five service counters leave the street clear',()=>{
+ const counters=[];shopCounters({box:(...a)=>counters.push(a)},()=>10);
+ assert.equal(counters.length,5);
+ for(const [,x,y,z,w,h,d] of counters){
+  assert.ok(y<10&&y+h>=11&&w>3);
+  for(const street of [-232,-463])assert.ok(Math.abs(z-street)-d/2>7)
+ }
+});
+
+test('wreck rebuild blocks while burning or occupied and charges exactly once',()=>{
+ const {car,fleet,opts,trade}=fixture();
+ opts.cash=1000;car.wreck=true;car.fire=2;car.body.dead=true;
+ car.ram=new Map();car.body.pos=new Vector3(30,20,10);
+ car.body.place=point=>car.body.pos.copy(point);car.view.sync=()=>{};
+ assert.equal(trade('car','rebuild.truck'),false);
+ car.fire=0;fleet.push({body:{pos:new Vector3(-241,10,-224)},wreck:true,id:'other'});
+ assert.equal(trade('car','rebuild.truck'),false);
+ fleet.pop();assert.ok(trade('car','rebuild.truck'));
+ assert.equal(car.body.pos.x,-241);assert.equal(car.wreck,false);assert.equal(car.body.dead,false);
+ assert.equal(trade('car','rebuild.truck'),false);assert.equal(opts.cash,470);
+});

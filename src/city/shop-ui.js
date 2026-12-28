@@ -35,7 +35,7 @@ export function createCounterPanel(g,market){
   head.append(label,cash);root.style.setProperty('--shop',site.color);
   market.offers(site).forEach((o,j)=>{
    const button=node('button'),text=node('span',o.name);
-   text.append(node('small',o.detail));
+   text.append(node('small',o.detail+(o.why&&o.price>0?' · ₾'+o.price:'')));
    button.append(text,node('b',o.why||(o.price<0?'+₾'+(-o.price):o.price?'₾'+o.price:'Free')));
    if(o.why)button.classList.add('off');
    button.onmouseenter=()=>select(j);
