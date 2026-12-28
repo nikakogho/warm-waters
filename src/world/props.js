@@ -1,7 +1,7 @@
 // Street furniture, laundry, signs and the garrison's layout around the bath square.
 import {L,SIGN} from './textures.js';
 import {shade} from './batch.js';
-import {hash,lerp} from './geo.js';
+import {hash,lerp,polyDist} from './geo.js';
 import {flight,sign} from './arch.js';
 import {kit} from './kit.js';
 import {MAP} from './maps/index.js';
@@ -32,7 +32,7 @@ export function dressing(G,B,C){G.noTree=G.noTree||[];const K=kit(G,B,C),H=G.gro
 
 // everyday things against house walls, and a few covered cars; deterministic, never in front of doors on the tight lanes
 function clutter(G,C,K,P){const H=G.ground,M=D.keep;
- const free=(x,z,r)=>!G.bldAt(x,z)&&G.streamDist(x,z)>2.6&&!M.some(m=>Math.hypot(m[0]-x,m[1]-z)<r);let cars=0;
+ const free=(x,z,r)=>(!D.clearLane||polyDist(D.clearLane,x,z,false)>Math.max(2.1,r))&&!G.bldAt(x,z)&&G.streamDist(x,z)>2.6&&!M.some(m=>Math.hypot(m[0]-x,m[1]-z)<r);let cars=0;
  for(const f of G.faces||[]){if(f.len<2.4||f.rd>9)continue;const a=f.F(0,0,0),b=f.F(0,0,1),nx=b[0]-a[0],nz=b[2]-a[2],ry=Math.atan2(nx,nz),q=hash(f.b.id,f.len*13|0,41),at=(u,d,fn,r=1.2)=>{if(f.door?.(u,.75))return;const p=f.at(u,d);if(free(p[0],p[1],r))fn(p[0],H(p[0],p[1]),p[1])};
   if(f.len>6&&f.rd<4&&cars<7&&q>.86){const u=f.len*.5,p=f.at(u,1.35);let ok=free(...p,5);for(const du of[-2.4,0,2.4])for(const d of[1.4,2.6,5,6.2])ok&&=!G.bldAt(...f.at(u+du,d));const h=[-2,2].map(d=>H(...f.at(u+d,1.35)));if(ok&&Math.abs(h[0]-h[1])<.5){P('covered_car',p[0],Math.min(...h)-.02,p[1],ry+Math.PI/2,1,{range:220,rx:0});C.box('metal',p[0],Math.min(...h),p[1],1.75,1.3,4.2,ry+Math.PI/2);K.cover2(p[0],p[1],4,ry,1.6);cars++;continue}}
   if(q<.16)at(.6+q*4,.42,(x,y,z)=>{P('trashbag',x,y,z,q*40,1);P('trashbag',x+nz*.5,H(x+nz*.5,z-nx*.5),z-nx*.5,q*90,.85)});

@@ -1,5 +1,6 @@
 // The two old-town districts share one 1 m ground grid, including the streets
 // between the original edge walls. Importing the data alone never builds the city.
+import {widenStreet,gradeRoad,CITY_ROAD} from './old-town-road.js';
 import baths from './abanotubani.js';
 import stairs from './sololaki.js';
 
@@ -14,6 +15,8 @@ export default {
  far:[-560,330,-430,330],farAt:[-190,0],
  // Neither of the separate lighting bakes covers this grid.
  gi:null,
+ prepareGeo:widenStreet,
+ edit(grid){baths.edit(grid);gradeRoad(grid)},
  async parts(){
   const [east,west]=await Promise.all([baths.parts(),stairs.parts()]);
   return {
@@ -36,6 +39,7 @@ export default {
  plants:both(baths.plants,stairs.plants,['p','f','c']),scatter:[-505,126,-168,171],
  props:{
   ...a,...both(a,b,['lanes','benches','keep']),
+  clearLane:CITY_ROAD,
   mast:b.mast,poleRuns:[a.poles,b.poles],fountains:[a.fountain,b.fountain],
   lamps:pi=>[...a.lamps(pi),...b.lamps(pi)],
   boards:(s,pi)=>[...a.boards(s,pi),...b.boards(s,pi)],

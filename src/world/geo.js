@@ -23,6 +23,7 @@ const HALF={trunk:5,primary:5,secondary:4.5,residential:3.1,service:2.3,footway:
 const GORGE_ROADS=new Set(MAP.gorge||[]),EXTRA=MAP.roads||[];
 
 export function buildGeo(geo){
+ MAP.prepareGeo?.(geo);
  const T=geo.terrain,raw=(i,j)=>T.heights[clamp(j,0,T.n-1)*T.n+clamp(i,0,T.n-1)];
  const coarse=(x,z)=>{const u=(x-T.min)/T.step,v=(z-T.min)/T.step,i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;return(raw(i,j)*(1-a)+raw(i+1,j)*a)*(1-b)+(raw(i,j+1)*(1-a)+raw(i+1,j+1)*a)*b};
  const nx=FX.x1-FX.x0+1,nz=FX.z1-FX.z0+1,N=nx*nz,H=new Float32Array(N),ix=(i,j)=>j*nx+i;
