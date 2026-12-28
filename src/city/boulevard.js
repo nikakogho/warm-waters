@@ -50,6 +50,28 @@ export function buildBoulevard(G,B,C,mats,scene,ground){
    const trim=opera?dark:cream;
    const band=(v,d=.42,t=.28)=>B.box(0,v,-depth/2,w+d,t,depth+d*2,L.ashlar,trim);
    band(h-.25,.74,.48);band(.05);band(h-1,.37,.16);
+   // Back streets face the hill. Break up the 30–72 m service walls with
+   // normal-sized window bays, utility doors and cornices on all three faces.
+   for(const turn of [1,2,3]){
+    const width=turn===2?w:depth,reach=turn===2?depth:w;
+    const bays=Math.round(width/3.45),floors=Math.floor((h-.7)/3.3);
+    B.at(0,0,-depth/2,turn*Math.PI/2,()=>{
+     const f=reach/2;
+     for(let j=0;j<floors;j++){
+      const level=j*3.3;
+      for(let i=0;i<bays;i++){
+       const x=((i+.5)/bays-.5)*width,door=j===0&&i===Math.floor(bays/2);
+       B.box(x,level+(door?.08:.92),f+.035,door?1.5:1.28,door?2.4:1.72,.12,door?L.door:L.window,door?0x83694a:0x62717a,{uvw:true});
+       B.with(1,()=>{
+        B.box(x,level+(door?2.52:.8),f+.08,1.74,.12,.32,L.ashlar,trim);
+        if(!door)B.box(x,level+.92,f+.12,.062,1.73,.09,L.metal,0x51493e);
+       })
+      }
+      if(j)B.box(0,level,f+.026,width,.15,.24,L.plaster,trim);
+     }
+     for(const s of [-1,1])B.box(s*(width/2-.32),0,f+.025,.48,h,.25,L.ashlar,trim);
+    })
+   }
    const floor=parl?h-2:opera?7.7:5.45;
    band(floor,.58);
    for(let i=0;i<n;i++){

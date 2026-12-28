@@ -45,12 +45,16 @@ function water(){const gs=[];let pos=[],ix=[];
 const WALLS=[[.66,.55,.42],[.58,.47,.37],[.70,.62,.52],[.52,.36,.28],[.62,.56,.50],[.48,.44,.42],[.64,.50,.34]],ROOFS=[[.44,.17,.09],[.38,.15,.09],[.50,.22,.12],[.33,.20,.15],[.36,.34,.34]];
 // keep sculpted landmarks free of their raw footprints
 const CLEAR=[[473,-1043,78],[-511,28,62],[-2099,-827,120],[-276,-354,18],[-762,-949,14],[394,-786,14],[-450,20,45],[-430,-5,40]];
-function city(inner){
+function city(inner,extension){
  const P=[],C=[],W=[];const quad=(a,b,c,d,col,u0,u1,v0,v1,s=0,w=-1)=>{for(const[p,u,v]of[[a,u0,v0],[b,u1,v0],[c,u1,v1],[a,u0,v0],[c,u1,v1],[d,u0,v1]]){P.push(...p);C.push(...col);W.push(u,v,s,w)}}; // aW: bays, floors, seed+256*(style+8*floors), bay width (-1 roof, -2 plain)
  const tri=(a,b,c,col)=>{if((b[2]-a[2])*(c[0]-a[0])<(b[0]-a[0])*(c[2]-a[2]))[b,c]=[c,b];for(const p of[a,b,c]){P.push(...p);C.push(...col);W.push(0,0,0,-1)}};
  const block=(x,y,z,t,w,h,d,col)=>{const c=Math.cos(t),s=Math.sin(t),q=(i,j,Y)=>[x+i*w/2*c-j*d/2*s,Y,z+i*w/2*s+j*d/2*c],K=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let n=0;n<4;n++){const a=K[(n+1)%4],b=K[n];quad(q(...a,y),q(...b,y),q(...b,y+h),q(...a,y+h),col,0,0,0,0,0,-2)}quad(q(-1,1,y+h),q(1,1,y+h),q(1,-1,y+h),q(-1,-1,y+h),col,0,0,0,0,0,-2)};
  const order=[];for(let i=0;i<CITY.length;i+=7)order.push(i);const from=i=>Math.hypot(CITY[i]-AT[0],CITY[i+1]-AT[1]);order.sort((i,j)=>from(i)-from(j)); // near ones first: they hide the rest before it is shaded
- for(const i of order){let[x,z,a,b,deg,h,y]=CITY.slice(i,i+7);if(Math.max(Math.abs(x-AT[0]),Math.abs(z-AT[1]))<inner||CLEAR.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]))continue;const s=rnd(x,z);if(h>9)h*=.9+s*.2;
+ for(const i of order){let[x,z,a,b,deg,h,y]=CITY.slice(i,i+7);
+  // This backdrop is rendered with separate depth. Keep raw building
+  // footprints outside the playable extension even at the north edge.
+  if(extension&&x>-550&&x<155&&z<-300&&z>-600)continue;
+  if(Math.max(Math.abs(x-AT[0]),Math.abs(z-AT[1]))<inner||CLEAR.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]))continue;const s=rnd(x,z);if(h>9)h*=.9+s*.2;
   const t=deg*Math.PI/180,ux=Math.cos(t)*a/2,uz=Math.sin(t)*a/2,vx=-Math.sin(t)*b/2,vz=Math.cos(t)*b/2,lo=y-6,top=y+h;
   const k=[[x-ux-vx,z-uz-vz],[x+ux-vx,z+uz-vz],[x+ux+vx,z+uz+vz],[x-ux+vx,z-uz+vz]],cw=WALLS[s*7|0].map(c=>c*(.85+.3*rnd(z,x))),q=(n,Y)=>[k[n][0],Y,k[n][1]];
   const big=h>12&&a*b>380||h>19,z0=rnd(x+3,z),st=big?(z0<.8?3:0):z0<.2?2:z0<.42?1:0,nf=Math.min(31,Math.max(1,Math.round(h/3.2))),sd=1+Math.floor(rnd(z,x+9)*254),want=st===3?3.2:2.4+s*.8;
@@ -79,7 +83,7 @@ function city(inner){
 
 // off: a map elsewhere in the city, with its own origin: [x,y,z] to add to city coordinates to get that map's
 export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]-off[0],at[1]-off[2]]:at;
- const grp=new THREE.Group();const flat=[terrain(inner),water(),city(inner)];
+ const grp=new THREE.Group();const flat=[terrain(inner),water(),city(inner,ctx.world.uptown)];
  // Sample the rendered triangles, including the extra relief added above. The DEM alone can be metres off.
  const pos=flat[0].geometry.attributes.position;
  const ground=(x,z)=>{

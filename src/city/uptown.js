@@ -31,12 +31,19 @@ function landscape(G,B,C){
   // back up to the dining room. Both use the same triangles as the nav mesh.
   if(x>=-362&&x<=-343&&z>=-226&&z<=-210)
    return 10-2.4*clamp((x+362)/2)*clamp((-353-x)/4)*clamp((z+226)/6);
-  const hill=lerp(11*clamp((-x-365)/80),30,clamp((z+463)/119)*clamp((-x-414)/9));
+  // Western houses sit on a level shoulder; the next 24 m of rise
+  // happens on a paved traverse, rather than one sheer grass triangle.
+  const shoulder=clamp((-x-365)/5)*1.4+clamp((-x-395)/19)*5.3375;
+  const base=x<-414?11*clamp((-x-365)/80):shoulder;
+  const summit=lerp(11*clamp((-x-365)/80),30,clamp((z+463)/119));
+  const path=lerp(5.6,30,clamp((-z-224)/88));
+  const west=lerp(lerp(base,path,clamp((-x-412)/6)),summit,clamp((-x-423)/8));
+  const hill=lerp(west,lerp(base,summit,clamp((-x-412)/11)),clamp((-z-316)/16));
   return lerp(edge(x),10+hill,clamp((-180-z)/(x<=-423?30:40)));
  }
  const lines=(first,last,step,extra)=>[...new Set([...Array.from({length:Math.ceil((last-first)/step)},(_,i)=>first+i*step),last,...extra])].sort((a,b)=>a-b);
- const xs=lines(X0,X1,10,[-462,-450,-445,-423,-414,-411,-399,-365,-362,-360,-357,-353,-343,-321,-314,-308,-292,-286,-279,-216,-204,-156,-144]);
- const zs=lines(Z0,-220,10,[-544,-532,-469,-463,-457,-373,-361,-344,-307,-292,-283,-280,-265,-238,-226]);
+ const xs=lines(X0,X1,10,[-462,-450,-445,-431,-423,-418,-412,-411,-391,-399,-365,-362,-360,-357,-353,-343,-321,-314,-308,-292,-286,-279,-216,-204,-156,-144]);
+ const zs=lines(Z0,-220,10,[-544,-532,-469,-463,-457,-373,-361,-344,-332,-316,-312,-307,-292,-283,-280,-265,-238,-226,-224]);
  const table=new Map();
  function tile(x0,x1,z0,z1){
   const x=(x0+x1)/2,z=(z0+z1)/2,d=Math.abs(x+300);
@@ -46,12 +53,15 @@ function landscape(G,B,C){
    (Math.abs(x+210)<6&&z>=-544&&z<=-226)||
    (x>-411&&x<-144&&[232,286,367].some(k=>Math.abs(z+k)<6))||
    (x>-462&&x<-144&&Math.abs(z+463)<6)||(x>-300&&x<-204&&Math.abs(z+538)<6);
+  const trail=x>-423&&x<-418&&z>=-316&&z<=-220;
+  const steep=Math.abs(yAt(x1,z)-yAt(x0,z))>.65*(x1-x0)||Math.abs(yAt(x,z1)-yAt(x,z0))>.65*(z1-z0);
+  const bank=x<-411&&steep;
   const green=(x<-414||z<-480&&x<-314||x>-132)&&z<-202;
-  const [layer,color]=road?[L.asphalt,0xb1aaa4]:green?[L.grass,0xa4a68a]:[L.pavers,0xd8c9b8];
+  const [layer,color]=road?[L.asphalt,0xb1aaa4]:trail?[L.cobble,0xe8d8bf]:bank?[L.rock,0xcab398]:green?[L.grass,0xa4a68a]:[L.pavers,0xd8c9b8];
   const a=[x0,yAt(x0,z1),z1],b=[x1,yAt(x1,z1),z1],c=[x1,yAt(x1,z0),z0],d0=[x0,yAt(x0,z0),z0];
   const house=x>-360&&x<-345&&z>-220&&z<-210;
   B.quad(a,b,c,d0,house?(x<-353?L.ashlar:L.planks):layer,house?0xb89871:color);
-  C.quad(road?'asphalt':green?'grass':'stone',a,b,c,d0);
+  C.quad(road?'asphalt':trail||bank?'stone':green?'grass':'stone',a,b,c,d0);
  }
  for(let i=1;i<xs.length;i++)for(let j=1;j<zs.length;j++)tile(xs[i-1],xs[i],zs[j-1],zs[j]);
  // One metre cells in the short boundary strip are required for the DEM seam.
@@ -79,10 +89,14 @@ function landscape(G,B,C){
 function terraces(B,C,mats,scene,Y,footprints){
  const W=new Batch({chunk:132,name:'boulevard-'}),R=rng(153),paint=[0xdfba95,0xf4dfb8,0xb7b9aa,0xcc9e89,0xd2cbb8,0xb3c1c4];
  function block(x,z,w,d,n,solid=true){
-  const color=paint[Math.floor(R()*paint.length)],y=Y(x,z)??9,h=n*3.55,style=Math.floor(R()*4);
+  const color=paint[Math.floor(R()*paint.length)],h=n*3.28,style=Math.floor(R()*4);
+  // On sloping lots put the first sill above the highest street corner.
+  // A masonry plinth and lower windows meet the exposed downhill face.
+  const corners=solid?[-1,1].flatMap(i=>[-1,1].map(j=>Y(x+i*w/2,z+j*d/2))):[9];
+  const y=Math.max(...corners),low=Math.min(...corners)-.5;
   if(solid)footprints.push([x,z,w,d]);
-  if(solid)C.box('plaster',x,y-6,z,w,h+6,d);
-  B.box(x,y-6,z,w,6.32,d,L.ashlar,0xb9a895);
+  if(solid)C.box('plaster',x,low,z,w,h+y-low,d);
+  B.box(x,low,z,w+.02,y-low+.18,d+.02,L.ashlar,0xb9a895);
   B.box(x,y+h-.25,z,w+.65,.42,d+.65,L.plaster,0xe6d7bc);
   B.box(x,y+h+.15,z,w,.22,d,L.tin,0x8c7e73);
   B.box(x+w*.26,y+h+.37,z-d*.15,1.4,1.5,1.2,L.brick,0xca9b78);
@@ -91,7 +105,24 @@ function terraces(B,C,mats,scene,Y,footprints){
    W.at(x,y,z,k*Math.PI/2,()=>W.quad([-a,0,f],[a,0,f],[a,h,f],[-a,h,f],style+8*n,color,
      {uv:[0,0,nb,0,nb,n,0,n],em:R(),wind:width/nb/10,streak:1.5/255}));
    if(solid)B.with(1,()=>B.at(x,y,z,k*Math.PI/2,()=>{
-    B.box(0,3.47,f,width+.24,.21,.34,L.plaster,0xefe0c8);
+    B.box(0,3.2,f,width+.24,.18,.34,L.plaster,0xefe0c8);
+    if(x===-383||z===-213){
+     for(let floor=1;floor<n;floor++){
+      const v=floor*3.28;
+      B.box(0,v-.03,f,width,.09,.14,L.plaster,0xc6bda9);
+      for(let i=0;i<nb;i++){
+       const pos=(i+.5)*width/nb-a;
+       B.box(pos,v+.6,f,1.63,.11,.36,L.ashlar,0xd9c7a6)
+      }
+     }
+     for(const side of [-1,1])B.cyl(side*(a-.24),.04,f+.09,.06,h-.18,6,L.metal,0x65615b);
+     if(x===-383&&k===3){
+      // Domestic entries sit at pedestrian eye height along the west road.
+      B.box(0,.08,f+.13,1.35,2.36,.23,L.door,0x70523d,{uvw:true});
+      B.box(0,2.42,f+.24,1.65,.17,.5,L.ashlar,0xe4cda6);
+      B.box(0,.0,f+.16,1.7,.16,.58,L.ashlar,0xc2b49d)
+     }
+    }
     if(R()<.55)B.box(0,2.9,f+.58,width*.63,.19,1.16,L.cloth,R()<.5?0x965348:0x42756d,{skip:''});
    }));
   }
@@ -183,12 +214,13 @@ function courtyard(B,C,Y){
   B.box(-1.18,2,3.65,.24,.44,.28,L.glass,0xffc578,{em:1});
  });
 }
-function streets(G,B,C,scene,Y){
+function streets(G,B,C,scene,Y,streetLamps){
  const R=rng(692),{plane,cypress,shrub}=plants({ground:Y,scan:G.scan},B,C,R);
  // Keep a lane on each sidewalk clear for ambient pedestrians.
  const white=0xf9ecc3,iron=0x2e3939;
  function lamp(x,z){
   const y=Y(x,z);
+  streetLamps.push([x,y+4.7,z]);
   B.lathe(x,y,z,[[.2,0],[.2,.3],[.1,.52],[.065,4.34],[.2,4.46]],7,L.metal,iron);
   B.cyl(x,y+4.45,z,.19,.5,6,L.glass,0xffdfa5,{r1:.27,em:.92});
   B.cyl(x,y+4.95,z,.37,.28,6,L.metal,iron,{r1:.026});
@@ -213,6 +245,30 @@ function streets(G,B,C,scene,Y){
   shrub(x+1.2,-223,.7);
  }
  for(const [x,z] of [[-343,-222],[-361,-221],[-365,-225],[-334,-224],[-370,-223]])lamp(x,z);
+ // Human-scale landmarks along the uphill pedestrian route. The central
+ // four metres of the path stay clear, including the two end landings.
+ for(let z=-312;z<=-224;z+=4){
+  const x=-418.3,y=Y(x,z);
+  if(z<-224){
+   const edge=Y(x,z+4);
+   B.beam([x,y+.95,z],[x,edge+.95,z+4],.085,.1,L.metal,iron);
+   B.beam([x,y+.5,z],[x,edge+.5,z+4],.045,.04,L.metal,iron)
+  }
+  B.box(x,y-.25,z,.1,1.25,.1,L.metal,iron);
+  C.box('metal',x,y-.25,z,.1,1.25,.1);
+  if(z%16===0)lamp(-422.62,z)
+ }
+ for(let z=-218;z>-322;z-=8){
+  const x=-414.35;
+  if(z>-306&&z<-225)cypress(x,z,7+R()*4);
+  shrub(x+.7,z,.67);
+  if(z>-300)plane(-426,z,7+R()*3)
+ }
+ for(let z=-250;z>-453;z-=13){
+  if(Math.abs(z+367)<11||Math.abs(z+286)<10)continue;
+  plane(-397,z,8+R()*4);
+  lamp(-412,z-3);
+ }
  // Vera lawns and a paved walk around the fountain.
  for(let i=0;i<48;i++){
   const x=-393+R()*69,z=-545+R()*66;
@@ -271,11 +327,12 @@ export function buildUptown(G,B,C,mats,scene){
  const ground=landscape(G,B,C);
  const footprints=[[-352,-214,15,9],[-337,-258,22,35],[-261,-258,25,35],[-340,-330,29,53],[-264,-330,21,53],[-334,-415,31,72],[-268,-399,28,39],[-269,-437,26,31]];
  terraces(B,C,mats,scene,ground,footprints);
- streets(G,B,C,scene,ground);
+ const streetLamps=[];
+ streets(G,B,C,scene,ground,streetLamps);
  courtyard(B,C,ground);
  shopCounters(C,ground);
  buildBoulevard(G,B,C,mats,scene,ground);
  const fair=buildHill(G,B,C,mats,scene,ground);
  buildFunicular(B,C,ground);
- return {ground,colliders:[],locations,roads,footprints,update(dt){fair?.spin?.(dt)}};
+ return {ground,streetLamps,colliders:[],locations,roads,footprints,update(dt){fair?.spin?.(dt)}};
 }
