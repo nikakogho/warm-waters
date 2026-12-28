@@ -9,7 +9,7 @@ try{
   const g=window.__game,canvas=document.createElement('canvas'),view=g.renderer.domElement,w=590,h=Math.round(w*view.height/view.width),pad=30;
   canvas.width=w*3;canvas.height=(h+pad)*2;
   const c=canvas.getContext('2d');c.fillStyle='#151b24';c.fillRect(0,0,canvas.width,canvas.height);c.font='16px system-ui';c.fillStyle='#f0f4f8';
-  const views=[['Liberty from Rustaveli',-304,-318,-299,-286,.21],['City Hall',-289,-259,-288,-221,.18],['Below the clock',-297,-232,-288,-221,.38],['Opera',-307,-399,-282,-399,.26],['Rustaveli',-305,-377,-282,-399,.22],['Portal',-292,-401,-282,-399,.42]];
+  const views=[['Liberty from Rustaveli',-304,-318,-299,-286,.21],['City Hall',-295,-259,-288,-221,.18],['Below the clock',-297,-232,-288,-221,.38],['Opera',-307,-399,-282,-399,.26],['Rustaveli',-305,-377,-282,-399,.22],['Portal',-292,-401,-282,-399,.42]];
   if(!g.world.uptown)throw Error("Campaign unavailable "+g.errors);
   g.step(1.2,1/60);
   views.forEach(([label,x,z,a,b,pitch],i)=>{

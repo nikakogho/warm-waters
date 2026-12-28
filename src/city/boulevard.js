@@ -50,7 +50,7 @@ export function buildBoulevard(G,B,C,mats,scene,ground){
   B.at(x,y,z,side*Math.PI/2,()=>{
    B.box(0,-.25,-depth/2,w,h+.25,depth,L.ashlar,col,{top:L.tin,topColor:slate});
    const trim=opera?dark:cream;
-   const band=(v,d=.42,t=.28)=>B.box(0,v,-depth/2,w+d,t,depth+d*2,L.ashlar,trim);
+   const band=(v,d=.42,t=.28)=>B.box(0,v,-depth/2,w+d,t,depth+d*2,L.ashlar,trim,{skip:''});
    band(h-.25,.74,.48);band(.05);band(h-1,.37,.16);
    // Back streets face the hill. Break up the 30–72 m service walls with
    // normal-sized window bays, utility doors and cornices on all three faces.

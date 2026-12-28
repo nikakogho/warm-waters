@@ -57,7 +57,7 @@ export function cityHall(B,y){
 // Striped corner towers, cream central portal and low lateral wings.
 // Detail reference: visit-tbilisi.com/images/commons/opera-theatre-tbilisi.jpg
 export function operaFront(B){
- const band=(x,y,z,w,h,c=ivory)=>B.box(x,y,z,w,h,.17,L.plaster,c);
+ const band=(x,y,z,w,h,c=ivory)=>B.box(x,y,z,w,h,.17,L.plaster,c,{skip:''});
  for(const s of [-1,1]){
   for(let i=0;i<3;i++){
    const x=s*(11.55+i*3.18);
@@ -71,7 +71,7 @@ export function operaFront(B){
   const x=s*8.43;
   B.box(x,0,-1.21,3.14,17.32,4.25,L.plaster,ochre);
   for(let j=0;j<24;j++)B.box(x,.56+j*.68,-1.21,3.19,.19,4.31,L.plaster,red);
-  for(const y of [0,5.19,10.65,15.94,17.22])B.box(x,y,-1.21,3.48,.24,4.61,L.ashlar,ivory);
+  for(const y of [0,5.19,10.65,15.94,17.22])B.box(x,y,-1.21,3.48,.24,4.61,L.ashlar,ivory,{skip:''});
   for(const y of [1,6.43,11.57])arch(B,x,y,1.01,1.32,.86,3.41,1.46,ochre,ivory,false,.065);
   smallDome(B,x,17.45,-1.21,1.53,1.58,L.tin,roof,16);
   const u=s*4.92;
@@ -82,7 +82,7 @@ export function operaFront(B){
  arch(B,0,5.29,.94,6,4.56,9.46,1.46,ivory,ivory,false,.86);
  for(let x=-2;x<=2;x+=2)arch(B,x,0,.97,2,1.52,5.29,1.36,ivory,ivory,true,.85);
  for(const x of [-6.31,-2.85,2.85,6.31]){
-  B.box(x,0,.8,1.11,14.88,.42,L.plaster,ochre);
+  B.box(x,0,.8,1.11,14.88,.5,L.plaster,ochre);
   for(let i=0;i<17;i++)band(x,1+i*.77,1.02,1.14,.26,red);
   band(x,14.6,1,1.54,.4);
   smallDome(B,x,15,.52,.62,.86,L.tin,roof,10);
