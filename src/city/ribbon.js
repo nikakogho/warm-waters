@@ -63,6 +63,15 @@ import {dressPavement,paintCrossings} from './pavement.js';
 import {L,sizeOf} from '../world/textures.js';
 
 const STEP=6,EDGE=34.17,SEAM=-180;
+// Keep the recovery clamp outside the ribbon walls, including secondary roads.
+export function surveyLimits(lines){
+ let west=-1930,north=-2260;
+ for(const line of lines)for(const [x,z] of line){
+  west=Math.min(west,x-EDGE-STEP);
+  north=Math.min(north,z-EDGE-STEP)
+ }
+ return [Math.floor(west/10)*10,Math.floor(north/10)*10]
+}
 // A continuous distance field avoids overlapping road quads and divergent
 // normals at switchbacks. Walkable and vehicle physics share these triangles.
 // Only allocate cells around the route rather than its whole bounding box.
@@ -245,6 +254,6 @@ export function buildRibbon(G,B,C,mats,scene,data){
  roadPaint(B,roads,ground);
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
- return {ground,roads,lanes,lines,kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
+ return {ground,roads,lanes,lines,limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
   colliders:[],streetLamps:dressPavement(B,C,roads,distance,ground),footprints:[],update(){}}
 }

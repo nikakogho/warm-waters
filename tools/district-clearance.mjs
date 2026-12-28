@@ -1,3 +1,4 @@
+import {recesses} from '../src/city/caches.js';
 // Node-only static survey integration audit. Dynamic vehicles and mission NPCs
 // are separate tests. This builds the actual collider BVH with a flat seam.
 import fs from 'node:fs/promises';
@@ -41,11 +42,15 @@ function sample(label,x,z){
   if(!issues.has(label))issues.set(label,{what,x:+x.toFixed(3),z:+z.toFixed(3),samples:0});
   issues.get(label).samples++
  };
+ if(x<u.limits[0]+1.2||z<u.limits[1]+1.2)return problem('past recovery clamp');
  if(!Number.isFinite(h))return problem('outside ground');
  const hit=ph.raycast(feet.set(x,h+.19,z),down,.3);
  if(!hit||hit.normal.y<.64)return problem('missing floor');
  const result=ph.depenetrate(feet.set(x,h+.02,z),.35,1.85);
  if(result.wall||result.ceil)problem(result.wall?'wall':'ceiling')
+}
+for(const s of recesses(u)){
+ for(let d=0;d<2;d+=.15)sample('cache/'+s.label,s.x-s.nx*d,s.z-s.nz*d)
 }
 function line(label,x,z,a,b){
  const n=Math.max(1,Math.ceil(Math.hypot(a-x,b-z)/.2));

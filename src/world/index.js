@@ -35,7 +35,7 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
   await pause()
  }
  // invisible edge keeps the player on the map without a visible wall
- const[x0,x1,z0,z1]=MAP.bounds,b=new THREE.Box3(new THREE.Vector3(survey?-1930:x0,MAP.ys[0],survey?-2260:uptown?-575:z0),new THREE.Vector3(x1,uptown?200:MAP.ys[1],z1));if(survey){
+ const[x0,x1,z0,z1]=MAP.bounds,b=new THREE.Box3(new THREE.Vector3(survey?uptown.limits[0]:x0,MAP.ys[0],survey?uptown.limits[1]:uptown?-575:z0),new THREE.Vector3(x1,uptown?200:MAP.ys[1],z1));if(survey){
   // Survey ribbon owns the northern perimeter, leaving the Betlemi opening.
   C.walls('stone',[[x0+1,z0],[x0+1,z1-1],[x1-1,z1-1],[x1-1,z0]],-30,140,false)
  }else C.walls('stone',[[b.min.x+1,b.min.z+1],[b.max.x-1,b.min.z+1],[b.max.x-1,b.max.z-1],[b.min.x+1,b.max.z-1]],-30,140);

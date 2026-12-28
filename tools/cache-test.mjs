@@ -2,9 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {pick,recesses} from '../src/city/caches.js';
-import {makeSurvey,roadHeight} from '../src/city/ribbon.js';
+import {makeSurvey,roadHeight,surveyLimits} from '../src/city/ribbon.js';
 test('all six caches are off the boulevard with unique save keys',()=>{
  const u=makeSurvey(JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
+ const [west,north]=surveyLimits(u.lines);
+ for(const line of u.lines)for(const [x,z] of line)assert.ok(x-west>=40&&z-north>=40);
  const spots=recesses({...u,ground:roadHeight});
  assert.equal(new Set(spots.map(s=>s.key)).size,6);
  for(const s of spots)assert.ok(u.distance(s.x,s.z)>=12.95&&s.district)
