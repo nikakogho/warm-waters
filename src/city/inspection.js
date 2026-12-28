@@ -1,5 +1,6 @@
 // At the staffed approaches, a marked van or recognised plate needs papers.
 // Public traffic and pedestrians do not attract this kind of inspection.
+import {postDistrict} from './territories.js';
 import {Vector3} from 'three';
 
 // Road centre, half-width and sign of the two pavement positions. The two
@@ -61,6 +62,7 @@ export function installInspection(g,submit){
  function update(dt,tracked,wanted){
   t+=dt;poll+=dt;
   const car=g.vehicles?.mine;
+  if(stop&&g.city?.territories?.liberated(postDistrict(stop.post)))finish('withdrawn');
   if(wanted||!p.alive||!car||!car.body||stop&&stop.car!==car){
    if(stop)finish('cancelled');
    poll=0;return ''
@@ -73,6 +75,7 @@ export function installInspection(g,submit){
   for(const {post,x,z,dx,dz} of g.city?.posts?.approaches||approaches){
    const along=(pos.x-x)*dx+(pos.z-z)*dz;
    if(Math.abs((pos.x-x)*dz-(pos.z-z)*dx)>8||Math.abs(along)>31)continue;
+   if(g.city?.territories?.liberated(postDistrict(post)))continue;
    const side=Math.sign(along);
    if(!car.body.vel||(car.body.vel.x*dx+car.body.vel.z*dz)*side>-.5)continue;
    const key=post+':'+car.id;

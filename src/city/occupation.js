@@ -9,7 +9,7 @@ export function districtAt({x,z},survey=false){
  if(z>=-180)return x< -205?'stairs':'baths';
  if(survey){
   if(x< -1050&&z> -940)return 'mast';
-  if(z> -400)return 'stairs';
+  if(z> -390)return 'stairs';
   return z< -1710?'vera':z< -755?'rustaveli':'liberty'
  }
  if(x< -408)return 'mast';
@@ -179,7 +179,10 @@ export function installOccupation(g){
   }
   // A tier-three report calls one team. Escalating to lockdown can call another.
   // Garrison missions can only redirect existing guards. Free roam has a finite reserve.
-  if(!unloading&&n>=3&&!cold&&time>=next&&waves<(n===5?2:1)){
+  // A liberated neighbourhood can turn away the routine reserve, not the
+  // unit already unloading from a truck or a full military lockdown.
+  const secured=g.city?.territories?.liberated(district);
+  if(!unloading&&n>=(secured?5:3)&&!cold&&time>=next&&waves<(!secured&&n===5?2:1)){
    next=time+8;
    const count=ai.respondToReport?.(report,dispatch,n);
    if(count)waves++;

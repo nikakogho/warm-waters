@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Vector3} from 'three';
+import {Bus} from '../src/core/bus.js';
+import {create} from '../src/ai/index.js';
+import {installPosts} from '../src/city/posts.js';
+import {installOccupation} from '../src/city/occupation.js';
+import {installTerritories,postDistrict} from '../src/city/territories.js';
+import {ledger} from '../src/city/progression.js';
+
+function fixture(){
+ const bus=new Bus(),g={bus,ui:{},state:'playing',mission:{id:'stairs'},stats:{},story:{roaming:true},
+  difficulty:{enemyHealth:1,detection:1,comms:.5},
+  player:{alive:true,pos:new Vector3(),tagged:[],eye(){return this.pos.clone().setY(11.6)}},
+  world:{MAP:{city:true},groundAt:()=>10,markers:{alarms:[]}},
+  physics:{lineOfSight:()=>true},vehicles:{mine:null},
+  actors:{spawn:()=>({root:{position:new Vector3(),rotation:{y:0}}})},
+  city:{weather:{hour:10},progression:ledger(change=>bus.emit('progress:change',change))}};
+ bus.onError=e=>{throw Error(e)};
+ const ai=g.ai=create(g);ai.debug.running=true;ai.debug.paths={snap:v=>v.clone(),cancel(){}};
+ const control=g.city.territories=installTerritories(g),desk=g.city.occupation=installOccupation(g),posts=g.city.posts=installPosts(g);
+ bus.emit('reset');posts.update(.1);
+ return {g,control,desk,posts,ai,award:key=>g.city.progression.award(key,{xp:5})}
+}
+test('mission and relay receipts are order independent and survive campaign restore',()=>{
+ const {g,control,award}=fixture();
+ const state=id=>control.status(id).state;
+ assert.equal(state('vake'),'restricted');assert.equal(state('constructor'),'restricted');
+ award('baths:rescue:c0');award('generator');
+ for(const id of ['baths','stairs']){
+  assert.equal(state(id),'contested');award('mission:'+id);assert.ok(control.liberated(id))
+ }
+ for(const [i,id] of ['liberty','rustaveli','vera','mast'].entries()){
+  const keys=['mission:'+(i?id:'winter'),'relay:'+i];
+  assert.equal(state(id),'occupied');award(keys[i%2]);assert.equal(state(id),'contested');
+  award(keys[1-i%2]);assert.equal(state(id),'liberated');
+ }
+ const game=fixture();game.g.city.progression.restore(JSON.parse(JSON.stringify(g.city.progression.snapshot())));
+ for(const id of ['baths','stairs','liberty','rustaveli','vera','mast'])assert.ok(game.control.liberated(id));
+ assert.equal(postDistrict('post-camera-foot'),'rustaveli')
+});
+test('retire distant posts without kills, preserve visible, tagged, close and hostile soldiers',()=>{
+ const {g,posts,ai,award}=fixture();
+ const deaths=[],departed=[];
+ g.bus.on('enemy:killed',q=>deaths.push(q));g.bus.on('city:postWithdrawn',q=>departed.push(q));
+ award('mission:rustaveli');award('relay:1');posts.update(2);
+ assert.equal(ai.enemies.length,10);
+ const soldiers=ai.enemies.filter(e=>postDistrict(e.id)==='rustaveli');
+ g.physics.lineOfSight=()=>false;
+ g.player.pos.copy(soldiers[0].pos);posts.update(2);assert.equal(ai.enemies.length,10);
+ g.player.pos.set(0,0,0);soldiers[1].tagged=true;soldiers[2].state='combat';posts.update(2);
+ assert.equal(ai.enemies.length,8);assert.equal(ai.debug.alive,8);
+ assert.ok(ai.enemies.includes(soldiers[1])&&ai.enemies.includes(soldiers[2]));
+ assert.equal(departed.length,2);assert.deepEqual(deaths,[]);
+ ai.enemies.length=0;ai.debug.alive=0;g.bus.emit('reset');posts.update(.1);
+ assert.equal(ai.enemies.length,6);assert.equal(ai.debug.alive,6)
+});
+test('a vehicle already stopped is released, but the same criminal report still brings heat and lockdown',()=>{
+ const {g,desk,award}=fixture(),pos=g.player.pos.set(-300,10,-332);
+ g.vehicles.mine={id:'east-transport',body:{pos,vel:new Vector3(0,0,-5),speed:5}};
+ desk.update(.25);assert.ok(desk.inspection.active);
+ award('relay:1');award('mission:rustaveli');desk.update(.25);
+ assert.equal(desk.inspection.active,false);assert.equal(desk.wanted,false);
+ const calls=[];g.ai.respondToReport=(p,n,level)=>{calls.push(level);return 2};
+ const offence=()=>{g.bus.emit('city:convoyDown',{pos,by:'player'});desk.update(.25)};
+ offence();offence();assert.equal(desk.heat,3);assert.deepEqual(calls,[]);
+ offence();offence();assert.equal(desk.heat,5);assert.deepEqual(calls,[5]);
+
+});

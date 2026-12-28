@@ -23,9 +23,9 @@ export function installTerritories(g){
   if(!Object.hasOwn(areas,id))return {id,state:'restricted',objective:'Military cordon'};
   const [,chapter,title,station,task]=areas[id];
   const mission=claimed('mission:'+chapter),relay=station!==undefined&&claimed('relay:'+station);
-  if(liberated(id))return {id,state:'liberated',objective:'Local patrols withdrawn'};
+  if(liberated(id))return {id,state:'liberated',objective:'No new local patrols'};
   const underway=mission||relay||id==='stairs'&&claimed('generator')||
-   id==='baths'&&['c1','c2','c3'].some(key=>claimed('baths:rescue:'+key));
+   id==='baths'&&['c0','c1','c2'].some(key=>claimed('baths:rescue:'+key));
   const objective=[!mission&&title,station!==undefined&&!relay&&task].filter(Boolean).join(' + ');
   return {id,state:underway?'contested':'occupied',objective}
  }

@@ -1,3 +1,4 @@
+import {postDistrict} from './territories.js';
 import {surveyPosts} from './survey-posts.js';
 import {Vector3} from 'three';
 
@@ -25,7 +26,7 @@ export function installPosts(g){
  const roster=(survey?.stations||stations).map(([name,x,z,yaw,u,v],i)=>{
   const pos=point(x,z);
   const beat=[u?point(u,v):point(...relief[i/2]),pos];
-  return {id:'post-'+name,pos,yaw,type:'rifleman',patrol:i%2?beat:[],relief:i%2?[]:beat}
+  return {id:'post-'+name,district:postDistrict(name),pos,yaw,type:'rifleman',patrol:i%2?beat:[],relief:i%2?[]:beat}
  });
  // Campaign saves and district handovers reset the garrison. Keep a separate
  // roll here so these soldiers never enter a story checkpoint or respawn as
@@ -44,12 +45,24 @@ export function installPosts(g){
  bus.on('reset',reset);
  bus.on('city:brandish',({observer,pos})=>ai.challengePost(observer,pos));
  bus.on('enemy:killed',({enemy})=>{if(enemy?.streetPost)g.city.requestSave?.()});
+ const relieved=s=>g.city.territories?.liberated(s.district);
+ const sight=new Vector3();
  function rotate(){
   const hour=g.city.weather?.hour;
   if(!Number.isFinite(hour)||g.city.occupation?.wanted||g.city.occupation?.inspection?.active)return;
   for(const [i,s] of roster.entries()){
    const e=placed.get(s.id);
    if(!e?.alive)continue;
+   // A patrol in sight, identified with binoculars or still responding
+   // finishes its shift. Offscreen relief must never count as a kill.
+   if(relieved(s)){
+    if(!e.tagged&&player.pos.distanceToSquared(e.pos)>110**2&&
+       !g.physics.lineOfSight(player.eye(),sight.copy(e.pos).setY(e.pos.y+1.65))&&ai.withdrawPost(e)){
+     placed.delete(s.id);
+     bus.emit('city:postWithdrawn',{id:e.id,district:s.district})
+    }
+    continue
+   }
    const offset=Math.floor(i/2)*.2;
    const night=hour>=19+offset||hour<5+offset;
    if(night===!!e.nightWatch)continue;
@@ -64,6 +77,7 @@ export function installPosts(g){
   timer=1;
   if(pending.length)pending=pending.filter(entry=>{
    const {s}=entry,d=player.pos.distanceTo(s.pos);
+   if(relieved(s))return false;
    // An old save can load in a previously unguarded location. Do not create
    // a soldier beside the player or pop one in as they walk away.
    if(d<15){entry.wait=true;return true}
