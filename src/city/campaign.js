@@ -1,3 +1,4 @@
+import {upgradeCity} from './migration.js';
 import {installSystems} from './systems.js';
 import {installHome} from './home.js';
 import {installJobs} from './jobs.js';
@@ -55,7 +56,7 @@ export function installCity(g){
   }
   const data=fresh?null:read(),s=data?.checkpoint;
   const resume=s&&s.mission===g.mission.id&&cp.valid(s);
-  if(resume){prior=data.prior;home.restore(data.home);jobs.restore(data.jobs);life.restore(data.life);systems.restore(data)}
+  if(resume){prior=data.prior;home.restore(data.home);jobs.restore(data.jobs);life.restore(data.life);systems.restore(upgradeCity(data))}
   g.startMission(q.get('diff')||'rebel',{skipIntro:true,from:resume?s:null});
   liberated();
   if(!q.has('hold'))g.setState('paused');
@@ -122,7 +123,7 @@ export function installCity(g){
  g.canTravel=()=>!busy()&&cp.quiet(true);
  const systems=installSystems(g);
  g.city.requestSave=()=>{pending=true;countdown=.35};
- for(const event of ['city:home','city:relay','city:convoyDown','city:purchase','city:reward','city:activity'])g.bus.on(event,g.city.requestSave);
+ for(const event of ['city:home','city:relay','city:convoyDown','city:trade','city:reward','city:activity'])g.bus.on(event,g.city.requestSave);
  g.bus.on('checkpoint',()=>{pending=true;countdown=.05});
  g.bus.on('state',({state})=>{if(state==='paused')save()});
  addEventListener('pagehide',()=>{if(!g.city.reloading)save()})
