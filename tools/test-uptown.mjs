@@ -86,3 +86,31 @@ test('western pedestrian traverse has a clear central path from street to summit
  }
  console.log(count+' trail samples, maximum grade '+peak.toFixed(3))
 });
+test('campaign TV mast lies northwest of Liberty with room for all three ladders',async()=>{
+ const {trips}=await import('../src/city/trips.js');
+ const {liberty:[lx,lz],mast:[x,z]}=U.locations;
+ assert.ok(x<lx&&z<lz);
+ const y=U.ground(x,z);
+ const climbs=G.climbs.filter(k=>Math.hypot(k.bottom.x-x,k.bottom.z-z)<12);
+ assert.equal(climbs.length,3);
+ for(const [i,k] of climbs.entries()){
+  close(k.bottom.y,y+[0,23,46][i],'ladder bottom');
+  close(k.top.y,y+[23,46,70][i],'ladder top');
+  for(const p of [k.bottom,k.top]){
+   assert.ok(p.x>=-496&&p.x<=-463,'ladder clear of road and edge');
+   close(ray(p.x,p.y+2,p.z,2.5)?.point.y,p.y,'ladder deck at '+p.toArray())
+  }
+ }
+ const t=trips.find(t=>t.id==='mast');
+ assert.ok(t.x>x+5&&t.x<-462&&Math.abs(t.z-z)<5);
+ const clear=(a,b)=>{
+  for(let i=0;i<=100;i++){
+   const x=a[0]+(b[0]-a[0])*i/100,z=a[1]+(b[1]-a[1])*i/100;
+   close(ray(x,y+2,z,2.5)?.point.y,y,'access at '+[x,z])
+  }
+ };
+ clear([-456,t.z],[t.x,t.z]);
+ const p=climbs[0].bottom;
+ clear([t.x,t.z],[p.x,p.z]);
+ for(const [x,z] of [[-446,-305],[-465,-249],[-441,-227],[-465,-311],[-441,-241],[-465,-279],[-449,-231],[-456,-337]])clear([-456,z],[x,z]);
+});

@@ -9,9 +9,9 @@ import {Batch} from '../world/batch.js';
 import {plants} from '../world/nature.js';
 import {clamp,lerp,rng} from '../world/geo.js';
 import {buildBoulevard} from './boulevard.js';
-import {buildHill} from './hill.js';
+import {buildHill,mastSite} from './hill.js';
 
-const locations={liberty:[-300,-286],rustaveli:[-300,-400],vera:[-300,-523],mast:[-456,-265],cups:[-352,-220]};
+const locations={liberty:[-300,-286],rustaveli:[-300,-400],vera:[-300,-523],mast:mastSite,cups:[-352,-220]};
 const roads=[
  [[-405,-180],[-405,-232],[-150,-232],[-150,-180]],
  [[-300,-232],[-300,-264],[-288,-277],[-288,-295],[-300,-308],[-300,-538]],

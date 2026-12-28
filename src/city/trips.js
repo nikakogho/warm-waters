@@ -7,7 +7,7 @@ export const trips=[
  ['cups',-354,-221,'Sololaki · Kitchen courtyard','Go home to Nanuli','ორი ჭიქა'],
  ['vera',-343,-513,'Vera Park · Shelter entrance','Enter the shelter','თავშესაფარი'],
  ['rustaveli',-287,-387,'Rustaveli · Dispatch office','Intercept the courier','რუსთაველი'],
- ['mast',-449,-267,'Mtatsminda · Tower substation','Start the tower operation','ანძა']
+ ['mast',-475,-313,'Mtatsminda · Tower substation','Start the tower operation','ანძა']
 ].map(([id,x,z,label,action,ka])=>({id,x,z,label,action,ka}));
 export const tripKey=id=>'warm-water-trip-checkpoint:'+id;
 export const cityKey='ww.city.v1';
