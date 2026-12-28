@@ -37,7 +37,7 @@ export const LUM=`uniform sampler2D tC;${YC}
 void main(){float s=0.;for(int y=0;y<4;y++)for(int x=0;x<4;x++){vec4 c=texture2D(tC,vUv+(vec2(x,y)-1.5)/vec2(128.,72.));s+=log2(clamp(L(fix(c.rgb)),.02,6.));}gl_FragColor=vec4(s/16.);}`;
 export const EXPO=`uniform sampler2D tL,tE;uniform float k;void main(){float s=0.,w=0.;for(int y=0;y<18;y++)for(int x=0;x<32;x++){vec2 u=(vec2(x,y)+.5)/vec2(32.,18.);float m=1.-.75*length(u-vec2(.5,.45));s+=texelFetch(tL,ivec2(x,y),0).x*m;w+=m;}
  float avg=exp2(s/w),e=clamp(pow(.42/avg,.62),.62,${LOOK.expo||'2.7'});float o=texture2D(tE,vec2(.5)).x;if(!(o>0.))o=e;gl_FragColor=vec4(mix(o,e,k));}`;
-export const FINAL=`uniform sampler2D tC,tE;uniform float exposure,time,hurt,low,sat,vig,grain,asp,aa,sharp;uniform vec2 px;${YC}
+export const FINAL=`uniform sampler2D tC,tE,tBloom;uniform bool bloomOn;uniform float exposure,time,hurt,low,sat,vig,grain,asp,aa,sharp;uniform vec2 px;${YC}
  const mat3 I=mat3(.856627153315983,.137318972929847,.11189821299995,.0951212405381588,.761241990602591,.0767994186031903,.0482516061458583,.101439036467562,.811302368396859);
  const mat3 O=mat3(1.1271005818144368,-.1413297634984383,-.14132976349843826,-.11060664309660323,1.157823702216272,-.11060664309660294,-.016493938717834573,-.016493938717834257,1.2519364065950405);
  const mat3 A=mat3(.6274,.0691,.0164,.3293,.9195,.0880,.0433,.0113,.8956),B=mat3(1.6605,-.1246,-.0182,-.5876,1.1329,-.1006,-.0728,-.0083,1.1187);
@@ -45,7 +45,12 @@ export const FINAL=`uniform sampler2D tC,tE;uniform float exposure,time,hurt,low
   c=pow(max(c,0.),vec3(1.42));float l=dot(c,vec3(.2126,.7152,.0722));c=l+(c-l)*1.46;   // contrast + chroma lost by the log curve
   c=O*c;c=pow(max(c,0.),vec3(2.2));return clamp(B*c,0.,1.);}
  float hash(vec2 p){vec3 q=fract(vec3(p.xyx)*.1031);q+=dot(q,q.yzx+33.33);return fract((q.x+q.y)*q.z);}
- vec3 tap(vec2 u){return fix(texture2D(tC,u).rgb);}
+ vec3 tap(vec2 u){
+  vec3 base=fix(texture2D(tC,u).rgb);
+  if(!bloomOn)return base;
+  vec4 b=texture2D(tBloom,u);
+  return fix(base+b.rgb*b.a); // AdditiveBlending, non-premultiplied source
+ }
  void main(){vec2 c=vUv-.5;float r2=dot(c*vec2(mix(1.,asp,.35),1.),c*vec2(mix(1.,asp,.35),1.));vec3 h=tap(vUv);
   if(aa>.5||sharp>0.){vec3 n=tap(vUv+vec2(0,px.y)),s=tap(vUv-vec2(0,px.y)),e=tap(vUv+vec2(px.x,0)),w=tap(vUv-vec2(px.x,0));float a=L(h),b=L(n),d=L(s),f=L(e),g=L(w);
    if(aa>.5){float ct=(max(max(max(b,d),max(f,g)),a)-min(min(min(b,d),min(f,g)),a))/(a+.1);vec2 dir=normalize(vec2(d-b,f-g)+1e-5)*px*.75;h=mix(h,.5*(tap(vUv+dir)+tap(vUv-dir)),smoothstep(.15,.6,ct)*.75);}

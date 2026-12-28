@@ -24,7 +24,13 @@ class ScenePass extends Pass{constructor(bg,scene,cam,far,P){super();Object.assi
   P.vp.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse);P.ivp.copy(P.vp).invert();this.e8=e[8];this.e9=e[9];
   R.info.autoReset=false;R.info.reset();if(P.mirror)P.mirror(R,f);
   if(P.o.taa){const j=JIT[P.frame&15],x=2*j[0]/read.width,y=2*j[1]/read.height;e[8]+=x;e[9]+=y;f.projectionMatrix.elements[8]+=x;f.projectionMatrix.elements[9]+=y}
-  R.setRenderTarget(read);R.setClearColor(0x000000,1);R.clear(true,true,true);R.render(this.bg,f);R.clearDepth();R.render(this.scene,c);P.cascades?.bind();
+  R.setRenderTarget(read);R.setClearColor(0x000000,1);R.clear(true,true,true);
+  // The near scene replaces the entire depth buffer. Skip resolving sky
+  // depth from MSAA to a texture nobody reads before clearDepth().
+  const resolve=read.resolveDepthBuffer;
+  read.resolveDepthBuffer=false;
+  try{R.render(this.bg,f)}finally{read.resolveDepthBuffer=resolve}
+  R.clearDepth();R.render(this.scene,c);P.cascades?.bind();
   R.info.autoReset=true;this.calls=R.info.render.calls;this.tris=R.info.render.triangles;R.autoClear=a;P.depth=read.depthTexture}}
 
 class CinePass extends Pass{constructor(P,ctx){super();this.P=P;this.ctx=ctx;this.needsSwap=false}
@@ -37,13 +43,17 @@ class CinePass extends Pass{constructor(P,ctx){super();this.P=P;this.ctx=ctx;thi
   P.prevVP.copy(P.vp);GI.cineHist.value=src.texture;GI.cinePrevVP.value.copy(P.vp);
   // exposure
   T.lum.u.tC.value=src.texture;T.lum.render(R,T.l);const E=T.e[P.frame&1],E0=T.e[1-(P.frame&1)];T.expo.u.tE.value=E0.texture;T.expo.u.k.value=P.cut||P.first?1:1-Math.exp(-Math.min(dt||.016,.1)*1.5);T.expo.render(R,E);
-  u=T.dof.u;u.tC.value=src.texture;u.amt.value=o.dof?P.dof.amount:0;u.focus.value=P.dof.focus;T.dof.render(R,T.b);
-  if(P.bloom)P.bloom.render(R,null,T.b,dt,false);
-  u=T.final.u;u.tC.value=T.b.texture;u.tE.value=E.texture;R.setRenderTarget(null);T.final.render(R,null);P.frame++;P.first=false;P.cut=false}}
+  // With a closed aperture the old DOF pass copied an entire RGBA16F
+  // frame. Share the HDR texture, keeping its alpha intact for reflections.
+  if(o.dof&&P.dof.amount>=.0004){
+   u=T.dof.u;u.tC.value=src.texture;u.amt.value=P.dof.amount;u.focus.value=P.dof.focus;T.dof.render(R,T.b);src=T.b
+  }
+  if(P.bloom)P.bloom.render(R,null,src,dt,false);
+  u=T.final.u;u.tC.value=src.texture;u.tE.value=E.texture;R.setRenderTarget(null);T.final.render(R,null);P.frame++;P.first=false;P.cut=false}}
 
 export function createPost(ctx,bg){
  const R=ctx.renderer,emptyHistory=GI.cineHist.value,far=new THREE.PerspectiveCamera(75,1,4,16000);far.rotation.order='YXZ';R.toneMapping=THREE.NoToneMapping;R.shadowMap.enabled=true;R.shadowMap.type=THREE.BasicShadowMap;
- const px=v2(),U={tC:{value:null},tE:{value:null},px,exposure:{value:1},time:{value:0},hurt:{value:0},low:{value:0},sat:{value:1},vig:{value:.26},grain:{value:.016},asp:{value:1.6},aa:{value:0},sharp:{value:0}};
+ const px=v2(),U={tBloom:{value:null},bloomOn:{value:false},tC:{value:null},tE:{value:null},px,exposure:{value:1},time:{value:0},hurt:{value:0},low:{value:0},sat:{value:1},vig:{value:.26},grain:{value:.016},asp:{value:1.6},aa:{value:0},sharp:{value:0}};
  const T={a:target({minFilter:THREE.LinearFilter}),b:target(),h:[target(),target()],l:target(),e:[target(),target()],
   comp:pass(LIN+COMP,{tC:{value:null},tD:{value:null},tAO:{value:null},tV:{value:null},nf:v2(),px,aoK:{value:0},vK:{value:0}}),
   taa:pass(TAA,{tC:{value:null},tH:{value:null},ivp:{value:M4()},pvp:{value:M4()},eye:{value:new THREE.Vector3()},px,reset:{value:1}}),
@@ -62,7 +72,12 @@ export function createPost(ctx,bg){
    const rt=new THREE.WebGLRenderTarget(s.x,s.y,{type:THREE.HalfFloatType,samples:o.samples});rt.depthTexture=new THREE.DepthTexture(s.x,s.y,THREE.UnsignedIntType);const C=P.composer=new EffectComposer(R,rt);C.setPixelRatio(1);C.setSize(s.x,s.y);
    P.scenePass=new ScenePass(bg,ctx.scene,ctx.camera,far,P);C.addPass(P.scenePass);P.ao?.dispose();P.vol?.dispose();P.ao=o.ao?createAO(o.ao):null;P.vol=o.vol?createShafts(o.vol):null;
    T.comp.u.tAO.value=P.ao?.texture||null;T.comp.u.aoK.value=P.ao?1:0;T.comp.u.tV.value=P.vol?.texture||null;T.comp.u.vK.value=P.vol?1:0;
+   U.bloomOn.value=o.bloom;U.tBloom.value=null;
    if(o.bloom){P.bloom=new UnrealBloomPass(s.clone().multiplyScalar(.5),.13,.6,1.6);P.bloom.renderToScreen=false;
+    // r180 finishes by blending mip zero additively into the source.
+    // Fuse that draw into the grade so the shared history stays pristine.
+    P.bloom.blendMaterial.visible=false;
+    U.tBloom.value=P.bloom.renderTargetsHorizontal[0].texture;
     // Full-screen blur and threshold passes have no occluders.
     for(const t of [P.bloom.renderTargetBright,...P.bloom.renderTargetsHorizontal,...P.bloom.renderTargetsVertical])t.depthBuffer=false;
     const m=P.bloom.materialHighPassFilter;m.fragmentShader=m.fragmentShader.replace('vec4 texel = texture2D( tDiffuse, vUv );','vec4 texel=texture2D(tDiffuse,vUv);if(any(isnan(texel))||any(isinf(texel)))texel=vec4(0.);texel=min(texel,vec4(20.));');m.needsUpdate=true}
