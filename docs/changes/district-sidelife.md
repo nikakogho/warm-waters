@@ -1,0 +1,8 @@
+# Pedestrians on secondary streets
+
+Main b458d6b. The six roads add 34 independent walking routes with 11 companion pairs. The world has 136 walks plus four crossing paths. All use the same ten-actor pool. Secondary routes follow the original avenue order in saves. Each lane gets routes along both pavements. Keeping route centres at least 36 m apart limits clustering on long runs of short segments. The simulation still pauses distant walkers.
+
+- `node --test tools/pedestrians-test.mjs tools/survey-life-test.mjs tools/convoy-test.mjs tools/citylife-test.mjs` passed all 25 checks, including approach clearance, lane usage and the saved avenue ordering.
+- `node tools/district-clearance.mjs` passed all 80,230 samples, including 32,010 along the actual walking paths and companion offsets. This uses static collisions. Moving vehicles or sudden swerves can still overlap a civilian.
+- Offline density check at 300 positions, stepping 10 ticks at 30 Hz every 12 m from the start of each surveyed segment. At 17:00 the mean number of locally active pedestrians per sampled position varied by street from 4.57 to 7.42. At 23:00 the corresponding range was zero to 0.73. This counts active pooled actors including nearby avenue walkers before camera culling, and excludes shopkeepers and named residents. No new textures, separate actor pool or geometry.
+- Inspected the 12 staged 17:00 views from tools/shot-lanes.mjs in shots/milestones/survey-lanes.jpg. A lone pedestrian on Kote Abkhazi and two companions near Kiacheli are visible. Several long street sightlines are still quite sparse. These walks reverse direction on clear pavement instead of crossing the smaller streets.
