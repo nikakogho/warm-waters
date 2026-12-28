@@ -13,3 +13,5 @@ The track, scenery, gardens, gate sign and two cabins build once on first use. T
 - Run `node --test tools/funicular-test.mjs tools/summit-test.mjs tools/doorsteps-test.mjs` for the physical compact line, ride profile, locked state, reuse, save position and chapter boundaries.
 - Run `node tools/gpu.mjs tools/test-summit.mjs` for the survey circuit and real chapter load. Frames go to `shots/milestones/summit-*.jpg`.
 - Run `node tools/gpu.mjs tools/test-funicular.mjs` for the compact circuit.
+
+The 28 December follow-up (32ee229 and cde3f11) passed 13 focused offline tests. The staged Electron trial rode up and back with no rescue, skipped a second ascent, walked by forward input to the striped gate, and entered the active mast child with the correct away receipt and zero runtime errors. It staged the lower booth position and prior story receipts. The trial stops at the mast intro. Reviewed summit-park.jpg and summit-outlook.jpg under shots/milestones. Distant conifer cards still look flat and repeated at the garden edge.
