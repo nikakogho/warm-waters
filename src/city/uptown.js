@@ -1,3 +1,4 @@
+import {buildFunicular} from './funicular.js';
 import {shopCounters} from './shop-sites.js';
 // A compressed, authored northern extension. Coordinates in metres relative to Royal Bath.
 // Preserve each vertex of the existing northern terrain edge, including non-road cuts.
@@ -275,5 +276,6 @@ export function buildUptown(G,B,C,mats,scene){
  shopCounters(C,ground);
  buildBoulevard(G,B,C,mats,scene,ground);
  const fair=buildHill(G,B,C,mats,scene,ground);
+ buildFunicular(B,C,ground);
  return {ground,colliders:[],locations,roads,footprints,update(dt){fair?.spin?.(dt)}};
 }

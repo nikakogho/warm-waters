@@ -1,6 +1,20 @@
+import {installProgression} from './progression.js';
+import {installOccupation} from './occupation.js';
+import {installFunicular} from './funicular.js';
+import {installShops} from './shops.js';
+import {installResidents} from './residents.js';
+import {installActivities} from './activities.js';
+import {installChapters} from './chapters.js';
 // Ordered campaign extensions. Install before first reset. Returning chapters
 // apply rewards last, after restoring progression and other persistent state.
 const factories=[
+ ['progression',installProgression],
+ ['occupation',installOccupation],
+ ['funicular',installFunicular],
+ ['shops',installShops],
+ ['residents',installResidents],
+ ['activities',installActivities],
+ ['chapters',installChapters],
 ];
 export function installSystems(g){
  const live=[];
