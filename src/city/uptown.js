@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {L} from '../world/textures.js';
 import {Batch} from '../world/batch.js';
 import {plants} from '../world/nature.js';
-import {clamp,hash,lerp,rng} from '../world/geo.js';
+import {clamp,lerp,rng} from '../world/geo.js';
 import {buildBoulevard} from './boulevard.js';
 import {buildHill} from './hill.js';
 
@@ -25,11 +25,11 @@ function landscape(G,B,C){
  // A short ramp carries the lanes inland. West of the avenue a second, longer grade
  // turns back south onto the TV mast plateau. No collision-only steps at the joins.
  function yAt(x,z){
-  const hill=clamp((-x-365)/58)*(11+19*clamp((z+463)/119));
+  const hill=lerp(11*clamp((-x-365)/80),30,clamp((z+463)/119)*clamp((-x-414)/9));
   return lerp(edge(x),10+hill,clamp((-180-z)/(x<=-423?30:40)));
  }
  const lines=(first,last,step,extra)=>[...new Set([...Array.from({length:Math.ceil((last-first)/step)},(_,i)=>first+i*step),last,...extra])].sort((a,b)=>a-b);
- const xs=lines(X0,X1,10,[-462,-450,-423,-411,-399,-365,-321,-314,-308,-292,-286,-279,-216,-204,-156,-144]);
+ const xs=lines(X0,X1,10,[-462,-450,-445,-423,-414,-411,-399,-365,-321,-314,-308,-292,-286,-279,-216,-204,-156,-144]);
  const zs=lines(Z0,-220,10,[-544,-532,-469,-463,-457,-373,-361,-344,-307,-292,-283,-280,-265,-238,-226]);
  const table=new Map();
  function tile(x0,x1,z0,z1){
@@ -69,10 +69,11 @@ function landscape(G,B,C){
 
 // The same shader-generated window bays used on Old Town's skyline. Solid walls,
 // cornices, lintels and shop canopies are batched separately from the facade shader.
-function terraces(B,C,mats,scene,Y){
+function terraces(B,C,mats,scene,Y,footprints){
  const W=new Batch({chunk:132,name:'boulevard-'}),R=rng(153),paint=[0xdfba95,0xf4dfb8,0xb7b9aa,0xcc9e89,0xd2cbb8,0xb3c1c4];
  function block(x,z,w,d,n,solid=true){
   const color=paint[Math.floor(R()*paint.length)],y=Y(x,z)??9,h=n*3.55,style=Math.floor(R()*4);
+  if(solid)footprints.push([x,z,w,d]);
   if(solid)C.box('plaster',x,y-6,z,w,h+6,d);
   B.box(x,y-6,z,w,6.32,d,L.ashlar,0xb9a895);
   B.box(x,y+h-.25,z,w+.65,.42,d+.65,L.plaster,0xe6d7bc);
@@ -123,11 +124,93 @@ function courtyard(B,C,Y){
   B.box(-1.18,2,3.65,.24,.44,.28,L.glass,0xffc578,{em:1});
  });
 }
+function streets(G,B,C,scene,Y){
+ const R=rng(692),{plane,cypress,shrub}=plants({ground:Y,scan:G.scan},B,C,R);
+ // Keep a lane on each sidewalk clear for ambient pedestrians.
+ const white=0xf9ecc3,iron=0x2e3939;
+ function lamp(x,z){
+  const y=Y(x,z);
+  B.lathe(x,y,z,[[.2,0],[.2,.3],[.1,.52],[.065,4.34],[.2,4.46]],7,L.metal,iron);
+  B.cyl(x,y+4.45,z,.19,.5,6,L.glass,0xffdfa5,{r1:.27,em:.92});
+  B.cyl(x,y+4.95,z,.37,.28,6,L.metal,iron,{r1:.026});
+  C.cyl('metal',x,y,z,.11,4.9,5);
+ }
+ function bench(x,z){
+  const y=Y(x,z);
+  for(let i=-2;i<=2;i++)B.box(x+i*.11,y+.43,z,.096,.07,2.2,L.woodTrim,0xb07e56);
+  for(let i=0;i<3;i++)B.box(x-.27,y+.63+i*.13,z,.07,.11,2.2,L.woodTrim,0x976748);
+  for(const s of [-1,1]){
+   B.box(x,y,z+s*.82,.55,.45,.08,L.metal,iron);
+   B.box(x-.27,y+.43,z+s*.82,.08,.56,.08,L.metal,iron);
+  }
+  C.box('wood',x,y,z,.62,.82,2.2);
+ }
+ for(const x of [-312,-288])for(let z=-526;z<=-246;z+=12){
+  if([286,321,349,367,400,424,463,538].some(t=>Math.abs(z+t)<7))continue;
+  if(z%24===-22)lamp(x,z);else plane(x,z,10+R()*3);
+ }
+ // Vera lawns and a paved walk around the fountain.
+ for(let i=0;i<48;i++){
+  const x=-393+R()*69,z=-545+R()*66;
+  if(Math.abs(x+351)<15||Math.abs(z+516)<5)continue;
+  if(i%4)cypress(x,z,7+R()*6);else plane(x,z,11);
+  shrub(x+1,z,.66);
+ }
+ const y=Y(-351,-516);
+ B.cyl(-351,y,-516,6,.5,24,L.ashlar,0xebd5ac);
+ B.cyl(-351,y+.51,-516,5.55,.02,24,L.glass,0x34727a);
+ B.lathe(-351,y,-516,[[1.5,.5],[.55,1.4],[.55,2.5],[2,2.92],[2,3.05],[.22,3.09],[.04,4.1]],18,L.ashlar,0xd9ccb7);
+ C.cyl('stone',-351,y,-516,6,.52,16);C.cyl('stone',-351,y,-516,.9,3,8);
+ for(const z of [-504,-528]){bench(-339,z);lamp(-342,z);bench(-362,z);lamp(-365,z)}
+ for(const x of [-351,-329])for(const z of [-490,-504,-528,-541])shrub(x,z,.68);
+ B.box(-333,10,-516,38,.025,4,L.pavers,0xe6d9c0);
+ for(let z=-542;z<=-240;z+=13){
+  if([286,367,463].some(v=>Math.abs(z+v)<8))continue;
+  plane(-141,z,9+R()*5);
+ }
+ // Lane markings and pedestrian crossings. Paint only, not a second physical floor.
+ B.with(1,()=>{
+  const bar=(x,z,w,d,color=white)=>B.box(x,10.025,z,w,.009,d,L.paint,color);
+  for(let z=-534;z<=-244;z+=6){
+   if([232,286,367,463,538].some(t=>Math.abs(z+t)<(t===286?25:10)))continue;
+   for(const i of [-4,4])bar(-300+i,z,.12,2.7);
+   for(const i of [-.14,.14])bar(-300+i,z,.088,5.98,0xe4b651);
+  }
+  for(const z of [-477,-449,-380,-354,-311,-261])for(let i=0;i<16;i++)bar(-307.5+i,z,.54,3.4);
+  for(const z of [-232,-286,-367,-463])for(let x=-359;x<-160;x+=6){
+   if([300,210].some(t=>Math.abs(x+t)<(t===300?23:10)))continue;
+   bar(x,z,2.8,.13);
+  }
+ });
+ function sign(x,z,angle,ka,en){
+  const y=Y(x,z),canvas=document.createElement('canvas');canvas.width=512;canvas.height=144;
+  const p=canvas.getContext('2d');
+  p.fillStyle='#f3ebde';p.fillRect(0,0,512,144);p.fillStyle='#154b56';p.fillRect(6,6,500,132);
+  p.fillStyle='#f5ebd4';p.textAlign='center';p.font='bold 48px sans-serif';p.fillText(ka,256,62,470);
+  p.font='bold 43px sans-serif';p.fillText(en,256,115,470);
+  const t=new THREE.CanvasTexture(canvas);t.colorSpace=THREE.SRGBColorSpace;
+  const plate=new THREE.Mesh(new THREE.PlaneGeometry(4.5,1.26),new THREE.MeshStandardMaterial({map:t,roughness:.66}));
+  plate.position.set(x+Math.sin(angle)*.09,y+3.2,z+Math.cos(angle)*.09);plate.rotation.y=angle;scene.add(plate);
+  B.box(x,y+2.55,z,4.6,1.32,.14,L.metal,iron,{ry:angle});
+  B.cyl(x,y,z,.087,3,7,L.metal,0x777268);C.cyl('metal',x,y,z,.09,3,6);
+ }
+ sign(-397,-223,0,'თავისუფლების მოედანი →','Liberty Square →');
+ sign(-142,-222,0,'← ძველი ქალაქი','← Old Town');
+ sign(-309,-247,0,'რუსთაველის გამზირი ↑','Rustaveli Avenue ↑');
+ sign(-288,-339,0,'ვერის პარკი ↑','Vera Park ↑');
+ sign(-311,-454,0,'← მთაწმინდა','← Mtatsminda');
+ sign(-288,-318,Math.PI,'აბანოთუბანი ↑','Baths ↑');
+ sign(-350,-240,-Math.PI/2,'აბანოთუბანი ↑','Baths ↑');
+}
+
 export function buildUptown(G,B,C,mats,scene){
  const ground=landscape(G,B,C);
- terraces(B,C,mats,scene,ground);
+ const footprints=[[-352,-214,15,9],[-337,-258,22,35],[-261,-258,25,35],[-340,-330,29,53],[-264,-330,21,53],[-334,-415,31,72],[-268,-399,28,39],[-269,-437,26,31]];
+ terraces(B,C,mats,scene,ground,footprints);
+ streets(G,B,C,scene,ground);
  courtyard(B,C,ground);
  buildBoulevard(G,B,C,mats,scene,ground);
  const fair=buildHill(G,B,C,mats,scene,ground);
- return {ground,colliders:[],locations,roads,update(dt){fair?.spin?.(dt)}};
+ return {ground,colliders:[],locations,roads,footprints,update(dt){fair?.spin?.(dt)}};
 }
+
