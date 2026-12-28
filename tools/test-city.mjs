@@ -2,7 +2,8 @@
 // then use the actual player actions to drive west and walk back east.
 import assert from 'node:assert/strict';
 import {open} from './lib/open.mjs';
-const {p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1',tag:'city',args:['--mute-audio','--ww-hidden']});
+import {writeFileSync} from 'node:fs';
+const {app,p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1',tag:'city',args:['--mute-audio','--ww-hidden']});
 try{
  p.on('pageerror',e=>console.error(e.message));
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000,polling:150});
@@ -15,9 +16,21 @@ try{
   await p.keyboard.press('Enter');
   const pinned=await p.evaluate(()=>window.__game.city.pin);
   assert.ok(pinned?.label);
+  const route=await p.evaluate(()=>window.__game.city.footpath?.length);
+  console.log('Walking route points',route);
+  assert.ok(route>1,'No walking route from spawn to service');
   assert.equal(await pane.locator('.chosen span').innerText(),pinned.label);
   const refresh=()=>p.evaluate(()=>window.__game.step(.12));
-  const capture=async name=>{await refresh();await p.screenshot({path:'shots/milestones/'+name+'.jpg',quality:90,timeout:15000})};
+  const capture=async name=>{
+   await refresh();await p.waitForTimeout(250);
+   const b64=await app.evaluate(async({BrowserWindow})=>{
+    const wc=BrowserWindow.getAllWindows()[0].webContents;
+    return Promise.race([wc.capturePage(undefined,{stayHidden:true,stayAwake:true}).then(img=>img.isEmpty()?null:img.toJPEG(92).toString('base64')),new Promise(r=>setTimeout(()=>r(null),3000))])
+   });
+   const jpg=b64||await p.locator('.campaign-map canvas').first().evaluate(c=>c.toDataURL('image/jpeg',.92).split(',')[1]);
+   writeFileSync('shots/milestones/'+name+'.jpg',Buffer.from(jpg,'base64'));
+   console.log('Captured',name,b64?'window':'map canvas')
+  };
   await capture('directory');
   await p.keyboard.press('k');await capture('zoom');
   await p.keyboard.press('j');await refresh();

@@ -95,7 +95,7 @@ export function directory(g,board){
     // Compute only on request. This is a walking suggestion from the
     // current location, not an auto-steering or combat path.
     const dest=new g.THREE.Vector3(x,g.world.groundAt(x,z),z);
-    g.city.footpath=g.nav.path(g.player.pos,dest,{maxNodes:100000});
+    g.city.footpath=g.nav.path(g.player.pos,dest,{maxNodes:180000,weight:1.4});
     g.ui.toast('Pinned · '+label,'good')
    }
   }

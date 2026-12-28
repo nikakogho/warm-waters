@@ -48,7 +48,7 @@ export class Nav{
   for(let r=0;r<=rad&&(!best||r<2);r++)for(let j=cj-r;j<=cj+r;j++)for(let i=ci-r;i<=ci+r;i++){if(i<0||j<0||i>=this.nx||j>=this.nz||Math.max(Math.abs(i-ci),Math.abs(j-cj))!==r)continue;for(const n of this.cols[j*this.nx+i]){if(n.blocked||!n.nb.length)continue;const d=(n.x-p.x)**2+(n.z-p.z)**2+3*(n.y-p.y)**2;if(d<bd){bd=d;best=n}}}
   return best}
  // -> array of Vector3 (smoothed) or null
- path(a,b,{maxNodes=60000}={}){const s=this.nearest(a),g=this.nearest(b);if(!s||!g)return null;const G=new Map([[s.id,0]]),from=new Map(),done=new Set(),H=[],h=n=>Math.hypot(n.x-g.x,n.y-g.y,n.z-g.z);
+ path(a,b,{maxNodes=60000,weight=1}={}){const s=this.nearest(a),g=this.nearest(b);if(!s||!g)return null;const G=new Map([[s.id,0]]),from=new Map(),done=new Set(),H=[],h=n=>weight*Math.hypot(n.x-g.x,n.y-g.y,n.z-g.z);
   const push=(n,f)=>{let i=H.push([f,n])-1;while(i){const p=(i-1)>>1;if(H[p][0]<=H[i][0])break;[H[p],H[i]]=[H[i],H[p]];i=p}},pop=()=>{const r=H[0],l=H.pop();if(H.length){H[0]=l;let i=0;for(;;){let c=2*i+1;if(c>=H.length)break;if(c+1<H.length&&H[c+1][0]<H[c][0])c++;if(H[i][0]<=H[c][0])break;[H[c],H[i]]=[H[i],H[c]];i=c}}return r[1]};
   push(s,h(s));let k=0;while(H.length&&k++<maxNodes){const n=pop();if(n===g){const L=[];for(let q=g;q;q=from.get(q.id)){const p=new THREE.Vector3(q.x,q.y,q.z);p.link=q.link;L.push(p)}L.reverse();return this.smooth(L)}if(done.has(n.id))continue;done.add(n.id);const gn=G.get(n.id);
    for(const[m,c]of n.nb){const t=gn+c;if(t<(G.get(m.id)??1e9)){G.set(m.id,t);from.set(m.id,n);push(m,t+h(m))}}}return null}
