@@ -31,7 +31,24 @@ export async function run(g){const{THREE,input,player:P,ai,story:S}=g,V=(x,y,z)=
   // ---- shot with his hands up
   fresh();{const e=man();meet(e);aim(e,1.5);const n=A.alive,o=P.eye(),d=e.pos.clone().setY(e.pos.y+1.15).sub(o),h=ai.raycast(o,d,20);log('a shot can hit him',h?.enemy===e);ai.damage(e,{amount:500,part:'body',by:'player',weapon:'ak',dir:d.normalize()});step(9);const L=P._.loot.items.filter(i=>i.enemy===e).length;
    log('dead, counted once, one gun',!e.yielded&&e.state==='dead'&&A.alive===n&&g.stats.kills===1&&!g.stats.stealthKills&&!g.stats.spared&&L<=1&&ai.bodies.filter(b=>b.enemy===e).length===1,[A.alive,n,g.stats.kills,g.stats.stealthKills,g.stats.spared,L]);log('one quiet line',said.filter(t=>/hands were up/.test(t)).length===1||!!g.voice?.say,said);
-   const q=man();meet(q);aim(q,2);log('nobody trusts her after that',q.alive);if(q.alive)ai.kill(q,{by:'player'})}
+   const q=man();meet(q);aim(q,2);log('unseen harm does not disable remote surrenders',q.yielded);
+   log('only the first man witnessed it',ai.snapshot().refused.length===1&&ai.snapshot().refused[0]===e.id)}
+  // ---- order an isolated guard with the sights up. A strong guard who
+  // would stand firm without the command can be persuaded. No random reroll.
+  fresh();{const e=man();meet(e,4,.5,1);aim(e,.8);
+   log('healthy guard holds his ground without an order',e.alive);
+   input.set('aim',true);aim(e,.4);
+   input.tap('order');aim(e,1);input.clear();
+   log('aim and order him to surrender',e.yielded,[e.state,e.orderedUntil,A.t]);
+   if(e.yielded){
+    P.teleport(V(spot.x,spot.y+.03,spot.z+1.4),0);ai.tie(e);aim(e,.3);
+    input.tap('order');aim(e,.25);
+    log('tied guard answers once',e.asked&&ai.snapshot().men[0].asked);
+    input.set('releasePrisoner',true);aim(e,.25);input.clear();aim(e,.1);
+    log('tap does not accidentally release a prisoner',e.tied);
+    input.set('releasePrisoner',true);aim(e,1);input.clear();step(1);
+    log('release removes rescue target and leaves him unarmed',e.released&&!e.tied&&e.disarmed&&!ai.bodies.some(b=>b.enemy===e)&&ai.snapshot().men[0].released,[e.state,e.pos])
+   }}
   // ---- saves
   fresh();{const e=man(),q=man();meet(e);aim(e,1.5);P._.combat.reset();ai.tie(e);e.keep=false;put(e,spot.x+3,spot.z);meet(q);aim(q,1.5);const s=JSON.parse(JSON.stringify(S.checkpoint.snapshot('test'))),n=A.alive;s.story.phase=g.mission.objectives.find(o=>o.type!=='tag').id;P._.loot.items.length;
    g.startMission('rebel',{from:s});step(.5);const L=ai.enemies.filter(e=>e.yielded);log('a save keeps them',L.length===2&&L.filter(e=>e.tied).length===1&&A.alive===n&&g.stats.spared===2&&L.every(e=>!e.actor.rig.weaponVis),[L.map(e=>e.state),A.alive,n,g.stats.spared])}

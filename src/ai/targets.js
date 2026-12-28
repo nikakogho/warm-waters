@@ -1,3 +1,4 @@
+import {inBurstGrace} from './surrender-orders.js';
 import {Vector3,Ray} from 'three';
 import {TYPES,PART,clamp,wrap,yawTo,d2,d3} from './types.js';
 import {hear,concealed} from './perception.js';
@@ -20,7 +21,7 @@ export function resolvePlate(e,i,raw){
  if(front<.25||!(e.armor>0))return raw;
  const stopped=Math.min(e.armor,raw*.65);e.armor-=stopped;return raw-stopped
 }
-export function damage(A,e,i={}){if(!e.alive&&!e.yielded)return;const mul=i.part==='head'?TYPES[e.type].head:PART[i.part]??1,old=e.armor,amount=resolvePlate(e,i,(i.amount||0)*mul);e.health-=amount;
+export function damage(A,e,i={}){if(!e.alive&&!e.yielded||inBurstGrace(A,e,i))return;const mul=i.part==='head'?TYPES[e.type].head:PART[i.part]??1,old=e.armor,amount=resolvePlate(e,i,(i.amount||0)*mul);e.health-=amount;
  if(old>e.armor){
   if(!e.armor)A.ctx.ui?.toast?.('Chest plate broken');
   A.ctx.bus.emit('armor:hit',{id:e.id,remaining:e.armor,broken:e.armor===0,point:i.point})
@@ -32,7 +33,7 @@ export function damage(A,e,i={}){if(!e.alive&&!e.yielded)return;const mul=i.part
  if(i.by==='player'||i.by===undefined){ // he knows roughly where that came from
   if(e.sees<=0){const D=d3(e.pos,A.P.pos),err=i.weapon==='rock'?2:2+D*.12;e.mem.pos.copy(A.P.pos);e.mem.pos.x+=(Math.random()-.5)*err*2;e.mem.pos.z+=(Math.random()-.5)*err*2;A.paths.snap(e.mem.pos,e.mem.pos);e.mem.t=A.t;e.mem.known=true}
   if(e.state!=='combat'&&e.state!=='alarm')A.engage(e);A.report(e,true)}}
-export function kill(A,e,i={}){if(!e.alive&&!e.yielded)return;const gave=!!e.yielded;if(gave){A.yields.shot(e,i);A.yields.gone(e)}const stealth=!gave&&e.state!=='combat'&&e.state!=='alarm'&&e.awareness<1&&(i.by??'player')==='player'&&(!!i.takedown||QUIET.test(i.weapon?.id??i.weapon??'')||!!A.ctx.weapons?.slots?.find(s=>s.id===(i.weapon?.id??i.weapon))?.suppressed); // unaware victim AND a quiet weapon
+export function kill(A,e,i={}){if(!e.alive&&!e.yielded)return;const gave=!!e.yielded;if(gave){A.yields.shot(e,{...i,lethal:true});A.yields.gone(e)}const stealth=!gave&&e.state!=='combat'&&e.state!=='alarm'&&e.awareness<1&&(i.by??'player')==='player'&&(!!i.takedown||QUIET.test(i.weapon?.id??i.weapon??'')||!!A.ctx.weapons?.slots?.find(s=>s.id===(i.weapon?.id??i.weapon))?.suppressed); // unaware victim AND a quiet weapon
  e.alive=false;e.health=0;e.awareness=0;e.sees=0;e.token=0;e.state='dead';e.spot=null;e.claim=null;e.chat=null;A.paths.cancel(e);e.path=null;if(!gave)A.alive--;
  A.glint?.off(e);e.actor.highlight?.(false);e.actor.aimAt?.(null);e.actor.die?.({dir:i.dir,part:i.part,drop:i.drop,takedown:i.takedown,weapon:i.weapon});
  const s=A.ctx.stats;s.kills=(s.kills||0)+1;if(stealth)s.stealthKills=(s.stealthKills||0)+1;if(i.part==='head')s.headshots=(s.headshots||0)+1;
