@@ -1,3 +1,4 @@
+import {placeBoards} from './survey-sites.js';
 // Street requests are finite, stable and independent of the two story garrisons.
 // Coordinates are desired pedestrian stops. The live city snaps them to its walk grid.
 const collect=(x,z,verb)=>({x,z,kind:'parcel',verb});
@@ -57,4 +58,5 @@ export const boards=[
    gate(-456,-337,'Start down the hill'),gate(-456,-450,'Follow the switchback'),gate(-376,-463,'Pass the park'),gate(-304,-463,'Finish by Rustaveli')],125,250,120)
  ]}
 ];
+export const boardsFor=u=>u?.survey?placeBoards(u.roads,boards):boards;
 export const quietIds=new Set(['bell','seal']);

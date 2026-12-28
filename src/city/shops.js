@@ -1,13 +1,14 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {locations} from './shop-sites.js';
+import {locationsFor} from './shop-sites.js';
 import {createMarket} from './shop-market.js';
 import {createCounterPanel} from './shop-ui.js';
 
 function storefront(g,s){
  const root=new T.Group(),sign=document.createElement('canvas');
  const y=g.world.groundAt(s.x,s.z);
- root.position.set(s.x,y,s.z);root.rotation.y=s.dir>0?0:Math.PI;
+ root.position.set(s.x,y,s.z);root.rotation.y=s.yaw??(s.dir>0?0:Math.PI);
+ const nx=Math.sin(root.rotation.y),nz=Math.cos(root.rotation.y);
  root.name='Counter · '+s.name;g.scene.add(root);
  sign.width=768;sign.height=192;
  const a=sign.getContext('2d');
@@ -58,7 +59,7 @@ function storefront(g,s){
   root.visible=near;
   if(near&&!actor){
    actor=g.actors.spawn('civilian',{id:'clerk-'+s.id,variant:s.variant});
-   actor.root.position.set(s.x,y,s.z-.79*s.dir);actor.setWeaponVisible(false);actor.play('idle')
+   actor.root.position.set(s.x-.79*nx,y,s.z-.79*nz);actor.setWeaponVisible(false);actor.play('idle')
   }
   if(actor){
    actor.root.visible=near;
@@ -68,10 +69,11 @@ function storefront(g,s){
    }
   }
  }
- return {show,pos:new T.Vector3(s.x,y,s.z+.18*s.dir)}
+ return {show,pos:new T.Vector3(s.x+.18*nx,y,s.z+.18*nz)}
 }
 export function installShops(g){
  const market=createMarket(g),panel=createCounterPanel(g,market);
+ const locations=locationsFor(g.world.uptown);
  const stalls=locations.map(site=>({...storefront(g,site),site}));
  const p=g.player;
  g.bus.on('reset',()=>{

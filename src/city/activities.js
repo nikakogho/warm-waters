@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {boards,quietIds} from './activity-data.js';
+import {boardsFor,quietIds} from './activity-data.js';
 
 // Small, double-sided cork boards share a visual language with the dead drops.
 // Only the current errand's prop is visible, so missions never share prompts.
@@ -92,7 +92,7 @@ function anchor(g,site){
 }
 export function installActivities(g){
  const p=g.player,{board,props}=models(g.scene);
- const sites=boards.map(data=>{
+ const sites=boardsFor(g.world.uptown).map(data=>{
   const site=anchor(g,data);
   return {...site,...board(site),jobs:data.jobs.map(j=>({...j,district:site.district,stages:j.stages.map(t=>anchor(g,t))}))}
  });
@@ -116,10 +116,10 @@ export function installActivities(g){
     enabled:()=>p.mode==='walk'&&p.grounded&&!p.handsBusy,onUse:()=>job?stop('Request cancelled'):start(j)}))
   }
   const t=current();if(!t)return;
-  props[t.kind].position.copy(t.pos);
+  props[t.kind].position.copy(t.pos);props[t.kind].rotation.y=t.yaw??0;
   if(t.kind==='gate'){
    const prev=job.stages[index-1]||sites.find(b=>b.district===job.district);
-   props.gate.rotation.y=Math.atan2(t.x-prev.x,t.z-prev.z)
+   props.gate.rotation.y=t.yaw??Math.atan2(t.x-prev.x,t.z-prev.z)
   }else if(t.kind!=='watch'){
    remove.push(p.addInteractable({kind:'errand',id:job.id+index,pos:t.pos,text:t.verb,hold:t.kind==='cut'?2.4:.8,radius:2.3,once:false,
     enabled:()=>current()===t&&p.mode==='walk'&&p.grounded&&!p.handsBusy,onUse:()=>{if(current()===t)advance()}}))

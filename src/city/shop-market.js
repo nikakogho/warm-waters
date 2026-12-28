@@ -33,13 +33,13 @@ export function createMarket(g){
      },!missing?'Undamaged':k.body.speed>1?'Park first':'')
     }
     // Recover only burnt-out vehicles, never a remote working vehicle.
-    // The rebuild bay is parallel to the kerb, nine metres west of the till.
-    const x=site.x-9,z=site.z-1.6;
+    // Align the rebuild bay with the local kerb.
+    const {x,z,yaw}=site.bay??{x:site.x-9,z:site.z-1.6,yaw:Math.PI/2};
     for(const k of fleet.filter(c=>c.wreck)){
      const blocked=fleet.some(c=>c!==k&&Math.hypot(c.body.pos.x-x,c.body.pos.z-z)<7);
-     line('rebuild.'+k.id,'Rebuild · '+k.id.replaceAll('-',' '),'Collect your vehicle just west of the counter',530,()=>{
+     line('rebuild.'+k.id,'Rebuild · '+k.id.replaceAll('-',' '),site.bay?'Collect beside the garage':'Collect your vehicle just west of the counter',530,()=>{
       const point=k.body.pos.clone().set(x,g.world.groundAt(x,z)+CAR.ride,z);
-      k.body.dead=false;k.body.place(point,Math.PI/2);k.body.flips=0;
+      k.body.dead=false;k.body.place(point,yaw);k.body.flips=0;
       Object.assign(k,{wreck:false,health:HULL.health,burning:false,running:false,fire:0,smokeT:0,crashT:0});
       k.ram.clear();k.view.burn(false);k.view.sync(k.body,1);
      },blocked?'Bay occupied':k.fire>0?'Still burning':'')
