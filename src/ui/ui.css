@@ -280,3 +280,5 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
  .district-list .sector-row{display:grid;gap:0;padding:.24rem .2rem;font-size:.8rem}
  .district-list .sector-row b{font-size:.7rem}
 }
+
+.campaign-map.below :is(.street-index,.district-list){display:none}

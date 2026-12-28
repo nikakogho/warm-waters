@@ -149,6 +149,19 @@ export async function createMap(ctx,root){
  const survey=ctx.world?.uptown?.survey;
  let sheets=ctx.world?.sheets;if(!sheets&&ctx.world?.MAP){let geo=ctx.world.geo?.geo;try{geo??=await(await fetch('src/world/geo-data.json')).json()}catch{geo={}}const at=MAP.mapAt||[0,0];
   sheets=MAP.city?[(survey?surveySheet:campaignSheet)(geo,ctx.world.uptown)]:[{title:MAP.title,half:MAP.mapHalf,at,view:MAP.mapView,labels:MAP.labels,keys:MAP.id==='abanotubani'?['bath','holy','step']:['holy','step'],draw:town(geo,MAP.mapHalf,...at)}]}
+ if(survey&&ctx.world.uptown.shelter){
+  const [{planSheet},{underground}]=await Promise.all([import('../world/bunkerplan.js'),import('../city/shelter-geometry.js')]);
+  const origin=underground(0,0),below=()=>!!ctx.city?.chapters?.shelter?.inside;
+  const plan=planSheet(below,()=>ctx.city?.chapters?.shelter?.hasPlan);
+  const draw=plan.draw;
+  plan.lower=true;
+  plan.draw=(g,X,Z,k)=>draw(g,x=>X(x+origin.x),z=>Z(z+origin.z),k);
+  plan.at[0]+=origin.x;plan.at[1]+=origin.z;
+  plan.view.x+=origin.x;plan.view.z+=origin.z;
+  plan.labels=plan.labels.map(([label,x,z])=>[label,x+origin.x,z+origin.z]);
+  sheets[0].when=()=>!below();
+  sheets.unshift(plan)
+ }
  sheets||=[];for(const s of sheets)if(!s.when&&!s.known&&!s.base)s.base=bake(s); // the others are drawn when first needed
  let sheet=null;const mini=surface('mini'),big=surface('big'),star=new Path2D('M'+starPoints(1,0).split(' ').join('L')+'Z');
  const mm=h('div',{class:'minimap'},mini.c,h('i',{class:'rim'}));let name,nameKa;const keys={},key=(k,t)=>keys[k]=h('span',{},h('i',{class:'k '+k}),t),bm=h('div',{class:MAP.city?'bigmap campaign-map':'bigmap'},h('header',{},name=h('b',{}),nameKa=h('span',{class:'ka',lang:'ka'}),h('span',{class:'close'},h('kbd',{},'M'),' Close')),big.c,
@@ -188,12 +201,12 @@ export async function createMap(ctx,root){
   g.strokeStyle=survey?'#ffd271':'#f6e8bc';g.setLineDash([u*.35/k,u*.36/k]);g.lineWidth=u*.17/k;g.stroke(marked);
   g.restore()
  }
- function pick(){const s=sheets.find(q=>(!q.when||q.when(ctx.player.pos))&&(!q.known||q.known()))||null;if(s===sheet)return s;sheet=s;mm.style.display=s?'':'none';if(!s){if(open){open=false;cls(bm,'on',false)}return s}s.base||=bake(s);name.textContent=s.title[0];nameKa.textContent=s.title[1];for(const k of['bath','holy','step'])keys[k].style.display=(s.keys||[]).includes(k)?'':'none';span=s.span||55;return s}
+ function pick(){const s=sheets.find(q=>(!q.when||q.when(ctx.player.pos))&&(!q.known||q.known()))||null;if(s===sheet)return s;sheet=s;bm.classList.toggle('below',!!s?.lower);mm.style.display=s?'':'none';if(!s){if(open){open=false;cls(bm,'on',false)}return s}s.base||=bake(s);name.textContent=s.title[0];nameKa.textContent=s.title[1];for(const k of['bath','holy','step'])keys[k].style.display=(s.keys||[]).includes(k)?'':'none';span=s.span||55;return s}
  const arrow=(g,s)=>{g.beginPath();g.moveTo(0,-s);g.lineTo(s*.72,s*.8);g.lineTo(0,s*.42);g.lineTo(-s*.72,s*.8);g.closePath();g.fillStyle=C.paper;g.strokeStyle=C.ink;g.lineWidth=s*.24;g.stroke();g.fill()};
  // rot: map rotation; k: screen px per metre; cx,cz: world centre
  function dots(g,k,u,rot,cx,cz,edge){const co=Math.cos(rot),si=Math.sin(rot),place=(p,cl)=>{const x=(p.x-cx)*k,y=(p.z-cz)*k;let a=x*co-y*si,b=x*si+y*co;const l=Math.hypot(a,b);if(l>edge){if(!cl)return null;a*=edge/l;b*=edge/l}return[a,b]};
-  const destination=ctx.city?.target?.();
-  if(ctx.city){
+  const destination=sheet.lower?ctx.city.chapters.shelter.target():ctx.city?.target?.();
+  if(ctx.city&&!sheet.lower){
    const badge=(pos,metro)=>{
     const q=place(pos);if(!q)return;
     g.save();g.translate(...q);g.scale(u,u);g.lineWidth=.1;g.strokeStyle=C.ink;
@@ -244,16 +257,17 @@ export async function createMap(ctx,root){
     g.restore()
    }
   }
-  for(const e of ctx.ai?.enemies||[]){if(!e.alive||!e.tagged)continue;const q=place(e.pos);if(!q)continue;g.save();g.translate(q[0],q[1]);g.rotate(rot-(e.yaw||0));g.beginPath();g.moveTo(0,0);g.arc(0,0,u*.95,-Math.PI/2-.5,-Math.PI/2+.5);g.closePath();g.fillStyle='rgba(244,234,216,.38)';g.fill();g.beginPath();g.arc(0,0,u*.27,0,7);g.fillStyle=C.red;g.strokeStyle=C.paper;g.lineWidth=u*.09;g.fill();g.stroke();g.restore()}
+  for(const e of ctx.ai?.enemies||[]){if(!e.alive||!e.tagged||survey&&!!sheet.lower!==!!e.shelterGuard)continue;const q=place(e.pos);if(!q)continue;g.save();g.translate(q[0],q[1]);g.rotate(rot-(e.yaw||0));g.beginPath();g.moveTo(0,0);g.arc(0,0,u*.95,-Math.PI/2-.5,-Math.PI/2+.5);g.closePath();g.fillStyle='rgba(244,234,216,.38)';g.fill();g.beginPath();g.arc(0,0,u*.27,0,7);g.fillStyle=C.red;g.strokeStyle=C.paper;g.lineWidth=u*.09;g.fill();g.stroke();g.restore()}
   for(const o of destination?[{pos:destination,state:'active'}]:ctx.story?.objectives||[]){if(o.state!=='active'||typeof o.pos?.x!=='number')continue;const q=place(o.pos,true);g.save();g.translate(q[0],q[1]);const s=u*(o.optional?.38:.55);g.scale(s,s);g.fillStyle=o.optional?C.ice:C.saffron;g.strokeStyle=C.ink;g.lineWidth=.32;g.stroke(star);g.fill(star);g.restore()}}
  function drawMini(u){const{g,s,w}=mini,P=ctx.player,k=w/2/span,yaw=P.yaw;g.setTransform(s,0,0,s,w/2*s,w/2*s);g.clearRect(-w,-w,w*2,w*2);g.save();g.beginPath();for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,r=w/2*1.0823;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.clip();g.fillStyle='#2a211c';g.fillRect(-w,-w,w*2,w*2);
-  g.rotate(yaw);background(g,sheet,P.pos.x,P.pos.z,k,span*1.1);if(survey)travelLine(g,P.pos.x,P.pos.z,k,u);g.rotate(-yaw);dots(g,k,u,yaw,P.pos.x,P.pos.z,w/2-u*.75);
+  g.rotate(yaw);background(g,sheet,P.pos.x,P.pos.z,k,span*1.1);if(survey&&!sheet.lower)travelLine(g,P.pos.x,P.pos.z,k,u);g.rotate(-yaw);dots(g,k,u,yaw,P.pos.x,P.pos.z,w/2-u*.75);
   g.restore();arrow(g,u*.5);const nx=Math.sin(yaw)*(w/2-u*.62),ny=-Math.cos(yaw)*(w/2-u*.62);g.beginPath();g.arc(nx,ny,u*.52,0,7);g.fillStyle=C.ink;g.fill();g.fillStyle=C.paper;g.font=`700 ${u*.72}px ${getFont()}`;g.textAlign='center';g.textBaseline='middle';g.fillText('N',nx,ny+u*.04)}
  let font='';const getFont=()=>font||(font=getComputedStyle(root).fontFamily);
  const tint=MAP.city?territoryPaint(survey):null;
  function drawBig(u){
   const {g,s,w,h:hh}=big,P=ctx.player;
-  if(index){
+  const streets=index&&!sheet.lower;
+  if(streets){
    index.draw();
    name.textContent=index.atlas?'Geographic reference':index.report.active?'District control':sheet.title[0];
    if(index.atlas){
@@ -262,23 +276,23 @@ export async function createMap(ctx,root){
     return
    }
   }
-  const control=index?.report.active;
-  const center=control?null:index?.focus===1?index.selected:index?.focus===2?P.pos:null;
+  const control=streets&&index.report.active;
+  const center=control||sheet.lower?null:index?.focus===1?index.selected:index?.focus===2?P.pos:null;
   const VIEW=center?{x:center.x,z:center.z,w:258,h:235}:sheet.view;
   const k=(MAP.city?Math.min:Math.max)(w/VIEW.w,hh/VIEW.h);
   g.setTransform(s,0,0,s,w/2*s,hh/2*s);g.fillStyle='#2a211c';g.fillRect(-w,-hh,w*2,hh*2);background(g,sheet,VIEW.x,VIEW.z,k,Math.max(w,hh)/(2*k));
-  if(index&&tint)tint(g,index.report,VIEW,k,u,!!center);
+  if(streets&&tint)tint(g,index.report,VIEW,k,u,!!center);
   if(control){
    controlLayer(g,index.report,w,hh,k,VIEW,u,getFont());
   }else{
-  if(index)travelLine(g,VIEW.x,VIEW.z,k,u);
+  if(streets)travelLine(g,VIEW.x,VIEW.z,k,u);
   g.font=`600 ${u*(MAP.city?.79:.86)}px ${getFont()}`;g.textAlign='center';g.lineJoin='round';for(const[t,x,z]of sheet.labels||[]){const X=(x-VIEW.x)*k,Y=(z-VIEW.z)*k;g.strokeStyle='rgba(15,10,8,.85)';g.lineWidth=u*.26;g.strokeText(t,X,Y);g.fillStyle=C.paper;g.fillText(t,X,Y)}
   dots(g,k,u*1.15,0,VIEW.x,VIEW.z,1e4);
   }
   g.save();g.translate((P.pos.x-VIEW.x)*k,(P.pos.z-VIEW.z)*k);g.rotate(-P.yaw);arrow(g,u*.75);g.restore();
   if(index){
    g.save();g.translate(-w/2+u,hh/2-u);g.fillStyle='#171f20df';
-   const d=center?25:survey?500:100;
+   const d=sheet.lower?10:center?25:survey?500:100;
    g.fillRect(-.6*u,-1.7*u,d*k+1.2*u,2.3*u);
    g.font='bold '+u*.8+'px sans-serif';g.fillStyle=C.paper;g.fillText(d+' m',d*k/2,-.6*u);g.fillRect(0,-.2*u,d*k,.16*u);
    g.translate(0,-hh+2.25*u);g.textAlign='left';g.fillText('↑  N',0,0);g.restore()

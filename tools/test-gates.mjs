@@ -1,4 +1,3 @@
-import {operation} from './lib/operation.mjs';
 // Staged approaches. Every gate receives the same walk input. Save is
 // deliberately refused once per site, then a real launch follows for Cups.
 import {open} from './lib/open.mjs';
@@ -27,7 +26,7 @@ try{
    row.notice=P.promptText;
    ch.restore({done:trips.slice(0,trips.findIndex(t=>t.id===id)).map(t=>t.id)});
    g.step(.25);row.fallback=P.promptText;
-   g.city.save=()=>{if(ch.snapshot().away===id||id==='rustaveli'&&ch.avenue?.running)row.called++;return false};
+   g.city.save=()=>{if(ch.snapshot().away===id||ch.running)row.called++;return false};
    const capture=j=>{render(1/30);ctx.drawImage(view,j*w,i*h,w,h)};
    P.teleport(point(2,6.5),anchor.yaw+.226);P.pitch=.15;g.step(.55);capture(0);
    P.teleport(point(0,2.5),anchor.yaw);P.pitch=.01;g.step(.5);
@@ -54,9 +53,9 @@ try{
  }
  assert.ok(r.canSave);
  if(!process.argv.includes('--views')){
- await p.evaluate(()=>{
-  const g=window.__game;g.input.set('forward',true);g.step(1.6,1/60);g.input.clear()
+ const local=await p.evaluate(()=>{
+  const g=window.__game,w=g.world;g.input.set('forward',true);g.step(1.6,1/60);g.input.clear();return g.world===w&&g.city.chapters.kitchen.running&&!g.city.chapters.snapshot().away
  });
- await operation(p,'cups');assert.deepEqual(errors,[])
+ assert.ok(local);assert.deepEqual(errors,[])
  }
 }finally{await close()}

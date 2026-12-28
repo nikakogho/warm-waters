@@ -23,12 +23,20 @@ export function installChapters(g){
   return entry?{exitYaw:entry.yaw+Math.PI}:{}
  };
  const current=()=>g.mission.id==='stairs'&&g.story.roaming&&!away?boards.find(t=>!done.includes(t.id)):null;
- const avenue=g.world.uptown?.survey&&g.world.uptown.roads&&g.scene&&g.world.uptown.ground?
-  installAvenue(g,()=>{
-   if(current()?.id!=='rustaveli')return;
-   done.push('rustaveli');pending='rustaveli';
-   g.city.pin=null;g.city.footpath=null
-  }):null;
+ // Local operations live in the city and share the existing mission receipts.
+ const u=g.world.uptown;
+ function finish(id){
+  if(current()?.id!==id)return;
+  done.push(id);pending=id;
+  g.city.pin=null;g.city.footpath=null;
+  g.city.requestSave?.()
+ }
+ const avenue=u?.survey&&u.roads&&g.scene&&u.ground?installAvenue(g,()=>finish('rustaveli')):null;
+ const kitchen=u?.installKitchen?.(g,()=>finish('cups'));
+ const shelter=u?.installShelter?.(g,()=>finish('vera'));
+ const local={cups:kitchen,vera:shelter,rustaveli:avenue};
+ const running=()=>kitchen?.running?kitchen:shelter?.running?shelter:avenue?.running?avenue:null;
+ const revisit=t=>t.id==='vera'&&!!shelter&&!shelter.inside&&(shelter.running||done.includes('vera')&&!running());
  const stage=createStage(g,data=>{
   g.city.chapters.restore(data.chapters);
   const pose=data.checkpoint.player;
@@ -37,10 +45,12 @@ export function installChapters(g){
   g.city.requestSave()
  });
  function go(t){
+  if(revisit(t))return shelter.start();
+  if(running())return;
   if(t!==current())return;
   if(g.city.activities?.snapshot().active){g.ui.toast('Finish the current request before leaving','warn');return}
+  if(local[t.id])return local[t.id].start();
   if(g.recorder?.busy){g.ui.toast('Stop recording before leaving the city','warn');return}
-  if(avenue&&t.id==='rustaveli')return avenue.start();
   away=t.id;
   if(!g.city.save()){
    away=null;g.ui.toast('Wait for the search to end before leaving','warn');return
@@ -72,12 +82,12 @@ export function installChapters(g){
    }
    g.player.addInteractable({
     kind:'departure',id:t.id,once:false,pos:door,radius:2.65,hold:1.2,
-    text:(hill?'Ride to Mtatsminda':t.entry?'Enter':t.action)+' · '+tripName(t),enabled:()=>!avenue?.running&&current()===t&&g.player.grounded&&g.player.mode==='walk',
+    text:(hill?'Ride to Mtatsminda':t.entry?'Enter':t.action)+' · '+tripName(t),enabled:()=>(!running()&&current()===t||revisit(t))&&g.player.grounded&&g.player.mode==='walk',
     onUse:()=>hill?g.city.funicular.board(()=>go(t)):go(t)
    });
    g.player.addInteractable({
     kind:'directions',id:t.id,once:false,pos:t.pos,radius:2.35,hold:.5,
-    text:t.entry?'Check directions · Pin next meeting':'Call for directions · Pin next meeting',enabled:()=>done.includes(t.id)&&!!current()&&g.player.grounded&&g.player.mode==='walk',
+    text:t.entry?'Check directions · Pin next meeting':'Call for directions · Pin next meeting',enabled:()=>!revisit(t)&&done.includes(t.id)&&!!current()&&g.player.grounded&&g.player.mode==='walk',
     onUse(){
      const next=current();
      if(!next)return;
@@ -92,7 +102,7 @@ export function installChapters(g){
  }
  function target(){
   const t=current();if(!t)return null;
-  if(avenue?.running)return avenue.target();
+  if(running())return running().target();
   // Keep local side operations usable while a dispatch is waiting elsewhere.
   if(t.entry&&dist(t)<4&&g.player.mode==='walk'){
    const [a,b]=t.entry.local(g.player.pos);
@@ -103,8 +113,10 @@ export function installChapters(g){
   return {x:t.x,z:t.z,label:tripName(t)+' · '+t.label}
  }
  return {
-  avenue,get locations(){if(avenue?.running)return avenue.locations();const t=current();return t?[{x:t.x,z:t.z,label:tripName(t)}]:[]},
-  stage,target,snapshot:()=>({done:[...done],pending,away,...(avenue?{avenue:avenue.snapshot()}:{}),...returnView(),...(conduct.length?{conduct}:{})}),
+  avenue,kitchen,shelter,get running(){return !!running()},get inside(){return !!shelter?.inside},
+  get locations(){if(running())return running().locations();const t=current();return t?[{x:t.x,z:t.z,label:tripName(t)}]:[]},
+  stage,target,snapshot:()=>({done:[...done],pending,away,...(avenue?{avenue:avenue.snapshot()}:{}),
+   kitchen:kitchen?.snapshot(),shelter:shelter?.snapshot(),...returnView(),...(conduct.length?{conduct}:{})}),
   restore(s){
    for(const t of boards)t.previous=null;
    done=trips.filter(t=>s?.done?.includes(t.id)).map(t=>t.id);
@@ -112,7 +124,10 @@ export function installChapters(g){
    conduct=pending&&Array.isArray(s.conduct)?s.conduct.slice(0,96):[];
    away=null;
    // Systems restore before the story has restored its roaming flag.
-   avenue?.restore(g.mission.id==='stairs'&&trips.find(t=>!done.includes(t.id))?.id==='rustaveli'?s?.avenue:null)
+   const next=g.mission.id==='stairs'?trips.find(t=>!done.includes(t.id))?.id:null;
+   avenue?.restore(next==='rustaveli'?s?.avenue:null);
+   kitchen?.restore(next==='cups'||done.includes('cups')?s?.kitchen:null,done.includes('cups'));
+   shelter?.restore(next==='vera'||done.includes('vera')?s?.shelter:null,done.includes('vera'))
   },
   update(dt){
    if(g.state!=='playing'||!(dt>0))return;
@@ -127,12 +142,14 @@ export function installChapters(g){
    if(saveTimer>0&&(saveTimer-=dt)<=0&&!g.city.save())saveTimer=2;
    const active=current();
    avenue?.update(dt);
-   const here=active?.id==='rustaveli'&&avenue;
+   kitchen?.update(dt);
+   shelter?.update(dt);
+   const here=local[active?.id]||shelter?.inside;
    const riding=active?.id==='mast'&&g.city.funicular?.active;
    stage?.approach(here?undefined:active?.id,here?Infinity:riding?0:active?dist(active):Infinity);
    for(const t of boards){
     t.root.visible=(t.id==='mast'&&g.world.uptown?.survey||!!t.entry||t===active||done.includes(t.id))&&dist(t)<85;
-    if(t.entry&&t===active&&dist(t)<5&&g.player.mode==='walk'&&g.player.grounded){
+    if(t.entry&&(!running()&&t===active||revisit(t))&&dist(t)<5&&g.player.mode==='walk'&&g.player.grounded){
      const local=t.entry.local(g.player.pos);
      if(crossed(t.previous,local)&&Math.abs(g.player.pos.y-t.entry.y)<.65)go(t);
      t.previous=local

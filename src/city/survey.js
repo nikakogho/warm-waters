@@ -1,3 +1,7 @@
+import {installKitchen} from './kitchen.js';
+import {installShelter} from './shelter.js';
+import {cookhouse} from './cookhouse.js';
+import {buildShelter} from './shelter-geometry.js';
 import {summitPark} from './summit-park.js';
 import {installSurveyResume} from './survey-resume.js';
 import {streetEntries} from './street-entries.js';
@@ -36,7 +40,11 @@ export async function buildSurvey(G,B,C,mats,scene){
  shopCounters(C,u.ground,u);
  chapterEntries(C,u);
  streetEntries(B,u);
+ cookhouse(B,C,u);
+ u.installKitchen=installKitchen;
  summitPark(C,u);
+ buildShelter(B,C,u,mats,scene);
+ u.installShelter=installShelter;
  installSurveyResume(u);
  return u
 }

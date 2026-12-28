@@ -40,9 +40,17 @@ test('legacy metro approach guard catches deep interior saves and preserves near
  }
 });
 test('old town, transfer seam, all road vertices and active survey saves remain intact',()=>{
- assert.equal(u.layoutVersion,3);
+ assert.equal(u.layoutVersion,4);
  for(const pos of [[-405,8.75,-179],[0,4,0],...roads.flat().map(feet)]){
   assert.equal(u.resumePosition(pos),pos);
   assert.equal(u.resumePosition(pos,3),pos)
  }
+});
+
+test('former lawn saves move out of the kitchen, current interior saves stay put',()=>{
+ const gate=landing(u,'cups'),site=feet(gate.at(2,-15));
+ const world={...u,kitchen:{inside:()=>true}};installSurveyResume(world);
+ assert.deepEqual(world.resumePosition(site,3),feet(gate.at(0,1.15)).map((n,i)=>i===1?n+.04:n));
+ assert.equal(world.resumePosition(site,4),site);
+ const path=feet(gate.at(0,-2));assert.equal(world.resumePosition(path,3),path)
 });

@@ -121,7 +121,7 @@ export function directory(g,board){
   tip.textContent='↑ ↓  Browse   ·   Enter  Pin'+(g.city.pin?'\nBackspace  Clear pin':'')
  };
  addEventListener('keydown',e=>{
-  if(!board.classList.contains('on')||g.state!=='playing'||!points.length)return;
+  if(board.classList.contains('below')||!board.classList.contains('on')||g.state!=='playing'||!points.length)return;
   if(!atlas&&['ArrowLeft','ArrowRight'].includes(e.code)){
    e.preventDefault();e.stopImmediatePropagation();
    report.step(e.code==='ArrowLeft'?-1:1);draw();return

@@ -15,11 +15,18 @@ function inRotunda(x,z,r,n){
   Math.max(0,len*Math.abs(Math.sin(a))-r*Math.sin(half))**2<R*R
 }
 export function installSurveyResume(u){
- u.layoutVersion=3;
+ u.layoutVersion=4;
  u.resumePosition=(pos,version)=>{
   const [x,y,z]=pos;
-  if(version!=null||z>=-180)return pos;
+  if(version>=4||z>=-180)return pos;
   const pavement=([a,b])=>[a,u.ground(a,b)+.04,b];
+  // The new house occupies a lawn accessible in v3. Keep the old gate
+  // passage legal and move former lawn saves out of new walls and stairs.
+  if(u.kitchen?.inside(x,z)){
+   const gate=landing(u,'cups');
+   if(gate.local({x,z})[1]<-3.55&&y<gate.y+7)return pavement(gate.at(0,1.15))
+  }
+  if(version!=null)return pos;
   for(const id of covered){
    const [a,b]=u.chapters[id];
    if(Math.hypot(x-a,z-b)>5)continue;

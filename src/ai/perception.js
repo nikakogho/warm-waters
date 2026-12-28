@@ -15,7 +15,9 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
  // A civilian on a public street is not an intruder. The occupation
  // system handles visible weapons and its warning period. Actual fighting,
  // carrying a body and a live search still use ordinary sight and cover.
- const restricted=e.dispatchGuard&&A.ctx.city?.chapters?.avenue?.running&&d3(e.pos,P.pos)<22;
+ const ops=A.ctx.city?.chapters;
+ const restricted=e.dispatchGuard&&ops?.avenue?.running&&d3(e.pos,P.pos)<22||
+  e.kitchenGuard&&ops?.kitchen?.running||e.shelterGuard&&ops?.shelter?.running;
  const neutral=e.streetPost&&!restricted&&!hot&&!P.carry&&!A.ctx.city?.occupation?.wanted;
  if(P.active&&!e.asleep&&!neutral){const d=d3(e.eye,P.eye),recent=A.t-e.lastSeen<1.5,vis=recent?Math.max(P.vis,.35):P.vis;
   const keen=hot||e.state==='search',range=Math.min(T.range*(hot?1.35:keen?1.2:warm?1.1:1)*(.28+.72*vis),cap(A,e,keen));
