@@ -52,3 +52,28 @@ test('locked ride, counterweight invariant, station exit, restore and return',()
  b.player.pos.copy(a.player.pos);b.offers[1].onUse();b.tick(17*60);b.leave();
  assert.equal(b.player.pos.z,-449);assert.equal(b.city.snapshot().swapped,false)
 });
+test('the live city street approaches are walkable to and from both landings',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {MAP}=await import('../src/world/maps/index.js');
+ const {buildUptown}=await import('../src/city/uptown.js');
+ const {buildGeo}=await import('../src/world/geo.js');
+ const G=buildGeo(JSON.parse(readFileSync(new URL('../src/world/geo-data.json',import.meta.url))));
+ Object.assign(G,{decks:[],climbs:[],MAP,scan:{put(){}}});
+ (await MAP.parts()).prepare(G);
+ const C=new Colliders();
+ const U=buildUptown(G,new Batch(),C,{},new T.Scene());
+ const ph=new Physics();ph.build(C.build());
+ const m=new Motor(ph),x=-431;
+ for(const [z,d] of [[-449,-1],[-344,1]]){
+  const at=v(x,U.ground(x,z+10*d),z+10*d),start=at.clone();
+  m.grounded=true;
+  for(const dir of [-d,d]){
+   for(let i=0;i<100;i++){
+    m.move(at,v(0,0,dir*3),1.78,1/30);
+    assert.ok(m.grounded&&!m.hitWall,'Street blocked at '+at.toArray());
+   }
+   if(dir===-d)assert.ok(at.y>U.ground(x,z)+.9,'Platform missing');
+  }
+  assert.ok(at.distanceTo(start)<.1)
+ }
+});
