@@ -1,4 +1,5 @@
 // Weapons system: player arsenal state machine + public combat API. See defs.js for tuning.
+import {fireGuard} from './fire-guard.js';
 import * as THREE from 'three';
 import {DEFS,ORDER,SLOTS,ATTACH,THROW,ANIM} from './defs.js';
 import {createViewModel} from './viewmodel.js';import {createFx} from './fx.js';import {createBallistics} from './ballistics.js';import {createScope} from './scope.js';import {createFinds} from './finds.js';
@@ -8,6 +9,7 @@ export function create(ctx){
  // all: every weapon there is; slots: the ones the player owns, in ORDER; eff: their numbers with the attachments in att (id -> [attachment])
  const all=ORDER.map(k=>{const d=DEFS[k];return{id:k,name:d.name,ka:d.ka,mag:d.mag,reserve:d.reserve,magSize:d.mag,auto:d.auto,suppressed:!!d.suppressed}});
  const eff={...DEFS},att={},last=[];const slots=all.filter(s=>!DEFS[s.id].found);let cur=slots[0],next=null,draw=1,cd=0,act=null,cyc=0,hidden=false,bloom=0,shotI=0,sinceShot=9,thr=null,buffer=0,kind='grenade',swayT=0,sx=0,sy=0,breath=1,emptyT=0,rec=[0,0],warmF=0,warm=0,ammoAt=-1;const stock={grenade:0,molotov:0};
+ const guard=fireGuard(ctx);
  const o=V(),d=V(),m=V(),t1=V(),t2=V(),right=V(),up=V(),arcPts=[...Array(28)].map(V);
  // throw arc: dotted line + landing ring
  const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.BufferAttribute(new Float32Array(28*3),3));const arc=new THREE.Points(ag,new THREE.PointsMaterial({color:new THREE.Color(1.7,1.25,.7),size:.07,transparent:true,opacity:.85,depthWrite:false}));arc.frustumCulled=false;arc.visible=false;const ring=new THREE.Mesh(new THREE.RingGeometry(.22,.28,32),new THREE.MeshBasicMaterial({color:new THREE.Color(1.7,1.2,.6),transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));ring.visible=false;scene.add(arc,ring);
@@ -34,7 +36,7 @@ export function create(ctx){
   setHidden(b){hidden=!!b;if(b){W.aiming=false;endThrow()}},
   enemyFire:(o,d,i)=>ball.enemyFire(o,d,i),explode:(p,r,dmg,by)=>ball.explode(p,r,dmg,by),reload:()=>reload(),
   init(){fx.setLit(new THREE.Color(.8,.74,.68))},
-  reset(){W.holstered=false;ball.reset();fx.clear();vm.reset();slots.length=0;slots.push(...all.filter(s=>!DEFS[s.id].found));all.forEach(s=>{att[s.id]=[];refit(s.id);s.mag=DEFS[s.id].mag;s.reserve=DEFS[s.id].reserve;s.rack=false});last.length=0;stock.grenade=THROW.grenade.n;stock.molotov=THROW.molotov.n;kind='grenade';cur=slots[0];next=null;draw=0;act=null;thr=null;cd=cyc=bloom=shotI=buffer=0;act_stop=false;hidden=false;breath=1;rec[0]=rec[1]=0;arc.visible=ring.visible=false;vm.select(cur.id);sync()},
+  reset(){guard.reset();W.holstered=false;ball.reset();fx.clear();vm.reset();slots.length=0;slots.push(...all.filter(s=>!DEFS[s.id].found));all.forEach(s=>{att[s.id]=[];refit(s.id);s.mag=DEFS[s.id].mag;s.reserve=DEFS[s.id].reserve;s.rack=false});last.length=0;stock.grenade=THROW.grenade.n;stock.molotov=THROW.molotov.n;kind='grenade';cur=slots[0];next=null;draw=0;act=null;thr=null;cd=cyc=bloom=shotI=buffer=0;act_stop=false;hidden=false;breath=1;rec[0]=rec[1]=0;arc.visible=ring.visible=false;vm.select(cur.id);sync()},
   update(){},
   // Runs after the player has placed the camera and before cinematics adds shake.
   lateUpdate(dt,raw){if(warm<3)return prewarm();
@@ -97,7 +99,9 @@ export function create(ctx){
   // scope sway; hold Sprint to hold breath
   const steady=D.scope&&vm.aim>.9&&input.down('sprint')&&breath>0;breath=Math.max(0,Math.min(1,breath+(steady?-dt/3.5:dt/5)));W.breath=breath;const amp=D.scope&&wantAim?vm.aim*(steady?.12:P.crouched?.5:1)*.0028:0;swayT+=dt;const nx=amp*(Math.sin(swayT*.9)+.45*Math.sin(swayT*2.1+1)),ny=amp*(Math.cos(swayT*.7)*.8+.35*Math.sin(swayT*2.7));if(P.pitch!==undefined&&(amp||sx||sy)){P.yaw+=nx-sx;P.pitch+=ny-sy}sx=nx;sy=ny;
   // trigger
-  const trig=D.auto?input.down('fire')||buffer>0:buffer>0;if(trig&&!busy&&!thr){if(P.sprinting)P.stopSprint?.();if(act&&D.byRound&&act.kind!=='cycle'&&cur.mag>0&&input.pressed('fire')){if(D.scope)act_stop=act.kind==='round'||act_stop;else{if(act.kind!=='close')startAct('close',ANIM[cur.id].close.dur);buffer=1}} // the shotgun drops what it is doing and fires
+  let trig=D.auto?input.down('fire')||buffer>0:buffer>0;
+  if(guard.update(dt,can,trig,D.range)){trig=false;buffer=0}
+  if(trig&&!busy&&!thr){if(P.sprinting)P.stopSprint?.();if(act&&D.byRound&&act.kind!=='cycle'&&cur.mag>0&&input.pressed('fire')){if(D.scope)act_stop=act.kind==='round'||act_stop;else{if(act.kind!=='close')startAct('close',ANIM[cur.id].close.dur);buffer=1}} // the shotgun drops what it is doing and fires
    if(act&&act.kind==='tac'&&cur.id!=='crossbow'&&cur.mag>0&&input.pressed('fire')&&act.t<act.dur*.13)act=null}
   if(can&&!act&&cd<=0){if(cur.rack&&D.manual&&(D.scope||cur.mag>0)){cur.rack=false;startAct('cycle',D.cycle)}else if(trig){if(cur.mag>0){buffer=0;shoot(P)}else if(emptyT<=0){buffer=0;emptyT=.35;bus.emit('weapon:empty',{id:cur.id});vm.springs.kp.v+=.25;if(cur.reserve>0)reload();else{const s=slots.find(s=>s.mag>0||s.reserve>0);if(s&&s!==cur)W.select(s.id)}}}else if(cur.id==='crossbow'&&cur.mag===0&&sinceShot>.45&&cur.reserve>0)reload()}
   W.spread=currentSpread(P)+(D.pellets?D.cone[0]*D2R*.8:0);sync()}

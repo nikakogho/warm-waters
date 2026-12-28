@@ -18,14 +18,14 @@ export function veraplay(ctx,story){const{bus}=ctx;let st={},seq=null,own=[],gia
 
  // ---- people
  function person(id,type,opts,p,yaw,anim='idle'){const actor=ctx.actors.spawn(type,{id,...opts});actor.root.position.copy(p);actor.root.rotation.y=yaw;actor.setWeaponVisible?.(false);actor.play?.(anim);const c={id,who:id,actor,pos:actor.root.position,yaw,home:p.clone(),state:'held',path:null,i:0,t:0};story.civilians.push(c);return c}
- const gone=c=>{if(!c)return;c.actor.dispose?.();const L=story.civilians,i=L.indexOf(c);if(i>=0)L.splice(i,1)};
+ const gone=c=>{if(!c)return;c.offAid?.();c.actor.dispose?.();const L=story.civilians,i=L.indexOf(c);if(i>=0)L.splice(i,1)};
  function people(){gia=person('gia','civilian',{look:'gia'},GIA,.4);vet=person('vetrov','officer',{look:'vetrov'},VET,.94)}
  function leave(){const p=ctx.nav.path(gia.pos,FOOT);gia.path=p||[];gia.i=0;gia.t=4;gia.state='freed'} // he goes to the ladder; once there and out of sight he is up and away
  // a soldier who is only met: comes to the corner, sees her, looks at the floor, goes back
  function lomov(dt){if(!st.lomov){if(lom)return;const p=ctx.player.pos;if(!calm()||st.radio!=='off'||Math.abs(p.y)>1||p.x<-69||p.x>-66.8||p.z<38||p.z>52||-Math.cos(ctx.player.yaw)<.8||ctx.ai.enemies.some(e=>e.alive&&(e.pos.distanceTo(CORNER)<9||e.pos.distanceTo(BACK)<4)&&Math.abs(e.pos.y)<1))return;
    try{if(localStorage.getItem('warm-water:lomov')==='dead'){st.lomov=true;return}}catch{/* spared, then */}st.lomov=true;lom=person('lomov','rifleman',{variant:2},BACK,0);lom.state='safe';lom.k=0;lom.w=0;return}
   if(!lom)return;const p=lom.pos,to=lom.k===2?BACK:CORNER,dx=to.x-p.x,dz=to.z-p.z,l=Math.hypot(dx,dz),turn=y=>{const d=Math.atan2(Math.sin(y-lom.yaw),Math.cos(y-lom.yaw));lom.yaw+=d*Math.min(1,dt*6);lom.actor.root.rotation.y=lom.yaw};
-  if(lom.k===1){lom.w+=dt;lom.actor.setMove(0,0,false);const h=ctx.player.eye();turn(Math.atan2(-(h.x-p.x),-(h.z-p.z)));if(lom.w<1.7)lom.actor.aimAt(h);else lom.actor.aimAt(P3(p.x,p.z-.9,.1));if(lom.w>3.1){lom.k=2;lom.actor.aimAt(null)}return}
+  if(lom.k===1){lom.w+=dt;lom.actor.setMove(0,0,false);const h=ctx.player.eye();turn(Math.atan2(-(h.x-p.x),-(h.z-p.z)));if(lom.w<1.7)lom.actor.aimAt(null);else lom.actor.aimAt(P3(p.x,p.z-.9,.1));if(lom.w>3.1){lom.k=2;lom.actor.aimAt(null)}return}
   if(l<.12){if(lom.k===2){gone(lom);lom=null;return}lom.k=1;return}const s=Math.min(l,1.45*dt);p.x+=dx/l*s;p.z+=dz/l*s;lom.actor.setMove(1.45,0,false);turn(Math.atan2(-dx,-dz))}
 
  // ---- things: the fire in the bucket, lamp nine on the desk, the recipe on the wall
@@ -77,6 +77,11 @@ export function veraplay(ctx,story){const{bus}=ctx;let st={},seq=null,own=[],gia
    if(seq?.ok&&!seq.ok())hush();
    if(st.gia==='cell'&&near(gia.pos,3.4)&&sees(gia.pos)&&ctx.ai.alert!=='combat'){st.gia='talk';const f={follow:gia,pos:gia.pos};say([[V.gia1,f],[V.gia2,{}],[V.gia3,f],[V.gia4,f],[V.gia5,{},.7],[V.gia6,f]],()=>{st.gia='told';story.job('him')})}
    if(st.gia==='told'){if(gia.state==='held'){if(!ctx.ai.enemies.some(e=>e.alive&&e.pos.y<12&&e.pos.distanceTo(gia.pos)<10)&&ctx.ai.alert!=='combat')leave()}else if(gia.state==='safe'&&(p.distanceTo(gia.pos)>12||!sees(gia.pos))){gone(gia);gia=null;st.gia='gone'}}
-   if(st.vet===0&&near(vet.pos,5)&&sees(vet.pos)&&!seq){st.vet=1;vet.actor.play('surrender');say([[V.vetrov,{follow:vet,pos:vet.pos}]],()=>st.vet=2)}
+   // His uniform matches the armed officer at the door. Put his hands
+   // up on first sight, even while the previous exchange is finishing.
+   if(st.vet===0&&near(vet.pos,18)&&sees(vet.pos)){
+    if(!vet.handsUp){vet.handsUp=true;vet.actor.play('surrender')}
+   }
+   if(st.vet===0&&near(vet.pos,5)&&sees(vet.pos)&&!seq){st.vet=1;say([[V.vetrov,{follow:vet,pos:vet.pos}]],()=>st.vet=2)}
    lomov(dt)}};
  return o}
