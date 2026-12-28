@@ -1,0 +1,156 @@
+import * as T from 'three';
+import {boards,quietIds} from './activity-data.js';
+
+// Small, double-sided cork boards share a visual language with the dead drops.
+// Only the current errand's prop is visible, so missions never share prompts.
+const mint=0x5de2c6,ink=0x193837,paper=0xffefce;
+function models(scene){
+ const cube=new T.BoxGeometry(),paints=new Map();
+ function group(){
+  const root=new T.Group();root.visible=false;scene.add(root);
+  return {root,box(x,y,z,w,h,d,color,lit=false){
+   const key=color+(lit?0x1000000:0);
+   if(!paints.has(key))paints.set(key,lit?new T.MeshBasicMaterial({color}):new T.MeshStandardMaterial({color,roughness:.78}));
+   const m=new T.Mesh(cube,paints.get(key));m.position.set(x,y,z);m.scale.set(w,h,d);root.add(m);return m
+  }}
+ }
+ function board(site){
+  const {root,box}=group();root.position.copy(site.pos);root.rotation.y=site.yaw;
+  for(const side of [-1,1])box(side*.46,.7,0,.055,1.98,.08,ink);
+  box(0,1.22,0,1.12,.85,.07,0x805838);box(0,1.75,0,1.25,.09,.32,ink);
+  const ribbon=box(0,1.61,0,1.16,.14,.1,mint,true);
+  for(const side of [-1,1]){
+   const x=side*.23;
+   box(x,1.18,0,.355,.485,.08,paper).rotation.z=side*.085;
+   for(const face of [-1,1]){
+    box(x,1.36,face*.046,.04,.04,.012,0xaa3927);
+    for(let n=0;n<4;n++)box(x,1.27-.064*n,face*.046,n===3?.16:.25,.024,.01,ink)
+   }
+  }
+  return {root,ribbon}
+ }
+ const props={};
+ for(const kind of ['parcel','cut','watch','gate']){
+  const {root,box}=group();props[kind]=root;
+  if(kind==='gate'){
+   for(const s of [-1,1]){
+    box(2.6*s,.52,0,.18,1.15,.18,ink);
+    box(2.6*s,.97,0,.19,.32,.19,mint,true)
+   }
+   box(0,.06,0,5.2,.036,.16,mint,true);
+   continue
+  }
+  const h=kind==='watch'?2.45:1;
+  box(0,h/2,0,.072,h+.22,.072,ink);
+  box(0,h,0,.55,.46,kind==='parcel'?.43:.24,kind==='parcel'?0x975b31:ink);
+  box(0,h+.17,0,.57,.095,kind==='parcel'?.45:.25,mint,true);
+  if(kind==='watch'){
+   box(0,h-.05,0,.34,.22,.25,paper);
+   for(const x of [-.09,0,.09])box(x,h-.05,0,.04,.14,.26,ink)
+  }else if(kind==='cut'){
+   box(.11,h-.06,0,.08,.2,.28,0xe5451e);box(-.1,h-.06,0,.09,.1,.29,paper)
+  }else box(0,h,0,.085,.47,.44,paper)
+ }
+ return {board,props}
+}
+function anchor(g,site){
+ const {x,z,kind}=site,pos=new T.Vector3(x,g.world.groundAt(x,z),z);
+ if(kind!=='gate'){
+  const n=g.nav.nearest(pos,4);
+  if(n&&Math.abs(n.y-pos.y)<1.5)pos.set(n.x,n.y,n.z)
+ }
+ return {...site,x:pos.x,z:pos.z,pos}
+}
+export function installActivities(g){
+ const p=g.player,{board,props}=models(g.scene);
+ const sites=boards.map(data=>{
+  const site=anchor(g,data);
+  return {...site,...board(site),jobs:data.jobs.map(j=>({...j,district:site.district,stages:j.stages.map(t=>anchor(g,t))}))}
+ });
+ const all=sites.flatMap(b=>b.jobs),done=new Set(),rays=new T.Vector3(),look=new T.Vector3();
+ let job=null,index=0,remaining=0,focus=0,prompt,saveIn=0,remove=[];
+ const distance=site=>Math.hypot(site.x-p.pos.x,site.z-p.pos.z);
+ const current=()=>job?.stages[index];
+ const next=b=>b.jobs.find(j=>!done.has(j.id));
+ const locations=sites.map(b=>({x:b.x,z:b.z,label:b.label+' requests'}));
+ function register(){
+  for(const off of remove)off();remove=[];
+  for(const root of Object.values(props))root.visible=false;
+  for(const [i,b] of sites.entries()){
+   const j=next(b);
+   b.ribbon.visible=!!j;
+   locations[i].label=b.label+' · '+(j?j.title:'Complete');
+   if(!j&&!job)continue;
+   const text=job?'Cancel '+job.title:j.title+' · ₾'+j.cash+(j.seconds?' · '+j.seconds+' s':'');
+   remove.push(p.addInteractable({kind:'notice',id:b.district,pos:b.pos,text,once:false,hold:job?1.65:.65,radius:2.65,
+    enabled:()=>p.mode==='walk'&&p.grounded&&!p.handsBusy,onUse:()=>job?stop('Request cancelled'):start(j)}))
+  }
+  const t=current();if(!t)return;
+  props[t.kind].position.copy(t.pos);
+  if(t.kind==='gate'){
+   const prev=job.stages[index-1]||sites.find(b=>b.district===job.district);
+   props.gate.rotation.y=Math.atan2(t.x-prev.x,t.z-prev.z)
+  }else if(t.kind!=='watch'){
+   remove.push(p.addInteractable({kind:'errand',id:job.id+index,pos:t.pos,text:t.verb,hold:t.kind==='cut'?2.4:.8,radius:2.3,once:false,
+    enabled:()=>current()===t&&p.mode==='walk'&&p.grounded&&!p.handsBusy,onUse:()=>{if(current()===t)advance()}}))
+  }
+ }
+ function start(j){
+  job=j;remaining=j.seconds;index=focus=0;prompt=undefined;register();
+  g.ui.subtitle('Neighbourhood desk',j.brief,6);g.bus.emit('city:activity',{id:j.id,step:0});saveIn=.3
+ }
+ function stop(reason){
+  if(!job)return;
+  job=null;index=remaining=focus=0;prompt=undefined;register();saveIn=.3;
+  if(reason)g.ui.toast(reason+' · Retry at the notice board','warn')
+ }
+ function advance(){
+  const j=job,t=current();
+  if(t.kind==='cut'){
+   p.makeNoise(42,'sabotage',t.pos);
+   g.bus.emit('city:transmission',{x:t.x,z:t.z})
+  }
+  index++;focus=0;prompt=undefined;
+  const complete=index===j.stages.length;
+  g.bus.emit('city:activity',{id:j.id,step:index,complete});
+  if(!complete){register();saveIn=.3;g.ui.toast(t.verb+' · '+index+'/'+j.stages.length,'good');return}
+  done.add(j.id);stop();
+  g.city.progression.award('side.'+j.id,{cash:j.cash,xp:j.xp,rep:j.xp>=180?3:2,district:j.district});
+  g.ui.toast(j.title+' complete · ₾'+j.cash+' · '+j.xp+' XP','good')
+ }
+ function update(dt){
+  if(!(dt>0)||g.state!=='playing')return;
+  if(saveIn>0&&(saveIn-=dt)<=0&&!g.city.save())saveIn=4;
+  for(const b of sites)b.root.visible=distance(b)<60;
+  if(!job)return;
+  if(job.seconds&&(remaining-=dt)<=0){stop('Time ran out');return}
+  const t=current(),d=distance(t);
+  props[t.kind].visible=d<100;
+  if(t.kind==='gate'){
+   if(g.vehicles.mine&&d<4.7&&Math.abs(t.pos.y-p.pos.y)<3)advance();
+   return
+  }
+  if(t.kind!=='watch')return;
+  const aim=rays.copy(t.pos);aim.y+=2.45;
+  const eye=p.eye(),clear=p.binoculars&&d>6&&d<55&&g.physics.lineOfSight(eye,aim);
+  const on=clear&&g.camera.getWorldDirection(look).dot(aim.sub(eye).normalize())>.999;
+  focus=on?focus+dt:0;
+  prompt=d<=6?'Back up to read the plate · 6–55 m':d<55?(on?'Reading · '+Math.floor(focus*100/1.25)+'%':'[B] Centre the teal marker · '+t.verb):undefined;
+  if(focus>=1.25)advance()
+ }
+ g.bus.on('reset',register);
+ g.bus.on('shot',e=>{if(e.by==='player'&&quietIds.has(job?.id))stop('The shot gave you away')});
+ return {locations,update,
+  target(){
+   const t=current();if(!t)return null;
+   return {x:t.x,z:t.z,label:job.title+' · '+t.verb+(job.seconds?' · '+Math.ceil(remaining)+' s':''),prompt}
+  },
+  snapshot:()=>({done:[...done],active:job?.id,index,remaining}),
+  restore(s){
+   done.clear();for(const j of all)if(Array.isArray(s?.done)&&s.done.includes(j.id))done.add(j.id);
+   job=all.find(j=>j.id===s?.active&&!done.has(j.id))||null;
+   index=job&&Number.isInteger(s.index)&&s.index>=0&&s.index<job.stages.length?s.index:0;
+   remaining=job&&Number.isFinite(s.remaining)?Math.min(job.seconds,Math.max(0,s.remaining)):0;
+   focus=saveIn=0;prompt=undefined;register()
+  }}
+}
