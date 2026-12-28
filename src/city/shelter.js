@@ -40,7 +40,7 @@ export function installShelter(g,finish){
  const save=()=>g.city.requestSave?.();
  const objective=()=>bits===7&&off?['Restore power · battery room',SWITCH]:path[bits===0?0:bits===1?1:bits===3?2:bits===7?3:4];
  const target=()=>{
-  if(!running)return null;
+  if(!running)return complete&&inside()?{x:ENTRY.x,z:ENTRY.z,label:'Return to Vera Park'}:null;
   if(!inside())return {x:gate.x,z:gate.z,label:'Return to Vera shelter'};
   const [label,{x,z}]=objective();
   return {x,z,label:announcing?'Let it play':label}
@@ -83,6 +83,10 @@ export function installShelter(g,finish){
   const here=inside();
   gia.root.visible=here&&running&&(!(bits&2)||p.pos.distanceTo(GIA)<8);
   vet.root.visible=here&&running;
+  for(const a of [gia,vet]){
+   const pos=a.root.position;
+   if(a.root.visible&&p.pos.distanceToSquared(pos)<12)a.root.rotation.y=Math.atan2(pos.x-p.pos.x,pos.z-p.pos.z)
+  }
   nine.visible=here;
   if(here){
    air??=g.audio.play('bunker_air',{fade:1});
@@ -133,8 +137,8 @@ export function installShelter(g,finish){
   add('key',VET,'Take the key · Vetrov has surrendered',()=>running&&bits===3,()=>{
    talk('vetrov');bits=7;save();g.audio.play('ui_page')
   });
-  add('cut',SWITCH,'Cut the main power',()=>!off&&!announcing,()=>{off=true;save();g.audio.play('radio_off')});
-  add('restore',SWITCH,'Restore power',()=>off,()=>{off=false;save();g.audio.play('radio_on')});
+  add('cut',SWITCH,'Cut the main power',()=>!off&&!announcing,()=>{off=true;check=0;save();g.audio.play('radio_off')});
+  add('restore',SWITCH,'Restore power',()=>off,()=>{off=false;check=0;save();g.audio.play('radio_on')});
   add('desk',DESK,'Play the tape over the loudspeakers',()=>running&&bits===7&&!off&&!announcing,()=>{
    if(g.ai.alert==='combat'){g.ui.toast('Break contact before starting the tape','warn');return}
    cast();queue=[];line=tail=0;announcing=true;
