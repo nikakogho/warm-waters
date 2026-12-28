@@ -58,6 +58,7 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  const bounds=survey?b.clone():b;
  if(survey){bounds.min.x=Math.min(-2120,b.min.x);bounds.max.y=Math.max(380,b.max.y)}
  const world={stream,uptown,colliders,bounds,navBounds:b,heightAt:surface(G.heightAt),groundAt:surface(G.ground),
+  navAreas:survey?uptown.shelter?.areas:undefined,
   navSkip:survey?['water','ceiling']:undefined,
   navWhere:survey?((x,z)=>z>=-180?x>=x0:uptown.navWhere(x,z)||uptown.shelter?.inside(x,z)||z>-290&&x>-530&&x< -325&&uptown.kitchen?.inside(x,z)):uptown?((x,z)=>z>=-180||x>=-480&&x<=-135):undefined,
   edgeText:uptown?'Beyond the city perimeter. Turn back.':undefined,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:MAP.city?(p=>now==='stairs'&&p.x<-215&&p.z>=-180?power.api.lightAt(p):-1):power?.api.lightAt,

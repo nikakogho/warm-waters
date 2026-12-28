@@ -1,5 +1,5 @@
 import {installKitchen} from './kitchen.js';
-import {installShelter} from './shelter.js';
+import {installShelter,watches} from './shelter.js';
 import {cookhouse} from './cookhouse.js';
 import {buildShelter} from './shelter-geometry.js';
 import {summitPark} from './summit-park.js';
@@ -45,6 +45,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  summitPark(C,u);
  buildShelter(B,C,u,mats,scene);
  u.installShelter=installShelter;
+ u.shelter.areas=watches().map(s=>s.pos);
  installSurveyResume(u);
  return u
 }
