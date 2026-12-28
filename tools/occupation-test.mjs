@@ -1,0 +1,74 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Vector3} from 'three';
+import {Bus} from '../src/core/bus.js';
+import {installOccupation,districtAt} from '../src/city/occupation.js';
+const gate=new Vector3(-300,10,-349);
+function fixture(influence=0,vanish=false){
+ const calls=[],g={ui:{},state:'playing',mission:{id:'stairs'},bus:new Bus(),
+  player:{alive:true,pos:gate.clone(),eye(){return this.pos.clone().setY(11.6)}},
+  vehicles:{mine:null},world:{groundAt:()=>10},physics:{lineOfSight:()=>true},
+  ai:{enemies:[],respondToReport(report,index,n){calls.push([report.clone(),index,n]);return 2}},
+  city:{progression:{influence:{rustaveli:influence},has:key=>key==='vanish'&&vanish}}};
+ g.bus.onError=e=>{throw Error(e)};
+ const desk=installOccupation(g);
+ const advance=(s)=>{for(let i=0;i<Math.round(s*10);i++)desk.update(.1)};
+ const emit=(event,d={})=>g.bus.emit(event,{by:'player',pos:gate,...d});
+ return {g,desk,advance,emit,calls}
+}
+test('only observed offences count; crossing districts does not clear an alert',()=>{
+ const {desk,advance,emit,g,calls}=fixture();
+ emit('shot');emit('enemy:killed',{stealth:true});emit('city:convoyHit',{by:'enemy'});
+ assert.equal(desk.heat,0);
+ emit('city:convoyHit');emit('city:convoyDown');advance(.4);
+ assert.equal(desk.heat,3);assert.equal(calls.length,1);
+ g.player.pos.set(-13,0,15);advance(1);
+ assert.equal(desk.wanted,true);
+ assert.deepEqual(calls[0][0],gate);
+ advance(22);assert.equal(desk.heat,0)
+});
+test('cooldown limits automatic fire and backup even in lockdown',()=>{
+ const {desk,advance,emit,calls}=fixture();
+ for(let i=0;i<15;i++)emit('city:convoyHit');
+ assert.equal(desk.heat,2);
+ for(let i=0;i<24;i++){advance(2);emit('city:convoyHit')}
+ assert.equal(desk.heat,5);assert.equal(calls.length,2);
+ advance(60);assert.equal(desk.wanted,false)
+});
+test('plate recognition checks the actual car and respects disabled cameras',()=>{
+ const {desk,advance,emit,g}=fixture();
+ g.vehicles.mine={id:'car1'};
+ emit('city:convoyHit');g.vehicles.mine={id:'car2'};
+ advance(30);assert.equal(desk.wanted,false);
+ const saved=desk.snapshot();assert.equal(saved.tracked,'car1');
+ desk.restore(saved);g.vehicles.mine={id:'car1'};advance(.3);
+ assert.equal(desk.wanted,true);
+ emit('city:cameraOff');advance(30);assert.equal(desk.wanted,false)
+});
+test('concealment and neighbourhood support shorten searches',()=>{
+ const base=fixture(),supported=fixture(100),talent=fixture(0,true);
+ for(const {desk,g,advance,emit} of [base,supported,talent]){
+  g.player.hidden=true;emit('alarm:triggered');advance(14);
+  assert.equal(desk.snapshot().pressure.rustaveli,1);
+  assert.equal(districtAt(g.player.pos),'rustaveli')
+ }
+ assert.equal(base.desk.wanted,true);assert.equal(supported.desk.wanted,false);
+ assert.equal(talent.desk.wanted,false)
+});
+test('speed camera response is not doubled, and a secured garrison stops reporting',()=>{
+ const {desk,g,advance,emit,calls}=fixture();
+ emit('city:patrol');emit('city:convoyHit');advance(.3);
+ assert.equal(calls.length,0);
+ g.mission.id='baths';emit('ai:sighting',{target:[-30,24,5]});emit('outpost:cleared');
+ assert.equal(desk.wanted,false)
+});
+
+test('civilian wrecks require a working camera or an escort with line of sight',()=>{
+ const {desk,g,emit}=fixture();
+ g.physics.lineOfSight=()=>false;
+ emit('city:trafficWreck');assert.equal(desk.heat,0);
+ g.physics.lineOfSight=()=>true;
+ emit('city:cameraOff');emit('city:trafficWreck');assert.equal(desk.heat,0);
+ g.city.life={traffic:[{i:0,wreck:false,mesh:{position:gate}}]};
+ emit('city:trafficWreck');assert.equal(desk.heat,3)
+});

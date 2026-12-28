@@ -55,6 +55,16 @@ export function installOccupation(g){
   file(identified?p.pos:pos,25,identified)
  });
  bus.on('city:convoyDown',({by,pos})=>{if(by==='player')file(pos,28)});
+ bus.on('city:trafficWreck',({by,pos})=>{
+  if(by!=='player'||!pos)return;
+  const target=pos.clone().setY(pos.y+1);
+  // Destroying a civilian vehicle can be reported by a checkpoint or its
+  // escort. The report names the wreck, even if the shooter has moved on.
+  const observed=(from,r)=>from.distanceToSquared(target)<r*r&&g.physics.lineOfSight(from,target);
+  const camera=!cameraOff&&observed(eye.set(-292.18,g.world.groundAt(-292,-349)+1.15,-349),35);
+  const military=g.city?.life?.traffic?.some(a=>a.i<2&&!a.wreck&&observed(eye.copy(a.mesh.position).setY(a.mesh.position.y+1.9),70));
+  if(camera||military)file(pos,45)
+ });
  bus.on('enemy:killed',({by,stealth,enemy})=>{
   // A silent takedown without a witness never generates a report.
   if(by==='player'&&!stealth&&time-seen<3)file(enemy?.pos,11)
