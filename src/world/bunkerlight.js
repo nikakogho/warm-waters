@@ -6,7 +6,7 @@ import {L} from './textures.js';
 import {Batch} from './batch.js';
 import {uniforms} from '../cine/gi.js';
 const COL={cage:[1,.74,.44],strip:[.86,.95,.88],red:[1,.10,.04]},STEP=.5;
-export const AMBIENT=.045;                                  // about a tenth of the open sky's .46, which the grade turns into almost black: a doorway can be told from the wall at 3 m
+export const AMBIENT=.009; // Just enough to find a doorway in silhouette after a power cut.
 function volume(ctx,data,{min,max,when=()=>true},grass,sky){const nx=Math.round((max.x-min.x)/STEP),ny=Math.round((max.y-min.y)/STEP),nz=Math.round((max.z-min.z)/STEP),N=nx*ny*nz,air=new Uint8Array(N),id=(i,j,k)=>(k*ny+j)*nx+i,at=(i,j,k,v)=>v.set(min.x+(i+.5)*STEP,min.y+(j+.5)*STEP,min.z+(k+.5)*STEP),tex=[],lum=[],v=new THREE.Vector3(),d=new THREE.Vector3(),o=new THREE.Vector3(),h=THREE.DataUtils.toHalfFloat,U=uniforms,cells=[];
  function bake(){const ph=ctx.physics,A0=data.at;
   // the cells of each room, straight from the table
@@ -14,7 +14,7 @@ function volume(ctx,data,{min,max,when=()=>true},grass,sky){const nx=Math.round(
   // open doorways join their rooms for the soft light
   const gap=(x,y,z,alongX,w)=>{for(let j=0;j<4;j++)for(let s=-1;s<=1;s++)for(let t=-w;t<=w+.01;t+=.45){const i=Math.floor((x+(alongX?t:s*.25)-min.x)/STEP),k=Math.floor((z+(alongX?s*.25:t)-min.z)/STEP),J=Math.floor((y+.25+j*.5-min.y)/STEP);if(i<0||J<0||k<0||i>=nx||J>=ny||k>=nz)continue;const q=id(i,J,k);if(!air[q]){air[q]=1;cells.push(i,J,k)}}};
   for(const q of data.doors)if(q.start==='open')gap(q.x,q.y,q.z,q.alongX,.45);for(const[x,y,z,ax,w]of data.gaps||[])gap(x,y,z,ax,w);
-  for(const state of[0,1]){const S=new Float32Array(N*12),lights=[...data.lamps.filter(l=>l.kind==='red'||(!state&&l.power>0)).map(l=>({p:l.pos,c:COL[l.kind],k:l.power*(l.kind==='red'?7:l.kind==='strip'?11:10),R:l.kind==='red'?6:l.kind==='strip'?9.5:8.5})),...sky.map(s=>({p:s.pos,c:[.62,.78,1],k:s.power,R:s.reach||11}))];
+  for(const state of[0,1]){const S=new Float32Array(N*12),lights=[...data.lamps.filter(l=>l.kind==='red'||(!state&&l.power>0)).map(l=>({p:l.pos,c:COL[l.kind],k:l.power*(l.kind==='red'?7:l.kind==='strip'?11:10),R:l.kind==='red'?6:l.kind==='strip'?8:6.8})),...sky.map(s=>({p:s.pos,c:[.62,.78,1],k:s.power,R:s.reach||11}))];
    for(const l of lights)for(let q=0;q<cells.length;q+=3){const i=cells[q],k=cells[q+2],x=min.x+(i+.5)*STEP-l.p.x,z=min.z+(k+.5)*STEP-l.p.z;if(x*x+z*z>l.R*l.R)continue;const j=cells[q+1];at(i,j,k,v);d.subVectors(l.p,v);const r=d.length();if(r>l.R)continue;if(r>.35){o.copy(l.p).addScaledVector(d,-.12/r);if(!ph.lineOfSight(v,o))continue}d.divideScalar(Math.max(r,.01));const w=(1-(r/l.R)**2)**2,E=l.k*w/(r*r+.45)/12.566,n=id(i,j,k)*12;for(let c=0;c<3;c++){const e=E*l.c[c];S[n+c*4]+=e;S[n+c*4+1]+=e*d.x*.92;S[n+c*4+2]+=e*d.y*.92;S[n+c*4+3]+=e*d.z*.92}}
    // light thrown back by walls: a slow diffusion through the air cells, so it goes round corners and through open doors but not through walls
    let A=new Float32Array(N*3),T=new Float32Array(N*3);const nb=[1,-1,nx,-nx,nx*ny,-nx*ny];for(let it=0;it<46;it++){for(let q=0;q<cells.length;q+=3){const n=id(cells[q],cells[q+1],cells[q+2]);for(let c=0;c<3;c++){let s=0;for(const o of nb)s+=air[n+o]?A[(n+o)*3+c]:A[n*3+c]*.72;T[n*3+c]=s/6+S[n*12+c*4]*.085}}[A,T]=[T,A]}
@@ -40,4 +40,4 @@ export function bunkerLight(ctx,data,{vols,grass=24.8,sky=[]}){const V=vols.map(
   power(v,quick=false){if(on===v)return;on=v;flick=quick?0:.55;if(quick)show(on?0:1)},
   reset(){on=true;flick=0;show(0)},
   update(dt){const q=V.find(q=>q.when(ctx.camera.position))||V[0];if(q!==now){now=q;use()}if(flick>0){flick-=dt;show(flick<=0?(on?0:1):Math.sin(flick*47)>.1?0:1)}},
-  lightAt(p){if(p.y>data.at[1]+grass-.3)return-1;const y=(V.find(q=>q.when(p))||V[0]).at(p,on?0:1);return y===undefined?0:Math.min(1,Math.max(0,(y-AMBIENT*1.5)/.12))}}}
+  lightAt(p){if(p.y>data.at[1]+grass-.3)return-1;const y=(V.find(q=>q.when(p))||V[0]).at(p,on?0:1);return y===undefined?0:Math.min(1,Math.max(0,(y-AMBIENT-.022)/.12))}}}

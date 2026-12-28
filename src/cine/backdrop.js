@@ -79,5 +79,13 @@ function city(inner){
 
 // off: a map elsewhere in the city, with its own origin: [x,y,z] to add to city coordinates to get that map's
 export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]-off[0],at[1]-off[2]]:at;
- const grp=new THREE.Group();const flat=[terrain(inner),water(),city(inner)],marks=landmarks(farHeight);if(off){for(const m of flat)m.geometry.translate(...off);marks.position.add(new THREE.Vector3(...off))}grp.add(...flat,marks);grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
+ const grp=new THREE.Group();const flat=[terrain(inner),water(),city(inner)];
+ // Sample the rendered triangles, including the extra relief added above. The DEM alone can be metres off.
+ const pos=flat[0].geometry.attributes.position;
+ const ground=(x,z)=>{
+  const i=idx(x),j=idx(z),k=j*N+i,u=(x-GRID[i])/(GRID[i+1]-GRID[i]),v=(z-GRID[j])/(GRID[j+1]-GRID[j]);
+  return u+v<=1?(1-u-v)*pos.getY(k)+u*pos.getY(k+1)+v*pos.getY(k+N)
+   :(u+v-1)*pos.getY(k+N+1)+(1-u)*pos.getY(k+N)+(1-v)*pos.getY(k+1);
+ };
+ const marks=landmarks(ground);if(off){for(const m of flat)m.geometry.translate(...off);marks.position.add(new THREE.Vector3(...off))}grp.add(...flat,marks);grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
  return{group:grp,height:off?(x,z)=>farHeight(x-off[0],z-off[2])+off[1]:farHeight}}

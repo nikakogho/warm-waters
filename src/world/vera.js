@@ -103,13 +103,13 @@ function surface(ctx,W,{G,mats},S){const V=(x,z,y=W.heightAt(x,z))=>new THREE.Ve
  const PARK=new THREE.Group();PARK.name='park';PARK.matrixAutoUpdate=false;PARK.add(...ctx.scene.children.filter(o=>!o.isLight&&!o.isCamera&&!/^(door:|b:|hatch)/.test(o.name)));ctx.scene.add(PARK);
  const hooks={desk:null,map:null},N=S.open(mats,{boxes:S.markers.alarms.filter(a=>a.id!=='alarmHut'),desk:k=>hooks.desk?.(k),onMap:()=>hooks.map?.()});
  // two light volumes: the park's own, baked, and the shelter's, worked out at load. Only one is bound, by where the camera is
- let vol=null;const K=['cineVol','cineVolMin','cineVolInv','cineVolDim','cineVolOn'],take=()=>Object.fromEntries(K.map(k=>[k,GI[k].value?.clone&&k!=='cineVol'?GI[k].value.clone():GI[k].value])),give=s=>{for(const k of K)GI[k].value?.copy&&k!=='cineVol'?GI[k].value.copy(s[k]):GI[k].value=s[k]};let park=null,below=null;
- const swap=on=>{if(vol===on)return;vol=on;N.light.bind(on);if(on){below.cineVol=N.light.tex;give(below)}else give(park)};
+ let vol=null;const K=['cineVol','cineVolMin','cineVolInv','cineVolDim','cineVolOn'],take=()=>Object.fromEntries(K.map(k=>[k,GI[k].value?.clone&&k!=='cineVol'?GI[k].value.clone():GI[k].value])),give=s=>{for(const k of K)GI[k].value?.copy&&k!=='cineVol'?GI[k].value.copy(s[k]):GI[k].value=s[k]};let park=null;
+ const swap=on=>{if(vol===on)return;vol=on;N.light.bind(on);if(!on)give(park)};
  const r0=W.reset,u0=W.update,b0=W.beforeNav,s0=W.snapshot,t0=W.restore,at=[-4,18],half=150,plain=town({...G.geo,green:[{area:1,pts:[[-112,-102],[48,-102],[98,-70],[98,20],[36,72],[-28,139],[-112,139]]}]},half,...at);
  Object.assign(W,{hooks,mats,navSkip:['water','ceiling'],navAreas:[V(-63,-40),b(-30,19)],sector:p=>deep(p)>1.5?1:0,shun:data.shun,beforeNav:()=>{b0?.();D.prep()},under,lightAt:p=>deep(p)>.5?N.light.lightAt(p):-1,powered:()=>N.light.on,ambience:N.ambience,bunker:N.api,shelter:N,edgeText:'The brigade has fenced this side off',
   sheets:[{title:MAP.title,half,at,view:{x:-4,z:18,w:264,h:200},keys:['holy','step'],labels:[['Bar',-14.8,21],['Guard hut',-95.8,-5.5],['Playground',-72,-72],['Fountain',-71,103],['Chess Palace',-14,69],['Dog run',35,24]],when:p=>deep(p)<1.5,draw(c,X,Z,k){plain(c,X,Z,k);c.fillStyle='#b9684a';for(const[a,z,d,e]of[[-97.8,-2.8,4,4],[-20.8,16.2,12,9]])c.fillRect(X(a),Z(z),d*k,e*k)}},
    planSheet(p=>deep(p)>=1.5,()=>N.mapped)],
-  init(){park=take();N.init();below=take();vol=true;swap(false)},
+  init(){park=take();N.init();vol=true;swap(false)},
   snapshot:()=>({...s0(),...N.snapshot()}),restore(s){t0(s);N.restore(s)},
   reset(){r0();N.reset()},
   update(dt,raw){const top=PARK.visible=deep(ctx.camera.position)<12;if(ctx.cine?.bg)ctx.cine.bg.visible=top;u0(dt,raw);swap(under()>.02);N.update(dt,raw,under())},
