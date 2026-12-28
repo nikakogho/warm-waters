@@ -27,3 +27,4 @@ Each visible shop adds one stock mesh and one shadow caster only when close. All
     node tools/gpu.mjs tools/shot-goods.mjs
 
 19 offline tests passed. The stage probe checks the five surveyed shops at two distances after stowing the pistol, with positions staged at the counter. Inspect shots/milestones/goods.jpg and shoti.jpg. The first pass found the old compact awning support intersecting shelf loaves and UV streaks along their sides. The second commit removed the indoor supports and adjusted contact shadows and crust. Compact kiosks retain their awning, use the same counter goods and omit interior shelves.
+The second development capture confirmed clear shelf tips, seated trays, legible bottle labels and the expected interaction prompt in all ten positions. No game errors. Small UV stretching remains on some crust edges. The probe uses the surveyed layout. Compact stalls are covered by CPU geometry tests.
