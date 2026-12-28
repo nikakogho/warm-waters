@@ -50,6 +50,7 @@ export function makeSurvey(data){
  return {roads,distance}
 }
 
+import {dressPavement} from './pavement.js';
 import {L,sizeOf} from '../world/textures.js';
 
 const STEP=6,EDGE=34.17,SEAM=-180;
@@ -201,5 +202,5 @@ export function buildRibbon(G,B,C,mats,scene,data){
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
  return {ground,roads,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
-  colliders:[],streetLamps:[],footprints:[],update(){}}
+  colliders:[],streetLamps:dressPavement(B,C,roads,distance,ground),footprints:[],update(){}}
 }
