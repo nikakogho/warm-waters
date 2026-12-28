@@ -41,6 +41,15 @@ export function build({scene,B,C,G,KIT,F,land,surf,R,pines}){const soft=[],V=(x,
  // things in the hotel yard
  KIT.truck(14,63,1.2);KIT.lamp(38,36,.3);KIT.lamp(4,53,0);KIT.lamp(-20,30,1);KIT.crate(27,26,.4);KIT.crate(28.6,27.4,1.3);KIT.crate(-20,50,.2);KIT.bags(20,38,3,.2);KIT.jersey(8,18,1.4);KIT.jersey(-14,26,.3);KIT.crate(48,-7,1.2);KIT.crate(56,-10,.1);KIT.barrel(80,-1,0);KIT.barrel(80.8,-.4,1);KIT.hesco(40,-6,2,.1);KIT.table(-20,20.5,.3);KIT.jersey(24,6,.2);
  for(const[x,z,w,h,d]of[[50,-3,7,1.7,3.4],[36,2,5,1.5,3],[22,19,4.6,1.4,3],[0,8,6,1.5,3.2],[-8,30,4,1.2,3],[33,50,5,1.6,3]]){pillow(x,H(x,z)-.2,z,w,h+.2,d,vnoise(x,z,1)*3,0,0,16);C.box('snow',x,H(x,z)-.3,z,w*.78,h*.9,d*.72,vnoise(x,z,1)*3);KIT.cover2(x,z,w*.8,vnoise(x,z,1)*3,d*.5+.5)} // heaps pushed up by the plough
+ // Timber windbreaks shelter the unloading lane. Both ends stay open to patrols and to a skier leaving at speed.
+ for(const x of [26.5,34.5]){
+  const z=-569.5,y=H(x,z),w=12;
+  B.box(x,y-.24,z,.16,2.62,w,L.planks,0x405b62);
+  C.box('wood',x,y-.24,z,.22,2.62,w);
+  for(let i=-6;i<=6;i+=3)B.box(x,y-.24,z+i,.25,2.72,.16,L.planks,WOOD);
+  for(const h of [.22,2.2])B.box(x,y+h,z,.22,.13,w,L.planks,WOOD2);
+  pillow(x,y+2.38,z,.32,.18,w+.25);
+ }
  // ---- upper station: an open winch room with the firing panel, the mast and its hut, a watch platform
  {const q=house(30,-590.4,0,10,6.4,3.2,1.9,{layer:L.concrete,wall:0xb8b4aa,open:2.6,wins:[[-3.4,1.1,1.3,1,0,1],[3.4,1.1,1.3,1,0,1]],snow:.6,roof:0x4a4a48}),y=q.y;sign(scene,30,y+2.75,-587.1,0,3,.5,['ПОДЪЁМНИК · ВЕРХ'],{size:.55});
   B.at(30,y,-593.2,0,B=>{B.box(0,.8,0,1.5,1.1,.3,L.metal,0x6a7068,{skip:''});B.box(0,1.62,.16,1.36,.2,.02,L.cloth,0xd8d2b8,{skip:''});for(let i=0;i<6;i++){B.box(-.55+i*.22,1.36,.17,.07,.07,.03,L.cloth,i<5?0x30ff60:0xff3018,{em:.9,skip:''});B.box(-.55+i*.22,1.18,.17,.05,.1,.05,L.metal,0x202020,{skip:''})}});C.box('metal',30,y,-593.2,1.5,1.9,.35);
