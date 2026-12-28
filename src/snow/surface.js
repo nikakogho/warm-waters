@@ -55,7 +55,7 @@ vec3 gN=normalize((vec4(normal,0.)*viewMatrix).xyz);float px=length(fwidth(vSW))
 vec3 sN=gN;diffuseColor.rgb=vec3(.90,.925,.955);roughnessFactor=.85;`;
 const END=`
 #include <lights_fragment_end>
-{vec3 V=normalize((vec4(vViewPosition,0.)*viewMatrix).xyz),H=normalize(V+cineSunDir);float lit=smoothstep(.02,.6,snLit),g=snGlint(vSW,sN,H,px)*smoothstep(75.,12.,dist);reflectedLight.directSpecular+=vec3(1.,.90,.76)*g*lit*26.;
+{vec3 V=normalize((vec4(vViewPosition,0.)*viewMatrix).xyz),H=normalize(V+snowSunDir);float lit=smoothstep(.02,.6,snLit),g=snGlint(vSW,sN,H,px)*smoothstep(75.,12.,dist);reflectedLight.directSpecular+=vec3(1.,.90,.76)*g*lit*26.;
  // skylight glitter in the shade: fewer, blue
  reflectedLight.indirectSpecular+=vec3(.55,.75,1.)*snGlint(vSW+3.7,sN,normalize(V+vec3(.1,1.,-.2)),px)*smoothstep(18.,2.,dist)*.5;
  // light that went into the snow comes out blue
@@ -67,7 +67,7 @@ export function createSurface(ctx,{map,rect,tracks,sun,angle=false}){
 vSW=(modelMatrix*instanceMatrix*vec4(transformed,1.)).xyz;
 #else
 vSW=(modelMatrix*vec4(transformed,1.)).xyz;
-#endif`);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>\nconst vec3 cineSunDir=vec3('+S.toArray().map(v=>v.toFixed(5)).join(',')+');\n'+PARS+DIRECT)};
+#endif`);s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>\nconst vec3 snowSunDir=vec3('+S.toArray().map(v=>v.toFixed(5)).join(',')+');\n'+PARS+DIRECT)};
  const mk=(body,key)=>{const m=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.8,metalness:0});m.onBeforeCompile=s=>{varying(s);
    // roughness is chosen before the normal in three's order, so both land in the normal block
    s.fragmentShader=s.fragmentShader.replace('#include <normal_fragment_maps>',body).replace('#include <lights_fragment_end>',END)};m.customProgramCacheKey=()=>'snow'+key;return m};
