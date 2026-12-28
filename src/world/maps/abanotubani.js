@@ -23,8 +23,8 @@ export default{id:'abanotubani',title:['Abanotubani','აბანოთუბ�
  ziplines:[{from:[-120.6,17.6,2.3],to:[-31.5,-27.4,2.4]}],
  // ---- fixtures: what stands here whatever the mission. small flags: [x,z,0 state | 1 brigade]
  flag:[-12.2,-13],flags:[[-22.4,-43.4,0],[-12.6,-43.9,1],[33.4,-9.9,0],[36.6,-14.6,1],[3.4,53.4,0],[-6.6,47.2,1],[-18.8,3.2,1],[-45.9,-5.2,0]],
- alarms:[{id:'alarmNorth',at:[-19.6,-24],yaw:Math.PI/2},{id:'alarmSouth',at:[-15.3,46],yaw:Math.PI/2}],
- cages:[{id:'c0',at:[-16.5,31.5],yaw:-Math.PI/2},{id:'c1',at:[-16.5,35.5],yaw:-Math.PI/2},{id:'c2',at:[.5,-31.5],yaw:Math.PI/2}],
+ alarms:[{id:'alarmNorth',at:[-37.5,-37],yaw:-Math.PI/2},{id:'alarmSouth',at:[-15.3,46],yaw:Math.PI/2}],
+ cages:[{id:'c0',at:[-16.5,31.5],yaw:-Math.PI/2},{id:'c1',at:[-16.5,35.5],yaw:-Math.PI/2},{id:'c2',at:[-45.5,-29],yaw:-Math.PI/2}],
  // cutscene places: camera [x,z,up] (a fourth value: up is above sea level zero, not the ground), look at [x,z] or [x,z,y]
  anchors:{cage:[[-12,36.5,1.6],[-16.5,33]],balconies:[[-45,48,3],[-49,72]],overlook:[[-121,19.6,1.7],[4,4]],domes:[[-4,-6,7],[16,14]],chreli:[[18,86,5],[0,90,8]],square:[[-14,30,1.6],[-14,-10]],church:[[-122,34,3],[-145,26,56]],gorge:[[-105,147,2],[-153,149,18]],mosque:[[-40,66,14],[-60,104,24]],fortress:[[-60,-30,30],[-170,10,56]],flag:[[-19,-3,1.4],[-12.2,-13,7]],river:[[10,-60,16],[35,-220,10]],high:[[-70,-60,75,1],[0,40]]},
  // ---- plants. hides: tall grass and fig thickets x,z,width,depth; plants: fixed trees; scatter: where wild growth may stand
@@ -43,6 +43,8 @@ export default{id:'abanotubani',title:['Abanotubani','აბანოთუბ�
    K.hesco(34.5,-13.4,2,-.5);K.hesco(31.7,-7.2,1,-.5);K.bags(38.6,-6.4,2.8,-.6);K.jersey(47,-5.6,-.6);K.jersey(54,3.4,-.6);K.boom(32.2,-8,1.1,4.4);K.flood(28.4,-9.6,.8);K.wire(56,5.6,59.4,1);K.crate(42,-3.4,.7);
    // south bridge and Chreli path
    K.bags(1.6,54.6,2.8,.35);K.bags(-8.6,48.4,2.2,1.4);K.crate(8.8,58.2,.4);K.jersey(-.7,69.5,1.3);K.bags(13.6,89.4,2.4,.2);K.crate(14.6,97.6,1.4);K.bags(11.8,113.4,2.6,-.8);
+   // Western holding pen. Leave room for the steps and a clear line from the patrol to the gate.
+   K.hesco(-44.5,-25.5,2,.12);K.crate(-45.5,-32,.2);K.bags(-39,-40.3,2.4,-.1);
    // Botanikuri street
    K.jersey(-41,18.6,.1);K.bags(-45.2,-3.5,2.6,.05);K.jersey(-46,46,.2);K.bags(-55.2,68,2.4,.3);K.crate(-57.6,75,.4);K.wire(-91,118.4,-90,121.6);K.bags(-76.4,107.6,2.4,.7);
    // gorge
@@ -51,7 +53,7 @@ export default{id:'abanotubani',title:['Abanotubani','აბანოთუბ�
   lanes:[[-24.4,64,-15.6,66,5],[-38.6,86,-31,88,4.6],[-57,70.4,-49,66,6.4],[-45.4,34,-36,33,6.6],[-23.4,52,-11,54.4,5.2],[-24.6,90,-15.2,92,4.5]],
   poles:[[-20.9,-62],[-20.9,-36],[-20.4,-9.6],[-19.4,16.2],[-13.9,45.4]],
   benches:[[5,-52,.3],[13,-59.8,3.4],[20.6,-51,1.2],[1.7,-9.2,1.6],[-128,25.4,1.6],[-126.4,31,-1.2]],fountain:[14.4,-54.6],
-  keep:[[-118.7,21.2],[-9.5,14],[-12.2,-13],[-19.6,-24],[-15.3,46],[-18.6,-1.5],[-8.2,41.5],[-49.3,63.5],[-18.4,14.6],[5.8,60.5],[-45.6,32],[1,-24.8],[-11,-26],[-9.8,33],[24,-9.4],[-19.2,-51],[-8,57],[-16.9,6.4],[-44.8,44.4],[12.6,99.2],[-16.5,31.5],[-16.5,35.5],[.5,-31.5]]},
+  keep:[[-118.7,21.2],[-9.5,14],[-12.2,-13],[-37.5,-37],[-15.3,46],[-18.6,-1.5],[-8.2,41.5],[-49.3,63.5],[-18.4,14.6],[5.8,60.5],[-45.6,32],[1,-24.8],[-11,-26],[-9.8,33],[24,-9.4],[-19.2,-51],[-8,57],[-16.9,6.4],[-44.8,44.4],[12.6,99.2],[-16.5,31.5],[-16.5,35.5],[-45.5,-29]]},
  // ---- the paper map (ui/map.js)
  mapHalf:330,mapView:{x:-40,z:-2,w:300,h:290},
  labels:[['Narikala',-150,16],['Royal Bath',18,12],['Chreli Abano',-6,85],['Juma Mosque',-55,107],['Leghvtakhevi',-150,152],['Mtkvari',120,-150],['Metekhi',33,-218]]};
