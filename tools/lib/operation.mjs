@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 
 export async function operation(page,id){
  await page.waitForFunction(id=>{
+  if(document.readyState==='complete'&&!window.__game?.city)throw Error('Lost the campaign document during '+id);
   const frame=document.querySelector('#operation[data-active="yes"]');
   const child=frame?.contentWindow?.__game;
   return child?.ready&&child.mission.id===id&&child.state!=='loading'
