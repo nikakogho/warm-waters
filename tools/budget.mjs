@@ -1,0 +1,78 @@
+/** WW_PACKAGED=1 node tools/gpu.mjs tools/budget.mjs
+ * City spawn, fixed camera and a held simulation with the actual game draw path.
+ * Single profile to measure realistic render-target resize costs. No release changes.
+ */
+import {open} from './lib/open.mjs';
+import {execFile} from 'node:child_process';
+import {promisify} from 'node:util';
+import {strict as assert} from 'node:assert';
+import {readFileSync} from 'node:fs';
+
+const child=promisify(execFile),sizes={720:1280,1080:1920,1440:2560,2160:3840};
+const res=process.argv.slice(2).length?process.argv.slice(2).map(Number):Object.keys(sizes).map(Number);
+assert.ok(res.every(h=>sizes[h]),'Pass heights in {720,1080,1440,2160}');
+const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'dev';
+const {app,p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1',tag:'budget',args:['--mute-audio','--ww-hidden']});
+const rows=[],errors=[],round=x=>x==null?null:Math.round(x*100)/100;
+try{
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text().slice(0,200))});
+ await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000,polling:150});
+ const env=await p.evaluate(()=>{
+  const g=window.__game,R=g.renderer,gl=R.getContext(),e=gl.getExtension('WEBGL_debug_renderer_info');
+  if(!g.city||g.state!=='playing')throw Error('game did not start');
+  g.settings.quality='high';g.settings.renderScale=1;g.bus.emit('settings',g.settings);
+  return {quality:g.cine.post.quality,gpu:e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):null,logical:navigator.hardwareConcurrency,position:g.player.pos.toArray()}
+ });
+ console.log({version,...env});
+ for(const h of res){
+  const w=sizes[h];
+  const setup=await p.evaluate(([w,h])=>{
+   const g=window.__game,R=g.renderer,gl=R.getContext();
+   R.setPixelRatio(1);R.setSize(w,h,false);g.camera.aspect=w/h;g.camera.updateProjectionMatrix();g.bus.emit('resize',{w,h});
+   for(let i=0;i<20;i++)g.step(.016,1/60);
+   const bytes=new Uint8Array(4);
+   gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+   const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
+   let q=null;
+   const s=window.__budget={frames:[],js:[],timers:[],active:true,start:performance.now(),last:performance.now()};
+   const draw=()=>{
+    if(!s.active)return;
+    if(gl.isContextLost())throw Error('lost context');
+    if(q&&gl.getQueryParameter(q,gl.QUERY_RESULT_AVAILABLE)){
+     if(!gl.getParameter(ext.GPU_DISJOINT_EXT))s.timers.push(gl.getQueryParameter(q,gl.QUERY_RESULT)/1e6);
+     gl.deleteQuery(q);q=null
+    }
+    const sample=ext&&!q;
+    if(sample){q=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,q)}
+    const t=performance.now();
+    g.step(.016,1/60);
+    const end=performance.now();
+    if(sample)gl.endQuery(ext.TIME_ELAPSED_EXT);
+    s.frames.push(end-s.last);s.last=end;s.js.push(end-t);
+    setTimeout(draw,0)
+   };
+   draw();
+   return [gl.drawingBufferWidth,gl.drawingBufferHeight,g.cine.post.composer.readBuffer.width,g.cine.post.composer.readBuffer.height]
+  },[w,h]);
+  assert.deepEqual(setup,[w,h,w,h]);
+  const ids=await app.evaluate(({app})=>app.getAppMetrics().map(m=>m.pid));
+  const {stdout}=await child('pwsh.exe',['-NoProfile','-File','tools/budget-sample.ps1','-Ids',ids.join(',')],{windowsHide:true,timeout:40000});
+  const data=stdout.trim().split(/\r?\n/).map(s=>JSON.parse(s));
+  const stat=await p.evaluate(()=>{
+   const g=window.__game,s=window.__budget;s.active=false;
+   return {...s,state:g.state,errors:g.errors,calls:g.cine.post.scenePass.calls,tris:g.cine.post.scenePass.tris}
+  });
+  assert.deepEqual(stat.errors,[]);assert.equal(stat.state,'playing');assert.ok(stat.frames.length>5);
+  const pct=(a,p=.5)=>a.length?a.sort((x,y)=>x-y)[Math.floor((a.length-1)*p)]:null;
+  const sum=k=>data.reduce((v,d)=>v+d[k],0);
+  const peak=k=>data.every(d=>d[k]!=null)?round(Math.max(...data.map(d=>d[k]))/1048576):null;
+  const row={h,frames:stat.frames.length,fps:round(stat.frames.length*1000/(stat.last-stat.start)),
+   p50:round(pct(stat.frames)),p95:round(pct(stat.frames,.95)),stepMs:round(pct(stat.js)),gpuMs:round(pct(stat.timers)),queries:stat.timers.length,
+   cpuCores:round(1000*sum('cpuSeconds')/sum('ms')),gpu3d:data.every(d=>d.gpu3d!=null)?round(sum('gpu3d')/data.length):null,
+   wsMiB:peak('ws'),commitMiB:peak('commit'),dedicatedMiB:peak('dedicated'),sharedMiB:peak('shared'),calls:stat.calls,triangles:stat.tris};
+  rows.push(row);console.log(JSON.stringify(row));
+ }
+ assert.deepEqual(errors,[]);
+ console.log('PASS',rows.length)
+}finally{await close()}
