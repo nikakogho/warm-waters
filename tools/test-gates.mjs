@@ -21,14 +21,18 @@ try{
   for(const [i,id] of [...covered].reverse().entries()){
    const u=g.world.uptown,anchor=landing(u,id),row={id,called:0};
    const point=(a,b)=>{const [x,z]=anchor.at(a,b);return new g.THREE.Vector3(x,g.world.groundAt(x,z)+.08,z)};
+   ch.restore({done:[]});
+   P.teleport(point(0,-1.44),anchor.yaw);P.pitch=-.28;g.step(.44);
+   row.notice=P.promptText;
    ch.restore({done:trips.slice(0,trips.findIndex(t=>t.id===id)).map(t=>t.id)});
+   g.step(.25);row.fallback=P.promptText;
    g.city.save=()=>{if(ch.snapshot().away===id)row.called++;return false};
    const capture=j=>{render(1/30);ctx.drawImage(view,j*w,i*h,w,h)};
-   P.teleport(point(2,5.1),anchor.yaw+.29);P.pitch=.04;g.step(.55);capture(0);
+   P.teleport(point(2,6.5),anchor.yaw+.226);P.pitch=.15;g.step(.55);capture(0);
    P.teleport(point(0,2.5),anchor.yaw);P.pitch=.01;g.step(.5);
    row.before=row.called;
    I.set('forward',true);g.step(.57,1/60);capture(1);
-   row.prompt=P.promptText;
+   row.prompt=g.city.target()?.prompt;
    g.step(.96,1/60);I.set('forward',false);g.step(.4);
    row.end=anchor.local(P.pos);
    row.after=row.called;
@@ -43,10 +47,12 @@ try{
  writeFileSync('shots/milestones/chapter-gates.jpg',Buffer.from(r.image,'base64'));
  delete r.image;console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
  for(const row of r.rows){
+  assert.match(row.notice,/gate notice/i);assert.match(row.fallback,/enter/i);
   assert.equal(row.before,0);assert.equal(row.after,1);
   assert.ok(row.end[1]<-2.16&&row.returned[1]>1)
  }
  assert.ok(r.canSave);
+ if(!process.argv.includes('--views')){
  const nav=p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:18000});
  await p.evaluate(()=>setTimeout(()=>{
   const g=window.__game;g.input.set('forward',true);g.step(1.6,1/60);g.input.clear()
@@ -55,4 +61,5 @@ try{
  await p.waitForFunction(()=>window.__game?.ready&&window.__game.mission.id==='cups',null,{timeout:180000});
  const actual=await p.evaluate(()=>({state:window.__game.state,errors:window.__game.errors,away:JSON.parse(localStorage.getItem('ww.city.v1')).chapters.away}));
  console.log(actual);assert.equal(actual.away,'cups');assert.deepEqual(actual.errors,[]);assert.deepEqual(errors,[])
+ }
 }finally{await close()}
