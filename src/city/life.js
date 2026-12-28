@@ -1,0 +1,195 @@
+// The boulevard has its own traffic circuit and radio net. These are deliberately
+// separate from the current mission's garrison, alarm tally and clear condition.
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {fleetGeometry} from '../vehicles/fleet.js';
+import {patrolRoad} from '../vehicles/patrol.js';
+
+const V=(...args)=>new T.Vector3(...args),clamp=T.MathUtils.clamp;
+function sedan(color){
+ const parts=[];
+ function add(geo,x,y,z,c,roll=0){
+  geo.rotateZ(roll).translate(x,y,z);
+  const a=new Float32Array(geo.attributes.position.count*3),rgb=new T.Color(c);
+  for(let i=0;i<a.length;i+=3)rgb.toArray(a,i);
+  geo.setAttribute('color',new T.BufferAttribute(a,3));parts.push(geo)
+ }
+ const box=(x,y,z,w,h,d,c)=>add(new T.BoxGeometry(w,h,d),x,y,z,c);
+ const dark=0x242426,trim=0x909796;
+ box(0,.49,0,1.71,.26,4.36,dark);
+ box(0,.73,0,1.77,.44,4.28,color);
+ const cab=new T.BoxGeometry(1.67,.56,2.56),p=cab.attributes.position;
+ for(let i=0;i<p.count;i++)if(p.getY(i)>0){p.setX(i,p.getX(i)*.89);p.setZ(i,p.getZ(i)*.68)}
+ cab.computeVertexNormals();add(cab,0,1.19,-.14,0x35434a);
+ box(0,1.484,-.14,1.54,.08,1.82,color);
+ for(const s of [-1,1]){
+  box(0,.46,2.18*s,1.8,.14,.1,trim);
+  box(0,.58,2.16*s,.51,.13,.036,0xe4ddc9);
+  box(s*.81,1.19,-.15,.084,.58,.088,dark);
+  box(s*.92,1.05,.83,.18,.09,.1,color);
+  box(s*.89,.66,0,.018,.05,4,trim);
+  box(s*.62,.795,2.146,.45,.18,.04,0xfbecbb);
+  box(s*.62,.798,-2.146,.47,.166,.04,0x9f251d);
+  for(const z of [-1.37,1.37]){
+   add(new T.CylinderGeometry(.326,.326,.186,18),s*.827,.326,z,dark,Math.PI/2);
+   add(new T.CylinderGeometry(.182,.182,.198,16),s*.83,.326,z,trim,Math.PI/2)
+  }
+ }
+ for(let i=0;i<4;i++)box(0,.701+i*.051,2.154,.714,.024,.028,dark);
+ const merged=mergeGeometries(parts);parts.forEach(p=>p.dispose());return merged
+}
+// Extract the rotating cupola above the hull, preserving the hull aerial.
+// Both parts reuse the fleet artist's vertex colours and the same origin.
+function turretOf(apc){
+ const geo=apc.geometry,indices=geo.index.array,p=geo.attributes.position;
+ const hull=[],head=[];
+ for(let i=0;i<indices.length;i+=3){
+  const tri=[indices[i],indices[i+1],indices[i+2]];
+  const center=tri.every(k=>Math.abs(p.getX(k))<.89&&p.getY(k)>2.014&&p.getZ(k)>-1.19);
+  (center?head:hull).push(...tri)
+ }
+ const gun=geo.clone();gun.setIndex(head);gun.translate(0,0,.3);geo.setIndex(hull);
+ const turret=new T.Mesh(gun,apc.material);turret.position.z=-.3;
+ turret.name='Boulevard turret';apc.add(turret);return turret
+}
+function cameraPost(g,base){
+ const group=new T.Group();g.scene.add(group);group.position.copy(base);
+ function box(x,y,z,w,h,d,c){
+  const o=new T.Mesh(new T.BoxGeometry(w,h,d),new T.MeshStandardMaterial({color:c}));
+  o.position.set(x,y,z);group.add(o);return o
+ }
+ box(0,2,0,.175,4,.175,0x535a54);box(-.18,1.15,0,.5,.91,.74,0xb39c45);
+ const lamp=box(-.44,1.39,0,.036,.085,.37,0xff340e);
+ box(-.66,3.95,0,1.56,.142,.15,0x747670);
+ box(-1.22,3.69,0,.46,.42,.82,0xede3c5);box(-1.22,3.65,.443,.38,.32,.08,0x242424);
+ for(const s of [-1,1])box(0,.18,s*.95,.62,.36,2.1,0x8c8879);
+ for(let i=0;i<7;i++)box(0,.47,-1.68+i*.56,.56,.225,.55,i%2?0xe6e3d6:0xa12f1b);
+ return lamp
+}
+export function installLife(g){
+ const {player:P,world:W,bus}=g;
+ if(!W.uptown)return {update(){},snapshot:()=>({}),restore(){}};
+ const at=(x,z)=>V(x,W.groundAt(x,z),z);
+ const road=patrolRoad([[-300,-325],[-300,-526]],W.groundAt);
+ const base=at(-292,-349),post=cameraPost(g,base),panel=base.clone().add(V(-.18,1.15,0));
+ const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.74});
+ const traffic=[fleetGeometry('apc','near'),fleetGeometry('truck','near'),sedan(0x596c75),sedan(0xded7bc),sedan(0x8b4341)].map((geo,i)=>{
+  const mesh=new T.Mesh(geo,mat);mesh.name='Boulevard '+['carrier','truck','saloon','taxi','compact'][i];
+  mesh.receiveShadow=true;g.scene.add(mesh);
+  return {mesh,offset:[0,-18,-97,-224,-323][i],half:i<2?3.5:2.2,width:i<2?1.45:.92,dir:V(),i}
+ });
+ const apc=traffic[0].mesh,turret=turretOf(apc);
+ const walkers=Array.from({length:12},(_,i)=>({x:-300+(i%2?9.33:-9.33),phase:(i*31)%380,actor:null}));
+ let distance=58,speed=8,alert=0,cooldown=0,fire=0,burst=0,cameraOff=false,turretOff=false,panic=0;
+ const toast=(text,mood)=>g.ui?.toast?.(text,mood);
+ const led=()=>{post.material.emissive.setHex(cameraOff?0:0xff2104);post.material.color.setHex(cameraOff?0x292d2b:0xff340e)};
+ led();
+ function disable(){
+  if(cameraOff)return;
+  cameraOff=true;led();toast('Rustaveli camera offline','good');bus.emit('city:cameraOff',{pos:base.clone()})
+ }
+ function alarm(){
+  if(turretOff)return;
+  if(!alert){toast('Radio alert   ·   Break sight with the convoy','warn');fire=1.4;burst=0;g.journal?.mark('city:alert',{street:'Rustaveli'})}
+  alert=35;panic=8
+ }
+ bus.on('reset',()=>P.addInteractable({kind:'camera',id:'boulevard',pos:base,hold:1.2,radius:2.6,text:'Disconnect traffic camera',enabled:()=>!cameraOff,onUse:disable}));
+ bus.on('city:transmission',alarm);
+ const ray=new T.Ray(),sphere=new T.Sphere(panel,.47),hit=V();
+ bus.on('shot',({by,pos,dir,suppressed})=>{
+  if(by!=='player'||!pos||!dir)return;
+  if(!cameraOff&&pos.distanceToSquared(panel)<180**2&&ray.set(pos,dir).intersectSphere(sphere,hit)&&g.physics.lineOfSight(pos,hit)){
+   disable();g.weapons.fx.impact(hit.clone(),dir.clone().negate(),'metal')
+  }
+  if(pos.distanceToSquared(apc.position)<(suppressed?12:78)**2||!cameraOff&&pos.distanceToSquared(panel)<40**2)alarm();
+  if(Math.abs(pos.x+300)<58&&pos.z< -300)panic=6
+ });
+ bus.on('explosion',({pos,radius=6})=>{
+  if(!cameraOff&&pos.distanceTo(panel)<radius)disable();
+  if(!turretOff&&pos.distanceTo(apc.position)<radius+1.8){
+   alert=0;turretOff=true;toast('Convoy gun disabled','good');bus.emit('city:gunOff',{pos:apc.position.clone()})
+  }else if(pos.distanceToSquared(apc.position)<90**2)alarm()
+ });
+ function place(){
+  for(const a of traffic){
+   const t=(distance+a.offset+road.length)/road.step,i=Math.floor(t),n=road.pts.length;
+   const p=road.pts[i%n],q=road.pts[(i+1)%n],r=road.pts[(i+2)%n];
+   const m=a.mesh;m.position.lerpVectors(p,q,t-i);
+   a.dir.subVectors(q,p).lerp(hit.subVectors(r,q),t-i).normalize();m.rotation.y=Math.atan2(a.dir.x,a.dir.z);
+   m.visible=P.pos.distanceToSquared(m.position)<185**2;m.castShadow=P.pos.distanceToSquared(m.position)<65**2
+  }
+ }
+ function crowd(dt){
+  for(const [i,w] of walkers.entries()){
+   const v=(panic>0?3.65:1.05+i%4*.12),t=w.phase%380;
+   const z=-328-Math.min(t,380-t),x=w.x+.36*Math.sin(Math.PI*t/190);
+   const d2=(P.pos.x-x)**2+(P.pos.z-z)**2;
+   if(d2>1.2)w.phase=(w.phase+v*dt)%380;
+   if(d2>92**2){if(w.actor)w.actor.root.visible=false;continue}
+   const a=w.actor??=g.actors.spawn('civilian',{variant:i%6});
+   a.root.visible=true;a.root.position.set(x,W.groundAt(x,z),z);a.root.rotation.y=t<190?0:Math.PI;
+   a.setMove(d2>1.2?v:0)
+  }
+ }
+ function update(dt){
+  if(!(dt>0)||g.state!=='playing')return;
+  cooldown-=dt;panic-=dt;alert=Math.max(0,alert-dt);
+  const mine=g.vehicles?.mine,car=mine?.body;
+  const close=P.pos.z< -277&&Math.abs(P.pos.x+300)<56;
+  let limit=road.pts[Math.floor(distance/road.step)%road.pts.length].v;
+  if(close){
+   for(const a of traffic){
+    const d=hit.subVectors(car?.pos||P.pos,a.mesh.position);
+    if(Math.abs(d.y)>2.8||d.lengthSq()>18**2)continue;
+    const forward=d.dot(a.dir),side=d.x*a.dir.z-d.z*a.dir.x;
+    const clearance=a.width+(car?1.16:.34);
+    if(Math.abs(side)>clearance)continue;
+    const length=a.half+(car?2.08:.36);
+    if(forward>=0)limit=Math.min(limit,Math.max(0,(forward-length-.65)*2.5));
+    if(Math.abs(forward)>=length)continue;
+    const across=clearance-Math.abs(side),along=length-Math.abs(forward);
+    const normal=along<across?a.dir.clone().multiplyScalar(Math.sign(forward)||1):V(a.dir.z,0,-a.dir.x).multiplyScalar(Math.sign(side)||1);
+    if(car){
+     const v=car.vel.dot(normal);
+     if(v< -6){g.vehicles.damage(mine,(-v-5)*6);alarm()}
+     if(v<0)car.vel.addScaledVector(normal,-1.18*v);
+     car.pos.addScaledVector(normal,Math.min(.2,across,along));car.wake()
+    }else if(P.mode==='walk'){
+     P.pos.addScaledVector(normal,Math.min(.16,across,along));P._?.move?.motor.resolve(P.pos,P.height,false)
+    }
+   }
+   if(!cameraOff){
+    const d=P.pos.distanceToSquared(base);
+    if(d<42**2&&cooldown<=0&&!alert){toast('Camera ahead   ·   Keep below 30 km/h or cut power at the striped barrier','warn');cooldown=24}
+    if(car&&car.speed>30/3.6&&d<18**2&&g.physics.lineOfSight(panel,P.eye()))alarm()
+   }
+  }
+  speed=clamp(limit,speed-16*dt,speed+3*dt);
+  distance=(distance+speed*dt)%road.length;place();crowd(dt);
+  if(turretOff)return;
+  const tracking=alert>0&&apc.position.distanceToSquared(P.pos)<85**2;
+  const yaw=tracking?Math.atan2(P.pos.x-apc.position.x,P.pos.z-apc.position.z)-apc.rotation.y:0;
+  const delta=yaw-turret.rotation.y,error=Math.atan2(Math.sin(delta),Math.cos(delta));
+  turret.rotation.y+=clamp(error,-2.5*dt,2.5*dt);
+  if(!tracking||Math.abs(error)>.22)return;
+  fire-=dt;
+  if(fire>0)return;
+  const muzzle=turret.localToWorld(V(0,2.52,2.86)),eye=P.eye().clone();
+  if(!g.physics.lineOfSight(muzzle,eye)){fire=.3;return}
+  const dir=eye.sub(muzzle);dir.y-=.35;
+  dir.add(V(Math.random()*1.6-.8,Math.random()-.5,Math.random()*1.6-.8));
+  g.weapons.enemyFire(muzzle,dir.normalize(),{type:'lmg',damage:12,enemy:{id:'boulevard-apc',pos:apc.position}});
+  burst=(burst+1)%4;fire=burst?.14:1.55
+ }
+ place();
+ return {update,snapshot:()=>({cameraOff,turretOff,alert,distance,phases:walkers.map(w=>w.phase)}),
+  restore(s){
+   if(!s)return;
+   cameraOff=s.cameraOff===true;turretOff=s.turretOff===true;led();
+   alert=!turretOff&&Number.isFinite(s.alert)?clamp(s.alert,0,35):0;fire=1.4;
+   if(Number.isFinite(s.distance))distance=clamp(s.distance,0,road.length);
+   walkers.forEach((w,i)=>{if(Number.isFinite(s.phases?.[i]))w.phase=clamp(s.phases[i],0,380)});
+   place()
+  }}
+}
+
