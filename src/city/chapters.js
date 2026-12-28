@@ -19,9 +19,11 @@ function board(g,t){
  const tex=new T.CanvasTexture(c);tex.colorSpace=T.SRGBColorSpace;
  const post=new T.Mesh(new T.BoxGeometry(.06,1.55,.06),new T.MeshStandardMaterial({color:0x4b5050}));
  post.position.y=.775;
- const sign=new T.Mesh(new T.PlaneGeometry(1.38,.69),new T.MeshBasicMaterial({map:tex,side:T.DoubleSide}));
+ const sign=new T.Mesh(new T.PlaneGeometry(1.38,.69),new T.MeshBasicMaterial({map:tex}));
  sign.position.y=1.65;
- root.add(post,sign);root.visible=false;g.scene.add(root);
+ const rear=sign.clone();rear.rotation.y=Math.PI;
+ root.rotation.y=['rustaveli','mast'].includes(t.id)?Math.PI/2:0;
+ root.add(post,sign,rear);root.visible=false;g.scene.add(root);
  return {pos,root}
 }
 export function installChapters(g){
@@ -70,16 +72,16 @@ export function installChapters(g){
   update(dt){
    if(g.state!=='playing'||!(dt>0))return;
    if(pending&&g.city.progression){
-    const id=pending;
-    g.city.progression.award('mission:'+id,{xp:750,cash:210,rep:6,district:id});
+    const id=pending,account=g.city.progression,xp=account.xp,cash=account.cash;
+    const district=({winter:'liberty',cups:'stairs'})[id]||id;
+    const paid=account.award('mission:'+id,{xp:750,cash:210,rep:6,district,influence:45});
     pending=null;saveTimer=.45;
-    g.ui.toast(tripName({id})+' complete · +750 XP · +210 ₾','good')
+    if(paid)g.ui.toast(tripName({id})+' complete · +'+(account.xp-xp)+' XP · +'+(account.cash-cash)+' ₾','good')
    }
    if(saveTimer>0&&(saveTimer-=dt)<=0&&!g.city.save())saveTimer=2;
    const active=current();
    for(const t of boards){
     t.root.visible=t===active&&dist(t)<85;
-    if(t.root.visible)t.root.rotation.y=Math.atan2(g.player.pos.x-t.x,g.player.pos.z-t.z)
    }
   }
  }

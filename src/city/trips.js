@@ -18,7 +18,7 @@ export function tripLaunch(search,store){
  try{
   const save=JSON.parse(store.getItem(cityKey));
   if(save?.chapters?.away!==id||nextTrip(save.chapters)?.id!==id||save.mission!=='stairs'||!save.checkpoint?.story?.roaming)return null;
-  const from=JSON.parse(store.getItem(tripKey(id)));
+  let from;try{from=JSON.parse(store.getItem(tripKey(id)))}catch{/* damaged field save, start the operation over */}
   return {mission:id,difficulty:save.difficulty,trip:id,from:from?.mission===id&&from.difficulty===save.difficulty?from:null}
  }catch{return null}
 }
