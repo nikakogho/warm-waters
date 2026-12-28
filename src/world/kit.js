@@ -1,3 +1,4 @@
+import {fleet} from '../vehicles/fleet.js';
 // Occupation prop kit: each call draws the prop, adds a simple collider and registers cover points.
 import {L} from './textures.js';
 import {shade} from './batch.js';
@@ -14,12 +15,23 @@ export function kit(G,B,C){const H=G.ground,P=(...a)=>G.scan.put(...a);const K={
  lamp(x,z,ry=0,lit=true){const y=H(x,z);P('street_lamp_01',x,y,z,ry,1,{range:190});if(lit&&!G.breakables)B.box(x,y+3.3,z,.09,.16,.09,L.cloth,0xffe0a8,{em:.9,skip:''});C.cyl('metal',x,y,z,.12,3.4,5)},
  flood(x,z,ry,on=true){const y=H(x,z);for(let k=0;k<3;k++){const a=k/3*6.283;B.beam([x+Math.cos(a)*.8,y,z+Math.sin(a)*.8],[x,y+1.6,z],.06,.06,L.metal,0x707468)}B.box(x,y+1.2,z,.09,2.6,.09,L.metal,0x808478);B.at(x,y+3.6,z,ry,B=>{B.box(0,0,0,1.3,.1,.1,L.metal,0x606458,{skip:''});for(const u of[-.38,.38]){B.box(u,.12,0,.6,.44,.16,L.metal,DK,{skip:''});B.quad([u-.26,.16,.09],[u+.26,.16,.09],[u+.26,.52,.09],[u-.26,.52,.09],L.cloth,0xfff2d0,{em:on?1:0})}});C.cyl('metal',x,y,z,.2,3.6,5)},
  generator(x,z,ry=0){const y=H(x,z);B.at(x,y,z,ry,B=>{B.box(0,.15,0,1.9,1.05,1,L.metal,OD2,{ao:.7});B.box(0,0,0,2.1,.15,1.1,L.metal,DK);for(let i=0;i<5;i++)B.box(-.5+i*.16,.4,.51,.08,.5,.02,L.metal,DK);B.box(.6,.5,.51,.4,.4,.03,L.concrete,0xc8c0a0);B.cyl(.6,1.2,-.2,.06,.7,6,L.metal,0x6a5a4a)});C.box('metal',x,y,z,2,1.2,1.05,ry);K.cover2(x,z,2,ry,1.15)},
- wheel(x,y,z,r,w,ry){B.at(x,y,z,ry,B=>{const n=12;for(let k=0;k<n;k++){const a=k/n*6.283,b=(k+1)/n*6.283,P=(t,q,rr)=>[q*w/2,Math.sin(t)*rr,Math.cos(t)*rr];B.quad(P(a,-1,r),P(b,-1,r),P(b,1,r),P(a,1,r),L.burlap,0x35322f);for(const e of[1,-1]){const q=[P(a,e,r),P(b,e,r),P(b,e,r*.55),P(a,e,r*.55)],h=[P(a,e,r*.55),P(b,e,r*.55),P(b,e*.5,0),P(a,e*.5,0)];if(e>0){q.reverse();h.reverse()}B.quad(...q,L.burlap,0x3c3936);B.quad(...h,L.metal,OD)}}})},
- truck(x,z,ry){const c=Math.cos(ry),s=Math.sin(ry),y=(H(x+s*2.4,z+c*2.4)+H(x-s*2.4,z-c*2.4))/2+.03;B.at(x,y,z,ry,B=>{const g=(sx,sy,sz,x,y,z,c=OD,l=L.metal)=>B.box(x,y,z,sx,sy,sz,l,c,{skip:''});g(.9,.25,6.4,0,.75,0,DK);g(2.3,.95,1,0,.95,2.75);g(2.35,1,1.25,0,1.9,1.75);g(2.35,1,1.6,0,.95,1.7);B.quad([-1.05,2,2.39],[1.05,2,2.39],[.98,2.78,2.385],[-.98,2.78,2.385],L.window,0x8a9090,{uv:[.1,.72,.9,.72,.9,.93,.1,.93]});for(const s of[1,-1]){const q=[[s*1.18,2.05,2.2],[s*1.18,2.05,1.4],[s*1.18,2.7,1.4],[s*1.18,2.7,2.1]];if(s<0)q.reverse();B.quad(...q,L.window,0x8a9090,{uv:[.1,.72,.9,.72,.9,.93,.1,.93]});B.box(s*.8,1.35,3.26,.26,.26,.05,L.cloth,0xf0e8c8,{skip:'k'})}g(1.2,.5,.05,0,1.2,3.27,DK);g(2.4,.22,.3,0,.75,3.35,DK);g(2.4,.75,4,0,1,-1.25,OD,L.planks);
-   const n=6;for(let i=0;i<n;i++){const a=i/n*Math.PI,b=(i+1)/n*Math.PI,P=(t,zz)=>[-Math.cos(t)*1.2,1.75+Math.min(1.25,Math.sin(t)*1.55),zz];B.quad(P(b,.7),P(a,.7),P(a,-3.25),P(b,-3.25),L.cloth,shade(0x7c8262,.8+.25*Math.sin(b)))}B.quad([1.2,1.6,-3.24],[-1.2,1.6,-3.24],[-1.05,2.95,-3.24],[1.05,2.95,-3.24],L.cloth,0x3a3c30);B.quad([-1.2,1.75,.7],[1.2,1.75,.7],[1.05,2.98,.7],[-1.05,2.98,.7],L.cloth,0x6a7050)});
-  for(const u of[-2.3,-1.15,2.2])for(const e of[1,-1])K.wheel(x+e*c+u*s,y+.5,z-e*s+u*c,.5,.32,ry);C.box('metal',x,y+.4,z,2.4,2.5,6.6,ry);K.cover2(x,z,6.4,ry+Math.PI/2,1.9);G.noTree.push([x,z,5])},
- apc(x,z,ry){const y=H(x,z);B.at(x,y,z,ry,B=>{const pr=[[-3.1,.75],[-3.25,1.35],[-2.7,2.05],[1.6,2.05],[2.7,1.5],[3.3,1.15],[2.7,.6]],w=t=>t>1.7?1.05:1.35;for(let i=0;i<pr.length;i++){const a=pr[i],b=pr[(i+1)%pr.length];B.quad([-w(a[1]),a[1],a[0]],[-w(b[1]),b[1],b[0]],[w(b[1]),b[1],b[0]],[w(a[1]),a[1],a[0]],L.metal,shade(OD,i===2?1.25:1))}for(const e of[1,-1])for(let i=1;i<pr.length-1;i++){const q=[pr[0],pr[i],pr[i+1]].map(p=>[e*w(p[1]),p[1],p[0]]);if(e<0)q.reverse();B.tri(q[0],q[1],q[2],L.metal,shade(OD,1.05))}B.lathe(0,2.05,-.3,[[.85,0],[.75,.45],[.5,.6],[0,.62]],10,L.metal,OD);B.beam([0,2.4,.3],[0,2.5,2.5],.09,.09,L.metal,DK,{caps:1});B.box(.5,2.05,1.2,.5,.12,.5,L.metal,DK);for(const e of[-.8,.8])B.box(e,1.42,2.75,.22,.2,.12,L.cloth,0xf0e8c8)});const c=Math.cos(ry),s=Math.sin(ry);for(const u of[-2.2,-.75,.75,2.1])for(const e of[1,-1])K.wheel(x+e*1.25*c+u*s,y+.55,z-e*1.25*s+u*c,.56,.36,ry);C.box('metal',x,y,z,2.9,2.05,6.3,ry);C.cyl('metal',x,y+2,z,.8,.6,6);K.cover2(x,z,6.2,ry+Math.PI/2,2.2);G.noTree.push([x,z,5])},
+ truck(x,z,ry){const c=Math.cos(ry),s=Math.sin(ry),y=(H(x+s*2.4,z+c*2.4)+H(x-s*2.4,z-c*2.4))/2+.03;
+  parked(B,H,x,z,ry,'truck',y);C.box('metal',x,y+.4,z,2.4,2.5,6.6,ry);K.cover2(x,z,6.4,ry+Math.PI/2,1.9);G.noTree.push([x,z,5])},
+ apc(x,z,ry){const y=H(x,z);parked(B,H,x,z,ry,'apc',y);
+  C.box('metal',x,y,z,2.9,2.05,6.3,ry);C.cyl('metal',x,y+2,z,.8,.6,6);K.cover2(x,z,6.2,ry+Math.PI/2,2.2);G.noTree.push([x,z,5])},
  boom(x,z,ry,len=5){const y=H(x,z);B.box(x,y,z,.3,1.05,.3,L.metal,0x8a8a80);B.at(x,y+1,z,ry,B=>{const n=8;for(let i=0;i<n;i++)B.beam([i*len/n,0,0],[(i+1)*len/n,0,0],.1,.1,L.cloth,i%2?0xf0ece0:0xb03020,{caps:1})})},
  canopy(x,z,w,d,ry=0,h=2.5){const y=H(x,z);B.at(x,y,z,ry,B=>{for(const a of[-1,1])for(const b of[-1,1])B.box(a*w/2,-.2,b*d/2,.07,h+.2,.07,L.metal,0x8a8a7a);const c=0x7d8464;for(const s of[1,-1]){const q=[[-w/2-.2,h-.1,s*(d/2+.25)],[w/2+.2,h-.1,s*(d/2+.25)],[w/2+.2,h+.55,0],[-w/2-.2,h+.55,0]];if(s<0)q.reverse(),q.push(q.shift()),q.push(q.shift());B.quad(...q,L.cloth,c);B.quad(...[...q].reverse(),L.cloth,shade(c,.55))}})},
  table(x,z,ry=0){const y=H(x,z),c=Math.cos(ry),s=Math.sin(ry);P('painted_wooden_table',x,y,z,ry,.76);P('vintage_radio_transceiver',x+c*.5,y+.73,z-s*.5,ry+.3,1);B.at(x,y,z,ry,B=>B.box(-.35,.735,0,.7,.01,.5,L.cloth,0xe8dcb0,{skip:''}));P('painted_wooden_chair_01',x-s*.75,y,z-c*.75,ry+.3,1);C.box('wood',x,y,z,1.8,.8,.8,ry);for(const[k,u,w]of[['bottle',-.8,-.24],['bottle',-.72,.27],['cup',.06,.2],['plate',.12,-.12]])G.breakables?.push({kind:k,pos:[x+c*u+s*w,y+.735,z-s*u+c*w],yaw:u*9})},
  barrel(x,z,c){const y=H(x,z);P('barrel_03',x,y,z,x*3.1,.98,{range:150,tint:c?0xd8c8a0:undefined});C.cyl('metal',x,y,z,.31,.9,7)}};return K}
+
+// Fit the axles to the local street without changing the existing hull colliders.
+function parked(B,H,x,z,ry,kind,y){
+ const s=Math.sin(ry),c=Math.cos(ry),clamp=t=>Math.max(-.13,Math.min(.13,t));
+ const along=clamp((H(x+2*s,z+2*c)-H(x-2*s,z-2*c))/4);
+ const across=clamp((H(x+c,z-s)-H(x-c,z+s))/2);
+ B.at(x,y-.02,z,ry,()=>{
+  const pose=B.M;
+  B.M=(u,h,v)=>pose(u,h+u*across+v*along,v);
+  fleet(B,kind);
+ });
+}

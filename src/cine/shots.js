@@ -1,3 +1,4 @@
+import {headlights} from './convoy.js';
 // Composed shots: camera moves + staging. Marker-relative, so they survive level changes; vantage() finds a clear camera position.
 import * as THREE from 'three';
 import * as P from './setdress.js';import {B} from '../actors/bones.js';const CUP=[-.050,-.080,-.010]; // in the right fist
@@ -74,8 +75,8 @@ export function createShots(ctx,cine,D){
    this.cam=path([[0,cam.clone().addScaledVector(r,-.8),p.clone().add(V(0,1.1,0)),46],[1,cam.clone().addScaledVector(r,.4).addScaledVector(fw,.8),p.clone().add(V(0,1.35,0)),40]])},
   // the cup stays upright in his fist and tips when he drinks
   update(){const o=this.o,c=this.cup;if(!o)return;c.position.set(...CUP).applyMatrix4(o.bone(B.handR));const t=o.rig.clip?o.rig.clipT:0,d=cl((t-5.3)/.5)*(1-cl((t-6.3)/.5));c.rotation.set(.9*d,o.root.rotation.y,0,'YXZ')},exit(){D.steam=1.8}};
- S.bridge={enter(){D.focus=V(-10,0,-180);D.focusExt=120;const h=this.h=D.prop(P.headlights());h.rotation.y=Math.atan2(.865,-.5);
-   this.cam=path([[0,V(-46,17,-172),V(-28,1,-262),46],[1,V(-62,30,-128),V(-10,4,-300),50]])},update(t){const s=14*(1-ease(cl(t/2.6)));this.h.position.set(-36+.865*s,W.bridgeY??-3.2,-263.8-.5*s)}};
+ S.bridge={enter(){D.focus=V(-10,0,-180);D.focusExt=120;const h=this.h=D.prop(headlights());h.rotation.y=Math.atan2(.865,-.5);
+   this.cam=path([[0,V(-45,3,-243),V(-30,-1.5,-267),37],[.4,V(-49,9,-222),V(-38,-1,-261),42],[1,V(-62,30,-128),V(-10,4,-300),50]])},update(t){const s=14*(1-ease(cl(t/2.6)));this.h.position.set(-48+.865*s,W.bridgeY??-3.2,-256.8-.5*s)}};
 
  // ---- slow menu backdrop: drifting high over the overlook, city and river beyond
  S.menu={cam(t,k,pos,look,D){const a=t*.021,s=Math.sin(a),c=Math.cos(a*.7);pos.set(-112+16*s,63+3*c,34-12*s);look.set(-52+16*s,38+2*c,-150);D.fov=48},enter(){D.focus=V(-40,20,0);D.focusExt=130}};
