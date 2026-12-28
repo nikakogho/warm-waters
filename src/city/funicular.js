@@ -75,8 +75,10 @@ export function buildFunicular(B,C,y){
   C.box('metal',X,h,z-d*1.8,.42,1.42,.33)
  }
 }
-function car(g,s){
+function car(g,s,panoramic=false){
  const root=new T.Group(),body=new Batch({chunk:0}),colour=s===1?red:0x177174;
+ // A rising roofline clears the uphill sightline on the steeper park line.
+ if(panoramic)body.M=(x,y,z)=>[x,y+(y>2 ? .204*(z+2.43) : 0),z];
  const box=(x,y,z,w,h,d,c,l=L.paint,em=0)=>body.box(x,y,z,w,h,d,l,c,{skip:'',em});
  box(0,-.16,0,2.33,.16,4.7,0x997046,L.planks);
  box(0,2.45,0,2.47,.15,4.86,colour);box(0,2.4,0,2.29,.05,4.56,cream);

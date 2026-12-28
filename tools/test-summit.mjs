@@ -20,8 +20,8 @@ try{
    const hold=()=>{I.set('interact',true);wait(1.4);I.clear();wait(.75);check(F.active&&!g.city.save(),'boarding')};
    check(P.promptText?.includes('funicular'),'tourist prompt');shot('ticket');
    hold();wait(1);shot('low');wait(11);shot('view');
-   P.yaw+=Math.PI;P.pitch=.51;wait(.25);shot('climb');
-   wait(14);shot('high');check(F.active&&P.pos.y>320,'arrival');
+   P.yaw+=Math.PI;P.pitch=.37;wait(.25);shot('climb');
+   wait(14);shot('high');P.pitch=-.18;P.yaw-=Math.PI;wait(.12);shot('park');check(F.active&&P.pos.y>320,'arrival');
    I.tap('interact');wait(14);shot('return');wait(14);
    check(!F.active&&start.distanceTo(P.pos)<.5&&P._.move.rescues.length===rescues,'return');
    c.chapters.restore({done:['winter','cups','vera','rustaveli']});wait(.35);

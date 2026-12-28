@@ -6,7 +6,7 @@ The closed arcade separates the street booth from the boarding platform. A short
 
 The line uses the local terrain and tower backdrop as a guide. Its alignment, structures, slope and timetable are artistic approximations. Context for the route and upper stop came from [Georgia 24](https://georgia24.ge/en/detail/tbilisi-funicular-mtatsminda) and [Starring Georgia](https://starringgeorgia.ge/en/tsitsinatela/miniature-park/mtatsminda_upper_funicular_station). No external assets added.
 
-The track, scenery and two cabins build on first use. They reuse city materials and hide as a group on return. The CPU fixture counts 21 meshes with 1,623,264 bytes of unique geometry buffers, excluding driver memory and shared textures. This is not a GPU frame measurement.
+The track, scenery and two cabins build on first use. They reuse city materials and hide as a group on return. The CPU fixture counts 21 meshes with 1,564,512 bytes of unique geometry buffers, excluding driver memory and shared textures. This is not a GPU frame measurement.
 
 - Run `node --test tools/funicular-test.mjs tools/summit-test.mjs tools/doorsteps-test.mjs` for the physical compact line, ride profile, locked state, reuse, save position and chapter boundaries.
 - Run `node tools/gpu.mjs tools/test-summit.mjs` for the survey circuit and real chapter load. Frames go to `shots/milestones/summit-*.jpg`.

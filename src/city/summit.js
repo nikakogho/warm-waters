@@ -38,7 +38,9 @@ function track(g,car,bogies){
   }
   for(let j=0;j<72;j++){
    const z=6*j,y=z*slope,x=s*(8+4*Math.sin(j*7+s)**2),h=5+Math.sin(j*2.25+s)*2;
-   B.beam([s*4.5,y-1.75,z],[s*17,y-9,z],6.6,4,L.grass,0x667943);
+   const bank=d=>[s*4.4,y-1.8+slope*d,z+d];
+   const edge=d=>[s*17,y-9+slope*d,z+d];
+   B.quad(bank(-3*s),bank(3*s),edge(3*s),edge(-3*s),L.grass,0x667943);
    B.cyl(x,y-7,z,.17,7,5,L.bark,wood);
    B.lathe(x,y-3,z,[[1,0],[2.7,h*.4],[1.5,h*.86],[.18,h]],7,L.grass,j%2?0x53733f:0x6c8d45)
   }
@@ -46,20 +48,23 @@ function track(g,car,bogies){
  // A short canopy with a city-facing observation deck at each end.
  for(const f of [0,1]){
   const z=run*f,y=line.dy*f;
-  B.box(0,y+3.55,z,13,.38,8,L.tin,0x963b2f);
-  B.box(0,y+3.4,z,13,.15,8,L.paint,cream);
+  // The lower canopy ends at the axle line so the uphill carriage
+  // can rise past its lip without striking the roof.
+  const center=f?z:z-2,span=f?8:4;
+  B.box(0,y+3.95,center,13,.38,span,L.tin,0x963b2f);
+  B.box(0,y+3.8,center,13,.15,span,L.paint,cream);
   B.box(0,y-.45,z,1.83,.45,7.6,L.pavers,cream);
   for(const s of [-1,1]){
    B.box(s*5,y-.46,z,3,.46,8,L.ashlar,cream);
    for(const end of [-1,1]){
-    B.cyl(s*4.95,y,z+end*3,.14,3.5,8,L.metal,iron);
-    B.box(s*4.95,y+3.04,z+end*3,.56,.43,.56,L.ashlar,cream)
+    B.cyl(s*4.95,y,center+end*span*.375,.14,3.9,8,L.metal,iron);
+    B.box(s*4.95,y+3.44,center+end*span*.375,.56,.43,.56,L.ashlar,cream)
    }
-   B.box(s*4.95,y+2.94,z,.44,.1,4.6,L.glass,0xffdb88,{em:1})
+   B.box(s*4.95,y+3.34,center,.44,.1,span*.55,L.glass,0xffdb88,{em:1})
   }
  }
  for(const m of B.build(null,g.world.materials,{shadow:false}))root.add(m);
- const cars=[car(g,-1),car(g,1)];
+ const cars=[car(g,-1,true),car(g,1,true)];
  bogies(g,cars,slope,1.16);
  for(const m of cars)root.add(m);
  g.scene.add(root);
@@ -86,7 +91,7 @@ export function installSummit(g,{car,bogies,runningGear}){
   model.root.visible=true;
   ride={start:p.pos.clone(),yaw:p.yaw,pitch:p.pitch,t:0,down:false,continueTrip,sound:runningGear(g.audio?.mixer,run)};
   p.mode='scene';p.vel.set(0,0,0);p.sprinting=false;p.grounded=false;p.speed=0;
-  p.yaw=yaw;p.pitch=-.31;
+  p.yaw=yaw;p.pitch=-.175;
   curtain();g.bus.emit('funicular:board',{station:0});
   place(0)
  }
@@ -96,7 +101,7 @@ export function installSummit(g,{car,bogies,runningGear}){
    m.position.set(i?2.2:-2.2,f*line.dy,f*run)
   }
   const pos=model.cars[0].position;
-  p.pos.copy(pos);p.pos.x+=.42;p.pos.z-=.55;
+  p.pos.copy(pos);p.pos.x+=.42;p.pos.z+=.12;
   p.pos.applyAxisAngle(axis,yaw).add(model.root.position)
  }
  const axis=new T.Vector3(0,1,0);
