@@ -14,6 +14,16 @@ export class Rig{
   this.vf=0;this.vs=0;this.vx=0;this.vz=0;this.crouch=0;this.crouchW=0;this.gait=0;this.phase=this.seed;this.aimW=0;this.aimOn=false;this.look=0;this.yaw=0;this.pitch=0;this.ly=0;this.lp=0;this.dirL={x:0,y:0,z:-1};
   this.clip=null;this.clipT=0;this.clipW=0;this.sp=new Float32Array(12);this.kick=0;this.kickV=0;this.blink=2+this.seed*3;this.magT=-1;this.weaponVis=true;this.sitting=false;this.shift=0;
   this.foot=[0,1].map(()=>({x:0,y:0,z:0,yaw:0,p:0,g:0,wx:0,wy:0,wz:0,wyaw:0,step:-1,fx:0,fy:0,fz:0,fyaw:0,planted:false}));this.first=true;this.lean=0;this.leanS=0;this.hipDrop=0;this.lastSpeed=0;this.pq=null}
+ // Reassigning a pooled actor to another hillside must discard world-space
+ // foot targets and old stride velocity before the first pose on the new path.
+ resetStride(){
+  this.first=this.snap=true;this.initFeet=false;
+  this.vx=this.vz=this.hipDrop=this.lastSpeed=this.gait=0;this.everMoved=false;
+  this.clip=null;this.setMode('normal');
+  for(const f of this.foot){
+   f.planted=f.swing=false;f.gw=undefined;f.g=f.gy=f.k=f.x=f.y=f.z=f.p=f.lift=0;f.step=-1
+  }
+ }
  play(name,o){switch(name){
   case'idle':this.setMode('normal');this.aimOn=false;this.clipOut();break;case'stand':this.setMode('normal');break;
   case'aim':if(this.mode!=='normal'&&this.mode!=='sit')this.setMode('normal');this.aimOn=true;break;case'lower':this.aimOn=false;break;

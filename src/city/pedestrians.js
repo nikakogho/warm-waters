@@ -40,15 +40,7 @@ export function streetCrowd(g,walkers){
     a=g.actors.spawn('civilian',{variant:count++%6});
     a.setWeaponVisible?.(false)
    }
-   // New street, new elevation. Foot targets are world-space and can
-   // lower the entire character into the kerb if a pooled rig reuses them.
-   if(a.rig?.foot){
-    const r=a.rig;r.first=r.snap=true;r.initFeet=false;
-    r.vx=r.vz=r.hipDrop=r.lastSpeed=r.gait=0;r.everMoved=false;
-    for(const f of r.foot){
-     f.planted=f.swing=false;f.gw=undefined;f.g=f.gy=f.k=f.x=f.y=f.z=f.p=f.lift=0;f.step=-1
-    }
-   }
+   a.rig?.resetStride?.();
    const hour=g.city?.weather?.hour??8;
    if(!i&&!w.cross&&hour>=7&&hour<20&&w.seed%5<2)pack(a,w.seed);
    w.actors.push(a)

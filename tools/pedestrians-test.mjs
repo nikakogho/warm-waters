@@ -192,3 +192,20 @@ test('tote stays on the left hand and is detached on release',async()=>{
  a.putAway();assert.equal(a.root.children.length,0);assert.equal(a.rig.shopping,false);
  fit(a,1);assert.equal(a.root.children[0],bag)
 });
+
+test('a pooled shopper moved uphill starts upright on the new pavement',async()=>{
+ const {Rig}=await import('../src/actors/rig.js');
+ const r=new Rig({},new Float32Array(16*40)),root=new Group();
+ r.vf=1.3;r.shopping=true;r.dt=1/60;
+ for(let j=0;j<120;j++){
+  root.position.z-=r.vf*r.dt;
+  r.update(r.dt,root,()=>0,false)
+ }
+ r.play('panic');r.resetStride();root.position.set(100,45,-200);
+ for(let i=0;i<75;i++){
+  root.position.z-=r.vf*r.dt;
+  r.update(r.dt,root,()=>45,false);
+  assert.ok(r.X[1]>.88,'pelvis must not drop into the pavement');
+  assert.ok(r.foot.every(f=>Math.abs(f.g)<.02))
+ }
+});
