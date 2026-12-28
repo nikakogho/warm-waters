@@ -12,8 +12,8 @@ function arch(B,x,y,z,width,hole,height,k=1.12,col=rose,trim=ivory,door=false,d=
   back:door?L.door:L.window,backCol:door?0x926049:0x647488
  });
 }
-export function cityHall(B,y){
- B.at(-288,y,-221,Math.PI,()=>{
+export function cityHall(B,y,x0=-288,z0=-221,angle=Math.PI){
+ B.at(x0,y,z0,angle,()=>{
   for(let i=-6;i<=6;i++){
    const step=27/13,x=step*i;
    arch(B,x,0,.43,step,1.12,3.21,1.1,rose,ivory,!i);

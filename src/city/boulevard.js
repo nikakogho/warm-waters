@@ -4,8 +4,7 @@ import {L} from '../world/textures.js';
 import {archBay} from '../world/arch.js';
 
 const cream=0xffe7ba, gold=0xffc045, slate=0x4c585a, dark=0x6b493a;
-function liberty(B,C,y){
- const x=-300,z=-286;
+export function liberty(B,C,y,x=-300,z=-286){
  C.cyl('stone',x,y,z,4.85,.46,28);
  C.cyl('stone',x,y+.46,z,2.15,3.45,16);
  C.cyl('stone',x,y+3.91,z,1.18,24,12,.88);
