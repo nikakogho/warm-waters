@@ -1,0 +1,33 @@
+import {open} from './lib/open.mjs';
+import assert from 'node:assert/strict';
+const {p,close}=await open({tag:'city-menu',args:['--mute-audio','--ww-hidden']});
+const errors=[];
+p.on('pageerror',e=>errors.push(e.message));
+const click=text=>p.locator('button:visible').filter({hasText:text}).first().click({timeout:60000});
+const ready=state=>p.waitForFunction(s=>window.__game?.ready&&window.__game.state===s,state,{timeout:120000,polling:100});
+try{
+ await ready('menu');
+ await click('New campaign');
+ await click('Rebel');
+ await ready('paused');
+ assert.equal(await p.evaluate(()=>!!window.__game.city),true);
+ await click('Resume');
+ await p.waitForFunction(()=>!!localStorage.getItem('ww.city.v1'),null,{timeout:20000});
+ await p.evaluate(()=>window.__game.setState('paused'));
+ await click('Save campaign');
+ const saved=await p.evaluate(()=>JSON.parse(localStorage.getItem('ww.city.v1')));
+ assert.equal(saved.mission,'baths');assert.equal(saved.difficulty,'rebel');
+ await click('Quit to menu');await p.locator('button.armed').click();
+ await ready('menu');
+ await click('Continue campaign');
+ await ready('paused');
+ const r=await p.evaluate(()=>{
+  const g=window.__game;
+  return {errors:g.errors,mission:g.mission.id,phase:g.story.phase,pos:g.player.pos.toArray(),cars:g.vehicles.cars.length,held:!!g.story.checkpoint.memory}
+ });
+ console.log(r);
+ assert.equal(r.held,true);assert.equal(r.cars,3);
+ assert.deepEqual(r.errors,[]);assert.deepEqual(errors,[]);
+ assert.equal(r.phase,saved.checkpoint.story.phase);
+ assert.deepEqual(r.pos,saved.checkpoint.player.pos)
+}finally{await close()}
