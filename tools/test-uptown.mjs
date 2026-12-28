@@ -58,3 +58,31 @@ test('Nanuli’s street doors and internal ramp have headroom down to the receip
  for(let z=-215;z<=-212.25;z+=.25)floor(-358,z);
  close(floor(-358,-212.25),7.6,'cellar');close(floor(-352,-216),10,'kitchen');
 });
+test('western street floors clear all four lot corners at human scale',()=>{
+ const west=U.footprints.filter(([x,z])=>x===-383&&z>=-451&&z<=-245);
+ assert.equal(west.length,8);
+ for(const [x,z,w,d] of west){
+  const corners=[-1,1].flatMap(i=>[-1,1].map(j=>U.ground(x+i*w/2,z+j*d/2)));
+  const spread=Math.max(...corners)-Math.min(...corners);
+  assert.ok(spread<.65,'buried shopfront on '+[x,z]+' spread '+spread);
+  const roof=ray(x,95,z,95);
+  const height=roof.point.y-Math.max(...corners);
+  assert.ok(Math.abs(height/3.28-Math.round(height/3.28))<.02,'nonstandard storey height '+height);
+ }
+});
+test('western pedestrian traverse has a clear central path from street to summit',()=>{
+ const path=[[-406,-222],[-420,-222],[-420,-314],[-436,-314]];
+ let peak=0,count=0;
+ for(let k=1;k<path.length;k++){
+  const [a,b]=path[k-1],[u,v]=path[k],d=Math.hypot(u-a,v-b);
+  for(let i=0;i<d;i+=.25){
+   const x=a+(u-a)*i/d,z=b+(v-b)*i/d,y=U.ground(x,z);
+   const hit=ray(x,y+2.1,z,2.5);
+   close(hit?.point.y,y,'pedestrian ground at '+[x,z]);
+   const grade=Math.sqrt(Math.max(0,1-hit.normal.y**2))/hit.normal.y;
+   assert.ok(grade<.42,'steep path section '+[x,z]+' grade '+grade);
+   peak=Math.max(peak,grade);count++
+  }
+ }
+ console.log(count+' trail samples, maximum grade '+peak.toFixed(3))
+});
