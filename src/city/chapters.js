@@ -35,6 +35,12 @@ export function installChapters(g){
  g.bus.on('reset',()=>{
   for(const t of boards){
    const door=t.pos.clone();
+   const hill=t.id==='mast'&&g.world.uptown?.survey;
+   if(hill)g.player.addInteractable({
+    kind:'funicular',id:'summit',once:false,pos:door,radius:2.65,hold:.8,
+    text:'Ride the funicular to Mtatsminda',enabled:()=>current()!==t&&g.player.grounded&&g.player.mode==='walk',
+    onUse:()=>g.city.funicular.board(null)
+   });
    if(t.entry){
     const [x,z]=t.entry.at(0,-3.07);
     door.set(x,t.entry.y,z);
@@ -49,8 +55,8 @@ export function installChapters(g){
    }
    g.player.addInteractable({
     kind:'departure',id:t.id,once:false,pos:door,radius:2.65,hold:1.2,
-    text:(t.entry?'Enter':t.action)+' · '+tripName(t),enabled:()=>current()===t&&g.player.grounded&&g.player.mode==='walk',
-    onUse:()=>go(t)
+    text:(hill?'Ride to Mtatsminda':t.entry?'Enter':t.action)+' · '+tripName(t),enabled:()=>current()===t&&g.player.grounded&&g.player.mode==='walk',
+    onUse:()=>hill?g.city.funicular.board(()=>go(t)):go(t)
    });
    g.player.addInteractable({
     kind:'directions',id:t.id,once:false,pos:t.pos,radius:2.35,hold:.5,
@@ -101,7 +107,7 @@ export function installChapters(g){
    if(saveTimer>0&&(saveTimer-=dt)<=0&&!g.city.save())saveTimer=2;
    const active=current();
    for(const t of boards){
-    t.root.visible=(!!t.entry||t===active||done.includes(t.id))&&dist(t)<85;
+    t.root.visible=(t.id==='mast'&&g.world.uptown?.survey||!!t.entry||t===active||done.includes(t.id))&&dist(t)<85;
     if(t.entry&&t===active&&dist(t)<5&&g.player.mode==='walk'&&g.player.grounded){
      const local=t.entry.local(g.player.pos);
      if(crossed(t.previous,local)&&Math.abs(g.player.pos.y-t.entry.y)<.65)go(t);

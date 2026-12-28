@@ -1,3 +1,4 @@
+import {installCaches} from './caches.js';
 import {installGrid} from './grid.js';
 import {installTerritories} from './territories.js';
 import {installConsequences} from './consequences.js';
@@ -18,6 +19,7 @@ const factories=[
  ['consequences',installConsequences],
  ['weather',installWeather],
  ['grid',installGrid],
+ ['caches',installCaches],
  ['occupation',installOccupation],
  ['posts',installPosts],
  ['funicular',installFunicular],
@@ -29,7 +31,6 @@ const factories=[
 export function installSystems(g){
  const live=[];
  for(const [key,create] of factories){
-  if(g.world.uptown.survey&&key==='funicular')continue;
   const api=create(g);
   live.push([key,api]);
   g.city[key]=api

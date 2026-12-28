@@ -1,3 +1,4 @@
+import {installSummit} from './summit.js';
 // Two counterbalanced cars share one journey parameter. The central platform
 // reaches either car so no call button or teleporting empty stock is required.
 import * as T from 'three';
@@ -116,16 +117,16 @@ function stationSign(g,index,y){
  m.position.set(X,y+2.91,index?HIGH+3.22:LOW-3.22);m.rotation.y=index?0:Math.PI;
  g.scene.add(m)
 }
-function bogies(g,cars,rise){
+function bogies(g,cars,rise,depth=.69){
  const tyre=new T.CylinderGeometry(.29,.29,.15,12).rotateZ(Math.PI/2);
  const iron=new T.MeshStandardMaterial({color:0x3c403c,roughness:.69});
  const frame=new T.BoxGeometry(1.28,.27,3.73),spring=new T.BoxGeometry(.17,1.18,.24);
  for(const root of cars){
   const bed=new T.Mesh(frame,iron);
-  bed.rotation.x=-Math.atan(rise);bed.position.y=-.61;root.add(bed);
+  bed.rotation.x=-Math.atan(rise);bed.position.y=.08-depth;root.add(bed);
   for(const side of [-1,1])for(const z of [-1.53,1.53]){
    const wheel=new T.Mesh(tyre,iron),post=new T.Mesh(spring,iron);
-   wheel.position.set(side*.67,-.69+rise*z,z);
+   wheel.position.set(side*.67,-depth+rise*z,z);
    post.position.set(side*.48,wheel.position.y*.5,z);post.scale.y=-wheel.position.y/1.18;
    root.add(wheel,post)
   }
@@ -133,7 +134,7 @@ function bogies(g,cars,rise){
 }
 // Band-limited wheel noise and periodic impacts at each six-metre rail joint.
 // The game mixer handles pause, recording and the player's volume setting.
-function runningGear(mixer){
+function runningGear(mixer,length=RUN){
  const ac=mixer?.ac;
  if(!ac)return;
  const source=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();
@@ -147,7 +148,7 @@ function runningGear(mixer){
  source.connect(filter).connect(gain).connect(mixer.sfx);source.start();
  let last=-1;
  return {tick(t){
-  const speed=4*t*(1-t),joint=Math.floor(RUN*ease(t)/6);
+  const speed=4*t*(1-t),joint=Math.floor(length*ease(t)/6);
   const level=.23*speed,now=ac.currentTime;
   filter.frequency.setTargetAtTime(90+235*speed,now,.07);
   if(joint!==last){
@@ -160,6 +161,7 @@ function runningGear(mixer){
  }}
 }
 export function installFunicular(g){
+ if(g.world.uptown?.survey)return installSummit(g,{car,bogies,runningGear});
  const p=g.player,y=g.world.groundAt,{deck}=alignment(y);
  const cars=[car(g,-1),car(g,1)];
  bogies(g,cars,(deck(HIGH)-deck(LOW))/RUN);
