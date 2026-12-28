@@ -103,7 +103,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    if(nearby.length)startSearch(A,pos,nearby)
   },
   unloadTransport:(truck,report,serial)=>unload(A,truck,report,serial),
-  respondToReport(report,serial,level){
+  respondToReport(report,serial,level,pursuit=false){
    if(!ctx.world.MAP?.city||!A.running||!A.paths||A.enemies.some(e=>e.alive&&e.state==='search'))return 0;
    // Keep scripted garrisons intact. A report can draw a local post away
    // from its route without increasing a mission's remaining enemy count.
@@ -114,10 +114,28 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
     startSearch(A,report,available.slice(0,2));
     return -1
    }
-   if(ctx.mission.id!=='stairs'||!ctx.story.roaming||serial>=3)return 0;
+   if(ctx.mission.id!=='stairs'||!ctx.story.roaming||serial>=3&&!pursuit)return 0;
    // Deploy from a blind approach. Check both nav points at eye height
    // before creating either actor. The reserve cannot appear in view.
    const eye=ctx.player.eye(),pair=[];
+   // Six stable checkpoint slots. After the third team only a distant,
+   // unseen body or a quiet returning reserve can release a slot. Never
+   // retire a hostage, a carried body, a marked soldier or active contact.
+   const slots=[];
+   for(let i=serial<3?serial*2:0;i<(serial<3?serial*2+2:6)&&slots.length<2;i++){
+    const id='watch-'+Math.floor(i/2)+'-'+i%2;
+    const e=A.enemies.find(q=>q.id===id);
+    if(e){
+     if(serial<3||e.yielded||e.held||e.egress||e.chat||e.alive&&e.tagged||e.script||
+        A.joins.some(q=>q.e===e)||bodyOf(e)?.carried)continue;
+     if(e.alive&&(e.awareness>.15||!['post','return','patrol'].includes(e.state)))continue;
+     const pos=bodyOf(e)?.pos||e.pos;
+     if(pos.distanceToSquared(eye)<(e.alive?110:55)**2||
+        A.los(eye,pos.clone().setY(pos.y+(e.alive?1.65:.3))))continue
+    }
+    slots.push({id,e})
+   }
+   if(slots.length<2)return 0;
    // The broad avenue has long sightlines. Use its two lateral streets
    // before sampling other approaches, so teams can round the actual corner.
    const approaches=[];
@@ -134,13 +152,24 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
     if(ctx.world.uptown?.survey){
      if(!ctx.nav?.b?.containsPoint(new Vector3(x,report.y,z)))continue
     }else if(x<-480||x>108||z<-560||z>154)continue;
-    const origin=new Vector3(x,ctx.world.groundAt(x,z),z);
+    const y=ctx.world.groundAt(x,z);
+    if(!Number.isFinite(y))continue;
+    const origin=new Vector3(x,y,z);
     const points=[-1,1].map(i=>A.paths.snap(origin.clone().add(new Vector3(Math.sin(a)*1.4*i,0,-Math.cos(a)*1.4*i)),new Vector3(),3));
     if(points.some(q=>!q||Math.abs(q.y-origin.y)>2||q.distanceToSquared(eye)<24**2||
+      A.enemies.some(e=>e.alive&&e.pos.distanceToSquared(q)<1.5)||
       A.los(eye,new Vector3(q.x,q.y+1.6,q.z)))||points[0].distanceToSquared(points[1])<1)continue;
     for(const [i,p] of points.entries()){
-     const id='watch-'+serial+'-'+i;
-     if(A.enemies.some(e=>e.id===id))continue;
+     const {id,e}=slots[i];
+     if(e){
+      A.paths.cancel(e);A.enemies.splice(A.enemies.indexOf(e),1);
+      if(e.alive)A.alive--;
+      const body=bodyOf(e);if(body)A.bodies.splice(A.bodies.indexOf(body),1);
+      const mark=ctx.player.tagged?.indexOf(e);
+      if(mark>=0)ctx.player.tagged.splice(mark,1);
+      bus.emit('city:reserveRetired',{enemy:e});
+      e.actor.dispose?.()
+     }
      pair.push(make({id,type:level>=5&&i===1?'heavy':'rifleman',yaw:yawTo(p,report)},p,true))
     }
     if(pair.length){startSearch(A,report,pair);break}

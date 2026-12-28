@@ -23,6 +23,7 @@ export function surrender(A){const{ctx}=A,{bus}=ctx;let later=[],guns=new Map(),
   g.bindMode=DetachedBindMode;g.bind(pal,new Matrix4());g.boundingSphere=e.actor.mesh.boundingSphere.clone();g.boundingSphere.center.set(0,0,0);g.boundingBox=e.actor.mesh.boundingBox;g.name='dropped-gun';g.castShadow=g.receiveShadow=true;g.renderOrder=1;g.raycast=()=>{};g.scale.copy(e.actor.mesh.scale);
   g.rotation.y=e.yaw+.7;if(at)g.position.copy(at);else{b.set(e.pos.x-Math.sin(e.yaw)*.5+Math.cos(e.yaw)*.35,e.pos.y+.9,e.pos.z-Math.cos(e.yaw)*.5-Math.sin(e.yaw)*.35);a.copy(e.pos).setY(e.pos.y+.9);if(!ctx.physics.lineOfSight(a,b))b.copy(a);const h=ctx.physics.raycast(b,down,2.5);g.position.copy(h&&h.normal.y>.5?h.point:e.pos)}g.position.y+=.035;ctx.scene.add(g);guns.set(e,g);return g}
  const dropMesh=e=>{const g=guns.get(e);if(!g)return false;guns.delete(e);falling.delete(e);g.removeFromParent();g.skeleton.dispose();return true};
+ bus.on('city:reserveRetired',({enemy})=>{dropMesh(enemy);refused.delete(enemy.id)});
  bus.on('gun:taken',({enemy})=>dropMesh(enemy));
  function rearm(e){dropMesh(e);bus.emit('enemy:rearmed',{enemy:e});e.disarmed=false;e.actor.setWeaponVisible(true)}
  const prompt=e=>{e.offTie?.();e.offTie=ctx.player.addInteractable?.({kind:'tie',id:e.id,pos:e.pos,radius:2.1,hold:1.5,once:false,text:'Tie his hands',enabled:()=>e.yielded&&!e.tied&&!ctx.player.carrying&&!ctx.player._?.combat?.target,onUse:()=>tie(e)})};

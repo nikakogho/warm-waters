@@ -152,3 +152,74 @@ test('the watch warning is visible only during the challenge and clears on holst
   g.bus.emit('state',{state:'paused'});assert.equal(panel.hidden,true)
  }finally{delete globalThis.document}
 });
+
+function pursued(state='occupied'){
+ const f=fixture(),{g}=f;
+ g.story={roaming:true};
+ g.city.territories={status:()=>({state}),liberated:()=>state==='liberated'};
+ g.ai.enemies=[{alive:true,sees:1,state:'combat',mem:{known:true,pos:gate}}];
+ return f
+}
+test('occupied free roam confirms a sighting, rotates reserves and loses sight without erasing heat',()=>{
+ const {g,advance,emit,calls,desk}=pursued();
+ const observer=g.ai.enemies[0];observer.sees=0;
+ advance(50);assert.equal(desk.heat,0);
+ emit('ai:sighting',{target:gate.toArray()});observer.sees=1;
+ advance(2);assert.equal(calls.length,0);
+ advance(1);assert.equal(calls.length,1);
+ advance(78);assert.deepEqual(calls.map(q=>q[1]),[0,1,2,3]);
+ assert.equal(desk.snapshot().dispatch,3);
+ observer.sees=0;g.player.hidden=true;
+ advance(5);assert.ok(desk.wanted);
+ advance(60);assert.equal(desk.wanted,false);assert.equal(calls.length,4)
+});
+test('district boundary cuts off rotating reserves until a new report, active missions and contested areas stay limited',()=>{
+ for(const which of ['border','contested','mission','liberated']){
+  const {g,advance,emit,calls}=pursued(which==='border'||which==='mission'?'occupied':which);
+  if(which==='mission')g.story.roaming=false;
+  emit('ai:sighting',{target:gate.toArray()});
+  advance(5);
+  if(which==='border')g.player.pos.set(-300,0,-500);
+  advance(120);
+  assert.equal(calls.length,which==='mission'||which==='contested'?2:1,which)
+ }
+});
+test('reserves rotate into six slots only after hidden deployment is possible and never recycle captives or carried bodies',async()=>{
+ const {create}=await import('../src/ai/index.js');
+ const {g}=pursued();let disposed=0,retired=0;
+ g.world.MAP={city:true};g.difficulty={enemyHealth:1};
+ g.actors={spawn:()=>({root:{position:new Vector3(),rotation:{y:0}},dispose(){disposed++}})};
+ g.bus.on('city:reserveRetired',()=>retired++);
+ const ai=create(g),A=ai.debug;A.running=true;A.paths={snap:v=>v.clone(),cancel(){}};
+ g.physics.lineOfSight=()=>false;
+ for(let n=0;n<3;n++){
+  assert.equal(ai.respondToReport(gate,n,5,true),2);
+  for(const e of ai.enemies)if(e.alive){
+   e.alive=false;e.state='dead';e.pos.z+=170;A.alive--;
+   A.bodies.push({enemy:e,pos:e.pos,carried:false})
+  }
+ }
+ ai.enemies[0].yielded=true;A.bodies[1].carried=true;
+ const ids=ai.enemies.map(e=>e.id);
+ g.physics.lineOfSight=()=>true;
+ assert.equal(ai.respondToReport(gate,3,5,true),0);assert.equal(disposed,0);
+ g.physics.lineOfSight=()=>false;
+ assert.equal(ai.respondToReport(gate,3,5,true),2);
+ assert.equal(A.alive,2);assert.equal(retired,2);assert.equal(disposed,2);assert.equal(A.bodies.length,4);
+ assert.equal(ai.enemies[0].yielded,true);assert.equal(A.bodies[1].carried,true);
+ assert.deepEqual(ai.enemies.map(e=>e.id).sort(),ids)
+});
+
+test('retiring a reserve removes only that body and its pickup prompts',async()=>{
+ const {createLoot}=await import('../src/player/loot.js'),{createCarry}=await import('../src/player/carry.js');
+ const {g}=fixture();g.THREE={Vector3};let removed=0;
+ g.player.addInteractable=()=>()=>removed++;
+ const loot=createLoot(g,g.player),carry=createCarry(g,g.player);
+ const e={id:'watch-0-0',actor:{rag:{}},type:'rifleman',pos:gate.clone()};
+ for(const enemy of [e,{...e,id:'other'}])g.bus.emit('enemy:killed',{enemy});
+ assert.equal(loot.items.length,2);assert.equal(carry.items.length,2);
+ loot.items[0].off=()=>removed++;
+ g.bus.emit('city:reserveRetired',{enemy:e});
+ assert.equal(removed,2);
+ for(const list of [loot.items,carry.items])assert.deepEqual(list.map(i=>i.enemy.id),['other'])
+});

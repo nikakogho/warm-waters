@@ -4,6 +4,9 @@ const LIFT=.55,PUT=.7,SLOW=.6,BLOCK=['jump','binoculars','throwRock','grenade','
 export function createCarry(ctx,P,move,view){const{THREE,bus,input,physics}=ctx,V=()=>new THREE.Vector3(),items=[],goal=new Float32Array(51),from=new Float32Array(51),lay=new Float32Array(51),mix=new Float32Array(51),b=V(),F=V(),L=V(),u=V(),w=V(),a=V(),v0=V(),sw={x:0,z:0,vx:0,vz:0};
  let cur=null,phase=null,t=0,told=false,yaw=0;
  const pelvis=(i,o)=>o.set(i.rag.p[0],i.rag.p[1],i.rag.p[2]),busy=()=>P.handsBusy||P.blocked||!P.grounded||P.sliding;
+ bus.on('city:reserveRetired',({enemy})=>{
+  for(let k=items.length-1;k>=0;k--)if(items[k].enemy===enemy){items[k].off?.();items.splice(k,1)}
+ });
  bus.on('enemy:killed',({enemy:e})=>{const rag=e?.actor?.rag;if(!rag||items.some(i=>i.enemy===e))return;const i={enemy:e,actor:e.actor,rag,pos:e.pos.clone(),t:0,off:null,rest:false,moved:false};items.push(i);
   i.off=P.addInteractable({kind:'carry',id:e.id,pos:i.pos,radius:1.9,low:2,once:false,hold:.6,text:'Carry the body',deny:e.type==='heavy'?'Too heavy to carry':null,enabled:()=>!P.carrying&&!busy()&&(rag.done||i.t>1.2),onUse:()=>lift(i)})});
  // shoulder pose, relative to the eye: s to the left, y up, z ahead. Belly on the shoulder, legs in front, head behind.

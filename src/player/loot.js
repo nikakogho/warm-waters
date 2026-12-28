@@ -12,6 +12,9 @@ export function createLoot(ctx,P){const{THREE,bus}=ctx,items=[];
  // Takes what fits. Rounds that do not fit stay with the gun; the gun goes once it is empty.
  function take(i,got){const n=ctx.weapons.take(i.weapon,i.n);if(n){i.n-=n;got[i.weapon]=(got[i.weapon]||0)+n}if(i.nade&&ctx.weapons.take('grenade',1)){i.nade=0;got.grenade=(got.grenade||0)+1}if(i.n<=0)drop(i)}
  function tell(got){const t=Object.entries(got).map(([k,n])=>'+'+n+' '+(k==='grenade'?'grenade'+(n>1?'s':''):NAME[k]+' '+(ROUND[k]||'round')+(n>1?'s':'')));if(!t.length)return;ctx.ui?.toast?.(t.join(', '),'info');bus.emit('pickup',{kind:'ammo_loot',id:'body',got,scavenged:true,pos:P.pos.clone()})}
+ bus.on('city:reserveRetired',({enemy})=>{
+  for(let k=items.length-1;k>=0;k--)if(items[k].enemy===enemy){items[k].off?.();items.splice(k,1)}
+ });
  bus.on('enemy:killed',({enemy:e})=>{const L=e?.loot||LOOT[e?.type];if(!L||!e.actor?.rag||e.disarmed||items.some(i=>i.enemy===e))return;items.push({enemy:e,actor:e.actor,weapon:L.weapon,n:L.n,nade:Math.random()<(L.nade||0)?1:0,pos:new THREE.Vector3(),body:new THREE.Vector3(),t:0,off:null})});
  // a man who gave up laid his gun down (ai/surrender.js); it is gone again if he gets it back
  bus.on('enemy:disarmed',({enemy:e,mesh})=>{const L=e.loot||LOOT[e.type];if(L)items.push({enemy:e,actor:e.actor,mesh,weapon:L.weapon,n:L.n,nade:0,pos:mesh.position.clone(),body:mesh.position.clone(),t:0,off:null})});

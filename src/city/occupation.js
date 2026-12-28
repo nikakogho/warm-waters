@@ -40,6 +40,10 @@ export function installOccupation(g){
  // It uses a normal reinforcement slot and shares the camera's reserve.
  let unloading=null;
  const level=()=>Math.ceil(points/20);
+ // Only the post-Stairs city can draw from rotating reserves. The scripted
+ // garrison counts, relief orders and fixed response to reports stay intact.
+ const roaming=()=>g.mission.id==='stairs'&&!!g.story?.roaming;
+ const occupied=id=>roaming()&&g.city.territories?.status?.(id).state==='occupied';
  const influence=id=>clamp(Number(g.city?.progression?.influence?.[id])||0,0,100);
  function file(pos,amount,identified=false){
   if(!pos||g.state!=='playing'||!p.alive)return;
@@ -66,6 +70,7 @@ export function installOccupation(g){
   hit=time;
   const identified=pos.distanceTo(p.pos)<95&&g.physics.lineOfSight(eye.copy(pos).setY(pos.y+1.65),p.eye());
   file(identified?p.pos:pos,25,identified);
+  if(identified)seen=time;
   const life=g.city.life,truck=life?.traffic?.[1];
   if(!unloading&&truck&&!truck.wreck&&!life.sent&&life.markSent&&
     g.mission.id==='stairs'&&g.story.roaming&&truck.mesh.position.distanceToSquared(pos)<65**2){
@@ -136,7 +141,12 @@ export function installOccupation(g){
   inspect();
   // A soldier in contact can refresh a report. An alerted but blinded soldier cannot.
   const observer=ai.enemies.find(e=>e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known);
-  if(observer&&time-seen>=2.5){file(observer.mem.pos,6,true);seen=time}
+  if(observer&&time-seen>=2.5){
+   // A maintained visual fix confirms a pursuit after one radio interval.
+   const sustained=time-seen<3.1&&occupied(districtAt(observer.mem.pos,survey));
+   file(observer.mem.pos,6,true);seen=time;
+   if(sustained)points=Math.max(41,points)
+  }
   if(!cameraOff&&tracked&&tracked===g.vehicles?.mine?.id&&time-readAt>9){
    eye.set(-292.18,g.world.groundAt(-292,-349)+1.15,-349);
    if(eye.distanceToSquared(p.pos)<18**2&&g.physics.lineOfSight(eye,p.eye())){
@@ -177,22 +187,26 @@ export function installOccupation(g){
     g.ui?.toast?.('Patrol leaving the transport','warn')
    }
   }
-  // A tier-three report calls one team. Escalating to lockdown can call another.
-  // Garrison missions can only redirect existing guards. Free roam has a finite reserve.
-  // A liberated neighbourhood can turn away the routine reserve, not the
-  // unit already unloading from a truck or a full military lockdown.
+  // A cold trail, an unseen border crossing or concealment ends the
+  // rotating response. Teams already en route keep their old search target.
   const secured=g.city?.territories?.liberated(district);
-  if(!unloading&&n>=(secured?5:3)&&!cold&&time>=next&&waves<(!secured&&n===5?2:1)){
+  const local=!roaming()||districtAt(p.pos,survey)===district;
+  const pursuit=local&&n>=3&&time-seen<3&&!p.hidden&&occupied(district);
+  const ordinary=waves<(!secured&&n===5?2:1);
+  if(!unloading&&local&&n>=(secured?5:3)&&!cold&&time>=next&&(ordinary||pursuit)){
    next=time+8;
-   const count=ai.respondToReport?.(report,dispatch,n);
-   if(count)waves++;
-   if(count>0){
-    dispatch++;next=time+22;
-    g.ui.toast?.(n===5?'Heavy patrol responding':'Patrol moving to the reported location','warn')
+   const count=ai.respondToReport?.(report,dispatch,n,pursuit);
+   if(count){
+    waves++;next=time+(pursuit?25:22);
+    if(count>0){
+     dispatch=Math.min(3,dispatch+1);
+     g.ui.toast?.(pursuit?'Backup called · Break sight or leave the district':
+      n===5?'Heavy patrol responding':'Patrol moving to the reported location','warn')
+    }
    }
   }
   if(challenged&&time-reported>6&&time-since<2){show(0,'[0] Holster now');return}
-  show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):time-seen<3?'Spotted':'Reported')
+  show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):pursuit?'Spotted · Break sight':time-seen<3?'Spotted':'Reported')
  }
  return {update,inspection,get heat(){return level()},get wanted(){return points>0},
   snapshot:()=>({passes:inspection.snapshot(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
