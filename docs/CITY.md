@@ -6,7 +6,7 @@ Choose **Continue campaign** to keep your city progress. **New campaign** starts
 
 Resume the campaign and get somewhere quiet on foot, outside a job. Pause, choose **Full-scale streets** and confirm the trip to Betlemi. You can return the same way with **Compact city**. Both layouts use the same campaign save. Switching reloads the city and puts you at Betlemi. It keeps your equipment, progress and car damage.
 
-Press **M** to pick Vera. Follow the road through Freedom Square and along Rustaveli, about 2.93 km each way. There is also a branch to the lower funicular station. The street layout uses OpenStreetMap geometry within a limited corridor. Slopes, widths and facades are approximations. The streets beyond the barriers are scenery. Use Compact city for the working funicular, Metro, tower climb and Homecoming. Later mission departures still load separate levels.
+Press **M** to pick Vera. Follow the road through Freedom Square and along Rustaveli, about 2.93 km each way. There is also a branch to the lower funicular station. The street layout uses OpenStreetMap geometry within a limited corridor. Slopes, widths and facades are approximations. The streets beyond the barriers are scenery. Use Compact city for the working funicular, Metro and original tower climb. Later mission departures still load separate levels.
 
 ## Encounters and cars
 
@@ -34,9 +34,19 @@ Visit green ₾ markers on foot when the search has ended. Use **E** at a counte
 - Park within 18 m of the garage and get out to repair. The garage can recover a wreck after the fire goes out.
 - The Vera dealer sells ammunition, attachments and weapons unlocked at levels 3, 4 and 10. Select the weapon you want to modify before visiting.
 
+## A walk through Vera
+
+The five shops in Full-scale streets have open doors. Step inside and face the counter. The Blue Key is the safehouse and the workshop in Vera is the arms dealer.
+
+Open **M** and pin **Nardi with Vano**. Visit from 06:00 to 22:00 while the street is quiet. Face the board between the two players and press **E**. You play the last six ivory stones. Click a move or press its number. A move takes one stone to a lower point, or off the board. A roll larger than the highest occupied point can remove a stone from that point. Use both dice if possible. Doubles give four moves. The first win earns 40 XP. **Esc** leaves the table.
+
+## Homecoming
+
+After The Stairs and all four Roll Call relays, look for Homecoming on the street index. In Full-scale streets, find Nanuli inside the Blue Key. Look down at the ledger, then visit the bakery for the matching receipt. Return to the Blue Key and aim at a page to select it. Look up at the clerk for ordinary service. The compact layout keeps its kitchen and cellar. The two versions share progress.
+
 ## Continue the story
 
-After The Stairs, follow the blue boards in sequence. Hold **E** to depart. Each trip loads its chapter with the intended equipment and difficulty. **Return to city** brings you back with your city inventory. Only completion pays the chapter reward.
+After The Stairs, open **M** and find the gold story star. Approach the street phone on foot and hold **E** to depart. Each trip loads its chapter with the intended equipment and difficulty. **Continue campaign** resumes an interrupted operation. You return to the city ten seconds after victory, or choose **Read results** to stay on that screen. Call the same phone again to pin the next meeting. Only completion pays the chapter reward.
 
 | Departure | Destination |
 | --- | --- |
@@ -44,6 +54,6 @@ After The Stairs, follow the blue boards in sequence. Hold **E** to depart. Each
 | Sololaki courtyard | Nanuli's kitchen |
 | Vera Park | Shelter |
 | Rustaveli office | Dispatch |
-| Mtatsminda substation | TV tower |
+| Lower funicular station (compact layout uses the substation) | TV tower |
 
 Before quitting, break contact, get out of the vehicle and use **Save campaign** in the pause menu. Wait for confirmation. A search can block saving even if the guards are out of sight.

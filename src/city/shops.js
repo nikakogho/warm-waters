@@ -20,7 +20,7 @@ function storefront(g,s){
  a.font='600 45px Warm Sans, sans-serif';const title=inside&&s.id==='arms'?'Workshop':inside&&s.id==='house'?'The blue key':s.label;
  a.fillText(title.toUpperCase(),384,156,702);
  const texture=new T.CanvasTexture(sign);texture.colorSpace=T.SRGBColorSpace;
- const front=new T.PlaneGeometry(4.12,inside?.72:1.03);
+ const front=new T.PlaneGeometry(4.12,inside ? .72 : 1.03);
  front.translate(0,inside?2.85:3.01,inside?2.82:.33);
  const signs=[front];
  if(inside){
@@ -64,7 +64,7 @@ function storefront(g,s){
  const cream='#fff0c7',wood='#825130',ink='#332925';
  if(inside)shopRoom(box,s);
  else box(0,1.15,-1.32,4.04,3.28,.16,ink);
- box(0,.31,inside?-.24:-.66,4,1.37,inside?.55:1.32,wood);
+ box(0,.31,inside?-.24:-.66,4,1.37,inside ? .55 : 1.32,wood);
  box(0,1,-.22,4.12,.09,.62,'#dcab78');
  for(let i=-7;i<=7;i++)box(i*.26,.36,0,.24,1.1,.08,i%2?s.color:wood);
  box(0,.22,.04,4.02,.1,.07,cream);
@@ -118,8 +118,9 @@ export function installShops(g){
  g.bus.on('reset',()=>{
   for(const {site,pos} of stalls)p.addInteractable({
    kind:'shop',id:site.id,pos,once:false,low:true,radius:2.65,text:'Visit '+site.label,
-   enabled:()=> (site.yaw===undefined||insideCounter(site,p.pos))&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&!p.binoculars,
+   enabled:()=> !g.city.home?.atCounter?.(site.id)&&(site.yaw===undefined||insideCounter(site,p.pos))&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&!p.binoculars,
    onUse(){
+    if(g.city.home?.atCounter?.(site.id))return;
     if(!g.canTravel()||g.city.occupation?.wanted){g.ui.toast('Lose your pursuers before trading','warn');return}
     panel.enter(site);
    }

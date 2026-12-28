@@ -31,8 +31,8 @@ export function installCity(g){
  const w=g.world,p=g.player,cp=g.story.checkpoint,show=compass(g);
  const survey=!!w.uptown?.survey;
  const jobs=installJobs(g),life=survey?installSurveyLife(g):installLife(g);
- let homeState,otherLayout;
- const home=survey?{snapshot:()=>homeState,restore:s=>{homeState=s},update(){},target:()=>null}:installHome(g);
+ let otherLayout;
+ const home=installHome(g);
  let contact=null;
  let prior=null,countdown=1,pending=false,started=false;
  const dist=t=>Math.hypot(p.pos.x-t.x,p.pos.z-t.z);
@@ -88,6 +88,8 @@ export function installCity(g){
   const side=g.city.activities?.target(),story=g.city.chapters?.target();
   const extra=side?.prompt?side:story?.prompt?story:null;
   if(extra)return extra;
+  const atHome=g.story.roaming&&g.mission.id==='stairs'&&!jobs.target()&&home.target();
+  if(atHome?.prompt)return atHome;
   const pin=g.city.pin;
   if(pin&&dist(pin)<3)g.city.pin=null;
   if(g.city.pin)return pin;
