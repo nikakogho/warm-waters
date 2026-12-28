@@ -54,6 +54,10 @@ try{
     use(V(x,y,z),4.5,label);
     check(events.length===i+1,'Relay hold failed at '+label)
    }
+   if(g.city.life.alerted){
+    check(!g.city.save(),'Saved during the radio alert');
+    step(36);
+   }
    check(g.city.save(),'City save failed');
    const saved=JSON.parse(localStorage.getItem('ww.city.v1'));
    return {checks,events,pings,bits:J.snapshot().bits,save:saved.jobs.bits,roam:saved.checkpoint.story.roaming,errors:g.errors};
@@ -64,3 +68,4 @@ try{
  assert.equal(report.bits,15);assert.equal(report.save,15);assert.equal(report.roam,true);
  assert.equal(report.pings.length,2);assert.ok(report.events[3].complete);
 }finally{await close()}
+
