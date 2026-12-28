@@ -28,7 +28,7 @@ export function makeSurvey(data){
  // Keep the base 10 m kerb and 15 m paving thresholds on the avenue. Side
  // streets instead have 4.5 m of asphalt and a 5 m pavement on each side.
  const distance=(x,z)=>Math.min(main(x,z),local(x,z)+5.5);
- return {roads,lanes,lines,distance}
+ return {roads,lanes,lines,distance,local}
 }
 function field(roads){
  const bins=new Map();
@@ -84,17 +84,29 @@ function barrier(B,C,a,b,low=false){
  // Lower parapets overlook the park and the public landmarks.
  C.quad('stone',left(a,-.4),left(a,3.6),left(b,3.6),left(b,-.4));
  panel(-.45,.94,L.ashlar,0xc7b8a7);
-
  if(!low)panel(.94,2.96,L.corrugated,0x697262);
 }
 // Split a triangle along a constant-distance isoline. Preserve the common
 // height interpolation and UVs so shoulder and asphalt fit without z-fighting.
-function split(poly,r){
+function split(poly,r,distance){
  const near=[],far=[];
  let a=poly.at(-1);
  for(const b of poly){
   if((a.d<r)!==(b.d<r)){
-   const t=(r-a.d)/(b.d-a.d);
+   let t=(r-a.d)/(b.d-a.d);
+   // A 6 m diagonal can cross the centre of a narrow road before
+   // reaching its other kerb. Straight interpolation of absolute distances
+   // leaves triangular paving spikes on those diagonals. Bisect at the
+   // actual boundary, preserving shared-edge height and the collision grid.
+   if(distance){
+    const x=a.v[0],z=a.v[2],dx=b.v[0]-x,dz=b.v[2]-z;
+    let lo=a.d<r?0:1,hi=1-lo;
+    for(let i=0;i<13;i++){
+     const mid=(lo+hi)*.5;
+     if(distance(x+mid*dx,z+mid*dz)<r)lo=mid;else hi=mid
+    }
+    t=(lo+hi)*.5
+   }
    const p={d:r,v:a.v.map((x,i)=>x+t*(b.v[i]-x))};
    near.push(p);far.push(p)
   }
@@ -109,7 +121,7 @@ const decks=[
  [50,L.grass,0x9ea985]
 ];
 const vistas=[[-780,-583,53],[-777,-503,40],[-1066,-956,104],[-1210,-1440,76],[-1596,-802,49],[-1885,-2259,89]];
-function surface(B,C,poly){
+function surface(B,C,poly,distance){
  function face(a,b,c,d,i){
   const [,layer,color]=decks[i],m=sizeOf(layer);
   B.quad(a,b,c,d,layer,color,{uv:[a[0]/m,-a[2]/m,b[0]/m,-b[2]/m,c[0]/m,-c[2]/m,d[0]/m,-d[2]/m]})
@@ -151,7 +163,7 @@ function surface(B,C,poly){
  if(max<decks[i][0]||i>=2){face(a.v,b.v,c.v,d.v,Math.min(i,2));return}
  for(let tri of [[a,b,c],[a,c,d]]){
   for(let k=i;k<2&&tri.length;k++){
-   const [inner,outer]=split(tri,decks[k][0]);
+   const [inner,outer]=split(tri,decks[k][0],distance);
    piece(inner,k);tri=outer
   }
   piece(tri,2)
@@ -179,6 +191,14 @@ function roadPaint(B,roads,ground){
 export function buildRibbon(G,B,C,mats,scene,data){
  const {roads,lanes,lines,distance}=makeSurvey(data);
  const envelope=tiles(lines);
+ // Flare the outer kerb beside the Kiacheli hairpin. Keep the widening
+ // within the original paved deck so navigation and the boundary stay put.
+ const [tx,tz]=lanes.find(l=>l.label==='Kiacheli').points[3];
+ const kerb=(x,z)=>{
+  const d=distance(x,z);
+  if(d>=15||Math.abs(x-tx)>24||Math.abs(z-tz)>24)return d;
+  return d-2.65*smooth((24-Math.hypot(x-tx,z-tz))/12)*smooth((15-d)/2)
+ };
  const edge=Array.from({length:656},(_,i)=>G.heightAt(-525+i,SEAM));
  const height=(x,z)=>{
   const y=roadHeight(x,z);
@@ -193,7 +213,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
   // interpolates onto the coarse mesh, keeping every shared edge planar.
   const l=Math.floor(x/STEP)*STEP,t=(x-l)/STEP;
   const y=z===SEAM-STEP&&t?height(l,z)*(1-t)+height(l+STEP,z)*t:height(x,z);
-  return {v:[x,y,z],d:distance(x,z)}
+  return {v:[x,y,z],d:kerb(x,z)}
  };
  for(const id of envelope){
   const i=Math.round(id/4096),x=i*STEP,z=(id-i*4096)*STEP;
@@ -202,7 +222,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
   const w=z===SEAM-STEP?1:STEP;
   for(let j=x;j<x+STEP;j+=w){
    const a=vertex(j,z+STEP),b=vertex(j+w,z+STEP),c=vertex(j+w,z),d=vertex(j,z);
-   surface(B,C,[a,b,c,d])
+   surface(B,C,[a,b,c,d],kerb)
   }
  }
  // Seal the former north and west map boundaries except at Betlemi.
@@ -225,6 +245,6 @@ export function buildRibbon(G,B,C,mats,scene,data){
  roadPaint(B,roads,ground);
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
- return {ground,roads,lanes,lines,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
+ return {ground,roads,lanes,lines,kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
   colliders:[],streetLamps:dressPavement(B,C,roads,distance,ground),footprints:[],update(){}}
 }

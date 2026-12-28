@@ -1,3 +1,4 @@
+import {spanLights} from './span-lights.js';
 import {trim} from './frontage-trim.js';
 // Real footprint shells on the geographic city routes. OSM coordinates are
 // already clipped around the kerbs and authored landmarks by tools/geo/frontage.py.
@@ -55,7 +56,7 @@ function avenue(B,C,geo,height){
 export function buildFrontage(G,B,C,mats,scene,data,uptown){
  const geo=makeSurvey(data),height=(x,z)=>uptown.ground(x,z)??roadHeight(x,z);
  const walls=new Batch({chunk:155,name:'frontage-'}),shell=new Batch({chunk:155,name:'avenue-'});
- let solid=0,fronts=0;
+ let solid=0,fronts=0,planters=0;
  for(const [seed,n,flags,poly] of buildings){
   const ys=poly.map(([x,z])=>height(x,z)),low=Math.min(...ys)-1;
   const y=Math.max(...ys),top=y+3.2*n,color=paint[seed%paint.length],style=n>6?3:seed%3;
@@ -81,6 +82,23 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     });
     if(street){
      fronts++;
+     if(w>5&&seed%3===1&&geo.local(mx,mz)<14){
+      const t=.93/w,px=a+t*(f-a)-.55*dz/width,pz=b+t*(g-b)+.55*dx/width;
+      if(geo.distance(px,pz)>14){
+       B.with(1,()=>{
+        const y=height(px,pz),layer=seed%2?L.flowers:L.ivy;
+        B.cyl(px,y-.09,pz,.204,.58,7,L.terracotta,0xb46742,{r1:.344});
+        B.kind='cutout';
+        for(let j=0;j<3;j++){
+         const angle=j*Math.PI/3,rx=.45*Math.sin(angle),rz=.45*Math.cos(angle);
+         B.card([px-rx,y+.31,pz-rz],[px+rx,y+.31,pz+rz],
+          [px+rx,y+1.06,pz+rz],[px-rx,y+1.06,pz-rz],layer,0xe7e7cf)
+        }
+        B.kind='opaque'
+       });
+       planters++
+      }
+     }
      B.with(1,()=>B.at(mx,floor,mz,-Math.atan2(dz,dx),()=>trim(B,w,floors,bays,seed+i,flags&1,h,style,seed%255)))
     }
    }
@@ -90,8 +108,9 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  }
  for(const m of walls.build(scene,mats))m.material=mats.farWall;
  const trees=avenue(shell,C,geo,height);
+ const suspended=spanLights(shell,height,uptown.streetLamps??[]);
  shell.build(scene,mats);
  uptown.footprintsSurvey=buildings;
- uptown.frontage={blocks:buildings.length,solid,fronts,trees};
+ uptown.frontage={blocks:buildings.length,solid,fronts,trees,suspended,planters};
  return uptown.frontage
 }
