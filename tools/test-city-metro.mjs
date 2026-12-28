@@ -34,6 +34,7 @@ try{
     I.set('forward',true);step(1.01);I.clear();P.pitch=.02;step(.3);
    }
    check(P.promptText?.toLowerCase().includes(destination.en.toLowerCase()),'station prompt missing');
+   check(g.canTravel(),'departure blocked at '+m.stops[i].en);
    I.set('interact',true);step(.8);I.clear();step(6.2);
    check(m.phase==='wait','platform');
    take(2*i+1);const time=g.time;

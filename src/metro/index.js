@@ -57,7 +57,9 @@ export function installMetro(ctx){
  // Each surveyed door has a street-facing normal. Compact stops face east.
  const stops=line.map((s,i)=>{
   const door=city&&ctx.world.uptown.survey?portals[i]:null;
-  const [sx,sz]=door?pointAt(door,.55):city?[-312,i?-400:-321]:s.at;
+  // The compact parliament post at -407 and its relief at -382 have
+  // a 10 m no-travel radius. Keep both the sign and exit between them.
+  const [sx,sz]=door?pointAt(door,.55):city?[-312,i?-394:-321]:s.at;
   const pos=new T.Vector3(sx,city||i===a?ctx.world.groundAt(sx,sz):0,sz);
   if(door)doorSign(ctx.scene,door,ctx.world.groundAt(door.x,door.z),s);
   else if(city||i===a){
