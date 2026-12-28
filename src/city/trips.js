@@ -12,12 +12,22 @@ export const trips=[
 export const tripKey=id=>'warm-water-trip-checkpoint:'+id;
 export const cityKey='ww.city.v1';
 export const nextTrip=(s={})=>trips.find(t=>!s?.done?.includes(t.id));
+export function fieldTrip(save){
+ const next=nextTrip(save?.chapters);
+ return next&&save?.mission==='stairs'&&save.checkpoint?.story?.roaming&&save.chapters?.away===next.id?next:null
+}
+export function departureURL(url,id,difficulty){
+ const out=new URL(url),q=out.searchParams;
+ for(const k of ['city','cityNew','auto','entrance','survey'])q.delete(k);
+ q.set('mission',id);q.set('trip',id);q.set('diff',difficulty);
+ return out
+}
 export function tripLaunch(search,store){
  const q=new URLSearchParams(search),id=q.get('trip');
  if(!id||q.get('mission')!==id||!trips.some(t=>t.id===id))return null;
  try{
   const save=JSON.parse(store.getItem(cityKey));
-  if(save?.chapters?.away!==id||nextTrip(save.chapters)?.id!==id||save.mission!=='stairs'||!save.checkpoint?.story?.roaming)return null;
+  if(fieldTrip(save)?.id!==id)return null;
   let from;try{from=JSON.parse(store.getItem(tripKey(id)))}catch{/* damaged field save, start the operation over */}
   return {mission:id,difficulty:save.difficulty,trip:id,from:from?.mission===id&&from.difficulty===save.difficulty?from:null}
  }catch{return null}

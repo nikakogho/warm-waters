@@ -1,7 +1,7 @@
 // Full-screen states: loading, menu, missions (only when there is a choice), difficulty, settings, controls, credits, pause, papers, death, results.
 import {trackTripConduct} from '../city/conduct.js';
 import {launch} from '../core/launch.js';
-import {nextTrip,tripName,returnTrip} from '../city/trips.js';
+import {nextTrip,tripName,returnTrip,trips,fieldTrip,departureURL} from '../city/trips.js';
 import {citySave,openCampaign,exitCampaign} from './campaign.js';
 import {fieldGuide} from './guide.js';
 import{h,ka}from'./dom.js';import{QUALITIES}from'./settings.js';import{DIFFICULTY}from'../core/difficulty.js';import{lettering,facadeHead,poster,domesArt}from'./ornament.js';import{FLAGS}from'../story/results.js';import{visible,missionOf,textOf}from'../missions/index.js';
@@ -53,6 +53,7 @@ export function createScreens(ctx,root,store,story){
   return recorded
  }
  function backToCity(){
+  if(ctx.recorder?.busy){ctx.ui?.toast?.('Wait for the recording to finish saving','warn');return}
   if(!recordTrip(ctx.state==='complete'))return;
   const save=citySave();if(!save)return;
   const url=new URL(location.href);url.searchParams.delete('trip');
@@ -62,6 +63,22 @@ export function createScreens(ctx,root,store,story){
   location.replace(url)
  }
  const returnButton=()=>btn('Return to city','ქალაქში დაბრუნება',backToCity,'primary');
+ // Only the campaign result returns automatically. Opening credits cancels this
+ // screen's timers through show(). Give the player time to read the full ledger.
+ const finishTrip=()=>{
+  const leave=returnButton();
+  if(!recorded)return leave;
+  let remaining=10;
+  const review=btn('Read results',null,()=>{clearInterval(timer);leave.firstChild.textContent='Return to city';review.remove();leave.focus()});
+  const paint=()=>leave.firstChild.textContent=ctx.recorder?.busy?'Saving recording…':'Return to city · '+remaining+'s';
+  const timer=setInterval(()=>{
+   if(ctx.recorder?.busy){paint();return}
+   if(--remaining===0){clearInterval(timer);backToCity();return}
+   paint()
+  },1000);
+  timers.push(timer);paint();
+  return [leave,review]
+ };
  const toMenu=()=>{if(inCity())return exitCampaign();ctx.reset();ctx.setState('menu')};
  const retryCity=()=>{ctx.city.reloading=true;openCampaign(citySave()||{mission:'baths',difficulty:ctx.difficultyId})};
  const layoutBtn=()=>{
@@ -94,7 +111,11 @@ export function createScreens(ctx,root,store,story){
  const chapter=s=>!s.checkpoint?.story?.roaming?missionOf(s.mission).title:
   s.mission==='baths'?'Betlemi rendezvous':nextTrip(s.chapters)?tripName(nextTrip(s.chapters)):s.jobs?.bits!==15?'Roll call':s.home?.phase===5?'Free roam':'Homecoming';
  const campaignButtons=s=>s?[
-  btn(['Continue campaign',h('small',{},chapter(s)+' · '+diffName(s.difficulty))],'გაგრძელება',()=>openCampaign(s),'primary'),
+  btn(['Continue campaign',h('small',{},chapter(s)+' · '+diffName(s.difficulty))],'გაგრძელება',()=>{
+   const t=fieldTrip(s);
+   if(t)return location.replace(departureURL(location.href,t.id,s.difficulty));
+   openCampaign(s)
+  },'primary'),
   confirmBtn('New campaign','დაწყება','Replace save? Press again',newCity)
  ]:btn(['New campaign',h('small',{},'Old Tbilisi to Mtatsminda')],'დაწყება',newCity,'primary');
  const quitBtn=label=>!!window.desktop?.quit&&confirmBtn(label,'გასვლა','Quit? Press again',()=>window.desktop.quit());
@@ -106,8 +127,15 @@ export function createScreens(ctx,root,store,story){
  const ON=[[true,'On'],[false,'Off']];
  const choice=(label,key,opts=ON,val=ctx.settings[key],put=v=>store.set(key,v))=>h('div',{class:'row pick',role:'radiogroup','aria-label':label},h('span',{},label),h('div',{class:'seg'},opts.map(([v,t])=>{const i=h('input',{type:'radio',name:'set-'+key,value:String(v),checked:val===v,onchange:()=>{click();put(v)}});return h('label',{},i,h('span',{},t))})));
  const S={
-  loading:()=>{const bar=h('i'),msg=h('p',{class:'msg',role:'status'},'Loading'),tip=h('p',{class:'tip'});const tips=story.loadingTips||[];let n=Math.floor(Math.random()*tips.length);const next=()=>{tip.textContent=tips[n++%tips.length]||''};next();timers.push(setInterval(next,7000));
-   const e=h('div',{class:'screen loading'},h('div',{class:'art',html:poster()}),h('div',{class:'plate'},logo(),h('div',{class:'bar',role:'progressbar','aria-label':'Loading'},bar),msg,tip));e.bar=bar;e.msg=msg;return e},
+  loading:()=>{const bar=h('i'),msg=h('p',{class:'msg',role:'status'},'Loading'),tip=h('p',{class:'tip'});const q=new URLSearchParams(location.search);
+   const arrival=q.get('city')==='1'&&q.get('cityNew')!=='1'&&citySave()?.chapters?.pending;
+   const stop=trips.find(t=>t.id===(trip||arrival));
+   const info=stop&&textOf(missionOf(stop.id)).mission;
+   const tips=stop?[trip?info.brief:stop.label]:story.loadingTips||[];let n=Math.floor(Math.random()*tips.length);const next=()=>{tip.textContent=tips[n++%tips.length]||''};next();timers.push(setInterval(next,7000));
+   const e=h('div',{class:'screen loading'},h('div',{class:'art',html:poster()}),h('div',{class:'plate'},stop?[
+    ka(stop.ka),h('h2',{},trip?tripName(stop):'Back in Tbilisi'),
+    h('p',{},trip?info.time+'  ·  '+info.place:tripName(stop)+' complete')
+   ]:logo(),h('div',{class:'bar',role:'progressbar','aria-label':'Loading'},bar),msg,tip));e.bar=bar;e.msg=msg;return e},
   menu:()=>{const s=CP()?.latest(),city=citySave(),many=visible().length>1;return h('div',{class:'screen left'},facade('',logo(),h('nav',{class:'items scroll','aria-label':'Main menu'},campaignButtons(city),
      !!s&&btn(['Continue mission',h('small',{},`${many?missionOf(s.mission).title+', ':''}${diffName(s.difficulty)}, ${mmss(s.story.time)}`)],'გაგრძელება',()=>load(s),'replay'),btn('Start the mission','მისიები',choose,s?'':'replay'),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),btn('Credits','ავტორები',()=>show('credits')),quitBtn('Quit')),h('div',{class:'domes',html:domesArt()})),
     h('aside',{class:'dateline'},h('p',{class:'when'},D().mission?.time||'05:40'),h('p',{class:'where'},D().mission?.place||'Abanotubani, Tbilisi'),h('p',{class:'tag'},D().tagline||'')))},
@@ -168,7 +196,7 @@ export function createScreens(ctx,root,store,story){
    const rows=[['Time',mmss(s.time??ctx.time-(s.startTime||0))],['Difficulty',diffName(ctx.difficultyId)],['Soldiers defeated',s.kills||0],['Without a sound',s.stealthKills||0],...s.spared?[['Spared',s.spared]]:[],['Headshots',s.headshots||0],['Accuracy',acc],['Times spotted',s.detected||0],['Alarms sounded',s.alarms||0],...(s.captivesTotal??m.cages?.length)?[['Neighbours freed',of(s.captives,s.captivesTotal??m.cages?.length)]]:[],['Papers found',of(s.intel,s.intelTotal??m.intel?.length)]];
    return h('div',{class:'screen left results'},facade('ledger',heading(...(ctx.mission.won||[`${ctx.mission.title}: done`])),
     h('div',{class:'cols'},h('div',{class:'rank'},h('div',{class:'seal'},h('span',{},r)),nb.rank&&h('em',{},'New best rank'),h('h3',{},s.rankTitle||''),h('p',{},s.rankText||''),goals(nb.goals,false)),h('dl',{class:'stats'},rows.map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},k==='Time'&&nb.time&&h('em',{},'New best'),String(v)))))),
-    h('nav',{class:'items across','aria-label':'After the mission'},trip?returnButton():next&&btn('Next mission','შემდეგი მისია',()=>{picked=next.id;start(ctx.difficultyId||'rebel')},'primary'),!trip&&btn('Play again','თავიდან',()=>show('difficulty'),next?'':'primary'),btn('Credits','ავტორები',()=>show('credits')),!trip&&btn('Main menu','მენიუ',toMenu))))}};
+    h('nav',{class:'items across','aria-label':'After the mission'},trip?finishTrip():next&&btn('Next mission','შემდეგი მისია',()=>{picked=next.id;start(ctx.difficultyId||'rebel')},'primary'),!trip&&btn('Play again','თავიდან',()=>show('difficulty'),next?'':'primary'),btn('Credits','ავტორები',()=>show('credits')),!trip&&btn('Main menu','მენიუ',toMenu))))}};
  const BASE=new Set(['loading','menu','pause','dead','complete']);
  function show(n){timers.forEach(clearInterval);timers=[];root.classList.toggle('menu-open',!!n&&n!=='loading');cur?.remove();cur=null;name=n;if(!n){el.classList.remove('on');document.activeElement?.blur?.();return}
   if(BASE.has(n)){base=n;picked=null;campaign=false}cur=S[n]();cur.dataset.name=n;el.classList.add('on');el.append(cur);

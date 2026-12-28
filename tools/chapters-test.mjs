@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {trips,nextTrip,tripName,tripLaunch,returnTrip,cityKey,tripKey} from '../src/city/trips.js';
+import {trips,nextTrip,tripName,tripLaunch,fieldTrip,departureURL,returnTrip,cityKey,tripKey} from '../src/city/trips.js';
 
 function profile(){
  const map=new Map(),storage={getItem:k=>map.get(k)??null,setItem:(k,v)=>map.set(k,v)};
@@ -37,4 +37,18 @@ test('abandoning a chapter does not pay out or alias chapter replay saves',()=>{
  assert.equal(tripLaunch(query('winter'),storage).from.test,42);
  assert.equal(returnTrip('winter',false,storage),true);
  assert.deepEqual(read().chapters,{away:null,done:[]})
+});
+
+test('continue resumes a live trip and drops city-only URL flags',()=>{
+ const {storage,save,put,read}=profile();
+ save.survey=true;save.chapters.away='winter';put();
+ const t=fieldTrip(save);
+ const url=departureURL('http://localhost/?city=1&cityNew=1&auto=1&survey=1&entrance=street&hold=1',t.id,save.difficulty);
+ assert.deepEqual(Object.fromEntries(url.searchParams),{hold:'1',mission:'winter',trip:'winter',diff:'rebel'});
+ assert.equal(tripLaunch(url.search,storage).trip,t.id);
+ assert.equal(fieldTrip({...save,mission:'baths'}),null);
+ assert.equal(fieldTrip({...save,chapters:{away:'mast',done:[]}}),null);
+ assert.ok(returnTrip('winter',true,storage));
+ assert.equal(fieldTrip(read()),null);
+ assert.equal(read().survey,true)
 });

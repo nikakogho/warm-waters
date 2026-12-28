@@ -1,5 +1,5 @@
 import * as T from 'three';
-import {trips,nextTrip,tripName,tripKey} from './trips.js';
+import {trips,tripName,tripKey,departureURL} from './trips.js';
 
 // Blue route boards are physical rendezvous points, each with a short hold to
 // keep a passing driver or a player trying to open a door from leaving town.
@@ -42,10 +42,7 @@ export function installChapters(g){
    away=null;g.ui.toast('Wait for the search to end before leaving','warn');return
   }
   g.city.reloading=true;
-  const url=new URL(location.href),q=url.searchParams;
-  q.delete('city');q.delete('cityNew');q.delete('auto');q.delete('entrance');
-  q.set('mission',t.id);q.set('trip',t.id);q.set('diff',g.difficultyId);
-  location.replace(url)
+  location.replace(departureURL(location.href,t.id,g.difficultyId))
  }
  g.bus.on('reset',()=>{
   for(const t of boards)g.player.addInteractable({

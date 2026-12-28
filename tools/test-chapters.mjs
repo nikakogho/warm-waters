@@ -67,8 +67,16 @@ try{
   g.setState('complete');
   const btn=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Return to city'));
   if(!btn)throw Error('Missing victory exit');
-  setTimeout(()=>btn.click(),0)
+  if(!btn.textContent.includes('10s'))throw Error('Missing campaign return timer')
  });
+ const returning=p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:25000});
+ if(!survey){
+  await p.getByRole('button',{name:'Read results'}).click();
+  const btn=p.getByRole('button',{name:/Return to city/});
+  assert.ok(!(await btn.innerText()).includes('10s'));
+  await btn.click()
+ }
+ await returning;
  await ready('stairs');
  const after=await p.evaluate(()=>{
   const g=window.__game;
