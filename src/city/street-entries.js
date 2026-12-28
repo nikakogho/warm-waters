@@ -124,7 +124,10 @@ function entry(B,id){
  B.box(-.494,1.325,-3.076,.304,.39,.014,L.cloth,0xf1e3ba);
  B.box(-.494,1.634,-3.064,.228,.024,.014,L.metal,0x412f24);
  for(let k=0;k<5;k++)B.box(-.494,1.417+.036*k,-3.064,k===2?.17:.225,.009,.014,L.metal,iron);
- B.box(0,2.375,-3.136,2.26,.16,.18,finish,oak);
+ // The adjacent market canopy reaches 37 cm inside the back wall.
+ // Seat its edge behind the park service lintel, above head clearance.
+ if(park)B.box(0,2.32,-3.125,4.4,.5,.55,L.concrete,0x887e72,{skip:''});
+ else B.box(0,2.375,-3.136,2.26,.16,.18,finish,oak,{skip:''});
  B.box(0,3.07,-2.14,.95,.105,.275,L.metal,iron,{skip:''});
  B.box(0,3.03,-2.14,.86,.07,.2,L.cloth,0xffd381,{em:1,skip:''});
  if(!park){

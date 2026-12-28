@@ -77,3 +77,26 @@ test('full campaign gate logic guards against accidental launches and an interru
   restore();step(-2.34);step(-2.39);assert.equal(urls.length,count+1)
  }
 });
+
+test('gate ceilings close the sky and the Vera lintel covers the storefront canopy edge',async()=>{
+ const {Mesh,Raycaster}=await import('three');
+ const {Batch}=await import('../src/world/batch.js');
+ const {streetEntries}=await import('../src/city/street-entries.js');
+ const B=new Batch();
+ streetEntries(B,u);
+ const walls=[...B.b.values()].map(buffer=>new Mesh(B.geometry(buffer)));
+ for(const id of covered){
+  const {at,y}=landing(u,id);
+  const pos=(a,z,h)=>{const [x,b]=at(a,z);return new Vector3(x,h+y,b)};
+  for(const depth of [-1.64,-2.63]){
+   const up=new Raycaster(pos(0,depth,1.6),new Vector3(0,1,0),0,2);
+   assert.ok(up.intersectObjects(walls).length,id)
+  }
+  if(id!=='vera')continue;
+  for(let i=-20;i<=20;i++)for(let j=0;j<6;j++){
+   const origin=pos(0,-.3,1.6),end=pos(i*.1,-2.95,2.38+j*.04);
+   const ray=new Raycaster(origin,end.clone().sub(origin).normalize(),0,origin.distanceTo(end));
+   assert.ok(ray.intersectObjects(walls).length,'Canopy exposed above gate')
+  }
+ }
+});
