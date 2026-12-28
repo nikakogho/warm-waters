@@ -80,3 +80,36 @@ test('a stationary occupied minibus stops the column, then takes impact damage i
  assert.ok(impact>0&&apc.health<apc.max);assert.ok(body.vel.dot(apc.dir)>0);
  assert.ok(pos.distanceTo(apc.mesh.position)>=6.099)
 });
+
+test('post relief truck brakes, saves a partial load, honours the passenger list on destruction',()=>{
+ const {life,run,pos}=setup();
+ pos.set(-400,0,-200);
+ const t=life.transport,site={x:-308,z:-407};
+ const pair=[{id:'post-parliament',type:'rifleman'},{id:'post-parliament-foot',type:'rifleman'}];
+ assert.ok(t.canReach(site));assert.equal(t.canReach({x:-411,z:-309}),false);
+ assert.ok(t.dispatch(site,pair));assert.ok(life.sent);
+ assert.equal(t.dispatch(site,pair),false);
+ assert.equal(t.release(pair[0].id),false);
+ for(let i=0;i<54&&!t.arrived;i++)run(1);
+ assert.ok(t.arrived);assert.equal(t.truck.speed,0);
+ assert.ok(t.truck.mesh.position.distanceTo(new Vector3(site.x,0,site.z))<16);
+ assert.ok(t.release(pair[0].id));assert.equal(t.release(pair[0].id),false);
+ const data=life.snapshot(),other=setup();other.life.restore(JSON.parse(JSON.stringify(data)));
+ const next=other.life.transport;
+ assert.ok(next.arrived);assert.deepEqual(next.manifest,pair.slice(1));
+ other.bus.emit('explosion',{by:'player',radius:7,pos:next.truck.mesh.position.clone()});
+ assert.ok(next.destroyed);assert.equal(next.arrived,false);
+ assert.deepEqual(next.manifest,pair.slice(1));assert.equal(next.release(pair[1].id),false);
+ next.cancel();assert.equal(next.manifest.length,0);assert.equal(next.dispatch(site,pair),false);
+});
+test('blocked truck leaves after 12s with troops still inside, returns on following lap',()=>{
+ const {life,run,pos}=setup();pos.set(-400,0,-200);
+ const t=life.transport,site={x:-308,z:-407};
+ assert.ok(t.dispatch(site,[{id:'post-parliament',type:'rifleman'}]));
+ t.truck.s=t.stop;t.truck.speed=0;
+ run(.4);assert.ok(t.arrived);
+ run(15);assert.ok(!t.arrived&&t.truck.speed>0);assert.equal(t.manifest.length,1);
+ for(let j=0;j<60&&!t.arrived;j++)run(1);
+ assert.ok(t.arrived);assert.ok(t.release('post-parliament'));
+ assert.equal(life.sent,false);run(4);assert.ok(t.truck.speed>0)
+});
