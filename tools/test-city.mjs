@@ -58,6 +58,9 @@ try{
    }
    pts.push(road.at(-1));
    let next=0,since=0,top=0;
+   // Sample the complete renderer with a one-pixel readback as a GPU fence.
+   // These sparse synchronous costs include shader compilation, not real FPS.
+   const samples=[],gl=render?g.renderer.getContext():null,pixel=new Uint8Array(4);
    const distance=([x,z])=>Math.hypot(x-body.pos.x,z-body.pos.z);
    for(let frame=0;frame<pts.length*15;frame++){
     check(V.mine===k&&P.alive&&g.state==='playing','lost driver');
@@ -71,9 +74,20 @@ try{
     I.set('left',turn>.02);I.set('right',turn<-.02);
     I.set('forward',body.fwd<speed);I.set('back',body.fwd>speed+.65);
     check(++since<90,'stuck driving toward '+[x,z]);
-    tick();sample();if(render&&frame%60===0){original.call(g,dt);report.frames=(report.frames||0)+1}top=Math.max(top,body.speed);
+    tick();sample();top=Math.max(top,body.speed);
+    if(gl&&frame%60===0){
+     const before=performance.now();
+     original.call(g,dt);
+     gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pixel);
+     samples.push({ms:+(performance.now()-before).toFixed(2),at:xy(body.pos)})
+    }
    }
    I.clear();I.set('jump',true);wait(1.3);I.clear();
+   if(samples.length){
+    samples.sort((a,b)=>a.ms-b.ms);
+    const quantile=q=>samples[Math.floor((samples.length-1)*q)].ms;
+    report.render={count:samples.length,median:quantile(.5),p95:quantile(.95),worst:samples.at(-1)}
+   }
    report.drive={from:xy(start),to:xy(body.pos),peak:+top.toFixed(1),hp:k.health,flips:body.flips};
    check(body.pos.x<-260&&distance(pts.at(-1))<5&&!body.flips&&body.speed<1,'failed arrival');
    I.tap('interact');wait(.6);
