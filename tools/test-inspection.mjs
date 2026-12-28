@@ -3,10 +3,7 @@
 // gunfire probe tools/test-convoy.mjs exercises the ballistic half separately.
 import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
-import {writeFileSync} from 'node:fs';
-import {join} from 'node:path';
-import {tmpdir} from 'node:os';
-const {app,p,close}=await open({page:'?city=1&mission=stairs&survey=1&auto=1&hold=1',tag:'posts',args:['--ww-hidden','--mute-audio']});
+const {p,close}=await open({page:'?city=1&mission=stairs&survey=1&auto=1&hold=1',tag:'posts',args:['--ww-hidden','--mute-audio']});
 try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:220000,polling:150});
  const result=await p.evaluate(()=>{
@@ -38,7 +35,8 @@ try{
    g.city.weather.advance(15);step(2);
    const truck=L.traffic[1],q=truck.mesh.position;
    truck.stop=6;truck.speed=0;
-   P.teleport(point(q.x+truck.dir.z*7,q.z-truck.dir.x*7,.1));
+   const watch=point(q.x+truck.dir.z*7,q.z-truck.dir.x*7,.1),rear=q.clone().addScaledVector(truck.dir,-4);
+   P.teleport(watch,Math.atan2(watch.x-rear.x,watch.z-rear.z));P.pitch=-.1;
    g.bus.emit('city:convoyHit',{pos:q.clone(),by:'player',id:truck.id,health:truck.health});
    step(2.55);
    const deployed=g.ai.enemies.filter(e=>team[0]?.includes(e.id));
@@ -47,8 +45,6 @@ try{
   }finally{I.clear();g.render=draw;draw(0)}
  });
  console.log(JSON.stringify(result));
- const img=await app.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).toJPEG(86).toString('base64'));
- if(img)writeFileSync(join(tmpdir(),'ww-posts2.jpg'),Buffer.from(img,'base64'));
  assert.deepEqual(result.errors,[]);
  assert.equal(result.posts,10);assert.ok(result.entered&&result.roaming);
  assert.deepEqual(result.events,['ordered','cleared']);assert.ok(result.shift.length>=8);
