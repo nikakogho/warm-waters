@@ -86,3 +86,46 @@ test('public cars, blocked sight and turning back do not initiate a chase',()=>{
  g.physics.lineOfSight=()=>true;step(24,3);step(37,-4);
  assert.deepEqual(events,['ordered','withdrawn']);assert.equal(desk.heat,0)
 });
+
+function transport(){
+ const f=fixture(),{g,ai,desk}=f;
+ const loc=new Vector3(-300,10,-383);
+ const truck={mesh:{position:loc},i:1,dir:new Vector3(0,0,-1),stop:6,speed:0,half:3.5};
+ const escort={mesh:{position:new Vector3(-300,10,-408)},i:0,half:3.5};
+ const life=g.city.life={traffic:[escort,truck],sent:false,markSent(){this.sent=true}};
+ g.vehicles.mine=null;
+ g.player.pos.set(-294,10,-394);
+ const at=g.player.pos.clone();
+ const orders=[];
+ g.bus.on('city:unloaded',r=>orders.push(r));
+ const hit=()=>g.bus.emit('city:convoyHit',{pos:loc.clone(),by:'player'});
+ const tick=n=>{for(let i=0;i<n;i++)desk.update(.1)};
+ const group=()=>ai.enemies.filter(e=>e.id.startsWith('watch-'));
+ return {...f,at,tick,group,life,truck,orders,hit}
+}
+test('transport crew dismounts once, tracks the original report and lands outside the hull',async()=>{
+ const {dismount}=await import('../src/ai/transport-response.js');
+ const {g,at,tick,hit,group,life,orders,desk,truck}=transport();
+ hit();tick(10);assert.equal(group().length,0);
+ g.player.pos.z+=24;tick(8);
+ assert.equal(group().length,2);assert.equal(orders.length,1);
+ assert.deepEqual(orders[0].target,at);assert.equal(life.sent,true);
+ for(const e of group()){
+  assert.ok(e.egress&&e.pos.y>10.8&&e.reinf);
+  for(let i=0;i<45&&e.egress;i++)dismount(e,1/60);
+  assert.ok(!e.egress&&e.state==='search');
+  assert.equal(e.pos.y,10);assert.ok(e.pos.z>truck.mesh.position.z+4)
+ }
+ hit();tick(20);assert.equal(orders.length,1);assert.equal(desk.snapshot().dispatch,1)
+});
+test('crew will not deploy during story, from a moving or destroyed truck, or into another vehicle',()=>{
+ for(const condition of ['story','mobile','destroyed','occupied','spent']){
+  const {g,tick,hit,group,life,orders,truck}=transport();
+  if(condition==='story')g.story.roaming=false;
+  if(condition==='mobile')truck.speed=5;
+  if(condition==='destroyed')truck.wreck=true;
+  if(condition==='occupied')g.vehicles.cars=[{body:{pos:new Vector3(-300,10,-379)}}];
+  if(condition==='spent')life.sent=true;
+  hit();tick(60);assert.equal(group().length,0,condition);assert.equal(orders.length,0,condition)
+ }
+});

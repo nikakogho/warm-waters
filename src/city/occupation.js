@@ -36,6 +36,9 @@ export function installOccupation(g){
  const pressure=Object.fromEntries(districts.map(k=>[k,0]));
  let points=0,time=0,last=-60,check=0,hit=-60,seen=-60,tracked='',plateTime=0,cameraOff=survey;
  let dispatch=0,waves=0,next=0,previous=0,readAt=-60;
+ // A truck hit on the avenue can divert the first response to its crew.
+ // It uses a normal reinforcement slot and shares the camera's reserve.
+ let unloading=null;
  const level=()=>Math.ceil(points/20);
  const influence=id=>clamp(Number(g.city?.progression?.influence?.[id])||0,0,100);
  function file(pos,amount,identified=false){
@@ -62,7 +65,12 @@ export function installOccupation(g){
   if(by!=='player'||!pos||time-hit<1.8)return;
   hit=time;
   const identified=pos.distanceTo(p.pos)<95&&g.physics.lineOfSight(eye.copy(pos).setY(pos.y+1.65),p.eye());
-  file(identified?p.pos:pos,25,identified)
+  file(identified?p.pos:pos,25,identified);
+  const life=g.city.life,truck=life?.traffic?.[1];
+  if(!unloading&&truck&&!truck.wreck&&!life.sent&&life.markSent&&
+    g.mission.id==='stairs'&&g.story.roaming&&truck.mesh.position.distanceToSquared(pos)<65**2){
+   unloading={truck,at:time+1.6,expires:time+4,target:report.clone()}
+  }
  });
  bus.on('city:convoyDown',({by,pos})=>{if(by==='player')file(pos,28)});
  bus.on('city:trafficWreck',({by,pos})=>{
@@ -161,9 +169,17 @@ export function installOccupation(g){
    if(!n){waves=0;g.ui.toast?.('Search ended','good')}
    previous=n
   }
+  if(unloading&&(unloading.truck.wreck||time>unloading.expires||g.city.life?.sent||!n||dispatch>=3))unloading=null;
+  if(unloading&&time>=unloading.at&&time>=next&&!waves&&unloading.truck.speed<=.3){
+   const {truck,target}=unloading;unloading=null;
+   if(ai.unloadTransport?.(truck,target,dispatch)){
+    g.city.life.markSent();dispatch++;waves++;next=time+22;
+    g.ui?.toast?.('Patrol leaving the transport','warn')
+   }
+  }
   // A tier-three report calls one team. Escalating to lockdown can call another.
   // Garrison missions can only redirect existing guards. Free roam has a finite reserve.
-  if(n>=3&&!cold&&time>=next&&waves<(n===5?2:1)){
+  if(!unloading&&n>=3&&!cold&&time>=next&&waves<(n===5?2:1)){
    next=time+8;
    const count=ai.respondToReport?.(report,dispatch,n);
    if(count)waves++;
@@ -178,7 +194,7 @@ export function installOccupation(g){
  return {update,inspection,get heat(){return level()},get wanted(){return points>0},
   snapshot:()=>({passes:inspection.snapshot(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
   restore(s){
-   inspection.restore(s?.passes);inspectionText='';
+   inspection.restore(s?.passes);inspectionText='';unloading=null;
    // Campaign checkpoints are only issued when a search has ended.
    points=time=check=previous=next=waves=0;last=seen=hit=readAt=reported=-60;challenged='';aimReport=false;
    for(const k of districts)pressure[k]=clamp(Number(s?.pressure?.[k])||0,0,3);

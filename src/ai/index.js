@@ -1,3 +1,4 @@
+import {unload,dismount} from './transport-response.js';
 import {Vector3} from 'three';
 import {TYPES,clamp,yawTo,d2,d3,rnd} from './types.js';
 import {Paths} from './paths.js';
@@ -90,6 +91,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    const nearby=A.enemies.filter(e=>e.alive&&e.streetPost&&RANK[e.state]<2&&d3(e.pos,witness.pos)<24);
    if(nearby.length)startSearch(A,pos,nearby)
   },
+  unloadTransport:(truck,report,serial)=>unload(A,truck,report,serial),
   respondToReport(report,serial,level){
    if(!ctx.world.MAP?.city||!A.running||!A.paths||A.enemies.some(e=>e.alive&&e.state==='search'))return 0;
    // Keep scripted garrisons intact. A report can draw a local post away
@@ -175,6 +177,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    for(let i=A.pending.length-1;i>=0;i--)if(A.t>=A.pending[i].t)spawnWave(A.pending[i]);
    let top=0,fighting=false;
    for(let i=0;i<A.enemies.length;i++){const e=A.enemies[i];if(!e.alive){if(e.yielded)yields.tick(e,dt);continue}e.st+=dt;e.stagger-=dt;if(e.busyT>0)e.busyT-=dt;
+    if(e.egress){dismount(e,dt);top=Math.max(top,RANK[e.state]);continue}
     if(e.held){fighting=true;top=2;e.path=null;e.speedWant=0;e.mem.pos.copy(A.P.pos);e.mem.t=A.t;e.faceYaw=yawTo(e.pos,A.P.pos);move(A,e,dt);continue}
     if(e.script&&e.script(e,dt)){if(!e.ghost)move(A,e,dt);continue} // a mission's script has him (winter/finale.js); ghost: it moves him too
     if(e.shoutT>0&&(e.shoutT-=dt)<=0)shout(e);
