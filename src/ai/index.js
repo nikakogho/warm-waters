@@ -67,6 +67,23 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   // a body on somebody's shoulder cannot be found; laid down it counts from its new place. One that was found stays found.
   liftBody(e){const b=bodyOf(e);if(b)b.carried=true;return b},placeBody(e,p){const b=bodyOf(e);if(b){b.carried=false;b.pos.copy(p);b.where=concealed(A,p)}return b},concealed:p=>concealed(A,p),
  alert:'calm',debug:A,
+  // Only called in free roam after the second garrison's objectives are closed.
+  // Reinforcement IDs survive the ordinary checkpoint serializer.
+  dispatchPair(origin,report){
+   if(!ctx.world.MAP?.city||!ctx.story.roaming||ctx.mission.id!=='stairs')return false;
+   const pair=[];
+   for(const i of [-1,1]){
+    const id='avenue-'+i;
+    if(A.enemies.some(e=>e.id===id))continue;
+    const p=A.paths.snap(origin.clone().add(new Vector3(0,0,i*1.2)),new Vector3(),3);
+    if(!p)continue;
+    pair.push(make({id,type:'rifleman',yaw:yawTo(p,report)},p,true))
+   }
+   if(!pair.length)return false;
+   startSearch(A,report,pair);
+   bus.emit('city:patrol',{count:pair.length,pos:origin.clone()});
+   return true
+  },
   raycast:(o,d,m)=>T.raycast(A,o,d,m),damage:(e,i)=>T.damage(A,e,i),kill:(e,i)=>T.kill(A,e,i),explosion:(p,r,d)=>T.explosion(A,p,r,d),
   noise(pos,radius,kind='noise'){hear(A,pos,radius,kind)},takedownTarget:(p,y)=>T.takedownTarget(A,p,y),
   // a fight over his rifle (player/struggle.js): he stands and pushes; won, he is open to a takedown for a moment; lost, he steps back and shoots

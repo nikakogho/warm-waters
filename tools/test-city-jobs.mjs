@@ -63,6 +63,18 @@ try{
    for(let n=0;!cp.quiet(true)&&n<45;n++)step(1);
    check(g.city.save(),'City save failed '+JSON.stringify({quiet:cp.quiet(true),valid:cp.valid(cp.snapshot('district transfer')),life:g.city.life.alerted,alert:ai.alert,ground:P.grounded,guards:ai.enemies.filter(e=>!['post','patrol','return'].includes(e.state)||e.awareness>.2).map(e=>[e.id,e.state,e.awareness])}));
    const saved=JSON.parse(localStorage.getItem('ww.city.v1'));
+   // Stage one speeding offence after the quiet checkpoint. The reserve must
+   // investigate the last reported position, and may only deploy once.
+   const car=g.vehicles.cars.at(-1);
+   car.body.place(V(-300,10.7,-339),0);
+   check(g.vehicles.driver.enter(car),'Staged patrol trial could not enter car');
+   car.body.vel.z=-12;step(.6);
+   const patrol=ai.enemies.filter(e=>e.id.startsWith('avenue-'));
+   check(g.city.life.alerted&&patrol.length===2,'Speed camera did not dispatch the pair');
+   const before=patrol.map(e=>e.pos.clone());
+   step(5);
+   check(patrol.some((e,i)=>e.pos.distanceTo(before[i])>1),'Patrol failed to move');
+   check(ai.enemies.filter(e=>e.id.startsWith('avenue-')).length===2,'Repeated dispatch');
    return {checks,events,pings,bits:J.snapshot().bits,save:saved.jobs.bits,roam:saved.checkpoint.story.roaming,errors:g.errors};
   }finally{g.render=draw;ai.update=tick}
  });

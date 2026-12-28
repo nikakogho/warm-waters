@@ -35,7 +35,7 @@ export function installCity(g){
   for(const id of prior.cut)w.setAlarmDisabled(id);
  }
  function save(){
-  if(!started||life.alerted||!cp.quiet(true))return false;
+  if(!started||g.metro?.active||life.alerted||!cp.quiet(true))return false;
   try{
    const checkpoint=cp.snapshot('district transfer');
    if(!cp.valid(checkpoint))return false;
@@ -97,7 +97,7 @@ export function installCity(g){
     contact.setWeaponVisible?.(false);contact.play('idle')
    }
    const at=contact.root.position;
-   contact.root.rotation.y=Math.atan2(p.pos.x-at.x,p.pos.z-at.z)
+   contact.root.rotation.y=Math.atan2(at.x-p.pos.x,at.z-p.pos.z)
   }
   if(g.input.pressed('interact')&&beginStairs())return;
   if((countdown-=dt)<=0&&!save())countdown=pending?1:5

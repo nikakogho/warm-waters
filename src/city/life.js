@@ -80,6 +80,7 @@ export function installLife(g){
  });
  const apc=traffic[0].mesh,turret=turretOf(apc);
  const walkers=Array.from({length:12},(_,i)=>({x:-300+(i%2?9.33:-9.33),phase:(i*31)%380,actor:null}));
+ let sent=false;
  let distance=58,speed=8,alert=0,cooldown=0,fire=0,burst=0,cameraOff=false,turretOff=false,panic=0;
  const toast=(text,mood)=>g.ui?.toast?.(text,mood);
  const led=()=>{post.material.emissive.setHex(cameraOff?0:0xff2104);post.material.color.setHex(cameraOff?0x292d2b:0xff340e)};
@@ -87,6 +88,19 @@ export function installLife(g){
  function disable(){
   if(cameraOff)return;
   cameraOff=true;led();toast('Rustaveli camera offline','good');bus.emit('city:cameraOff',{pos:base.clone()})
+ }
+ // One reserve pair for the boulevard. Only a witnessed vehicle offence
+ // calls them out. They investigate the report, not the player's live position.
+ function reportCar(){
+  alarm();
+  if(sent||g.mission?.id!=='stairs'||!g.story?.roaming)return;
+  for(const [x,z] of [[-322,-367],[-279,-367],[-287,-405],[-316,-308]]){
+   const point=at(x,z);
+   if(point.distanceToSquared(P.pos)<22**2||g.physics.lineOfSight(P.eye(),point.clone().add(V(0,1.6,0))))continue;
+   if(g.ai.dispatchPair(point,P.pos.clone())){
+    sent=true;toast('Two soldiers are checking the road','warn');break
+   }
+  }
  }
  function alarm(){
   if(turretOff)return;
@@ -151,7 +165,7 @@ export function installLife(g){
     const normal=along<across?a.dir.clone().multiplyScalar(Math.sign(forward)||1):V(a.dir.z,0,-a.dir.x).multiplyScalar(Math.sign(side)||1);
     if(car){
      const v=car.vel.dot(normal);
-     if(v< -6){g.vehicles.damage(mine,(-v-5)*6);alarm()}
+     if(v< -6){g.vehicles.damage(mine,(-v-5)*6);reportCar()}
      if(v<0)car.vel.addScaledVector(normal,-1.18*v);
      car.pos.addScaledVector(normal,Math.min(.2,across,along));car.wake()
     }else if(P.mode==='walk'){
@@ -161,7 +175,7 @@ export function installLife(g){
    if(!cameraOff){
     const d=P.pos.distanceToSquared(base);
     if(d<42**2&&cooldown<=0&&!alert){toast('Camera ahead   ·   Keep below 30 km/h or cut power at the striped barrier','warn');cooldown=24}
-    if(car&&car.speed>30/3.6&&d<18**2&&g.physics.lineOfSight(panel,P.eye()))alarm()
+    if(car&&car.speed>30/3.6&&d<18**2&&g.physics.lineOfSight(panel,P.eye()))reportCar()
    }
   }
   speed=clamp(limit,speed-16*dt,speed+3*dt);
@@ -182,10 +196,10 @@ export function installLife(g){
   burst=(burst+1)%4;fire=burst?.14:1.55
  }
  place();
- return {update,get alerted(){return alert>0},snapshot:()=>({cameraOff,turretOff,alert,distance,phases:walkers.map(w=>w.phase)}),
+ return {update,get alerted(){return alert>0},snapshot:()=>({cameraOff,turretOff,sent,alert,distance,phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
-   cameraOff=s.cameraOff===true;turretOff=s.turretOff===true;led();
+   sent=s.sent===true;cameraOff=s.cameraOff===true;turretOff=s.turretOff===true;led();
    alert=!turretOff&&Number.isFinite(s.alert)?clamp(s.alert,0,35):0;fire=1.4;
    if(Number.isFinite(s.distance))distance=clamp(s.distance,0,road.length);
    walkers.forEach((w,i)=>{if(Number.isFinite(s.phases?.[i]))w.phase=clamp(s.phases[i],0,380)});
