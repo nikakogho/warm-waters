@@ -1,7 +1,8 @@
 // The travel simulation owns the camera and inputs only while on the platform
 // or train. Keep the outdoor mission intact until a transfer is confirmed.
 import * as T from 'three';
-import {sign,railway} from './railway.js';
+import {portals,pointAt} from './entrances.js';
+import {sign,doorSign,railway} from './railway.js';
 import {missionOf} from '../missions/index.js';
 
 const line=[
@@ -53,19 +54,19 @@ export function installMetro(ctx){
  if(a<0||!ctx.player.addInteractable||!ctx.world.groundAt||!missionOf(line[1-a].id)||!ctx.world.isReal)return;
  if(city&&!ctx.world.uptown)return;
  const {input:I,player:P,renderer:R}=ctx;
- // Compressed campaign boulevard, west sidewalk. Cache each direction
- // separately so the names on the platforms match on repeat journeys.
+ // Each surveyed door has a street-facing normal. Compact stops face east.
  const stops=line.map((s,i)=>{
-  const [sx,sz]=city?[-312,i?-400:-321]:s.at;
+  const door=city&&ctx.world.uptown.survey?portals[i]:null;
+  const [sx,sz]=door?pointAt(door,.55):city?[-312,i?-400:-321]:s.at;
   const pos=new T.Vector3(sx,city||i===a?ctx.world.groundAt(sx,sz):0,sz);
-  if(city||i===a){
+  if(door)doorSign(ctx.scene,door,ctx.world.groundAt(door.x,door.z),s);
+  else if(city||i===a){
    const marker=new T.Group();
    marker.position.copy(pos);marker.rotation.y=city?Math.PI/2:s.angle;sign(marker,s);ctx.scene.add(marker);
   }
-  return {...s,pos};
+  return {...s,pos,door};
  });
  let from=stops[a],to=stops[1-a];
- const trains=new Map();
  const cam=new T.PerspectiveCamera(71,1,.035,120);cam.rotation.order='YXZ';
  const root=document.getElementById('ui');
  let stage='',t=0,rail,ui,sound,x,z,yaw,pitch,startX,startZ,startYaw;
@@ -78,8 +79,8 @@ export function installMetro(ctx){
   if(stage||ctx.state!=='playing'||!P.alive)return;
   if(!(ctx.canTravel?.()??ctx.story.checkpoint.quiet(true))){ctx.ui.toast?.('Return when the streets are quiet');return}
   from=stops[i];to=stops[1-i];
-  if(!trains.has(i))trains.set(i,railway(from,to));
-  rail=trains.get(i);ui=display(from,to);
+  rail??=railway(stops[0],stops[1]);
+  rail.depart(i);ui=display(from,to);
   ctx.audio.stopAll?.();sound=traction(ctx.audio.mixer);root.style.display='none';
   x=-2.6;z=5.65;yaw=-.52;pitch=-.03;
   rail.train.position.x=-51;rail.open(0);I.clear();go('approach');
@@ -144,9 +145,10 @@ export function installMetro(ctx){
    yaw=Math.PI+startYaw*(1-fade(t/.53));pitch*=Math.exp(-dt*6);z=5.22*fade((t-.48)/2.1);walk=1;
    ui.show(to.ka+'   /   '+to.en);
    if(city&&t>=2.7){
-    const exit=to.pos.clone();exit.x+=1.8;exit.y=ctx.world.groundAt(exit.x,exit.z);
-    P.teleport(exit,-Math.PI/2);P.pitch=0;
+    const [x,z]=to.door?pointAt(to.door,2.35):[to.pos.x+1.8,to.pos.z];
+    P.teleport(new T.Vector3(x,ctx.world.groundAt(x,z),z),(to.door?.yaw??Math.PI/2)-Math.PI);P.pitch=0;
     leave();I.endFrame();
+    ctx.city?.requestSave?.();
     ctx.bus.emit('metro:arrive',{from:from.id,to:to.id});
     ctx.journal?.mark('metro',{from:from.id,to:to.id});
     return false;

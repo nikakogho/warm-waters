@@ -70,6 +70,20 @@ function panel(group,map,x,y,z,w,h,rot=0){
  const m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map,toneMapped:false}));
  m.position.set(x,y,z);m.rotation.y=rot;group.add(m);return m;
 }
+// Single illuminated bilingual fascia, projected onto the street canopy.
+export function doorSign(scene,door,y,station){
+ const t=paint(1024,96,(c,w,h)=>{
+  c.fillStyle='#102d37';c.fillRect(0,0,w,h);
+  c.fillStyle='#e34132';c.fillRect(0,h-5,w,5);
+  c.beginPath();c.arc(64,46,40,0,Math.PI*2);c.fill();
+  c.fillStyle='#fff6df';c.textAlign='center';c.font='900 64px "Warm Sans", sans-serif';c.fillText('M',64,69);
+  c.font='700 44px "Warm Sans", sans-serif';c.fillText(station.ka,340,60,431);
+  c.font='600 34px "Warm Sans", sans-serif';c.fillText(station.en.toUpperCase(),754,59,344);
+  c.fillStyle='#ffd188';c.fillText('01',963,59);
+ });
+ const m=panel(scene,t,door.x+1.94*Math.sin(door.yaw),y+3.735,door.z+1.94*Math.cos(door.yaw),9.82,.86,door.yaw);
+ m.name='Metro entrance '+station.en
+}
 export function sign(group,station){
  const b=batch(group);
  b(0,1.48,0,.085,3,.085,0x2f4143);b(0,2.48,0,1.07,1.09,.135,0x27383a);b(0,.18,0,.2,.52,.2,0x394042);b.finish();
@@ -81,7 +95,7 @@ export function sign(group,station){
  });
  panel(group,t,0,2.48,.071,1,1);panel(group,t,0,2.48,-.071,1,1,Math.PI);
 }
-function station(group,s){
+function station(group,s,shared){
  const b=batch(group),teal=s.id==='stairs',accent=teal?0x2e847d:0xb85b39;
  const name=paint(1024,160,(c,w,h)=>{
   c.fillStyle=teal?'#11454b':'#703020';c.fillRect(0,0,w,h);
@@ -90,7 +104,7 @@ function station(group,s){
   c.fillStyle='#f99465';c.fillRect(0,0,16,h);c.fillRect(w-16,0,16,h);
  });
  // Platform slabs with warm pools under pendant lamps and polished tile seams.
- const ground=paint(768,1024,(c,w,h)=>{
+ const ground=shared.ground??=paint(768,1024,(c,w,h)=>{
   c.fillStyle='#382e2c';c.fillRect(0,0,w,h);
   for(let i=0;i<12;i++)for(let j=0;j<16;j++){
    c.fillStyle=['#6c6460','#6c615a','#817265','#756a60','#776a60'][(i*29+j*19+i*j)%5];c.fillRect(i*64+1,j*64+1,62,62);
@@ -115,7 +129,7 @@ function station(group,s){
    b(i,.81,z,.96,.06,.18,0xe2ae68);
   }
  }
- const arrow=paint(1024,160,(c,w,h)=>{
+ const arrow=shared.arrow??=paint(1024,160,(c,w,h)=>{
   c.fillStyle='#18222a';c.fillRect(0,0,w,h);c.fillStyle='#f3a452';c.fillRect(0,0,167,h);
   c.fillStyle='#0a1720';c.font='bold 114px sans-serif';c.textAlign='center';c.fillText('→',82,115);
   c.fillStyle='#ffedcc';c.font='700 54px "Warm Sans"';c.fillText('გასასვლელი    /    EXIT',576,100,741);
@@ -142,7 +156,7 @@ function station(group,s){
  b.finish();
 }
 
-function car(group,doors,route){
+function car(group,route){
  const b=batch(group,true);
  b(0,.005,0,18,.11,2.92,0x716968);b(0,-.33,0,17.9,.56,2.8,0x161f25);
  b(0,2.72,0,18,.24,2.94,0xeee4c4);b(0,2.57,0,17.9,.06,1.1,0xc8bfa9);
@@ -184,7 +198,7 @@ function car(group,doors,route){
    const pane=new T.Mesh(new T.PlaneGeometry(.67,.88),glass);pane.position.set(.42*k,1.54,0);d.add(pane);
    for(const p of [.05,.781])a(k*p,1.5,0,.1,1,.09,0x194964);
    a(k*.024,1.12,j*.05,.05,2.2,.02,0x17272e);a.finish();
-   if(j>0)doors.push({d,k,x});
+   if(j>0)d.userData.door={k,x};
   }
  }
  panel(group,route,0,2.41,1.524,3,.31);
@@ -194,9 +208,9 @@ function car(group,doors,route){
 export function railway(origin,dest){
  const scene=new T.Scene(),train=new T.Group(),doors=[],distance=174;
  scene.background=new T.Color(0x0d1018);
- for(const s of [origin,dest]){
-  const group=new T.Group();scene.add(group);group.position.x=s===origin?0:distance;station(group,s);
- }
+ const shared={},halls=[origin,dest].map(s=>{
+  const group=new T.Group();scene.add(group);station(group,s,shared);return group
+ });
  const b=batch(scene);
  for(let x=-70;x<220;x+=2){
   b(x,-.86,0,.33,.21,3.1,0x302d2b);
@@ -211,13 +225,21 @@ export function railway(origin,dest){
   b(97,1,j*2.5,152,.05,.04,0x6c4831);
  }
  b.finish();
- const route=paint(1024,104,(c,w,h)=>{
+ const route=paint(1024,104,()=>{});
+ function depart(i){
+  halls[i].position.x=0;halls[1-i].position.x=distance;
+  const stop=i?origin:dest,c=route.image.getContext('2d'),{width:w,height:h}=route.image;
   c.fillStyle='#112733';c.fillRect(0,0,w,h);c.fillStyle='#ffc15a';c.font='700 57px "Warm Sans"';c.textAlign='center';
-  c.fillText(dest.ka+'    /    '+dest.en.toUpperCase(),512,72,970);
- });
+  c.fillText(stop.ka+'    /    '+stop.en.toUpperCase(),512,72,970);
+  route.needsUpdate=true
+ }
+ // Reuse all mesh buffers across coaches and both directions. Independent
+ // group transforms keep the doors animated without duplicating geometry.
+ const middle=new T.Group();car(middle,route);
  scene.add(train);
  for(const i of [-1,0,1]){
-  const coach=new T.Group();coach.position.x=i*18.18;train.add(coach);car(coach,doors,route);
+  const coach=i?middle.clone():middle;coach.position.x=i*18.18;train.add(coach);
+  for(const d of coach.children)if(d.userData.door)doors.push({d,...d.userData.door})
  }
- return {scene,train,distance,open(q){for(const {d,k,x} of doors)d.position.x=x+.77*k*q}};
+ return {scene,train,distance,depart,open(q){for(const {d,k,x} of doors)d.position.x=x+.77*k*q}};
 }

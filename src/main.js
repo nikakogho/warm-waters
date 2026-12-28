@@ -41,7 +41,7 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
    if(ctx.world.MAP?.city){
     const {installCity}=await import('./city/campaign.js');installCity(ctx);
    }else if(!Q.has('trip'))installTravel(ctx);
-   if(!Q.has('trip')&&!ctx.world.uptown?.survey&&(!ctx.city||ctx.world.uptown))installMetro(ctx);
+   if(!Q.has('trip')&&(!ctx.city||ctx.world.uptown))installMetro(ctx);
   }
   if(ctx.player.isReal&&ctx.story.isReal&&ctx.ai.isReal)installJournal(ctx);
  }
