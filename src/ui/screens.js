@@ -41,7 +41,7 @@ export function createScreens(ctx,root,store,story){
  const bestLine=id=>{const b=R()?.best(id,chosen().id);return!!b&&h('span',{class:'best'},h('b',{},`Best rank ${b.rank}, best time ${mmss(b.time)}`),FLAGS.filter(([f])=>b[f]).map(([,t])=>h('span',{},t)))};
  const inCity=()=>!!ctx.city;
  const toMenu=()=>{if(inCity())return exitCampaign();ctx.reset();ctx.setState('menu')};
- const retryCity=()=>openCampaign(citySave()||{mission:'baths',difficulty:ctx.difficultyId});
+ const retryCity=()=>{ctx.city.reloading=true;openCampaign(citySave()||{mission:'baths',difficulty:ctx.difficultyId})};
  const saveBtn=()=>{
   let timeout;
   const b=btn('Save campaign','შენახვა',()=>{

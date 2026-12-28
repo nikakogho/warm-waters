@@ -242,3 +242,7 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 [data-name=menu] .items .primary .en small{color:var(--turq)}
 [data-name=menu] .items .primary:is(:hover,:focus-visible) .en small{color:var(--paper)}
 .facade .items.scroll+.domes{flex:1 1 0;max-height:11rem;overflow:hidden}
+.campaign-map footer{gap:.7rem;justify-content:space-between;font-size:.82rem}
+.campaign-map .k.car,.campaign-map .k.metro{border-radius:50%;--c:var(--turq)}
+.campaign-map .k.metro{--c:var(--red);color:var(--paper);text-align:center;line-height:.8rem;vertical-align:middle;font-size:.66rem;font-style:normal;font-weight:bold}
+.campaign-map .k.metro::before{content:"M"}
