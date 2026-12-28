@@ -1,3 +1,4 @@
+import {sitDown} from './nardi-ui.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -148,6 +149,9 @@ export function installResidents(g){
   bus.emit('dialogue',{speaker:q.name,text,channel:'talk',seconds:chat})
  }
  function offers(){
+  p.addInteractable({kind:'nardi',id:'vera-table',once:false,text:'Play Nardi with Vano',pos:board.position,radius:2.5,
+   enabled:()=>p.mode==='walk'&&p.grounded&&chat<=0&&g.ai.alert==='calm'&&people.some(q=>q.id==='n5'&&q.actor&&!q.fear),
+   onUse:()=>sitDown(g)});
   for(const q of people)if(q.name){
    const add=(give,text)=>p.addInteractable({id:'neighbour-'+q.id,once:false,text,pos:q.pos,
     enabled:()=>!!q.actor&&!q.fear&&chat<=0&&p.mode==='walk'&&g.ai.alert==='calm'&&
@@ -207,7 +211,7 @@ export function installResidents(g){
    if(a)a.root.position.copy(q.pos)
   }
  }
- return {update,people,snapshot:()=>({helped:[...helped],paths:people.filter(q=>q.track).map(q=>[q.id,q.d,q.dir,q.wait])}),
+ return {update,people,table:{x:table[0],z:table[1],label:'Nardi with Vano'},snapshot:()=>({helped:[...helped],paths:people.filter(q=>q.track).map(q=>[q.id,q.d,q.dir,q.wait])}),
   restore(s){
    helped.clear();for(const id of ['n1','n5'])if(s?.helped?.includes?.(id))helped.add(id);
    for(const q of people){

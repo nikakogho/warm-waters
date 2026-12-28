@@ -25,6 +25,7 @@ export function destinations(g){
  }
  add('Service','₾','#9adab1',city.shops?.locations);
  add('Notice board','!','#6bd7e6',city.activities?.locations);
+ if(city.residents?.table)add('Vera Park','N','#f6ce87',[city.residents.table]);
  if(survey)return out;
  add('Funicular','F','#f7c7ae',city.funicular?.locations);
  add('Metro','M','#f38b7c',g.metro?.stops?.map(s=>({x:s.pos.x,z:s.pos.z,label:s.en})));
