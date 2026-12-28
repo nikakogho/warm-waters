@@ -33,16 +33,31 @@ export function installPosts(g){
  // reinforcements stripped of their patrol routes and street recognition.
  let saved={},pending=[],timer=0;
  const placed=new Map(),waits={};
- let serial=0,stock=8,losses=0,interval=0;
- const station=s=>s.id.slice(5).replace(/-foot$/,'');
+ let serial=0,stock=8,losses=0,interval=0,turnaround=0;
+ // Mission guards stay owned by Last Dispatch. Only transport and supply
+ // are shared, so completing the operation never creates a permanent post.
+ const avenue=()=>g.city.chapters?.avenue;
+ let source,combined;
+ function assignments(){
+  const a=avenue();
+  if(!a?.running)return roster;
+  if(source!==a.sites){
+   source=a.sites;
+   combined=source.flatMap((site,i)=>site.guards.map(s=>({...s,order:'dispatch-'+i,district:'rustaveli'}))).concat(roster)
+  }
+  return combined
+ }
+ const soldier=s=>s.order?ai.enemies.find(e=>e.id===s.id):placed.get(s.id);
+ const absent=s=>(s.order?avenue().health(s.id):saved[s.id]?.hp)===0;
+ const station=s=>s.order||s.id.slice(5).replace(/-foot$/,'');
  const labels={square:'Freedom Square',camera:'Rustaveli',parliament:'Parliament',park:'Vera Park',hill:'Mtatsminda'};
- const entry=id=>roster.find(s=>s.id===id);
+ const entry=id=>id&&assignments().find(s=>s.id===id);
  const transport=()=>g.city.life?.transport;
  function delivery(){
   const t=transport(),s=entry(t?.manifest?.[0]?.id);
   if(!s||t.destroyed)return null;
   const {x,z}=t.truck.mesh.position;
-  return {x,z,dropX:s.pos.x,dropZ:s.pos.z,label:labels[station(s)]+' · Replacement truck',district:s.district,count:t.manifest.length,id:serial}
+  return {x,z,dropX:s.pos.x,dropZ:s.pos.z,label:(s.order?'Last Dispatch':labels[station(s)])+' · Replacement truck',district:s.district,count:t.manifest.length,id:serial}
  }
  function notify(event,info){
   bus.emit('city:'+event,info);g.city.requestSave?.()
@@ -61,20 +76,25 @@ export function installPosts(g){
   }
   if(t.manifest.length){
    const q=t.manifest[0],s=entry(q.id);
-   if(!s||relieved(s)||s.type!==q.type||placed.has(s.id)){
-    stock=Math.min(8,stock+t.manifest.length);t.cancel();g.city.requestSave?.();return
+   if(!s||relieved(s)||s.type!==q.type||soldier(s)){
+    stock=Math.min(8,stock+t.manifest.length);t.cancel();turnaround=30;g.city.requestSave?.();return
    }
    if(!t.arrived||(interval-=dt)>0)return;
    const e=ai.deployPost(s,t.truck);
    if(!e)return;
-   placed.set(s.id,e);t.release(q.id);interval=1.2;
+   if(s.order){e.dispatchGuard=true;avenue().casualty(s.id,e.health)}
+   else placed.set(s.id,e);
+   t.release(q.id);interval=1.2;
+   if(!t.manifest.length)turnaround=30;
    notify('reliefLanded',{serial,id:s.id,type:s.type,pos:e.pos.clone()});
    return
   }
+  if(turnaround>0){turnaround=Math.max(0,turnaround-dt);return}
   if(!stock||g.mission.id!=='stairs'||!g.story?.roaming||g.city.occupation?.wanted)return;
-  for(const s of roster){
-   const e=placed.get(s.id);
-   if((e?e.alive||e.yielded:saved[s.id]?.hp!==0)||relieved(s))continue;
+  const list=assignments();
+  for(const s of list){
+   const e=soldier(s);
+   if((e?e.alive||e.yielded:!absent(s))||relieved(s))continue;
    // Road and station geometry are immutable through this city's lifetime.
    s.serviceable??=t.canReach(s.pos);
    if(!s.serviceable)continue;
@@ -82,12 +102,14 @@ export function installPosts(g){
    waits[s.id]=(waits[s.id]||0)+dt;
    if(waits[s.id]<40||player.pos.distanceToSquared(t.truck.mesh.position)<85**2)continue;
    const party=[];
-   for(const seat of roster){
-    if(station(seat)!==station(s)||party.length>=stock)continue;
-    const prior=placed.get(seat.id);
+   for(const seat of list){
+    if(party.length>=2||party.length>=stock)break;
+    if(station(seat)!==station(s))continue;
+    const prior=soldier(seat);
     if(player.pos.distanceToSquared(seat.pos)<125**2||
-       (prior?!ai.retirePost(prior):saved[seat.id]?.hp!==0))continue;
-    placed.delete(seat.id);saved[seat.id]={hp:0};
+       (prior?!ai.retirePost(prior):!absent(seat)))continue;
+    if(seat.order)avenue().casualty(seat.id,0);
+    else{placed.delete(seat.id);saved[seat.id]={hp:0}}
     party.push({id:seat.id,type:seat.type})
    }
    if(!party.length||!t.dispatch(s.pos,party))continue;
@@ -101,7 +123,7 @@ export function installPosts(g){
   const men={...saved};
   for(const [id,e] of placed)men[id]={hp:e.alive?e.health:0,tagged:e.alive&&e.tagged,
    armor:e.armor,at:e.alive&&e.state==='return'?(e.egress?.at||e.pos).toArray():undefined};
-  return {men,serial,stock,losses,waits:{...waits},survey:!!survey}
+  return {men,serial,stock,losses,turnaround,waits:{...waits},survey:!!survey}
  }
  function reset(){
   saved=snapshot().men;placed.clear();timer=0;
@@ -165,9 +187,14 @@ export function installPosts(g){
  }
  return {update,snapshot,delivery,approaches:survey?.approaches,restore(s){
   placed.clear();saved={...s?.men};
+  turnaround=Math.max(0,Math.min(30,Number(s?.turnaround)||0));interval=0;
   serial=Number.isSafeInteger(s?.serial)?s.serial:0;
   losses=Number.isSafeInteger(s?.losses)?s.losses:0;
   stock=Number.isInteger(s?.stock)?Math.max(0,Math.min(8,s.stock)):8;
+  for(let i=0;i<3;i++)for(let j=0;j<3;j++){
+   const key='dispatch-'+i+'-'+j;
+   waits[key]=Math.max(0,Math.min(40,Number(s?.waits?.[key])||0))
+  }
   for(const q of roster){
    waits[q.id]=Math.max(0,Math.min(40,Number(s?.waits?.[q.id])||0));
    if(s?.survey!==!!survey&&saved[q.id]?.at)saved[q.id]={...saved[q.id],at:undefined}

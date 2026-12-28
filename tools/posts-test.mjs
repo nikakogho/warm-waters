@@ -136,3 +136,32 @@ test('a lost load stays lost on restore, liberation recalls a live truck',()=>{
  third.advance(45);third.g.city.territories={liberated:()=>true};
  third.advance(2);assert.equal(third.posts.delivery(),null);assert.equal(third.posts.snapshot().stock,8)
 });
+
+test('Last Dispatch refills only a running site and keeps the two-seat cap',()=>{
+ const {g,ai,t,posts,advance}=replacementDesk();
+ const saved={},guards=['rifleman','heavy','rifleman'].map((type,i)=>({
+  type,id:'dispatch-1-'+i,pos:new Vector3(-309+i*2,10,-384),yaw:0,patrol:[]
+ }));
+ const a={running:true,sites:[{guards}],health:id=>saved[id],casualty(id,hp){saved[id]=hp}};
+ g.city.chapters={avenue:a};
+ for(const guard of guards){
+  const e=ai.placePost(guard);e.dispatchGuard=true;ai.kill(e,{by:'player',weapon:'ak'})
+ }
+ advance(42);
+ assert.deepEqual(t.manifest.map(q=>q.type),['rifleman','heavy']);
+ assert.match(posts.delivery().label,/Last Dispatch/);
+ assert.equal(saved[guards[0].id],0);
+ g.physics.lineOfSight=()=>true;t.arrived=true;advance(1);
+ const e=ai.enemies.find(q=>q.id===guards[0].id);
+ assert.ok(e.alive&&e.dispatchGuard&&e.egress);
+ assert.equal(saved[e.id],e.health);
+ a.running=false;advance(1);
+ assert.equal(posts.delivery(),null);assert.equal(posts.snapshot().stock,7);
+ assert.equal(saved[guards[1].id],0)
+});
+test('a saved missing operation guard can receive a seat without resurrecting the rest',()=>{
+ const {g,t,advance}=replacementDesk();
+ const guards=['rifleman','heavy'].map((type,i)=>({type,id:'dispatch-0-'+i,pos:new Vector3(-293,10,-364-i)}));
+ g.city.chapters={avenue:{running:true,sites:[{guards}],health:id=>id===guards[1].id?0:undefined,casualty(){}}};
+ advance(41);assert.deepEqual(t.manifest,[{id:'dispatch-0-1',type:'heavy'}])
+});
