@@ -2,7 +2,7 @@ import {startRace,roll,count,plays,opponent} from './nardi.js';
 import {h} from '../ui/dom.js';
 const faces=['','⚀','⚁','⚂','⚃','⚄','⚅'];
 const style=`
-#race{position:fixed;inset:0;z-index:90;background:#0f181bba;color:#f3e5c5;display:grid;place-items:center;font:clamp(13px,2.1vh,22px) "Warm Sans",sans-serif}
+#race{position:fixed;inset:0;z-index:90;overflow:auto;background:#0f181bba;color:#f3e5c5;display:grid;place-items:center;font:clamp(11px,min(2.1vh,2.2vw),22px) "Warm Sans",sans-serif}
 #race article{width:min(90vw,38em);padding:1.4em 1.8em;background:#172d2b;box-shadow:0 1em 5em #0009;border:1px solid #c7ab75}
 #race header,#race footer,#race section{display:flex;align-items:center;justify-content:space-between;gap:.5em}
 #race small{color:#edc182;letter-spacing:.16em}
@@ -65,7 +65,7 @@ export function sitDown(g){
    h('p',{},last),
    h('header',{},'Vano  ·  '+count(vano)+' left',h('span',{class:'dice'},ended?'':dice.map(d=>faces[d]).join(' '))),
    h('section',{},[6,5,4,3,2,1].map(n=>h('div',{class:'point'},pile(vano[n]),String(n),pile(you[n])))),
-   h('header',{},'You  ·  '+count(you)+' left',ended?'':'Move right to bear off →'),
+   h('header',{},h('span',{},'You  ·  '+count(you)+' left'),h('span',{},ended?'':'Move right to bear off →')),
    h('nav',{},options.map((m,i)=>button((i+1)+'.   '+m.from+' → '+(m.to||'off')+'   '+faces[m.die],()=>move(m)))),
    h('footer',{},ended?'The board stays here until ten tonight.':'Choose a move by number or click. First to clear all six wins. Doubles play four times.')
   )
