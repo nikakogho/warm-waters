@@ -119,7 +119,7 @@ export function installCity(g){
   if(g.input.pressed('interact')&&beginStairs())return;
   if((countdown-=dt)<=0&&!save())countdown=pending?1:5
  }
- g.city={jobs,life,home,start,complete,beginStairs,save,update,target};
+ g.city={jobs,life,home,meetup,start,complete,beginStairs,save,update,target};
  g.canTravel=()=>!busy()&&cp.quiet(true);
  const systems=installSystems(g);
  g.city.requestSave=()=>{pending=true;countdown=.35};

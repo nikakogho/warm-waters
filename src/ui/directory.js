@@ -10,6 +10,10 @@ export function destinations(g){
    out.push({...p,kind,mark,color})
  };
  add('Story','★','#ffcb68',city.chapters?.locations);
+ if(g.story.roaming&&g.mission.id==='baths'&&city.meetup)
+  add('Story','★','#ffcb68',[city.meetup]);
+ const task=city.activities?.target?.();
+ if(task)add('Current request','!','#6bd7e6',[task]);
  if(g.story.roaming&&g.mission.id==='stairs'){
   const side=city.jobs.target()||city.home.target();
   if(side)add('Resistance','R','#ffcb68',[side])

@@ -66,11 +66,20 @@ export function createScreens(ctx,root,store,story){
   const b=btn('Save campaign','შენახვა',()=>{
    const saved=ctx.city.save();
    b.firstChild.textContent=saved?'Campaign saved':'Cannot save here';
-   if(!saved)b.firstChild.append(h('small',{},'Find a quiet place on foot.'));
+   if(!saved)b.firstChild.append(h('small',{},ctx.city.occupation?.wanted||ctx.city.life.alerted?'Break contact and wait for the search to end.':'Find a quiet place on foot.'));
    clearTimeout(timeout);timers.push(timeout=setTimeout(()=>{b.firstChild.textContent='Save campaign'},3500))
   });
   b.firstChild.setAttribute('role','status');return b;
  };
+ function cityOrders(){
+  const c=ctx.city,r=c.progression,t=c.target(),story=c.chapters.locations[0]||(ctx.mission.id==='baths'?c.meetup:null);
+  return h('aside',{class:'orders'},h('h3',{},'Across the city'),
+   h('p',{},t?.label||'Explore the city.'),
+   story&&story.x!==t?.x&&h('p',{},'Next story stop · '+story.label),
+   h('p',{},'I   Fieldbook   ·   Level '+r.level+'   ·   ₾'+r.cash),
+   h('p',{},'M   Street index   ·   ↑ ↓ Browse'),
+   h('p',{},'Enter to pin a stop. Backspace clears it.'))
+ }
  const newCity=()=>{picked='baths';campaign=true;show('difficulty')};
  const chapter=s=>!s.checkpoint?.story?.roaming?missionOf(s.mission).title:
   s.mission==='baths'?'Betlemi rendezvous':nextTrip(s.chapters)?tripName(nextTrip(s.chapters)):s.jobs?.bits!==15?'Roll call':s.home?.phase===5?'Free roam':'Homecoming';
@@ -139,7 +148,7 @@ export function createScreens(ctx,root,store,story){
     btn('Resume','გაგრძელება',resume,'primary'),trip?confirmBtn('Return to city','ქალაქში დაბრუნება','Leave operation? Press again',backToCity):inCity()?saveBtn():DISTRICTS[ctx.mission.id]&&ctx.travel&&btn('Districts','უბნები',()=>show('districts')),btn('Field guide','გზამკვლევი',()=>show('guide')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
     ctx.recorder&&[btn(ctx.recorder.recording?'Stop recording':ctx.recorder.busy?'Saving…':'Record game','F8',()=>ctx.recorder.toggle()),btn('Open recordings','ვიდეოები',()=>ctx.recorder.openFolder())],
     inCity()?confirmBtn('Reload campaign','ჩატვირთვა','Reload? Press again',retryCity):confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),!trip&&confirmBtn('Quit to menu','მენიუ','Quit? Press again',toMenu),quitBtn('Quit to desktop')),h('div',{class:'domes',html:domesArt()})),
-    inCity()&&ctx.story.roaming?h('aside',{class:'orders'},h('h3',{},'Across the city'),h('p',{},ctx.city.target()?.label||'Both neighbours accounted for. Explore the city.'),h('p',{},'M opens the street map. Teal marks parked vehicles. Red M marks Metro entrances.')):h('aside',{class:'orders'},h('h3',{},'Orders'),h('ul',{},(ctx.story?.objectives||[]).filter(o=>o.state!=='hidden').map(o=>h('li',{class:o.state+(o.optional?' opt':'')},o.text,o.optional&&h('small',{},'Optional'))))))},
+    inCity()&&ctx.story.roaming?cityOrders():h('aside',{class:'orders'},h('h3',{},'Orders'),h('ul',{},(ctx.story?.objectives||[]).filter(o=>o.state!=='hidden').map(o=>h('li',{class:o.state+(o.optional?' opt':'')},o.text,o.optional&&h('small',{},'Optional'))))))},
   papers:()=>h('div',{class:'screen left'},facade('wide',heading('Papers found','საბუთები'),h('div',{class:'papers scroll',tabindex:0},(ctx.story?.collected||[]).map(n=>typeof n==='string'?D().notes?.find(x=>x.id===n):n).filter(Boolean).map(n=>paper(n))),backBtn())),
   dead:()=>{const fail=ctx.story?.failReason==='civilian',lines=D().deathLines||[];const line=ctx.story?.deathLine||lines[Math.floor(Math.random()*lines.length)]||'';
    return h('div',{class:'screen dead'},h('div',{class:'band'}),h('div',{class:'mid'},ka(fail?'არა':'დაეცი','huge'),h('h2',{},fail?'Mission failed':'You fell'),h('p',{class:'line'},line),h('nav',{class:'items across','aria-label':'After death'},inCity()?btn('Reload campaign','ჩატვირთვა',retryCity,'primary'):[!!CP()?.memory&&btn('Last checkpoint','ბოლო შენახვა',()=>load(CP().memory),'primary'),btn('Restart mission','თავიდან',()=>start(ctx.difficultyId||'rebel',true),CP()?.memory?'':'primary')],trip?returnButton():btn('Quit to menu','მენიუ',toMenu))),h('div',{class:'band'}))},
