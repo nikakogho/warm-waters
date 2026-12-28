@@ -5,7 +5,8 @@ export function characterSheet(g,data,{DISTRICTS,TREES,SKILLS,threshold}){
  panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Resistance fieldbook');
  style.textContent=`
  #ww-skills,#ww-pay{position:fixed;z-index:100;font:500 clamp(10px,min(1.3vw,2vh),25px)/1.32 "Warm Sans",sans-serif;color:#fff1d5}
- #ww-pay{left:2%;top:25%;pointer-events:none;background:linear-gradient(95deg,#0a252def,#0a252d80);padding:.5em 1em;border-left:3px solid #e7b55a}
+ .map-open>#ww-pay{visibility:hidden}
+ #ww-pay{left:1.5rem;bottom:14.5rem;pointer-events:none;background:linear-gradient(95deg,#0a252def,#0a252d80);padding:.5em 1em;border-left:3px solid #e7b55a}
  #ww-skills{inset:0;background:radial-gradient(circle at 30% 0,#17464ad4,#08151df5 85%);overflow:auto;pointer-events:auto;cursor:default;user-select:none}
  #ww-skills *{box-sizing:border-box}
  #ww-skills section{width:min(93%,65em);margin:3vh auto;padding-bottom:1em}
