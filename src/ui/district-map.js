@@ -1,3 +1,4 @@
+import {refusal,travel} from '../city/passage.js';
 import {h} from './dom.js';
 
 // These are report pins for resistance sectors, not surveyed ward boundaries.
@@ -22,7 +23,8 @@ export function sectorReports(g){
  })
 }
 export function districtPanel(g,board){
- let selected=-1,rows=[],last='';
+ let selected=-1,rows=[],last='',confirm=false,error='';
+ const ticket=h('p');ticket.style.color='#ffcc80';
  const list=h('section'),details=h('section',{class:'sector-detail'}),panel=h('aside',{class:'district-list'},
   h('strong',{},'District control'),list,details,
   h('strong',{class:'closed-title'},'Army cordon'),
@@ -31,8 +33,8 @@ export function districtPanel(g,board){
  );
  const guide=h('aside',{class:'street-index map-note control-guide'},
   h('strong',{},'District report'),
-  h('p',{},'Occupied streets have active checkpoints and patrols.'),
-  h('p',{},'Contested districts need the remaining work shown on the left.'),
+  ticket,
+  h('p',{},'In occupied areas, break line of sight and stay hidden to stop reinforcements.'),
   h('p',{},'Liberation stops fresh local patrols. Troops in transit can still spot you.'),
   h('small',{},'← →   Inspect districts\n↑ ↓   Street index\nJ   Geography'));
  guide.hidden=true;board.append(guide);
@@ -43,6 +45,10 @@ export function districtPanel(g,board){
   guide.hidden=panel.hidden||selected<0;
   if(panel.hidden)return;
   const next=sectorReports(g);
+  const deny=selected>=0?refusal(g,next[selected].id):'';
+  if(deny)confirm=false;
+  const message='Fast travel · '+(deny||error||(confirm?'Enter again to confirm':'Enter to request a lift'));
+  if(ticket.textContent!==message)ticket.textContent=message;
   const sig=selected+'|'+next.map(q=>q.state+q.objective).join('|');
   if(sig===last)return;
   rows=next;last=sig;
@@ -58,8 +64,15 @@ export function districtPanel(g,board){
   key.textContent=selected<0?'← →   Inspect districts':'← →   Change district\n↑ ↓   Street index'
  }
  return {
-  refresh,reset(){selected=-1;guide.hidden=true},
+  refresh,book(){
+   const q=rows[selected];
+   if(!q||refusal(g,q.id))return;
+   if(!confirm){confirm=true;error='';return}
+   confirm=false;error=travel(g,q.id);
+   if(!error)g.ui.toast('Arrived · '+q.label,'good')
+  },reset(){confirm=false;error='';selected=-1;guide.hidden=true},
   step(delta){
+   confirm=false;error='';
    if(!rows.length)return;
    selected=selected<0?(delta>0?0:rows.length-1):(selected+delta+rows.length)%rows.length
   },

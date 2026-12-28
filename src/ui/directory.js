@@ -135,6 +135,7 @@ export function directory(g,board){
   }
   if(atlas||!['ArrowUp','ArrowDown','Enter','Backspace'].includes(e.code))return;
   e.preventDefault();e.stopImmediatePropagation();
+  if(report.active&&e.code==='Enter'){if(!e.repeat)report.book();draw();return}
   if(report.active){report.reset();draw();return}
   if(e.code==='ArrowUp'||e.code==='ArrowDown')index=(index+points.length+(e.code==='ArrowUp'?-1:1))%points.length;
   else if(!e.repeat){
