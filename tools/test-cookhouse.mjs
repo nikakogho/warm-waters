@@ -3,7 +3,8 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const {p,close}=await open({page:'?city=1&survey=1&mission=baths&auto=1&hold=1',tag:'cookhouse',args:['--mute-audio','--ww-hidden']});
 try{
- await p.waitForFunction(()=>window.__game?.ready,null,{timeout:190000});
+ await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:190000});
+ assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
  const r=await p.evaluate(()=>{
   const g=window.__game,P=g.player,I=g.input,k=g.world.uptown.kitchen,render=g.render;
   const sheet=document.createElement('canvas'),view=g.renderer.domElement,w=740,h=Math.round(w*view.height/view.width);

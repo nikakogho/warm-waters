@@ -42,7 +42,15 @@ export function cookhouse(B,C,u){
   wall(5.6,high,-12,6.8,3.24,.24,L.plasterWorn,0xf8c593);
   wall(1,5.77,-12,2.4,.67,.24,L.woodTrim,0x8b5940);
   wall(3,6.4,-15.45,12.6,.24,9.8,L.planks,0xb29477,'wood');
-  wall(4.4,high,-16.5,1.72,.8,1.08,L.planks,0xab8056,'wood');
+  // One collision volume preserves a solid obstacle for the ambush AI.
+  const top=point(4.4,-16.5,high);
+  C.box('wood',top.x,top.y,top.z,1.72,.8,1.08,f.yaw);
+  B.box(4.4,3.937,-16.5,1.79,.063,1.15,L.planks,0xf8ca8d,{skip:''});
+  B.box(4.4,3.774,-16.5,1.69,.163,1.035,L.woodTrim,0x744330);
+  for(const x of [3.66,5.14])for(const z of [-16.91,-16.09]){
+   B.box(x,high,z,.122,.59,.122,L.woodTrim,0x754334);
+   for(const h of [3.27,3.63])B.box(x,h,z,.145,.047,.145,L.woodTrim,0xb38152)
+  }
   wall(7.98,high,-16,.92,.94,6.3,L.woodTrim,0x447069,'wood');
   wall(-2.57,high,-17,.58,2.33,3,L.planks,0x945c3a,'wood');
   // Smooth collision slope under the visible individual treads.
@@ -137,7 +145,7 @@ function details(B){
    B.box(-2.17,4.31,z,.105,.074,.074,L.metal,0xe6b659)
   }
   B.box(4.4,3.205,-16.5,2.85,.01,2.99,L.carpet,0xb44f39);
-  B.box(4.4,3.937,-16.5,1.79,.061,1.15,L.planks,0xf8ca8d);
+  for(const x of [3.518,5.282])band(x,3.748,-16.5,.03,.195,1.105,cream);
   for(const z of [-17.056,-15.944])band(4.4,3.748,z,1.74,.195,.03,cream);
   for(const z of [-13.3,-15.8,-18.7]){
    bar(3,6.215,z,11.67,.19,.185);
