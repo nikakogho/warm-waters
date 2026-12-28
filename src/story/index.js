@@ -14,9 +14,9 @@ export function create(ctx){
  let saying=null; // info.voice: a line of story/voices with its own way of sounding (info.sound: phone, muffled); without it the player finds the recording by its text
  const dlg=new Dialogue((speaker,text,seconds,info)=>{const l=info?.voice;ctx.ui.subtitle?.(speaker,text,seconds,info);bus.emit('dialogue',{speaker,text,seconds,...info,voiced:!!l});if(l){const side=/bark|overheard/.test(info.channel);if(!side)saying?.stop();const h=ctx.voice?.play(l,{...info.sound,...info.enemy&&{follow:info.enemy,pos:info.enemy.pos}});if(!side)saying=h}},Math.random,(t,who,v)=>{const l=v||ctx.voice?.find(who,t);return l&&ctx.voice.has(l)?ctx.voice.seconds(l):lineSeconds(t)});
  const civ=new Civilians(ctx,c=>fail('civilian',c));
- const live=()=>!resetting&&S.started&&!S.over&&ctx.state==='playing';
+ const playing=()=>!resetting&&S.started&&!S.over&&ctx.state==='playing',live=()=>playing()&&!S.roaming;
  const cue=(id,o)=>dlg.cue(id,T().radio?.[id],o);
- const on=(t,f)=>bus.on(t,p=>{if(live())f(p||{})});
+ const on=(t,f,active=live)=>bus.on(t,p=>{if(active())f(p||{})});
  // a loudspeaker line: a string, or {text,by,voice}
  const loud=(pa,l)=>l.voice?[l.by||pa.speaker,l.text,{voice:l.voice,sound:{pa:true}}]:[pa.speaker,l];
  const drops=(...ids)=>ids.forEach(i=>dlg.drop(i));
@@ -52,9 +52,16 @@ export function create(ctx){
   open(stage());if(T().side?.undetected)add('undetected',T().side.undetected,true);if(stage().type!=='tag')optionals();cue(runs++?'restart':'start');
   const memory=runs===1&&T().remember?.(ctx.journal?.city||{});
   if(memory)dlg.add({id:'city',p:2,ttl:17,lines:[['Tako',memory]],valid:()=>S.level==='calm'})}
- function finish(last){if(S.over)return;if(last.type==='clear')obj(last.id).text=clearText(0);mark(last.id,'done');if(!S.sealed)mark('undetected',S.detected?'failed':'done');for(const x of o.objectives)if(x.state==='active')mark(x.id,x.optional?'failed':'done');
-  score();ctx.stats.record=results.record(ctx.difficultyId||'rebel',ctx.stats);cp.clear();S.over=true;S.raise=last.type==='flag'?.35:null;dlg.clear();ctx.ui.prompt?.(null);ctx.setState(text().outro.length?'outro':'complete')}
- function fail(reason,line){if(!live())return false;S.over=true;o.failReason=reason;o.deathLine=typeof line==='string'?line:pick(text()[reason+'Fail']||text().civilianFail);dlg.clear();ctx.stats.failReason=reason;bus.emit('mission:failed',{reason,text:o.deathLine});ctx.setState('dead')}
+ function finish(last){if(S.over||S.roaming)return;if(last.type==='clear')obj(last.id).text=clearText(0);mark(last.id,'done');if(!S.sealed)mark('undetected',S.detected?'failed':'done');for(const x of o.objectives)if(x.state==='active')mark(x.id,x.optional?'failed':'done');
+  score();ctx.stats.record=results.record(ctx.difficultyId||'rebel',ctx.stats);cp.clear();dlg.clear();ctx.ui.prompt?.(null);
+  if(ctx.world.MAP?.city&&ctx.city){
+   // Keep civilians, collectibles, combat and player control. The campaign owns the next destination.
+   S.roaming=true;o.canRaiseFlag=false;saying?.stop();saying=null;
+   if(last.type==='flag')ctx.world.raiseFlag?.(1);
+   bus.emit('city:complete',{mission:T().id});ctx.city.complete();return
+  }
+  S.over=true;S.raise=last.type==='flag'?.35:null;ctx.setState(text().outro.length?'outro':'complete')}
+ function fail(reason,line){if(!playing())return false;S.over=true;o.failReason=reason;o.deathLine=typeof line==='string'?line:pick(text()[reason+'Fail']||text().civilianFail);dlg.clear();ctx.stats.failReason=reason;bus.emit('mission:failed',{reason,text:o.deathLine});ctx.setState('dead')}
  function sync(){const m=world();Object.assign(ctx.stats,{detected:S.detected,alarms:S.alarms,captives:S.freed.size,captivesTotal:m.cages?.length||0,intel:S.papers.size,intelTotal:m.intel?.length||0,dark:!!S.dark,time:S.time,takedownsOnly:S.kills>0&&S.byHand===S.kills})}
  function score(){sync();const s=ctx.stats,part=(n,t)=>t?n/t:1;
   const v=Math.round(40+(S.detected===0?25:S.detected===1?10:0)+(S.alarms?0:15)+12*part(s.captives,s.captivesTotal)+8*part(s.intel,s.intelTotal)),r=v>=95?'S':v>=75?'A':v>=55?'B':'C';
@@ -76,12 +83,12 @@ export function create(ctx){
   else if(stealth&&S.stealth===1)cue('stealthKill');else if(stealth&&S.stealth===5&&!S.detected)cue('stealthFive');
   else if(S.recent.length>=5)cue('manyKills');else if(S.total>5&&left<=S.total/2)cue('half')});
  on('enemy:surrender',()=>{S.quiet=0;if(stage().type==='tag')next(true);const n=alive().length;refresh(n);if(n===1&&S.total>2)cue('lastOne')});for(const t of['enemy:freed','enemy:slip'])on(t,()=>refresh());
- on('shot',({by,suppressed,pos})=>{if(by!=='player')return;S.shots++;if(!suppressed)cue('loud');
-  const c=ctx.camera;if(civ.list.length&&weaponIsGun())civ.shot(c.getWorldPosition(new ctx.THREE.Vector3()),c.getWorldDirection(new ctx.THREE.Vector3()))});
+ on('shot',({by,suppressed,pos})=>{if(by!=='player')return;if(!S.roaming){S.shots++;if(!suppressed)cue('loud')}
+  const c=ctx.camera;if(civ.list.length&&weaponIsGun())civ.shot(c.getWorldPosition(new ctx.THREE.Vector3()),c.getWorldDirection(new ctx.THREE.Vector3()))},playing);
  on('stage:done',({id})=>{if(stage().id===id&&stage().type==='event')next()});
  const weaponIsGun=()=>!/grenade|knife|launcher/i.test(ctx.weapons.current?.id||'');
- on('explosion',({pos,radius=6,by})=>{if(pos&&by!=='enemy'){civ.blast(pos,radius);if(live()&&flat(pos,ctx.player.pos)<120)cue('grenade')}});
- for(const t of['enemy:hit','civilian:hurt'])on(t,({enemy,by})=>{if(t==='civilian:hurt'?by!=='enemy':by==='player'&&/civilian|captive/.test(enemy?.type||''))fail('civilian')});
+ on('explosion',({pos,radius=6,by})=>{if(pos&&by!=='enemy'){civ.blast(pos,radius);if(live()&&flat(pos,ctx.player.pos)<120)cue('grenade')}},playing);
+ for(const t of['enemy:hit','civilian:hurt'])on(t,({enemy,by})=>{if(t==='civilian:hurt'?by!=='enemy':by==='player'&&/civilian|captive/.test(enemy?.type||''))fail('civilian')},playing);
  on('player:damaged',({health})=>{if(health>0&&health<(ctx.player.maxHealth||100)*.3)cue('lowHealth')});
  on('alarm:disabled',({id})=>{if(S.cut.has(id))return;S.cut.add(id);S.quiet=0;optionals();tally('alarms');
   if(all('alarms')){dlg.drop('alarmCutFirst');if(!S.alarms||main('alarms'))complete('alarms');cue('alarmCutAll')}else cue('alarmCutFirst');cp.request('alarm')});
@@ -89,16 +96,16 @@ export function create(ctx){
   const pa=T().pa;if(pa?.alarm&&!S.officerDown&&!S.dark)dlg.add({id:'paAlarm',p:4,ttl:14,channel:'pa',lines:[loud(pa,pa.alarm)]})});
  on('reinforcements',()=>{cue('reinforcements');const c=clearing();if(S.wiped){S.wiped=false;if(c&&at()>stages().indexOf(c)){for(const x of stages().slice(stages().indexOf(c)+1)){const k=o.objectives.indexOf(obj(x.id));if(k>=0)o.objectives.splice(k,1)}S.phase=c.id;o.canRaiseFlag=false;mark(c.id,'active')}}S.total=Math.max(S.total,alive().length);refresh()});
  on('outpost:cleared',()=>{if(S.wiped)return;while(clearing()&&/tag|reach/.test(stage().type)&&at()<stages().indexOf(clearing()))next(true);S.wiped=true;S.quiet=0;endTalk();drops('lastOne','lastTwo','half','officerDown','alarm','reinforcements','detected','manyKills','paAlarm');if(stage().type==='clear')next()});
- on('interact',({kind,id})=>{if(kind==='flag'){if(stage().type==='flag')next();else cue('flagEarly')}else if(kind==='cage')free(id);else if(kind==='intel')paper(id);else if(kind==='radio')radio(id)});
+ on('interact',({kind,id})=>{if(kind==='flag'){if(S.roaming)return;if(stage().type==='flag')next();else cue('flagEarly')}else if(kind==='cage')free(id);else if(kind==='intel')paper(id);else if(kind==='radio'&&!S.roaming)radio(id)},playing);
  on('power:cut',()=>{S.dark=true;S.quiet=0;cue('powerCut');const k=stages().findIndex(x=>x.type==='power');while(at()<k&&/tag|reach/.test(stage().type))next(true);if(stage().type==='power')next(true);else cp.request('dark')});
- on('pickup',({kind,id})=>{if(kind==='intel')paper(id)});
+ on('pickup',({kind,id})=>{if(kind==='intel')paper(id)},playing);
  bus.on('enemy:bark',({enemy,kind})=>{if(!live()||!enemy?.pos||dlg.busy||S.time<S.barkAt||kind==='idle'&&S.time<S.idleAt)return;const v=text().barks[kind];if(!v||flat(enemy.pos,ctx.player.pos)>34)return;
   let t=pick(v);if(t===S.lastBark)t=v[(v.indexOf(t)+1)%v.length];S.lastBark=t;S.barkAt=S.time+4.5;S.idleAt=S.time+25;dlg.add({id:'bark',p:0,ttl:.5,channel:'bark',lines:[['Soldier',t.text||t,{enemy,pos:enemy.pos,kind,...t.voice&&{voice:t.voice}}]]})});
  bus.on('state',({state,prev})=>{if(state==='dead'&&!S.over){S.over=true;o.deathLine=pick(text().deathLines);dlg.clear()}if(state==='menu'){dlg.clear();S.over=true;runs=0}if(state==='complete'&&prev==='outro'&&S.raise!=null)ctx.world.raiseFlag?.(1)});
  function free(id){if(S.freed.has(id)||!world().cages?.some(c=>c.id===id))return;S.freed.add(id);S.quiet=0;optionals();ctx.world.openCage?.(id);const c=civ.free(id),n=world().cages.length;ctx.stats.captives=S.freed.size;
-  bus.emit('captive:freed',{id});tally('captives');cue((c?.who||'otar')+'Free',{channel:'talk'});if(S.freed.size>=n){complete('captives');cue('captivesAll')}cp.request('captive')}
+  bus.emit('captive:freed',{id});if(S.roaming)return;tally('captives');cue((c?.who||'otar')+'Free',{channel:'talk'});if(S.freed.size>=n){complete('captives');cue('captivesAll')}cp.request('captive')}
  function paper(id){const i=world().intel?.findIndex(m=>m.id===id)??-1;if(i<0||S.papers.has(id))return;const note=noteAt(i);S.papers.add(id);S.quiet=0;optionals();o.collected.push(note);ctx.stats.intel=S.papers.size;
-  bus.emit('intel:found',{id,note});if(ctx.ui.note)ctx.ui.note(note);else ctx.ui.toast?.(note.title,'intel');tally('intel');
+  bus.emit('intel:found',{id,note});if(ctx.ui.note)ctx.ui.note(note);else ctx.ui.toast?.(note.title,'intel');if(S.roaming)return;tally('intel');
   if(note.remark)dlg.add({id:'remark',p:3,ttl:15,channel:'self',lines:[['Tako',note.remark]]});if(all('intel')){complete('intel');cue('intelAll')}}
 
  function radio(id){if(S.radios.has(id)||!world().radios?.some(r=>r.id===id))return;S.radios.add(id);S.quiet=0;optionals();tally('radios');const n=total('radios')-S.radios.size;if(n){cue('radio'+S.radios.size);cp.request('radio')}else{complete('radios');cue('radiosAll')}}
@@ -126,7 +133,7 @@ export function create(ctx){
  // Twice a second: positions, phases, places, nudges, loudspeaker.
  function slow(){const p=ctx.player.pos,m=world(),A=alive();refresh(A.length);
   if(stage().type==='tag'&&flat(p,at()&&spot(stages()[at()-1])||S.spawn)>stage().leave)next();
-  const r=stage().type==='tag'?stages()[at()+1]:stage();if(r?.type==='reach'&&reached(r)){if(r!==stage())next(true);next();if(S.over)return}
+  const r=stage().type==='tag'?stages()[at()+1]:stage();if(r?.type==='reach'&&reached(r)){if(r!==stage())next(true);next();if(S.over||S.roaming)return}
   const c=clearing();if(c)place(c.id,A.length&&A.length<=2?nearest(A,()=>false):spot(c));place('alarms',nearest(m.alarms,a=>S.cut.has(a.id)));place('captives',nearest(m.cages,c=>S.freed.has(c.id)));place('radios',nearest(m.radios,r=>S.radios.has(r.id)));place('intel',S.wiped||main('intel')?nearest(m.intel,i=>S.papers.has(i.id)):null);
   if(S.level!=='combat'&&!dlg.busy)for(const q of T().places||[])if(!S.places.has(q.id)&&Math.hypot(p.x-q.x,p.z-q.z)<q.r){S.places.add(q.id);dlg.add({id:'place',p:2,ttl:6,lines:q.v});break}
   overhear();cage();
@@ -135,16 +142,17 @@ export function create(ctx){
 
  const noteAt=i=>{const n=text().notes;return n[i%n.length]||{title:'Papers',body:''}};
  const o={get data(){return text()},results:null,checkpoint:null,objectives:[],collected:[],deathLine:'',failReason:null,canRaiseFlag:false,
-  get rescued(){return [...(S.freed||[])]},get phase(){return S.phase},get stage(){return stage()},get cleared(){return!!S.wiped},get civilians(){return civ.list},raycastCivilian:(a,d,max)=>civ.raycast(a,d,max),
+  get roaming(){return !!S.roaming},get rescued(){return [...(S.freed||[])]},get phase(){return S.phase},get stage(){return stage()},get cleared(){return!!S.wiped},get civilians(){return civ.list},raycastCivilian:(a,d,max)=>civ.raycast(a,d,max),
   hurtCivilian:()=>fail('civilian'),job,get script(){return script()},
   // for missions with a script of their own (types use, ride, boss): this stage is done; it is lost, with the words <reason>Fail; play a radio entry, or drop it
   advance(id){if(!live()||S.phase!==id)return false;next();return true},lose:(reason,line)=>fail(reason,line),cue:(id,opts)=>live()&&cue(id,opts),hush:(...ids)=>ids.length?drops(...ids):dlg.clear(),get talking(){return dlg.busy},
   say:(speaker,text,{priority=2,ttl=8,channel='radio'}={})=>dlg.add({id:'say',p:priority,ttl,channel,lines:[[speaker,text]]}),
   // ---- checkpoints: everything the director knows, as plain data; restoring says and counts nothing
-  snapshot(){const s={spawn:S.spawn.toArray(),objectives:o.objectives.map(x=>({...x,pos:x.pos?.toArray()||null})),said:[...dlg.done],last:[...dlg.last],now:dlg.now};for(const k of KEPT)s[k]=S[k];for(const k of SETS)s[k]=[...S[k]];const x=script()?.snapshot?.();if(x)s.script=x;return s},
+  snapshot(){const s={roaming:!!S.roaming,spawn:S.spawn.toArray(),objectives:o.objectives.map(x=>({...x,pos:x.pos?.toArray()||null})),said:[...dlg.done],last:[...dlg.last],now:dlg.now};for(const k of KEPT)s[k]=S[k];for(const k of SETS)s[k]=[...S[k]];const x=script()?.snapshot?.();if(x)s.script=x;return s},
   valid:(s,m=T(),travel=false)=>m.objectives.some(x=>x.id===s?.phase&&(travel||x.type!=='tag'))&&['time','tags','total','kills','detected','alarms','now'].every(k=>Number.isFinite(s[k]))&&[...SETS.filter(k=>!LATER.includes(k)||s[k]!==undefined),'objectives','said','last','paOrder','spawn'].every(k=>Array.isArray(s[k]))&&s.objectives.every(x=>x.id&&typeof x.text==='string'),
   restore(s){for(const k of KEPT)S[k]=s[k];for(const k of SETS)S[k]=new Set(s[k]||[]);S.spawn=new ctx.THREE.Vector3(...s.spawn);S.started=true;resetting=false;runs++;S.wiped=!!s.wiped||stages().slice(0,at()).some(x=>x.type==='clear'); // saves from before `wiped` existed
-   o.objectives=s.objectives.map(x=>({...x,pos:x.pos&&new ctx.THREE.Vector3(...x.pos)}));o.collected=s.papers.map(id=>noteAt(Math.max(0,world().intel.findIndex(m=>m.id===id))));o.canRaiseFlag=stage().type==='flag';
+   o.objectives=s.objectives.map(x=>({...x,pos:x.pos&&new ctx.THREE.Vector3(...x.pos)}));o.collected=s.papers.map(id=>noteAt(Math.max(0,world().intel.findIndex(m=>m.id===id))));S.roaming=!!(ctx.world.MAP?.city&&s.roaming);o.canRaiseFlag=!S.roaming&&stage().type==='flag';
+   if(S.roaming&&stage().type==='flag')ctx.world.raiseFlag?.(1);
    dlg.done=new Set(s.said);dlg.last=new Map(s.last);dlg.now=s.now;S.talkAt=S.barkAt=S.time+12;S.idleAt=S.time+15;
    for(const id of S.freed)ctx.world.openCage?.(id);civ.restore(S.freed);script()?.restore?.(s.script)},
   reset(){if(ran!==T()){ran=T();runs=0}resetting=true;cp.reset();dlg.clear();dlg.forget();const order=(T().pa?.lines||[]).map((_,i)=>i);for(let i=order.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[order[i],order[j]]=[order[j],order[i]]}
@@ -156,6 +164,6 @@ export function create(ctx){
    if(dt>0&&(st==='playing'||st==='outro'))civ.update(dt);
    if(st!=='playing'||dt<=0)return;
    if(resetting){resetting=false;begin()}
-   if(S.over)return;S.time+=dt;ctx.stats.time=S.time;dlg.update(rawDt);if((S.acc+=dt)>=.5){S.acc-=.5;slow()}cp.update(dt);script()?.update?.(dt)}};
+   if(S.over)return;if(S.roaming){dlg.update(rawDt);return}S.time+=dt;ctx.stats.time=S.time;dlg.update(rawDt);if((S.acc+=dt)>=.5){S.acc-=.5;slow()}if(S.roaming)return;cp.update(dt);script()?.update?.(dt)}};
  const cp=o.checkpoint=createCheckpoints(ctx,o),results=o.results=createResults(ctx);
  return o}

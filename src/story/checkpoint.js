@@ -2,9 +2,12 @@
 // Story state comes from story.snapshot()/restore(). Weapons, player, ai and world are read here through their public properties;
 // any of them (or a part of the player or weapons) may add snapshot()/restore(s) for state of its own, see extras().
 import {DIFFICULTY} from '../core/difficulty.js';import {missions,missionOf,visible} from '../missions/index.js';import {moveOld,OLD_MISSION} from './saves.js';
-const PREFIX='warm-water-checkpoint:',LAST='warm-water-last-checkpoint',OLD='warm-water-checkpoint-1',V=1,KEEP=new Set(['ammo','medkit','intel','alarm','cage','radio']),CALM=/^(post|patrol|return)$/,POST_GAP=10;
+const OLD='warm-water-checkpoint-1',V=1,KEEP=new Set(['ammo','medkit','intel','alarm','cage','radio']),CALM=/^(post|patrol|return)$/,POST_GAP=10;
 const copy=s=>JSON.parse(JSON.stringify(s)),num=Number.isFinite,vec=a=>Array.isArray(a)&&a.length===3&&a.every(num);
 export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THREE.Vector3(...a),M=()=>ctx.world.markers,cur=()=>ctx.mission.id,a=new THREE.Vector3(),shelf={};let mem=null,last=null,want=null,t=0,calmT=0;
+ // The director loads before the world. Choose its store from the launch flag until MAP exists.
+ const city=ctx.world?.MAP?.city??(new URLSearchParams(globalThis.location?.search).get('city')==='1');
+ const PREFIX=city?'warm-water-city-checkpoint:':'warm-water-checkpoint:',LAST=city?'warm-water-city-last-checkpoint':'warm-water-last-checkpoint';
  const spawnOf=(id,m=M())=>m.enemySpawns?.find(s=>s.id===id),marksOf=id=>id===cur()?M():ctx.world.layoutOf?.(id),post=e=>!e.reinf&&spawnOf(e.id)?.pos||e.home||e.pos;
  function extras(){const P=ctx.player,W=ctx.weapons,L=[['weapons',W],['ai',ctx.ai],['player',P],['world',ctx.world]];for(const k in P._||{})L.push(['player.'+k,P._[k]]);for(const k of['ball','traps','fx'])L.push(['weapons.'+k,W[k]]);return L}
  // ---- is this a good moment? Nobody alert, nothing in the air, feet on the ground, and no soldier's post right in front of us (they return to their posts on a restore)
@@ -22,22 +25,34 @@ export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THRE
   return copy(s)}
  // ---- check: wrong version, unknown mission or damaged data is no save at all
  // a save of a mission on another map can only be looked over lightly here; it is checked in full once that map is loaded
- const elsewhere=id=>{const m=missionOf(id);return!!m&&!!ctx.world.map&&m.map!==ctx.world.map};
+ const elsewhere=id=>{const m=missionOf(id);return!city&&!!m&&!!ctx.world.map&&m.map!==ctx.world.map};
  const roughly=s=>s?.v===V&&Object.hasOwn(DIFFICULTY,s.difficulty)&&vec(s.player?.pos)&&Array.isArray(s.enemies)&&num(s.story?.time)&&!!s.weapons;
  function valid(s){try{const m=!!s&&s.v===V&&missionOf(s.mission)&&marksOf(s.mission);return!!m&&Object.hasOwn(DIFFICULTY,s.difficulty)&&vec(s.player.pos)&&ctx.world.bounds.containsPoint(V3(s.player.pos))&&['yaw','pitch','health','medkits','rocks'].every(k=>num(s.player[k]))&&s.player.health>0
    &&s.weapons.slots.every(w=>num(w.mag)&&num(w.reserve))&&Object.values(s.weapons.stock).every(num)&&s.enemies.every(e=>num(e.health)&&vec(e.pos)&&(e.reinf||!!spawnOf(e.id,m)))
-   &&s.waves.every(w=>num(w.t)&&num(w.count))&&[s.alarmsCut,s.barrels,s.used].every(Array.isArray)&&!!s.stats&&story.valid(s.story,missionOf(s.mission),s.why==='district transfer')}catch{return false}}
+   &&s.waves.every(w=>num(w.t)&&num(w.count))&&[s.alarmsCut,s.barrels,s.used].every(Array.isArray)&&!!s.stats&&story.valid(s.story,missionOf(s.mission),city||s.why==='district transfer')}catch{return false}}
  const ok=(s,id)=>s?.mission===id&&(elsewhere(id)?roughly(s):valid(s));
  function read(id=cur()){let s=null;try{s=JSON.parse(localStorage.getItem(PREFIX+id))}catch{/* unreadable */}return ok(s,id)?s:ok(shelf[id],id)?shelf[id]:null}
  // for Continue: the newest save of any mission a player may choose
  function latest(){let l=last;try{l??=localStorage.getItem(LAST)}catch{/* fine */}const ids=visible().map(m=>m.id);for(const id of[l,cur(),...ids]){const s=ids.includes(id)&&read(id);if(s)return s}return null}
  const wipe=id=>{delete shelf[id];try{localStorage.removeItem(PREFIX+id)}catch{/* fine */}};
- const migrate=()=>moveOld(OLD,PREFIX+OLD_MISSION,s=>s?.v===V&&s.mission==='abanotubani'?{...s,mission:OLD_MISSION}:null);migrate();
+ const migrate=()=>!city&&moveOld(OLD,PREFIX+OLD_MISSION,s=>s?.v===V&&s.mission==='abanotubani'?{...s,mission:OLD_MISSION}:null);migrate();
  function save(why){const s=snapshot(why);if(!valid(s)){console.warn('checkpoint: not saved, state looks wrong');return null}mem=s;last=s.mission;delete shelf[last];try{localStorage.setItem(PREFIX+last,JSON.stringify(s));localStorage.setItem(LAST,last)}catch{shelf[last]=s}want=null;ctx.ui.toast?.('Checkpoint saved','good');bus.emit('checkpoint',{why});return s}
  // ---- restore, after a full reset. emitTo() reaches one system only: no sounds, toasts, dialogue or counting
+ // Inventory-only transfer keeps the new assignment's placement, AI and story intact.
+ function restoreGear(s,transfer=true){
+  const P=ctx.player,W=ctx.weapons,p=s.player;
+  P.health=Math.min(P.maxHealth,p.health);P.lowHealth=P.health<=25;P.medkits=p.medkits;P.rocks=p.rocks;
+  for(const q of s.weapons.slots){
+   if(city&&!W.owns(q.id))W.give(q.id);
+   const o=W.slots.find(o=>o.id===q.id);if(o){o.mag=q.mag;o.reserve=q.reserve}
+  }
+  for(const k in s.weapons.stock)if(k in W.throwables)W.throwables[k]=s.weapons.stock[k];
+  if(transfer&&num(s.extra?.['player.traps']?.mines))P.mines=s.extra['player.traps'].mines;
+  if(transfer&&s.extra?.weapons)W.restore?.(copy(s.extra.weapons));
+  if(city||s.weapons.current!==W.current?.id)W.select(s.weapons.current)
+ }
  function apply(s){const P=ctx.player,W=ctx.weapons,ai=ctx.ai,A=ai.debug,w=ctx.world,p=s.player;
-  P.teleport(V3(p.pos),p.yaw);P.pitch=p.pitch;P.health=Math.min(P.maxHealth,p.health);P.lowHealth=P.health<=25;P.medkits=p.medkits;P.rocks=p.rocks;P._?.move?.setCrouch?.(p.crouched);
-  for(const q of s.weapons.slots){const o=W.slots.find(o=>o.id===q.id);if(o){o.mag=q.mag;o.reserve=q.reserve}}for(const k in s.weapons.stock)if(k in W.throwables)W.throwables[k]=s.weapons.stock[k];if(s.weapons.current!==W.current?.id)W.select(s.weapons.current);
+  P.teleport(V3(p.pos),p.yaw);P.pitch=p.pitch;restoreGear(s,false);P._?.move?.setCrouch?.(p.crouched);
   ai.enemies.forEach((e,i)=>{const q=s.enemies.find(q=>q.id===e.id&&q.type===e.type);if(!q)return;e.health=Math.min(e.maxHealth,q.health);e.radioed=q.radioed;e.reinf=q.reinf;if(q.tagged){e.tagged=true;P.tagged.push(e);e.actor?.highlight?.(true)}});
   if(A){A.raised=s.raised;for(const q of s.waves)A.pending.push({t:A.t+q.t,count:q.count})}
   for(const id of s.alarmsCut){w.setAlarmDisabled?.(id);bus.emitTo('ai','alarm:disabled',{id})}
@@ -46,7 +61,7 @@ export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THRE
   Object.assign(ctx.stats,s.stats);ctx.stats.startTime=ctx.time-(s.stats.time||0);story.restore(s.story);
   if(story.cleared){bus.emitTo('player','outpost:cleared');if(ctx.audio)ctx.audio.cleared=true}
   const by=new Map(extras());for(const k in s.extra||{})try{by.get(k)?.restore?.(copy(s.extra[k]))}catch(e){console.error('checkpoint',k,e)}}
- return{get key(){return PREFIX+cur()},migrate,latest,snapshot,valid,save,quiet,get memory(){return mem},get pending(){return want},read,
+ return{get key(){return PREFIX+cur()},migrate,latest,snapshot,restoreGear,valid,save,quiet,get memory(){return mem},get pending(){return want},read,
   request(why){want=why;calmT=0},
   // Whole restore: the garrison is spawned from the survivors only. False = nothing usable, the caller starts afresh.
   resume(from){if(!valid(from)||from.mission!==cur())return false;const s=copy(from),m=M(),all=m.enemySpawns;

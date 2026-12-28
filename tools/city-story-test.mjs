@@ -1,0 +1,52 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {Bus} from '../src/core/bus.js';
+import {create} from '../src/story/index.js';
+import {missionOf} from '../src/missions/index.js';
+
+function setup(city=true){
+ const pos=new THREE.Vector3(),markers={enemySpawns:[],goals:{out:pos},cages:[]};
+ const g={THREE,bus:new Bus(),state:'playing',setState(s){this.state=s},mission:missionOf('baths'),difficultyId:'rebel',stats:{},
+  world:{MAP:{city},map:'abanotubani',markers,bounds:new THREE.Box3(new THREE.Vector3(-1,-1,-1),new THREE.Vector3(1,1,1)),raiseFlag(v){this.flag=v}},
+  player:{pos,health:66,maxHealth:100,medkits:1,rocks:2,pitch:0,yaw:0,teleport(p){pos.copy(p)},_:{traps:{snapshot:()=>({mines:1})}}},
+  weapons:{current:{id:'carbine'},slots:[{id:'carbine',mag:4,reserve:11}],throwables:{grenade:1},owns(id){return this.slots.some(s=>s.id===id)},give(id){this.slots.push({id})},select(id){this.current={id}}},
+  ui:{},ai:{enemies:[]},reset(){this.story.reset()},city:{wins:0,complete(){this.wins++}}};
+ g.story=create(g);g.reset();g.story.update(.01);
+ return g
+}
+function flag(g){
+ g.bus.emit('outpost:cleared');assert.equal(g.story.canRaiseFlag,true);
+ g.bus.emit('interact',{kind:'flag'})
+}
+test('Campaign win survives a restore without replaying finale or re-enabling the flag',()=>{
+ const g=setup(),cp=g.story.checkpoint;
+ assert.equal(cp.key,'warm-water-city-checkpoint:baths');
+ assert.ok(cp.valid(cp.snapshot()));
+ flag(g);assert.equal(g.city.wins,1);assert.equal(g.world.flag,1);assert.ok(g.story.roaming);
+ const s=cp.snapshot();g.weapons.slots.length=0;g.world.flag=0;
+ assert.ok(cp.resume(s));assert.ok(g.story.roaming);assert.equal(g.world.flag,1);
+ assert.deepEqual(g.weapons.slots,s.weapons.slots);
+ g.bus.emit('interact',{kind:'flag'});g.story.update(1);
+ assert.equal(g.story.canRaiseFlag,false);assert.equal(g.city.wins,1);
+ assert.equal(g.state,'playing');assert.equal(g.story.objectives.filter(x=>x.state==='active').length,0);
+ g.story.hurtCivilian();assert.equal(g.state,'dead')
+});
+test('Same instance can begin and finish The Stairs, carrying inventory from the baths',()=>{
+ const g=setup();flag(g);
+ const cp=g.story.checkpoint,s=cp.snapshot();
+ g.mission=missionOf('stairs');g.reset();g.story.update(.01);
+ g.weapons.slots.length=0;g.player.health=100;cp.restoreGear(s);
+ assert.equal(g.player.health,66);assert.equal(g.player.mines,1);
+ assert.deepEqual(g.weapons.slots,s.weapons.slots);
+ assert.equal(g.story.roaming,false);assert.equal(g.story.phase,'roof');
+ for(const phase of ['roof','scout','power'])assert.ok(g.story.advance(phase));
+ assert.equal(g.story.phase,'out');g.story.update(.6);
+ assert.equal(g.city.wins,2);assert.equal(g.state,'playing');
+ assert.ok(g.story.roaming);assert.ok(cp.valid(cp.snapshot()));
+});
+test('Standalone remains a different checkpoint and plays its outro',()=>{
+ const g=setup(false);flag(g);
+ assert.equal(g.story.checkpoint.key,'warm-water-checkpoint:baths');
+ assert.equal(g.city.wins,0);assert.equal(g.state,'outro')
+});
