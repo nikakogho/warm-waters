@@ -1,3 +1,5 @@
+import {installJobs} from './jobs.js';
+import {installLife} from './life.js';
 import {installGarage} from './garage.js';
 
 const KEY='ww.city.v1';
@@ -21,6 +23,7 @@ function compass(g){
 export function installCity(g){
  installGarage(g);
  const w=g.world,p=g.player,cp=g.story.checkpoint,show=compass(g);
+ const jobs=installJobs(g),life=installLife(g);
  let prior=null,countdown=1,pending=false,started=false;
  const dist=t=>Math.hypot(p.pos.x-t.x,p.pos.z-t.z);
  function liberated(){
@@ -34,7 +37,7 @@ export function installCity(g){
   try{
    const checkpoint=cp.snapshot('district transfer');
    if(!cp.valid(checkpoint))return false;
-   const data={mission:g.mission.id,difficulty:g.difficultyId,checkpoint,prior,time:Date.now()};
+   const data={mission:g.mission.id,difficulty:g.difficultyId,checkpoint,prior,jobs:jobs.snapshot(),life:life.snapshot(),time:Date.now()};
    localStorage.setItem(KEY,JSON.stringify(data));
    pending=false;countdown=45;return true
   }catch(e){console.warn('Campaign save',e);return false}
@@ -47,7 +50,7 @@ export function installCity(g){
   }
   const data=fresh?null:read(),s=data?.checkpoint;
   const resume=s&&s.mission===g.mission.id&&cp.valid(s);
-  if(resume)prior=data.prior;
+  if(resume){prior=data.prior;jobs.restore(data.jobs);life.restore(data.life)}
   g.startMission(q.get('diff')||'rebel',{skipIntro:true,from:resume?s:null});
   liberated();
   if(!q.has('hold'))g.setState('paused');
@@ -70,18 +73,20 @@ export function installCity(g){
  function target(){
   if(!g.story.roaming)return null;
   if(g.mission.id==='baths')return dist(meetup)<=6?{...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':g.ai.alert!=='calm'?'Lose your pursuers':'[E]  Meet the resistance · The Stairs'}:meetup;
-  return null
+  return jobs.target()
  }
  function update(dt){
   show(target());
   if(g.state!=='playing'||dt<=0)return;
   started=true;
+  life.update(dt);
+  if(g.story.roaming&&g.mission.id==='stairs')jobs.update(dt);
   if(g.input.pressed('interact')&&beginStairs())return;
   if((countdown-=dt)<=0&&!save())countdown=pending?1:5
  }
- g.city={start,complete,beginStairs,save,update,target};
+ g.city={jobs,life,start,complete,beginStairs,save,update,target};
  g.canTravel=()=>cp.quiet(true);
  g.bus.on('checkpoint',()=>{pending=true;countdown=.05});
  g.bus.on('state',({state})=>{if(state==='paused')save()});
- addEventListener('pagehide',save)
+ addEventListener('pagehide',()=>{if(!g.city.reloading)save()})
 }
