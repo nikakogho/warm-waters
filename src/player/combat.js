@@ -8,15 +8,17 @@ export function createCombat(ctx,P,move,view){const{THREE,bus,input}=ctx,V=()=>n
  // F while dropping commits the strike, not the landing. The movement motor keeps simulating
  // until contact, so a guard can step out of reach and an overhang still blocks the attack.
  let drop=null,above=false;
- function below(){
+ function below(committed=false){
   if(P.grounded||P.vel.y>=0||P.vel.y< -16)return null;
   let who=null,r=1.45;
   for(const e of ctx.ai?.enemies||[]){
    if(!upright(e)||e.sees>0&&e.state==='combat')continue;
    const h=P.pos.y-e.pos.y,l=Math.hypot(P.pos.x-e.pos.x,P.pos.z-e.pos.z);
-   if(h<1.14||h>5.8||l>=r)continue;
+   if(h<(committed?.8:1.14)||h>5.8||l>=r)continue;
    a.copy(P.pos);a.y+=.12;b.copy(e.pos);b.y+=1.42;
-   if(!ctx.physics.lineOfSight(a,b)||!sees(e))continue;
+   // Glass admits sight, not a falling body.
+   d.subVectors(b,a);
+   if(d.lengthSq()>.01&&ctx.physics.raycast(a,d,d.length()-.01)||!sees(e))continue;
    who=e;r=l
   }
   return who
@@ -40,7 +42,7 @@ export function createCombat(ctx,P,move,view){const{THREE,bus,input}=ctx,V=()=>n
    if(P.mode!=='walk'||P.carrying){drop=target=null;return}
    if(drop){
     const e=drop;target=null;
-    if(below()!==e){drop=null;return}
+    if(below(true)!==e){drop=null;return}
     if(P.pos.y-e.pos.y<1.85){drop=null;return start(e,true)}
     return
    }
