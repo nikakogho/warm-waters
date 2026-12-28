@@ -65,9 +65,11 @@ export function installOccupation(g){
  bus.on('alarm:triggered',({pos})=>file(pos,32));
  bus.on('city:cameraOff',()=>{cameraOff=true});
  bus.on('city:patrol',()=>{file(p.pos,26,true);next=time+25});
- bus.on('city:convoyHit',({by,pos})=>{
+ bus.on('city:convoyHit',({by,pos,id})=>{
   if(by!=='player'||!pos||time-hit<1.8)return;
   hit=time;
+  const observer=g.city?.life?.traffic?.find(a=>a.id===id);
+  if(observer?.crew?.empty)return;
   const identified=pos.distanceTo(p.pos)<95&&g.physics.lineOfSight(eye.copy(pos).setY(pos.y+1.65),p.eye());
   file(identified?p.pos:pos,25,identified);
   if(identified)seen=time;
@@ -85,7 +87,7 @@ export function installOccupation(g){
   // escort. The report names the wreck, even if the shooter has moved on.
   const observed=(from,r)=>from.distanceToSquared(target)<r*r&&g.physics.lineOfSight(from,target);
   const camera=!cameraOff&&observed(eye.set(-292.18,g.world.groundAt(-292,-349)+1.15,-349),35);
-  const military=g.city?.life?.traffic?.some(a=>a.i<2&&!a.wreck&&observed(eye.copy(a.mesh.position).setY(a.mesh.position.y+1.9),70));
+  const military=g.city?.life?.traffic?.some(a=>a.i<2&&!a.wreck&&!a.crew?.empty&&observed(eye.copy(a.mesh.position).setY(a.mesh.position.y+1.9),70));
   if(camera||military)file(pos,45)
  });
  bus.on('enemy:killed',({by,stealth,enemy})=>{
@@ -118,7 +120,7 @@ export function installOccupation(g){
    if(sees(-Math.sin(e.yaw),-Math.cos(e.yaw),32,.35))return e.id
   }
   for(const a of g.city?.life?.traffic??[]){
-   if(a.i>1||a.wreck||!a.dir)continue;
+   if(a.i>1||a.wreck||a.crew?.empty||!a.dir)continue;
    from.copy(a.mesh.position);from.y+=a.i?2:2.45;
    if(sees(a.dir.x,a.dir.z,a.i?28:42,a.i?.25:-.22))return a.i?'boulevard-truck':'boulevard-apc'
   }

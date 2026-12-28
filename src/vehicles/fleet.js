@@ -70,6 +70,27 @@ export function fleet(B,kind,detail='street'){
   for(const s of both)rod([s*.084,-1.332,-.016],[s*.084,-.045,-.016],.036,0x80795a);
   return
  }
+ // Shared helmeted upper body. Its local origin sits at the seat pan.
+ if(kind==='helm'){
+  const ring=(x,y,z,r,h,c)=>B.lathe(x,y,z,[[r*.73,0],[r,.03],[r,h-.04],[r*.72,h],[0,h]],10,L.cloth,c);
+  ring(0,0,0,.206,.48,0x4b573c);
+  box(0,.235,.161,.32,.345,.088,0x343d2c);
+  ring(0,.452,.021,.113,.228,0x97674a);
+  ring(0,.492,.022,.122,.093,0x32352d);
+  ring(0,.632,.004,.15,.143,0x5b6448);
+  box(0,.646,.128,.238,.027,.082,0x4d543f);
+  box(0,.581,.142,.045,.067,.034,0xa77a5b);
+  for(const s of both){
+   box(s*.055,.606,.129,.078,.024,.021,black);
+   box(s*.125,.583,.003,.039,.106,.085,0x252c26);
+   rod([s*.18,.427,0],[s*.249,.192,.127],.121,paint);
+   rod([s*.249,.192,.127],[s*.156,.258,.356],.105,dark);
+   box(s*.154,.257,.361,.092,.087,.099,0x33312a);
+   box(s*.078,.197,.216,.12,.166,.058,0x5a6042)
+  }
+  rod([.133,.555,.026],[.079,.533,.167],.012,black);
+  return
+ }
  // Two rigid passengers are seen only through the lifting rear curtain.
  // The transport owns their cover and ballistic damage until dismount.
  if(kind==='bench-rifleman'||kind==='bench-heavy'){
@@ -191,7 +212,22 @@ export function fleet(B,kind,detail='street'){
   return;
  }
  // Long bonnet, split windscreen, rounded ribs under sagging canvas.
- hull([[.87,1.11,1,1.03,2.78],[1.99,1.11,1,1.03,2.78],[2.26,1.11,1,1.08,1.9]]);
+ if(kind==='shuttle'){
+  // An open cab allows the same nearest-surface ray test on occupants,
+  // bonnet, uprights and dash. Only the moving military truck uses this.
+  box(0,1.46,1.55,2.22,.92,1.39);
+  box(0,2.307,.914,2.09,.91,.103,dark);
+  box(0,1.936,2.078,2.115,.116,.303,black);
+  for(const x of [-1.023,0,1.023])rod([x,1.965,2.235],[x,2.775,1.99],.068,paint);
+  for(const s of both){
+   box(s*1.054,2.31,1.035,.113,.862,.174);
+   box(s*.516,2.07,1.156,.496,.488,.13,black)
+  }
+  const rim=i=>[.51+.198*Math.cos(i*Math.PI/6),2.027+.115*Math.sin(i*Math.PI/6),1.859+.158*Math.sin(i*Math.PI/6)];
+  for(let i=0;i<12;i++)rod(rim(i),rim(i+1),.027,black);
+  rod(rim(0),rim(6),.042,black);
+  rod([.51,1.822,1.99],[.51,2.027,1.86],.059,black)
+ }else hull([[.87,1.11,1,1.03,2.78],[1.99,1.11,1,1.03,2.78],[2.26,1.11,1,1.08,1.9]]);
  box(0,2.813,1.43,2.17,.103,1.26,light,L.metalWorn);
  hull([[2.19,.775,1.086,.69,1.916],[3.239,.775,1.086,.69,1.823]]);
  box(0,.862,3.292,2.398,.266,.333,dark);
@@ -199,10 +235,12 @@ export function fleet(B,kind,detail='street'){
  box(0,1.178,-1.281,2.362,.404,4.03,dark);
  for(const s of both){
   const pane=(y,z)=>[s*.503,y,z];
+  if(kind!=='shuttle'){
   rod(pane(1.986,2.239),pane(2.697,2.027),.974,black,.055);
   rod(pane(2.028,2.239),pane(2.653,2.054),.883,glass,.061);
   box(s*1.103,2.322,1.54,.072,.732,.974,black);
   box(s*1.146,2.332,1.54,.027,.653,.881,glass);
+  }
   box(s*1.117,1.515,1.492,.075,.888,1.116,paint,L.metalWorn);
   box(s*1.135,.819,1.114,.26,.114,1.122,black);
   box(s*.946,1.294,2.477,.483,.37,1.478,dark);

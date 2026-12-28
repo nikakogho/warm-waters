@@ -2,6 +2,8 @@
 // Extend that query with the moving meshes. Resolve damage on the winning
 // impact only, so a vehicle behind a closer enemy or wall is not hit.
 import * as T from 'three';
+import {installCrew} from './crew.js';
+import {fleetGeometry} from '../vehicles/fleet.js';
 import {HULL} from '../vehicles/tune.js';
 const ids=['boulevard-apc','boulevard-truck','saloon','taxi','compact'];
 const health=[390,225,130,130,130];
@@ -10,12 +12,14 @@ export function installConvoy(g,traffic,react){
  const {vehicles:S,bus,weapons:W}=g,impacts=new WeakMap(),caster=new T.Raycaster();
  const d=new T.Vector3(),fx=W.fx;
  const paint=a=>a.mesh.material.color.setScalar(a.wreck?.04:.45+.55*a.health/a.max);
+ const helm=fleetGeometry('helm','near');
  let weapon='',foe=false;
  for(const a of traffic){
-  a.id=ids[a.i];a.health=a.max=health[a.i];a.fire=a.smoke=a.stop=a.shift=0;
+  a.id=a.id||ids[a.i];a.health=a.max=health[a.i]??130;a.fire=a.smoke=a.stop=a.shift=0;
   a.speed=8;a.wreck=false;
   const m=a.mesh.material=a.mesh.material.clone();
   for(const child of a.mesh.children)child.material=m;
+  if(a.i<2)a.crew=installCrew(g,a,helm);
  }
  if(S?.raycast){
   // The existing car impact emits sparks without leaving a decal floating
@@ -33,9 +37,9 @@ export function installConvoy(g,traffic,react){
     const m=a.mesh;
     if(o.distanceToSquared(m.position)>(caster.far+6)**2||!m.visible)continue;
     m.updateWorldMatrix(true,true);
-    const h=caster.intersectObject(m,true)[0];
+    const h=caster.intersectObject(m,true).find(q=>q.object.visible&&!q.object.userData.inactive);
     if(!h)continue;
-    impacts.set(h.point,{a,turret:a.i===0&&h.object!==m});
+    impacts.set(h.point,{a,seat:h.object.userData.seat,turret:h.object.name==='Boulevard turret'});
     caster.far=h.distance;
     result={point:h.point,distance:h.distance,surface:'metal',normal:h.face.normal.clone().transformDirection(h.object.matrixWorld)}
    }
@@ -53,7 +57,7 @@ export function installConvoy(g,traffic,react){
   const pos=a.mesh.position.clone(),id=a.id;
   if(a.i<2)bus.emit('city:convoyHit',{id,pos,by,health:a.health});
   if(a.wreck){
-   a.speed=0;a.fire=9;
+   a.speed=0;a.fire=9;a.crew?.destroy(by);
    // Defer blast until after the projectile loop. A rocket and a burning
    // neighbour must not recursively explode the same hull twice.
    a.detonate=by;
@@ -67,6 +71,12 @@ export function installConvoy(g,traffic,react){
   const h=impacts.get(point);if(!h)return;
   impacts.delete(point);
   const damage=foe?HULL.bullet.enemy:(HULL.bullet[weapon]||9);
+  if(h.seat!==undefined){
+   const by=foe?'enemy':'player';
+   h.a.crew.hit(h.seat,damage,by);
+   bus.emit('city:convoyHit',{id:h.a.id,pos:h.a.mesh.position.clone(),by,health:h.a.health});
+   react(h.a,false,by,true);return
+  }
   hit(h.a,damage*(h.turret?1.6:h.a.i===0?.82:1),foe?'enemy':'player',h.turret)
  });
  bus.on('explosion',({pos,radius=6,by='player'})=>{
@@ -108,6 +118,7 @@ export function installConvoy(g,traffic,react){
   weapon='';
   for(const a of traffic){
    const m=a.mesh,p=m.position;
+   a.crew?.update(dt);
    if(a.detonate){
     const by=a.detonate;a.detonate=null;
     W.explode?.(p.clone().setY(p.y+.9),a.i<2?5.5:3.5,105,by)
@@ -123,13 +134,14 @@ export function installConvoy(g,traffic,react){
    if(a.fire)fx.flame?.(engine,1.2,1)
   }
  }
- const snapshot=()=>traffic.map(({id,health,fire,speed,s,shift,stop})=>({id,health,fire,speed,s,shift,stop}));
- function restore(saved,length,distance){
+ const snapshot=()=>traffic.map(({id,health,fire,speed,s,shift,stop,crew})=>({id,health,fire,speed,s,shift,stop,...(crew?{crew:crew.snapshot()}:{})}));
+ function restore(saved,primaryLength,distance){
   for(const a of traffic){
+   const length=a.road?.length??primaryLength;
    const q=Array.isArray(saved)?saved.find(v=>v?.id===a.id):null;
    const value=(field,min,max,def=0)=>Number.isFinite(q?.[field])?clamp(q[field],min,max):def;
    a.health=value('health',0,a.max,a.max);a.wreck=!a.health;
-   paint(a);
+   paint(a);a.crew?.restore(q?.crew);
    a.fire=value('fire',0,9);a.detonate=null;
    a.speed=a.wreck?0:value('speed',0,16,8);a.stop=value('stop',0,15);
    a.s=value('s',0,length,(distance+a.offset+length)%length);a.shift=value('shift',-4,4)

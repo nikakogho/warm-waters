@@ -29,7 +29,7 @@ export function transferLayout(s){
  const prior=old.life?.traffic||[];
  nextLife.traffic=life.traffic?.map(a=>{
   const car=prior.find(v=>v.id===a.id);
-  return {...car,id:a.id,health:a.health,fire:a.fire}
+  return {...car,id:a.id,health:a.health,fire:a.fire,...(a.crew?{crew:a.crew}:{})}
  });
  cp.player={...cp.player,pos:[-405,8.75,-179],yaw:.72,pitch:0,crouched:false};
  return {...s,posts,survey:!s.survey,otherLayout:archive,life:nextLife,
