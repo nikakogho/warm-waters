@@ -1,14 +1,20 @@
 // node tools/bake-start.mjs baths stairs winter cups vera rustaveli mast city [--verify]
 // --verify re-opens the page for an exact comparison of nav heights, node ids and adjacency.
 // --nav-only preserves existing materials. Use it when the level geometry changed.
+// --index scans all nine layouts without baking and refreshes the local packaging index.
 // --check loads existing bakes without changing anything. Works in a temporary game profile.
+import {layouts,storeIndex} from './lib/nav-index.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {open,root} from './lib/open.mjs';
 const dst=path.join(root,'assets','baked');
 const args=process.argv.slice(2),maps=args.filter(s=>!s.startsWith('--'));
-const verify=args.includes('--verify'),check=args.includes('--check');
+const index=args.includes('--index'),verify=args.includes('--verify'),check=args.includes('--check')||index;
+if(index){
+ if(maps.length||verify||process.env.WW_PACKAGED==='1')throw Error('--index scans all development layouts. Run without map names, --verify or WW_PACKAGED.');
+ maps.push(...layouts)
+}
 if(!maps.length)maps.push('baths','stairs','winter','cups','vera','rustaveli','mast');
 if(!check)fs.mkdirSync(dst,{recursive:true});
 const query=(id,what)=>'?hold=1&mission='+(id==='survey'?'baths&city=1&survey=1':id==='city'?'baths&city=1':encodeURIComponent(id))+'&bake='+what;
@@ -53,8 +59,14 @@ const {app,p,close}=await open({page:query(maps[0],mode(maps[0])),tag:'bake',arg
 try{
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].hide());
  p.on('console',m=>{if(m.type()==='error'||/cache ignored/.test(m.text()))console.log(m.text().slice(0,260))});
+ const keys={};
  for(const id of maps){
   const source=await visit(p,id,mode(id));
+  const nav=source.timings.nav;
+  if(index||!check){
+   console.log(id,nav?.key);
+   keys[id]=index&&!nav?.hit?null:nav?.key;
+  }
   if(id!=='winter')tilesDone=true;
   if(!check&&!source.keys.length)throw Error('no output for '+id);
   if(verify&&!check){
@@ -62,5 +74,11 @@ try{
    if(source.navHash!==loaded.navHash||!loaded.timings.nav.hit||(source.timings.tiles?.key&&!loaded.timings.tiles?.hit))throw Error('verification failed '+id);
    console.log('verified nav',loaded.navHash);
   }
+ }
+ if(index||!check)storeIndex(dst,keys);
+ if(index){
+  const misses=layouts.filter(id=>!keys[id]);
+  if(misses.length)throw Error('Missing current graphs. Run tools/bake-start.mjs --nav-only --verify '+misses.join(' '));
+  console.log('Indexed',layouts.length,'verified navigation caches')
  }
 }finally{await close()}

@@ -1,5 +1,6 @@
 // node tools/release.mjs [--out folder]   builds a separate copy of the game that plays without this folder: "<main folder>/dist/Warm Water/Warm Water.exe".
 // It takes the COMMITTED state of this branch plus the assets; work in progress never gets in. Close the game first: a running copy is left alone.
+import {graphFilter} from './lib/nav-index.mjs';
 import {hashParts} from '../src/core/baked.js';
 import fs from 'fs';import path from 'path';import {execFileSync} from 'child_process';
 const root=path.resolve(import.meta.dirname,'..'),git=(...a)=>execFileSync('git',a,{cwd:root,maxBuffer:1<<28}),A=process.argv.slice(2),at=A.indexOf('--out');
@@ -12,7 +13,13 @@ const tar=path.join(tmp,'src.tar');git('archive','--format=tar','-o',tar,revisio
 // scans and models are not in git; sources the game never loads stay out
 const {includeMaterialPath}=await import('data:text/javascript;base64,'+fs.readFileSync(path.join(app,'src/core/runtime-materials.js')).toString('base64'));
 const tileKey='tiles-'+await hashParts(...['textures','foliage-tex','bunker-tex','geo'].map(n=>fs.readFileSync(path.join(app,'src/world',n+'.js'),'utf8').replaceAll('\r\n','\n')))+'.bin';
-const as=fs.realpathSync(path.join(root,'assets'));fs.cpSync(as,path.join(app,'assets'),{recursive:true,dereference:true,filter:f=>includeMaterialPath(path.relative(as,f))&&(!path.basename(f).startsWith('tiles-')||path.basename(f)===tileKey)&&!/^(models|rocketbox)([\\/]|$)/.test(path.relative(as,f))});
+const as=fs.realpathSync(path.join(root,'assets')),baked=path.join(as,'baked');
+const keepBake=graphFilter(baked);
+fs.cpSync(as,path.join(app,'assets'),{recursive:true,dereference:true,filter:f=>{
+ const rel=path.relative(as,f),name=path.basename(f);
+ if(path.dirname(f)===baked&&!keepBake(name))return false;
+ return includeMaterialPath(rel)&&(!name.startsWith('tiles-')||name===tileKey)&&!/^(models|rocketbox)([\\/]|$)/.test(rel)
+}});
 const id=git('log','-1','--format=%h %cs',revision).toString().trim();fs.writeFileSync(path.join(tmp,'version.txt'),id+'\n');
 try{if(fs.existsSync(out))fs.renameSync(out,old)}catch{console.log('The game is running from',out,'- close it and run this again.');fs.rmSync(tmp,{recursive:true,force:true});process.exit(1)}
 fs.renameSync(tmp,out);fs.rmSync(old,{recursive:true,force:true});console.log(id,'->',path.join(out,'Warm Water.exe'));
