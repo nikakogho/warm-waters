@@ -38,7 +38,7 @@ export async function create(ctx){const{scene,renderer,bus}=ctx,V=(x,y,z)=>new T
  const cW=0xd6b48a,cE=0xc9c3a8,cN=0xe0c79c,cS=0xcfa98c,WW={lay:L.plasterWorn,hold:true,lit:.55};
  for(const[k,y,t]of[[0,0,Y1],[1,Y1,Y2]]){facade([-7.6,4.6],[-7.6,-10],y,t,{...WW,col:cW,seed:1+k,door:k?2:1});facade([7.6,-10],[7.6,4.6],y,t,{...WW,col:cE,seed:4+k,door:k?3:4})}
  facade([-7.6,10],[-7.6,-8.4],Y2,TOP,{...WW,col:cW,seed:3,door:4});facade([7.6,-10],[7.6,4],Y2,TOP,{...WW,col:cE,seed:6,door:2});facade([-7.6,-8.4],[-9,-8.4],Y2,TOP,{lay:L.plasterWorn,col:cW,blank:true});facade([-9,-8.4],[-9,-16],Y2,TOP,{lay:L.plasterWorn,col:cW,blank:true});facade([7.6,4],[14,4],Y2,TOP,{lay:L.plasterWorn,col:cE,seed:7,lit:0});
- facade([-7.6,-10],[7.6,-10],Y1,Y2,{...WW,col:cN,seed:8,door:1});open([-7.6,-10],[7.6,-10],0,Y1,[[11.6,12.6,0,2.1]],{lay:L.rubble,col:0xd8ccb8,inLay:L.rubble,inCol:0xb8ac98});
+ facade([-7.6,-10],[7.6,-10],Y1,Y2,{...WW,col:cN,seed:8,door:1});open([-7.6,-10],[7.6,-10],0,Y1,[[11.41,12.79,0,2.1]],{lay:L.rubble,col:0xd8ccb8,inLay:L.rubble,inCol:0xb8ac98});
  open([-7,-10],[1.3,-10],Y2,TOP,[[1.35,2.65,Y2+.9,Y2+2.2],[5,6,Y2,Y2+2.1]],{col:cN});facade([1.3,-10],[7.6,-10],Y2,TOP,{...WW,col:cN,seed:9,door:1});
  for(const[k,y,t]of[[0,0,Y1],[1,Y1,Y2-.2]]){if(k)facade([7.6,4.6],[-7.6,4.6],y,t,{...WW,col:cS,seed:10,door:4});else{facade([7.6,4.6],[1.6,4.6],y,t,{...WW,col:cS,seed:11,door:0});facade([-1.6,4.6],[-7.6,4.6],y,t,{...WW,col:cS,seed:12})}
   if(k)facade([-7.6,10],[14,10],y,t+.2,{col:cS,seed:13,lay:L.plasterWorn});else{facade([-7.6,10],[-1.6,10],y,t,{col:0xb0a08a,seed:14});facade([1.6,10],[14,10],y,t,{col:0xb0a08a,seed:15,door:3})}facade([-14,10],[-7.6,10],y,t+(k?.2:0),{col:cW,seed:16+k,lay:L.plasterWorn})}
@@ -81,12 +81,19 @@ export async function create(ctx){const{scene,renderer,bus}=ctx,V=(x,y,z)=>new T
  const end=(a,b,y,t,c,i)=>facade(a,b,y,t,{col:c,seed:60+i,lit:.15});end([27,10],[27,19],0,8,0xc8b498,0);end([-27,19],[-27,16],0,8,0xbca88c,1);end([-27,13],[-27,10],0,WR,0xbfb59c,2);facade([-27,16],[-36,16],0,7,{lay:L.brick,blank:true});facade([-36,13],[-27,13],0,7,{lay:L.brick,blank:true});facade([-36,16],[-36,13],0,7,{lay:L.brick,blank:true});end([-27,-16],[-27,-20],Y2,12,0xbca88c,3);end([27,-20],[27,-16],Y2,12,0xc8b498,4);
  C.walls('stone',[[-35.9,-19.9],[26.9,-19.9],[26.9,18.9],[-35.9,18.9]],-.5,24);
  // ---- cellar and its stair
+ // The cellar floor ends at the inner reveal. Carry the paving through to
+ // the courtyard so the middle of the doorway always supports the player.
+ paved(3.81,5.19,-10.3,-10,0,L.ashlar,0xc6b69f);
  {const[x0,x1,z0,z1]=HATCH,rub=0xa89c88;paved(1,8.7,-15.2,-10.3,0,L.pavers,0x9a9080);const inw=(a,b,y0,y1,l=L.rubble,c=rub)=>{B.quad([a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]],l,c,{ao:[.6,.6,.8,.8]});C.quad('stone',[a[0],y0,a[1]],[b[0],y0,b[1]],[b[0],y1,b[1]],[a[0],y1,a[1]])};
-  inw([1,z0],[8.7,z0],0,2.9);inw([8.7,z0],[8.7,-10.3],0,2.9);inw([1,-10.3],[1,z1],0,2.9);inw([x0,z0],[4.4,z0],0,Y2-.02); // room, then the shaft
-  const ceil=(a,b,c,d)=>{B.quad([a,2.9,c],[b,2.9,c],[b,2.9,d],[a,2.9,d],L.planks,0x6a4c38,{ao:[.6,.6,.6,.6]});C.quad('ceiling',[a,2.9,c],[b,2.9,c],[b,2.9,d],[a,2.9,d])};ceil(1,8.7,z1,-10.3);ceil(4.4,8.7,z0,z1);for(let x=1.8;x<8.6;x+=1.25)box(x,2.74,(z1-10.3)/2,.16,.16,-10.3-z1,L.beam,0x7a5a42);
-  inw([4.4,z1],[x0,z1],0,Y2-.02);inw([1,z1+.12],[4.4,z1+.12],1.1,2.9);B.quad([4.4,2.9,z0],[4.4,2.9,z1],[4.4,Y2,z1],[4.4,Y2,z0],L.rubble,rub);C.quad('stone',[4.4,2.9,z0],[4.4,2.9,z1],[4.4,Y2,z1],[4.4,Y2,z0]);B.quad([4.4,1.1,z1+.12],[4.4,1.1,z1],[4.4,2.9,z1],[4.4,2.9,z1+.12],L.rubble,rub);
-  B.quad([x1,Y2-.22,z0],[4.4,Y2-.22,z0],[4.4,Y2-.22,z1],[x1,Y2-.22,z1],L.planks,0x6a4c38);C.quad('ceiling',[x1,Y2-.22,z0],[4.4,Y2-.22,z0],[4.4,Y2-.22,z1],[x1,Y2-.22,z1]);
-  const zc=(z0+z1)/2;flight([FOOT,0,zc],[x0,Y2,zc],z1-z0,{strings:false,c:0x7a5e44});B.tri([4.4-.02,0,z1+.0],[FOOT,0,z1],[4.4-.02,stairY(4.4),z1],L.rubble,rub);C.tri('stone',[4.4,0,z1],[FOOT,0,z1],[4.4,stairY(4.4),z1]);B.quad([1,0,z1+.12],[4.4,0,z1+.12],[4.4,1.1,z1+.12],[1,1.1,z1+.12],L.rubble,rub);C.quad('stone',[1,0,z1+.12],[4.4,0,z1+.12],[4.4,2.9,z1+.12],[1,2.9,z1+.12]);
+  // Both changes of ceiling height need space above a standing player,
+  // including their forward radius while walking down the stair.
+  const landing=5;
+  inw([7.6,-10.3],[8.7,-10.3],0,2.9);
+  inw([landing,z0],[8.7,z0],0,2.9);inw([8.7,z0],[8.7,-10.3],0,2.9);inw([1,-10.3],[1,z1],0,2.9);inw([x0,z0],[landing,z0],0,Y2-.02); // room, then the shaft
+  const ceil=(a,b,c,d)=>{B.quad([a,2.9,c],[b,2.9,c],[b,2.9,d],[a,2.9,d],L.planks,0x6a4c38,{ao:[.6,.6,.6,.6]});C.quad('ceiling',[a,2.9,c],[b,2.9,c],[b,2.9,d],[a,2.9,d])};ceil(1,8.7,z1,-10.3);ceil(landing,8.7,z0,z1);for(let x=1.8;x<8.6;x+=1.25)box(x,2.74,(z1-10.3)/2,.16,.16,-10.3-z1,L.beam,0x7a5a42);
+  inw([landing,z1],[x0,z1],0,Y2-.02);inw([1,z1+.12],[landing,z1+.12],1.1,2.9);B.quad([landing,2.9,z0],[landing,2.9,z1],[landing,Y2,z1],[landing,Y2,z0],L.rubble,rub);C.quad('stone',[landing,2.9,z0],[landing,2.9,z1],[landing,Y2,z1],[landing,Y2,z0]);B.quad([landing,1.1,z1+.12],[landing,1.1,z1],[landing,2.9,z1],[landing,2.9,z1+.12],L.rubble,rub);
+  B.quad([x1,Y2-.22,z0],[landing,Y2-.22,z0],[landing,Y2-.22,z1],[x1,Y2-.22,z1],L.planks,0x6a4c38);C.quad('ceiling',[x1,Y2-.22,z0],[landing,Y2-.22,z0],[landing,Y2-.22,z1],[x1,Y2-.22,z1]);
+  const zc=(z0+z1)/2;flight([FOOT,0,zc],[x0,Y2,zc],z1-z0,{strings:false,c:0x7a5e44});B.tri([landing-.02,0,z1+.0],[FOOT,0,z1],[landing-.02,stairY(landing),z1],L.rubble,rub);C.tri('stone',[landing,0,z1],[FOOT,0,z1],[landing,stairY(landing),z1]);B.quad([1,0,z1+.12],[landing,0,z1+.12],[landing,1.1,z1+.12],[1,1.1,z1+.12],L.rubble,rub);C.quad('stone',[1,0,z1+.12],[landing,0,z1+.12],[landing,2.9,z1+.12],[1,2.9,z1+.12]);
   // wine, jars and coal: what a cellar is for
   scan.put('wooden_barrels_01',7.6,0,-14.3,.4,1);C.box('wood',7.6,0,-14.3,1.5,1.2,1);scan.put('wine_barrel_01',7.9,0,-11.2,1,1);C.cyl('wood',7.9,0,-11.2,.42,1,7);scan.put('wooden_crate_01',1.7,0,-11,.3,1);C.box('wood',1.7,0,-11,.9,.6,.7,.3)}
  // ---- props outside
@@ -112,7 +119,7 @@ export async function create(ctx){const{scene,renderer,bus}=ctx,V=(x,y,z)=>new T
  const sh=0xe6e2d8,bl=0x8fa6b8,rd=0xa8584a,gr=0x8a9a78;wash(-6.55,-2.9,-6.55,.4,Y2+1.95,[[1.5,1.6,sh],[1.3,1.5,bl]]);wash(6.55,-7.2,6.55,-4.9,Y1+1.95,[[1.2,1.55,sh],[.8,1.2,rd]]);wash(6.55,-2.6,6.55,.6,Y2+1.95,[[1.4,1.6,gr],[1.4,1.55,sh]]);wash(-4.4,3.35,-1.6,3.35,Y1+1.95,[[1.3,1.5,sh],[1.1,1.3,bl]]);wash(-6.55,-.4,-6.55,2.2,Y1+1.95,[[1.2,1.55,rd],[1.1,1.5,sh]]);
  wash(-6,-6.6,6,-7.4,Y1+2.7,[[.7,.7,sh],[.45,.8,bl],[1.2,1,sh],[.5,.6,rd],[.5,.6,rd],[1,.9,gr],[1.4,1.1,sh],[.6,.8,bl]],false);wash(-3,5,3,4.4,Y2+1.9,[[1.5,1.5,sh],[1.5,1.45,bl],[1.2,1.4,sh]]);
  // ---- doors
- const D=doors(ctx,G,C,[{id:'kitchen',x:-1.5,y:Y2,z:-10.15,w:.98,h:2.08,kind:'wood',start:'closed',alongX:true,side:-1,out:0},{id:'wicket',x:-8,y:Y2,z:-15.85,w:.98,h:2.08,kind:'wood',start:'locked',alongX:true,side:1,out:-1},{id:'cellar',x:4.5,y:0,z:-10.15,w:.98,h:2.08,kind:'wood',start:'closed',alongX:true,side:1,out:0},{id:'gate',x:gx,y:Y2,z:6.5,w:1.18,h:2.08,kind:'mesh',start:'locked',alongX:false,side:1,out:0}]);
+ const D=doors(ctx,G,C,[{id:'kitchen',x:-1.5,y:Y2,z:-10.15,w:.98,h:2.08,kind:'wood',start:'closed',alongX:true,side:-1,out:0},{id:'wicket',x:-8,y:Y2,z:-15.85,w:.98,h:2.08,kind:'wood',start:'locked',alongX:true,side:1,out:-1},{id:'cellar',x:4.5,y:0,z:-10.15,w:1.36,h:2.08,kind:'wood',start:'closed',alongX:true,side:1,out:0},{id:'gate',x:gx,y:Y2,z:6.5,w:1.18,h:2.08,kind:'mesh',start:'locked',alongX:false,side:1,out:0}]);
  // ---- lamps: bulbs under the galleries; the ones with `put` can be put out by hand, any of them with a shot
  const lampDefs=[{id:'kitchen',pos:V(-4.9,Y2+1.85,-12.3),power:1.25,R:7,shade:true,fixed:true},{id:'stove',pos:V(-1.2,Y2+2.35,-12.7),power:.95,R:7,fixed:true},{id:'n2',pos:V(2.6,Y2+2.2,-9.7),power:.55},{id:'nw2',pos:V(-6.6,Y2+2.2,-9.6),power:.5},{id:'w2',pos:V(-7.3,Y2+2.2,-3.6),power:.5},{id:'e2',pos:V(7.3,Y2+2.2,-1.2),power:.5},{id:'w1',pos:V(-7.3,Y1+2.3,-5.2),power:.5},{id:'e1',pos:V(7.3,Y1+2.3,-2.4),power:.5},{id:'s1',pos:V(2.4,Y1+2.3,4.3),power:.45},{id:'yard',pos:V(-3,2.45,-9.7),power:.7,R:9},{id:'pass',pos:V(1.3,2.4,7.4),power:.4,R:7},{id:'cellar',pos:V(5.4,2.45,-12.3),power:.5,R:9,fixed:true},{id:'hall',pos:V(-8,Y2+2.4,-13),power:.3,fixed:true},
   {id:'st1',pos:V(-9,3.35,10.8),power:1.5,R:11,fixed:true,bare:true},{id:'st2',pos:V(11,3.35,18.2),power:1.5,R:11,fixed:true,bare:true},{id:'lane',pos:V(8,Y2+3.3,-19.2),power:1.3,R:11,fixed:true,bare:true}];

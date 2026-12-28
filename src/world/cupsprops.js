@@ -1,7 +1,7 @@
 // "Two Cups": Nanuli's kitchen and everything in the house that moves: the hatch and the rug over it, cups, spoon, knife, photograph, the guns by the door, bulbs, shutters, the truck in the passage.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';import {L} from './textures.js';import {Batch,shade} from './batch.js';import {kit} from './kit.js';import {pierce} from './interior.js';import {hash} from './geo.js';
-export const Y2=6.4,TOP=9.3,HATCH=[-3.2,-.3,-15.2,-13.9]; // kitchen floor, eaves, the hole in the floor x0 x1 z0 z1
+export const Y2=6.4,TOP=9.3,HATCH=[-3.2,.45,-15.2,-13.9]; // kitchen floor, eaves, the hole in the floor x0 x1 z0 z1
 export const TABLE={x:-4.9,z:-12.5,y:Y2+.785},SEAT={tako:[-3.55,-12.45],nanuli:[-6.2,-12.5]};
 const W=L.woodTrim,V=(x,y,z)=>new THREE.Vector3(x,y,z),cl=x=>x<0?0:x>1?1:x,sm=x=>{x=cl(x);return x*x*(3-2*x)};
 export async function cupsProps(ctx,{B,C,G,scan,box,solid,lampDefs,sills,light}){const{scene,bus}=ctx,parts=[];
@@ -47,7 +47,7 @@ export async function cupsProps(ctx,{B,C,G,scan,box,solid,lampDefs,sills,light})
  // ---- hatch: boards on a frame, hinged on the wall side; the rug over it
  const hw=hx1-hx0,hd=hz1-hz0,hatch=part('hatch',(b,q)=>{const n=7;for(let i=0;i<n;i++)q(0,-.045,(i+.5)*hd/n,hw-.02,.044,hd/n-.008,L.planks,shade(0xa39a86,.88+hash(i,3)*.24));for(const x of[-1.1,0,1.1])q(x,-.12,hd/2,.1,.075,hd-.12,W,0x6a4a30)});hatch.position.set((hx0+hx1)/2,y,hz0);
  C.quad('wood#hatch',[hx0,y,hz1],[hx1,y,hz1],[hx1,y,hz0],[hx0,y,hz0]);C.quad('wood#hatch',[hx0,y-.05,hz0],[hx1,y-.05,hz0],[hx1,y-.05,hz1],[hx0,y-.05,hz1]);
- const rug=part('rug',b=>{const h=1.62,k=.86,N=6;const q=(a,c,z0,z1,yy,col)=>{for(let i=0;i<N;i++){const x0=a+(c-a)*i/N,x1=a+(c-a)*(i+1)/N;b.quad([x0,yy,z1],[x1,yy,z1],[x1,yy,z0],[x0,yy,z0],L.cloth,col,{ao:[.75,.75,.75,.75]})}};q(-h,h,-k,k,.012,0x93453a);for(const s of[-1,1]){q(-h+.1,h-.1,s*(k-.12)-.03,s*(k-.12)+.03,.015,0xd8b078);q(-h+.2,h-.2,s*(k-.24)-.02,s*(k-.24)+.02,.015,0x3a4a5a)}for(let i=0;i<5;i++){const x=-1.2+i*.6;b.quad([x-.2,.016,0],[x,.016,.3],[x+.2,.016,0],[x,.016,-.3],L.cloth,i%2?0x3a4a5a:0xd8b078,{ao:[.8,.8,.8,.8]})}});
+ const rug=part('rug',b=>{const h=hw/2+.17,k=.86,N=6;const q=(a,c,z0,z1,yy,col)=>{for(let i=0;i<N;i++){const x0=a+(c-a)*i/N,x1=a+(c-a)*(i+1)/N;b.quad([x0,yy,z1],[x1,yy,z1],[x1,yy,z0],[x0,yy,z0],L.cloth,col,{ao:[.75,.75,.75,.75]})}};q(-h,h,-k,k,.012,0x93453a);for(const s of[-1,1]){q(-h+.1,h-.1,s*(k-.12)-.03,s*(k-.12)+.03,.015,0xd8b078);q(-h+.2,h-.2,s*(k-.24)-.02,s*(k-.24)+.02,.015,0x3a4a5a)}for(let i=0;i<5;i++){const x=-1.2+i*.6;b.quad([x-.2,.016,0],[x,.016,.3],[x+.2,.016,0],[x,.016,-.3],L.cloth,i%2?0x3a4a5a:0xd8b078,{ao:[.8,.8,.8,.8]})}});
  // ---- small things on the table
  const cup=n=>part(n,b=>{b.lathe(0,0,0,[[0,.002],[.03,0],[.036,.01],[.043,.075],[.039,.075],[.034,.014],[0,.012]],22,L.plaster,0xeee6d4);b.lathe(0,.058,0,[[.0385,0],[0,.001]],20,L.glass,0x6a2f12);b.lathe(0,-.006,0,[[.03,0],[.072,.012],[.07,.014],[0,.006]],22,L.plaster,0xe2d8c2)}),cupT=cup('cupT'),cupN=cup('cupN');cupT.position.set(TABLE.x+.5,TABLE.y+.008,TABLE.z+.12);cupN.position.set(TABLE.x-.5,TABLE.y+.008,TABLE.z+.14);
  const spoon=part('spoon',(b,q)=>{b.beam([0,0,0],[.012,.125,0],.006,.003,L.metal,0xd8dcdc,{caps:true});b.lathe(.0125,.12,0,[[0,0],[.009,.006],[.009,.012],[0,.018]],8,L.metal,0xd8dcdc)});spoon.position.copy(cupT.position).add(V(-.012,.012,.006));
