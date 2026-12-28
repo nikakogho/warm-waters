@@ -2,7 +2,7 @@
 // identifiers match their compact counterparts for campaign continuity.
 export function surveyPosts(roads){
  const stations=[],approaches=[];
- for(const [name,arc,index=0] of [['square',590],['camera',1508],['parliament',1090],['park',2669],['hill',855,1]]){
+ for(const [name,arc,index=0] of [['square',515],['camera',1508],['parliament',1090],['park',2528],['hill',855,1]]){
   const line=roads[index]||roads[0];
   let travelled=0,score=Infinity,best;
   for(let i=1;i<line.length;i++){
