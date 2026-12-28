@@ -14,6 +14,7 @@ export function circuits(roads,lamps){
   // the switched radius and require enough space to approach unseen.
   let best=Infinity,chosen;
   for(const lamp of lamps){
+   if(lamp.overhead)continue;
    const x=lamp[0]-q.x,z=lamp[2]-q.z,d=Math.hypot(x,z);
    if(used.has(lamp)||d>105||d<37)continue;
    const cost=Math.abs(d-72)+Math.abs(x*q.dz-z*q.dx)*.1+(x*q.dx+z*q.dz>0?20:0);
@@ -51,7 +52,7 @@ export function switchboard(rows){
   dirty=true;refresh(now)
  }}
 }
-function cabinet(){
+export function cabinet(){
  const parts=[];
  const part=(x,y,z,w,h,d,paint,t=0)=>{
   const a=new T.BoxGeometry(w,h,d).rotateZ(t).translate(x,y,z),c=new T.Color(paint);
@@ -63,7 +64,7 @@ function cabinet(){
  part(0,1.18,0,.47,.68,.045,0xe9a231);
  part(0,1.56,-.09,.57,.045,.32,0x26363a);
  for(const x of [-.19,.19])for(const y of [.91,1.45])part(x,y,.03,.025,.025,.02,0x493a26);
- for(let i=0;i<4;i++)part(0,1.39+i*.029,.24,.012,.014,0x403126);
+ for(let i=0;i<4;i++)part(0,1.39+i*.029,.028,.24,.012,.014,0x403126);
  part(-.015,1.25,.033,.042,.175,.02,0x271f18,-.47);
  part(0,1.18,.035,.115,.038,.02,0x271f18);
  part(.015,1.11,.033,.042,.175,.02,0x271f18,-.47);

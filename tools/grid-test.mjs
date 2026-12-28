@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Group,Vector3} from 'three';
 import {Bus} from '../src/core/bus.js';
 import {ledger} from '../src/city/progression.js';
-import {switchboard,equipped} from '../src/city/grid.js';
+import {switchboard,equipped,cabinet} from '../src/city/grid.js';
 import {installConvoy} from '../src/city/convoy.js';
 import {createMarket} from '../src/city/shop-market.js';
 test('overlapping power cuts, repair, cooldown and invalid saves',()=>{
@@ -33,4 +33,11 @@ test('only cooled military wrecks yield tools and cash, one search per wreck',()
  convoy.update(10);assert.ok(a.enabled());a.onUse();assert.ok(equipped(w));
  assert.equal(w.xp,60);assert.equal(w.cash,160);a.onUse();assert.equal(w.cash,160);
  w.restore(w.snapshot());assert.equal(a.enabled(),false)
+});
+
+test('breaker face and vents stay inside the metal housing',()=>{
+ const m=cabinet();m.geometry.computeBoundingBox();
+ const size=m.geometry.boundingBox.getSize(new Vector3());
+ assert.ok(size.x<.6&&size.z<.4&&size.y<.8);
+ assert.ok(m.geometry.attributes.color.array.every(Number.isFinite))
 });
