@@ -104,6 +104,9 @@ function terraces(B,C,mats,scene,Y,footprints){
  for(let x=-470;x<110;x+=29)block(x,-563,26,17,3+Math.floor(R()*5));
  for(const x of [-273,-238])block(x,-506,26,38,4);
  for(let z=-609;z>-725;z-=37)for(let x=-595;x<220;x+=36)block(x,z,26,23,3+Math.floor(R()*8),false);
+ // Neighbours leave the lane and rear footpath open on either side of the courtyard.
+ for(const [x,w,n] of [[-384,20,2],[-368,10,3],[-335,12,2],[-319,15,3],[-288,27,2],[-259,20,3],[-232,18,2],[-192,14,2],[-172,17,3]])
+  block(x,-213,w,16,n);
  for(const m of W.build(scene,mats))m.material=mats.farWall;
 }
 function courtyard(B,C,Y){
@@ -203,6 +206,11 @@ function streets(G,B,C,scene,Y){
   if([286,321,349,367,400,424,463,538].some(t=>Math.abs(z+t)<7))continue;
   if(z%24===-22)lamp(x,z);else plane(x,z,10+R()*3);
  }
+ for(const x of [-388,-364,-340,-316,-299,-254,-228,-182]){
+  plane(x,-223,8+R()*5);
+  shrub(x+1.2,-223,.7);
+ }
+ for(const [x,z] of [[-343,-222],[-361,-221],[-365,-225],[-334,-224],[-370,-223]])lamp(x,z);
  // Vera lawns and a paved walk around the fountain.
  for(let i=0;i<48;i++){
   const x=-393+R()*69,z=-545+R()*66;
