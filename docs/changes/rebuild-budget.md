@@ -48,3 +48,17 @@ Fixed-step throughput was 98.50, 97.61, 84.39 and 46.90 updates per second, with
     node tools/gpu.mjs tools/budget.mjs --survey
 
 The tool verifies that the game actually selected survey mode. It keeps the comparison series at the overlook, then returns to 1080p and stages a single on-foot view on the Rustaveli kerb looking toward the column in Freedom Square. It stows the weapon first. This view includes the effects of previously having run at 4K. To omit the prior 4K resize, pass --survey 1080 for a fresh profile with just the spawn and street measurements.
+
+### Survey results · 3cf6179
+
+The check confirmed survey mode, the same spawn coordinates and the same GPU on High. The street trial ended at (-801.91, 22, -626.84).
+
+| Site · buffer | Working set MiB | Private commit MiB | Dedicated GPU MiB | Shared GPU MiB | CPU cores | 3D busy | Step interval p50 / p95 ms | GPU time p50 ms | Frames |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Overlook · 1280 × 720 | 4145 | 5658 | 2433 | 718 | 2.26 | 42% | 9.9 / 11.3 | 8.45 | 663 |
+| Overlook · 1920 × 1080 | 4065 | 5905 | 2697 | 624 | 2.19 | 71% | 9.9 / 11.1 | 7.00 | 671 |
+| Overlook · 2560 × 1440 | 3626 | 5670 | 2757 | 634 | 2.71 | ~100% | 11.4 / 14.4 | 11.99 | 585 |
+| Overlook · 3840 × 2160 | 3606 | 6176 | 3430 | 647 | 2.38 | ~100% | 10.8 / 38.3 | 22.34 | 300 |
+| Freedom Square · 1920 × 1080 | 3523 | 5411 | 2534 | 662 | 2.16 | 49% | 9.0 / 10.3 | 6.44 | 720 |
+
+Fixed-step throughput was 99.02, 100.98, 87.33, 48.28 and 109.14 updates per second in table order. The corresponding GPU query counts were 330, 331, 26, 12 and 359. At 1080p the compact and survey overlook trials differed by 37 MiB of working set and 9 MiB of dedicated allocation, small differences for single-run sampling. At the staged street corner, the scene pass reported 866 calls and 1.91 million triangles compared with 953 calls and 5.16 million triangles at the survey overlook. This cheaper view does not establish a route-wide performance gain. At 4K both layouts remained GPU-limited.
