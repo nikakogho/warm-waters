@@ -4,6 +4,7 @@
 import {open} from './lib/open.mjs';
 import {operation,returned} from './lib/operation.mjs';
 import {execFile} from 'node:child_process';
+import {mkdirSync,writeFileSync} from 'node:fs';
 import {promisify} from 'node:util';
 import assert from 'node:assert/strict';
 const id=process.argv.includes('--vera')?'vera':'cups';
@@ -40,7 +41,12 @@ try{
   c.chapters.restore({done});
   const v=c.life.traffic[0];
   window.testAnchor={g,city:c,scene:g.scene,world:g.world,nav:g.nav,P,v,href:location.href};
-  return {cash:c.progression.cash,errors:g.errors,renderer:g.renderer.getSize(new g.THREE.Vector2()).toArray()}
+  window.testSizes=()=>{
+   const gl=g.renderer.getContext(),post=g.cine.post.composer.readBuffer;
+   return {renderer:g.renderer.getSize(new g.THREE.Vector2()).toArray(),
+    buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight],composer:[post.width,post.height]}
+  };
+  return {cash:c.progression.cash,errors:g.errors,sizes:testSizes()}
  },done);
  console.log('before',before);assert.deepEqual(before.errors,[]);
  await sample('city');
@@ -70,7 +76,7 @@ try{
   const g=window.__game,child=document.querySelector('#operation').contentWindow.__game;
   const froze=g.time;
   g.step(.12);
-  return {ms:Math.round(performance.now()-s),frozen:g.time===froze,
+  return {citySizes:testSizes(),ms:Math.round(performance.now()-s),frozen:g.time===froze,
    live:child.story.checkpoint.key,frames:document.querySelectorAll('#operation').length}
  },departure.start);
  console.log('entered',entering);assert.ok(entering.frozen);
@@ -94,12 +100,25 @@ try{
   const drift=P.pos.distanceTo(new g.THREE.Vector3(...at));
   g.step(.85);g.step(1.5);
   const s=JSON.parse(localStorage.getItem('ww.city.v1'));
-  return {identical,frozen,facing,drift,state:g.state,cash:city.progression.cash,roaming:g.story.roaming,
+  return {sizes:testSizes(),identical,frozen,facing,drift,state:g.state,cash:city.progression.cash,roaming:g.story.roaming,
    paid:city.progression.claimed('mission:'+id),saved:s.chapters,errors:g.errors}
  },{...departure,id});
  console.log('returned',after);
  assert.ok(after.identical&&after.frozen&&after.roaming&&after.paid);
  assert.equal(after.state,'playing');assert.ok(after.drift<.5&&after.facing<-.98);
+ assert.deepEqual(after.sizes,before.sizes);
+ await p.waitForTimeout(400); // Let Chromium present the restored WebGL buffer.
+ const image=await app.evaluate(async({BrowserWindow})=>{
+  const wc=BrowserWindow.getAllWindows()[0].webContents;
+  const capture=await Promise.race([
+   wc.capturePage(undefined,{stayHidden:true,stayAwake:true}),
+   new Promise(resolve=>setTimeout(()=>resolve(null),8000))
+  ]);
+  if(!capture||capture.isEmpty())throw Error('No return frame captured');
+  return capture.resize({width:1280}).toJPEG(92).toString('base64')
+ });
+ mkdirSync('shots/milestones',{recursive:true});
+ writeFileSync('shots/milestones/return-'+id+'.jpg',Buffer.from(image,'base64'));
  assert.equal(after.cash,before.cash+210);
  assert.deepEqual(after.saved.done,[...done,id]);assert.equal(after.saved.pending,null);assert.equal(after.saved.away,null);
  assert.deepEqual(after.errors,[]);assert.deepEqual(errors,[]);
