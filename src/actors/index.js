@@ -45,7 +45,7 @@ export async function create(ctx){
    const wp=r.position,d=wp.distanceTo(camP)*near;sphere.center.copy(wp);sphere.center.y+=1;sphere.radius=2.4;const vis=frustum.intersectsSphere(sphere);this.vis=vis;
    const L=this.lod,want=d<(L===0?11:9)?0:d<(L<=1?38:34)?1:2;if(want!==L||this.fresh!==true){this.fresh=true;this.lod=want;this.mesh.geometry=this.geo(want)}if(this.sil)this.sil.geometry=this.geo(2);this.mesh.castShadow=wp.distanceTo(camP)<75;
    this.acc+=dt;const every=vis?(d<40?1:d<90?2:3):(d<12?2:4);if(this.posed&&(frame+this.skip)%every)return;const h=Math.min(this.acc,.12);this.acc=0;if(this.dead){if(this.rag.update(h))this.pal.dirty=true;return}
-   this.rig.dt=h;this.rig.update(h,r,ground,d>40);this.posed=true;this.pal.dirty=true}}
+   this.rig.dt=h;this.rig.update(h,r,ground,d>40);this.afterPose?.(this,d);this.posed=true;this.pal.dirty=true}}
  let serial=0;
  const api={list:actors,material:mat,
   // a loose thing made with the clothing kit, e.g. a cap that is taken off; authored in rest space, origin moved to joint `b`

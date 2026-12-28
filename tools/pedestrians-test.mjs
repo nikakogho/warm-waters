@@ -164,3 +164,31 @@ test('A rush-hour circuit of the lanes shares the ten pedestrian rigs',()=>{
   assert.ok(present,label)
  }
 });
+
+test('quiet evening destinations open after liberation while hidden walks keep moving',()=>{
+ const {g,w,run}=scenario();
+ g.player.pos.x=200;g.city.weather.hour=11;
+ run(4);assert.ok(w.phase>13);assert.equal(w.actors.length,0);
+ g.city.weather.hour=21.75;g.player.pos.x=6;
+ run(1);assert.equal(w.actors.length,0);
+ g.city.territories={liberated:()=>true};
+ run(1);assert.equal(w.actors.length,2)
+});
+test('residents hold after a nearby explosion, then gradually resume errands',()=>{
+ const {g,w,run}=scenario();run(1);
+ g.bus.emit('explosion',{pos:new Vector3(30,0,0)});
+ run(7);assert.equal(w.actors[0].speed,0);assert.equal(w.actors[0].pose,'idle');
+ run(9);assert.ok(w.actors[0].speed>0)
+});
+test('tote stays on the left hand and is detached on release',async()=>{
+ const {groceries}=await import('../src/city/groceries.js');
+ const a={rig:{X:new Float32Array(100),phase:0,gait:0},root:new Group(),scale:1};
+ const fit=groceries();fit(a,2);a.afterPose(a,4);
+ const bag=a.root.children[0];
+ assert.equal(a.rig.shopping,true);
+ assert.equal(bag.visible,true);
+ assert.ok(bag.geometry.index.count/3<1500);
+ a.afterPose(a,45);assert.equal(bag.visible,false);
+ a.putAway();assert.equal(a.root.children.length,0);assert.equal(a.rig.shopping,false);
+ fit(a,1);assert.equal(a.root.children[0],bag)
+});
