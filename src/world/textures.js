@@ -120,6 +120,11 @@ export async function buildTextures(renderer,onProgress,only=null){ // only: pai
  }
  if(bytes){
   A=bytes.subarray(0,len);B=bytes.subarray(len,2*len);
+  // Winter and the snow sandbox intentionally use grey placeholder layers.
+  if(only)for(let l=0;l<n;l++)if(!only.includes(LAYERS[l])){
+   const o=l*S*S*4;
+   A.fill(170,o,o+S*S*4);B.fill(128,o,o+S*S*4);
+  }
   foliage=new THREE.DataArrayTexture(bytes.subarray(2*len),1024,1024,FOLIAGE.length);
   foliage.wrapS=foliage.wrapT=THREE.RepeatWrapping;
   foliage.minFilter=THREE.LinearMipmapLinearFilter;foliage.magFilter=THREE.LinearFilter;

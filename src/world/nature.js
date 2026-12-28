@@ -10,7 +10,24 @@ export function plants(G,B,C,R=rng(5)){const H=G.ground;
  // one painted twig: from base b along d, l long, w wide, normals bent away from the crown centre
  const spray=(b,d,l,w,ce,lay,col,wind)=>{const a=R()*6.283,rv=nz3(X3(d,[Math.cos(a),Math.sin(a)*.6,Math.sin(a*1.7)])),p=(u,v)=>[b[0]+d[0]*l*v+rv[0]*w*u,b[1]+d[1]*l*v+rv[1]*w*u,b[2]+d[2]*l*v+rv[2]*w*u],q=[p(-.5,0),p(.5,0),p(.5,1),p(-.5,1)];B.card(...q,lay,col,{nrm:q.map(v=>nz3([v[0]-ce[0],(v[1]-ce[1])*.9+.3*l,v[2]-ce[2]])),wind:[wind*.35,wind*.35,wind,wind]})};
  // crown: sprays start on an inner shell and reach outwards; lower and inner ones are darker
- const crown=(x,y,z,rx,ry,n,l,lay,c,w)=>{const ce=[x,y-ry*.25,z];for(let i=0;i<n;i++){const v=1-2*(i+.5)/n,a=i*2.39996+R()*.5,q=Math.sqrt(Math.max(0,1-v*v)),k=.25+.62*Math.sqrt(R()),lump=.82+.36*vnoise(a*1.3,v*3,x|0),b=[x+Math.cos(a)*q*rx*k,y+v*ry*k,z+Math.sin(a)*q*rx*k],d=nz3([Math.cos(a)*q+(R()-.5)*1.1,v*.8+.1+(R()-.5)*.9,Math.sin(a)*q+(R()-.5)*1.1]);spray(b,d,l*lump*(.8+R()*.4),l*.95,ce,lay,shade(c,(.60+.42*(v*.5+.5))*(.72+.5*k)*(.9+R()*.2)),w)}};
+ const crown=(x,y,z,rx,ry,n,l,lay,c,w)=>{
+  // Interleave the silhouette and infill along the same spiral. Preserve the
+  // random stream so changing detail never shifts later plants or colliders.
+  const tree=lay===L.plane||lay===L.fig,ce=[x,y-ry*.25,z];
+  const seed=hash(x*11|0,z*11|0)*6.283;
+  for(let i=0;i<n;i++){
+   const v=1-2*(i+.5)/n,a=i*2.39996+R()*.5,q=Math.sqrt(Math.max(0,1-v*v)),k=.25+.62*Math.sqrt(R());
+   const lobe=tree?1+.11*Math.sin(3*a+seed+v*2)+.045*Math.cos(7*a-seed):1;
+   const lump=.82+.36*vnoise(a*1.3,v*3,x|0);
+   const b=[x+Math.cos(a)*q*rx*k*lobe,y+v*ry*k,z+Math.sin(a)*q*rx*k*lobe];
+   const d=nz3([Math.cos(a)*q+(R()-.5)*1.1,v*.8+.1+(R()-.5)*.9,Math.sin(a)*q+(R()-.5)*1.1]);
+   const infill=tree&&i%2===1,scale=tree?(infill?.87:1.14):1;
+   const tint=tree?(.92+.13*Math.sin(seed+a*2+v))*(infill?.87:1.07):1;
+   const prior=B.lod;if(infill&&!prior)B.lod=1;
+   spray(b,d,l*lump*(.8+R()*.4)*scale,l*.95*scale,ce,lay,shade(c,tint*(.60+.42*(v*.5+.5))*(.72+.5*k)*(.9+R()*.2)),w);
+   B.lod=prior;
+  }
+ };
  const limbs=(x,y,z,h,r,n,t,c)=>{for(let i=0;i<n;i++){const a=i*2.4+R(),m=[x+Math.cos(a)*r*.35,y+h*(.52+R()*.1),z+Math.sin(a)*r*.35];B.beam([x,y+h*(.26+.05*i/n),z],m,t,t,L.bark,c);B.beam(m,[x+Math.cos(a+.3)*r*.8,y+h*(.72+R()*.14),z+Math.sin(a+.3)*r*.8],t*.6,t*.6,L.bark,c)}};
  const plane=(x,z,h,col=0xe6eecc)=>{const y=H(x,z),r=h*.4;B.kind='opaque';B.lathe(x,y-.4,z,[[.36,0],[.24,.7],[.19,h*.35],[.10,h*.72]],9,L.bark,0xd8ccb0);limbs(x,y,z,h,r,5,.13,0xcabd9e);B.kind='cutout';crown(x,y+h*.70,z,r,h*.31,170,h*.15,L.plane,col,.5);B.kind='opaque';C.cyl('wood',x,y-.3,z,.3,3,6)};
  const fig=(x,z,h)=>{const y=H(x,z);B.kind='opaque';limbs(x,y-h*.24,z,h,h*.5,4,.11,0xb8ad98);B.kind='cutout';crown(x,y+h*.58,z,h*.58,h*.42,95,h*.22,L.fig,0xf0f8c8,.4);B.kind='opaque'};

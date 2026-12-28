@@ -11,11 +11,10 @@ const verify=args.includes('--verify'),check=args.includes('--check');
 if(!maps.length)maps.push('baths','stairs','winter','cups','vera');
 if(!check)fs.mkdirSync(dst,{recursive:true});
 const visit=async(p,id,what)=>{
- const t=Date.now();
  const url='app://game/index.html?hold=1&mission='+encodeURIComponent(id)+'&bake='+what;
  if(p.url()!==url)await p.goto(url);
  await p.waitForFunction(()=>window.__game?.ready,null,{polling:150,timeout:200000});
- const ms=Date.now()-t;
+ const ms=Math.round(await p.evaluate(()=>performance.now()));
  const info=await p.evaluate(async()=>{
   const g=window.__game,{timings,output,hashParts}=await import('/src/core/baked.js');
   const {packNav}=await import('/src/core/nav-bake.js');
@@ -23,8 +22,8 @@ const visit=async(p,id,what)=>{
   return {id:g.mission.id,errors:g.errors,nodes:g.nav.nodes.length,navHash,timings,keys:Object.keys(output)};
  });
  if(info.errors.length||info.id!==id||!info.nodes)throw Error(JSON.stringify(info));
- const {timings:{nav,tiles}}=info;
- console.log(id,ms+'ms ready',info.nodes,'nodes',...Object.entries({tiles,nav}).map(([k,v])=>k+' '+(v?.hit?'cached':'built')+' '+v?.ms+'ms'));
+ const {timings:{nav,tiles,sfx}}=info;
+ console.log(id,ms+'ms ready',info.nodes,'nodes',...Object.entries({tiles,nav,sfx}).map(([k,v])=>k+' '+(v?.hit?'cached':'built')+' '+v?.ms+'ms'));
  for(const key of info.keys){
   if(!/^(tiles|nav)-[a-f0-9]{64}$/.test(key))throw Error('bad cache key');
   const f=path.join(dst,key+'.bin'),tmp=f+'.tmp-'+process.pid;
