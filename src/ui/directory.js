@@ -28,7 +28,15 @@ export function destinations(g){
  add('Notice board','!','#6bd7e6',city.activities?.locations);
  if(city.residents?.table)add('Vera Park','N','#f6ce87',[city.residents.table]);
  add('Street power','ϟ','#ffcb68',city.grid?.locations);
- if(survey)add('Side street','↳','#aad8f3',laneStops(g.world.uptown));
+ if(survey){
+  const caches=city.caches;
+  for(const stop of laneStops(g.world.uptown)){
+   const stash=caches?.spots?.find(s=>s.label===stop.label);
+   if(stash&&caches.known(stash)&&!city.progression.claimed(stash.key))
+    add('Cache','◆','#f2c267',[{x:stash.x,z:stash.z,label:stop.label+' · Cache'}]);
+   else add('Side street','↳','#aad8f3',[stop])
+  }
+ }
  if(!survey)add('Funicular','F','#f7c7ae',city.funicular?.locations);
  add('Metro','M','#f38b7c',g.metro?.stops?.map(s=>({x:s.pos.x,z:s.pos.z,label:s.en})));
  return out
