@@ -36,35 +36,45 @@ function near(w,x,z){
 export function pavementWalks(uptown){
  const {roads,distance}=uptown,fixtures=obstacles(uptown);
  const walks=[];
- for(const route of roads)for(let i=1;i<route.length;i++){
-  const [x,z]=route[i-1],[u,v]=route[i],length=Math.hypot(x-u,z-v);
-  if(length<18||z> -210||v> -210)continue;
-  const dx=(u-x)/length,dz=(v-z)/length;
-  for(const side of [-10.9,10.9]){
-   const sx=x+dz*side+2*dx,sz=z-dx*side+2*dz,span=length-4;
-   const k=walks.length,pair=k%3===1,margin=pair?.52:0;
-   const walk={x:sx,z:sz,dx,dz,span,phase:(k*17)%(2*span),pair,seed:k,side:Math.sign(side)};
-   if(fixtures.some(q=>near(walk,q.x,q.z)<(q.r??2.7)+margin))continue;
-   let clear=true;
-   for(let n=0;n<=Math.ceil(span);n++){
-    const d=Math.min(n,span);
-    if(distance(sx+d*dx,sz+d*dz)<10.19+margin){clear=false;break}
-   }
-   if(!clear)continue;
-   // The two lines share part of Freedom Square. Avoid walking on top of
-   // another group on duplicate traces or tight bends.
-   if(walks.some(w=>{
-    if(Math.abs(w.x-sx)>span+w.span+2||Math.abs(w.z-sz)>span+w.span+2)return false;
+ // Append the side streets after the avenues to preserve old save phases.
+ // The survey field adds 5.5 m on these narrower streets. Even walking
+ // abreast, stay off the asphalt and away from facade furniture.
+ function populate(route,lane){
+  for(let i=1;i<route.length;i++){
+   const [x,z]=route[i-1],[u,v]=route[i],length=Math.hypot(x-u,z-v);
+   if(length<18||z> -210||v> -210)continue;
+   const dx=(u-x)/length,dz=(v-z)/length;
+   const offset=lane?(walks.length%2?5.87:-5.87):-10.9;
+   for(const side of [offset,-offset]){
+    const sx=x+dz*side+2*dx,sz=z-dx*side+2*dz,span=length-4;
+    const k=walks.length,pair=k%3===1,margin=pair?.52:0;
+    const walk={lane,x:sx,z:sz,dx,dz,span,phase:(k*17)%(2*span),pair,seed:k,side:Math.sign(side)};
+    if(lane&&walks.some(w=>w.lane&&Math.hypot(
+     w.x+w.dx*w.span/2-sx-dx*span/2,w.z+w.dz*w.span/2-sz-dz*span/2)<36))continue;
+    if(fixtures.some(q=>near(walk,q.x,q.z)<(q.r??2.7)+margin))continue;
+    let clear=true;
     for(let n=0;n<=Math.ceil(span);n++){
-     const d=Math.min(n,span),a=sx+d*dx-w.x,b=sz+d*dz-w.z;
-     const t=Math.min(w.span,Math.max(0,a*w.dx+b*w.dz));
-     if((a-t*w.dx)**2+(b-t*w.dz)**2<1.95**2)return true
+     const d=Math.min(n,span);
+     if(distance(sx+d*dx,sz+d*dz)<(lane?10.65:10.19)+margin){clear=false;break}
     }
-    return false
-   }))continue;
-   walks.push(walk)
+    if(!clear)continue;
+    // The two lines share part of Freedom Square. Avoid walking on top of
+    // another group on duplicate traces or tight bends.
+    if(walks.some(w=>{
+     if(Math.abs(w.x-sx)>span+w.span+2||Math.abs(w.z-sz)>span+w.span+2)return false;
+     for(let n=0;n<=Math.ceil(span);n++){
+      const d=Math.min(n,span),a=sx+d*dx-w.x,b=sz+d*dz-w.z;
+      const t=Math.min(w.span,Math.max(0,a*w.dx+b*w.dz));
+      if((a-t*w.dx)**2+(b-t*w.dz)**2<1.95**2)return true
+     }
+     return false
+    }))continue;
+    walks.push(walk)
+   }
   }
  }
+ for(const route of roads)populate(route);
+ for(const {label,points} of uptown.lanes||[])populate(points,label);
  return walks
 }
 

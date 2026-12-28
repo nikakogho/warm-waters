@@ -125,3 +125,42 @@ test('Rain shortens the social stop and increases walking pace',()=>{
  run(3);assert.equal(w.actors[0].pose,'idle');
  run(1);assert.ok(w.actors[0].speed>1.4)
 });
+
+test('Side streets use both pavements, keep avenue save order and avoid entrances',async()=>{
+ const {portals}=await import('../src/metro/entrances.js');
+ const avenue=pavementWalks({...u,lanes:[]});
+ assert.deepEqual(walks.slice(0,avenue.length),avenue);
+ for(const {label} of u.lanes){
+  const local=walks.filter(w=>w.lane===label);
+  assert.deepEqual(new Set(local.map(w=>w.side)),new Set([-1,1]),label);
+  assert.ok(local.some(w=>w.pair),label);
+  for(const w of local)for(const r of w.pair?[-.52,.52]:[0]){
+   for(let i=0;i<=Math.ceil(w.span*4);i++){
+    const d=Math.min(i*.25,w.span);
+    const x=w.x+w.dx*d+r*w.dz,z=w.z+w.dz*d-r*w.dx;
+    const offset=u.distance(x,z);
+    assert.ok(offset>10.4&&offset<12.5,label+' at '+[x,z]);
+    for(const p of portals)assert.ok(Math.hypot(p.x-x,p.z-z)>5,label);
+    for(const [a,b] of Object.values(u.chapters))assert.ok(Math.hypot(a-x,b-z)>2.5,label)
+   }
+  }
+ }
+});
+test('A rush-hour circuit of the lanes shares the ten pedestrian rigs',()=>{
+ const sim=scenario(),g=sim.g,all=pavementWalks(u);
+ let created=0;
+ const spawn=g.actors.spawn;
+ g.actors.spawn=()=>{created++;return spawn()};
+ g.city.weather.hour=17;
+ const run=streetCrowd(g,all);
+ for(const {label,points} of u.lanes){
+  let present=false;
+  for(const [x,z] of points){
+   g.player.pos.set(x,0,z);
+   for(let i=0;i<10;i++)run(1/30);
+   if(all.some(w=>w.lane===label&&w.actors.length))present=true;
+   assert.ok(created<=10)
+  }
+  assert.ok(present,label)
+ }
+});
