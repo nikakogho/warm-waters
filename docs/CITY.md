@@ -6,7 +6,33 @@ Choose **Continue campaign** to keep your city progress. **New campaign** starts
 
 Resume the campaign and get somewhere quiet on foot, outside a job. Pause, choose **Full-scale streets** and confirm the trip to Betlemi. You can return the same way with **Compact city**. Both layouts use the same campaign save. Switching reloads the city and puts you at Betlemi. It keeps your equipment, progress and car damage.
 
-Press **M** to pick Vera. Follow the road through Freedom Square and along Rustaveli, about 2.93 km each way. There is also a branch to the lower funicular station. The street layout uses OpenStreetMap geometry within a limited corridor. Slopes, widths and facades are approximations. The streets beyond the barriers are scenery. Use Compact city for the working funicular, Metro and original tower climb. Later mission departures still load separate levels.
+Press **M** to pick Vera. Follow the road through Freedom Square and along Rustaveli, about 2.93 km each way. Six side streets add about 2.77 km of alternative routes. The streets use OpenStreetMap geometry with approximate slopes, widths and buildings. A side street can take you around a post, but military traffic can still cross your route when you rejoin the avenue.
+
+## Who controls the streets?
+
+Press **M** then **← →** for district reports. Use **↑ ↓** to return to the street index. Occupied streets have patrols and inspections. Contested means you have made progress. Check the report for the missing objective. The army cordons at Vake, Saburtalo and Avlabari mark places outside the playable area.
+
+| To liberate | Complete | Roll Call |
+| --- | --- | --- |
+| Abanotubani | Warm Water | — |
+| Sololaki | The Stairs | — |
+| Freedom Square | The Second Winter | Collect the kit |
+| Rustaveli | Last Dispatch | Avenue relay |
+| Vera Park | Lamp Nine | Park relay |
+| Mtatsminda | One More Turn | Final relay |
+
+Liberated posts stop inspections and sending new local patrols. Guards can still be on their way out. Convoys and a pursuit from another street can still reach you.
+
+## After dark in Full-scale streets
+
+- Get the insulated tools from the garage for ₾185, salvage a military transport or learn Quick hands. Find one of five street power cabinets on **M**. Hold **E** at night to cut nearby lights for 90 seconds. The switch needs three game hours to reset.
+- Each side street hides one resistance cache. Question a tied guard for a lead. Look down at the marked hatch and press **E**. With tools or Quick hands, tap **E** inside the amber band three times. Mistakes make noise. The street stays live while you work. Liberation reveals local caches and lets you open them freely. Each pays ₾45 and 55 XP once, plus a dressing if you have room.
+
+## Ride across town
+
+In Full-scale streets, pin Liberty Square or Rustaveli Metro. With the street quiet, hold **E** at the doors. Walk to the centre car and press **E** to board, or **R** to go back. Press **E** at the destination to leave.
+
+Hold **E** at the lower funicular call box. Look around on the way up or use **Space** to skip the ride. At the summit viewpoint, **E** rides back unless One More Turn is ready. In that case **E** starts the operation and **R** takes you back. The compact layout has a walkable upper stop.
 
 ## Encounters and cars
 
@@ -21,7 +47,7 @@ Press **M** to pick Vera. Follow the road through Freedom Square and along Rusta
 2. **K** cycles between the selected place, your position and the overview. **J** switches between the playable streets and the real Tbilisi atlas. On the atlas, use the arrows to inspect landmarks and K to return to the overview. The streets in the game are compressed. Follow the street map for directions.
 3. Check the Baths board near the start. The first job takes you to the laundry. Each of five boards has four requests. Pick up one at a time. Return to a board to cancel. On observation jobs use **B**, stand 6–55 m back and keep the teal marker centred.
 4. Stow your weapon with **0** before walking past an occupation post. If challenged, put it away within two seconds. Aiming can trigger an immediate report. Holstering does not erase a crime or disguise you inside a hostile mission compound.
-5. A red barred circle marks a military closure. The map also shows parked vehicles, the Metro and both ends of the funicular. Use **E** at a door or platform. Exit the funicular with **E** when it stops.
+5. A red barred circle marks a military closure. The map also shows parked vehicles, the Metro and funicular stops. Use **E** at a door or platform. Check the prompt when the cabin stops.
 
 ## Money and skills
 
@@ -38,7 +64,7 @@ Visit green ₾ markers on foot when the search has ended. Use **E** at a counte
 
 The five shops in Full-scale streets have open doors. Step inside and face the counter. The Blue Key is the safehouse and the workshop in Vera is the arms dealer.
 
-Open **M** and pin **Nardi with Vano**. Visit from 06:00 to 22:00 while the street is quiet. Face the board between the two players and press **E**. You play the last six ivory stones. Click a move or press its number. A move takes one stone to a lower point, or off the board. A roll larger than the highest occupied point can remove a stone from that point. Use both dice if possible. Doubles give four moves. The first win earns 40 XP. **Esc** leaves the table.
+Open **M** and pin **Nardi with Vano**. Visit from 06:00 to 22:00 while the street is quiet. Face the board between the two players and press **E**. Choose Quick race for the last six stones or Full game for fifteen a side. Click a highlighted ivory stone and then a teal destination, or use a listed move number. A lone stone can be hit in Full game. Re-enter from the bar before moving other stones. Use both dice if possible. Doubles give four moves. The first win across both modes earns 40 XP. **Esc** leaves the table. Each mode keeps its own match in the campaign save.
 
 ## Homecoming
 
@@ -46,7 +72,7 @@ After The Stairs and all four Roll Call relays, look for Homecoming on the stree
 
 ## Continue the story
 
-After The Stairs, open **M** and find the gold story star. Approach the street phone on foot and hold **E** to depart. Each trip loads its chapter with the intended equipment and difficulty. **Continue campaign** resumes an interrupted operation. You return to the city ten seconds after victory, or choose **Read results** to stay on that screen. Call the same phone again to pin the next meeting. Only completion pays the chapter reward.
+After The Stairs, open **M** and find the gold story star. In Full-scale streets take the bus to Gudauri, then follow the star to each local entrance. Walk through the covered passage on foot or hold **E** at the back door. Take the funicular for the tower. In Compact city hold **E** at the street phone. Each trip loads its chapter with the intended equipment and difficulty. **Continue campaign** resumes an interrupted operation. You return to the city ten seconds after victory, or choose **Read results** to stay on that screen. Use a completed departure point again to pin the next meeting. Only completion pays the chapter reward.
 
 | Departure | Destination |
 | --- | --- |
