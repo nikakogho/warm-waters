@@ -72,3 +72,22 @@ test('civilian wrecks require a working camera or an escort with line of sight',
  g.city.life={traffic:[{i:0,wreck:false,mesh:{position:gate}}]};
  emit('city:trafficWreck');assert.equal(desk.heat,3)
 });
+
+test('real AI only places reserves in concealed approaches after Stairs and caps reinforcements',async()=>{
+ const {create}=await import('../src/ai/index.js');
+ const {g}=fixture();
+ g.world.MAP={city:true};g.story={roaming:false};g.difficulty={enemyHealth:1};
+ g.actors={spawn:()=>({root:{position:new Vector3(),rotation:{y:0}}})};
+ const ai=create(g);
+ ai.debug.running=true;ai.debug.paths={snap:v=>v.clone(),cancel(){}};
+ assert.equal(ai.respondToReport(gate,0,5),0);
+ g.story.roaming=true;
+ assert.equal(ai.respondToReport(gate,0,5),0);
+ g.physics.lineOfSight=()=>false;
+ assert.equal(ai.respondToReport(gate,0,5),2);
+ assert.deepEqual(ai.enemies.map(e=>e.type),['rifleman','heavy']);
+ assert.ok(ai.enemies.every(e=>e.reinf&&e.state==='search'&&e.pos.distanceTo(gate)>24));
+ assert.equal(ai.respondToReport(gate,1,5),0);
+ for(const e of ai.enemies)e.alive=false;
+ assert.equal(ai.respondToReport(gate,3,5),0)
+});

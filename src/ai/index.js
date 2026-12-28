@@ -82,9 +82,19 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    // Deploy from a blind approach. Check both nav points at eye height
    // before creating either actor. The reserve cannot appear in view.
    const eye=ctx.player.eye(),pair=[];
+   // The broad avenue has long sightlines. Use its two lateral streets
+   // before sampling other approaches, so teams can round the actual corner.
+   const approaches=[];
+   if(Math.abs(report.x+300)<50&&report.z< -300){
+    for(const z of [-367,-463])for(const x of [-335,-265])
+     if(Math.hypot(report.x-x,report.z-z)<65)approaches.push([x,z])
+   }
    for(let k=0;k<12;k++){
     const a=k*Math.PI/6,r=34+k%3*5;
-    const x=report.x+Math.cos(a)*r,z=report.z+Math.sin(a)*r;
+    approaches.push([report.x+Math.cos(a)*r,report.z+Math.sin(a)*r])
+   }
+   for(const [x,z] of approaches){
+    const a=Math.atan2(z-report.z,x-report.x);
     if(x<-480||x>108||z<-560||z>154)continue;
     const origin=new Vector3(x,ctx.world.groundAt(x,z),z);
     const points=[-1,1].map(i=>A.paths.snap(origin.clone().add(new Vector3(Math.sin(a)*1.4*i,0,-Math.cos(a)*1.4*i)),new Vector3(),3));
