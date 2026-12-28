@@ -62,3 +62,19 @@ The check confirmed survey mode, the same spawn coordinates and the same GPU on 
 | Freedom Square · 1920 × 1080 | 3523 | 5411 | 2534 | 662 | 2.16 | 49% | 9.0 / 10.3 | 6.44 | 720 |
 
 Fixed-step throughput was 99.02, 100.98, 87.33, 48.28 and 109.14 updates per second in table order. The corresponding GPU query counts were 330, 331, 26, 12 and 359. At 1080p the compact and survey overlook trials differed by 37 MiB of working set and 9 MiB of dedicated allocation, small differences for single-run sampling. At the staged street corner, the scene pass reported 866 calls and 1.91 million triangles compared with 953 calls and 5.16 million triangles at the survey overlook. This cheaper view does not establish a route-wide performance gain. At 4K both layouts remained GPU-limited.
+
+## Street pass on 99f610c
+
+Packaged survey mode, High. Same laptop and fixed-step method as above. The first four rows share one process and increasing resolutions. The fifth row returns to 1080p after 4K. The last two rows are an independent 1080p launch in a fresh profile.
+
+| Scene | Working set MiB | Dedicated GPU MiB | CPU cores | 3D busy | Step p50 / p95 ms | Median GPU ms | Timing queries |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Overlook 720p | 4130 | 2315 | 2.28 | 41% | 9.9 / 11.3 | 8.32 | 330 |
+| Overlook 1080p | 3934 | 2690 | 2.18 | invalid | 9.9 / 11.2 | 6.69 | 330 |
+| Overlook 1440p | 3613 | 2743 | 2.66 | 100% | 10.4 / 14.5 | 11.57 | 27 |
+| Overlook 2160p | 3574 | 3399 | 2.65 | 100% | 18.0 / 33.1 | 21.13 | 20 |
+| Freedom Square 1080p after 4K | 3495 | 2527 | 2.16 | 22% | 16.8 / 27.9 | 9.74 | 274 |
+| Overlook 1080p fresh | 4127 | 2480 | 2.27 | 63% | 10.0 / 11.6 | 6.72 | 305 |
+| Freedom Square 1080p fresh | 4019 | 2503 | 2.19 | 46% | 9.6 / 11.0 | 6.28 | 325 |
+
+Windows reported an impossible 4.57e13 percent mean for one engine row. The probe now counts valid samples, tolerates counter skew up to 110 percent and returns null below three valid samples. Both repeat rows had four valid samples. These counters and the independent WebGL timer queries measure different things. The square was slower following the 4K pass. This test cannot attribute that difference to resizing, clock speeds, other work or a persistent issue. The fresh 1080p trial did not reproduce the slowdown. 4K is still GPU limited. See [the controlled pass comparison](street-cine.md) for the isolated renderer change.

@@ -74,6 +74,10 @@ try{
   const ids=await app.evaluate(({app})=>app.getAppMetrics().map(m=>m.pid));
   const {stdout}=await child('pwsh.exe',['-NoProfile','-File','tools/budget-sample.ps1','-Ids',ids.join(',')],{windowsHide:true,timeout:40000});
   const data=stdout.trim().split(/\r?\n/).map(s=>JSON.parse(s));
+  // Windows occasionally returns wrapped engine counters with status OK.
+  // Allow small scheduling skew, discard impossible values and show coverage.
+  const busy=data.map(d=>d.gpu3d).filter(v=>Number.isFinite(v)&&v>=0&&v<=110);
+  if(busy.length!==data.length)console.warn('Missing or invalid GPU utilisation samples:',data.length-busy.length);
   const stat=await p.evaluate(()=>{
    const g=window.__game,s=window.__budget;s.active=false;
    return {...s,state:g.state,position:g.player.pos.toArray(),errors:g.errors,calls:g.cine.post.scenePass.calls,tris:g.cine.post.scenePass.tris}
@@ -84,7 +88,7 @@ try{
   const peak=k=>data.every(d=>d[k]!=null)?round(Math.max(...data.map(d=>d[k]))/1048576):null;
   const row={site,h,position:stat.position.map(round),frames:stat.frames.length,fps:round(stat.frames.length*1000/(stat.last-stat.start)),
    p50:round(pct(stat.frames)),p95:round(pct(stat.frames,.95)),stepMs:round(pct(stat.js)),gpuMs:round(pct(stat.timers)),queries:stat.timers.length,
-   cpuCores:round(1000*sum('cpuSeconds')/sum('ms')),gpu3d:data.every(d=>d.gpu3d!=null)?round(sum('gpu3d')/data.length):null,
+   cpuCores:round(1000*sum('cpuSeconds')/sum('ms')),gpuSamples:busy.length,gpu3d:busy.length>=3?round(busy.reduce((a,b)=>a+b,0)/busy.length):null,
    wsMiB:peak('ws'),commitMiB:peak('commit'),dedicatedMiB:peak('dedicated'),sharedMiB:peak('shared'),calls:stat.calls,triangles:stat.tris};
   rows.push(row);console.log(JSON.stringify(row));
  }
