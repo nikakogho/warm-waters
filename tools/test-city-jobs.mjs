@@ -1,5 +1,5 @@
 // Directed Stairs -> Roll Call check. Assisted geometry and interaction coverage.
-// AI frozen and player invulnerable; teleports between objectives. Convoy remains on.
+// Garrison frozen through extraction and player invulnerable; teleports between objectives. Convoy remains on.
 import assert from 'node:assert/strict';
 import {open} from './lib/open.mjs';
 const {p,close}=await open({page:'?city=1&mission=stairs&auto=1&hold=1',tag:'cityJobs',args:['--mute-audio','--ww-hidden']});
@@ -47,6 +47,7 @@ try{
    check(S.phase==='out','Expected extraction');
    P.teleport(m.extraction.pos.clone().add(V(0,.1,0)));step(1.2);
    check(S.roaming&&g.state==='playing','Roaming after evacuation');
+   ai.update=tick; // Let guards investigate and return to post after the power cut.
    for(let i=0;i<4;i++){
     const {x,z,label}=J.target(),y=w.groundAt(x,z);
     const ground=ph.raycast(V(x,y+.65,z),V(0,-1,0),1.5);
@@ -58,7 +59,9 @@ try{
     check(!g.city.save(),'Saved during the radio alert');
     step(36);
    }
-   check(g.city.save(),'City save failed');
+   const cp=S.checkpoint;
+   for(let n=0;!cp.quiet(true)&&n<45;n++)step(1);
+   check(g.city.save(),'City save failed '+JSON.stringify({quiet:cp.quiet(true),valid:cp.valid(cp.snapshot('district transfer')),life:g.city.life.alerted,alert:ai.alert,ground:P.grounded,guards:ai.enemies.filter(e=>!['post','patrol','return'].includes(e.state)||e.awareness>.2).map(e=>[e.id,e.state,e.awareness])}));
    const saved=JSON.parse(localStorage.getItem('ww.city.v1'));
    return {checks,events,pings,bits:J.snapshot().bits,save:saved.jobs.bits,roam:saved.checkpoint.story.roaming,errors:g.errors};
   }finally{g.render=draw;ai.update=tick}
@@ -68,4 +71,3 @@ try{
  assert.equal(report.bits,15);assert.equal(report.save,15);assert.equal(report.roam,true);
  assert.equal(report.pings.length,2);assert.ok(report.events[3].complete);
 }finally{await close()}
-
