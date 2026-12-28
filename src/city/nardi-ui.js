@@ -128,8 +128,12 @@ export function sitDown(g,board){
   };
   const hit=innerWidth*.036;
   if(selected){
-   const m=options.find(q=>q.from===selected&&distance(point(q.to,1,q.to?s.you[q.to]:(full?15:6)-count(s.you)))<hit);
-   if(m)return apply(m)
+   // Adjacent rings can overlap in perspective. Pick the nearest centre.
+   const dest=options.filter(m=>m.from===selected).map(m=>{
+    const p=point(m.to,1,m.to?s.you[m.to]:(full?15:6)-count(s.you));p.y+=.012;
+    return {m,d:distance(p)}
+   }).sort((a,b)=>a.d-b.d)[0];
+   if(dest&&dest.d<hit)return apply(dest.m)
   }
   const nearest=options.map(m=>({m,d:distance(point(m.from,1,s.you[m.from]-1))})).sort((a,b)=>a.d-b.d)[0];
   selected=nearest&&nearest.d<hit?nearest.m.from:null;

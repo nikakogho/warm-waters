@@ -9,8 +9,8 @@ const xOf=i=>((i%6+.5)*pitch+.032)*(i<6?-1:1);
 const along=i=>i<6?xOf(5-i):xOf(i);
 // Own points 1..6 are at the near right, Vano bears off at the far right.
 export function point(n,side=1,k=0){
- if(n===25)return V(0,bed+.024+Math.floor(k/4)*.014,side*(.055+k%4*.05));
- if(!n)return V(.402,bed+.016+Math.floor(k/4)*.014,side*(.06+k%4*.05));
+ if(n===25)return V(0,bed+.037+Math.floor(k/4)*.014,side*(.055+k%4*.05));
+ if(!n)return V(.402,bed-.003+Math.floor(k/4)*.014,side*(.06+k%4*.05));
  const i=n<=12?12-n:n-13;
  return V(along(i),bed+Math.floor(k/4)*.014,side*(n<=12?1:-1)*(.222-k%4*.05-Math.floor(k/4)*.008))
 }
@@ -39,11 +39,14 @@ function veneer(){
  }
  // Bookmatched grain with fine pores. Generated once, only near the table.
  const image=a.getImageData(0,0,c.width,c.height),pixels=image.data;
+ // A sine lookup keeps the first approach from doing 4 million trig calls.
+ const waveTable=Float32Array.from({length:4096},(_,i)=>Math.sin(i*(2*PI/4096)));
+ const sin=t=>waveTable[(t*651.8986469)&4095];
  for(let y=0,j=0;y<c.height;y++){
   const wave=Math.sin(y*.017)*4+Math.sin(y*.061)*1.1;
   for(let x=0;x<c.width;x++,j+=4){
-   const u=Math.abs(x-512),t=u+wave+Math.sin(u*.031+y*.006)*7+Math.sin(u*.077-y*.019)*2;
-   const mul=(1+.054*Math.sin(t*.55)+.029*Math.sin(t*2.1)+.069*Math.sin(t*.089)+(random()-.55)*.11)*
+   const u=Math.abs(x-512),t=u+wave+sin(u*.031+y*.006)*7+sin(u*.077-y*.019)*2;
+   const mul=(1+.054*sin(t*.55)+.029*sin(t*2.1)+.069*sin(t*.089)+(random()-.55)*.11)*
     (.72+.28*Math.min(1,Math.min(u-33,512-u,y,767-y)/22));
    for(let i=j;i<j+3;i++)pixels[i]*=mul
   }
@@ -136,7 +139,10 @@ export function nardi(g,[x,z]){
   const stones=[true,false].map(light=>new T.InstancedMesh(checker(light),material,15));
   const diceGeo=die(),dice=[0,1].map(()=>new T.Mesh(diceGeo,material));
   const shadows=new T.InstancedMesh(new T.PlaneGeometry(.082,.082).rotateX(-PI/2),new T.MeshBasicMaterial({transparent:true,map:contactMap(),depthWrite:false}),32);
-  for(const m of [...stones,...dice,shadows]){m.frustumCulled=false;root.add(m)}
+  for(const m of [...stones,...dice,shadows]){
+   if(m.isInstancedMesh)m.boundingSphere=new T.Sphere(V(0,.94,0),.6);
+   root.add(m)
+  }
   const matrix=new T.Matrix4();
   let last;
   root.sync=(s,t=1,move=null)=>{
@@ -178,7 +184,7 @@ export function nardi(g,[x,z]){
    }
    shadows.count=shadow;shadows.instanceMatrix.needsUpdate=true
   };
-  root.sync({you:startBoard(true),vano:startBoard(true),full:true,dice:[4,2]})
+  root.sync(root.matches?.[+!!root.matches.full]||{you:startBoard(true),vano:startBoard(true),full:true,dice:[4,2]})
  };
  return root
 }

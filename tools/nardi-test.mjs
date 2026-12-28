@@ -52,3 +52,29 @@ test('opponents finish contact matches without invalid turns',()=>{
   assert.equal(Math.min(count(a),count(b)),0)
  }
 });
+
+import {point} from '../src/city/nardi-board.js';
+test('player points and reversed opponent points are spatially identical, starting piles clear each other',()=>{
+ const points=[];
+ for(let n=1;n<=24;n++){
+  const p=point(n);assert.deepEqual(p.toArray(),point(25-n,-1).toArray());
+  assert.ok(Math.abs(p.x)<.332&&Math.abs(p.z)<.229);
+  for(const q of points)assert.ok(p.distanceTo(q)>=.05);
+  points.push(p)
+ }
+ const a=startBoard(true),stacks=[];
+ for(const side of [-1,1])for(let n=1;n<=24;n++)for(let i=0;i<a[n];i++){
+  const p=point(n,side,i);
+  for(const q of stacks)assert.ok(Math.abs(p.y-q.y)>=.01399||p.distanceTo(q)>=.04999);
+  stacks.push(p)
+ }
+ assert.equal(stacks.length,30)
+});
+test('JSON resume rejects collision, extra bar men or paid-out games',()=>{
+ const a=start(false);
+ assert.deepEqual(resume(JSON.parse(JSON.stringify(a))),a);
+ a.vano[25]=1;assert.equal(resume(a),undefined);
+ a.vano.fill(0);assert.equal(resume(a),undefined);
+ const b=start(true);b.vano[1]=2;b.vano[24]=0;
+ assert.equal(resume(b),undefined)
+});
