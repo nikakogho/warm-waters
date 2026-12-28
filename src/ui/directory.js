@@ -37,7 +37,7 @@ export function destinations(g){
    else add('Side street','↳','#aad8f3',[stop])
   }
  }
- if(!survey)add('Funicular','F','#f7c7ae',city.funicular?.locations);
+ add('Funicular','F','#f7c7ae',city.funicular?.locations);
  add('Metro','M','#f38b7c',g.metro?.stops?.map(s=>({x:s.pos.x,z:s.pos.z,label:s.en})));
  return out
 }
