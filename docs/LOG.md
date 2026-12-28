@@ -1,6 +1,12 @@
 # Warm Water shared log
 
-Read this before HANDOFF.md and NEXT.md. Git and dist/Warm Water/version.txt determine actual progress. Owner approved the plan including optional game recording. Keep difficulty challenging. Never infer permission to rebalance presets from play logs. Keep data local. No paid services or voice calls.
+Read this before HANDOFF.md and NEXT.md. Git and dist/Warm Water/version.txt determine actual progress. Owner approved the plan including optional game recording. Keep difficulty challenging. Never infer permission to rebalance presets from play logs. Keep data local. This batch used no paid services or new voice credits.
+
+## Where to start
+
+Check the last dated entry below for what shipped and what needs follow-up. Read docs/WW.md for the development CLI, docs/STARTUP.md for caches and docs/changes for focused investigations. The earlier NEXT.md and FEEDBACK files preserve the original requests. Some entries are now implemented. Keep the executable at dist/Warm Water/Warm Water.exe. Confirm dist/Warm Water/version.txt matches the intended runtime and leave the baseline alone.
+
+For a large parallel batch, assign one coordination agent to keep ownership and interfaces clear, group related work, resolve overlap, and return a short verification report. The integrator owns the actual release. Before handing back, have the manager separate mechanical checks using teleports or invulnerability from player-feasibility trials, and record the remaining weaknesses. Flag changes to shared modules before starting dependent checks.
 
 ## Concurrent work
 
@@ -12,7 +18,7 @@ If the previous operator stopped, check git status, git worktree list, git log, 
 
 - Baseline 331e85f retained in dist/Baseline-331e85f and local branch baseline/331e85f. All five chapters started, 28 Baths integration checks passed. Those checks use developer shortcuts. The earlier lift test slept guards. With guards awake on the ride, two stationary rides ended in combat about three seconds after arrival, two sustained camera sweeps ended in death aboard.
 - d218178 and dc910eb committed and pushed Claude's live tooling and work order. 065637d built with G for grenades, T for stones, Next mission. Packaging copies assets from the working tree and code from HEAD.
-- In progress on main under Codex integration: Winter, controls/tutorials, sight/combat, night/wheel, hands, houses, stealth route, nav/vegetation, F8 recording, local journal, ww tools, district travel, Rustaveli, traffic and Metro. No independent edits in those areas until released. For simultaneous work Claude can claim separate areas such as narrative review, audio QA or standalone tests. Each agent in this batch has separate assigned files. Next steps are integrated testing, release and recording gaps below.
+- Initial allocation on main under Codex integration: Winter, controls/tutorials, sight/combat, night/wheel, hands, houses, stealth route, nav/vegetation, F8 recording, local journal, ww tools, district travel, Rustaveli, traffic and Metro. This list is historical. Use the current claims for ownership.
 
 ## Integrated milestones after the usage interruption
 

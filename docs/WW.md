@@ -4,8 +4,13 @@ Run from the project root with the normal dependencies and assets installed.
 Use the same worktree and WW_SESSION environment value in both shells.
 Set a unique value for concurrent agents on the same worktree. Different
 worktrees have separate pipe names automatically. Coordinate GPU use with the
-other agents. The shared testing convention is to hold the directory
-`$env:TEMP/ww-gpu-lock` exclusively from launch through shutdown.
+other agents. Use `node tools/gpu.mjs tools/check.mjs --only mission` to queue a job
+across worktrees, and `node tools/gpu.mjs list` to inspect the queue.
+The shared lock is `$env:TEMP/ww-gpu-lock`. For a long-lived session
+queue the start command, then send commands and stop without the wrapper.
+The fleet, Rustaveli and mast probes already take the lock internally.
+After interrupted tests check the exact temporary profile and PID before
+cleaning up any stale lock. Do not stop unrelated Electron applications.
 
 In the first shell, run `node tools/ww.mjs start baths` and wait for
 `live`. This keeps a hidden, muted Electron game open with a temporary

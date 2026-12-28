@@ -1,3 +1,5 @@
+> See [LOG.md](LOG.md) first for current release status, ownership and tests. This file preserves the earlier plan and findings.
+
 # Handoff (updated 2026-12-27)
 **Next work, ranked: docs/NEXT.md. Newest playtest notes: docs/FEEDBACK-2026-12-28.md.**
 ## What the user wants

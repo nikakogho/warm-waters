@@ -1,3 +1,5 @@
+> See [LOG.md](LOG.md) first for current release status, ownership and tests. This file preserves the earlier plan and findings.
+
 # Next work, ranked (agreed with the owner 2026-12-28; starts when weekly usage resets)
 Details and code findings: FEEDBACK-2026-12-28.md. This list wins over older plans.
 1. **Commit and push the waiting tool changes** (tools/live.mjs, tools/lib/open.mjs, the tools using them, the `--page` switch in desktop/main.cjs, the fixed snow check, docs).
