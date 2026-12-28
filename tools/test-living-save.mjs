@@ -39,7 +39,11 @@ if(process.argv.includes('--capture')){
  }finally{await app.close();fs.rmSync(dir,{recursive:true,force:true})}
 }else{
  const old=JSON.parse(fs.readFileSync(file,'utf8'));
+ // Also stage a disabled speed camera from before occupation had a separate record.
+ old.life.cameraOff=true;
  const {p,close}=await open({page,args,tag:'migration'});
+ p.on('console',m=>{if(m.type()==='error')console.error(m.text().slice(0,300))});
+ p.on('pageerror',e=>console.error(e.message));
  try{
   await ready(p);
   await p.evaluate(s=>{
@@ -65,11 +69,14 @@ if(process.argv.includes('--capture')){
     const saved=g.city.save();
     const s=JSON.parse(localStorage.getItem('ww.city.v1'));
     return {pos,health,car,mag,held:!!cp.memory,saved,errors:g.errors,roaming:g.story.roaming,
-     jobs:s.jobs?.bits,home:s.home?.phase,wallet:s.progression,standalone:localStorage.getItem('warm-water-checkpoint:stairs')}
+     jobs:s.jobs?.bits,home:s.home?.phase,camera:[s.life?.cameraOff,s.occupation?.cameraOff],wallet:s.progression,standalone:localStorage.getItem('warm-water-checkpoint:stairs')}
    },pass);
    assert.deepEqual(r.errors,[]);assert.equal(r.held,true);assert.equal(r.saved,true);
    assert.equal(r.roaming,true);assert.equal(r.jobs,15);assert.equal(r.home,2);
    assert.equal(r.car,244);assert.equal(r.mag,2);
+   assert.deepEqual(r.camera,[true,true]);
+   for(const id of ['mission:baths','mission:stairs','relay:0','relay:1','relay:2','relay:3'])assert.ok(r.wallet.earned.includes(id),'No credit for '+id);
+   assert.ok(!r.wallet.earned.includes('home'),'Partial investigation incorrectly rewarded');
    assert.ok(r.wallet?.xp>=200&&r.wallet.skills.includes('soft'));
    if(pass===1){assert.equal(r.health,79);wallet=r.wallet}
    else assert.deepEqual(r.wallet,wallet);
