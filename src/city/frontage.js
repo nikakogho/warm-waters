@@ -14,7 +14,7 @@ function avenue(B,C,geo,height){
  // protected views and other trees, and never plant on the driving line.
  const R=rng(1705),placed=[];
  // Preserve both approaches to the shops, the garage bay and job boards.
- const keepOpen=[[138,499,508,591,780,896,1665,2670],[979]];
+ const keepOpen=[[46,138,499,508,591,780,896,1665,1820,2670,2901],[979]];
  for(const [route,road] of geo.roads.entries()){
   let at=15,travel=0;
   for(let i=1;i<road.length;i++){
@@ -64,7 +64,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
    const [x,z]=poly[i],[u,v]=poly[(i+1)%poly.length],dx=u-x,dz=v-z,width=Math.hypot(dx,dz);
    const cx=(x+u)/2,cz=(z+v)/2,d=geo.distance(cx,cz);
    if(d<34||geo.distance(x,z)<34)near=true;
-   const street=width>3&&d<28&&geo.distance(cx-dz/width,cz+dx/width)<d-.45;
+   const street=width>3&&d<23&&geo.distance(cx-dz/width,cz+dx/width)<d-.45;
    // A level roof may stand more than one floor above a steep side
    // entrance. Step the frontages down the slope, fitting complete
    // storeys to the common roof, with each doorway at pavement height.

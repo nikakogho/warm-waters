@@ -85,7 +85,7 @@ function shop(B,x,bay,i,seed,k,entry){
   relief(B,x,.29,w,.082,.22,L.woodTrim,k);
   // Display shelves sit behind the sill edge. Face cards share the existing
   // glazing draw, and the bottles only appear in selected shop bays.
-  if((seed+i)%3){
+  if((seed+i)%3===1){
    face(B,x,.68,.094,w-.26,.072,L.woodTrim,k);
    const shelf=(seed+i)%2;
    for(let j=0;j<5;j++){
@@ -106,15 +106,15 @@ export function trim(B,w,n,bays,seed,shops,h,style,sd){
  const door=(idx+.5)*bay-a,dw=Math.min(1.55,bay*.76);
  const step=h/n;
  relief(B,0,3.07,w,.19,.28,L.ashlar,stone);
- relief(B,0,h-.2,w,.23,.36,L.plaster,stone);
+ face(B,0,h-.2,.075,w,.23,L.plaster,stone);
  const color=seed%4?shade(k,1.48):0x8b5640;
  B.box(door,.02,.1,dw,2.47,.18,L.door,color,{uvw:true,skip:'bkt'});
  const trim=shops?k:stone;
  for(const sign of [-1,1]){
   const u=door+sign*(dw/2+.077);
-  relief(B,u,-.07,.15,2.56,.215,L.ashlar,trim);
-  relief(B,u,-.085,.21,.39,.254,L.ashlar,shade(trim,.68));
-  B.box(door+sign*.095,.93,.213,.025,.32,.04,L.metal,brass)
+  face(B,u,-.07,.19,.15,2.56,L.ashlar,trim);
+  face(B,u,-.085,.218,.21,.39,L.ashlar,shade(trim,.68));
+  face(B,door+sign*.095,.93,.213,.025,.32,L.metal,brass)
  }
  relief(B,door,2.49,dw+.46,.13,.32,L.ashlar,trim);
  if(shops){
@@ -131,7 +131,7 @@ export function trim(B,w,n,bays,seed,shops,h,style,sd){
    const y=p.y0*step/3.2,hh=(p.y1-p.y0)*step/3.2;
    relief(B,x,y-.17,p.hw*2+.44,.12,.23,L.ashlar,stone);
    if((i+seed)%3!==1&&bay>p.hw*4+.15)for(const sign of [-1,1]){
-    B.box(x+sign*(p.hw*1.5+.025),y,.072,p.hw,hh,.12,L.shutter,k,{skip:'bk',uvw:true})
+    face(B,x+sign*(p.hw*1.5+.025),y,.132,p.hw,hh,L.shutter,k)
    }
   }
   if(n>1&&style!==3){

@@ -10,6 +10,7 @@ from pathlib import Path
 from shapely import LineString, Point, Polygon, box, get_parts, make_valid
 from shapely.geometry.polygon import orient
 from shapely.ops import unary_union
+from lanes import side_streets
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "src/world/frontage-data.js"
@@ -23,12 +24,13 @@ def clipped():
     paths = [[tuple(p[1:3]) for p in r["steps"]] for r in route["routes"]]
     roads = [LineString([(-405,-180)] + paths[0] + paths[1][1:] + paths[2][1:]), LineString(paths[9])]
     line = unary_union(roads)
-    carve = [line.buffer(15.1,quad_segs=8)]
+    sideline = unary_union([LineString(l["points"]) for l in side_streets()])
+    carve = [line.buffer(15.1,quad_segs=8),sideline.buffer(9.6,quad_segs=8)]
     for x,z,r in SITES:
         p = Point(x,z)
         foot = min((road.interpolate(road.project(p)) for road in roads),key=p.distance)
         carve += [p.buffer(r),LineString([p,foot]).buffer(min(r,23))]
-    corridor = line.buffer(79).intersection(box(-3000,-3000,0,-181)).difference(unary_union(carve))
+    corridor = line.buffer(79).union(sideline.buffer(50)).intersection(box(-3000,-3000,0,-181)).difference(unary_union(carve))
     input_file = ROOT / "shots/atlas/osm.json"
     osm = json.loads(input_file.read_text(encoding="utf-8"))
     for way in sorted(osm["elements"],key=lambda w:w["id"]):
@@ -37,7 +39,7 @@ def clipped():
         ring = [((v["lon"]-lon)*sx,(lat-v["lat"])*sz) for v in way["geometry"]]
         if len(ring)<4 or ring[0]!=ring[-1]: continue
         shape = Polygon(ring)
-        if shape.area<24 or shape.distance(line)>64: continue
+        if shape.area<24 or (shape.distance(line)>64 and shape.distance(sideline)>38): continue
         if not shape.is_valid: shape=make_valid(shape)
         seed = way["id"]%65521
         levels = re.match(r"\d+",t.get("building:levels",""))
@@ -49,10 +51,10 @@ def clipped():
             if part.geom_type!="Polygon" or part.area<22 or part.area/part.length<.86:continue
             # Remove redundant digitized corners while retaining the road setback.
             p=part.simplify(.44)
-            if p.distance(line)<14.7:p=part.simplify(.12)
+            if p.distance(line)<14.7 or p.distance(sideline)<9.2:p=part.simplify(.12)
             poly=[[round(x,1),round(z,1)] for x,z in orient(p,-1).exterior.coords[:-1]]
             p=Polygon(poly)
-            if p.distance(line)<14.5 or not p.is_valid:continue
+            if p.distance(line)<14.5 or p.distance(sideline)<9 or not p.is_valid:continue
             yield [seed,n,flags,poly]
 
 if __name__=="__main__":

@@ -22,7 +22,7 @@ let AT=[0,0]; // centre of the detailed world (the map's)
 // of the cells touched by the road and shoulders. Keep collision untouched.
 export function seatSurveyTerrain(pos,extension){
  const cuts=new Map();
- for(const road of extension.roads)for(let j=1;j<road.length;j++){
+ for(const road of extension.lines||extension.roads)for(let j=1;j<road.length;j++){
   const [x,z]=road[j-1],[u,v]=road[j],steps=Math.max(1,Math.ceil(Math.hypot(u-x,v-z)/6));
   for(let i=0;i<=steps;i++){
    const a=x+(u-x)*i/steps,b=z+(v-z)*i/steps,y=extension.ground(a,b);

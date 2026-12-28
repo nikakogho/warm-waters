@@ -20,9 +20,18 @@ export function roadHeight(x,z){
  return boulevard+slope
 }
 
+import {lanes} from '../world/lanes-data.js';
 const BUCKET=64,key=(i,j)=>i*4096+j;
 export function makeSurvey(data){
- const roads=routeLines(data),bins=new Map();
+ const roads=routeLines(data),lines=roads.concat(lanes.map(l=>l.points));
+ const main=field(roads),local=field(lines.slice(2));
+ // Keep the base 10 m kerb and 15 m paving thresholds on the avenue. Side
+ // streets instead have 4.5 m of asphalt and a 5 m pavement on each side.
+ const distance=(x,z)=>Math.min(main(x,z),local(x,z)+5.5);
+ return {roads,lanes,lines,distance}
+}
+function field(roads){
+ const bins=new Map();
  for(const points of roads)for(let n=1;n<points.length;n++){
   const [x,z]=points[n-1],[u,v]=points[n],dx=u-x,dz=v-z;
   if(dx===0&&dz===0)continue;
@@ -47,7 +56,7 @@ export function makeSurvey(data){
   }
   return Math.sqrt(d)
  }
- return {roads,distance}
+ return distance
 }
 
 import {dressPavement,paintCrossings} from './pavement.js';
@@ -74,12 +83,9 @@ function barrier(B,C,a,b,low=false){
  const panel=(l,h,layer,color)=>B.quad(left(a,l),left(a,h),left(b,h),left(b,l),layer,color);
  // Lower parapets overlook the park and the public landmarks.
  C.quad('stone',left(a,-.4),left(a,3.6),left(b,3.6),left(b,-.4));
- panel(-.45,.82,L.ashlar,0xc7b8a7);
- panel(.82,.94,L.concrete,0xe1d4bd);
- if(!low){
-  panel(.94,2.83,L.corrugated,0x697262);
-  panel(2.83,2.96,L.metal,0x393734)
- }
+ panel(-.45,.94,L.ashlar,0xc7b8a7);
+
+ if(!low)panel(.94,2.96,L.corrugated,0x697262);
 }
 // Split a triangle along a constant-distance isoline. Preserve the common
 // height interpolation and UVs so shoulder and asphalt fit without z-fighting.
@@ -121,10 +127,14 @@ function surface(B,C,poly){
    if(l<.04)continue;
    const k=([x,y,z],w)=>[x-dz*w/l,y+.023,z+dx*w/l];
    const band=(a,b,layer,color)=>B.quad(k(u.v,a),k(u.v,b),k(v.v,b),k(v.v,a),layer,color);
-   band(-.28,-.09,L.concrete,0x685e56);
-   band(-.09,.18,L.ashlar,0xf4e6ce)
+   band(-.19,.18,L.ashlar,0xf4e6ce)
   }
-  if(i===2)for(let j=0;j<points.length;j++){
+ }
+ // The same grass covers both sides of the fence. Keep the contour for
+ // barriers without splitting the underlying ground or duplicating its UVs.
+ function fence(tri){
+  const [points]=split(tri,EDGE);
+  for(let j=0;j<points.length;j++){
    const u=points[j],v=points[(j+1)%points.length];
    if(u.d===EDGE&&v.d===EDGE){
     const [x,,z]=u.v;
@@ -137,13 +147,14 @@ function surface(B,C,poly){
  if(i<0)return;
  const [a,b,c,d]=poly;
  if(i<3)C.quad('stone',a.v,b.v,c.v,d.v);
- if(max<decks[i][0]||i===3){face(a.v,b.v,c.v,d.v,i);return}
+ if(min<EDGE&&max>=EDGE){fence([a,b,c]);fence([a,c,d])}
+ if(max<decks[i][0]||i>=2){face(a.v,b.v,c.v,d.v,Math.min(i,2));return}
  for(let tri of [[a,b,c],[a,c,d]]){
-  for(let k=i;k<3&&tri.length;k++){
+  for(let k=i;k<2&&tri.length;k++){
    const [inner,outer]=split(tri,decks[k][0]);
    piece(inner,k);tri=outer
   }
-  piece(tri,3)
+  piece(tri,2)
  }
 }
 function roadPaint(B,roads,ground){
@@ -166,8 +177,8 @@ function roadPaint(B,roads,ground){
  }
 }
 export function buildRibbon(G,B,C,mats,scene,data){
- const {roads,distance}=makeSurvey(data);
- const envelope=tiles(roads);
+ const {roads,lanes,lines,distance}=makeSurvey(data);
+ const envelope=tiles(lines);
  const edge=Array.from({length:656},(_,i)=>G.heightAt(-525+i,SEAM));
  const height=(x,z)=>{
   const y=roadHeight(x,z);
@@ -214,6 +225,6 @@ export function buildRibbon(G,B,C,mats,scene,data){
  roadPaint(B,roads,ground);
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
- return {ground,roads,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
+ return {ground,roads,lanes,lines,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
   colliders:[],streetLamps:dressPavement(B,C,roads,distance,ground),footprints:[],update(){}}
 }
