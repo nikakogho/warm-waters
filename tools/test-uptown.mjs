@@ -114,3 +114,17 @@ test('campaign TV mast lies northwest of Liberty with room for all three ladders
  clear([t.x,t.z],[p.x,p.z]);
  for(const [x,z] of [[-446,-305],[-465,-249],[-441,-227],[-465,-311],[-441,-241],[-465,-279],[-449,-231],[-456,-337]])clear([-456,z],[x,z]);
 });
+test('restore legacy city saves on the same deck without moving current saves',()=>{
+ for(const [y,dx,dz] of [[63,3,7.9],[86,6.9,-3],[110,-5.9,-3]]){
+  const old=[-456+dx,y,-265+dz],next=U.resumePosition(old);
+  assert.deepEqual(next,[-486+dx,y,-315+dz]);
+  close(ray(next[0],y+2,next[2],2.5)?.point.y,y,'restored deck');
+  assert.equal(U.resumePosition(old,U.layoutVersion),old);
+  assert.equal(U.resumePosition(next),next);
+ }
+ for(const pos of [[-456,40,-265],[-470,63,-265],[-456,46,-265],[-455,40,-338]])assert.equal(U.resumePosition(pos),pos);
+ for(const pos of [[-486,40,-315],[-467,40,-340]]){
+  assert.deepEqual(U.resumePosition(pos),[-476,40,-311]);
+  assert.equal(U.resumePosition(pos,U.layoutVersion),pos);
+ }
+});

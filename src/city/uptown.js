@@ -328,6 +328,20 @@ function streets(G,B,C,scene,Y,streetLamps){
  sign(-350,-240,-Math.PI/2,'აბანოთუბანი ↑','Baths ↑');
 }
 
+// City saves before layout 2 can be standing in midair after moving the
+// tower. Preserve the exact spot on the corresponding deck, including its
+// rail. Keep all regular ground saves except those inside new supports.
+function resumePosition(pos,version=1){
+ if(version!==1)return pos;
+ const [x,y,z]=pos,[X,Z]=mastSite,u=x+456,v=z+265;
+ for(const [h,r] of [[63,9],[86,8],[110,7]]){
+  if(Math.abs(y-h)<1.3&&Math.max(Math.abs(u),Math.abs(v))<r+.5)return [X+u,y,Z+v];
+ }
+ if(Math.abs(y-40)<.3&&(Math.hypot(x-X,z-Z)<3.85||
+   (Math.abs(x-(X+19))<4.35&&Math.abs(z-(Z-25))<4.35)))return [X+10,40,Z+4];
+ return pos;
+}
+
 export function buildUptown(G,B,C,mats,scene){
  const ground=landscape(G,B,C);
  const footprints=[[-352,-214,15,9],[-337,-258,22,35],[-261,-258,25,35],[-340,-330,29,53],[-264,-330,21,53],[-334,-415,31,72],[-268,-399,28,39],[-269,-437,26,31]];
@@ -340,5 +354,5 @@ export function buildUptown(G,B,C,mats,scene){
  buildBoulevard(G,B,C,mats,scene,ground);
  const fair=buildHill(G,B,C,mats,scene,ground);
  buildFunicular(B,C,ground);
- return {ground,streetLamps,colliders:[],locations,roads,footprints,update(dt){fair?.spin?.(dt)}};
+ return {layoutVersion:2,resumePosition,ground,streetLamps,colliders:[],locations,roads,footprints,update(dt){fair?.spin?.(dt)}};
 }
