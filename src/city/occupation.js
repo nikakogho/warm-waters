@@ -17,10 +17,10 @@ function display(){
  panel.hidden=true;root.append(panel);
  let previous='';
  return (level,mode)=>{
-  const hide=!level||root.classList.contains('map-open')||root.classList.contains('menu-open');
+  const hide=(!level&&!mode)||root.classList.contains('map-open')||root.classList.contains('menu-open');
   if(panel.hidden!==hide)panel.hidden=hide;
   if(hide)return;
-  const text='▰'.repeat(level)+'▱'.repeat(5-level)+'   '+bands[level]+'  ·  '+mode;
+  const text=!level?mode:'▰'.repeat(level)+'▱'.repeat(5-level)+'   '+bands[level]+'  ·  '+mode;
   if(previous!==text)panel.textContent=previous=text
  }
 }
@@ -74,7 +74,49 @@ export function installOccupation(g){
  bus.on('outpost:cleared',()=>{
   if(g.mission.id==='baths'&&districtAt(report)==='baths')points=0
  });
+ // Street troops tolerate passers-by, unlike mission garrisons. First find a
+ // witness who can see the weapon at chest height. No report on a timer alone.
+ const chest=new Vector3(),from=new Vector3();
+ let challenged='',since=0,reported=-60,aimReport=false;
+ function witness(){
+  const w=g.weapons;
+  if(!w||w.holstered!==false||w.hidden||!p.alive||p.binoculars||p.handsBusy||p.hidden||
+    p.mode!=='walk'||g.vehicles?.mine)return '';
+  chest.copy(p.eye());chest.y-=.32;
+  const light=.45+.55*clamp(p.visibility??1,0,1);
+  function sees(x,z,range,cos){
+   const dx=chest.x-from.x,dz=chest.z-from.z,d2=dx*dx+dz*dz;
+   if(from.distanceToSquared(chest)>(range*light)**2||Math.abs(chest.y-from.y)>1.5+.6*Math.sqrt(d2))return false;
+   if(dx*x+dz*z<cos*Math.sqrt(d2))return false;
+   return g.physics.lineOfSight(from,chest)
+  }
+  for(const e of ai.enemies){
+   if(!e.streetPost||!e.alive||e.asleep||e.held)continue;
+   from.copy(e.pos);from.y+=e.crouch?1.15:1.6;
+   if(sees(-Math.sin(e.yaw),-Math.cos(e.yaw),32,.35))return e.id
+  }
+  for(const a of g.city?.life?.traffic??[]){
+   if(a.i>1||a.wreck||!a.dir)continue;
+   from.copy(a.mesh.position);from.y+=a.i?2:2.45;
+   if(sees(a.dir.x,a.dir.z,a.i?28:42,a.i?.25:-.22))return a.i?'boulevard-truck':'boulevard-apc'
+  }
+  return ''
+ }
+ function inspect(){
+  const id=witness();
+  if(!id){if(challenged)show(0);challenged='';return}
+  const aimed=g.weapons.aiming;
+  if(!challenged)since=time;
+  challenged=id;
+  if(!aimed&&time-since<2&&time-reported>6)return;
+  if(time-reported<3&&(!aimed||aimReport))return;
+  const fresh=time-reported>=6;
+  file(p.pos,aimed&&(!aimReport||fresh)?55:fresh?32:6,true);
+  reported=seen=time;aimReport=aimed||!fresh&&aimReport;
+  bus.emit('city:brandish',{pos:p.pos.clone(),observer:id,aimed})
+ }
  function watch(){
+  inspect();
   // A soldier in contact can refresh a report. An alerted but blinded soldier cannot.
   const observer=ai.enemies.find(e=>e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known);
   if(observer&&time-seen>=2.5){file(observer.mem.pos,6,true);seen=time}
@@ -90,7 +132,7 @@ export function installOccupation(g){
   time+=dt;
   if(tracked&&(plateTime-=dt)<=0)tracked='';
   if((check-=dt)<=0){check=.25;watch()}
-  if(!points&&!previous)return;
+  if(!points&&!previous&&!challenged)return
   const district=districtAt(report),car=g.vehicles?.mine?.id;
   const hidden=!!p.hidden||p.crouched&&p.speed<.35&&!car;
   const far=p.pos.distanceToSquared(report)>80**2;
@@ -116,13 +158,14 @@ export function installOccupation(g){
     g.ui.toast?.(n===5?'Heavy patrol responding':'Patrol moving to the reported location','warn')
    }
   }
+  if(challenged&&time-reported>6&&time-since<2){show(0,'[0] Holster now');return}
   show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):time-seen<3?'Spotted':'Reported')
  }
  return {update,get heat(){return level()},get wanted(){return points>0},
   snapshot:()=>({pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
   restore(s){
    // Campaign checkpoints are only issued when a search has ended.
-   points=time=check=previous=next=waves=0;last=seen=hit=readAt=-60;
+   points=time=check=previous=next=waves=0;last=seen=hit=readAt=reported=-60;challenged='';aimReport=false;
    for(const k of districts)pressure[k]=clamp(Number(s?.pressure?.[k])||0,0,3);
    tracked=typeof s?.tracked==='string'?s.tracked:'';
    plateTime=clamp(Number(s?.plateTime)||0,0,120);cameraOff=!!s?.cameraOff;

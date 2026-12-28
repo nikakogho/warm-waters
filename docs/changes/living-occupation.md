@@ -15,3 +15,11 @@ The desk and guard alert states are separate. Until both are calm, normal campai
 Run node --test tools/occupation-test.mjs for seven offline checks. The last one exercises the actual AI's reserve limits with mocked geometry and actors. Run node tools/gpu.mjs tools/test-occupation.mjs in the integrated checkout for the street attack. The latter skips story objectives, stages an attacker and an escape location and suppresses player damage. It exercises real firearm input, sight, reserve movement, cooldown and saving. It writes a HUD capture to the system temporary directory as ww-occupation.jpg.
 
 The integrated source probe wrecked the carrier after 52 rifle shots. Level 5 blocked saves and travel, and both responders advanced about 19 m in five seconds. After the staged escape and 75 seconds of simulated time, heat was zero, guards were calm, saving worked and the error list was empty. The original probe skipped weapon warmup, which required two rendered frames. The capture also showed toast overlap, so the meter moved above the toast stack.
+
+## Open carry
+
+Street posts and both military vehicles check for a drawn weapon every quarter second. A chest-height ray must be clear, and range scales with player visibility. In full light, posts see up to 32 m, the carrier up to 42 m and the transport up to 28 m. Facing and elevation constrain the check. Civilians, vehicle occupants, concealed players, binocular users and holstered weapons do not start a challenge. Normal mission garrisons still use their own rules.
+
+The warning gives two seconds to press 0 or leave sight. Ignoring it sends a search report. Aiming through the sights in view sends a pursuit report immediately. city:brandish includes a copy of the observed position, observer ID and aimed flag for posts and convoy reactions. Active reports can refresh every three seconds. Dropping the weapon after a report does not erase the pursuit.
+
+The suite now has ten tests, including three covering these rules with staged visibility, actors, drive state and weapon state.

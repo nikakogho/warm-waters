@@ -91,3 +91,48 @@ test('real AI only places reserves in concealed approaches after Stairs and caps
  for(const e of ai.enemies)e.alive=false;
  assert.equal(ai.respondToReport(gate,3,5),0)
 });
+
+function street(){
+ const f=fixture(),{g}=f,alarms=[];
+ g.weapons={holstered:false,aiming:false};g.player.mode='walk';
+ const pos=gate.clone();pos.z+=12;
+ const car={i:0,mesh:{position:pos},dir:new Vector3(0,0,-1)};
+ g.city.life={traffic:[car]};
+ g.bus.on('city:brandish',e=>alarms.push(e));
+ return {...f,car,alarms}
+}
+test('convoy gives time to holster, then radios and escalates if the gun is aimed',()=>{
+ const {g,desk,advance,alarms}=street();
+ advance(1.9);assert.equal(desk.wanted,false);
+ g.weapons.holstered=true;advance(3);assert.equal(alarms.length,0);
+ g.weapons.holstered=false;advance(2.5);
+ assert.equal(desk.heat,2);assert.equal(alarms.length,1);
+ assert.equal(alarms[0].observer,'boulevard-apc');
+ g.weapons.aiming=true;advance(.4);
+ assert.equal(alarms.length,2);assert.equal(alarms[1].aimed,true);
+ assert.ok(desk.heat>=3)
+});
+test('walls, distance, rear arc, normal driving and wrecked vehicles prevent detection',()=>{
+ const {g,car,advance,alarms}=street();
+ g.weapons.aiming=true;
+ g.physics.lineOfSight=()=>false;advance(4);g.physics.lineOfSight=()=>true;
+ car.mesh.position.z+=60;advance(4);car.mesh.position.z-=60;
+ car.dir.z=1;advance(4);car.dir.z=-1;
+ g.vehicles.mine={id:'taxi'};advance(4);g.vehicles.mine=null;
+ car.wreck=true;advance(4);car.wreck=false;
+ car.i=2;advance(4);car.i=1;
+ assert.equal(alarms.length,0);
+ advance(.4);assert.equal(alarms[0].observer,'boulevard-truck')
+});
+test('neutral street posts check facing and visibility before reacting to aim',()=>{
+ const {g,car,advance,alarms,desk}=street();
+ car.wreck=true;
+ const e={streetPost:true,id:'post-1',pos:car.mesh.position,alive:true,yaw:Math.PI};
+ g.ai.enemies=[e];g.weapons.aiming=true;advance(4);
+ e.yaw=0;g.player.hidden=true;advance(4);
+ g.player.hidden=false;g.player.binoculars=true;advance(4);
+ g.player.binoculars=false;e.pos.y+=15;advance(4);
+ assert.equal(alarms.length,0);
+ e.pos.y-=15;advance(.4);
+ assert.equal(alarms[0].observer,'post-1');assert.equal(desk.heat,3)
+});
