@@ -15,11 +15,15 @@ export function level(G){const V=(x,z,y)=>new THREE.Vector3(x,y??G.ground(x,z),z
  const xz=a=>{const p=typeof a==='string'?spots[a]:a;if(!p)throw new Error('no spot called '+a+' on this map');return p},at=a=>V(...xz(a));
  const facing=o=>({pos:at(o.at),yaw:o.look?look(...xz(o.at).slice(0,2),...o.look):0});
  const pick=(k,id)=>{const f=fixed[k].find(f=>f.id===id);if(!f)throw new Error('no '+id+' among the '+k+' of this map');return f};
- const layout=m=>{const o={playerSpawn:facing(m.spawn),extraction:{pos:at(m.exit||m.spawn.at)},goals:{},
+ const layout=m=>{
+  const stairs=MAP.city&&m.id==='stairs';
+  if(stairs&&G.stairsTower)spots.tower=[G.stairsTower.x,G.stairsTower.z];
+  else if(G.TOWER)spots.tower=[G.TOWER.x,G.TOWER.z];
+  const o={flag:stairs?{pos:V(...MAP.stairsFlag)}:fixed.flag,playerSpawn:facing(m.spawn),extraction:{pos:at(m.exit||m.spawn.at)},goals:{},
    enemySpawns:(m.enemies||[]).map(e=>({id:e.id,...facing(e),type:e.type,...e.loot&&{loot:e.loot},...e.as&&{look:e.as},...e.surrender!==undefined&&{surrender:e.surrender},patrol:e.patrol?[e.at,...e.patrol].map(at):[]})),
    reinforcementSpawns:(m.reinforcements?.from||[]).map(facing),reinforcementKinds:m.reinforcements?.kinds||null,rally:null,
    alarms:(m.alarms||[]).map(id=>pick('alarms',id)),cages:Object.entries(m.captives||{}).map(([id,who])=>({...pick('cages',id),who})),
    ammoCrates:(m.ammo||[]).map(at),medkits:(m.medkits||[]).map(at),explosives:(m.barrels||[]).map(b=>({id:b.id,pos:at(b.at)})),intel:(m.papers||[]).map(p=>({id:p.id,pos:at(p.at)})),radios:(m.radios||[]).map(p=>({id:p.id,pos:at(p.at)}))};
-  const place=a=>a==='flag'?fixed.flag.pos:a==='exit'?o.extraction.pos:a==='generator'?V(MAP.power.generator[0],MAP.power.generator[1]):a?at(a):null;if(m.reinforcements?.rally)o.rally=place(m.reinforcements.rally);
+  const place=a=>a==='flag'?o.flag.pos:a==='exit'?o.extraction.pos:a==='generator'?V(MAP.power.generator[0],MAP.power.generator[1]):a?at(a):null;if(m.reinforcements?.rally)o.rally=place(m.reinforcements.rally);
   for(const g of m.objectives)o.goals[g.id]=place(g.at);return o};
  return{fixed,layout}}

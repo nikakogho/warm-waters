@@ -23,18 +23,22 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  far(G,mats,scene);await pause();dressing(G,B,C);nature(G,B,C,mats,scene);await pause();
  // invisible edge keeps the player on the map without a visible wall
  const[x0,x1,z0,z1]=MAP.bounds,b=new THREE.Box3(new THREE.Vector3(x0,MAP.ys[0],z0),new THREE.Vector3(x1,MAP.ys[1],z1));C.walls('stone',[[b.min.x+1,b.min.z+1],[b.max.x-1,b.min.z+1],[b.max.x-1,b.max.z-1],[b.min.x+1,b.max.z-1]],-30,140);
- climbs(G,B);const L=level(G),layouts=new Map(missions.filter(m=>m.map===MAP.id).map(m=>[m.id,L.layout(m)])),markers={...L.fixed};cable(G,B,C,markers.ziplines);const inter=interactive(ctx,G,B,C,L.fixed,layouts),power=createPower(ctx,G,B,C);if(power)Object.assign(markers,power.markers);
+ climbs(G,B);const L=level(G),layouts=new Map(missions.filter(m=>m.map===MAP.id||MAP.city&&m.id==='stairs').map(m=>[m.id,L.layout(m)])),markers={...L.fixed};cable(G,B,C,markers.ziplines);const inter=interactive(ctx,G,B,C,L.fixed,layouts),power=createPower(ctx,G,B,C);if(power){
+  if(MAP.city)Object.assign(layouts.get('stairs'),power.markers);
+  else Object.assign(markers,power.markers)
+ }
  // Markers change in place, so nobody holds an old set. False: that mission is not on this map. The caller resets everything afterwards.
- let now=null;const setMission=id=>{const q=layouts.get(id);if(!q)return false;if(id!==now){now=id;Object.assign(markers,q);inter.select(id)}return true};setMission(ctx.mission?.id)||setMission(layouts.keys().next().value);
- for(const m of missions)if(m.map===MAP.id)for(const q of m.breakables||[])G.breakables.push({...q,mission:m.id,pos:[q.at[0],q.at[2]??G.ground(q.at[0],q.at[1]),q.at[1]]});const brk=breakables(ctx,G,C,G.breakables);
+ let now=null;const setMission=id=>{const q=layouts.get(id);if(!q)return false;if(id!==now){now=id;if(MAP.city)delete markers.generator;Object.assign(markers,q);inter.select(id)}return true};setMission(ctx.mission?.id)||setMission(layouts.keys().next().value);
+ for(const m of missions)if(layouts.has(m.id))for(const q of m.breakables||[])G.breakables.push({...q,mission:m.id,pos:[q.at[0],q.at[2]??G.ground(q.at[0],q.at[1]),q.at[1]]});const brk=breakables(ctx,G,C,G.breakables);
  G.stats={tris:B.tris()};const lod=new Lod(ctx,mats);
- const stream=MAP.id==='rustaveli'&&!new URLSearchParams(location.search).has('resident')?new DetailStream(scene):null;
+ const stream=(MAP.city||MAP.id==='rustaveli')&&!new URLSearchParams(location.search).has('resident')?new DetailStream(scene):null;
  lod.add(B.build(scene,mats,{stream}));inter.finish(mats);power?.finish(mats);brk.finish(scene,mats);say('Placing scanned objects…');await scan.finish(scene);colliders.push(...C.build());
  // default light: the cine system restyles or replaces these
  const sun=new THREE.DirectionalLight(0xffd2a0,3.2);sun.position.set(170,72,105);sun.target.position.set(-20,0,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-150,right:150,top:120,bottom:-120,near:10,far:480});sun.shadow.bias=-.0006;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
  const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);if(!scene.background)scene.background=new THREE.Color(0xe6c39a);if(!scene.fog)scene.fog=new THREE.Fog(0xe0bd98,120,620);
  const glass=panes(ctx,G.panes,scene,mats);ctx.physics.onGlass=(id,p,k,d)=>glass.smash(id,p)||brk.hit(id,p,k,d);ctx.physics.onThrough=brk.through;
- const world={stream,colliders,bounds:b,heightAt:G.heightAt,groundAt:G.ground,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:power?.api.lightAt,map:MAP.id,MAP,setMission,layoutOf:id=>id===now?markers:layouts.get(id)||null,navLinks:G.navLinks,glass,breakables:brk,beforeNav:()=>brk.prep(),
+ const world={stream,colliders,bounds:b,heightAt:G.heightAt,groundAt:G.ground,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:MAP.city?(p=>now==='stairs'&&p.x<-215&&p.z>=-180?power.api.lightAt(p):-1):power?.api.lightAt,
+  get map(){return MAP.city&&now==='stairs'?'sololaki':MAP.id},MAP,setMission,layoutOf:id=>id===now?markers:layouts.get(id)||null,navLinks:G.navLinks,glass,breakables:brk,beforeNav:()=>brk.prep(),
   // for checkpoints
   snapshot:()=>({dark:!!power&&!power.api.on,panes:glass.mark(),broken:brk.snapshot()}),restore(s){if(s?.dark)power?.api.cut(true);glass.restore(s?.panes);brk.restore(s?.broken)},
   reset(){inter.reset();glass.reset();brk.reset();power?.reset()},update(dt,raw){mats.shared.uTime.value+=raw||0;

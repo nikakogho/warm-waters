@@ -1,0 +1,87 @@
+import {installGarage} from './garage.js';
+
+const KEY='ww.city.v1';
+const meetup={label:'The Stairs · Betlemi rendezvous',x:-464,z:-131.5};
+function read(){
+ try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}
+}
+function compass(g){
+ const hud=document.createElement('div');
+ hud.style.cssText='position:fixed;top:10%;left:50%;transform:translateX(-50%);font:600 14px system-ui;letter-spacing:.04em;color:#ffe1a2;text-shadow:0 1px 3px #000;padding:7px 14px;background:linear-gradient(90deg,transparent,#141616bd 14%,#141616bd 86%,transparent);pointer-events:none;z-index:4;white-space:nowrap';
+ hud.hidden=true;document.body.append(hud);
+ return t=>{
+  hud.hidden=!t||g.state!=='playing'||!!g.metro?.active;
+  if(hud.hidden)return;
+  const p=g.player,dx=t.x-p.pos.x,dz=t.z-p.pos.z;
+  const angle=Math.atan2(dx,-dz)+p.yaw;
+  const arrow='↑↗→↘↓↙←↖'[(Math.round(angle*4/Math.PI)%8+8)%8];
+  hud.textContent=t.prompt||[arrow,t.label,Math.round(Math.hypot(dx,dz))+' m'].join('   ');
+ }
+}
+export function installCity(g){
+ installGarage(g);
+ const w=g.world,p=g.player,cp=g.story.checkpoint,show=compass(g);
+ let prior=null,countdown=1,pending=false,started=false;
+ const dist=t=>Math.hypot(p.pos.x-t.x,p.pos.z-t.z);
+ function liberated(){
+  if(!prior)return;
+  w.raiseFlag(1);
+  for(const id of prior.freed)w.openCage(id);
+  for(const id of prior.cut)w.setAlarmDisabled(id);
+ }
+ function save(){
+  if(!started||!cp.quiet(true))return false;
+  try{
+   const checkpoint=cp.snapshot('district transfer');
+   if(!cp.valid(checkpoint))return false;
+   const data={mission:g.mission.id,difficulty:g.difficultyId,checkpoint,prior,time:Date.now()};
+   localStorage.setItem(KEY,JSON.stringify(data));
+   pending=false;countdown=45;return true
+  }catch(e){console.warn('Campaign save',e);return false}
+ }
+ function start(q){
+  const fresh=q.get('cityNew')==='1';
+  if(fresh){
+   const url=new URL(location.href);url.searchParams.delete('cityNew');history.replaceState(null,'',url);
+   localStorage.removeItem(KEY)
+  }
+  const data=fresh?null:read(),s=data?.checkpoint;
+  const resume=s&&s.mission===g.mission.id&&cp.valid(s);
+  if(resume)prior=data.prior;
+  g.startMission(q.get('diff')||'rebel',{skipIntro:true,from:resume?s:null});
+  liberated();
+  if(!q.has('hold'))g.setState('paused');
+  if(s&&!resume)g.ui.toast?.('Campaign save unavailable. Restarting chapter.','warn')
+ }
+ function beginStairs(){
+  if(g.mission.id!=='baths'||!g.story.roaming||dist(meetup)>6||p.mode!=='walk'||!p.grounded||g.ai.alert!=='calm')return false;
+  const s=cp.snapshot('district transfer'),pos=p.pos.clone();
+  prior={freed:s.story.freed,cut:s.alarmsCut};
+  g.startMission(g.difficultyId,{mission:'stairs',skipIntro:true});
+  p.teleport(pos,s.player.yaw);p.pitch=s.player.pitch;cp.restoreGear(s);
+  w.restore(s.extra.world);liberated();
+  started=false;pending=true;countdown=.5;
+  g.ui.toast?.('The Stairs · Scout the occupied post','good');return true
+ }
+ function complete(){
+  pending=true;countdown=.25;
+  g.ui.toast?.(g.mission.id==='baths'?'Quarter liberated · Meet the resistance in Betlemi':'The lines are open · Sololaki','good')
+ }
+ function target(){
+  if(!g.story.roaming)return null;
+  if(g.mission.id==='baths')return dist(meetup)<=6?{...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':g.ai.alert!=='calm'?'Lose your pursuers':'[E]  Meet the resistance · The Stairs'}:meetup;
+  return null
+ }
+ function update(dt){
+  show(target());
+  if(g.state!=='playing'||dt<=0)return;
+  started=true;
+  if(g.input.pressed('interact')&&beginStairs())return;
+  if((countdown-=dt)<=0&&!save())countdown=pending?1:5
+ }
+ g.city={start,complete,beginStairs,save,update,target};
+ g.canTravel=()=>cp.quiet(true);
+ g.bus.on('checkpoint',()=>{pending=true;countdown=.05});
+ g.bus.on('state',({state})=>{if(state==='paused')save()});
+ addEventListener('pagehide',save)
+}

@@ -36,6 +36,7 @@ export function installJournal(g){
  }
  const on=(t,f)=>g.bus.on(t,f);
  on('reset',()=>end('restart'));
+ on('city:complete',()=>end('complete'));
  on('state',({state})=>{
   if(state==='playing'&&!run)begin();
   if(['dead','complete','menu'].includes(state))end(state);

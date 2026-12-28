@@ -38,12 +38,16 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
  if(!gym){
   installRecorder(ctx);
   if(ctx.world.isReal&&ctx.player.isReal&&ctx.story.isReal&&ctx.ai.isReal){
-   installTravel(ctx);installMetro(ctx);
+   if(ctx.world.MAP?.city){
+    const {installCity}=await import('./city/campaign.js');installCity(ctx);
+   }else installTravel(ctx);
+   if(!ctx.city||ctx.world.uptown)installMetro(ctx);
   }
   if(ctx.player.isReal&&ctx.story.isReal&&ctx.ai.isReal)installJournal(ctx);
  }
  resize();ctx.ready=true;boot.remove();bus.emit('ready');
- if(launch){ctx.startMission(launch.difficulty,launch);if(ctx.state==='playing')ctx.setState('paused')} // no key was pressed on this page yet, so the first thing he does is press Resume
+ if(ctx.city)ctx.city.start(Q);
+ else if(launch){ctx.startMission(launch.difficulty,launch);if(ctx.state==='playing')ctx.setState('paused')} // no key was pressed on this page yet, so the first thing he does is press Resume
  else if(Q.get('auto'))ctx.startMission(Q.get('diff')||'rebel',{skipIntro:true});else ctx.setState('menu');
  ctx.input.onUnlock=()=>{if(ctx.state==='playing')ctx.setState('paused')};
  let last=performance.now();
@@ -51,7 +55,7 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
  const tick=(dt,draw=true)=>{if(ctx.state==='playing'&&ctx.input.edge.has('pause'))ctx.setState('paused');
   if(ctx.metro?.tick(dt,draw))return;
   ctx.rawDt=dt;const sim=['playing','intro','outro','dead'].includes(ctx.state);ctx.dt=sim?dt*ctx.timeScale:0;ctx.time+=ctx.dt;
-  for(const n of ORDER)ctx[n].update?.(ctx.dt,dt);for(const n of ORDER)ctx[n].lateUpdate?.(ctx.dt,dt);ctx.journal?.tick(ctx.dt,dt);ctx.input.endFrame();if(draw)ctx.render(ctx.dt)};
+  for(const n of ORDER)ctx[n].update?.(ctx.dt,dt);for(const n of ORDER)ctx[n].lateUpdate?.(ctx.dt,dt);ctx.city?.update(ctx.dt);ctx.journal?.tick(ctx.dt,dt);ctx.input.endFrame();if(draw)ctx.render(ctx.dt)};
  ctx.step=(s,h=1/30)=>{for(let t=0;t<s;t+=h)tick(h,false);if(ctx.metro?.active)ctx.metro.render();else ctx.render(0)};
  ctx.hold=Q.get('hold')==='1';                                   // ?hold=1: no automatic loop, tests drive step()
  // Slow computers: step quality down until it is playable, unless the player picked a level.
