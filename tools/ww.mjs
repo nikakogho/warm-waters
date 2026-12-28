@@ -4,8 +4,8 @@ import path from 'node:path';
 import {request,root} from './ww-pipe.mjs';
 import {inGame} from './ww-game.mjs';
 const [cmd='help',...args]=process.argv.slice(2),[arg]=args;
-const page=id=>'?mission='+encodeURIComponent(id||'baths');
-const info=()=>console.log('ww start [mission] | load mission | stop | fresh [difficulty] | inspect [markers/enemies/player/log/id] | explain [enemy] | goto marker [face] | face marker | step seconds [forward,sprint] | shot path | set path number | reload css/types/difficulty | test suite | context keyword | run js | sheet path | compare a.jpg b.jpg [crops.png] | perf [frames]');
+const page=id=>['city','city-stairs'].includes(id)?'?city=1&hold=1&mission='+(id==='city'?'baths':'stairs'):'?mission='+encodeURIComponent(id||'baths');
+const info=()=>console.log('ww start [mission/city/city-stairs] | load mission | stop | fresh [difficulty] | inspect [markers/enemies/player/log/city/id] | explain [enemy] | goto marker [face] | face marker | step seconds [forward,sprint] | shot path | set path number | reload css/types/difficulty | test suite | context keyword | run js | sheet path | compare a.jpg b.jpg [crops.png] | perf [frames]');
 const code=(cmd,params)=>'return ('+inGame.toString()+')(g,'+JSON.stringify(cmd)+','+JSON.stringify(params)+')';
 async function main(){
  if(cmd==='help')return info();

@@ -16,6 +16,13 @@ export async function inGame(g,cmd,args) {
   }
  }
  markers.set('spawn',M.playerSpawn);
+ if(g.city){
+  for(const [id,[x,z]] of Object.entries(g.world.uptown.locations))
+   markers.set('city.'+id,new g.THREE.Vector3(x,g.world.groundAt(x,z),z));
+  for(const c of g.vehicles.cars)markers.set('car.'+c.id,c.body.pos);
+  const t=g.city.target();
+  if(t)markers.set('city.goal',new g.THREE.Vector3(t.x,g.world.groundAt(t.x,t.z),t.z))
+ }
  const target=id=>{
   const item=E.find(e=>e.id===id)||markers.get(id);
   if(item)return item.pos||item;
@@ -25,6 +32,13 @@ export async function inGame(g,cmd,args) {
  };
  if(cmd==='inspect'){
   if(!arg)return summary();
+  if(arg==='city'){
+   if(!g.city)throw Error('Load city or city-stairs first');
+   return {...summary(),roaming:g.story.roaming,target:g.city.target(),radio:g.city.jobs.snapshot(),
+    home:g.city.home.snapshot(),convoy:g.city.life.alerted,stream:g.world.stream?.stats,
+    cars:g.vehicles.cars.map(c=>({id:c.id,pos:c.body.pos.toArray(),speed:c.body.speed,hp:c.health})),
+    canSave:g.story.checkpoint.quiet(true)&&!g.city.life.alerted&&!g.metro?.active}
+  }
   if(arg==='markers')return Object.fromEntries([...markers].filter(([k,m])=>m&&(!m.id||k===m.id)).map(([k,m])=>[k,(m.pos||m).toArray()]));
   if(arg==='enemies')return enemies();
   if(arg==='log')return g.journal?.recent()?.at(-1)?.events?.slice(-12)||[];

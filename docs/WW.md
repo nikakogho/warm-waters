@@ -67,3 +67,30 @@ Start a held live game on the same map and run fresh. Append --view observer to 
 ## Packaged validation
 
 Set $env:WW_PACKAGED='1' before node tools/check.mjs --only ghost,tactics,melee,ladderGrip,stairs,metro,vera or node tools/test-travel.mjs to run against the committed Windows build instead of the checkout. Unset with Remove-Item Env:WW_PACKAGED when finished. Both use temporary profiles. The travel harness simulates damage and a detection record to test persistence independently of the rules for combat.
+
+## Continuous city
+
+Use `node tools/ww.mjs start city` or `node tools/ww.mjs load city-stairs`. Both use the campaign world and the isolated live profile. Run `inspect city` for the current objective, campaign phase, save eligibility, vehicle states, patrol warning and streaming counters. `inspect city.vera`, `goto city.liberty`, `face city.goal`, `goto car.baths-scout` work with live positions. Other landmark IDs include city.rustaveli, city.mast and city.cups. A goto is a debugging teleport. A full reload costs more than several probes on the same page.
+
+Fast checks from the root
+
+```powershell
+node --test tools/*-test.mjs tools/test-uptown.mjs src/ai/test/tactics.mjs
+node tools/gpu.mjs tools/bake-start.mjs city --verify
+```
+
+Use the second command after changing colliders, terrain, navigation or tile inputs. It writes local ignored caches which release.mjs copies into the Windows build. Clear WW_PACKAGED for baking. Source texture hashes include world/geo.js, so editing that file can invalidate the shared tile bake as well as map-specific nav. Always verify the full bake if the tile hash changed.
+
+Select the cheapest applicable Electron check below. Prefix a command with `node tools/gpu.mjs`. Each script starts in a throwaway profile. Set WW_PACKAGED=1 to validate the release. Keep the build stationary while tests run.
+
+| Script | Coverage and staging |
+| --- | --- |
+| tools/test-city-menu.mjs | New, Rebel, Resume, save, menu, Continue and restored inventory context |
+| tools/test-city.mjs --spawn --north | Real controller from spawn to car, drive to Vera, walk back, with rendering suppressed |
+| tools/test-city-switch.mjs | Scripted garrison defeat and teleport, then flag hold, meeting, Stairs and reload |
+| tools/test-city-metro.mjs | One placement by Liberty Square, both full rides and exits on the same map |
+| tools/test-city-jobs.mjs | Staged Stairs with frozen defenders, live Roll call with damage suppressed, saves, speeding offence and dispatch |
+| tools/test-home.mjs | Stage prior progress and initial position, walk the kitchen and cellar, check ledger and reload |
+| tools/shot-uptown.mjs | Contact sheet with six staged street views |
+
+Campaign save `ww.city.v1` has an active story checkpoint plus prior liberation, traffic, radio and kitchen records. The two story missions share terrain, drivers, colliders and nav. Only one authored garrison is active at a time. Keep Chapter Replay as a separate path. NPC traffic travels a fixed loop. Camera-relative detail meshes prefetch in the vehicle velocity direction. The base mesh, collision and navigation grid stay in memory.

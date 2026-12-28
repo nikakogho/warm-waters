@@ -3,8 +3,14 @@ import assert from 'node:assert/strict';
 const {p,close}=await open({tag:'city-menu',args:['--mute-audio','--ww-hidden']});
 const errors=[];
 p.on('pageerror',e=>errors.push(e.message));
+p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,240))});
+p.on('framenavigated',f=>console.log('URL',f.url()));
 const click=text=>p.locator('button:visible').filter({hasText:text}).first().click({timeout:60000});
-const ready=state=>p.waitForFunction(s=>window.__game?.ready&&window.__game.state===s,state,{timeout:120000,polling:100});
+const ready=async state=>{
+ await p.waitForFunction(s=>window.__game?.errors?.length||window.__game?.ready&&window.__game.state===s,state,{timeout:60000,polling:100});
+ assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
+ console.log('Ready',state)
+};
 try{
  await ready('menu');
  await click('New campaign');
@@ -30,4 +36,6 @@ try{
  assert.deepEqual(r.errors,[]);assert.deepEqual(errors,[]);
  assert.equal(r.phase,saved.checkpoint.story.phase);
  assert.deepEqual(r.pos,saved.checkpoint.player.pos)
+}catch(e){
+ console.log(await p.evaluate(()=>({url:location.href,state:window.__game?.state,errors:window.__game?.errors,screen:document.body.innerText.slice(0,180)})));throw e
 }finally{await close()}

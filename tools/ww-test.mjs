@@ -52,3 +52,15 @@ test('identical images produce no crops, changed tile is localised',async t=>{
  assert.deepEqual(diff.changed,[{left:40,top:10,width:10,height:10,delta:255}]);
  assert.equal((await sharp(out).metadata()).width,38)
 });
+
+test('city diagnostics expose live vehicle and destination without saving',async()=>{
+ const {g,call}=fixture();
+ g.world.uptown={locations:{vera:[-300,-523]}};g.world.groundAt=()=>10;
+ g.vehicles={cars:[{id:'scout',body:{pos:new Vector3(2,3,4)}}]};
+ g.city={jobs:{snapshot:()=>({bits:7})},life:{alerted:true},home:{snapshot:()=>({phase:0})},target:()=>({x:12,z:-14})};
+ g.story.checkpoint={quiet:()=>true};
+ assert.equal((await call('inspect','city')).canSave,false);
+ assert.deepEqual(await call('inspect','city.vera'),[-300,10,-523]);
+ assert.deepEqual(await call('inspect','city.goal'),[12,10,-14]);
+ assert.deepEqual(await call('inspect','car.scout'),[2,3,4]);
+});
