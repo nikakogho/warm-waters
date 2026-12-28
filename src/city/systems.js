@@ -1,3 +1,4 @@
+import {installPosts} from './posts.js';
 import {installProgression} from './progression.js';
 import {installWeather} from './weather.js';
 import {installOccupation} from './occupation.js';
@@ -12,6 +13,7 @@ const factories=[
  ['progression',installProgression],
  ['weather',installWeather],
  ['occupation',installOccupation],
+ ['posts',installPosts],
  ['funicular',installFunicular],
  ['shops',installShops],
  ['residents',installResidents],
