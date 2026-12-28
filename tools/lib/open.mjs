@@ -5,7 +5,10 @@ const CACHES=['GPUCache','DawnGraphiteCache','DawnWebGPUCache','GrShaderCache','
 export const root=path.resolve(import.meta.dirname,'../..');
 export async function open({page='',vsync=false,play=false,windowed=true,tag='t',args=[]}={}){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ww-'+tag+'-'));
  if(process.env.WW_COLD!=='1')for(const c of CACHES)try{fs.cpSync(path.join(store,c),path.join(dir,c),{recursive:true})}catch{/* none yet */}
- const app=await _electron.launch({cwd:root,args:['.','--user-data-dir='+dir,...(windowed?['--windowed']:[]),...(page?['--page='+page]:[]),...(vsync||play?[]:['--disable-gpu-vsync','--disable-frame-rate-limit']),...args]});let done=false;
+ const packaged=process.env.WW_PACKAGED==='1';
+ const folder=path.join(root,'dist','Warm Water');
+ if(packaged)console.log('Testing packaged build',fs.readFileSync(path.join(folder,'version.txt'),'utf8').trim());
+ const app=await _electron.launch({cwd:root,...(packaged?{executablePath:path.join(folder,'Warm Water.exe')}:{}),args:[...(packaged?[]:['.']),'--user-data-dir='+dir,...(windowed?['--windowed']:[]),...(page?['--page='+page]:[]),...(vsync||play?[]:['--disable-gpu-vsync','--disable-frame-rate-limit']),...args]});let done=false;
  const close=async()=>{if(done)return;done=true;try{await app.close()}catch{}
   // swapped in whole, so that two tools at once never leave half a cache
   try{const tmp=store+'-'+process.pid;let n=0;for(const c of CACHES){const s=path.join(dir,c);if(fs.existsSync(s)){fs.cpSync(s,path.join(tmp,c),{recursive:true});n++}}if(n){fs.rmSync(store,{recursive:true,force:true});fs.renameSync(tmp,store)}}catch{fs.rmSync(store+'-'+process.pid,{recursive:true,force:true})}

@@ -53,3 +53,12 @@ temporary game. They cannot show what the owner did in a separate profile.
 - `perf 90` advances ten warmup frames plus 90 measured frames. Reports submission, blocking pixel readback and total step time, including the slowest frames. Use the same mission, position, quality and device for comparisons. Readback forces synchronisation and includes driver overhead. Use tools/perf.mjs with --vsync 1 in a visible session for presentation pacing.
 
 Run `node --test tools/ww-test.mjs` for offline command and diff tests.
+## Reviewing a real play session
+
+The Windows build writes a rolling play-log.json under the Electron user profile. Use node tools/review.mjs to list recent sessions locally. Pass the full path as first argument for a custom profile. Use node tools/review.mjs --run 0 --at 15 to see movement, last detection, nearby actions and health around second 15 of the newest session. Run numbers go backwards from 0. Phase durations use simulation seconds. The last 360 pose samples, 180 events and 400 input changes per run are retained, bounded to ten runs and a combined size budget. There is no microphone, general keyboard capture or network upload. Use g.journal.clear() in the relevant profile to clear diagnostics. Completed district summaries are separate.
+
+Start a held live game on the same map and run fresh. Append --view observer to render the latest sighting at or before that time, or --view player for an approximate eye position from the sampled track. These are reconstructed viewpoints over current geometry. Positions of actors, objects, door states and player pose can differ. Use an F8 recording to check actual motion or sound. Do not assume an unseen event is absent from the full session.
+
+## Packaged validation
+
+Set $env:WW_PACKAGED='1' before node tools/check.mjs --only ghost,tactics,melee,ladderGrip,stairs,metro,vera or node tools/test-travel.mjs to run against the committed Windows build instead of the checkout. Unset with Remove-Item Env:WW_PACKAGED when finished. Both use temporary profiles. The travel harness simulates damage and a detection record to test persistence independently of the rules for combat.
