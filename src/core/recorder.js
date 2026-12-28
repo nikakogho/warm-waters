@@ -50,7 +50,7 @@ export function installRecorder(ctx){
   status('Starting recording…');
   try{
    s.stream=await navigator.mediaDevices.getDisplayMedia({
-    video:{frameRate:{max:30},width:{max:1920},height:{max:1080}},audio:false
+    video:{frameRate:{max:30},width:{max:1280},height:{max:720}},audio:false
    });
    const mix=ctx.audio.mixer;
    if(!mix)throw Error('Game mixer unavailable');
@@ -59,7 +59,7 @@ export function installRecorder(ctx){
    s.volume.connect(s.tap);
    s.stream.addTrack(s.tap.stream.getAudioTracks()[0]);
    const mimeType=['video/webm;codecs=vp8,opus','video/webm'].find(type=>MediaRecorder.isTypeSupported(type));
-   const rec=s.rec=new MediaRecorder(s.stream,{mimeType,videoBitsPerSecond:6500000,audioBitsPerSecond:128000});
+   const rec=s.rec=new MediaRecorder(s.stream,{mimeType,videoBitsPerSecond:4200000,audioBitsPerSecond:128000});
    s.id=await clips.begin();
    if(s.stopping)return finish(s);
    rec.ondataavailable=({data})=>{
@@ -89,9 +89,10 @@ export function installRecorder(ctx){
   toggle:()=>session?stop(session):start(),
   openFolder:()=>clips.folder().catch(()=>status('Could not open Videos / Warm Water',4500))
  };
+ // Pause menus stop propagation at document capture. F8 must run on window capture first.
  addEventListener('keydown',e=>{
   if(e.code==='F8'&&!e.repeat){e.preventDefault();ctx.recorder.toggle()}
- });
+ },{capture:true});
  ctx.bus.on('state',({state})=>{
   const s=session;
   if(!s)return;

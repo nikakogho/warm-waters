@@ -2,7 +2,7 @@
 import {open} from './lib/open.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
-const {app,p,dir,close}=await open({tag:'recorder',page:'?mission=vera',args:['--ww-hidden','--mute-audio']});
+const {app,p,dir,close}=await open({tag:'recorder',vsync:false,page:'?mission=vera',args:['--ww-hidden','--mute-audio']});
 try{
  await app.evaluate(({BrowserWindow,app},dir)=>{
   app.setPath('videos',dir);
@@ -15,7 +15,7 @@ try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000,polling:200});
  console.log(await p.evaluate(async()=>{
   const g=window.__game;
-  if(!g.recorder)(await import('/src/core/recorder.js')).installRecorder(g);
+  if(!g.recorder)throw Error('Missing recorder API');
   g.startMission('rebel',{skipIntro:true});
   g.player.godMode=true;
   g.settings.quality='ultra';g.bus.emit('settings',g.settings);
@@ -30,6 +30,7 @@ try{
   flag.style.cssText='position:fixed;top:0;left:0;z-index:9999;width:64px;height:64px;background:#f0f';
   document.body.append(flag);
  });
+ // Hidden vsync-on windows drop to 1fps without capture. Uncapped timings are diagnostics only.
  async function measure(){
   await p.waitForTimeout(750);
   return p.evaluate(async()=>{
@@ -68,17 +69,30 @@ try{
   await video.play();
   const target=document.createElement('canvas').getContext('2d');
   target.drawImage(video,0,0);
-  return {width:video.videoWidth,height:video.videoHeight,hud:[...target.getImageData(20,20,1,1).data],audio:audio.duration,peak};
+  return {width:video.videoWidth,height:video.videoHeight,hud:[...target.getImageData(12,12,1,1).data],audio:audio.duration,peak};
  },data.toString('base64'));
  console.log(result);
  assert.ok(result.audio>5&&result.peak>.001);
  assert.ok(result.width>640&&result.height>360&&result.hud[0]>200&&result.hud[1]<50&&result.hud[2]>200);
- await p.evaluate(()=>window.__game.setState('paused'));
+ await p.evaluate(()=>{const g=window.__game;
+  g.startMission('rebel',{skipIntro:true});
+  g.step(.1);
+  g.setState('paused');
+ });
  await p.keyboard.press('F8');
- await p.waitForTimeout(1700);
+ await p.waitForFunction(()=>window.__game.recorder.recording&&document.body.innerText.includes('F8 to stop'),null,{timeout:12000,polling:150});
+ assert.ok(await p.getByText('Stop recording',{exact:true}).count());
+ await p.waitForTimeout(2200);
  await p.keyboard.press('F8');
  await p.waitForFunction(()=>!window.__game.recorder.busy,null,{timeout:12000,polling:150});
  const file2=await p.evaluate(()=>window.__game.recorder.lastFile);
  assert.ok(file2&&file!==file2&&fs.statSync(file2).size>1000);
+ assert.ok(await p.getByText('Record game',{exact:true}).count());
+ await p.evaluate(()=>[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Record game')).click());
+ await p.waitForFunction(()=>window.__game.recorder.recording&&document.body.innerText.includes('F8 to stop'),null,{timeout:12000,polling:150});
+ await p.evaluate(()=>window.__game.setState('complete'));
+ await p.waitForFunction(()=>!window.__game.recorder.busy,null,{timeout:15000,polling:200});
+ const file3=await p.evaluate(()=>window.__game.recorder.lastFile);
+ assert.ok(file3&&file3!==file2&&fs.statSync(file3).size>1000);
  console.log('Recording passed');
 }finally{await close()}

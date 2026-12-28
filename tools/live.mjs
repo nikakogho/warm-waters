@@ -15,7 +15,7 @@ if(cmd==='start'){
  const ready=async()=>{const t=Date.now();await p.waitForFunction(()=>window.__game?.ready,null,{timeout:240000,polling:100});await p.evaluate(()=>{window.__game.hold=true});return'ready in '+((Date.now()-t)/1000).toFixed(1)+' s'};
  const act=async q=>{log=[];const t=Date.now();let out;
   if(q.cmd==='load'){page=q.page??page;await p.goto('app://game/index.html'+page);out=await ready()}
-  else{out=await p.evaluate(`(async()=>{const g=window.__game,THREE=g.THREE;${q.fresh?`g.startMission(${JSON.stringify(q.fresh)},{skipIntro:true});g.step(.1);`:''}\n${q.js}\n})()`);if(q.out){fs.mkdirSync(path.dirname(q.out),{recursive:true});await p.screenshot({path:q.out,timeout:60000})}}
+  else{out=await p.evaluate(`(async()=>{const g=window.__game,THREE=g.THREE;${q.fresh?`g.input.clear();g.player.godMode=false;g.startMission(${JSON.stringify(q.fresh)},{skipIntro:true});g.step(.1);`:''}\n${q.js}\n})()`);if(q.out){fs.mkdirSync(path.dirname(q.out),{recursive:true});await p.screenshot({path:q.out,timeout:60000})}}
   return{out,log,ms:Date.now()-t}};
  if(A.hidden)await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].hide());await app.evaluate(({BrowserWindow},s)=>BrowserWindow.getAllWindows()[0].setContentSize(...s),[w,h]);let line=Promise.resolve();
  const end=async()=>{srv.close();await close();process.exit(0)};
