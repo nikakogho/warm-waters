@@ -1,7 +1,7 @@
 // Action-based input. Systems read actions, never raw keys. Touch UI / tests inject with set(), tap(), look().
 const KEYS={KeyW:'forward',KeyS:'back',KeyA:'left',KeyD:'right',ArrowUp:'forward',ArrowDown:'back',ArrowLeft:'left',ArrowRight:'right',
  Space:'jump',ShiftLeft:'sprint',KeyC:'crouch',ControlLeft:'crouch',KeyE:'interact',KeyF:'melee',KeyR:'reload',KeyT:'throwRock',KeyG:'grenade',KeyH:'heal',KeyB:'binoculars',KeyX:'place',KeyZ:'detonate',KeyL:'torch',KeyV:'skis',KeyN:'radio',Digit5:'slot5',
- Digit0:'holster',Digit1:'slot1',Digit2:'slot2',Digit3:'slot3',Digit4:'slot4',KeyQ:'nextWeapon',KeyM:'map',Tab:'objectives',Enter:'skip',Escape:'pause',KeyP:'pause'};
+ KeyY:'order',KeyU:'releasePrisoner',Digit0:'holster',Digit1:'slot1',Digit2:'slot2',Digit3:'slot3',Digit4:'slot4',KeyQ:'nextWeapon',KeyM:'map',Tab:'objectives',Enter:'skip',Escape:'pause',KeyP:'pause'};
 export class Input{
  constructor(canvas){this.canvas=canvas;this.held=new Set();this.edge=new Set();this.up=new Set();this.dx=0;this.dy=0;this.wheel=0;this.move={x:0,y:0};this.locked=false;this.enabled=true;this.usingTouch=false;
   addEventListener('keydown',e=>{const a=KEYS[e.code];if(!a)return;if(e.code==='Tab'||e.code==='Space')e.preventDefault();if(!e.repeat)this.set(a,true)});
