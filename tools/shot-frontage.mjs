@@ -17,8 +17,8 @@ try{
   g.step(.6);if(!g.weapons.holstered)g.input.tap('holster');g.step(.4);
   views.forEach(([x,z,a,b],i)=>{
    g.player.teleport(new g.THREE.Vector3(x,g.world.groundAt(x,z)+.01,z),Math.atan2(x-a,z-b));
-   g.player.pitch=.19;g.step(.6,1/60);g.renderer.info.autoReset=false;g.renderer.info.reset();g.render(1/60);g.renderer.info.autoReset=true;
-   stats.push({...g.renderer.info.memory,...g.renderer.info.render,...g.world.stream.stats});
+   g.player.pitch=.19;g.step(.6,1/60);g.render(1/60);
+   stats.push({...g.renderer.info.memory,calls:g.cine.post.scenePass.calls,triangles:g.cine.post.scenePass.tris,...g.world.stream.stats});
    c.drawImage(view,i%3*w,Math.floor(i/3)*h,w,h);
   });
   return {image:canvas.toDataURL('image/jpeg',.95).split(',')[1],errors:g.errors,frontage:g.world.uptown.frontage,stats}

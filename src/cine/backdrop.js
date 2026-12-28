@@ -46,11 +46,13 @@ export function seatSurveyTerrain(pos,extension){
   const x=GRID[i],z=GRID[j],y=pos[index];
   for(let b=idx(z-240);b<=idx(z+240);b++)for(let a=idx(x-240);a<=idx(x+240);a++){
    const k=(b*N+a)*3+1;
-   if(cuts.has(k))continue;
+   // Keep the Old Town seam on the previous DEM. A broad cut here would
+   // expose the edge of its independently rendered 5 m hillside.
+   if(cuts.has(k)||GRID[b]>-600)continue;
    const d=Math.hypot(GRID[a]-x,GRID[b]-z);
    if(d>=240)continue;
    const target=y+.09*d+.00088*d*d;
-   const blend=THREE.MathUtils.smoothstep(d,150,240);
+   const blend=Math.max(THREE.MathUtils.smoothstep(d,150,240),THREE.MathUtils.smoothstep(GRID[b],-900,-600));
    if(pos[k]>target)cap.set(k,Math.min(cap.get(k)??Infinity,THREE.MathUtils.lerp(target,pos[k],blend)))
   }
  }

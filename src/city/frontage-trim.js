@@ -77,13 +77,26 @@ function shop(B,x,bay,i,seed,k,entry){
  const closed=(seed+3*i)%7===0;
  face(B,x,.03,.043,w,2.59,L.woodTrim,k);
  if(closed){
-  face(B,x,.03,.058,w-.16,2.44,L.corrugated,0x9b9b8c,{uv:[0,0,0,1,1,1,1,0]});
+  face(B,x,.03,.058,w-.16,2.44,L.corrugated,0x858781,{uv:[0,0,0,1,3,1,3,0]});
  }else{
   const id=(seed+i)%127;
   face(B,x,.34,.084,w-.12,2.19,L.glass,shade(k,1.6),
    {uv:[id,0,id+1,0,id+1,1,id,1],streak:(seed+i)%4/8,em:i%3?.84:.33});
   relief(B,x,.29,w,.082,.22,L.woodTrim,k);
-  if((seed+i)%4===1)face(B,x,1.74,.12,w-.08,.85,L.corrugated,0xc2bab0,{uv:[0,0,0,1,.32,1,.32,0]});
+  // Display shelves sit behind the sill edge. Face cards share the existing
+  // glazing draw, and the bottles only appear in selected shop bays.
+  if((seed+i)%3){
+   face(B,x,.68,.094,w-.26,.072,L.woodTrim,k);
+   const shelf=(seed+i)%2;
+   for(let j=0;j<5;j++){
+    const u=x+(.19*j-.38)*(w-.36),b=.23+.09*((j+seed)%3);
+    const bottle=seed%3===1||shelf;
+    face(B,u,.75,.096,bottle?.126:.22,b,L.paint,bottle?0x25392a:0x78352b);
+    if(bottle)face(B,u,.75+b,.096,.052,.107,L.paint,0x29382a);
+    face(B,u,.795,.102,bottle?.116:.2,.11,L.cloth,j%2?0xecc785:0xc89966);
+   }
+  }
+  if((seed+i)%4===1)face(B,x,1.74,.12,w-.08,.85,L.corrugated,0xbdbcaf,{uv:[0,0,0,1,1,1,1,0]});
  }
  relief(B,x-w/2,.03,.13,2.59,.14,L.woodTrim,k);
 }
