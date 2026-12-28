@@ -128,6 +128,7 @@ export function installCity(g){
  }
  g.city={surveyStops:w.uptown?.stops,jobs,life,home,meetup,start,complete,beginStairs,save,update,target};
  g.city.changeLayout=()=>{
+  if(g.city.chapters?.avenue?.running)return 'Finish Last Dispatch before changing city layouts';
   if(g.recorder?.busy)return 'Stop recording first';
   if(g.city.activities.snapshot().active)return 'Finish or cancel the active request';
   if(!save())return 'Resume and find a quiet place on foot';

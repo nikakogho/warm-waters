@@ -55,8 +55,8 @@ test('full campaign gate logic guards against accidental launches and an interru
  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},strokeRect(){},fillText(){}})})};
  const player={mode:'walk',grounded:true,pos:new Vector3(),addInteractable:a=>actions.push(a)};
  let active=false,canSave=true;
- const g={bus:new Bus(),player,world:{uptown:u,groundAt:u.ground},scene:new Scene(),mission:{id:'stairs'},story:{roaming:true},state:'playing',difficultyId:'rebel',recorder:{busy:false},
-  ui:{toast(){},note:n=>notes.push(n)},city:{activities:{snapshot:()=>({active})},save(){if(canSave)writes.push(ch.snapshot());return canSave}}};
+ const g={ai:{enemies:[],placePost:()=>null},bus:new Bus(),player,world:{uptown:u,groundAt:u.ground},scene:new Scene(),mission:{id:'stairs'},story:{roaming:true},state:'playing',difficultyId:'rebel',recorder:{busy:false},
+  ui:{toast(){},subtitle(){},note:n=>notes.push(n)},city:{activities:{snapshot:()=>({active})},save(){if(canSave)writes.push(ch.snapshot());return canSave}}};
  const ch=installChapters(g);g.bus.emit('reset');
  for(const id of covered){
   const t=landing(u,id),step=(b,x=0)=>{const [a,c]=t.at(x,b);player.pos.set(a,t.y,c);ch.update(.033)};
@@ -71,7 +71,15 @@ test('full campaign gate logic guards against accidental launches and an interru
   canSave=false;walk();canSave=true;
   assert.equal(ch.snapshot().away,null);
   assert.equal(urls.length,count);
-  walk();assert.equal(urls.length,count+1);
+  walk();
+  if(id==='rustaveli'){
+   assert.equal(urls.length,count);assert.ok(ch.avenue.running);
+   assert.ok(writes.at(-1).avenue.running);assert.equal(ch.snapshot().away,null);
+   assert.equal(ch.locations.length,2);
+   g.story.roaming=false;ch.restore(writes.at(-1));g.story.roaming=true;assert.ok(ch.avenue.running);
+   continue
+  }
+  assert.equal(urls.length,count+1);
   assert.equal(urls.at(-1).searchParams.get('trip'),id);
   assert.equal(writes.at(-1).away,id);assert.equal(writes.at(-1).exitYaw,t.yaw+Math.PI);
   restore();step(-2.34);step(-2.39);assert.equal(urls.length,count+1)

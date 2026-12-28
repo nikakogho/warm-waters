@@ -27,7 +27,7 @@ try{
    row.notice=P.promptText;
    ch.restore({done:trips.slice(0,trips.findIndex(t=>t.id===id)).map(t=>t.id)});
    g.step(.25);row.fallback=P.promptText;
-   g.city.save=()=>{if(ch.snapshot().away===id)row.called++;return false};
+   g.city.save=()=>{if(ch.snapshot().away===id||id==='rustaveli'&&ch.avenue?.running)row.called++;return false};
    const capture=j=>{render(1/30);ctx.drawImage(view,j*w,i*h,w,h)};
    P.teleport(point(2,6.5),anchor.yaw+.226);P.pitch=.15;g.step(.55);capture(0);
    P.teleport(point(0,2.5),anchor.yaw);P.pitch=.01;g.step(.5);

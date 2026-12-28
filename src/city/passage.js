@@ -9,7 +9,7 @@ export function refusal(g,id){
  const here=districtAt(p.pos,!!g.world.uptown?.survey);
  if(!c.territories.liberated(here))return 'Depart from a liberated district.';
  if(here===id)return 'Already in this district.';
- if(!g.story.roaming||g.state!=='playing'||c.reloading)return 'Finish the current operation.';
+ if(g.city.chapters?.avenue?.running||!g.story.roaming||g.state!=='playing'||c.reloading)return 'Finish the current operation.';
  if(c.activities?.target()||c.home?.snapshot().remaining)return 'Finish the conversation or request.';
  if(!p.alive||p.mode!=='walk'||!p.grounded||p.handsBusy||c.funicular?.active||g.metro?.active)return 'Stand on foot with hands free.';
  if(!g.weapons.holstered)return 'Holster your weapon with 0.';

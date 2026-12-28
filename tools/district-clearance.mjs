@@ -1,3 +1,4 @@
+import {fieldSites} from '../src/city/avenue.js';
 import {recesses} from '../src/city/caches.js';
 // Node-only static survey integration audit. Dynamic vehicles and mission NPCs
 // are separate tests. This builds the actual collider BVH with a flat seam.
@@ -48,6 +49,10 @@ function sample(label,x,z){
  if(!hit||hit.normal.y<.64)return problem('missing floor');
  const result=ph.depenetrate(feet.set(x,h+.02,z),.35,1.85);
  if(result.wall||result.ceil)problem(result.wall?'wall':'ceiling')
+}
+for(const s of fieldSites(u)){
+ sample('dispatch/'+s.label,s.pos.x,s.pos.z);
+ for(const e of s.guards)for(const p of [e.pos,...e.patrol])sample('escort/'+e.id,p.x,p.z)
 }
 for(const s of recesses(u)){
  for(let d=0;d<2;d+=.15)sample('cache/'+s.label,s.x-s.nx*d,s.z-s.nz*d)
