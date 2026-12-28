@@ -129,3 +129,21 @@ test('crew will not deploy during story, from a moving or destroyed truck, or in
   hit();tick(60);assert.equal(group().length,0,condition);assert.equal(orders.length,0,condition)
  }
 });
+
+test('far patrol steps sparsely while tagged and active guards still update each frame',async()=>{
+ const {streetStep}=await import('../src/ai/street-step.js');
+ const {ai}=fixture(true),e=ai.enemies[0],p=e.pos.clone();
+ p.z+=530;
+ let steps=0,time=0;
+ for(let i=0;i<600;i++){
+  const dt=streetStep(e,p,1/60);time+=dt;if(dt>0)steps++
+ }
+ assert.ok(steps>=74&&steps<=81&&time>9.8&&time<=10.01);
+ assert.equal(e.actor.root.visible,false);
+ p.z-=30;assert.equal(streetStep(e,p,1/60),0);
+ p.z-=30;assert.equal(streetStep(e,p,1/60),1/60);assert.equal(e.actor.root.visible,true);
+ p.z+=500;streetStep(e,p,1/60);
+ e.tagged=true;assert.equal(streetStep(e,p,1/60),1/60);assert.equal(e.actor.root.visible,true);
+ e.tagged=false;streetStep(e,p,1/60);
+ e.state='search';assert.equal(streetStep(e,p,1/60),1/60);assert.equal(e.actor.root.visible,true)
+});

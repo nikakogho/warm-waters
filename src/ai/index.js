@@ -1,3 +1,4 @@
+import {streetStep} from './street-step.js';
 import {unload,dismount} from './transport-response.js';
 import {Vector3} from 'three';
 import {TYPES,clamp,yawTo,d2,d3,rnd} from './types.js';
@@ -178,12 +179,14 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    let top=0,fighting=false;
    for(let i=0;i<A.enemies.length;i++){const e=A.enemies[i];if(!e.alive){if(e.yielded)yields.tick(e,dt);continue}e.st+=dt;e.stagger-=dt;if(e.busyT>0)e.busyT-=dt;
     if(e.egress){dismount(e,dt);top=Math.max(top,RANK[e.state]);continue}
+    const hdt=e.streetPost&&ctx.world.uptown?.survey?streetStep(e,A.P.pos,dt):dt;
+    if(!hdt)continue;
     if(e.held){fighting=true;top=2;e.path=null;e.speedWant=0;e.mem.pos.copy(A.P.pos);e.mem.t=A.t;e.faceYaw=yawTo(e.pos,A.P.pos);move(A,e,dt);continue}
     if(e.script&&e.script(e,dt)){if(!e.ghost)move(A,e,dt);continue} // a mission's script has him (winter/finale.js); ghost: it moves him too
     if(e.shoutT>0&&(e.shoutT-=dt)<=0)shout(e);
-    e.pt-=dt;if(e.pt<=0){const h=e.state==='combat'?.11:.14,step=h-e.pt;e.pt=h;e.busy=!!e.chat;look(A,e,Math.min(step,.3));if(e.freeing&&e.state==='search')yields.free(e,Math.min(step,.3));else if(e.alive)THINK[e.state](A,e,Math.min(step,.3));if(e.state==='combat'||e.disarmed&&e.state==='alarm')yields.consider(e,Math.min(step,.3));if(!e.alive)continue;if(e.type==='officer')radio(e,step)}
+    e.pt-=hdt;if(e.pt<=0){const h=e.state==='combat'?.11:.14,step=h-e.pt;e.pt=h;e.busy=!!e.chat;look(A,e,Math.min(step,.3));if(e.freeing&&e.state==='search')yields.free(e,Math.min(step,.3));else if(e.alive)THINK[e.state](A,e,Math.min(step,.3));if(e.state==='combat'||e.disarmed&&e.state==='alarm')yields.consider(e,Math.min(step,.3));if(!e.alive)continue;if(e.type==='officer')radio(e,step)}
     if(e.state==='combat'){fighting=true;const run=e.path&&e.speedWant>3.2&&!e.canShoot;e.faceYaw=run?null:yawTo(e.pos,e.mem.pos);if(run)e.actor.aimAt?.(null);else e.actor.aimAt?.(e.sees>0?A.P.chest:v.copy(e.mem.pos).setY(e.mem.pos.y+1.2));fireControl(A,e,dt,e.canShoot&&e.busyT<=0)}
-    move(A,e,dt);let r=RANK[e.state];if(r===2&&e.shoutT>0&&A.level!=='combat')r=1;if(r>top)top=r}   // until he has shouted, only he knows: drop him now and nobody was alerted
+    move(A,e,hdt);let r=RANK[e.state];if(r===2&&e.shoutT>0&&A.level!=='combat')r=1;if(r>top)top=r}   // until he has shouted, only he knows: drop him now and nobody was alerted
    A.paths.update(.6);yields.update();runnerCd-=dt;
    if(fighting){A.combatT+=dt;assignT-=dt;if(assignT<=0){assignT=1;assign(A);if(A.t-A.squad.t>17){const e=A.enemies.find(q=>q.alive&&q.state==='combat');if(e)A.lost(e)}}}
    if(A.P.active)runner();grenades.update(dt);A.glint.update();
