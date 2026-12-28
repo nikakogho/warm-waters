@@ -166,3 +166,28 @@ test('a saved missing operation guard can receive a seat without resurrecting th
  g.city.chapters={avenue:{running:true,sites:[{guards}],health:id=>id===guards[1].id?0:undefined,casualty(){}}};
  advance(41);assert.deepEqual(t.manifest,[{id:'dispatch-0-1',type:'heavy'}])
 });
+
+test('ten city days cannot refill an exhausted garrison or multiply relief slots',()=>{
+ const {g,ai,posts,t,party,advance}=replacementDesk();
+ for(let trip=1;trip<=4;trip++){
+  g.physics.lineOfSight=()=>false;t.arrived=false;advance(80);
+  assert.equal(t.manifest.length,2);
+  assert.equal(posts.snapshot().stock,8-trip*2);
+  g.physics.lineOfSight=()=>true;t.arrived=true;advance(1);
+  for(const e of party()){e.egress=null;e.pos.copy(e.home)}
+  advance(4);
+  assert.equal(party().length,2);
+  assert.equal(t.manifest.length,0);
+  assert.equal(new Set(ai.enemies.map(e=>e.id)).size,10);
+  for(const e of party()){
+   e.egress=null;e.pos.copy(e.home);
+   ai.kill(e,{by:'player',weapon:'ak'})
+  }
+ }
+ g.city.weather={hour:0};
+ for(let hour=0;hour<240;hour++){g.city.weather.hour=hour%24;advance(120)}
+ assert.equal(posts.snapshot().stock,0);
+ assert.equal(posts.snapshot().serial,4);
+ assert.equal(party().filter(e=>e.alive).length,0);
+ assert.equal(t.manifest.length,0)
+});

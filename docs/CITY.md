@@ -29,6 +29,15 @@ Liberated posts stop inspections and sending new local patrols. Guards can still
 
 In free roam after The Stairs, you can pass through an occupied district quietly. Once a soldier spots you doing something hostile, staying in sight can bring another pair of guards about every 25 seconds. Break sight for at least three seconds to interrupt the calls. Move away from the last place you were seen. The armoured carrier can watch the corner you just ducked behind. If you cross a boundary unseen, the old district stops sending teams. Troops already searching keep going, and a new sighting can start another pursuit. Contested districts have a limited response.
 
+## Intercept a replacement truck
+
+After The Stairs, a missing guard can be replaced once you leave the checkpoint and the search dies down. Parliament has a heavy and a rifleman. The replacement detail comes by road, and you can catch it before it reaches the post. There are eight replacements in reserve.
+
+- Centre the **B** binoculars on a loaded truck for a moment within 150 m. Alternatively, question a tied soldier with **Y**. The tip identifies the current truck or listens for the next assignment for three minutes.
+- Open **M** and scroll to the end of the index. Pin **Truck** to follow its position or **Drop** to plan an ambush at the post. A moving target has a compass bearing instead of a fixed walking route.
+- Destroying the truck kills everyone still aboard and cuts off further replacement deliveries. Soldiers who have already stepped down fight on foot. The ordinary pursuit system can still respond to new reports.
+- In Full-scale streets the circuit serves Parliament, the camera post and the three Last Dispatch teams. Compact city also serves Freedom Square and Vera Park. Unsupported posts remain depleted.
+
 ## Resistance lifts
 
 In free roam, open **M**, select another liberated district with **← →** and press **Enter** twice to travel. You need to start in a liberated district too. Stand on foot, holster with **0**, finish any notice-board job and wait for the search to end. The lift leaves your vehicle behind. To enter occupied areas, use the streets or the physical Metro service.
@@ -42,7 +51,7 @@ In free roam, open **M**, select another liberated district with **← →** and
 
 In Full-scale streets, pin Liberty Square or Rustaveli Metro. With the street quiet, hold **E** at the doors. Walk to the centre car and press **E** to board, or **R** to go back. Press **E** at the destination to leave.
 
-Hold **E** at the lower funicular call box. Look around on the way up or use **Space** to skip the ride. At the summit viewpoint, **E** rides back unless One More Turn is ready. In that case **E** starts the operation and **R** takes you back. The compact layout has a walkable upper stop.
+Hold **E** at the lower funicular call box. Look around on the way up or use **Space** to skip the ride. In Full-scale streets you step out at the summit gardens. Walk about 30 m straight ahead to the striped gate and press **E** to start One More Turn when the lead is active. Return to the upper station and press **E** to ride down.
 
 ## Encounters and cars
 
@@ -82,7 +91,7 @@ After The Stairs and all four Roll Call relays, look for Homecoming on the stree
 
 ## Continue the story
 
-After The Stairs, open **M** and find the gold story star. In Full-scale streets take the bus to Gudauri, then follow the star to each local entrance. Walk through the covered passage on foot or hold **E** at the back door. Take the funicular for the tower. In Compact city hold **E** at the street phone. Each trip loads its chapter with the intended equipment and difficulty. **Continue campaign** resumes an interrupted operation. You return to the city ten seconds after victory, or choose **Read results** to stay on that screen. Use a completed departure point again to pin the next meeting. Only completion pays the chapter reward.
+After The Stairs, open **M** and find the gold story star. In Full-scale streets take the bus to Gudauri, then follow the star to each local entrance. Walk through the covered passage on foot or hold **E** at the back door. Take the funicular for the tower. In Compact city hold **E** at the street phone. The city stays in memory during separate operations and pauses while you are away. Approaching a lead can prepare it in advance. Arriving quickly may still show a loading screen. **Continue campaign** resumes an interrupted operation. Separate operations return you to the city after victory or let you stay on the results screen. Use a completed departure point again to pin the next meeting. Only completion pays the chapter reward.
 
 | Departure | Destination |
 | --- | --- |
@@ -91,5 +100,11 @@ After The Stairs, open **M** and find the gold story star. In Full-scale streets
 | Vera Park | Shelter |
 | Rustaveli office | Dispatch |
 | Lower funicular station (compact layout uses the substation) | TV tower |
+
+### Last Dispatch on the avenue
+
+After Lamp Nine, enter the Rustaveli office passage in Full-scale streets. You keep your equipment, car, weather and city patrols throughout this operation. The two gold stars mark copies of a list of residents. Take them in either order. Hold **E** at each field chest. The radio becomes available once both papers are yours. Disconnect it, lose your pursuers and hand over the list on the pavement by Rustaveli Metro. The handoff is outside the station. Keep clear of the actual Metro doors.
+
+Even unarmed visitors can be spotted inside the dispatch cordons. Reinforcements can replace fallen guards if you leave long enough. Resistance lifts and switching layouts are unavailable until the operation ends. The original standalone version remains in Compact city and mission replay.
 
 Before quitting, break contact, get out of the vehicle and use **Save campaign** in the pause menu. Wait for confirmation. A search can block saving even if the guards are out of sight.
