@@ -162,6 +162,7 @@ test('Last Dispatch refills only a running site and keeps the two-seat cap',()=>
 test('a saved missing operation guard can receive a seat without resurrecting the rest',()=>{
  const {g,t,advance}=replacementDesk();
  const guards=['rifleman','heavy'].map((type,i)=>({type,id:'dispatch-0-'+i,pos:new Vector3(-293,10,-364-i)}));
+ t.canReach=p=>p===guards[0].pos;
  g.city.chapters={avenue:{running:true,sites:[{guards}],health:id=>id===guards[1].id?0:undefined,casualty(){}}};
  advance(41);assert.deepEqual(t.manifest,[{id:'dispatch-0-1',type:'heavy'}])
 });

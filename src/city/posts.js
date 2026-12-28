@@ -43,7 +43,7 @@ export function installPosts(g){
   if(!a?.running)return roster;
   if(source!==a.sites){
    source=a.sites;
-   combined=source.flatMap((site,i)=>site.guards.map(s=>({...s,order:'dispatch-'+i,district:'rustaveli'}))).concat(roster)
+   combined=source.flatMap((site,i)=>site.guards.map(s=>({...s,order:'dispatch-'+i,district:'rustaveli',drop:site.guards[0].pos}))).concat(roster)
   }
   return combined
  }
@@ -56,8 +56,8 @@ export function installPosts(g){
  function delivery(){
   const t=transport(),s=entry(t?.manifest?.[0]?.id);
   if(!s||t.destroyed)return null;
-  const {x,z}=t.truck.mesh.position;
-  return {x,z,dropX:s.pos.x,dropZ:s.pos.z,label:(s.order?'Last Dispatch':labels[station(s)])+' · Replacement truck',district:s.district,count:t.manifest.length,id:serial}
+  const {x,z}=t.truck.mesh.position,drop=s.drop||s.pos;
+  return {x,z,dropX:drop.x,dropZ:drop.z,label:(s.order?'Last Dispatch':labels[station(s)])+' · Replacement truck',district:s.district,count:t.manifest.length,id:serial}
  }
  function notify(event,info){
   bus.emit('city:'+event,info);g.city.requestSave?.()
@@ -96,7 +96,9 @@ export function installPosts(g){
    const e=soldier(s);
    if((e?e.alive||e.yielded:!absent(s))||relieved(s))continue;
    // Road and station geometry are immutable through this city's lifetime.
-   s.serviceable??=t.canReach(s.pos);
+   // All guards on one mission site use the same roadhead, including
+   // the two assignments just beyond the avenue's northern turnaround.
+   s.serviceable??=t.canReach(s.drop||s.pos);
    if(!s.serviceable)continue;
    if(player.pos.distanceToSquared(s.pos)<125**2){waits[s.id]=0;continue}
    waits[s.id]=(waits[s.id]||0)+dt;
@@ -112,7 +114,7 @@ export function installPosts(g){
     else{placed.delete(seat.id);saved[seat.id]={hp:0}}
     party.push({id:seat.id,type:seat.type})
    }
-   if(!party.length||!t.dispatch(s.pos,party))continue;
+   if(!party.length||!t.dispatch(s.drop||s.pos,party))continue;
    serial++;stock-=party.length;
    for(const q of party)waits[q.id]=0;
    notify('reliefSent',{serial,manifest:party.map(q=>({...q})),district:s.district});
