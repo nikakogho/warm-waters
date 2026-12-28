@@ -5,7 +5,7 @@ Choose **Continue campaign** to keep your city progress. **New campaign** starts
 ## Take a first walk
 
 1. Open **M**. Use the arrows to pick a destination and **Enter** to pin it. The dashed line is a walking route from where you set the pin, when the navigation grid finds one. Pin again to recalculate after a detour. **Backspace** removes it.
-2. **K** cycles between the selected place, your position and the overview. **J** switches between the playable streets and the real Tbilisi atlas. The streets in the game are compressed. Follow the street map for directions.
+2. **K** cycles between the selected place, your position and the overview. **J** switches between the playable streets and the real Tbilisi atlas. On the atlas, use the arrows to inspect landmarks and K to return to the overview. The streets in the game are compressed. Follow the street map for directions.
 3. Check the Baths board near the start. The first job takes you to the laundry. Each of five boards has four requests. Pick up one at a time. Return to a board to cancel. On observation jobs use **B**, stand 6–55 m back and keep the teal marker centred.
 4. Stow your weapon with **0** before walking past an occupation post. If challenged, put it away within two seconds. Aiming can trigger an immediate report. Holstering does not erase a crime or disguise you inside a hostile mission compound.
 5. A red barred circle marks a military closure. The map also shows parked vehicles, the Metro and both ends of the funicular. Use **E** at a door or platform. Exit the funicular with **E** when it stops.
