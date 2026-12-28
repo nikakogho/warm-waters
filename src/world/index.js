@@ -52,6 +52,6 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
   // for checkpoints
   snapshot:()=>({dark:!!power&&!power.api.on,panes:glass.mark(),broken:brk.snapshot()}),restore(s){if(s?.dark)power?.api.cut(true);glass.restore(s?.panes);brk.restore(s?.broken)},
   reset(){inter.reset();glass.reset();brk.reset();power?.reset()},update(dt,raw){mats.shared.uTime.value+=raw||0;
-   uptown?.update(dt);leafTime.value=mats.shared.uTime.value;lod.update();stream?.update(ctx.camera,ctx.settings.quality);scan.update();
+   uptown?.update(dt);leafTime.value=mats.shared.uTime.value;lod.update();stream?.update(ctx.camera,ctx.settings.quality,ctx.vehicles?.mine?.body.vel);scan.update();
    inter.update(dt,raw);power?.update(dt,raw);brk.update(dt)}};
  return parts.wrap?.(world,{ctx,G,mats,scene,layouts})||world}

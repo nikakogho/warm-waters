@@ -19,3 +19,17 @@ test('detail residency, bounds, eviction and reload',()=>{
  assert.equal(stream.stats.loaded,visible.size);
  assert.equal(stream.stats.evicted,releases);
 });
+
+test('approaching streets prefetch without rendering or evicting ahead of a car',()=>{
+ const stream=new DetailStream({add(){},remove(){}});
+ const cam={matrixWorld:{elements:new Float32Array(16)},fov:75};
+ for(const x of [-90,90])stream.add(x,x,0,2,()=>({geometry:{dispose(){}}}));
+ for(let i=0;i<4;i++)stream.update(cam,'high',{x:20,z:0});
+ assert.equal(stream.stats.created,1);
+ assert.equal(stream.cells[0].mesh,null);
+ assert.equal(stream.cells[1].mesh.visible,false);
+ cam.matrixWorld.elements[12]=43;
+ stream.update(cam,'high',{x:20,z:0});
+ assert.equal(stream.cells[1].mesh.visible,true);
+ assert.equal(stream.stats.evicted,0);
+});
