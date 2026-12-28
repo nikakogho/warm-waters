@@ -116,7 +116,8 @@ async function captureMap(name,pin=false){
  assert.equal(await p.evaluate(()=>window.surveyProbe.map()),false)
 }
 try{
- await p.waitForFunction(()=>window.__game?.ready,null,{timeout:200000,polling:200});
+ await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:200000,polling:200});
+ assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
  const start=await p.evaluate('('+setup.toString()+')('+roadTest.toString()+','+JSON.stringify([...WEST_APPROACH].reverse())+')');
  console.log('Staged',start);
  if(map)await captureMap('map-betlemi',true);
@@ -133,4 +134,7 @@ try{
  assert.ok(r.hp>0&&r.vehicleHP>0);
  assert.ok(r.maxLoaded&&r.stream.evicted&&r.stream.loaded===r.stream.created-r.stream.evicted,'Detail stream did not retire cells');
  assert.deepEqual([...r.errors,...errors],[]);
+}catch(e){
+ console.error(await p.evaluate(()=>({state:window.__game?.state,errors:window.__game?.errors?.slice(0,3),location:window.__game?.player?.pos?.toArray()})).catch(()=>null));
+ throw e
 }finally{await close()}
