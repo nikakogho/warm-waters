@@ -1,0 +1,205 @@
+// Route surveys use the Royal Bath metre frame. Preserve every junction exactly;
+// the driver may round sharp corners within the union of the two road strips.
+const clamp=t=>Math.max(0,Math.min(1,t));
+const smooth=t=>{t=clamp(t);return t*t*(3-2*t)};
+export function routeLines(data){
+ const survey=data.routes.filter(r=>r.mode==='survey');
+ const spur=data.routes.find(r=>r.start==='liberty'&&r.end==='funicular');
+ const line=rs=>rs.flatMap(({steps},j)=>steps.slice(j?1:0).map(([,x,z])=>[x,z]));
+ return [[[-405,-180],...line(survey)],line([spur])]
+}
+
+// The original chapter offsets constrain the grade at Rustaveli and Vera.
+// Intermediate grades are authored, not sampled curb heights. The spur climbs
+// westward to the funicular. This function is shared by distant facades.
+export function roadHeight(x,z){
+ const north=-z-180;
+ const boulevard=10+12*smooth(north/440)+15*smooth((north-440)/970)
+                 -28.5*smooth((north-1490)/550);
+ const slope=65*smooth((-x-900)/730)*(1-smooth((north-690)/580));
+ return boulevard+slope
+}
+
+const BUCKET=64,key=(i,j)=>i*4096+j;
+export function makeSurvey(data){
+ const roads=routeLines(data),bins=new Map();
+ for(const points of roads)for(let n=1;n<points.length;n++){
+  const [x,z]=points[n-1],[u,v]=points[n],dx=u-x,dz=v-z;
+  if(dx===0&&dz===0)continue;
+  const seg={x,z,dx,dz,k:1/(dx*dx+dz*dz)};
+  // One extra bucket per side. Empty bins are also fast negative nav queries.
+  for(let i=Math.floor(Math.min(x,u)/BUCKET)-1;i<=Math.floor(Math.max(x,u)/BUCKET)+1;i++)
+   for(let j=Math.floor(Math.min(z,v)/BUCKET)-1;j<=Math.floor(Math.max(z,v)/BUCKET)+1;j++){
+    const q=key(i,j);
+    if(!bins.has(q))bins.set(q,[]);
+    bins.get(q).push(seg)
+   }
+ }
+ // Exact for all points within 64 metres. Outside that band the returned
+ // distance is a lower-detail proximity test and may be Infinity.
+ function distance(x,z){
+  const segs=bins.get(key(Math.floor(x/BUCKET),Math.floor(z/BUCKET)));
+  if(!segs)return Infinity;
+  let d=Infinity;
+  for(const s of segs){
+   const a=x-s.x,b=z-s.z,t=clamp((a*s.dx+b*s.dz)*s.k),u=a-s.dx*t,v=b-s.dz*t;
+   d=Math.min(d,u*u+v*v)
+  }
+  return Math.sqrt(d)
+ }
+ return {roads,distance}
+}
+
+import {L,sizeOf} from '../world/textures.js';
+
+const STEP=6,EDGE=34.17,SEAM=-180;
+// A continuous distance field avoids overlapping road quads and divergent
+// normals at switchbacks. Walkable and vehicle physics share these triangles.
+// Only allocate cells around the route rather than its whole bounding box.
+function tiles(roads){
+ const cells=new Set();
+ for(const line of roads)for(let i=1;i<line.length;i++){
+  const [x,z]=line[i-1],[u,v]=line[i],n=Math.ceil(Math.hypot(u-x,v-z)/STEP);
+  for(let j=0;j<=n;j++){
+   const a=Math.floor((x+(u-x)*j/n)/STEP),b=Math.floor((z+(v-z)*j/n)/STEP);
+   for(let t=b-9;t<=b+9&&t<SEAM/STEP;t++)
+    for(let k=a-9;k<=a+9;k++)cells.add(key(k,t))
+  }
+ }
+ return cells
+}
+function barrier(B,C,a,b,low=false){
+ const left=(p,h)=>[p[0],p[1]+h,p[2]];
+ const panel=(l,h,layer,color)=>B.quad(left(a,l),left(a,h),left(b,h),left(b,l),layer,color);
+ // Lower parapets overlook the park and the public landmarks.
+ C.quad('stone',left(a,-.4),left(a,3.6),left(b,3.6),left(b,-.4));
+ panel(-.45,.82,L.ashlar,0xc7b8a7);
+ panel(.82,.94,L.concrete,0xe1d4bd);
+ if(!low){
+  panel(.94,2.83,L.corrugated,0x697262);
+  panel(2.83,2.96,L.metal,0x393734)
+ }
+}
+// Split a triangle along a constant-distance isoline. Preserve the common
+// height interpolation and UVs so shoulder and asphalt fit without z-fighting.
+function split(poly,r){
+ const near=[],far=[];
+ let a=poly.at(-1);
+ for(const b of poly){
+  if((a.d<r)!==(b.d<r)){
+   const t=(r-a.d)/(b.d-a.d);
+   const p={d:r,v:a.v.map((x,i)=>x+t*(b.v[i]-x))};
+   near.push(p);far.push(p)
+  }
+  (b.d<r?near:far).push(b);a=b
+ }
+ return [near,far]
+}
+const decks=[
+ [10,L.asphalt,0xb1aaa4],
+ [15,L.pavers,0xded5bc],
+ [EDGE,L.grass,0xaeb590],
+ [50,L.grass,0x9ea985]
+];
+const vistas=[[-780,-583,53],[-777,-503,40],[-1066,-956,104],[-1210,-1440,76],[-1596,-802,49],[-1885,-2259,89]];
+function surface(B,C,poly){
+ function face(a,b,c,d,i){
+  const [,layer,color]=decks[i],m=sizeOf(layer);
+  B.quad(a,b,c,d,layer,color,{uv:[a[0]/m,-a[2]/m,b[0]/m,-b[2]/m,c[0]/m,-c[2]/m,d[0]/m,-d[2]/m]})
+ }
+ function piece(points,i){
+  if(points.length<3)return;
+  const [a,b,c,d,e]=points;
+  face(a.v,b.v,c.v,(d||c).v,i);
+  if(e)face(a.v,d.v,e.v,e.v,i);
+  if(i===2)for(let j=0;j<points.length;j++){
+   const u=points[j],v=points[(j+1)%points.length];
+   if(u.d===EDGE&&v.d===EDGE){
+    const [x,,z]=u.v;
+    barrier(B,C,u.v,v.v,vistas.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r))
+   }
+  }
+ }
+ const min=Math.min(...poly.map(p=>p.d)),max=Math.max(...poly.map(p=>p.d));
+ const i=decks.findIndex(([r])=>min<r);
+ if(i<0)return;
+ const [a,b,c,d]=poly;
+ if(i<3)C.quad('stone',a.v,b.v,c.v,d.v);
+ if(max<decks[i][0]||i===3){face(a.v,b.v,c.v,d.v,i);return}
+ for(let tri of [[a,b,c],[a,c,d]]){
+  for(let k=i;k<3&&tri.length;k++){
+   const [inner,outer]=split(tri,decks[k][0]);
+   piece(inner,k);tri=outer
+  }
+  piece(tri,3)
+ }
+}
+function roadPaint(B,roads,ground){
+ // Short guides and edge paint follow each surveyed tangent. Leave the
+ // centre open at an intersection and stop well ahead of sharp bends.
+ for(const line of roads){
+  let previous=0;
+  for(let i=1;i<line.length;i++){
+   const [x,z]=line[i-1],[u,v]=line[i];
+   const length=Math.hypot(u-x,v-z),dx=(u-x)/length,dz=(v-z)/length;
+   const p=(t,r)=>{const a=x+dx*t-dz*r,b=z+dz*t+dx*r;return [a,ground(a,b)+.035,b]};
+   for(let t=3-previous;t+2<length;t+=7){
+    if(t<0||z+t*dz>SEAM-3||Math.hypot(x+t*dx+805,z+t*dz+578)<40)continue;
+    B.quad(p(t,-.08),p(t+.01,.08),p(t+2,.08),p(t+2,-.08),L.paint,0xece1c9)
+   }
+   previous=(previous+length)%7
+  }
+ }
+}
+export function buildRibbon(G,B,C,mats,scene,data){
+ const {roads,distance}=makeSurvey(data);
+ const envelope=tiles(roads);
+ const edge=Array.from({length:656},(_,i)=>G.heightAt(-525+i,SEAM));
+ const height=(x,z)=>{
+  const y=roadHeight(x,z);
+  if(z<=SEAM-30)return y;
+  const n=clamp((x+525)/655)*655,i=Math.floor(n),k=n-i;
+  const h=edge[i]+((edge[i+1]??edge[i])-edge[i])*k;
+  return y+(h-y)*smooth((z-SEAM+30)/30)
+ };
+ const inside=new Set();
+ const vertex=(x,z)=>{
+  // Sample the first seam at old town's 1 m resolution. The next row
+  // interpolates onto the coarse mesh, keeping every shared edge planar.
+  const l=Math.floor(x/STEP)*STEP,t=(x-l)/STEP;
+  const y=z===SEAM-STEP&&t?height(l,z)*(1-t)+height(l+STEP,z)*t:height(x,z);
+  return {v:[x,y,z],d:distance(x,z)}
+ };
+ for(const id of envelope){
+  const i=Math.round(id/4096),x=i*STEP,z=(id-i*4096)*STEP;
+  if(distance(x+STEP/2,z+STEP/2)>50)continue;
+  inside.add(id);
+  const w=z===SEAM-STEP?1:STEP;
+  for(let j=x;j<x+STEP;j+=w){
+   const a=vertex(j,z+STEP),b=vertex(j+w,z+STEP),c=vertex(j+w,z),d=vertex(j,z);
+   surface(B,C,[a,b,c,d])
+  }
+ }
+ // Seal the former north and west map boundaries except at Betlemi.
+ for(let x=-570;x<120;x++){
+  const entrance=distance(x+.5,SEAM)<EDGE&&x>=-497;
+  if(entrance)continue;
+  const a=vertex(x,SEAM),b=vertex(x+1,SEAM);
+  if(x>=-497)barrier(B,C,b.v,a.v);
+  else if(Math.min(a.d,b.d)<=EDGE+1)barrier(B,C,a.v,b.v)
+ }
+ function ground(x,z){
+  if(z>SEAM)return;
+  const i=Math.floor(x/STEP),j=Math.min(SEAM/STEP-1,Math.floor(z/STEP));
+  if(!inside.has(key(i,j)))return;
+  const s=(j+1)*STEP,n=j*STEP,w=s===SEAM?1:STEP,l=Math.floor(x/w)*w;
+  const u=(x-l)/w,v=(s-z)/STEP;
+  const a=height(l,s),c=w===1?vertex(l+w,n).v[1]:height(l+w,n);
+  return u>v?a*(1-u)+height(l+w,s)*(u-v)+c*v:a*(1-v)+c*u+(w===1?vertex(l,n).v[1]:height(l,n))*(v-u)
+ }
+ roadPaint(B,roads,ground);
+ const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
+ locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
+ return {ground,roads,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
+  colliders:[],streetLamps:[],footprints:[],update(){}}
+}
