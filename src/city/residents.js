@@ -1,0 +1,194 @@
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Outdoor walks terminate at a neighbour, shop or transport stop. The nav mesh
+// keeps these out of walls on both the sloping lanes and the new flat streets.
+const walks=[
+ [-126,30,-117,20],[-128,25,-107,1],[-86,-26,-61,-31],
+ [5,-52,20,-51],[13,-60,2,-40],[-41,21,-50,46],
+ [-464,-88,-452,-91],[-450,-117,-459,-106],[-436,-91,-415,-91],
+ [-340,-82,-323,-86],[-326,-83,-333,-64],[-255,-103,-266,-98],
+ [-385,-240,-356,-240],[-350,-240,-321,-240],[-286,-240,-260,-240],
+ [-318,-268,-319,-303],[-281,-300,-281,-270],[-307,-261,-307,-246],
+ [-389,-375,-351,-375],[-342,-375,-319,-375],[-281,-375,-253,-375],
+ [-321,-515,-341,-515],[-341,-517,-339,-527],[-363,-516,-362,-529],
+ [-318,-476,-310,-495],[-362,-494,-340,-504],
+ [-450,-217,-444,-231],[-466,-232,-465,-217],[-459,-239,-445,-239]
+];
+const neighbours=[
+ [-127,29,0,'Vakhtang','The narrow lane west of here goes all the way to Betlemi. Watch the second bend.'],
+ [-462,-88,1,'Ketevan','They marked the house with chalk. I washed it off before the family came home.'],
+ [-327,-86,2,'Ia','If they hear you running up those stairs, go quiet. The roofs join on the far side.'],
+ [-320,-301,5,'Givi','The Metro is past the square. The patrol never looks down the escalator.'],
+ [-280,-315,4,'Maka','That little red light on Rustaveli reads plates. Pull its wires before you drive past.'],
+ [-346,-517,0,'Vano','Another six and I can bear off. We started this game the day the radios went quiet.'],
+ [-344,-517,3,'Davit','He keeps the dice in his pocket when he thinks I’m not looking.'],
+ [-445,-231,2,'Eka','The market opens early. You can see the delivery vans coming up from here.']
+];
+const advice=[
+ 'I know you. You brought the water back.',
+ 'People have started leaving their shutters open again.',
+ 'The courtyard is quieter since you took the radios back.'
+];
+const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
+const face=(a,b)=>Math.atan2(a.x-b.x,a.z-b.z);
+const turn=(r,y,dt)=>{const d=y-r.rotation.y;r.rotation.y+=T.MathUtils.clamp(Math.atan2(Math.sin(d),Math.cos(d)),-dt*5,dt*5)};
+
+// A walnut Nardi board and tea glasses on the park walk. One draw call.
+function nardi(g){
+ const parts=[];
+ const piece=(geo,x,y,z,c)=>{
+  const color=new T.Color(c),a=new Float32Array(geo.attributes.position.count*3);
+  for(let i=0;i<a.length;i+=3)color.toArray(a,i);
+  geo.setAttribute('color',new T.BufferAttribute(a,3));parts.push(geo.translate(x,y,z))
+ };
+ const box=(x,y,z,w,h,d,c)=>piece(new T.BoxGeometry(w,h,d),x,y,z,c);
+ box(0,.83,0,1.13,.08,.86,0x60412b);
+ for(const x of [-.45,.45])for(const z of [-.32,.32])box(x,.4,z,.07,.8,.07,0x43352b);
+ box(0,.89,0,.62,.05,.74,0xe1b877);
+ for(const s of [-1,1]){
+  for(let i=0;i<12;i++){
+   const z=(i-5.5)*.055;
+   for(let n=0;n<6;n++)box(s*(.28-n*.04),.917,z,.041,.004,.044-n*.007,(i+(s>0))%2?0x802f16:0x193933);
+   const count=i===1?4:i===5?3:i===9?2:0;
+   for(let k=0;k<count;k++)piece(new T.CylinderGeometry(.024,.024,.012,12),s*(.275-k*.051),.929,z,s>0?0xf7e8bd:0x281716)
+  }
+  piece(new T.CylinderGeometry(.036,.026,.098,10),s*.43,.919,s*.24,0xb48153);
+  box(s*.022,.929,s*.04,.023,.023,.023,0xfff8d2)
+ }
+ const board=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true}));
+ board.position.set(-345,g.world.groundAt(-345,-517),-517);board.name='Vera · Nardi';board.visible=false;g.scene.add(board);return board
+}
+function route(g,x,z,u,v){
+ const at=(x,z)=>V(x,g.world.groundAt(x,z),z);
+ const a=at(x,z),b=at(u,v),path=g.nav.path(a,b,{maxNodes:1100});
+ if(!path||path.length<2||Math.abs(path[0].y-a.y)>1.5||Math.abs(path.at(-1).y-b.y)>1.5)return;
+ const lengths=[0];
+ for(let i=1;i<path.length;i++)lengths.push(lengths.at(-1)+path[i].distanceTo(path[i-1]));
+ const length=lengths.at(-1);
+ if(length>a.distanceTo(b)*2.4||length<3)return;
+ return {length,point(d,out){
+  let k=1;
+  while(k<path.length-1&&lengths[k]<d)k++;
+  return out.lerpVectors(path[k-1],path[k],(d-lengths[k-1])/(lengths[k]-lengths[k-1]))
+ }}
+}
+export function installResidents(g){
+ const {world:w,player:p,bus}=g,board=nardi(g),forward=V(),ray=V(),down=V(0,-1,0);
+ const people=[],helped=new Set();
+ let saveIn=0,chat=0,visitor=0;
+ for(const [i,[x,z,u,v]] of walks.entries()){
+  const track=route(g,x,z,u,v);if(!track)continue;
+  const d=track.length*((i*13)%29)/29;
+  people.push({id:'w'+i,variant:(i*5)%6,pos:track.point(d,V()),track,d,dir:i%2?1:-1,speed:1+i%4*.13,
+   open:[5,7,10,15][i%4],close:[22,18,20,24][i%4],wait:0,fear:0})
+ }
+ for(const [i,[x,z,variant,name,line]] of neighbours.entries()){
+  const wanted=V(x,w.groundAt(x,z),z),spot=g.nav.nearest(wanted,3);
+  if(!spot||Math.abs(spot.y-wanted.y)>1.5)continue;
+  const pos=i===5||i===6?wanted:V().copy(spot);
+  people.push({id:'n'+i,variant,name,line,pos,open:i<3?5:6,close:22,wait:0,fear:0})
+ }
+ function scare(at,r){
+  if(!at)return;
+  for(const q of people)if(q.pos.distanceToSquared(at)<r*r){
+   q.fear=7+(+q.id.slice(1)%5);q.wait=0;
+   if(q.track){
+    q.track.point(Math.min(q.track.length,q.d+.2),forward);
+    q.dir=forward.sub(q.pos).dot(ray.subVectors(q.pos,at))>=0?1:-1
+   }
+  }
+ }
+ bus.on('shot',e=>scare(e.pos,e.suppressed?7:38));
+ bus.on('explosion',e=>scare(e.pos,65));
+ function talk(q){
+  chat=3.4;q.actor.play('talk');
+  let text=q.line;
+  if(q.id==='n1'&&!helped.has(q.id)){
+   if(p.medkits<1)text='Our neighbour fell on the steps. Can you spare a bandage?';
+   else{
+    p.medkits--;text='Bless you. I’ll bind his arm before the soldiers come back.';
+    helped.add(q.id);g.city.progression?.award('resident.bandage',{xp:75,cash:0,rep:3,district:'stairs'});saveIn=4
+   }
+  }else if(q.id==='n5'&&!helped.has(q.id)){
+   text='My friend here hasn’t heard a voice on his set since they took the radios. Can you help?';
+   if(g.city.jobs?.snapshot().bits===15){
+    text='We heard the names. My sister’s was third. You brought her back to us.';
+    helped.add(q.id);g.city.progression?.award('resident.rollcall',{xp:50,cash:15,rep:2,district:'vera'});saveIn=4
+   }
+  }else if(q.id==='n0'&&(g.mission.id==='stairs'||g.story.roaming))text=advice[visitor++%2];
+  else if(q.id==='n2'&&g.mission.id==='stairs'&&g.story.roaming)text=advice[2];
+  g.ui.subtitle(q.name,text,chat);
+  bus.emit('dialogue',{speaker:q.name,text,channel:'talk',seconds:chat})
+ }
+ function offers(){
+  for(const q of people)if(q.name){
+   const add=(give,text)=>p.addInteractable({id:'neighbour-'+q.id,once:false,text,pos:q.pos,
+    enabled:()=>!!q.actor&&!q.fear&&chat<=0&&p.mode==='walk'&&g.ai.alert==='calm'&&
+     (q.id==='n1'&&p.medkits>0&&!helped.has(q.id))===give,
+    onUse:()=>talk(q)});
+   add(false,'Talk to '+q.name);
+   if(q.id==='n1')add(true,'Give Ketevan a bandage (1)')
+  }
+ }
+ bus.on('reset',offers);
+ function update(dt){
+  if(dt<=0||g.state!=='playing')return;
+  chat-=dt;
+  if(saveIn>0&&(saveIn-=dt)<=0&&!g.city.save())saveIn=5;
+  const hour=g.city.weather?.hour??7;
+  board.visible=p.pos.distanceToSquared(board.position)<38*38;
+  for(const q of people){
+   const d2=p.pos.distanceToSquared(q.pos),awake=hour>=q.open&&hour<q.close;
+   if(q.fear>0)q.fear=Math.max(0,q.fear-dt);
+   // Do not pop in or despawn as a shift changes within touching distance.
+   const show=d2<=(q.actor?68:58)**2&&(awake||q.actor&&d2<16**2);
+   if(!show&&q.actor){q.actor.dispose();q.actor=null}
+   if(!awake&&!show)continue;
+   if(show&&!q.actor){
+    q.actor=g.actors.spawn('civilian',{variant:q.variant,id:'resident-'+q.id});
+    q.actor.setWeaponVisible(false);q.actor.root.position.copy(q.pos);
+    q.actor.root.rotation.y=q.id==='n5'?-Math.PI/2:q.id==='n6'?Math.PI/2:0;
+    q.panic=false;q.actor.play('idle')
+   }
+   const a=q.actor;
+   if(q.track){
+    if(g.vehicles?.mine&&d2<8**2&&g.vehicles.mine.body.speed>3&&q.fear<1)scare(p.pos,8);
+    const speed=q.wait>0?0:q.fear?3.9:d2<1.15?0:q.speed;
+    if(q.wait>0)q.wait-=dt;
+    q.d=T.MathUtils.clamp(q.d+q.dir*speed*dt,0,q.track.length);
+    if(speed&&(q.d<=0||q.d>=q.track.length)){
+     q.dir=-q.dir;q.wait=2+q.variant;
+     if(q.fear)q.wait=q.fear
+    }
+    q.track.point(q.d,q.pos);
+    if(a){
+     ray.copy(q.pos);ray.y+=.7;
+     const ground=g.physics.raycast(ray,down,1.5);
+     if(ground&&Math.abs(ground.point.y-q.pos.y)<.55)q.pos.y=ground.point.y;
+     q.track.point(T.MathUtils.clamp(q.d+q.dir*.5,0,q.track.length),forward);
+     turn(a.root,face(q.pos,d2<1.15&&!q.fear?p.pos:forward),dt);a.setMove(speed)
+    }
+   }else if(a){
+    const to=d2<3.5**2?p.pos:q.id==='n5'||q.id==='n6'?board.position:null;
+    if(to)turn(a.root,face(q.pos,to),dt);
+    if(!!q.fear!==!!q.panic){q.panic=!!q.fear;a.play(q.fear?'panic':'idle')}
+    if(!q.fear&&d2>=3.5**2&&q.wait<=0){
+     a.play(q.id==='n5'||q.id==='n6'?'talk':'idle');q.wait=7+q.variant
+    }
+    q.wait-=dt
+   }
+   if(a)a.root.position.copy(q.pos)
+  }
+ }
+ return {update,people,snapshot:()=>({helped:[...helped],paths:people.filter(q=>q.track).map(q=>[q.id,q.d,q.dir,q.wait])}),
+  restore(s){
+   helped.clear();for(const id of ['n1','n5'])if(s?.helped?.includes?.(id))helped.add(id);
+   for(const q of people){
+    const v=Array.isArray(s?.paths)&&s.paths.find(a=>a?.[0]===q.id);
+    if(!q.track||!v||!Number.isFinite(v[1]))continue;
+    q.d=T.MathUtils.clamp(v[1],0,q.track.length);q.dir=v[2]===-1?-1:1;q.wait=Number.isFinite(v[3])?T.MathUtils.clamp(v[3],0,12):0;
+    q.track.point(q.d,q.pos)
+   }
+  }}
+}
