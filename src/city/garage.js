@@ -24,7 +24,8 @@ function valid(a,n){return Array.isArray(a)&&a.length===n&&a.every(Number.isFini
 export function restoreCars(cars,saved,bounds){
  if(!Array.isArray(saved))return;
  for(const k of cars){
-  const v=saved.find(v=>v?.id===k.id);
+  let v=saved.find(v=>v?.id===k.id);
+  if(v?.repark)v={...v,at:k.body.pos.toArray(),rot:k.body.q.toArray()};
   if(!v||!valid(v.at,3)||!valid(v.rot,4)||Math.abs(Math.hypot(...v.rot)-1)>.01||!Number.isFinite(v.health))continue;
   const p=new Vector3(...v.at);
   if(bounds&&!bounds.containsPoint(p))continue;

@@ -11,7 +11,11 @@ export function transferLayout(s){
   return q?{...q,at:v.at,rot:v.rot}:v
  });
  // Cars in Old Town retain their location on the first transfer too.
- for(const v of cars)if(v.at[2]>-170&&!world.vehicles.some(c=>c.id===v.id))world.vehicles.push(v);
+ for(const v of cars){
+  if(world.vehicles.some(c=>c.id===v.id))continue;
+  if(v.at?.[2]>-170)world.vehicles.push(v);
+  else world.vehicles.push({id:v.id,health:v.health,fire:v.fire,by:v.by,repark:true})
+ }
  const nextLife={...old.life,sent:life.sent,turretOff:life.turretOff,alert:0};
  const prior=old.life?.traffic||[];
  nextLife.traffic=life.traffic?.map(a=>{
