@@ -1,0 +1,74 @@
+// City crossing probe. Start a fresh campaign, stage once beside the scout,
+// then use the actual player actions to drive west and walk back east.
+import assert from 'node:assert/strict';
+import {open} from './lib/open.mjs';
+const {p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1',tag:'city',args:['--mute-audio','--ww-hidden']});
+try{
+ p.on('pageerror',e=>console.error(e.message));
+ await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000,polling:150});
+ const result=await p.evaluate(async({assist,walkOnly})=>{
+  const g=window.__game,{player:P,input:I,vehicles:V,world:W}=g;
+  if(!W.MAP?.city||!P.isReal||!g.ai.isReal||!V)throw Error('Expected campaign with player, guards and vehicles '+g.errors);
+  const {controls}=await import('/src/player/tests/ghost.js'),{look,walk,wait}=controls(g);
+  const k=V.cars.find(c=>c.id==='baths-scout'),road=g.cityRoute;
+  if(!k||!road?.length)throw Error('No scout or cityRoute');
+  const xy=p=>p.toArray().map(a=>+a.toFixed(2)),report={assist,walkOnly,errors:g.errors};
+  const body=k.body,dt=1/30,tick=()=>g.step(dt/2,dt);
+  const original=g.render;
+  const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
+  function check(ok,what){if(!ok)throw Error(what)}
+  function drive(){
+   const start=body.pos.clone();
+   check(start.x>-190,'scout outside Baths');
+   // Uniform sample spacing keeps steering insensitive to density of OSM vertices.
+   const pts=[];
+   for(let i=1;i<road.length;i++){
+    const [x,z]=road[i-1],[u,v]=road[i],n=Math.ceil(Math.hypot(u-x,v-z));
+    for(let j=0;j<n;j++)pts.push([x+(u-x)*j/n,z+(v-z)*j/n]);
+   }
+   pts.push(road.at(-1));
+   let next=0,since=0,top=0;
+   const distance=([x,z])=>Math.hypot(x-body.pos.x,z-body.pos.z);
+   for(let frame=0;frame<pts.length*15;frame++){
+    check(V.mine===k&&P.alive&&g.state==='playing','lost driver');
+    while(next+1<pts.length&&distance(pts[next+1])<distance(pts[next])){next++;since=0}
+    const remaining=distance(pts.at(-1));
+    if(remaining<3)break;
+    const [x,z]=pts[Math.min(next+5,pts.length-1)];
+    const angle=wrap(Math.atan2(body.pos.x-x,body.pos.z-z)-body.yaw);
+    const speed=Math.min(7,Math.sqrt(9*remaining),7/(1+Math.abs(angle)));
+    const turn=angle-.13*body.w.y;
+    I.set('left',turn>.02);I.set('right',turn<-.02);
+    I.set('forward',body.fwd<speed);I.set('back',body.fwd>speed+.65);
+    check(++since<90,'stuck driving toward '+[x,z]);
+    tick();top=Math.max(top,body.speed);
+   }
+   I.clear();I.set('jump',true);wait(1.3);I.clear();
+   report.drive={from:xy(start),to:xy(body.pos),peak:+top.toFixed(1),hp:k.health,flips:body.flips};
+   check(body.pos.x<-260&&distance(pts.at(-1))<5&&!body.flips&&body.speed<1,'failed arrival');
+   I.tap('interact');wait(.6);
+   check(!V.mine&&P.mode==='walk','could not exit');
+  }
+  try{
+   g.render=()=>{};P.godMode=assist;wait(.8);
+   const side=V.driver.spot(k);
+   check(side&&k.door,'no accessible driver seat');
+   P.teleport(side.clone());wait(.4);
+   report.stage=xy(P.pos);
+   if(!walkOnly){
+    look(k.door.x,k.door.z,-.43);wait(.25);report.prompt=P.promptText;
+    I.set('interact',true);wait(.3);I.clear();wait(.4);
+    check(V.mine===k,'could not enter');drive();
+   }
+   const from=P.pos.clone(),points=walkOnly?road.slice(1):road.slice(0,-1).reverse();
+   for(const [x,z] of points)walk(x,z,.5);
+   report.walk={from:xy(from),to:xy(P.pos)};
+   check(walkOnly?from.x>-190&&P.pos.x<-260:from.x<-260&&P.pos.x>-190,'did not cross');
+   check(P.alive&&g.world===W&&g.state==='playing','campaign interrupted');
+  }catch(e){report.failure=e.message}
+  finally{I.clear();g.render=original}
+  return {...report,state:g.state,player:xy(P.pos),hp:P.health,scout:xy(body.pos),vehicleHp:k.health,alert:g.ai.alert};
+ },{assist:process.argv.includes('--assist'),walkOnly:process.argv.includes('--walk')});
+ console.log(JSON.stringify(result));
+ assert.ok(!result.failure&&!result.errors.length);
+}finally{await close()}
