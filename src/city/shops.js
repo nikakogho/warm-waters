@@ -1,4 +1,4 @@
-import {shopRoom} from './shop-room.js';
+import {shopRoom,clockHands,roomClock} from './shop-room.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {locationsFor} from './shop-sites.js';
@@ -86,11 +86,14 @@ function storefront(g,s){
    if(s.id==='car')box(x,1.45,-.17,.16,.12,.18,'#f4cd67')
   }
  }
+ if(inside)clockHands(box);
  const mesh=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,roughness:.82}));
  mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);root.visible=false;
+ const clock=inside?roomClock(mesh.geometry):null;
  let actor;
  function show(near){
   root.visible=near;
+  if(near&&clock)clock(g.city.weather.hour);
   if(near&&!actor){
    actor=g.actors.spawn('civilian',{id:'clerk-'+s.id,variant:s.variant});
    actor.root.position.set(s.x-.79*nx,y,s.z-.79*nz);actor.setWeaponVisible(false);actor.play('idle')

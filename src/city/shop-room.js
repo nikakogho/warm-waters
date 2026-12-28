@@ -19,8 +19,7 @@ export function shopRoom(box,s){
  box(0,2.17,-1.175,.56,.56,.095,brass);
  box(0,2.17,-1.12,.49,.49,.025,'#fff0cb');
  for(let t=0;t<12;t++)box(.203*Math.sin(t*Math.PI/6),2.17+.203*Math.cos(t*Math.PI/6),-1.096,.018,.035,.012,dark,0,-t*Math.PI/6);
- box(.043,2.2,-1.085,.12,.018,.018,dark,0,.62);
- box(-.061,2.12,-1.085,.17,.018,.018,dark,0,.68);
+
  // Cornice, sign frame and recessed display windows.
  box(0,3.34,.69,5.24,.12,4.75,trim);
  box(0,3.24,2.98,5.1,.055,.08,brass);
@@ -63,6 +62,34 @@ export function shopRoom(box,s){
    box(x,1.06,2.5,.98,.31,.26,trim);
    box(x,1.23,2.5,1.03,.05,.29,brass);
    for(const q of [-1,1])box(x+q*.28,1.08,2.66,.07,.25,.04,dark)
+  }
+ }
+}
+
+// The hands are the last two boxes in the room mesh. Update only these
+// vertices, once per city minute while nearby. No additional scene objects.
+export function clockHands(box){
+ box(0,2.23,-1.083,.022,.12,.016,'#35211c');
+ box(0,2.26,-1.065,.015,.18,.013,'#35211c')
+}
+export function roomClock(geometry){
+ const {position,normal}=geometry.attributes,first=position.count-48;
+ const xy=position.array.slice(first*3),norm=normal.array.slice(first*3);
+ let last=-1;
+ return hour=>{
+  const minute=Math.floor(hour*60);
+  if(last===minute)return;
+  last=minute;
+  for(let k=0;k<2;k++){
+   const a=2*Math.PI*minute/(k?60:720),sn=Math.sin(a),cs=Math.cos(a);
+   for(let i=k*24;i<(k+1)*24;i++){
+    const x=xy[i*3],y=xy[i*3+1]-2.17,u=norm[i*3],v=norm[i*3+1];
+    position.setXY(first+i,x*cs+y*sn,2.17+y*cs-x*sn);
+    normal.setXY(first+i,u*cs+v*sn,v*cs-u*sn)
+   }
+  }
+  for(const attr of [position,normal]){
+   attr.clearUpdateRanges();attr.addUpdateRange(first*3,144);attr.needsUpdate=true
   }
  }
 }
