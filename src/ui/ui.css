@@ -246,3 +246,13 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .campaign-map .k.car,.campaign-map .k.metro{border-radius:50%;--c:var(--turq)}
 .campaign-map .k.metro{--c:var(--red);color:var(--paper);text-align:center;line-height:.8rem;vertical-align:middle;font-size:.66rem;font-style:normal;font-weight:bold}
 .campaign-map .k.metro::before{content:"M"}
+
+/* Street directory sits beside the city map. */
+.street-index{position:absolute;left:calc(100% + 1.75rem);top:0;width:min(18vw,18rem);background:var(--ink);padding:.85rem .55rem;color:var(--paper);border-top:.18rem solid var(--turq);box-shadow:0 .4rem 2rem #0006}
+.street-index strong{display:block;padding:.2rem .35rem .6rem;font-size:.86rem;letter-spacing:.05em;text-transform:uppercase}
+.street-index>div>div{display:grid;align-items:center;grid-template-columns:1.1rem auto min-content;gap:.25rem;padding:.55rem .35rem;border-top:1px solid #ffffff21;font-size:.88rem}
+.street-index .chosen{background:#275053}
+.street-index b{text-align:center}
+.street-index small{font-size:.75rem;color:#e0d8c5;white-space:nowrap}
+.street-index>small{display:block;padding:.55rem .35rem 0;line-height:1.65;white-space:pre-line}
+@media(max-aspect-ratio:3/2){.street-index{left:calc(100% + .75rem);width:18vw;padding:.4rem}.street-index>div>div{grid-template-columns:1rem auto;font-size:.74rem}.street-index>div>div small{display:none}}

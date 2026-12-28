@@ -1,3 +1,4 @@
+import {shopCounters} from './shop-sites.js';
 // A compressed, authored northern extension. Coordinates in metres relative to Royal Bath.
 // Preserve each vertex of the existing northern terrain edge, including non-road cuts.
 import * as THREE from 'three';
@@ -271,6 +272,7 @@ export function buildUptown(G,B,C,mats,scene){
  terraces(B,C,mats,scene,ground,footprints);
  streets(G,B,C,scene,ground);
  courtyard(B,C,ground);
+ shopCounters(C,ground);
  buildBoulevard(G,B,C,mats,scene,ground);
  const fair=buildHill(G,B,C,mats,scene,ground);
  return {ground,colliders:[],locations,roads,footprints,update(dt){fair?.spin?.(dt)}};

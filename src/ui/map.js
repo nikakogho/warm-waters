@@ -1,3 +1,4 @@
+import {destinations,directory} from './directory.js';
 // Minimap and full map, drawn once from the real footprints and then only rotated and blitted.
 // A map is one or more sheets {title:[en,ka],half,at:[x,z],view:{x,z,w,h},labels:[[text,x,z]],keys:[css class],draw(g,X,Z,px),when(pos),known()}. The first whose `when` holds is shown;
 // while `known` is false the player has not found it yet and sees none. A world of its own (test worlds, the bunker) brings world.sheets; without them it has no map at all.
@@ -54,6 +55,7 @@ export async function createMap(ctx,root){
  let sheet=null;const mini=surface('mini'),big=surface('big'),star=new Path2D('M'+starPoints(1,0).split(' ').join('L')+'Z');
  const mm=h('div',{class:'minimap'},mini.c,h('i',{class:'rim'}));let name,nameKa;const keys={},key=(k,t)=>keys[k]=h('span',{},h('i',{class:'k '+k}),t),bm=h('div',{class:MAP.city?'bigmap campaign-map':'bigmap'},h('header',{},name=h('b',{}),nameKa=h('span',{class:'ka',lang:'ka'}),h('span',{class:'close'},h('kbd',{},'M'),' Close')),big.c,
   h('footer',{},key('bath','Baths'),key('holy','Places of worship'),key('goal','Objective'),key('foe',MAP.city?'Tagged':'Tagged soldier'),key('step','Stairs'),MAP.city&&key('car','Car'),MAP.city&&ctx.world.uptown&&key('metro','Metro')));root.append(mm,bm);
+ const index=MAP.city?directory(ctx,bm):null;
  let acc=1,open=false,span=55;
  function pick(){const s=sheets.find(q=>(!q.when||q.when(ctx.player.pos))&&(!q.known||q.known()))||null;if(s===sheet)return s;sheet=s;mm.style.display=s?'':'none';if(!s){if(open){open=false;cls(bm,'on',false)}return s}s.base||=bake(s);name.textContent=s.title[0];nameKa.textContent=s.title[1];for(const k of['bath','holy','step'])keys[k].style.display=(s.keys||[]).includes(k)?'':'none';span=s.span||55;return s}
  const arrow=(g,s)=>{g.beginPath();g.moveTo(0,-s);g.lineTo(s*.72,s*.8);g.lineTo(0,s*.42);g.lineTo(-s*.72,s*.8);g.closePath();g.fillStyle=C.paper;g.strokeStyle=C.ink;g.lineWidth=s*.24;g.stroke();g.fill()};
@@ -77,7 +79,22 @@ export async function createMap(ctx,root){
     if(car===ctx.vehicles.mine||car.wreck||car.burning||car.crew?.driver?.ride||car.crew?.gunner?.ride)continue;
     badge(car.body.pos,false)
    }
-   for(const stop of ctx.metro?.stops||[])badge(stop.pos,true)
+   for(const stop of ctx.metro?.stops||[])badge(stop.pos,true);
+   const large=g===big.g;
+   if(large)index?.draw();
+   for(const p of destinations(ctx)){
+    const q=place(p);if(!q)continue;
+    const selected=large&&index?.selected?.label===p.label&&index.selected.x===p.x;
+    g.save();g.translate(...q);g.scale(u,u);
+    if(selected){g.strokeStyle='#fff';g.lineWidth=.14;g.beginPath();g.arc(0,0,.97,0,7);g.stroke()}
+    if(p.kind!=='Metro'){
+     g.fillStyle=p.color;g.strokeStyle=C.ink;g.lineWidth=.11;
+     g.beginPath();g.arc(0,0,.58,0,7);g.fill();g.stroke();
+     g.fillStyle=C.ink;g.font='bold .82px sans-serif';g.textBaseline='middle';g.textAlign='center';
+     g.fillText(p.mark,0,.03)
+    }
+    g.restore()
+   }
   }
   for(const e of ctx.ai?.enemies||[]){if(!e.alive||!e.tagged)continue;const q=place(e.pos);if(!q)continue;g.save();g.translate(q[0],q[1]);g.rotate(rot-(e.yaw||0));g.beginPath();g.moveTo(0,0);g.arc(0,0,u*.95,-Math.PI/2-.5,-Math.PI/2+.5);g.closePath();g.fillStyle='rgba(244,234,216,.38)';g.fill();g.beginPath();g.arc(0,0,u*.27,0,7);g.fillStyle=C.red;g.strokeStyle=C.paper;g.lineWidth=u*.09;g.fill();g.stroke();g.restore()}
   for(const o of destination?[{pos:destination,state:'active'}]:ctx.story?.objectives||[]){if(o.state!=='active'||typeof o.pos?.x!=='number')continue;const q=place(o.pos,true);g.save();g.translate(q[0],q[1]);const s=u*(o.optional?.38:.55);g.scale(s,s);g.fillStyle=o.optional?C.ice:C.saffron;g.strokeStyle=C.ink;g.lineWidth=.32;g.stroke(star);g.fill(star);g.restore()}}
