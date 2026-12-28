@@ -1,7 +1,7 @@
 // The enterable house on the baths map: routes through its doors, walls and glass for bullets, sight and hands, a guard who comes in, reset.
 export async function run(g){const{THREE,input,player:P,ai,physics:ph,world:W,nav}=g,V=(x,y,z)=>new THREE.Vector3(x,y,z),out=[],draw=g.render;g.render=()=>{};
- const step=s=>{for(let t=0;t<s-1e-6;t+=1/60)g.step(.008,1/60)},log=(n,ok,x)=>out.push((ok?'ok   ':'FAIL ')+n+(x===undefined?'':' '+JSON.stringify(x))),links=nav.nodes.filter(n=>n.link);
- const panes=W.glass.list,whole=()=>panes.every(p=>!p.broken&&ph.parts.get(p.part).on),y=panes[0]&&links[0].y,room=V(10,y,54.6),back=V(9.5,y,48.7),lane=V(2,y,53),south=V(9,y,59),within=p=>p.x>6.4&&p.x<14.2&&p.z>47.2&&p.z<56&&Math.abs(p.y-y)<.6;
+ const step=s=>{for(let t=0;t<s-1e-6;t+=1/60)g.step(.008,1/60)},log=(n,ok,x)=>out.push((ok?'ok   ':'FAIL ')+n+(x===undefined?'':' '+JSON.stringify(x))),links=nav.nodes.filter(n=>n.link&&n.x>4&&n.x<15&&n.z>46&&n.z<58);
+ const panes=W.glass.list.filter(p=>p.part.startsWith('glass#622.')),whole=()=>panes.every(p=>!p.broken&&ph.parts.get(p.part).on),y=panes[0]&&links[0].y,room=V(10,y,54.6),back=V(9.5,y,48.7),lane=V(2,y,53),south=V(9,y,59),within=p=>p.x>6.4&&p.x<14.2&&p.z>47.2&&p.z<56&&Math.abs(p.y-y)<.6;
  const au=ai.update;ai.update=()=>{};P.godMode=true;
  log('two doors, an inner door, three windows',links.length===6&&panes.length===3,[links.length,panes.length]);
  const via=(a,b)=>{const p=nav.path(a,b);return p&&p.filter(q=>q.link).length};log('path: lane to front room',!!nav.path(lane,room));log('path: lane to back room',!!nav.path(lane,back));log('path: south to back room',!!nav.path(south,back));

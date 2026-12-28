@@ -19,6 +19,9 @@ const KINDS={
  jar:{hp:20,half:[.2,.3,.2],m:'clay',s:'brick',noise:13,solid:true,pieces:[['shard',15,1]]},
  box:{hp:36,half:[.42,.17,.2],m:'wood',noise:12,scan:'wooden_crate_01',pieces:[['board',7,.62],['splinter',7,.6]]},
  crate:{hp:110,half:[.265,.23,.585],m:'wood',noise:15,solid:true,blind:true,scan:'wooden_crate_02',pieces:[['board',12,1],['splinter',12,1]]},
+ chair:{hp:38,half:[.21,.47,.24],m:'wood',noise:10,solid:true,scan:'painted_wooden_chair_01',pieces:[['board',5,.65],['splinter',9,.6]]},
+ table:{hp:74,half:[1.2,.48,.57],m:'wood',noise:14,solid:true,scan:'painted_wooden_table',pieces:[['board',11,1],['splinter',14,1]]},
+ bench:{hp:63,half:[.58,.44,.24],m:'wood',noise:12,solid:true,scan:'painted_wooden_bench',pieces:[['board',9,.8],['splinter',10,.8]]},
  door:{hp:120,m:'wood',noise:17,pieces:[['board',16,1.5],['splinter',14,1.1]]}};
 const LG=[3.138,3.51],CAP={splinter:90,board:80,shard:70,glass:60,neck:16},FAR=32,PALE={bottle:[0x1a2c1c,0x38220f,0x22331e,0x5a6c62],cup:[0xe9e2d0,0xd8cfb8,0x8fa8b0],plate:[0xeee8da,0xd9d2c0,0x9ab0b8],jar:[0xa9623c,0x9a5634,0xb87450]};
 const R=Math.random,rr=(a,b)=>a+R()*(b-a),hash=n=>{n=Math.sin(n*127.1)*43758.5453;return n-Math.floor(n)};
@@ -26,12 +29,15 @@ export function breakables(ctx,G,C,list){const{bus,physics}=ctx,V=(x,y,z)=>new T
  let sets={},pools={},cracks={},live=[],D=null,dim=null,offered=false,falling=[],serial=0;
  const Dl=[];
  function make(q,late){const K=KINDS[q.kind];if(!K){console.warn('breakables: no kind',q.kind);return null}const n=serial++,s=q.s||1,i={...q,n,K,s,yaw:q.yaw||0,pos:Array.isArray(q.pos)?V(...q.pos):q.pos.clone(),hp:K.hp,stage:0,broken:false,off:false,id:q.id||q.kind+n};
-  if(q.kind==='door'){i.w=q.w||1;i.h=q.h||2;i.half=[q.alongX?i.w/2:.03,i.h/2,q.alongX?.03:i.w/2];i.yaw=0;Dl.push({id:i.id,x:i.pos.x,y:i.pos.y,z:i.pos.z,w:i.w,h:i.h,kind:'plank',alongX:!!q.alongX,side:q.side||1,start:q.start||'closed',out:q.out,item:i});i.part='wood#door:'+i.id;byPart.set(i.part,i);items.push(i);return i}
+  if(q.kind==='door'){i.w=q.w||1;i.h=q.h||2;i.half=[q.alongX?i.w/2:.03,i.h/2,q.alongX?.03:i.w/2];i.yaw=0;Dl.push({id:i.id,x:i.pos.x,y:i.pos.y,z:i.pos.z,w:i.w,h:i.h,kind:'plank',yaw:q.yaw,alongX:!!q.alongX,side:q.side||1,start:q.start||'closed',out:q.out,item:i});i.part='wood#door:'+i.id;byPart.set(i.part,i);items.push(i);return i}
   i.half=K.half.map(v=>v*s);if(K.solid&&late){console.warn('breakables: '+q.kind+' needs a collider, add it before the world is built');return null}
   if(K.solid){i.part=(K.s||'wood')+(K.blind?'#door:brk':'#brk:')+n;byPart.set(i.part,i);const h=q.kind==='jar'?.82:1;C.box(i.part,i.pos.x,i.pos.y,i.pos.z,i.half[0]*2*h,i.half[1]*2,i.half[2]*2*h,i.yaw)}
   if(K.scan)i.scan=G.scan.put(K.scan,i.pos.x,i.pos.y,i.pos.z,i.yaw,s,{range:140,tint:q.tint});
   if(typeof i.on==='number')i.on=items[i.on];items.push(i);return i}
- for(const q of list)make(q);D=Dl.length?doors(ctx,G,C,Dl):null;
+ for(const q of list)make(q);
+ // Append new furniture so existing save IDs and stack indices stay stable.
+ const homes=new Map();for(const q of G.homeItems||[])homes.set(q.id,make({...q,on:homes.get(q.on)}));
+ D=Dl.length?doors(ctx,G,C,Dl):null;
  for(const q of D?.list||[])q.item.door=q;
  // ---- looks
  const flat=(k)=>k==='bottle'?[[.0,0],[.043,0],[.045,.02],[.045,.17],[.036,.2],[.016,.235],[.014,.295],[.018,.297],[.018,.31],[.0,.31]]:k==='cup'?[[0,0],[.028,0],[.032,.01],[.044,.085],[.041,.085],[.028,.012],[0,.012]]:k==='plate'?[[0,0],[.06,0],[.12,.022],[.119,.028],[.058,.008],[0,.008]]:[[0,0],[.085,0],[.1,.02],[.165,.17],[.19,.32],[.175,.44],[.12,.52],[.1,.545],[.125,.575],[.125,.6],[.095,.6],[.08,.545],[0,.5]];
