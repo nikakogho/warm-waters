@@ -1,0 +1,147 @@
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const distanceAlong=w=>Math.min(w.phase,2*w.span-w.phase);
+const reverse=w=>{w.phase=2*w.span-w.phase};
+
+// One working day on the avenue. Early commuters, midday errands, late
+// walkers and a small overnight shift. Never remove a group at arm's length.
+export function outside(w,hour){
+ if(w.pair)return hour>=6+w.seed%4&&hour<20+w.seed%3;
+ if(w.seed%7===0)return true;
+ return w.seed%2?hour>=5&&hour<10||hour>=16&&hour<21:hour>=8&&hour<19
+}
+
+// Pool caps include companions. Persistent route phases use the existing
+// city save. Conversations, reactions and brief stops are local to a visit.
+export function streetCrowd(g,walkers){
+ const {world,player:p,bus}=g,active=[],pool=[];
+ let poll=0,count=0,nextGreeting=0;
+ for(const w of walkers){
+  w.actors=[];w.fear=w.wait=0;w.chatIn=2+w.seed%13;w.cool=0;
+ }
+ function release(w){
+  for(const a of w.actors){a.root.visible=false;pool.push(a)}
+  w.actors.length=0;w.pose=''
+ }
+ function show(w){
+  const need=w.pair?2:1;
+  for(let i=0;i<need;i++){
+   let a=pool.pop();
+   if(!a){
+    a=g.actors.spawn('civilian',{variant:count++%6});
+    a.setWeaponVisible?.(false)
+   }
+   w.actors.push(a)
+  }
+  w.pose=''
+ }
+ function refresh(){
+  active.length=0;
+  for(const w of walkers){
+   if(Math.abs(w.x-p.pos.x)>w.span+98||Math.abs(w.z-p.pos.z)>w.span+98){
+    if(w.actors.length)release(w);
+    continue
+   }
+   const d=distanceAlong(w);
+   const r=(p.pos.x-w.x-w.dx*d)**2+(p.pos.z-w.z-w.dz*d)**2;
+   const awake=outside(w,g.city?.weather?.hour??8);
+   if(r<(w.actors.length?98:86)**2&&(awake||w.actors.length&&r<45**2)){
+    w.range=r;active.push(w)
+   }else if(w.actors.length)release(w)
+  }
+  active.sort((a,b)=>a.range-b.range);
+  // Release distant groups before assigning any new rigs, even on teleports.
+  let left=10;
+  for(const w of active){
+   const need=w.pair?2:1;
+   if(need<=left)left-=need;
+   else {if(w.actors.length)release(w);w.range=Infinity}
+  }
+  for(const w of active)if(!w.actors.length&&Number.isFinite(w.range))show(w)
+ }
+ function scatter(w,dx,dz,time){
+  if((dx*w.dx+dz*w.dz)*(w.phase>w.span?-1:1)>0)reverse(w);
+  w.fear=Math.max(w.fear,time);w.wait=0;w.chatIn=9
+ }
+ function noise(at,r){
+  if(!at)return;
+  for(const w of active){
+   const d=distanceAlong(w),x=at.x-w.x-w.dx*d,z=at.z-w.z-w.dz*d;
+   if(x*x+z*z<r*r)scatter(w,x,z,5+w.seed%4)
+  }
+ }
+ bus.on('shot',e=>noise(e.pos,e.suppressed?9:52));
+ bus.on('explosion',e=>noise(e.pos,80));
+ bus.on('city:convoyHit',e=>noise(e.pos,35));
+ function update(w,dt,rain){
+  const d=distanceAlong(w),x=w.x+d*w.dx,z=w.z+d*w.dz;
+  const px=p.pos.x-x,pz=p.pos.z-z,r=px*px+pz*pz;
+  w.fear=Math.max(0,w.fear-dt);w.cool-=dt;
+  const armed=g.weapons?.holstered===false&&!g.weapons.hidden&&!p.binoculars&&p.mode==='walk';
+  if(armed&&r<(g.weapons.aiming?12:4)**2&&w.cool<=0){
+   scatter(w,px,pz,3.3);w.cool=4
+  }
+  let blocked=false;
+  for(const {body:b} of g.vehicles.cars){
+   const a=b.pos.x-x,c=b.pos.z-z;
+   if(a*a+c*c>15**2)continue;
+   const vel=b.vel;
+   if(vel&&b.speed>3){
+    const t=clamp(-(a*vel.x+c*vel.z)/(b.speed*b.speed),0,1.3);
+    if((a+t*vel.x)**2+(c+t*vel.z)**2<3.5**2)scatter(w,a,c,2.5)
+   }
+   if(a*a+c*c<5**2&&(a*w.dx+c*w.dz)*(w.phase>w.span?-1:1)>0){
+    reverse(w);blocked=true
+   }
+  }
+  const close=r<(w.pair?2.7:1.45)&&p.mode==='walk';
+  if(!w.fear&&!close&&w.wait<=0&&(w.chatIn-=dt)<=0){
+   w.wait=w.pair&&rain<.4?7.2:1.8;w.chat=w.wait>7;
+   w.chatIn=15+w.seed%12
+  }
+  w.wait=Math.max(0,w.wait-dt);
+  const sign=w.phase>w.span?-1:1;
+  let speed=w.fear?3.85:1.14+(w.seed%5)*.09+rain*.42;
+  let pose=w.fear?'panic':'idle';
+  if(!w.fear&&close){
+   speed=0;
+   if(!armed&&!w.pair&&nextGreeting<=0&&w.cool<=0){
+    pose='wave';nextGreeting=22;w.cool=12
+   }
+  }else if(w.wait>0){
+   speed=0;
+   if(w.chat)pose=w.wait>3.5?'first':'second'
+  }
+  if(blocked)speed=0;
+  const y=w.pair?0:world.groundAt(x,z);
+  for(let i=0;i<w.actors.length;i++){
+   const a=w.actors[i],root=a.root,offset=w.pair?(i?-.52:.52):0;
+   const ax=x+w.dz*offset,az=z-w.dx*offset;
+   root.position.set(ax,offset?world.groundAt(ax,az):y,az);
+   let angle=Math.atan2(-w.dx*sign,-w.dz*sign);
+   if(close&&!w.fear)angle=Math.atan2(ax-p.pos.x,az-p.pos.z);
+   else if(w.wait>0)angle=Math.atan2(w.dz,-w.dx)+((w.pair?offset:w.side)<0?Math.PI:0);
+   if(!root.visible||!w.pose)root.rotation.y=angle;
+   root.visible=true;
+   const diff=angle-root.rotation.y;
+   root.rotation.y+=clamp(Math.atan2(Math.sin(diff),Math.cos(diff)),-dt*5,dt*5);
+   if(w.pose!==pose){
+    const talk=i?pose==='second':pose==='first';
+    if(talk||pose==='wave'||pose==='panic'||w.pose!=='wave')a.play?.(talk?'talk':pose==='first'||pose==='second'?'idle':pose)
+   }
+   a.setMove(speed)
+  }
+  w.pose=pose;
+  const next=w.phase+dt*speed;
+  if(speed&&(next>=2*w.span||w.phase<=w.span&&next>w.span)){
+   w.chat=false;
+   if(w.fear)w.wait=w.fear;
+   else w.wait=.7+(w.seed%4)*.3
+  }
+  w.phase=next%(2*w.span)
+ }
+ return dt=>{
+  if((poll-=dt)<=0){refresh();poll=.28}
+  nextGreeting-=dt;
+  for(const w of active)if(w.actors.length)update(w,dt,g.city?.weather?.rainfall??0)
+ }
+}
