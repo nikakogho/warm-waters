@@ -23,17 +23,17 @@ function smooth(pts,r){
 }
 export function localCircuit(lane,ground){
  const line=sample(lane.points.map(([x,z])=>new Vector3(x,0,z)));
- const path=smooth(smooth(line.pts,6),6);
- const start=Math.ceil((lane.label==='Kiacheli'?110:31)/line.step);
+ const path=smooth(smooth(line.pts,10),10);
+ const start=Math.ceil((lane.label==='Kiacheli'?131:31)/line.step);
  const end=path.length-1-Math.ceil(31/line.step);
  if(end<=start+36)return;
  const side=[],other=[];
- const radius=2.64;
+ const radius=2.58;
  for(let i=start;i<=end;i++){
   const p=path[i],dir=path[i+1].clone().sub(path[i-1]).normalize();
-  const bend=path[i-5].clone().sub(p).normalize().add(path[i+5].clone().sub(p).normalize()).length();
+  const bend=path[i-13].clone().sub(p).normalize().add(path[i+13].clone().sub(p).normalize()).length();
   const d=Math.min(i-start,end-i)*line.step;
-  const w=radius+(Math.max(.35,1.95-bend*3.2)-radius)*Math.min(1,d/11);
+  const w=radius+(Math.max(.35,1.95-bend*2.3)-radius)*Math.min(1,d/11);
   side.push(new Vector3(p.x-dir.z*w,0,p.z+dir.x*w));
   other.push(new Vector3(p.x+dir.z*w,0,p.z-dir.x*w))
  }
@@ -47,7 +47,7 @@ export function localCircuit(lane,ground){
    raw.push(p.clone().addScaledVector(right,Math.cos(a)).addScaledVector(dir,Math.sin(a)))
   }
  }
- half(side,end);half(other.reverse(),start);
+ half(smooth(side,3),end);half(smooth(other.reverse(),3),start);
  raw.push(raw[0]);
  const road=sample(raw,true),{pts,step}=road,n=pts.length;
  for(let i=0;i<n;i++){
