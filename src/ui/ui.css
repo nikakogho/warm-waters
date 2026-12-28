@@ -189,3 +189,13 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .skip{position:absolute;right:2rem;bottom:1.6rem;font-weight:700;opacity:0;transition:opacity .4s}.fade{position:absolute;inset:0;opacity:0;background:#000}
 #ui>.screens{z-index:3}#ui>.fade{z-index:2}
 @media (prefers-reduced-motion:reduce){#ui *{animation-duration:.01s!important;transition-duration:.01s!important}}
+/* Long mission lists, control sheets and end screens remain navigable in a window. */
+[data-name=missions] .cards,.controls.scroll{padding:.4rem}
+[data-name=missions] .cards{display:block}
+[data-name=missions] .card{width:100%;margin-bottom:.6rem}
+.results .body{overflow:auto}
+.results .heading{margin-top:0}
+.results .items{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.55rem}
+.results .items .item{min-width:0}
+.results .items .primary{border-color:var(--saffron);color:var(--saffron)}
+.results .items .primary:is(:hover,:focus-visible){color:var(--paper)}
