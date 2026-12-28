@@ -67,5 +67,5 @@ function churches(B,H){ // conical domes that stud the old town
  ch(-276,-354+0,1.05);ch(-762,-949,.7);ch(394,-786,.7);ch(-690,-470,.75,[.42,.17,.1]);ch(-1010,-1090,1.1);ch(720,-420,.6);
  ch(-1905,-960,.6)} // St David's below the TV tower
 
-export function landmarks(H){const B=builder();sameba(B,473,41,-1043);deda(B,-511,H(-511,28)+11,28,Math.PI-.75);tvTower(B,-2099,H(-2099,-827)-4,-827,H);peaceBridge(B);churches(B,H);
+export function landmarks(H,omitTower=false){const B=builder();sameba(B,473,41,-1043);deda(B,-511,H(-511,28)+11,28,Math.PI-.75);if(!omitTower)tvTower(B,-2099,H(-2099,-827)-4,-827,H);peaceBridge(B);churches(B,H);
  const m=B.build(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x0}));m.name='landmarks';return m}

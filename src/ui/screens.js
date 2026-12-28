@@ -11,7 +11,8 @@ const KEYS=[['Move','W A S D'],['Look','Mouse'],['Fire','Left mouse'],['Aim','Ri
 const DISTRICTS={
  baths:['Abanotubani','აბანოთუბანი'],
  stairs:['Sololaki','სოლოლაკი'],
- rustaveli:['Rustaveli','რუსთაველი']
+ rustaveli:['Rustaveli','რუსთაველი'],
+ mast:['Mtatsminda','მთაწმინდა']
 };
 const mmss=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 export function createScreens(ctx,root,store,story){
