@@ -39,7 +39,7 @@ if(Q.has('stage')&&window!==parent){
 }
 const away=()=>!!ctx.city?.chapters?.stage?.active;
 window.__game=ctx;ctx.desktop=!!window.desktop;ctx.errors=[];bus.onError=msg=>{if(ctx.errors.length<100)ctx.errors.push(msg)};addEventListener('error',e=>ctx.errors.push(e.message));addEventListener('unhandledrejection',e=>ctx.errors.push(String(e.reason?.stack||e.reason)));
-const resize=()=>{const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();bus.emit('resize',{w,h})};addEventListener('resize',resize);
+const resize=()=>{const w=innerWidth,h=innerHeight;renderer.setSize(away()?64:w,away()?64:h,false);camera.aspect=w/h;camera.updateProjectionMatrix();bus.emit('resize',{w,h})};addEventListener('resize',resize);
 async function load(n){if(gym&&n==='world')return(await import(drive?`./stubs/${Q.get('gym')}.js`:bunker?'./stubs/bunker.js':'./stubs/gym.js')).create(ctx);const useReal=(!real||real.includes(n))&&!stub.includes(n);if(useReal)try{const o=await(await import(`./${n}/index.js`)).create(ctx);o.isReal=true;return o}catch(e){console.error('SYSTEM',n,'failed, using stub',e);ctx.errors.push(n+': '+(e.stack||e))}return(await import(`./stubs/${n}.js`)).create(ctx)}
 const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
 (async()=>{

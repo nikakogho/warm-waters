@@ -3,6 +3,18 @@ import {tripLaunch,departureURL} from './trips.js';
 // The current maps bind their textures, physics, mission scripts and local
 // coordinates at module evaluation. Keep those globals in ONE disposable child
 // realm. The city and all of its entities remain resident throughout the trip.
+function park(g,on){
+ // Texture data stays in CPU memory. Three uploads it again on first use.
+ // Give the inactive composer small history buffers, especially at 4K.
+ if(!g.cine?.post||!g.renderer?.setSize)return;
+ g.renderer.setSize(on?64:innerWidth,on?64:innerHeight,false);
+ g.cine.post.resize();
+ if(on){
+  const u=g.world.materials?.shared;
+  for(const key of ['uC','uD','uF'])u?.[key]?.value?.dispose?.()
+ }
+}
+
 export function createStage(g,returned){
  if(typeof document==='undefined'||!g.renderer||new URLSearchParams(location.search).has('coldTrips'))return null;
  let slot=null,active=false,disabled=false;
@@ -12,10 +24,12 @@ export function createStage(g,returned){
   slot=null;
   clearTimeout(old.guard);
   const child=old.frame.contentWindow?.__game;
-  child?.audio?.close?.();
-  child?.renderer?.dispose?.();
-  child?.renderer?.forceContextLoss?.();
-  old.frame.remove()
+  try{
+   child?.audio?.close?.();
+   child?.renderer?.dispose?.();
+   child?.renderer?.forceContextLoss?.()
+  }catch(e){console.warn('Chapter teardown',e)}
+  finally{old.frame.remove()}
  }
  function failed(old,reason){
   if(slot!==old)return;
@@ -63,7 +77,7 @@ export function createStage(g,returned){
   g.audio?.dormant?.(true);
   g.input.clear();g.input.unlock();
   slot.frame.style.visibility='visible';
-  reveal();
+  try{park(g,true);reveal()}catch(e){failed(slot,e)}
   return true
  }
  function bind(win,id){
@@ -96,15 +110,26 @@ export function createStage(g,returned){
     queueMicrotask(()=>{
      if(s!==slot)return;
      release();
-     returned(data);
-     g.journal?.arrive?.();
-     g.bus.emit('settings',g.settings);
-     g.audio?.dormant?.(false);
-     g.input.clear();g.input.endFrame();
-     g.city.reloading=false;active=false;
-     window.focus();
-     if(g.state==='playing')g.input.lock();
-     g.bus.emit('city:returned',{id:s.id});
+     try{
+      returned(data);
+      g.journal?.arrive?.();
+      g.bus.emit('settings',g.settings);
+      park(g,false);
+      g.audio?.dormant?.(false);
+      g.input.clear();g.input.endFrame();
+      g.city.reloading=false;active=false;
+      window.focus();
+      if(g.state==='playing')g.input.lock();
+      g.bus.emit('city:returned',{id:s.id})
+     }catch(e){
+      // The child already committed the return receipt. Resume at that
+      // position after a renderer error, never reopen the operation.
+      console.warn('Restoring saved city',e);
+      const url=new URL(location.href);
+      url.searchParams.set('mission',data.mission);
+      url.searchParams.set('auto','1');
+      location.replace(url)
+     }
     });
     return true
    }
