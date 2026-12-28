@@ -106,3 +106,12 @@ Windows runtime 76a425d. [Controls](CITY.md) and [integration, measurements and 
 - Three passage entrances, summit ride, underground link, two 3D Nardi modes, shop stock and working scout instruments. The shared GPU queue is for one trial at a time. Preserve the street camera controls and existing challenge when integrating more chapters.
 - 226 offline tests, 80,314 static samples and 378 route pairs passed. The packaged cache test now reaches all six hatches, including Kostava at 1.45 m. Verified locked, manual and liberated interactions, two saved keys, 90 lari total and no second payout. Other staged checks and their version boundaries are in the integration notes. No end-to-end campaign run.
 - Survey navigation rebuilt after expanding the recovery limits. 467,388 nodes. Fresh 32.02 seconds, cached 17.49 seconds with identical graph hash. Two obsolete generated graphs removed. Final package 1,206.46 MiB. Local development 6,310.46 MiB including 3,691.07 MiB of retained baselines. No new worktrees.
+
+## 28 December 2026 | Shaded districts, resistance lifts and occupied streets
+
+Runtime through c9f24ce. [Controls](CITY.md), [fast travel](changes/resistance-lifts.md), [reinforcement rules](changes/pursuit.md) and [entrances](changes/district-gates.md).
+
+- Both street maps shade campaign territory. Red, amber and teal show occupied, contested and liberated sectors. The geographic atlas stays unchanged. Outer edges group blocks, internal divisions follow districtAt. Keep tools/sector-fill-test.mjs in sync with new routes. Movement is restricted by the actual street geometry. The HUD shows territory above the clock.
+- 239 offline tests passed. 80,314 clearance samples and 378 pin pairs passed. Development Electron captured the campaign maps and staged a saved Sololaki lift in both layouts. Simulated reports brought two troops from cover. Full firefight balance over multiple waves remains unmeasured.
+- Packaged 3a56935 convoy probe with player damage suppressed recorded 12 return shots, both vehicles destroyed, both wreck locations saved and zero game errors. The turret samples a clear sightline at most ten times per second while alerted, remembers a lost bearing for 1.8 seconds and still checks muzzle clearance before firing.
+- Connected gallery and laundry details overhead, Lermontovi garden vegetation in existing batches. Navigation unchanged. The lawn still has gaps. Secondary traffic still needs junction handling, and later story levels retain separate loads. No new hardware benchmark in this pass.
