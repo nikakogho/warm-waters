@@ -104,6 +104,7 @@ export function installLife(g){
     hitT=.8
    }
   }
+  else if(!a.wreck)a.stop=.65;
   if(by==='player')alarm()
  }
  function disable(){

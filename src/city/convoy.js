@@ -9,6 +9,7 @@ const clamp=T.MathUtils.clamp;
 export function installConvoy(g,traffic,react){
  const {vehicles:S,bus,weapons:W}=g,impacts=new WeakMap(),caster=new T.Raycaster();
  const d=new T.Vector3(),fx=W.fx;
+ const paint=a=>a.mesh.material.color.setScalar(a.wreck?.04:.45+.55*a.health/a.max);
  let weapon='',foe=false;
  for(const a of traffic){
   a.id=ids[a.i];a.health=a.max=health[a.i];a.fire=a.smoke=a.stop=a.shift=0;
@@ -17,6 +18,12 @@ export function installConvoy(g,traffic,react){
   for(const child of a.mesh.children)child.material=m;
  }
  if(S?.raycast){
+  // The existing car impact emits sparks without leaving a decal floating
+  // in space as the vehicle moves away. Bolts still treat the skin as metal.
+  const impact=fx.impact;
+  if(impact)fx.impact=function(p,n,s,k){
+   return impact.call(this,p,n,impacts.has(p)?'car':s,k)
+  };
   const staticCars=S.raycast;
   S.raycast=function(o,dir,max){
    let result=staticCars.call(this,o,dir,max);
@@ -42,11 +49,11 @@ export function installConvoy(g,traffic,react){
  function hit(a,amount,by,turret=false){
   if(a.wreck||amount<=0)return;
   a.health=Math.max(0,a.health-amount);
-  a.wreck=a.health===0;
+  a.wreck=a.health===0;paint(a);
   const pos=a.mesh.position.clone(),id=a.id;
   if(a.i<2)bus.emit('city:convoyHit',{id,pos,by,health:a.health});
   if(a.wreck){
-   a.speed=0;a.fire=9;a.mesh.material.color.setHex(0x393432);
+   a.speed=0;a.fire=9;
    // Defer blast until after the projectile loop. A rocket and a burning
    // neighbour must not recursively explode the same hull twice.
    a.detonate=by;
@@ -97,7 +104,7 @@ export function installConvoy(g,traffic,react){
    const q=Array.isArray(saved)?saved.find(v=>v?.id===a.id):null;
    const value=(field,min,max,def=0)=>Number.isFinite(q?.[field])?clamp(q[field],min,max):def;
    a.health=value('health',0,a.max,a.max);a.wreck=!a.health;
-   a.mesh.material.color.setHex(a.wreck?0x393432:0xffffff);
+   paint(a);
    a.fire=value('fire',0,9);a.detonate=null;
    a.speed=a.wreck?0:value('speed',0,16,8);a.stop=value('stop',0,15);
    a.s=value('s',0,length,(distance+a.offset+length)%length);a.shift=value('shift',-4,4)
