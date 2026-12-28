@@ -35,8 +35,7 @@ export async function inGame(g,cmd,args) {
   if(arg==='city'){
    if(!g.city)throw Error('Load city or city-stairs first');
    const {progression:r,occupation:o,activities:a,weather:w,chapters:c,pin}=g.city;
-   const {destinations}=await import('/src/ui/directory.js');
-   return {...summary(),pin,places:destinations(g).map(({kind,label,x,z})=>({kind,label,x,z})),
+   return {...summary(),pin,places:g.streetIndex().map(({kind,label,x,z})=>({kind,label,x,z})),
     wallet:{xp:r.xp,cash:r.cash,rep:r.rep,level:r.level,points:r.points,skills:r.snapshot().skills,influence:r.influence},
     occupation:{heat:o.heat,wanted:o.wanted,...o.snapshot()},activities:a.snapshot(),weather:w.snapshot(),chapters:c.snapshot?.(),
     roaming:g.story.roaming,target:g.city.target(),radio:g.city.jobs.snapshot(),

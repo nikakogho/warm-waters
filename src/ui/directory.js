@@ -26,6 +26,7 @@ export function directory(g,board){
  const title=h('strong',{},'Street index'),list=h('div'),tip=h('small',{},'↑ ↓  Browse   ·   Enter  Pin');
  const pane=h('aside',{class:'street-index'},title,list,tip);
  board.append(pane);
+ g.streetIndex=()=>destinations(g);
  const draw=()=>{
   points=destinations(g);pane.hidden=!points.length;
   index=Math.max(0,Math.min(index,points.length-1));
