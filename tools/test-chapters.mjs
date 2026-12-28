@@ -2,7 +2,8 @@
 // real chapter. Results mode is forced to check the return without solving it.
 import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
-const {p,close}=await open({page:'?city=1&mission=stairs&hold=1',tag:'trip',args:['--mute-audio','--ww-hidden']});
+const survey=process.argv.includes('--survey');
+const {p,close}=await open({page:'?city=1&mission=stairs&hold=1'+(survey?'&survey=1':''),tag:'trip',args:['--mute-audio','--ww-hidden']});
 const ready=async id=>{
  await p.waitForFunction(id=>window.__game?.ready&&window.__game.mission.id===id,id,{timeout:150000,polling:100});
  const info=await p.evaluate(()=>{const g=window.__game;return [g.state,g.mission.id,g.errors]});
@@ -26,10 +27,10 @@ try{
    const done=[];
    for(const t of [...trips].reverse()){
     ch.restore({done:trips.slice(0,trips.indexOf(t)).map(q=>q.id)});
-    const y=g.world.groundAt(t.x,t.z);
+    const [x,z]=g.world.uptown.chapters?.[t.id]||[t.x,t.z],y=g.world.groundAt(x,z);
     let ok=false;
     for(const [a,b] of [[0,1.45],[1.55,0],[0,-1.45],[-1.55,0]]){
-     P.teleport(new g.THREE.Vector3(t.x+a,y+.21,t.z+b),Math.atan2(a,b));
+     P.teleport(new g.THREE.Vector3(x+a,y+.21,z+b),Math.atan2(a,b));
      P.pitch=-.26;wait(.65);
      if(P.promptText?.includes(tripName(t).toLowerCase())&&P.grounded){ok=true;break}
     }
@@ -41,10 +42,10 @@ try{
    I.set('interact',true);wait(1.35);I.clear();
    const save=JSON.parse(localStorage.getItem('ww.city.v1'));
    if(save.chapters.away!=='winter')throw Error('Trip failed to store');
-   return {steps,pos:save.checkpoint.player.pos,cash:g.city.progression?.cash,rep:g.city.progression.rep}
+   return {steps,survey:!!save.survey,pos:save.checkpoint.player.pos,cash:g.city.progression?.cash,rep:g.city.progression.rep}
   }finally{g.render=render}
  });
- console.log(result);await ready('winter');
+ console.log(result);assert.equal(result.survey,survey);await ready('winter');
  await p.evaluate(()=>{
   const g=window.__game;
   if(!['intro','paused'].includes(g.state)||g.city||g.travel||g.metro)throw Error('Wrong trip scene');
@@ -69,11 +70,11 @@ try{
   const g=window.__game;
   g.step(.85);
   const report=g.city.consequences.snapshot();
-  return {done:g.city.chapters.snapshot().done,cash:g.city.progression?.cash,roam:g.story.roaming,
+  return {survey:!!g.world.uptown.survey,neighbours:g.city.residents.people.filter(q=>q.name).length,done:g.city.chapters.snapshot().done,cash:g.city.progression?.cash,roam:g.story.roaming,
    rep:g.city.progression.rep,notes:report.notes.map(n=>n.kind),wounds:report.wounds,
    pos:g.player.pos.toArray(),replay:localStorage.getItem('warm-water-checkpoint:winter'),errors:g.errors}
  });
- console.log(after);assert.deepEqual(after.done,['winter']);assert.equal(after.replay,'keep-replay');
+ console.log(after);assert.equal(after.survey,survey);assert.equal(after.neighbours,8);assert.deepEqual(after.done,['winter']);assert.equal(after.replay,'keep-replay');
  assert.equal(after.roam,true);assert.ok(Math.hypot(...after.pos.map((x,i)=>x-result.pos[i]))<.5);
  if(Number.isFinite(result.cash))assert.equal(after.cash,result.cash+210);
  assert.equal(after.rep,result.rep+7);
