@@ -10,6 +10,58 @@ import {L} from '../world/textures.js';
 
 const paint=[0xe1c099,0xe3cca9,0xf2dfbf,0xbfc5ba,0xc5d4db,0xd2af9c,0xcac2ae,0xd8ad80];
 
+function planeTree(B,C,X,y,Z,h,i){
+ B.lathe(X,y-.2,Z,[[.28,0],[.16,h*.35],[.09,h*.65]],6,L.bark,0xd5ceb7);
+ C?.cyl('wood',X,y-.2,Z,.22,h*.55,6);
+ for(let j=0;j<3;j++){
+  const angle=j*2.1+i;
+  B.beam([X,y+h*.29,Z],[X+Math.cos(angle)*1.62,y+h*.66,Z+Math.sin(angle)*1.62],.14,.14,L.bark,0xc1b7a4)
+ }
+ B.kind='cutout';
+ for(let j=0;j<32;j++){
+  const a=j*2.4,q=Math.sin(a),r=Math.cos(a),t=(j+.5)/32,spread=Math.sin(t*Math.PI)*h*.21;
+  const X0=X+q*spread,Y=y+h*(.4+t*.54),Z0=Z+r*spread,w=h*.135;
+  const up=1.1*t-.15,scale=1/Math.hypot(1,up),n=[q*scale,up*scale,r*scale];
+  B.card([X0-r*w,Y-w,Z0+q*w],[X0+r*w,Y-w,Z0-q*w],
+    [X0+(r+q*.6)*w,Y+w,Z0+(r*.6-q)*w],[X0+(q*.6-r)*w,Y+w,Z0+(r*.6+q)*w],
+    L.plane,shade(0xdceac5,.68+.38*t),{wind:[.1,.1,.55,.55],nrm:[n,n,n,n]})
+ }
+ B.kind='opaque'
+}
+
+// Two garden plots on Lermontovi. Trunks sit behind the city barrier.
+// Street-facing beds consist only of walk-through cutout vegetation.
+function gardens(B,geo,height){
+ const R=rng(872);
+ let trees=0,beds=0,minimumDistance=Infinity;
+ for(const [a,b,z,side] of [[-799,-749,-342,1],[-901,-879,-336,-1]]){
+  for(let x=a+3;x<b;x+=7+R()*3){
+   const v=z+side*(32+R()*3);
+   const distance=geo.distance(x,v);
+   if(distance<36)continue;
+   minimumDistance=Math.min(distance,minimumDistance);
+   planeTree(B,null,x,height(x,v)-.6,v,8+R()*5,trees++)
+  }
+  B.kind='cutout';
+  const U=[0,1,0],nrm=[U,U,U,U];
+  for(let j=0;j<(b-a)*4;j++){
+   const x=a+R()*(b-a),d=10+R()*17,v=z+d*side;
+   const r=geo.distance(x,v);
+   if(r<16.4||r>32)continue;
+   const y=height(x,v)-.085,h=.22+R()*.3+(d>22?.33:0);
+   const f=R(),layer=f<.24?L.flowers:f<.46?L.weeds:L.blades;
+   const color=shade(0xd8dfaa,.72+R()*.32),angle=R()*Math.PI;
+   for(const t of [angle,angle+Math.PI/2]){
+    const dx=Math.sin(t)*.74,dz=Math.cos(t)*.74;
+    B.card([x-dx,y,v-dz],[x+dx,y,v+dz],[x+dx,y+h,v+dz],[x-dx,y+h,v-dz],
+     layer,color,{nrm,wind:[0,0,.55,.55]})
+   }
+   beds++
+  }
+  B.kind='opaque'
+ }
+ return {trees,beds,minimumDistance}
+}
 function avenue(B,C,geo,height){
  // Rows follow the actual avenue. Skip junctions, adjacent streets,
  // protected views and other trees, and never plant on the driving line.
@@ -29,22 +81,7 @@ function avenue(B,C,geo,height){
         ||placed.some(([a,b])=>(X-a)**2+(Z-b)**2<115))continue;
      const y=height(X,Z),h=7+R()*5;
      placed.push([X,Z]);
-     B.lathe(X,y-.2,Z,[[.28,0],[.16,h*.35],[.09,h*.65]],6,L.bark,0xd5ceb7);
-     C.cyl('wood',X,y-.2,Z,.22,h*.55,6);
-     for(let j=0;j<3;j++){
-      const angle=j*2.1+i;
-      B.beam([X,y+h*.29,Z],[X+Math.cos(angle)*1.62,y+h*.66,Z+Math.sin(angle)*1.62],.14,.14,L.bark,0xc1b7a4)
-     }
-     B.kind='cutout';
-     for(let j=0;j<32;j++){
-      const a=j*2.4,q=Math.sin(a),r=Math.cos(a),t=(j+.5)/32,spread=Math.sin(t*Math.PI)*h*.21;
-      const X0=X+q*spread,Y=y+h*(.4+t*.54),Z0=Z+r*spread,w=h*.135;
-      const up=1.1*t-.15,scale=1/Math.hypot(1,up),n=[q*scale,up*scale,r*scale];
-      B.card([X0-r*w,Y-w,Z0+q*w],[X0+r*w,Y-w,Z0-q*w],
-        [X0+(r+q*.6)*w,Y+w,Z0+(r*.6-q)*w],[X0+(q*.6-r)*w,Y+w,Z0+(r*.6+q)*w],
-        L.plane,shade(0xdceac5,.68+.38*t),{wind:[.1,.1,.55,.55],nrm:[n,n,n,n]})
-     }
-     B.kind='opaque'
+     planeTree(B,C,X,y,Z,h,i)
     }
    }
    at-=d;travel+=d
@@ -107,10 +144,10 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
   if(near){C.walls('plaster',poly,low,top);C.poly('plaster',poly,top);solid++}
  }
  for(const m of walls.build(scene,mats))m.material=mats.farWall;
- const trees=avenue(shell,C,geo,height);
+ const trees=avenue(shell,C,geo,height),garden=gardens(shell,geo,height);
  const suspended=spanLights(shell,height,uptown.streetLamps??[]);
  shell.build(scene,mats);
  uptown.footprintsSurvey=buildings;
- uptown.frontage={blocks:buildings.length,solid,fronts,trees,suspended,planters};
+ uptown.frontage={blocks:buildings.length,solid,fronts,trees,garden,suspended,planters};
  return uptown.frontage
 }

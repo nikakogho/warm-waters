@@ -37,6 +37,8 @@ test('street detail streams with bounded cost and collision stays off the road',
   return box.call(this,x,y,z,w,h,d,layer,...args)
  };
  const summary=buildFrontage({},B,C,mats,scene,data,uptown);
+ assert.ok(summary.garden.beds>0&&summary.garden.trees>0);
+ assert.ok(summary.garden.minimumDistance>=36);
  assert.equal(doorCount,summary.fronts);
  assert.equal(uptown.footprintsSurvey.length,summary.blocks);
  let bytes=0,triangles=0;
