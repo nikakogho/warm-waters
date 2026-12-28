@@ -99,6 +99,11 @@ ${DEEP?`bool dp=vW.y<gr.x-3.;
  diffuseColor.rgb=vColor.rgb;c.rgb*=.86+.3*texture(uN,vW.xz*.02+vW.yy*.013).r;
 #endif
  gM=uMap[li].w;gAO=d.a;gE=vFx.y*vec3(1.,.62,.28)*2.2*(.25+dot(c.rgb,vec3(.4)));diffuseColor.rgb*=c.rgb;}
+
+if(cineWet>0.&&(li==${L.asphalt}||li==${L.pavers})){
+ float wet=cineWet*smoothstep(.65,.96,Nw.y);
+ d.z=mix(d.z,.18,wet);diffuseColor.rgb*=1.-.32*wet;
+}
 gD=d;diffuseColor.a=1.;`).replace('#include <color_fragment>','')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(gD.z,.04,1.);').replace('#include <metalnessmap_fragment>','float metalnessFactor=gM;')
    .replace('#include <normal_fragment_maps>',BUMP).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gE;').replace('#include <aomap_fragment>',aoMap)});
@@ -160,6 +165,8 @@ float pud=0.;
 d.z=mix(d.z,.3,vB.w);c.rgb*=(1.-.4*vB.w)*(.8+.4*n2.r);
 #endif
 d.z=mix(d.z,max(d.z,.88),clamp(vA.w+vB.x+vB.y,0.,1.)*(1.-vB.w)*(1.-pud)); // dry soil, grass and rock never shine
+float wet=cineWet*clamp(vA.x+vA.y+vA.z,0.,1.);
+d.z=mix(d.z,.18,wet);c.rgb*=1.-.32*wet;
 gD=d;gAO=d.a;diffuseColor.rgb*=c.rgb;`)
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(gD.z,.03,1.);').replace('#include <normal_fragment_maps>',BUMP).replace('#include <aomap_fragment>',aoMap)});
  return{opaque,farWall,cutout,cutDepth,grass,terrain,shared,noise:shared.uN.value,

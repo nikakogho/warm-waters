@@ -2,11 +2,12 @@
 // material gets: baked irradiance volume, cascaded soft sun shadows, specular occlusion and screen-space reflections.
 // Custom ShaderMaterials: prepend `glsl`, Object.assign(uniforms, `uniforms`), call cineIndirect() / cineSunShadow().
 import * as THREE from 'three';
-import {SUNG,LOOK} from './look.js';
+import {SUN,LOOK} from './look.js';
 const blank=new THREE.DataTexture(new Uint8Array([255,255,255,255]),1,1);blank.needsUpdate=true;
 const blankH=new THREE.DataTexture(new Float32Array([0,0,0,-1]),1,1,THREE.RGBAFormat,THREE.FloatType);blankH.needsUpdate=true;
 const blank3=new THREE.Data3DTexture(new Uint8Array(4),1,1,1);blank3.needsUpdate=true;
 export const uniforms={
+ cineSunDir:{value:SUN},cineWet:{value:0},
  cineAtlas:{value:blank},cineCSM:{value:[0,1,2,3].map(()=>new THREE.Matrix4())},cineCS:{value:[0,1,2,3].map(()=>new THREE.Vector4(1,1,0,0))}, // texel m, depth range m, extent m, -
  cineCN:{value:0},cineTaps:{value:new THREE.Vector2(8,16)},cineFrame:{value:0},
  cineVol:{value:blank3},cineVolMin:{value:new THREE.Vector3()},cineVolInv:{value:new THREE.Vector3(1,1,1)},cineVolDim:{value:new THREE.Vector3(1,1,1)},cineVolOn:{value:0},cineAmb:{value:1},
@@ -14,6 +15,7 @@ export const uniforms={
  cineHist:{value:blankH},cinePrevVP:{value:new THREE.Matrix4()},cineSSR:{value:new THREE.Vector4(0,0,0,0)}, // steps, max distance, -, -
  cinePlane:{value:blank},cinePl:{value:new THREE.Vector4(0,-1e4,1,1)}}; // river mirror: on, height, 1/drawing buffer size
 export const pars=`
+uniform vec3 cineSunDir;uniform float cineWet;
 uniform sampler2D cineAtlas;uniform mat4 cineCSM[4];uniform vec4 cineCS[4];uniform int cineCN;uniform vec2 cineTaps;uniform float cineFrame;
 uniform highp sampler3D cineVol;uniform vec3 cineVolMin,cineVolInv,cineVolDim;uniform float cineVolOn,cineAmb;uniform vec4 cineSkyR,cineSkyG,cineSkyB;
 uniform highp sampler2D cineHist;uniform mat4 cinePrevVP;uniform vec4 cineSSR,cinePl;uniform sampler2D cinePlane;
@@ -25,7 +27,7 @@ int cineCascade(vec3 wp,float j,out vec3 s){for(int c=0;c<cineCN;c++){s=(cineCSM
 float cineSunVis(vec3 wp){vec3 s;int c=cineCascade(wp,0.,s);if(c<0)return 1.;return step(s.z-.0006,cineUnpack(textureLod(cineAtlas,cineTile(c)+s.xy*.5,0.)));}
 // contact-hardening shadow: blocker search, then a penumbra that widens with distance to the occluder
 float cineSunShadow(vec3 wp,vec3 wn){
- float j=cineIGN(gl_FragCoord.xy),ndl=clamp(dot(wn,${SUNG}),0.,1.);vec3 s;int c=cineCascade(wp,j,s);if(c<0)return 1.;
+ float j=cineIGN(gl_FragCoord.xy),ndl=clamp(dot(wn,cineSunDir),0.,1.);vec3 s;int c=cineCascade(wp,j,s);if(c<0)return 1.;
  vec4 C=cineCS[c];float off=C.x*(1.1+2.4*sqrt(1.-ndl*ndl));s=(cineCSM[c]*vec4(wp+wn*off,1.)).xyz;
  float bias=(C.x*1.6+.012)/C.y,z=s.z-bias,ang=j*6.2831853,ext=C.z;vec2 T=cineTile(c),lo=T+.0015,hi=T+.4985;
  float R=max(.42/ext,2.*C.x/ext),nb=0.,sb=0.;int NB=int(cineTaps.x),NP=int(cineTaps.y);

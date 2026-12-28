@@ -14,6 +14,7 @@ export function createCascades(sun){
   config(count,px){n=count;sh._viewportCount=n;uniforms.cineCN.value=n;if(size!==px){size=px;sh.mapSize.set(px,px);sh.map?.dispose();sh.map=null}},
   // splits by view distance; each cascade is a texel-snapped sphere so edges never crawl
   update(cam,far=240,near=.2){const t=Math.tan(cam.fov*Math.PI/360),k2=t*t*(1+cam.aspect*cam.aspect);cam.getWorldPosition(P);F.set(0,0,-1).transformDirection(cam.matrixWorld);let a=near;
+   R.set(0,1,0).cross(SUN).normalize();Up.crossVectors(SUN,R);
    const first=Math.min(far*.5,8.5+near);
    for(let i=0;i<n;i++){const b=i===n-1?far:first*Math.pow(far/first,i/(n-1));
     // smallest sphere around the frustum slice, centred on the view axis

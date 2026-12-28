@@ -64,5 +64,5 @@ ${FOGFN}
 #ifdef FOG_EXP2
 k=fogDensity/${f(FOG)};
 #endif
-gl_FragColor.rgb=mix(gl_FragColor.rgb,cineHaze(rel),cineFog(rel,cameraPosition.y,k));}
+gl_FragColor.rgb=mix(gl_FragColor.rgb,cineHaze(rel)${MAP.city?'*fogColor':''},cineFog(rel,cameraPosition.y,k));}
 #endif`}
