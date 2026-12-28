@@ -1,3 +1,4 @@
+import {roomShell} from './shop-room.js';
 import {placeShops} from './survey-sites.js';
 // One local frame per shop. z is the counter front. dir faces the street.
 export const locations=[
@@ -13,6 +14,8 @@ export function shopCounters(C,ground,uptown){
   const y=ground(x,z);
   if(yaw!==undefined){
    C.box('wood',x-.66*Math.sin(yaw),y-.38,z-.66*Math.cos(yaw),4.04,1.4,1.38,yaw);
+   const sin=Math.sin(yaw),cos=Math.cos(yaw);
+   roomShell((a,b,c,w,h,d)=>C.box('wood',x+a*cos+c*sin,y+b-h/2,z-a*sin+c*cos,w,h,d,yaw));
    continue
   }
   C.box('wood',x,y-.38,z-.66*dir,4.04,1.4,1.38);

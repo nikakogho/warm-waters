@@ -32,8 +32,8 @@ test('survey counters face the road, with rotated collision and a kerbside garag
  shopCounters(C,u.ground,u);ph.build(C.build());
  for(const s of shops){
   const {x,z,yaw}=s,y=u.ground(x,z),dx=Math.sin(yaw),dz=Math.cos(yaw);
-  assert.ok(Number.isFinite(y));near(u.distance(x,z),11.4);
-  near(u.distance(x+dx*1.65,z+dz*1.65),9.75);
+  assert.ok(Number.isFinite(y));near(u.distance(x,z),13);
+  near(u.distance(x+dx*1.65,z+dz*1.65),11.35);
   const hit=ph.raycast(new Vector3(x+dx*1.65,y+.8,z+dz*1.65),new Vector3(-dx,0,-dz),2);
   assert.equal(hit?.surface,'wood',s.id);
   if(s.id==='car'){
@@ -52,7 +52,7 @@ test('survey interactions stay clear of parked cars, relays and chapters',()=>{
  for(const s of [...desks,...shops,...jobs.flatMap(j=>j.stages)]){
   if(s.z>=-180)continue;
   assert.ok(Number.isFinite(u.ground(s.x,s.z)));
-  near(u.distance(s.x,s.z),s.kind==='gate'?0:s.kind?9:11.4);
+  near(u.distance(s.x,s.z),s.kind==='gate'?0:s.kind?9:shops.includes(s)?13:11.4);
   for(const [x,z] of reserved)assert.ok(Math.hypot(s.x-x,s.z-z)>4.5,s.label||s.verb)
  }
 });

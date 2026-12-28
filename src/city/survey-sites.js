@@ -28,7 +28,7 @@ function at(line,metres,offset){
 const counters={house:138,bread:591,med:896,car:-499,arms:-2670};
 export function placeShops(road,locations){
  return locations.map(({dir,...shop})=>{
-  const site={...shop,...at(road,counters[shop.id],11.4)};
+  const site={...shop,...at(road,counters[shop.id],13)};
   if(shop.id==='car'){
    const bay=at(road,-508,8.5);
    site.bay={...bay,yaw:site.yaw-Math.PI/2}
