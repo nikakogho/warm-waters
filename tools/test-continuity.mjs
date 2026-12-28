@@ -60,7 +60,8 @@ try{
  },id);
  const state=await p.evaluate(id=>{
   const g=window.__game,{player:P,input:I,city:c}=g,a=window.testAnchor;
-  I.set('forward',true);g.step(1.5,1/60);I.clear();g.step(.55);
+  const render=g.render;g.render=()=>{};
+  I.set('forward',true);g.step(1.5,1/60);I.clear();g.step(.55);g.render=render;render(1/60);
   const op=id==='vera'?c.chapters.shelter:c.chapters.kitchen;
   return {running:op.running,same:g===a.g&&P===a.P&&g.world===a.world&&g.scene===a.scene&&g.nav===a.nav&&c===a.city&&a.v===c.life.traffic[0]&&location.href===a.href,
    away:c.chapters.snapshot().away,errors:g.errors,sizes:testSizes()}
@@ -85,7 +86,7 @@ try{
    return Promise.race([wc.capturePage(undefined,{stayHidden:true,stayAwake:true}).then(img=>img.isEmpty()?null:img.resize({width:1440}).toJPEG(93).toString('base64')),new Promise(r=>setTimeout(()=>r(null),5000))])
   });
   assert.ok(image);mkdirSync('shots/milestones',{recursive:true});
-  writeFileSync('shots/milestones/district-'+mode+'-'+id+'.jpg',Buffer.from(image,'base64'))
+  writeFileSync('shots/milestones/vera-plan.jpg',Buffer.from(image,'base64'))
  }
 
  assert.deepEqual(errors,[])

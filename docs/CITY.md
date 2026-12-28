@@ -6,7 +6,7 @@ Choose **Continue campaign** to keep your city progress. **New campaign** starts
 
 Resume the campaign and get somewhere quiet on foot, outside a job. Pause, choose **Full-scale streets** and confirm the trip to Betlemi. You can return the same way with **Compact city**. Both layouts use the same campaign save. Switching reloads the city and puts you at Betlemi. It keeps your equipment, progress and car damage.
 
-Press **M** to pick Vera. Follow the road through Freedom Square and along Rustaveli, about 2.93 km each way. Six side streets add about 2.77 km of alternative routes. The streets use OpenStreetMap geometry with approximate slopes, widths and buildings. A side street can take you around a post, but military traffic can still cross your route when you rejoin the avenue.
+Press **M** to pick Vera. Follow the road through Freedom Square and along Rustaveli, about 2.93 km each way. Six side streets add about 2.77 km of alternative routes. The streets use OpenStreetMap geometry with approximate slopes, widths and buildings. Each side street has a local driver who brakes for pedestrians and turns back before the main junction. A side street can take you around a post, but military traffic can still cross your route when you rejoin the avenue.
 
 ## Who controls the streets?
 
@@ -36,7 +36,8 @@ After The Stairs, a missing guard can be replaced once you leave the checkpoint 
 - Centre the **B** binoculars on a loaded truck for a moment within 150 m. Alternatively, question a tied soldier with **Y**. The tip identifies the current truck or listens for the next assignment for three minutes.
 - Open **M** and scroll to the end of the index. Pin **Truck** to follow its position or **Drop** to plan an ambush at the post. A moving target has a compass bearing instead of a fixed walking route.
 - Destroying the truck kills everyone still aboard and cuts off further replacement deliveries. Soldiers who have already stepped down fight on foot. The ordinary pursuit system can still respond to new reports.
-- In Full-scale streets the circuit serves Parliament, the camera post and the three Last Dispatch teams. Compact city also serves Freedom Square and Vera Park. Unsupported posts remain depleted.
+- In Full-scale streets the 6.08 km circuit serves Freedom Square, Parliament, the camera post, Vera Park and the funicular road, plus the three Last Dispatch teams. A lap takes over ten minutes. A blocked road can hold up the truck.
+- Aim through the cab glass or at an exposed crew member. Taking out the driver buys six seconds before the surviving crew member takes the wheel. A gunner who moves to the driver’s seat leaves the gun unmanned.
 
 ## Resistance lifts
 
@@ -91,7 +92,7 @@ After The Stairs and all four Roll Call relays, look for Homecoming on the stree
 
 ## Continue the story
 
-After The Stairs, open **M** and find the gold story star. In Full-scale streets take the bus to Gudauri, then follow the star to each local entrance. Walk through the covered passage on foot or hold **E** at the back door. Take the funicular for the tower. In Compact city hold **E** at the street phone. The city stays in memory during separate operations and pauses while you are away. Approaching a lead can prepare it in advance. Arriving quickly may still show a loading screen. **Continue campaign** resumes an interrupted operation. Separate operations return you to the city after victory or let you stay on the results screen. Use a completed departure point again to pin the next meeting. Only completion pays the chapter reward.
+After The Stairs, open **M** and find the gold story star. In Full-scale streets take the bus to Gudauri, then follow the star to each local entrance. Walk through the covered passage on foot or hold **E** at the back door. Take the funicular for the tower. In Compact city hold **E** at the street phone. In Full-scale streets, Two Cups, Lamp Nine and Last Dispatch play in the live city. Gudauri and the tower still use separate operations. The city stays in memory during separate operations and pauses while you are away. Approaching a lead can prepare it in advance. Arriving quickly may still show a loading screen. **Continue campaign** resumes an interrupted operation. Separate operations return you to the city after victory or let you stay on the results screen. Use a completed departure point again to pin the next meeting. Only completion pays the chapter reward.
 
 | Departure | Destination |
 | --- | --- |
@@ -100,6 +101,14 @@ After The Stairs, open **M** and find the gold story star. In Full-scale streets
 | Vera Park | Shelter |
 | Rustaveli office | Dispatch |
 | Lower funicular station (compact layout uses the substation) | TV tower |
+
+### Two Cups in Sololaki
+
+Walk through the courtyard and climb the outside stairs to the kitchen. Stand by the table and hold **E** for tea. Follow the prompts to dodge and push back three times. When the soldiers arrive, break contact and get clear of the house. The cellar has two ways out. You can return to the table later for a closer look at the photograph.
+
+### Lamp Nine beneath Vera
+
+Walk into the park passage to descend the service shaft. Take the evacuation plan near the entrance to unlock the underground map with **M**. Find Gia, collect the key from Vetrov and use the announcer’s desk. If the power is off, visit the batteries first. Wait for the transmission to finish and leave by the shaft to complete the operation. You can go back underground later.
 
 ### Last Dispatch on the avenue
 

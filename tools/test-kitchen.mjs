@@ -45,4 +45,3 @@ try{
  assert.deepEqual(result.errors,[]);assert.ok(result.same&&result.paid);
  assert.equal(result.guards.length,4);assert.ok(result.done.includes('cups'))
 }finally{await close()}
-
