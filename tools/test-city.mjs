@@ -6,7 +6,7 @@ const {p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1',tag:'city
 try{
  p.on('pageerror',e=>console.error(e.message));
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000,polling:150});
- const result=await p.evaluate(async({assist,walkOnly})=>{
+ const result=await p.evaluate(async({assist,walkOnly,spawn})=>{
   const g=window.__game,{player:P,input:I,vehicles:V,world:W}=g;
   if(!W.MAP?.city||!P.isReal||!g.ai.isReal||!V)throw Error('Expected campaign with player, guards and vehicles '+g.errors);
   const {controls}=await import('/src/player/tests/ghost.js'),{look,walk,wait}=controls(g);
@@ -53,7 +53,15 @@ try{
    g.render=()=>{};P.godMode=assist;wait(.8);
    const side=V.driver.spot(k);
    check(side&&k.door,'no accessible driver seat');
-   P.teleport(side.clone());wait(.4);
+   const path=g.nav.path(P.pos,side);
+   report.approach=path?.map(v=>xy(v))||null;
+   if(spawn){
+    check(path,'no nav path to driver seat');
+    for(const pt of path.slice(1))walk(pt.x,pt.z,.3);
+    walk(side.x,side.z,.3);
+   }else P.teleport(side.clone());
+   wait(.4);
+   const rescues=P._.move.rescues.length;
    report.stage=xy(P.pos);
    if(!walkOnly){
     look(k.door.x,k.door.z,-.43);wait(.25);report.prompt=P.promptText;
@@ -64,11 +72,12 @@ try{
    for(const [x,z] of points)walk(x,z,.5);
    report.walk={from:xy(from),to:xy(P.pos)};
    check(walkOnly?from.x>-190&&P.pos.x<-260:from.x<-260&&P.pos.x>-190,'did not cross');
+   check(P._.move.rescues.length===rescues,'automatic rescue occurred during traversal');
    check(P.alive&&g.world===W&&g.state==='playing','campaign interrupted');
   }catch(e){report.failure=e.message}
   finally{I.clear();g.render=original}
   return {...report,state:g.state,player:xy(P.pos),hp:P.health,scout:xy(body.pos),vehicleHp:k.health,alert:g.ai.alert};
- },{assist:process.argv.includes('--assist'),walkOnly:process.argv.includes('--walk')});
+ },{spawn:process.argv.includes('--spawn'),assist:process.argv.includes('--assist'),walkOnly:process.argv.includes('--walk')});
  console.log(JSON.stringify(result));
  assert.ok(!result.failure&&!result.errors.length);
 }finally{await close()}
