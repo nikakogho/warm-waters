@@ -89,3 +89,25 @@ test('safehouse refit persists and a timed delivery cannot be slept through',()=
  job.remaining=0;player.health=10;assert.ok(trade('house','sleep6'));
  assert.equal(player.health,85);
 });
+
+test('garage sells an existing vehicle once and delivers it without repairing it',()=>{
+ const {m,trade,opts,car,fleet,job}=fixture();
+ car.id='liberty-saloon';car.ram=new Set();car.view.sync=()=>{};
+ car.body.pos=new Vector3(-259,10,-282);car.body.place=p=>car.body.pos.copy(p);
+ opts.cash=1000;
+ const buy='title.'+car.id,deliver='deliver.'+car.id;
+ assert.equal(trade('car',buy),false);
+ opts.level=2;
+ job.active='drive';assert.equal(trade('car',buy),false);delete job.active;
+ assert.ok(trade('car',buy));assert.equal(opts.cash,640);
+ assert.equal(car.health,170);assert.equal(car.body.pos.x,-241);
+ assert.equal(trade('car',buy),false);assert.equal(trade('car',deliver),false);
+ const save=JSON.parse(JSON.stringify(m.snapshot()));
+ m.restore({...save,titles:[...save.titles,'unknown',car.id]});
+ assert.deepEqual(m.snapshot().titles,[car.id]);
+ car.body.pos.set(-259,10,-282);
+ fleet.push({id:'obstruction',health:300,body:{pos:{x:-241,z:-224}}});
+ assert.equal(trade('car',deliver),false);fleet.pop();
+ assert.ok(trade('car',deliver));assert.equal(opts.cash,610);
+ assert.equal(fleet.length,1);assert.equal(car.health,170)
+});

@@ -2,6 +2,11 @@ import {DEFS,ATTACH} from '../weapons/defs.js';
 import {CAR,HULL} from '../vehicles/tune.js';
 
 // Recompute offers after every transaction. A stale quote can never bill twice.
+const titles=[
+ ['liberty-saloon','Liberty saloon',2,360],
+ ['square-taxi','Square taxi',3,460],
+ ['market-bus','Market minibus',5,720]
+];
 export function createMarket(g){
  const p=g.player,w=g.weapons;
  let locker={kits:0,rounds:0};
@@ -32,7 +37,7 @@ export function createMarket(g){
       k.health=HULL.health;k.fire=0;k.burning=false;k.view.burn(false);
      },!missing?'Undamaged':k.body.speed>1?'Park first':'')
     }
-    // Recover only burnt-out vehicles, never a remote working vehicle.
+    // Wreck recovery and delivery share a single physical bay.
     // Align the rebuild bay with the local kerb.
     const {x,z,yaw}=site.bay??{x:site.x-9,z:site.z-1.6,yaw:Math.PI/2};
     for(const k of fleet.filter(c=>c.wreck)){
@@ -43,6 +48,26 @@ export function createMarket(g){
       Object.assign(k,{wreck:false,health:HULL.health,burning:false,running:false,fire:0,smokeT:0,crashT:0});
       k.ram.clear();k.view.burn(false);k.view.sync(k.body,1);
      },blocked?'Bay occupied':k.fire>0?'Still burning':'')
+    }
+    // Buy the existing car. Registration doesn't remove damage or clear
+    // checkpoints' memory of the plate, and it never spawns another copy.
+    for(const [id,label,level,price] of titles){
+     const k=fleet.find(c=>c.id===id);
+     if(!k)continue;
+     const owned=locker.titles?.includes(id);
+     const blocked=fleet.some(c=>c!==k&&Math.hypot(c.body.pos.x-x,c.body.pos.z-z)<7);
+     const parked=Math.hypot(k.body.pos.x-x,k.body.pos.z-z)<7;
+     const unavailable=k.wreck?'Rebuild first':k.burning?'On fire':k.body.speed>1||k.crew?.driver?.ride||k.crew?.gunner?.ride?'In use':
+       g.city.activities?.snapshot()?.active?'Finish your job':!parked&&blocked?'Bay occupied':'';
+     line((owned?'deliver.':'title.')+id,(owned?'Deliver':'Buy')+' · '+label,
+      owned?'Return your car to the garage bay':'Permanent title, collection here, later delivery for a fee',
+      owned?30:price,()=>{
+       if(!owned)(locker.titles??=[]).push(id);
+       if(!parked){
+        const point=k.body.pos.clone().set(x,g.world.groundAt(x,z)+CAR.ride,z);
+        k.body.place(point,yaw);k.running=false;k.ram.clear();k.view.sync(k.body,1)
+       }
+      },!owned&&account.level<level?'Level '+level:owned&&parked?'Already here':unavailable)
     }
     if(!rows.length)line('empty','No vehicle parked','Bring a damaged vehicle within 18 metres.',0,null,'No vehicle');
     break;
@@ -92,10 +117,12 @@ export function createMarket(g){
   g.bus.emit('city:trade',{shop:site.id,item:key,price:item.price});
   return true
  }
- return {offers,trade,snapshot:()=>({...locker}),restore(s){
+ return {offers,trade,snapshot:()=>locker.titles?{...locker,titles:[...locker.titles]}:{...locker},restore(s){
   const count=(n,max)=>Number.isInteger(n)?Math.max(0,Math.min(n,max)):0;
   const large=s?.upgraded===true;
   locker={kits:count(s?.kits,large?16:8),rounds:count(s?.rounds,large?360:180)};
   if(large)locker.upgraded=true;
+  const valid=titles.map(([id])=>id).filter(id=>Array.isArray(s?.titles)&&s.titles.includes(id));
+  if(valid.length)locker.titles=valid;
  }}
 }
