@@ -39,8 +39,20 @@ export function summitPark(C,u){
   return old(x,z)
  }
 }
-export function parkVisuals(B){garden(B)}
-function garden(B){
+// A single cutout batch softens silhouettes without changing visibility checks.
+function spray(B,x,y,z,a,r,h,layer){
+ const dx=r*Math.cos(a),dz=r*Math.sin(a);
+ const n=[-Math.sin(a)*.8,.6,Math.cos(a)*.8];
+ B.kind='cutout';
+ B.card([x-dx,y,z-dz],[x+dx,y,z+dz],[x+dx,y+h,z+dz],[x-dx,y+h,z-dz],
+  layer,0xc7d4a6,{wind:[.05,.05,.46,.46],nrm:[n,n,n,n]});
+ B.kind='opaque'
+}
+function evergreen(B,x,y,z,h){
+ B.lathe(x,y,z,[[.95,0],[1.56,h*.29],[.82,h*.68],[.07,h*.92]],6,L.grass,0x425d2f);
+ for(let j=0;j<6;j++)spray(B,x,y-.35,z,j*2.4,2.3,h+.7,L.cypressSpray)
+}
+export function parkVisuals(B){
  const iron=0x325149,cream=0xfbe0b2,red=0xaa3830,gold=0xe5aa55;
  const box=(x,y,z,w,h,d,c,l=L.ashlar,o)=>B.box(x,y,z,w,h,d,l,c,o);
  box(0,-6,23,36,6,38,0xc5b6a0,L.pavers);
@@ -69,7 +81,7 @@ function garden(B){
   for(let i=0;i<26;i++){
    const x=s*(21+3.5*Math.sin(i*5)**2),z=2+i*1.9,h=6+Math.sin(i*3.3+2*s)*3;
    B.cyl(x,-13,z,.4,11,6,L.bark,0x593c28);
-   B.lathe(x,-4,z,[[2,0],[3.5,h*.32],[2,h*.79],[.15,h]],8,L.grass,i%2?0x476d42:0x5c7031)
+   evergreen(B,x,-4,z,h+1)
   }
  }
  for(const x of beds)for(const z of rows){
@@ -80,7 +92,14 @@ function garden(B){
   for(let i=0;i<8;i++){
    const a=i*2.4,j=x+2.3*Math.sin(a),k=z+2.3*Math.cos(a),h=4.8+i*.45;
    B.beam([x,2.8,z],[j,h,k],.16,.14,L.bark,0x674a36);
-   B.lathe(j,h-.5,k,[[.25,0],[1.8,.45],[2.1,1.2],[1.4,2.4],[.07,2.95]],8,L.grass,i%2?0x799949:0x527540)
+   for(let m=0;m<9;m++){
+    const b=a+2.4*m;
+    spray(B,j+Math.sin(b),h-1+m*.21,k+Math.cos(b),b,1.6,2.8,L.plane)
+   }
+  }
+  for(let i=0;i<36;i++){
+   const a=i*2.4,dx=1.05*Math.sin(a),dz=2.56*Math.cos(a);
+   spray(B,x+dx,.64,z+dz,a,.71,.51+(i%4)*.091,i%3?L.flowers:L.shrubLeaf)
   }
   const bx=x*.75;
   for(const d of [-.88,.88]){
@@ -111,6 +130,23 @@ function garden(B){
  for(let i=0;i<20;i++){
   const x=(i-10)*2.4;
   B.cyl(x,-8,46,.41,11,6,L.bark,0x593c28);
-  B.lathe(x,-3,46,[[1,0],[2.1,3],[1.4,6],[.05,10+2*Math.cos(i*6.9)]],8,L.grass,i%2?0x476d42:0x5c7031)
+  evergreen(B,x,-3,46,10+2*Math.cos(i*6.9))
  }
+}
+
+// The surveillance gate is visible all the way from the arrival platform.
+export function gatePlate(root){
+ if(typeof document==='undefined')return;
+ const c=document.createElement('canvas');
+ c.width=768;c.height=128;
+ const g=c.getContext('2d');
+ g.fillStyle='#243730';g.fillRect(0,0,768,128);
+ g.strokeStyle='#c7ac75';g.lineWidth=4;g.strokeRect(5,5,758,118);
+ g.textAlign='center';g.fillStyle='#ffe3a7';
+ g.font='bold 56px system-ui';g.fillText('თბილისის ტელეანძა',384,64);
+ g.font='bold 29px system-ui';g.fillText('TV TOWER    •    SERVICE ACCESS',384,107);
+ const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
+ const plate=new T.Mesh(new T.PlaneGeometry(4.92,.82),new T.MeshBasicMaterial({map}));
+ plate.rotation.y=Math.PI;plate.position.set(0,line.dy+3.88,run+37.61);
+ root.add(plate)
 }

@@ -1,12 +1,14 @@
 # Full-scale Mtatsminda line
 
-At the lower funicular's call box, hold E while on foot and clear of pursuit. In the survey city the cabin now takes 27 seconds each way. Look around freely. Space skips after departure. A scenic visit lets you return with E. When One More Turn is the active chapter, E at the top starts the tower operation and R rides back without starting it.
+At the lower funicular's call box, hold E while on foot and clear of pursuit. In the survey city the cabin now takes 27 seconds each way. Look around freely. Space skips after departure. The player steps onto a 36 × 38 m observation terrace. E at the station boards the return car. When One More Turn is active, walk about 30 metres straight ahead to the lodge marked TV Tower and press E at the striped gate to enter the operation.
 
-The closed arcade separates the street booth from the boarding platform. A short fade covers that gap. The lift runs inside the city scene, but the summit is a carriage viewpoint only. There is no middle stop, walkable summit or separate park simulation. The mast operation still uses its existing mission load. City saves stay at the street booth to protect continuity on return. Compact city keeps its existing walkable line.
+The closed arcade separates the street booth from the boarding platform. A short fade covers that gap and another covers stepping out of the upper carriage. The terrace has a walkable floor, perimeter rails, four raised gardens, benches and a service gate. A containment wall above each railing prevents vaulting into the backdrop. No middle stop or pedestrian connection back to town. The city save remains at the street booth while the excursion is active. Compact city keeps its original walkable line.
 
 The line uses the local terrain and tower backdrop as a guide. Its alignment, structures, slope and timetable are artistic approximations. Context for the route and upper stop came from [Georgia 24](https://georgia24.ge/en/detail/tbilisi-funicular-mtatsminda) and [Starring Georgia](https://starringgeorgia.ge/en/tsitsinatela/miniature-park/mtatsminda_upper_funicular_station). No external assets added.
 
-The track, scenery and two cabins build on first use. They reuse city materials and hide as a group on return. The CPU fixture counts 21 meshes with 1,564,512 bytes of unique geometry buffers, excluding driver memory and shared textures. This is not a GPU frame measurement.
+The world registers static terrace colliders on map creation. The survey player recovery bounds include the upper terrace, while the disconnected plateau is outside city AI navigation. Recheck the navigation cache if its collider registration changes.
+
+The track, scenery, gardens, gate sign and two cabins build once on first use. They hide together on return. The CPU fixture counts 22 meshes with 2,709,900 bytes of geometry across the entire excursion, excluding driver memory and shared materials. Electron adds one 768 × 128 canvas sign (~0.5 MiB RGBA including mipmaps) and one quad. The measurements do not establish frame time.
 
 - Run `node --test tools/funicular-test.mjs tools/summit-test.mjs tools/doorsteps-test.mjs` for the physical compact line, ride profile, locked state, reuse, save position and chapter boundaries.
 - Run `node tools/gpu.mjs tools/test-summit.mjs` for the survey circuit and real chapter load. Frames go to `shots/milestones/summit-*.jpg`.

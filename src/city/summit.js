@@ -2,7 +2,7 @@ import * as T from 'three';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
 
-import {line,run,yaw,parkPoint,localPark,parkVisuals} from './summit-park.js';
+import {line,run,yaw,parkPoint,localPark,parkVisuals,gatePlate} from './summit-park.js';
 export {line};
 const slope=line.dy/run;
 export function travel(t){
@@ -62,6 +62,7 @@ function track(g,car,bogies){
  }
  B.at(0,line.dy,run,0,parkVisuals);
  for(const m of B.build(null,g.world.materials,{shadow:false}))root.add(m);
+ gatePlate(root);
  const cars=[car(g,-1,true),car(g,1,true)];
  bogies(g,cars,slope,1.16);
  for(const m of cars)root.add(m);
