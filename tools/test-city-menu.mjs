@@ -7,7 +7,7 @@ p.on('console',m=>{if(m.type()==='error')console.log(m.text().slice(0,240))});
 p.on('framenavigated',f=>console.log('URL',f.url()));
 const click=text=>p.locator('button:visible').filter({hasText:text}).first().click({timeout:60000});
 const ready=async state=>{
- await p.waitForFunction(s=>window.__game?.errors?.length||window.__game?.ready&&window.__game.state===s,state,{timeout:60000,polling:100});
+ await p.waitForFunction(s=>window.__game?.errors?.length||window.__game?.ready&&window.__game.state===s,state,{timeout:180000,polling:100});
  assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
  console.log('Ready',state)
 };

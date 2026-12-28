@@ -113,7 +113,7 @@ export async function createMap(ctx,root){
     g.beginPath();g.arc(0,0,.5,0,7);g.fill();g.stroke();
     g.fillStyle='#fff1db';g.fillRect(-.35,-.08,.7,.16);g.restore()
    }
- 
+
    for(const p of destinations(ctx)){
     const q=place(p);if(!q)continue;
     const selected=large&&index?.selected?.label===p.label&&index.selected.x===p.x;
