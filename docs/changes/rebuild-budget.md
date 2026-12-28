@@ -26,3 +26,25 @@ The observed frame rate for this isolated fixed-step test was 98.66, 99.19, 84.4
 - Electron lists only its own application process IDs. The Windows sampler totals their resident working sets and private committed bytes, and samples their dedicated and shared GPU allocations through GPU Process Memory counters. Memory columns are the maximum of four samples per row, after warm-up. Working sets can count shared pages twice. Private commit can be backed by RAM or paging. GPU allocations can overlap system memory or appear in several processes. Do not add these columns together. The measurements are observed usage, not recommended minimum specifications.
 - CPU cores are process CPU seconds divided by elapsed wall seconds. Divide by 24 on this machine for the fraction of the entire CPU. The GPU column is the average busiest 3D engine attributed to those PIDs per sample. Timing skew can put a saturated counter slightly above 100%. Missing Windows counter data is recorded as null. Timer queries use EXT_disjoint_timer_query_webgl2 to sample GPU execution independently. At baseline 332, 348, 24 and 14 valid query results were available respectively. Avoid comparing small timing differences from one trial. The CPU-side stepMs field includes time waiting for the graphics driver.
 - Before declaring a regression, repeat the same run after closing competing heavy workloads. Compare the same quality, resolution order, level, preset and laptop power state. Review the map drive test separately for stalls, and monitor a full play session for peak working set and long-term memory growth. This benchmark reports neither absolute hardware requirements nor worst-case resource use.
+
+## Rebuilt compact city · 3cf6179
+
+The same four-resolution run used the same spawn position, renderer, quality, graphics adapter and 24 logical CPUs. The installed game was held fixed. The two benchmark runs used independent disposable profiles.
+
+| Buffer | Working set MiB | Private commit MiB | Dedicated GPU MiB | Shared GPU MiB | CPU cores | 3D busy | Step interval p50 / p95 ms | GPU time p50 ms | Frames |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1280 × 720 | 4202 | 5656 | 2449 | 719 | 2.24 | 42% | 10.0 / 11.3 | 7.91 | 660 |
+| 1920 × 1080 | 4102 | 5895 | 2706 | 627 | 2.25 | 70% | 10.1 / 11.8 | 7.52 | 657 |
+| 2560 × 1440 | 3651 | 5631 | 2771 | 647 | 2.74 | ~100% | 10.8 / 16.4 | 12.32 | 540 |
+| 3840 × 2160 | 3615 | 6245 | 3443 | 648 | 2.35 | ~100% | 10.7 / 40.9 | 22.94 | 310 |
+
+At 1080p High the sampled dedicated allocation was 2,078 MiB lower (43%), summed working sets were 953 MiB lower (19%) and private commit was 3,307 MiB lower (36%) than on 63054f8. This compares whole builds. See [the scan-residency tests](rebuild-render.md) for the isolated texture changes. Read working-set values in the context of OS trimming and deferred cleanup as the game runs. Decreasing working sets across a sweep do not imply that higher resolution saves RAM.
+
+Fixed-step throughput was 98.50, 97.61, 84.39 and 46.90 updates per second, with 330, 325, 26 and 13 valid GPU queries. At 4K the CPU can queue several quick draws and then wait on the GPU, so reciprocal median step interval overstates sustained throughput. The 3D engine still reached saturation, and p95 was worse in this trial. The memory savings are much clearer than any change in frame rate.
+
+## Survey mode
+
+    $env:WW_PACKAGED='1'
+    node tools/gpu.mjs tools/budget.mjs --survey
+
+The tool verifies that the game actually selected survey mode. It keeps the comparison series at the overlook, then returns to 1080p and stages a single on-foot view on the Rustaveli kerb looking toward the column in Freedom Square. It stows the weapon first. This view includes the effects of previously having run at 4K. To omit the prior 4K resize, pass --survey 1080 for a fresh profile with just the spawn and street measurements.
