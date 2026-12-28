@@ -1,6 +1,7 @@
 import {sitDown} from './nardi-ui.js';
 import * as T from 'three';
-import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {nardi} from './nardi-board.js';
+import {resume} from './nardi.js';
 
 // Outdoor walks terminate at a neighbour, shop or transport stop. The nav mesh
 // keeps these out of walls on both the sloping lanes and the new flat streets.
@@ -35,31 +36,6 @@ const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const face=(a,b)=>Math.atan2(a.x-b.x,a.z-b.z);
 const turn=(r,y,dt)=>{const d=y-r.rotation.y;r.rotation.y+=T.MathUtils.clamp(Math.atan2(Math.sin(d),Math.cos(d)),-dt*5,dt*5)};
 
-// A walnut Nardi board and tea glasses on the park walk. One draw call.
-function nardi(g,[x,z]){
- const parts=[];
- const piece=(geo,x,y,z,c)=>{
-  const color=new T.Color(c),a=new Float32Array(geo.attributes.position.count*3);
-  for(let i=0;i<a.length;i+=3)color.toArray(a,i);
-  geo.setAttribute('color',new T.BufferAttribute(a,3));parts.push(geo.translate(x,y,z))
- };
- const box=(x,y,z,w,h,d,c)=>piece(new T.BoxGeometry(w,h,d),x,y,z,c);
- box(0,.83,0,1.13,.08,.86,0x60412b);
- for(const x of [-.45,.45])for(const z of [-.32,.32])box(x,.4,z,.07,.8,.07,0x43352b);
- box(0,.89,0,.62,.05,.74,0xe1b877);
- for(const s of [-1,1]){
-  for(let i=0;i<12;i++){
-   const z=(i-5.5)*.055;
-   for(let n=0;n<6;n++)box(s*(.28-n*.04),.917,z,.041,.004,.044-n*.007,(i+(s>0))%2?0x802f16:0x193933);
-   const count=i===1?4:i===5?3:i===9?2:0;
-   for(let k=0;k<count;k++)piece(new T.CylinderGeometry(.024,.024,.012,12),s*(.275-k*.051),.929,z,s>0?0xf7e8bd:0x281716)
-  }
-  piece(new T.CylinderGeometry(.036,.026,.098,10),s*.43,.919,s*.24,0xb48153);
-  box(s*.022,.929,s*.04,.023,.023,.023,0xfff8d2)
- }
- const board=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true}));
- board.position.set(x,g.world.groundAt(x,z),z);board.name='Vera · Nardi';board.visible=false;g.scene.add(board);return board
-}
 function route(g,x,z,u,v){
  const at=(x,z)=>V(x,g.world.groundAt(x,z),z);
  const a=at(x,z),b=at(u,v),path=g.nav.path(a,b,{maxNodes:1100});
@@ -95,6 +71,7 @@ function streetLife(u){
 export function installResidents(g){
  const {world:w,player:p,bus}=g,{homes,paths,table}=streetLife(w.uptown);
  const board=nardi(g,table),forward=V(),ray=V(),down=V(0,-1,0);
+ board.matches={};
  const people=[],helped=new Set();
  let saveIn=0,chat=0,visitor=0;
  for(const [i,[x,z,u,v]] of paths.entries()){
@@ -151,7 +128,7 @@ export function installResidents(g){
  function offers(){
   p.addInteractable({kind:'nardi',id:'vera-table',once:false,text:'Play Nardi with Vano',pos:board.position,radius:2.5,
    enabled:()=>p.mode==='walk'&&p.grounded&&chat<=0&&g.ai.alert==='calm'&&people.some(q=>q.id==='n5'&&q.actor&&!q.fear),
-   onUse:()=>sitDown(g)});
+   onUse:()=>sitDown(g,board)});
   for(const q of people)if(q.name){
    const add=(give,text)=>p.addInteractable({id:'neighbour-'+q.id,once:false,text,pos:q.pos,
     enabled:()=>!!q.actor&&!q.fear&&chat<=0&&p.mode==='walk'&&g.ai.alert==='calm'&&
@@ -168,6 +145,7 @@ export function installResidents(g){
   if(saveIn>0&&(saveIn-=dt)<=0&&!g.city.save())saveIn=5;
   const hour=g.city.weather?.hour??7;
   board.visible=p.pos.distanceToSquared(board.position)<38*38;
+  if(g.renderer&&board.visible)board.populate();
   for(const q of people){
    const d2=p.pos.distanceToSquared(q.pos),awake=hour>=q.open&&hour<q.close;
    if(q.fear>0)q.fear=Math.max(0,q.fear-dt);
@@ -211,8 +189,9 @@ export function installResidents(g){
    if(a)a.root.position.copy(q.pos)
   }
  }
- return {update,people,table:{x:table[0],z:table[1],label:'Nardi with Vano'},snapshot:()=>({helped:[...helped],paths:people.filter(q=>q.track).map(q=>[q.id,q.d,q.dir,q.wait])}),
+ return {update,people,table:{x:table[0],z:table[1],label:'Nardi with Vano'},snapshot:()=>({nardi:board.matches,helped:[...helped],paths:people.filter(q=>q.track).map(q=>[q.id,q.d,q.dir,q.wait])}),
   restore(s){
+   board.matches={full:s?.nardi?.full===true,0:resume(s?.nardi?.[0]),1:resume(s?.nardi?.[1])};
    helped.clear();for(const id of ['n1','n5'])if(s?.helped?.includes?.(id))helped.add(id);
    for(const q of people){
     const v=Array.isArray(s?.paths)&&s.paths.find(a=>a?.[0]===q.id);

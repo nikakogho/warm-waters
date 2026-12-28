@@ -16,23 +16,42 @@ try{
  });
  console.log(state);assert.match(state.prompt,/Nardi/);
  await p.evaluate(()=>document.fonts.ready.then(()=>true));
- const clip=await p.locator('#race article').boundingBox({timeout:10000});
- assert.ok(clip?.width>0);
- await p.waitForTimeout(350);
- const image=await app.evaluate(async({BrowserWindow},box)=>{
+ await p.waitForFunction(()=>document.querySelector('#race nav button'),null,{timeout:60000,polling:150});
+ const capture=async name=>{
+ await p.waitForTimeout(450);
+ const image=await app.evaluate(async({BrowserWindow})=>{
   const wc=BrowserWindow.getAllWindows()[0].webContents;
-  const rect=Object.fromEntries(Object.entries(box).map(([k,v])=>[k,Math.round(v)]));
-  return Promise.race([wc.capturePage(rect,{stayHidden:true,stayAwake:true}).then(img=>img.isEmpty()?null:img.toPNG().toString('base64')),new Promise(r=>setTimeout(()=>r(null),5000))])
- },clip);
+  return Promise.race([wc.capturePage(undefined,{stayHidden:true,stayAwake:true}).then(img=>img.isEmpty()?null:img.toPNG().toString('base64')),new Promise(r=>setTimeout(()=>r(null),6000))])
+ });
  if(image){
   mkdirSync('shots/milestones',{recursive:true});
-  writeFileSync('shots/milestones/nardi.png',Buffer.from(image,'base64'))
+  writeFileSync('shots/milestones/'+name+'.png',Buffer.from(image,'base64'))
  }else console.warn('Hidden viewport capture unavailable');
- for(let n=0;n<40&&await p.locator('#race nav button').count();n++)await p.keyboard.press('1');
+ };
+ await capture('nardi');
+ await p.getByText('Full game',{exact:true}).evaluate(b=>b.click());
+ const ready=()=>p.waitForFunction(()=>document.querySelector('#race nav button')||document.querySelector('#race h2')?.textContent.includes('win'),null,{timeout:45000,polling:120});
+ await ready();await capture('nardi-full');
+ const beforeMove=await p.evaluate(()=>window.__game.city.residents.snapshot().nardi[1]);
+ const select=async selector=>{
+  const rect=await p.locator(selector).first().boundingBox();
+  assert.ok(rect);await p.mouse.click(rect.x+rect.width/2,rect.y+rect.height/2)
+ };
+ await select('#race .cue');await select('#race .cue.end');await ready();
+ const afterMove=await p.evaluate(()=>window.__game.city.residents.snapshot().nardi[1]);
+ assert.notDeepEqual(beforeMove.you,afterMove.you);
+ await p.getByText('Resume Quick race',{exact:true}).evaluate(b=>b.click());
+ await ready();
+ for(let n=0;n<40&&await p.locator('#race nav button').count();n++){
+  await p.keyboard.press('1');await ready()
+ }
+ assert.equal(await p.locator('#race article').innerText().then(t=>t.includes('null')),false);
  const result=await p.locator('#race h2').innerText({timeout:3000});
  console.log(result);assert.match(result,/win/);
  await p.keyboard.press('Escape');
  const after=await p.evaluate(()=>{const g=window.__game;g.step(.15);return {state:g.state,xp:g.city.progression.xp,errors:g.errors}});
  console.log(after);assert.equal(after.state,'playing');assert.deepEqual(after.errors,[]);
  assert.equal(after.xp,state.xp+(result==='You win'?40:0));
+ const stored=await p.evaluate(()=>JSON.parse(localStorage.getItem('ww.city.v1'))?.residents?.nardi?.[1]);
+ assert.deepEqual(stored,afterMove);
 }finally{await close()}
