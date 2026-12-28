@@ -41,6 +41,24 @@ function lamp(B,x,z){
  })
 }
 
+// On approach, the player sees the long sides before the entrance.
+// Flat lit glazing costs one quad per bay. Keep the sills in streamed cells.
+function sideBays(B,w,h,d,striped){
+ const bays=Math.max(3,Math.round(d/4)),n=Math.max(2,Math.round(h/4));
+ for(const side of [-1,1])B.at(side*w/2,0,-d/2,side*Math.PI/2,()=>{
+  for(let i=0;i<n;i++){
+   const y=(i+.5)*h/n;
+   B.box(0,y-h/n/2,.04,d,.18,.18,L.ashlar,striped?0x9b4434:cream);
+   for(let j=0;j<bays;j++){
+    const x=(j+.5)*d/bays-d/2;
+    B.quad([x-.74,y-1,.04],[x+.74,y-1,.04],[x+.74,y+1,.04],[x-.74,y+1,.04],L.window,0x788087,{uv:[0,0,1,0,1,1,0,1]});
+    B.with(1,()=>B.box(x,y-1.17,.09,1.83,.17,.32,L.ashlar,cream))
+   }
+  }
+  B.box(0,h-.25,.04,d+.25,.3,.32,L.ashlar,cream)
+ })
+}
+
 function parliament(B){
  const warm=0xe5c4a0;
  B.box(0,0,-19,109,23,38,L.ashlar,warm,{top:L.tin,topColor:roof});
@@ -126,6 +144,7 @@ export function buildLandmarks(G,B,C,mats,scene,data,uptown){
      B.box(0,-4,depth/2,w,4,depth,L.pavers,stone)
     }
    }
+   if(h)sideBays(B,w,h,d,id==='opera');
    if(id==='parliament')parliament(B);
    if(id==='station')station(B);
    if(id==='park')park(B);

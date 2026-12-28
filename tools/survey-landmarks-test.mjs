@@ -14,7 +14,12 @@ test('Royal Bath landmarks keep the asphalt and both shoulders clear',()=>{
   const pos=geometry.getAttribute('position');
   for(let i=0;i<pos.count;i++){
    const x=pos.getX(i),z=pos.getZ(i);
-   assert.ok(survey.distance(x,z)>14,'collider at '+x+' '+z)
+   const next=i%3===2?i-2:i+1;
+   const dx=pos.getX(next)-x,dz=pos.getZ(next)-z,n=Math.max(1,Math.ceil(Math.hypot(dx,dz)*2));
+   for(let s=0;s<n;s++){
+    const d=survey.distance(x+dx*s/n,z+dz*s/n);
+    assert.ok(d>14.25,'collider edge near road at '+x+' '+z)
+   }
   }
  }
 });
