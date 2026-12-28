@@ -1,5 +1,6 @@
 // In-mission HUD. Every setter is cached (see dom.js) so an unchanged frame touches no DOM.
 import{h,ka,text,cls,xf,op,clamp,rem}from'./dom.js';import{icon,ARCH}from'./ornament.js';
+import {createGuide} from './guide.js';
 import{createReticle}from'./reticle.js';import{createMarkers}from'./markers.js';import{createMap}from'./map.js';
 const SEG=5;
 export async function createHud(ctx,ui){
@@ -23,6 +24,7 @@ export async function createHud(ctx,ui){
  const olist=h('ul'),head=h('b',{},'Orders'),orders=h('div',{class:'orders-hud'},h('header',{},ka('დავალება'),head,h('kbd',{},'Tab')),olist);root.append(orders);const OB=[];let expand=false,oFresh=0,oSig='';
  // Prompt
  const pk=h('kbd'),pt=h('span'),pb=h('i'),prompt=h('div',{class:'prompt'},pk,pt,h('div',{class:'hold'},pb));root.append(prompt);let want=null,wantP=0,wantHold=false,pk0='',asked=null;
+ const guide=createGuide(ctx,root);
  const hint=h('div',{class:'lockhint'});root.append(hint);
  let u=16,rangeT=0,hurt=0,alarmOn=0,reinf=0,emptyT=0;const {bus}=ctx,eye=new ctx.THREE.Vector3(),dir=new ctx.THREE.Vector3();
  bus.on('player:damaged',e=>{hurt=clamp(.35+(e.amount||8)/40,.35,.9)});bus.on('weapon:empty',()=>{emptyT=.35});
@@ -44,10 +46,10 @@ export async function createHud(ctx,ui){
   if(b){rangeT-=dt;if(rangeT<=0){rangeT=.15;ctx.camera.getWorldPosition(eye);ctx.camera.getWorldDirection(dir);const r=ctx.physics.raycast(eye,dir,600);text(range,r?Math.round(r.distance)+' m':'– m');text(mag,'×'+(+(P.binocZoom||P.zoom||4)).toFixed(1).replace('.0',''))}}return b?1:s?2:0}
  const o={root,map,ask(t){asked=t||null},prompt(t,p,opt){want=t||null;wantP=p;wantHold=!!opt?.hold||p!=null},
   fit(){u=rem();reticle.fit();markers.fit(u);map.fit(u)},
-  reset(){reticle.reset();ringing.clear();alarmOn=reinf=hurt=0;expand=false;oSig='';map.toggle(false);want=null;cls(orders,'notes',ctx.mission?.notes);text(head,ctx.mission?.notes?'Notes':'Orders')},
+  reset(){guide.reset();reticle.reset();ringing.clear();alarmOn=reinf=hurt=0;expand=false;oSig='';map.toggle(false);want=null;cls(orders,'notes',ctx.mission?.notes);text(head,ctx.mission?.notes?'Notes':'Orders')},
   update(dt,rawDt){const on=ctx.state==='playing';cls(root,'on',on);if(!on){want=null;return}
    const P=ctx.player,W=ctx.weapons||{},I=ctx.input;if(I.pressed('map'))map.toggle();if(I.pressed('objectives')){expand=!expand;ctx.audio?.play?.('ui_page')}
-   const ov=optics(P,W,dt);cls(root,'optics',ov);cls(root,'mapped',map.open);cls(ui,'map-open',map.open);health(P);weapon(W,P,dt);objectives(dt);alert(dt);reticle.update(dt,ov);markers.update(expand,ov);map.update(rawDt);
+   const ov=optics(P,W,dt);cls(root,'optics',ov);cls(root,'mapped',map.open);cls(ui,'map-open',map.open);health(P);weapon(W,P,dt);objectives(dt);alert(dt);reticle.update(dt,ov);markers.update(expand,ov);map.update(rawDt);guide.update(dt,map.open||expand||W.aiming);
    const hp=clamp(P.health/(P.maxHealth||100),0,1),lo=clamp((.4-hp)/.4,0,1);op(vig,lo*(.72+.2*Math.sin(ctx.time*5)));hurt=Math.max(0,hurt-dt*1.8);op(flash,hurt);
    if(!want&&asked){want=asked;wantP=null;wantHold=false}
    if(want){if(pk0!==want){pk0=want;const m=/^\[([^\]]+)\]\s*(.*)$/.exec(want);text(pk,m?m[1]:'E');text(pt,m?m[2]:want)}cls(prompt,'holds',wantHold);xf(pb,`scaleX(${clamp(wantP||0,0,1).toFixed(2)})`)}cls(prompt,'on',!!want&&!map.open);want=null;

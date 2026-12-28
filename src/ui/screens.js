@@ -1,4 +1,5 @@
 // Full-screen states: loading, menu, missions (only when there is a choice), difficulty, settings, controls, credits, pause, papers, death, results.
+import {fieldGuide} from './guide.js';
 import{h,ka}from'./dom.js';import{QUALITIES}from'./settings.js';import{DIFFICULTY}from'../core/difficulty.js';import{lettering,facadeHead,poster,domesArt}from'./ornament.js';import{FLAGS}from'../story/results.js';import{visible,missionOf,textOf}from'../missions/index.js';
 const DIFF=[
  ['story','Story','ამბავი','Soldiers are slower to notice you and shoot worse. You recover quickly. For the walk, and the company.'],
@@ -55,7 +56,7 @@ export function createScreens(ctx,root,store,story){
      choice('Full screen','fullscreen',ON,store.fullscreen,v=>store.setFullscreen(v)),choice('Show frame rate','showFps')),
     h('section',{},h('h3',{},'Play and sound'),slider('Mouse sensitivity','sensitivity',.2,3,.05,v=>v.toFixed(2)),choice('Invert vertical look','invertY'),choice('Camera sway','headBob'),choice('Hold F in a struggle, no tapping','struggleHold'),...(ctx.world?.skis?[choice('Calm camera on skis','skiComfort'),choice('Skis follow the look','skiMouse')]:[]),
      slider('Volume','volume',0,1,.05,pc),slider('Music','musicVolume',0,1,.05,pc),choice('Subtitles','subtitles'))),(!!R()?.any||!!CP()?.latest())&&confirmBtn('Clear saved progress','წაშლა','Delete results and checkpoint? Press again',()=>{CP().clear(true);R().clear(true);show('settings')}),backBtn()))},
-  controls:()=>h('div',{class:'screen left'},facade('wide',heading('Controls','მართვა'),h('dl',{class:'controls scroll'},[...KEYS,...(ctx.world?.skis?SKI_KEYS:[]),...(window.desktop?[['Full screen','F11']]:[])].map(([a,k])=>h('div',{},h('dt',{},a),h('dd',{},kbd(k))))),backBtn())),
+  controls:()=>h('div',{class:'screen left'},facade('wide',heading('Controls','მართვა'),h('dl',{class:'controls scroll',tabindex:0},[...KEYS,...(ctx.world?.skis?SKI_KEYS:[]),...(window.desktop?[['Full screen','F11']]:[]),...(ctx.recorder?[['Record game','F8']]:[])].map(([a,k])=>h('div',{},h('dt',{},a),h('dd',{},kbd(k))))),backBtn())),
   credits:()=>{const cr=ctx.mats?.manifest?.credits,credited=Array.isArray(cr)?cr.filter(c=>typeof c==='string'&&c):[];return h('div',{class:'screen left'},facade('wide',heading('Credits','ავტორები'),h('div',{class:'prose scroll',tabindex:0},
     h('p',{},'The quarter is real. Streets, buildings and slopes come from open map data of Abanotubani and Narikala; the soldiers, the brigade and the story are invented.'),
     h('h3',{},'Map data'),h('p',{},'© OpenStreetMap contributors, Overture Maps Foundation. OpenStreetMap data is available under the Open Database License (ODbL).'),h('p',{},'Terrain: Mapzen / AWS Terrain Tiles.'),h('p',{},'Mountains of Gudauri: heights adjusted for the game, produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. The organisations in charge of the Copernicus programme by law or by delegation do not incur any liability for any use of the Copernicus WorldDEM-30.'),
@@ -66,8 +67,10 @@ export function createScreens(ctx,root,store,story){
     h('h3',{},'Software and type'),h('p',{},'three.js and three-mesh-bvh, MIT License.',window.desktop?' Electron, MIT License.':'',' Noto Sans and Noto Sans Georgian by the Noto Project Authors, SIL Open Font License 1.1.'),
     h('h3',{},'Made here'),h('p',{},(credited.length?'Models, sound effects, score, lettering, tilework and all other textures':'All models, textures, sound effects, score, lettering and tilework')+' are generated in code. Written, built and tested by a team of Claude agents.'),
     h('p',{class:'thanks'},ka('გაიხარეთ'),' Thank you for playing.')),backBtn()))},
+  guide:()=>h('div',{class:'screen left'},facade('ledger',heading('Field guide','გზამკვლევი'),choice('Show tips in play','guide'),fieldGuide(),backBtn())),
   pause:()=>{const papers=ctx.story?.collected?.length||0;return h('div',{class:'screen left'},facade('',heading('Paused','პაუზა'),h('nav',{class:'items','aria-label':'Pause menu'},
-    btn('Resume','გაგრძელება',resume,'primary'),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
+    btn('Resume','გაგრძელება',resume,'primary'),btn('Field guide','გზამკვლევი',()=>show('guide')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
+    ctx.recorder&&[btn(ctx.recorder.recording?'Stop recording':'Record game','F8',()=>ctx.recorder.toggle()),btn('Open recordings','ვიდეოები',()=>ctx.recorder.openFolder())],
     confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),confirmBtn('Quit to menu','მენიუ','Quit? Press again',toMenu),quitBtn('Quit to desktop')),h('div',{class:'domes',html:domesArt()})),
     h('aside',{class:'orders'},h('h3',{},'Orders'),h('ul',{},(ctx.story?.objectives||[]).filter(o=>o.state!=='hidden').map(o=>h('li',{class:o.state+(o.optional?' opt':'')},o.text,o.optional&&h('small',{},'Optional'))))))},
   papers:()=>h('div',{class:'screen left'},facade('wide',heading('Papers found','საბუთები'),h('div',{class:'papers scroll',tabindex:0},(ctx.story?.collected||[]).map(n=>typeof n==='string'?D().notes?.find(x=>x.id===n):n).filter(Boolean).map(n=>paper(n))),backBtn())),
@@ -84,6 +87,7 @@ export function createScreens(ctx,root,store,story){
  function show(n){timers.forEach(clearInterval);timers=[];root.classList.toggle('menu-open',!!n&&n!=='loading');cur?.remove();cur=null;name=n;if(!n){el.classList.remove('on');document.activeElement?.blur?.();return}
   if(BASE.has(n)){base=n;picked=null}cur=S[n]();cur.dataset.name=n;el.classList.add('on');el.append(cur);
   if(n!=='loading')(cur.querySelector('[data-focus]')||cur.querySelector('.primary')||cur.querySelector('button,input:not([type=radio]),input:checked'))?.focus({preventScroll:true})}
+ ctx.bus.on('recording',()=>{if(name==='pause')show('pause')});
  // F11 or Esc may change full screen while the settings are open.
  addEventListener('resize',()=>{const i=cur?.querySelector(`[name=set-fullscreen][value=${store.fullscreen}]`);if(i)i.checked=true});
  // Menus own the keyboard while open: the game's input layer must not swallow Tab or Space.

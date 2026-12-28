@@ -1,0 +1,90 @@
+// Original two-colour field sketches. Each sequence is drawn once on demand, never per frame.
+import {h,ka} from './dom.js';
+const ink='#201d1a',sea='#137177',red='#bd3929',paper='#f3e3c4';
+const path=(d,c=ink,w=2)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const shape=(d,c=ink)=>`<path d="${d}" fill="${c}"/>`;
+const dot=(x,y,r,c=ink)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}"/>`;
+const person=(x,s=1,c=ink)=>`<g transform="translate(${x} 54) scale(${s})">${dot(0,-29,4,c)+shape('M-6-29Q-6-39 5-32L7-29ZM-5-23H4L6-11H-6Z',c)+path('M-3-14L-6 0M3-14L6 0M-4-21L3-15L10-20M-4-12L15-23',c,3)}</g>`;
+const tag=x=>shape(`M${x-6} 4h12l-6 8Z`,red);
+const town=shape('M0 31L17 25 17 33H23V21L36 14 49 21V33H60Q70 19 81 33H84V21H96V60H0Z','#dcc9a7')+
+ path('M0 55H96M8 38H14M8 44H14M29 25V30M36 25V30M43 25V30M88 27V31','#bb9b75',2);
+const glass=(x=48)=>`<g transform="translate(${x} 30)">${path('M-30 0H-14M14 0H30M0-30V-16M0 16V30',red)+path('M-24 0a24 24 0 1 0 48 0a24 24 0 1 0-48 0',sea,3)}</g>`;
+const travel=path('M8 45Q47-18 82 48',red,2.4)+path('M73 43l9 5 1-10',red,2.4);
+const boom=shape('M18 54L32 47 14 23 40 36 45 6 56 32 81 14 66 40 87 38 70 54Z',red)+shape('M34 54L32 43 44 47 48 32 56 44 67 39 60 54Z',paper);
+const mine=shape('M28 51L34 42H62L68 51V55H28Z',ink)+path('M48 31V40',ink,4)+dot(48,29,3,red);
+const wall=shape('M0 18H29V55H0Z',sea)+path('M0 30H29M0 42H29M14 30V42',paper,1);
+const aid=shape('M24 19H72V51H24Z',sea)+path('M40 19V12H56V19',sea,4)+path('M48 26V44M39 35H57',paper,6);
+const steps=shape('M0 50H19V40H38V30H57V20H76V10H96V60H0Z',sea);
+const slope=shape('M0 12L96 48V60H0Z',paper)+path('M0 12L96 48',sea,3);
+const arrow=path('M32 12l28 10-4-9m4 9-10 5',red,3);
+const diagrams={
+ scout:[person(14,.45)+person(60,.55)+person(82,.45),person(48,.92)+glass(),person(48,1.1)+tag(48)],
+ rock:[person(72)+dot(22,28,8,red),travel+dot(48,14,5),person(59)+dot(86,51,4,red)+path('M79 41q-8 8 0 14M72 35q-12 12 0 20',red)],
+ sneak:[person(23,.7,sea)+person(78),person(48,.7,sea)+person(71),wall+person(18,.55,paper)+path('M36 51h43',ink,6)+dot(84,50,5)],
+ grenade:[dot(47,36,16)+path('M42 19v-6h13l13 18',ink,4)+dot(39,12,4,red),travel+dot(47,14,7),wall+boom],
+ trap:[mine+path('M24 17H72M48 7V24',red),mine+path('M8 44l8-7V20M88 44l-8-7V20',sea,3),boom],
+ aid:[wall+person(49,.72),aid,path('M21 19v24m13-24v24m13-24v24m13-24v24m13-24v24',sea,9)],
+ dark:[steps+person(15,.72),wall+person(15,.75,paper),shape('M20 36L96 8V60Z','#efba45')+person(15,.8)+person(78)],
+ skis:[slope+arrow,slope+path('M28 4l26 24M66 15L39 24',red,4),person(38)+path('M63 5v47M70 5v47',sea,4)]
+};
+// Labels under the three frames double as the text alternative to each drawing.
+const pages=[
+ ['scout','Binoculars & tagging','დაზვერვა','Tap B to raise or lower the glasses. Centre a guard until the mark appears, or left-click to tag at once.', ['B','Raise'],['Wheel','Zoom'],['Click','Tag']],
+ ['rock','Draw a guard away','ყურადღება','Aim past the guard. Release to throw a stone, then slip past while he checks the sound. Right-click to cancel.', ['Hold T','Aim'],['Release','Throw'],['C','Sneak']],
+ ['sneak','Quiet takedown','ჩუმად','Approach an isolated guard from behind. Even a heavy is vulnerable. Hold E over the body to move it out of sight.', ['C','Crouch'],['F','Take down'],['Hold E','Carry']],
+ ['grenade','Grenades','ყუმბარა','Hold G to see the arc. Q switches between available throwables. Release to throw, or press R to cancel.', ['Hold G','Aim'],['Release','Throw'],['C','Take cover']],
+ ['trap','Remote mines','ნაღმები','Aim at the ground. Q switches between a mine and a tripwire. Release X to set it, or R to cancel. Z fires all remote mines at once.', ['Hold X','Preview'],['Release','Place'],['Z','Detonate']],
+ ['aid','Bandages','დახმარება','Get behind cover before healing. Stay out of fire while you wrap the wound. Watch the kit count beside your health.', ['C','Duck'],['H','Bandage'],['Wait','Recover']],
+ ['dark','In the dark','სიბნელე','Move slowly through shade. The torch helps you see but its light can draw a guard. Tap L again to switch it off.', ['C','Crouch'],['W','Move'],['L','Torch']],
+ ['skis','On skis','თხილამურები','Steer with A and D. Hold S to slow down. Add A or D to brake hard. Stand still before taking off your skis.', ['W','Push'],['S','Brake'],['V','Skis off']]
+];
+function sketch(id,i){
+ return `<svg aria-hidden="true" viewBox="0 0 96 60"><rect width="96" height="60" fill="${paper}"/>${town+diagrams[id][i]}</svg>`;
+}
+function sheet([id,title,ge,body,...actions],small=false){
+ return h('article',{class:'field-sheet','data-topic':id},
+  h('header',{},h('b',{},title),small?h('small',{},'Esc / Field guide'):ka(ge)),
+  h('div',{class:'strip3'},actions.map(([key,action],i)=>h('div',{},
+   h('div',{html:sketch(id,i)}),h('kbd',{},key),h('span',{},action)))),
+  !small&&h('p',{},body));
+}
+export const fieldGuide=()=>h('div',{class:'field-book scroll',tabindex:0},pages.map(p=>sheet(p)));
+
+// Non-modal. Never stop time or take input. A cutscene, combat or a note can defer a card.
+const KEY='warm-water-guide-1';
+export function createGuide(ctx,root){
+ const box=h('aside',{class:'field-hint',hidden:true});root.append(box);
+ let seen=new Set(),current='',life=0,elapsed=0,cool=0,poll=0;
+ try{seen=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
+ function reset(){current='';life=elapsed=cool=poll=0;box.hidden=true}
+ function update(dt,covered){
+  if(ctx.settings.guide===false||covered||ctx.ai?.alert==='combat'||!dt||ctx.player.mode==='lift'){
+   box.hidden=true;return;
+  }
+  elapsed+=dt;cool-=dt;
+  if(current){
+   box.hidden=false;life-=dt;
+   if(life>0)return;
+   seen.add(current);
+   try{localStorage.setItem(KEY,JSON.stringify([...seen]))}catch{}
+   box.hidden=true;current='';cool=10;
+  }
+  if((poll-=dt)>0||elapsed<1.4)return;
+  poll=.24;
+  const p=ctx.player,w=ctx.weapons,armed=!p.unarmed;
+  const hints=[
+   ['skis',p.mode==='ski'],['scout',p.binoculars],['trap',p.placing],['rock',p.rockAim],
+   ['grenade',w.throwing],['aid',p.medkits>0&&p.health<p.maxHealth*.8],
+   ['dark',ctx.torch&&p.lit>=0&&p.lit<.45],
+   ['scout',cool<=0&&armed&&!ctx.world?.skis],
+   ['rock',cool<=0&&armed&&p.rocks>0&&!p.binoculars&&elapsed>16],
+   ['sneak',cool<=0&&armed&&p.crouched&&elapsed>22],
+   ['grenade',cool<=0&&armed&&w.grenades>0&&elapsed>38],
+   ['trap',cool<=0&&armed&&p.mines>0&&elapsed>55]
+  ];
+  const next=hints.find(([id,on])=>on&&!seen.has(id));
+  if(!next)return;
+  current=next[0];life=8;box.replaceChildren(sheet(pages.find(p=>p[0]===current),true));box.hidden=false;
+ }
+ return {reset,update};
+}

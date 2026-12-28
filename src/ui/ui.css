@@ -199,3 +199,23 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .results .items .item{min-width:0}
 .results .items .primary{border-color:var(--saffron);color:var(--saffron)}
 .results .items .primary:is(:hover,:focus-visible){color:var(--paper)}
+[data-name=pause] .items{flex:0 1 auto;overflow:auto;padding:.3rem;scrollbar-color:#6c5a4c transparent;margin-top:0}
+[data-name=pause] .domes{display:none}
+[data-name=pause] .item{min-height:2.65rem}
+[data-name=pause] .item .en{font-size:1.18rem}
+[data-name=guide]{background:rgba(21,17,15,.65)!important}
+.field-book{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;padding:.2rem .5rem 1rem 0}
+.field-sheet{background:#251f1a;color:var(--paper);border-top:.16rem solid var(--turq);padding:.75rem 1rem .95rem;text-shadow:none}
+.field-sheet header{display:flex;justify-content:space-between;align-items:center;gap:.45rem;margin-bottom:.65em}
+.field-sheet header b{font-size:1.12em}
+.field-sheet header .ka,.field-sheet header small{color:var(--turq)}
+.field-sheet .strip3{display:grid;grid-template-columns:repeat(3,1fr);gap:.55em;text-align:center}
+.field-sheet svg{display:block;width:100%}
+.field-sheet .strip3 span{display:block;margin-top:.28em;font-weight:600;font-size:.9em}
+#ui .field-sheet kbd{margin-top:.68em;background:var(--saffron);box-shadow:0 .14em 0 #b06924;font-size:.88em}
+.field-sheet p{border-top:1px solid #57493b;margin-top:.8rem;padding-top:.65rem;color:var(--dim);font-size:.95em;line-height:1.48}
+.field-hint{position:absolute;top:5.6rem;right:1.6rem;width:min(22rem,33vw);font-size:.95rem;box-shadow:0 .25rem 1.5rem #08040355;animation:slide .25s ease-out}
+.field-hint .field-sheet{background:rgba(21,17,15,.93);padding:.65em .85em}
+#ui:has(.note.on,.toasts .toast:not(.out)) .field-hint{visibility:hidden}
+@media(max-width:900px){.field-book{grid-template-columns:1fr}.field-hint{font-size:.84rem;width:35vw}.field-sheet header small{display:none}}
+@media(max-height:780px){[data-name=pause] .head,.results .head{height:3rem}.results .heading{margin-bottom:.4rem}.results .stats>div{padding:.25rem 0}.results .items{margin-top:.5rem}.results .rank .seal{height:7rem;width:7rem}}
