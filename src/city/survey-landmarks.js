@@ -9,7 +9,7 @@ import {archBay} from '../world/arch.js';
 const stone=0xf3dbb6,cream=0xffebc6,rose=0xe3b39d,roof=0x476367,iron=0x37424b;
 export const sites={
  freedom:[-780.51,-582.49,0],
- cityHall:[-777,-520,Math.PI-.055],
+ cityHall:[-776,-521.5,Math.PI+.052],
  parliament:[-1025,-977,2.0533],
  opera:[-1240,-1413,-.8304],
  park:[-1885,-2259,.2508],
@@ -110,7 +110,7 @@ export function buildLandmarks(G,B,C,mats,scene,data,uptown){
  const [x,z]=sites.freedom,y=roadHeight(x,z);
  liberty(B,C,y,x,z);
  B.cyl(x,y-.3,z,5.32,.3,32,L.grass,0xa1b661);
- for(const [id,w,h,d] of [['cityHall',28,7,17],['opera',39.2,15,41],['parliament',109,23,38],['station',17,9,16],['park',65,0,40]]){
+ for(const [id,w,h,d] of [['cityHall',42,7,17],['opera',39.2,15,41],['parliament',109,23,38],['station',17,9,16],['park',65,0,40]]){
   const [a,b,angle]=sites[id],cs=Math.cos(angle),sn=Math.sin(angle);
   const grade=roadHeight(a,b);
   const lift=id==='park'?.16:id==='parliament'?1.3:.5;
@@ -129,7 +129,16 @@ export function buildLandmarks(G,B,C,mats,scene,data,uptown){
    if(id==='parliament')parliament(B);
    if(id==='station')station(B);
    if(id==='park')park(B);
-   if(id==='cityHall')B.box(0,0,-d/2,w,h,d,L.plaster,rose,{top:L.tin,topColor:roof});
+   if(id==='cityHall'){
+    B.box(0,0,-d/2,w,h,d,L.plaster,rose,{top:L.tin,topColor:roof});
+    for(const side of [-1,1]){
+     B.at(side*17.25,0,0,0,()=>{
+      for(const level of [0,3.3])arcade(B,3,2.5,3.28,level,rose,.34);
+      for(const y of [0,3.22,6.5])B.box(0,y,.29,7.5,.21,.73,L.ashlar,cream);
+      B.box(side*3.6,0,.36,.38,7.24,.42,L.ashlar,cream)
+     })
+    }
+   }
    if(id==='opera'){
     B.box(0,0,-d/2,w,h,d,L.ashlar,0xe6b858,{top:L.tin,topColor:roof});
     B.box(0,h,-d*.55,w*.82,6,d*.6,L.ashlar,0xce9552);
