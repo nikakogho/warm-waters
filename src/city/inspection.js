@@ -1,0 +1,106 @@
+// At the staffed approaches, a marked van or recognised plate needs papers.
+// Public traffic and pedestrians do not attract this kind of inspection.
+import {Vector3} from 'three';
+
+// Road centre, half-width and sign of the two pavement positions. The two
+// sentries exchange observation and walking duty without crossing traffic.
+const approaches=[
+ ['camera',-300,-353],
+ ['parliament',-300,-407],
+ ['park',-300,-517],
+ ['hill',-405,-309]
+].map(([post,x,z])=>({post,x,z,dx:0,dz:1}));
+export function installInspection(g,submit){
+ const {player:p,bus,ai,physics}=g;
+ const from=new Vector3(),to=new Vector3();
+ const passes=new Map();
+ let stop=null,t=0,poll=0,text='';
+ const announced=new Set();
+ const emit=(stage,check)=>bus.emit('city:inspection',{stage,observer:check.e.id,car:check.car.id,post:check.post});
+ function finish(stage){
+  const check=stop;stop=null;text='';
+  if(check)emit(stage,check)
+ }
+ function visible(e,pos){
+  from.copy(e.pos);from.y+=1.6;
+  to.copy(pos);to.y+=.65;
+  return Math.abs(to.y-from.y)<3&&physics.lineOfSight(from,to)
+ }
+ const ready=e=>e?.alive&&e.streetPost&&!e.held&&!e.asleep&&!e.disarmed&&e.state==='post';
+ function inspect(car,pos,dt){
+  const {e,x,z,dx,dz,side,key,started}=stop;
+  // Keep his gaze trained on the driver until the order expires. A player
+  // can turn back, break sight, or take the opportunity to leave on foot.
+  if(!ready(e)||Math.abs((pos.x-x)*dz-(pos.z-z)*dx)>10||!visible(e,pos)){finish('lost');return}
+  const ahead=((pos.x-x)*dx+(pos.z-z)*dz)*side;
+  if(ahead>35){finish('withdrawn');return}
+  e.turnYaw=Math.atan2(e.pos.x-pos.x,e.pos.z-pos.z);e.turnT=.55;
+  const speed=Math.abs(car.body.speed);
+  if(ahead< -5&&t-started>=1.6){
+   finish('refused');
+   submit(pos,37,true);
+   ai.challengePost?.(e.id,pos);
+   g.ui?.toast?.('Checkpoint reported your plate','warn');
+   return
+  }
+  if(ahead>=-5&&ahead<=19&&speed<.55){
+   stop.wait+=dt;
+   const left=stop.duration-stop.wait;
+   if(left<=0){
+    passes.set(key,t+120);
+    e.actor?.play?.('salute');
+    g.ui?.toast?.(stop.listed?'Your name is on the delivery list. Go.':'Transit permit checked. Move on.','good');
+    finish('cleared');return
+   }
+   text='Checking papers  ·  Hold still  '+Math.ceil(left)+' s'
+  }else{
+   stop.wait=0;
+   text=ahead>19?'Inspection ahead  ·  Slow down':ahead< -5?'Checkpoint  ·  Back up':'Stop for inspection  ·  Space'
+  }
+ }
+ function update(dt,tracked,wanted){
+  t+=dt;poll+=dt;
+  const car=g.vehicles?.mine;
+  if(wanted||!p.alive||!car||!car.body||stop&&stop.car!==car){
+   if(stop)finish('cancelled');
+   poll=0;return ''
+  }
+  if(poll<.2)return text;
+  const elapsed=Math.min(.4,poll);poll=0;
+  const pos=car.body.pos;
+  if(stop){inspect(car,pos,elapsed);return text}
+  if(!pos||(car.id!=='east-transport'&&car.id!==tracked))return '';
+  for(const {post,x,z,dx,dz} of g.city?.posts?.approaches||approaches){
+   const along=(pos.x-x)*dx+(pos.z-z)*dz;
+   if(Math.abs((pos.x-x)*dz-(pos.z-z)*dx)>8||Math.abs(along)>31)continue;
+   const side=Math.sign(along);
+   if(!car.body.vel||(car.body.vel.x*dx+car.body.vel.z*dz)*side>-.5)continue;
+   const key=post+':'+car.id;
+   if((passes.get(key)||0)>t)continue;
+   const e=ai.enemies.find(q=>ready(q)&&(q.id==='post-'+post||q.id==='post-'+post+'-foot')&&Math.hypot(q.pos.x-x,q.pos.z-z)<20);
+   if(!e||!visible(e,pos))continue;
+   // A short grace period starts before the stop line. Give the driver
+   // no retroactive penalty for appearing next to the guard on load.
+   if(Math.abs(along)<13)continue;
+   const listed=(g.city?.progression?.rep||0)>=25&&car.id!==tracked;
+   stop={e,x,z,dx,dz,side,key,post,car,listed,started:t,wait:0,duration:listed?1.5:3};
+   e.actor?.play?.('point');
+   emit('ordered',stop);
+   if(!announced.has(post)){
+    announced.add(post);g.ui?.toast?.('Checkpoint  ·  Stop beside the guard or turn back','warn')
+   }
+   inspect(car,pos,0);return text
+  }
+  return ''
+ }
+ bus.on('reset',()=>{finish('cancelled');poll=0});
+ return {update,get active(){return !!stop},get message(){return text},
+  snapshot:()=>[...passes].filter(([,until])=>until>t).map(([key,until])=>[key,until-t]),
+  restore(saved){
+   finish('cancelled');passes.clear();t=poll=0;
+   if(Array.isArray(saved))for(const item of saved.slice(0,32)){
+    if(Array.isArray(item)&&typeof item[0]==='string'&&Number.isFinite(item[1])&&item[1]>0)
+     passes.set(item[0],Math.min(120,item[1]))
+   }
+  }}
+}

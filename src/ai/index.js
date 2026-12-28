@@ -75,6 +75,15 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    e.streetPost=true;
    return e
   },
+  rotatePost(e,patrol){
+   if(!e.streetPost||!e.alive||e.chat||e.held||e.turnT>0||e.awareness>.15||
+    (e.state!=='patrol'&&e.state!=='post'))return false;
+   const route=patrol.map(q=>A.paths.snap(q,new Vector3(),2));
+   if(route.some(q=>!q))return false;
+   e.route=route;e.ri=0;e.moving=false;
+   goHome(A,e);
+   return true
+  },
   challengePost(id,pos){
    const witness=A.enemies.find(e=>e.id===id&&e.alive&&e.streetPost);
    if(!witness||!pos)return;
@@ -99,7 +108,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    // The broad avenue has long sightlines. Use its two lateral streets
    // before sampling other approaches, so teams can round the actual corner.
    const approaches=[];
-   if(Math.abs(report.x+300)<50&&report.z< -300){
+   if(!ctx.world.uptown?.survey&&Math.abs(report.x+300)<50&&report.z< -300){
     for(const z of [-367,-463])for(const x of [-335,-265])
      if(Math.hypot(report.x-x,report.z-z)<65)approaches.push([x,z])
    }
@@ -109,7 +118,9 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    }
    for(const [x,z] of approaches){
     const a=Math.atan2(z-report.z,x-report.x);
-    if(x<-480||x>108||z<-560||z>154)continue;
+    if(ctx.world.uptown?.survey){
+     if(!ctx.nav?.b?.containsPoint(new Vector3(x,report.y,z)))continue
+    }else if(x<-480||x>108||z<-560||z>154)continue;
     const origin=new Vector3(x,ctx.world.groundAt(x,z),z);
     const points=[-1,1].map(i=>A.paths.snap(origin.clone().add(new Vector3(Math.sin(a)*1.4*i,0,-Math.cos(a)*1.4*i)),new Vector3(),3));
     if(points.some(q=>!q||Math.abs(q.y-origin.y)>2||q.distanceToSquared(eye)<24**2||

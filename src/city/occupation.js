@@ -1,11 +1,17 @@
 // The watch desk only receives confirmed reports. Heat lives through a district
 // crossing, while a cooling search stays centred on the last reported position.
 import {Vector3} from 'three';
+import {installInspection} from './inspection.js';
 const bands=['Quiet','Notice','Search','Pursuit','Manhunt','Lockdown'];
 const districts=['baths','stairs','liberty','rustaveli','vera','mast'];
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
-export function districtAt({x,z}){
+export function districtAt({x,z},survey=false){
  if(z>=-180)return x< -205?'stairs':'baths';
+ if(survey){
+  if(x< -1050&&z> -940)return 'mast';
+  if(z> -400)return 'stairs';
+  return z< -1710?'vera':z< -755?'rustaveli':'liberty'
+ }
  if(x< -408)return 'mast';
  return z< -460?'vera':z< -310?'rustaveli':'liberty'
 }
@@ -26,14 +32,15 @@ function display(){
 }
 export function installOccupation(g){
  const {player:p,bus,ai}=g,show=display(),report=new Vector3(),eye=new Vector3();
+ const survey=!!g.world.uptown?.survey;
  const pressure=Object.fromEntries(districts.map(k=>[k,0]));
- let points=0,time=0,last=-60,check=0,hit=-60,seen=-60,tracked='',plateTime=0,cameraOff=false;
+ let points=0,time=0,last=-60,check=0,hit=-60,seen=-60,tracked='',plateTime=0,cameraOff=survey;
  let dispatch=0,waves=0,next=0,previous=0,readAt=-60;
  const level=()=>Math.ceil(points/20);
  const influence=id=>clamp(Number(g.city?.progression?.influence?.[id])||0,0,100);
  function file(pos,amount,identified=false){
   if(!pos||g.state!=='playing'||!p.alive)return;
-  const id=districtAt(pos),newIncident=time-last>=6;
+  const id=districtAt(pos,survey),newIncident=time-last>=6;
   if(newIncident)pressure[id]=Math.min(3,pressure[id]+1);
   points=clamp(points+(amount+(newIncident?(pressure[id]-1)*3:0))*(1-influence(id)*.002),0,100);
   report.copy(pos);last=time;
@@ -41,6 +48,8 @@ export function installOccupation(g){
    tracked=g.vehicles.mine.id;plateTime=120
   }
  }
+ const inspection=installInspection(g,file);
+ let inspectionText='';
  bus.on('state',({state})=>{if(state!=='playing')show(0)});
  bus.on('ai:sighting',({target})=>{
   if(!Array.isArray(target))return;
@@ -72,7 +81,7 @@ export function installOccupation(g){
  });
  bus.on('vehicle:destroyed',({id})=>{if(id===tracked){tracked='';plateTime=0}});
  bus.on('outpost:cleared',()=>{
-  if(g.mission.id==='baths'&&districtAt(report)==='baths')points=0
+  if(g.mission.id==='baths'&&districtAt(report,survey)==='baths')points=0
  });
  // Street troops tolerate passers-by, unlike mission garrisons. First find a
  // witness who can see the weapon at chest height. No report on a timer alone.
@@ -132,8 +141,13 @@ export function installOccupation(g){
   time+=dt;
   if(tracked&&(plateTime-=dt)<=0)tracked='';
   if((check-=dt)<=0){check=.25;watch()}
+  const order=inspection.update(dt,tracked,points>0);
+  if(order||inspectionText){
+   inspectionText=order;
+   if(!points&&!previous&&!challenged){show(0,order);return}
+  }
   if(!points&&!previous&&!challenged)return
-  const district=districtAt(report),car=g.vehicles?.mine?.id;
+  const district=districtAt(report,survey),car=g.vehicles?.mine?.id;
   const hidden=!!p.hidden||p.crouched&&p.speed<.35&&!car;
   const far=p.pos.distanceToSquared(report)>80**2;
   const cold=time-last>3;
@@ -161,14 +175,15 @@ export function installOccupation(g){
   if(challenged&&time-reported>6&&time-since<2){show(0,'[0] Holster now');return}
   show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):time-seen<3?'Spotted':'Reported')
  }
- return {update,get heat(){return level()},get wanted(){return points>0},
-  snapshot:()=>({pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
+ return {update,inspection,get heat(){return level()},get wanted(){return points>0},
+  snapshot:()=>({passes:inspection.snapshot(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
   restore(s){
+   inspection.restore(s?.passes);inspectionText='';
    // Campaign checkpoints are only issued when a search has ended.
    points=time=check=previous=next=waves=0;last=seen=hit=readAt=reported=-60;challenged='';aimReport=false;
    for(const k of districts)pressure[k]=clamp(Number(s?.pressure?.[k])||0,0,3);
    tracked=typeof s?.tracked==='string'?s.tracked:'';
-   plateTime=clamp(Number(s?.plateTime)||0,0,120);cameraOff=!!s?.cameraOff;
+   plateTime=clamp(Number(s?.plateTime)||0,0,120);cameraOff=survey||!!s?.cameraOff;
    dispatch=clamp(Math.floor(Number(s?.dispatch)||0),0,3);show(0)
   }}
 }

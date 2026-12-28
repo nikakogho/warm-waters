@@ -1,3 +1,4 @@
+import {surveyPosts} from './survey-posts.js';
 import {Vector3} from 'three';
 
 // Posts stay on the shoulders. A patrol visits the second point, then comes
@@ -14,12 +15,17 @@ export const stations=[
  ['hill',-411,-309,-1.6],
  ['hill-foot',-399,-317,Math.PI,-399,-267]
 ];
+// Duty alternates after dark. Patrols each walk their own pavement, never
+// teleport across a busy road or abandon an investigation to change shifts.
+const relief=[[-353,-280],[-292,-324],[-308,-382],[-308,-485],[-411,-276]];
 export function installPosts(g){
  const {ai,bus,world,player}=g;
  const point=(x,z)=>new Vector3(x,world.groundAt(x,z),z);
- const roster=stations.map(([name,x,z,yaw,u,v])=>{
+ const survey=world.uptown?.survey?surveyPosts(world.uptown.roads):null;
+ const roster=(survey?.stations||stations).map(([name,x,z,yaw,u,v],i)=>{
   const pos=point(x,z);
-  return {id:'post-'+name,pos,yaw,type:'rifleman',patrol:u?[point(u,v),pos]:[]}
+  const beat=[u?point(u,v):point(...relief[i/2]),pos];
+  return {id:'post-'+name,pos,yaw,type:'rifleman',patrol:i%2?beat:[],relief:i%2?[]:beat}
  });
  // Campaign saves and district handovers reset the garrison. Keep a separate
  // roll here so these soldiers never enter a story checkpoint or respawn as
@@ -38,10 +44,25 @@ export function installPosts(g){
  bus.on('reset',reset);
  bus.on('city:brandish',({observer,pos})=>ai.challengePost(observer,pos));
  bus.on('enemy:killed',({enemy})=>{if(enemy?.streetPost)g.city.requestSave?.()});
+ function rotate(){
+  const hour=g.city.weather?.hour;
+  if(!Number.isFinite(hour)||g.city.occupation?.wanted||g.city.occupation?.inspection?.active)return;
+  for(const [i,s] of roster.entries()){
+   const e=placed.get(s.id);
+   if(!e?.alive)continue;
+   const offset=Math.floor(i/2)*.2;
+   const night=hour>=19+offset||hour<5+offset;
+   if(night===!!e.nightWatch)continue;
+   if(ai.rotatePost(e,night?s.relief:s.patrol)){
+    e.nightWatch=night;
+    bus.emit('city:shift',{id:e.id,night})
+   }
+  }
+ }
  function update(dt){
-  if(!pending.length||dt<=0||(timer-=dt)>0)return;
+  if(dt<=0||(timer-=dt)>0)return;
   timer=1;
-  pending=pending.filter(entry=>{
+  if(pending.length)pending=pending.filter(entry=>{
    const {s}=entry,d=player.pos.distanceTo(s.pos);
    // An old save can load in a previously unguarded location. Do not create
    // a soldier beside the player or pop one in as they walk away.
@@ -54,7 +75,8 @@ export function installPosts(g){
    if(Number.isFinite(q?.hp)&&q.hp>0)e.health=Math.min(e.maxHealth,q.hp);
    if(q?.tagged){e.tagged=true;player.tagged.push(e);e.actor.highlight?.(true)}
    return false
-  })
+  });
+  rotate()
  }
- return {update,snapshot,restore(s){placed.clear();saved=s?.men||{};reset()}}
+ return {update,snapshot,approaches:survey?.approaches,restore(s){placed.clear();saved=s?.men||{};reset()}}
 }
