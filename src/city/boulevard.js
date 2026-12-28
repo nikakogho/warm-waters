@@ -1,3 +1,4 @@
+import {cityHall,operaFront} from './streetscape.js';
 // Compressed Rustaveli. Local +Z faces the avenue. All meshes share the town's atlas.
 import {L} from '../world/textures.js';
 import {archBay} from '../world/arch.js';
@@ -42,6 +43,7 @@ function liberty(B,C,y){
 
 export function buildBoulevard(G,B,C,mats,scene,ground){
  liberty(B,C,ground(-300,-286));
+ cityHall(B,ground(-288,-221));
  function block(x,z,w,depth,h,n,col,style='town'){
   const side=x<-300?1:-1,y=ground(x,z),opera=style==='opera',parl=style==='parliament',pitch=w/n;
   C.box('stone',x-side*(depth-1)/2,y-.2,z,depth+1,h+.2,w);
@@ -72,52 +74,29 @@ export function buildBoulevard(G,B,C,mats,scene,ground){
      for(const s of [-1,1])B.box(s*(width/2-.32),0,f+.025,.48,h,.25,L.ashlar,trim);
     })
    }
-   const floor=parl?h-2:opera?7.7:5.45;
+   if(opera)return operaFront(B);
+   const floor=parl?h-2:5.45;
    band(floor,.58);
    for(let i=0;i<n;i++){
     const a=i*pitch-w/2,b=a+pitch,p=(a+b)/2;
-    archBay(B,(u,v,d)=>[u,v,1+d],a,b,0,floor,{w:pitch*.71,spring:floor-pitch*(opera?.72:.52)-.25,k:opera?1.62:1,d:.91,lay:L.ashlar,col,trim:L.ashlar,trimCol:trim,back:i===n>>1?L.door:L.window,backCol:0xa28e78,tw:opera?.25:.14});
-    for(let j=0;j<(parl?0:opera?1:Math.round((h-floor-1)/3.8));j++){
+    archBay(B,(u,v,d)=>[u,v,1+d],a,b,0,floor,{w:pitch*.71,spring:floor-pitch*.52-.25,k:1,d:.91,lay:L.ashlar,col,trim:L.ashlar,trimCol:trim,back:i===n>>1?L.door:L.window,backCol:0xa28e78,tw:.14});
+    for(let j=0;j<(parl?0:Math.round((h-floor-1)/3.8));j++){
      const v=floor+.72+j*3.8;
-     if(opera){
-      for(const s of [-1,1])archBay(B,(u,y,d)=>[u,y,d+.6],p+(s-1)*pitch/4,p+(s+1)*pitch/4,v,v+5.6,{w:pitch*.35,spring:v+2.9,k:1.67,d:.5,col,lay:L.ashlar,trim:L.ashlar,trimCol:dark});
-     }else{
       B.box(p,v,.04,1.73,2.45,.1,L.window,0xabb8b8,{uvw:true});
       B.with(1,()=>{
        B.box(p,v-.14,.16,2.18,.15,.42,L.ashlar,cream);
        B.box(p,v+2.48,.16,2.11,.21,.35,L.ashlar,cream);
        for(const s of [-1,1])B.box(p+s*.91,v,.12,.16,2.48,.22,L.ashlar,cream);
       });
-     }
     }
     if(parl){
      B.box(p,0,.18,.16,10,.19,L.metal,cream);
      for(const v of [2.9,5.8,8.7])B.box(p,v,.21,pitch*.72,.16,.2,L.metal,cream);
     }
    }
-   if(opera){
-    for(const s of [-1,1]){
-     const u=s*(w/2-2.15);
-     B.box(u,0,-1.66,4.3,h+2.3,5.6,L.ashlar,col);
-     for(let j=0;j<18;j++)B.box(u,.48+j*.95,-1.66,4.37,.28,5.71,L.ashlar,dark);
-     B.lathe(u,h+2.28,-1.66,[[2.32,0],[2.12,.44],[1.96,1.45],[1.35,2.3],[.19,3.12],[0,4.2]],16,L.tin,slate);
-     B.box(u,4,1.24,1.5,5.4,.18,L.window,0x9c8369,{uvw:true});
-    }
-    for(let i=0;i<32;i++)B.box((i+.5)*w/32-w/2,h+.21,.17,.62,.63,.73,L.ashlar,col);
-   }
-   if(style==='clock'){
-    B.box(0,h,-4.7,7.6,6.7,7.6,L.ashlar,col);
-    B.lathe(0,h+6.7,-4.7,[[5.8,0],[2.08,4.9],[1.2,5.12],[0,8.7]],4,L.tin,slate,{a0:Math.PI/4,a1:Math.PI*2.25,smooth:false});
-    for(let i=0;i<4;i++)B.at(0,h+3.33,-4.7,Math.PI*.5*i,()=>{
-     const v=a=>[2.01*Math.cos(a),2.01*Math.sin(a),3.82];
-     for(let j=0;j<24;j++)B.tri([0,0,3.82],v(j*Math.PI/12),v((j+1)*Math.PI/12),L.paint,0xfff4d6);
-     B.beam([0,0,3.88],[1.2,1.1,3.88],.12,.12,L.metal,dark);
-     B.beam([0,0,3.88],[-.89,.49,3.88],.13,.13,L.metal,dark);
-    });
-   }
   });
  }
- block(-326,-258,35,22,14,9,0xe1a680,'clock');
+ block(-326,-258,35,22,14,9,0xe1a680);
  block(-274,-258,35,25,18,9,0xf0d2ba);
  block(-326,-330,53,29,18,13,0xcfaa87);
  block(-274,-330,53,21,14,13,0xf1daa6);
