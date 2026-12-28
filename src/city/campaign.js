@@ -1,3 +1,4 @@
+import {installSystems} from './systems.js';
 import {installHome} from './home.js';
 import {installJobs} from './jobs.js';
 import {installLife} from './life.js';
@@ -35,12 +36,13 @@ export function installCity(g){
   for(const id of prior.freed)w.openCage(id);
   for(const id of prior.cut)w.setAlarmDisabled(id);
  }
+ const busy=()=>life.alerted||g.city?.occupation?.wanted||g.city?.funicular?.active||g.metro?.active;
  function save(){
-  if(!started||g.metro?.active||life.alerted||!cp.quiet(true))return false;
+  if(!started||busy()||!cp.quiet(true))return false;
   try{
    const checkpoint=cp.snapshot('district transfer');
    if(!cp.valid(checkpoint))return false;
-   const data={mission:g.mission.id,difficulty:g.difficultyId,checkpoint,prior,home:home.snapshot(),jobs:jobs.snapshot(),life:life.snapshot(),time:Date.now()};
+   const data={...systems.snapshot(),mission:g.mission.id,difficulty:g.difficultyId,checkpoint,prior,home:home.snapshot(),jobs:jobs.snapshot(),life:life.snapshot(),time:Date.now()};
    localStorage.setItem(KEY,JSON.stringify(data));
    pending=false;countdown=45;return true
   }catch(e){console.warn('Campaign save',e);return false}
@@ -53,14 +55,14 @@ export function installCity(g){
   }
   const data=fresh?null:read(),s=data?.checkpoint;
   const resume=s&&s.mission===g.mission.id&&cp.valid(s);
-  if(resume){prior=data.prior;home.restore(data.home);jobs.restore(data.jobs);life.restore(data.life)}
+  if(resume){prior=data.prior;home.restore(data.home);jobs.restore(data.jobs);life.restore(data.life);systems.restore(data)}
   g.startMission(q.get('diff')||'rebel',{skipIntro:true,from:resume?s:null});
   liberated();
   if(!q.has('hold'))g.setState('paused');
   if(s&&!resume)g.ui.toast?.('Campaign save unavailable. Restarting chapter.','warn')
  }
  function beginStairs(){
-  if(g.mission.id!=='baths'||!g.story.roaming||dist(meetup)>3.5||p.mode!=='walk'||!p.grounded||life.alerted||g.ai.alert!=='calm')return false;
+  if(g.mission.id!=='baths'||!g.story.roaming||dist(meetup)>3.5||p.mode!=='walk'||!p.grounded||busy()||g.ai.alert!=='calm')return false;
   const s=cp.snapshot('district transfer'),pos=p.pos.clone();
   prior={freed:s.story.freed,cut:s.alarmsCut};
   // Leave the courier at the rendezvous until the player has walked away.
@@ -77,15 +79,25 @@ export function installCity(g){
   g.ui.toast?.(g.mission.id==='baths'?'Quarter liberated · Meet the resistance in Betlemi':'The lines are open · Sololaki','good')
  }
  function target(){
+  const side=g.city.activities?.target(),story=g.city.chapters?.target();
+  const extra=side?.prompt?side:story?.prompt?story:null;
+  if(extra)return extra;
+  const pin=g.city.pin;
+  if(pin&&dist(pin)<3)g.city.pin=null;
+  if(g.city.pin)return pin;
+  if(side)return side;
   if(!g.story.roaming)return null;
-  if(g.mission.id==='baths')return dist(meetup)<=3.5?{...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':life.alerted||g.ai.alert!=='calm'?'Lose your pursuers':'[E]  Meet the resistance · The Stairs'}:meetup;
-  return jobs.target()||home.target()
+  if(g.mission.id==='baths')return dist(meetup)<=3.5?{...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':busy()||g.ai.alert!=='calm'?'Lose your pursuers':'[E]  Meet the resistance · The Stairs'}:meetup;
+  const local=jobs.target()||home.target();
+  return local?.prompt?local:story||local
  }
  function update(dt){
   show(target());
   if(g.state!=='playing'||dt<=0)return;
   started=true;
   life.update(dt);
+  systems.update(dt);
+  if(g.state!=='playing'||g.city.funicular?.active)return;
   if(g.story.roaming&&g.mission.id==='stairs'){
    jobs.update(dt);
    if(!jobs.target())home.update(dt)
@@ -107,7 +119,10 @@ export function installCity(g){
   if((countdown-=dt)<=0&&!save())countdown=pending?1:5
  }
  g.city={jobs,life,home,start,complete,beginStairs,save,update,target};
- g.canTravel=()=>!life.alerted&&cp.quiet(true);
+ g.canTravel=()=>!busy()&&cp.quiet(true);
+ const systems=installSystems(g);
+ g.city.requestSave=()=>{pending=true;countdown=.35};
+ for(const event of ['city:home','city:relay','city:convoyDown','city:purchase','city:reward','city:activity'])g.bus.on(event,g.city.requestSave);
  g.bus.on('checkpoint',()=>{pending=true;countdown=.05});
  g.bus.on('state',({state})=>{if(state==='paused')save()});
  addEventListener('pagehide',()=>{if(!g.city.reloading)save()})
