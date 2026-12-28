@@ -30,16 +30,17 @@ test('pins project onto a road segment and work on either side of a fork',()=>{
  assert.deepEqual(surveyRoute(roads,{x:3,z:2},{x:7,z:-1}),[{x:3,z:0},{x:7,z:0}]);
  assert.equal(distance(surveyRoute(roads,{x:10,z:-7},{x:17,z:2})),14)
 });
-test('survey index includes active stops and local services but omits legacy rail stops',()=>{
+test('each layout indexes its installed funicular alongside local services',()=>{
  const city={surveyStops:[marker('betlemi'),marker('liberty')],chapters:{locations:[marker('vera')]},
   shops:{locations:[marker('rustaveli')]},activities:{locations:[marker('funicular')]},
-  funicular:{locations:[{x:-431,z:-449,label:'old'}]}};
+  funicular:{locations:[{...marker('funicular'),label:'Mtatsminda · Funicular'}]}};
  const g={city,world:{uptown:{survey:true}},story:{roaming:false}};
- assert.deepEqual(destinations(g).map(q=>q.label),['betlemi','liberty','vera','rustaveli','funicular']);
+ assert.deepEqual(destinations(g).map(q=>q.label),['betlemi','liberty','vera','rustaveli','funicular','Mtatsminda · Funicular']);
  g.story.roaming=true;g.mission={id:'stairs'};
  city.jobs={target:()=>({label:'Relay cabinet',x:-799,z:-570})};
  assert.ok(destinations(g).some(p=>p.kind==='Resistance'&&p.label==='Relay cabinet'));
  g.story.roaming=false;g.world.uptown.survey=false;
+ city.funicular={locations:[{x:-431,z:-449,label:'old'}]};
  assert.deepEqual(destinations(g).map(q=>q.label),['vera','rustaveli','funicular','old'])
 });
 
