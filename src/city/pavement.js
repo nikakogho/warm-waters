@@ -51,7 +51,7 @@ export function streetFixtures(roads,distance){
 }
 
 import {L} from '../world/textures.js';
-const iron=0x273d40,brass=0xdba859;
+const iron=0x273d40;
 function bench(B){
  for(const x of [-.68,.68]){
   B.box(x,-.21,0,.1,.64,.42,L.metal,iron);
@@ -65,15 +65,17 @@ function lantern(B){
  B.lathe(0,4.16,0,[[.18,0],[.29,.52]],6,L.glass,0xffe3ae,{em:.8});
  B.lathe(0,4.68,0,[[.33,0],[.07,.19],[0,.33]],6,L.metal,iron);
  B.with(1,()=>{
-  B.lathe(0,.49,0,[[.17,0],[.15,.05]],6,L.metal,brass);
   for(let i=0;i<6;i++){
    const a=i*Math.PI/3,dx=Math.cos(a),dz=Math.sin(a);
-   B.beam([dx*.18,4.15,dz*.18],[dx*.29,4.69,dz*.29],.031,.031,L.metal,iron)
+   const edge=(r,h,t)=>[dx*r-dz*t,h,dz*r+dx*t];
+   B.quad(edge(.182,4.15,.016),edge(.182,4.15,-.016),edge(.294,4.69,-.016),edge(.294,4.69,.016),L.metal,iron)
   }
  })
 }
 export function dressPavement(B,C,roads,distance,ground){
+ // Terrain-only callers supply a quad sink and omit 3D prop builders.
  const lamps=[];
+ if(!B.at||!C.cyl)return lamps;
  for(const {kind,x,z,yaw} of streetFixtures(roads,distance)){
   const y=ground(x,z);
   if(kind==='bench'){
@@ -82,8 +84,53 @@ export function dressPavement(B,C,roads,distance,ground){
   }else{
    C.cyl('metal',x,y-.12,z,.16,4.26,6,.075,false);
    lamps.push([x,y+4.42,z]);
-   B.at(x,y,z,yaw,()=>lantern(B))
+   B.at(x,y,z,yaw,()=>{lantern(B);if(kind==='crossing')sign(B)})
   }
  }
  return lamps
+}
+
+// A blue pedestrian sign faces approaching right-hand traffic. A single
+// inset face carries the white triangle and a simple walking pictogram.
+function sign(B){
+ B.at(.125,2.44,0,Math.PI/2,()=>{
+  B.box(0,0,0,.82,.82,.057,L.paint,0xdce4de);
+  const q=(a,b,c,d,color,z)=>B.quad(...[a,b,c,d].map(([x,y])=>[x,y,z]),L.paint,color);
+  q([-.38,.03],[.38,.03],[.38,.79],[-.38,.79],0x1059ae,.032);
+  q([-.36,.10],[.36,.10],[0,.73],[0,.73],0xfffceb,.036);
+  B.with(1,()=>{
+   const ink=(...args)=>q(...args,0x182333,.04);
+   ink([-.008,.51],[.057,.51],[.057,.574],[-.008,.574]);
+   ink([-.06,.305],[0,.32],[.046,.492],[-.016,.49]);
+   ink([-.16,.18],[-.107,.18],[.005,.32],[-.05,.336]);
+   ink([.045,.18],[.101,.18],[-.016,.36],[-.05,.32]);
+   ink([-.12,.34],[-.094,.33],[.003,.475],[-.01,.49]);
+   ink([.102,.36],[.12,.38],[.03,.485],[.01,.47]);
+   for(const x of [-.21,-.07,.07,.21])ink([x-.046,.122],[x+.046,.122],[x+.046,.15],[x-.046,.15])
+  })
+ })
+}
+
+// Keep stripes flush with the grade even on the station climb. Each
+// crossing has separate stop lines for the two directions of travel.
+export function paintCrossings(B,roads,ground){
+ const sites=crossings(roads);
+ for(const {x,z,dx,dz} of sites){
+  const p=(t,r)=>{
+   const a=x+t*dx-r*dz,b=z+t*dz+r*dx;
+   return [a,ground(a,b)+.022,b]
+  };
+  function stripe(t,u,r,v,color){
+   B.quad(p(t,r),p(t,v),p(u,v),p(u,r),L.paint,color)
+  }
+  for(let i=-10;i<10;i++){
+   const r=(i+.5)*.95;
+   stripe(-1.75,1.75,r-.245,r+.245,i%3?0xede7cd:0xe3dbc5)
+  }
+  for(const sign of [-1,1])for(let j=0;j<3;j++){
+   const t=-3.3*sign,r=sign*(1.65+j*3);
+   stripe(t-.17,t+.17,r-1.5,r+1.5,0xf2ebd3)
+  }
+ }
+ return sites
 }

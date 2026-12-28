@@ -50,7 +50,7 @@ export function makeSurvey(data){
  return {roads,distance}
 }
 
-import {dressPavement} from './pavement.js';
+import {dressPavement,paintCrossings} from './pavement.js';
 import {L,sizeOf} from '../world/textures.js';
 
 const STEP=6,EDGE=34.17,SEAM=-180;
@@ -113,6 +113,17 @@ function surface(B,C,poly){
   const [a,b,c,d,e]=points;
   face(a.v,b.v,c.v,(d||c).v,i);
   if(e)face(a.v,d.v,e.v,e.v,i);
+  // Follow the actual clipped asphalt boundary through every junction.
+  if(i===0)for(let j=0;j<points.length;j++){
+   const u=points[j],v=points[(j+1)%points.length];
+   if(u.d!==10||v.d!==10)continue;
+   const dx=v.v[0]-u.v[0],dz=v.v[2]-u.v[2],l=Math.hypot(dx,dz);
+   if(l<.04)continue;
+   const k=([x,y,z],w)=>[x-dz*w/l,y+.023,z+dx*w/l];
+   const band=(a,b,layer,color)=>B.quad(k(u.v,a),k(u.v,b),k(v.v,b),k(v.v,a),layer,color);
+   band(-.28,-.09,L.concrete,0x685e56);
+   band(-.09,.18,L.ashlar,0xf4e6ce)
+  }
   if(i===2)for(let j=0;j<points.length;j++){
    const u=points[j],v=points[(j+1)%points.length];
    if(u.d===EDGE&&v.d===EDGE){
@@ -136,6 +147,7 @@ function surface(B,C,poly){
  }
 }
 function roadPaint(B,roads,ground){
+ const crossings=paintCrossings(B,roads,ground);
  // Short guides and edge paint follow each surveyed tangent. Leave the
  // centre open at an intersection and stop well ahead of sharp bends.
  for(const line of roads){
@@ -146,6 +158,7 @@ function roadPaint(B,roads,ground){
    const p=(t,r)=>{const a=x+dx*t-dz*r,b=z+dz*t+dx*r;return [a,ground(a,b)+.035,b]};
    for(let t=3-previous;t+2<length;t+=7){
     if(t<0||z+t*dz>SEAM-3||Math.hypot(x+t*dx+805,z+t*dz+578)<40)continue;
+    if(crossings.some(q=>Math.hypot(q.x-x-dx*(t+1),q.z-z-dz*(t+1))<5))continue;
     B.quad(p(t,-.08),p(t+.01,.08),p(t+2,.08),p(t+2,-.08),L.paint,0xece1c9)
    }
    previous=(previous+length)%7

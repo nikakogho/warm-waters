@@ -79,12 +79,16 @@ function streetLights(g){
   })
  }
  const illuminate=p=>{
-  let max=0;
-  for(const [x,y,z] of north){
-   if(Math.abs(p.y-y)>6)continue;
-   max=Math.max(max,.75*(1-Math.hypot(x-p.x,z-p.z)/8))
+  // Only the nearest lamp on this level affects visibility. Early-out
+  // along the avenue and do one square root per query, never per lamp.
+  let best=64;
+  for(const lamp of north){
+   const dz=lamp[2]-p.z;
+   if(dz*dz>=best||Math.abs(p.y-lamp[1])>6)continue;
+   const dx=lamp[0]-p.x;
+   best=Math.min(best,dx*dx+dz*dz)
   }
-  return max
+  return .75*(1-Math.sqrt(best)/8)
  };
  return {update,illuminate}
 }
