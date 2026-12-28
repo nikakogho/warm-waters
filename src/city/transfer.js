@@ -19,12 +19,19 @@ export function transferLayout(s){
  const nextLife={...old.life,sent:life.sent,turretOff:life.turretOff,alert:0};
  // The same cargo cannot arrive a second time at a stale layout-specific stop.
  delete nextLife.transport;
+ const posts=s.posts&&{...s.posts},passengers=life.transport?.manifest;
+ if(Number.isInteger(posts?.stock)&&Array.isArray(passengers)&&passengers.length<=2&&
+    life.traffic?.some(a=>a.id==='boulevard-truck'&&a.health>0)){
+  const ids=new Set(passengers.filter(q=>typeof q?.id==='string'&&q.id.startsWith('post-')&&
+    posts.men?.[q.id]?.hp===0).map(q=>q.id));
+  posts.stock=Math.min(8,posts.stock+ids.size)
+ }
  const prior=old.life?.traffic||[];
  nextLife.traffic=life.traffic?.map(a=>{
   const car=prior.find(v=>v.id===a.id);
   return {...car,id:a.id,health:a.health,fire:a.fire}
  });
  cp.player={...cp.player,pos:[-405,8.75,-179],yaw:.72,pitch:0,crouched:false};
- return {...s,survey:!s.survey,otherLayout:archive,life:nextLife,
+ return {...s,posts,survey:!s.survey,otherLayout:archive,life:nextLife,
   occupation:{...s.occupation,cameraOff:!!old.cameraOff},time:Date.now()}
 }

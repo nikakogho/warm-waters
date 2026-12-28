@@ -27,3 +27,16 @@ test('a layout change reparks northern cars without repairing, reviving or movin
  assert.equal(back.life.traffic[0].health,10);assert.equal(back.life.traffic[0].s,900);
  assert.throws(()=>transferLayout({...back,activities:{active:'timed'}}))
 });
+
+test('layout transfer disbands the live load once without refunding landed troops or casualties',()=>{
+ const make=health=>({checkpoint:{player:{},extra:{world:{vehicles:[]}}},
+  posts:{stock:6,men:{'post-camera':{hp:0},'post-camera-foot':{hp:72}}},
+  life:{traffic:[{id:'boulevard-truck',health}],transport:{manifest:[{id:'post-camera',type:'rifleman'}]}}});
+ const next=transferLayout(make(220));
+ assert.equal(next.posts.stock,7);assert.equal(next.life.transport,undefined);
+ const back=transferLayout(next);
+ assert.equal(back.posts.stock,7);assert.equal(back.life.transport,undefined);
+ assert.equal(transferLayout(make(0)).posts.stock,6);
+ const full=make(220);full.posts.stock=8;
+ assert.equal(transferLayout(full).posts.stock,8)
+});
