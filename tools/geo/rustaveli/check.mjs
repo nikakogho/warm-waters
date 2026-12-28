@@ -16,14 +16,16 @@ try{
   await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors.length||document.getElementById('boot')?.textContent.startsWith('Failed'),null,{polling:200,timeout:120000});
   console.log(await p.evaluate(()=>[window.__game?.ready,window.__game?.errors,document.getElementById('boot')?.innerText]));
   await p.evaluate(()=>{const g=window.__game;g.hold=true;g.startMission('rebel',{skipIntro:true});g.step(.25,1/60)});
-  console.log(await p.evaluate(()=>{
+  const layout=await p.evaluate(()=>{
    const g=window.__game,M=g.world.markers,W=g.world,nav=g.nav,start=M.playerSpawn.pos;
    const items=[...M.enemySpawns,...M.intel,...M.radios,...M.alarms,...M.ammoCrates.map(pos=>({pos})),...M.medkits.map(pos=>({pos})),...M.vehicles];
    return {errors:g.errors,phase:g.story.phase,player:g.player.pos.toArray(),cars:g.vehicles?.cars?.length,guards:g.ai.enemies.length,
     invalid:items.map(({id,pos:p})=>[id,p.toArray(),W.geo.bldAt(p.x,p.z)?.id,nav.nearest(p,1)?.distanceTo?.(p)]).filter(q=>q[2]!=null||q[3]>.8),
     paths:[...M.intel,...M.radios,...M.alarms].map(e=>[e.id,nav.path(start,e.pos,{maxNodes:250000})?.length]),
     blocked:W.road.pts.filter(p=>W.geo.bldAt(p.x,p.z)).length}
-  }));
+  });
+  console.log(layout);
+  if(layout.errors.length||layout.guards!==17||layout.cars!==3||layout.invalid.length||layout.blocked||layout.paths.some(([id,n])=>!n))process.exitCode=1;
   fs.mkdirSync('shots',{recursive:true});
   for(const [name,params] of Object.entries({spawn:null,avenue:[-88,-55,54,28],square:[94,-66,106,-82],dispatch:[65,9,60,-10],station:[-138,-102,-152,-114]})){
    const data=await p.evaluate(params=>{
@@ -45,7 +47,7 @@ try{
    }
    const phases=[g.story.phase],prompts=[];
    g.startMission('rebel',{skipIntro:true});g.player.godMode=true;
-   g.step(.5);const waypoint=g.story.objectives.find(q=>q.id==='intel')?.pos?.toArray();
+   g.step(.6);const waypoint=g.story.objectives.find(q=>q.id==='intel')?.pos?.toArray();
    // Teleport only to stage interactions, inputs and holds are the ordinary player paths.
    for(const m of [...g.world.markers.intel,...g.world.markers.radios]){
     const q=m.pos.clone();q.z+=1.3;q.y=g.world.groundAt(q.x,q.z)+.09;
