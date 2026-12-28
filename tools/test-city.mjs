@@ -22,6 +22,13 @@ try{
   const xy=p=>p.toArray().map(a=>+a.toFixed(2)),report={assist,walkOnly,spawn,north,errors:g.errors};
   const body=k.body,dt=1/30,tick=()=>g.step(dt/2,dt);
   const original=g.render;
+  const resident=W.stream?.stats;
+  let peakCells=0,peakPending=0;
+  const sample=()=>{
+   if(!resident)return;
+   peakCells=Math.max(peakCells,resident.loaded);
+   peakPending=Math.max(peakPending,resident.pending)
+  };
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
   function check(ok,what){if(!ok)throw Error(what)}
   function drive(){
@@ -48,7 +55,7 @@ try{
     I.set('left',turn>.02);I.set('right',turn<-.02);
     I.set('forward',body.fwd<speed);I.set('back',body.fwd>speed+.65);
     check(++since<90,'stuck driving toward '+[x,z]);
-    tick();top=Math.max(top,body.speed);
+    tick();sample();top=Math.max(top,body.speed);
    }
    I.clear();I.set('jump',true);wait(1.3);I.clear();
    report.drive={from:xy(start),to:xy(body.pos),peak:+top.toFixed(1),hp:k.health,flips:body.flips};
@@ -85,6 +92,13 @@ try{
    if(north&&!walkOnly)check(P.pos.z<-510,'did not reach Vera');
    const from=P.pos.clone(),points=walkOnly?road.slice(1):road.slice(0,-1).reverse();
    for(const [x,z] of points)walk(x,z,.5);
+   if(resident){
+    report.streaming={...resident,peakDriveCells:peakCells,peakDrivePending:peakPending};
+    if(north&&!walkOnly){
+     check(peakCells>0&&resident.evicted>0,'details never streamed');
+     check(resident.created-resident.evicted===resident.loaded,'incorrect resident cell count')
+    }
+   }
    report.walk={from:xy(from),to:xy(P.pos)};
    check(walkOnly?from.x>-190&&P.pos.x<-260:from.x<-260&&P.pos.x>-190,'did not cross');
    check(P._.move.rescues.length===rescues,'automatic rescue occurred during traversal');
