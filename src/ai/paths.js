@@ -1,3 +1,4 @@
+import {degree,neighbour,edgeCost} from '../core/nav-edges.js';
 import {Vector3} from 'three';
 const A1=new Vector3(),B1=new Vector3();
 // Time-sliced A* over the shared nav grid: requests queue up and never cost more than the per-frame budget.
@@ -6,7 +7,7 @@ export class Paths{
  constructor(nav,areas){this.nav=nav;this.q=[];this.job=null;this.stamp=0;const N=nav.nodes,n=N.length;this.g=new Float32Array(n);this.seen=new Uint32Array(n);this.done=new Uint32Array(n);this.from=new Int32Array(n);this.hf=[];this.hi=[];this.tight=new Uint8Array(n);
   // connected components: impossible goals are refused at once instead of flooding the map
   this.comp=new Int32Array(n).fill(-1);const size=[];const st=[];
-  for(const s of N){if(this.comp[s.id]>=0||s.blocked)continue;const c=size.length;let k=0;st.push(s);this.comp[s.id]=c;while(st.length){const a=st.pop();k++;for(const[m]of a.nb||[])if(this.comp[m.id]<0){this.comp[m.id]=c;st.push(m)}}size.push(k)}
+  for(const s of N){if(this.comp[s.id]>=0||s.blocked)continue;const c=size.length;let k=0;st.push(s);this.comp[s.id]=c;while(st.length){const a=st.pop();k++;for(let i=0,len=degree(a);i<len;i++){const m=neighbour(a,i);if(this.comp[m.id]<0){this.comp[m.id]=c;st.push(m)}}}size.push(k)}
   this.main=size.indexOf(Math.max(...size.slice(0,50000)));this.use=new Set([this.main]);for(const p of areas||[]){const n=nav.nearest(p,6);if(n)this.use.add(this.comp[n.id])}}
  // closest node in the wanted component (default: the big one)
  node(p,comp,rad=6){const nv=this.nav,n0=nv.nearest(p,rad),fits=c=>comp===undefined?this.use.has(c):c===comp;if(n0&&fits(this.comp[n0.id]))return n0;
@@ -35,6 +36,6 @@ export class Paths{
    for(let k=0;k<40;k++){if(!this.hf.length){this.job=null;j.cb(null);break}
     const id=this.pop();if(this.done[id]===S)continue;this.done[id]=S;const n=N[id];
     if(n===b){const L=[];for(let q=id;q>=0;q=this.from[q]){const m=N[q];const p=new Vector3(m.x,m.y,m.z);p.link=m.link;L.push(p)}L.reverse();this.job=null;j.cb(this.smooth(L));break}
-    const gn=this.g[id];for(let e=0;e<n.nb.length;e++){const m=n.nb[e][0];let t=gn+n.nb[e][1];if(this.fit(m)===2)t+=9;if(av){const d=Math.hypot(m.x-av.pos.x,m.z-av.pos.z);if(d<av.r)t+=4*(1-d/av.r)+1}
+    const gn=this.g[id];for(let e=0,len=degree(n);e<len;e++){const m=neighbour(n,e);let t=gn+edgeCost(n,e,m,this.nav.cell);if(this.fit(m)===2)t+=9;if(av){const d=Math.hypot(m.x-av.pos.x,m.z-av.pos.z);if(d<av.r)t+=4*(1-d/av.r)+1}
      if(this.seen[m.id]!==S||t<this.g[m.id]){this.seen[m.id]=S;this.g[m.id]=t;this.from[m.id]=id;this.push(t+1.15*Math.hypot(m.x-b.x,m.y-b.y,m.z-b.z),m.id)}}}
    if(performance.now()-t0>ms)return}}}
