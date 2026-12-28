@@ -67,4 +67,89 @@ export function cookhouse(B,C,u){
   details(B)
  })
 }
-function details(B){}
+
+function details(B){
+ const blue=0x25625f,cream=0xffe4ae,oak=0x885535,iron=0x3a3533;
+ const bar=(x,y,z,w,h,d,t=oak)=>B.box(x,y,z,w,h,d,L.woodTrim,t,{skip:''});
+ const band=(x,y,z,w,h,d,t)=>B.box(x,y,z,w,h,d,L.tileBand,t);
+ // Hipped red roof, overhanging gallery, carved posts and railing.
+ const peak=8.17,side=6.64;
+ const e=[[-3.48,side,-10.26],[9.48,side,-10.26],[9.48,side,-20.58],[-3.48,side,-20.58]];
+ const a=[.15,peak,-15.42],b=[5.85,peak,-15.42];
+ B.quad(e[0],e[1],b,a,L.terracotta,0xd8906a);
+ B.tri(e[1],e[2],b,L.terracotta,0xc87a51);
+ B.quad(e[2],e[3],a,b,L.terracotta,0xbe7959);
+ B.tri(e[3],e[0],a,L.terracotta,0xa46243);
+ for(let i=0;i<4;i++)B.beam(e[i],i===1||i===2?b:a,.12,.13,L.terracotta,0xf4b395);
+ B.beam(a,b,.17,.17,L.terracotta,0xe7a369);
+ for(const x of [-2.87,-.25,2.25,4.52,6.7,8.88]){
+  bar(x,3.2,-10.62,.124,3.2,.131,blue);
+  for(const y of [4.24,5.96,6.28])bar(x,y,-10.62,.192,.1,.21,cream);
+  for(const s of [-1,1])B.beam([x,5.96,-10.62],[x+s*.47,6.41,-10.62],.078,.093,L.woodTrim,blue)
+ }
+ B.box(3,6.24,-10.54,12.42,.27,.089,L.fret,cream);
+ bar(3,2.99,-10.48,12.24,.254,.147,blue);
+ for(const x of [-2.8,2.56,8.8])bar(x,.08,-10.6,.19,2.95,.21,blue);
+ for(const [x,w] of [[-1.62,2.76],[5.62,6.76]]){
+  bar(x,4.21,-10.61,w,.086,.17,cream);
+  band(x,3.46,-10.538,w,.48,.034,0xffedc7)
+ }
+ for(const x of [-.258,2.258]){
+  B.beam([x,low+.88,-5],[x,high+.88,-10.8],.098,.112,L.woodTrim,cream);
+  for(let i=0;i<=6;i++)bar(x,low+(high-low)*i/6,-5-run*i/6,.135,.9,.135,blue)
+ }
+ // Glazed doors on the gallery. Double-sided window treatments on
+ // the street face and at the rear of the kitchen.
+ for(const x of [-.27,2.27])bar(x,high,-12,.126,2.63,.37,blue);
+ bar(1,5.76,-12,2.77,.184,.36,blue);
+ for(const [z,s,xs] of [[-11.87,1,[-1.63,3.7,6.68]],[-12.13,-1,[-1.63,3.7,6.68]],[-19.74,1,[-.55,2.51,5.57]]]){
+  for(const x of xs){
+   bar(x,4,z,1.65,1.99,.08,blue);
+   B.box(x,4.12,z+s*.059,1.46,1.76,.046,L.glass,s===1&&z>-12?0xf8b14e:0x9dbab2,{em:.46});
+   bar(x,4.12,z+s*.098,.072,1.76,.058,cream);
+   bar(x,5.24,z+s*.098,1.46,.071,.058,cream);
+   bar(x,3.99,z+s*.08,1.82,.108,.31,cream);
+   if(z<-12)for(const j of [-1,1])B.box(x+j*.74,4.08,z+s*.164,.223,1.92,.066,L.cloth,0xeacc9d)
+  }
+ }
+ // Painted kitchen walls, tiled backsplash, recessed doors, tea jars.
+ B.box(3,3.22,-19.749,11.5,3.11,.042,L.plaster,0xe9cca2);
+ B.box(8.737,3.22,-16,.046,3.11,7.68,L.plaster,0xebdabe);
+ B.box(-2.737,3.22,-16,.046,3.11,7.68,L.plaster,0xebdabe);
+ B.box(8.694,4.08,-16,.03,.86,6.45,L.tileBlue,0xecdfca);
+ B.box(7.98,4.14,-16,.99,.076,6.43,L.ashlar,0xffedce);
+ for(let j=0;j<8;j++){
+  const z=-18.76+j*.79;
+  bar(7.517,3.29,z,.042,.772,.73,0x609988);
+  bar(7.489,3.36,z,.032,.642,.618,blue);
+  B.box(7.448,3.9,z+.187,.078,.049,.054,L.metal,0xf7c057)
+ }
+ for(const y of [4.89,5.42])bar(8.466,y,-17.4,.48,.062,3.39);
+ for(let j=0;j<8;j++){
+  const z=-18.72+.395*j,h=.18+.042*(j%3);
+  B.cyl(8.43,4.952,z,.122,h,10,L.terracotta,[0xffc689,0x62a299,0xeadcb1][j%3],{r1:.095});
+  B.cyl(8.43,4.952+h,z,.11,.036,10,L.woodTrim,oak)
+ }
+ for(const z of [-17.67,-16.33]){
+  bar(-2.256,3.29,z,.067,2.13,1.28,0x70412a);
+  for(const y of [3.47,4.47])bar(-2.208,y,z,.032,.8,1.08,0xb37b46);
+  B.box(-2.17,4.31,z,.105,.074,.074,L.metal,0xe6b659)
+ }
+ B.box(4.4,3.205,-16.5,2.85,.01,2.99,L.carpet,0xb44f39);
+ B.box(4.4,3.937,-16.5,1.79,.061,1.15,L.planks,0xf8ca8d);
+ for(const z of [-17.056,-15.944])band(4.4,3.748,z,1.74,.195,.03,cream);
+ for(const z of [-13.3,-15.8,-18.7]){
+  bar(3,6.215,z,11.67,.19,.185);
+  B.beam([3,6.2,z],[3,5.72,z],.024,.024,L.metal,iron);
+  B.cyl(3,5.63,z,.286,.216,16,L.metal,0x536761,{r1:.06});
+  B.box(3,5.56,z,.22,.085,.22,L.cloth,0xffda90,{em:1.4,skip:''})
+ }
+ for(const z of [-19,-17,-15,-13])bar(3,2.83,z,11.68,.18,.145);
+ for(const x of [-1.91,1.7,6.53])B.box(x,2.72,-18.71,.64,.15,.22,L.cloth,0xffc16b,{em:1,skip:''});
+ for(const z of [-13.5,-15,-16.5,-18]){
+  B.cyl(-2.18,low,z,.31,.19,10,L.terracotta,0xae653d,{r1:.44});
+  B.cyl(-2.18,low+.19,z,.44,.53,10,L.terracotta,0xd4945d,{r1:.27});
+  B.cyl(-2.18,low+.72,z,.24,.18,10,L.terracotta,0xc9764c);
+  B.cyl(-2.18,low+.90,z,.261,.053,10,L.woodTrim,oak)
+ }
+}
