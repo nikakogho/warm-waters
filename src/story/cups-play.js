@@ -2,18 +2,10 @@
 // A script is a generator: `yield 2` waits two seconds, `yield f` waits until f(dt) is true. S.step: roofs table knife stare arms floor alive shoot. A checkpoint keeps the step and starts its script again.
 // Nanuli is an actor of this file and never one of ctx.ai.enemies: nothing a player can fire, throw or swing reaches her.
 import * as THREE from 'three';
-import {CUPS} from './voices/cups.js';import {FORM,MAJOR} from './cups.js';import {TABLE,SEAT,HATCH} from '../world/cupsprops.js';import {CLIPS,BODY,I,rh,lh} from '../actors/poses.js';import {B} from '../actors/bones.js';import {go,halt} from '../ai/move.js';import {def} from '../audio/registry.js';import {modes,mix,buf,env,norm} from '../audio/dsp.js';
+import {CUPS} from './voices/cups.js';import {FORM,MAJOR} from './cups.js';import {TABLE,SEAT,HATCH} from '../world/cupsprops.js';import {B} from '../actors/bones.js';import {go,halt} from '../ai/move.js';import {def} from '../audio/registry.js';import {modes,mix,buf,env,norm} from '../audio/dsp.js';
 const Y2=6.4,HX=HATCH.slice(0,2),HZ=HATCH.slice(2),SX=-3.2+Y2/.7,stairY=x=>Math.max(0,Math.min(Y2,(SX-x)*.7)),cl=(x,a=0,b=1)=>x<a?a:x>b?b:x,sm=t=>{t=cl(t);return t*t*(3-2*t)},lerp=(a,b,k)=>a+(b-a)*k,wrap=a=>{while(a>Math.PI)a-=2*Math.PI;while(a<-Math.PI)a+=2*Math.PI;return a},yawAt=(x,z,X,Z)=>Math.atan2(-(X-x),-(Z-z));
-export const KNIFE={wind:.85,lunge:.34,open:1.35,cuts:5,limit:80,dmg:12},ORDER=4,ALIVE_FLOOR=14;
-// how she stands with the knife: 0..1 each, set by the fight below
-const K={reach:0,close:0,back:0,thrust:0,held:0,shake:0,push:0};
-CLIPS.cupsKnife={dur:4,loop:1,mask:BODY,in:.25,out:.35,fn(P,t){const j=Math.sin(t*23)*.008+Math.sin(t*31)*.006,b=K.back,u=K.thrust,h=K.held,m=(a,b,k)=>a+(b-a)*k;let x=m(.21,.32,b),y=m(-.04,.11,b),z=m(-.32,-.21,b);x=m(x,.10,u);y=m(y,.055,u);z=m(z,-.52,u);x=m(x,.04+.10*K.push,h);y=m(y,.17,h);z=m(z,-.42,h);const r=K.reach;
- rh(P,m(x+j,.24,r),m(y+j,-.015,r),m(z,-.52,r),m(.05+.36*b+.72*u-.16*h,.16,r),-.16,m(.85,.14+.71*K.close,r),-.2);lh(P,m(-.25,-.11,h),m(-.21,.02,h)-j,m(-.19,-.34,h),m(.5,-.6,h),.08,.14+.31*h,.16);
- P[I.sx]=-.10-.26*u+.10*b-.12*h;P[I.sy]=-.18*b+.30*u;P[I.hy]=-.05-.04*u;P[I.hz]=-.10*u;P[I.shrug]=.05;P[I.jaw]=.06+.05*Math.sin(t*5);P[I.hdx]=.02;
- if(r){P[I.sx]=m(P[I.sx],-.53,r);P[I.hz]=-.16*r;P[I.hy]=m(P[I.hy],-.01,r);P[I.hdx]=-.20*r}
-}};
-CLIPS.cupsSpent={dur:5,loop:1,mask:BODY,in:.5,out:.5,fn(P,t){const b=Math.sin(t*3.1);rh(P,.07,-.05+.006*b,-.21,.9,-.2,.55,.1);lh(P,-.05,-.08+.006*b,-.22,-.9,-.2,.55,-.1);P[I.sx]=-.10+.035*b;P[I.hdx]=-.10;P[I.shrug]=.04+.02*b;P[I.hy]=-.03;P[I.jaw]=.05}};
-CLIPS.cupsStrike={dur:.95,mask:BODY,in:.1,out:.25,fn(P,t){const u=sm(t/.38),v=sm((t-.42)/.14);P[I.wr]=0;rh(P,.24-.16*v,-.05+.50*u-.52*v,-.12-.32*v+.08*u*(1-v),1.6,-.2,.95,-.4);P[I.sx]=.10*u-.34*v;P[I.sy]=-.35*u+.60*v}};
+import {K,KNIFE,ORDER,ALIVE_FLOOR,gripKnife} from './cups-pose.js';
+export {KNIFE,ORDER,ALIVE_FLOOR};
 def('cups_ring',{db:-17,ref:3,max:45,roll:1,cap:2,prio:6,send:.35},r=>{const n=1.7,x=buf(2.6),g=[[1180,.42,1],[1476,.36,.8],[2890,.16,.35],[3610,.1,.2]];for(let t=0,k=0;t<n;t+=.042,k++)mix(x,modes(.5,g.map(([f,a,q])=>[f*(k%2?1.034:1),a,q*(.8+.2*r())])),t,.4);return norm(env(x,t=>t<n?1:Math.exp(-(t-n)*3.2)),.8)});
 export function cupsPlay(ctx,world,{D,light,prop,V}){const{bus,input}=ctx,P=()=>ctx.player,v=V(0,0,0),w=V(0,0,0);let S={},nan=null,batons=null,engine=null,shotNan=false,seed=0;
  const actorsOK=()=>!!ctx.actors?.spawn,play=(n,p,o)=>p?ctx.audio?.playAt?.(n,p,o):ctx.audio?.play?.(n,o),at=()=>S.nanHold;
@@ -171,15 +163,8 @@ export function cupsPlay(ctx,world,{D,light,prop,V}){const{bus,input}=ctx,P=()=>
   prop.knife.position.set(TABLE.x+.42,TABLE.y+.024,TABLE.z+.24);prop.knife.rotation.set(0,Math.PI/2,Math.PI/2);S.knifeLaid=true;prop.photo.visible=false;prop.guns.visible=false;nanStill();if(s.gate)gate();start(house())}
  const gate=()=>{const g=D.get('gate');if(S.gate)return;S.gate=true;g.locked=false;D.set(g,true,{who:'house',quiet:true});g.auto=0;play('mesh_door',g.pos,{volume:.8});const o=ctx.story?.objectives?.find(x=>x.id==='away');if(o)o.text='Get out of the house: the passage to the street, or over the roofs to the east'};
  // ---- each frame
- // A right fist curls toward -X around a line from little finger to thumb.
- // The knife model's origin is the blade heel, 75 mm ahead of the handle centre.
- // Orient the blade in the moving hand frame, then align the handle to the palm.
- const gripQ=new THREE.Quaternion().setFromEuler(new THREE.Euler(-.38,0,.12)),
-  handMatrix=new THREE.Matrix4(),handle=V(0,0,0),scale=V(0,0,0);
  function follow(){ // things held in a hand, after everybody has moved
-  if(!nan)return;const k=prop.knife;if(S.knifeIn==='her'){nan.bone(B.handR,handMatrix).decompose(k.position,k.quaternion,scale);
-   k.quaternion.multiply(gripQ);if(S.pickup)k.quaternion.slerp(S.pickup,1-S.pickupT);
-   k.position.set(-.034,-.078,0).applyMatrix4(handMatrix).sub(handle.set(0,.001,.075).applyQuaternion(k.quaternion))}else if(S.knifeIn==='me'&&P().cam){const h=P()._.hands.arms.right;ctx.camera.updateMatrixWorld();ctx.camera.localToWorld(k.position.copy(h.pos));k.quaternion.copy(ctx.camera.quaternion).multiply(h.quat).multiply(TW)}
+  if(!nan)return;const k=prop.knife;if(S.knifeIn==='her'){gripKnife(nan,k,S.pickup,S.pickupT)}else if(S.knifeIn==='me'&&P().cam){const h=P()._.hands.arms.right;ctx.camera.updateMatrixWorld();ctx.camera.localToWorld(k.position.copy(h.pos));k.quaternion.copy(ctx.camera.quaternion).multiply(h.quat).multiply(TW)}
   if(S.photoCam)S.photoCam();
   if(!batons){batons={};const g=new THREE.CylinderGeometry(.013,.016,.52,9).translate(0,.2,0),m=new THREE.MeshStandardMaterial({color:0x161616,roughness:.45});for(const id in S.men)if(S.men[id].baton){const b=batons[id]=new THREE.Mesh(g,m);b.castShadow=true;b.visible=false;ctx.scene.add(b)}}
   for(const id in batons){const e=man(id),b=batons[id];b.visible=!!e&&S.men[id].in&&S.step!=='shoot'&&e.actor.root.visible;if(b.visible){e.actor.world(B.handR,0,-.085,0,b.position);const up=S.men[id].wind>0?.2:1.05;b.rotation.set(-up,e.yaw,0,'YXZ')}}}
