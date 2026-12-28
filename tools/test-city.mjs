@@ -6,13 +6,20 @@ const {p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1',tag:'city
 try{
  p.on('pageerror',e=>console.error(e.message));
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000,polling:150});
- const result=await p.evaluate(async({assist,walkOnly,spawn})=>{
+ const result=await p.evaluate(async({assist,walkOnly,spawn,north})=>{
   const g=window.__game,{player:P,input:I,vehicles:V,world:W}=g;
   if(!W.MAP?.city||!P.isReal||!g.ai.isReal||!V)throw Error('Expected campaign with player, guards and vehicles '+g.errors);
   const {controls}=await import('/src/player/tests/ghost.js'),{look,walk,wait}=controls(g);
-  const k=V.cars.find(c=>c.id==='baths-scout'),road=g.cityRoute;
+  const k=V.cars.find(c=>c.id==='baths-scout'),road=[...g.cityRoute];
+  // Follow the west ramp out of Betlemi. Round the tight turns a little
+  // early rather than asking the keyboard driver for a zero-radius turn.
+  if(north)road.push(
+   [-372.2,-142.2],[-388.6,-156.4],[-399.2,-172.4],[-405,-180],
+   [-405,-225],[-403,-230],[-398,-232],[-307,-232],[-302,-234],
+   [-300,-239],[-300,-264],[-288,-277],[-288,-295],[-297,-308],[-297,-522]
+  );
   if(!k||!road?.length)throw Error('No scout or cityRoute');
-  const xy=p=>p.toArray().map(a=>+a.toFixed(2)),report={assist,walkOnly,errors:g.errors};
+  const xy=p=>p.toArray().map(a=>+a.toFixed(2)),report={assist,walkOnly,spawn,north,errors:g.errors};
   const body=k.body,dt=1/30,tick=()=>g.step(dt/2,dt);
   const original=g.render;
   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -68,6 +75,7 @@ try{
     I.set('interact',true);wait(.3);I.clear();wait(.4);
     check(V.mine===k,'could not enter');drive();
    }
+   if(north&&!walkOnly)check(P.pos.z<-510,'did not reach Vera');
    const from=P.pos.clone(),points=walkOnly?road.slice(1):road.slice(0,-1).reverse();
    for(const [x,z] of points)walk(x,z,.5);
    report.walk={from:xy(from),to:xy(P.pos)};
@@ -77,7 +85,7 @@ try{
   }catch(e){report.failure=e.message}
   finally{I.clear();g.render=original}
   return {...report,state:g.state,player:xy(P.pos),hp:P.health,scout:xy(body.pos),vehicleHp:k.health,alert:g.ai.alert};
- },{spawn:process.argv.includes('--spawn'),assist:process.argv.includes('--assist'),walkOnly:process.argv.includes('--walk')});
+ },{north:process.argv.includes('--north'),spawn:process.argv.includes('--spawn'),assist:process.argv.includes('--assist'),walkOnly:process.argv.includes('--walk')});
  console.log(JSON.stringify(result));
  assert.ok(!result.failure&&!result.errors.length);
 }finally{await close()}
