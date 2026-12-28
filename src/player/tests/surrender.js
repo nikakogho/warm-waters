@@ -48,6 +48,11 @@ export async function run(g){const{THREE,input,player:P,ai,story:S}=g,V=(x,y,z)=
     log('tap does not accidentally release a prisoner',e.tied);
     input.set('releasePrisoner',true);aim(e,1);input.clear();step(1);
     log('release removes rescue target and leaves him unarmed',e.released&&!e.tied&&e.disarmed&&!ai.bodies.some(b=>b.enemy===e)&&ai.snapshot().men[0].released,[e.state,e.pos])
+    const snap=JSON.parse(JSON.stringify(S.checkpoint.snapshot('release')));
+    snap.story.phase=g.mission.objectives.find(o=>o.type!=='tag').id;
+    g.startMission('rebel',{from:snap});step(.4);
+    const returned=ai.enemies.find(q=>q.id===e.id);
+    log('released guard stays disarmed after restore',returned?.released&&returned.asked&&returned.disarmed&&returned.yielded&&!returned.tied&&!ai.bodies.some(b=>b.enemy===returned)&&!returned.actor.rig.weaponVis)
    }}
   // ---- saves
   fresh();{const e=man(),q=man();meet(e);aim(e,1.5);P._.combat.reset();ai.tie(e);e.keep=false;put(e,spot.x+3,spot.z);meet(q);aim(q,1.5);const s=JSON.parse(JSON.stringify(S.checkpoint.snapshot('test'))),n=A.alive;s.story.phase=g.mission.objectives.find(o=>o.type!=='tag').id;P._.loot.items.length;
