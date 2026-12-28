@@ -8,6 +8,9 @@ Campaign saves record each sentry's health and tag under posts.men. Defeated and
 
 ## Verification
 
-- Run node --test tools/posts-test.mjs for four AI tests. These cover preserved casualties, deferred deployment, neutral traffic, reporting under cover and an actual combat transition. The tests use the production AI with stub actors and navigation.
+- Run node --test tools/posts-test.mjs for five AI tests. These cover preserved casualties, deferred deployment, neutral traffic, reporting under cover and an actual combat transition. The tests use the production AI with stub actors and navigation.
 - A local collider probe checked each static position and every 25 cm of the five walks with 45 cm side clearance. The initial layout passed. This does not cover dynamic obstacles.
 - Use node tools/gpu.mjs tools/test-city.mjs --spawn --north to drive and walk through the occupied streets with a stowed weapon. Use node tools/gpu.mjs tools/test-city-switch.mjs to keep the posts alive through a scripted garrison defeat and a district transfer.
+
+- Integrated source passed all five CPU tests, including a Parliament witness linked to the occupation system. Stowing a weapon or standing behind a wall prevented the report. A visible drawn weapon started a search after the warning period.
+- Integrated fresh-game drive passed. No position staging or damage suppression. After weapon prewarm, drawing was suppressed. The player stowed the pistol, walked to the scout, drove to Vera, exited and walked back to the Baths. Ten soldiers were on duty. The player returned with 100 HP and no challenges, rescues or runtime errors. Peak 7.7 m/s, scout 320 HP, zero flips, 404 detail evictions. The scripted switch also passed with all ten street soldiers still alive when the first garrison fell. The Stairs roster was 14 before including patrols. Reload preserved gear, damaged car, health, phase and replay isolation.

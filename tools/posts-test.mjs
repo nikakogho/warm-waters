@@ -70,3 +70,23 @@ test('civilian traffic passes until a witnessed weapon report, then line of sigh
  for(let i=0;i<5;i++)look(A,e,.2);
  assert.ok(e.sees>0);assert.equal(e.state,'combat')
 });
+
+test('occupation detects open carry at Parliament only after grace and clear sight',async()=>{
+ const {installOccupation}=await import('../src/city/occupation.js');
+ const {g,ai}=fixture();
+ const e=ai.enemies.find(e=>e.id==='post-parliament');
+ Object.assign(g.player,{alive:true,mode:'walk',visibility:1});
+ g.player.pos.copy(e.pos).add(new Vector3(7,0,0));
+ g.weapons={holstered:true};
+ const desk=g.city.occupation=installOccupation(g);
+ const advance=n=>{for(let i=0;i<n;i++)desk.update(.25)};
+ advance(12);
+ assert.equal(desk.heat,0);
+ g.weapons.holstered=false;g.physics.lineOfSight=()=>false;
+ advance(12);
+ assert.equal(desk.heat,0);
+ g.physics.lineOfSight=()=>true;advance(7);
+ assert.equal(desk.heat,0);
+ advance(3);
+ assert.ok(desk.heat>0);assert.equal(e.state,'search')
+});
