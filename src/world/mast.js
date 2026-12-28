@@ -11,7 +11,7 @@ const runs=[
  [[8.75,23,-3],[6.9,46,-3],[1,0]],
  [[-7.75,46,-3],[-5.9,70,-3],[-1,0]]
 ];
-function install(G,B,C){
+export function install(G,B,C,spread=41){
  const beam=(a,b,d,c=white)=>B.beam(a,b,d,d,L.metal,c);
  const deck=(y,r,side,gap)=>{
   B.box(0,y-.4,0,2*r,.4,2*r,L.metal,steel,{skip:''});C.box('metal',0,y-.4,0,r*2,.4,r*2);
@@ -38,7 +38,7 @@ function install(G,B,C){
   for(let h=0;h<196;h+=4)beam(p(h),p(h+4,Math.PI/6),.075,steel)
  }
  for(const s of [-1,1]){
-  const x=s*41,z=-25,y=G.heightAt(x,z);
+  const x=s*spread,z=-25,y=G.heightAt(x,z);
   const leg=(h,u=0,v=0)=>[x*(152-h)/(152-y)+u,h,z*(152-h)/(152-y)+v];
   B.box(x,y-4,z,8,6,8,L.ashlar,steel);C.box('stone',x,y-4,z,8,6,8);
   beam(leg(y),leg(152),4.2,white);
@@ -72,8 +72,8 @@ function install(G,B,C){
     rungs:{first:V(...p(0,a[1]+.3)),step:.32,end:b[1]+.75}})
  }
 }
-function wheel(G,B,C,scene){
- const x=-316.6,z=26.3,y=G.heightAt(x,z),angle=1.04;
+export function wheel(G,B,C,scene,x=-316.6,z=26.3,angle=1.04){
+ const y=G.heightAt(x,z);
  const frame=new T.Group();frame.position.set(x,y+35,z);frame.rotation.y=angle;scene.add(frame);
  const rotor=new T.Group();frame.add(rotor);
  const color=c=>new T.Color(c).toArray(),mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.54});

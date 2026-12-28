@@ -2,7 +2,7 @@
 import * as T from 'three';
 import {L} from './textures.js';
 const cream=0xffe5ac,ruby=0xe04530,ink=0x1d3945,gold=0xffb330,sea=0x218c8b;
-export function fair(G,B,C,mats,scene){
+export function fair(G,B,C,mats,scene,layout){
  const H=G.ground;
  function stall(x,z,a,tint,title){
   const y=H(x,z),shut=tint!==ruby;
@@ -30,9 +30,6 @@ export function fair(G,B,C,mats,scene){
   const plate=new T.Mesh(new T.PlaneGeometry(3.68,.7),new T.MeshStandardMaterial({map:t,roughness:.64}));
   plate.position.set(x+Math.sin(a)*.298,y+3.02,z+Math.cos(a)*.298);plate.rotation.y=a;plate.castShadow=false;scene.add(plate)
  }
- stall(68,71,-.61,sea,'ბილეთები');stall(74,66,-.61,ruby,'ნაყინი');stall(22,7,.07,gold,'სუვენირები');
- stall(-264,41,2.45,gold,'ყავა');stall(-305,32,1.25,sea,'ბილეთები');stall(-312,7,1.35,ruby,'ნაყინი');
- stall(-160,23,.55,sea,'ბილეთები');stall(-149,18,.36,ruby,'ყავა');stall(-140,14,.3,gold,'ნაყინი');
  function festoon(x,z,X,Z){
   const y=H(x,z),Y=H(X,Z),n=Math.ceil(Math.hypot(X-x,Z-z)/1.3);
   for(const [u,h,v] of [[x,y,z],[X,Y,Z]]){
@@ -46,8 +43,6 @@ export function fair(G,B,C,mats,scene){
    B.tri(l,r,b,L.cloth,tint);B.tri(r,l,b,L.cloth,tint)
   }
  }
- festoon(43,87,66,69);festoon(36,72,54,55);festoon(30,60,43,44);
- festoon(-270,21,-268,43);festoon(-281,17,-282,39);festoon(-300,9,-296,36);festoon(-157,29,-140,21);
  function rail(x,z,X,Z){
   const n=Math.ceil(Math.hypot(X-x,Z-z)/2.1),v=i=>{const u=x+i*(X-x)/n,w=z+i*(Z-z)/n;return[u,H(u,w),w]};
   for(let i=0;i<=n;i++){
@@ -59,6 +54,17 @@ export function fair(G,B,C,mats,scene){
    C.box('metal',(u+U)/2,Math.min(h,H)-.06,(w+W)/2,Math.hypot(u-U,w-W),1.03,.12,Math.atan2(W-w,u-U))
   }
  }
+ if(layout){
+  for(const row of layout.stall)stall(...row);
+  for(const row of layout.festoon)festoon(...row);
+  for(const row of layout.rail)rail(...row);
+  return;
+ }
+ stall(68,71,-.61,sea,'ბილეთები');stall(74,66,-.61,ruby,'ნაყინი');stall(22,7,.07,gold,'სუვენირები');
+ stall(-264,41,2.45,gold,'ყავა');stall(-305,32,1.25,sea,'ბილეთები');stall(-312,7,1.35,ruby,'ნაყინი');
+ stall(-160,23,.55,sea,'ბილეთები');stall(-149,18,.36,ruby,'ყავა');stall(-140,14,.3,gold,'ნაყინი');
+ festoon(43,87,66,69);festoon(36,72,54,55);festoon(30,60,43,44);
+ festoon(-270,21,-268,43);festoon(-281,17,-282,39);festoon(-300,9,-296,36);festoon(-157,29,-140,21);
  rail(68,82,81,99);rail(46,97,62,106);rail(12,52,24,66);
  rail(-323,16,-339,28);rail(-304,44,-316,53);rail(-302,46,-314,55);rail(-297,43,-287,44);
 }
