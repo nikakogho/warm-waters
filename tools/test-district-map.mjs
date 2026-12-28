@@ -10,11 +10,11 @@ try{
   g.step(.6);
   // Separate test profile with made-up chapter receipts for all three states.
   for(const id of ['mission:baths','generator','mission:winter','relay:0','relay:1'])g.city.progression.award(id,{});
-  g.input.tap('map');g.step(.3);
-  return {states:[...document.querySelectorAll('.sector-row b')].map(el=>el.textContent),streets:g.streetIndex().map(q=>q.label),errors:g.errors}
+  g.step(.6);
+  return {zone:document.querySelector('.zone-readout')?.textContent,streets:g.streetIndex().map(q=>q.label),errors:g.errors}
  });
  console.log(stats);
- assert.equal(stats.states.length,6);assert.equal(new Set(stats.states).size,3);
+ assert.match(stats.zone,/AbanotubaniLIBERATED/);
  assert.deepEqual(stats.errors,[]);
  async function capture(id){
   await p.evaluate(()=>window.__game.step(.2));await p.waitForTimeout(400);
@@ -25,6 +25,12 @@ try{
   assert.ok(image);mkdirSync('shots/milestones',{recursive:true});
   writeFileSync('shots/milestones/district-'+mode+'-'+id+'.jpg',Buffer.from(image,'base64'))
  }
+ await capture('hud');
+ const states=await p.evaluate(()=>{
+  const g=window.__game;g.input.tap('map');g.step(.3);
+  return [...document.querySelectorAll('.sector-row b')].map(el=>el.textContent)
+ });
+ assert.equal(states.length,6);assert.equal(new Set(states).size,3);
  await capture('roads');
  for(let i=0;i<4;i++)await p.keyboard.press('ArrowRight');
  await capture('reports');

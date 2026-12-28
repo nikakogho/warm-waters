@@ -1,5 +1,6 @@
 import {territoryPaint} from './sector-fill.js';
-import {controlLayer} from './district-map.js';
+import {districtAt} from '../city/occupation.js';
+import {controlLayer,sectorReports} from './district-map.js';
 import {gates} from '../city/cordon.js';
 import {CITY_ROAD,WEST_APPROACH} from '../world/maps/old-town-road.js';
 import {drawAtlas,atlasImage} from './atlas.js';
@@ -154,6 +155,25 @@ export async function createMap(ctx,root){
   h('footer',{},key('bath','Baths'),key('holy','Places of worship'),key('goal','Objective'),key('foe',MAP.city?'Tagged':'Tagged soldier'),key('step','Stairs'),MAP.city&&key('car','Car'),MAP.city&&ctx.world.uptown&&!survey&&key('metro','Metro'),survey&&h('span',{},'\u00a9 OpenStreetMap contributors \u00b7 Mapzen')));root.append(mm,bm);
  const index=MAP.city?directory(ctx,bm):null;
 
+ // Keep the district visible above the clock even with the paper map folded.
+ const zone=index?h('div',{class:'zone-readout'}):null;
+ if(zone){
+  zone.style.cssText='position:absolute;bottom:12.55rem;width:100%;text-align:center;pointer-events:none;font:700 .85rem system-ui;color:#fff3de;background:#101d21db;padding:.24rem 0;border-radius:.16rem';
+  zone.hidden=true;mm.append(zone)
+ }
+ let zoneTime=0,previousZone='';
+ function showZone(dt){
+  if(!zone||!ctx.city?.territories||(zoneTime-=dt)>0)return;
+  zoneTime=.35;
+  const id=districtAt(ctx.player.pos,survey),state=ctx.city.territories.status(id).state;
+  if(previousZone===id+state)return;
+  previousZone=id+state;
+  const row=sectorReports(ctx).find(r=>r.id===id);
+  if(!row)return;
+  const status=h('div',{},state.toUpperCase());
+  status.style.cssText='letter-spacing:.1em;font-size:.71rem;color:'+row.color;
+  zone.replaceChildren(row.label,status);zone.hidden=false
+ }
  let acc=1,open=false,span=55;
  let lastPath=null,marked=null;
  function travelLine(g,x,z,k,u){
@@ -266,4 +286,4 @@ export async function createMap(ctx,root){
  }
  let u=16;return{el:mm,get open(){return open},toggle(v=!open){if(v&&!pick())return;if(!v)index?.reset();if(v!==open)ctx.audio?.play?.('ui_page');open=v;cls(bm,'on',open);acc=1},fit(r){u=r;mini.fit(Math.round(10.4*u),Math.round(10.4*u));const hh=Math.min(innerHeight-(MAP.city?13:15.2)*u,48*u); // leaves room for subtitles underneath
   const W=Math.round(Math.min(hh*(MAP.city&&ctx.world.uptown?1.13:1.32),innerWidth*.6)),Y=Math.round(hh),pad=Math.round(u),bar=Math.round(2.9*u);big.fit(W,Y);bm.style.setProperty('--pad',pad+'px');bm.style.setProperty('--bar',bar+'px');bm.style.left=Math.round((innerWidth-W)/2)-pad+'px';bm.style.top=Math.max(Math.round(1.6*u),Math.round((innerHeight-Y)/2)-bar-Math.round((MAP.city?4:3)*u))+'px';font='';acc=1},
-  update(dt){acc+=dt;if(acc<(open?.05:.032))return;acc=0;if(!pick())return;if(open)drawBig(u);else drawMini(u)}}}
+  update(dt){if(!open)showZone(dt);acc+=dt;if(acc<(open?.05:.032))return;acc=0;if(!pick())return;if(open)drawBig(u);else drawMini(u)}}}
