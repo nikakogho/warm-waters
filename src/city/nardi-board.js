@@ -127,7 +127,7 @@ function contactMap(){
 }
 export function nardi(g,[x,z]){
  const root=new T.Group();
- root.position.set(x,g.world.groundAt(x,z),z);root.name='Vera · Nardi';root.visible=false;g.scene.add(root);
+ root.position.set(x,g.world.groundAt(x,z),z);root.name='Vera Nardi';root.visible=false;g.scene.add(root);
  let built=false;
  root.populate=()=>{
   if(built)return;

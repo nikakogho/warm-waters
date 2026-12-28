@@ -12,7 +12,23 @@ try{
   P.pitch=-.36;g.step(.65);g.render(0);
   const prompt=P.promptText;
   g.input.tap('interact');g.step(.05);
-  return {prompt,state:g.state,xp:g.city.progression.xp,errors:g.errors}
+  const root=g.scene.getObjectByName('Vera Nardi'),seen=new Set(),materials=new Set(),textures=new Set();
+  let bytes=0,rawTexels=0,triangles=0,draws=0;
+  root.traverse(o=>{
+   if(!o.isMesh)return;
+   const geom=o.geometry;
+   if(!seen.has(geom)){
+    seen.add(geom);for(const attr of Object.values(geom.attributes))bytes+=attr.array.byteLength;
+    bytes+=geom.index?.array.byteLength||0
+   }
+   if(o.instanceMatrix)bytes+=o.instanceMatrix.array.byteLength;
+   if(o.visible){draws++;triangles+=(geom.index?.count||geom.attributes.position.count)*(o.count??1)/3}
+   const tex=o.material.map;
+   if(tex&&!textures.has(tex)){textures.add(tex);rawTexels+=tex.image.width*tex.image.height*4}
+   materials.add(o.material)
+  });
+  return {prompt,state:g.state,xp:g.city.progression.xp,errors:g.errors,
+   board:{bytes,rawTexels,draws,triangles,materials:materials.size}}
  });
  console.log(state);assert.match(state.prompt,/Nardi/);
  await p.evaluate(()=>document.fonts.ready.then(()=>true));
