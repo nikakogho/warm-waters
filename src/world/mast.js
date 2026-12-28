@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {L} from './textures.js';
 import {fair} from './mast-fair.js';
+import {coat,bands,towerShape,porcelain} from './tower-paint.js';
 import {builder} from '../cine/landmarks.js';
 const V=(...v)=>new T.Vector3(...v);
 const red=0xbe4235,white=0xebe8d6,steel=0x829099,blue=0x224355,yellow=0xf3ae29;
@@ -30,33 +31,56 @@ export function install(G,B,C,spread=41){
   }
  };
  // Broad centre tube, collar bands, diagonal struts and two splayed legs.
- B.cyl(0,-1,0,3.5,197,24,L.metal,white,{r1:2.1});C.cyl('metal',0,-1,0,3.5,102,20,2.8);
- for(let n=0;n<49;n++)B.cyl(0,n*4,0,3.6-n*.028,.27,24,L.metal,n%5?steel:red);
- for(let i=0;i<12;i++){
-  const a=i*Math.PI/6,p=(h,d=0)=>[(3.55-.007*h)*Math.cos(a+d),h,(3.55-.007*h)*Math.sin(a+d)];
-  beam(p(0),p(196),.17,steel);
-  for(let h=0;h<196;h+=4)beam(p(h),p(h+4,Math.PI/6),.075,steel)
+ const radius=h=>h<=157?3.5-(h+1)*1.4/197:2.05-(h-157)*.0138;
+ const skin=(y,h,r,r1,c)=>B.cyl(0,y,0,r,h,24,L.paint,c,{r1});
+ for(let i=1;i<bands.length;i++){
+  const a=bands[i-1],b=bands[i];skin(a,b-a,radius(a),radius(b),coat(a))
  }
+ C.cyl('metal',0,-1,0,3.5,102,20,2.8);
+ for(let h=0;h<274;h+=4)skin(h,.27,radius(h)+.1,radius(h)+.1,coat(h));
+ for(let i=0;i<12;i++){
+  const a=i*Math.PI/6,p=(h,d=0)=>[(radius(h)+.05)*Math.cos(a+d),h,(radius(h)+.05)*Math.sin(a+d)];
+  for(let h=0;h<140;h+=4){
+   beam(p(h),p(h+4),.17,coat(h));
+   beam(p(h),p(h+4,Math.PI/6),.075,coat(h))
+  }
+ }
+ const heights=new Map([-1,1].map(s=>[s,G.heightAt(s*spread,-25)]));
+ const leg=(s,h,u=0,v=0)=>{
+  const x=s*spread,z=-25,y=heights.get(s);
+  return [x*(152-h)/(152-y)+u,h,z*(152-h)/(152-y)+v]
+ };
  for(const s of [-1,1]){
   const x=s*spread,z=-25,y=G.heightAt(x,z);
-  const leg=(h,u=0,v=0)=>[x*(152-h)/(152-y)+u,h,z*(152-h)/(152-y)+v];
   B.box(x,y-4,z,8,6,8,L.ashlar,steel);C.box('stone',x,y-4,z,8,6,8);
-  beam(leg(y),leg(152),4.2,white);
+  for(const [h,t] of [[y,20],[20,80],[80,132],[132,152]])beam(leg(s,h),leg(s,t),4.2,coat(h));
   for(let h=0;h<150;h+=5){
    for(const q of [-1,1]){
-    beam(leg(h,2.2*q,-2),leg(h+5,2.2*q,2),.26,steel);
-    beam(leg(h,2.2*q,2),leg(h+5,2.2*q,-2),.26,steel)
+    beam(leg(s,h,2.2*q,-2),leg(s,h+5,2.2*q,2),.26,coat(h));
+    beam(leg(s,h,2.2*q,2),leg(s,h+5,2.2*q,-2),.26,coat(h))
    }
-   if(h<35){const [x1,,z1]=leg(h);C.box('metal',x1,h,z1,4.3,5,4.3)}
+   if(h<35){const [x1,,z1]=leg(s,h);C.box('metal',x1,h,z1,4.3,5,4.3)}
   }
-  for(const h of [37,86,122])beam(leg(h),[0,h,0],1.2,white)
  }
- for(const [y,r] of [[94,6],[116,9],[152,10],[178,7],[195,5]]){
-  B.cyl(0,y-3,0,r,2,24,L.metal,white);B.cyl(0,y-1,0,r+.2,1,24,L.metal,blue);
-  B.cyl(0,y,0,r+.4,.4,24,L.metal,red);
-  for(let i=0;i<24;i++)B.box(r*Math.sin(i*Math.PI/12),y-1,r*Math.cos(i*Math.PI/12),.4,1,.4,L.metal,white)
+ towerShape(skin,beam,leg);
+ for(let h=85;h<131;h+=6)skin(h,.34,radius(h)+.36,radius(h)+.36,0x6f3936);
+ for(let h=163;h<254;h+=3){
+  const d=radius(h)+.85;
+  beam([-d,h,0],[d,h,0],.15,coat(h));
+  beam([0,h,-d],[0,h,d],.15,coat(h))
  }
- for(let n=0;n<10;n++)B.cyl(0,196+n*7.85,0,2.23-.18*n,7.85,16,L.metal,n%2?red:white,{r1:2.05-.18*n});
+ const [end,,back]=leg(1,53);
+ for(const h of [51.15,54.85])beam([-end,h,back-2.2],[end,h,back-2.2],.34,0x6f3936);
+ for(let x=-end+1;x<end;x+=2)B.box(x,52.55,back-2.24,1.23,.9,.11,L.metal,blue);
+ // Window divisions, skirt ribs, parapet and rooftop antennae.
+ for(let i=0;i<32;i++){
+  const a=i*Math.PI/16,at=(r,h,da=0)=>[r*Math.sin(a+da),h,r*Math.cos(a+da)];
+  beam(at(3,141),at(9.2,146),.21,steel);
+  beam(at(9.35,146),at(10.35,157),.47,porcelain);
+  beam(at(10,157),at(10,158.8),.11,porcelain);
+  beam(at(10,158.8),at(10,158.8,Math.PI/16),.13,porcelain);
+  if(i%4===0)beam(at(8,157),at(8,161+i%3),.22,steel)
+ }
  deck(23,9,0,3);deck(46,8,1,-3);deck(70,7,3,-3);
  for(const [a,b,n] of runs){
   const p=(u,h,d=.32)=>[a[0]-n[0]*d+n[1]*u,h,a[2]-n[1]*d-n[0]*u];

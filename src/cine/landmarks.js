@@ -1,4 +1,5 @@
 // Skyline landmarks at their true bearings from the baths. Merged into one mesh.
+import {coat,bands,towerShape} from '../world/tower-paint.js';
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 export function builder(){const list=[],M=new THREE.Matrix4(),stack=[new THREE.Matrix4()];
@@ -41,10 +42,16 @@ function deda(B,x,y,z,ry){ // Kartlis Deda, 20 m of aluminium: bowl of wine in t
  B.pop()}
 
 function tvTower(B,x,y,z,H){ // 274 m on Mtatsminda: a lattice mast steadied by two raking legs
- B.push(x,y,z,.75);const seg=(a,b,r1,r2,n,red)=>{for(let i=0;i<n;i++){const t=i/n,u=(i+1)/n,l=(p,q,k)=>p+(q-p)*k,A=[0,1,2].map(k=>l(a[k],b[k],t)),Q=[0,1,2].map(k=>l(a[k],b[k],u));B.bar(red&&i%2?RED:red?WHITE:STEEL,A,Q,l(r1,r2,t),l(r1,r2,u),6)}};
- seg([0,0,0],[0,196,0],5.2,3.1,4);seg([0,196,0],[0,246,0],2.3,1.4,6,1);seg([0,246,0],[0,276,0],1,.45,4,1);
- for(const s of[-1,1]){seg([s*46,-14,26],[0,152,0],3.4,2.2,3);for(const h of[.35,.65]){const X=s*46*(1-h),Y=-14+166*h,Z=26*(1-h);B.bar(STEEL,[X,Y,Z],[0,Y,0],1.1)}}
- for(const[h,r,t]of[[70,8,5],[118,8.5,5],[152,10.5,8],[178,7,5],[196,6,4]]){B.cyl([.5,.51,.54],0,h,0,r,r*1.04,t,14);B.cyl(DARK,0,h+t*.35,0,r*1.05,r*1.06,t*.3,14)}
+ B.push(x,y,z,.75);
+ const color=c=>new THREE.Color(c).toArray(),radius=h=>h<157?4.3-.01*h:2.25-.014*(h-157);
+ const leg=(s,h)=>[s*46*(152-h)/166,h,26*(152-h)/166];
+ for(let i=1;i<bands.length;i++){
+  const a=bands[i-1],b=bands[i];
+  B.bar(color(coat(a)),[0,a,0],[0,b,0],radius(a),radius(b));
+  if(a<132)for(const s of [-1,1])B.bar(color(coat(a)),leg(s,i===1?-14:a),leg(s,b),3.2-.006*a,3.2-.006*b);
+ }
+ for(const s of [-1,1])B.bar(color(coat(132)),leg(s,132),leg(s,152),2.4,2.25);
+ towerShape((y,h,r,t,c)=>B.cyl(color(c),0,y,0,r,t,h,14),(a,b,d,c)=>B.bar(color(c),a,b,d/2),leg);
  B.pop();
  // the big wheel on the park edge
  const X=x+330,Z=z-210,angle=.75,c=Math.cos(angle),s=Math.sin(angle);
