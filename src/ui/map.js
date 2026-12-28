@@ -223,8 +223,8 @@ export async function createMap(ctx,root){
    for(const p of destinations(ctx)){
     const q=place(p);if(!q)continue;
     const selected=large&&index?.selected?.label===p.label&&index.selected.x===p.x;
-    if(survey&&large&&!index.focus&&p.kind!=='Route'&&!selected)continue;
-    if(survey&&large&&(selected||p.kind==='Route'&&!index.focus)){
+    if(survey&&large&&!index.focus&&p.kind!=='Route'&&p.kind!=='Convoy'&&!selected)continue;
+    if(survey&&large&&(selected||(p.kind==='Route'||p.kind==='Convoy')&&!index.focus)){
      const side=q[0]>big.w*.24?-1:1,label=p.label;
      g.save();g.font='bold '+u*.78+'px '+getFont();g.textBaseline='middle';
      const ww=g.measureText(label).width+u;

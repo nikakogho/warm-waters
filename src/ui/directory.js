@@ -39,6 +39,11 @@ export function destinations(g){
  }
  add('Funicular','F','#f7c7ae',city.funicular?.locations);
  add('Metro','M','#f38b7c',g.metro?.stops?.map(s=>({x:s.pos.x,z:s.pos.z,label:s.en})));
+ const truck=city.dispatchIntel?.marker;
+ if(truck){
+  add('Convoy','T','#ff9563',[truck]);
+  if(city.dispatchIntel.drop)add('Drop','↓','#ffbc75',[city.dispatchIntel.drop])
+ }
  return out
 }
 
@@ -55,7 +60,11 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label}){
+ function pin({x,z,label,transport}){
+  if(transport!=null){
+   g.city.pin={x,z,label,transport};g.city.footpath=null;
+   g.ui.toast('Tracking · '+label,'good');return
+  }
   g.city.pin={x,z,label};
   if(survey)g.city.footpath=routeToStop(g,g.city.pin);
   else{

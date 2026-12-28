@@ -1,3 +1,4 @@
+import {installDispatchIntel} from './dispatch-intel.js';
 import {installCaches} from './caches.js';
 import {installGrid} from './grid.js';
 import {installTerritories} from './territories.js';
@@ -22,6 +23,7 @@ const factories=[
  ['caches',installCaches],
  ['occupation',installOccupation],
  ['posts',installPosts],
+ ['dispatchIntel',installDispatchIntel],
  ['funicular',installFunicular],
  ['shops',installShops],
  ['residents',installResidents],

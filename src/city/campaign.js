@@ -91,7 +91,7 @@ export function installCity(g){
   const atHome=g.story.roaming&&g.mission.id==='stairs'&&!jobs.target()&&home.target();
   if(atHome?.prompt)return atHome;
   const pin=g.city.pin;
-  if(pin&&dist(pin)<3)g.city.pin=null;
+  if(pin&&pin.transport==null&&dist(pin)<3)g.city.pin=null;
   if(g.city.pin)return pin;
   if(side)return side;
   if(!g.story.roaming)return null;
