@@ -29,7 +29,7 @@ function body(paint){const o=[],add=(...g)=>o.push(...g),dark=new THREE.Color(pa
   add(tube([[s*.70,1.0,.74],[s*.70,1.50,.72],[s*.62,1.62,.72],[0,1.64,.72]],.027,DK),tube([[s*.66,1.50,.74],[s*.66,1.05,1.40]],.02,DK));
   add(cyl([s*.72,.80,1.80],.04,.03,0x8a1f18,[Math.PI/2,0,0]),slab(s*.36,.44,-1.93,.05,.10,.10,STEEL,.01),slab(s*.45,.45,0,.09,.12,3.5,DK,.01))}
  add(slab(0,.52,.45,1.56,.05,2.55,0x3d3a33,.01),slab(0,.80,1.735,1.60,.46,.05,paint,.012),slab(0,.56,-1.86,1.62,.15,.10,DK,.02),slab(0,.50,1.84,1.5,.13,.09,DK,.02));
- add(slab(0,1.02,-.60,1.60,.17,.16,dark,.03),slab(-.38,1.115,-.63,.36,.045,.16,DK,.02));for(const x of[-.47,-.31])add(cyl([x,1.07,-.512],.05,.02,0xd8d2bc,[Math.PI/2,0,0]),cyl([x,1.07,-.505],.008,.02,0x9a2a1c,[Math.PI/2,0,0]));
+ add(slab(0,1.02,-.60,1.60,.17,.16,dark,.03),slab(-.38,1.115,-.63,.36,.045,.16,DK,.02));for(const x of[-.47,-.31])add(cyl([x,1.07,-.512],.05,.02,0x21282a,[Math.PI/2,0,0],32),G(new THREE.TorusGeometry(.056,.004,6,36),STEEL,[x,1.07,-.504]));
  // The local courier uses the same short wheelbase. Its forward view and
  // side exits stay clear, with a slatted market rack over the rear bench.
  if(paint===PAINT.courier){
@@ -64,7 +64,12 @@ function wheel(){const r=CAR.wheel.r,w=CAR.wheel.w/2,o=[],prof=[[.21,-w*.8],[r*.
  o.push(G(new THREE.LatheGeometry(prof,28),RUB,null,R));for(let i=0;i<22;i++)for(const s of[-1,1]){const g=new THREE.BoxGeometry(.05,.022,w*.95);g.translate(0,r*.985,0).rotateY(0);g.applyMatrix4(new THREE.Matrix4().makeRotationZ((i+(s>0?.5:0))/22*Math.PI*2).multiply(new THREE.Matrix4().makeTranslation(0,0,s*w*.48)));o.push(G(g.rotateY(Math.PI/2),0x232220))}
  o.push(G(new THREE.LatheGeometry([[.05,.05],[.12,.055],[.17,.02],[.215,.075],[.222,.08]].map(q=>new THREE.Vector2(...q)),24),0x8a7f62,null,[0,0,-Math.PI/2]),G(new THREE.LatheGeometry([[.222,-.08],[.12,-.05],[.0,-.05]].map(q=>new THREE.Vector2(...q)),24),0x3a382f,null,[0,0,-Math.PI/2]),cyl([.055,0,0],.052,.05,0x55503f,R,14));
  for(let i=0;i<5;i++){const a=i/5*6.283;o.push(cyl([.058,Math.cos(a)*.085,Math.sin(a)*.085],.011,.02,STEEL,R,6))}return mergeGeometries(o)}
-function rim(){const o=[G(new THREE.TorusGeometry(.185,.0135,10,36),0x16140f),cyl([0,0,-.012],.036,.03,0x16140f,[Math.PI/2,0,0])];for(const a of[0,2.2,-2.2]){const g=new THREE.BoxGeometry(.022,.17,.008).translate(0,-.09,-.006);g.rotateZ(a);o.push(G(g,STEEL))}return mergeGeometries(o)}
+function rim(){const o=[G(new THREE.TorusGeometry(.185,.0145,12,64),0x282420),cyl([0,0,-.012],.036,.03,0x16140f,[Math.PI/2,0,0])];o.push(G(new THREE.TorusGeometry(.038,.003,6,28),0x9f9a85,[0,0,.004]));
+ for(let i=0;i<56;i++){
+  const a=i*Math.PI/28;
+  o.push(G(new THREE.BoxGeometry(.005,.0015,.0014),0xa18863,[.177*Math.cos(a),.177*Math.sin(a),.012],[0,0,a+.75]))
+ }
+ for(const a of[0,2.2,-2.2]){const g=new THREE.BoxGeometry(.022,.17,.008).translate(0,-.09,-.006);g.rotateZ(a);o.push(G(g,STEEL))}return mergeGeometries(o)}
 export function buildCar(ctx,paint='sand'){
  if(!shared){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15,side:THREE.DoubleSide});if(ctx.mats?.apply(m,'metal_painted',{normalScale:.5})){m.map=null;m.metalness=.25}m.name='vehicle';const burnt=new THREE.MeshStandardMaterial({color:0x2a2521,vertexColors:true,roughness:.95,metalness:.1,side:THREE.DoubleSide});shared={m,burnt,wheel:wheel(),rim:rim(),body:{}}}
  const S=shared,root=new THREE.Group(),mk=(g,p=root)=>{const m=new THREE.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;p.add(m);return m};root.name='vehicle';

@@ -1,3 +1,4 @@
+import {dashboard} from './instruments.js';
 // Vehicles. The world lists them in markers.vehicles [{id,paint,pos,yaw,crew:{driver,gunner} (enemy ids)}] and gives world.road {pts,width}; without markers nothing here runs.
 // Everything else is reached through ctx: no other folder is edited. The points where this wraps a method of another system are all in hook() and driver.js wrap().
 import * as THREE from 'three';
@@ -5,13 +6,14 @@ import {CAR,HULL,RAM,STEP} from './tune.js';import {Body,collide} from './body.j
 import {variants} from './transport.js';
 export * from './tune.js';
 export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3(),a=V(),b=V(),c=V(),d=V(),cars=[],sound=createSound(ctx),iq=new THREE.Quaternion();let acc=0,rays='',lastHit=null,shotDmg=0,driver=null,crew=null,hooked=false;
+ const instruments=dashboard();
  const S={cars,acc:0,alpha:0,get mine(){return driver?.car||null},
   init(){hook();driver=S.driver=createDriver(ctx,S);crew=S.crew=createCrew(ctx,S);
    for(const m of ctx.world.markers.vehicles||[]){const view=buildCar(ctx,m.paint);scene.add(view.root);cars.push({id:m.id,m,view,body:new Body(physics,variants[m.paint]),health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0,ram:new Map(),spin:0,by:'player'})}},
   reset(){acc=0;driver?.reset();crew?.reset();sound.hush(cars);for(const k of cars){const g=physics.groundAt(k.m.pos.x,k.m.pos.z,k.m.pos.y+2);a.copy(k.m.pos).setY((g?g.point.y:k.m.pos.y)+CAR.ride);k.body.dead=false;k.body.place(a,k.m.yaw);k.body.flips=0;Object.assign(k,{health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0});k.ram.clear();k.view.burn(false);k.view.sync(k.body,1)}},
   // before the player and the soldiers of this frame
   update(dt){shotDmg=0;if(dt>0){crew.drive(dt);driver.control(dt);acc+=dt;let n=0;while(acc>=STEP&&n++<12){acc-=STEP;for(const k of cars)k.body.step(STEP);for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)collide(cars[i].body,cars[j].body)}if(n>12)acc=0;S.alpha=acc/STEP;for(const k of cars){k.view.sync(k.body,S.alpha);wear(k,dt);ram(k)}}
-   sound.update(cars,driver.car,dt);driver.hud(dt)},
+   instruments(driver.car);sound.update(cars,driver.car,dt);driver.hud(dt)},
   damage(k,n,by='player'){if(k.wreck||!(n>0))return;k.health-=n/(k.body.kit?.armor||1);k.by=by;if(k.health<=0)blow(k)},
   shove(k,j,at){k.body.impulse(j,at||a.set(0,0,0))},
   // ray against the tubs of the vehicles, for bullets
