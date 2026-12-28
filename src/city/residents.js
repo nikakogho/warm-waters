@@ -1,3 +1,4 @@
+import {districtAt} from './occupation.js';
 import {sitDown} from './nardi-ui.js';
 import * as T from 'three';
 import {nardi} from './nardi-board.js';
@@ -32,6 +33,22 @@ const advice=[
  'People have started leaving their shutters open again.',
  'The courtyard is quieter since you took the radios back.'
 ];
+// First-hand observations only. Story requests and witnessed conduct take
+// precedence, and old checkpoint advice expires with the checkpoint.
+const streetNews={
+ n1:'We had the whole landing to ourselves last night. I left my washing out.',
+ n3:'The kiosk is selling papers again. Yesterday they wrapped my eggs in the old curfew orders.',
+ n4:'No one took my plate number this morning. I circled the block twice just to be sure.',
+ n5:'We used to put the board away when the boots came up the path. Now he has to finish losing.',
+ n6:'He wants to move our game under the trees. I told him he can carry the table himself.',
+ n7:'My sister did the late shift on the hill yesterday. First time she’s walked home in months.'
+};
+export function localLine(g,q){
+ const id=districtAt(q.pos,!!g.world.uptown?.survey);
+ if(g.city.territories?.liberated(id)&&streetNews[q.id])return streetNews[q.id];
+ return q.line
+}
+
 const V=(x=0,y=0,z=0)=>new T.Vector3(x,y,z);
 const face=(a,b)=>Math.atan2(a.x-b.x,a.z-b.z);
 const turn=(r,y,dt)=>{const d=y-r.rotation.y;r.rotation.y+=T.MathUtils.clamp(Math.atan2(Math.sin(d),Math.cos(d)),-dt*5,dt*5)};
@@ -101,7 +118,7 @@ export function installResidents(g){
  function talk(q){
   chat=3.4;q.actor.play('talk');
   const request=(q.id==='n1'||q.id==='n5')&&!helped.has(q.id);
-  let text=q.line;
+  let text=localLine(g,q);
   if(q.id==='n1'&&!helped.has(q.id)){
    if(p.medkits<1)text='Our neighbour fell on the steps. Can you spare a bandage?';
    else{

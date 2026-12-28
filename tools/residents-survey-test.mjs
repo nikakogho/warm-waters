@@ -46,3 +46,12 @@ test('five surveyed neighbours stand on public pavements clear of traffic, stati
   for(const point of [...u.relays,...Object.values(u.chapters)])assert.ok(Math.hypot(x-point[0],z-point[1])>4,name+' blocks a marker')
  }
 })
+
+test('neighbour advice reflects the local post standing down',async()=>{
+ const {localLine}=await import('../src/city/residents.js');
+ const g={world:{uptown:{survey:true}},city:{territories:{liberated:id=>id==='rustaveli'}}};
+ const q={id:'n4',line:'Old checkpoint',pos:{x:-1100,z:-1400}};
+ assert.match(localLine(g,q),/No one took my plate/);
+ q.pos.z=-1880;
+ assert.equal(localLine(g,q),q.line)
+});
