@@ -135,7 +135,11 @@ function terraces(B,C,mats,scene,Y,footprints){
    for(let i=0;i<count;i++)block(x,a+(i+.5)*step,w,step-1.7,2+Math.floor(R()*4));
   }
  }
- for(let x=-470;x<110;x+=29)block(x,-563,26,17,3+Math.floor(R()*5));
+ // The two streets beyond the locked gates continue past the last row.
+ for(let x=-470;x<110;x+=29){
+  const gate=x===-296||x===-209;
+  block(x,gate?-588:-563,26,17,3+Math.floor(R()*5),!gate)
+ }
  for(const x of [-273,-238])block(x,-506,26,38,4);
  for(let z=-609;z>-725;z-=37)for(let x=-595;x<220;x+=36)block(x,z,26,23,3+Math.floor(R()*8),false);
  // Neighbours leave the lane and rear footpath open on either side of the courtyard.
