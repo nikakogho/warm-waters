@@ -21,8 +21,15 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  for(const b of G.blds)if(!play(b)&&b.poly.some((p,i)=>{const q=b.poly[(i+1)%b.poly.length];return[0,.25,.5,.75].some(t=>{const x=p[0]+(q[0]-p[0])*t,z=p[1]+(q[1]-p[1])*t;return box(MAP.lid,x,z)})})){const ys=b.poly.map(p=>G.heightAt(...p)),y1=Math.max(...ys)+3.2*(b.floors||2);C.walls('plaster',b.poly,Math.min(...ys)-2,y1);C.poly('plaster',b.poly,y1)}
  for(const f of parts.build||[]){f(G,B,C,mats,scene);await pause()}
  far(G,mats,scene);await pause();dressing(G,B,C);nature(G,B,C,mats,scene);await pause();
+ let uptown;
+ if(MAP.city){
+  const {buildUptown}=await import('../city/uptown.js');
+  uptown=buildUptown(G,B,C,mats,scene);
+  colliders.push(...uptown.colliders);
+  await pause()
+ }
  // invisible edge keeps the player on the map without a visible wall
- const[x0,x1,z0,z1]=MAP.bounds,b=new THREE.Box3(new THREE.Vector3(x0,MAP.ys[0],z0),new THREE.Vector3(x1,MAP.ys[1],z1));C.walls('stone',[[b.min.x+1,b.min.z+1],[b.max.x-1,b.min.z+1],[b.max.x-1,b.max.z-1],[b.min.x+1,b.max.z-1]],-30,140);
+ const[x0,x1,z0,z1]=MAP.bounds,b=new THREE.Box3(new THREE.Vector3(x0,MAP.ys[0],uptown?-575:z0),new THREE.Vector3(x1,uptown?200:MAP.ys[1],z1));C.walls('stone',[[b.min.x+1,b.min.z+1],[b.max.x-1,b.min.z+1],[b.max.x-1,b.max.z-1],[b.min.x+1,b.max.z-1]],-30,140);
  climbs(G,B);const L=level(G),layouts=new Map(missions.filter(m=>m.map===MAP.id||MAP.city&&m.id==='stairs').map(m=>[m.id,L.layout(m)])),markers={...L.fixed};cable(G,B,C,markers.ziplines);const inter=interactive(ctx,G,B,C,L.fixed,layouts),power=createPower(ctx,G,B,C);if(power){
   if(MAP.city)Object.assign(layouts.get('stairs'),power.markers);
   else Object.assign(markers,power.markers)
@@ -37,11 +44,14 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  const sun=new THREE.DirectionalLight(0xffd2a0,3.2);sun.position.set(170,72,105);sun.target.position.set(-20,0,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-150,right:150,top:120,bottom:-120,near:10,far:480});sun.shadow.bias=-.0006;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
  const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);if(!scene.background)scene.background=new THREE.Color(0xe6c39a);if(!scene.fog)scene.fog=new THREE.Fog(0xe0bd98,120,620);
  const glass=panes(ctx,G.panes,scene,mats);ctx.physics.onGlass=(id,p,k,d)=>glass.smash(id,p)||brk.hit(id,p,k,d);ctx.physics.onThrough=brk.through;
- const world={stream,colliders,bounds:b,heightAt:G.heightAt,groundAt:G.ground,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:MAP.city?(p=>now==='stairs'&&p.x<-215&&p.z>=-180?power.api.lightAt(p):-1):power?.api.lightAt,
+ const surface=fn=>uptown?((x,z)=>uptown.ground(x,z)??fn(x,z)):fn;
+ const world={stream,uptown,colliders,bounds:b,heightAt:surface(G.heightAt),groundAt:surface(G.ground),
+  navWhere:uptown?((x,z)=>z>=-180||x>=-480&&x<=-135):undefined,
+  edgeText:uptown?'Beyond the city perimeter. Turn back.':undefined,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:MAP.city?(p=>now==='stairs'&&p.x<-215&&p.z>=-180?power.api.lightAt(p):-1):power?.api.lightAt,
   get map(){return MAP.city&&now==='stairs'?'sololaki':MAP.id},MAP,setMission,layoutOf:id=>id===now?markers:layouts.get(id)||null,navLinks:G.navLinks,glass,breakables:brk,beforeNav:()=>brk.prep(),
   // for checkpoints
   snapshot:()=>({dark:!!power&&!power.api.on,panes:glass.mark(),broken:brk.snapshot()}),restore(s){if(s?.dark)power?.api.cut(true);glass.restore(s?.panes);brk.restore(s?.broken)},
   reset(){inter.reset();glass.reset();brk.reset();power?.reset()},update(dt,raw){mats.shared.uTime.value+=raw||0;
-   leafTime.value=mats.shared.uTime.value;lod.update();stream?.update(ctx.camera,ctx.settings.quality);scan.update();
+   uptown?.update(dt);leafTime.value=mats.shared.uTime.value;lod.update();stream?.update(ctx.camera,ctx.settings.quality);scan.update();
    inter.update(dt,raw);power?.update(dt,raw);brk.update(dt)}};
  return parts.wrap?.(world,{ctx,G,mats,scene,layouts})||world}
