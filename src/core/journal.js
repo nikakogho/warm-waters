@@ -24,7 +24,7 @@ export function installJournal(g){
   run.result=result;event(result);
   if(result==='complete'){
    const s=g.stats;
-   city[run.mission]={freed:g.story.rescued,spared:g.ai.enemies.filter(e=>e.alive&&(e.tied||e.yielded)).map(e=>e.id),seen:!!s.detected,
+   city[run.mission]={freed:g.story.rescued,spared:g.ai.enemies.filter(e=>e.tied||e.yielded).map(e=>e.id),seen:!!s.detected,
     alarms:s.alarms,completed:Date.now()};
    save(cityKey,JSON.stringify(city));
   }
@@ -59,7 +59,7 @@ export function installJournal(g){
    raw=g.frameSeconds??raw;const f=r.frames;f.count++;f.maxMs=Math.max(f.maxMs,round(raw*1000));if(raw>1/30)f.over33++;
    if(raw>.05&&r.time-stall>3){event('stall',{ms:round(raw*1000)});stall=r.time}
   }
-  if((sample-=dt)<=0){sample=.25;r.samples.push([round(r.time),...xyz(p.pos),round(p.yaw),round(p.pitch),round(p.health),p.mode,[...i.held].join(',')]);if(r.samples.length>360)r.samples.shift();dirty=true}
+  if((sample-=dt)<=0){sample=.25;r.samples.push([round(r.time),...xyz(p.pos),round(p.yaw),round(p.pitch),round(p.health),p.mode,[...i.held].join(','),...xyz(p.eye())]);if(r.samples.length>360)r.samples.shift();dirty=true}
   if((flush-=dt)<=0){flush=15;persist()}
  }
  addEventListener('pagehide',()=>{if(run)end('left');else persist()});

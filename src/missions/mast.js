@@ -1,6 +1,7 @@
 import {text,radio} from '../story/mast.js';
 const guard=(id,at,look,patrol,type='rifleman')=>({id,at,look,patrol,type});
 export default {
+ remember:({rustaveli:r})=>!r?null:r.seen?'They’re still giving out my description on the dispatch set. They got the coat right.':'They’re calling dispatch for their list. They haven’t worked out where it went yet.',
  id:'mast',map:'mast',title:'One More Turn',ka:'კიდევ ერთი წრე',
  people:['rifleman','officer','tako'],spawn:{at:[65,89],look:[3,10]},exit:[-316,26],
  enemies:[

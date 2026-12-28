@@ -2,6 +2,8 @@ import {text,radio} from '../story/rustaveli.js';
 
 const guard=(id,at,look,patrol,type='rifleman')=>({id,at,look,patrol,type});
 export default {
+ remember:({baths})=>baths?.freed?.includes('c2')?'Zaira left a message at the baths. Her sister lives in the long house. I’ll check her name first.':
+  baths?.spared?.length?'One of the men who gave up at the baths drew this street for me. He got every doorway right.':null,
  id:'rustaveli',map:'rustaveli',title:'Last Dispatch',ka:'ბოლო გზავნილი',
  people:['rifleman','officer','tako'],spawn:{at:[-139,-106],look:[-102,-80]},exit:[-139,-106],
  enemies:[

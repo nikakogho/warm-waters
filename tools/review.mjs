@@ -28,7 +28,7 @@ if(!args.includes('--run')){
    const c=g.camera,p=c.position.clone(),q=c.quaternion.clone();
    try{
     if(view==='observer'){c.position.fromArray(sight.observer);c.lookAt(...sight.target)}
-    else{const [,x,y,z,yaw,pitch]=near;c.position.set(x,y+1.6,z);c.rotation.set(pitch,yaw,0,'YXZ')}
+    else{const [,x,y,z,yaw,pitch]=near;if(near.length>=12)c.position.fromArray(near,9);else c.position.set(x,y+1.6,z);c.rotation.set(pitch,yaw,0,'YXZ')}
     c.updateMatrixWorld();g.world.stream?.update(c,g.settings.quality);
     for(let i=0;i<8;i++)g.render(1/60);
     return g.renderer.domElement.toDataURL('image/png').split(',')[1];

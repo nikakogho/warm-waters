@@ -49,7 +49,9 @@ export function create(ctx){
 
  // ---- start, win, fail
  function begin(){S.started=true;S.spawn=ctx.player.pos.clone();S.total=alive().length;S.tagGoal=Math.max(1,Math.min(stages().find(x=>x.type==='tag')?.count||3,S.total));
-  open(stage());if(T().side?.undetected)add('undetected',T().side.undetected,true);if(stage().type!=='tag')optionals();cue(runs++?'restart':'start')}
+  open(stage());if(T().side?.undetected)add('undetected',T().side.undetected,true);if(stage().type!=='tag')optionals();cue(runs++?'restart':'start');
+  const memory=runs===1&&T().remember?.(ctx.journal?.city||{});
+  if(memory)dlg.add({id:'city',p:2,ttl:17,lines:[['Tako',memory]],valid:()=>S.level==='calm'})}
  function finish(last){if(S.over)return;if(last.type==='clear')obj(last.id).text=clearText(0);mark(last.id,'done');if(!S.sealed)mark('undetected',S.detected?'failed':'done');for(const x of o.objectives)if(x.state==='active')mark(x.id,x.optional?'failed':'done');
   score();ctx.stats.record=results.record(ctx.difficultyId||'rebel',ctx.stats);cp.clear();S.over=true;S.raise=last.type==='flag'?.35:null;dlg.clear();ctx.ui.prompt?.(null);ctx.setState(text().outro.length?'outro':'complete')}
  function fail(reason,line){if(!live())return false;S.over=true;o.failReason=reason;o.deathLine=typeof line==='string'?line:pick(text()[reason+'Fail']||text().civilianFail);dlg.clear();ctx.stats.failReason=reason;bus.emit('mission:failed',{reason,text:o.deathLine});ctx.setState('dead')}
