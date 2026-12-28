@@ -12,10 +12,10 @@ const stone=0xe2d0ac;
 
 // Front detail goes into the existing 44 m detail cells. Windows, shutters
 // and glazing on the always-visible walls use the game's facade shader.
-function trim(B,w,n,bays,seed,shops){
+function trim(B,w,n,bays,seed,shops,h){
  const bay=w/bays,k=fascia[seed%fascia.length],a=w*.5;
  B.box(0,3.07,.09,w,.19,.32,L.ashlar,stone);
- B.box(0,n*3.2-.2,.11,w,.23,.46,L.plaster,stone);
+ B.box(0,h-.2,.11,w,.23,.46,L.plaster,stone);
  const door=(Math.floor(bays*.5)+.5)*bay-a;
  B.box(door,.02,.1,Math.min(1.55,bay*.83),2.47,.18,L.door,0x6a5540,{uvw:true});
  B.box(door,2.49,.16,Math.min(1.91,bay*.9),.13,.48,L.ashlar,stone);
@@ -35,7 +35,7 @@ function trim(B,w,n,bays,seed,shops){
   for(const s of [-1,1])B.box(center+l*s,4.05,.58,.06,.07,1.11,L.woodTrim,k)
  }
  if(n>1&&seed%4===0)for(const s of [-1,1]){
-  B.box(s*(a-.2),.02,.08,.32,n*3.2-.26,.15,L.ashlar,stone)
+  B.box(s*(a-.2),.02,.08,.32,h-.26,.15,L.ashlar,stone)
  }
 }
 
@@ -92,15 +92,27 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
   let near=false;
   for(let i=0;i<poly.length;i++){
    const [x,z]=poly[i],[u,v]=poly[(i+1)%poly.length],dx=u-x,dz=v-z,width=Math.hypot(dx,dz);
-   const bays=Math.max(1,Math.round(width/3.16)),bottom=(low-y)/3.2;
    const cx=(x+u)/2,cz=(z+v)/2,d=geo.distance(cx,cz);
    if(d<34||geo.distance(x,z)<34)near=true;
-   walls.quad([x,low,z],[u,low,v],[u,top,v],[x,top,z],(width<1.9?4:style)+8*n,color,{
-    uv:[0,bottom,bays,bottom,bays,n,0,n],em:(seed%255)/255,wind:width/bays/10,streak:flags/255
-   });
-   if(width>3&&d<28&&geo.distance(cx-dz/width,cz+dx/width)<d-.45){
-    fronts++;
-    B.with(1,()=>B.at(cx,y,cz,-Math.atan2(dz,dx),()=>trim(B,width,n,bays,seed+i,flags&1)))
+   const street=width>3&&d<28&&geo.distance(cx-dz/width,cz+dx/width)<d-.45;
+   // A level roof may stand more than one floor above a steep side
+   // entrance. Step the frontages down the slope, fitting complete
+   // storeys to the common roof, with each doorway at pavement height.
+   const slope=Math.abs(ys[i]-ys[(i+1)%poly.length]);
+   const runs=street?Math.max(1,Math.min(Math.floor(width/6),Math.ceil(slope/1.25))):1;
+   for(let run=0;run<runs;run++){
+    const a=x+dx*run/runs,b=z+dz*run/runs,f=x+dx*(run+1)/runs,g=z+dz*(run+1)/runs;
+    const w=width/runs,mx=(a+f)/2,mz=(b+g)/2;
+    const bays=Math.max(1,Math.round(w/3.16)),door=((Math.floor(bays/2)+.5)/bays-.5)/runs;
+    const floor=street?height(mx+dx*door,mz+dz*door):y;
+    const h=top-floor,floors=Math.max(1,Math.round(h/3.2)),bottom=(low-floor)*floors/h;
+    walls.quad([a,low,b],[f,low,g],[f,top,g],[a,top,b],(w<1.9?4:style)+8*floors,color,{
+     uv:[0,bottom,bays,bottom,bays,floors,0,floors],em:(seed%255)/255,wind:w/bays/10,streak:flags/255
+    });
+    if(street){
+     fronts++;
+     B.with(1,()=>B.at(mx,floor,mz,-Math.atan2(dz,dx),()=>trim(B,w,floors,bays,seed+i,flags&1,h)))
+    }
    }
   }
   shell.poly(poly,top,n<4?L.terracotta:L.tin,n<4?0xbb775a:0x8a857d);

@@ -5,6 +5,7 @@ import * as T from 'three';
 
 globalThis.location={search:'?city=1'};
 const {buildFrontage}=await import('../src/city/frontage.js');
+const {L}=await import('../src/world/textures.js');
 const {Batch,Colliders}=await import('../src/world/batch.js');
 const {makeSurvey,roadHeight}=await import('../src/city/ribbon.js');
 const {buildings}=await import('../src/world/frontage-data.js');
@@ -26,7 +27,17 @@ test('street detail streams with bounded cost and collision stays off the road',
  const B=new Batch(),C=new Colliders(),scene=new T.Scene();
  const material=new T.MeshBasicMaterial(),mats={opaque:material,cutout:material,farWall:material};
  const uptown={ground:roadHeight};
+ const box=B.box;let doorCount=0;
+ B.box=function(x,y,z,w,h,d,layer,...args){
+  if(layer===L.door){
+   const [a,b,c]=this.M(x,y,z);
+   assert.ok(Math.abs(b-roadHeight(a,c))<.05,'door sill floats above its own pavement');
+   doorCount++
+  }
+  return box.call(this,x,y,z,w,h,d,layer,...args)
+ };
  const summary=buildFrontage({},B,C,mats,scene,data,uptown);
+ assert.equal(doorCount,summary.fronts);
  assert.equal(uptown.footprintsSurvey.length,summary.blocks);
  let bytes=0,triangles=0;
  for(const m of scene.children){
