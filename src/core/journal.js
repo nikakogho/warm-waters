@@ -37,6 +37,9 @@ export function installJournal(g){
  const on=(t,f)=>g.bus.on(t,f);
  on('reset',()=>end('restart'));
  on('city:complete',()=>end('complete'));
+ for(const name of ['city:home','city:relay','city:transmission','city:cameraOff','metro:arrive']){
+  on(name,d=>event(name,{phaseId:d?.phase,complete:d?.complete,to:d?.to}))
+ }
  on('state',({state})=>{
   if(state==='playing'&&!run)begin();
   if(['dead','complete','menu'].includes(state))end(state);
