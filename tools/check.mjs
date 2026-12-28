@@ -16,7 +16,7 @@ async function maps(p,js){let n=0;const ok=(t,v,x)=>{if(v)n++;else fail('maps: '
  await js(`g.story.checkpoint.clear(true)`);console.log('maps',n+' ok')}
 // Suites are grouped by map, and the game opens straight on the first one's map: each map loads once.
 const MAPS=['baths','stairs','winter','cups','vera'],misOf=s=>MAPS.includes(s)?s:'baths',only=(A.only||'mission,loot').split(',');if(!A.fps&&!A.views)only.sort((a,b)=>MAPS.indexOf(misOf(a))-MAPS.indexOf(misOf(b)));
-const first=A.fps||A.views||['none','maps'].includes(only[0])?'baths':misOf(only[0]),{app,p,close}=await open({tag:'c',page:first==='baths'?'':'?mission='+first});
+const first=A.fps||A.views||['none','maps'].includes(only[0])?'baths':misOf(only[0]),{app,p,close}=await open({tag:'c',args:['--ww-hidden','--mute-audio'],page:first==='baths'?'':'?mission='+first});
 try{const seen=new Set;p.on('console',m=>{const t=m.text().slice(0,300);if((m.type()==='error'||/scan|prop |material/.test(t)&&m.type()==='warning')&&!/X3577|X4122/.test(t)&&!seen.has(t)){seen.add(t);console.log('['+m.type()+']',t)}});p.on('pageerror',e=>fail('page error '+e.stack.slice(0,500)));
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(1280,720));const t=Date.now();await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000});console.log('load',((Date.now()-t)/1000).toFixed(1)+' s');
  const js=c=>p.evaluate(`(async()=>{const g=window.__game,THREE=g.THREE;${c}})()`);await js(`g.hold=true;g.settings.quality='ultra';g.bus.emit('settings',g.settings)`);
