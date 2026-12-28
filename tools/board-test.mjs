@@ -30,6 +30,17 @@ test('parallel posts from multiple processes stay separate and page in order',as
  assert.equal(read(dir,'all',lines.at(-1).split(' ')[0]),'No updates.')
 });
 
+test('asset, campaign and QA cards retain topic boundaries in a shared checkout',t=>{
+ const dir=scratch(t);
+ for(const topic of ['assets','campaign','qa'])post(dir,topic,'review','ready','Check '+topic);
+ assert.equal(read(dir).split('\n').length,3);
+ for(const topic of ['assets','campaign','qa']){
+  const line=read(dir,topic);
+  assert.ok(line.endsWith(topic+' review/ready  Check '+topic));
+  assert.ok(read(dir).includes(line))
+ }
+});
+
 test('reject unsafe paths and empty updates, leave unfinished files unread',t=>{
  const dir=scratch(t);
  for(const args of [['..','agent','change','hello'],['gameplay','../agent','change','hello'],['gameplay','agent','change',' '],['gameplay','agent','change','a'.repeat(561)]])

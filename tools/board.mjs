@@ -4,7 +4,7 @@ import path from 'node:path';
 import {randomUUID} from 'node:crypto';
 import {pathToFileURL} from 'node:url';
 
-const topics=['geography','gameplay','performance'];
+const topics=['geography','gameplay','performance','assets','campaign','qa'];
 const states=['decision','question','blocker','ready','change','resolved'];
 const root=path.resolve(import.meta.dirname,'../docs/boards');
 const validID=/^\d{17}-[0-9a-f]{12}$/;

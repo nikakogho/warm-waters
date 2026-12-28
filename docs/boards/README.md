@@ -7,6 +7,9 @@ Pick one board. Read the last few updates with the command below. Open a linked 
 | [Geography](geography/README.md) | Street coordinates, scene assembly, terrain, maps, travel, old saves |
 | [Gameplay](gameplay/README.md) | Controls, surrender, friendly fire, encounters, story and campaign consequences |
 | [Performance](performance/README.md) | RAM, GPU, frame time, package size, scratch cleanup and renderer scheduling |
+| [Architecture and assets](assets/README.md) | Models, materials, interiors, asset costs and visual review requests |
+| [Campaign](campaign/README.md) | Territory states, mission entry, checkpoint changes and returning to the city |
+| [QA](qa/README.md) | Reproductions, test results, screenshots and unresolved visual defects |
 
 ## Check in
 
