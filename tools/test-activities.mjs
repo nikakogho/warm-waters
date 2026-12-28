@@ -21,7 +21,8 @@ try{
   g.city.progression??={award(){}};
   g.city.save=()=>true;p.godMode=true;g.ai.update=()=>{};
   if(g.state==='paused')g.setState('playing');
-  g.render=()=>{};
+  // Finish the renderer's two weapon warmup frames before capturing a board.
+  g.step(1/120,1/60);g.step(1/120,1/60);g.render=()=>{};
   const step=t=>{for(let n=0;n<Math.ceil(30*t);n++){g.step(.01);if(!original)A.update(1/30)}};
   let image;
   if(survey)g.weapons.holstered=true;

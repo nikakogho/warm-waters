@@ -6,6 +6,7 @@ import {Colliders} from '../src/world/batch.js';
 import {Physics} from '../src/core/physics.js';
 import {locations,locationsFor,shopCounters} from '../src/city/shop-sites.js';
 import {boards,boardsFor} from '../src/city/activity-data.js';
+import {surveyPosts} from '../src/city/survey-posts.js';
 import {buildRibbon} from '../src/city/ribbon.js';
 globalThis.location={search:'?city=1&survey=1'};
 const {layout}=await import('../src/city/survey.js');
@@ -59,5 +60,16 @@ test('survey interactions stay clear of parked cars, relays and chapters',()=>{
 test('long timed drives budget a vehicle pickup and a sustained 7 m/s',()=>{
  for(const [id,m] of [['ice',2704-780],['loop',1669-597+4],['descent',979-130]]){
   assert.ok(jobs.find(j=>j.id===id).seconds>=m/7+25,id)
+ }
+});
+
+test('patrol routes leave room to approach each counter and request on foot',()=>{
+ const stops=[...shops,...desks,...jobs.flatMap(j=>j.stages)].filter(s=>s.z<-180&&s.kind!=='gate');
+ for(const [name,x,z,,tx,tz] of surveyPosts(u.roads).stations){
+  const dx=tx-x,dz=tz-z;
+  for(const s of stops){
+   const t=Math.max(0,Math.min(1,((s.x-x)*dx+(s.z-z)*dz)/(dx*dx+dz*dz)));
+   assert.ok(Math.hypot(s.x-x-dx*t,s.z-z-dz*t)>5,name+' at '+(s.label||s.verb))
+  }
  }
 });
