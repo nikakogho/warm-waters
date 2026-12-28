@@ -100,3 +100,31 @@ test('gate ceilings close the sky and the Vera lintel covers the storefront cano
   }
  }
 });
+test('overhead links reach the adjacent surveyed walls without sealing a pavement',async()=>{
+ const {buildings}=await import('../src/world/frontage-data.js');
+ const {Batch}=await import('../src/world/batch.js');
+ const {streetEntries}=await import('../src/city/street-entries.js');
+ const B=new Batch();
+ streetEntries(B,u);
+ const inside=(x,z,p)=>{
+  let hit=false;
+  for(let i=0;i<p.length;i++){
+   const [a,b]=p[i],[c,d]=p[(i+1)%p.length];
+   if((b>z)!==(d>z)&&x<a+(c-a)*(z-b)/(d-b))hit=!hit
+  }
+  return hit
+ };
+ for(const [id,seed] of [['cups',65417],['rustaveli',18009]]){
+  const {local,y}=landing(u,id);
+  const [,n,,p]=buildings.find(r=>r[0]===seed);
+  let near=0,connected=0;
+  for(const b of B.b.values())for(let k=0;k<b.v;k++){
+   const x=b.p[k*3],h=b.p[k*3+1]-y,z=b.p[k*3+2],a=local({x,z});
+   if(Math.hypot(...a)>21||Math.abs(a[0])<2.75)continue;
+   assert.ok(h>3,id+' low attachment '+h);
+   near++;
+   if(inside(x,z,p)&&h<n*3.2)connected++
+  }
+  assert.ok(near>0&&connected>0,id+' has no anchor')
+ }
+});

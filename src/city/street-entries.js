@@ -3,6 +3,58 @@
 import {covered,landing,shell} from './doorsteps.js';
 import {L} from '../world/textures.js';
 const iron=0x352f29,oak=0x986137,brass=0xedbb62,stone=0xf8e2c7;
+// Both connections are above the pavement, anchored to existing upper
+// storeys on the survey. No support or obstacle is added at street level.
+function dryingLine(B){
+ const pt=t=>[-2.31-8.35*t,5.4-.92*4*t*(1-t)-.34*t,-2.01-3.1*t];
+ for(let j=0;j<16;j++)B.beam(pt(j/16),pt((j+1)/16),.029,.029,L.metal,iron);
+ const linens=[0xe7d3ac,0x758ca0,0xbf613d,0xf6eacb,0x7f9a74,0xc5a291];
+ for(const [i,tint] of linens.entries()){
+  const t=.067+i*.145,h=[.88,.68,1.16,.97,.53,.84][i],w=i===2?.108:.092;
+  const base=(t,j)=>{
+   const [x,y,z]=pt(t);
+   return [x+.084,y-h-.044*Math.cos(j*1.7),z+.175+.078*Math.sin(j*1.7)]
+  };
+  for(let j=0;j<5;j++){
+   const a=t+j*w/5,b=t+(j+1)*w/5,A=pt(a),D=pt(b),C=base(b,j+1),E=base(a,j);
+   B.quad(A,D,C,E,L.cloth,tint);B.quad(E,C,D,A,L.cloth,tint)
+  }
+  for(const k of [t+.008,t+w-.008]){
+   const [x,y,z]=pt(k);B.box(x,y-.067,z,.038,.13,.05,L.woodTrim,oak)
+  }
+ }
+}
+function dispatchLink(B){
+ // Enclosed staff gallery to the offices behind the gate. Sink both
+ // end sections into the wall so the reveal is closed at the oblique cut.
+ const span=Math.hypot(10.55,10.95),half=span/2,n=11,pitch=span/n;
+ B.at(6.425,0,-7.925,Math.atan2(10.95,10.55),()=>{
+  B.box(0,3.36,0,span,.27,1.87,L.metalWorn,iron,{skip:''});
+  B.box(0,3.63,0,span,.68,1.58,L.planks,0x865348);
+  B.box(0,4.29,0,span,1.57,1.55,L.glass,0x435564);
+  B.box(0,5.85,0,span,.2,1.89,L.tin,iron,{skip:''});
+  for(const s of [-1,1]){
+   for(const y of [3.7,4.27,5.38])B.box(0,y,s*.817,span,.072,.101,L.metal,0xb0926c,{skip:''});
+   for(let i=0;i<n;i++){
+    const x=i*pitch-half;
+    B.box(x,3.49,s*.813,.103,2.42,.11,L.metal,iron);
+    B.beam([x,i%2?5.87:3.58,s*.887],[x+pitch,i%2?3.58:5.87,s*.887],.078,.079,L.metal,iron)
+   }
+  }
+ })
+}
+function hipRoof(B){
+ const edge=[[-2.68,6.55,-.2],[2.68,6.55,-.2],[2.68,6.55,-3.84],[-2.68,6.55,-3.84]];
+ const a=[-1,7.63,-2.02],b=[1,7.63,-2.02];
+ B.quad(edge[0],edge[1],b,a,L.terracotta,0xd68257);
+ B.tri(edge[1],edge[2],b,L.terracotta,0x9a533e);
+ B.quad(edge[2],edge[3],a,b,L.terracotta,0xcb7851);
+ B.tri(edge[3],edge[0],a,L.terracotta,0xb27057);
+ B.beam(a,b,.13,.11,L.terracotta,0xf29869);
+ for(const [i,e] of edge.entries())B.beam(e,i===1||i===2?b:a,.095,.11,L.terracotta,0xe28d5d);
+ B.box(1.54,6.67,-2.8,.45,1.31,.44,L.brick,0xe8b48f);
+ B.box(1.54,7.91,-2.8,.58,.12,.57,L.ashlar,stone)
+}
 function entry(B,id){
  const home=id==='cups',park=id==='vera',wood=home?0x2c7771:park?0x536654:0x792d28;
  const wall=home?L.brick:park?L.concrete:L.ashlar;
@@ -50,6 +102,7 @@ function entry(B,id){
   }
  }
  if(home){
+  hipRoof(B);dryingLine(B);
   // Eaves, stone jambs and arched iron grilles on the kitchen court.
   for(let i=-8;i<=8;i++)B.box(i*.28,3.11,-.56,.12,.14,.28,L.woodTrim,stone);
   for(const s of [-1,1]){
@@ -73,6 +126,7 @@ function entry(B,id){
    for(let j=-2;j<=2;j++)B.box(s*1.67+.081*j,2.58,-.705,.018,.176,.015,L.metal,iron)
   }
  }else{
+  dispatchLink(B);
   B.box(0,3.095,-.25,5.04,.145,1.2,L.tin,wood);
   for(let j=-3;j<=3;j++)B.box(j*.697,3.062,.351,.683,.132,.036,L.metal,brass);
   for(const s of [-1,1])B.beam([s*2.22,2.26,-.776],[s*2.22,3.16,.224],.08,.08,L.metal,iron)
