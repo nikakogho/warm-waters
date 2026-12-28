@@ -2,6 +2,12 @@ import {crossed} from './doorsteps.js';
 import {callBoxes} from './call-box.js';
 import {trips,tripName,tripLabel,tripKey,departureURL} from './trips.js';
 
+// A visitor can read the gate even before the corresponding story lead.
+const notices={
+ cups:['A scrap of paper in the door','The bell is broken again. If you find the door bolted, wait for my call.\n\nNanuli'],
+ vera:['Parks department','Service gate closed for lawn maintenance. Staff must use the entrance by the bar and show their pass.'],
+ rustaveli:['Dispatch office','No visitors during the change of shift. Leave outgoing mail with the clerk at the book stalls.']
+};
 export function installChapters(g){
  const board=callBoxes(g);
  const boards=trips.map(t=>{
@@ -31,7 +37,15 @@ export function installChapters(g){
    const door=t.pos.clone();
    if(t.entry){
     const [x,z]=t.entry.at(0,-3.07);
-    door.set(x,t.entry.y,z)
+    door.set(x,t.entry.y,z);
+    g.player.addInteractable({
+     kind:'notice',id:'entry-'+t.id,once:false,pos:door,radius:2.1,low:true,text:'Read the gate notice',
+     enabled:()=>t!==current()&&!done.includes(t.id)&&g.player.grounded&&g.player.mode==='walk',
+     onUse(){
+      const [author,body]=notices[t.id];
+      g.ui.note({title:t.label,author,body})
+     }
+    })
    }
    g.player.addInteractable({
     kind:'departure',id:t.id,once:false,pos:door,radius:2.65,hold:1.2,
