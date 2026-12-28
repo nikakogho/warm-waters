@@ -7,3 +7,11 @@ The house uses the cups landing from doorsteps.js. Local negative Z goes into th
 The static batch adds 2,294 triangle slots for the shell and fittings and 2,140 in the fine detail tier for the interior. There are 410 collision triangles. The building uses shared texture layers and no separate update loop.
 
 Run node --no-warnings --test tools/cookhouse-test.mjs tools/doorsteps-test.mjs for the BVH and player fit checks. Run node tools/gpu.mjs tools/test-cookhouse.mjs for a staged walk through the entry, up the stairs and out the side door. Inspect shots/milestones/cookhouse.jpg. The separate test-kitchen.mjs covers mission gameplay.
+
+## In-city adaptation
+
+The current cups lead starts on crossing the gate. Before and after this chapter, the house stays open. The kitchen uses an explicit E hold, so arriving at the gallery cannot start a conversation through a wall. The dialogue condenses the phone and table scenes for daytime city play. The roof route, surrender branch and separate interior mission's prelude and epilogue stay in standalone replay.
+
+During each of three rounds, sidestep while Nanuli winds up, catch with F and tap F to push her back. The existing struggle hold setting also works. Five deep cuts or 80 seconds loses the fight. The photograph comes up after disarming her. Four guards leave the wine cellar using city navigation. Break contact and reach the marked street or get 30 m away. Returning after completion allows a second look at Vakho's photograph. Saving during a confrontation rewinds to the approach. Escape saves retain guard health and casualties.
+
+Run node --no-warnings tools/check-kitchen.mjs for deterministic tap, hold, loss and restore checks. Run node tools/gpu.mjs tools/test-kitchen.mjs for the live city gate, normal tea interaction, held struggle, cellar spawns and one completion receipt. This stages the upstairs approach and street destination by teleport, suspending AI at the street. The separate geometry probe walks the stairs and cellar. The live check passed with all four guards, one receipt and no errors. The three kitchen screenshots predate a final camera adjustment to frame the wrist lower in the fight. The deterministic check passed again afterward.

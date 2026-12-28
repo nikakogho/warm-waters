@@ -117,9 +117,10 @@ export function installKitchen(g,finish){
    if(bar>=1){++round;wait=say(['son','otar','yes'][round-1]);phase('reset')}
    else if(bar<=0)phase('reset')
   }else if(stage==='reset'){
-   const ease=smooth(t/.7);K.held*=1-ease;K.thrust*=1-ease;dodge*=1-ease;
+   const ease=smooth(t/.7),relax=Math.exp(-8*dt);
+   K.held*=relax;K.thrust*=relax;dodge*=relax;
    n.lerpVectors(lunge,h.nan,ease);g.ui.prompt(null);
-   if(t>Math.max(.85,wait)){wait=0;phase(round===3?'drop':'wind')}
+   if(t>Math.max(.85,wait)){dodge=K.held=K.thrust=wait=0;phase(round===3?'drop':'wind')}
   }else if(stage==='drop'){
    if(t>1){
     phase('photo');p.scene.hands=null;nan.play('cupsSpent');props.lay();
@@ -144,7 +145,10 @@ export function installKitchen(g,finish){
   }
   p.pos.lerp(w.copy(h.stand).addScaledVector(wRight,dodge),k);
   c.pos.lerp(w.copy(p.pos).setY(p.pos.y+1.62),k);
-  c.yaw=turn(c.yaw,yaw(p.pos,n),k);c.pitch+=((p.scene.hands?-.25:-.09)-c.pitch)*k;c.roll*=1-k
+  // At arm's length the wrist is below the centre of the view. Follow
+  // the thrust down, keeping the raised forearm visible during the catch.
+  const pitch=p.scene.hands?-.25-.31*Math.max(K.thrust,K.held,stage==='bar'?1:0):-.09;
+  c.yaw=turn(c.yaw,yaw(p.pos,n),k);c.pitch+=(pitch-c.pitch)*k;c.roll*=1-k
  }
  const wRight=h.at(3,-15,3.2).sub(h.stand);
  const clear=()=>!g.city.occupation?.wanted&&g.ai.alert==='calm';
