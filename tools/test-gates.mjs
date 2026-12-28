@@ -1,3 +1,4 @@
+import {operation} from './lib/operation.mjs';
 // Staged approaches. Every gate receives the same walk input. Save is
 // deliberately refused once per site, then a real launch follows for Cups.
 import {open} from './lib/open.mjs';
@@ -53,13 +54,9 @@ try{
  }
  assert.ok(r.canSave);
  if(!process.argv.includes('--views')){
- const nav=p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:18000});
- await p.evaluate(()=>setTimeout(()=>{
+ await p.evaluate(()=>{
   const g=window.__game;g.input.set('forward',true);g.step(1.6,1/60);g.input.clear()
- },0));
- await nav;
- await p.waitForFunction(()=>window.__game?.ready&&window.__game.mission.id==='cups',null,{timeout:180000});
- const actual=await p.evaluate(()=>({state:window.__game.state,errors:window.__game.errors,away:JSON.parse(localStorage.getItem('ww.city.v1')).chapters.away}));
- console.log(actual);assert.equal(actual.away,'cups');assert.deepEqual(actual.errors,[]);assert.deepEqual(errors,[])
+ });
+ await operation(p,'cups');assert.deepEqual(errors,[])
  }
 }finally{await close()}

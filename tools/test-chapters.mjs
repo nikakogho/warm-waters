@@ -1,3 +1,4 @@
+import {operation,returned} from './lib/operation.mjs';
 // Directed city handoff. Campaign progress and position are staged, E starts a
 // real chapter. Results mode is forced to check the return without solving it.
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -59,14 +60,12 @@ try{
  writeFileSync('shots/milestones/call-box-'+(survey?'survey':'compact')+'.jpg',Buffer.from(result.image,'base64'));
  delete result.image;
  console.log(result);assert.equal(result.survey,survey);
- // Keep the result independent of the synchronous location.replace on departure.
- const nav=p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:20000});
- await p.evaluate(()=>setTimeout(()=>{
+ await p.evaluate(()=>{
   const g=window.__game;
   g.input.set('interact',true);g.step(1.35,1/30);g.input.clear()
- },0));
- await nav;await ready('winter');
- await p.evaluate(()=>{
+ });
+ const chapter=await operation(p,'winter');
+ await chapter.evaluate(()=>{
   const g=window.__game;
   if(JSON.parse(localStorage.getItem('ww.city.v1')).chapters.away!=='winter')throw Error('Trip failed to store');
   if(!['intro','paused'].includes(g.state)||g.city||g.travel||g.metro)throw Error('Wrong trip scene');
@@ -86,14 +85,14 @@ try{
   if(!btn)throw Error('Missing victory exit');
   if(!btn.textContent.includes('10s'))throw Error('Missing campaign return timer')
  });
- const returning=p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:25000});
+
  if(!survey){
-  await p.getByRole('button',{name:'Read results'}).click();
-  const btn=p.getByRole('button',{name:/Return to city/});
+  await chapter.getByRole('button',{name:'Read results'}).click();
+  const btn=chapter.getByRole('button',{name:/Return to city/});
   assert.ok(!(await btn.innerText()).includes('10s'));
   await btn.click()
  }
- await returning;
+ await returned(p);
  await ready('stairs');
  const after=await p.evaluate(()=>{
   const g=window.__game;

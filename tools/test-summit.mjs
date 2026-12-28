@@ -1,3 +1,4 @@
+import {operation} from './lib/operation.mjs';
 import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -36,7 +37,5 @@ try{
  console.log(Object.keys(out.pics),out.error,out.errors);
  assert.ok(!out.error);assert.deepEqual(out.errors,[]);
  await p.evaluate(()=>{const g=window.__game;g.input.tap('interact');g.step(.04)});
- await ready('mast');
- const data=await p.evaluate(()=>({away:JSON.parse(localStorage.getItem('ww.city.v1')).chapters.away,errors:window.__game.errors}));
- console.log(data);assert.equal(data.away,'mast');assert.deepEqual(data.errors,[])
+ await operation(p,'mast');
 }finally{await close()}
