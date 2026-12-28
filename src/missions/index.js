@@ -1,6 +1,6 @@
 // Mission registry. A mission is one data file (format: docs/CONTRACT.md, "How to add a mission"); the systems read the current one from ctx.mission.
-import {campaign} from '../story/data.js';import baths from './baths.js';import stairs from './stairs.js';import winter from './winter.js';import cups from './cups.js';import vera from './vera.js';import test from './test.js';
-export const missions=[baths,stairs,winter,cups,vera,test],FIRST=baths;
+import {campaign} from '../story/data.js';import baths from './baths.js';import stairs from './stairs.js';import winter from './winter.js';import cups from './cups.js';import vera from './vera.js';import rustaveli from './rustaveli.js';import test from './test.js';
+export const missions=[baths,stairs,winter,cups,vera,rustaveli,test],FIRST=baths;
 export const missionOf=m=>missions.find(q=>q===m||q.id===m)||null;
 export const visible=()=>missions.filter(m=>!m.hidden);            // what players may choose from
 const NONE={intro:[],outro:[],barks:{},notes:[],deathLines:[''],civilianFail:[''],loadingTips:[]},texts=new Map();

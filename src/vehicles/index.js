@@ -7,7 +7,7 @@ export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3
  const S={cars,acc:0,alpha:0,get mine(){return driver?.car||null},
   init(){hook();driver=S.driver=createDriver(ctx,S);crew=S.crew=createCrew(ctx,S);
    for(const m of ctx.world.markers.vehicles||[]){const view=buildCar(ctx,m.paint);scene.add(view.root);cars.push({id:m.id,m,view,body:new Body(physics),health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0,ram:new Map(),spin:0,by:'player'})}},
-  reset(){acc=0;driver?.reset();crew?.reset();sound.hush(cars);for(const k of cars){const g=physics.groundAt(k.m.pos.x,k.m.pos.z);a.copy(k.m.pos).setY((g?g.point.y:k.m.pos.y)+CAR.ride);k.body.dead=false;k.body.place(a,k.m.yaw);k.body.flips=0;Object.assign(k,{health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0});k.ram.clear();k.view.burn(false);k.view.sync(k.body,1)}},
+  reset(){acc=0;driver?.reset();crew?.reset();sound.hush(cars);for(const k of cars){const g=physics.groundAt(k.m.pos.x,k.m.pos.z,k.m.pos.y+2);a.copy(k.m.pos).setY((g?g.point.y:k.m.pos.y)+CAR.ride);k.body.dead=false;k.body.place(a,k.m.yaw);k.body.flips=0;Object.assign(k,{health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0});k.ram.clear();k.view.burn(false);k.view.sync(k.body,1)}},
   // before the player and the soldiers of this frame
   update(dt){shotDmg=0;if(dt>0){crew.drive(dt);driver.control(dt);acc+=dt;let n=0;while(acc>=STEP&&n++<12){acc-=STEP;for(const k of cars)k.body.step(STEP);for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)collide(cars[i].body,cars[j].body)}if(n>12)acc=0;S.alpha=acc/STEP;for(const k of cars){k.view.sync(k.body,S.alpha);wear(k,dt);ram(k)}}
    sound.update(cars,driver.car,dt);driver.hud(dt)},

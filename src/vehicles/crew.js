@@ -1,6 +1,7 @@
 // Soldiers in a vehicle: a driver who follows the road and hunts, a gunner who stands in the bed and uses the ordinary fire control of src/ai.
 // Mounted men stay in ai.enemies (so shots, tags, markers and counters work) but do not think: e.ride holds {car,seat}. On foot they are ordinary soldiers again.
 import * as THREE from 'three';
+import {look} from '../ai/perception.js';
 import {CAR,CREW} from './tune.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>{while(a>Math.PI)a-=6.28318531;while(a<-Math.PI)a+=6.28318531;return a};
 export function createCrew(ctx,S){const{physics}=ctx,V=()=>new THREE.Vector3(),a=V(),b=V(),c=V(),tgt=V(),A=()=>ctx.ai.debug,teams=[];
@@ -15,7 +16,10 @@ export function createCrew(ctx,S){const{physics}=ctx,V=()=>new THREE.Vector3(),a
  function before(dt){if(!(dt>0))return;const ai=A(),P=ctx.player;for(const T of teams){const g=T.gunner?.ride&&T.gunner.alive?T.gunner:null,d=T.driver.ride&&T.driver.alive?T.driver:null,w=g||d;if(!w)continue;
    T.losT-=dt;if(T.losT<=0){T.losT=.15;const D=w.eye.distanceTo(P.pos);T.see=!S.crew.blind&&P.alive&&ctx.state==='playing'&&D<CREW.spot*(T.mode==='road'?1:1.4)&&physics.lineOfSight(w.eye,P.eye());
     // first sight takes the front half circle and an open player; a drawn fight takes only a line of sight
-    if(T.see&&T.mode==='road'&&w.state!=='combat'&&!S.mine){a.copy(P.pos).sub(w.pos);if(a.dot(T.car.body.B)>6||P.hidden||(P.visibility??1)*CREW.spot<D)T.see=false}}
+    if(ctx.world.road?.city&&!S.mine&&!S.crew.blind){
+     // Use the same exposure time, elevation and darkness rules as a guard on foot.
+     look(ai,w,.15);T.see=w.sees>0
+    }else if(T.see&&T.mode==='road'&&w.state!=='combat'&&!S.mine){a.copy(P.pos).sub(w.pos);if(a.dot(T.car.body.B)>6||P.hidden||(P.visibility??1)*CREW.spot<D)T.see=false}}
    if(T.see){T.seen=ctx.time;T.last.copy(P.pos)}
    if(T.see||w.state==='combat')for(const e of[g,d]){if(!e)continue;if(T.see){e.mem.pos.copy(P.pos);e.mem.vel.copy(P.vel);e.mem.t=ai.t;e.mem.known=true;e.lastSeen=ai.t;if(e.state!=='combat'&&e.state!=='alarm')ai.engage(e);ai.report(e)}else if(ctx.time-T.seen<CREW.forget&&e.state!=='combat')ai.engage(e,{quiet:true})}
    if(g){g.sees=T.see?1:0;g.canShoot=true;g.crouch=false}if(d){d.sees=0;d.canShoot=false}}}
@@ -50,10 +54,30 @@ export function createCrew(ctx,S){const{physics}=ctx,V=()=>new THREE.Vector3(),a
   const j=near(p),f=(j-T.i+n)%n,want=f<=n/2?1:-1;if(want!==T.dir){// turn round only if the short way is clearly shorter
    if(Math.min(f,n-f)<n*.42){b.copy(R[(T.i+want*4+n)%n]).sub(B.pos);if(b.dot(B.B)<0||B.speed<6)T.dir=want;else return steer(T,R[(T.i+want*4+n)%n],6,dt)}}
   if(Math.min(f,n-f)<3)return steer(T,p,8,dt);follow(T,CREW.chase,dt)}
+ // Slow the escort before it catches its leader on bends. An obstructed crew
+ // gets out rather than repeatedly driving into a parked car or a friendly post.
+ function convoy(T,dt){
+  const B=T.car.body;
+  let v=T===teams[0]?9:10.5;
+  const slow=(p,margin,speed)=>{
+   a.subVectors(p,B.pos);
+   const gap=-a.dot(B.B);
+   if(gap<0||gap>21||Math.abs(a.y)>2||Math.abs(a.dot(B.R))>1.9)return;
+   v=Math.min(v,Math.max(0,speed+.65*(gap-margin)))
+  };
+  for(const k of S.cars)if(k!==T.car){
+   const ahead=k.running&&k.body.B.dot(B.B)>.7;
+   slow(k.body.pos,ahead?15:6,ahead?k.body.speed:0)
+  }
+  for(const e of ctx.ai.enemies)if(e.alive&&!e.ride)slow(e.pos,4,0);
+  T.blocked=B.speed<.7?(T.blocked||0)+dt:0;
+  if(T.blocked>7){all(T);return}
+  follow(T,v,dt)
+ }
  function drive(dt){for(const T of teams){const k=T.car,B=k.body,d=T.driver,g=T.gunner;if(!d.ride&&!g?.ride)continue;const alive=d.alive&&d.ride;
    if(k.wreck)continue;if(!alive){// nobody at the wheel: the last turn of the wheel, foot off, until something stops it
     k.running=B.speed>1;B.in.throttle=0;B.in.steer=T.drift;B.in.hand=false;if(g?.alive&&g.ride&&(B.speed<2.2||k.burning))out(T,g);continue}
-   const age=ctx.time-T.seen,hot=age<CREW.forget;T.mode=hot?'hunt':'road';if(hot)hunt(T,dt);else{if(T.dir<0){b.copy(road()[(T.i+4)%road().length]).sub(B.pos);if(b.dot(B.B)<0)T.dir=1}follow(T,CREW.cruise,dt)}
+   const age=ctx.time-T.seen,hot=age<CREW.forget;T.mode=hot?'hunt':'road';if(hot)hunt(T,dt);else if(ctx.world.road?.city){T.dir=1;convoy(T,dt)}else{if(T.dir<0){b.copy(road()[(T.i+4)%road().length]).sub(B.pos);if(b.dot(B.B)<0)T.dir=1}follow(T,CREW.cruise,dt)}
    if(k.burning){B.in.throttle=0;B.in.hand=true;if(B.speed<5)all(T)}
    else if(B.U.y<.3&&B.speed<2)all(T);
    else if(hot&&!S.mine&&T.stopT>.5&&B.speed<1.5&&ctx.time-T.seen<4)all(T);           // he is on foot and close: get out and fight
@@ -63,6 +87,6 @@ export function createCrew(ctx,S){const{physics}=ctx,V=()=>new THREE.Vector3(),a
  function out(T,e){const k=T.car,B=k.body,ai=A(),s=e.ride.seat==='driver'?-1:1;let p=null;for(const r of[1.7,2.4,3.4,5]){for(const q of[s,-s]){a.copy(B.pos).addScaledVector(B.R,q*r).addScaledVector(B.B,s>0?.9:0);const n=ai.paths.snap(a,V(),3);if(n&&!S.inside(n,k,.3)&&Math.abs(n.y-B.pos.y)<2.5){p=n;break}}if(p)break}if(!p)p=ai.paths.snap(B.pos,V(),8);if(!p)return false;
   free(e);e.pos.copy(p);e.gy=p.y;e.eye.set(p.x,p.y+1.64,p.z);e.pt=.1;e.stagger=.45;e.home=p.clone();e.route=[];e.actor.setWeaponVisible(true);e.actor.play('stand');e.role=null;e.spot=null;e.phase='';if(e.state==='combat'){e.actor.play('aim');e.canShoot=true}else{e.state='post';e.st=0}k.running=!!(T.driver.ride&&T.driver.alive);if(!k.running)B.in.throttle=B.in.steer=0,B.in.hand=true;ctx.bus.emit('vehicle:dismount',{id:k.id,enemy:e});return true}
  function free(e){e.ride=null;const r=e.actor.rig;if(r&&Object.hasOwn(r,'update'))delete r.update}
- return S.crew={teams,mount,drive,out,near,follow,blind:false,reset(){teams.length=0;for(const k of S.cars)k.crew=null},
+ return S.crew={teams,mount,drive,out,near,follow,seatAll,blind:false,reset(){teams.length=0;for(const k of S.cars)k.crew=null},
   killed(e){if(!e?.ride)return;const T=e.ride.car.crew,B=e.ride.car.body;if(e.ride.seat==='driver')T.drift=(Math.random()<.5?-1:1)*(.25+Math.random()*.6);const seat=e.ride.seat;free(e);S.fling(e,a.copy(B.vel).addScaledVector(B.R,seat==='driver'?-1.6:1.2).setY(B.vel.y+1.8))},
   blown(k){const T=k.crew;if(!T)return;for(const s of['driver','gunner']){const e=T[s];if(e?.ride&&e.alive)ctx.ai.kill(e,{part:'body',dir:V().set(0,1,0),weapon:'explosion',by:k.by})}}}}
