@@ -54,7 +54,10 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);if(!scene.background)scene.background=new THREE.Color(0xe6c39a);if(!scene.fog)scene.fog=new THREE.Fog(0xe0bd98,120,620);
  const glass=panes(ctx,G.panes,scene,mats);ctx.physics.onGlass=(id,p,k,d)=>glass.smash(id,p)||brk.hit(id,p,k,d);ctx.physics.onThrough=brk.through;
  const surface=fn=>uptown?((x,z)=>uptown.ground(x,z)??fn(x,z)):fn;
- const world={stream,uptown,colliders,bounds:b,heightAt:surface(G.heightAt),groundAt:surface(G.ground),
+ // The upper platform has physical collision but no street AI or road link.
+ const bounds=survey?b.clone():b;
+ if(survey){bounds.min.x=Math.min(-2120,b.min.x);bounds.max.y=Math.max(380,b.max.y)}
+ const world={stream,uptown,colliders,bounds,navBounds:b,heightAt:surface(G.heightAt),groundAt:surface(G.ground),
   navWhere:survey?((x,z)=>z>=-180?x>=x0:uptown.navWhere(x,z)):uptown?((x,z)=>z>=-180||x>=-480&&x<=-135):undefined,
   edgeText:uptown?'Beyond the city perimeter. Turn back.':undefined,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:MAP.city?(p=>now==='stairs'&&p.x<-215&&p.z>=-180?power.api.lightAt(p):-1):power?.api.lightAt,
   get map(){return MAP.city&&now==='stairs'?'sololaki':MAP.id},MAP,setMission,layoutOf:id=>id===now?markers:layouts.get(id)||null,navLinks:G.navLinks,glass,breakables:brk,beforeNav:()=>brk.prep(),
