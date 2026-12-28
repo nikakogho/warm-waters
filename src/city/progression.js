@@ -27,7 +27,7 @@ export const threshold=level=>(level-1)*(160+7*(level-2));
 const maximum=threshold(30);
 const starting=()=>Object.fromEntries(Object.keys(DISTRICTS).map(id=>[id,0]));
 export function ledger(changed=()=>{}){
- let xp=0,cash=125,rep=0,earned=new Set(),skills=new Set(),influence=starting();
+ let xp=0,cash=125,rep=0,paidGrants=0,earned=new Set(),skills=new Set(),influence=starting();
  const level=()=>{let n=1;while(n<30&&xp>=threshold(n+1))n++;return n};
  const points=()=>level()-1-SKILLS.reduce((a,q)=>a+(skills.has(q.id)?q.cost:0),0);
  const canLearn=q=>!!q&&!skills.has(q.id)&&(!q.requires||skills.has(q.requires))&&points()>=q.cost;
@@ -44,9 +44,11 @@ export function ledger(changed=()=>{}){
    const before=level(),old=cash,was=xp,local=reward.district;
    earned.add(id);xp=cap(xp+cap(reward.xp,maximum),maximum);
    cash=Math.min(Number.MAX_SAFE_INTEGER,cash+Math.round(cap(reward.cash,100000)*(skills.has('runner')?1.2:1)));
-   const beforeRep=rep,gain=cap(reward.rep,100);
-   rep=Math.min(100,rep+gain);
-   const grant=(Math.floor(rep/25)-Math.floor(beforeRep/25))*75;
+   const gain=cap(reward.rep,100);
+   rep=cap(rep+gain-cap(reward.repCost,100),100);
+   // Recovering lost trust must never pay another grant for the same tier.
+   const tiers=Math.max(paidGrants,Math.floor(rep/25)),grant=(tiers-paidGrants)*75;
+   paidGrants=tiers;
    cash=Math.min(Number.MAX_SAFE_INTEGER,cash+grant);
    if(Object.hasOwn(DISTRICTS,local))influence[local]=Math.min(100,influence[local]+cap(reward.influence??gain*2,100)*(skills.has('network')?2:1));
    changed({id,grant,xp:xp-was,cash:cash-old,level:level()>before?level():0});return true
@@ -59,9 +61,10 @@ export function ledger(changed=()=>{}){
    if(!Number.isSafeInteger(amount)||amount<=0||!Number.isSafeInteger(cash+amount))return false;
    cash+=amount;changed({cash:amount});return true
   },
-  snapshot:()=>({xp,cash,rep,skills:[...skills],earned:[...earned],influence:{...influence}}),
+  snapshot:()=>({xp,cash,rep,paidGrants,skills:[...skills],earned:[...earned],influence:{...influence}}),
   restore(s){
    xp=cap(s?.xp,maximum);rep=cap(s?.rep,100);cash=cap(s?.cash??125,Number.MAX_SAFE_INTEGER);
+   paidGrants=Math.max(Math.floor(rep/25),cap(s?.paidGrants,4));
    influence=starting();for(const d in influence)influence[d]=cap(s?.influence?.[d],100);
    earned=new Set(Array.isArray(s?.earned)?s.earned.filter(k=>typeof k==='string'&&k.length<=160):[]);
    skills=new Set();

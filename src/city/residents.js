@@ -103,6 +103,7 @@ export function installResidents(g){
  bus.on('explosion',e=>scare(e.pos,65));
  function talk(q){
   chat=3.4;q.actor.play('talk');
+  const request=(q.id==='n1'||q.id==='n5')&&!helped.has(q.id);
   let text=q.line;
   if(q.id==='n1'&&!helped.has(q.id)){
    if(p.medkits<1)text='Our neighbour fell on the steps. Can you spare a bandage?';
@@ -118,6 +119,12 @@ export function installResidents(g){
    }
   }else if(q.id==='n0'&&(g.mission.id==='stairs'||g.story.roaming))text=advice[visitor++%2];
   else if(q.id==='n2'&&g.mission.id==='stairs'&&g.story.roaming)text=advice[2];
+  // Keep the active requests and their costs legible. News is delivered
+  // on a separate conversation after a neighbour has received their help.
+  if(!request){
+   const news=g.city.consequences?.recall(q.pos);
+   if(news){text=news;chat=5}
+  }
   g.ui.subtitle(q.name,text,chat);
   bus.emit('dialogue',{speaker:q.name,text,channel:'talk',seconds:chat})
  }
