@@ -44,7 +44,7 @@ export function goodsAtlas(){
  }
  for(let i=0;i<13000;i++){
   const x=rand()*512,y=rand()*256,r=.25+rand()**9*4.1;
-  a.fillStyle=i%4?'#fff9d780':'#6f260c97';
+  a.fillStyle=i%4?'#fff9d760':'#6f260c60';
   a.beginPath();a.ellipse(x,y,r,.76*r,rand()*.75,0,2*Math.PI);a.fill()
  }
  const labels=[

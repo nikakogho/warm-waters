@@ -12,8 +12,8 @@ function stock(b,id,inside){
   vessel(x,y,z,[[r*.82,0],[r,.008],[r,h*.69],[r*.94,h*.77],[r*.51,h*.83],[r*.5,h*.91]],c,close?18:10);
   can(x,y+h*.86,z,r*.61,h*.14,lid);
   if(close){
-   vessel(x,y,z,[[r+.0005,.19*h],[r+.0005,.66*h]],ivory);
-   label(x+Math.sin(yaw)*r,y+h*.42,z+Math.cos(yaw)*r,r*1.18,h*.42,print,yaw);
+   vessel(x,y,z,[[r+.0015,.19*h],[r+.0015,.66*h]],ivory,18);
+   label(x+Math.sin(yaw)*(r+.003),y+h*.42,z+Math.cos(yaw)*(r+.003),r*1.18,h*.42,print,yaw);
    vessel(x,y,z,[[r*.61,h*.865],[r*.62,h*.89]],brass,12)
   }
  }
@@ -108,7 +108,7 @@ function stock(b,id,inside){
     const h=.18+.043*variant;
     box(sx,sy+h*.5,sz,.238,h,.244,c);
     box(sx,sy+h-.016,sz,.245,.032,.25,id==='med'?teal:brass);
-    if(close)label(sx-side*.12,sy+h*.49,sz,.169,.107,id==='med'?1:id==='car'?3:2,-side*Math.PI/2)
+    if(close)label(sx-side*.123,sy+h*.49,sz,.169,.107,id==='med'?1:id==='car'?3:2,-side*Math.PI/2)
    }
   }
  }

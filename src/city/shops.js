@@ -69,7 +69,7 @@ function storefront(g,s,material){
  box(0,1,-.22,4.12,.09,.62,'#dcab78');
  for(let i=-7;i<=7;i++)box(i*.26,.36,0,.24,1.1,.08,i%2?s.color:wood);
  box(0,.22,.04,4.02,.1,.07,cream);
- for(const side of [-1,1])box(side*1.98,1.73,-.07,.1,1.45,.13,wood);
+ if(!inside)for(const side of [-1,1])box(side*1.98,1.73,-.07,.1,1.45,.13,wood);
  if(!inside)for(let j=0;j<15;j++){
   const color=j%2?s.color:cream;
   box((j-7)*.278,2.48,-.56,.28,.055,1.92,color,.19);

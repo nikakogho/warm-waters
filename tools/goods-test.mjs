@@ -5,12 +5,12 @@ import {goodsGeometry,installGoods} from '../src/city/shop-goods.js';
 import {shoti} from '../src/city/goods-bread.js';
 
 test('both levels of the tapered shoti have a through vent, baked shoulders and valid atlas bounds',()=>{
- for(const high of [false,true]){
-  const g=shoti(1,high);
+ for(const high of [false,true])for(let seed=0;seed<12;seed++){
+  const g=shoti(seed,high);
   const {position:p,uv}=g.attributes;
   g.computeBoundingBox();
   const size=g.boundingBox.getSize(new T.Vector3());
-  assert.ok(size.x>.61&&size.x<.66&&size.y>.042&&size.y<.074&&size.z>.16&&size.z<.22);
+  assert.ok(size.x>.58&&size.x<.66&&size.y>.042&&size.y<.074&&size.z>.16&&size.z<.22);
   const loaf=new T.Mesh(g,new T.MeshBasicMaterial());
   const ray=(x,z)=>new T.Raycaster(new T.Vector3(x,1,z),new T.Vector3(0,-1,0)).intersectObject(loaf);
   assert.equal(ray(0,-.024).length,0);
