@@ -56,7 +56,7 @@ export function characterSheet(g,data,{DISTRICTS,TREES,SKILLS,threshold}){
   panel.innerHTML='<section><header><div><div class="fb-eyebrow">თბილისი &nbsp; / &nbsp; Resistance file &nbsp; 01</div><h1>Tako’s fieldbook</h1></div><button type="button" class="fb-close">I &nbsp; / &nbsp; Close</button></header>'+
    '<div class="fb-ribbon"><div><div class="fb-row"><b>Level '+lv+'</b><small>'+xp+'</small></div>'+meter(lv===30?100:100*(data.xp-lo)/(hi-lo))+'</div>'+
    [['Skill points',data.points],['Wallet','₾ '+data.cash],['Reputation',data.rep+' / 100']].map(([k,v])=>'<div><small>'+k+'</small><br><b>'+v+'</b></div>').join('')+'</div>'+
-   '<div class="fb-branches">'+trees+'</div><br><small>District influence</small><div class="fb-districts">'+Object.entries(DISTRICTS).map(([k,v])=>'<div><div class="fb-row">'+v+'<b>'+influence[k]+'%</b></div>'+meter(influence[k])+'</div>').join('')+'</div>'+
+   '<div class="fb-branches">'+trees+'</div><br><small>District influence &nbsp; / &nbsp; ₾75 grant every 25 reputation</small><div class="fb-districts">'+Object.entries(DISTRICTS).map(([k,v])=>'<div><div class="fb-row">'+v+'<b>'+influence[k]+'%</b></div>'+meter(influence[k])+'</div>').join('')+'</div>'+
    '<footer><span><kbd>← ↑ ↓ →</kbd> &nbsp; Select &nbsp; · &nbsp; <kbd>I</kbd> &nbsp; Return</span><strong>'+action+'</strong></footer></section>'
  }
  function close(){

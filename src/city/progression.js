@@ -23,7 +23,7 @@ export const TREES=[
 ];
 export const SKILLS=TREES.flatMap(([tree,,rows])=>rows.map(([id,name,description],i)=>({id,name,description,tree,cost:i+1,requires:rows[i-1]?.[0]})));
 const cap=(n,max)=>Math.min(max,Math.max(0,Number.isSafeInteger(n)?n:0));
-export const threshold=level=>(level-1)*(160+12*(level-2));
+export const threshold=level=>(level-1)*(160+7*(level-2));
 const maximum=threshold(30);
 const starting=()=>Object.fromEntries(Object.keys(DISTRICTS).map(id=>[id,0]));
 export function ledger(changed=()=>{}){
@@ -44,10 +44,12 @@ export function ledger(changed=()=>{}){
    const before=level(),old=cash,was=xp,local=reward.district;
    earned.add(id);xp=cap(xp+cap(reward.xp,maximum),maximum);
    cash=Math.min(Number.MAX_SAFE_INTEGER,cash+Math.round(cap(reward.cash,100000)*(skills.has('runner')?1.2:1)));
-   const gain=cap(reward.rep,100);
+   const beforeRep=rep,gain=cap(reward.rep,100);
    rep=Math.min(100,rep+gain);
+   const grant=(Math.floor(rep/25)-Math.floor(beforeRep/25))*75;
+   cash=Math.min(Number.MAX_SAFE_INTEGER,cash+grant);
    if(Object.hasOwn(DISTRICTS,local))influence[local]=Math.min(100,influence[local]+cap(reward.influence??gain*2,100)*(skills.has('network')?2:1));
-   changed({id,xp:xp-was,cash:cash-old,level:level()>before?level():0});return true
+   changed({id,grant,xp:xp-was,cash:cash-old,level:level()>before?level():0});return true
   },
   spend(amount){
    if(!Number.isSafeInteger(amount)||amount<=0||amount>cash)return false;
@@ -73,6 +75,7 @@ export function installProgression(g){
  const data=ledger(change=>{
   dirty=.5;
   if(change.skill){apply();g.audio?.play?.('ui_confirm')}
+  if(change.grant)g.ui?.toast?.('Resistance grant · ₾'+change.grant,'good');
   if(change.level)g.ui?.toast?.('Level '+change.level+'   ·   [I]  Spend skill points','good');
   display?.refresh(change);B.emit('progress:change',change)
  });

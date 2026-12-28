@@ -8,7 +8,7 @@ test('awards are atomic and idempotent and survive reload',()=>{
  assert.ok(a.award('mission:baths',{xp:750,cash:210,rep:6,district:'baths',influence:45}));
  b.restore(JSON.parse(JSON.stringify(a.snapshot())));
  assert.equal(b.award('mission:baths',{xp:750,cash:210,rep:6}),false);
- assert.equal(b.level,4);assert.equal(b.points,3);
+ assert.equal(b.level,5);assert.equal(b.points,4);
  assert.equal(b.cash,335);assert.equal(b.influence.baths,45);assert.equal(b.rep,6);
  for(const n of [-1,0,3.5,Infinity,NaN,336])assert.equal(b.spend(n),false);
  assert.ok(b.spend(335));assert.equal(b.cash,0);assert.ok(b.credit(20));assert.equal(b.cash,20)
@@ -52,4 +52,13 @@ test('no reward for shooting surrendered soldiers, scripted actors or endless wa
  emit('city:convoyDown',{id:'truck',by});emit('city:convoyDown',{id:'truck',by});
  assert.equal(a.xp,170);
  emit('city:complete',{mission:'baths'});assert.equal(a.xp,1220)
+});
+
+test('resistance pays a one-time grant at each 25 reputation',()=>{
+ const a=ledger();
+ a.award('one',{rep:24});assert.equal(a.cash,125);
+ a.award('two',{rep:1});assert.equal(a.cash,200);
+ a.restore(a.snapshot());a.award('two',{rep:1});assert.equal(a.cash,200);
+ a.award('three',{rep:100});assert.equal(a.cash,425);
+ a.award('four',{rep:30});assert.equal(a.cash,425)
 });
