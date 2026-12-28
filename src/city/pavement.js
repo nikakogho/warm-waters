@@ -62,7 +62,7 @@ function bench(B){
 }
 function lantern(B){
  B.lathe(0,0,0,[[.18,-.13],[.16,.49],[.084,.62],[.063,4.02],[.18,4.16]],6,L.metal,iron);
- B.lathe(0,4.16,0,[[.18,0],[.29,.52]],6,L.glass,0xffe3ae,{em:.8});
+ // Switchable bulbs are instanced by weather.js.
  B.lathe(0,4.68,0,[[.33,0],[.07,.19],[0,.33]],6,L.metal,iron);
  B.with(1,()=>{
   for(let i=0;i<6;i++){
@@ -83,7 +83,7 @@ export function dressPavement(B,C,roads,distance,ground){
    B.at(x,y,z,yaw,()=>bench(B))
   }else{
    C.cyl('metal',x,y-.12,z,.16,4.26,6,.075,false);
-   lamps.push([x,y+4.42,z]);
+   lamps.push(Object.assign([x,y+4.42,z],{yaw}));
    B.at(x,y,z,yaw,()=>{lantern(B);if(kind==='crossing')sign(B)})
   }
  }

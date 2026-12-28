@@ -79,6 +79,31 @@ export function installConvoy(g,traffic,react){
    hit(a,(radius>7.5?460:255)*(1-dist/radius),by)
   }
  });
+ // The actual hull follows the road even when restored from a checkpoint.
+ // Keep references to its live position and bind one reward to each vehicle.
+ if(g.player?.addInteractable)bus.on('reset',()=>{
+  for(const a of traffic.slice(0,2)){
+   const key='salvage:'+a.id,p=g.player;
+   const available=()=>a.wreck&&a.fire<=0&&!a.detonate&&p.mode==='walk'&&p.grounded&&
+    !p.handsBusy&&!g.city.progression.claimed(key);
+   p.addInteractable({kind:'salvage',id:key,pos:a.mesh.position,once:false,low:true,hold:2.4,
+    radius:4.7,text:a.i?'Search transport for tools':'Search carrier for dispatch papers',
+    enabled:()=>{
+     if(!available())return false;
+     const dx=p.pos.x-a.mesh.position.x,dz=p.pos.z-a.mesh.position.z;
+     return Math.abs(dx*a.dir.z-dz*a.dir.x)<a.width+1.55
+    },
+    onUse(){
+     if(!available())return;
+     const w=g.city.progression;
+     if(!w.award(key,{xp:60,cash:a.i?35:65,influence:6,district:'rustaveli'}))return;
+     if(a.i&&w.award('tools:utility',{}))g.ui.toast('Insulated tools · Trip yellow street breakers at night','good');
+     else g.ui.toast(a.i?'Recovered spare parts':'Dispatch papers delivered to the resistance','good');
+     g.city.requestSave()
+    }
+   })
+  }
+ });
  function update(dt){
   weapon='';
   for(const a of traffic){

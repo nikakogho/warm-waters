@@ -61,6 +61,12 @@ function makeRain(g){
 
 function streetLights(g){
  const old=g.world.geo.lampsLit||[],north=g.world.uptown.streetLamps||[],all=[...old,...north];
+ // Reuse the four nearby lights. Only an unlit glass insert per lamp is
+ // needed farther away, drawn in one batch. Keep the range inside pole LOD.
+ const bulbs=g.world.uptown.survey&&north.length?new T.InstancedMesh(
+  new T.CylinderGeometry(.29,.18,.52,6),new T.MeshBasicMaterial(),north.length):null;
+ const matrix=new T.Matrix4(),glass=new T.Color(),dark=new T.Color(0x363a3b);
+ if(bulbs){bulbs.count=0;bulbs.frustumCulled=false;bulbs.name='Street lamp glass';g.scene.add(bulbs)}
  const source=g.scene.getObjectByName('brk:lamp')?.material;
  const near=Array.from({length:4},()=>{
   const l=new T.PointLight(0xffba71,0,11,2);g.scene.add(l);return l
@@ -72,6 +78,16 @@ function streetLights(g){
   if(source)source.emissiveIntensity=2.4*k;
   if((timer-=dt)>0&&dt>0)return;
   timer=.18;
+  if(bulbs){
+   let n=0;
+   glass.setHex(0xc7bfaa).multiplyScalar(.7+k*1.25);
+   for(const a of north)if(dist(a)<125**2){
+    bulbs.setMatrixAt(n,matrix.makeRotationY(a.yaw||0).setPosition(...a));
+    bulbs.setColorAt(n++,a.off?dark:glass)
+   }
+   bulbs.count=n;bulbs.instanceMatrix.needsUpdate=true;
+   if(n)bulbs.instanceColor.needsUpdate=true
+  }
   const list=k>0?all.filter(a=>!a.off&&dist(a)<35**2).sort((a,b)=>dist(a)-dist(b)):[];
   near.forEach((l,i)=>{
    const at=list[i];l.intensity=at?k*18:0;
@@ -83,6 +99,7 @@ function streetLights(g){
   // along the avenue and do one square root per query, never per lamp.
   let best=64;
   for(const lamp of north){
+   if(lamp.off)continue;
    const dz=lamp[2]-p.z;
    if(dz*dz>=best||Math.abs(p.y-lamp[1])>6)continue;
    const dx=lamp[0]-p.x;
@@ -136,7 +153,7 @@ export function installWeather(g){
  }
  update(0);
  return {
-  update,get hour(){return s.hour},get daylight(){return s.daylight},get rainfall(){return s.rainfall},
+  update,get time(){return time},get hour(){return s.hour},get daylight(){return s.daylight},get rainfall(){return s.rainfall},
   snapshot:()=>({time}),
   restore(data){if(Number.isFinite(data?.time)&&data.time>=0)time=data.time;update(0)},
   advance(hours){if(Number.isFinite(hours)&&hours>0)time+=hours;update(0);if(c?.post)c.post.cut=true}

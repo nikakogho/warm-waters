@@ -69,6 +69,8 @@ export function createMarket(g){
        }
       },!owned&&account.level<level?'Level '+level:owned&&parked?'Already here':unavailable)
     }
+    if(g.world.uptown?.survey)line('utility','Insulated tool roll','Trip yellow street breakers after dusk for 90 seconds',185,
+     ()=>account.award('tools:utility',{}),account.claimed('tools:utility')?'Owned':account.has('wire')?'Quick hands learned':'');
     if(!rows.length)line('empty','No vehicle parked','Bring a damaged vehicle within 18 metres.',0,null,'No vehicle');
     break;
    }

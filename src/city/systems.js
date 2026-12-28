@@ -1,3 +1,4 @@
+import {installGrid} from './grid.js';
 import {installTerritories} from './territories.js';
 import {installConsequences} from './consequences.js';
 import {installPosts} from './posts.js';
@@ -16,6 +17,7 @@ const factories=[
  ['territories',installTerritories],
  ['consequences',installConsequences],
  ['weather',installWeather],
+ ['grid',installGrid],
  ['occupation',installOccupation],
  ['posts',installPosts],
  ['funicular',installFunicular],
