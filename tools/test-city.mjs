@@ -16,7 +16,7 @@ try{
   if(north)road.push(
    [-372.2,-142.2],[-388.6,-156.4],[-399.2,-172.4],[-405,-180],
    [-405,-225],[-403,-230],[-398,-232],[-307,-232],[-302,-234],
-   [-300,-239],[-300,-264],[-288,-277],[-288,-295],[-297,-308],[-297,-522]
+   [-300,-239],[-300,-264],[-288,-277],[-288,-295],[-299.5,-308],[-299.5,-514]
   );
   if(!k||!road?.length)throw Error('No scout or cityRoute');
   const xy=p=>p.toArray().map(a=>+a.toFixed(2)),report={assist,walkOnly,spawn,north,errors:g.errors};
@@ -64,8 +64,15 @@ try{
    report.approach=path?.map(v=>xy(v))||null;
    if(spawn){
     check(path,'no nav path to driver seat');
-    for(const pt of path.slice(1))walk(pt.x,pt.z,.3);
-    walk(side.x,side.z,.3);
+    // The static walk grid does not know about parked car hulls. Leave
+    // the street centre before reaching the bumper and approach the door.
+    for(const pt of path.slice(1)){
+     if(pt.distanceTo(body.pos)<4)break;
+     walk(pt.x,pt.z,.3);
+    }
+    const rear=side.clone().addScaledVector(body.B,3.5);
+    walk(rear.x,rear.z,.3);
+    walk(side.x,side.z,.45);
    }else P.teleport(side.clone());
    wait(.4);
    const rescues=P._.move.rescues.length;
