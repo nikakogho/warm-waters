@@ -1,4 +1,5 @@
 // WORLD: one map of Old Tbilisi (maps/index.js picks it), built from real footprints, terrain and roads.
+import {DetailStream} from './detail-stream.js';
 import * as THREE from 'three';
 import {buildGeo} from './geo.js';import {buildTextures} from './textures.js';import {makeMaterials} from './material.js';
 import {waterMaterial} from './water.js';import {Lod} from './lod.js';import {Batch,Colliders} from './batch.js';import {terrain,streamAndBridges,steps} from './terrain.js';import {house} from './buildings.js';
@@ -26,15 +27,17 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  // Markers change in place, so nobody holds an old set. False: that mission is not on this map. The caller resets everything afterwards.
  let now=null;const setMission=id=>{const q=layouts.get(id);if(!q)return false;if(id!==now){now=id;Object.assign(markers,q);inter.select(id)}return true};setMission(ctx.mission?.id)||setMission(layouts.keys().next().value);
  for(const m of missions)if(m.map===MAP.id)for(const q of m.breakables||[])G.breakables.push({...q,mission:m.id,pos:[q.at[0],q.at[2]??G.ground(q.at[0],q.at[1]),q.at[1]]});const brk=breakables(ctx,G,C,G.breakables);
- G.stats={tris:B.tris()};const lod=new Lod(ctx,mats);lod.add(B.build(scene,mats));inter.finish(mats);power?.finish(mats);brk.finish(scene,mats);say('Placing scanned objects…');await scan.finish(scene);colliders.push(...C.build());
+ G.stats={tris:B.tris()};const lod=new Lod(ctx,mats);
+ const stream=MAP.id==='rustaveli'&&!new URLSearchParams(location.search).has('resident')?new DetailStream(scene):null;
+ lod.add(B.build(scene,mats,{stream}));inter.finish(mats);power?.finish(mats);brk.finish(scene,mats);say('Placing scanned objects…');await scan.finish(scene);colliders.push(...C.build());
  // default light: the cine system restyles or replaces these
  const sun=new THREE.DirectionalLight(0xffd2a0,3.2);sun.position.set(170,72,105);sun.target.position.set(-20,0,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-150,right:150,top:120,bottom:-120,near:10,far:480});sun.shadow.bias=-.0006;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
  const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);if(!scene.background)scene.background=new THREE.Color(0xe6c39a);if(!scene.fog)scene.fog=new THREE.Fog(0xe0bd98,120,620);
  const glass=panes(ctx,G.panes,scene,mats);ctx.physics.onGlass=(id,p,k,d)=>glass.smash(id,p)||brk.hit(id,p,k,d);ctx.physics.onThrough=brk.through;
- const world={colliders,bounds:b,heightAt:G.heightAt,groundAt:G.ground,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:power?.api.lightAt,map:MAP.id,MAP,setMission,layoutOf:id=>id===now?markers:layouts.get(id)||null,navLinks:G.navLinks,glass,breakables:brk,beforeNav:()=>brk.prep(),
+ const world={stream,colliders,bounds:b,heightAt:G.heightAt,groundAt:G.ground,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:power?.api.lightAt,map:MAP.id,MAP,setMission,layoutOf:id=>id===now?markers:layouts.get(id)||null,navLinks:G.navLinks,glass,breakables:brk,beforeNav:()=>brk.prep(),
   // for checkpoints
   snapshot:()=>({dark:!!power&&!power.api.on,panes:glass.mark(),broken:brk.snapshot()}),restore(s){if(s?.dark)power?.api.cut(true);glass.restore(s?.panes);brk.restore(s?.broken)},
   reset(){inter.reset();glass.reset();brk.reset();power?.reset()},update(dt,raw){mats.shared.uTime.value+=raw||0;
-   leafTime.value=mats.shared.uTime.value;lod.update();scan.update();
+   leafTime.value=mats.shared.uTime.value;lod.update();stream?.update(ctx.camera,ctx.settings.quality);scan.update();
    inter.update(dt,raw);power?.update(dt,raw);brk.update(dt)}};
  return parts.wrap?.(world,{ctx,G,mats,scene,layouts})||world}

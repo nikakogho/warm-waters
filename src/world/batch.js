@@ -48,7 +48,20 @@ export class Batch{
  geometry(b){const g=new THREE.BufferGeometry(),n=b.v;g.setAttribute('position',new THREE.BufferAttribute(b.p.slice(0,n*3),3));g.setAttribute('normal',new THREE.BufferAttribute(b.n.slice(0,n*3),3,true));g.setAttribute('uv',new THREE.BufferAttribute(b.u.slice(0,n*2),2));g.setAttribute('color',new THREE.BufferAttribute(b.c.slice(0,n*4),4,true));g.setAttribute('fx',new THREE.BufferAttribute(b.f.slice(0,n*4),4,true));
   const I=n>65535?new Uint32Array(n*1.5):new Uint16Array(n*1.5);let w=0;for(let k=0;k<n;k+=4){I[w++]=k;I[w++]=k+1;I[w++]=k+2;const p=b.p,c=k*3+6;if(p[c]!==p[c+3]||p[c+1]!==p[c+4]||p[c+2]!==p[c+5]){I[w++]=k;I[w++]=k+2;I[w++]=k+3}}g.setIndex(new THREE.BufferAttribute(I.slice(0,w),1));
   const x=b.x;g.boundingBox=new THREE.Box3(new THREE.Vector3(x[0],x[1],x[2]),new THREE.Vector3(x[3],x[4],x[5]));g.boundingSphere=g.boundingBox.getBoundingSphere(new THREE.Sphere());g.boundingSphere.radius+=.4;return g}
- build(scene,mats,{shadow=true}={}){const out=[];for(const[k,b]of this.b){if(!b.v)continue;const g=this.geometry(b),[kind,l,cell]=k.split('|'),lod=+l,cut=kind==='cutout',m=new THREE.Mesh(g,cut?mats.cutout:mats.opaque);if(cut)m.customDepthMaterial=mats.cutDepth;m.castShadow=shadow&&lod!==2;m.receiveShadow=true;
+ build(scene,mats,{shadow=true,stream=null}={}){const out=[];for(const[k,b]of this.b){if(!b.v)continue;const [kind,l,cell]=k.split('|'),lod=+l,cut=kind==='cutout';
+   // Keep compact authoring buffers in CPU memory. Build render data on approach.
+   // Core surfaces, distant proxies and physics are always present.
+   if(stream&&lod>0){
+    const [i,j]=cell.split(',').map(Number);
+    for(const [key,stride] of [['p',3],['n',3],['u',2],['c',4],['f',4]])b[key]=b[key].slice(0,b.v*stride);
+    stream.add(k,(i+.5)*CELL[lod],(j+.5)*CELL[lod],lod,()=>{
+     const m=new THREE.Mesh(this.geometry(b),cut?mats.cutout:mats.opaque);
+     if(cut)m.customDepthMaterial=mats.cutDepth;
+     m.receiveShadow=true;m.castShadow=shadow&&lod===1;m.name='w:'+this.name+k;
+     m.userData={cx:(i+.5)*CELL[lod],cz:(j+.5)*CELL[lod],lod};m.matrixAutoUpdate=false;return m
+    });continue;
+   }
+   const g=this.geometry(b),m=new THREE.Mesh(g,cut?mats.cutout:mats.opaque);if(cut)m.customDepthMaterial=mats.cutDepth;m.castShadow=shadow&&lod!==2;m.receiveShadow=true;
    if(lod){const s=CELL[lod],[i,j]=cell.split(',').map(Number);m.userData.cx=(i+.5)*s;m.userData.cz=(j+.5)*s}m.userData.lod=lod;m.name='w:'+this.name+k;m.matrixAutoUpdate=false;scene?.add(m);out.push(m)}this.b.clear();this.lk=null;return out}}
 // ---- colliders: triangle soups per surface
 export class Colliders{constructor(){this.s={};this.M=null}
