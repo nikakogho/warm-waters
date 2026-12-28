@@ -1,8 +1,8 @@
-// node tools/gpu.mjs tools/shot-uptown.mjs
+// node tools/gpu.mjs tools/shot-streetscape.mjs
 // Staged at eye level, never used to infer route accessibility.
 import {open} from './lib/open.mjs';
 import fs from 'node:fs';
-const {p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1',tag:'streetQA',args:[...(process.argv.includes('--cpu')?['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']:[]),'--ww-hidden','--mute-audio']});
+const {p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1',tag:'streetQA',args:['--ww-hidden','--mute-audio']});
 try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000});
  const {png,errors,footprints}=await p.evaluate(()=>{
@@ -15,7 +15,7 @@ try{
   views.forEach(([label,x,z,a,b,pitch],i)=>{
    g.player.teleport(new g.THREE.Vector3(x,g.world.groundAt(x,z)+.01,z),Math.atan2(x-a,z-b));
    g.player.pitch=pitch;g.step(.74,1/60);
-   for(let j=0;j<1;j++)g.render(1/60);
+   g.render(1/60);
    const u=i%3*w,v=Math.floor(i/3)*(h+pad);
    c.drawImage(view,u,v,w,h);c.fillText(label,u+11,v+h+20)
   });
