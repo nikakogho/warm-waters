@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Scene,Vector3,Group} from 'three';
+import {installLife} from '../src/city/life.js';
+import {Bus} from '../src/core/bus.js';
+
+function setup(){
+ const pos=new Vector3(-302,0,-390),bus=new Bus(),V=(x,y,z)=>new Vector3(x,y,z);
+ const vehicles={cars:[],raycast:()=>null};
+ const g={scene:new Scene(),bus,state:'playing',vehicles,world:{uptown:{},groundAt:()=>0},actors:{spawn:()=>({root:new Group(),setMove(){}})},
+  player:{pos,mode:'walk',eye:()=>pos.clone().setY(1.6)},physics:{lineOfSight:()=>true},weapons:{fx:{},enemyFire(){}}};
+ const life=installLife(g),[apc,truck,sedan]=life.traffic;
+ const run=(sec,cb)=>{for(let n=0;n<sec*30;n++){life.update(1/30);cb?.()}};
+ const shot=(car,range=40,land=true)=>{
+  const o=car.mesh.position.clone().add(V(-7,1.35,0)),dir=V(1,0,0);
+  pos.copy(o).setY(0);
+  bus.emit('shot',{by:'player',pos:o,dir,weapon:'carbine',suppressed:true});
+  const h=vehicles.raycast(o,dir,range);
+  if(h&&land)bus.emit('impact',h);
+  return h
+ };
+ return {g,bus,run,pos,vehicles,apc,truck,sedan,life,shot,V}
+}
+test('nearest traffic hull wins over a target behind it, not a nearer wall or actor',()=>{
+ const {life,shot,apc,truck,bus,run}=setup();
+ const downs=[];bus.on('city:convoyDown',e=>downs.push(e.id));
+ assert.equal(shot(apc,2),null);
+ assert.ok(shot(apc,40,false));assert.equal(apc.health,390);
+ assert.equal(shot(apc).surface,'metal');assert.ok(apc.health<390);assert.ok(life.alerted);
+ run(1);assert.equal(apc.speed,0);assert.equal(truck.speed,0);
+ for(let n=0;n<20;n++)shot(apc);
+ run(.1);assert.equal(apc.health,0);assert.equal(apc.wreck,true);
+ assert.deepEqual(downs,['boulevard-apc']);
+ const saved=life.snapshot(),other=setup();
+ other.life.restore(saved);assert.deepEqual(other.life.snapshot(),saved);
+ other.run(5);assert.equal(other.apc.s,apc.s);
+ other.life.restore({distance:60});assert.equal(other.apc.health,390);assert.equal(other.apc.s,60)
+});
+test('a disabled APC does not immobilise the column, truck steers around the hulk',()=>{
+ const {apc,truck,bus,run}=setup();
+ bus.emit('explosion',{by:'player',radius:9,pos:apc.mesh.position.clone()});
+ assert.ok(apc.wreck);
+ let closest=Infinity;
+ run(16,()=>{closest=Math.min(closest,apc.mesh.position.distanceTo(truck.mesh.position))});
+ assert.ok(closest>=2.9,'gap '+closest);
+ assert.ok(truck.s>apc.s,'truck queued indefinitely at '+truck.s)
+});
+test('drivers brake for a player in the lane and wait before resuming',()=>{
+ const {apc,pos,run}=setup();
+ pos.copy(apc.mesh.position).addScaledVector(apc.dir,13);
+ const mark=pos.clone();run(8);
+ assert.ok(apc.mesh.position.distanceTo(pos)>3.8);assert.ok(pos.equals(mark));assert.ok(apc.speed<.01);
+ pos.x-=7;run(3);assert.ok(apc.speed>5)
+});
+test('parked cars are respected while their driver is away',()=>{
+ const {apc,vehicles,run,V}=setup();
+ const parked=apc.mesh.position.clone().addScaledVector(apc.dir,20);
+ vehicles.cars.push({body:{pos:parked,B:V(0,0,1)}});
+ let gap=Infinity;
+ run(9,()=>{gap=Math.min(gap,apc.mesh.position.distanceTo(parked))});
+ assert.ok(gap>2.45,'gap '+gap);assert.ok(apc.mesh.position.z<parked.z-5)
+});
+test('wrecked civilian vehicle emits its own event and no resistance reward',()=>{
+ const {sedan,bus,run}=setup();
+ let downs=0,wreck=0;bus.on('city:convoyDown',()=>downs++);bus.on('city:trafficWreck',()=>wreck++);
+ for(let n=0;n<2;n++)bus.emit('explosion',{by:'player',radius:6,pos:sedan.mesh.position.clone()});
+ run(.5);assert.equal(wreck,1);assert.equal(downs,0);assert.ok(sedan.wreck)
+});

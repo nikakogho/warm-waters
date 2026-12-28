@@ -145,15 +145,39 @@ export function installLife(g){
    alert=0;turretOff=true;toast('Convoy gun disabled','good');bus.emit('city:gunOff',{pos:apc.position.clone()})
   }else if(pos.distanceToSquared(apc.position)<90**2)alarm()
  });
- function place(){
-  for(const a of traffic){
+ function position(a){
    const t=a.s/road.step,i=Math.floor(t),n=road.pts.length;
    const p=road.pts[i%n],q=road.pts[(i+1)%n],r=road.pts[(i+2)%n];
    const m=a.mesh;m.position.lerpVectors(p,q,t-i);
    a.dir.subVectors(q,p).lerp(hit.subVectors(r,q),t-i).normalize();m.rotation.y=Math.atan2(a.dir.x,a.dir.z);
    m.position.x+=a.dir.z*a.shift;m.position.z-=a.dir.x*a.shift;
    m.visible=P.pos.distanceToSquared(m.position)<185**2;m.castShadow=P.pos.distanceToSquared(m.position)<65**2
+ }
+ function place(){for(const a of traffic)position(a)}
+ // Project oriented chassis onto the other driver's forward/right axes.
+ function project(dir,axis,w,h){
+  if(!axis)return [w,h];
+  const f=Math.abs(dir.dot(axis)),r=Math.abs(dir.x*axis.z-dir.z*axis.x);
+  return [f*w+r*h,f*h+r*w]
+ }
+ function obstruction(a){
+  const p=a.mesh.position;
+  function penetration(q,axis,w,h){
+   const x=q.x-p.x,z=q.z-p.z;
+   if(Math.abs(q.y-p.y)>2.8||Math.abs(x)>10||Math.abs(z)>10)return 0;
+   const [width,length]=project(a.dir,axis,w,h);
+   let depth=Math.min(width+a.width-Math.abs(a.dir.z*x-a.dir.x*z),length+a.half-Math.abs(a.dir.x*x+a.dir.z*z));
+   if(axis&&depth>0){
+    const [l,m]=project(axis,a.dir,a.width,a.half);
+    depth=Math.min(depth,l+w-Math.abs(axis.z*x-axis.x*z),m+h-Math.abs(axis.x*x+axis.z*z))
+   }
+   return depth
   }
+  let depth=0;
+  for(const b of traffic)if(b!==a)depth=Math.max(depth,penetration(b.mesh.position,b.dir,b.width,b.half));
+  for(const car of g.vehicles?.cars||[])depth=Math.max(depth,penetration(car.body.pos,car.body.B,...(car.body.kit?.extents??[1,2.2])));
+  if(P.mode==='walk')depth=Math.max(depth,penetration(P.pos,null,.34,.34));
+  return depth
  }
  // Local steering on the parallel straightaways. Deflect toward the
  // median past a wreck and merge once the rear has cleared. On a bend
@@ -181,9 +205,14 @@ export function installLife(g){
    for(const b of traffic)if(b!==a)avoid(b.mesh.position,b.width,b.half,b.wreck);
    for(const k of g.vehicles?.cars||[])if(k!==g.vehicles.mine)avoid(k.body.pos,...(k.body.kit?.extents??[1.1,2.25]),true);
    if((a.stop-=dt)>0)limit=0;else a.stop=0;
+   const oldS=a.s,oldShift=a.shift,oldDepth=obstruction(a);
    a.speed=clamp(limit,a.speed-17*dt,a.speed+3.4*dt);
    a.shift+=clamp(shift-a.shift,-2.9*dt,2.9*dt);
-   a.s=(a.s+a.speed*dt)%road.length
+   a.s=(a.s+a.speed*dt)%road.length;
+   position(a);
+   if(obstruction(a)>oldDepth+.0001){
+    a.s=oldS;a.shift=oldShift;a.speed=0;position(a)
+   }
   }
  }
  function crowd(dt){
@@ -210,9 +239,10 @@ export function installLife(g){
     const d=hit.subVectors(car?.pos||P.pos,a.mesh.position);
     if(Math.abs(d.y)>2.8||d.lengthSq()>18**2)continue;
     const forward=d.dot(a.dir),side=d.x*a.dir.z-d.z*a.dir.x;
-    const clearance=a.width+(car?1.16:.34);
+    const [w,h]=car?project(a.dir,car.B,...(car.kit?.extents??[1,2.2])):[.34,.36];
+    const clearance=a.width+w;
     if(Math.abs(side)>clearance)continue;
-    const length=a.half+(car?2.08:.36);
+    const length=a.half+h;
     if(forward>=0)a.limit=Math.min(a.limit,Math.max(0,(forward-length-.65)*2.5));
     if(Math.abs(forward)>=length)continue;
     const across=clearance-Math.abs(side),along=length-Math.abs(forward);
@@ -221,9 +251,9 @@ export function installLife(g){
      const v=car.vel.dot(normal);
      if(v< -6){g.vehicles.damage(mine,(-v-5)*6);convoy.hit(a,(-v-5)*5,'player');reportCar()}
      if(v<0)car.vel.addScaledVector(normal,-1.18*v);
-     car.pos.addScaledVector(normal,Math.min(.2,across,along));car.wake()
+     car.pos.addScaledVector(normal,Math.min(1.5,across,along));car.wake()
     }else if(P.mode==='walk'){
-     P.pos.addScaledVector(normal,Math.min(.16,across,along));P._?.move?.motor.resolve(P.pos,P.height,false)
+     P.pos.addScaledVector(normal,Math.min(.55,across,along));P._?.move?.motor.resolve(P.pos,P.height,false)
     }
    }
    if(!cameraOff){
@@ -232,7 +262,7 @@ export function installLife(g){
     if(car&&car.speed>30/3.6&&d<18**2&&g.physics.lineOfSight(panel,P.eye()))reportCar()
    }
   }
-  drive(dt);place();crowd(dt);
+  drive(dt);crowd(dt);
   if(turretOff)return;
   const tracking=alert>0&&apc.position.distanceToSquared(P.pos)<85**2;
   const yaw=tracking?Math.atan2(P.pos.x-apc.position.x,P.pos.z-apc.position.z)-apc.rotation.y:0;
