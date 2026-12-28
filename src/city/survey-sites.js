@@ -2,18 +2,27 @@
  * A negative value places the stop on the other kerb. Gate yaw follows
  * the local tangent even where consecutive stages span several turns.
  */
-function at(line,metres,offset){
- let left=Math.abs(metres);
+function locate(line,metres,side){
+ let left=metres;
  for(let i=1;i<line.length;i++){
   const [x,z]=line[i-1],[u,v]=line[i],length=Math.hypot(u-x,v-z);
   if(length<1e-6)continue;
-  if(left>length){left-=length;continue}
-  const dx=(u-x)/length,dz=(v-z)/length,side=Math.sign(metres);
-  const nx=-dz*side,nz=dx*side;
-  return {x:x+dx*left+nx*offset,z:z+dz*left+nz*offset,
-   yaw:offset?Math.atan2(-nx,-nz):Math.atan2(dx,dz)}
+  if(left>length&&i<line.length-1){left-=length;continue}
+  const dx=(u-x)/length,dz=(v-z)/length,d=Math.min(left,length);
+  return {x:x+dx*d-dz*side,z:z+dz*d+dx*side,dx,dz}
  }
- throw Error('Street destination outside survey '+metres)
+ throw Error('Empty street survey')
+}
+
+export function along(line,metres,side=0){
+ const {x,z}=locate(line,metres,side);
+ return [x,z]
+}
+
+function at(line,metres,offset){
+ const side=Math.sign(metres);
+ const {x,z,dx,dz}=locate(line,Math.abs(metres),side*offset);
+ return {x,z,yaw:offset?Math.atan2(dz*side,-dx*side):Math.atan2(dx,dz)}
 }
 
 const counters={house:138,bread:591,med:896,car:-499,arms:-2670};
@@ -33,14 +42,15 @@ const desks={liberty:780,rustaveli:1665,mast:979};
 // around 6–8 m/s plus an allowance for reaching the car and boarding it.
 const stops={
  school:[null,52,146],
- time:[-766,844],mail:[805,-661,558],meters:[-816,958],ice:[835,-2704],
- seats:[-1500,1590],seal:[1725,-1568],signal:[-1490,1782],
+ time:[-766,844],mail:[805,-661,558],meters:[-816,958],ice:[854,-2704],
+ seats:[-1695,1590],seal:[1725,-1568],signal:[-1708,1782],
  loop:[1669,1322,935,597],
  tickets:[871,-1180],flares:[-845,949],loud:[925,-1071],
  descent:[893,584,325,130]
 };
 const script={
  ice:{seconds:327,brief:'The clinic in Vera needs insulin. Park near the cold pack and take it up Rustaveli.'},
+ signal:{verbs:['Cut the opera feed','Cut the boulevard feed']},
  loop:{seconds:212,brief:'Trace the night bus route back to the bakery. Mind the bends below the square.',
   verbs:['Pass the theatre','Follow the avenue','Approach the square','Finish by the bakery']},
  tickets:{brief:'Collect the old tickets and take them to the lower funicular station.',
