@@ -94,3 +94,29 @@ Select the cheapest applicable Electron check below. Prefix a command with `node
 | tools/shot-uptown.mjs | Contact sheet with six staged street views |
 
 Campaign save `ww.city.v1` has an active story checkpoint plus prior liberation, traffic, radio and kitchen records. The two story missions share terrain, drivers, colliders and nav. Only one authored garrison is active at a time. Keep Chapter Replay as a separate path. NPC traffic travels a fixed loop. Camera-relative detail meshes prefetch in the vehicle velocity direction. The base mesh, collision and navigation grid stay in memory.
+
+## Living city diagnostics
+
+The controller guide is in CITY.md. Start the city with the existing ww tool and use inspect city to see the active story and pin, wallet, district influence, street index, pressure, recognised vehicle, activities, chapter state, clock, vehicles and save eligibility. Developer state is read from the same map and campaign objects as the HUD.
+
+Run the fast tier before queuing an Electron test.
+
+    node --test tools/*-test.mjs tools/test-uptown.mjs src/ai/test/tactics.mjs
+    node tools/sim-economy.mjs 1000
+    node tools/gpu.mjs list
+
+Prefix each script with node tools/gpu.mjs. Run these serially across worktrees. Do not run a second software renderer alongside the queue on this machine. It can starve game launch and cause timeouts. Check console shader errors even if the final suite summary passes.
+
+| Script | What it checks |
+| --- | --- |
+| tools/test-city.mjs --spawn --north --map --render | Pins, zoom and atlas captures, civilian drive to Vera, walk back. Sparse readbacks include shader warmup and GPU synchronisation. These are not average FPS. |
+| tools/test-living-save.mjs | Two reloads of a previous campaign fixture with a legacy vehicle roster and partial progress |
+| tools/test-chapters.mjs | Staged departures, Winter round trip, replay isolation |
+| tools/test-activities.mjs | All board targets and job stages, staged positions and optics |
+| tools/test-occupation.mjs and tools/test-convoy.mjs | Directed firefights, wanted level, returns, hull damage, wreck state |
+| tools/test-fieldbook.mjs and tools/shop-live.mjs | Purchases, ledger and inventory with staged funds |
+| tools/test-transport.mjs and tools/test-funicular.mjs | Enter, travel and exit controls |
+| tools/test-residents.mjs and tools/test-weather.mjs | Scheduled interactions and time of day |
+| tools/shot-deda.mjs and tools/shot-streetscape.mjs | Visual evidence of the skyline and northern facades |
+
+The latest save format still uses ww.city.v1. Systems in src/city/systems.js install before initial reset, restore from one shared envelope and snapshot together. Keep upgradeCity() idempotent. Replaying city events at load can double-pay a receipt. Keep live street soldiers out of scripted garrison counts. Do not turn a chapter replay into a campaign by sharing its checkpoint key. See changes/living-manager.md for the previous-build fixture and changes/tbilisi-reference.md for street sources.

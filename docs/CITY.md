@@ -1,0 +1,36 @@
+# Warm Water · City guide
+
+Choose **Continue campaign** to keep your city progress. **New campaign** starts in Abanotubani. The separate mission menu is for replays. You can finish the first two chapters in the same city, with a resistance contact in Betlemi between them.
+
+## Take a first walk
+
+1. Open **M**. Use the arrows to pick a destination and **Enter** to pin it. The dashed line is a walking route from where you set the pin, when the navigation grid finds one. Pin again to recalculate after a detour. **Backspace** removes it.
+2. **K** cycles between the selected place, your position and the overview. **J** switches between the playable streets and the real Tbilisi atlas. The streets in the game are compressed. Follow the street map for directions.
+3. Check the Baths board near the start. The first job takes you to the laundry. Each of five boards has four requests. Pick up one at a time. Return to a board to cancel. On observation jobs use **B**, stand 6–55 m back and keep the teal marker centred.
+4. Stow your weapon with **0** before walking past an occupation post. If challenged, put it away within two seconds. Aiming can trigger an immediate report. Holstering does not erase a crime or disguise you inside a hostile mission compound.
+5. A red barred circle marks a military closure. The map also shows parked vehicles, the Metro and both ends of the funicular. Use **E** at a door or platform. Exit the funicular with **E** when it stops.
+
+## Money and skills
+
+Press **I** to see XP, skill points, cash, reputation and district influence. Browse with the arrow keys, press **Enter** twice to learn, and press **I** to return. There are 29 points across 30 levels. Buying every skill costs 30, so plan the last point.
+
+Visit green ₾ markers on foot when the search has ended. Use **E** at a counter, arrows to browse, **Enter** to buy and **Esc** to leave.
+
+- Tamar's bakery and the pharmacy restore health. The pharmacy also buys and sells dressings.
+- The safehouse stores dressings and rifle rounds. Sleep until dawn or nightfall when a timed job is not running.
+- Park within 18 m of the garage and get out to repair. The garage can recover a wreck after the fire goes out.
+- The Vera dealer sells ammunition, attachments and weapons unlocked at levels 3, 4 and 10. Select the weapon you want to modify before visiting.
+
+## Continue the story
+
+After The Stairs, follow the blue boards in sequence. Hold **E** to depart. Each trip loads its chapter with the intended equipment and difficulty. **Return to city** brings you back with your city inventory. Only completion pays the chapter reward.
+
+| Departure | Destination |
+| --- | --- |
+| Liberty Square bus | Gudauri |
+| Sololaki courtyard | Nanuli's kitchen |
+| Vera Park | Shelter |
+| Rustaveli office | Dispatch |
+| Mtatsminda substation | TV tower |
+
+Before quitting, break contact, get out of the vehicle and use **Save campaign** in the pause menu. Wait for confirmation. A search can block saving even if the guards are out of sight.
