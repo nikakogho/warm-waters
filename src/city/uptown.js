@@ -25,11 +25,15 @@ function landscape(G,B,C){
  // A short ramp carries the lanes inland. West of the avenue a second, longer grade
  // turns back south onto the TV mast plateau. No collision-only steps at the joins.
  function yAt(x,z){
+  // Courtyard cellar. A sunken lane joins the street and a ramp inside runs
+  // back up to the dining room. Both use the same triangles as the nav mesh.
+  if(x>=-362&&x<=-343&&z>=-226&&z<=-210)
+   return 10-2.4*clamp((x+362)/2)*clamp((-353-x)/4)*clamp((z+226)/6);
   const hill=lerp(11*clamp((-x-365)/80),30,clamp((z+463)/119)*clamp((-x-414)/9));
   return lerp(edge(x),10+hill,clamp((-180-z)/(x<=-423?30:40)));
  }
  const lines=(first,last,step,extra)=>[...new Set([...Array.from({length:Math.ceil((last-first)/step)},(_,i)=>first+i*step),last,...extra])].sort((a,b)=>a-b);
- const xs=lines(X0,X1,10,[-462,-450,-445,-423,-414,-411,-399,-365,-321,-314,-308,-292,-286,-279,-216,-204,-156,-144]);
+ const xs=lines(X0,X1,10,[-462,-450,-445,-423,-414,-411,-399,-365,-362,-360,-357,-353,-343,-321,-314,-308,-292,-286,-279,-216,-204,-156,-144]);
  const zs=lines(Z0,-220,10,[-544,-532,-469,-463,-457,-373,-361,-344,-307,-292,-283,-280,-265,-238,-226]);
  const table=new Map();
  function tile(x0,x1,z0,z1){
@@ -43,7 +47,8 @@ function landscape(G,B,C){
   const green=(x<-414||z<-480&&x<-314||x>-132)&&z<-202;
   const [layer,color]=road?[L.asphalt,0xb1aaa4]:green?[L.grass,0xa4a68a]:[L.pavers,0xd8c9b8];
   const a=[x0,yAt(x0,z1),z1],b=[x1,yAt(x1,z1),z1],c=[x1,yAt(x1,z0),z0],d0=[x0,yAt(x0,z0),z0];
-  B.quad(a,b,c,d0,layer,color);
+  const house=x>-360&&x<-345&&z>-220&&z<-210;
+  B.quad(a,b,c,d0,house?(x<-353?L.ashlar:L.planks):layer,house?0xb89871:color);
   C.quad(road?'asphalt':green?'grass':'stone',a,b,c,d0);
  }
  for(let i=1;i<xs.length;i++)for(let j=1;j<zs.length;j++)tile(xs[i-1],xs[i],zs[j-1],zs[j]);
@@ -104,14 +109,63 @@ function terraces(B,C,mats,scene,Y,footprints){
 function courtyard(B,C,Y){
  const x=-352,y=Y(x,-220),z=-215;
  function wall(i,j,w,h,d,l,c){
-  B.box(x+i,y-1,z+j,w,h+1,d,l,c);
-  C.box('plaster',x+i,y-1,z+j,w,h+1,d);
+  B.box(x+i,y-2.9,z+j,w,h+2.9,d,l,c);
+  C.box('plaster',x+i,y-2.9,z+j,w,h+2.9,d);
  }
- wall(0,1,15,6.6,9,L.plasterWorn,0xe3bb96);
+ const plaster=0xe3bb96,oak=0x805036,teal=0x41726c;
+ // Ground floor, two open street doors and a closed upper floor.
+ wall(0,5.34,15,3,.32,L.plasterWorn,plaster);
+ for(const s of [-1,1])wall(7.34*s,1,.32,3,9,L.plasterWorn,plaster);
+ for(const [l,r] of [[-7.5,-6.96],[-4.98,-1.1],[1.1,7.5]])wall((l+r)/2,-3.34,r-l,3,.32,L.plasterWorn,plaster);
+ B.box(x,y+3,z+1,15,3.6,9,L.plasterWorn,plaster,{skip:''});
+ C.box('plaster',x,y+3,z+1,15,3.6,9);
+ B.box(x-6,y+.14,z-3.34,2.08,2.9,.35,L.brick,plaster,{skip:''});
+ C.box('brick',x-6,y+.14,z-3.34,2.08,2.9,.35);
+ B.box(x,y+2.54,z-3.34,2.22,.46,.35,L.woodTrim,oak,{skip:''});
+ // Table, cover, two small cups and a lamp. Leave the ledger surface free.
+ B.box(-351,10.71,-213.9,1.9,.09,1,L.planks,oak,{skip:''});
+ C.box('wood',-351,10,-213.9,1.9,.8,1);
+ for(const s of [-1,1]){
+  for(const t of [-1,1])B.box(-351+s*.81,10,-213.9+t*.38,.085,.72,.085,L.woodTrim,oak);
+  B.cyl(-351+s*.7,10.8,-213.88,.1,.115,10,L.paint,0xf4e5c8);
+  B.cyl(-351+s*.7,10.916,-213.88,.08,.008,10,L.paint,0x4e2412);
+ }
+ B.box(-349.2,10.01,-213.5,6.3,.025,5.8,L.carpet,0xb67765);
+ for(const [u,v,w] of [[-351,12.42,-213.9],[-357.9,9.96,-212.4]]){
+  B.cyl(u,v,w,.022,13-v,5,L.metal,0x24232b);
+  B.cyl(u,v-.04,w,.32,.17,10,L.metal,0x884a28,{r1:.092});
+  B.cyl(u,v-.19,w,.12,.14,10,L.glass,0xffd795,{em:1});
+ }
+ // Shelves, storing jars, tracks of the service ramp and a crate for the duplicate receipt.
+ B.box(-357.8,7.6,-211.3,1.2,.86,.83,L.planks,0xbc8e54);
+ C.box('wood',-357.8,7.6,-211.3,1.2,.86,.83);
+ for(const s of [-1,1])B.box(-357.8+s*.48,7.6,-211.3,.08,.855,.865,L.metalWorn,0x5c5950);
+ for(let i=0;i<3;i++){
+  B.box(-347.5,10.75+i*.55,-210.15,4.5,.08,.55,L.woodTrim,oak,{skip:''});
+  for(let j=0;j<8;j++){
+   const px=-349.3+j*.51,v=10.83+i*.55;
+   B.cyl(px,v,-210.18,.145,.31,8,L.glass,[0xa55f36,0xa88749,0x556443][(j+i)%3]);
+   B.cyl(px,v+.31,-210.18,.15,.04,8,L.metal,0xdaab5e);
+  }
+ }
+ for(let k=0;k<12;k++){
+  const u=-357+k/3;
+  B.box(u,7.6+k*.2,-215.45,.3,.047,2.12,L.woodTrim,0xab8562);
+ }
+ // A handrail helps identify the lower passage from the kitchen.
+ for(const side of [-1,1]){
+  const w=-215.45+1.18*side;
+  B.beam([-357,8.51,w],[-353,10.91,w],.084,.084,L.woodTrim,teal);
+  for(let k=0;k<=4;k++)B.box(-357+k,7.6+k*.6,w,.072,.92,.072,L.woodTrim,teal);
+ }
+
  for(const i of [-8,8])wall(i,-4,.5,2.5,11,L.ashlar,0xceb39b);
  B.at(x,y,z,Math.PI,()=>{
   B.box(0,6.56,-1,16,.44,10,L.terracotta,0x955441);
-  B.box(0,0,3.55,1.6,2.5,.12,L.door,0x82583d,{uvw:true});
+  for(const side of [-1,1]){
+   B.box(1.14*side,0,3.53,.135,2.63,.26,L.woodTrim,teal);
+   B.box(6+side*1.015,-2.4,3.55,.14,2.64,.22,L.woodTrim,teal);
+  }
   B.box(0,2.57,3.55,1.94,.2,.32,L.plaster,0xffe8cd);
   for(const i of [-5,-2.6,0,2.6,5]){
    for(const j of [0,1])if(i||j)B.box(i,1+j*3,3.55,1.2,1.68,.12,L.window,0x627671,{uvw:true});
