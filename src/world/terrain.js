@@ -30,7 +30,7 @@ export function terrain(G,mats,scene,B,C,river){const{H,nx,nz,ix}=G,cols=[];
  // surroundings, 5 m grid with a hole for the play area; river bed sunk
  {const s=5,[ax,bx,az,bz]=MAP.far,X0=ax-15,Z0=az-15,n=(bx-ax+30)/s+1,m=(bz-az+30)/s+1,p=[],nn=[],c=[],a=[],b=[],I=[],Y=(x,z)=>{let y=G.coarse(x,z);if(river&&inside(river,x,z))y=Math.min(y,-17);return y};
   for(let j=0;j<m;j++)for(let i=0;i<n;i++){const x=X0+i*s,z=Z0+j*s,y=Y(x,z),dx=Y(x+s,z)-Y(x-s,z),dz=Y(x,z+s)-Y(x,z-s),l=Math.hypot(dx,2*s,dz),sl=1-2*s/l,n1=vnoise(x*.06,z*.06,4);p.push(x,y,z);nn.push(-dx/l*127,2*s/l*127,-dz/l*127);const k=.8+.2*n1;c.push(k*255,k*255,k*255);const rock=smooth(.2,.36,sl+n1*.06),hill=MAP.hill(x,z)?1:.35,g=(1-rock)*clamp(hill*.6+n1*.6);a.push(0,0,0,(1-rock-g)*255);b.push(g*255,rock*255,0,0);
-   if(i<n-1&&j<m-1&&!(x>=FX.x0&&x+s<=FX.x1&&z>=FX.z0&&z+s<=FX.z1)){const k=j*n+i;I.push(k,k+n,k+n+1,k,k+n+1,k+1)}}
+   if(i<n-1&&j<m-1&&!(MAP.city&&z<FX.z0&&x>=FX.x0&&x+s<=FX.x1)&&!(x>=FX.x0&&x+s<=FX.x1&&z>=FX.z0&&z+s<=FX.z1)){const k=j*n+i;I.push(k,k+n,k+n+1,k,k+n+1,k+1)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(new Int8Array(nn),3,true));g.setAttribute('color',new THREE.BufferAttribute(new Uint8Array(c),3,true));g.setAttribute('wa',new THREE.BufferAttribute(new Uint8Array(a),4,true));g.setAttribute('wb',new THREE.BufferAttribute(new Uint8Array(b),4,true));g.setIndex(I);g.computeBoundingSphere();const M=new THREE.Mesh(g,mats.terrain);M.receiveShadow=true;M.name='w:far-ground';scene.add(M)}
  return cols}
 

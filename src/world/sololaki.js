@@ -6,7 +6,7 @@ import {face,archBay,band} from './arch.js';
 import {ccw} from './buildings.js';
 const A=L.ashlar,HOLY={bethlehem:1225,tower:1224,fire:1212,george:1238};
 export const CUSTOM=new Set(Object.values(HOLY));
-export function prepare(G){G.by=id=>G.blds.find(b=>b.id===id);G.houseOpts={...G.MAP.houses};const t=G.MAP.tower;if(t){const[x,z,h]=t;G.TOWER={x,z,h,y:G.heightAt(x,z)+h};G.decks.push({in:(X,Z)=>Math.abs(X-x)<1.4&&Math.abs(Z-z)<1.4,y:G.TOWER.y})}}
+export function prepare(G){G.by=id=>G.blds.find(b=>b.id===id);G.houseOpts={...G.MAP.houses};const t=G.MAP.tower;if(t){const[x,z,h]=t;const tower=G.TOWER={x,z,h,y:G.heightAt(x,z)+h};G.decks.push({in:(X,Z)=>Math.abs(X-x)<1.4&&Math.abs(Z-z)<1.4,y:tower.y})}}
 // low side to high side of the ground under a footprint
 const ground=(G,b)=>{const y=b.poly.map(p=>G.heightAt(...p));return[Math.min(...y),Math.max(...y)]};
 const frame=b=>{const o=obb(ccw(b.poly)),ax=o.ax[0]<0?[-o.ax[0],-o.ax[1]]:o.ax;return{...o,ax,ry:Math.atan2(-ax[1],ax[0])}};

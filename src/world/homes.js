@@ -66,7 +66,7 @@ const addresses={
 };
 
 export function home(G,b,polygon){
- const plan=addresses[G.MAP?.id]?.[b.id];
+ const plan=addresses[G.MAP?.id]?.[b.id]??(G.MAP?.city&&addresses.sololaki[b.id]);
  if(!plan)return;
  // The city rises sharply on the uphill side. A suspended floor must
  // clear the terrain grid throughout the room, including its centre.
