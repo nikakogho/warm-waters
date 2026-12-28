@@ -1,4 +1,5 @@
 import {buildShelter,underground as b} from '../src/city/shelter-geometry.js';
+import {watches} from '../src/city/shelter.js';
 import {Physics} from '../src/core/physics.js';
 import {Batch,Colliders} from '../src/world/batch.js';
 import {uniforms as GI} from '../src/cine/gi.js';
@@ -29,6 +30,12 @@ for(const [x,z] of [[2.2,19.2],[-5.4,19],[-11.4,15.5],[-54,53],[-19.2,56.5]]){
  assert.ok(api.root.children.some(m=>m.isMesh&&m.visible))
 }
 assert.ok(api.data.hot.mic.distanceTo(pos)<2);
+for(const point of [b(-52.7,53.5),b(-19.7,61.3),...watches().map(s=>s.pos)]){
+ const hit=ph.raycast(point.clone().addScaledVector(down,-.14),down,.25);
+ assert.ok(hit&&hit.normal.y>.7,'actor floor at '+point.toArray());
+ const r=ph.depenetrate(point.clone().addScaledVector(down,-.02),.35,1.85);
+ assert.ok(!r.wall&&!r.ceil,'actor clearance at '+point.toArray())
+}
 const bright=api.lightAt(pos);
 api.powered=false;
 step(pos);

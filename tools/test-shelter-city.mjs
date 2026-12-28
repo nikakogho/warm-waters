@@ -22,7 +22,7 @@ try{
  const guards=g.ai.enemies.filter(e=>e.shelterGuard);
  const actors=guards.filter(e=>e.pos.y<0).length;
  const positions=guards.map(e=>[e.id,e.pos.y]);
- g.ai.update=()=>{};g.ui.note=()=>{};
+ const update=g.ai.update;g.ai.update=()=>{};g.ui.note=()=>{};
  // Let the real broadcast decode, then use its silent simulation clock.
  let duration=0;
  g.bus.on('broadcast:start',e=>duration=e.duration);
@@ -45,7 +45,13 @@ try{
  const saved=ch.snapshot();ch.restore(saved);
  const bits=ch.shelter.snapshot().bits;
  P.teleport(at(2.2,19.2,.06),Math.PI/2);g.step(.3);I.set('interact',true);g.step(1.1);I.clear();g.step(.35);
- return {actors,positions,power,duration,bits,shots,rows,out:P.pos.toArray(),done:ch.snapshot().done,errors:g.errors}
+ const out=P.pos.toArray(),done=ch.snapshot().done;
+ // Restore the earlier operation and stand in full view of the duty guard.
+ ch.restore(saved);g.ai.update=update;
+ P.teleport(at(-11.5,17,.06),0);g.step(2.4);
+ const duty=g.ai.enemies.find(e=>e.id==='shelter-duty');
+ const contact={state:duty?.state,seen:duty?.sees,awareness:duty?.awareness};
+ return {actors,positions,power,duration,bits,shots,rows,out,done,contact,errors:g.errors}
  });
  const {shots,...info}=result;
  console.log(JSON.stringify(info));
@@ -57,5 +63,7 @@ try{
  assert.deepEqual(result.power.map(p=>p.slice(1)),[[true,11],[false,0]]);
  assert.deepEqual(result.rows.map(r=>r[2]),[1,3,7,7]);
  assert.ok(result.done.includes('vera'));
- assert.ok(result.out[1]>=0)
+ assert.ok(result.out[1]>=0);
+ // At this range the drawn weapon can also produce a surrender, which clears awareness.
+ assert.ok(result.contact.awareness>0||['combat','surrender'].includes(result.contact.state))
 }finally{await close()}
