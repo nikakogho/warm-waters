@@ -1,7 +1,7 @@
 // The real city beyond the playable quarter: DEM hills, river, 4,000 real footprints. Drawn in its own scene behind the world.
 import * as THREE from 'three';
 import {GRID,HEIGHTS,WATER,CITY} from './far-data.js';
-import {landmarks} from './landmarks.js';
+import {landmarks,DEDA,kartlisDeda} from './landmarks.js';
 import {FOGFN,SUNG,LOOK,v3} from './look.js';
 import {uniforms as GI} from './gi.js';
 import {FACADE} from '../world/facade.js';
@@ -91,5 +91,9 @@ export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]
   return u+v<=1?(1-u-v)*pos.getY(k)+u*pos.getY(k+1)+v*pos.getY(k+N)
    :(u+v-1)*pos.getY(k+N+1)+(1-u)*pos.getY(k+N)+(1-v)*pos.getY(k+1);
  };
- const marks=landmarks(ground,ctx.mission.id==='mast'||ctx.world.MAP?.city);if(off){for(const m of flat)m.geometry.translate(...off);marks.position.add(new THREE.Vector3(...off))}grp.add(...flat,marks);grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
+ // The near pass clears backdrop depth. Put the monument in the same
+ // pass as the actual hillside whenever that terrain is built.
+ const nearDeda=!off&&ctx.world.geo?.inFine?.(DEDA.x,DEDA.z);
+ if(nearDeda)ctx.scene.add(kartlisDeda(ctx.world.groundAt));
+ const marks=landmarks(ground,ctx.mission.id==='mast'||ctx.world.MAP?.city,nearDeda);if(off){for(const m of flat)m.geometry.translate(...off);marks.position.add(new THREE.Vector3(...off))}grp.add(...flat,marks);grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
  return{group:grp,height:off?(x,z)=>farHeight(x-off[0],z-off[2])+off[1]:farHeight}}

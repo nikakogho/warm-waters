@@ -15,7 +15,9 @@ export const RIVER_Y=-13.2;
 const EXT=335,[AX,AZ]=MAP.farAt||[0,0],holy=b=>/church|chapel|synagogue|mosque|cathedral|monastery/i.test((b.cls||'')+' '+(b.name||''));
 // What each building out there is: size, floors, style. Styles are those of facade.js.
 const extended=(x,z)=>MAP.city&&z<MAP.fx.z0&&x>=MAP.fx.x0&&x<=MAP.fx.x1;
-function specs(G,river){const out=[];for(const b of G.blds){if(extended(...b.c)||G.play(b)||Math.abs(b.c[0]-AX)>EXT||Math.abs(b.c[1]-AZ)>EXT||b.A<14||b.name==='Metekhi Church')continue;const P=ccw(b.poly);if(P.some(p=>inside(river,...p)))continue;
+// Footprint 1226 covers the base of Kartlis Deda, not an apartment.
+const statueBase=b=>b.id===1226&&Math.hypot(b.c[0]+515,b.c[1]-14)<4;
+function specs(G,river){const out=[];for(const b of G.blds){if(statueBase(b)||extended(...b.c)||G.play(b)||Math.abs(b.c[0]-AX)>EXT||Math.abs(b.c[1]-AZ)>EXT||b.A<14||b.name==='Metekhi Church')continue;const P=ccw(b.poly);if(P.some(p=>inside(river,...p)))continue;
   let hi=-1e9,lo=1e9;for(const p of P){const y=G.heightAt(...p);hi=Math.max(hi,y);lo=Math.min(lo,y)}const r=rng(b.id),rn=r(),fl=Math.min(6,b.floors||(b.A>600?4:2+(rn>.55?1:0))),ref=lerp(lo,hi,.7),top=b.h?ref+b.h:ref+fl*(3.05+r()*.35),h=holy(b),shed=/garage|shed|kiosk|greenhouse|roof|service/.test(b.cls||''),slab=!h&&(b.A>900||b.A>420&&fl>3),q=r();
   const st=shed?4:h?1:slab?(q<.75?3:0):q<.27?2:q<.52?1:0,tone=r(),brick=!h&&!slab&&r()<.22;
   out.push({b,P,hi,lo,ref,top,nf:Math.max(1,Math.round((top-ref)/3.2)),h,st,slab,sd:1+Math.floor(r()*254),fl:brick?2:h?4:0,col:brick?0xe6c4ac:h?0xe2d2b2:slab?[0xd8ccb8,0xcfc8bc,0xd9c3a8,0xc8ccc8][tone*4|0]:WALLS[tone*WALLS.length|0],age:.15+r()*.8,want:st===3?3.1+r()*.5:2.35+r()*.75,wood:WOODS[r()*WOODS.length|0],flat:b.A>900||slab||r()<.05,roof:h?[L.shingle,0xb8a890]:ROOFS[r()*ROOFS.length|0],r})}return out}

@@ -26,7 +26,7 @@ function sameba(B,x,y,z){ // Holy Trinity Cathedral: 87 m, stepped cross plan, t
  B.pop()}
 
 function deda(B,x,y,z,ry){ // Kartlis Deda, 20 m of aluminium: bowl of wine in the left hand, sword in the right. +z is her front.
- B.push(x,y,z,ry,1.3);const L=(p,n=18)=>new THREE.LatheGeometry(p.map(a=>new THREE.Vector2(...a)),n);
+ B.push(x,y,z,ry,20/17.32);const L=(p,n=18)=>new THREE.LatheGeometry(p.map(a=>new THREE.Vector2(...a)),n);
  B.box([.46,.40,.33],0,-14,0,9,15,8);B.box([.55,.48,.39],0,1,0,6.6,2.6,5.6);const b=3.6;
  B.add(L([[0,0],[2.35,0],[2.1,1],[1.85,4],[1.7,7],[1.45,9],[1.25,10.2],[0,10.2]]),ALU,0,b,0,0,0,0,1,1,.78);
  for(let i=0;i<14;i++){const a=i/14*6.283;B.bar([.60,.61,.63],[Math.sin(a)*2.32,b,Math.cos(a)*1.8],[Math.sin(a)*1.42,b+9.2,Math.cos(a)*1.1],.17,.1,5)} // robe folds
@@ -67,5 +67,15 @@ function churches(B,H){ // conical domes that stud the old town
  ch(-276,-354+0,1.05);ch(-762,-949,.7);ch(394,-786,.7);ch(-690,-470,.75,[.42,.17,.1]);ch(-1010,-1090,1.1);ch(720,-420,.6);
  ch(-1905,-960,.6)} // St David's below the TV tower
 
-export function landmarks(H,omitTower=false){const B=builder();sameba(B,473,41,-1043);deda(B,-511,H(-511,28)+11,28,Math.PI-.75);if(!omitTower)tvTower(B,-2099,H(-2099,-827)-4,-827,H);peaceBridge(B);churches(B,H);
+// OSM monument at 41.68802 N, 44.80466 E, projected from the Royal Bath.
+// The plinth extends into the ridge. The aluminium figure itself is 20 metres.
+export const DEDA={x:-515,z:14};
+export function kartlisDeda(ground){
+ const {x,z}=DEDA,B=builder();
+ deda(B,x,ground(x,z),z,Math.PI-.75);
+ const m=B.build(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+ m.name='Kartlis Deda';
+ return m
+}
+export function landmarks(H,omitTower=false,omitDeda=false){const B=builder();sameba(B,473,41,-1043);if(!omitDeda)deda(B,DEDA.x,H(DEDA.x,DEDA.z),DEDA.z,Math.PI-.75);if(!omitTower)tvTower(B,-2099,H(-2099,-827)-4,-827,H);peaceBridge(B);churches(B,H);
  const m=B.build(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x0}));m.name='landmarks';return m}
