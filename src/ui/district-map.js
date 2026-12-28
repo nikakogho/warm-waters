@@ -1,0 +1,100 @@
+import {h} from './dom.js';
+
+// These are report pins for resistance sectors, not surveyed ward boundaries.
+// Repeater approaches follow the actual play space in each layout.
+const areas=[
+ ['baths','Abanotubani',[0,0],[0,0]],
+ ['stairs','Sololaki',[-383,-89],[-383,-89]],
+ ['liberty','Freedom Square',[-300,-304]],
+ ['rustaveli','Rustaveli',[-257,-413]],
+ ['vera','Vera Park',[-338,-513]],
+ ['mast','Mtatsminda',[-456,-320]]
+];
+const colors={occupied:'#ff9c80',contested:'#ffcf6c',liberated:'#77e3c8'};
+export const cordons=['Vake','Saburtalo','Avlabari'];
+export function sectorReports(g){
+ const u=g.world.uptown,api=g.city.territories;
+ if(!api)return [];
+ return areas.map(([id,label,compact,old],i)=>{
+  const {state,objective}=api.status(id);
+  const [x,z]=u.survey?(old||u.relays[i-2]):compact;
+  return {id,label,x,z,state,objective,color:colors[state]}
+ })
+}
+export function districtPanel(g,board){
+ let selected=-1,rows=[],last='';
+ const list=h('section'),details=h('section',{class:'sector-detail'}),panel=h('aside',{class:'district-list'},
+  h('strong',{},'District control'),list,details,
+  h('strong',{class:'closed-title'},'Army cordon'),
+  h('div',{class:'blocked'},cordons.join('  ·  ')),
+  h('small',{},'Routes sealed by the occupation. No civilian passage.')
+ );
+ const guide=h('aside',{class:'street-index map-note control-guide'},
+  h('strong',{},'District report'),
+  h('p',{},'Occupied streets have active checkpoints and patrols.'),
+  h('p',{},'Contested districts need the remaining work shown on the left.'),
+  h('p',{},'Liberation stops fresh local patrols. Troops in transit can still spot you.'),
+  h('small',{},'← →   Inspect districts\n↑ ↓   Street index\nJ   Geography'));
+ guide.hidden=true;board.append(guide);
+ const key=h('small',{class:'sector-toggle'});
+ panel.append(key);board.append(panel);
+ function refresh(atlas){
+  panel.hidden=atlas||!g.city.territories;
+  guide.hidden=panel.hidden||selected<0;
+  if(panel.hidden)return;
+  const next=sectorReports(g);
+  const sig=selected+'|'+next.map(q=>q.state+q.objective).join('|');
+  if(sig===last)return;
+  rows=next;last=sig;
+  list.replaceChildren(...rows.map(({label,color,state},i)=>{
+   const value=h('b',{},state);value.style.color=color;
+   return h('div',{class:'sector-row'+(i===selected?' chosen':'')},h('span',{},label),value)
+  }));
+  details.replaceChildren();details.hidden=selected<0;
+  if(selected>=0){
+   const q=rows[selected];
+   details.append(h('b',{},q.state==='liberated'?q.label:'Remaining work'),h('p',{},q.objective));
+  }
+  key.textContent=selected<0?'← →   Inspect districts':'← →   Change district\n↑ ↓   Street index'
+ }
+ return {
+  refresh,reset(){selected=-1;guide.hidden=true},
+  step(delta){
+   if(!rows.length)return;
+   selected=selected<0?(delta>0?0:rows.length-1):(selected+delta+rows.length)%rows.length
+  },
+  get active(){return selected>=0},get rows(){return rows},get index(){return selected}
+ }
+}
+
+// Move callouts into clear space and leave the playable road network visible.
+// Red edge labels point outward, and are deliberately not routable stops.
+export function controlLayer(g,report,w,h,k,view,u,font){
+ g.save();
+ g.fillStyle='#101c2590';g.fillRect(-w/2,-h/2,w,h);
+ g.lineJoin=g.lineCap='round';g.textBaseline='middle';g.textAlign='center';
+ const callouts=[[.35,.263],[-.04,.32],[.27,.135],[.11,-.11],[-.025,-.36],[-.32,.16]];
+ for(const [i,r] of report.rows.entries()){
+  const [a,b]=callouts[i],x=(r.x-view.x)*k,y=(r.z-view.z)*k;
+  const active=i===report.index;
+  const cx=w*a,cy=h*b;
+  g.strokeStyle=r.color;g.lineWidth=u*(active?.19:.1);
+  g.beginPath();g.moveTo(cx,cy);g.lineTo(x,y);g.stroke();
+  g.beginPath();g.arc(x,y,u*(active?.57:.38),0,Math.PI*2);g.fillStyle=r.color;g.fill();
+  g.strokeStyle='#152226';g.lineWidth=u*.1;g.stroke();
+  g.font='bold '+u*.92+'px '+font;
+  const width=Math.max(g.measureText(r.label).width+u*1.6,7*u);
+  g.beginPath();g.roundRect(cx-width/2,cy-u*1.35,width,2.7*u,u*.28);
+  g.fillStyle=active?'#28464a':'#102124';g.fill();
+  g.strokeStyle=active?'#fff1d0':r.color;g.lineWidth=u*(active?.16:.06);g.stroke();
+  g.fillStyle='#fff2dc';g.fillText(r.label,cx,cy-.43*u);
+  g.font='bold '+u*.73+'px '+font;g.fillStyle=r.color;g.fillText(r.state.toUpperCase(),cx,cy+.54*u)
+ }
+ g.font='bold '+u*.77+'px '+font;
+ for(const [i,[a,b,arrow]] of [[-.38,-.16,'←'],[-.28,-.45,'↖'],[.365,-.015,'→']].entries()){
+  const text=arrow+'  '+cordons[i],x=w*a,y=h*b,width=g.measureText(text).width+u*1.8;
+  g.fillStyle='#482223';g.fillRect(x-width/2,y-.75*u,width,u*1.5);
+  g.fillStyle='#ffb49e';g.fillText(text,x,y)
+ }
+ g.restore()
+}

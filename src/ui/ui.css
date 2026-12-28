@@ -262,3 +262,21 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .campaign-map .map-tools{border-top:1px solid #ffffff40;margin-top:.35rem;color:#92ddd1;font-weight:bold}
 .campaign-map .map-note p{line-height:1.5;font-size:.95rem;padding:.3rem}
 .campaign-map .map-note small{color:#92ddd1}
+
+/* Resistance reports use the free margin opposite the street index. */
+.campaign-map .district-list{position:absolute;right:calc(100% + 1.75rem);top:0;width:min(18vw,18rem);padding:.92rem .8rem;color:var(--paper);background:var(--ink);border-top:.18rem solid #f6ca80;box-shadow:0 .4rem 2rem #0006}
+.district-list strong{display:block;font-size:.86rem;letter-spacing:.05em;text-transform:uppercase;padding:.12rem 0 .65rem}
+.district-list .sector-row{display:flex;justify-content:space-between;gap:.2rem;padding:.55rem .2rem;font-size:.86rem;border-top:1px solid #ffffff21}
+.district-list .sector-row b{font-size:.74rem;text-transform:capitalize;align-self:center}
+.district-list .chosen{background:#275053}
+.district-list .closed-title{margin-top:1rem;color:#ffab90;border-top:1px solid #ffffff40;padding-top:.85rem}
+.district-list .blocked{font-size:.84rem}
+.district-list small{display:block;font-size:.8rem;line-height:1.45;color:#dfd8c4;padding-top:.5rem;white-space:pre-line}
+.district-list .sector-detail{background:#e8c48513;margin-top:.55rem;padding:.55rem;font-size:.86rem;line-height:1.4}
+.sector-detail p{margin:.22rem 0 0}
+.district-list .sector-toggle{border-top:1px solid #ffffff40;margin-top:.65rem;color:#92ddd1;font-weight:bold}
+@media(max-aspect-ratio:3/2){
+ .campaign-map .district-list{right:calc(100% + .75rem);width:18vw;padding:.4rem}
+ .district-list .sector-row{display:grid;gap:0;padding:.24rem .2rem;font-size:.8rem}
+ .district-list .sector-row b{font-size:.7rem}
+}

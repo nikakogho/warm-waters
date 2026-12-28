@@ -1,3 +1,4 @@
+import {districtPanel} from './district-map.js';
 import {landmarks,atlasPoint} from './atlas.js';
 import {h} from './dom.js';
 
@@ -8,7 +9,7 @@ export function destinations(g){
  if(!city)return out;
  const survey=g.world?.uptown?.survey;
  if(survey)out.push(...(city.surveyStops||[]).map(({x,z,label},i)=>({
-  x,z,label,kind:'Route',mark:String(i+1),color:'#9ae9d7'
+  x,z,label:label==='Rustaveli Metro'?'Rustaveli Square':label,kind:'Route',mark:String(i+1),color:'#9ae9d7'
  })));
  const add=(kind,mark,color,points)=>{
   for(const p of points||[])if(Number.isFinite(p.x)&&Number.isFinite(p.z))
@@ -26,13 +27,24 @@ export function destinations(g){
  add('Service','₾','#9adab1',city.shops?.locations);
  add('Notice board','!','#6bd7e6',city.activities?.locations);
  if(city.residents?.table)add('Vera Park','N','#f6ce87',[city.residents.table]);
- if(survey)return out;
- add('Funicular','F','#f7c7ae',city.funicular?.locations);
+ add('Street power','ϟ','#ffcb68',city.grid?.locations);
+ if(survey)add('Side street','↳','#aad8f3',laneStops(g.world.uptown));
+ if(!survey)add('Funicular','F','#f7c7ae',city.funicular?.locations);
  add('Metro','M','#f38b7c',g.metro?.stops?.map(s=>({x:s.pos.x,z:s.pos.z,label:s.en})));
  return out
 }
 
+const laneCache=new WeakMap();
+function laneStops(u){
+ if(!u.lanes)return [];
+ if(!laneCache.has(u.lanes))laneCache.set(u.lanes,u.lanes.map(({label,points})=>{
+  const [x,z]=points[Math.floor(points.length/2)];
+  return {x,z,label}
+ }));
+ return laneCache.get(u.lanes)
+}
 export function directory(g,board){
+ const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
  function pin({x,z,label}){
@@ -52,7 +64,7 @@ export function directory(g,board){
  const help=h('small',{class:'map-tools'},'K   Zoom   ·   J   Geography');
  const note=h('aside',{class:'street-index map-note'},h('strong',{},'Tbilisi'),h('p',{},'Real street locations and distances. The campaign shortens the route between districts.'),h('small',{},'J   Return to street map'));
  if(survey){
-  legend.textContent='Teal   Open roads\nGold   Pinned route\n\u20be  Shops     !  Jobs\nK   Cycle zoom';
+  legend.textContent='Teal   Main roads\nBlue   Side streets\nGold   Pinned route\n₾  Shops    !  Jobs    ϟ  Power';
   note.querySelector('p').textContent='Inspect the wider city. Return to the street map for the open roads and your current position.'
  }
  let region=-1;
@@ -63,6 +75,7 @@ export function directory(g,board){
  pane.append(help,legend);board.append(pane,note);
  g.streetIndex=()=>destinations(g);
  const draw=()=>{
+  report.refresh(atlas);
   note.hidden=!atlas;pane.hidden=atlas;
   if(atlas){
    const spot=landmarks[region];
@@ -74,7 +87,7 @@ export function directory(g,board){
    }
    return
   }
-  points=destinations(g);pane.hidden=!points.length;
+  points=destinations(g);pane.hidden=!points.length||report.active;
   help.textContent='K   '+['Zoom to stop','Zoom to player','Overview'][focus]+'   ·   J   Geography';
   index=Math.max(0,Math.min(index,points.length-1));
   const first=Math.max(0,Math.min(index-4,points.length-9));
@@ -92,6 +105,10 @@ export function directory(g,board){
  };
  addEventListener('keydown',e=>{
   if(!board.classList.contains('on')||g.state!=='playing'||!points.length)return;
+  if(!atlas&&['ArrowLeft','ArrowRight'].includes(e.code)){
+   e.preventDefault();e.stopImmediatePropagation();
+   report.step(e.code==='ArrowLeft'?-1:1);draw();return
+  }
   if(atlas&&['ArrowUp','ArrowDown','KeyK'].includes(e.code)){
    e.preventDefault();e.stopImmediatePropagation();
    if(e.code==='KeyK')region=-1;
@@ -102,6 +119,7 @@ export function directory(g,board){
   if(e.code==='KeyJ'||e.code==='KeyK'){
    e.preventDefault();e.stopImmediatePropagation();
    if(!e.repeat){
+    report.reset();
     if(e.code==='KeyJ')atlas=!atlas;else focus=(focus+1)%3;
     board.classList.toggle('atlas',atlas);draw()
    }
@@ -109,6 +127,7 @@ export function directory(g,board){
   }
   if(atlas||!['ArrowUp','ArrowDown','Enter','Backspace'].includes(e.code))return;
   e.preventDefault();e.stopImmediatePropagation();
+  if(report.active){report.reset();draw();return}
   if(e.code==='ArrowUp'||e.code==='ArrowDown')index=(index+points.length+(e.code==='ArrowUp'?-1:1))%points.length;
   else if(!e.repeat){
    if(e.code==='Backspace'){g.city.pin=null;g.city.footpath=null}
@@ -116,14 +135,15 @@ export function directory(g,board){
   }
   draw()
  },true);
- return {draw,get region(){return region},get atlas(){return atlas},get focus(){return focus},
-  reset(){region=-1;focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
+ return {draw,report,get region(){return region},get atlas(){return atlas},get focus(){return focus},
+  reset(){report.reset();region=-1;focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
   get selected(){return points[index]}}
 }
 
 // Follow the actual street centre lines, including the branch at Freedom
 // Square. No graph search through kilometres of individual nav cells.
 export function surveyRoute(roads,from,to){
+ if(roads.length>2)return networkRoute(roads,from,to);
  const closest=(p,lines)=>{
   let hit=null;
   for(const line of lines)for(let i=1;i<line.length;i++){
@@ -160,7 +180,8 @@ export function surveyRoute(roads,from,to){
 // The original districts south of the seam still use the layered walking
 // graph. A northern pin can combine a short walk with a long road trip.
 function routeToStop(g,goal){
- const roads=g.world.uptown.roads,[x,z]=roads[0][0],start=g.player.pos;
+ const u=g.world.uptown,roads=[...u.roads,...(u.lanes||[]).map(l=>l.points)];
+ const [x,z]=roads[0][0],start=g.player.pos;
  const point=q=>new g.THREE.Vector3(q.x,g.world.groundAt(q.x,q.z),q.z);
  const path=(a,b)=>g.nav?.path(a,b,{maxNodes:180000,weight:1.4})||[];
  if(start.z>=z&&goal.z>=z)return path(start,point(goal));
@@ -168,4 +189,59 @@ function routeToStop(g,goal){
  const seam=point({x,z});
  return start.z>=z?[...path(start,seam),...surveyRoute(roads,seam,goal)]
                   :[...surveyRoute(roads,start,seam),...path(seam,point(goal))]
+}
+
+
+// Side streets share explicit OSM junction vertices. A visual crossing
+// without a shared vertex never produces a fictitious turn. Only invoked
+// on a pin request, never on the minimap redraw path.
+function networkRoute(roads,from,to){
+ const vertices=new Map(),edges=[];
+ function node(x,z){
+  const key=x+','+z;
+  if(!vertices.has(key))vertices.set(key,{x,z,dist:Infinity,adj:[]});
+  return vertices.get(key)
+ }
+ const connect=(a,b)=>{
+  if(a===b)return;
+  const cost=Math.hypot(b.x-a.x,b.z-a.z);
+  a.adj.push([b,cost]);b.adj.push([a,cost])
+ };
+ for(const line of roads){
+  let a;
+  for(const [x,z] of line){
+   const b=node(x,z);
+   if(a&&a!==b){edges.push([a,b]);connect(a,b)}
+   a=b
+  }
+ }
+ function project(p){
+  let best=Infinity,which,hit;
+  for(const edge of edges){
+   const [a,b]=edge,dx=b.x-a.x,dz=b.z-a.z;
+   const t=Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.z-a.z)*dz)/(dx*dx+dz*dz)));
+   const x=a.x+t*dx,z=a.z+t*dz,d=(p.x-x)**2+(p.z-z)**2;
+   if(d<best){best=d;which=edge;hit=t===0?a:t===1?b:{x,z,dist:Infinity,adj:[]}}
+  }
+  if(which)for(const v of which)connect(hit,v);
+  return {which,hit}
+ }
+ const a=project(from),b=project(to);
+ if(!a.hit||!b.hit)return [];
+ if(a.which===b.which)connect(a.hit,b.hit);
+ a.hit.dist=0;
+ const q=new Set([a.hit]);
+ while(q.size){
+  let u;for(const v of q)if(!u||v.dist<u.dist)u=v;
+  if(u===b.hit){
+   const route=[];
+   for(let v=u;v;v=v.prev)route.push({x:v.x,z:v.z});
+   return route.reverse()
+  }
+  q.delete(u);
+  for(const [v,c] of u.adj)if(u.dist+c<v.dist){
+   v.dist=u.dist+c;v.prev=u;q.add(v)
+  }
+ }
+ return []
 }
