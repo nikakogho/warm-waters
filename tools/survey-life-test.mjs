@@ -6,8 +6,14 @@ import {Bus} from '../src/core/bus.js';
 import {makeSurvey,roadHeight} from '../src/city/ribbon.js';
 import {boulevardCircuit,pavementWalks,installSurveyLife} from '../src/city/survey-life.js';
 
+import {layout} from '../src/city/survey.js';
+import {roadTest} from './survey-driver.mjs';
+import {WEST_APPROACH} from '../src/world/maps/old-town-road.js';
+import {Body} from '../src/vehicles/body.js';
+
 const data=JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url)));
-const uptown={...makeSurvey(data),survey:true},world={uptown,groundAt:roadHeight};
+const uptown=makeSurvey(data),world={uptown,groundAt:roadHeight};
+Object.assign(uptown,layout(uptown.roads));
 function fixture(){
  const pos=new Vector3(-405,10,-180),bus=new Bus(),actors=[];
  const g={world,scene:new Scene(),bus,state:'playing',vehicles:{cars:[],raycast:()=>null},
@@ -56,4 +62,36 @@ test('Distant pedestrian rigs are reused and passersby react to nearby gunfire',
  const w=pavementWalks(uptown)[0];pos.set(w.x+3,0,w.z+4);run(.7);
  bus.emit('shot',{by:'player',pos,dir:new Vector3(0,0,1)});run(.4);
  assert.ok(actors.some(a=>a.root.visible&&a.speed>3))
+});
+// Closed-form tyre support removes terrain variation while preserving the
+// driver's actual input policy, vehicle footprint and full timed traffic.
+for(const delay of [2,17,75])test('Vera return drive avoids moving traffic after a '+delay+' s departure delay',()=>{
+ const {life,g,pos,run}=fixture();
+ const {parking}=layout(uptown.roads);
+ const b=new Body({surfaces:['stone'],surf:[0],bvh:{
+  raycastFirst:r=>{const d=-r.origin.y/r.direction.y;return {distance:d,face:{normal:new Vector3(0,1,0)},faceIndex:0,point:r.at(d,new Vector3())}},
+  shapecast(){}
+ }});
+ const car={body:b};
+ g.vehicles.cars=[car,...parking.slice(1).map(([id,,x,z,x2,z2])=>({id,body:{
+  pos:new Vector3(x,roadHeight(x,z),z),B:new Vector3(x2-x,0,z2-z).normalize()
+ }}))];
+ run(delay);
+ g.player.mode='drive';g.vehicles.mine=car;
+ g.vehicles.damage=()=>assert.fail('Ram near '+pos.toArray());
+ b.place(new Vector3(-412.55,.62,-186.23),1.09);
+ const driver=roadTest(uptown.roads[0],[...WEST_APPROACH].reverse());
+ for(let i=0;i<30000;i++){
+  const a=driver.action(b);
+  if(!a)break;
+  b.in.throttle=a.forward-a.back;b.in.steer=a.left-a.right;
+  for(let j=0;j<4;j++)b.step();
+  const x=b.pos.x,y=b.pos.y,z=b.pos.z;
+  b.pos.y+=roadHeight(x,z);
+  pos.copy(b.pos);life.update(1/30);
+  assert.ok(Math.hypot(x-b.pos.x,z-b.pos.z)<1e-6,'Side swipe at '+pos.toArray());
+  b.pos.y=y
+ }
+ assert.ok(driver.stats().driven>5700);
+ assert.ok(life.traffic.every(a=>a.health===a.max))
 });
