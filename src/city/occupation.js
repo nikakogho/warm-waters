@@ -12,7 +12,7 @@ export function districtAt({x,z}){
 function display(){
  const root=globalThis.document?.getElementById('ui');
  if(!root)return ()=>{};
- const panel=document.createElement('aside');
+ const panel=document.createElement('aside');panel.id='city-watch';
  panel.style.cssText='position:absolute;right:1.6rem;top:2vh;max-width:21%;pointer-events:none;padding:8px 12px;color:#ffdcab;background:#18191ce6;border-left:3px solid #d58548;letter-spacing:.04em;font:600 clamp(12px,1vw,18px) system-ui';
  panel.hidden=true;root.append(panel);
  let previous='';

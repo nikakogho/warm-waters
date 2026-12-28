@@ -23,3 +23,9 @@ Street posts and both military vehicles check for a drawn weapon every quarter s
 The warning gives two seconds to press 0 or leave sight. Ignoring it sends a search report. Aiming through the sights in view sends a pursuit report immediately. city:brandish includes a copy of the observed position, observer ID and aimed flag for posts and convoy reactions. Active reports can refresh every three seconds. Dropping the weapon after a report does not erase the pursuit.
 
 The suite now has ten tests, including three covering these rules with staged visibility, actors, drive state and weapon state.
+
+## Street controller check
+
+Run node tools/gpu.mjs tools/test-open-carry.mjs to test real controls in a throwaway campaign. The player is staged at (-304, 10, -390) alongside a stationary Rustaveli convoy, with damage disabled. The probe uses actual holster, aim, binoculars and seat entry controls. It teleports to the scout door for the last step. It writes ww-carry.jpg to the system temporary directory.
+
+The first integrated run showed the warning at 1.35 s, no alert following a prompt holster and no early report 1.65 s after drawing again. Ignoring the challenge reached level 2 by 2.65 s. Aiming raised heat to 5 and the APC radio was active. Binoculars and entering the scout did not clear heat. The initial DOM assertion found the map panel although the warning was visible in the capture. The meter now has its own city-watch ID, covered by an eleventh offline test.

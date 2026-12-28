@@ -136,3 +136,19 @@ test('neutral street posts check facing and visibility before reacting to aim',(
  e.pos.y-=15;advance(.4);
  assert.equal(alarms[0].observer,'post-1');assert.equal(desk.heat,3)
 });
+
+test('the watch warning is visible only during the challenge and clears on holstering',()=>{
+ let panel;
+ const ui={append(el){panel=el},classList:{contains:()=>false}};
+ globalThis.document={getElementById:id=>id==='ui'?ui:null,createElement:()=>({style:{}})};
+ try{
+  const {g,advance}=street();
+  advance(1.35);
+  assert.equal(panel.id,'city-watch');assert.equal(panel.hidden,false);
+  assert.match(panel.textContent,/Holster/);
+  g.weapons.holstered=true;advance(.4);assert.equal(panel.hidden,true);
+  g.weapons.holstered=false;advance(2.65);
+  assert.equal(panel.hidden,false);assert.match(panel.textContent,/Search/);
+  g.bus.emit('state',{state:'paused'});assert.equal(panel.hidden,true)
+ }finally{delete globalThis.document}
+});
