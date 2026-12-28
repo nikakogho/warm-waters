@@ -4,12 +4,17 @@ import {Scene,Vector3,Group} from 'three';
 import {installLife} from '../src/city/life.js';
 import {Bus} from '../src/core/bus.js';
 
-function setup(){
+import {makeSurvey,roadHeight} from '../src/city/ribbon.js';
+import {surveyPosts} from '../src/city/survey-posts.js';
+import {boulevardCircuit} from '../src/city/survey-life.js';
+import {readFileSync} from 'node:fs';
+
+function setup(survey=null){
  const pos=new Vector3(-302,0,-390),bus=new Bus(),V=(x,y,z)=>new Vector3(x,y,z);
  const vehicles={cars:[],raycast:()=>null};
  const g={scene:new Scene(),bus,state:'playing',vehicles,world:{uptown:{},groundAt:()=>0},actors:{spawn:()=>({root:new Group(),setMove(){}})},
   player:{pos,mode:'walk',eye:()=>pos.clone().setY(1.6)},physics:{lineOfSight:()=>true},weapons:{fx:{},enemyFire(){}}};
- const life=installLife(g),[apc,truck,sedan]=life.traffic;
+ const life=installLife(g,survey),[apc,truck,sedan]=life.traffic;
  const run=(sec,cb)=>{for(let n=0;n<sec*30;n++){life.update(1/30);cb?.()}};
  const shot=(car,range=40,land=true)=>{
   const o=car.mesh.position.clone().add(V(-7,1.35,0)),dir=V(1,0,0);
@@ -112,4 +117,25 @@ test('blocked truck leaves after 12s with troops still inside, returns on follow
  for(let j=0;j<60&&!t.arrived;j++)run(1);
  assert.ok(t.arrived);assert.ok(t.release('post-parliament'));
  assert.equal(life.sent,false);run(4);assert.ok(t.truck.speed>0)
+});
+
+test('survey mobilisation uses the existing circuit and drives to both reachable posts without teleporting',()=>{
+ const uptown=makeSurvey(JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
+ const road=boulevardCircuit({uptown,groundAt:roadHeight}),n=road.length;
+ const {life,truck}=setup({road,walkers:[],crossing:[],crowd(){},offsets:[0,-18,-n*.27,-n*.55,-n*.8]});
+ const t=life.transport,sites=surveyPosts(uptown.roads).approaches.filter(p=>t.canReach(p));
+ assert.deepEqual(sites.map(p=>p.post),['camera','parliament']);
+ const last=truck.mesh.position.clone();
+ for(const site of sites){
+  const id='post-'+site.post;
+  assert.ok(t.dispatch(site,[{id,type:'heavy'}]));
+  for(let i=0;i<9000&&!t.arrived;i++){
+   life.update(1/30);
+   assert.ok(last.distanceTo(truck.mesh.position)<.8);
+   last.copy(truck.mesh.position)
+  }
+  assert.ok(t.arrived,site.post);
+  assert.ok(Math.hypot(last.x-site.x,last.z-site.z)<15);
+  assert.ok(t.release(id))
+ }
 });
