@@ -1,0 +1,107 @@
+// The garage already limits dynamic ray queries to actual weapon code.
+// Extend that query with the moving meshes. Resolve damage on the winning
+// impact only, so a vehicle behind a closer enemy or wall is not hit.
+import * as T from 'three';
+import {HULL} from '../vehicles/tune.js';
+const ids=['boulevard-apc','boulevard-truck','saloon','taxi','compact'];
+const health=[390,225,130,130,130];
+const clamp=T.MathUtils.clamp;
+export function installConvoy(g,traffic,react){
+ const {vehicles:S,bus,weapons:W}=g,impacts=new WeakMap(),caster=new T.Raycaster();
+ const d=new T.Vector3(),fx=W.fx;
+ let weapon='',foe=false;
+ for(const a of traffic){
+  a.id=ids[a.i];a.health=a.max=health[a.i];a.fire=a.smoke=a.stop=a.shift=0;
+  a.speed=8;a.wreck=false;
+  const m=a.mesh.material=a.mesh.material.clone();
+  for(const child of a.mesh.children)child.material=m;
+ }
+ if(S?.raycast){
+  const staticCars=S.raycast;
+  S.raycast=function(o,dir,max){
+   let result=staticCars.call(this,o,dir,max);
+   caster.set(o,d.copy(dir).normalize());caster.far=result?.distance??max;
+   caster.near=.005;
+   for(const a of traffic){
+    const m=a.mesh;
+    if(o.distanceToSquared(m.position)>(caster.far+6)**2||!m.visible)continue;
+    m.updateWorldMatrix(true,true);
+    const h=caster.intersectObject(m,true)[0];
+    if(!h)continue;
+    impacts.set(h.point,{a,turret:h.object!==m});
+    caster.far=h.distance;
+    result={point:h.point,distance:h.distance,surface:'metal',normal:h.face.normal.clone().transformDirection(h.object.matrixWorld)}
+   }
+   return result
+  };
+  const enemyFire=W.enemyFire;
+  W.enemyFire=function(...args){
+   foe=true;try{return enemyFire.apply(this,args)}finally{foe=false}
+  }
+ }
+ function hit(a,amount,by,turret=false){
+  if(a.wreck||amount<=0)return;
+  a.health=Math.max(0,a.health-amount);
+  a.wreck=a.health===0;
+  const pos=a.mesh.position.clone(),id=a.id;
+  if(a.i<2)bus.emit('city:convoyHit',{id,pos,by,health:a.health});
+  if(a.wreck){
+   a.speed=0;a.fire=9;a.mesh.material.color.setHex(0x393432);
+   // Defer blast until after the projectile loop. A rocket and a burning
+   // neighbour must not recursively explode the same hull twice.
+   a.detonate=by;
+   if(a.i<2)bus.emit('city:convoyDown',{id,pos,by});
+   else bus.emit('city:trafficWreck',{id,pos,by})
+  }
+  react(a,turret,by);
+ }
+ bus.on('shot',e=>{if(e.by==='player')weapon=e.weapon});
+ bus.on('impact',({point})=>{
+  const h=impacts.get(point);if(!h)return;
+  impacts.delete(point);
+  const damage=foe?HULL.bullet.enemy:(HULL.bullet[weapon]||9);
+  hit(h.a,damage*(h.turret?1.6:h.a.i===0?.82:1),foe?'enemy':'player',h.turret)
+ });
+ bus.on('explosion',({pos,radius=6,by='player'})=>{
+  for(const a of traffic){
+   if(a.wreck)continue;
+   const m=a.mesh,p=m.worldToLocal(pos.clone());
+   const dist=Math.hypot(Math.max(0,Math.abs(p.x)-a.width),Math.max(0,Math.abs(p.z)-a.half),Math.max(0,p.y-(a.i===1?3:2),-p.y));
+   if(dist>=radius)continue;
+   if(dist>1&&!g.physics.lineOfSight(pos,m.position.clone().setY(m.position.y+1)))continue;
+   hit(a,(radius>7.5?460:255)*(1-dist/radius),by)
+  }
+ });
+ function update(dt){
+  weapon='';
+  for(const a of traffic){
+   const m=a.mesh,p=m.position;
+   if(a.detonate){
+    const by=a.detonate;a.detonate=null;
+    W.explode?.(p.clone().setY(p.y+.9),a.i<2?5.5:3.5,105,by)
+   }
+   if(a.health>=a.max*.62)continue;
+   a.fire=Math.max(0,a.fire-dt);
+   if(!m.visible||a.wreck&&!a.fire)continue;
+   if((a.smoke-=dt)>0)continue;
+   a.smoke=a.fire?.06:.08+.35*a.health/a.max;
+   const engine=p.clone().addScaledVector(a.dir,a.i===0?-1.8:a.i===1?2.8:1.5);
+   engine.y+=a.i===0?1.95:a.i===1?1.86:1;
+   fx.smoke?.(engine,.8,a.fire?.09:.32);
+   if(a.fire)fx.flame?.(engine,1.2,1)
+  }
+ }
+ const snapshot=()=>traffic.map(({id,health,fire,speed,s,shift,stop})=>({id,health,fire,speed,s,shift,stop}));
+ function restore(saved,length,distance){
+  for(const a of traffic){
+   const q=Array.isArray(saved)?saved.find(v=>v?.id===a.id):null;
+   const value=(field,min,max,def=0)=>Number.isFinite(q?.[field])?clamp(q[field],min,max):def;
+   a.health=value('health',0,a.max,a.max);a.wreck=!a.health;
+   a.mesh.material.color.setHex(a.wreck?0x393432:0xffffff);
+   a.fire=value('fire',0,9);a.detonate=null;
+   a.speed=a.wreck?0:value('speed',0,16,8);a.stop=value('stop',0,15);
+   a.s=value('s',0,length,(distance+a.offset+length)%length);a.shift=value('shift',-4,4)
+  }
+ }
+ return {update,hit,snapshot,restore}
+}
