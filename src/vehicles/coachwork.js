@@ -9,14 +9,15 @@ export function coachwork(key,kit,{G,plate,slab,cyl}){
  const truck=key==='truck',taxi=key==='taxi',bus=key==='bus';
  const paint={sedan:0x40637b,taxi:0xf1bd30,truck:0x58603d,bus:0xf3c145}[key];
  const {tall,roof,eye}=kit,[w,len]=kit.extents,dark=0x202321,chrome=0xbac0ba,seat=truck?0x493e2e:0x393a40;
- const front=tall?-2.24:-1.13,rear=truck?.01:tall?2.44:1.46;
- const beam=tall?front+.22:front+.54,back=truck?rear:rear-(tall?.04:.42);
- const belt=tall?1.26:.99;
+ const {front,rear,beam,back,belt}=cabin(key,kit);
  const paintTrim=truck?0x303627:0x353839;
  // Wheels sit in open arches. The engine, floor and lower doors are
  // recessed to leave room for the tyres to steer and the springs to move.
  box(0,.48,0,1.12,.24,2*len-.26,dark);
- box(0,.91,0,w*2-.035,.1,len*2-.18,paint);
+ // Keep the footwell below the dash.
+ box(0,.91,(-len+front)/2,w*2-.035,.1,len+front-.12,paint);
+ if(!tall)box(0,.91,(len+rear)/2,w*2-.035,.1,len-rear-.12,paint);
+ if(!tall)box(0,.53,.16,1.53,.12,2.47,seat);
  if(tall)box(0,1.095,(front+rear)/2,w*2-.07,.32,rear-front,paint);
  const a=kit.axle;
  for(const s of [-1,1]){
@@ -28,7 +29,6 @@ export function coachwork(key,kit,{G,plate,slab,cyl}){
   box(x,.68,0,.10,.5,2*a-.95,paint);
   box(x,.425,0,.114,.08,2*a-.94,paintTrim);
   box(x,belt,0,.12,.055,2*len-.16,chrome);
-  const width=rear-front;
   const pillar=(z,h,tilt=0)=>box(s*(w-.094),belt+(roof-belt)/2,z,.086,h,.078,paintTrim,[tilt,0,0]);
   pillar((front+beam)/2,Math.hypot(beam-front,roof-belt),Math.atan2(beam-front,roof-belt));
   pillar((rear+back)/2,Math.hypot(rear-back,roof-belt),Math.atan2(back-rear,roof-belt));
@@ -56,8 +56,12 @@ export function coachwork(key,kit,{G,plate,slab,cyl}){
  box(-.38,belt+.035,dash+.1,.43,.17,.17,dark);
  for(let i=-1;i<=1;i++){
   const x=-.38+i*.118;
-  add(cyl([x,belt+.045,dash+.19],.053,.015,0xc7cac0,[Math.PI/2,0,0]));
-  box(x,belt+.045,dash+.2,.009,.082,.009,0xb42615,[0,0,.55+i*.3]);
+  add(cyl([x,belt+.045,dash+.19],.053,.015,0x333b3f,[Math.PI/2,0,0]));
+  for(let n=0;n<11;n++){
+   const a=(n-5)*.44;
+   box(x+Math.sin(a)*.043,belt+.045+Math.cos(a)*.043,dash+.199,.004,.009,.002,n>8?0xd1441c:0xf9f2d8,[0,0,-a]);
+  }
+  box(x,belt+.045,dash+.2,.006,.075,.005,0xe45333,[0,0,.55+i*.3]);
  }
  for(const s of [-1,1]){
   const x=s*.38;
@@ -68,11 +72,11 @@ export function coachwork(key,kit,{G,plate,slab,cyl}){
   for(const end of [-1,1]){
    const z=end*(len-.09);
    const color=end===1?0xba1d18:0xfff3cd;
-   box(0,.62,z,w*2-.12,.53,.115,paint);
-   box(0,.454,z+end*.064,w*2,.105,.135,paintTrim);
+   if(s===1)box(0,.62,z,w*2-.12,.53,.115,paint);
+   if(s===1)box(0,.454,z+end*.064,w*2,.105,.135,paintTrim);
    box(s*(w-.33),.777,z+end*.069,.332,.128,.075,color);
    box(s*(w-.112),.777,z+end*.069,.093,.128,.075,0xf49725);
-   box(0,.564,z+end*.074,.39,.087,.04,0xe9e2cb);
+   if(s===1)box(0,.564,z+end*.074,.39,.087,.04,0xe9e2cb);
   }
  }
  const nose=-len+.014;
@@ -85,10 +89,10 @@ export function coachwork(key,kit,{G,plate,slab,cyl}){
    box(0,1.84,2.447,1.78,1.12,.03,0x284258);
    // Route board, upper passenger side. 37 in amber seven-segment numerals.
    box(.52,2.21,-2.047,.57,.29,.05,dark);
-   for(const [x,strips] of [[.42,[0,1,2,3,4]],[.6,[0,1,2]]]){
+   for(const [x,strips] of [[.6,[0,1,2,3,4]],[.42,[0,1,2]]]){
     for(const i of strips){
      const y=[.102,.05,-.05,-.102,0][i],v=i===1||i===2;
-     box(x+(v?.064:0),2.21+y,-2.076,v?.018:.14,v?.1:.018,.01,0xffc343);
+     box(x-(v?.064:0),2.21+y,-2.076,v?.018:.14,v?.1:.018,.01,0xffc343);
     }
    }
   }else{
@@ -110,4 +114,37 @@ export function coachwork(key,kit,{G,plate,slab,cyl}){
   }
  }
  return mergeGeometries(out).translate(0,-CAR.ride,0)
+}
+
+function cabin(key,{tall}){
+ const front=tall?-2.24:-1.13,rear=key==='truck'?.01:tall?2.44:1.46;
+ return {front,rear,beam:tall?front+.22:front+.54,back:key==='truck'?rear:rear-(tall?.04:.42),belt:tall?1.26:.99}
+}
+// Exterior faces only. From inside each pane is back-facing and transparent,
+// including when leaning out with the pistol.
+export function glazing(key,kit){
+ const {front,rear,beam,back,belt}=cabin(key,kit);
+ const w=kit.extents[0]-.094,y=kit.roof-.03;
+ const corners=[[-w,belt,front],[w,belt,front],[w,belt,rear],[-w,belt,rear],
+  [-w,y,beam],[w,y,beam],[w,y,back],[-w,y,back]];
+ const geometry=new T.BufferGeometry();
+ geometry.setAttribute('position',new T.Float32BufferAttribute(corners.flat(),3));
+ geometry.setIndex([0,4,1,1,4,5,1,5,2,2,5,6,2,6,3,3,6,7,3,7,0,0,7,4]);
+ geometry.computeVertexNormals();
+ return geometry.translate(0,-CAR.ride,0)
+}
+
+// One combined low beam. Keep its scene membership constant, even when parked,
+// so getting in and out never changes lighting shader permutations.
+export function lowBeam(scene){
+ const lamp=new T.SpotLight(0xfff0cf,0,44,.55,.87,1.42);
+ lamp.name='Campaign dipped headlights';
+ scene.add(lamp,lamp.target);
+ return (car,daylight=1)=>{
+  lamp.intensity=car&&!car.wreck?120*T.MathUtils.clamp((.42-daylight)/.31,0,1):0;
+  if(!lamp.intensity)return;
+  const root=car.view.root;
+  lamp.position.set(0,.23,-(car.body.kit?.extents[1]??1.92)-.05).applyQuaternion(root.quaternion).add(root.position);
+  lamp.target.position.set(0,-1.5,-18).applyQuaternion(root.quaternion).add(lamp.position)
+ }
 }

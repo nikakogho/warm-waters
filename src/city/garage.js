@@ -1,3 +1,4 @@
+import {lowBeam} from '../vehicles/coachwork.js';
 import {Vector3} from 'three';
 import {create,HULL} from '../vehicles/index.js';
 
@@ -47,6 +48,7 @@ export function installGarage(g){
  }));
  const fleet=g.vehicles=create(g);
  fleet.init();fleet.reset();
+ const headlights=lowBeam(g.scene);
  let mission=g.mission.id,engine=0;
  const {reset,update,snapshot,restore}=w;
  w.reset=function(){
@@ -57,7 +59,7 @@ export function installGarage(g){
  w.snapshot=function(){return {...snapshot.call(this),vehicles:saveCars(fleet.cars)}};
  w.restore=function(s){restore.call(this,s);restoreCars(fleet.cars,s?.vehicles,this.bounds)};
  w.update=function(dt,raw){
-  update.call(this,dt,raw);fleet.update(dt);
+  update.call(this,dt,raw);fleet.update(dt);headlights(fleet.mine,g.city?.weather?.daylight);
   // An idling or moving scout can be heard even before an actual collision.
   if(!fleet.mine||dt<=0||g.state!=='playing'){engine=0;return}
   if((engine-=dt)<=0){

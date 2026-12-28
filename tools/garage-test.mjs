@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Box3,Vector3} from 'three';
+import {lowBeam,glazing} from '../src/vehicles/coachwork.js';
+import {variants} from '../src/vehicles/transport.js';
+import {Box3,Vector3,Mesh,Scene,Raycaster} from 'three';
 import {Body} from '../src/vehicles/body.js';
 import {buildCar} from '../src/vehicles/model.js';
 import {PARKING,saveCars,restoreCars} from '../src/city/garage.js';
@@ -41,4 +43,26 @@ test('the four added vehicles retain factory positions when loading legacy three
  for(const k of b)k.health=320;
  restoreCars(b,old,bounds);
  for(const k of b)assert.equal(k.health,old.some(s=>s.id===k.id)?230:320);
+});
+
+test('dipped beam tracks the actual nose and only lights the street after dusk',()=>{
+ const scene=new Scene(),update=lowBeam(scene),lamp=scene.children[0];
+ const car=cars()[0];
+ car.view.root.position.set(100,2,-80);
+ car.view.root.rotation.y=Math.PI/2;
+ update(car,1);assert.equal(lamp.intensity,0);
+ update(car,0);assert.ok(lamp.intensity>0);
+ assert.ok(lamp.target.position.x<lamp.position.x&&lamp.position.x<100);
+ assert.ok(lamp.target.position.y<lamp.position.y);
+ update(null,0);assert.equal(lamp.intensity,0);
+ assert.equal(scene.children.length,2)
+});
+test('windscreens are visible from the street and clear when driving',()=>{
+ for(const [key,kit] of Object.entries(variants)){
+  const pane=new Mesh(glazing(key,kit)),eye=new Vector3(...kit.eye);
+  const front=new Raycaster(eye,new Vector3(0,0,-1));
+  assert.equal(front.intersectObject(pane).length,0,key);
+  const street=new Raycaster(eye.setZ(-4),new Vector3(0,0,1));
+  assert.equal(street.intersectObject(pane).length,1,key);
+ }
 });

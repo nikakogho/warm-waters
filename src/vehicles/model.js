@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CAR} from './tune.js';
 import {variants} from './transport.js';
-import {coachwork} from './coachwork.js';
+import {coachwork,glazing} from './coachwork.js';
 export const PAINT={sand:0xa8946a,green:0x4b5540,courier:0x9a402c};
 const DK=0x1d1e1c,RUB=0x1c1b1a,STEEL=0x74767a,SEAT=0x3a3128,C=new THREE.Color(),Y=-CAR.ride;let shared=null;
 const G=(g,hex,p,r)=>{g=g.index?g.toNonIndexed():g;if(r)g.rotateX(r[0]).rotateY(r[1]).rotateZ(r[2]);if(p)g.translate(...p);const P=g.attributes.position,N=g.attributes.normal,n=P.count,c=new Float32Array(n*3),u=new Float32Array(n*2);C.set(hex);
@@ -70,6 +70,8 @@ export function buildCar(ctx,paint='sand'){
  const S=shared,root=new THREE.Group(),mk=(g,p=root)=>{const m=new THREE.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;p.add(m);return m};root.name='vehicle';
  const kit=variants[paint];
  const b=mk(S.body[paint]||=(kit?coachwork(paint,kit,{G,plate,slab,cyl}):body(PAINT[paint]))),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...(kit?.wheelAt||CAR.wheelAt));col.rotation.x=-.62;root.add(col);const sw=mk(S.rim,col);sw.castShadow=false;
+ const glass=kit?new THREE.Mesh(glazing(paint,kit),S.glass??=new THREE.MeshBasicMaterial({color:0x3f6076,transparent:true,opacity:.53,depthWrite:false})):null;
+ if(glass)root.add(glass);
  const armor=paint==='green'?mk(S.armor??=fleetGeometry('scout','street').rotateY(Math.PI).translate(0,Y,0)):null;
- return{root,body:b,wheels,rim:sw,column:col,burn(on){if(armor)armor.material=on?S.burnt:S.m;for(const m of[b,sw,...wheels.map(w=>w.m)])m.material=on?S.burnt:S.m;sw.visible=!on},
+ return{root,body:b,wheels,rim:sw,column:col,burn(on){if(glass)glass.visible=!on;if(armor)armor.material=on?S.burnt:S.m;for(const m of[b,sw,...wheels.map(w=>w.m)])m.material=on?S.burnt:S.m;sw.visible=!on},
   sync(B,k){B.pose(k,root.position,root.quaternion);if(armor)armor.visible=!ctx.camera||ctx.camera.position.distanceToSquared(root.position)<110*110;B.wheels.forEach((w,i)=>{const g=wheels[i];g.g.position.set(w.x,w.y,w.z);g.g.rotation.y=w.front?B.steer:0;g.m.rotation.x=(i%2===0?-1:-1)*w.spin});sw.rotation.z=B.steer*3.4;root.updateMatrixWorld(true)}}}
