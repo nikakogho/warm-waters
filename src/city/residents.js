@@ -21,8 +21,8 @@ const neighbours=[
  [-327,-86,2,'Ia','If they hear you running up those stairs, go quiet. The roofs join on the far side.'],
  [-320,-301,5,'Givi','The Metro is past the square. The patrol never looks down the escalator.'],
  [-280,-315,4,'Maka','That little red light on Rustaveli reads plates. Pull its wires before you drive past.'],
- [-346,-517,0,'Vano','Another six and I can bear off. We started this game the day the radios went quiet.'],
- [-344,-517,3,'Davit','He keeps the dice in his pocket when he thinks I’m not looking.'],
+ [-343.5,-517,0,'Vano','Another six and I can bear off. We started this game the day the radios went quiet.'],
+ [-341.5,-517,3,'Davit','He keeps the dice in his pocket when he thinks I’m not looking.'],
  [-445,-231,2,'Eka','The market opens early. You can see the delivery vans coming up from here.']
 ];
 const advice=[
@@ -57,7 +57,7 @@ function nardi(g){
   box(s*.022,.929,s*.04,.023,.023,.023,0xfff8d2)
  }
  const board=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true}));
- board.position.set(-345,g.world.groundAt(-345,-517),-517);board.name='Vera · Nardi';board.visible=false;g.scene.add(board);return board
+ board.position.set(-342.5,g.world.groundAt(-342.5,-517),-517);board.name='Vera · Nardi';board.visible=false;g.scene.add(board);return board
 }
 function route(g,x,z,u,v){
  const at=(x,z)=>V(x,g.world.groundAt(x,z),z);

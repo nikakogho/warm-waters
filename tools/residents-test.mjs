@@ -1,0 +1,41 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Vector3,Group} from 'three';
+import {Bus} from '../src/core/bus.js';
+import {installResidents} from '../src/city/residents.js';
+function create(){
+ const offers=[],awards=[];
+ const g={state:'playing',player:{pos:new Vector3(-345,10,-517),mode:'walk',medkits:2,addInteractable(q){offers.push(q)}},
+  story:{roaming:false},mission:{id:'baths'},scene:new Group(),bus:new Bus(),actors:{spawn(){return {root:new Group(),setWeaponVisible(){},play(){},dispose(){},setMove(){}}}},
+  ai:{alert:'calm'},world:{groundAt:()=>10},physics:{raycast:()=>null},nav:{nearest:v=>v,path:(a,b)=>[a,b]},ui:{subtitle(){}},
+  city:{weather:{hour:11},save:()=>true,progression:{award:(...args)=>awards.push(args)},jobs:{snapshot:()=>({bits:15})}}};
+ const r=installResidents(g);g.bus.emit('reset');r.update(.1);
+ return {r,g,offers,awards}
+}
+test('report, flight and night shift',()=>{
+ const {g,r}=create();
+ const visible=()=>r.people.filter(p=>p.actor);
+ assert.ok(visible().some(q=>q.id==='n5'));
+ const walker=visible().find(q=>q.track);
+ g.bus.emit('shot',{pos:walker.pos.clone()});r.update(.1);
+ assert.ok(walker.fear>0);
+ g.city.weather.hour=2;g.player.pos.set(0,0,0);r.update(1);
+ assert.equal(visible().length,0);
+});
+test('bandage consent, single award and JSON save',()=>{
+ const {g,r,offers,awards}=create();
+ const k=r.people.find(q=>q.id==='n1');
+ g.player.pos.copy(k.pos);r.update(1);
+ const opt=offers.find(o=>o.text.startsWith('Give Ketevan'));
+ assert.equal(opt.enabled(),true);opt.onUse();
+ assert.equal(g.player.medkits,1);assert.equal(awards.length,1);
+ r.restore(JSON.parse(JSON.stringify(r.snapshot())));r.update(5);
+ assert.equal(opt.enabled(),false);
+ assert.equal(offers.find(o=>o.text.startsWith('Talk to Ketevan')).enabled(),true)
+});
+test('repeatable chatter cannot farm roll call',()=>{
+ const {r,awards,offers}=create(),vano=offers.find(o=>o.text==='Talk to Vano');
+ assert.equal(vano.enabled(),true);
+ vano.onUse();r.update(6);vano.onUse();
+ assert.equal(awards.length,1)
+});

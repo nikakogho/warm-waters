@@ -1,0 +1,7 @@
+# Neighbours of Vera and Old Town
+
+Branch codex/residents. The campaign adds up to 29 local walks clipped by the AI navigation grid, plus eight neighbours on foot with E prompts. Nearby residents animate in person. Distant walks advance on cached paths as long as their shift is active. At night most go off shift, with a short proximity grace period. Gunshots, blasts and fast cars frighten residents. Ketevan accepts a single explicitly offered bandage. At the nardi board Vano responds to completion of Roll Call. Help flags and walker positions persist, with stable progression IDs.
+
+Use node --test tools/residents-test.mjs for the clock, gunfire response, bandage consumption and one-time rewards. Use node tools/gpu.mjs tools/test-residents.mjs for an isolated Electron check. The integrated main probe staged a morning player beside Vera fountain and Ketevan in Betlemi, emitted a simulated nearby shot, then used real E interaction. It found 31 residents, six loaded around the fountain, a fleeing walker, and bandages 2 to 1 with a saved n1 help flag. No runtime errors. The first staged image showed one player's feet on the fountain rim. The table and pair were moved 2.5 m east to the paved walk after this check. Output preview goes to ww-neighbours.png in TEMP.
+
+Limitations: background residents do not enter real houses at shift end. They are separate from story captives, the traffic circuit and the alert tally. Night shifts affect visual street population. This is not a persistent workforce simulation. Table and glasses are decorative.
