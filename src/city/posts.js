@@ -26,17 +26,79 @@ export function installPosts(g){
  const roster=(survey?.stations||stations).map(([name,x,z,yaw,u,v],i)=>{
   const pos=point(x,z);
   const beat=[u?point(u,v):point(...relief[i/2]),pos];
-  return {id:'post-'+name,district:postDistrict(name),pos,yaw,type:'rifleman',patrol:i%2?beat:[],relief:i%2?[]:beat}
+  return {id:'post-'+name,district:postDistrict(name),pos,yaw,type:name==='parliament'?'heavy':'rifleman',patrol:i%2?beat:[],relief:i%2?[]:beat}
  });
  // Campaign saves and district handovers reset the garrison. Keep a separate
  // roll here so these soldiers never enter a story checkpoint or respawn as
  // reinforcements stripped of their patrol routes and street recognition.
  let saved={},pending=[],timer=0;
- const placed=new Map();
+ const placed=new Map(),waits={};
+ let serial=0,stock=8,losses=0,interval=0;
+ const station=s=>s.id.slice(5).replace(/-foot$/,'');
+ const labels={square:'Freedom Square',camera:'Rustaveli',parliament:'Parliament',park:'Vera Park',hill:'Mtatsminda'};
+ const entry=id=>roster.find(s=>s.id===id);
+ const transport=()=>g.city.life?.transport;
+ function delivery(){
+  const t=transport(),s=entry(t?.manifest?.[0]?.id);
+  if(!s||t.destroyed)return null;
+  const {x,z}=t.truck.mesh.position;
+  return {x,z,dropX:s.pos.x,dropZ:s.pos.z,label:labels[station(s)]+' · Replacement truck',district:s.district,count:t.manifest.length,id:serial}
+ }
+ function notify(event,info){
+  bus.emit('city:'+event,info);g.city.requestSave?.()
+ }
+ function supply(dt){
+  const t=transport();
+  if(!t)return;
+  if(t.destroyed){
+   if(t.manifest.length){
+    const lost=t.manifest.map(q=>({...q}));
+    losses+=lost.length;t.cancel();
+    notify('reliefLost',{serial,lost});
+    g.ui?.toast?.('Replacement truck destroyed · '+lost.length+' aboard','warn')
+   }
+   return
+  }
+  if(t.manifest.length){
+   const q=t.manifest[0],s=entry(q.id);
+   if(!s||relieved(s)||s.type!==q.type||placed.has(s.id)){
+    stock=Math.min(8,stock+t.manifest.length);t.cancel();g.city.requestSave?.();return
+   }
+   if(!t.arrived||(interval-=dt)>0)return;
+   const e=ai.deployPost(s,t.truck);
+   if(!e)return;
+   placed.set(s.id,e);t.release(q.id);interval=1.2;
+   notify('reliefLanded',{serial,id:s.id,type:s.type,pos:e.pos.clone()});
+   return
+  }
+  if(!stock||g.mission.id!=='stairs'||!g.story?.roaming||g.city.occupation?.wanted)return;
+  for(const s of roster){
+   const e=placed.get(s.id);
+   if((e?e.alive||e.yielded:saved[s.id]?.hp!==0)||relieved(s)||!t.canReach(s.pos))continue;
+   if(player.pos.distanceToSquared(s.pos)<125**2){waits[s.id]=0;continue}
+   waits[s.id]=(waits[s.id]||0)+dt;
+   if(waits[s.id]<40)continue;
+   const party=[];
+   for(const seat of roster){
+    if(station(seat)!==station(s)||party.length>=stock)continue;
+    const prior=placed.get(seat.id);
+    if(player.pos.distanceToSquared(seat.pos)<125**2||
+       (prior?!ai.retirePost(prior):saved[seat.id]?.hp!==0))continue;
+    placed.delete(seat.id);saved[seat.id]={hp:0};
+    party.push({id:seat.id,type:seat.type})
+   }
+   if(!party.length||!t.dispatch(s.pos,party))continue;
+   serial++;stock-=party.length;
+   for(const q of party)waits[q.id]=0;
+   notify('reliefSent',{serial,manifest:party.map(q=>({...q})),district:s.district});
+   break
+  }
+ }
  function snapshot(){
   const men={...saved};
-  for(const [id,e] of placed)men[id]={hp:e.alive?e.health:0,tagged:e.alive&&e.tagged};
-  return {men}
+  for(const [id,e] of placed)men[id]={hp:e.alive?e.health:0,tagged:e.alive&&e.tagged,
+   armor:e.armor,at:e.alive&&e.state==='return'?(e.egress?.at||e.pos).toArray():undefined};
+  return {men,serial,stock,losses,waits:{...waits},survey:!!survey}
  }
  function reset(){
   saved=snapshot().men;placed.clear();timer=0;
@@ -73,7 +135,9 @@ export function installPosts(g){
   }
  }
  function update(dt){
-  if(dt<=0||(timer-=dt)>0)return;
+  if(dt<=0)return;
+  if(transport()?.manifest.length)supply(dt);
+  if((timer-=dt)>0)return;
   timer=1;
   if(pending.length)pending=pending.filter(entry=>{
    const {s}=entry,d=player.pos.distanceTo(s.pos);
@@ -82,15 +146,29 @@ export function installPosts(g){
    // a soldier beside the player or pop one in as they walk away.
    if(d<15){entry.wait=true;return true}
    if(entry.wait&&d<150&&g.physics.lineOfSight(player.eye(),s.pos.clone().setY(s.pos.y+1.6)))return true;
-   const e=ai.placePost(s);
+   const f=saved[s.id]?.at;
+   const at=Array.isArray(f)&&f.length===3&&f.every(Number.isFinite)?new Vector3(...f):null;
+   const e=ai.placePost(s,at&&at.distanceTo(s.pos)<90?at:null);
    if(!e)return true;
    placed.set(s.id,e);
    const q=saved[s.id];
    if(Number.isFinite(q?.hp)&&q.hp>0)e.health=Math.min(e.maxHealth,q.hp);
+   if(Number.isFinite(q?.armor))e.armor=Math.max(0,Math.min(e.armor,q.armor));
    if(q?.tagged){e.tagged=true;player.tagged.push(e);e.actor.highlight?.(true)}
    return false
   });
-  rotate()
+  rotate();
+  if(!transport()?.manifest.length)supply(1)
  }
- return {update,snapshot,approaches:survey?.approaches,restore(s){placed.clear();saved=s?.men||{};reset()}}
+ return {update,snapshot,delivery,approaches:survey?.approaches,restore(s){
+  placed.clear();saved={...s?.men};
+  serial=Number.isSafeInteger(s?.serial)?s.serial:0;
+  losses=Number.isSafeInteger(s?.losses)?s.losses:0;
+  stock=Number.isInteger(s?.stock)?Math.max(0,Math.min(8,s.stock)):8;
+  for(const q of roster){
+   waits[q.id]=Math.max(0,Math.min(40,Number(s?.waits?.[q.id])||0));
+   if(s?.survey!==!!survey&&saved[q.id]?.at)saved[q.id]={...saved[q.id],at:undefined}
+  }
+  reset()
+ }}
 }

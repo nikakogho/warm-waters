@@ -20,7 +20,7 @@ function fixture(pos=new Vector3()){
  g.bus.emit('reset');posts.update(.1);
  return {g,ai,A,posts}
 }
-test('ten real riflemen at five stations, no XP farming or mandatory casualties',()=>{
+test('ten street guards at five stations, no XP farming or mandatory casualties',()=>{
  const {g,ai,A}=fixture();
  assert.equal(ai.enemies.length,10);
  assert.equal(ai.enemies.filter(e=>e.route.length===2).length,5);
@@ -89,4 +89,50 @@ test('occupation detects open carry at Parliament only after grace and clear sig
  assert.equal(desk.heat,0);
  advance(3);
  assert.ok(desk.heat>0);assert.equal(e.state,'search')
+});
+
+function replacementDesk(){
+ const {g,ai,A,posts}=fixture();
+ const truck={mesh:{position:new Vector3(-300,10,-405)},dir:new Vector3(0,0,-1),speed:0,stop:0};
+ const t={truck,manifest:[],arrived:false,canReach:()=>true,dispatch(pos,list){this.manifest=list;return true},
+  cancel(){this.manifest=[]},release(id){this.manifest=this.manifest.filter(q=>q.id!==id)}};
+ g.city.life={transport:t,traffic:[truck]};
+ g.mission.id='stairs';g.story={roaming:true};
+ g.physics.lineOfSight=()=>false;
+ A.paths.request=(e,from,to,done)=>done([to]);
+ const party=()=>ai.enemies.filter(e=>e.id.startsWith('post-parliament'));
+ for(const e of party())ai.kill(e,{by:'player',weapon:'ak'});
+ return {g,ai,posts,party,t,advance:n=>{for(let i=0;i<n;i++)posts.update(1)}}
+}
+test('dead street guards need a quiet, distant vacancy and physical delivery',()=>{
+ const {g,posts,party,t,advance}=replacementDesk();
+ g.player.pos.copy(party()[0].pos);advance(90);
+ assert.equal(posts.delivery(),null);
+ g.player.pos.set(0,10,0);g.city.occupation.wanted=true;advance(90);
+ assert.equal(posts.delivery(),null);
+ g.city.occupation.wanted=false;advance(38);
+ const snap=posts.snapshot();assert.equal(snap.stock,8);
+ advance(4);assert.deepEqual(t.manifest.map(q=>q.type),['heavy','rifleman']);
+ assert.equal(posts.delivery().count,2);assert.equal(party().length,0);
+ advance(45);assert.equal(party().length,0);
+ g.physics.lineOfSight=()=>true;t.arrived=true;advance(1);
+ assert.equal(party().length,1);assert.equal(posts.delivery().count,1);
+ assert.ok(party()[0].egress&&party()[0].state==='return');
+ assert.deepEqual(party()[0].home.toArray(),[-308,10,-407]);
+ t.destroyed=true;advance(1);assert.equal(posts.delivery(),null);
+ assert.equal(posts.snapshot().losses,1);assert.equal(posts.snapshot().stock,6);
+ advance(120);assert.equal(posts.snapshot().losses,1);assert.equal(party().length,1)
+});
+test('a lost load stays lost on restore, liberation recalls a live truck',()=>{
+ const {g,t,posts,advance}=replacementDesk();
+ advance(45);assert.equal(t.manifest.length,2);
+ t.destroyed=true;advance(1);
+ const save=JSON.parse(JSON.stringify(posts.snapshot()));assert.equal(save.losses,2);
+ const second=replacementDesk();
+ second.posts.restore(save);second.t.destroyed=true;second.advance(90);
+ assert.equal(second.posts.snapshot().losses,2);
+ assert.equal(second.posts.delivery(),null);
+ const third=replacementDesk();
+ third.advance(45);third.g.city.territories={liberated:()=>true};
+ third.advance(2);assert.equal(third.posts.delivery(),null);assert.equal(third.posts.snapshot().stock,8)
 });

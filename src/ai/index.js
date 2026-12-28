@@ -69,12 +69,53 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   // a body on somebody's shoulder cannot be found; laid down it counts from its new place. One that was found stays found.
   liftBody(e){const b=bodyOf(e);if(b)b.carried=true;return b},placeBody(e,p){const b=bodyOf(e);if(b){b.carried=false;b.pos.copy(p);b.where=concealed(A,p)}return b},concealed:p=>concealed(A,p),
  alert:'calm',debug:A,
-  placePost(s){
+  // Never free a slot by deleting a prisoner, visible corpse or carried body.
+  retirePost(e){
+   if(!e.streetPost||e.alive||e.yielded||e.held||A.joins.some(q=>q.e===e))return false;
+   const b=bodyOf(e),p=b?.pos||e.pos,eye=ctx.player.eye();
+   if(b?.carried||p.distanceToSquared(eye)<110**2||
+      p.distanceToSquared(eye)<420**2&&A.los(eye,p.clone().setY(p.y+.3)))return false;
+   const index=A.enemies.indexOf(e);
+   if(index<0)return false;
+   A.paths.cancel(e);A.enemies.splice(index,1);
+   if(b)A.bodies.splice(A.bodies.indexOf(b),1);
+   const tagged=ctx.player.tagged?.indexOf(e);
+   if(tagged>=0)ctx.player.tagged.splice(tagged,1);
+   bus.emit('city:reserveRetired',{enemy:e});
+   e.actor.dispose?.();return true
+  },
+  deployPost(s,truck){
+   if(!truck||truck.wreck||truck.speed>.3)return null;
+   const base=truck.mesh.position,dir=truck.dir;
+   for(const side of [-1,1]){
+    const exit=base.clone().addScaledVector(dir,-3.45);
+    exit.x+=side*.58*dir.z;exit.z-=side*.58*dir.x;exit.y+=1.05;
+    const q=base.clone().addScaledVector(dir,-4.65);
+    q.x+=side*1.35*dir.z;q.z-=side*1.35*dir.x;
+    const at=A.paths.snap(q,new Vector3(),2);
+    if(!at||at.distanceToSquared(q)>1.15||ctx.player.pos.distanceToSquared(at)<4||
+       A.enemies.some(e=>e.alive&&e.pos.distanceToSquared(at)<1.3)||
+       ctx.city.life.traffic.some(b=>b!==truck&&at.distanceToSquared(b.mesh.position)<(b.half+.85)**2)||
+       ctx.vehicles?.cars?.some(c=>at.distanceToSquared(c.body.pos)<16)||
+       !A.los(exit,at.clone().setY(at.y+1)))continue;
+    const e=ai.placePost(s,at);
+    if(!e)return null;
+    e.egress={exit,at,t:0};e.pos.copy(exit);e.eye.copy(exit);e.eye.y+=1.1;
+    truck.stop=Math.max(truck.stop,2);
+    return e
+   }
+   return null
+  },
+  placePost(s,arrival){
    if(!ctx.world.MAP?.city||!A.running||A.enemies.some(e=>e.id===s.id))return null;
    const p=A.paths.snap(s.pos,new Vector3(),2);
    if(!p)return null;
-   const e=make(s,p,true);
+   const at=arrival&&A.paths.snap(arrival,new Vector3(),2);
+   const e=make(s,at||p,true);
    e.streetPost=true;
+   if(at){
+    e.home.copy(p);e.ri=Math.max(0,e.route.length-1);goHome(A,e)
+   }
    return e
   },
   // A relief order is not a death. Do not manufacture a body, loot,
