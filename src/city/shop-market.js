@@ -61,20 +61,22 @@ export function createMarket(g){
    }
    case 'house':{
     const ak=w.slots.find(s=>s.id==='ak');
-    const kits=locker.kits+' / 8 stored · '+p.medkits+' carried';
-    line('put','Store a dressing',kits,0,()=>{p.medkits--;locker.kits++},locker.kits>=8?'Locker full':!p.medkits?'None carried':'');
+    const beds=locker.upgraded?75:35,maxKits=locker.upgraded?16:8,maxRounds=locker.upgraded?360:180;
+    const kits=locker.kits+' / '+maxKits+' stored · '+p.medkits+' carried';
+    line('put','Store a dressing',kits,0,()=>{p.medkits--;locker.kits++},locker.kits>=maxKits?'Locker full':!p.medkits?'None carried':'');
     line('get','Collect a dressing',kits,0,()=>{p.medkits++;locker.kits--},p.medkits>=p.maxMedkits?'Bag full':!locker.kits?'Empty':'');
     if(ak){
-     const a=Math.min(30,ak.reserve,180-locker.rounds),b=Math.min(30,locker.rounds,w.room('ak'));
-     const rounds=locker.rounds+' / 180 stored · '+ak.reserve+' in reserve';
+     const a=Math.min(30,ak.reserve,maxRounds-locker.rounds),b=Math.min(30,locker.rounds,w.room('ak'));
+     const rounds=locker.rounds+' / '+maxRounds+' stored · '+ak.reserve+' in reserve';
      line('store','Store '+a+' rifle rounds',rounds,0,()=>{ak.reserve-=a;locker.rounds+=a},!a?'Unavailable':'');
      line('take','Take '+b+' rifle rounds',rounds,0,()=>{locker.rounds-=w.take('ak',b)},!b?'Unavailable':'')
     }
-    const clock=g.city.weather;
+    const clock=g.city.weather,timed=g.city.activities?.snapshot?.().remaining>0;
     if(clock?.advance)for(const [hour,label] of [[6,'dawn'],[21,'nightfall']]){
      const delta=(hour-clock.hour+24)%24||24;
-     line('sleep'+hour,'Rest until '+label,'Wake at '+(hour===6?'06':'21')+':00 · recover 35 HP',18,()=>{clock.advance(delta);p.heal(35)})
+     line('sleep'+hour,'Rest until '+label,'Wake at '+(hour===6?'06':'21')+':00 · recover '+beds+' HP',18,()=>{clock.advance(delta);p.heal(beds)},timed?'Job in progress':'')
     }
+    line('upgrade','Refit the safehouse','Double locker capacity and recover 75 HP after rest',750,()=>{locker.upgraded=true},locker.upgraded?'Refitted':account.level<3?'Level 3':'');
     break;
    }
   }
@@ -92,6 +94,8 @@ export function createMarket(g){
  }
  return {offers,trade,snapshot:()=>({...locker}),restore(s){
   const count=(n,max)=>Number.isInteger(n)?Math.max(0,Math.min(n,max)):0;
-  locker={kits:count(s?.kits,8),rounds:count(s?.rounds,180)}
+  const large=s?.upgraded===true;
+  locker={kits:count(s?.kits,large?16:8),rounds:count(s?.rounds,large?360:180)};
+  if(large)locker.upgraded=true;
  }}
 }

@@ -9,6 +9,14 @@ const {p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1',tag:'shop
 try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:160000});
  for(const id of ['med','bread','house','car','arms']){
+  if(id==='bread'){
+   await p.evaluate(()=>{
+    const g=window.__game,s=g.city.shops.locations.find(q=>q.id==='bread');
+    g.player.teleport(new g.THREE.Vector3(s.x,g.world.groundAt(s.x,s.z)+.1,s.z-5.5),Math.PI);
+    g.player.pitch=.06;g.step(.6);g.render(0)
+   });
+   await p.screenshot({path:path.join(tmpdir(),'ww-shop-street.jpg'),quality:84})
+  }
   const result=await p.evaluate(id=>{
    const g=window.__game,{player:P,city:C,vehicles:V,input:I}=g;
    if(id==='med'){g.step(1);C.progression.credit(1000);P.medkits=1}
@@ -21,7 +29,7 @@ try{
    g.step(.45);
    const prompt=P.promptText,cash=C.progression.cash;
    I.tap('interact');g.step(.05);
-   return {id,prompt,state:g.state,cash,errors:g.errors}
+   return {id,prompt,state:g.state,cash,errors:g.errors,grounded:P.grounded,quiet:g.canTravel(),alert:g.ai.alert,position:P.pos.toArray()}
   },id);
   console.log(result);assert.equal(result.state,'shopping');
   if(id==='bread'||id==='arms')await p.screenshot({path:path.join(tmpdir(),'ww-shop-'+id+'.jpg'),quality:82});
@@ -40,4 +48,14 @@ try{
   if(id==='car')assert.equal(after.vehicle,320);
   if(id==='arms')assert.ok(after.mods.includes('suppressor'))
  }
+ const inspect=()=>{
+  const g=window.__game;
+  return {cash:g.city.progression.cash,kits:g.player.medkits,stored:g.city.shops.snapshot(),mods:g.weapons.attachments('ak'),car:g.vehicles.cars[0].health}
+ };
+ const before=await p.evaluate(inspect);
+ await p.reload();
+ await p.waitForFunction(()=>window.__game?.ready,null,{timeout:160000});
+ const resumed=await p.evaluate(inspect);
+ assert.deepEqual(resumed,before);
+ console.log('Restored',resumed)
 }finally{await close()}

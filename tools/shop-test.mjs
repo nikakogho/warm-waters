@@ -13,10 +13,10 @@ function fixture(){
  const w={current:ak,slots:[ak],room:()=>210-ak.reserve,take(_,n){ak.reserve+=n;return n},
   owns:id=>guns.has(id),give:id=>guns.add(id),has:(id,m)=>mods.has(id+m),attach:(id,m)=>mods.add(id+m)};
  const car={id:'truck',body:{pos:{x:-232,z:-231},speed:0},view:{burn(){}},health:170};
- const fleet=[car];
- const m=createMarket({world:{groundAt:()=>10},city:{progression:opts,weather:clock},player,weapons:w,vehicles:{cars:fleet},bus:{emit:(k,e)=>events.push(e)}});
+ const fleet=[car],job={remaining:0};
+ const m=createMarket({world:{groundAt:()=>10},city:{progression:opts,weather:clock,activities:{snapshot:()=>job}},player,weapons:w,vehicles:{cars:fleet},bus:{emit:(k,e)=>events.push(e)}});
  const trade=(id,key)=>m.trade(locations.find(l=>l.id===id),key);
- return {m,trade,opts,fleet,player,events,clock,car,ak,mods,guns}
+ return {m,trade,opts,job,fleet,player,events,clock,car,ak,mods,guns}
 }
 test('no bills for unavailable stock, over-capacity or exhausted wallet',()=>{
  const {trade,opts,player,events}=fixture();
@@ -75,4 +75,17 @@ test('wreck rebuild blocks while burning or occupied and charges exactly once',(
  fleet.pop();assert.ok(trade('car','rebuild.truck'));
  assert.equal(car.body.pos.x,-241);assert.equal(car.wreck,false);assert.equal(car.body.dead,false);
  assert.equal(trade('car','rebuild.truck'),false);assert.equal(opts.cash,470);
+});
+
+test('safehouse refit persists and a timed delivery cannot be slept through',()=>{
+ const {m,player,opts,job,trade,clock}=fixture();
+ opts.cash=1600;assert.equal(trade('house','upgrade'),false);
+ opts.level=3;assert.ok(trade('house','upgrade'));
+ const save=m.snapshot();assert.equal(save.upgraded,true);
+ m.restore({...save,kits:12,rounds:300});
+ assert.equal(trade('house','upgrade'),false);assert.equal(opts.cash,850);
+ assert.equal(m.snapshot().kits,12);assert.equal(m.snapshot().rounds,300);
+ job.remaining=45;assert.equal(trade('house','sleep6'),false);assert.equal(clock.hour,23.5);
+ job.remaining=0;player.health=10;assert.ok(trade('house','sleep6'));
+ assert.equal(player.health,85);
 });
