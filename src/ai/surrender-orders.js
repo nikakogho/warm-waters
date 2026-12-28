@@ -48,6 +48,7 @@ export function inBurstGrace(A,e,i){
 // input listener, no second UI overlay, and no scans on distant guards.
 export function surrenderOrders(A,will,unlist){
  const {ctx}=A;
+ const bound=new Set();
  let releaseAt=0,chosen=null,lastOrder=-10;
  function question(e){
   if(e.asked)return;
@@ -58,7 +59,7 @@ export function surrenderOrders(A,will,unlist){
  }
  function release(e){
   if(!e.yielded||!e.tied||e.released)return;
-  unlist(e);e.released=true;e.tied=false;e.faceYaw=null;e.state='released';
+  unlist(e);bound.delete(e);e.released=true;e.tied=false;e.faceYaw=null;e.state='released';
   e.actor.play('surrender');
   // A short retreat to a walkable place. Never phase out, walk through the
   // nearest wall or pick the surrendered rifle back up.
@@ -85,10 +86,10 @@ export function surrenderOrders(A,will,unlist){
    chosen=null;return
   }
   const demand=W.aiming&&armed(ctx);
-  if(!demand&&!A.bodies.length){chosen=null;return}
+  if(!demand&&!bound.size){chosen=null;return}
   ray.set(-Math.sin(p.yaw)*Math.cos(p.pitch),Math.sin(p.pitch),-Math.cos(p.yaw)*Math.cos(p.pitch));
   let target=null,best=Infinity;
-  for(const e of A.enemies){
+  for(const e of demand?A.enemies:bound){
    const prisoner=e.yielded&&e.tied;
    if(!prisoner&&!(demand&&e.alive&&e.state==='combat'&&e.sees>0&&will(e)&&!e.script&&!e.held))continue;
    const d=e.pos.distanceToSquared(A.P.pos);
@@ -112,7 +113,7 @@ export function surrenderOrders(A,will,unlist){
    if(!p.promptText&&A.t-lastOrder>=2)ctx.ui.prompt('[Y] Demand surrender')
   }
  }
- return {update,reset(){chosen=null;releaseAt=0;lastOrder=-10},
+ return {update,bound,reset(){bound.clear();chosen=null;releaseAt=0;lastOrder=-10},
   retreat(e,dt){
    if(e.arrived&&e.speed<.01)return;
    e.stagger-=dt;move(A,e,dt)

@@ -27,8 +27,8 @@ export function surrender(A){const{ctx}=A,{bus}=ctx;let later=[],guns=new Map(),
  function rearm(e){dropMesh(e);bus.emit('enemy:rearmed',{enemy:e});e.disarmed=false;e.actor.setWeaponVisible(true)}
  const prompt=e=>{e.offTie?.();e.offTie=ctx.player.addInteractable?.({kind:'tie',id:e.id,pos:e.pos,radius:2.1,hold:1.5,once:false,text:'Tie his hands',enabled:()=>e.yielded&&!e.tied&&!ctx.player.carrying&&!ctx.player._?.combat?.target,onUse:()=>tie(e)})};
  // he is back on his feet and in the garrison's count again
- function rise(e){e.offTie?.();e.offTie=null;unlist(e);e.yielded=e.tied=false;e.alive=true;A.alive++;e.aloneT=0;e.stagger=0;e.actor.play('idle');count()}
- function tie(e,quiet){if(!e.yielded||e.tied||e.released)return;e.tied=true;e.state='tied';e.offTie?.();e.offTie=null;halt(A,e);e.speed=0;e.actor.setMove?.(0,0,false);e.actor.play('bound');if(quiet)return;bus.emit('enemy:tied',{enemy:e,pos:e.pos.clone()});ctx.ui?.toast?.('Secured  ·  [Y] Question   [U] Release','good');if(Math.random()<.6)speak('tied',e,.8)}
+ function rise(e){orders.bound.delete(e);e.offTie?.();e.offTie=null;unlist(e);e.yielded=e.tied=false;e.alive=true;A.alive++;e.aloneT=0;e.stagger=0;e.actor.play('idle');count()}
+ function tie(e,quiet){if(!e.yielded||e.tied||e.released)return;orders.bound.add(e);e.tied=true;e.state='tied';e.offTie?.();e.offTie=null;halt(A,e);e.speed=0;e.actor.setMove?.(0,0,false);e.actor.play('bound');if(quiet)return;bus.emit('enemy:tied',{enemy:e,pos:e.pos.clone()});ctx.ui?.toast?.('Secured  ·  [Y] Question   [U] Release','good');if(Math.random()<.6)speak('tied',e,.8)}
  const G={get refuse(){return refused.size>0},tie,later:()=>later,
   yield(e,{quiet=false,gun=null}={}){if(!e.alive)return;halt(A,e);if(e.held)e.held=false;e.alive=false;e.yielded=true;e.tied=false;A.alive--;e.state='surrender';e.st=0;e.token=e.burst=e.sees=e.awareness=0;e.spot=e.claim=e.chat=e.alarm=e.role=null;e.crouch=e.canShoot=e.asleep=false;e.open=0;e.shoutT=-1;e.aloneT=0;A.glint?.off(e);
    e.graceUntil=!quiet&&ctx.input?.down('fire')?A.t+.45:0;
@@ -78,8 +78,9 @@ export function surrender(A){const{ctx}=A,{bus}=ctx;let later=[],guns=new Map(),
   shot(e,i){
    const weapon=i.weapon?.id??i.weapon;
    if((i.by??'player')!=='player'||/^(rock|explosion|molotov|fire|vehicle)$/.test(weapon))return;
-   if(e.prisonerHurt)return;
-   e.prisonerHurt=true;refused.add(e.id);
+   const lethal=i.lethal??(e.health<=0),escalated=!!e.prisonerHurt&&lethal;
+   if(e.prisonerHurt&&!escalated||e.prisonerKilled)return;
+   e.prisonerHurt=true;e.prisonerKilled=lethal;refused.add(e.id);
    const witnesses=[];
    for(const q of A.enemies){
     if(!q.alive||q.asleep||q.script||d3(q.pos,e.pos)>35||A.apart(q.pos,e.pos))continue;
@@ -87,10 +88,10 @@ export function surrender(A){const{ctx}=A,{bus}=ctx;let later=[],guns=new Map(),
     if(-dx*Math.sin(q.yaw)-dz*Math.cos(q.yaw)<.2*Math.hypot(dx,dz)||!A.los(q.eye,e.eye))continue;
     refused.add(q.id);witnesses.push(q.id)
    }
-   bus.emit('enemy:prisonerHurt',{enemy:e,pos:e.pos.clone(),witnesses,lethal:i.lethal??(e.health<=0)});
+   bus.emit('enemy:prisonerHurt',{enemy:e,pos:e.pos.clone(),witnesses,lethal,escalated});
    if(noted)return;noted=true;ctx.stats.shotSurrendered=true;speak('handsUp',null,2.2)
   },
-  gone(e){e.offTie?.();e.offTie=null;unlist(e);e.yielded=e.tied=false;count()},
+  gone(e){orders.bound.delete(e);e.offTie?.();e.offTie=null;unlist(e);e.yielded=e.tied=false;count()},
   update(){
    orders.update();
    for(const [e,{mesh,at,height,ground}] of falling){

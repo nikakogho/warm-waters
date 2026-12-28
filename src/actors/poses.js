@@ -29,7 +29,17 @@ export function carry(P,a){relaxed(P,a);const t=a.t+a.seed*10,b=sin(t*1.75),s=si
 export function sit(P,a){const t=a.t+a.seed*10,b=sin(t*1.6),h=(a.seat??.44)/a.scale;P.fill(0);P[I.hy]=h+.125-.97;P[I.hz]=.06;P[I.hrx]=.10;P[I.sx]=-.16+.012*b+(a.armed?-.12:0);P[I.fr]=P[I.fl]=1;P[I.frx]=.15;P[I.frz]=-.40;P[I.flx]=-.16;P[I.flz]=-.36;P[I.hdy]=.18*sin(t*.4)*max(0,sin(t*.17));P[I.hdx]=.05;P[I.shrug]=.01*b;if(a.spec.lap){P[I.frx]=.09;P[I.flx]=-.09;P[I.flz]=-.40} // knees together in a skirt
  if(a.broken){P[I.frz]=-.80;P[I.frx]=.10;P[I.hrx]=.16;P[I.sx]=.06+.02*b;P[I.hdx]=-.06}
  rh(P,.17,-.235,-.27,.9,-.15,.3,.2);lh(P,-.17,-.235,-.27,-.9,-.15,.3,-.2);if(a.armed){P[I.wr]=P[I.wl]=1;wp(P,.13,-.20,-.24,-.12,.95,.1)}}
-export function surrender(P,a){const t=a.t;relaxed(P,a);const w=.004*sin(t*9);rh(P,.30,.30+w,-.10,PI*.95,.1,.1,-.35);lh(P,-.30,.30-w,-.10,-PI*.95,.1,.1,.35);P[I.wr]=P[I.wl]=0;P[I.sx]=.03;P[I.hdx]=-.10;P[I.shrug]=.06;P[I.hy]=-.03}
+export function surrender(P,a){
+ // Release the grip, flinch and open the empty hands before straightening.
+ // The support hand leads by a fraction of a beat as the rifle falls.
+ const t=a.t,u=a.modeT??1,r=R(u,.04,.44),l=R(u,0,.35);
+ relaxed(P,a);
+ const w=.004*sin(t*9),dip=bump(u,0,.15,.23,.53);
+ rh(P,.14+.16*r,-.14+.44*r+w,-.30+.20*r,PI*.95*r,.1,.65-.55*r,-.35);
+ lh(P,-.16-.14*l,-.06+.36*l-w,-.37+.27*l,-PI*.95*l,.1,.52-.42*l,.35);
+ P[I.wr]=P[I.wl]=0;P[I.sx]=.03-.12*dip;P[I.hdx]=-.10-.17*dip;
+ P[I.shrug]=.06*r;P[I.hy]=-.03-.055*dip
+}
 export function bound(P,a){relaxed(P,a);const b=sin(a.t*1.4);rh(P,.045,-.27,-.27+.003*b,.9,-.2,.5,.1);lh(P,-.045,-.27,-.27+.003*b,-.9,-.2,.5,-.1);P[I.sx]=-.12;P[I.hdx]=-.12}
 export function panic(P,a){const t=a.t*1.0+a.seed*7,q=sin(t*13)*.006;P.fill(0);P[I.hy]=-.42;P[I.hz]=.06;P[I.sx]=-.75;P[I.hrx]=-.18;P[I.hdx]=-.35;rh(P,.105,.30+q,-.12,2.2,.5,.5,-.8);lh(P,-.105,.30-q,-.12,-2.2,.5,.5,.8);P[I.shrug]=.1;P[I.fr]=P[I.fl]=0}
 // both hands on his own rifle, held across the chest against somebody who wants it. a.push: 1 he is winning, -1 he is losing
