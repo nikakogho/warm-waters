@@ -21,3 +21,34 @@ test('all opening rolls move six checkers toward home and preserve original posi
   assert.deepEqual(a,startRace())
  }
 });
+
+import {startBoard,resume,start,choose} from '../src/city/nardi.js';
+test('a single opposing stone is hit and must re-enter before all others',()=>{
+ const a=Array(26).fill(0),b=a.slice();a[8]=1;b[20]=1;b[7]=2;
+ const move=plays(a,[3],b)[0];
+ assert.equal(move.rival[25],1);assert.equal(move.rival[20],0);
+ assert.equal(plays(move.rival,[1],move.next)[0].from,25);
+ a[3]=2;assert.deepEqual(plays(move.rival,[3],a),[]);
+ b[20]=2;assert.deepEqual(plays(a,[3],b),[])
+});
+test('full games restore only legal positions and block premature bearing off',()=>{
+ const s=start(true);assert.deepEqual(resume(s),s);assert.equal(count(startBoard(true)),15);
+ assert.ok(plays(s.you,[6],s.vano).every(m=>m.to>0));
+ s.vano[1]=1;s.vano[24]--;assert.equal(resume(s),undefined)
+});
+test('opponents finish contact matches without invalid turns',()=>{
+ let seed=1;const rng=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/2**32);
+ for(let game=0;game<6;game++){
+  let a=startBoard(true),b=startBoard(true);
+  for(let i=0;i<500&&count(a)&&count(b);i++){
+   let dice=roll(rng);
+   for(;;){
+    const options=plays(a,dice,b);if(!options.length)break;
+    const m=choose(options);a=m.next;b=m.rival;dice=m.left;
+    assert.equal(a.some((n,i)=>i&&i<25&&n&&b[25-i]),false)
+   }
+   [a,b]=[b,a]
+  }
+  assert.equal(Math.min(count(a),count(b)),0)
+ }
+});
