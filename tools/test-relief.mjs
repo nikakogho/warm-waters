@@ -30,5 +30,9 @@ try{
  assert.deepEqual(result.errors,[]);assert.equal(result.load.length,2);
  assert.equal(result.remaining,0);assert.equal(result.events.length,2);
  assert.equal(result.stock,6);assert.deepEqual(result.final.map(e=>e.type),['heavy','rifleman']);
- for(const e of result.final)assert.ok(e.d<2||e.state==='patrol')
+ // A guard at the edge of a raised pavement may shift to neighbouring
+ // standable cells. Require a settled post and the actual second beat.
+ assert.deepEqual(result.final.map(e=>e.state),['post','patrol']);
+ assert.ok(result.final[0].d<3);
+ assert.ok(result.final[1].d<=21)
 }finally{await close()}

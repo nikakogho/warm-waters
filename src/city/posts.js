@@ -74,10 +74,13 @@ export function installPosts(g){
   if(!stock||g.mission.id!=='stairs'||!g.story?.roaming||g.city.occupation?.wanted)return;
   for(const s of roster){
    const e=placed.get(s.id);
-   if((e?e.alive||e.yielded:saved[s.id]?.hp!==0)||relieved(s)||!t.canReach(s.pos))continue;
+   if((e?e.alive||e.yielded:saved[s.id]?.hp!==0)||relieved(s))continue;
+   // Road and station geometry are immutable through this city's lifetime.
+   s.serviceable??=t.canReach(s.pos);
+   if(!s.serviceable)continue;
    if(player.pos.distanceToSquared(s.pos)<125**2){waits[s.id]=0;continue}
    waits[s.id]=(waits[s.id]||0)+dt;
-   if(waits[s.id]<40)continue;
+   if(waits[s.id]<40||player.pos.distanceToSquared(t.truck.mesh.position)<85**2)continue;
    const party=[];
    for(const seat of roster){
     if(station(seat)!==station(s)||party.length>=stock)continue;
