@@ -61,11 +61,13 @@ if(process.argv.includes('--capture')){
     g.step(.4);
     const wallet=g.city.progression;
     if(!wallet)throw Error('Progression module missing');
+    const priorCash=wallet.cash,priorXP=wallet.xp;
     const reward={xp:200,cash:30,rep:2,district:'liberty'};
     const awarded=wallet.award('migration-trial',reward);
     if(awarded!==(pass===1))throw Error('Duplicate or missing migration trial');
     if(pass===1&&(!wallet.learn('soft')||!wallet.spend(7)))throw Error('Failed skill or cash transaction');
     if(!wallet.has('soft'))throw Error('Lost skill on reload');
+    if(pass===1&&(wallet.cash<priorCash+23||wallet.xp!==priorXP+200))throw Error('Wrong migration payout');
     const saved=g.city.save();
     const s=JSON.parse(localStorage.getItem('ww.city.v1'));
     return {pos,health,car,mag,held:!!cp.memory,saved,errors:g.errors,roaming:g.story.roaming,
@@ -75,14 +77,14 @@ if(process.argv.includes('--capture')){
    assert.equal(r.roaming,true);assert.equal(r.jobs,15);assert.equal(r.home,2);
    assert.equal(r.car,244);assert.equal(r.mag,2);
    assert.deepEqual(r.camera,[true,true]);
-   for(const id of ['mission:baths','mission:stairs','relay:0','relay:1','relay:2','relay:3'])assert.ok(r.wallet.earned.includes(id),'No credit for '+id);
+   for(const id of ['mission:baths','mission:stairs','relay:0','relay:1','relay:2','relay:3','camera'])assert.ok(r.wallet.earned.includes(id),'No credit for '+id);
    assert.ok(!r.wallet.earned.includes('home'),'Partial investigation incorrectly rewarded');
    assert.ok(r.wallet?.xp>=200&&r.wallet.skills.includes('soft'));
    if(pass===1){assert.equal(r.health,79);wallet=r.wallet}
    else assert.deepEqual(r.wallet,wallet);
    assert.ok(Math.hypot(...r.pos.map((v,i)=>v-old.checkpoint.player.pos[i]))<.4);
    assert.equal(r.standalone,'replay-sentinel');
-   console.log('Migration',pass,r.pos,r.mag,r.car,r.jobs,r.home,r.wallet.cash,r.wallet.skills)
+   console.log('Migration',pass,r.pos,r.mag,r.car,r.jobs,r.home,r.wallet.cash,r.wallet.xp,r.wallet.skills)
   }
  }finally{await close()}
 }
