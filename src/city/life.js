@@ -1,5 +1,7 @@
 // The boulevard has its own traffic circuit and radio net. These are deliberately
 // separate from the current mission's garrison, alarm tally and clear condition.
+import {appendSidecars} from './sidecars.js';
+import {supplyRoad,projectDistance} from './supply-road.js';
 import {troopCarrier} from './troop-carrier.js';
 import {installConvoy} from './convoy.js';
 import * as T from 'three';
@@ -98,6 +100,12 @@ export function installLife(g,survey=null){
   mesh.receiveShadow=true;g.scene.add(mesh);
   return {mesh,offset:(survey?.offsets??[0,-18,-97,-224,-323])[i],half:i<2?3.5:2.2,width:i<2?1.45:.92,dir:V(),i}
  });
+ const supply=survey&&W.uptown.roads?.length>=2?supplyRoad(W):null;
+ if(supply)for(const a of traffic.slice(0,2)){
+  a.road=supply;
+  a.offset=projectDistance(road,supply,58+a.offset)-58
+ }
+ if(survey)appendSidecars(g,traffic);
  const apc=traffic[0].mesh,turret=turretOf(apc);
  const walkers=survey?.walkers??Array.from({length:12},(_,i)=>({x:-300+(i%2?9.33:-9.33),phase:(i*31)%380,actor:null}));
  let sent=false;
@@ -116,8 +124,8 @@ export function installLife(g,survey=null){
  function load(list){
   for(const seat of seats)if(seat)truck.mesh.remove(seat);
   if(truck.wreck)return;
-  for(const q of list){
-   const i=q.id.endsWith('-foot')?1:0,kind=q.type==='heavy'?'bench-heavy':'bench-rifleman';
+  for(const [i,q] of list.entries()){
+   const kind=q.type==='heavy'?'bench-heavy':'bench-rifleman';
    if(!kits.has(kind))kits.set(kind,fleetGeometry(kind,'near'));
    const seat=seats[i]??=new T.Mesh(kits.get(kind),truck.mesh.material);
    seat.name='Replacement '+q.id;seat.geometry=kits.get(kind);
@@ -125,14 +133,14 @@ export function installLife(g,survey=null){
    truck.mesh.add(seat)
   }
  }
- const transport=troopCarrier(truck,road,load);
+ const transport=troopCarrier(truck,supply||road,load);
  const optic=turretSight();let radio=0;
  let alert=0,cooldown=0,fire=0,burst=0,cameraOff=!!survey,turretOff=false,panic=0;
  const toast=(text,mood)=>g.ui?.toast?.(text,mood);
  const led=()=>{if(!post)return;post.material.emissive.setHex(cameraOff?0:0xff2104);post.material.color.setHex(cameraOff?0x292d2b:0xff340e)};
  led();
  let hitT=0;
- function react(a,turret,by){
+ function react(a,turret,by,crewHit=false){
   panic=8;
   if(a.i<2){
    // The escort takes up a firing position. Once released, each driver
@@ -141,7 +149,7 @@ export function installLife(g,survey=null){
    if(!a.i&&(a.wreck||turret&&a.health<a.max*.5)&&!turretOff){
     turretOff=true;alert=0;bus.emit('city:gunOff',{pos:apc.position.clone()})
    }
-   if(by==='player'&&(a.wreck||hitT<=0)){
+   if(!crewHit&&by==='player'&&(a.wreck||hitT<=0)){
     const name=a.i?'Transport':'Carrier';
     toast(name+(a.wreck?' destroyed':'  ·  '+Math.ceil(100*a.health/a.max)+'% hull'),a.wreck?'good':'warn');
     hitT=.8
@@ -171,7 +179,7 @@ export function installLife(g,survey=null){
   if(String(observer).startsWith('boulevard-')||apc.position.distanceToSquared(P.pos)<100**2)alarm()
  });
  function alarm(){
-  if(turretOff)return;
+  if(turretOff||traffic[0].gunnerOut)return;
   if(!alert){toast('Radio alert   ·   Break sight with the convoy','warn');fire=1.4;burst=0;g.journal?.mark('city:alert',{street:'Rustaveli'})}
   alert=35;panic=8
  }
@@ -192,9 +200,9 @@ export function installLife(g,survey=null){
    alert=0;turretOff=true;toast('Convoy gun disabled','good');bus.emit('city:gunOff',{pos:apc.position.clone()})
   }else if(pos.distanceToSquared(apc.position)<90**2)alarm()
  });
- function position(a){
-   const t=a.s/road.step,i=Math.floor(t),n=road.pts.length;
-   const p=road.pts[i%n],q=road.pts[(i+1)%n],r=road.pts[(i+2)%n];
+ function position(a,roadway=a.road||road){
+   const t=a.s/roadway.step,i=Math.floor(t),n=roadway.pts.length;
+   const p=roadway.pts[i%n],q=roadway.pts[(i+1)%n],r=roadway.pts[(i+2)%n];
    const m=a.mesh;m.position.lerpVectors(p,q,t-i);
    a.dir.subVectors(q,p).lerp(hit.subVectors(r,q),t-i).normalize();m.rotation.y=Math.atan2(a.dir.x,a.dir.z);
    if(survey){m.rotation.order='YXZ';m.rotation.x=-Math.asin(clamp(a.dir.y,-1,1))}
@@ -250,17 +258,21 @@ export function installLife(g,survey=null){
     if(ahead>0&&Math.abs(side-a.shift)<a.width+width+.15)
      limit=Math.min(limit,Math.max(0,(ahead-a.half-half-1.2)*1.7))
    };
-   for(const b of traffic)if(b!==a)avoid(b.mesh.position,b.width,b.half,b.wreck);
+   for(const b of traffic)if(b!==a)avoid(b.mesh.position,b.width,b.half,b.wreck||b.driverOut);
    for(const k of g.vehicles?.cars||[])if(k!==g.vehicles.mine)avoid(k.body.pos,...(k.body.kit?.extents??[1.1,2.25]),true);
    if(survey)for(const w of survey.crossing){
     const walker=w.actors[0];
     if(walker)avoid(walker.root.position,.48,.4,false)
    }
+   if(a.road)for(const w of walkers)for(const actor of w.actors||[]){
+    if(actor?.root.visible)avoid(actor.root.position,.48,.4,false)
+   }
    if((a.stop-=dt)>0)limit=0;else a.stop=0;
+   if(a.driverOut)limit=0;
    const oldS=a.s,oldShift=a.shift,oldDepth=obstruction(a);
    a.speed=clamp(limit,a.speed-17*dt,a.speed+3.4*dt);
    a.shift+=clamp(shift-a.shift,-2.9*dt,2.9*dt);
-   a.s=(a.s+a.speed*dt)%road.length;
+   a.s=(a.s+a.speed*dt)%(a.road||road).length;
    position(a);
    if(obstruction(a)>oldDepth+.0001){
     a.s=oldS;a.shift=oldShift;a.speed=0;position(a)
@@ -284,14 +296,15 @@ export function installLife(g,survey=null){
   if(!(dt>0)||g.state!=='playing')return;
   cooldown-=dt;panic-=dt;alert=Math.max(0,alert-dt);
   const mine=g.vehicles?.mine,car=mine?.body;
-  const close=survey?P.pos.z< -600:P.pos.z< -277&&Math.abs(P.pos.x+300)<56;
+  const close=survey?true:P.pos.z< -277&&Math.abs(P.pos.x+300)<56;
   convoy.update(dt);hitT-=dt;
   for(const a of traffic){
-   a.limit=road.pts[Math.floor(a.s/road.step)%road.pts.length].v;
+   const path=a.road||road;
+   a.limit=path.pts[Math.floor(a.s/path.step)%path.pts.length].v;
    // On a broad two-way avenue a vehicle crossing the centre line to
    // turn around must first yield to oncoming through traffic.
    if(survey&&car&&a.limit>9){
-    const turn=road.pts[Math.floor((a.s+9)/road.step)%road.pts.length];
+    const turn=path.pts[Math.floor((a.s+9)/path.step)%path.pts.length];
     if(turn.v<9&&car.pos.distanceToSquared(turn)<48**2&&
        (turn.x-car.pos.x)*car.vel.x+(turn.z-car.pos.z)*car.vel.z>0)a.limit=0
    }
@@ -325,7 +338,7 @@ export function installLife(g,survey=null){
    }
   }
   transport.update(dt);curtain(dt);drive(dt);crowd(dt);
-  if(turretOff)return;
+  if(turretOff||traffic[0].gunnerOut)return;
   radio-=dt;
   const tracking=optic.update(dt,alert>0,apc.position,P,g.physics);
   const yaw=tracking?Math.atan2(tracking.x-apc.position.x,tracking.z-apc.position.z)-apc.rotation.y:0;
@@ -346,14 +359,21 @@ export function installLife(g,survey=null){
   burst=(burst+1)%4;fire=burst?.14:1.55
  }
  place();
- return {update,traffic,transport,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
+ return {update,traffic,transport,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
    optic.reset();radio=0;
    sent=s.sent===true;cameraOff=!!survey||s.cameraOff===true;turretOff=s.turretOff===true;led();
    alert=!turretOff&&Number.isFinite(s.alert)?clamp(s.alert,0,35):0;fire=1.4;
-   convoy.restore(s.traffic,road.length,Number.isFinite(s.distance)?clamp(s.distance,0,road.length):58);
-   transport.restore(s.transport);tail=0;flap.scale.y=1;
+   let saved=s.traffic,cargo=s.transport;
+   if(supply&&!s.supplyRoute){
+    const migrate=d=>projectDistance(road,supply,clamp(d,0,road.length));
+    if(Array.isArray(saved))saved=saved.map(a=>
+     ['boulevard-apc','boulevard-truck'].includes(a?.id)&&Number.isFinite(a.s)?{...a,s:migrate(a.s)}:a);
+    if(Number.isFinite(cargo?.stop))cargo={...cargo,stop:migrate(cargo.stop)}
+   }
+   convoy.restore(saved,road.length,Number.isFinite(s.distance)?clamp(s.distance,0,road.length):58);
+   transport.restore(cargo);tail=0;flap.scale.y=1;
    if(traffic[0].wreck){turretOff=true;alert=0}
    walkers.forEach((w,i)=>{if(Number.isFinite(s.phases?.[i]))w.phase=clamp(s.phases[i],0,survey?2*w.span:380)});
    place()

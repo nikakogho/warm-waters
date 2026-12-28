@@ -90,7 +90,7 @@ export function installPosts(g){
    return
   }
   if(turnaround>0){turnaround=Math.max(0,turnaround-dt);return}
-  if(!stock||g.mission.id!=='stairs'||!g.story?.roaming||g.city.occupation?.wanted)return;
+  if(t.truck.driverOut||!stock||g.mission.id!=='stairs'||!g.story?.roaming||g.city.occupation?.wanted)return;
   const list=assignments();
   for(const s of list){
    const e=soldier(s);

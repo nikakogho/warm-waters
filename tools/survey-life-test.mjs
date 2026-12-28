@@ -1,3 +1,4 @@
+import {dropArc} from '../src/city/troop-carrier.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -6,6 +7,8 @@ import {Bus} from '../src/core/bus.js';
 import {makeSurvey,roadHeight} from '../src/city/ribbon.js';
 import {boulevardCircuit,pavementWalks,installSurveyLife} from '../src/city/survey-life.js';
 
+import {supplyRoad,projectDistance} from '../src/city/supply-road.js';
+import {surveyPosts} from '../src/city/survey-posts.js';
 import {layout} from '../src/city/survey.js';
 import {roadTest} from './survey-driver.mjs';
 import {WEST_APPROACH} from '../src/world/maps/old-town-road.js';
@@ -78,7 +81,7 @@ for(const delay of [2,17,75])test('Vera return drive avoids moving traffic after
  }}))];
  run(delay);
  g.player.mode='drive';g.vehicles.mine=car;
- g.vehicles.damage=()=>assert.fail('Ram near '+pos.toArray());
+ g.vehicles.damage=()=>assert.fail('Ram near '+pos.toArray()+life.traffic.filter(a=>pos.distanceTo(a.mesh.position)<12).map(a=>[a.id,a.s,a.speed]));
  b.place(new Vector3(-412.55,.62,-186.23),1.09);
  const driver=roadTest(uptown.roads[0],[...WEST_APPROACH].reverse());
  for(let i=0;i<30000;i++){
@@ -94,4 +97,48 @@ for(const delay of [2,17,75])test('Vera return drive avoids moving traffic after
  }
  assert.ok(driver.stats().driven>5700);
  assert.ok(life.traffic.every(a=>a.health===a.max))
+});
+
+test('motor convoy completes the five-stop relief circuit in live traffic',()=>{
+ const {life,g}=fixture(),t=life.transport;
+ const road=t.truck.road;
+ for(const [i,p] of road.pts.entries()){
+  assert.ok(Number.isFinite(p.y)&&uptown.distance(p.x,p.z)<7.6);
+  const n=road.pts.length,a=road.pts[(i+1)%n],b=road.pts[(n+i-1)%n];
+  assert.ok(a.clone().sub(p).angleTo(p.clone().sub(b))<Math.PI*2/9);
+ }
+ const {parking}=layout(uptown.roads);
+ g.vehicles.cars=parking.map(([id,,x,z,x2,z2])=>({id,body:{
+  pos:new Vector3(x,roadHeight(x,z),z),B:new Vector3(x2-x,0,z2-z).normalize()
+ }}));
+ const {approaches,stations}=surveyPosts(uptown.roads);
+ for(const [,x,z] of stations)assert.ok(t.canReach({x,z}));
+ const start=t.truck.s;
+ let travelled=0;
+ const previous=t.truck.mesh.position.clone();
+ approaches.sort((a,b)=>dropArc(road,a)-dropArc(road,b));
+ for(const {post:name} of [...approaches,approaches[0]]){
+  const site=approaches.find(p=>p.post===name),id='post-'+name;
+  assert.ok(t.canReach(site)&&t.dispatch(site,[{id,type:'rifleman'}]));
+  for(let j=0;j<13000&&!t.arrived;j++){
+   life.update(1/30);
+   const pos=t.truck.mesh.position,d=pos.distanceTo(previous);
+   assert.ok(d<.75);travelled+=d;previous.copy(pos)
+  }
+  assert.ok(t.arrived,JSON.stringify({name,start,target:t.stop,travelled,traffic:life.traffic.map(a=>[a.id,a.s,a.speed,a.mesh.position.toArray()])}));
+  assert.ok(Math.hypot(previous.x-site.x,previous.z-site.z)<16);
+  assert.ok(t.release(id));
+  const save=life.snapshot();
+  life.restore(save);
+  assert.ok(t.truck.mesh.position.distanceTo(previous)<.001);
+ }
+ assert.ok(travelled>6000)
+});
+test('legacy military saves project onto the correct lane of the new circuit',()=>{
+ const old=boulevardCircuit(world),next=supplyRoad(world);
+ for(let i=0;i<old.pts.length;i++){
+  const p=old.pts[i],s=projectDistance(old,next,i*old.step);
+  const q=next.pts[Math.round(s/next.step)%next.pts.length];
+  assert.ok(p.distanceTo(q)<7)
+ }
 });

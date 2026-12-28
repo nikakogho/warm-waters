@@ -37,7 +37,7 @@ export function troopCarrier(truck,road,onLoad=()=>{}){
   get eta(){return stop==null||truck.wreck?null:arrived?0:Math.ceil(distance()/10.5)},
   canReach:pos=>dropArc(road,pos)!=null,
   dispatch(pos,list){
-   if(truck.wreck||manifest.length)return false;
+   if(truck.wreck||truck.driverOut||manifest.length)return false;
    const arc=dropArc(road,pos);
    if(arc==null||!setLoad(list))return false;
    stop=arc;return true
