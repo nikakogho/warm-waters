@@ -5,6 +5,7 @@ import {install,wheel} from '../world/mast.js';
 import {fair} from '../world/mast-fair.js';
 import {plants} from '../world/nature.js';
 import {rng} from '../world/geo.js';
+import {L} from '../world/textures.js';
 
 export function buildHill(G,B,C,mats,scene,ground){
  const X=-456,Z=-265,Y=ground(X,Z),origin=new Vector3(X,Y,Z);
@@ -36,6 +37,32 @@ export function buildHill(G,B,C,mats,scene,ground){
    const x=X+s*(23+R()*6),z=-280+i*8;
    if(i%3===0)plane(x,z,10+R()*4);
    else cypress(x,z,8+R()*6);
+  }
+ }
+ // Break the exposed skyline with a wooded ridge, beyond the west
+ // perimeter. No colliders out there. Keep the funicular alignment clear.
+ const grove=plants(hill,B,{cyl(){}},R);
+ for(let i=0;i<47;i++){
+  const x=-502-R()*16,z=-457+5.3*i+R()*2;
+  if(i%4===0)grove.plane(x,z,13+R()*9);
+  else grove.cypress(x,z,10+R()*10)
+ }
+ // Follow the actual road grade, including the change of slope at the crest.
+ // White edge stripes and intermittent centre paint define a metric scale.
+ const line=(x,z,l,w,color)=>{
+  const p=(u,v)=>[u,ground(u,v)+.026,v];
+  B.quad(p(x-w,z+l),p(x+w,z+l),p(x+w,z),p(x-w,z),L.paint,color)
+ };
+ for(let z=-452;z<-294;z+=2){
+  if(z%6===0)line(X,z,2,.075,0xe7c471);
+  for(const side of [-1,1]){
+   line(X+side*5.35,z,2,.065,0xf3efdf);
+   const x=X+side*(6.5+R()*3.6);
+   if(z<-345||side<0)shrub(x,z+R(),.42+R()*.32);
+   if(z<-345&&z%4===0){
+    const xx=x+side*(3+R()*4);
+    shrub(xx,z,.65+R()*.09)
+   }
   }
  }
  return {spin};
