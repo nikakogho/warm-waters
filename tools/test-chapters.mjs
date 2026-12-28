@@ -18,7 +18,9 @@ try{
   const steps=[];
   const wait=s=>g.step(s,1/30);
   try{
-   g.render=()=>{};wait(.25);
+   wait(.1);wait(.1);g.render=()=>{};wait(.25);
+   if(!g.weapons.holstered){I.tap('holster');wait(.35)}
+   if(!g.weapons.holstered)throw Error('Cannot begin civilian handoff with weapon drawn');
    for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
    if(!g.story.roaming)throw Error('Need post-stairs free roam');
    const done=[];
@@ -39,7 +41,7 @@ try{
    I.set('interact',true);wait(1.35);I.clear();
    const save=JSON.parse(localStorage.getItem('ww.city.v1'));
    if(save.chapters.away!=='winter')throw Error('Trip failed to store');
-   return {steps,pos:save.checkpoint.player.pos,cash:g.city.progression?.cash}
+   return {steps,pos:save.checkpoint.player.pos,cash:g.city.progression?.cash,rep:g.city.progression.rep}
   }finally{g.render=render}
  });
  console.log(result);await ready('winter');
@@ -50,6 +52,13 @@ try{
   g.setState('dead');g.step(2);
   if(!document.body.innerText.toLowerCase().includes('return to city'))throw Error('Missing death exit');
   g.startMission('rebel',{skipIntro:true});g.step(.2);
+  // Inject the gameplay events only. The trip save, menu and return are real.
+  const target={enemy:{id:'test-sentry'},pos:g.player.pos};
+  g.bus.emit('enemy:questioned',target);
+  g.bus.emit('enemy:released',target);
+  g.bus.emit('friendly:wounded',{id:'vazha',pos:g.player.pos});
+  g.bus.emit('friendly:aid',{id:'vazha',pos:g.player.pos});
+  if(g.stats.conduct?.length!==4)throw Error('Missing chapter conduct');
   g.setState('complete');
   const btn=[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Return to city'));
   if(!btn)throw Error('Missing victory exit');
@@ -59,11 +68,15 @@ try{
  const after=await p.evaluate(()=>{
   const g=window.__game;
   g.step(.85);
+  const report=g.city.consequences.snapshot();
   return {done:g.city.chapters.snapshot().done,cash:g.city.progression?.cash,roam:g.story.roaming,
+   rep:g.city.progression.rep,notes:report.notes.map(n=>n.kind),wounds:report.wounds,
    pos:g.player.pos.toArray(),replay:localStorage.getItem('warm-water-checkpoint:winter'),errors:g.errors}
  });
  console.log(after);assert.deepEqual(after.done,['winter']);assert.equal(after.replay,'keep-replay');
  assert.equal(after.roam,true);assert.ok(Math.hypot(...after.pos.map((x,i)=>x-result.pos[i]))<.5);
  if(Number.isFinite(result.cash))assert.equal(after.cash,result.cash+210);
+ assert.equal(after.rep,result.rep+7);
+ assert.deepEqual(after.notes,['confidence','aid']);assert.deepEqual(after.wounds,[]);
  assert.deepEqual(after.errors,[]);assert.deepEqual(errors,[])
 }finally{await close()}

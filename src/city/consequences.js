@@ -21,6 +21,7 @@ const news={
 };
 export function installConsequences(g){
  const book=g.city.progression;
+ const area=pos=>districtAt(pos,!!g.world?.uptown?.survey);
  let notes=[],wounds=new Map();
  function remember(key,district,kind){
   notes=notes.filter(n=>n.key!==key);
@@ -68,7 +69,7 @@ export function installConsequences(g){
  watchConduct(g.bus,(entry,pos)=>{
   if(g.state!=='playing')return;
   const before=book.rep;
-  apply(entry,g.mission.id,districtAt(pos||g.player.pos));
+  apply(entry,g.mission.id,area(pos||g.player.pos));
   feedback(before,({aid:'First aid',wound:'Friendly wounded',release:'Prisoner spared'})[entry.kind]||'Prisoner shot')
  });
  g.bus.on('city:fieldReport',({id,district,conduct})=>{
@@ -78,7 +79,7 @@ export function installConsequences(g){
  });
  return {
   recall(pos){
-   const district=districtAt(pos),i=notes.findIndex(n=>n.district===district);
+   const district=area(pos),i=notes.findIndex(n=>n.district===district);
    if(i<0)return;
    const [{kind}]=notes.splice(i,1);
    g.city.requestSave?.();

@@ -35,7 +35,7 @@ const face=(a,b)=>Math.atan2(a.x-b.x,a.z-b.z);
 const turn=(r,y,dt)=>{const d=y-r.rotation.y;r.rotation.y+=T.MathUtils.clamp(Math.atan2(Math.sin(d),Math.cos(d)),-dt*5,dt*5)};
 
 // A walnut Nardi board and tea glasses on the park walk. One draw call.
-function nardi(g){
+function nardi(g,[x,z]){
  const parts=[];
  const piece=(geo,x,y,z,c)=>{
   const color=new T.Color(c),a=new Float32Array(geo.attributes.position.count*3);
@@ -57,7 +57,7 @@ function nardi(g){
   box(s*.022,.929,s*.04,.023,.023,.023,0xfff8d2)
  }
  const board=new T.Mesh(mergeGeometries(parts),new T.MeshStandardMaterial({vertexColors:true}));
- board.position.set(-342.5,g.world.groundAt(-342.5,-517),-517);board.name='Vera · Nardi';board.visible=false;g.scene.add(board);return board
+ board.position.set(x,g.world.groundAt(x,z),z);board.name='Vera · Nardi';board.visible=false;g.scene.add(board);return board
 }
 function route(g,x,z,u,v){
  const at=(x,z)=>V(x,g.world.groundAt(x,z),z);
@@ -73,17 +73,36 @@ function route(g,x,z,u,v){
   return out.lerpVectors(path[k-1],path[k],(d-lengths[k-1])/(lengths[k]-lengths[k-1]))
  }}
 }
+function streetLife(u){
+ if(!u?.survey)return {homes:neighbours,paths:walks,table:[-342.5,-517]};
+ // Anchor the neighbours to the surveyed pavements. Leave the original
+ // twelve Old Town walks intact. Boulevard passers-by have their own routes.
+ const [avenue,hill]=u.roads,table=u.along(avenue,2878,-13);
+ const homes=neighbours.map(row=>row.slice());
+ const move=(i,[x,z],line)=>{
+  homes[i][0]=x;homes[i][1]=z;
+  if(line)homes[i][4]=line
+ };
+ move(3,u.along(avenue,815,-12.8),'At the checkpoint they called me by my old job. The hotel closed two winters ago.');
+ move(4,u.along(avenue,1550,12.8),'They wrote down my plate. I sold that car last autumn and they still stop me.');
+ move(5,[table[0]-1,table[1]]);
+ move(6,[table[0]+1,table[1]]);
+ move(7,u.along(hill,1122,-12.8),'The men who check the permits ride up for free. My sister buys a ticket both ways.');
+ return {homes,paths:walks.slice(0,12),table}
+}
+
 export function installResidents(g){
- const {world:w,player:p,bus}=g,board=nardi(g),forward=V(),ray=V(),down=V(0,-1,0);
+ const {world:w,player:p,bus}=g,{homes,paths,table}=streetLife(w.uptown);
+ const board=nardi(g,table),forward=V(),ray=V(),down=V(0,-1,0);
  const people=[],helped=new Set();
  let saveIn=0,chat=0,visitor=0;
- for(const [i,[x,z,u,v]] of walks.entries()){
+ for(const [i,[x,z,u,v]] of paths.entries()){
   const track=route(g,x,z,u,v);if(!track)continue;
   const d=track.length*((i*13)%29)/29;
   people.push({id:'w'+i,variant:(i*5)%6,pos:track.point(d,V()),track,d,dir:i%2?1:-1,speed:1+i%4*.13,
    open:[5,7,10,15][i%4],close:[22,18,20,24][i%4],wait:0,fear:0})
  }
- for(const [i,[x,z,variant,name,line]] of neighbours.entries()){
+ for(const [i,[x,z,variant,name,line]] of homes.entries()){
   const wanted=V(x,w.groundAt(x,z),z),spot=g.nav.nearest(wanted,3);
   if(!spot||Math.abs(spot.y-wanted.y)>1.5)continue;
   const pos=i===5||i===6?wanted:V().copy(spot);
