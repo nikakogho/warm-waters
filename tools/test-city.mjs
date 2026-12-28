@@ -23,6 +23,9 @@ try{
   await p.keyboard.press('j');await refresh();
   await p.waitForFunction(()=>{window.__game.step(.1);return document.querySelector('.campaign-map').dataset.painted==='true'},null,{timeout:15000,polling:150});
   await capture('geography');
+  await p.keyboard.press('ArrowDown');await capture('landmark');
+  assert.match(await p.locator('.map-note').innerText(),/Vera Park/i);
+  await p.keyboard.press('k');
   await p.keyboard.press('j');await refresh();
   await p.keyboard.press('Backspace');
   assert.equal(await p.evaluate(()=>window.__game.city.pin),null);

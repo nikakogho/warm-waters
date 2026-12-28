@@ -141,7 +141,7 @@ export async function createMap(ctx,root){
    name.textContent=index.atlas?'Geographic reference':sheet.title[0];
    if(index.atlas){
     g.setTransform(s,0,0,s,0,0);g.fillStyle='#222c2a';g.fillRect(0,0,w,hh);
-    bm.dataset.painted=String(drawAtlas(g,w,hh));
+    bm.dataset.painted=String(drawAtlas(g,w,hh,index.region));
     return
    }
   }
