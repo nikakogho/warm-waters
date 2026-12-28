@@ -1,0 +1,37 @@
+import {missionOf} from '../missions/index.js';
+
+// Departures follow the original seven-chapter chronology. Each city save contains
+// a receipt for the last completed operation until the reward is checkpointed.
+export const trips=[
+ ['winter',-291,-256,'Liberty Square · Gudauri bus','Ride to Gudauri','გუდაური'],
+ ['cups',-354,-221,'Sololaki · Kitchen courtyard','Go home to Nanuli','ორი ჭიქა'],
+ ['vera',-343,-513,'Vera Park · Shelter entrance','Enter the shelter','თავშესაფარი'],
+ ['rustaveli',-287,-387,'Rustaveli · Dispatch office','Intercept the courier','რუსთაველი'],
+ ['mast',-449,-267,'Mtatsminda · Tower substation','Start the tower operation','ანძა']
+].map(([id,x,z,label,action,ka])=>({id,x,z,label,action,ka}));
+export const tripKey=id=>'warm-water-trip-checkpoint:'+id;
+export const cityKey='ww.city.v1';
+export const nextTrip=(s={})=>trips.find(t=>!s?.done?.includes(t.id));
+export function tripLaunch(search,store){
+ const q=new URLSearchParams(search),id=q.get('trip');
+ if(!id||q.get('mission')!==id||!trips.some(t=>t.id===id))return null;
+ try{
+  const save=JSON.parse(store.getItem(cityKey));
+  if(save?.chapters?.away!==id||nextTrip(save.chapters)?.id!==id||save.mission!=='stairs'||!save.checkpoint?.story?.roaming)return null;
+  const from=JSON.parse(store.getItem(tripKey(id)));
+  return {mission:id,difficulty:save.difficulty,trip:id,from:from?.mission===id&&from.difficulty===save.difficulty?from:null}
+ }catch{return null}
+}
+export function returnTrip(id,completed,store){
+ const data=JSON.parse(store.getItem(cityKey));
+ const s=data?.chapters;
+ if(!s||s.away!==id||nextTrip(s)?.id!==id)return false;
+ s.away=null;
+ if(completed){
+  s.done.push(id);
+  s.pending=id;
+ }
+ store.setItem(cityKey,JSON.stringify(data));
+ return true
+}
+export const tripName=t=>missionOf(t.id).title;

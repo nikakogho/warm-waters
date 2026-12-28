@@ -7,7 +7,8 @@ const copy=s=>JSON.parse(JSON.stringify(s)),num=Number.isFinite,vec=a=>Array.isA
 export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THREE.Vector3(...a),M=()=>ctx.world.markers,cur=()=>ctx.mission.id,a=new THREE.Vector3(),shelf={};let mem=null,last=null,want=null,t=0,calmT=0;
  // The director loads before the world. Choose its store from the launch flag until MAP exists.
  const city=ctx.world?.MAP?.city??(new URLSearchParams(globalThis.location?.search).get('city')==='1');
- const PREFIX=city?'warm-water-city-checkpoint:':'warm-water-checkpoint:',LAST=city?'warm-water-city-last-checkpoint':'warm-water-last-checkpoint';
+ const trip=new URLSearchParams(globalThis.location?.search).has('trip');
+ const PREFIX=trip?'warm-water-trip-checkpoint:':city?'warm-water-city-checkpoint:':'warm-water-checkpoint:',LAST=trip?'warm-water-trip-last-checkpoint':city?'warm-water-city-last-checkpoint':'warm-water-last-checkpoint';
  const spawnOf=(id,m=M())=>m.enemySpawns?.find(s=>s.id===id),marksOf=id=>id===cur()?M():ctx.world.layoutOf?.(id),post=e=>!e.reinf&&spawnOf(e.id)?.pos||e.home||e.pos;
  function extras(){const P=ctx.player,W=ctx.weapons,L=[['weapons',W],['ai',ctx.ai],['player',P],['world',ctx.world]];for(const k in P._||{})L.push(['player.'+k,P._[k]]);for(const k of['ball','traps','fx'])L.push(['weapons.'+k,W[k]]);return L}
  // ---- is this a good moment? Nobody alert, nothing in the air, feet on the ground, and no soldier's post right in front of us (they return to their posts on a restore)
@@ -35,7 +36,7 @@ export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THRE
  // for Continue: the newest save of any mission a player may choose
  function latest(){let l=last;try{l??=localStorage.getItem(LAST)}catch{/* fine */}const ids=visible().map(m=>m.id);for(const id of[l,cur(),...ids]){const s=ids.includes(id)&&read(id);if(s)return s}return null}
  const wipe=id=>{delete shelf[id];try{localStorage.removeItem(PREFIX+id)}catch{/* fine */}};
- const migrate=()=>!city&&moveOld(OLD,PREFIX+OLD_MISSION,s=>s?.v===V&&s.mission==='abanotubani'?{...s,mission:OLD_MISSION}:null);migrate();
+ const migrate=()=>!city&&!trip&&moveOld(OLD,PREFIX+OLD_MISSION,s=>s?.v===V&&s.mission==='abanotubani'?{...s,mission:OLD_MISSION}:null);migrate();
  function save(why){const s=snapshot(why);if(!valid(s)){console.warn('checkpoint: not saved, state looks wrong');return null}mem=s;last=s.mission;delete shelf[last];try{localStorage.setItem(PREFIX+last,JSON.stringify(s));localStorage.setItem(LAST,last)}catch{shelf[last]=s}want=null;ctx.ui.toast?.('Checkpoint saved','good');bus.emit('checkpoint',{why});return s}
  // ---- restore, after a full reset. emitTo() reaches one system only: no sounds, toasts, dialogue or counting
  // Inventory-only transfer keeps the new assignment's placement, AI and story intact.

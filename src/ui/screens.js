@@ -1,4 +1,6 @@
 // Full-screen states: loading, menu, missions (only when there is a choice), difficulty, settings, controls, credits, pause, papers, death, results.
+import {launch} from '../core/launch.js';
+import {nextTrip,tripName,returnTrip} from '../city/trips.js';
 import {citySave,openCampaign,exitCampaign} from './campaign.js';
 import {fieldGuide} from './guide.js';
 import{h,ka}from'./dom.js';import{QUALITIES}from'./settings.js';import{DIFFICULTY}from'../core/difficulty.js';import{lettering,facadeHead,poster,domesArt}from'./ornament.js';import{FLAGS}from'../story/results.js';import{visible,missionOf,textOf}from'../missions/index.js';
@@ -8,7 +10,7 @@ const DIFF=[
  ['partisan','Partisan','პარტიზანი','Sharp eyes, hard hits, slow recovery, and twice the reinforcements. Go quietly.']];
 const SKI_KEYS=[['Skis: on, off','V'],['Skis: pole, tuck','W'],['Skis: carve','A D'],['Skis: plough','S'],['Skis: hard stop','S with A or D'],['Skis: jump (hold: higher)','Space'],['In the air: tricks (hold)','Space again'],['Flip forwards, back','Space with W or S'],['Spin','Space with A or D'],['Grab','Space with a mouse button'],['Skis: skate','Left Shift with W']];
 const KEYS=[['Move','W A S D'],['Look','Mouse'],['Fire','Left mouse'],['Aim','Right mouse (hold)'],['Reload','R'],['Sprint','Left Shift'],['Crouch','C or Ctrl'],['Jump, climb','Space'],
- ['Interact, enter or exit vehicle','E'],['Drive, steer and reverse','W A S D'],['Handbrake','Space'],['Carry a body (hold)','E'],['Take down, slash, fight for his rifle','F'],['Binoculars','B'],['Heal','H'],['Throw rock (hold to aim)','T'],['Grenade (hold to aim)','G'],['Place a trap (hold)','X'],['Set off mines','Z'],['Torch, where you carry one','L'],['Weapons','1 2 3 4 5'],['Next weapon','Q or wheel'],['Map','M'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
+ ['Interact, enter or exit vehicle','E'],['Drive, steer and reverse','W A S D'],['Handbrake','Space'],['Carry a body (hold)','E'],['Take down, slash, fight for his rifle','F'],['Binoculars','B'],['Heal','H'],['Throw rock (hold to aim)','T'],['Grenade (hold to aim)','G'],['Place a trap (hold)','X'],['Set off mines','Z'],['Torch, where you carry one','L'],['Weapons','1 2 3 4 5'],['Next weapon','Q or wheel'],['Map','M'],['Campaign character sheet','I'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
 const DISTRICTS={
  baths:['Abanotubani','აბანოთუბანი'],
  stairs:['Sololaki','სოლოლაკი'],
@@ -40,6 +42,23 @@ export function createScreens(ctx,root,store,story){
  const goals=(fresh=[],full=true)=>h('ul',{class:'goals'+(full?'':' short')},(R()?.goals(chosen().id)||[]).map(g=>{const on=R()?.goal(g.id,chosen().id),nu=fresh.includes(g.id);return h('li',{class:(on?'got':'')+(nu?' new':'')},h('i',{role:'img','aria-label':on?'Done':'Not done',html:'<svg viewBox="0 0 12 12"><path d="M2.2 6.4 4.9 9 9.8 3.2"/></svg>'}),h('span',{},g.name,nu&&h('em',{},'New'),full&&h('small',{},g.text)))}));
  const bestLine=id=>{const b=R()?.best(id,chosen().id);return!!b&&h('span',{class:'best'},h('b',{},`Best rank ${b.rank}, best time ${mmss(b.time)}`),FLAGS.filter(([f])=>b[f]).map(([,t])=>h('span',{},t)))};
  const inCity=()=>!!ctx.city;
+ const trip=launch?.trip;
+ let recorded=false;
+ function recordTrip(won){
+  if(!trip||recorded)return true;
+  try{recorded=returnTrip(trip,won,localStorage)}catch{}
+  if(!recorded)ctx.ui?.toast?.('Could not save the return to Tbilisi','warn');
+  return recorded
+ }
+ function backToCity(){
+  if(!recordTrip(ctx.state==='complete'))return;
+  const save=citySave();if(!save)return;
+  const url=new URL(location.href);url.searchParams.delete('trip');
+  url.searchParams.set('city','1');url.searchParams.set('mission',save.mission);
+  url.searchParams.set('auto','1');url.searchParams.set('diff',save.difficulty);
+  location.replace(url)
+ }
+ const returnButton=()=>btn('Return to city','ქალაქში დაბრუნება',backToCity,'primary');
  const toMenu=()=>{if(inCity())return exitCampaign();ctx.reset();ctx.setState('menu')};
  const retryCity=()=>{ctx.city.reloading=true;openCampaign(citySave()||{mission:'baths',difficulty:ctx.difficultyId})};
  const saveBtn=()=>{
@@ -54,7 +73,7 @@ export function createScreens(ctx,root,store,story){
  };
  const newCity=()=>{picked='baths';campaign=true;show('difficulty')};
  const chapter=s=>!s.checkpoint?.story?.roaming?missionOf(s.mission).title:
-  s.mission==='baths'?'Betlemi rendezvous':s.jobs?.bits!==15?'Roll call':s.home?.phase===5?'Free roam':'Homecoming';
+  s.mission==='baths'?'Betlemi rendezvous':nextTrip(s.chapters)?tripName(nextTrip(s.chapters)):s.jobs?.bits!==15?'Roll call':s.home?.phase===5?'Free roam':'Homecoming';
  const campaignButtons=s=>s?[
   btn(['Continue campaign',h('small',{},chapter(s)+' · '+diffName(s.difficulty))],'გაგრძელება',()=>openCampaign(s),'primary'),
   confirmBtn('New campaign','დაწყება','Replace save? Press again',newCity)
@@ -75,7 +94,7 @@ export function createScreens(ctx,root,store,story){
     h('aside',{class:'dateline'},h('p',{class:'when'},D().mission?.time||'05:40'),h('p',{class:'where'},D().mission?.place||'Abanotubani, Tbilisi'),h('p',{class:'tag'},D().tagline||'')))},
   missions:()=>h('div',{class:'screen left'},facade('wide',heading('Which morning?','მისია'),h('div',{class:'cards scroll'},visible().map(m=>h('button',{type:'button',class:'card','data-focus':m===chosen(),onclick:()=>{click();picked=m.id;show('difficulty')}},h('span',{class:'en'},m.title),m.ka&&ka(m.ka),h('span',{class:'desc'},textOf(m).mission.brief||'')))),backBtn())),
   difficulty:()=>{const last=store.lastDifficulty||'rebel';return h('div',{class:'screen left'},facade('wide',heading(campaign?'New campaign':'How hard a morning?','სირთულე'),h('div',{class:'cards'},DIFF.map(([id,en,ge,d])=>h('button',{type:'button',class:'card','data-focus':id===last,onclick:()=>{click();store.lastDifficulty=id;start(id)}},h('span',{class:'en'},DIFFICULTY[id]?.label||en),ka(ge),h('span',{class:'desc'},DIFFICULTY[id]?.blurb||d),!campaign&&bestLine(id)))),backBtn()),
-    campaign?h('aside',{class:'orders'},h('h3',{},'Old Tbilisi'),h('p',{},'Start at the baths. Follow the contacts across town on foot, by car or by Metro. Press M for the street map. The campaign saves when you are safe and on foot.')):h('aside',{class:'orders'},h('h3',{},'Replay goals'),goals()),
+    campaign?h('aside',{class:'orders'},h('h3',{},'Old Tbilisi'),h('p',{},'Start at the baths. Follow the contacts across town on foot, by car or by Metro. M opens the map. I opens your character sheet. Blue signs lead to field operations with their own equipment. Return to your city gear afterward.')):h('aside',{class:'orders'},h('h3',{},'Replay goals'),goals()),
     h('aside',{class:'dateline brief'},h('p',{class:'tag'},textOf(chosen()).mission.brief||'')))},
   settings:()=>{const pc=v=>Math.round(v*100)+'%';return h('div',{class:'screen left'},facade('ledger',heading('Settings','პარამეტრები'),h('div',{class:'form'},
     h('section',{},h('h3',{},'Picture'),choice('Graphics','quality',QUALITIES),slider('Render scale','renderScale',.5,1,.05,pc),slider('Field of view','fov',60,100,1,v=>v+'°'),
@@ -117,20 +136,20 @@ export function createScreens(ctx,root,store,story){
   },
   guide:()=>h('div',{class:'screen left'},facade('ledger',heading('Field guide','გზამკვლევი'),choice('Show tips in play','guide'),fieldGuide(),backBtn())),
   pause:()=>{const papers=ctx.story?.collected?.length||0;return h('div',{class:'screen left'},facade('',heading('Paused','პაუზა'),h('nav',{class:'items scroll','aria-label':'Pause menu'},
-    btn('Resume','გაგრძელება',resume,'primary'),inCity()?saveBtn():DISTRICTS[ctx.mission.id]&&ctx.travel&&btn('Districts','უბნები',()=>show('districts')),btn('Field guide','გზამკვლევი',()=>show('guide')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
+    btn('Resume','გაგრძელება',resume,'primary'),trip?confirmBtn('Return to city','ქალაქში დაბრუნება','Leave operation? Press again',backToCity):inCity()?saveBtn():DISTRICTS[ctx.mission.id]&&ctx.travel&&btn('Districts','უბნები',()=>show('districts')),btn('Field guide','გზამკვლევი',()=>show('guide')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
     ctx.recorder&&[btn(ctx.recorder.recording?'Stop recording':ctx.recorder.busy?'Saving…':'Record game','F8',()=>ctx.recorder.toggle()),btn('Open recordings','ვიდეოები',()=>ctx.recorder.openFolder())],
-    inCity()?confirmBtn('Reload campaign','ჩატვირთვა','Reload? Press again',retryCity):confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),confirmBtn('Quit to menu','მენიუ','Quit? Press again',toMenu),quitBtn('Quit to desktop')),h('div',{class:'domes',html:domesArt()})),
+    inCity()?confirmBtn('Reload campaign','ჩატვირთვა','Reload? Press again',retryCity):confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),!trip&&confirmBtn('Quit to menu','მენიუ','Quit? Press again',toMenu),quitBtn('Quit to desktop')),h('div',{class:'domes',html:domesArt()})),
     inCity()&&ctx.story.roaming?h('aside',{class:'orders'},h('h3',{},'Across the city'),h('p',{},ctx.city.target()?.label||'Both neighbours accounted for. Explore the city.'),h('p',{},'M opens the street map. Teal marks parked vehicles. Red M marks Metro entrances.')):h('aside',{class:'orders'},h('h3',{},'Orders'),h('ul',{},(ctx.story?.objectives||[]).filter(o=>o.state!=='hidden').map(o=>h('li',{class:o.state+(o.optional?' opt':'')},o.text,o.optional&&h('small',{},'Optional'))))))},
   papers:()=>h('div',{class:'screen left'},facade('wide',heading('Papers found','საბუთები'),h('div',{class:'papers scroll',tabindex:0},(ctx.story?.collected||[]).map(n=>typeof n==='string'?D().notes?.find(x=>x.id===n):n).filter(Boolean).map(n=>paper(n))),backBtn())),
   dead:()=>{const fail=ctx.story?.failReason==='civilian',lines=D().deathLines||[];const line=ctx.story?.deathLine||lines[Math.floor(Math.random()*lines.length)]||'';
-   return h('div',{class:'screen dead'},h('div',{class:'band'}),h('div',{class:'mid'},ka(fail?'არა':'დაეცი','huge'),h('h2',{},fail?'Mission failed':'You fell'),h('p',{class:'line'},line),h('nav',{class:'items across','aria-label':'After death'},inCity()?btn('Reload campaign','ჩატვირთვა',retryCity,'primary'):[!!CP()?.memory&&btn('Last checkpoint','ბოლო შენახვა',()=>load(CP().memory),'primary'),btn('Restart mission','თავიდან',()=>start(ctx.difficultyId||'rebel',true),CP()?.memory?'':'primary')],btn('Quit to menu','მენიუ',toMenu))),h('div',{class:'band'}))},
-  complete:()=>{const s=ctx.stats,r=s.rank||'C',nb=s.record||{},acc=s.shots?Math.min(100,Math.round(s.hits/s.shots*100))+'%':'No shots fired';
+   return h('div',{class:'screen dead'},h('div',{class:'band'}),h('div',{class:'mid'},ka(fail?'არა':'დაეცი','huge'),h('h2',{},fail?'Mission failed':'You fell'),h('p',{class:'line'},line),h('nav',{class:'items across','aria-label':'After death'},inCity()?btn('Reload campaign','ჩატვირთვა',retryCity,'primary'):[!!CP()?.memory&&btn('Last checkpoint','ბოლო შენახვა',()=>load(CP().memory),'primary'),btn('Restart mission','თავიდან',()=>start(ctx.difficultyId||'rebel',true),CP()?.memory?'':'primary')],trip?returnButton():btn('Quit to menu','მენიუ',toMenu))),h('div',{class:'band'}))},
+  complete:()=>{if(trip)recordTrip(true);const s=ctx.stats,r=s.rank||'C',nb=s.record||{},acc=s.shots?Math.min(100,Math.round(s.hits/s.shots*100))+'%':'No shots fired';
    const order=visible(),i=order.indexOf(ctx.mission),next=i>=0&&order[i+1];
    const m=ctx.world?.markers||{},of=(n,t)=>t?`${n||0} of ${t}`:String(n||0);
    const rows=[['Time',mmss(s.time??ctx.time-(s.startTime||0))],['Difficulty',diffName(ctx.difficultyId)],['Soldiers defeated',s.kills||0],['Without a sound',s.stealthKills||0],...s.spared?[['Spared',s.spared]]:[],['Headshots',s.headshots||0],['Accuracy',acc],['Times spotted',s.detected||0],['Alarms sounded',s.alarms||0],...(s.captivesTotal??m.cages?.length)?[['Neighbours freed',of(s.captives,s.captivesTotal??m.cages?.length)]]:[],['Papers found',of(s.intel,s.intelTotal??m.intel?.length)]];
    return h('div',{class:'screen left results'},facade('ledger',heading(...(ctx.mission.won||[`${ctx.mission.title}: done`])),
     h('div',{class:'cols'},h('div',{class:'rank'},h('div',{class:'seal'},h('span',{},r)),nb.rank&&h('em',{},'New best rank'),h('h3',{},s.rankTitle||''),h('p',{},s.rankText||''),goals(nb.goals,false)),h('dl',{class:'stats'},rows.map(([k,v])=>h('div',{},h('dt',{},k),h('dd',{},k==='Time'&&nb.time&&h('em',{},'New best'),String(v)))))),
-    h('nav',{class:'items across','aria-label':'After the mission'},next&&btn('Next mission','შემდეგი მისია',()=>{picked=next.id;start(ctx.difficultyId||'rebel')},'primary'),btn('Play again','თავიდან',()=>show('difficulty'),next?'':'primary'),btn('Credits','ავტორები',()=>show('credits')),btn('Main menu','მენიუ',toMenu))))}};
+    h('nav',{class:'items across','aria-label':'After the mission'},trip?returnButton():next&&btn('Next mission','შემდეგი მისია',()=>{picked=next.id;start(ctx.difficultyId||'rebel')},'primary'),!trip&&btn('Play again','თავიდან',()=>show('difficulty'),next?'':'primary'),btn('Credits','ავტორები',()=>show('credits')),!trip&&btn('Main menu','მენიუ',toMenu))))}};
  const BASE=new Set(['loading','menu','pause','dead','complete']);
  function show(n){timers.forEach(clearInterval);timers=[];root.classList.toggle('menu-open',!!n&&n!=='loading');cur?.remove();cur=null;name=n;if(!n){el.classList.remove('on');document.activeElement?.blur?.();return}
   if(BASE.has(n)){base=n;picked=null;campaign=false}cur=S[n]();cur.dataset.name=n;el.classList.add('on');el.append(cur);
