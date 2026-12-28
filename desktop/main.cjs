@@ -8,5 +8,5 @@ app.whenReady().then(()=>{Menu.setApplicationMenu(null);
  const w=new BrowserWindow({width:1600,height:900,fullscreen:!process.argv.includes('--windowed'),backgroundColor:'#14100e',title:'Warm Water',autoHideMenuBar:true,webPreferences:{preload:path.join(__dirname,'preload.cjs'),contextIsolation:true,sandbox:true,nodeIntegration:false,backgroundThrottling:false}});
  w.webContents.setWindowOpenHandler(()=>({action:'deny'}));w.webContents.on('will-navigate',(e,u)=>{if(!u.startsWith('app://'))e.preventDefault()});
  w.webContents.on('before-input-event',(e,i)=>{if(i.type!=='keyDown')return;if(i.key==='F11'||(i.alt&&i.key==='Enter')){w.setFullScreen(!w.isFullScreen());e.preventDefault()}if(i.key==='F12')w.webContents.toggleDevTools()});
- ipcMain.on('quit',()=>app.quit());ipcMain.on('fullscreen',(_,on)=>w.setFullScreen(!!on));w.loadURL('app://game/index.html')});
+ ipcMain.on('quit',()=>app.quit());ipcMain.on('fullscreen',(_,on)=>w.setFullScreen(!!on));const q=process.argv.find(a=>a.startsWith('--page=?'));w.loadURL('app://game/index.html'+(q?q.slice(7):''))});
 app.on('window-all-closed',()=>app.quit());

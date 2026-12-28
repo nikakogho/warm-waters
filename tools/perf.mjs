@@ -3,12 +3,12 @@
 // --vsync 1 keeps screen sync, as the player has it: use it to judge stutter.
 // --page "?mission=stairs" opens that mission's map first.
 // Real GPU, real Electron shell, own throwaway profile. Measures frame times at fixed views; saves a screenshot of each.
-import {_electron} from 'playwright';import fs from 'fs';import os from 'os';import path from 'path';
-const A={};process.argv.slice(2).forEach((a,i,v)=>{if(a.startsWith('--'))A[a.slice(2)]=v[i+1]});const root=path.resolve(import.meta.dirname,'..'),[w,h]=(A.size||'1600x900').split('x').map(Number);
-const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ww-perf-')),app=await _electron.launch({cwd:root,args:['.','--windowed','--user-data-dir='+dir,...(A.vsync?[]:['--disable-gpu-vsync','--disable-frame-rate-limit'])]});
-try{const p=await app.firstWindow();p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|GL Driver/.test(m.text()))console.log('['+m.type()+']',m.text().slice(0,400))});p.on('pageerror',e=>console.log('[pageerror]',e.message,e.stack));
+import path from 'path';import {open} from './lib/open.mjs';
+const A={};process.argv.slice(2).forEach((a,i,v)=>{if(a.startsWith('--'))A[a.slice(2)]=v[i+1]});const [w,h]=(A.size||'1600x900').split('x').map(Number);
+const {app,p,close}=await open({page:A.page,vsync:!!A.vsync,tag:'perf'});
+try{p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall|GL Driver/.test(m.text()))console.log('['+m.type()+']',m.text().slice(0,400))});p.on('pageerror',e=>console.log('[pageerror]',e.message,e.stack));
  await app.evaluate(({BrowserWindow},s)=>BrowserWindow.getAllWindows()[0].setContentSize(...s),[w,h]);
- const t=Date.now(),ready=()=>p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000});await ready();if(A.page){await p.goto('app://game/index.html'+A.page);await ready()}console.log('menu ready in',Date.now()-t,'ms, default quality:',await p.evaluate(()=>window.__game.settings.quality));
+ const t=Date.now(),ready=()=>p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000});await ready();console.log('menu ready in',Date.now()-t,'ms, default quality:',await p.evaluate(()=>window.__game.settings.quality));
  console.log(await p.evaluate(()=>{const g=window.__game.renderer.getContext(),e=g.getExtension('WEBGL_debug_renderer_info');return g.getParameter(e.UNMASKED_RENDERER_WEBGL)+' | '+innerWidth+'x'+innerHeight+' dpr '+devicePixelRatio}));
  if(A.run){console.log(JSON.stringify(await p.evaluate(`(async()=>{const g=window.__game,THREE=g.THREE;g.hold=true;g.startMission('rebel',{skipIntro:true});g.step(.1);${A.run}})()`),null,1));if(A.out)await p.screenshot({path:A.out,timeout:60000})}
  else for(const q of(A.quality||'ultra,high,medium').split(',')){
@@ -20,4 +20,4 @@ try{const p=await app.firstWindow();p.on('console',m=>{if(['error','warning'].in
   if(A.out)await p.screenshot({path:`${A.out}-${q}-square.png`,timeout:60000}).catch(e=>console.log('no shot',e.message));
   console.log(q,JSON.stringify(r,null,1))}
  console.log('errors:',await p.evaluate(()=>window.__game.errors))}catch(e){console.log('FAIL',e.stack)}
-await app.close();try{fs.rmSync(dir,{recursive:true,force:true})}catch{}
+await close();

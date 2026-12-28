@@ -1,4 +1,5 @@
 # Handoff (updated 2026-12-27)
+**Next work, ranked: docs/NEXT.md. Newest playtest notes: docs/FEEDBACK-2026-12-28.md.**
 ## What the user wants
 A first-person stealth-action game in an alternate, occupied Tbilisi that looks like the ACTUAL city. Desktop only. RTX 5060 laptop. Title: Warm Water / თბილი წყალი. High-level, plain updates in chat; work split over helpers where it can run in parallel; pictures looked at before anything visual is called done.
 ## The story in order, and where it lives
@@ -26,6 +27,9 @@ Baths 80-88 fps, Sololaki 72-92, winter 73-84, Two Cups 114-148, Vera Park 63-66
 ## Known gaps
 Heavy, sniper, officers and civilians still have the older coded bodies. Leaf transparency of some plant scans is missing (fern_02, shrub_01-04 unusable). Nobody has listened to the sound effects critically. `npm run dist:win` was never tried.
 ## Testing
+- **Several experiments: open the game once.** `node tools/live.mjs start --page "?mission=vera"` in the background, then any number of `node tools/live.mjs run "js" --fresh rebel [--out shots/x.png]` (under a second each plus the experiment), `load ["?mission=cups"]` after changing game code or for another map (15-24 s), `stop` at the end.
+- All tools open the game through tools/lib/open.mjs: straight on the wanted map, with the compiled shaders of the last run kept in %TEMP%/ww-shaders (WW_COLD=1 for a player's very first start, about 20 s longer). Put all suites in one `check.mjs --only a,b,c`: it loads each map once; all 16 take 3 minutes.
+- Where a load goes (warm, 16 s, 2026-12-27): decoding and uploading scans about 5 s, generated textures 3 s, sound effects 2 s, navigation 1.8 s, soldiers' cloth 1.7 s. Next step if wanted: ready-made GPU-compressed textures and saved results for the rest.
 - Start here, cheap: `node tools/gym.mjs <out> names` (sandbox contact sheet, no city) and `node tools/check.mjs` (text-only tests of the real game; `--views 1`, `--fps 1`). Plans: docs/ROADMAP.md.
 - Real GPU: `node tools/perf.mjs` (fps; `--run "code"` runs a test), `node tools/views.mjs <prefix>` (fixed screenshots into shots/).
 - `node tools/shot.mjs --q "auto=1" --size 1600x900 --js "g.step(2)" --out shots/x.png` (screenshot plus errors; make `shots/` first). It forces the software renderer: remove the swiftshader flags in the script to use the GPU.
