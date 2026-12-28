@@ -4,10 +4,10 @@ Run these at the repository root after installing assets.
 
 ```powershell
 node tools/bake-sfx.mjs
-node tools/bake-start.mjs baths stairs cups vera winter rustaveli --verify
+node tools/bake-start.mjs baths stairs cups vera winter rustaveli mast --verify
 ```
 
-The first command runs in Node without a GPU. It bakes every existing sound effect variant into planar Float32 samples and verifies the samples and gains byte-for-byte. The second opens a muted game with a temporary Electron profile. It builds the common procedural surface and foliage arrays once and writes navigation for each named mission. For a quicker check use `node tools/bake-start.mjs baths --check`. This reports wall times for work in the renderer. The audio bank loads concurrently with other systems, so don't add its time to the others.
+The first command runs in Node without a GPU. It bakes every existing sound effect variant into planar Float32 samples and verifies the samples and gains byte-for-byte. The second opens a muted game with a temporary Electron profile. It builds the common procedural surface and foliage arrays once and writes navigation for each named mission. To update one revised level use `node tools/bake-start.mjs --nav-only --verify mast`. For a quicker check use `node tools/bake-start.mjs baths --check`. This reports wall times for work in the renderer. The audio bank loads concurrently with other systems, so don't add its time to the others.
 
 The caches go in ignored `assets/baked/`. `tools/release.mjs` includes them when present. Unbaked installations remain playable. A missing or corrupted file falls back to generating the same data at startup. A change in procedural texture or sound sources invalidates the affected bank automatically. Navigation keys include collision positions, surfaces, bounds and the winter inclusion mask. Increment `version` in `src/core/nav.js` if the navigation algorithm or layout changes. Dynamic doorway links are computed after restoring the static grid.
 

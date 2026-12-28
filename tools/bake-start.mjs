@@ -1,4 +1,4 @@
-// node tools/bake-start.mjs baths stairs winter cups vera [--verify]
+// node tools/bake-start.mjs baths stairs winter cups vera rustaveli mast [--verify]
 // --verify re-opens the page for an exact comparison of nav heights, node ids and adjacency.
 // --nav-only preserves existing materials. Use it when the level geometry changed.
 // --check loads existing bakes without changing anything. Works in a temporary game profile.
@@ -9,7 +9,7 @@ import {open,root} from './lib/open.mjs';
 const dst=path.join(root,'assets','baked');
 const args=process.argv.slice(2),maps=args.filter(s=>!s.startsWith('--'));
 const verify=args.includes('--verify'),check=args.includes('--check');
-if(!maps.length)maps.push('baths','stairs','winter','cups','vera');
+if(!maps.length)maps.push('baths','stairs','winter','cups','vera','rustaveli','mast');
 if(!check)fs.mkdirSync(dst,{recursive:true});
 const visit=async(p,id,what)=>{
  const url='app://game/index.html?hold=1&mission='+encodeURIComponent(id)+'&bake='+what;
