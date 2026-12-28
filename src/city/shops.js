@@ -1,3 +1,4 @@
+import {installGoods,goodsMaterial} from './shop-goods.js';
 import {shopRoom,clockHands,roomClock} from './shop-room.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -5,7 +6,7 @@ import {locationsFor} from './shop-sites.js';
 import {createMarket} from './shop-market.js';
 import {createCounterPanel} from './shop-ui.js';
 
-function storefront(g,s){
+function storefront(g,s,material){
  const inside=s.yaw!==undefined;
  const root=new T.Group(),sign=document.createElement('canvas');
  const y=g.world.groundAt(s.x,s.z);
@@ -74,24 +75,15 @@ function storefront(g,s){
   box((j-7)*.278,2.48,-.56,.28,.055,1.92,color,.19);
   box((j-7)*.278,2.22,.38,.28,.17,.05,color)
  }
- for(const x of [-1.32,1.32]){
-  if(s.id==='bread')for(let j=-1;j<2;j++)box(x+j*.29,1.14,-.16,.21,.18,.59,j?'#ebad60':'#de8646',.15,.1);
-  if(s.id==='med'){
-   box(x,1.3,-.18,.77,.51,.37,cream);
-   box(x,1.3,.012,.12,.37,.03,s.color);box(x,1.3,.012,.37,.12,.03,s.color)
-  }
-  if(s.id==='car'||s.id==='arms'||s.id==='house'){
-   box(x,1.23,-.16,.81,.36,.4,s.id==='arms'?'#64724b':'#875c39');
-   for(const i of [-1,1])box(x+.28*i,1.23,-.16,.06,.39,.44,'#41372c');
-   if(s.id==='car')box(x,1.45,-.17,.16,.12,.18,'#f4cd67')
-  }
- }
+ const updateGoods=installGoods(root,s.id,inside,material);
  if(inside)clockHands(box);
  const mesh=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,roughness:.82}));
  mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);root.visible=false;
  const clock=inside?roomClock(mesh.geometry):null;
  let actor;
- function show(near){
+ function show(distance2){
+  const near=distance2<94**2;
+  if(near)updateGoods(distance2);
   root.visible=near;
   if(near&&clock)clock(g.city.weather.hour);
   if(near&&!actor){
@@ -116,7 +108,8 @@ function insideCounter(s,p){
 export function installShops(g){
  const market=createMarket(g),panel=createCounterPanel(g,market);
  const locations=locationsFor(g.world.uptown);
- const stalls=locations.map(site=>({...storefront(g,site),site}));
+ const material=goodsMaterial();
+ const stalls=locations.map(site=>({...storefront(g,site,material),site}));
  const p=g.player;
  g.bus.on('reset',()=>{
   for(const {site,pos} of stalls)p.addInteractable({
@@ -132,6 +125,6 @@ export function installShops(g){
  return {locations,get open(){return panel.open},snapshot:market.snapshot,restore:market.restore,
   update(dt){
    if(dt<=0)return;
-   for(const {show,pos} of stalls)show(pos.distanceToSquared(p.pos)<94**2)
+   for(const {show,pos} of stalls)show(pos.distanceToSquared(p.pos))
   }}
 }

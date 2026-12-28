@@ -38,12 +38,6 @@ export function shopRoom(box,s){
   for(let j=0;j<3;j++){
    const h=.64+j*.52;
    box(side*2.05,h,.87,.39,.055,2.93,brass);
-   for(let k=0;k<8;k++){
-    const t=k+3*j+(side+1),height=.14+.055*(t%5);
-    const shade=[trim,'#b38551','#e6c997','#984c32','#637057'][t%5];
-    box(side*2.04,h+.03+height/2,-.33+k*.346,.24,height,.27,shade);
-    box(side*1.91,h+.03+height*.55,-.33+k*.346,.025,.055,.17,'#f8e2bb')
-   }
   }
   box(side*1.27,2.83,1.16,.03,.52,.03,dark);
   box(side*1.27,2.57,1.16,.41,.13,.41,trim);
@@ -52,13 +46,11 @@ export function shopRoom(box,s){
   const x=side*1.62;
   if(s.id==='med'){
    box(x,1.39,2.72,.55,.15,.08,trim);box(x,1.39,2.72,.15,.55,.08,trim)
-  }else if(s.id==='bread'){
-   for(let i=-2;i<=2;i++)box(x+i*.175,1.17,2.5,.14,.58-.045*Math.abs(i),.13,i%2?brass:'#c67836',.22,-.12*i)
   }else if(s.id==='house'){
    box(x,1.23,2.49,.1,.56,.11,brass,.08,.32);
    box(x+.04,1.05,2.49,.32,.09,.11,brass,.08,.32);
    box(x-.095,1.52,2.49,.28,.19,.13,brass)
-  }else{
+  }else if(s.id==='arms'){
    box(x,1.06,2.5,.98,.31,.26,trim);
    box(x,1.23,2.5,1.03,.05,.29,brass);
    for(const q of [-1,1])box(x+q*.28,1.08,2.66,.07,.25,.04,dark)
