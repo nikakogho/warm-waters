@@ -45,3 +45,35 @@ test('on abort or success face the street without changing city position or equi
   assert.equal(returnTrip('cups',completed,store),false)
  }
 });
+
+test('full campaign gate logic guards against accidental launches and an interrupted departure',async()=>{
+ const {Bus}=await import('../src/core/bus.js'),{Scene}=await import('three');
+ const {installChapters}=await import('../src/city/chapters.js');
+ const {trips}=await import('../src/city/trips.js');
+ const urls=[],actions=[],notes=[],writes=[];
+ globalThis.location={search:'?city=1&survey=1',href:'http://localhost/?city=1&survey=1',replace:url=>urls.push(url)};
+ globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},strokeRect(){},fillText(){}})})};
+ const player={mode:'walk',grounded:true,pos:new Vector3(),addInteractable:a=>actions.push(a)};
+ let active=false,canSave=true;
+ const g={bus:new Bus(),player,world:{uptown:u,groundAt:u.ground},scene:new Scene(),mission:{id:'stairs'},story:{roaming:true},state:'playing',difficultyId:'rebel',recorder:{busy:false},
+  ui:{toast(){},note:n=>notes.push(n)},city:{activities:{snapshot:()=>({active})},save(){if(canSave)writes.push(ch.snapshot());return canSave}}};
+ const ch=installChapters(g);g.bus.emit('reset');
+ for(const id of covered){
+  const t=landing(u,id),step=(b,x=0)=>{const [a,c]=t.at(x,b);player.pos.set(a,t.y,c);ch.update(.033)};
+  const notice=actions.find(q=>q.id==='entry-'+id);
+  ch.restore({done:[]});assert.ok(notice.enabled());notice.onUse();assert.ok(notes.at(-1).body);
+  const restore=()=>ch.restore({done:trips.slice(0,trips.findIndex(q=>q.id===id)).map(q=>q.id)});
+  const walk=()=>{step(0);step(-1.93);step(-2.22);step(-2.7)};
+  const count=urls.length;restore();assert.equal(notice.enabled(),false);
+  player.mode='drive';walk();player.mode='walk';step(-2.25);
+  active=true;walk();active=false;
+  g.recorder.busy=true;walk();g.recorder.busy=false;
+  canSave=false;walk();canSave=true;
+  assert.equal(ch.snapshot().away,null);
+  assert.equal(urls.length,count);
+  walk();assert.equal(urls.length,count+1);
+  assert.equal(urls.at(-1).searchParams.get('trip'),id);
+  assert.equal(writes.at(-1).away,id);assert.equal(writes.at(-1).exitYaw,t.yaw+Math.PI);
+  restore();step(-2.34);step(-2.39);assert.equal(urls.length,count+1)
+ }
+});
