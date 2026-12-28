@@ -19,7 +19,7 @@ export function destinations(g){
   add('Story','★','#ffcb68',[city.meetup]);
  const task=city.activities?.target?.();
  if(task)add('Current request','!','#6bd7e6',[task]);
- if(!survey&&g.story.roaming&&g.mission.id==='stairs'){
+ if(g.story.roaming&&g.mission.id==='stairs'){
   const side=city.jobs.target()||city.home.target();
   if(side)add('Resistance','R','#ffcb68',[side])
  }

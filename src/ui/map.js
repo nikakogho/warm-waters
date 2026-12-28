@@ -75,7 +75,14 @@ function campaignSheet(geo,north){
 // Project the geographic sheet directly, cropping to the canvas. Only
 // the existing Old Town footprint needs a separate detailed tile.
 function surveySheet(geo,north){
- const district=bake({half:320,at:[-190,0],draw:town(geo,320,-190,0)});
+ const [x0,x1,z0,z1]=MAP.bounds,district=document.createElement('canvas');
+ // Only allocate covered cells, not a second full canvas of the atlas.
+ const tw=x1-x0,th=z1-z0;
+ district.width=Math.ceil(tw*PX);district.height=Math.ceil(th*PX);
+ const tile=district.getContext('2d');
+ tile.fillStyle='#2a211c';tile.fillRect(0,0,district.width,district.height);
+ tile.lineJoin=tile.lineCap='round';
+ town(geo,320,-190,0)(tile,x=>(x-x0)*PX,z=>(z-z0)*PX);
  const base=atlasImage(),streets=new Path2D(),tiles=new Map();
  for(const line of north.roads){
   streets.moveTo(...line[0]);
@@ -93,11 +100,7 @@ function surveySheet(geo,north){
   g.save();g.scale(k,k);g.translate(-cx,-cz);
   if(base.naturalWidth)g.drawImage(base,-3000,-2800,3900,3400);
   g.fillStyle='#14232691';g.fillRect(-3000,-2800,3900,3400);
-  const [x0,x1,z0,z1]=MAP.bounds;
-  if(cx+r>x0&&cx-r<x1&&cz+r>z0&&cz-r<z1){
-   g.save();g.beginPath();g.rect(x0,z0,x1-x0,z1-z0);g.clip();
-   g.drawImage(district,-510,-320,640,640);g.restore()
-  }
+  if(cx+r>x0&&cx-r<x1&&cz+r>z0&&cz-r<z1)g.drawImage(district,x0,z0,tw,th);
   if(k>.55){
    g.fillStyle='#9f5a43';g.strokeStyle='#412f29';g.lineWidth=.8;
    for(let i=Math.floor((cx-r)/128)-1;i<=Math.floor((cx+r)/128)+1;i++){

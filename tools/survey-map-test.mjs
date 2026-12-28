@@ -36,6 +36,9 @@ test('survey index includes active stops and local services but omits legacy rai
   funicular:{locations:[{x:-431,z:-449,label:'old'}]}};
  const g={city,world:{uptown:{survey:true}},story:{roaming:false}};
  assert.deepEqual(destinations(g).map(q=>q.label),['betlemi','liberty','vera','rustaveli','funicular']);
- g.world.uptown.survey=false;
+ g.story.roaming=true;g.mission={id:'stairs'};
+ city.jobs={target:()=>({label:'Relay cabinet',x:-799,z:-570})};
+ assert.ok(destinations(g).some(p=>p.kind==='Resistance'&&p.label==='Relay cabinet'));
+ g.story.roaming=false;g.world.uptown.survey=false;
  assert.deepEqual(destinations(g).map(q=>q.label),['vera','rustaveli','funicular','old'])
 });
