@@ -1,3 +1,4 @@
+import {territoryPaint} from './sector-fill.js';
 import {controlLayer} from './district-map.js';
 import {gates} from '../city/cordon.js';
 import {CITY_ROAD,WEST_APPROACH} from '../world/maps/old-town-road.js';
@@ -229,6 +230,7 @@ export async function createMap(ctx,root){
   g.rotate(yaw);background(g,sheet,P.pos.x,P.pos.z,k,span*1.1);if(survey)travelLine(g,P.pos.x,P.pos.z,k,u);g.rotate(-yaw);dots(g,k,u,yaw,P.pos.x,P.pos.z,w/2-u*.75);
   g.restore();arrow(g,u*.5);const nx=Math.sin(yaw)*(w/2-u*.62),ny=-Math.cos(yaw)*(w/2-u*.62);g.beginPath();g.arc(nx,ny,u*.52,0,7);g.fillStyle=C.ink;g.fill();g.fillStyle=C.paper;g.font=`700 ${u*.72}px ${getFont()}`;g.textAlign='center';g.textBaseline='middle';g.fillText('N',nx,ny+u*.04)}
  let font='';const getFont=()=>font||(font=getComputedStyle(root).fontFamily);
+ const tint=MAP.city?territoryPaint(survey):null;
  function drawBig(u){
   const {g,s,w,h:hh}=big,P=ctx.player;
   if(index){
@@ -245,6 +247,7 @@ export async function createMap(ctx,root){
   const VIEW=center?{x:center.x,z:center.z,w:258,h:235}:sheet.view;
   const k=(MAP.city?Math.min:Math.max)(w/VIEW.w,hh/VIEW.h);
   g.setTransform(s,0,0,s,w/2*s,hh/2*s);g.fillStyle='#2a211c';g.fillRect(-w,-hh,w*2,hh*2);background(g,sheet,VIEW.x,VIEW.z,k,Math.max(w,hh)/(2*k));
+  if(index&&tint)tint(g,index.report,VIEW,k,u,!!center);
   if(control){
    controlLayer(g,index.report,w,hh,k,VIEW,u,getFont());
   }else{
