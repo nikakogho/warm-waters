@@ -73,13 +73,13 @@ function panel(group,map,x,y,z,w,h,rot=0){
 // Single illuminated bilingual fascia, projected onto the street canopy.
 export function doorSign(scene,door,y,station){
  const t=paint(1024,96,(c,w,h)=>{
-  c.fillStyle='#102d37';c.fillRect(0,0,w,h);
+  c.fillStyle=station.id==='stairs'?'#11454b':'#703020';c.fillRect(0,0,w,h);
   c.fillStyle='#e34132';c.fillRect(0,h-5,w,5);
   c.beginPath();c.arc(64,46,40,0,Math.PI*2);c.fill();
   c.fillStyle='#fff6df';c.textAlign='center';c.font='900 64px "Warm Sans", sans-serif';c.fillText('M',64,69);
   c.font='700 44px "Warm Sans", sans-serif';c.fillText(station.ka,340,60,431);
   c.font='600 34px "Warm Sans", sans-serif';c.fillText(station.en.toUpperCase(),754,59,344);
-  c.fillStyle='#ffd188';c.fillText('01',963,59);
+  c.fillStyle='#ffd188';c.fillText('M1',963,59);
  });
  const m=panel(scene,t,door.x+1.94*Math.sin(door.yaw),y+3.735,door.z+1.94*Math.cos(door.yaw),9.82,.86,door.yaw);
  m.name='Metro entrance '+station.en
@@ -124,6 +124,7 @@ function station(group,s,shared){
  for(const z of [9.39,-2.36]){
   for(let i=0;i<4;i++)b(0,3.61+i*.12,z,42,.062,.16,0x382f29);
   b(0,.37,z,42,.74,.19,accent);b(0,3.24,z,42,.21,.19,accent);
+  b(0,3.85,z,42,.78,.10,accent);
   for(let i=-20;i<=20;i++){
    b(i,1.94,z,.985,2.32,.12,[0xb5aa9a,0x9b948a,0xb7a899,0xada394][(i+20)%4]);
    b(i,.81,z,.96,.06,.18,0xe2ae68);
@@ -143,7 +144,7 @@ function station(group,s,shared){
   }
  }
  for(let x=-21;x<=21;x+=6){
-  b(x,2.08,6.86,.65,4.16,.65,0xbaab91);
+  b(x,2.08,6.86,.65,4.16,.65,teal?0xc9beaa:0xb18069);
   for(const [y,w,h,c] of [[.23,.92,.46,0x514843],[.52,.81,.13,accent],[3.58,.75,.17,accent],[3.76,.9,.16,0xe8b663],[3.93,1.13,.18,0xcab99b]])b(x,y,6.86,w,h,w,c);
   for(const j of [-1,1])b(x+j*1.33,4.64,6.86,3.2,.44,.79,0xb5a793,j*.44);
   b(x,5.2,3.5,.24,.41,12,0xc1ac91);

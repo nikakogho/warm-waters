@@ -28,10 +28,22 @@ export function buildStations(B,C,u){
  for(const [i,s] of portals.entries()){
   const {x,z,yaw}=s,y=u.ground(x,z);
   stationShell(C,s,i,y);
+  // Cover the gap between the surveyed walkway and the entrance. Follow
+  // the grade locally without generating a second collision floor.
+  const apron=(a,b)=>{
+   const [u0,v0]=pointAt(s,b,a);
+   return [u0,u.ground(u0,v0)+.026,v0]
+  };
+  for(let j=-7;j<7;j++)for(let k=-2;k<3;k++){
+   B.quad(apron(j,k+1),apron(j+1,k+1),apron(j+1,k),apron(j,k),L.pavers,
+    j===-7||j===6||k===2?0xa4907b:0xe9dabe)
+  }
   B.at(x,y,z,yaw,()=>{
    if(i){
     B.cyl(0,-2.5,-8.5,8,11,48,L.ashlar,stone);
-    B.cyl(0,8.48,-8.5,8.35,.28,48,L.ashlar,cream);
+    // Close the lower face of the cantilever where a plain cylinder
+    // would leave the sky visible from the pavement.
+    B.lathe(0,8.48,-8.5,[[7.92,-.12],[8.35,0],[8.35,0],[8.35,.28],[8.35,.28],[0,.28]],48,L.ashlar,cream);
     B.cyl(0,8.76,-8.5,8.18,.16,48,L.tin,iron);
     B.cyl(0,8.91,-8.5,6.2,.72,48,L.tin,0x576661,{r1:3});
     for(let j=0;j<48;j++)B.at(0,0,-8.5,j*Math.PI/24,()=>{
