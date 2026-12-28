@@ -13,7 +13,7 @@ function display(){
  const root=globalThis.document?.getElementById('ui');
  if(!root)return ()=>{};
  const panel=document.createElement('aside');
- panel.style.cssText='position:absolute;right:2.5%;top:24vh;pointer-events:none;padding:8px 12px;color:#ffdcab;background:#18191ce6;border-left:3px solid #d58548;letter-spacing:.04em;font:600 clamp(12px,1vw,18px) system-ui';
+ panel.style.cssText='position:absolute;right:1.6rem;top:2vh;max-width:21%;pointer-events:none;padding:8px 12px;color:#ffdcab;background:#18191ce6;border-left:3px solid #d58548;letter-spacing:.04em;font:600 clamp(12px,1vw,18px) system-ui';
  panel.hidden=true;root.append(panel);
  let previous='';
  return (level,mode)=>{
@@ -41,6 +41,7 @@ export function installOccupation(g){
    tracked=g.vehicles.mine.id;plateTime=120
   }
  }
+ bus.on('state',({state})=>{if(state!=='playing')show(0)});
  bus.on('ai:sighting',({target})=>{
   if(!Array.isArray(target))return;
   file(eye.fromArray(target),time-seen>3?18:4,true);seen=time
