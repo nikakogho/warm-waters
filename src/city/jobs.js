@@ -51,7 +51,7 @@ export function installJobs(g){
    g.weapons.addAmmo();p.medkits=Math.min(p.maxMedkits,p.medkits+1);
    g.ui.toast('Roll call complete  ·  Cache opened'+(fitted?'  ·  Extended '+fitted.toUpperCase()+' magazine':''),'good');
   }else if(bits===7){
-   say('Tako','Papa, I can hear the kitchens again. I�ll read out the missing names from the hill.');
+   say('Tako','Papa, I can hear the kitchens again. I’ll read out the missing names from the hill.');
   }else say('Otar',i===1?'Rustaveli answers. Try the box by the park.':'Vera answers. The avenue is still quiet.');
   g.bus.emit('city:relay',{station:i,complete:bits===15});
   saveDelay=.3;

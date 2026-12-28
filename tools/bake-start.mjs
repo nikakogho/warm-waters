@@ -1,4 +1,4 @@
-// node tools/bake-start.mjs baths stairs winter cups vera rustaveli mast [--verify]
+// node tools/bake-start.mjs baths stairs winter cups vera rustaveli mast city [--verify]
 // --verify re-opens the page for an exact comparison of nav heights, node ids and adjacency.
 // --nav-only preserves existing materials. Use it when the level geometry changed.
 // --check loads existing bakes without changing anything. Works in a temporary game profile.
@@ -11,8 +11,9 @@ const args=process.argv.slice(2),maps=args.filter(s=>!s.startsWith('--'));
 const verify=args.includes('--verify'),check=args.includes('--check');
 if(!maps.length)maps.push('baths','stairs','winter','cups','vera','rustaveli','mast');
 if(!check)fs.mkdirSync(dst,{recursive:true});
+const query=(id,what)=>'?hold=1&mission='+(id==='city'?'baths&city=1':encodeURIComponent(id))+'&bake='+what;
 const visit=async(p,id,what)=>{
- const url='app://game/index.html?hold=1&mission='+encodeURIComponent(id)+'&bake='+what;
+ const url='app://game/index.html'+query(id,what);
  if(p.url()!==url)await p.goto(url);
  await p.waitForFunction(()=>window.__game?.ready,null,{polling:150,timeout:200000});
  const ms=Math.round(await p.evaluate(()=>performance.now()));
@@ -20,7 +21,7 @@ const visit=async(p,id,what)=>{
   const g=window.__game,{timings,output,hashParts}=await import('/src/core/baked.js');
   const {packNav}=await import('/src/core/nav-bake.js');
   const navHash=await hashParts(packNav(g.nav),g.nav.nodes.filter(n=>n.link).map(n=>[n.x,n.z]));
-  return {id:g.mission.id,errors:g.errors,nodes:g.nav.nodes.length,navHash,timings,keys:Object.keys(output)};
+  return {id:g.world.MAP?.city?"city":g.mission.id,errors:g.errors,nodes:g.nav.nodes.length,navHash,timings,keys:Object.keys(output)};
  });
  if(info.errors.length||info.id!==id||!info.nodes)throw Error(JSON.stringify(info));
  const {timings:{nav,tiles,sfx}}=info;
@@ -48,7 +49,7 @@ const visit=async(p,id,what)=>{
 };
 let tilesDone=args.includes('--nav-only');
 const mode=id=>check?'':(id==='winter'||tilesDone?'nav':'navtiles');
-const {app,p,close}=await open({page:'?hold=1&mission='+encodeURIComponent(maps[0])+'&bake='+mode(maps[0]),tag:'bake',args:['--mute-audio','--ww-hidden']});
+const {app,p,close}=await open({page:query(maps[0],mode(maps[0])),tag:'bake',args:['--mute-audio','--ww-hidden']});
 try{
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].hide());
  p.on('console',m=>{if(m.type()==='error'||/cache ignored/.test(m.text()))console.log(m.text().slice(0,260))});

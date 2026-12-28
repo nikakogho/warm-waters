@@ -18,7 +18,7 @@ try{
   for(const i of [0,1]){
    const destination=m.stops[1-i];
    P.yaw=Math.PI/2;step(.35);
-   check(P.promptText?.includes(destination.en),'station prompt missing');
+   check(P.promptText?.toLowerCase().includes(destination.en.toLowerCase()),'station prompt missing');
    I.set('interact',true);step(.8);I.clear();step(6.2);
    check(m.phase==='wait','platform');
    const time=g.time;

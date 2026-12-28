@@ -182,7 +182,7 @@ export function installLife(g){
   burst=(burst+1)%4;fire=burst?.14:1.55
  }
  place();
- return {update,snapshot:()=>({cameraOff,turretOff,alert,distance,phases:walkers.map(w=>w.phase)}),
+ return {update,get alerted(){return alert>0},snapshot:()=>({cameraOff,turretOff,alert,distance,phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
    cameraOff=s.cameraOff===true;turretOff=s.turretOff===true;led();

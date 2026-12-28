@@ -33,7 +33,7 @@ export function installCity(g){
   for(const id of prior.cut)w.setAlarmDisabled(id);
  }
  function save(){
-  if(!started||!cp.quiet(true))return false;
+  if(!started||life.alerted||!cp.quiet(true))return false;
   try{
    const checkpoint=cp.snapshot('district transfer');
    if(!cp.valid(checkpoint))return false;
@@ -57,7 +57,7 @@ export function installCity(g){
   if(s&&!resume)g.ui.toast?.('Campaign save unavailable. Restarting chapter.','warn')
  }
  function beginStairs(){
-  if(g.mission.id!=='baths'||!g.story.roaming||dist(meetup)>6||p.mode!=='walk'||!p.grounded||g.ai.alert!=='calm')return false;
+  if(g.mission.id!=='baths'||!g.story.roaming||dist(meetup)>6||p.mode!=='walk'||!p.grounded||life.alerted||g.ai.alert!=='calm')return false;
   const s=cp.snapshot('district transfer'),pos=p.pos.clone();
   prior={freed:s.story.freed,cut:s.alarmsCut};
   g.startMission(g.difficultyId,{mission:'stairs',skipIntro:true});
@@ -72,7 +72,7 @@ export function installCity(g){
  }
  function target(){
   if(!g.story.roaming)return null;
-  if(g.mission.id==='baths')return dist(meetup)<=6?{...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':g.ai.alert!=='calm'?'Lose your pursuers':'[E]  Meet the resistance · The Stairs'}:meetup;
+  if(g.mission.id==='baths')return dist(meetup)<=6?{...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':life.alerted||g.ai.alert!=='calm'?'Lose your pursuers':'[E]  Meet the resistance · The Stairs'}:meetup;
   return jobs.target()
  }
  function update(dt){
@@ -85,7 +85,7 @@ export function installCity(g){
   if((countdown-=dt)<=0&&!save())countdown=pending?1:5
  }
  g.city={jobs,life,start,complete,beginStairs,save,update,target};
- g.canTravel=()=>cp.quiet(true);
+ g.canTravel=()=>!life.alerted&&cp.quiet(true);
  g.bus.on('checkpoint',()=>{pending=true;countdown=.05});
  g.bus.on('state',({state})=>{if(state==='paused')save()});
  addEventListener('pagehide',()=>{if(!g.city.reloading)save()})
