@@ -59,3 +59,18 @@ test('street detail streams with bounded cost and collision stays off the road',
  assert.ok(bytes<12e6&&stream<8e6&&collisions<25000);
  assert.ok([...B.b.keys()].every(k=>k.includes('|1|')))
 });
+test('street ornaments stay behind the walk strip and share the existing materials',()=>{
+ const B=new Batch(),C=new Colliders(),scene=new T.Scene(),m=new T.MeshBasicMaterial();
+ buildFrontage({},B,C,{opaque:m,cutout:m,farWall:m},scene,data,{ground:roadHeight});
+ const layers=new Set();
+ for(const [key,b] of B.b){
+  assert.match(key,/^(opaque|cutout)\|1\|/);
+  for(let i=0;i<b.v;i++){
+   const x=b.p[3*i],y=b.p[3*i+1],z=b.p[3*i+2];
+   assert.ok(Number.isFinite(y)&&geo.distance(x,z)>12.9,'ornament over the street at '+[x,y,z]);
+   assert.ok(Number.isFinite(b.u[i*2])&&Number.isFinite(b.u[i*2+1]));
+   layers.add(b.f[i*4])
+  }
+ }
+ for(const k of ['glass','signs','fret','lattice','door','shutter','cloth'])assert.ok(layers.has(L[k]),k);
+});

@@ -1,3 +1,4 @@
+import {trim} from './frontage-trim.js';
 // Real footprint shells on the geographic city routes. OSM coordinates are
 // already clipped around the kerbs and authored landmarks by tools/geo/frontage.py.
 import {buildings,reserves} from '../world/frontage-data.js';
@@ -7,37 +8,6 @@ import {rng} from '../world/geo.js';
 import {L} from '../world/textures.js';
 
 const paint=[0xe1c099,0xe3cca9,0xf2dfbf,0xbfc5ba,0xc5d4db,0xd2af9c,0xcac2ae,0xd8ad80];
-const fascia=[0x315a60,0x872f2f,0x405e44,0x384964,0x994329,0x865b39];
-const stone=0xe2d0ac;
-
-// Front detail goes into the existing 44 m detail cells. Windows, shutters
-// and glazing on the always-visible walls use the game's facade shader.
-function trim(B,w,n,bays,seed,shops,h){
- const bay=w/bays,k=fascia[seed%fascia.length],a=w*.5;
- B.box(0,3.07,.09,w,.19,.32,L.ashlar,stone);
- B.box(0,h-.2,.11,w,.23,.46,L.plaster,stone);
- const door=(Math.floor(bays*.5)+.5)*bay-a;
- B.box(door,.02,.1,Math.min(1.55,bay*.83),2.47,.18,L.door,0x6a5540,{uvw:true});
- B.box(door,2.49,.16,Math.min(1.91,bay*.9),.13,.48,L.ashlar,stone);
- if(shops){
-  // Sloping cloth canopy and valance at pedestrian scale.
-  for(let i=0;i<bays;i+=2){
-   const l=i*bay-a+.14,r=Math.min(a,bay*(i+2)-a)-.14;
-   B.quad([l,2.45,1.06],[r,2.45,1.06],[r,2.95,.05],[l,2.95,.05],L.cloth,k);
-   B.quad([l,2.25,1.06],[r,2.25,1.06],[r,2.45,1.06],[l,2.45,1.06],L.cloth,k);
-   B.quad([l,2.25,1.065],[r,2.25,1.065],[r,2.30,1.065],[l,2.30,1.065],L.cloth,stone)
-  }
- }else if(n>1&&seed%3){
-  const center=door,l=Math.min(bay*.47,1.42);
-  B.box(center,3.16,.58,l*2,.17,1.22,L.woodTrim,k);
-  for(const y of [3.52,4.05])B.box(center,y,1.12,l*2,.07,.065,L.woodTrim,k);
-  for(let i=-3;i<=3;i++)B.box(center+i*l/3,3.31,1.12,.05,.75,.05,L.woodTrim,k);
-  for(const s of [-1,1])B.box(center+l*s,4.05,.58,.06,.07,1.11,L.woodTrim,k)
- }
- if(n>1&&seed%4===0)for(const s of [-1,1]){
-  B.box(s*(a-.2),.02,.08,.32,h-.26,.15,L.ashlar,stone)
- }
-}
 
 function avenue(B,C,geo,height){
  // Rows follow the actual avenue. Skip junctions, adjacent streets,
@@ -111,7 +81,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     });
     if(street){
      fronts++;
-     B.with(1,()=>B.at(mx,floor,mz,-Math.atan2(dz,dx),()=>trim(B,w,floors,bays,seed+i,flags&1,h)))
+     B.with(1,()=>B.at(mx,floor,mz,-Math.atan2(dz,dx),()=>trim(B,w,floors,bays,seed+i,flags&1,h,style,seed%255)))
     }
    }
   }
