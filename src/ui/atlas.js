@@ -1,4 +1,4 @@
-// Reference only. The campaign street index uses compressed play coordinates.
+// Shared geographic paper for the full-scale route and both reference views.
 // For projection, see tools/geo/atlas.py. Keep the game off the network.
 let paper;
 const width=3900,height=3400;
@@ -19,11 +19,17 @@ export const landmarks=[
 export function atlasPoint(lat,lon){
  return [3000+(lon-44.81085)*111320*Math.cos(41.68815*Math.PI/180),2800-(lat-41.68815)*110950]
 }
-export function drawAtlas(g,w,h,zoom=-1){
+export function atlasImage(){
  if(!paper){
   paper=new Image();
   paper.src=new URL('./tbilisi-atlas.png',import.meta.url).href
  }
+ return paper
+}
+// The metre frame is shared with the road survey. Use the same bitmap for
+// every scale. A full-size 2.5 px/m texture here would exceed 300 MiB.
+export function drawAtlas(g,w,h,zoom=-1){
+ atlasImage();
  g.save();
  g.fillStyle='#282a26';g.fillRect(0,0,w,h);
  const scale=Math.min(w/width,h/height);

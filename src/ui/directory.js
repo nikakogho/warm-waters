@@ -6,6 +6,10 @@ import {h} from './dom.js';
 export function destinations(g){
  const city=g.city,out=[];
  if(!city)return out;
+ const survey=g.world?.uptown?.survey;
+ if(survey)out.push(...(city.surveyStops||[]).map(({x,z,label},i)=>({
+  x,z,label,kind:'Route',mark:String(i+1),color:'#9ae9d7'
+ })));
  const add=(kind,mark,color,points)=>{
   for(const p of points||[])if(Number.isFinite(p.x)&&Number.isFinite(p.z))
    out.push({...p,kind,mark,color})
@@ -15,24 +19,30 @@ export function destinations(g){
   add('Story','★','#ffcb68',[city.meetup]);
  const task=city.activities?.target?.();
  if(task)add('Current request','!','#6bd7e6',[task]);
- if(g.story.roaming&&g.mission.id==='stairs'){
+ if(!survey&&g.story.roaming&&g.mission.id==='stairs'){
   const side=city.jobs.target()||city.home.target();
   if(side)add('Resistance','R','#ffcb68',[side])
  }
  add('Service','₾','#9adab1',city.shops?.locations);
  add('Notice board','!','#6bd7e6',city.activities?.locations);
+ if(survey)return out;
  add('Funicular','F','#f7c7ae',city.funicular?.locations);
  add('Metro','M','#f38b7c',g.metro?.stops?.map(s=>({x:s.pos.x,z:s.pos.z,label:s.en})));
  return out
 }
 
 export function directory(g,board){
+ const survey=g.world?.uptown?.survey;
  let index=0,points=[],last='',focus=0,atlas=false;
  const title=h('strong',{},'Street index'),list=h('div'),tip=h('small',{},'↑ ↓  Browse   ·   Enter  Pin');
  const pane=h('aside',{class:'street-index'},title,list,tip);
  const legend=h('small',{class:'map-key'},'₾  Shops    !  Jobs    F  Funicular\n⛔  Military closure');
  const help=h('small',{class:'map-tools'},'K   Zoom   ·   J   Geography');
  const note=h('aside',{class:'street-index map-note'},h('strong',{},'Tbilisi'),h('p',{},'Real street locations and distances. The campaign shortens the route between districts.'),h('small',{},'J   Return to street map'));
+ if(survey){
+  legend.textContent='Teal   Open roads\nGold   Pinned route\n\u20be  Shops     !  Jobs\nK   See nearby markers';
+  note.querySelector('p').textContent='Inspect the wider city. Return to the street map for the open roads and your current position.'
+ }
  let region=-1;
  const regionTitle=h('strong'),distanceLabel=h('p');
  note.insertBefore(regionTitle,note.lastChild);note.insertBefore(distanceLabel,note.lastChild);
@@ -89,13 +99,16 @@ export function directory(g,board){
   e.preventDefault();e.stopImmediatePropagation();
   if(e.code==='ArrowUp'||e.code==='ArrowDown')index=(index+points.length+(e.code==='ArrowUp'?-1:1))%points.length;
   else if(!e.repeat){
-   if(e.code==='Backspace')g.city.pin=null;
+   if(e.code==='Backspace'){g.city.pin=null;g.city.footpath=null}
    else{
     const {x,z,label}=points[index];g.city.pin={x,z,label};
     // Compute only on request. This is a walking suggestion from the
     // current location, not an auto-steering or combat path.
-    const dest=new g.THREE.Vector3(x,g.world.groundAt(x,z),z);
-    g.city.footpath=g.nav.path(g.player.pos,dest,{maxNodes:180000,weight:1.4});
+    if(survey)g.city.footpath=routeToStop(g,g.city.pin);
+    else{
+     const dest=new g.THREE.Vector3(x,g.world.groundAt(x,z),z);
+     g.city.footpath=g.nav.path(g.player.pos,dest,{maxNodes:180000,weight:1.4})
+    }
     g.ui.toast('Pinned · '+label,'good')
    }
   }
@@ -104,4 +117,47 @@ export function directory(g,board){
  return {draw,get region(){return region},get atlas(){return atlas},get focus(){return focus},
   reset(){region=-1;focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
   get selected(){return points[index]}}
+}
+
+// Follow the actual street centre lines, including the branch at Freedom
+// Square. No graph search through kilometres of individual nav cells.
+export function surveyRoute(roads,from,to){
+ const closest=(p,lines)=>{
+  let hit=null;
+  for(const line of lines)for(let i=1;i<line.length;i++){
+   const [ax,az]=line[i-1],dx=line[i][0]-ax,dz=line[i][1]-az;
+   const t=Math.max(0,Math.min(1,((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz||1)));
+   const x=ax+t*dx,z=az+t*dz,d=(x-p.x)**2+(z-p.z)**2;
+   if(!hit||d<hit.d)hit={line,n:i-1+t,x,z,d}
+  }
+  return hit
+ };
+ const onLine=(a,b)=>{
+  if(a.n>b.n)return onLine(b,a).reverse();
+  const out=[{x:a.x,z:a.z}];
+  for(let i=Math.floor(a.n)+1;i<b.n;i++){
+   const [x,z]=a.line[i];out.push({x,z})
+  }
+  out.push({x:b.x,z:b.z});return out
+ };
+ const a=closest(from,roads),b=closest(to,roads);
+ if(!a||!b)return [];
+ if(a.line===b.line)return onLine(a,b);
+ // The spur's first point sits on the main line. Project it rather than
+ // relying on any particular vertex surviving the road builder's smoothing.
+ const [x,z]=roads[1][0],junction={x,z};
+ return [...onLine(a,closest(junction,[a.line])),...onLine(closest(junction,[b.line]),b)]
+}
+
+// The original districts south of the seam still use the layered walking
+// graph. A northern pin can combine a short walk with a long road trip.
+function routeToStop(g,goal){
+ const roads=g.world.uptown.roads,[x,z]=roads[0][0],start=g.player.pos;
+ const point=q=>new g.THREE.Vector3(q.x,g.world.groundAt(q.x,q.z),q.z);
+ const path=(a,b)=>g.nav?.path(a,b,{maxNodes:180000,weight:1.4})||[];
+ if(start.z>=z&&goal.z>=z)return path(start,point(goal));
+ if(start.z<z&&goal.z<z)return surveyRoute(roads,start,goal);
+ const seam=point({x,z});
+ return start.z>=z?[...path(start,seam),...surveyRoute(roads,seam,goal)]
+                  :[...surveyRoute(roads,start,seam),...path(seam,point(goal))]
 }
