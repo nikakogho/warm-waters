@@ -235,3 +235,10 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .route::before{content:'';position:absolute;inset:0 auto 0 1.1rem;width:.2rem;background:var(--tile-c)}
 .route:first-child::before{top:50%}
 .route:last-child::before{bottom:50%}
+/* Keep the pause and campaign actions accessible on low-height windows. */
+.facade .items.scroll{flex:0 1 auto;min-height:6rem;padding:.4rem;margin:.9rem -.4rem 0!important}
+.items .item.replay{border-top:1px solid #594c40;margin-top:.35rem;padding-top:.55rem}
+[data-name=menu] .items .primary{border-left:.24rem solid var(--turq);background:#1c2926}
+[data-name=menu] .items .primary .en small{color:var(--turq)}
+[data-name=menu] .items .primary:is(:hover,:focus-visible) .en small{color:var(--paper)}
+.facade .items.scroll+.domes{flex:1 1 0;max-height:11rem;overflow:hidden}
