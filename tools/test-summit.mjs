@@ -22,12 +22,18 @@ try{
    check(P.promptText?.includes('funicular'),'tourist prompt');shot('ticket');
    hold();wait(1);shot('low');wait(11);shot('view');
    P.yaw+=Math.PI;P.pitch=.37;wait(.25);shot('climb');
-   wait(14);shot('high');P.pitch=-.18;P.yaw-=Math.PI;wait(.12);shot('park');check(F.active&&P.pos.y>320,'arrival');
+   wait(14);shot('high');P.pitch=-.18;wait(.12);shot('park');check(F.active&&P.pos.y>320,'arrival');
    I.tap('interact');wait(14);shot('return');wait(14);
    check(!F.active&&start.distanceTo(P.pos)<.5&&P._.move.rescues.length===rescues,'return');
    c.chapters.restore({done:['winter','cups','vera','rustaveli']});wait(.35);
    check(P.promptText?.includes('ride to mtatsminda'),'tower prompt');
    hold();wait(1);I.tap('jump');wait(.45);check(F.active&&P.pos.y>320,'skip');
+   check(P.mode==='walk','walk mode');
+   I.set('forward',true);
+   for(let i=0;i<150&&P.pos.x> -2075;i++)wait(.1);
+   I.clear();wait(.35);shot('gate');
+   check(P.pos.x< -2074&&P.grounded&&P._.move.rescues.length===rescues,'gate walk');
+   P.yaw+=Math.PI;wait(.25);shot('outlook');P.yaw-=Math.PI;
    return {pics,errors:g.errors}
   }catch(e){return {pics,error:e.stack,errors:g.errors}}
   finally{g.render=render}

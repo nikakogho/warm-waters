@@ -2,11 +2,8 @@ import * as T from 'three';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
 
-// Lower station is behind the existing arcade. The upper platform is a
-// scenic approximation on the park ridge, east of the transmission mast.
-// Local +Z runs uphill. Keep this scenery out of the navigation bake.
-export const line={x:-1615,y:105,z:-798,dx:-425,dy:229,dz:53};
-const run=Math.hypot(line.dx,line.dz),yaw=Math.atan2(line.dx,line.dz);
+import {line,run,yaw,parkPoint,localPark,parkVisuals} from './summit-park.js';
+export {line};
 const slope=line.dy/run;
 export function travel(t){
  // Trapezoidal speed profile with four seconds of acceleration and braking.
@@ -63,6 +60,7 @@ function track(g,car,bogies){
    B.box(s*4.95,y+3.34,center,.44,.1,span*.55,L.glass,0xffdb88,{em:1})
   }
  }
+ B.at(0,line.dy,run,0,parkVisuals);
  for(const m of B.build(null,g.world.materials,{shadow:false}))root.add(m);
  const cars=[car(g,-1,true),car(g,1,true)];
  bogies(g,cars,slope,1.16);
@@ -124,16 +122,28 @@ export function installSummit(g,{car,bogies,runningGear}){
    if(t<1)return;
    r.sound?.stop();r.sound=null;
    if(r.down)return leave(false);
-   g.bus.emit('funicular:arrive',{station:1})
+   curtain();
+   p.teleport(parkPoint(0,7,.05),yaw+Math.PI);p.pitch=-.1;
+   g.bus.emit('funicular:arrive',{station:1});
+   g.ui.toast(r.continueTrip?'Walk to the tower gate':'Summit gardens · Return to the station to descend','good');
+   return
   }
-  const ready=!!r.continueTrip;
-  g.ui.prompt(ready?'[E] Start tower operation     [R] Ride back':'Mtatsminda · Tower access restricted    [E] Ride back');
-  if(ready&&g.input.pressed('interact')){
+  const [x,z]=localPark(p.pos);
+  if(Math.abs(x)>18.5||z<3.5||z>42.5||p.pos.y<line.y+line.dy-1){
+   p.teleport(parkPoint(0,7,.05),yaw+Math.PI);return
+  }
+  const gate=Math.abs(x)<4&&z>34,station=Math.abs(x)<6&&z<9;
+  g.ui.prompt(gate?r.continueTrip?'[E] Start tower operation':'Tower access restricted':
+    station?'[E] Ride down to the city':null);
+  if(!g.input.pressed('interact')||!p.grounded||p.handsBusy||p.mode!=='walk')return;
+  if(gate&&r.continueTrip){
    if(g.recorder?.busy){g.ui.toast('Stop recording before leaving the city','warn');return}
    return leave(true)
   }
-  if(g.input.pressed('reload')||!ready&&g.input.pressed('interact')){
-   r.down=true;r.t=0;r.sound=runningGear(g.audio?.mixer,run)
+  if(station&&p._.move.setCrouch(false)){
+   curtain();p.mode='scene';p.vel.set(0,0,0);p.sprinting=false;p.grounded=false;p.speed=0;
+   p.yaw=yaw;p.pitch=-.175;
+   r.down=true;r.t=0;r.sound=runningGear(g.audio?.mixer,run);place(1)
   }
  }
  g.bus.on('reset',()=>{if(ride)clear()});

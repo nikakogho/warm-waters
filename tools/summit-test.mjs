@@ -1,3 +1,7 @@
+import {summitPark,parkPoint} from '../src/city/summit-park.js';
+import {Colliders} from '../src/world/batch.js';
+import {Physics} from '../src/core/physics.js';
+import {Vector3} from 'three';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {line,travel,carriageAt} from '../src/city/summit.js';
@@ -49,9 +53,25 @@ test('locked station builds nothing, scenic return reuses the cars, departure sa
  });
  console.log({draws,bytes});
  f.update(27);
- assert.ok(player.pos.distanceTo(carriageAt(1,-1))<1);
- button='reload';f.update(.1);button='jump';f.update(2);
+ assert.ok(player.pos.distanceTo(parkPoint(0,7,.05))<.01);player.grounded=true;
+ button='interact';f.update(.1);button='jump';f.update(2);
  assert.equal(left,0);assert.deepEqual(start,player.pos);assert.equal(root.visible,false);
  f.board(depart);assert.equal(root.visible,true);assert.equal(scene.children.length,1);
- f.update(2);button='interact';f.update(.1);assert.equal(left,1)
+ f.update(2);player.pos.copy(parkPoint(0,35));player.grounded=true;
+ button='interact';f.update(.1);assert.equal(left,1)
+});
+
+test('walkable terrace has a clear route and protected edges',()=>{
+ const C=new Colliders(),u={ground:()=>null},ph=new Physics();
+ summitPark(C,u);ph.build(C.build());
+ for(let z=5;z<=37;z+=.4)for(const x of [-4,-1,0,1,4]){
+  const p=parkPoint(x,z,.05);
+  assert.equal(u.ground(p.x,p.z),334);
+  assert.ok(ph.raycast(p,new Vector3(0,-1,0),.2));
+  assert.equal(!!ph.depenetrate(p,.35,1.85).wall,false)
+ }
+ for(let i=0;i<64;i++){
+  const p=parkPoint(0,23,2),d=new Vector3(Math.cos(i),0,Math.sin(i));
+  assert.ok(ph.raycast(p,d,30))
+ }
 });
