@@ -107,3 +107,21 @@ test('Across two minutes at each zebra crossing, no passing traffic intersects a
  }
  assert.ok(passages>=marked.length)
 });
+test('Distant aim must point towards the pair through clear sight',()=>{
+ const {run,w,g}=scenario();
+ g.player.pos.x=18;g.player.yaw=-Math.PI/2;
+ g.weapons={holstered:false,aiming:true};
+ g.player.eye=()=>g.player.pos.clone().add(new Vector3(0,1.6,0));
+ g.physics={lineOfSight:()=>true};
+ run(.5);assert.equal(w.fear,0);
+ g.player.yaw=Math.PI/2;g.physics.lineOfSight=()=>false;
+ run(.5);assert.equal(w.fear,0);
+ g.physics.lineOfSight=()=>true;
+ run(.5);assert.ok(w.fear>0)
+});
+test('Rain shortens the social stop and increases walking pace',()=>{
+ const {run,w,g}=scenario();
+ g.city.weather.rainfall=.95;
+ run(3);assert.equal(w.actors[0].pose,'idle');
+ run(1);assert.ok(w.actors[0].speed>1.4)
+});

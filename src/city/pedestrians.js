@@ -1,3 +1,4 @@
+import {Vector3} from 'three';
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const distanceAlong=w=>Math.min(w.phase,2*w.span-w.phase);
 const reverse=w=>{w.phase=2*w.span-w.phase};
@@ -16,8 +17,9 @@ export function outside(w,hour){
 export function streetCrowd(g,walkers){
  const {world,player:p,bus}=g,active=[],pool=[];
  let poll=0,count=0,nextGreeting=0;
+ const eye=new Vector3();
  for(const w of walkers){
-  w.actors=[];w.fear=0;w.wait=w.cross?2+w.seed%3:0;w.chatIn=2+w.seed%13;w.cool=0;
+  w.actors=[];w.fear=w.lookIn=0;w.wait=w.cross?2+w.seed%3:0;w.chatIn=2+w.seed%13;w.cool=0;
  }
  function release(w){
   if(w.cross){w.phase=distanceAlong(w)>w.span/2?w.span:0;w.wait=2}
@@ -113,9 +115,16 @@ export function streetCrowd(g,walkers){
   const d=distanceAlong(w),x=w.x+d*w.dx,z=w.z+d*w.dz;
   const px=p.pos.x-x,pz=p.pos.z-z,r=px*px+pz*pz;
   w.fear=Math.max(0,w.fear-dt);w.cool-=dt;
-  const armed=g.weapons?.holstered===false&&!g.weapons.hidden&&!p.binoculars&&p.mode==='walk';
-  if(armed&&r<(g.weapons.aiming?12:4)**2&&w.cool<=0){
-   scatter(w,px,pz,3.3);w.cool=4
+  const armed=g.weapons?.holstered===false&&!g.weapons.hidden&&!p.binoculars&&!p.hidden&&p.mode==='walk';
+  w.lookIn-=dt;
+  if(armed&&r<12**2&&w.lookIn<=0&&!w.fear){
+   // Only a weapon directed towards the walker gets a long-range reaction.
+   // A shop wall should hide it as effectively as a closed street corner.
+   w.lookIn=.26;
+   const aimed=g.weapons.aiming&&px*Math.sin(p.yaw)+pz*Math.cos(p.yaw)>.94*Math.sqrt(r);
+   if((aimed||r<4**2)&&g.physics.lineOfSight(eye.set(x,world.groundAt(x,z)+1.55,z),p.eye())){
+    scatter(w,px,pz,3.3);w.cool=4
+   }
   }
   let blocked=false;
   for(const {body:b} of g.vehicles.cars){
