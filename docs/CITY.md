@@ -10,7 +10,9 @@ Press **M** to pick Vera. Follow the road through Freedom Square and along Rusta
 
 ## Who controls the streets?
 
-Press **M** then **← →** for district reports. Use **↑ ↓** to return to the street index. Occupied streets have patrols and inspections. Contested means you have made progress. Check the report for the missing objective. The army cordons at Vake, Saburtalo and Avlabari mark places outside the playable area.
+Press **M** to see who controls each area. Red means occupied, amber means contested and teal means liberated. The shaded blocks show patrol jurisdiction. Only the marked roads and accessible streets are open to travel. You can also see your current district above the minimap.
+
+Use **← →** for district reports. Use **↑ ↓** to return to the street index. Occupied streets have patrols and inspections. Contested means you have made progress. Check the report for the missing objective. The army cordons at Vake, Saburtalo and Avlabari mark places outside the playable area.
 
 | To liberate | Complete | Roll Call |
 | --- | --- | --- |
@@ -22,6 +24,14 @@ Press **M** then **← →** for district reports. Use **↑ ↓** to return to 
 | Mtatsminda | One More Turn | Final relay |
 
 Liberated posts stop inspections and sending new local patrols. Guards can still be on their way out. Convoys and a pursuit from another street can still reach you.
+
+## Lose a pursuit
+
+In free roam after The Stairs, you can pass through an occupied district quietly. Once a soldier spots you doing something hostile, staying in sight can bring another pair of guards about every 25 seconds. Break sight for at least three seconds to interrupt the calls. Move away from the last place you were seen. The armoured carrier can watch the corner you just ducked behind. If you cross a boundary unseen, the old district stops sending teams. Troops already searching keep going, and a new sighting can start another pursuit. Contested districts have a limited response.
+
+## Resistance lifts
+
+In free roam, open **M**, select another liberated district with **← →** and press **Enter** twice to travel. You need to start in a liberated district too. Stand on foot, holster with **0**, finish any notice-board job and wait for the search to end. The lift leaves your vehicle behind. To enter occupied areas, use the streets or the physical Metro service.
 
 ## After dark in Full-scale streets
 
