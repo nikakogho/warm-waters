@@ -9,7 +9,7 @@ try{
   const sheet=document.createElement('canvas'),view=g.renderer.domElement,w=520,h=Math.round(w*view.height/view.width);
   sheet.width=w*2;sheet.height=h*5;
   const ctx=sheet.getContext('2d');
-  g.step(.6);if(!g.weapons.holstered)I.tap('holster');g.step(.5);
+  g.step(.6);g.step(.04);g.step(.04);if(!g.weapons.holstered)I.tap('holster');g.step(.5);
   for(const [i,s] of g.city.shops.locations.entries()){
    const nx=Math.sin(s.yaw),nz=Math.cos(s.yaw),x=s.x+nx*6.3,z=s.z+nz*6.3;
    const pos=()=>+((P.pos.x-s.x)*nx+(P.pos.z-s.z)*nz).toFixed(2);

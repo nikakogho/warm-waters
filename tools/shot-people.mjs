@@ -13,7 +13,10 @@ try {
   const canvas=document.createElement('canvas'),view=g.renderer.domElement,w=660,h=Math.round(w*view.height/view.width);
   canvas.width=w*2;canvas.height=h*2;const c=canvas.getContext('2d');
   g.step(.8);
+  // Prewarm spans two rendered frames. One long simulation step only draws once.
+  g.step(.04);g.step(.04);
   if(!g.weapons.holstered)g.input.tap('holster');g.step(.5);
+  if(!g.weapons.holstered)throw Error('Holster failed after weapon warm-up');
   g.city.weather.advance(11-g.city.weather.hour);
   const stage=(x,z,tx,tz)=>{
    g.player.teleport(new g.THREE.Vector3(x,g.world.groundAt(x,z)+.08,z),Math.atan2(x-tx,z-tz));
