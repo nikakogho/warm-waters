@@ -8,6 +8,11 @@ const DIFF=[
 const SKI_KEYS=[['Skis: on, off','V'],['Skis: pole, tuck','W'],['Skis: carve','A D'],['Skis: plough','S'],['Skis: hard stop','S with A or D'],['Skis: jump (hold: higher)','Space'],['In the air: tricks (hold)','Space again'],['Flip forwards, back','Space with W or S'],['Spin','Space with A or D'],['Grab','Space with a mouse button'],['Skis: skate','Left Shift with W']];
 const KEYS=[['Move','W A S D'],['Look','Mouse'],['Fire','Left mouse'],['Aim','Right mouse (hold)'],['Reload','R'],['Sprint','Left Shift'],['Crouch','C or Ctrl'],['Jump, climb','Space'],
  ['Interact','E'],['Carry a body (hold)','E'],['Take down, slash, fight for his rifle','F'],['Binoculars','B'],['Heal','H'],['Throw rock (hold to aim)','T'],['Grenade (hold to aim)','G'],['Place a trap (hold)','X'],['Set off mines','Z'],['Torch, where you carry one','L'],['Weapons','1 2 3 4 5'],['Next weapon','Q or wheel'],['Map','M'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
+const DISTRICTS={
+ baths:['Abanotubani','აბანოთუბანი'],
+ stairs:['Sololaki','სოლოლაკი'],
+ rustaveli:['Rustaveli','რუსთაველი']
+};
 const mmss=t=>{t=Math.max(0,Math.round(t||0));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
 export function createScreens(ctx,root,store,story){
  const el=h('div',{class:'screens'});root.append(el);
@@ -67,10 +72,32 @@ export function createScreens(ctx,root,store,story){
     h('h3',{},'Software and type'),h('p',{},'three.js and three-mesh-bvh, MIT License.',window.desktop?' Electron, MIT License.':'',' Noto Sans and Noto Sans Georgian by the Noto Project Authors, SIL Open Font License 1.1.'),
     h('h3',{},'Made here'),h('p',{},(credited.length?'Models, sound effects, score, lettering, tilework and all other textures':'All models, textures, sound effects, score, lettering and tilework')+' are generated in code. Written, built and tested by a team of Claude agents.'),
     h('p',{class:'thanks'},ka('გაიხარეთ'),' Thank you for playing.')),backBtn()))},
+  districts:()=>{
+   const stop=ctx.metro?.active?'Finish your Metro ride first.':ctx.recorder?.busy?'Stop recording and wait for the clip to save.':
+    !ctx.canTravel()?'Travel when the street is quiet and you are safely on foot.':'';
+   const status=h('p',{class:'route-status',role:'status'},stop||'Choose a district to travel.');
+   const routes=visible().filter(m=>DISTRICTS[m.id]).map(m=>{
+    const [name,ge]=DISTRICTS[m.id],here=m.id===ctx.mission.id,last=ctx.journal?.city?.[m.id];
+    const summary=last?`Last clear · ${last.freed?.length||0} freed · ${last.spared?.length||0} spared · ${last.seen?'Spotted':'Undetected'}`:'No completed run';
+    const go=()=>{
+     if(ctx.metro?.active||!ctx.travel(m.id,'street')){
+      status.textContent='Could not travel. Check that you are safe and have room to save.';return
+     }
+     click('ui_confirm');status.textContent='Loading '+name+'…';
+    };
+    return h('button',{class:'route',type:'button','data-district':m.id,'aria-current':here?'location':null,disabled:here||!!stop,onclick:go},
+     h('span',{class:'station'}),
+     h('span',{},h('b',{},name),ka(ge),h('span',{class:'chapter'},m.title),h('small',{},summary)),
+     h('strong',{},here?'You are here':stop?'':'Travel →'))
+   });
+   return h('div',{class:'screen left'},facade('wide',heading('Districts','უბნები'),
+    h('div',{class:'street-list scroll',tabindex:0},h('p',{},'Travelling saves your departure and loads the next district. Resume where you left on '+diffName(ctx.difficultyId)+' or start fresh if you have no departure on this difficulty.'),
+     h('nav',{'aria-label':'City districts'},routes),status),backBtn()))
+  },
   guide:()=>h('div',{class:'screen left'},facade('ledger',heading('Field guide','გზამკვლევი'),choice('Show tips in play','guide'),fieldGuide(),backBtn())),
   pause:()=>{const papers=ctx.story?.collected?.length||0;return h('div',{class:'screen left'},facade('',heading('Paused','პაუზა'),h('nav',{class:'items','aria-label':'Pause menu'},
-    btn('Resume','გაგრძელება',resume,'primary'),btn('Field guide','გზამკვლევი',()=>show('guide')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
-    ctx.recorder&&[btn(ctx.recorder.recording?'Stop recording':'Record game','F8',()=>ctx.recorder.toggle()),btn('Open recordings','ვიდეოები',()=>ctx.recorder.openFolder())],
+    btn('Resume','გაგრძელება',resume,'primary'),DISTRICTS[ctx.mission.id]&&ctx.travel&&btn('Districts','უბნები',()=>show('districts')),btn('Field guide','გზამკვლევი',()=>show('guide')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
+    ctx.recorder&&[btn(ctx.recorder.recording?'Stop recording':ctx.recorder.busy?'Saving…':'Record game','F8',()=>ctx.recorder.toggle()),btn('Open recordings','ვიდეოები',()=>ctx.recorder.openFolder())],
     confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),confirmBtn('Quit to menu','მენიუ','Quit? Press again',toMenu),quitBtn('Quit to desktop')),h('div',{class:'domes',html:domesArt()})),
     h('aside',{class:'orders'},h('h3',{},'Orders'),h('ul',{},(ctx.story?.objectives||[]).filter(o=>o.state!=='hidden').map(o=>h('li',{class:o.state+(o.optional?' opt':'')},o.text,o.optional&&h('small',{},'Optional'))))))},
   papers:()=>h('div',{class:'screen left'},facade('wide',heading('Papers found','საბუთები'),h('div',{class:'papers scroll',tabindex:0},(ctx.story?.collected||[]).map(n=>typeof n==='string'?D().notes?.find(x=>x.id===n):n).filter(Boolean).map(n=>paper(n))),backBtn())),
@@ -86,8 +113,8 @@ export function createScreens(ctx,root,store,story){
  const BASE=new Set(['loading','menu','pause','dead','complete']);
  function show(n){timers.forEach(clearInterval);timers=[];root.classList.toggle('menu-open',!!n&&n!=='loading');cur?.remove();cur=null;name=n;if(!n){el.classList.remove('on');document.activeElement?.blur?.();return}
   if(BASE.has(n)){base=n;picked=null}cur=S[n]();cur.dataset.name=n;el.classList.add('on');el.append(cur);
-  if(n!=='loading')(cur.querySelector('[data-focus]')||cur.querySelector('.primary')||cur.querySelector('button,input:not([type=radio]),input:checked'))?.focus({preventScroll:true})}
- ctx.bus.on('recording',()=>{if(name==='pause')show('pause')});
+  if(n!=='loading')(cur.querySelector('[data-focus]')||cur.querySelector('.primary')||cur.querySelector('button:not(:disabled),input:not([type=radio]),input:checked'))?.focus({preventScroll:true})}
+ ctx.bus.on('recording',()=>{if(name==='pause'||name==='districts')show(name)});
  // F11 or Esc may change full screen while the settings are open.
  addEventListener('resize',()=>{const i=cur?.querySelector(`[name=set-fullscreen][value=${store.fullscreen}]`);if(i)i.checked=true});
  // Menus own the keyboard while open: the game's input layer must not swallow Tab or Space.
@@ -97,6 +124,6 @@ export function createScreens(ctx,root,store,story){
   const d={ArrowDown:1,ArrowUp:-1,ArrowRight:1,ArrowLeft:-1}[e.code];
   if(!d||(range&&(e.target.type==='radio'||/Left|Right/.test(e.code))))return;
   if(e.target.classList.contains('scroll')&&/Up|Down/.test(e.code))return;
-  const f=[...cur.querySelectorAll('button,input:not([type=radio]),input[type=radio]:checked')].filter(x=>x.offsetParent);if(!f.length)return;e.preventDefault();const i=f.indexOf(document.activeElement);f[(i+d+f.length)%f.length].focus()},true);
+  const f=[...cur.querySelectorAll('button:not(:disabled),input:not([type=radio]),input[type=radio]:checked')].filter(x=>x.offsetParent);if(!f.length)return;e.preventDefault();const i=f.indexOf(document.activeElement);f[(i+d+f.length)%f.length].focus()},true);
  return{show,get name(){return name},progress(t,f){if(name!=='loading')return;if(t)cur.msg.textContent=t;if(f!=null)cur.bar.style.transform=`scaleX(${f})`}}}
 export const paper=n=>h('article',{class:'paper'},h('h3',{},n.title),n.author&&h('p',{class:'by'},n.author),String(n.body||'').split('\n').filter(Boolean).map(t=>h('p',{},t)),n.remark&&h('p',{class:'remark'},n.remark));

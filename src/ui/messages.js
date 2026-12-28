@@ -7,6 +7,7 @@ export function createMessages(ctx,root){
  root.append(bt,bb,subs,toasts,note,card,skip,black);
  const S=[],T=[];let cardT=0,noteT=0,lb=0,lbTo=0,f={v:0,from:0,to:0,t:1,d:0,done:null},skipT=0;
  const o={
+  get coversGuide(){return T.length>0||noteT>0},
   subtitle(speaker,line,seconds=3){if(!ctx.settings.subtitles||!line)return;
    for(let i=S.length;i--;)if(S[i].sp===speaker){S[i].e.remove();S.splice(i,1)}
    const e=h('p',{class:'sub '+(VOICE[speaker]||'')},speaker&&h('b',{},speaker),h('span',{},line));subs.append(e);S.push({e,t:seconds,sp:speaker});if(S.length>2)S.shift().e.remove()},
