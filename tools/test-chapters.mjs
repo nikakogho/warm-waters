@@ -1,5 +1,6 @@
 // Directed city handoff. Campaign progress and position are staged, E starts a
 // real chapter. Results mode is forced to check the return without solving it.
+import {mkdirSync,writeFileSync} from 'node:fs';
 import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
 const survey=process.argv.includes('--survey');
@@ -36,11 +37,23 @@ try{
     if(!ok)throw Error('Unreachable '+t.id+' '+P.promptText+' '+P.pos.toArray());
     steps.push({id:t.id,prompt:P.promptText})
    }
+   const box=g.scene.getObjectByName('Departure · winter');
+   if(!box?.visible)throw Error('Missing call box');
+   const c=document.createElement('canvas');c.width=850;c.height=Math.round(850*g.renderer.domElement.height/g.renderer.domElement.width);
+   const pos=P.pos.clone(),yaw=P.yaw,pitch=P.pitch;
+   const a=box.rotation.y;
+   P.teleport(box.position.clone().add(new g.THREE.Vector3(2.1*Math.sin(a),.14,2.1*Math.cos(a))),a);
+   P.pitch=-.08;wait(.3);render.call(g,1/60);
+   c.getContext('2d').drawImage(g.renderer.domElement,0,0,c.width,c.height);
+   P.teleport(pos,yaw);P.pitch=pitch;wait(.3);
    if(!g.city.save())throw Error('Could not save departure');
    localStorage.setItem('warm-water-checkpoint:winter','keep-replay');
-   return {steps,survey:!!g.world.uptown.survey,pos:P.pos.toArray(),cash:g.city.progression?.cash,rep:g.city.progression.rep}
+   return {image:c.toDataURL('image/jpeg',.91).split(',')[1],steps,survey:!!g.world.uptown.survey,pos:P.pos.toArray(),cash:g.city.progression?.cash,rep:g.city.progression.rep}
   }finally{g.render=render}
  });
+ mkdirSync('shots/milestones',{recursive:true});
+ writeFileSync('shots/milestones/call-box-'+(survey?'survey':'compact')+'.jpg',Buffer.from(result.image,'base64'));
+ delete result.image;
  console.log(result);assert.equal(result.survey,survey);
  // Keep the result independent of the synchronous location.replace on departure.
  const nav=p.waitForEvent('framenavigated',{predicate:f=>f===p.mainFrame(),timeout:20000});
@@ -82,7 +95,11 @@ try{
   const g=window.__game;
   g.step(.85);
   const report=g.city.consequences.snapshot();
-  return {survey:!!g.world.uptown.survey,neighbours:g.city.residents.people.filter(q=>q.name).length,done:g.city.chapters.snapshot().done,cash:g.city.progression?.cash,roam:g.story.roaming,
+  if(!g.player.promptText?.toLowerCase().includes('call for directions'))throw Error('Missing return phone '+g.player.promptText);
+  g.input.set('interact',true);g.step(.67);g.input.clear();
+  if(g.city.pin?.label!=='Two Cups'||!g.city.footpath?.length)throw Error('No route to next meeting');
+  console.log('Pinned',g.city.pin,g.city.footpath.length);
+  return {pin:g.city.pin,route:g.city.footpath.length,survey:!!g.world.uptown.survey,neighbours:g.city.residents.people.filter(q=>q.name).length,done:g.city.chapters.snapshot().done,cash:g.city.progression?.cash,roam:g.story.roaming,
    rep:g.city.progression.rep,notes:report.notes.map(n=>n.kind),wounds:report.wounds,
    pos:g.player.pos.toArray(),replay:localStorage.getItem('warm-water-checkpoint:winter'),errors:g.errors}
  });

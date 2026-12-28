@@ -33,6 +33,17 @@ export function destinations(g){
 
 export function directory(g,board){
  const survey=g.world?.uptown?.survey;
+ // The map and street call boxes use the same route at the time of request.
+ function pin({x,z,label}){
+  g.city.pin={x,z,label};
+  if(survey)g.city.footpath=routeToStop(g,g.city.pin);
+  else{
+   const dest=new g.THREE.Vector3(x,g.world.groundAt(x,z),z);
+   g.city.footpath=g.nav.path(g.player.pos,dest,{maxNodes:180000,weight:1.4})
+  }
+  g.ui.toast('Pinned · '+label,'good')
+ }
+ g.bus.on('city:directions',pin);
  let index=0,points=[],last='',focus=0,atlas=false;
  const title=h('strong',{},'Street index'),list=h('div'),tip=h('small',{},'↑ ↓  Browse   ·   Enter  Pin');
  const pane=h('aside',{class:'street-index'},title,list,tip);
@@ -100,17 +111,7 @@ export function directory(g,board){
   if(e.code==='ArrowUp'||e.code==='ArrowDown')index=(index+points.length+(e.code==='ArrowUp'?-1:1))%points.length;
   else if(!e.repeat){
    if(e.code==='Backspace'){g.city.pin=null;g.city.footpath=null}
-   else{
-    const {x,z,label}=points[index];g.city.pin={x,z,label};
-    // Compute only on request. This is a walking suggestion from the
-    // current location, not an auto-steering or combat path.
-    if(survey)g.city.footpath=routeToStop(g,g.city.pin);
-    else{
-     const dest=new g.THREE.Vector3(x,g.world.groundAt(x,z),z);
-     g.city.footpath=g.nav.path(g.player.pos,dest,{maxNodes:180000,weight:1.4})
-    }
-    g.ui.toast('Pinned · '+label,'good')
-   }
+   else pin(points[index])
   }
   draw()
  },true);
