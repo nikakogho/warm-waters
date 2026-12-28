@@ -94,9 +94,9 @@ export function dressPavement(B,C,roads,distance,ground){
 // inset face carries the white triangle and a simple walking pictogram.
 function sign(B){
  B.at(.125,2.44,0,Math.PI/2,()=>{
-  B.box(0,0,0,.82,.82,.057,L.paint,0xdce4de);
-  const q=(a,b,c,d,color,z)=>B.quad(...[a,b,c,d].map(([x,y])=>[x,y,z]),L.paint,color);
-  q([-.38,.03],[.38,.03],[.38,.79],[-.38,.79],0x1059ae,.032);
+  B.box(0,0,0,.82,.82,.057,L.concrete,0xdce4de);
+  const q=(a,b,c,d,color,z)=>B.quad(...[a,b,c,d].map(([x,y])=>[x,y,z]),L.concrete,color);
+  q([-.38,.03],[.38,.03],[.38,.79],[-.38,.79],0x1567e9,.032);
   q([-.36,.10],[.36,.10],[0,.73],[0,.73],0xfffceb,.036);
   B.with(1,()=>{
    const ink=(...args)=>q(...args,0x182333,.04);
@@ -121,15 +121,15 @@ export function paintCrossings(B,roads,ground){
    return [a,ground(a,b)+.022,b]
   };
   function stripe(t,u,r,v,color){
-   B.quad(p(t,r),p(t,v),p(u,v),p(u,r),L.paint,color)
+   B.quad(p(t,r),p(t,v),p(u,v),p(u,r),L.concrete,color)
   }
   for(let i=-10;i<10;i++){
    const r=(i+.5)*.95;
-   stripe(-1.75,1.75,r-.245,r+.245,i%3?0xede7cd:0xe3dbc5)
+   stripe(-1.75,1.75,r-.245,r+.245,i%3?0xfffffe:0xf3f4f0)
   }
   for(const sign of [-1,1])for(let j=0;j<3;j++){
    const t=-3.3*sign,r=sign*(1.65+j*3);
-   stripe(t-.17,t+.17,r-1.5,r+1.5,0xf2ebd3)
+   stripe(t-.17,t+.17,r-1.5,r+1.5,0xfffefa)
   }
  }
  return sites

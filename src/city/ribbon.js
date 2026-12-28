@@ -159,7 +159,7 @@ function roadPaint(B,roads,ground){
    for(let t=3-previous;t+2<length;t+=7){
     if(t<0||z+t*dz>SEAM-3||Math.hypot(x+t*dx+805,z+t*dz+578)<40)continue;
     if(crossings.some(q=>Math.hypot(q.x-x-dx*(t+1),q.z-z-dz*(t+1))<5))continue;
-    B.quad(p(t,-.08),p(t+.01,.08),p(t+2,.08),p(t+2,-.08),L.paint,0xece1c9)
+    B.quad(p(t,-.08),p(t+.01,.08),p(t+2,.08),p(t+2,-.08),L.concrete,0xfdfdfa)
    }
    previous=(previous+length)%7
   }
