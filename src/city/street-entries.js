@@ -153,7 +153,7 @@ function entry(B,id){
     B.box(s*.49,y,-3.139,.721,.81,.034,L.woodTrim,oak);
     B.box(s*.49,y+.06,-3.114,.601,.698,.018,L.planks,wood)
    }
-   if(!home)B.box(s*.49,-3.121,.72,.22,.024,L.glass,0xffce7b,{em:.46});
+   if(!home)B.box(s*.49,2.06,-3.121,.72,.22,.024,L.glass,0xffce7b,{em:.46});
    if(home){
     for(let k=0;k<3;k++){
      const x=s*(1.42+.23*k);
