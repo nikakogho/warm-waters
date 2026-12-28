@@ -1,3 +1,4 @@
+import {bake,hashParts,readBake,output,measure} from '../core/baked.js';
 // Procedural texture ARRAY: every surface in the world is one layer, so everything can merge into a few draw calls.
 import * as THREE from 'three';
 import {foliageArray} from './foliage-tex.js';
@@ -107,13 +108,34 @@ function signs(ru){const c=document.createElement('canvas');c.width=c.height=102
  const o=document.createElement('canvas');o.width=o.height=S;const q=o.getContext('2d');q.drawImage(c,0,0,S,S);return q.getImageData(0,0,S,S).data}
 
 export async function buildTextures(renderer,onProgress,only=null){ // only: paint just these layers (small worlds), the rest stay grey
- fields();const n=LAYERS.length,A=new Uint8Array(S*S*4*n),B=new Uint8Array(S*S*4*n),h=new Float32Array(S*S);
+ const start=performance.now(),n=LAYERS.length,len=S*S*4*n;
+ let key,bytes,A,B,foliage;
+ if(globalThis.location?.protocol==='app:'){
+  try{
+   const sources=await Promise.all(['textures','foliage-tex','bunker-tex','geo'].map(async name=>(await fetch(new URL('./'+name+'.js',import.meta.url))).text()));
+   key='tiles-'+await hashParts(...sources.map(s=>s.replaceAll('\r\n','\n')));
+   bytes=bake.includes('tiles')?null:await readBake(key);
+   if(bytes&&bytes.length!==len*2+1024*1024*4*FOLIAGE.length)throw Error('wrong texture size');
+  }catch(e){bytes=null;console.warn('Texture cache ignored',e)}
+ }
+ if(bytes){
+  A=bytes.subarray(0,len);B=bytes.subarray(len,2*len);
+  foliage=new THREE.DataArrayTexture(bytes.subarray(2*len),1024,1024,FOLIAGE.length);
+  foliage.wrapS=foliage.wrapT=THREE.RepeatWrapping;
+  foliage.minFilter=THREE.LinearMipmapLinearFilter;foliage.magFilter=THREE.LinearFilter;
+  foliage.generateMipmaps=true;foliage.anisotropy=8;foliage.colorSpace=THREE.SRGBColorSpace;foliage.needsUpdate=true;
+ }else{
+ fields();A=new Uint8Array(len);B=new Uint8Array(len);const h=new Float32Array(S*S);
  for(let l=0;l<n;l++){const name=LAYERS[l],o=l*S*S*4;if(only&&!only.includes(name)){A.fill(170,o,o+S*S*4);B.fill(128,o,o+S*S*4);continue}const cv=['leaves','cypress','grassBlade','vine'].includes(name)?card(name):name==='signs'?signs():name==='signsRu'?signs(true):name==='signsBunker'?bunkerArt(S):null,fn=P[name];let str=name==='rock'||name==='rubble'?5:name==='cobble'?4:3;
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const i=y*S+x,k=o+i*4;let v;if(cv){const s=((S-1-y)*S+x)*4;v=[cv[s],cv[s+1],cv[s+2],.5,name.startsWith('signs')?.6:.8,cv[s+3]/255]}else v=fn(x,y);
    A[k]=clamp(v[0],0,255);A[k+1]=clamp(v[1],0,255);A[k+2]=clamp(v[2],0,255);A[k+3]=v[5]===undefined?255:v[5]*255;h[i]=v[3];B[k+2]=clamp(v[4])*255;B[k+3]=clamp(v[3])*255}
   if(cv&&!name.startsWith('signs')){let r=0,g=0,b=0,c=0;for(let i=0;i<S*S;i++){const k=o+i*4;if(A[k+3]>128){r+=A[k];g+=A[k+1];b+=A[k+2];c++}}for(let i=0;i<S*S;i++){const k=o+i*4;if(A[k+3]<40){A[k]=r/c;A[k+1]=g/c;A[k+2]=b/c}}}
   for(let y=0;y<S;y++)for(let x=0;x<S;x++){const k=o+(y*S+x)*4,dx=(h[y*S+((x+1)&511)]-h[y*S+((x-1)&511)])*str,dy=(h[((y+1)&511)*S+x]-h[((y-1)&511)*S+x])*str,m=1/Math.hypot(dx,dy,1);B[k]=(-dx*m*.5+.5)*255;B[k+1]=(-dy*m*.5+.5)*255}
   if(l%4===3){onProgress?.(l/n);await new Promise(r=>setTimeout(r))}}
+ foliage=foliageArray(renderer);
+ if(key&&bake.includes('tiles')&&!only)output[key]=[A,B,foliage.image.data];
+ }
+ measure('tiles',start,key,!!bytes);
  const means=[];for(let l=0;l<n;l++){const m=[0,0,0];for(let i=0;i<S*S;i+=97)for(let k=0;k<3;k++)m[k]+=Math.pow(A[(l*S*S+i)*4+k]/255,2.2);means.push(m.map(v=>v/Math.ceil(S*S/97)))}
  const mk=(d,srgb)=>{const t=new THREE.DataArrayTexture(d,S,S,n);t.format=THREE.RGBAFormat;t.type=THREE.UnsignedByteType;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.minFilter=THREE.LinearMipmapLinearFilter;t.magFilter=THREE.LinearFilter;t.generateMipmaps=true;t.anisotropy=Math.min(8,renderer.capabilities.getMaxAnisotropy());if(srgb)t.colorSpace=THREE.SRGBColorSpace;t.needsUpdate=true;return t};
- return{color:mk(A,true),detail:mk(B,false),means,foliage:foliageArray(renderer)}}
+ return{color:mk(A,true),detail:mk(B,false),means,foliage}}

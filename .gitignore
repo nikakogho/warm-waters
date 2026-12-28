@@ -9,3 +9,4 @@ __pycache__/
 assets/rocketbox
 .env
 .env.*
+/assets/baked/

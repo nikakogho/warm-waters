@@ -7,8 +7,8 @@ const ALB={stone:[.30,.27,.23],brick:[.34,.17,.12],wood:[.26,.18,.12],metal:[.28
 const SW=64,SH=32; // sky table: azimuth x sqrt(elevation), as in sky.js
 if(isMainThread){
  const A={};process.argv.slice(2).forEach((a,i,v)=>{if(a.startsWith('--'))A[a.slice(2)]=v[i+1]});const root=path.resolve(import.meta.dirname,'..'),step=+(A.step||2),rays=+(A.rays||160),t0=Date.now();
- const {_electron}=await import('playwright'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'ww-gi-')),app=await _electron.launch({cwd:root,args:['.','--windowed','--user-data-dir='+dir]});let S;
- try{const p=await app.firstWindow();await p.goto('app://game/index.html?gi=0'+(A.mission?'&mission='+A.mission:''));await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000});
+ const {_electron}=await import('playwright'),dir=fs.mkdtempSync(path.join(os.tmpdir(),'ww-gi-')),app=await _electron.launch({cwd:root,args:['.','--windowed','--ww-hidden','--mute-audio','--user-data-dir='+dir]});let S;
+ try{const p=await app.firstWindow();await p.goto('app://game/index.html?gi=0'+(A.mission?'&mission='+A.mission:''));await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000,polling:200});
   S=await p.evaluate(({SW,SH})=>{const g=window.__game,T=g.THREE,rt=g.cine.sky.rt,W=rt.width,H=rt.height,px=new Uint16Array(W*H*4);g.renderer.readRenderTargetPixels(rt,0,0,W,H,px);const h=T.DataUtils.fromHalfFloat,sky=[];
    for(let j=0;j<SH;j++)for(let i=0;i<SW;i++){const c=[0,0,0],x0=i*W/SW,y0=j*H/SH;let n=0;for(let y=y0;y<y0+H/SH;y+=2)for(let x=x0;x<x0+W/SW;x+=2){for(let k=0;k<3;k++)c[k]+=h(px[(y*W+x)*4+k]);n++}sky.push(...c.map(v=>v/n))}
    const b64=a=>{const u=new Uint8Array(a.buffer,a.byteOffset,a.byteLength);let s='';for(let i=0;i<u.length;i+=32768)s+=String.fromCharCode(...u.subarray(i,i+32768));return btoa(s)};

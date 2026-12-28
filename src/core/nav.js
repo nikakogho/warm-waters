@@ -1,9 +1,27 @@
+import {bake,hashParts,readBake,output,measure} from './baked.js';
+import {packNav,restoreNav} from './nav-bake.js';
 import * as THREE from 'three';
 // Layered walkable grid + A*. Multi-level (bridges, roofs, stairs). Built from physics after world.
 const D=[[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.414],[1,-1,1.414],[-1,1,1.414],[-1,-1,1.414]];
 export class Nav{
  constructor(ph){this.ph=ph;this.cell=1}
  async build(b,{cell=1,maxStep=.75,headroom=1.8,onProgress,links=[],skip=['water'],where}={}){this.b=b;this.cell=cell;this.nx=Math.floor((b.max.x-b.min.x)/cell);this.nz=Math.floor((b.max.z-b.min.z)/cell);this.cols=new Array(this.nx*this.nz);this.nodes=[];
+  const start=performance.now();
+  let key;
+  if(globalThis.location?.protocol==='app:'&&this.ph.geometry){
+   try{
+    const mask=where?new Uint8Array(this.cols.length):null;
+    if(mask)for(let k=0;k<mask.length;k++)mask[k]=!!where(b.min.x+(k%this.nx+.5)*cell,b.min.z+(Math.floor(k/this.nx)+.5)*cell);
+    key='nav-'+await hashParts({version:1,b,cell,maxStep,headroom,skip,surfaces:this.ph.surfaces},
+     this.ph.geometry.attributes.position.array,new Uint32Array(this.ph.surf),mask);
+    const bytes=bake.includes('nav')?null:await readBake(key);
+    if(bytes){
+     restoreNav(this,bytes);
+     measure('nav',start,key,true);
+    }
+   }catch(e){console.warn('Navigation cache ignored',e)}
+  }
+  if(!this.nodes.length){
   const o=new THREE.Vector3(),d=new THREE.Vector3(0,-1,0);let t=performance.now();
   for(let j=0;j<this.nz;j++){for(let i=0;i<this.nx;i++){if(where&&!where(b.min.x+(i+.5)*cell,b.min.z+(j+.5)*cell)){this.cols[j*this.nx+i]=[];continue}o.set(b.min.x+(i+.5)*cell,b.max.y+50,b.min.z+(j+.5)*cell);const hs=this.ph.raycastAll(o,d,b.max.y-b.min.y+100),L=[];let above=1e9;
     for(const h of hs){const y=h.point.y;if(Math.abs(h.face.normal.y)>.62&&above-y>headroom&&!skip.includes(this.ph.surfaces[this.ph.surf[h.faceIndex]])){const n={id:this.nodes.length,i,j,x:o.x,y,z:o.z,nb:null};this.nodes.push(n);L.push(n)}above=y}
@@ -16,6 +34,9 @@ export class Nav{
   for(const n of this.nodes){n.nb=[];if(n.blocked)continue;for(const[dx,dz,c]of D){const i=n.i+dx,j=n.j+dz;if(i<0||j<0||i>=this.nx||j>=this.nz)continue;
     for(const m of this.cols[j*this.nx+i])if(!m.blocked&&Math.abs(m.y-n.y)<maxStep*c){const dy=Math.abs(m.y-n.y);if(dy>.46){const g=this.ph.raycast(o.set((n.x+m.x)/2,Math.max(n.y,m.y)+.5,(n.z+m.z)/2),dir.set(0,-1,0),2);if(!g||Math.abs(g.point.y-(n.y+m.y)/2)>dy*.5-.04)continue}
      o.set(n.x,Math.max(n.y,m.y)+.6,n.z);dir.set(m.x-n.x,0,m.z-n.z);if(!this.ph.raycast(o,dir,cell*c))n.nb.push([m,c*cell+Math.abs(m.y-n.y)])}}}
+   measure('nav',start,key,false);
+   if(key&&bake.includes('nav'))output[key]=packNav(this);
+  }
   for(const l of links)this.link(l)}
  // a doorway narrower than the grid can see: two extra nodes in its middle, joined to the nearest cell on each side
  link({at,n,d=.5}){const mk=s=>{const x=at[0]+n[0]*d*s,z=at[2]+n[1]*d*s,i=Math.floor((x-this.b.min.x)/this.cell),j=Math.floor((z-this.b.min.z)/this.cell),q={id:this.nodes.length,i,j,x,y:at[1],z,nb:[],blocked:false,link:true};const N=[1,1.5,2].map(r=>this.nearest(new THREE.Vector3(at[0]+n[0]*(d+r*.7)*s,at[1],at[2]+n[1]*(d+r*.7)*s),1)).find(m=>m&&!m.link&&((m.x-at[0])*n[0]+(m.z-at[2])*n[1])*s>d&&Math.abs(m.y-at[1])<1);if(!N)return null;this.nodes.push(q);const c=Math.hypot(N.x-x,N.z-z);q.nb.push([N,c]);N.nb.push([q,c]);q.cell=()=>this.cols[j*this.nx+i].push(q);return q},a=mk(1),b=mk(-1);if(!a||!b)return false;
