@@ -17,7 +17,24 @@ function speckle(){const c=document.createElement('canvas');c.width=c.height=256
  const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
 
 let AT=[0,0]; // centre of the detailed world (the map's)
-function terrain(inner){
+// The DEM uses cells up to 90 m wide under Vera. A per-vertex distance
+// cutoff can miss a lane crossing a cell diagonally. Lower all four corners
+// of the cells touched by the road and shoulders. Keep collision untouched.
+export function seatSurveyTerrain(pos,extension){
+ for(const road of extension.roads)for(let j=1;j<road.length;j++){
+  const [x,z]=road[j-1],[u,v]=road[j],steps=Math.max(1,Math.ceil(Math.hypot(u-x,v-z)/6));
+  for(let i=0;i<=steps;i++){
+   const a=x+(u-x)*i/steps,b=z+(v-z)*i/steps,y=extension.ground(a,b);
+   if(!Number.isFinite(y))continue;
+   const right=idx(a+42)+1,bottom=idx(b+42)+1;
+   for(let k=idx(b-42);k<=bottom;k++)for(let l=idx(a-42);l<=right;l++){
+    const index=(k*N+l)*3+1;
+    pos[index]=Math.min(pos[index],y-10)
+   }
+  }
+ }
+}
+function terrain(inner,extension){
  const pos=new Float32Array(N*N*3),col=new Float32Array(N*N*3),uv=new Float32Array(N*N*2),C=new THREE.Color(),forest=new THREE.Color(.15,.21,.08),scrub=new THREE.Color(.26,.29,.12),dry=new THREE.Color(.42,.34,.19),town=new THREE.Color(.37,.31,.25);
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){const k=j*N+i,x=GRID[i],z=GRID[j];let y=HEIGHTS[k];const m=Math.max(Math.abs(x-AT[0]),Math.abs(z-AT[1])),far=Math.hypot(x,z);
   const sl=i&&j&&i<N-1&&j<N-1?Math.hypot((HEIGHTS[k+1]-HEIGHTS[k-1])/(GRID[i+1]-GRID[i-1]),(HEIGHTS[k+N]-HEIGHTS[k-N])/(GRID[j+1]-GRID[j-1])):.1;
@@ -26,6 +43,7 @@ function terrain(inner){
   const woods=THREE.MathUtils.clamp((sl-.10)*6+(n-.5)*1.6,0,1),high=THREE.MathUtils.smoothstep(y,60,160);
   C.copy(town).lerp(dry,Math.min(1,high*.8+n*.3)).lerp(scrub,Math.min(1,woods*1.5)).lerp(forest,THREE.MathUtils.clamp(woods*1.5-.45+(n-.5),0,1));
   pos.set([x,y,z],k*3);C.toArray(col,k*3);uv.set([x/120,z/120],k*2)}
+ if(extension?.survey)seatSurveyTerrain(pos,extension);
  const ix=[];for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const a=j*N+i;ix.push(a,a+N,a+1,a+1,a+N,a+N+1)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map:speckle()}));m.name='far-terrain';return m}
@@ -45,7 +63,7 @@ function water(){const gs=[];let pos=[],ix=[];
 const WALLS=[[.66,.55,.42],[.58,.47,.37],[.70,.62,.52],[.52,.36,.28],[.62,.56,.50],[.48,.44,.42],[.64,.50,.34]],ROOFS=[[.44,.17,.09],[.38,.15,.09],[.50,.22,.12],[.33,.20,.15],[.36,.34,.34]];
 // keep sculpted landmarks free of their raw footprints
 const CLEAR=[[473,-1043,78],[-515,14,62],[-2152,-851.5,120],[-276,-354,18],[-762,-949,14],[394,-786,14],[-450,20,45],[-430,-5,40]];
-function city(inner,extension){
+function city(inner,extension,ground){
  const P=[],C=[],W=[];const quad=(a,b,c,d,col,u0,u1,v0,v1,s=0,w=-1)=>{for(const[p,u,v]of[[a,u0,v0],[b,u1,v0],[c,u1,v1],[a,u0,v0],[c,u1,v1],[d,u0,v1]]){P.push(...p);C.push(...col);W.push(u,v,s,w)}}; // aW: bays, floors, seed+256*(style+8*floors), bay width (-1 roof, -2 plain)
  const tri=(a,b,c,col)=>{if((b[2]-a[2])*(c[0]-a[0])<(b[0]-a[0])*(c[2]-a[2]))[b,c]=[c,b];for(const p of[a,b,c]){P.push(...p);C.push(...col);W.push(0,0,0,-1)}};
  const block=(x,y,z,t,w,h,d,col)=>{const c=Math.cos(t),s=Math.sin(t),q=(i,j,Y)=>[x+i*w/2*c-j*d/2*s,Y,z+i*w/2*s+j*d/2*c],K=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let n=0;n<4;n++){const a=K[(n+1)%4],b=K[n];quad(q(...a,y),q(...b,y),q(...b,y+h),q(...a,y+h),col,0,0,0,0,0,-2)}quad(q(-1,1,y+h),q(1,1,y+h),q(1,-1,y+h),q(-1,-1,y+h),col,0,0,0,0,0,-2)};
@@ -55,10 +73,14 @@ function city(inner,extension){
   // footprints outside the playable extension even at the north edge.
   if(extension?.survey?extension.distance(x,z)<75:extension&&x>-550&&x<155&&z<-300&&z>-600)continue;
   if(Math.max(Math.abs(x-AT[0]),Math.abs(z-AT[1]))<inner||CLEAR.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]))continue;const s=rnd(x,z);if(h>9)h*=.9+s*.2;
-  const t=deg*Math.PI/180,ux=Math.cos(t)*a/2,uz=Math.sin(t)*a/2,vx=-Math.sin(t)*b/2,vz=Math.cos(t)*b/2,lo=y-6,top=y+h;
+  // Seat the coarse buildings on the same rendered triangles. Extend
+  // foundations down to the lowest corner on steep or newly cut slopes.
+  if(extension?.survey)y=Math.min(y,ground(x,z)+1);
+  const t=deg*Math.PI/180,ux=Math.cos(t)*a/2,uz=Math.sin(t)*a/2,vx=-Math.sin(t)*b/2,vz=Math.cos(t)*b/2,top=y+h;
   const k=[[x-ux-vx,z-uz-vz],[x+ux-vx,z+uz-vz],[x+ux+vx,z+uz+vz],[x-ux+vx,z-uz+vz]],cw=WALLS[s*7|0].map(c=>c*(.85+.3*rnd(z,x))),q=(n,Y)=>[k[n][0],Y,k[n][1]];
+  const lo=extension?.survey?Math.min(y-6,...k.map(([a,b])=>ground(a,b)-3)):y-6;
   const big=h>12&&a*b>380||h>19,z0=rnd(x+3,z),st=big?(z0<.8?3:0):z0<.2?2:z0<.42?1:0,nf=Math.min(31,Math.max(1,Math.round(h/3.2))),sd=1+Math.floor(rnd(z,x+9)*254),want=st===3?3.2:2.4+s*.8;
-  for(let n=0;n<4;n++){const m=(n+1)%4,L=n%2?b:a,nb=Math.max(1,Math.round(L/want)),blank=!big&&L<11&&rnd(n+x,z)<.22;quad(q(m,lo),q(n,lo),q(n,top),q(m,top),cw,0,nb,-6/h*nf,nf,sd+256*((blank?4:st)+8*nf),L/nb)}
+  for(let n=0;n<4;n++){const m=(n+1)%4,L=n%2?b:a,nb=Math.max(1,Math.round(L/want)),blank=!big&&L<11&&rnd(n+x,z)<.22;quad(q(m,lo),q(n,lo),q(n,top),q(m,top),cw,0,nb,(lo-y)/h*nf,nf,sd+256*((blank?4:st)+8*nf),L/nb)}
   if(Math.hypot(x-AT[0],z-AT[1])<800)for(let n=0,N=1+(rnd(x,z+5)*2.4|0);n<N;n++){const e=(rnd(n+x,z+1)-.5)*1.5,f=(rnd(n+x,z+2)-.5)*1.1,X=x+ux*e+vx*f,Z=z+uz*e+vz*f,lift=big&&!n;block(X,top-.2,Z,t,lift?4:1,lift?2.9:1.9+rnd(n,x)*1.6,lift?3.2:.7,lift?cw:rnd(n,z)<.6?[.40,.20,.13]:[.55,.48,.40])}
   const flat=h>17||b>26,cr=flat?ROOFS[4]:ROOFS[rnd(z,s)*4|0];
   if(flat){tri(q(0,top),q(3,top),q(2,top),cr);tri(q(0,top),q(2,top),q(1,top),cr)}
@@ -83,7 +105,7 @@ function city(inner,extension){
 
 // off: a map elsewhere in the city, with its own origin: [x,y,z] to add to city coordinates to get that map's
 export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]-off[0],at[1]-off[2]]:at;
- const grp=new THREE.Group();const flat=[terrain(inner),water(),city(inner,ctx.world.uptown)];
+ const grp=new THREE.Group();const flat=[terrain(inner,ctx.world.uptown),water()];
  // Sample the rendered triangles, including the extra relief added above. The DEM alone can be metres off.
  const pos=flat[0].geometry.attributes.position;
  const ground=(x,z)=>{
@@ -91,6 +113,7 @@ export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]
   return u+v<=1?(1-u-v)*pos.getY(k)+u*pos.getY(k+1)+v*pos.getY(k+N)
    :(u+v-1)*pos.getY(k+N+1)+(1-u)*pos.getY(k+N)+(1-v)*pos.getY(k+1);
  };
+ flat.push(city(inner,ctx.world.uptown,ground));
  // The near pass clears backdrop depth. Put the monument in the same
  // pass as the actual hillside whenever that terrain is built.
  const nearDeda=!off&&ctx.world.geo?.inFine?.(DEDA.x,DEDA.z);
