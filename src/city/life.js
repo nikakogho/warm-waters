@@ -93,7 +93,7 @@ export function installLife(g,survey=null){
  const road=survey?.road??patrolRoad([[-300,-325],[-300,-526]],W.groundAt);
  const base=survey?null:at(-292,-349),post=base&&cameraPost(g,base),panel=base&&base.clone().add(V(-.18,1.15,0));
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.74});
- const traffic=[fleetGeometry('apc','near'),fleetGeometry('truck','near'),sedan(0x596c75),sedan(0xded7bc),sedan(0x8b4341)].map((geo,i)=>{
+ const traffic=[fleetGeometry('apc','near'),fleetGeometry('shuttle','near'),sedan(0x596c75),sedan(0xded7bc),sedan(0x8b4341)].map((geo,i)=>{
   const mesh=new T.Mesh(geo,mat);mesh.name='Boulevard '+['carrier','truck','saloon','taxi','compact'][i];
   mesh.receiveShadow=true;g.scene.add(mesh);
   return {mesh,offset:(survey?.offsets??[0,-18,-97,-224,-323])[i],half:i<2?3.5:2.2,width:i<2?1.45:.92,dir:V(),i}
@@ -103,7 +103,29 @@ export function installLife(g,survey=null){
  let sent=false;
  const convoy=installConvoy(g,traffic,react);
  convoy.restore(null,road.length,58);
- const transport=troopCarrier(traffic[1],road);
+ const seats=[],kits=new Map(),truck=traffic[1];
+ const flap=new T.Mesh(fleetGeometry('cargo-flap','near'),truck.mesh.material);
+ flap.position.set(0,3.019,-3.227);flap.name='Rolled rear curtain';truck.mesh.add(flap);
+ let tail=0;
+ function curtain(dt){
+  if(transport.manifest.length&&!truck.wreck&&transport.eta<=1)tail=1.4;
+  else tail=Math.max(0,tail-dt);
+  const goal=tail>0?.065:1;
+  flap.scale.y+=clamp(goal-flap.scale.y,-2.35*dt,2.35*dt)
+ }
+ function load(list){
+  for(const seat of seats)if(seat)truck.mesh.remove(seat);
+  if(truck.wreck)return;
+  for(const q of list){
+   const i=q.id.endsWith('-foot')?1:0,kind=q.type==='heavy'?'bench-heavy':'bench-rifleman';
+   if(!kits.has(kind))kits.set(kind,fleetGeometry(kind,'near'));
+   const seat=seats[i]??=new T.Mesh(kits.get(kind),truck.mesh.material);
+   seat.name='Replacement '+q.id;seat.geometry=kits.get(kind);
+   seat.position.set(i?.52:-.52,0,-2.44);
+   truck.mesh.add(seat)
+  }
+ }
+ const transport=troopCarrier(truck,road,load);
  const optic=turretSight();let radio=0;
  let alert=0,cooldown=0,fire=0,burst=0,cameraOff=!!survey,turretOff=false,panic=0;
  const toast=(text,mood)=>g.ui?.toast?.(text,mood);
@@ -302,7 +324,7 @@ export function installLife(g,survey=null){
     if(car&&car.speed>30/3.6&&d<18**2&&g.physics.lineOfSight(panel,P.eye()))reportCar()
    }
   }
-  transport.update(dt);drive(dt);crowd(dt);
+  transport.update(dt);curtain(dt);drive(dt);crowd(dt);
   if(turretOff)return;
   radio-=dt;
   const tracking=optic.update(dt,alert>0,apc.position,P,g.physics);
@@ -331,7 +353,7 @@ export function installLife(g,survey=null){
    sent=s.sent===true;cameraOff=!!survey||s.cameraOff===true;turretOff=s.turretOff===true;led();
    alert=!turretOff&&Number.isFinite(s.alert)?clamp(s.alert,0,35):0;fire=1.4;
    convoy.restore(s.traffic,road.length,Number.isFinite(s.distance)?clamp(s.distance,0,road.length):58);
-   transport.restore(s.transport);
+   transport.restore(s.transport);tail=0;flap.scale.y=1;
    if(traffic[0].wreck){turretOff=true;alert=0}
    walkers.forEach((w,i)=>{if(Number.isFinite(s.phases?.[i]))w.phase=clamp(s.phases[i],0,survey?2*w.span:380)});
    place()

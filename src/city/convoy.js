@@ -35,7 +35,7 @@ export function installConvoy(g,traffic,react){
     m.updateWorldMatrix(true,true);
     const h=caster.intersectObject(m,true)[0];
     if(!h)continue;
-    impacts.set(h.point,{a,turret:h.object!==m});
+    impacts.set(h.point,{a,turret:a.i===0&&h.object!==m});
     caster.far=h.distance;
     result={point:h.point,distance:h.distance,surface:'metal',normal:h.face.normal.clone().transformDirection(h.object.matrixWorld)}
    }

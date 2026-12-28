@@ -59,6 +59,44 @@ export function fleet(B,kind,detail='street'){
    }
   });
  }
+ if(kind==='cargo-flap'){
+  for(let i=0;i<16;i++){
+   const arc=j=>{
+    const a=Math.PI*j/16;
+    return [1.196*Math.cos(a),Math.min(1.35,Math.sin(a)*1.74)-1.35,0]
+   };
+   B.tri(arc(i+1),arc(i),[0,-1.35,0],L.cloth,0x494c3d)
+  }
+  for(const s of both)rod([s*.084,-1.332,-.016],[s*.084,-.045,-.016],.036,0x80795a);
+  return
+ }
+ // Two rigid passengers are seen only through the lifting rear curtain.
+ // The transport owns their cover and ballistic damage until dismount.
+ if(kind==='bench-rifleman'||kind==='bench-heavy'){
+  const heavy=kind==='bench-heavy',olive=heavy?0x475043:0x647050;
+  const ring=(x,y,z,r,h,c)=>B.lathe(x,y,z,[[r*.75,0],[r,.035],[r,h-.04],[r*.72,h],[0,h]],10,L.cloth,c);
+  ring(0,1.75,0,heavy?.231:.21,.506,olive);
+  ring(0,2.21,-.041,.115,.249,0x91634a);
+  ring(0,2.265,-.052,.119,.112,black);
+  ring(0,2.38,-.049,.148,.14,paint);
+  box(0,2.325,-.167,.192,.053,.032,0x413932);
+  box(0,2.373,-.163,.206,.043,.065,0x292c1e);
+  box(0,1.99,-.195,.318,.365,.105,dark);
+  for(const side of both){
+   const x=side*.125;
+   rod([x,1.8,0],[x*1.17,1.819,-.42],.149,olive);
+   rod([x*1.17,1.819,-.42],[x*1.25,1.461,-.45],.133,dark);
+   box(x*1.25,1.457,-.48,.14,.135,.26,black);
+   rod([x*1.72,2.175,-.036],[x*2,1.916,-.159],.127,olive);
+   rod([x*2,1.916,-.159],[x,1.949,-.349],.119,olive);
+   box(x,1.941,-.359,.094,.082,.112,black);
+   box(side*.087,1.951,-.26,.136,.158,.076,paint);
+   if(heavy)box(side*.245,2.11,-.065,.133,.19,.196,dark)
+  }
+  rod([-.282,1.846,-.344],[.294,2.052,-.364],.062,black);
+  rod([.235,2.032,-.363],[.472,2.111,-.363],.031,steel);
+  return
+ }
  if(kind==='scout'){
   // Open crew compartment and sight lines retained. Side armour stays below
   // the top of the existing damage hull. Model faces -Z in the driving rig.
@@ -202,17 +240,25 @@ export function fleet(B,kind,detail='street'){
  for(let i=0;i<16;i++){
   for(let j=0;j<12;j++){
    const z=.676-j*.325;
-   face([arc(i,z),arc(i,z-.325),arc(i+1,z-.325),arc(i+1,z)],j%2?0x85836d:0x797960,L.cloth);
+   const panel=[arc(i,z),arc(i,z-.325),arc(i+1,z-.325),arc(i+1,z)];
+   face(panel,j%2?0x85836d:0x797960,L.cloth);
+   if(kind==='shuttle')face(panel.reverse(),0x454839,L.cloth);
   }
   for(const z of [.676,-3.224]){
    const q=[arc(i,z),arc(i+1,z),[0,1.669,z]];
+   if(z<0&&kind==='shuttle')continue;
    if(z<0)q.reverse();
    B.tri(...q,L.cloth,z<0?0x494c3d:dark);
   }
  }
+ if(kind==='shuttle'){
+  box(0,1.683,-2.424,1.91,.142,.432,0x353a32);
+  for(const side of both)box(side*.82,1.502,-2.424,.091,.37,.28,steel);
+  box(0,2.957,-3.231,1.54,.128,.152,paint,L.cloth)
+ }
  box(0,1.426,-3.259,2.336,.549,.098,paint,L.metalWorn);
  near(()=>{
-  for(const s of both)rod([s*.084,1.684,-3.239],[s*.084,2.966,-3.239],.036,0x80795a);
+  if(kind!=='shuttle')for(const s of both)rod([s*.084,1.684,-3.239],[s*.084,2.966,-3.239],.036,0x80795a);
   for(let i=0;i<5;i++)box(-.82+i*.412,2.893,1.955,.115,.083,.088,amber);
   box(0,.865,3.48,.52,.141,.036,black);
   for(let i=0;i<7;i++)box(-.175+i*.056,.866,3.501,.025,.071,.007,cream);
