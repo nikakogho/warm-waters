@@ -31,3 +31,9 @@ The offline probe includes gate guards against unwanted transitions, forward and
 
 
 21 focused tests passed. The second Electron capture at shots/milestones/chapter-gates.jpg verifies the ceilings and raised galleries on all three entrances. The same run verified the notice prompt, walk-through guidance and hold E fallback at each site. I then extended the lintel in Vera to cover the edge of an adjacent shop awning. The final adjustment passed 246 CPU ray checks and was made after the capture. The first and third entries still read as detached structures from the street. Their upper levels are decorative.
+
+## Neighbouring upper floors
+
+Runtime 58483ce connects the Dispatch Office to the second storey of footprint 18009 by a glazed iron gallery. The kitchen courtyard shares a clothesline with house 65417 and now has a tiled hip roof. Both links are fictional, decorative and non-walkable. The original gates and pavement colliders are unchanged. Bare grass is still visible behind both gates. The roof is mostly hidden from the road by the eaves.
+
+The new doorsteps test checks that both upper links reach a neighbouring building and no outlying vertex sits below 3 m on the flat fixture. Six tests passed. A fresh Electron run of tools/test-gates.mjs --views captured shots/milestones/chapter-gates.jpg. All three notices, prompts, walk-in attempts and exits worked in the blocked-departure test. No new chapter load was attempted in this run. Reviewed all three street views. 7,348 triangles and 515,040 bytes of finished mesh buffers in isolation, an increase of 946 triangles and 64,452 bytes over the original. No extra texture, collider or update loop.
