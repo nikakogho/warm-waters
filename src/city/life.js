@@ -6,6 +6,24 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {fleetGeometry} from '../vehicles/fleet.js';
 import {patrolRoad} from '../vehicles/patrol.js';
 
+// Only a clear optic can refresh the turret bearing. A short memory lets
+// the gun watch a corner without following someone through the building.
+export function turretSight(){
+ const origin=new T.Vector3(),last=new T.Vector3();
+ let age=Infinity,scan=0,clear=false;
+ function reset(){age=Infinity;scan=0;clear=false}
+ return {reset,get visible(){return clear},update(dt,active,car,player,physics){
+  if(!active){reset();return null}
+  age+=dt;
+  if((scan-=dt)<=0){
+   scan=.1;origin.copy(car);origin.y+=2.52;
+   clear=!player.hidden&&origin.distanceToSquared(player.pos)<85**2&&physics.lineOfSight(origin,player.eye());
+   if(clear){last.copy(player.pos);age=0}
+  }
+  return age<1.8?last:null
+ }}
+}
+
 const V=(...args)=>new T.Vector3(...args),clamp=T.MathUtils.clamp;
 function sedan(color){
  const parts=[];
@@ -84,6 +102,7 @@ export function installLife(g,survey=null){
  let sent=false;
  const convoy=installConvoy(g,traffic,react);
  convoy.restore(null,road.length,58);
+ const optic=turretSight();let radio=0;
  let alert=0,cooldown=0,fire=0,burst=0,cameraOff=!!survey,turretOff=false,panic=0;
  const toast=(text,mood)=>g.ui?.toast?.(text,mood);
  const led=()=>{if(!post)return;post.material.emissive.setHex(cameraOff?0:0xff2104);post.material.color.setHex(cameraOff?0x292d2b:0xff340e)};
@@ -283,15 +302,20 @@ export function installLife(g,survey=null){
   }
   drive(dt);crowd(dt);
   if(turretOff)return;
-  const tracking=alert>0&&apc.position.distanceToSquared(P.pos)<85**2;
-  const yaw=tracking?Math.atan2(P.pos.x-apc.position.x,P.pos.z-apc.position.z)-apc.rotation.y:0;
+  radio-=dt;
+  const tracking=optic.update(dt,alert>0,apc.position,P,g.physics);
+  const yaw=tracking?Math.atan2(tracking.x-apc.position.x,tracking.z-apc.position.z)-apc.rotation.y:0;
   const delta=yaw-turret.rotation.y,error=Math.atan2(Math.sin(delta),Math.cos(delta));
   turret.rotation.y+=clamp(error,-2.5*dt,2.5*dt);
-  if(!tracking||Math.abs(error)>.22)return;
+  if(!tracking||!optic.visible||P.hidden||Math.abs(error)>.22)return;
   fire-=dt;
   if(fire>0)return;
   const muzzle=turret.localToWorld(V(0,2.52,2.86)),eye=P.eye().clone();
   if(!g.physics.lineOfSight(muzzle,eye)){fire=.3;return}
+  if(radio<=0&&g.story?.roaming&&g.mission.id==='stairs'){
+   radio=2.5;
+   bus.emit('ai:sighting',{id:'boulevard-apc',target:P.pos.toArray()})
+  }
   const dir=eye.sub(muzzle);dir.y-=.35;
   dir.add(V(Math.random()*1.6-.8,Math.random()-.5,Math.random()*1.6-.8));
   g.weapons.enemyFire(muzzle,dir.normalize(),{type:'lmg',damage:12,enemy:{id:'boulevard-apc',pos:apc.position}});
@@ -301,6 +325,7 @@ export function installLife(g,survey=null){
  return {update,traffic,get sent(){return sent},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
+   optic.reset();radio=0;
    sent=s.sent===true;cameraOff=!!survey||s.cameraOff===true;turretOff=s.turretOff===true;led();
    alert=!turretOff&&Number.isFinite(s.alert)?clamp(s.alert,0,35):0;fire=1.4;
    convoy.restore(s.traffic,road.length,Number.isFinite(s.distance)?clamp(s.distance,0,road.length):58);
