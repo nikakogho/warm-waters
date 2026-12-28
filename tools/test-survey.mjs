@@ -23,6 +23,13 @@ async function setup(test,back){
  check(spot&&k.door,'No accessible scout seat');
  p.teleport(spot);wait(.5);
  const rescues=p._.move.rescues.length;
+ const traffic=()=>g.city.life.traffic.map(a=>[a.id,a.health,Math.round(a.s)]);
+ report.initialTraffic=traffic();report.incidents=[];
+ for(const event of ['city:convoyHit','city:trafficWreck','city:convoyDown','city:brandish','city:heat']){
+  g.bus.on(event,({id,by,level})=>{
+   if(report.incidents.length<16)report.incidents.push({event,at:driver.index,id,by,level})
+  })
+ }
  check(g.weapons.holstered,'Did not stow weapon');
  look(k.door.x,k.door.z,-.43);wait(.3);
  report.prompt=p.promptText;report.start=xyz(body.pos);
@@ -61,7 +68,7 @@ async function setup(test,back){
    check(p._.move.rescues.length===rescues,'Unexpected rescue');
    const [x,z]=back.at(-1);
    check(Math.hypot(x-body.pos.x,z-body.pos.z)<5,'Missed Betlemi');
-   return {...report,...driver.stats(),player:xyz(p.pos),hp:p.health,vehicleHP:k.health,stream:w.stream?.stats,errors:g.errors}
+   return {...report,...driver.stats(),traffic:traffic(),player:xyz(p.pos),hp:p.health,vehicleHP:k.health,stream:w.stream?.stats,errors:g.errors}
   }
  };
  return {start:report.start,door:report.prompt,turn:driver.turnIndex,end:driver.end}
