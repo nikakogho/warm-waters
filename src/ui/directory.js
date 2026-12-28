@@ -26,13 +26,20 @@ export function destinations(g){
 }
 
 export function directory(g,board){
- let index=0,points=[],last='';
+ let index=0,points=[],last='',focus=0,atlas=false;
  const title=h('strong',{},'Street index'),list=h('div'),tip=h('small',{},'↑ ↓  Browse   ·   Enter  Pin');
  const pane=h('aside',{class:'street-index'},title,list,tip);
- board.append(pane);
+ const legend=h('small',{class:'map-key'},'₾  Shops    !  Jobs    F  Funicular\n⛔  Military closure');
+ const help=h('small',{class:'map-tools'},'K   Zoom   ·   J   Geography');
+ const note=h('aside',{class:'street-index map-note'},h('strong',{},'Tbilisi'),h('p',{},'Real street locations and distances. The campaign shortens the route between districts.'),h('small',{},'J   Return to street map'));
+ note.hidden=true;
+ pane.append(help,legend);board.append(pane,note);
  g.streetIndex=()=>destinations(g);
  const draw=()=>{
+  note.hidden=!atlas;pane.hidden=atlas;
+  if(atlas)return;
   points=destinations(g);pane.hidden=!points.length;
+  help.textContent='K   '+['Zoom to stop','Zoom to player','Overview'][focus]+'   ·   J   Geography';
   index=Math.max(0,Math.min(index,points.length-1));
   const first=Math.max(0,Math.min(index-4,points.length-9));
   const rows=points.slice(first,first+9),p=g.player.pos,selected=points[index];
@@ -49,17 +56,31 @@ export function directory(g,board){
  };
  addEventListener('keydown',e=>{
   if(!board.classList.contains('on')||g.state!=='playing'||!points.length)return;
-  if(!['ArrowUp','ArrowDown','Enter','Backspace'].includes(e.code))return;
+  if(e.code==='KeyJ'||!atlas&&e.code==='KeyK'){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!e.repeat){
+    if(e.code==='KeyJ')atlas=!atlas;else focus=(focus+1)%3;
+    board.classList.toggle('atlas',atlas);draw()
+   }
+   return
+  }
+  if(atlas||!['ArrowUp','ArrowDown','Enter','Backspace'].includes(e.code))return;
   e.preventDefault();e.stopImmediatePropagation();
   if(e.code==='ArrowUp'||e.code==='ArrowDown')index=(index+points.length+(e.code==='ArrowUp'?-1:1))%points.length;
   else if(!e.repeat){
    if(e.code==='Backspace')g.city.pin=null;
    else{
     const {x,z,label}=points[index];g.city.pin={x,z,label};
+    // Compute only on request. This is a walking suggestion from the
+    // current location, not an auto-steering or combat path.
+    const dest=new g.THREE.Vector3(x,g.world.groundAt(x,z),z);
+    g.city.footpath=g.nav.path(g.player.pos,dest,{maxNodes:100000});
     g.ui.toast('Pinned · '+label,'good')
    }
   }
   draw()
  },true);
- return {draw,get selected(){return points[index]}}
+ return {draw,get atlas(){return atlas},get focus(){return focus},
+  reset(){focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
+  get selected(){return points[index]}}
 }

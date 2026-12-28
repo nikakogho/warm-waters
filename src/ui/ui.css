@@ -256,3 +256,9 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .street-index small{font-size:.75rem;color:#e0d8c5;white-space:nowrap}
 .street-index>small{display:block;padding:.55rem .35rem 0;line-height:1.65;white-space:pre-line}
 @media(max-aspect-ratio:3/2){.street-index{left:calc(100% + .75rem);width:18vw;padding:.4rem}.street-index>div>div{grid-template-columns:1rem auto;font-size:.74rem}.street-index>div>div small{display:none}}
+
+.campaign-map.atlas footer{visibility:hidden}
+.campaign-map.atlas footer::before{visibility:visible;content:'J  Street map    /    Geographic reference only';white-space:pre}
+.campaign-map .map-tools{border-top:1px solid #ffffff40;margin-top:.35rem;color:#92ddd1;font-weight:bold}
+.campaign-map .map-note p{line-height:1.5;font-size:.95rem;padding:.3rem}
+.campaign-map .map-note small{color:#92ddd1}

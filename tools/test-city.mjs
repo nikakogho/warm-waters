@@ -16,7 +16,14 @@ try{
   const pinned=await p.evaluate(()=>window.__game.city.pin);
   assert.ok(pinned?.label);
   assert.equal(await pane.locator('.chosen span').innerText(),pinned.label);
-  await p.screenshot({path:'shots/milestones/directory.jpg',quality:85,timeout:12000});
+  const refresh=()=>p.evaluate(()=>window.__game.step(.12));
+  const capture=async name=>{await refresh();await p.screenshot({path:'shots/milestones/'+name+'.jpg',quality:90,timeout:15000})};
+  await capture('directory');
+  await p.keyboard.press('k');await capture('zoom');
+  await p.keyboard.press('j');await refresh();
+  await p.waitForFunction(()=>{window.__game.step(.1);return document.querySelector('.campaign-map').dataset.painted==='true'},null,{timeout:15000,polling:150});
+  await capture('geography');
+  await p.keyboard.press('j');await refresh();
   await p.keyboard.press('Backspace');
   assert.equal(await p.evaluate(()=>window.__game.city.pin),null);
   await toggle();

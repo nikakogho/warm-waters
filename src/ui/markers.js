@@ -24,7 +24,9 @@ export function createMarkers(ctx,root){
     used.push([P.x,P.y]);cls(m.e,'named',c<H*.16&&!clash);cls(m.e,'bare',clash);xf(m.e,`translate(${P.x.toFixed(1)}px,${P.y.toFixed(1)}px)`);cls(m.e,'mid',dist>45&&dist<=110);cls(m.e,'far',dist>110)}
    for(let i=n;i<E.length;i++){op(E[i].e,0);op(E[i].pip,0)}
    n=0;const ob=ctx.story?.objectives||[];
-   for(let i=0;i<ob.length;i++){const o=ob[i];if(o.state!=='active'||!o.pos||typeof o.pos.x!=='number')continue;const m=O[n]||(O[n]=mkO());n++;
+   for(let i=0;i<ob.length;i++){const o=ob[i];if(o.state!=='active'||!o.pos||typeof o.pos.x!=='number')continue;
+    if(ctx.city&&!full&&Math.hypot(o.pos.x-pl.pos.x,o.pos.z-pl.pos.z)>140)continue;
+    const m=O[n]||(O[n]=mkO());n++;
     const dist=Math.hypot(o.pos.x-pl.pos.x,o.pos.y-pl.pos.y,o.pos.z-pl.pos.z),front=proj(o.pos.x,o.pos.y+2.4,o.pos.z,P);let x=P.x,y=P.y;const mx=4.5*u,top=7*u,bot=H-13*u;let out=!front||x<mx||x>W-mx||y<top||y>bot;
     if(out){let dx=P.cx,dy=-P.cy;if(!front&&Math.abs(dx)<.01)dx=.01;if(!front)dy=Math.max(dy,Math.abs(P.z)*.3);const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const cy=(top+bot)/2,k=Math.min(Math.abs(dx)>1e-3?(W/2-mx)/Math.abs(dx):1e9,Math.abs(dy)>1e-3?(bot-top)/2/Math.abs(dy):1e9);x=W/2+dx*k;y=cy+dy*k;xf(m.ar,`rotate(${Math.atan2(dy,dx).toFixed(2)}rad)`)}
     for(const q of used)if(Math.abs(q[0]-x)<3*u&&Math.abs(q[1]-y)<3*u&&q[2])y=q[1]-3.2*u;used.push([x,y,1]);
