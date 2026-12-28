@@ -34,10 +34,15 @@ export async function inGame(g,cmd,args) {
   if(!arg)return summary();
   if(arg==='city'){
    if(!g.city)throw Error('Load city or city-stairs first');
-   return {...summary(),roaming:g.story.roaming,target:g.city.target(),radio:g.city.jobs.snapshot(),
+   const {progression:r,occupation:o,activities:a,weather:w,chapters:c,pin}=g.city;
+   const {destinations}=await import('/src/ui/directory.js');
+   return {...summary(),pin,places:destinations(g).map(({kind,label,x,z})=>({kind,label,x,z})),
+    wallet:{xp:r.xp,cash:r.cash,rep:r.rep,level:r.level,points:r.points,skills:r.snapshot().skills,influence:r.influence},
+    occupation:{heat:o.heat,wanted:o.wanted,...o.snapshot()},activities:a.snapshot(),weather:w.snapshot(),chapters:c.snapshot?.(),
+    roaming:g.story.roaming,target:g.city.target(),radio:g.city.jobs.snapshot(),
     home:g.city.home.snapshot(),convoy:g.city.life.alerted,stream:g.world.stream?.stats,
     cars:g.vehicles.cars.map(c=>({id:c.id,pos:c.body.pos.toArray(),speed:c.body.speed,hp:c.health})),
-    canSave:g.story.checkpoint.quiet(true)&&!g.city.life.alerted&&!g.metro?.active}
+    canSave:g.canTravel()}
   }
   if(arg==='markers')return Object.fromEntries([...markers].filter(([k,m])=>m&&(!m.id||k===m.id)).map(([k,m])=>[k,(m.pos||m).toArray()]));
   if(arg==='enemies')return enemies();

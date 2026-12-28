@@ -6,7 +6,23 @@ const {p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1',tag:'city
 try{
  p.on('pageerror',e=>console.error(e.message));
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000,polling:150});
- const result=await p.evaluate(async({assist,walkOnly,spawn,north})=>{
+ if(process.argv.includes('--map')){
+  const toggle=()=>p.evaluate(()=>{const g=window.__game;g.input.tap('map');g.step(.25)});
+  await toggle();
+  const pane=p.locator('.campaign-map.on .street-index');
+  await pane.waitFor({timeout:5000});
+  await p.keyboard.press('ArrowDown');
+  await p.keyboard.press('Enter');
+  const pinned=await p.evaluate(()=>window.__game.city.pin);
+  assert.ok(pinned?.label);
+  assert.equal(await pane.locator('.chosen span').innerText(),pinned.label);
+  await p.screenshot({path:'shots/milestones/directory.jpg',quality:85,timeout:12000});
+  await p.keyboard.press('Backspace');
+  assert.equal(await p.evaluate(()=>window.__game.city.pin),null);
+  await toggle();
+  console.log('Map pin and clear passed',pinned)
+ }
+ const result=await p.evaluate(async({assist,walkOnly,spawn,north,render})=>{
   const g=window.__game,{player:P,input:I,vehicles:V,world:W}=g;
   if(!W.MAP?.city||!P.isReal||!g.ai.isReal||!V)throw Error('Expected campaign with player, guards and vehicles '+g.errors);
   const {controls}=await import('/src/player/tests/ghost.js'),{look,walk,wait}=controls(g);
@@ -55,7 +71,7 @@ try{
     I.set('left',turn>.02);I.set('right',turn<-.02);
     I.set('forward',body.fwd<speed);I.set('back',body.fwd>speed+.65);
     check(++since<90,'stuck driving toward '+[x,z]);
-    tick();sample();top=Math.max(top,body.speed);
+    tick();sample();if(render&&frame%60===0){original.call(g,dt);report.frames=(report.frames||0)+1}top=Math.max(top,body.speed);
    }
    I.clear();I.set('jump',true);wait(1.3);I.clear();
    report.drive={from:xy(start),to:xy(body.pos),peak:+top.toFixed(1),hp:k.health,flips:body.flips};
@@ -106,7 +122,7 @@ try{
   }catch(e){report.failure=e.message}
   finally{I.clear();g.render=original}
   return {...report,state:g.state,player:xy(P.pos),hp:P.health,scout:xy(body.pos),vehicleHp:k.health,alert:g.ai.alert};
- },{north:process.argv.includes('--north'),spawn:process.argv.includes('--spawn'),assist:process.argv.includes('--assist'),walkOnly:process.argv.includes('--walk')});
+ },{render:process.argv.includes('--render'),north:process.argv.includes('--north'),spawn:process.argv.includes('--spawn'),assist:process.argv.includes('--assist'),walkOnly:process.argv.includes('--walk')});
  console.log(JSON.stringify(result));
  assert.ok(!result.failure&&!result.errors.length);
 }finally{await close()}
