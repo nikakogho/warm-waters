@@ -95,7 +95,7 @@ function car(g,s){
   box(0,.36,i*1.86,1.91,.11,.5,0x743829,L.woodTrim);
   box(0,.47,i*2.08,1.91,.45,.11,0x945c3e,L.woodTrim);
   box(0,.04,i*1.86,1.65,.32,.27,steel);
-  box(i*.82,1.16,0,.04,.04,4.45,brass,L.metal)
+  if(i===s)box(i*.99,1.16,0,.04,.04,4.45,brass,L.metal)
  }
  box(s*1.1,0,0,.12,.9,4.48,colour);
  box(s*1.1,.89,0,.13,.07,4.48,brass);
@@ -131,6 +131,34 @@ function bogies(g,cars,rise){
   }
  }
 }
+// Band-limited wheel noise and periodic impacts at each six-metre rail joint.
+// The game mixer handles pause, recording and the player's volume setting.
+function runningGear(mixer){
+ const ac=mixer?.ac;
+ if(!ac)return;
+ const source=ac.createBufferSource(),filter=ac.createBiquadFilter(),gain=ac.createGain();
+ const buffer=ac.createBuffer(1,ac.sampleRate,ac.sampleRate),samples=buffer.getChannelData(0);
+ let seed=24651;
+ for(let i=0;i<samples.length;i++){
+  seed=(1664525*seed+1013904223)>>>0;samples[i]=seed/2147483648-1
+ }
+ filter.type='lowpass';filter.Q.value=2;gain.gain.value=0;
+ source.buffer=buffer;source.loop=true;
+ source.connect(filter).connect(gain).connect(mixer.sfx);source.start();
+ let last=-1;
+ return {tick(t){
+  const speed=4*t*(1-t),joint=Math.floor(RUN*ease(t)/6);
+  const level=.23*speed,now=ac.currentTime;
+  filter.frequency.setTargetAtTime(90+235*speed,now,.07);
+  if(joint!==last){
+   last=joint;gain.gain.setValueAtTime(level*1.9,now)
+  }
+  gain.gain.setTargetAtTime(level,now,.05)
+ },stop(){
+  gain.gain.setTargetAtTime(0,ac.currentTime,.025);
+  source.stop(ac.currentTime+.14)
+ }}
+}
 export function installFunicular(g){
  const p=g.player,y=g.world.groundAt,{deck}=alignment(y);
  const cars=[car(g,-1),car(g,1)];
@@ -142,7 +170,7 @@ export function installFunicular(g){
  function place(t){
   for(const i of [0,1]){
    const z=mix(LOW,HIGH,i?1-t:t);
-   cabin(i).position.set(cabin(i).position.x||X+LANE*((i^Number(swapped))*2-1),deck(z),z)
+   cabin(i).position.set(X+LANE*((i^Number(swapped))*2-1),deck(z),z)
   }
  }
  function offer(){
@@ -153,14 +181,17 @@ export function installFunicular(g){
     onUse:()=>{
      if(!g.canTravel()){g.ui.toast('Wait until the street is quiet','warn');return}
      if(!p._.move.setCrouch(false))return;
-     ride={i,t:0,start:p.pos.clone(),yaw:p.yaw,pitch:p.pitch};
+     ride={i,t:0,start:p.pos.clone(),yaw:p.yaw,pitch:p.pitch,sound:runningGear(g.audio?.mixer)};
      p.mode='scene';p.sprinting=false;p.vel.set(0,0,0);p.speed=0;p.grounded=false;
      g.bus.emit('funicular:board',{station:i});
      g.ui.toast('Funicular  ·  '+(i?'Lower station':'Mtatsminda'))
     }})
   }
  }
- g.bus.on('reset',()=>{ride=null;offer();place(0)});
+ g.bus.on('reset',()=>{ride?.sound?.stop();ride=null;offer();place(0)});
+ g.bus.on('state',({state})=>{
+  if(ride&&['dead','menu','complete'].includes(state)){ride.sound?.stop();ride=null;place(0)}
+ });
  place(0);
  // Ordinary scene mode keeps the head free to look around while feet ride
  // the carriage. The player remains part of the simulation while seated.
@@ -170,9 +201,16 @@ export function installFunicular(g){
   const dest=locations[1-i],car=cabin(i),end=V(X,deck(dest.z),dest.z);
   const elapsed=Math.min(1,Math.max(0,(t-1.2)/15));
   place(ease(elapsed));
+  if(ride.sound){
+   ride.sound.tick(elapsed);
+   if(elapsed>=1){ride.sound.stop();ride.sound=null}
+  }
   if(t<1.2){
    const u=ease(t/1.2),delta=(i?0:Math.PI)-yaw;
-   p.pos.lerpVectors(start,car.position,u);p.yaw=yaw+Math.atan2(Math.sin(delta),Math.cos(delta))*u;
+   // Step in line with the door before moving across the platform gap.
+   p.pos.lerpVectors(start,car.position,ease(Math.max(0,(t-.45)/.75)));
+   p.pos.z=mix(start.z,car.position.z,ease(Math.min(1,t/.55)));
+   p.yaw=yaw+Math.atan2(Math.sin(delta),Math.cos(delta))*u;
    p.pitch=mix(pitch,i?-.24:.08,u)
   }else if(t<16.2){
    p.pos.copy(car.position);
