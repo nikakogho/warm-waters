@@ -63,7 +63,14 @@ function parliament(B){
  const warm=0xe5c4a0;
  B.box(0,0,-19,109,23,38,L.ashlar,warm,{top:L.tin,topColor:roof});
  B.box(0,22,-26,77,7,24,L.ashlar,warm);
- for(let i=0;i<11;i++)B.box(0,i*.155,3.5,78,.16,13-i*.75,L.ashlar,cream);
+ // Set the ceremonial steps behind the parapet, clear of the pavement.
+ // Each course sinks into the grade. The low outer riser is 13 m forward.
+ B.box(0,-6,1.8,109,6,3.7,L.ashlar,warm);
+ for(let i=0;i<22;i++){
+  const edge=13-i*.44;
+  B.box(0,-5,edge-.23,77,3.18+i*.167,.46,L.ashlar,i%2?stone:cream)
+ }
+ B.box(0,-5,1.84,77,6.7,3.68,L.ashlar,cream);
  arcade(B,13,5.4,19.7,1.7,warm,2.7);
  for(const y of [21.4,22,22.8])B.box(0,y,-18,110,.45,42.5,L.ashlar,cream,{skip:''});
  for(const s of [-1,1]){
@@ -73,7 +80,10 @@ function parliament(B){
    B.box(x,y,3.1,1.55,2.72,.1,L.window,0x81827c,{uvw:true});
    B.box(x,y-.15,3.17,2.22,.2,.42,L.ashlar,cream)
   }
-  for(const z of [12,19])lamp(B,s*31,z)
+  for(const z of [5,11])B.at(0,1.35-(z-3.4)*.38,0,0,()=>lamp(B,s*34,z));
+  B.box(s*40,-4,6,3,5.4,8,L.ashlar,stone);
+  B.box(s*40,1.4,6,3.2,.25,8.2,L.ashlar,cream);
+  B.box(s*40,1.65,6,2.8,1.1,7.8,L.leaves,0x496f3a)
  }
 }
 
@@ -139,10 +149,7 @@ export function buildLandmarks(G,B,C,mats,scene,data,uptown){
    if(id==='park')B.box(0,-5,-5,w,5,52,L.grass,0x98b56d);
    else {
     B.box(0,-6,-d/2,w+.3,6,d+.6,L.ashlar,stone);
-    if(id==='parliament'||id==='opera'){
-     const depth=id==='parliament'?22:9;
-     B.box(0,-4,depth/2,w,4,depth,L.pavers,stone)
-    }
+    if(id==='opera')B.box(0,-3,.41,w,3,1.42,L.pavers,stone)
    }
    if(h)sideBays(B,w,h,d,id==='opera');
    if(id==='parliament')parliament(B);
@@ -162,7 +169,7 @@ export function buildLandmarks(G,B,C,mats,scene,data,uptown){
     B.box(0,0,-d/2,w,h,d,L.ashlar,0xe6b858,{top:L.tin,topColor:roof});
     B.box(0,h,-d*.55,w*.82,6,d*.6,L.ashlar,0xce9552);
     operaFront(B);
-    for(const s of [-1,1])lamp(B,s*16,6)
+    for(const s of [-1,1])B.at(0,-.8,0,0,()=>lamp(B,s*16,3))
    }
   });
   if(id==='cityHall')cityHall(B,base,a,b,angle)
