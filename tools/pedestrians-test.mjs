@@ -1,6 +1,13 @@
+import {readFileSync} from 'node:fs';
+import {makeSurvey,roadHeight} from '../src/city/ribbon.js';
+import {layout} from '../src/city/survey.js';
+import {surveyPosts} from '../src/city/survey-posts.js';
+import {locationsFor} from '../src/city/shop-sites.js';
+import {pavementWalks,footCrossings,installSurveyLife} from '../src/city/survey-life.js';
+
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {Group,Vector3} from 'three';
+import {Group,Vector3,Scene} from 'three';
 import {Bus} from '../src/core/bus.js';
 import {outside,streetCrowd} from '../src/city/pedestrians.js';
 function scenario(n=1){
@@ -40,4 +47,63 @@ test('Neighbours turn away from a vehicle approaching on the pavement',()=>{
  const {run,w,g}=scenario();
  g.vehicles.cars.push({body:{pos:new Vector3(22,0,0),speed:11,vel:new Vector3(-11,0,0)}});
  run(.4);assert.ok(w.actors[0].root.position.x<10);assert.equal(w.actors[0].pose,'panic')
+});
+const u=makeSurvey(JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
+Object.assign(u,layout(u.roads));
+const walks=pavementWalks(u),marked=footCrossings(u,walks);
+test('Both companions keep clear of all shift patrol segments and new shop entrances',()=>{
+ const {stations}=surveyPosts(u.roads),shops=locationsFor(u);
+ assert.ok(walks.length>=80&&marked.length>=2);
+ for(const w of [...walks,...marked]){
+  for(let n=0;n<=Math.ceil(4*w.span);n++){
+   const d=Math.min(w.span,n*.25),x=w.x+w.dx*d,z=w.z+w.dz*d,r=w.pair?.52:0;
+   for(const [id,a,b,,c,e] of stations){
+    const t=Math.min(1,Math.max(0,((x-a)*(c-a)+(z-b)*(e-b))/18**2));
+    assert.ok(Math.hypot(x-a-t*(c-a),z-b-t*(e-b))>1+r,'post '+id)
+   }
+   for(const s of shops)assert.ok(Math.hypot(x-s.x,z-s.z)>4.22+r,'shop '+s.id)
+  }
+ }
+});
+test('Wait for an oncoming vehicle, cross once clear, never stop during a crossing',()=>{
+ const {g}=scenario(),w={x:0,z:0,dx:1,dz:0,span:21.6,phase:0,seed:6,cross:true};
+ const tick=streetCrowd(g,[w]);
+ const traffic=[{mesh:{position:new Vector3(14,0,-42)},dir:new Vector3(0,0,1)}];
+ for(let i=0;i<160;i++)tick(1/30,traffic);
+ assert.equal(w.phase,0);
+ traffic[0].mesh.position.z=42;
+ for(let i=0;i<120;i++)tick(1/30,traffic);
+ assert.ok(w.phase>4);
+ g.bus.emit('explosion',{pos:new Vector3(2,0,0)});
+ for(let i=0;i<210;i++)tick(1/30,traffic);
+ assert.equal(w.phase,w.span)
+});
+test('Across two minutes at each zebra crossing, no passing traffic intersects any walker',()=>{
+ let passages=0;
+ for(const site of marked){
+  const {g}=scenario(),actors=[];
+  g.scene=new Scene();g.state='playing';g.world={uptown:u,groundAt:roadHeight};
+  g.weapons.fx={};g.vehicles.raycast=()=>null;
+  const spawn=g.actors.spawn;
+  g.actors.spawn=()=>{const a=spawn();actors.push(a);return a};
+  g.player.pos.set(site.x+site.dz*8,roadHeight(site.x,site.z),site.z-site.dx*8);
+  const life=installSurveyLife(g);
+  let onRoad=false;
+  for(let i=0;i<3600;i++){
+   life.update(1/30);
+   let crossing=false;
+   for(const actor of actors){
+    if(!actor.root.visible)continue;
+    const p=actor.root.position;
+    if(p.distanceToSquared(g.player.pos)<18**2&&u.distance(p.x,p.z)<7)crossing=true;
+    for(const a of life.traffic){
+     const x=p.x-a.mesh.position.x,z=p.z-a.mesh.position.z;
+     assert.ok(Math.abs(x*a.dir.x+z*a.dir.z)>a.half+.34||Math.abs(x*a.dir.z-z*a.dir.x)>a.width+.34,'collision at '+site.seed)
+    }
+   }
+   if(!onRoad&&crossing)passages++;
+   onRoad=crossing
+  }
+ }
+ assert.ok(passages>=marked.length)
 });

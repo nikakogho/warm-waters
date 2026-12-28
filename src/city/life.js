@@ -209,6 +209,10 @@ export function installLife(g,survey=null){
    };
    for(const b of traffic)if(b!==a)avoid(b.mesh.position,b.width,b.half,b.wreck);
    for(const k of g.vehicles?.cars||[])if(k!==g.vehicles.mine)avoid(k.body.pos,...(k.body.kit?.extents??[1.1,2.25]),true);
+   if(survey)for(const w of survey.crossing){
+    const walker=w.actors[0];
+    if(walker)avoid(walker.root.position,.48,.4,false)
+   }
    if((a.stop-=dt)>0)limit=0;else a.stop=0;
    const oldS=a.s,oldShift=a.shift,oldDepth=obstruction(a);
    a.speed=clamp(limit,a.speed-17*dt,a.speed+3.4*dt);
@@ -221,7 +225,7 @@ export function installLife(g,survey=null){
   }
  }
  function crowd(dt){
-  if(survey)return survey.crowd(dt,panic);
+  if(survey)return survey.crowd(dt,traffic);
   for(const [i,w] of walkers.entries()){
    const v=(panic>0?3.65:1.05+i%4*.12),t=w.phase%380;
    const z=-328-Math.min(t,380-t),x=w.x+.36*Math.sin(Math.PI*t/190);
