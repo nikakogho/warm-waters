@@ -66,3 +66,17 @@ test('wrecked civilian vehicle emits its own event and no resistance reward',()=
  for(let n=0;n<2;n++)bus.emit('explosion',{by:'player',radius:6,pos:sedan.mesh.position.clone()});
  run(.5);assert.equal(wreck,1);assert.equal(downs,0);assert.ok(sedan.wreck)
 });
+test('a stationary occupied minibus stops the column, then takes impact damage if it rams the carrier',()=>{
+ const {apc,vehicles,run,V,pos,g}=setup();
+ g.player.mode='drive';
+ const body={pos:pos.copy(apc.mesh.position).addScaledVector(apc.dir,14),B:V(0,0,1),kit:{extents:[1,2.6]},vel:V(0,0,0),wake(){}};
+ vehicles.mine={body};vehicles.cars.push(vehicles.mine);
+ let impact=0;vehicles.damage=(car,n)=>{assert.equal(car,vehicles.mine);impact+=n};
+ const start=pos.clone();run(6);
+ assert.ok(start.equals(pos));assert.ok(apc.speed<.01);assert.ok(pos.distanceTo(apc.mesh.position)>6.1);
+ body.vel.copy(apc.dir).multiplyScalar(-13);
+ pos.addScaledVector(apc.dir,-1);
+ run(.1);
+ assert.ok(impact>0&&apc.health<apc.max);assert.ok(body.vel.dot(apc.dir)>0);
+ assert.ok(pos.distanceTo(apc.mesh.position)>=6.099)
+});
