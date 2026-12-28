@@ -51,14 +51,14 @@ const stops={
 const script={
  ice:{seconds:327,brief:'The clinic in Vera needs insulin. Park near the cold pack and take it up Rustaveli.'},
  signal:{verbs:['Cut the opera feed','Cut the boulevard feed']},
- loop:{seconds:212,brief:'Trace the night bus route back to the bakery. Mind the bends below the square.',
+ loop:{seconds:212,brief:'Park here first. Trace the night bus route back to the bakery below the square.',
   verbs:['Pass the theatre','Follow the avenue','Approach the square','Finish by the bakery']},
  tickets:{brief:'Collect the old tickets and take them to the lower funicular station.',
   verbs:['Collect a roll of tickets','Restock the station kiosk']},
  flares:{verbs:['Read the hill post','Read the station post']},
  loud:{brief:'Knock out the two loudspeakers on the climb before the next announcement.',
   verbs:['Disconnect the hill speaker','Unplug the station speaker']},
- descent:{seconds:180,brief:'Drive down the hill before the brigade closes the road into the square.',
+ descent:{seconds:180,brief:'Bring a car to this board. Race downhill before the brigade closes the way to the square.',
   verbs:['Start down the hill','Follow the switchback','Pass the lower bend','Return to the square']}
 };
 export function placeBoards([main,spur],boards){
