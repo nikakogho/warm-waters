@@ -1,3 +1,4 @@
+import {buildStations} from '../metro/entrances.js';
 // Royal Bath offset in metres. Except the column these are street-facing
 // facade anchors, not the centroids used to label the geographic atlas.
 import {roadHeight} from './ribbon.js';
@@ -135,6 +136,7 @@ function park(B){
 }
 
 export function buildLandmarks(G,B,C,mats,scene,data,uptown){
+ if(uptown?.survey)buildStations(B,C,uptown);
  const [x,z]=sites.freedom,y=roadHeight(x,z);
  liberty(B,C,y,x,z);
  B.cyl(x,y-.3,z,5.32,.3,32,L.grass,0xa1b661);
