@@ -8,7 +8,7 @@ export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THRE
  const spawnOf=(id,m=M())=>m.enemySpawns?.find(s=>s.id===id),marksOf=id=>id===cur()?M():ctx.world.layoutOf?.(id),post=e=>!e.reinf&&spawnOf(e.id)?.pos||e.home||e.pos;
  function extras(){const P=ctx.player,W=ctx.weapons,L=[['weapons',W],['ai',ctx.ai],['player',P],['world',ctx.world]];for(const k in P._||{})L.push(['player.'+k,P._[k]]);for(const k of['ball','traps','fx'])L.push(['weapons.'+k,W[k]]);return L}
  // ---- is this a good moment? Nobody alert, nothing in the air, feet on the ground, and no soldier's post right in front of us (they return to their posts on a restore)
- function quiet(){const P=ctx.player,W=ctx.weapons,ai=ctx.ai;if(ctx.state!=='playing'||story.stage?.type==='tag'||!P.alive||P.mode!=='walk'&&!(P.mode==='ski'&&P.speed<1&&!P.ski.man&&!P.ski.fall)||!P.grounded||P.healing>0||W.throwing)return false;
+ function quiet(travel=false){const P=ctx.player,W=ctx.weapons,ai=ctx.ai;if((ctx.state!=='playing'&&!(travel&&ctx.state==='paused'))||(!travel&&story.stage?.type==='tag')||!P.alive||P.mode!=='walk'&&!(P.mode==='ski'&&P.speed<1&&!P.ski.man&&!P.ski.fall)||!P.grounded||P.healing>0||W.throwing)return false;
   if(ai.alert!=='calm'||ai.grenades?.length||W.ball?.live?.length||W.ball?.fires?.length)return false;
   const eye=P.eye();for(const e of ai.enemies){if(!e.alive)continue;if(!CALM.test(e.state)||e.awareness>.2)return false;a.copy(post(e));a.y+=1.6;if(a.distanceTo(eye)<POST_GAP&&ctx.physics.lineOfSight(a,eye))return false}return true}
  // ---- capture
@@ -26,7 +26,7 @@ export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THRE
  const roughly=s=>s?.v===V&&Object.hasOwn(DIFFICULTY,s.difficulty)&&vec(s.player?.pos)&&Array.isArray(s.enemies)&&num(s.story?.time)&&!!s.weapons;
  function valid(s){try{const m=!!s&&s.v===V&&missionOf(s.mission)&&marksOf(s.mission);return!!m&&Object.hasOwn(DIFFICULTY,s.difficulty)&&vec(s.player.pos)&&ctx.world.bounds.containsPoint(V3(s.player.pos))&&['yaw','pitch','health','medkits','rocks'].every(k=>num(s.player[k]))&&s.player.health>0
    &&s.weapons.slots.every(w=>num(w.mag)&&num(w.reserve))&&Object.values(s.weapons.stock).every(num)&&s.enemies.every(e=>num(e.health)&&vec(e.pos)&&(e.reinf||!!spawnOf(e.id,m)))
-   &&s.waves.every(w=>num(w.t)&&num(w.count))&&[s.alarmsCut,s.barrels,s.used].every(Array.isArray)&&!!s.stats&&story.valid(s.story,missionOf(s.mission))}catch{return false}}
+   &&s.waves.every(w=>num(w.t)&&num(w.count))&&[s.alarmsCut,s.barrels,s.used].every(Array.isArray)&&!!s.stats&&story.valid(s.story,missionOf(s.mission),s.why==='district transfer')}catch{return false}}
  const ok=(s,id)=>s?.mission===id&&(elsewhere(id)?roughly(s):valid(s));
  function read(id=cur()){let s=null;try{s=JSON.parse(localStorage.getItem(PREFIX+id))}catch{/* unreadable */}return ok(s,id)?s:ok(shelf[id],id)?shelf[id]:null}
  // for Continue: the newest save of any mission a player may choose

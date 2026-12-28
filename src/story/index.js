@@ -133,14 +133,14 @@ export function create(ctx){
 
  const noteAt=i=>{const n=text().notes;return n[i%n.length]||{title:'Papers',body:''}};
  const o={get data(){return text()},results:null,checkpoint:null,objectives:[],collected:[],deathLine:'',failReason:null,canRaiseFlag:false,
-  get phase(){return S.phase},get stage(){return stage()},get cleared(){return!!S.wiped},get civilians(){return civ.list},raycastCivilian:(a,d,max)=>civ.raycast(a,d,max),
+  get rescued(){return [...(S.freed||[])]},get phase(){return S.phase},get stage(){return stage()},get cleared(){return!!S.wiped},get civilians(){return civ.list},raycastCivilian:(a,d,max)=>civ.raycast(a,d,max),
   hurtCivilian:()=>fail('civilian'),job,get script(){return script()},
   // for missions with a script of their own (types use, ride, boss): this stage is done; it is lost, with the words <reason>Fail; play a radio entry, or drop it
   advance(id){if(!live()||S.phase!==id)return false;next();return true},lose:(reason,line)=>fail(reason,line),cue:(id,opts)=>live()&&cue(id,opts),hush:(...ids)=>ids.length?drops(...ids):dlg.clear(),get talking(){return dlg.busy},
   say:(speaker,text,{priority=2,ttl=8,channel='radio'}={})=>dlg.add({id:'say',p:priority,ttl,channel,lines:[[speaker,text]]}),
   // ---- checkpoints: everything the director knows, as plain data; restoring says and counts nothing
   snapshot(){const s={spawn:S.spawn.toArray(),objectives:o.objectives.map(x=>({...x,pos:x.pos?.toArray()||null})),said:[...dlg.done],last:[...dlg.last],now:dlg.now};for(const k of KEPT)s[k]=S[k];for(const k of SETS)s[k]=[...S[k]];const x=script()?.snapshot?.();if(x)s.script=x;return s},
-  valid:(s,m=T())=>m.objectives.some(x=>x.id===s?.phase&&x.type!=='tag')&&['time','tags','total','kills','detected','alarms','now'].every(k=>Number.isFinite(s[k]))&&[...SETS.filter(k=>!LATER.includes(k)||s[k]!==undefined),'objectives','said','last','paOrder','spawn'].every(k=>Array.isArray(s[k]))&&s.objectives.every(x=>x.id&&typeof x.text==='string'),
+  valid:(s,m=T(),travel=false)=>m.objectives.some(x=>x.id===s?.phase&&(travel||x.type!=='tag'))&&['time','tags','total','kills','detected','alarms','now'].every(k=>Number.isFinite(s[k]))&&[...SETS.filter(k=>!LATER.includes(k)||s[k]!==undefined),'objectives','said','last','paOrder','spawn'].every(k=>Array.isArray(s[k]))&&s.objectives.every(x=>x.id&&typeof x.text==='string'),
   restore(s){for(const k of KEPT)S[k]=s[k];for(const k of SETS)S[k]=new Set(s[k]||[]);S.spawn=new ctx.THREE.Vector3(...s.spawn);S.started=true;resetting=false;runs++;S.wiped=!!s.wiped||stages().slice(0,at()).some(x=>x.type==='clear'); // saves from before `wiped` existed
    o.objectives=s.objectives.map(x=>({...x,pos:x.pos&&new ctx.THREE.Vector3(...x.pos)}));o.collected=s.papers.map(id=>noteAt(Math.max(0,world().intel.findIndex(m=>m.id===id))));o.canRaiseFlag=stage().type==='flag';
    dlg.done=new Set(s.said);dlg.last=new Map(s.last);dlg.now=s.now;S.talkAt=S.barkAt=S.time+12;S.idleAt=S.time+15;

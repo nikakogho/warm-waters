@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import {Bus} from './core/bus.js';import {Input} from './core/input.js';import {Physics} from './core/physics.js';import {Nav} from './core/nav.js';import {loadMatlib} from './core/matlib.js';import {createProps} from './core/props.js';import {DIFFICULTY} from './core/difficulty.js';import {missionOf,textOf,equip} from './missions/index.js';import {launch,relaunch,START} from './core/launch.js';
 import {installRecorder} from './core/recorder.js';
 import {installJournal} from './core/journal.js';
+import {installMetro} from './metro/index.js';
+import {installTravel} from './core/travel.js';
 const Q=new URLSearchParams(location.search),canvas=document.getElementById('view'),boot=document.getElementById('boot');
 // ?real=world,ai loads only those real systems (others = stubs). ?stub=ui stubs just those. ?auto=1 skips menu+intro.
 // ?gym=1: a small flat sandbox instead of Tbilisi, with real materials, lighting, props, plants and soldiers (tools/gym.mjs)
@@ -35,6 +37,9 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
  for(const n of ORDER){bus.owner=n;await ctx[n].init?.()}bus.owner=null;                     // everything exists now
  if(!gym){
   installRecorder(ctx);
+  if(ctx.world.isReal&&ctx.player.isReal&&ctx.story.isReal&&ctx.ai.isReal){
+   installTravel(ctx);installMetro(ctx);
+  }
   if(ctx.player.isReal&&ctx.story.isReal&&ctx.ai.isReal)installJournal(ctx);
  }
  resize();ctx.ready=true;boot.remove();bus.emit('ready');
@@ -44,9 +49,10 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
  let last=performance.now();
  // Fixed-step hook for tests: __game.step(seconds) advances simulation without waiting for frames.
  const tick=(dt,draw=true)=>{if(ctx.state==='playing'&&ctx.input.edge.has('pause'))ctx.setState('paused');
+  if(ctx.metro?.tick(dt,draw))return;
   ctx.rawDt=dt;const sim=['playing','intro','outro','dead'].includes(ctx.state);ctx.dt=sim?dt*ctx.timeScale:0;ctx.time+=ctx.dt;
   for(const n of ORDER)ctx[n].update?.(ctx.dt,dt);for(const n of ORDER)ctx[n].lateUpdate?.(ctx.dt,dt);ctx.journal?.tick(ctx.dt,dt);ctx.input.endFrame();if(draw)ctx.render(ctx.dt)};
- ctx.step=(s,h=1/30)=>{for(let t=0;t<s;t+=h)tick(h,false);ctx.render(0)};
+ ctx.step=(s,h=1/30)=>{for(let t=0;t<s;t+=h)tick(h,false);if(ctx.metro?.active)ctx.metro.render();else ctx.render(0)};
  ctx.hold=Q.get('hold')==='1';                                   // ?hold=1: no automatic loop, tests drive step()
  // Slow computers: step quality down until it is playable, unless the player picked a level.
  let slowT=0,slowN=0,userQ=ctx.settings.quality;const autoQ=raw=>{if(ctx.state!=='playing'||raw>1||document.hidden){slowT=slowN=0;return}if(ctx.settings.quality!==userQ){userQ=null;return}if(userQ===null)return;

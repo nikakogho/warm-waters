@@ -1,0 +1,143 @@
+// The travel simulation owns the camera and inputs only while on the platform
+// or train. Keep the outdoor mission intact until a transfer is confirmed.
+import * as T from 'three';
+import {sign,railway} from './railway.js';
+import {missionOf} from '../missions/index.js';
+
+const line=[
+ {id:'stairs',en:'Liberty Square',ka:'თავისუფლების მოედანი',at:[-461,-130],angle:-2.13},
+ {id:'rustaveli',en:'Rustaveli',ka:'რუსთაველი',at:[-152.6,-114.2],angle:1.02}
+];
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fade=x=>{x=clamp(x,0,1);return x*x*(3-2*x)};
+const mix=(a,b,x)=>a+(b-a)*x;
+const blank=()=>{};
+
+function traction(m){
+ if(!m?.ac)return {sound:blank,stop:blank};
+ const a=m.ac,noise=a.createBufferSource(),buffer=a.createBuffer(1,a.sampleRate*2,a.sampleRate);
+ const samples=buffer.getChannelData(0);let seed=0x3827;
+ for(let i=0;i<samples.length;i++){seed=(1664525*seed+1013904223)>>>0;samples[i]=seed/2147483648-1}
+ noise.buffer=buffer;noise.loop=true;
+ const rumble=a.createBiquadFilter(),air=a.createBiquadFilter(),motor=a.createOscillator();
+ motor.type='triangle';air.type='bandpass';air.frequency.value=2500;air.Q.value=.6;
+ const level=()=>{const g=a.createGain();g.gain.value=0;g.connect(m.sfx);return g};
+ const r=level(),h=level(),v=level();noise.connect(rumble).connect(r);noise.connect(air).connect(h);motor.connect(v);
+ noise.start();motor.start();
+ let prev='';
+ return {
+  sound(speed,hiss,paused){
+   const key=Math.round(speed*40)+'/'+Math.round(hiss*18)+'/'+paused;if(prev===key)return;prev=key;
+   const set=(param,n)=>param.setTargetAtTime(n,a.currentTime,.07);
+   set(rumble.frequency,175+speed*260);set(motor.frequency,44+speed*167);
+   set(r.gain,paused?0:.08+speed*.5);set(v.gain,paused?0:.006+speed*.029);set(h.gain,paused?0:.12*hiss);
+  },
+  stop(){noise.stop();motor.stop();for(const g of [r,h,v])g.disconnect()}
+ };
+}
+function display(from,to){
+ const el=document.createElement('div');
+ el.style.cssText='position:fixed;inset:0;z-index:9;pointer-events:none;font:600 1rem var(--font);color:#fff7e5;background:linear-gradient(180deg,#07111780,transparent 22%,transparent 69%,#06151bcc)';
+ const label=document.createElement('div'),route=document.createElement('div'),help=document.createElement('div');
+ label.style.cssText='position:absolute;top:5vh;left:4vw;background:#102631ea;border-left:.45rem solid #e4553c;padding:.77rem 1.2rem;font-size:.77rem;letter-spacing:.16rem;color:#ffbd8d';
+ label.textContent='M1   /   თბილისის მეტრო';
+ route.style.cssText='font-size:1.15rem;letter-spacing:normal;color:#fff6db;margin-top:.24rem';route.textContent=from.en+'   →   '+to.en;label.append(route);
+ help.style.cssText='position:absolute;bottom:7vh;left:50%;transform:translateX(-50%);width:max-content;max-width:92vw;background:#102631ee;text-align:center;padding:.75rem 1.15rem;line-height:1.7;white-space:pre-line';
+ el.append(label,help);document.body.append(el);
+ return {el,show(t){if(help.textContent!==t)help.textContent=t}};
+}
+
+export function installMetro(ctx){
+ const a=line.findIndex(s=>s.id===ctx.mission.id);
+ if(a<0||!ctx.player.addInteractable||!ctx.world.groundAt||!missionOf(line[1-a].id)||!ctx.world.isReal)return;
+ const from=line[a],to=line[1-a],{input:I,player:P,renderer:R}=ctx;
+ const [sx,sz]=from.at,marker=new T.Group();
+ marker.position.set(sx,ctx.world.groundAt(sx,sz),sz);marker.rotation.y=from.angle;sign(marker,from);ctx.scene.add(marker);
+ const cam=new T.PerspectiveCamera(71,1,.035,120);cam.rotation.order='YXZ';
+ const root=document.getElementById('ui');
+ let stage='',t=0,rail,ui,sound,x,z,yaw,pitch,startX,startZ,startYaw;
+ function go(next){stage=next;t=0;ctx.bus.emit('metro:phase',{stage,from:from.id,to:to.id})}
+ function leave(){
+  if(!stage)return;
+  stage='';I.clear();sound.stop();ui.el.remove();root.style.display='';ctx.audio.applySettings?.();
+ }
+ function enter(){
+  if(stage||ctx.state!=='playing'||!P.alive)return;
+  if(!(ctx.canTravel?.()??ctx.story.checkpoint.quiet())){ctx.ui.toast?.('Return when it is safe to save');return}
+  rail??=railway(from,to);ui=display(from,to);
+  ctx.audio.stopAll?.();sound=traction(ctx.audio.mixer);root.style.display='none';
+  x=-2.6;z=5.65;yaw=-.52;pitch=-.03;
+  rail.train.position.x=-51;rail.open(0);I.clear();go('approach');
+ }
+ function setup(){
+  leave();
+  P.addInteractable({id:'metro',kind:'metro',text:'Enter metro for '+to.en,hold:.55,once:false,low:true,pos:marker.position,
+   radius:3.7,enabled:()=>!stage&&ctx.state==='playing'&&P.mode==='walk'&&P.grounded&&!P.handsBusy&&!P.binoculars&&ctx.ai.alert==='calm',onUse:enter});
+ }
+ ctx.bus.on('reset',setup);setup();
+ ctx.bus.on('state',({state})=>{
+  if(!stage)return;
+  if(state!=='paused'&&state!=='playing')return leave();
+  const pause=state==='paused';ui.el.hidden=pause;root.style.display=pause?'':'none';
+  if(pause)sound.sound(0,0,true);
+ });
+ function render(){
+  if(!stage)return;
+  cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
+  R.setRenderTarget(null);R.clear();R.render(rail.scene,cam);
+ }
+ function tick(dt,draw){
+  if(!stage||ctx.state!=='playing')return false;
+  t+=dt;
+  const use=I.pressed('interact'),back=I.pressed('reload'),pos=rail.train.position;
+  let speed=0,hiss=0,walk=0;
+  if(stage!=='board'&&stage!=='alight'){
+   const sens=.002*(ctx.settings.sensitivity||1);
+   yaw-=I.dx*sens;pitch=clamp(pitch-I.dy*sens*(ctx.settings.invertY?-1:1),-1.33,1.33);
+  }
+  if(stage==='approach'||stage==='wait'){
+   if(back){leave();I.endFrame();return true}
+   const k=I.axis(),d=dt*3.4;walk=Math.hypot(k.x,k.y);
+   x=clamp(x+d*(Math.cos(yaw)*k.x-Math.sin(yaw)*k.y),-16,16);
+   z=clamp(z-d*(Math.sin(yaw)*k.x+Math.cos(yaw)*k.y),2.14,6.15);
+   if(stage==='approach'){
+    const u=clamp(t/5,0,1);speed=(1-u)*.88;pos.x=-51*(1-u)**2;hiss=Math.sin(Math.PI*clamp(t-5,0,1));
+    rail.open(fade(t-5));ui.show('Train arriving   ·   WASD  Walk     R  Return to street');
+    if(t>=6)go('wait');
+   }else{
+    const near=Math.abs(x)<=3.2;
+    ui.show((near?'[E]  Board for '+to.en:(x>0?'←':'→')+'   Walk to the centre car')+'     [R]  Return to street\nTravel saves your place here and starts or resumes the next district.');
+    if(use&&near){startX=x;startZ=z;startYaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));go('board')}
+   }
+  }else if(stage==='board'){
+   const approach=fade(t/1.2),cross=fade((t-1.2)/1.4),turn=fade((t-2.3)/1.3);
+   x=mix(startX,0,approach);z=mix(mix(startZ,2.45,approach),0,cross);
+   yaw=mix(startYaw,0,approach)+Math.PI*turn;pitch*=Math.exp(-dt*6);walk=1-turn;
+   ui.show('Mind the gap');rail.open(1-fade(t-2.65));hiss=Math.sin(Math.PI*clamp(t-2.65,0,1));
+   if(t>=3.7)go('ride');
+  }else if(stage==='ride'){
+   const u=clamp(t/13,0,1);speed=u*(1-u)*4;
+   pos.x=rail.distance*fade(u);x=pos.x+.043*Math.sin(t*8)*speed;
+   rail.open(fade(t-13));hiss=Math.sin(Math.PI*clamp(t-13,0,1));
+   ui.show((u>.78?'Arriving at ':'Next stop   ·   ')+to.en+'     /     '+to.ka);
+   if(t>=14)go('arrived');
+  }else if(stage==='arrived'){
+   if(ctx.recorder?.busy)ui.show(ctx.recorder.recording?'[F8]  Stop recording before changing districts':'Saving recording…');
+   else ui.show('[E]  Exit at '+to.en);
+   if(use&&!ctx.recorder?.busy){startYaw=Math.atan2(Math.sin(yaw-Math.PI),Math.cos(yaw-Math.PI));go('alight')}
+  }else if(stage==='alight'){
+   yaw=Math.PI+startYaw*(1-fade(t/.53));pitch*=Math.exp(-dt*6);z=5.22*fade((t-.48)/2.1);walk=1;
+   ui.show(to.ka+'   /   '+to.en);
+   if(t>=2.7&&ctx.recorder?.busy){ui.show('Finish recording with F8 before changing districts');t=2.7}
+   else if(t>=2.7){go('loading');ui.show('Opening '+to.en+'…');sound.sound(0,0,true);
+    try{if(ctx.travel(to.id,'metro')===false){leave();return false}}catch(e){leave();throw e}
+    I.endFrame();return true;
+   }
+  }
+  if(stage!=='loading')sound.sound(speed,hiss,false);
+  cam.position.set(x,1.58+.027*walk*Math.sin(t*11)+.009*speed*Math.sin(t*23),z);
+  cam.rotation.set(pitch,yaw,speed*.004*Math.sin(t*5),'YXZ');
+  I.endFrame();if(draw)render();return true;
+ }
+ ctx.metro={get active(){return !!stage},get phase(){return stage},pos:marker.position,tick,render};
+}

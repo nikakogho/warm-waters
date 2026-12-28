@@ -7,7 +7,7 @@ const xyz=v=>v?.toArray?.().map(round);
 export function installJournal(g){
  const history=read(key,[]),runs=Array.isArray(history)?history.slice(-9):[];
  let run=null,sample=0,flush=0,stall=-5,dirty=false;
- const city=read(cityKey,{});
+ const stored=read(cityKey,{}),city=stored&&typeof stored==='object'&&!Array.isArray(stored)?stored:{};
  function persist(){
   if(!dirty)return;
   let data=JSON.stringify(runs);
@@ -23,8 +23,8 @@ export function installJournal(g){
   if(!run)return;
   run.result=result;event(result);
   if(result==='complete'){
-   const s=g.story.snapshot();
-   city[run.mission]={freed:s.freed,spared:g.ai.enemies.filter(e=>e.alive&&(e.tied||e.yielded)).map(e=>e.id),seen:!!s.detected,
+   const s=g.stats;
+   city[run.mission]={freed:g.story.rescued,spared:g.ai.enemies.filter(e=>e.alive&&(e.tied||e.yielded)).map(e=>e.id),seen:!!s.detected,
     alarms:s.alarms,completed:Date.now()};
    save(cityKey,JSON.stringify(city));
   }
