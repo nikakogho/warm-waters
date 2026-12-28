@@ -4,6 +4,35 @@ import {boards,quietIds} from './activity-data.js';
 // Small, double-sided cork boards share a visual language with the dead drops.
 // Only the current errand's prop is visible, so missions never share prompts.
 const mint=0x5de2c6,ink=0x193837,paper=0xffefce;
+function poster(root,site){
+ if(!globalThis.document)return ()=>{};
+ const canvas=document.createElement('canvas');canvas.width=640;canvas.height=384;
+ const c=canvas.getContext('2d'),map=new T.CanvasTexture(canvas);
+ map.colorSpace=T.SRGBColorSpace;map.anisotropy=4;
+ const face=new T.PlaneGeometry(.99,.59),material=new T.MeshBasicMaterial({map});
+ for(const side of [1,-1]){
+  const sheet=new T.Mesh(face,material);
+  sheet.position.set(0,1.19,side*.061);sheet.rotation.y=side===1?0:Math.PI;root.add(sheet)
+ }
+ return (job,taken)=>{
+  c.fillStyle='#f4e6c3';c.fillRect(0,0,640,384);
+  c.fillStyle='#163f3d';c.fillRect(0,0,640,88);
+  c.fillStyle='#93ede3';c.font='bold 29px system-ui';c.fillText('სამეზობლო',31,54);
+  c.fillStyle='#fffbde';c.textAlign='right';c.fillText(site.label.toUpperCase(),608,54,315);
+  c.textAlign='left';c.fillStyle='#163f3d';c.font='bold 42px Georgia';
+  c.fillText(job?.title||'Thank you',30,151,566);
+  c.fillStyle='#422f25';c.font='26px Georgia';
+  let line='',y=202;
+  for(const word of (job?.brief||'Everyone on the street has been helped.').split(' ')){
+   if(c.measureText(line+word).width>568){c.fillText(line,31,y);line='';y+=32}
+   line+=word+' '
+  }
+  c.fillText(line,31,y);c.fillStyle='#a7462d';c.fillRect(30,307,580,3);c.font='bold 24px system-ui';
+  c.fillText(taken?'HOLD E TO CANCEL':job?'HOLD E TO ACCEPT':'ALL REQUESTS FILLED',30,351);
+  if(job){c.textAlign='right';c.fillText('₾'+job.cash+'   •   '+job.xp+' XP',606,351);c.textAlign='left'}
+  map.needsUpdate=true
+ }
+}
 function models(scene){
  const cube=new T.BoxGeometry(),paints=new Map();
  function group(){
@@ -27,7 +56,7 @@ function models(scene){
     for(let n=0;n<4;n++)box(x,1.27-.064*n,face*.046,n===3?.16:.25,.024,.01,ink)
    }
   }
-  return {root,ribbon}
+  return {root,ribbon,paint:poster(root,site)}
  }
  const props={};
  for(const kind of ['parcel','cut','watch','gate']){
@@ -79,6 +108,7 @@ export function installActivities(g){
   for(const [i,b] of sites.entries()){
    const j=next(b);
    b.ribbon.visible=!!j;
+   b.paint(job||j,!!job);
    locations[i].label=b.label+' · '+(j?j.title:'Complete');
    if(!j&&!job)continue;
    const text=job?'Cancel '+job.title:j.title+' · ₾'+j.cash+(j.seconds?' · '+j.seconds+' s':'');
@@ -115,8 +145,10 @@ export function installActivities(g){
   g.bus.emit('city:activity',{id:j.id,step:index,complete});
   if(!complete){register();saveIn=.3;g.ui.toast(t.verb+' · '+index+'/'+j.stages.length,'good');return}
   done.add(j.id);stop();
+  const before=g.city.progression.cash;
   g.city.progression.award('side.'+j.id,{cash:j.cash,xp:j.xp,rep:j.xp>=180?3:2,district:j.district});
-  g.ui.toast(j.title+' complete · ₾'+j.cash+' · '+j.xp+' XP','good')
+  const pay=Number.isFinite(before)?g.city.progression.cash-before:j.cash;
+  g.ui.toast(j.title+' complete · ₾'+pay+' · '+j.xp+' XP','good')
  }
  function update(dt){
   if(!(dt>0)||g.state!=='playing')return;
