@@ -11,12 +11,37 @@ export function createBallistics(ctx,vm,fx){
  const take=k=>{let o=pools[k].find(o=>!o.visible);if(!o){const i=stuck.findIndex(s=>s.o.userData.k===k);if(i>=0)o=stuck.splice(i,1)[0].o;else return pools[k][0]}o.userData.k=k;o.visible=true;return o};
  // --- explosive barrels: capsule test around the marker
  const barrel=(o,d,max)=>{let best=null;for(const x of ctx.world.markers?.explosives||[]){if(gone.has(x.id))continue;a.set(x.pos.x-o.x,0,x.pos.z-o.z);const dh=Math.hypot(d.x,d.z);if(dh<1e-4)continue;const t=(a.x*d.x+a.z*d.z)/(dh*dh);if(t<0)continue;const px=o.x+d.x*t-x.pos.x,pz=o.z+d.z*t-x.pos.z,m=Math.hypot(px,pz);if(m>.40)continue;const s=t-Math.sqrt(.16-m*m)/dh,y=o.y+d.y*s-x.pos.y;if(y<-.1||y>1.1||s>max+.25||s<0)continue;if(!best||s<best.distance)best={x,distance:s}}return best};
+ // Control boxes match world/interact.js and the two small units in world/shelter.js.
+ // Clip by the closest solid, actor or explosive first. Shots at the siren and pole do nothing.
+ const postBox=new THREE.Box3(V(-.25,1,-.53),V(.25,1.7,-.25)),wallBox=new THREE.Box3(V(-.17,1.1,-.08),V(.17,1.6,.08));
+ const alarmRay=new THREE.Ray(),contact=V();
+ function panel(o,d,max){
+  let hit=null;
+  for(const x of ctx.world.markers?.alarms||[]){
+   if(ctx.ai.alarmDisabled?.(x.id))continue;
+   const wall=x.id==='alarmDuty'||x.id==='alarmControl',rot=wall?0:-(x.yaw||0);
+   alarmRay.origin.subVectors(o,x.pos).applyAxisAngle(UP,rot);
+   alarmRay.direction.copy(d).applyAxisAngle(UP,rot);
+   if(!alarmRay.intersectBox(wall?wallBox:postBox,contact))continue;
+   const distance=alarmRay.origin.distanceTo(contact);
+   if(distance<=max){max=distance;hit={panel:x,distance}}
+  }
+  return hit
+ }
+ function breakPanel(hit,o,d){
+  const point=o.clone().addScaledVector(d,hit.distance),normal=d.clone().negate();
+  ctx.ai.disableAlarm(hit.panel.id);
+  fx.impact(point,normal,'metal',1.6);
+  bus.emit('impact',{point,normal,surface:'metal'});
+  bus.emit('noise',{pos:point,radius:31,kind:'sparks'});
+  bus.emit('alarm:shot',{id:hit.panel.id,pos:point});
+ }
  // --- player traps (player/traps.js registers them): {p, r, hit()}. A sphere test, so a mine lying on the wall itself still counts
  const traps=[],trap=(o,d,max)=>{let best=null;for(const t of traps){a.subVectors(t.p,o);const f=a.dot(d);if(f<=0||f>max+t.r)continue;if(a.lengthSq()-f*f<t.r*t.r&&(!best||f<best.distance))best={t,distance:Math.min(f,max)}}return best};
  const detonate=(x,by,delay=0)=>{if(gone.has(x.id))return;gone.add(x.id);pending.push({t:delay,x,by})};
  const enemyAlive=()=>{const s=new Set();for(const e of ctx.ai.enemies||[])if(e.alive)s.add(e);return s};
- function hitEnemy(h,def,dir,amount,dist){const e=h.enemy;if(!e.alive)return;const before=e.health;ctx.ai.damage(e,{amount,part:h.part,point:h.point.clone(),dir:dir.clone(),weapon:def,by:'player'});fx.flesh(h.point,dir);ctx.stats.hits=(ctx.stats.hits||0)+1;bus.emit('weapon:hit',{part:h.part,killed:!e.alive,distance:dist,amount:before-e.health});return true}
- const B={gone,barrel,live,fires,stuck,traps,mats:W,mk,
+ function hitEnemy(h,def,dir,amount,dist){const e=h.enemy;if(!e.alive)return;const before=e.health;const plate=e.armor;ctx.ai.damage(e,{amount,part:h.part,point:h.point.clone(),dir:dir.clone(),weapon:def,by:'player'});if(plate>e.armor){const normal=dir.clone().negate();fx.impact(h.point,normal,'metal',1.4);bus.emit('impact',{point:h.point,normal,surface:'metal'})}else fx.flesh(h.point,dir);ctx.stats.hits=(ctx.stats.hits||0)+1;bus.emit('weapon:hit',{part:h.part,killed:!e.alive,distance:dist,amount:before-e.health});return true}
+ const B={gone,barrel,panel,live,fires,stuck,traps,mats:W,mk,
   // One trigger pull of a shotgun: def.pellets rays in a cone (radians) around d. Damage is added up per enemy, so it counts as one hit
   pellets(def,o,d,m,cone){const bag={hits:new Map(),n:0,civ:false},pts=[],r=V().crossVectors(d,UP).normalize(),u=V().crossVectors(r,d),t0=Math.random()*6.283,n=def.pellets;
    for(let i=0;i<n;i++){const s=Math.sqrt((i+Math.random())/n)*Math.tan(cone),t=t0+i*2.4;pts.push(B.fire(def,o,d.clone().addScaledVector(r,Math.cos(t)*s).addScaledVector(u,Math.sin(t)*s).normalize(),m,bag).point)}
@@ -24,7 +49,9 @@ export function createBallistics(ctx,vm,fx){
    return{points:pts,point:pts[0],enemy:first?.h.enemy,part:first?.h.part,distance:first?.D,damage:first?.sum||0,pellets:first?.n||0}},
   // Player hitscan. o: camera position, d: unit direction, m: visible muzzle position. bag: collects the hits of a pellet volley
   fire(def,o,d,m,bag){const minor=bag&&bag.n++%3>0;const w=physics.shot(o,d,def.range,def.dmg),wd=w?w.distance:def.range;let h=ctx.ai.raycast(o,d,wd);const br=barrel(o,d,wd),tr=trap(o,d,wd),civ=ctx.story?.raycastCivilian?.(o,d,wd);let D=wd;
-   if(civ&&civ.distance<=(h?h.distance:wd)&&civ.distance<=(tr?tr.distance:wd)&&civ.distance<=(br?br.distance:wd)){D=civ.distance;if(!bag?.civ)ctx.story.hurtCivilian?.();if(bag)bag.civ=true;b.copy(o).addScaledVector(d,D);fx.flesh(b,d);h=null}
+   const box=panel(o,d,Math.min(wd,h?.distance??wd,br?.distance??wd,tr?.distance??wd,civ?.distance??wd));
+   if(box){D=box.distance;h=null;breakPanel(box,o,d)}
+   else if(civ&&civ.distance<=(h?h.distance:wd)&&civ.distance<=(tr?tr.distance:wd)&&civ.distance<=(br?br.distance:wd)){D=civ.distance;if(!bag?.civ)ctx.story.hurtCivilian?.();if(bag)bag.civ=true;b.copy(o).addScaledVector(d,D);fx.flesh(b,d);h=null}
    else if(tr&&tr.distance<=(h?h.distance:Infinity)&&tr.distance<=(br?br.distance:Infinity)){D=tr.distance;h=null;b.copy(o).addScaledVector(d,D);c.copy(d).negate();fx.impact(b,c,'metal');tr.t.hit()}
    else if(br&&br.distance<=(h?h.distance:Infinity)){D=Math.min(br.distance,wd);h=null;b.copy(o).addScaledVector(d,D);c.copy(d).negate();fx.impact(b,c,'metal');bus.emit('impact',{point:b.clone(),normal:c.clone(),surface:'metal'});detonate(br.x,'player',.05)}
    else if(h){D=h.distance;const[f0,f1,k]=def.falloff,t=Math.min(1,Math.max(0,(D-f0)/(f1-f0))),A=def.dmg*(1-(1-k)*t);if(!bag)hitEnemy(h,def.id,d,A,D);else{const x=bag.hits.get(h.enemy)||bag.hits.set(h.enemy,{h,D,sum:0,n:0,parts:{}}).get(h.enemy);x.sum+=A;x.n++;x.parts[h.part]=(x.parts[h.part]||0)+A}}
@@ -65,11 +92,13 @@ export function createBallistics(ctx,vm,fx){
   warm(on){for(const k in pools){const o=pools[k][0];o.visible=on;if(on)o.position.set(0,-900,0)}}};
  function place(o,k){const f=Math.max(0,1-o.t*4.5);o.o.position.copy(o.p).addScaledVector(o.off,f)}
  function flyRocket(o,dt){const T=o.def,s=Math.min(T.projectile,24+o.t*190),n=Math.max(1,Math.ceil(s*dt/2)),h=dt/n,boom=(p,dir,k)=>{o.o.visible=false;B.explode(p.clone().addScaledVector(dir,-k),T.radius,T.dmg,'player');return true};
-  o.v.y-=1.6*dt;const dir=o.v.clone().normalize();o.v.copy(dir).multiplyScalar(s);for(let i=0;i<n;i++){const l=s*h,w=physics.raycast(o.p,dir,l),m=w?w.distance:l,x=[w,ctx.ai.raycast(o.p,dir,m),barrel(o.p,dir,m),trap(o.p,dir,m),ctx.story?.raycastCivilian?.(o.p,dir,m)].filter(Boolean).sort((a,b)=>a.distance-b.distance)[0];
-   if(x){if(x.enemy)ctx.stats.hits=(ctx.stats.hits||0)+1;d2.copy(o.p).addScaledVector(dir,x.distance);return boom(d2,dir,.3)}
+  o.v.y-=1.6*dt;const dir=o.v.clone().normalize();o.v.copy(dir).multiplyScalar(s);for(let i=0;i<n;i++){const l=s*h,w=physics.raycast(o.p,dir,l),m=w?w.distance:l,x=[w,ctx.ai.raycast(o.p,dir,m),barrel(o.p,dir,m),panel(o.p,dir,m),trap(o.p,dir,m),ctx.story?.raycastCivilian?.(o.p,dir,m)].filter(Boolean).sort((a,b)=>a.distance-b.distance)[0];
+   if(x){if(x.panel)breakPanel(x,o.p,dir);if(x.enemy)ctx.stats.hits=(ctx.stats.hits||0)+1;d2.copy(o.p).addScaledVector(dir,x.distance);return boom(d2,dir,.3)}
    o.p.addScaledVector(dir,l);o.trail+=l;if(o.trail>.5){o.trail%=.5;a.copy(o.p).addScaledVector(o.off,Math.max(0,1-o.t*4.5)).addScaledVector(dir,-.3);fx.trail(a,o.v)}}
   q.setFromUnitVectors(NZ,dir);o.o.quaternion.copy(q);place(o);if(o.p.y<-60){o.o.visible=false;return true}if(o.t>5)return boom(o.p,dir,0)}
  function flyBolt(o,dt){const n=Math.max(1,Math.ceil(o.v.length()*dt/3)),h=dt/n;for(let i=0;i<n;i++){o.v.y-=7*h;const l=o.v.length()*h,dir=c.copy(o.v).normalize().clone(),w=physics.shot(o.p,dir,l),e=ctx.ai.raycast(o.p,dir,w?w.distance:l),br=barrel(o.p,dir,w?w.distance:l),tr=trap(o.p,dir,w?w.distance:l),civ=ctx.story?.raycastCivilian?.(o.p,dir,w?w.distance:l);q.setFromUnitVectors(NZ,dir);
+   const box=panel(o.p,dir,Math.min(w?.distance??l,e?.distance??l,br?.distance??l,tr?.distance??l,civ?.distance??l));
+   if(box){breakPanel(box,o.p,dir);o.o.visible=false;return true}
    if(civ){ctx.story.hurtCivilian?.();o.o.visible=false;return true}if(tr&&(!e||tr.distance<e.distance)&&(!br||tr.distance<br.distance)){tr.t.hit();o.o.visible=false;return true}if(br&&(!e||br.distance<e.distance)){detonate(br.x,'player',.05);o.o.visible=false;return true}
    if(e){hitEnemy(e,o.def.id,dir,o.def.dmg,o.p.distanceTo(ctx.camera.position));o.o.visible=false;return true}
    if(w){o.o.position.copy(w.point).addScaledVector(dir,-.27);o.o.quaternion.copy(q);fx.impact(w.point,w.normal,w.surface,.5);bus.emit('impact',{point:w.point,normal:w.normal,surface:w.surface});bus.emit('noise',{pos:w.point.clone(),radius:5,kind:'impact'});if(w.surface==='metal'||w.surface==='glass'||w.surface==='water')o.o.visible=false;else{stuck.push({o:o.o,t:0});ctx.audio.playAt?.('impact_bolt',w.point)}return true}

@@ -44,6 +44,6 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
    hold=0;P.interactProgress=0;
    if(ladder){if(input.pressed('interact')||(ladder.end==='mid'&&input.down('forward')&&P.vel.y<2)){latch=true;move.startClimb(ladder);return show(null)}return show(k('E',ladder.end==='top'?'Climb down':'Climb'),undefined,{action:'interact'})}
    if(zip){if(input.pressed('interact')){latch=true;move.startZip(zip);return show(null)}return show(k('E','Ride the cable'),undefined,{action:'interact'})}
-   if(td)return show(k('F',combat.chaining?'Next one':'Takedown'),undefined,{action:'melee'});
+   if(td)return show(k('F',combat.above?'Drop takedown':combat.chaining?'Next one':'Takedown'),undefined,{action:'melee'});
    hintT=move.ledge&&move.ledge.h>.62&&P.grounded&&!P.sprinting?hintT+dt:0;if(hintT>.35)return show(k('Space',move.ledge.vault?'Vault':'Climb up'),undefined,{action:'jump'});
    show(sp||null)}}}

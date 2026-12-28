@@ -56,7 +56,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
  // ---- spawning
  let serial=0;const make=(s,p,reinf=false)=>{const type=TYPES[s.type]?s.type:'rifleman',actor=ctx.actors.spawn(type,s);actor.root.position.copy(p);actor.root.rotation.y=s.yaw||0;const n=serial++,mh=TYPES[type].health*ctx.difficulty.enemyHealth;
   const route=(s.patrol||[]).map(q=>A.paths.snap(q)).filter(Boolean);
-  const e={id:s.id,n,type,...s.loot&&{loot:s.loot},...s.surrender!==undefined&&{surrender:+s.surrender},actor,pos:actor.root.position,yaw:s.yaw||0,health:mh,maxHealth:mh,alive:true,state:'',awareness:0,tagged:false,sees:0,rate:0,calmT:9,lastSeen:-99,lostT:-99,had:false,mem:{pos:new Vector3().copy(p),vel:new Vector3(),t:-99,known:false},
+  const e={id:s.id,n,type,...s.loot&&{loot:s.loot},...s.surrender!==undefined&&{surrender:+s.surrender},actor,pos:actor.root.position,yaw:s.yaw||0,health:mh,maxHealth:mh,armor:type==='heavy'?T.PLATE:0,alive:true,state:'',awareness:0,tagged:false,sees:0,rate:0,calmT:9,lastSeen:-99,lostT:-99,had:false,mem:{pos:new Vector3().copy(p),vel:new Vector3(),t:-99,known:false},
    stim:new Vector3().copy(p),heard:'',curious:false,wary:false,bodyT:0,home:p.clone(),postYaw:s.yaw||0,route,ri:0,gait:rnd(.92,1.1),eye:new Vector3(p.x,p.y+1.64,p.z),gy:p.y,speed:0,speedWant:0,path:null,pi:0,goal:p.clone(),arrived:true,waiting:false,noPath:false,avoid:null,stuck:0,stuckT:0,lastD:1e9,lastPath:null,segW:null,segY:p.y,segL:1,
    faceYaw:null,lookT:rnd(.5,3),baseYaw:s.yaw||0,wait:rnd(1,14),st:0,crouch:false,chat:null,chatCd:rnd(1,20),chatT:0,talkT:0,glanceT:0,speaks:false,away:false,moving:false,phase:'',claim:null,watch:false,alarm:null,
    role:null,spot:null,spotCd:0,flankCd:0,flankSide:0,fled:false,pt2:0,canShoot:false,token:0,tokenCd:0,burst:0,burstCd:0,bursts:0,shotT:0,mag:TYPES[type].mag,reload:0,react:0,ramp:0,suppress:false,suppressN:0,charge:0,coolS:0,shotsHere:0,shots:0,stagger:0,hitT:-9,busyT:0,busy:false,barkT:0,shoutT:-1,reinf,radioed:false,radioT:0,pt:Math.random()*.15};
@@ -71,10 +71,11 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   noise(pos,radius,kind='noise'){hear(A,pos,radius,kind)},takedownTarget:(p,y)=>T.takedownTarget(A,p,y),
   // a fight over his rifle (player/struggle.js): he stands and pushes; won, he is open to a takedown for a moment; lost, he steps back and shoots
   grapple(e){halt(A,e);e.held=true;e.burst=0;e.token=0;e.actor.play?.('struggle')},release(e,kind){e.held=false;e.actor.play?.('aim');e.pt=0;e.stagger=kind==='win'?1.7:.55;if(kind==='win'){e.open=A.t+1.7;e.robbed=A.t+7}},
-  takedown(e){T.kill(A,e,{part:'takedown',weapon:'knife',by:'player',takedown:true})},
+  takedown(e,{drop=false,dir}={}){T.kill(A,e,{drop,dir,part:'takedown',weapon:'knife',by:'player',takedown:true})},
   disableAlarm(id){if(id==null||A.off.has(id))return;A.off.add(id);ctx.world.setAlarmDisabled?.(id);bus.emit('alarm:disabled',{id})},alarmDisabled:id=>A.off.has(id),
   get reinforcementsPending(){return A.pending.length>0},get alarmRaised(){return A.raised},get reinforcementsIn(){return A.pending.length?Math.max(0,Math.min(...A.pending.map(w=>w.t))-A.t):null},get grenades(){return grenades?.live||[]},
-  tie:e=>yields.tie(e),snapshot:()=>yields.snapshot(),restore:s=>yields.restore(s), // men who gave up, for checkpoints
+  tie:e=>yields.tie(e),snapshot:()=>({...yields.snapshot(),plates:A.enemies.filter(e=>e.type==='heavy'&&e.alive).map(e=>[e.id,e.armor])}),
+  restore(s){yields.restore(s);for(const [id,armor] of s?.plates||[]){const e=A.enemies.find(q=>q.id===id&&q.type==='heavy');if(e&&Number.isFinite(armor))e.armor=clamp(armor,0,T.PLATE)}}, // men who gave up, for checkpoints
   init(){A.paths=new Paths(ctx.nav,ctx.world.navAreas);grenades=new Grenades(A);A.glint=makeGlint(A);
    bus.on('interact',i=>{if(i.kind==='alarm')ai.disableAlarm(i.id)});bus.on('alarm:disabled',i=>{A.off.add(i.id)});
    bus.on('shot',s=>{if(!A.running)return;const l=s.loudness||50;if(s.by==='enemy')hear(A,s.pos,l*.8,'allyshot');else hear(A,s.pos,l,s.suppressed?'quiet':'shot')});

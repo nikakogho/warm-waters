@@ -11,21 +11,32 @@ export function concealed(A,pos){const W=A.ctx.world;s0.copy(pos);s0.y+=.3;if(A.
  const sun=W.sun;if(!sun?.isDirectionalLight)return null;s1.copy(sun.position);if(sun.target)s1.sub(sun.target.position);if(s1.lengthSq()<.1||!A.ctx.physics.raycast(s0,s1,120))return null;let n=0;for(const k of SKY)if(A.ctx.physics.raycast(s0,s1.set(...k),9))n++;return n>=4?'dark':null}
 // One perception tick (6-10 Hz per enemy). Sets e.sees (0..1 of the body visible) and moves e.awareness.
 export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='combat'||e.state==='alarm',warm=hot||e.state==='search'||e.state==='investigate'||e.state==='suspicious';
- let rate=0,seen=0;
+ let rate=0,seen=0,source='sight',limit=0;
  if(P.active&&!e.asleep){const d=d3(e.eye,P.eye),recent=A.t-e.lastSeen<1.5,vis=recent?Math.max(P.vis,.35):P.vis;
   const keen=hot||e.state==='search',range=Math.min(T.range*(hot?1.35:keen?1.2:warm?1.1:1)*(.28+.72*vis),cap(A,e,keen));
-  if(d<range&&!(P.hidden&&d>3.2&&!recent)){
+  limit=range;if(d<range&&!(P.hidden&&d>3.2&&!recent)){
    const ang=Math.abs(wrap(yawTo(e.eye,P.eye)-e.yaw)),inner=keen?.8:warm?.65:.55,outer=keen?1.6:1.25,touch=d<1.3&&P.noise>.15;
-   if(ang<outer||touch){const elev=Math.abs(Math.atan2(P.eye.y-e.eye.y,d2(P.eye,e.eye)));
+   if(ang<outer||touch){const elev=Math.atan2(P.eye.y-e.eye.y,d2(P.eye,e.eye));
+    // A calm guard watches his street. A noise or recent contact makes him check the roofs too.
+    // Snipers scan a wider arc. Preserve downhill sight from balconies and towers.
+    if(warm||recent||touch||elev<=(e.type==='sniper'?.9:.62)){
     if(A.los(e.eye,P.chest))seen=A.los(e.eye,P.eye)?1:.6;else if(A.los(e.eye,P.eye))seen=.4;
     if(seen){const x=1-d/range,focus=ang<inner?1:.42*(1-(ang-inner)/(outer-inner))+.08;
-     rate=(.05+1.35*Math.pow(x,2.2))*(.12+.88*vis)*focus*(.5+.5*seen)*(hot?1.7:keen?1.4:1)*(e.wary?1.25:1)*(elev>.45&&!warm?.55:1)*(e.busy?.75:1)*D.detection;
-     if(d<3.5)rate=Math.max(rate,2.2*focus*D.detection);if(d>range*.5&&focus<.42&&!warm)rate*=.4;if(P.carry)rate=d<24?99:rate*3}}}} // a comrade over a stranger's shoulder needs no second look
- if(A.ctx.torch){const q=torchSight(A,e,dt);if(q>rate){rate=q;seen=Math.max(seen,.6)}}
+     rate=(.05+1.35*Math.pow(x,2.2))*(.12+.88*vis)*focus*(.5+.5*seen)*(hot?1.7:keen?1.4:1)*(e.wary?1.25:1)*(Math.abs(elev)>.45&&!warm?.55:1)*(e.busy?.75:1)*D.detection;
+     if(d<3.5)rate=Math.max(rate,2.2*focus*D.detection);if(d>range*.5&&focus<.42&&!warm)rate*=.4;if(P.carry)rate=d<24?99:rate*3}}}}} // a comrade over a stranger's shoulder needs no second look
+ if(A.ctx.torch){const q=torchSight(A,e,dt);if(q>rate){source='torch';rate=q;seen=Math.max(seen,.6)}}
  e.rate=rate;
  if(rate>0){e.awareness=Math.min(1,e.awareness+rate*dt);e.calmT=0;
   if(e.awareness>=1||e.awareness>.3)remember(A,e,P.pos);
-  if(e.awareness>=1){e.sees=seen;e.lastSeen=A.t;e.mem.vel.copy(P.vel);A.report(e)}else e.sees=0}
+  if(e.awareness>=1){
+   if(A.t-e.lastSeen>1.5||!e.lastSighting){
+    const deg=180/Math.PI;
+    e.lastSighting={enemyId:e.id,at:A.t,source,state:e.state,observer:e.eye.toArray(),target:P.eye.toArray(),
+     distance:d3(e.eye,P.eye),angle:wrap(yawTo(e.eye,P.eye)-e.yaw)*deg,elevation:Math.atan2(P.eye.y-e.eye.y,d2(P.eye,e.eye))*deg,
+     range:source==='torch'?30:limit,visibility:P.vis,seen,rate,lit:P.lit,noise:P.noise};
+    A.ctx.bus.emit('ai:sighting',e.lastSighting)
+   }
+   e.sees=seen;e.lastSeen=A.t;e.mem.vel.copy(P.vel);A.report(e)}else e.sees=0}
  else{e.sees=0;e.calmT+=dt;const floor=e.state==='combat'?1:e.state==='search'||e.state==='alarm'?.55:0;
   if(e.calmT>1.2&&e.awareness>floor)e.awareness=Math.max(floor,e.awareness-dt*(e.state==='investigate'||e.state==='suspicious'?.07:.16))}
  // bodies

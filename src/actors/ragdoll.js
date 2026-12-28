@@ -15,9 +15,16 @@ export class Ragdoll{
   for(let i=0;i<15;i++){const g=physics.raycast(o.set(p[i*3],p[i*3+1]+.6,p[i*3+2]),down,4);this.gy[i]=g?g.point.y:actor.root.position.y;const n=g&&g.normal.y>.4?g.normal:null;this.gn.set(n?[n.x,n.y,n.z]:[0,1,0],i*3)}for(let i=15;i<17;i++){this.gy[i]=this.gy[7];this.gn.set([0,1,0],i*3)}
   // initial velocity: walking speed + bullet push, stronger near the wound; knees and spine give way unevenly for variety
   const yaw=actor.root.rotation.y,S=sin(yaw),K=cos(yaw),bx=(rig.vx*K+rig.vz*S)*s,bz=(-rig.vx*S+rig.vz*K)*s;let dx=info.dir?.x??S,dy=info.dir?.y??0,dz=info.dir?.z??K;const l=hypot(dx,dz)||1;dx/=l;dz/=l;
-  const boom=/explos|gren|molot/.test(info.weapon||'')||info.explosion,td=info.takedown||info.weapon==='takedown',P=(td?.35:boom?4.2:1.25)*(info.power||1)*(.85+random()*.4),part=info.part,sx=-dz,sz=dx,side=(random()-.5)*(td?.3:1.3),tw=(random()-.5)*(td?.4:1.6);
+  const boom=/explos|gren|molot/.test(info.weapon||'')||info.explosion,td=info.takedown||info.weapon==='takedown',P=(info.drop?1.6:td?.72:boom?4.2:1.25)*(info.power||1)*(.85+random()*.4),part=info.part,sx=-dz,sz=dx,side=(random()-.5)*(td?.3:1.3),tw=(random()-.5)*(td?.4:1.6);
   const wt=[.55,1,part==='head'?2.3:1.05,1,1,.9,.9,.6,.6,.4,.4,part==='legs'?-.7:.05,part==='legs'?-.7:.05,part==='legs'?-1:-.1,part==='legs'?-1:-.1,.7,.5],h=1/60;
   for(let i=0;i<this.n;i++){const k=P*(wt[i]),sg=[0,0,0,1,-1,1,-1,1,-1,.5,-.5,.3,-.3,0,0,0,0][i]*tw,hi=(p[i*3+1]-this.gy[i])/1.5;let vx=bx+dx*k+sx*side*hi+S*0-dx*0+(-S*-sg),vz=bz+dz*k+sz*side*hi+(-K*sg),vy=(boom?1.5+random():td?-.2:.15)*(i<9?1:.6);
+   // A grabbed shoulder goes down before the hips. The feet stay planted as the knees fold.
+   if(td&&i<15){
+    const shoulder=i===3||i===4,upper=i>0&&i<=8;
+    vy-=upper?(info.drop?3.6:1.15)*(shoulder?1.25:1):.25;
+    if(i===13||i===14){vx*=.12;vz*=.12}
+    if(i===3||i===5){vx+=sx*.55;vz+=sz*.55}
+   }
    if(!boom){if(i===11)vx+=(-S)*(1.1+random()),vz+=(-K)*(1.1+random());if(i===12)vx+=(-S)*(.6+random()),vz+=(-K)*(.6+random())}if(i>14){vx=bx*.6+dx*.4+(random()-.5)*1.2;vz=bz*.6+dz*.4+(random()-.5)*1.2;vy=.7}
    q[i*3]=p[i*3]-vx*h;q[i*3+1]=p[i*3+1]-vy*h;q[i*3+2]=p[i*3+2]-vz*h}
   this.roll=random()<.5?-1:1;this.gr=0;this.fx=-S;this.fz=-K}

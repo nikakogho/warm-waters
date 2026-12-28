@@ -9,8 +9,23 @@ export function raycast(A,o,d,max=300){r.origin.copy(o);r.direction.copy(d).norm
   for(const z of e.actor.hitZones()){let q,D2;if(z.c){q=z.c;D2=r.distanceSqToPoint(z.c)}else{D2=r.distanceSqToSegment(z.a,z.b,a,b);q=b}
    if(D2>=z.r*z.r)continue;const t=c.copy(q).sub(o).dot(r.direction)-Math.sqrt(z.r*z.r-D2);if(t>-.2&&t<bt){bt=Math.max(t,0);best=e;part=z.part}}}
  return best?{enemy:best,part,distance:bt,point:r.at(bt,new Vector3())}:null}
-export function damage(A,e,i={}){if(!e.alive&&!e.yielded)return;const mul=i.part==='head'?TYPES[e.type].head:PART[i.part]??1,amount=(i.amount||0)*mul;e.health-=amount;
- e.stagger=e.type==='heavy'?.08:.38;e.ramp*=.45;e.charge=0;A.ctx.bus.emit('enemy:hit',{enemy:e,...i,amount,killed:e.health<=0});
+// A front plate absorbs up to 60 points of incoming fire. Rear quarter and head bypass it.
+export const PLATE=60;
+export function resolvePlate(e,i,raw){
+ if(e.type!=='heavy'||!i.dir||/^(knife|rock|explosion|molotov|melee|vehicle)$/.test(i.weapon?.id??i.weapon))return raw;
+ if(i.part==='head')return raw*1.5;
+ if(!['body','torso','chest'].includes(i.part))return raw;
+ const front=Math.sin(e.yaw)*i.dir.x+Math.cos(e.yaw)*i.dir.z;
+ if(front<-.5)return raw*1.5;
+ if(front<.25||!(e.armor>0))return raw;
+ const stopped=Math.min(e.armor,raw*.65);e.armor-=stopped;return raw-stopped
+}
+export function damage(A,e,i={}){if(!e.alive&&!e.yielded)return;const mul=i.part==='head'?TYPES[e.type].head:PART[i.part]??1,old=e.armor,amount=resolvePlate(e,i,(i.amount||0)*mul);e.health-=amount;
+ if(old>e.armor){
+  if(!e.armor)A.ctx.ui?.toast?.('Chest plate broken');
+  A.ctx.bus.emit('armor:hit',{id:e.id,remaining:e.armor,broken:e.armor===0,point:i.point})
+ }
+ e.stagger=e.type==='heavy'?(old>0&&!e.armor?.4:.08):.38;e.ramp*=.45;e.charge=0;A.ctx.bus.emit('enemy:hit',{enemy:e,...i,amount,killed:e.health<=0});
  if(e.health<=0)return kill(A,e,i);
  if(A.t-e.hitT>.6){e.hitT=A.t;e.actor.play?.('hit',{dir:i.dir,part:i.part});A.bark(e,'hit')}
  if(e.yielded)return A.yields.shot(e,i);
@@ -19,7 +34,7 @@ export function damage(A,e,i={}){if(!e.alive&&!e.yielded)return;const mul=i.part
   if(e.state!=='combat'&&e.state!=='alarm')A.engage(e);A.report(e,true)}}
 export function kill(A,e,i={}){if(!e.alive&&!e.yielded)return;const gave=!!e.yielded;if(gave){A.yields.shot(e,i);A.yields.gone(e)}const stealth=!gave&&e.state!=='combat'&&e.state!=='alarm'&&e.awareness<1&&(i.by??'player')==='player'&&(!!i.takedown||QUIET.test(i.weapon?.id??i.weapon??'')||!!A.ctx.weapons?.slots?.find(s=>s.id===(i.weapon?.id??i.weapon))?.suppressed); // unaware victim AND a quiet weapon
  e.alive=false;e.health=0;e.awareness=0;e.sees=0;e.token=0;e.state='dead';e.spot=null;e.claim=null;e.chat=null;A.paths.cancel(e);e.path=null;if(!gave)A.alive--;
- A.glint?.off(e);e.actor.highlight?.(false);e.actor.aimAt?.(null);e.actor.die?.({dir:i.dir,part:i.part,takedown:i.takedown,weapon:i.weapon});
+ A.glint?.off(e);e.actor.highlight?.(false);e.actor.aimAt?.(null);e.actor.die?.({dir:i.dir,part:i.part,drop:i.drop,takedown:i.takedown,weapon:i.weapon});
  const s=A.ctx.stats;s.kills=(s.kills||0)+1;if(stealth)s.stealthKills=(s.stealthKills||0)+1;if(i.part==='head')s.headshots=(s.headshots||0)+1;
  A.bodies.push({pos:e.pos.clone(),found:A.level==='combat'&&!stealth,enemy:e,carried:false,where:concealed(A,e.pos),get hidden(){return!!this.where}});
  A.ctx.bus.emit('enemy:killed',{enemy:e,by:'player',...i,stealth,...gave&&{surrendered:true}});if(!stealth){let m=null,md=30;for(const q of A.enemies)if(q.alive&&q.state==='combat'){const d=d3(q.pos,e.pos);if(d<md){md=d;m=q}}if(m)A.bark(m,'mandown')}
