@@ -39,3 +39,14 @@ test('DEM beneath both shoulders and lane at every 2 metres, no invalid structur
  const mesh=bg.getObjectByName('far-city');
  for(const n of mesh.geometry.attributes.position.array)assert.ok(Number.isFinite(n))
 });
+test('Vera escarpment grades into the first ring and compact terrain stays unchanged',()=>{
+ const height=(p,x,z)=>p.getY(GRID.indexOf(z)*GRID.length+GRID.indexOf(x));
+ const a=height(pos,-1947,-2199),b=height(pos,-2028,-2199);
+ assert.ok(b-a<15,'81 metre DEM edge rises too fast');
+ const small=new T.Scene();
+ createBackdrop({world:{MAP:{city:true},uptown:{}},mission:{id:'baths'}},small,330,[-190,0]);
+ const base=small.getObjectByName('far-terrain').geometry.attributes.position;
+ assert.ok(height(base,-2028,-2199)-b>12,'compact slope should keep original profile');
+ assert.equal(height(base,-2478,-2199),height(pos,-2478,-2199));
+ for(let i=0;i<base.count;i++)assert.ok(pos.getY(i)<=base.getY(i),'survey grade can only lower terrain')
+});

@@ -21,6 +21,7 @@ let AT=[0,0]; // centre of the detailed world (the map's)
 // cutoff can miss a lane crossing a cell diagonally. Lower all four corners
 // of the cells touched by the road and shoulders. Keep collision untouched.
 export function seatSurveyTerrain(pos,extension){
+ const cuts=new Map();
  for(const road of extension.roads)for(let j=1;j<road.length;j++){
   const [x,z]=road[j-1],[u,v]=road[j],steps=Math.max(1,Math.ceil(Math.hypot(u-x,v-z)/6));
   for(let i=0;i<=steps;i++){
@@ -29,10 +30,31 @@ export function seatSurveyTerrain(pos,extension){
    const right=idx(a+42)+1,bottom=idx(b+42)+1;
    for(let k=idx(b-42);k<=bottom;k++)for(let l=idx(a-42);l<=right;l++){
     const index=(k*N+l)*3+1;
-    pos[index]=Math.min(pos[index],y-10)
+    if(pos[index]>y-10){
+     pos[index]=y-10;
+     cuts.set(index,[l,k])
+    }
    }
   }
  }
+ // Blend the exposed ring of DEM triangles into the lowered road bed.
+ // Only spread an actual cut. Leave natural valleys and distant peaks alone.
+ // The shoulder rises gently for one cell, reaching the original grade by
+ // the second or third. Never raise the terrain through the road surface.
+ const cap=new Map();
+ for(const [index,[i,j]] of cuts){
+  const x=GRID[i],z=GRID[j],y=pos[index];
+  for(let b=idx(z-240);b<=idx(z+240);b++)for(let a=idx(x-240);a<=idx(x+240);a++){
+   const k=(b*N+a)*3+1;
+   if(cuts.has(k))continue;
+   const d=Math.hypot(GRID[a]-x,GRID[b]-z);
+   if(d>=240)continue;
+   const target=y+.09*d+.00088*d*d;
+   const blend=THREE.MathUtils.smoothstep(d,150,240);
+   if(pos[k]>target)cap.set(k,Math.min(cap.get(k)??Infinity,THREE.MathUtils.lerp(target,pos[k],blend)))
+  }
+ }
+ for(const [index,height] of cap)pos[index]=height;
 }
 function terrain(inner,extension){
  const pos=new Float32Array(N*N*3),col=new Float32Array(N*N*3),uv=new Float32Array(N*N*2),C=new THREE.Color(),forest=new THREE.Color(.15,.21,.08),scrub=new THREE.Color(.26,.29,.12),dry=new THREE.Color(.42,.34,.19),town=new THREE.Color(.37,.31,.25);
