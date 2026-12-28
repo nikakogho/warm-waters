@@ -1,0 +1,84 @@
+import {DEFS,ATTACH} from '../weapons/defs.js';
+import {HULL} from '../vehicles/tune.js';
+
+// Recompute offers after every transaction. A stale quote can never bill twice.
+export function createMarket(g){
+ const p=g.player,w=g.weapons;
+ let locker={kits:0,rounds:0};
+ function offers(site){
+  const account=g.city.progression,rows=[];
+  function line(key,name,detail,cost,action,why=''){
+   const price=cost>0&&account.has('bargain')?Math.max(1,Math.round(cost*.85)):cost;
+   rows.push({key,name,detail,price,action,why:why||(price>account.cash?'Short ₾'+(price-account.cash):'')})
+  }
+  const hp=Math.ceil(p.maxHealth-p.health);
+  const food=(id,name,n,cost)=>line(id,name,'Restore up to '+n+' HP',cost,()=>p.heal(n),!hp?'Full health':'');
+  switch(site.id){
+   case 'bread':
+    food('bread','Shoti · warm bread',12,5);
+    food('cheese','Imeruli khachapuri',32,13);
+    break;
+   case 'med':
+    line('kit','Field dressing',p.medkits+' / '+p.maxMedkits+' carried',35,()=>{p.medkits++},p.medkits>=p.maxMedkits?'Bag full':'');
+    line('aid','First aid','Treat all wounds on site',20+Math.round(hp*.55),()=>p.heal(p.maxHealth),!hp?'Full health':'');
+    line('sell','Sell a spare dressing','Hand one unused dressing to the night shift',-12,()=>{p.medkits--},p.medkits<1?'None carried':'');
+    break;
+   case 'car':{
+    const cars=(g.vehicles?.cars||[]).filter(k=>Math.hypot(k.body.pos.x-site.x,k.body.pos.z-site.z)<18);
+    for(const k of cars){
+     const missing=Math.max(0,HULL.health-k.health),cost=20+Math.ceil(220*missing/HULL.health);
+     line(k.id,'Repair · '+k.id.replaceAll('-',' '),Math.round(100*k.health/HULL.health)+'% condition · restore to full',cost,()=>{
+      k.health=HULL.health;k.fire=0;k.burning=false;k.view.burn(false);
+     },k.wreck?'Wrecked':!missing?'Undamaged':k.body.speed>1?'Park first':'')
+    }
+    if(!cars.length)line('empty','No vehicle parked','Bring a damaged vehicle within 18 metres.',0,null,'No vehicle');
+    break;
+   }
+   case 'arms':{
+    const id=w.current.id,def=DEFS[id],count=Math.min(w.room(id),def.crate||def.mag);
+    line('ammo','Resupply · '+def.name,count+' reserve rounds for the equipped weapon',id==='launcher'?180:45,()=>w.take(id,count),!count?'Full reserve':'');
+    for(const [key,a] of Object.entries(ATTACH)){
+     const weapon=a.fits[id]?id:Object.keys(a.fits).find(x=>w.owns(x)&&!w.has(x,key));
+     if(weapon)line(key,a.name,'Fit to '+DEFS[weapon].name,{reddot:180,bigmag:270,suppressor:350}[key],()=>w.attach(weapon,key),w.has(weapon,key)?'Installed':'')
+    }
+    for(const [key,cost,lv] of [['smg',650,3],['shotgun',780,4],['launcher',1800,10]]){
+     line(key,DEFS[key].name,'Includes a full load · Level '+lv,cost,()=>w.give(key),w.owns(key)?'Owned':account.level<lv?'Level '+lv:'')
+    }
+    break;
+   }
+   case 'house':{
+    const ak=w.slots.find(s=>s.id==='ak');
+    const kits=locker.kits+' / 8 stored · '+p.medkits+' carried';
+    line('put','Store a dressing',kits,0,()=>{p.medkits--;locker.kits++},locker.kits>=8?'Locker full':!p.medkits?'None carried':'');
+    line('get','Collect a dressing',kits,0,()=>{p.medkits++;locker.kits--},p.medkits>=p.maxMedkits?'Bag full':!locker.kits?'Empty':'');
+    if(ak){
+     const a=Math.min(30,ak.reserve,180-locker.rounds),b=Math.min(30,locker.rounds,w.room('ak'));
+     const rounds=locker.rounds+' / 180 stored · '+ak.reserve+' in reserve';
+     line('store','Store '+a+' rifle rounds',rounds,0,()=>{ak.reserve-=a;locker.rounds+=a},!a?'Unavailable':'');
+     line('take','Take '+b+' rifle rounds',rounds,0,()=>{locker.rounds-=w.take('ak',b)},!b?'Unavailable':'')
+    }
+    const clock=g.city.weather;
+    if(clock?.advance)for(const [hour,label] of [[6,'dawn'],[21,'nightfall']]){
+     const delta=(hour-clock.hour+24)%24||24;
+     line('sleep'+hour,'Rest until '+label,'Wake at '+(hour===6?'06':'21')+':00 · recover 35 HP',18,()=>{clock.advance(delta);p.heal(35)})
+    }
+    break;
+   }
+  }
+  return rows
+ }
+ function trade(site,key){
+  const item=offers(site).find(row=>row.key===key);
+  if(!item||item.why||!item.action)return false;
+  const a=g.city.progression;
+  if(item.price>0&&!a.spend(item.price))return false;
+  if(item.price<0&&!a.credit(-item.price))return false;
+  item.action();
+  g.bus.emit('city:trade',{shop:site.id,item:key,price:item.price});
+  return true
+ }
+ return {offers,trade,snapshot:()=>({...locker}),restore(s){
+  const count=(n,max)=>Number.isInteger(n)?Math.max(0,Math.min(n,max)):0;
+  locker={kits:count(s?.kits,8),rounds:count(s?.rounds,180)}
+ }}
+}

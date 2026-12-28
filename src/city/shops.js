@@ -1,0 +1,92 @@
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {locations} from './shop-sites.js';
+import {createMarket} from './shop-market.js';
+import {createCounterPanel} from './shop-ui.js';
+
+function storefront(g,s){
+ const root=new T.Group(),sign=document.createElement('canvas');
+ const y=g.world.groundAt(s.x,s.z);
+ root.position.set(s.x,y,s.z);root.rotation.y=s.dir>0?0:Math.PI;
+ root.name='Counter · '+s.name;g.scene.add(root);
+ sign.width=768;sign.height=192;
+ const a=sign.getContext('2d');
+ a.fillStyle=s.color;a.fillRect(0,0,768,192);
+ a.strokeStyle=a.fillStyle='#fff2cd';a.lineWidth=4;a.strokeRect(9,9,750,174);
+ a.textAlign='center';a.font='bold 76px sans-serif';a.fillText(s.ka,384,95,704);
+ a.font='600 45px Warm Sans, sans-serif';a.fillText(s.label.toUpperCase(),384,156,702);
+ const texture=new T.CanvasTexture(sign);texture.colorSpace=T.SRGBColorSpace;
+ const name=new T.Mesh(new T.PlaneGeometry(4.12,1.03),new T.MeshBasicMaterial({map:texture}));
+ name.position.set(0,3.01,.33);root.add(name);
+ // Bake the static woodwork and wares into a single vertex-coloured draw.
+ const pieces=[];
+ function box(x,y,z,w,h,d,color,rx=0,rz=0){
+  const shape=new T.BoxGeometry(w,h,d),c=new T.Color(color);
+  shape.rotateX(rx);shape.rotateZ(rz);shape.translate(x,y,z);
+  const rgb=new T.BufferAttribute(new Float32Array(shape.attributes.position.count*3),3);
+  for(let i=0;i<rgb.count;i++)rgb.setXYZ(i,c.r,c.g,c.b);
+  shape.setAttribute('color',rgb);pieces.push(shape)
+ }
+ const cream='#fff0c7',wood='#825130',ink='#332925';
+ box(0,1.15,-1.32,4.04,3.28,.16,ink);
+ box(0,.31,-.66,4,1.37,1.32,wood);
+ box(0,1,-.22,4.12,.09,.62,'#dcab78');
+ for(let i=-7;i<=7;i++)box(i*.26,.36,0,.24,1.1,.08,i%2?s.color:wood);
+ box(0,.22,.04,4.02,.1,.07,cream);
+ for(const side of [-1,1])box(side*1.98,1.73,-.07,.1,1.45,.13,wood);
+ for(let j=0;j<15;j++){
+  const color=j%2?s.color:cream;
+  box((j-7)*.278,2.48,-.56,.28,.055,1.92,color,.19);
+  box((j-7)*.278,2.22,.38,.28,.17,.05,color)
+ }
+ for(const x of [-1.32,1.32]){
+  if(s.id==='bread')for(let j=-1;j<2;j++)box(x+j*.29,1.14,-.16,.21,.18,.59,j?'#ebad60':'#de8646',.15,.1);
+  if(s.id==='med'){
+   box(x,1.3,-.18,.77,.51,.37,cream);
+   box(x,1.3,.012,.12,.37,.03,s.color);box(x,1.3,.012,.37,.12,.03,s.color)
+  }
+  if(s.id==='car'||s.id==='arms'||s.id==='house'){
+   box(x,1.23,-.16,.81,.36,.4,s.id==='arms'?'#64724b':'#875c39');
+   for(const i of [-1,1])box(x+.28*i,1.23,-.16,.06,.39,.44,'#41372c');
+   if(s.id==='car')box(x,1.45,-.17,.16,.12,.18,'#f4cd67')
+  }
+ }
+ const mesh=new T.Mesh(mergeGeometries(pieces),new T.MeshStandardMaterial({vertexColors:true,roughness:.82}));
+ mesh.castShadow=mesh.receiveShadow=true;root.add(mesh);root.visible=false;
+ let actor;
+ function show(near){
+  root.visible=near;
+  if(near&&!actor){
+   actor=g.actors.spawn('civilian',{id:'clerk-'+s.id,variant:s.variant});
+   actor.root.position.set(s.x,y,s.z-.79*s.dir);actor.setWeaponVisible(false);actor.play('idle')
+  }
+  if(actor){
+   actor.root.visible=near;
+   if(near){
+    const f=actor.root.position,p=g.player.pos;
+    actor.root.rotation.y=Math.atan2(f.x-p.x,f.z-p.z)
+   }
+  }
+ }
+ return {show,pos:new T.Vector3(s.x,y,s.z+.18*s.dir)}
+}
+export function installShops(g){
+ const market=createMarket(g),panel=createCounterPanel(g,market);
+ const stalls=locations.map(site=>({...storefront(g,site),site}));
+ const p=g.player;
+ g.bus.on('reset',()=>{
+  for(const {site,pos} of stalls)p.addInteractable({
+   kind:'shop',id:site.id,pos,once:false,low:true,radius:2.65,text:'Visit '+site.label,
+   enabled:()=>p.mode==='walk'&&p.grounded&&!p.handsBusy&&!p.binoculars,
+   onUse(){
+    if(!g.canTravel()||g.city.occupation?.wanted){g.ui.toast('Lose your pursuers before trading','warn');return}
+    panel.enter(site);
+   }
+  })
+ });
+ return {locations,get open(){return panel.open},snapshot:market.snapshot,restore:market.restore,
+  update(dt){
+   if(dt<=0)return;
+   for(const {show,pos} of stalls)show(pos.distanceToSquared(p.pos)<94**2)
+  }}
+}
