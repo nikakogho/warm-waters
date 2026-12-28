@@ -40,7 +40,7 @@ export function directory(g,board){
  const help=h('small',{class:'map-tools'},'K   Zoom   ·   J   Geography');
  const note=h('aside',{class:'street-index map-note'},h('strong',{},'Tbilisi'),h('p',{},'Real street locations and distances. The campaign shortens the route between districts.'),h('small',{},'J   Return to street map'));
  if(survey){
-  legend.textContent='Teal   Open roads\nGold   Pinned route\n\u20be  Shops     !  Jobs\nK   See nearby markers';
+  legend.textContent='Teal   Open roads\nGold   Pinned route\n\u20be  Shops     !  Jobs\nK   Cycle zoom';
   note.querySelector('p').textContent='Inspect the wider city. Return to the street map for the open roads and your current position.'
  }
  let region=-1;

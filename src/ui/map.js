@@ -1,4 +1,5 @@
 import {gates} from '../city/cordon.js';
+import {CITY_ROAD,WEST_APPROACH} from '../world/maps/old-town-road.js';
 import {drawAtlas,atlasImage} from './atlas.js';
 import {destinations,directory} from './directory.js';
 // Minimap and full map, drawn once from the real footprints and then only rotated and blitted.
@@ -83,7 +84,8 @@ function surveySheet(geo,north){
  tile.fillStyle='#2a211c';tile.fillRect(0,0,district.width,district.height);
  tile.lineJoin=tile.lineCap='round';
  town(geo,320,-190,0)(tile,x=>(x-x0)*PX,z=>(z-z0)*PX);
- const base=atlasImage(),streets=new Path2D(),tiles=new Map();
+ const base=atlasImage(),streets=new Path2D(),tiles=new Map(),connector=new Path2D();
+ for(const [x,z] of [...CITY_ROAD,...WEST_APPROACH])connector.lineTo(x,z);
  for(const line of north.roads){
   streets.moveTo(...line[0]);
   for(let i=1;i<line.length;i++)streets.lineTo(...line[i])
@@ -100,8 +102,11 @@ function surveySheet(geo,north){
   g.save();g.scale(k,k);g.translate(-cx,-cz);
   if(base.naturalWidth)g.drawImage(base,-3000,-2800,3900,3400);
   g.fillStyle='#14232691';g.fillRect(-3000,-2800,3900,3400);
-  if(cx+r>x0&&cx-r<x1&&cz+r>z0&&cz-r<z1)g.drawImage(district,x0,z0,tw,th);
-  if(k>.55){
+  // The same scale state applies at 720p and 4K. The overview uses
+  // the unbroken atlas, the close view adds actual walkable geometry.
+  const detail=r<480;
+  if(detail&&cx+r>x0&&cx-r<x1&&cz+r>z0&&cz-r<z1)g.drawImage(district,x0,z0,tw,th);
+  if(detail){
    g.fillStyle='#9f5a43';g.strokeStyle='#412f29';g.lineWidth=.8;
    for(let i=Math.floor((cx-r)/128)-1;i<=Math.floor((cx+r)/128)+1;i++){
     for(let j=Math.floor((cz-r)/128)-1;j<=Math.floor((cz+r)/128)+1;j++){
@@ -112,7 +117,10 @@ function surveySheet(geo,north){
   g.lineCap=g.lineJoin='round';
   const line=(w,min,c)=>{g.lineWidth=Math.max(w,min/k);g.strokeStyle=c;g.stroke(streets)};
   line(29,7,'#14363a');line(27,4,'#85e5d4');
-  if(k>.55){
+  if(!detail){
+   g.lineWidth=5/k;g.strokeStyle='#14363a';g.stroke(connector);
+   g.lineWidth=2.7/k;g.strokeStyle='#85e5d4';g.stroke(connector)
+  }else{
    line(20,1,'#344c4d');g.setLineDash([4,6]);line(.55,.8,'#97e9d5')
   }
   g.restore()
