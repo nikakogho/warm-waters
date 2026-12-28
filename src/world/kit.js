@@ -25,11 +25,26 @@ export function kit(G,B,C){const H=G.ground,P=(...a)=>G.scan.put(...a);const K={
  barrel(x,z,c){const y=H(x,z);P('barrel_03',x,y,z,x*3.1,.98,{range:150,tint:c?0xd8c8a0:undefined});C.cyl('metal',x,y,z,.31,.9,7)}};return K}
 
 // Fit the axles to the local street without changing the existing hull colliders.
+export function streetPose(H,x,z,ry,kind,y){
+ const s=Math.sin(ry),c=Math.cos(ry),clamp=t=>Math.max(-.17,Math.min(.17,t));
+ const span=kind==='apc'?1.22:1,ends=kind==='apc'?[-2.17,2.17]:[-2.3,2.2];
+ const read=(u,v)=>H(x+c*u+s*v,z-s*u+c*v);
+ const rows=ends.map(v=>{
+  // The canal's stone walkway spans a drop in the original height grid.
+  // Reject samples that fall off the road and into the river bed.
+  const center=read(0,v);
+  const side=u=>{const h=read(u,v);return Math.abs(h-center)>.48?center:h};
+  const l=side(-span),r=side(span);
+  return {height:(l+r)/2,bank:(r-l)/(2*span)};
+ });
+ const along=clamp((rows[1].height-rows[0].height)/(ends[1]-ends[0]));
+ const across=clamp((rows[0].bank+rows[1].bank)/2);
+ const rise=clamp(rows[0].height-ends[0]*along-y);
+ return {along,across,base:y+rise-.033}
+}
 function parked(B,H,x,z,ry,kind,y){
- const s=Math.sin(ry),c=Math.cos(ry),clamp=t=>Math.max(-.13,Math.min(.13,t));
- const along=clamp((H(x+2*s,z+2*c)-H(x-2*s,z-2*c))/4);
- const across=clamp((H(x+c,z-s)-H(x-c,z+s))/2);
- B.at(x,y-.02,z,ry,()=>{
+ const {base,along,across}=streetPose(H,x,z,ry,kind,y);
+ B.at(x,base,z,ry,()=>{
   const pose=B.M;
   B.M=(u,h,v)=>pose(u,h+u*across+v*along,v);
   fleet(B,kind);

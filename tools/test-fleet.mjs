@@ -18,14 +18,14 @@ try{
    g.startMission('rebel',{skipIntro:true});g.step(.2);
    const gaps=[];
    for(const [x,z,ry,kind] of [[-10.9,4.6,.08,'apc'],[-13.9,-61.5,.05,'truck']]){
-    const H=g.world.groundAt,s=Math.sin(ry),c=Math.cos(ry),clamp=t=>Math.max(-.13,Math.min(.13,t));
-    const along=clamp((H(x+2*s,z+2*c)-H(x-2*s,z-2*c))/4);
-    const across=clamp((H(x+c,z-s)-H(x-c,z+s))/2);
+    const H=g.world.groundAt,s=Math.sin(ry),c=Math.cos(ry);
     const y=kind==='apc'?H(x,z):(H(x+s*2.4,z+c*2.4)+H(x-s*2.4,z-c*2.4))/2+.03;
+    const {streetPose}=await import('/src/world/kit.js');
+    const {base,along,across}=streetPose(H,x,z,ry,kind,y);
     for(const q of[-1,1])for(const v of kind==='apc'?[-2.17,-.75,.75,2.17]:[-2.3,-1.15,2.2]){
      const u=q*(kind==='apc'?1.22:1),px=x+c*u+s*v,pz=z-s*u+c*v;
      const ground=g.physics.raycastAll(V(px,y+1,pz),V(0,-1,0),5).filter(hit=>g.physics.surfaces[g.physics.surf[hit.faceIndex]]!=='metal')[0];
-     gaps.push([kind,u,v,+(y-.02+u*across+v*along-ground?.point.y).toFixed(3)])
+     gaps.push([kind,u,v,+(base+u*across+v*along-ground?.point.y).toFixed(3)])
     }
    }
    const snap=(name,x,z,offset,at=1.25,fov=55)=>{
@@ -55,6 +55,6 @@ try{
   });
   const {frames,...info}=report;console.log(info);
   for(const {name,data} of frames)fs.writeFileSync(path.join(os.tmpdir(),'ww-fleet-'+name+'.jpg'),Buffer.from(data,'base64'));
-  assert.deepEqual(info.errors,[]);assert.equal(info.wheels,4);assert.equal(info.ground,4);assert.equal(info.convoy,3);
+  assert.deepEqual(info.errors,[]);assert.ok(info.gaps.every(q=>q[3]<.015&&q[3]>-.1));assert.equal(info.wheels,4);assert.equal(info.ground,4);assert.equal(info.convoy,3);
  }finally{await close()}
 }finally{fs.rmdirSync(dir)}
