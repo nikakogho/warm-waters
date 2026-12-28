@@ -48,11 +48,24 @@ function display(from,to){
 }
 
 export function installMetro(ctx){
- const a=line.findIndex(s=>s.id===ctx.mission.id);
+ const city=!!ctx.world.MAP?.city;
+ const a=city?0:line.findIndex(s=>s.id===ctx.mission.id);
  if(a<0||!ctx.player.addInteractable||!ctx.world.groundAt||!missionOf(line[1-a].id)||!ctx.world.isReal)return;
- const from=line[a],to=line[1-a],{input:I,player:P,renderer:R}=ctx;
- const [sx,sz]=from.at,marker=new T.Group();
- marker.position.set(sx,ctx.world.groundAt(sx,sz),sz);marker.rotation.y=from.angle;sign(marker,from);ctx.scene.add(marker);
+ if(city&&!ctx.world.uptown)return;
+ const {input:I,player:P,renderer:R}=ctx;
+ // Compressed campaign boulevard, west sidewalk. Cache each direction
+ // separately so the names on the platforms match on repeat journeys.
+ const stops=line.map((s,i)=>{
+  const [sx,sz]=city?[-312,i?-400:-321]:s.at;
+  const pos=new T.Vector3(sx,city||i===a?ctx.world.groundAt(sx,sz):0,sz);
+  if(city||i===a){
+   const marker=new T.Group();
+   marker.position.copy(pos);marker.rotation.y=city?Math.PI/2:s.angle;sign(marker,s);ctx.scene.add(marker);
+  }
+  return {...s,pos};
+ });
+ let from=stops[a],to=stops[1-a];
+ const trains=new Map();
  const cam=new T.PerspectiveCamera(71,1,.035,120);cam.rotation.order='YXZ';
  const root=document.getElementById('ui');
  let stage='',t=0,rail,ui,sound,x,z,yaw,pitch,startX,startZ,startYaw;
@@ -61,18 +74,20 @@ export function installMetro(ctx){
   if(!stage)return;
   stage='';I.clear();sound.stop();ui.el.remove();root.style.display='';ctx.audio.applySettings?.();
  }
- function enter(){
+ function enter(i){
   if(stage||ctx.state!=='playing'||!P.alive)return;
-  if(!(ctx.canTravel?.()??ctx.story.checkpoint.quiet())){ctx.ui.toast?.('Return when it is safe to save');return}
-  rail??=railway(from,to);ui=display(from,to);
+  if(!(ctx.canTravel?.()??ctx.story.checkpoint.quiet(true))){ctx.ui.toast?.('Return when the streets are quiet');return}
+  from=stops[i];to=stops[1-i];
+  if(!trains.has(i))trains.set(i,railway(from,to));
+  rail=trains.get(i);ui=display(from,to);
   ctx.audio.stopAll?.();sound=traction(ctx.audio.mixer);root.style.display='none';
   x=-2.6;z=5.65;yaw=-.52;pitch=-.03;
   rail.train.position.x=-51;rail.open(0);I.clear();go('approach');
  }
  function setup(){
   leave();
-  P.addInteractable({id:'metro',kind:'metro',text:'Enter metro for '+to.en,hold:.55,once:false,low:true,pos:marker.position,
-   radius:3.7,enabled:()=>!stage&&ctx.state==='playing'&&P.mode==='walk'&&P.grounded&&!P.handsBusy&&!P.binoculars&&ctx.ai.alert==='calm',onUse:enter});
+  for(const i of city?[0,1]:[a])P.addInteractable({id:city?'metro-'+i:'metro',kind:'metro',text:'Enter metro for '+stops[1-i].en,hold:.55,once:false,low:true,pos:stops[i].pos,
+   radius:3.7,enabled:()=>!stage&&ctx.state==='playing'&&P.mode==='walk'&&P.grounded&&!P.handsBusy&&!P.binoculars&&ctx.ai.alert==='calm',onUse:()=>enter(i)});
  }
  ctx.bus.on('reset',setup);setup();
  ctx.bus.on('state',({state})=>{
@@ -106,7 +121,7 @@ export function installMetro(ctx){
     if(t>=6)go('wait');
    }else{
     const near=Math.abs(x)<=3.2;
-    ui.show((near?'[E]  Board for '+to.en:(x>0?'←':'→')+'   Walk to the centre car')+'     [R]  Return to street\nTravel saves your place here and starts or resumes the next district.');
+    ui.show((near?'[E]  Board for '+to.en:(x>0?'←':'→')+'   Walk to the centre car')+'     [R]  Return to street'+(city?'':'\nTravel saves your place here and starts or resumes the next district.'));
     if(use&&near){startX=x;startZ=z;startYaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));go('board')}
    }
   }else if(stage==='board'){
@@ -122,12 +137,20 @@ export function installMetro(ctx){
    ui.show((u>.78?'Arriving at ':'Next stop   ·   ')+to.en+'     /     '+to.ka);
    if(t>=14)go('arrived');
   }else if(stage==='arrived'){
-   if(ctx.recorder?.busy)ui.show(ctx.recorder.recording?'[F8]  Stop recording before changing districts':'Saving recording…');
+   if(!city&&ctx.recorder?.busy)ui.show(ctx.recorder.recording?'[F8]  Stop recording before changing districts':'Saving recording…');
    else ui.show('[E]  Exit at '+to.en);
-   if(use&&!ctx.recorder?.busy){startYaw=Math.atan2(Math.sin(yaw-Math.PI),Math.cos(yaw-Math.PI));go('alight')}
+   if(use&&(city||!ctx.recorder?.busy)){startYaw=Math.atan2(Math.sin(yaw-Math.PI),Math.cos(yaw-Math.PI));go('alight')}
   }else if(stage==='alight'){
    yaw=Math.PI+startYaw*(1-fade(t/.53));pitch*=Math.exp(-dt*6);z=5.22*fade((t-.48)/2.1);walk=1;
    ui.show(to.ka+'   /   '+to.en);
+   if(city&&t>=2.7){
+    const exit=to.pos.clone();exit.x+=1.8;exit.y=ctx.world.groundAt(exit.x,exit.z);
+    P.teleport(exit,-Math.PI/2);P.pitch=0;
+    leave();I.endFrame();
+    ctx.bus.emit('metro:arrive',{from:from.id,to:to.id});
+    ctx.journal?.mark('metro',{from:from.id,to:to.id});
+    return false;
+   }
    if(t>=2.7&&ctx.recorder?.busy){ui.show('Finish recording with F8 before changing districts');t=2.7}
    else if(t>=2.7){go('loading');ui.show('Opening '+to.en+'…');sound.sound(0,0,true);
     try{if(ctx.travel(to.id,'metro')===false){leave();return false}}catch(e){leave();throw e}
@@ -139,5 +162,5 @@ export function installMetro(ctx){
   cam.rotation.set(pitch,yaw,speed*.004*Math.sin(t*5),'YXZ');
   I.endFrame();if(draw)render();return true;
  }
- ctx.metro={get active(){return !!stage},get phase(){return stage},pos:marker.position,tick,render};
+ ctx.metro={get active(){return !!stage},get phase(){return stage},pos:stops[a].pos,stops:city?stops:[stops[a]],tick,render};
 }
