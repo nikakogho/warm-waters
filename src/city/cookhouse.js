@@ -112,44 +112,46 @@ function details(B){
    if(z<-12)for(const j of [-1,1])B.box(x+j*.74,4.08,z+s*.164,.223,1.92,.066,L.cloth,0xeacc9d)
   }
  }
- // Painted kitchen walls, tiled backsplash, recessed doors, tea jars.
- B.box(3,3.22,-19.749,11.5,3.11,.042,L.plaster,0xe9cca2);
- B.box(8.737,3.22,-16,.046,3.11,7.68,L.plaster,0xebdabe);
- B.box(-2.737,3.22,-16,.046,3.11,7.68,L.plaster,0xebdabe);
- B.box(8.694,4.08,-16,.03,.86,6.45,L.tileBlue,0xecdfca);
- B.box(7.98,4.14,-16,.99,.076,6.43,L.ashlar,0xffedce);
- for(let j=0;j<8;j++){
-  const z=-18.76+j*.79;
-  bar(7.517,3.29,z,.042,.772,.73,0x609988);
-  bar(7.489,3.36,z,.032,.642,.618,blue);
-  B.box(7.448,3.9,z+.187,.078,.049,.054,L.metal,0xf7c057)
- }
- for(const y of [4.89,5.42])bar(8.466,y,-17.4,.48,.062,3.39);
- for(let j=0;j<8;j++){
-  const z=-18.72+.395*j,h=.18+.042*(j%3);
-  B.cyl(8.43,4.952,z,.122,h,10,L.terracotta,[0xffc689,0x62a299,0xeadcb1][j%3],{r1:.095});
-  B.cyl(8.43,4.952+h,z,.11,.036,10,L.woodTrim,oak)
- }
- for(const z of [-17.67,-16.33]){
-  bar(-2.256,3.29,z,.067,2.13,1.28,0x70412a);
-  for(const y of [3.47,4.47])bar(-2.208,y,z,.032,.8,1.08,0xb37b46);
-  B.box(-2.17,4.31,z,.105,.074,.074,L.metal,0xe6b659)
- }
- B.box(4.4,3.205,-16.5,2.85,.01,2.99,L.carpet,0xb44f39);
- B.box(4.4,3.937,-16.5,1.79,.061,1.15,L.planks,0xf8ca8d);
- for(const z of [-17.056,-15.944])band(4.4,3.748,z,1.74,.195,.03,cream);
- for(const z of [-13.3,-15.8,-18.7]){
-  bar(3,6.215,z,11.67,.19,.185);
-  B.beam([3,6.2,z],[3,5.72,z],.024,.024,L.metal,iron);
-  B.cyl(3,5.63,z,.286,.216,16,L.metal,0x536761,{r1:.06});
-  B.box(3,5.56,z,.22,.085,.22,L.cloth,0xffda90,{em:1.4,skip:''})
- }
- for(const z of [-19,-17,-15,-13])bar(3,2.83,z,11.68,.18,.145);
- for(const x of [-1.91,1.7,6.53])B.box(x,2.72,-18.71,.64,.15,.22,L.cloth,0xffc16b,{em:1,skip:''});
- for(const z of [-13.5,-15,-16.5,-18]){
-  B.cyl(-2.18,low,z,.31,.19,10,L.terracotta,0xae653d,{r1:.44});
-  B.cyl(-2.18,low+.19,z,.44,.53,10,L.terracotta,0xd4945d,{r1:.27});
-  B.cyl(-2.18,low+.72,z,.24,.18,10,L.terracotta,0xc9764c);
-  B.cyl(-2.18,low+.90,z,.261,.053,10,L.woodTrim,oak)
- }
+ B.with(2,()=>{
+  // Painted kitchen walls, tiled backsplash, recessed doors, tea jars.
+  B.box(3,3.22,-19.749,11.5,3.11,.042,L.plaster,0xe9cca2);
+  B.box(8.737,3.22,-16,.046,3.11,7.68,L.plaster,0xebdabe);
+  B.box(-2.737,3.22,-16,.046,3.11,7.68,L.plaster,0xebdabe);
+  B.box(8.694,4.08,-16,.03,.86,6.45,L.tileBlue,0xecdfca);
+  B.box(7.98,4.14,-16,.99,.076,6.43,L.ashlar,0xffedce);
+  for(let j=0;j<8;j++){
+   const z=-18.76+j*.79;
+   bar(7.517,3.29,z,.042,.772,.73,0x609988);
+   bar(7.489,3.36,z,.032,.642,.618,blue);
+   B.box(7.448,3.9,z+.187,.078,.049,.054,L.metal,0xf7c057)
+  }
+  for(const y of [4.89,5.42])bar(8.466,y,-17.4,.48,.062,3.39);
+  for(let j=0;j<8;j++){
+   const z=-18.72+.395*j,h=.18+.042*(j%3);
+   B.cyl(8.43,4.952,z,.122,h,10,L.terracotta,[0xffc689,0x62a299,0xeadcb1][j%3],{r1:.095});
+   B.cyl(8.43,4.952+h,z,.11,.036,10,L.woodTrim,oak)
+  }
+  for(const z of [-17.67,-16.33]){
+   bar(-2.256,3.29,z,.067,2.13,1.28,0x70412a);
+   for(const y of [3.47,4.47])bar(-2.208,y,z,.032,.8,1.08,0xb37b46);
+   B.box(-2.17,4.31,z,.105,.074,.074,L.metal,0xe6b659)
+  }
+  B.box(4.4,3.205,-16.5,2.85,.01,2.99,L.carpet,0xb44f39);
+  B.box(4.4,3.937,-16.5,1.79,.061,1.15,L.planks,0xf8ca8d);
+  for(const z of [-17.056,-15.944])band(4.4,3.748,z,1.74,.195,.03,cream);
+  for(const z of [-13.3,-15.8,-18.7]){
+   bar(3,6.215,z,11.67,.19,.185);
+   B.beam([3,6.2,z],[3,5.72,z],.024,.024,L.metal,iron);
+   B.cyl(3,5.63,z,.286,.216,16,L.metal,0x536761,{r1:.06});
+   B.box(3,5.56,z,.22,.085,.22,L.cloth,0xffda90,{em:1.4,skip:''})
+  }
+  for(const z of [-19,-17,-15,-13])bar(3,2.83,z,11.68,.18,.145);
+  for(const x of [-1.91,1.7,6.53])B.box(x,2.72,-18.71,.64,.15,.22,L.cloth,0xffc16b,{em:1,skip:''});
+  for(const z of [-13.5,-15,-16.5,-18]){
+   B.cyl(-2.18,low,z,.31,.19,10,L.terracotta,0xae653d,{r1:.44});
+   B.cyl(-2.18,low+.19,z,.44,.53,10,L.terracotta,0xd4945d,{r1:.27});
+   B.cyl(-2.18,low+.72,z,.24,.18,10,L.terracotta,0xc9764c);
+   B.cyl(-2.18,low+.90,z,.261,.053,10,L.woodTrim,oak)
+  }
+ })
 }
