@@ -39,15 +39,15 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
  // somebody reached the last known position and nobody is there
  A.lost=e=>{const who=A.enemies.filter(q=>q.alive&&q.state==='combat');startSearch(A,A.squad.known?A.squad.pos:e.pos,who,A.squad.vel);A.squad.known=false;A.squad.t=-99};
  // ---- alarm and reinforcements
- A.raise=(al,e)=>{if(A.raised||A.off.has(al.id))return;A.raised=true;A.raisedAt=al.pos;A.bark(e,'reinf',true);bus.emit('alarm:triggered',{id:al.id,pos:al.pos.clone(),enemy:e});wave(A.D.reinforcements,A.D.reinforceDelay);A.pullT=0;for(const q of A.enemies)if(q.alive&&RANK[q.state]<2&&!A.apart(q.pos,al.pos)){A.wake(q);A.joins.push({e:q,t:A.t+rnd(.5,2.5),search:!A.squad.known})}};
+ A.raise=(al,e)=>{if(A.raised||A.off.has(al.id))return;A.raised=true;A.raisedAt=al.pos;A.bark(e,'reinf',true);bus.emit('alarm:triggered',{id:al.id,pos:al.pos.clone(),enemy:e});wave(A.D.reinforcements,A.D.reinforceDelay);A.pullT=0;for(const q of A.enemies)if(q.alive&&!q.streetPost&&RANK[q.state]<2&&!A.apart(q.pos,al.pos)){A.wake(q);A.joins.push({e:q,t:A.t+rnd(.5,2.5),search:!A.squad.known})}};
  const wave=(count,delay)=>{A.pending.push({t:A.t+delay,count})};
  const spawnWave=w=>{const S=(ctx.world.markers.reinforcementSpawns||[]).filter(s=>!A.raisedAt||!A.apart(s.pos,A.raisedAt)).map(s=>({s,p:A.paths.snap(s.pos,new Vector3(),12)})).filter(x=>x.p);if(!S.length){A.pending.splice(A.pending.indexOf(w),1);A.checkCleared();return}
   const hid=x=>{v.copy(x.p);v.y+=1.5;const d=d3(v,A.P.eye);return(d>60?2:d>30?1:-3)+(A.los(v,A.P.eye)?-2:1)};S.sort((a,b)=>hid(b)-hid(a));const use=S.slice(0,w.count>3?2:1);A.pending.splice(A.pending.indexOf(w),1);
   const M=ctx.world.markers,kinds=M.reinforcementKinds||['rifleman'],rally=M.rally||M.flag?.pos;for(let i=0;i<w.count;i++){const s=use[i%use.length],p=A.paths.near(s.p,3.5,new Vector3()),e=make({id:'r'+(A.enemies.length),type:kinds[i%kinds.length],yaw:s.s.yaw||0,patrol:[]},p,true);e.wary=true;if(rally)e.home=A.paths.near(rally,12,new Vector3());
    if(A.squad.known||A.level==='combat'){e.mem.pos.copy(A.squad.t>0?A.squad.pos:A.P.pos);e.mem.t=A.squad.t;A.engage(e,{quiet:true})}else startSearch(A,A.search.center.lengthSq()?A.search.center:e.home,[e])}
   bus.emit('reinforcements',{count:w.count,pos:use[0].p.clone()})};
- A.checkCleared=()=>{if(clearedSent||ctx.mission?.noClear||A.alive>0||!A.running)return;if(A.pending.length){for(const w of A.pending)w.t=Math.min(w.t,A.t+4);return}clearedSent=true;bus.emit('outpost:cleared')};
- const liveAlarm=e=>{let b=null,bd=75;for(const al of ctx.world.markers.alarms||[]){if(A.off.has(al.id)||A.badAlarm.has(al.id)||A.apart(al.pos,e.pos))continue;const d=d2(al.pos,e.pos);if(d<bd){bd=d;b=al}}return b&&{al:b,d:bd}};A.liveAlarm=liveAlarm;
+ A.checkCleared=()=>{if(clearedSent||ctx.mission?.noClear||A.enemies.some(e=>e.alive&&!e.streetPost)||!A.running)return;if(A.pending.length){for(const w of A.pending)w.t=Math.min(w.t,A.t+4);return}clearedSent=true;bus.emit('outpost:cleared')};
+ const liveAlarm=e=>{if(e.streetPost)return null;let b=null,bd=75;for(const al of ctx.world.markers.alarms||[]){if(A.off.has(al.id)||A.badAlarm.has(al.id)||A.apart(al.pos,e.pos))continue;const d=d2(al.pos,e.pos);if(d<bd){bd=d;b=al}}return b&&{al:b,d:bd}};A.liveAlarm=liveAlarm;
  const runner=()=>{if(A.raised||runnerCd>0||(A.level!=='combat'&&!A.bodyAlarm))return;let best=null,bs=1e9;for(const e of A.enemies){if(!e.alive)continue;if(e.state==='alarm')return;if(e.shoutT>0||e.stagger>0||e.type==='heavy'||e.type==='sniper'||(e.state!=='combat'&&e.state!=='search'))continue;const n=liveAlarm(e);if(!n)continue;const s=n.d+(e.sees>0?14:0)+(d2(e.pos,A.squad.pos)<10?10:0);if(s<bs){bs=s;best={e,al:n.al}}}
   if(best){runnerCd=12;A.bodyAlarm=false;sendRunner(A,best.e,best.al)}else runnerCd=2};
  // officer with a radio: a smaller second wave. The radio relays through the alarm line, so cutting every alarm silences him too.
@@ -67,6 +67,20 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   // a body on somebody's shoulder cannot be found; laid down it counts from its new place. One that was found stays found.
   liftBody(e){const b=bodyOf(e);if(b)b.carried=true;return b},placeBody(e,p){const b=bodyOf(e);if(b){b.carried=false;b.pos.copy(p);b.where=concealed(A,p)}return b},concealed:p=>concealed(A,p),
  alert:'calm',debug:A,
+  placePost(s){
+   if(!ctx.world.MAP?.city||!A.running||A.enemies.some(e=>e.id===s.id))return null;
+   const p=A.paths.snap(s.pos,new Vector3(),2);
+   if(!p)return null;
+   const e=make(s,p,true);
+   e.streetPost=true;
+   return e
+  },
+  challengePost(id,pos){
+   const witness=A.enemies.find(e=>e.id===id&&e.alive&&e.streetPost);
+   if(!witness||!pos)return;
+   const nearby=A.enemies.filter(e=>e.alive&&e.streetPost&&RANK[e.state]<2&&d3(e.pos,witness.pos)<24);
+   if(nearby.length)startSearch(A,pos,nearby)
+  },
   respondToReport(report,serial,level){
    if(!ctx.world.MAP?.city||!A.running||!A.paths||A.enemies.some(e=>e.alive&&e.state==='search'))return 0;
    // Keep scripted garrisons intact. A report can draw a local post away

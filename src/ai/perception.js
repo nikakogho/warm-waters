@@ -12,7 +12,11 @@ export function concealed(A,pos){const W=A.ctx.world;s0.copy(pos);s0.y+=.3;if(A.
 // One perception tick (6-10 Hz per enemy). Sets e.sees (0..1 of the body visible) and moves e.awareness.
 export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='combat'||e.state==='alarm',warm=hot||e.state==='search'||e.state==='investigate'||e.state==='suspicious';
  let rate=0,seen=0,source='sight',limit=0;
- if(P.active&&!e.asleep){const d=d3(e.eye,P.eye),recent=A.t-e.lastSeen<1.5,vis=recent?Math.max(P.vis,.35):P.vis;
+ // A civilian on a public street is not an intruder. The occupation
+ // system handles visible weapons and its warning period. Actual fighting,
+ // carrying a body and a live search still use ordinary sight and cover.
+ const neutral=e.streetPost&&!hot&&!P.carry&&!A.ctx.city?.occupation?.wanted;
+ if(P.active&&!e.asleep&&!neutral){const d=d3(e.eye,P.eye),recent=A.t-e.lastSeen<1.5,vis=recent?Math.max(P.vis,.35):P.vis;
   const keen=hot||e.state==='search',range=Math.min(T.range*(hot?1.35:keen?1.2:warm?1.1:1)*(.28+.72*vis),cap(A,e,keen));
   limit=range;if(d<range&&!(P.hidden&&d>3.2&&!recent)){
    const ang=Math.abs(wrap(yawTo(e.eye,P.eye)-e.yaw)),inner=keen?.8:warm?.65:.55,outer=keen?1.6:1.25,touch=d<1.3&&P.noise>.15;
@@ -24,7 +28,7 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
     if(seen){const x=1-d/range,focus=ang<inner?1:.42*(1-(ang-inner)/(outer-inner))+.08;
      rate=(.05+1.35*Math.pow(x,2.2))*(.12+.88*vis)*focus*(.5+.5*seen)*(hot?1.7:keen?1.4:1)*(e.wary?1.25:1)*(Math.abs(elev)>.45&&!warm?.55:1)*(e.busy?.75:1)*D.detection;
      if(d<3.5)rate=Math.max(rate,2.2*focus*D.detection);if(d>range*.5&&focus<.42&&!warm)rate*=.4;if(P.carry)rate=d<24?99:rate*3}}}}} // a comrade over a stranger's shoulder needs no second look
- if(A.ctx.torch){const q=torchSight(A,e,dt);if(q>rate){source='torch';rate=q;seen=Math.max(seen,.6)}}
+ if(!neutral&&A.ctx.torch){const q=torchSight(A,e,dt);if(q>rate){source='torch';rate=q;seen=Math.max(seen,.6)}}
  e.rate=rate;
  if(rate>0){e.awareness=Math.min(1,e.awareness+rate*dt);e.calmT=0;
   if(e.awareness>=1||e.awareness>.3)remember(A,e,P.pos);
@@ -49,7 +53,9 @@ export function hear(A,pos,radius,kind='noise',src=null){if(!(radius>0)||!A.runn
  if(last.kind===kind&&Math.abs(A.t-last.t)<.08&&Math.abs(last.x-pos.x)+Math.abs(last.z-pos.z)<1.5)return; // the same sound arriving by two routes
  last.kind=kind;last.t=A.t;last.x=pos.x;last.z=pos.z;
  const loud=LOUD.test(kind),step=STEP.test(kind);let near=null,nd=1e9;
- for(const e of A.enemies){if(!e.alive||e===src||A.apart(e.pos,pos))continue;let d=d3(e.eye,pos)*(e.asleep?2:1);if(d>radius)continue;
+ for(const e of A.enemies){if(!e.alive||e===src||A.apart(e.pos,pos))continue;
+  if(e.streetPost&&(step||kind==='engine')&&e.state!=='combat'&&!A.ctx.city?.occupation?.wanted)continue;
+  let d=d3(e.eye,pos)*(e.asleep?2:1);if(d>radius)continue;
   a.copy(pos);a.y+=.5;const eff=radius*(d<2||A.los(e.eye,a)?1:loud?.75:.55);if(d>eff)continue;
   if(e.asleep)A.wake(e);const s=1-d/eff;                                                  // 0 barely audible .. 1 on top of it
   if(loud){A.heardFight(e,pos,d,kind);continue}

@@ -20,7 +20,7 @@ export function create(ctx){
  // a loudspeaker line: a string, or {text,by,voice}
  const loud=(pa,l)=>l.voice?[l.by||pa.speaker,l.text,{voice:l.voice,sound:{pa:true}}]:[pa.speaker,l];
  const drops=(...ids)=>ids.forEach(i=>dlg.drop(i));
- const alive=()=>ctx.ai?.enemies?.filter(e=>e.alive)||[];
+ const alive=()=>ctx.ai?.enemies?.filter(e=>e.alive&&!e.streetPost)||[];
 
  // ---- objectives
  const obj=id=>o.objectives.find(x=>x.id===id);
@@ -68,7 +68,7 @@ export function create(ctx){
   s.score=v;s.rank=r;[s.rankTitle,s.rankText]=T().ranks?.[r]||['','']}
 
  // ---- events
- on('enemy:tagged',({enemy})=>{if(S.tagged.has(enemy?.id))return;S.tagged.add(enemy?.id);S.tags++;
+ on('enemy:tagged',({enemy})=>{if(enemy?.streetPost||S.tagged.has(enemy?.id))return;S.tagged.add(enemy?.id);S.tags++;
   if(stage().type==='tag'){tagText(stage());if(S.tags>=S.tagGoal)return next()}
   const k={sniper:'tagSniper',heavy:'tagHeavy',officer:'tagOfficer'}[enemy?.type];if(!(k&&cue(k))){if(S.tags===1)cue('firstTag');else if(enemy?.id===T().cage?.who&&cue(T().cage.seen));else if(S.tags>=S.total&&S.total>3)cue('allTagged')}});
  on('alert',({level})=>{const was=S.level;S.level=level;if(level===was)return;
@@ -76,13 +76,13 @@ export function create(ctx){
   if(level==='combat'){if(!S.sealed){S.detected++;ctx.stats.detected=S.detected;mark('undetected','failed')}S.combatAt=S.time;drops(...arr(stages().find(x=>x.type==='tag')?.say).slice(0,1));cue('detected');if(stage().type==='tag')next(true)}
   else if(was==='combat'){if(alive().length&&S.time-S.combatAt>5)cue('lost')}
   else if(level==='suspicious')cue('suspicious');else if(was==='suspicious')cue('suspicionOver')});
- on('enemy:killed',({enemy,stealth,takedown})=>{S.kills++;if(takedown)S.byHand++;S.recent.push(S.time);while(S.time-S.recent[0]>12)S.recent.shift();S.quiet=0;
+ on('enemy:killed',({enemy,stealth,takedown})=>{if(enemy?.streetPost)return;S.kills++;if(takedown)S.byHand++;S.recent.push(S.time);while(S.time-S.recent[0]>12)S.recent.shift();S.quiet=0;
   const left=alive().filter(e=>e!==enemy).length;if(stealth)S.stealth++;if(stage().type==='tag')next(true);refresh(left);if(!S.half&&S.total>2&&left<=S.total/2){S.half=true;cp.request('half')}
   if(enemy?.type===(T().pa?.by||'officer')){S.officerDown=true;dlg.drop('pa');if(left)cue('officerDown')}
   else if(left===1&&S.total>2)cue('lastOne');else if(left===2&&S.total>5)cue('lastTwo');
   else if(stealth&&S.stealth===1)cue('stealthKill');else if(stealth&&S.stealth===5&&!S.detected)cue('stealthFive');
   else if(S.recent.length>=5)cue('manyKills');else if(S.total>5&&left<=S.total/2)cue('half')});
- on('enemy:surrender',()=>{S.quiet=0;if(stage().type==='tag')next(true);const n=alive().length;refresh(n);if(n===1&&S.total>2)cue('lastOne')});for(const t of['enemy:freed','enemy:slip'])on(t,()=>refresh());
+ on('enemy:surrender',({enemy})=>{if(enemy?.streetPost)return;S.quiet=0;if(stage().type==='tag')next(true);const n=alive().length;refresh(n);if(n===1&&S.total>2)cue('lastOne')});for(const t of['enemy:freed','enemy:slip'])on(t,()=>refresh());
  on('shot',({by,suppressed,pos})=>{if(by!=='player')return;if(!S.roaming){S.shots++;if(!suppressed)cue('loud')}
   const c=ctx.camera;if(civ.list.length&&weaponIsGun())civ.shot(c.getWorldPosition(new ctx.THREE.Vector3()),c.getWorldDirection(new ctx.THREE.Vector3()))},playing);
  on('stage:done',({id})=>{if(stage().id===id&&stage().type==='event')next()});

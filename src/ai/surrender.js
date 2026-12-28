@@ -58,6 +58,6 @@ export function surrender(A){const{ctx}=A,{bus}=ctx;let later=[],guns=new Map(),
   gone(e){e.offTie?.();e.offTie=null;unlist(e);e.yielded=e.tied=false;count()},
   update(){if(!later.length)return;for(let i=later.length-1;i>=0;i--)if(A.t>=later[i].t){const l=later.splice(i,1)[0];if(!l.e||l.e.alive||l.e.yielded)say(l)}},
   reset(){for(const e of[...guns.keys()])dropMesh(e);later=[];noted=refuse=false},
-  snapshot:()=>({refuse,noted,men:A.enemies.filter(e=>e.yielded).map(e=>({id:e.id,type:e.type,reinf:!!e.reinf,health:e.health,pos:e.pos.toArray(),yaw:e.yaw,tied:!!e.tied,gun:guns.get(e)?.position.toArray()||null}))}),
+  snapshot:()=>({refuse,noted,men:A.enemies.filter(e=>e.yielded&&!e.streetPost).map(e=>({id:e.id,type:e.type,reinf:!!e.reinf,health:e.health,pos:e.pos.toArray(),yaw:e.yaw,tied:!!e.tied,gun:guns.get(e)?.position.toArray()||null}))}),
   restore(s){if(!s)return;refuse=!!s.refuse;noted=!!s.noted;for(const q of s.men||[]){if(!TYPES[q.type])continue;const w=ctx.world.markers.enemySpawns.find(x=>x.id===q.id),e=A.make({id:q.id,type:q.type,yaw:q.yaw,patrol:[],...w?.loot&&{loot:w.loot}},new Vector3(...q.pos),q.reinf);e.health=q.health;e.yaw=q.yaw;G.yield(e,{quiet:true,gun:q.gun?new Vector3(...q.gun).setY(q.gun[1]-.035):false});if(q.tied)tie(e,true)}count()}};
  return G}

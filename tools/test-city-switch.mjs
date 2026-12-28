@@ -25,11 +25,12 @@ try{
    check(Math.abs(north?.x+22.5)<1,'Baths watchtower');
    check(m.alarms.length===2&&m.cages.length===3,'Wrong Baths fixtures');
    check(!w.lightAt||w.lightAt(P.pos)<0,'Outdoor daylight became bunker darkness');
-   stats.baths=ai.enemies.filter(e=>e.alive).length;
+   stats.baths=ai.enemies.filter(e=>e.alive&&!e.streetPost).length;
    check(stats.baths===g.mission.enemies.length,'Baths roster');
-   for(const e of [...ai.enemies])if(e.alive)ai.kill(e,{by:'player',weapon:'ak',part:'body'});
+   for(const e of [...ai.enemies])if(e.alive&&!e.streetPost)ai.kill(e,{by:'player',weapon:'ak',part:'body'});
    step(2);
    check(S.canRaiseFlag,'Garrison clear');
+   check(ai.enemies.filter(e=>e.alive&&e.streetPost).length===10,'Northern posts stayed on duty');
    const f=m.flag.pos;
    P.teleport(f.clone().add(new g.THREE.Vector3(0,.15,1)));
    P.yaw=P.pitch=0;step(.45);
@@ -54,7 +55,7 @@ try{
    const sniper=w.markers.enemySpawns.find(e=>e.id==='sniper')?.pos;
    check(Math.abs(sniper?.x+317)<1,'Sololaki watchtower');
    check(w.markers.alarms.length===3&&!w.markers.cages.length&&w.markers.radios.length===3&&w.markers.generator,'Wrong Stairs fixtures');
-   stats.stairs=ai.enemies.filter(e=>e.alive).length;
+   stats.stairs=ai.enemies.filter(e=>e.alive&&!e.streetPost).length;
    check(stats.stairs===g.mission.enemies.length,'Stairs roster');
    step(1);
    g.city.save();
