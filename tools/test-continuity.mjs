@@ -86,7 +86,25 @@ try{
    return Promise.race([wc.capturePage(undefined,{stayHidden:true,stayAwake:true}).then(img=>img.isEmpty()?null:img.resize({width:1440}).toJPEG(93).toString('base64')),new Promise(r=>setTimeout(()=>r(null),5000))])
   });
   assert.ok(image);mkdirSync('shots/milestones',{recursive:true});
-  writeFileSync('shots/milestones/vera-plan.jpg',Buffer.from(image,'base64'))
+  writeFileSync('shots/milestones/vera-plan.jpg',Buffer.from(image,'base64'));
+  if(process.argv.includes('--resume')){
+   const saved=await p.evaluate(()=>{
+    const g=window.__game;
+    g.input.tap('map');g.step(.2);
+    return {ok:g.city.save(),pos:g.player.pos.toArray(),alert:g.ai.alert,ground:g.player.grounded}
+   });
+   console.log('underground save',saved);assert.ok(saved.ok);
+   await p.reload();
+   await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000});
+   const resumed=await p.evaluate(()=>{
+    const g=window.__game;g.step(.3);
+    const a=g.city.chapters.shelter;
+    return {inside:a.inside,plan:a.hasPlan,running:a.running,guards:g.ai.enemies.filter(e=>e.shelterGuard).length,pos:g.player.pos.toArray(),errors:g.errors}
+   });
+   console.log('resumed',resumed);assert.deepEqual(resumed.errors,[]);
+   assert.ok(resumed.inside&&resumed.plan&&resumed.running);assert.equal(resumed.guards,11);
+   assert.ok(Math.hypot(...saved.pos.map((n,i)=>n-resumed.pos[i]))<.5)
+  }
  }
 
  assert.deepEqual(errors,[])

@@ -85,6 +85,7 @@ export function installCity(g){
   g.ui.toast?.(g.mission.id==='baths'?'Quarter liberated · Meet the resistance in Betlemi':'The lines are open · Sololaki','good')
  }
  function target(){
+  if(g.city.chapters?.inside)return g.city.chapters.shelter.target();
   const side=g.city.activities?.target(),story=g.city.chapters?.target();
   const extra=side?.prompt?side:story?.prompt?story:null;
   if(extra)return extra;

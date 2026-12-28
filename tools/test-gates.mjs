@@ -36,7 +36,8 @@ try{
    g.step(.96,1/60);I.set('forward',false);g.step(.4);
    row.end=anchor.local(P.pos);
    row.after=row.called;
-   I.set('back',true);g.step(1.4,1/60);I.set('back',false);g.step(.4);
+   // The courtyard now opens through the back wall, so the same walk goes farther.
+   I.set('back',true);g.step(1.65,1/60);I.set('back',false);g.step(.4);
    row.returned=anchor.local(P.pos);
    rows.push(row)
   }
