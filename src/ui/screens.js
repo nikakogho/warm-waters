@@ -1,4 +1,5 @@
 // Full-screen states: loading, menu, missions (only when there is a choice), difficulty, settings, controls, credits, pause, papers, death, results.
+import {trackTripConduct} from '../city/conduct.js';
 import {launch} from '../core/launch.js';
 import {nextTrip,tripName,returnTrip} from '../city/trips.js';
 import {citySave,openCampaign,exitCampaign} from './campaign.js';
@@ -43,10 +44,11 @@ export function createScreens(ctx,root,store,story){
  const bestLine=id=>{const b=R()?.best(id,chosen().id);return!!b&&h('span',{class:'best'},h('b',{},`Best rank ${b.rank}, best time ${mmss(b.time)}`),FLAGS.filter(([f])=>b[f]).map(([,t])=>h('span',{},t)))};
  const inCity=()=>!!ctx.city;
  const trip=launch?.trip;
+ if(trip)trackTripConduct(ctx);
  let recorded=false;
  function recordTrip(won){
   if(!trip||recorded)return true;
-  try{recorded=returnTrip(trip,won,localStorage)}catch{}
+  try{recorded=returnTrip(trip,won,localStorage,ctx.stats?.conduct)}catch{}
   if(!recorded)ctx.ui?.toast?.('Could not save the return to Tbilisi','warn');
   return recorded
  }

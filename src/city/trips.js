@@ -22,7 +22,7 @@ export function tripLaunch(search,store){
   return {mission:id,difficulty:save.difficulty,trip:id,from:from?.mission===id&&from.difficulty===save.difficulty?from:null}
  }catch{return null}
 }
-export function returnTrip(id,completed,store){
+export function returnTrip(id,completed,store,conduct){
  const data=JSON.parse(store.getItem(cityKey));
  const s=data?.chapters;
  if(!s||s.away!==id||nextTrip(s)?.id!==id)return false;
@@ -30,6 +30,7 @@ export function returnTrip(id,completed,store){
  if(completed){
   s.done.push(id);
   s.pending=id;
+  if(Array.isArray(conduct)&&conduct.length)s.conduct=conduct.slice(0,96)
  }
  store.setItem(cityKey,JSON.stringify(data));
  return true

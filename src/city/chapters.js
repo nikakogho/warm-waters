@@ -29,7 +29,7 @@ function board(g,t){
 export function installChapters(g){
  const boards=trips.map(t=>({...t,...board(g,t)}));
  const dist=t=>Math.hypot(g.player.pos.x-t.x,g.player.pos.z-t.z);
- let done=[],pending=null,away=null,saveTimer=0;
+ let done=[],pending=null,away=null,saveTimer=0,conduct=[];
  const current=()=>g.mission.id==='stairs'&&g.story.roaming&&!away?boards.find(t=>!done.includes(t.id)):null;
  function go(t){
   if(t!==current())return;
@@ -63,10 +63,11 @@ export function installChapters(g){
  }
  return {
   get locations(){const t=current();return t?[{x:t.x,z:t.z,label:tripName(t)}]:[]},
-  target,snapshot:()=>({done:[...done],pending,away}),
+  target,snapshot:()=>({done:[...done],pending,away,...(conduct.length?{conduct}:{})}),
   restore(s){
    done=trips.filter(t=>s?.done?.includes(t.id)).map(t=>t.id);
    pending=done.includes(s?.pending)?s.pending:null;
+   conduct=pending&&Array.isArray(s.conduct)?s.conduct.slice(0,96):[];
    away=null
   },
   update(dt){
@@ -75,7 +76,8 @@ export function installChapters(g){
     const id=pending,account=g.city.progression,xp=account.xp,cash=account.cash;
     const district=({winter:'liberty',cups:'stairs'})[id]||id;
     const paid=account.award('mission:'+id,{xp:750,cash:210,rep:6,district,influence:45});
-    pending=null;saveTimer=.45;
+    if(conduct.length)g.bus.emit('city:fieldReport',{id,district,conduct});
+    pending=null;conduct=[];saveTimer=.45;
     if(paid)g.ui.toast(tripName({id})+' complete · +'+(account.xp-xp)+' XP · +'+(account.cash-cash)+' ₾','good')
    }
    if(saveTimer>0&&(saveTimer-=dt)<=0&&!g.city.save())saveTimer=2;
