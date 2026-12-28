@@ -1,0 +1,50 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as T from 'three';
+
+globalThis.location={search:'?city=1'};
+const {buildFrontage}=await import('../src/city/frontage.js');
+const {Batch,Colliders}=await import('../src/world/batch.js');
+const {makeSurvey,roadHeight}=await import('../src/city/ribbon.js');
+const {buildings}=await import('../src/world/frontage-data.js');
+const data=JSON.parse(fs.readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url)));
+const geo=makeSurvey(data);
+test('survey block walls follow clockwise xz and avoid every lane',()=>{
+ for(const [seed,n,flags,poly] of buildings){
+  let area=0;
+  for(const [i,[x,z]] of poly.entries()){
+   const [u,v]=poly[(i+1)%poly.length];
+   area+=x*v-z*u;
+   const count=Math.ceil(Math.hypot(u-x,v-z)*2);
+   for(let j=0;j<count;j++)assert.ok(geo.distance(x+(u-x)*j/count,z+(v-z)*j/count)>14.4);
+  }
+  assert.ok(area<0&&n>0&&n<=14&&Number.isInteger(seed)&&Number.isInteger(flags))
+ }
+});
+test('street detail streams with bounded cost and collision stays off the road',()=>{
+ const B=new Batch(),C=new Colliders(),scene=new T.Scene();
+ const material=new T.MeshBasicMaterial(),mats={opaque:material,cutout:material,farWall:material};
+ const uptown={ground:roadHeight};
+ const summary=buildFrontage({},B,C,mats,scene,data,uptown);
+ assert.equal(uptown.footprintsSurvey.length,summary.blocks);
+ let bytes=0,triangles=0;
+ for(const m of scene.children){
+  const g=m.geometry;triangles+=g.index.count/3;
+  for(const a of Object.values(g.attributes))bytes+=a.array.byteLength;
+  bytes+=g.index.array.byteLength;
+  assert.ok(Number.isFinite(g.boundingSphere.radius))
+ }
+ let stream=0;
+ for(const b of B.b.values())stream+=b.v*31;
+ const samples=Object.values(C.s);
+ for(const surf of samples)for(let i=0;i<surf.length;i+=3){
+  assert.ok(geo.distance(surf[i],surf[i+2])>12);
+  assert.ok(Number.isFinite(surf[i+1]))
+ }
+ const collisions=samples.reduce((a,v)=>a+v.length/9,0);
+ console.log({...summary,triangles,collisions,meshes:scene.children.length,bytes,stream});
+ assert.ok(summary.fronts>100&&summary.trees>90&&summary.solid>80);
+ assert.ok(bytes<12e6&&stream<8e6&&collisions<25000);
+ assert.ok([...B.b.keys()].every(k=>k.includes('|1|')))
+});
