@@ -75,6 +75,8 @@ export function installSummit(g,{car,bogies,runningGear}){
   if(model)model.root.visible=false;
   g.ui.prompt(null)
  }
+ // The ticket booth and boarding apron are separated by a closed arcade.
+ function curtain(){g.ui.fade?.(1,.001)?.then(()=>g.ui.fade(0,.45))}
  function board(continueTrip){
   if(ride||p.mode!=='walk'||!p.grounded||p.handsBusy)return;
   if(g.city.activities?.snapshot().active){g.ui.toast('Finish your request before riding','warn');return}
@@ -85,7 +87,7 @@ export function installSummit(g,{car,bogies,runningGear}){
   ride={start:p.pos.clone(),yaw:p.yaw,pitch:p.pitch,t:0,down:false,continueTrip,sound:runningGear(g.audio?.mixer,run)};
   p.mode='scene';p.vel.set(0,0,0);p.sprinting=false;p.grounded=false;p.speed=0;
   p.yaw=yaw;p.pitch=-.31;
-  g.ui.fade?.(0,.55);g.bus.emit('funicular:board',{station:0});
+  curtain();g.bus.emit('funicular:board',{station:0});
   place(0)
  }
  function place(t){
@@ -100,7 +102,7 @@ export function installSummit(g,{car,bogies,runningGear}){
  const axis=new T.Vector3(0,1,0);
  function leave(enter){
   const {start,yaw,pitch,continueTrip}=ride;
-  clear();p.teleport(start,yaw);p.pitch=pitch;p.grounded=true;
+  curtain();clear();p.teleport(start,yaw);p.pitch=pitch;p.grounded=true;
   if(!enter)g.bus.emit('funicular:arrive',{station:0});
   if(enter)continueTrip();else g.city.requestSave()
  }
