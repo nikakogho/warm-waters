@@ -19,6 +19,16 @@ export function pistol(M){const G=new THREE.Group(),b=new Part(),B=.034;
  s.add(box(.0022,.0085,.026,.0006),'steel',C.worn,{p:[.0111,.0355,-.016],wear:0});s.add(box(.0008,.0095,.028,.0002),'steel',C.black,{p:[.0117,.0355,-.016],wear:0});
  for(const q of[-1,1])s.add(box(.0033,.0078,.005,.0006),'steel',C.dark,{p:[q*.0042,.0467,.046]});s.add(box(.0118,.0036,.005,.0006),'steel',C.dark,{p:[0,.0440,.046]});s.add(box(.0028,.0095,.008,.0006),'steel',C.dark,{p:[0,.0462,-.070]});s.add(new THREE.SphereGeometry(.00095,8,6),'skin',0xf2efe0,{p:[0,.0490,-.0656]});for(const q of[-1,1])s.add(new THREE.SphereGeometry(.0008,8,6),'skin',0xf2efe0,{p:[q*.0043,.0485,.0486]});
  s.add(box(.0028,.006,.016,.001),'steel',C.worn,{p:[-.0124,.030,.036],r:[.3,0,0]});
+ // Inlaid rear plate, extractor pin and the shallow channels on the slide.
+ s.add(box(.016,.013,.0018,.0007),'steel',C.dark,{p:[0,.030,.0525],wear:0});
+ for(let i=-2;i<=2;i++)s.add(box(.013,.0007,.0008,.00025),'steel',C.black,{p:[0,.030+i*.0022,.0534],wear:0});
+ for(const q of [-1,1]){
+  s.add(cyl(.0016,.001,{seg:12}),'brass',0xb38b59,{p:[q*.009,.031,.0526],wear:0});
+  s.add(box(.0012,.0015,.054,.0004),'steel',C.dark,{p:[q*.0116,.024,-.044],wear:0});
+ }
+ s.add(box(.013,.0012,.028,.0004),'steel',C.black,{p:[0,.0423,-.012],wear:0});
+ s.add(box(.011,.0012,.024,.0004),'steel',C.worn,{p:[0,.0426,-.011],wear:0});
+ for(const x of [-.004,.004])s.add(box(.00065,.0006,.018,.00015),'steel',C.gun,{p:[x,.0432,-.011],wear:0});
  const bolt=new THREE.Group();bolt.add(s.build(M));bolt.name='slide';G.add(bolt);
  const m=new Part();m.add(ext([[.0215,.004],[.044,.004],[.066,-.080],[.044,-.085]],.0145,.001),'steel',C.gun);m.add(ext([[.034,-.086],[.0745,-.0785],[.077,-.084],[.074,-.0885],[.034,-.094]],.022,.002),'steel',C.dark);m.add(cyl(.0047,.017,{seg:12}),'brass',C.brass,{p:[0,.0075,.040]});m.add(new THREE.SphereGeometry(.0045,10,8),'brass',C.copper,{p:[0,.0075,.023],s:[1,1,1.5]});
  const mag=new THREE.Group();mag.add(m.build(M));mag.name='mag';G.add(mag);const ch=charm(M);ch.scale.setScalar(.8);ch.position.set(0,-.093,.064);G.add(ch);

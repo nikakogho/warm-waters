@@ -31,13 +31,37 @@ export function createHands(ctx,P){const{THREE,camera}=ctx,root=new THREE.Group(
  both('bino',[.08,-.035,-.2],[-.35,.35,-1],[-.7,-.2,.6],'mag');both('hang',[.17,.04,-.42],[-.1,1,-.25],[-1,0,0],'grip');both('zip',[.13,.33,-.52],[0,.35,-1],[-1,0,.1],'fist');pose('carry','left',[-.20,-.185,-.38],[-.75,-.2,-.65],[.65,.1,-.75],'relaxed');both('ledge',[.19,-.1,-.42],[0,.1,-1],[-1,.15,0],'flat');
  const cur={left:null,right:null};for(const s of['left','right'])cur[s]={p:poses.get('hid'+s).p.clone(),q:poses.get('hid'+s).q.clone()};
  const go=(s,name,k,dx=0,dy=0,dz=0)=>{const w=poses.get(name+s),c=cur[s],a=arms[s];tmp.copy(w.p);tmp.x+=dx;tmp.y+=dy;tmp.z+=dz;c.p.lerp(tmp,k);c.q.slerp(w.q,k);a.pos.copy(c.p);a.quat.copy(c.q);a.fingers(w.g,Math.min(1,k*1.3))},tmp=V(0,0,0);
+ // Solve in the ladder frame. The hands alternate every rung, one locked through
+ // the other's whole swing. Distance drives the phase so reversing retraces the reach.
+ const up=V(0,1,0),turn=new THREE.Quaternion(),frame=arms.group;
+ function climbHands(ladder){
+  const {first,step,end}=ladder.rungs,last=Math.max(0,Math.ceil((end-first.y)/step-1e-6)-1);
+  const height=P.pos.y+1.62,phase=Math.max(0,(height-first.y)/step),i=Math.floor(phase);
+  const u=Math.min(1,Math.max(0,(phase-i-.07)/.86)),t=u*u*(3-2*u);
+  const lift=Math.sin(t*Math.PI),moving=i%2?'right':'left';
+  // Keep the anchor fixed even during head bob, roll and the exit onto the roof.
+  tq.copy(camera.quaternion).invert();
+  frame.position.copy(first).setY(height).sub(camera.position).applyQuaternion(tq);
+  frame.quaternion.copy(tq).multiply(turn.setFromAxisAngle(up,P.faceYaw));
+  for(const side of ['left','right']){
+   const hand=arms[side],sign=side==='left'?-1:1,from=Math.min(last,Math.max(0,i-1)),to=Math.min(last,i+1);
+   const swing=side===moving && from!==to ? lift : 0;
+   const rung=side===moving ? from+(to-from)*t : Math.min(i,last);
+   hand.pos.set(sign*(.145+.024*swing),first.y+step*rung-height,.096*swing);
+   hand.shoulder.set(sign*.19,-.24,.46);
+   hand.orient(tmp.set(0,.72+swing*.35,-.7),ax.set(-sign,0,0));
+   hand.fingers('grip').fingers('relaxed',swing);
+  }
+  ax.set(1,0,0)
+ }
  let hidWant=null,binT=0;
  // Weapons are hidden exactly while our hands are busy.
  P.setHands=()=>{const w=P.binoculars||P.unarmed||P.mode==='scene'||P.mode==='takedown'||P.mode==='struggle'||P.mode==='climb'||P.mode==='zip'||(P.mode==='mantle'&&P.bigMantle)||!!P.carrying||P.rockAim||P.throwT>0||P.shoveT>0||P.healing>0||(P.ski?.active&&!P.ski.gunOut);if(w!==hidWant){hidWant=w;ctx.weapons?.setHidden?.(!!w)}};
  const put=(m,arm,x,y,z,rx,ry,rz)=>{m.visible=true;m.position.copy(arm.pos);m.quaternion.copy(arm.quat);tmp.set(x,y,z).applyQuaternion(arm.quat);m.position.add(tmp);if(rx||ry||rz){m.quaternion.multiply(tq.setFromEuler(eu.set(rx||0,ry||0,rz||0)))}},eu=new THREE.Euler(),ax=V(1,0,0);
  return{root,arms,poses,reset(){hidWant=null;binT=0;P.bigMantle=false;for(const s of['left','right']){const h=poses.get('hid'+s);cur[s].p.copy(h.p);cur[s].q.copy(h.q)}root.visible=false;ctx.weapons?.setHidden?.(false)},
-  update(dt){arms.right.shoulder.set(.2,-.36,.16);arms.left.shoulder.set(-.2,-.36,.16);const t=P.tdT||0,br=Math.sin(ctx.time*1.7)*.004,E=k=>1-Math.exp(-k*dt);knife.visible=rock.visible=wrap.visible=false;let use=true,k=E(13);
-   if(P.mode==='takedown'){k=E(24);const n=t<.3?'td0':t<.45?'td1':t<.74?'td2':'hid';go('left',n,k);go('right',n,k);put(knife,arms.right,0,0,0)}
+  update(dt){frame.position.set(0,0,0);frame.quaternion.identity();arms.right.shoulder.set(.2,-.36,.16);arms.left.shoulder.set(-.2,-.36,.16);const t=P.tdT||0,br=Math.sin(ctx.time*1.7)*.004,E=k=>1-Math.exp(-k*dt);knife.visible=rock.visible=wrap.visible=false;let use=true,k=E(13);
+   if(P.mode==='climb'&&P._.move.activeClimb?.rungs)climbHands(P._.move.activeClimb);
+   else if(P.mode==='takedown'){k=E(24);const n=t<.3?'td0':t<.45?'td1':t<.74?'td2':'hid';go('left',n,k);go('right',n,k);put(knife,arms.right,0,0,0)}
    // arm over his legs: fixed to the body, so undo the camera's pitch
    else if(P.carrying){const w=poses.get('carryleft'),c=cur.left,A=arms.left,on=P._.carry.phase==='carry';if(on){tq.setFromAxisAngle(ax,-P.pitch);tmp.copy(w.p);tmp.y+=br*.6;c.p.lerp(tmp.applyQuaternion(tq),E(22));c.q.slerp(tq.multiply(w.q),E(22));A.pos.copy(c.p);A.quat.copy(c.q);A.fingers(w.g,k);A.shoulder.applyAxisAngle(ax,-P.pitch)}else go('left','hid',k);go('right','hid',k)}
    else if(P.shoveT>0){const u=P.shoveT,n='s'+(P.slash||0);k=E(38);go('right',u>.31?n+'a':u>.23?n+'b':u>.1?n+'c':'hid',u>.1?k:E(16));go('left',u>.1?'guard':'hid',E(18));put(knife,arms.right,0,0,0)}

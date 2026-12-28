@@ -8,6 +8,12 @@ export function ak(M){const G=new THREE.Group(),b=new Part(),B=.052;
  const cg=new THREE.ExtrudeGeometry(cov,{depth:.208,bevelEnabled:true,bevelSize:.001,bevelThickness:.0015,bevelSegments:1,curveSegments:8});b.add(cg,'steel',C.gun,{p:[0,.0535,-.0935]});
  for(const z of[-.055,-.02,.015,.05,.085])b.add(box(.0322,.0205,.0045,.002),'steel',C.gun,{p:[0,.0663,z],wear:0});
  b.add(box(.012,.012,.012,.003),'steel',C.dark,{p:[0,.068,.119]});
+ // Stamped cover ribs wrap around the crown, worn where the sling brushes.
+ for(const z of[-.055,-.02,.015,.05,.085]){
+  const arc=Array.from({length:15},(_,i)=>{const angle=i*Math.PI/14;return [.01535*Math.cos(angle),.065+.0125*Math.sin(angle),z]});
+  b.add(tube(arc,.0017,16,6),'steel',0x777976,{wear:0});
+ }
+ for(const x of[-.003,0,.003])b.add(box(.001,.007,.0008,.0003),'steel',C.worn,{p:[x,.068,.125],wear:0});
  // magazine well dimple, rivets, selector
  for(const s of[-1,1]){b.add(box(.002,.018,.05,.0008),'steel',C.gun,{p:[s*.0172,.020,-.066]});for(const[z,y]of[[-.115,.02],[-.104,.042],[.098,.018],[.104,.042],[.035,.013],[-.03,.012]])b.add(lathe([[.0029,0],[.002,-.0012],[0,-.0014]],10),'steel',C.worn,{p:[s*.0172,y,z],r:[0,s*-Math.PI/2,0],wear:0})}
  b.add(ext([[.062,.030],[.062,.040],[-.018,.0485],[-.034,.0475],[-.034,.043],[.03,.033]],.0022,.0006),'steel',C.dark,{p:[.0188,0,0]});b.add(box(.005,.005,.008,.001),'steel',C.worn,{p:[.0205,.0445,-.031]});b.add(cyl(.0052,.004,{seg:14}),'steel',C.dark,{p:[.017,.036,.054],r:[0,-Math.PI/2,0]});

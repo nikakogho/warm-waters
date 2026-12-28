@@ -12,7 +12,7 @@ export function createMovement(ctx,P){
    const s=motor.support(P.pos,1.2,3);if(s.hit){P.pos.y=s.y;motor.grounded=P.grounded=true}motor.resolve(P.pos,STAND,false);safe.push(P.pos.clone());last.copy(P.pos)},
   stopSprint(){noSprint=.25},
   setCrouch(on){if(on===P.crouched)return true;if(!on&&!canStand())return false;P.crouched=on;P.height=on?CROUCH:STAND;return true},
-  get ledge(){return ledge},get climbTarget(){return nearClimb()},get zipTarget(){return nearZip()},
+  get ledge(){return ledge},get activeClimb(){return climb?.k},get climbTarget(){return nearClimb()},get zipTarget(){return nearZip()},
   startClimb,startZip,teleport(p){P.pos.copy(p);P.vel.set(0,0,0);motor.grounded=motor.over=false;P.mode='walk';man=climb=zip=null;const s=motor.support(P.pos,1.5,4);if(s.hit){P.pos.y=s.y;motor.grounded=true}motor.resolve(P.pos,P.height,false);airTop=P.pos.y},
   update(dt){climbCd-=dt;if(P.ski?.active)return P.ski.update(dt); // skis, chairlift (src/player/ski.js); only a world with snow has them
    if(P.mode==='mantle')return mantleStep(dt);if(P.mode==='climb')return climbStep(dt);if(P.mode==='zip')return zipStep(dt);if(P.mode==='takedown'||P.mode==='struggle'||P.mode==='scene')return;

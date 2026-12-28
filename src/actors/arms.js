@@ -39,6 +39,27 @@ export function createArms(THREE=T3,{sleeve=0x35505e,cuffColor,glove=0x4a3527,sk
   // rest: right arm hanging, wrist at origin, elbow at y=L2, shoulder at y=L1+L2. Left is mirrored.
   k.at(M(0,0,0,0,0,0,side?-1:1,1,1),()=>{const f=[[F,1]],u=[[U,1]];
    buildHand(k,{hand:Hd,f:fi,th},{c:bare?skin:glove,s:bare?S.skin:S.leather,skin,bare,accent:bare?null:accent,tips});
+   // Player-only glove construction, skinned into the existing two-arm draw.
+   if(!bare&&accent)k.fine(()=>k.bone(Hd,()=>{
+    const seam=0xb69b74,trim=shade(glove,1.38);
+    for(let i=0;i<4;i++){
+     const z=(i-1.5)*.0175,edge=i===0||i===3;
+     k.at(M(.020,-.079+(edge?.003:0),z,0,0,.12),()=>{
+      k.ball(.005,.012,.008,{c:trim,s:S.leather,seg:12,rings:6});
+      k.at(M(.004,-.001,0),()=>k.box(.003,.011,.012,{b:.001,c:accent,s:S.rubber}));
+     });
+    }
+    // Double-stitched suede panel and the diagonal repair in red thread.
+    k.at(M(.017,-.037,0,0,0,.06),()=>k.box(.005,.045,.049,{b:.002,c:trim,s:S.leather}));
+    for(const sign of [-1,1])for(let i=0;i<7;i++){
+     const y=-.018-i*.006;
+     k.at(M(.0196-(y+.037)*.06,y,sign*.021,0,0,.06),()=>k.box(.0009,.0039,.0009,{c:seam,s:S.cloth,b:.0003}));
+    }
+    for(let i=-2;i<=2;i++)k.at(M(.020,-.035+.003*i,.005*i,-.6,0,.06),()=>k.box(.0012,.009,.0016,{c:strap||trim,b:.0004,s:S.canvas}));
+    // Webbing tab with a brass snap, pulled tight over the wrist.
+    k.at(M(.0235,-.005,.001),()=>k.box(.004,.015,.040,{b:.0018,c:glove,s:S.canvas}));
+    k.at(M(.026,-.005,.013),()=>k.ball(.002,.0049,.0049,{seg:12,rings:6,c:0xc19965,s:S.metal}));
+   }));
    k.loft([{y:-.012,rx:.0215,rz:.031,w:[[Hd,1]]},{y:.012,rx:.022,rz:.030,w:[[Hd,.5],[F,.5]]},{y:.05,rx:.026,rz:.033,w:f},{y:.09,rx:.03,rz:.036,w:f}],{seg:18,c:skin,s:S.skin,cap0:false,cap1:false});
    const wob=(q,t,r)=>{const a=r.fold||0;if(!a)return q;const d=1+a*(Math.sin(t*2+q[1]*90)*.5+Math.sin(t*3-q[1]*61+1.3)*.5);return[q[0]*d,q[1]+a*.03*Math.sin(t*2+1),q[2]*d]};
    k.loft([{y:.036,rx:.031,rz:.038,w:f,ao:.35,sharp:true},{y:.03,rx:.036,rz:.043,w:f},{y:.033,rx:.0385,rz:.0455,w:f,sharp:true},{y:.066,rx:.040,rz:.0465,w:f},{y:.0675,rx:.0385,rz:.045,w:f,ao:.7,c:sleeve,sharp:true},{y:.074,rx:.043,rz:.05,w:f,fold:.05},{y:.088,rx:.0455,rz:.0525,w:f,fold:.05},{y:.1,rx:.0425,rz:.0495,w:f,fold:.045,ao:.86},{y:.118,rx:.0465,rz:.054,w:f,fold:.05},{y:.14,rx:.0455,rz:.0525,w:f,fold:.035},{y:.16,rx:.0485,rz:.055,w:f,fold:.04},{y:.19,rx:.0505,rz:.0565,w:f,fold:.03},{y:.225,rx:.052,rz:.058,w:[[F,.85],[U,.15]],fold:.04},{y:.245,rx:.0505,rz:.057,w:[[F,.65],[U,.35]],fold:.05,ao:.88},{y:.265,rx:.0545,rz:.061,w:[[F,.45],[U,.55]],fold:.05},{y:.285,rx:.052,rz:.059,w:[[F,.2],[U,.8]],fold:.05,ao:.9},{y:.32,rx:.056,rz:.063,w:u,fold:.03},{y:.42,rx:.062,rz:.07,w:u,fold:.02},{y:.56,rx:.068,rz:.078,w:u}],{seg:26,c:cc,s:S.cloth,cap0:false,f:wob});
