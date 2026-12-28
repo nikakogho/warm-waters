@@ -1,4 +1,5 @@
 import {installProgression} from './progression.js';
+import {installWeather} from './weather.js';
 import {installOccupation} from './occupation.js';
 import {installFunicular} from './funicular.js';
 import {installShops} from './shops.js';
@@ -9,6 +10,7 @@ import {installChapters} from './chapters.js';
 // apply rewards last, after restoring progression and other persistent state.
 const factories=[
  ['progression',installProgression],
+ ['weather',installWeather],
  ['occupation',installOccupation],
  ['funicular',installFunicular],
  ['shops',installShops],

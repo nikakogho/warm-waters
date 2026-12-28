@@ -93,7 +93,7 @@ export function installCity(g){
  }
  function update(dt){
   show(target());
-  if(g.state!=='playing'||dt<=0)return;
+  if(g.state!=='playing'||dt<=0){g.city.weather.update(0);return}
   started=true;
   life.update(dt);
   systems.update(dt);
