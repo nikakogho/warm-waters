@@ -1,0 +1,51 @@
+// Control is a projection of existing campaign receipts. There is deliberately
+// no parallel flag to drift when restoring a save or changing the city layout.
+const areas={
+ baths:['Abanotubani','baths','Warm Water'],
+ stairs:['Sololaki','stairs','The Stairs'],
+ liberty:['Freedom Square','winter','The Second Winter',0,'Collect the relay kit'],
+ rustaveli:['Rustaveli','rustaveli','Last Dispatch',1,'Patch the avenue relay'],
+ vera:['Vera Park','vera','Lamp Nine',2,'Patch the park relay'],
+ mast:['Mtatsminda','mast','One More Turn',3,'Transmit the roll call']
+};
+const postAreas={square:'liberty',camera:'rustaveli',parliament:'rustaveli',park:'vera',hill:'mast'};
+export function postDistrict(post){
+ return postAreas[post.replace(/^post-/,'').replace(/-foot$/,'')]
+}
+export function installTerritories(g){
+ const claimed=key=>!!g.city.progression?.claimed?.(key);
+ function liberated(id){
+  if(!Object.hasOwn(areas,id))return false;
+  const [,chapter,,station]=areas[id];
+  return claimed('mission:'+chapter)&&(station===undefined||claimed('relay:'+station))
+ }
+ function status(id){
+  if(!Object.hasOwn(areas,id))return {id,state:'restricted',objective:'Military cordon'};
+  const [,chapter,title,station,task]=areas[id];
+  const mission=claimed('mission:'+chapter),relay=station!==undefined&&claimed('relay:'+station);
+  if(liberated(id))return {id,state:'liberated',objective:'Local patrols withdrawn'};
+  const underway=mission||relay||id==='stairs'&&claimed('generator')||
+   id==='baths'&&['c1','c2','c3'].some(key=>claimed('baths:rescue:'+key));
+  const objective=[!mission&&title,station!==undefined&&!relay&&task].filter(Boolean).join(' + ');
+  return {id,state:underway?'contested':'occupied',objective}
+ }
+ let notice,delay=0;
+ g.bus.on('progress:change',({id:key})=>{
+  if(!key?.startsWith('mission:')&&!key?.startsWith('relay:'))return;
+  for(const id in areas){
+   const [name,chapter,,station]=areas[id];
+   if(key!=='mission:'+chapter&&key!=='relay:'+station)continue;
+   const entry=status(id);
+   g.bus.emit('city:control',entry);
+   // First two missions have their own liberation announcements.
+   if(station!==undefined&&entry.state==='liberated'){
+    notice=name+' liberated · Checkpoints standing down';delay=4
+   }
+  }
+ });
+ return {status,liberated,restore(){notice=null},update(dt){
+  if(notice&&(delay-=dt)<=0){
+   g.ui?.toast?.(notice,'good');notice=null
+  }
+ }}
+}
