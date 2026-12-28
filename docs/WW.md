@@ -120,3 +120,21 @@ Prefix each script with node tools/gpu.mjs. Run these serially across worktrees.
 | tools/shot-deda.mjs and tools/shot-streetscape.mjs | Visual evidence of the skyline and northern facades |
 
 The latest save format still uses ww.city.v1. Systems in src/city/systems.js install before initial reset, restore from one shared envelope and snapshot together. Keep upgradeCity() idempotent. Replaying city events at load can double-pay a receipt. Keep live street soldiers out of scripted garrison counts. Do not turn a chapter replay into a campaign by sharing its checkpoint key. See changes/living-manager.md for the previous-build fixture and changes/tbilisi-reference.md for street sources.
+
+## City integration and hardware checks
+
+Run from the main checkout. Keep the release unchanged during a packaged run. GPU jobs share a queue.
+
+    node tools/board.mjs read all --limit 10
+    node --test --test-concurrency=3 tools/*-test.mjs tools/test-uptown.mjs src/ai/test/tactics.mjs
+    node tools/gpu.mjs tools/test-transfer.mjs
+    node tools/storage.mjs --audit --json
+
+In PowerShell, use a fresh shell for these packaged trials.
+
+    $env:WW_PACKAGED='1'
+    node tools/gpu.mjs tools/test-survey.mjs --map --views
+    node tools/gpu.mjs tools/budget.mjs
+    node tools/gpu.mjs tools/budget.mjs --survey
+
+See [budget notes](changes/rebuild-budget.md) for sampling caveats and [the boards](boards/README.md) for interface changes.

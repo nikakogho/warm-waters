@@ -2,6 +2,19 @@
 
 Choose **Continue campaign** to keep your city progress. **New campaign** starts in Abanotubani. The separate mission menu is for replays. You can finish the first two chapters in the same city, with a resistance contact in Betlemi between them.
 
+## Take the long road to Vera
+
+Resume the campaign and get somewhere quiet on foot, outside a job. Pause, choose **Full-scale streets** and confirm the trip to Betlemi. You can return the same way with **Compact city**. Both layouts use the same campaign save. Switching reloads the city and puts you at Betlemi. It keeps your equipment, progress and car damage.
+
+Press **M** to pick Vera. Follow the road through Freedom Square and along Rustaveli, about 2.93 km each way. There is also a branch to the lower funicular station. The street layout uses OpenStreetMap geometry within a limited corridor. Slopes, widths and facades are approximations. The streets beyond the barriers are scenery. Use Compact city for the working funicular, Metro, tower climb and Homecoming. Later mission departures still load separate levels.
+
+## Encounters and cars
+
+- Press **0** to stow your weapon. Occupation posts can challenge you. A witnessed attack on a convoy can bring reinforcements.
+- In a fight, aim a loaded weapon at a guard within 12 m and press **Y**. A shaken guard may yield. Others can hear the order. Hold **E** to tie a surrendering guard. Use **Y** up close to question a tied guard or hold **U** to release him. An unsecured prisoner can still raise the alarm.
+- When the crossed ring warns you about a friendly, move off them and release the trigger. If you wound someone by accident, get close and follow the **E** prompt to help. Further harm can still fail the mission.
+- At the garage you can buy a saloon at level 2, a taxi at level 3 or a minibus at level 5. Delivery costs 30 lari and keeps existing damage.
+
 ## Take a first walk
 
 1. Open **M**. Use the arrows to pick a destination and **Enter** to pin it. The dashed line is a walking route from where you set the pin, when the navigation grid finds one. Pin again to recalculate after a detour. **Backspace** removes it.

@@ -23,4 +23,3 @@ This batch started at 63054f8. Work took place in the shared main checkout with 
 Run the offline checks from the main checkout with the command below. Keep the complete release evidence, pending limitations and user-facing instructions in the shared log.
 
     node --test --test-concurrency=2 tools/*-test.mjs tools/test-uptown.mjs src/ai/test/tactics.mjs
-
