@@ -25,6 +25,9 @@ export function veraplay(ctx,story){const{bus}=ctx;let st={},seq=null,own=[],gia
  function lomov(dt){if(!st.lomov){if(lom)return;const p=ctx.player.pos;if(!calm()||st.radio!=='off'||Math.abs(p.y)>1||p.x<-69||p.x>-66.8||p.z<38||p.z>52||-Math.cos(ctx.player.yaw)<.8||ctx.ai.enemies.some(e=>e.alive&&(e.pos.distanceTo(CORNER)<9||e.pos.distanceTo(BACK)<4)&&Math.abs(e.pos.y)<1))return;
    try{if(localStorage.getItem('warm-water:lomov')==='dead'){st.lomov=true;return}}catch{/* spared, then */}st.lomov=true;lom=person('lomov','rifleman',{variant:2},BACK,0);lom.state='safe';lom.k=0;lom.w=0;return}
   if(!lom)return;const p=lom.pos,to=lom.k===2?BACK:CORNER,dx=to.x-p.x,dz=to.z-p.z,l=Math.hypot(dx,dz),turn=y=>{const d=Math.atan2(Math.sin(y-lom.yaw),Math.cos(y-lom.yaw));lom.yaw+=d*Math.min(1,dt*6);lom.actor.root.rotation.y=lom.yaw};
+  if(lom.wounded&&(ctx.time-lom.hurtAt<6||near(lom.pos,2.5))){
+   lom.actor.setMove(0,0,true);lom.actor.aimAt(null);return
+  }
   if(lom.k===1){lom.w+=dt;lom.actor.setMove(0,0,false);const h=ctx.player.eye();turn(Math.atan2(-(h.x-p.x),-(h.z-p.z)));if(lom.w<1.7)lom.actor.aimAt(null);else lom.actor.aimAt(P3(p.x,p.z-.9,.1));if(lom.w>3.1){lom.k=2;lom.actor.aimAt(null)}return}
   if(l<.12){if(lom.k===2){gone(lom);lom=null;return}lom.k=1;return}const s=Math.min(l,1.45*dt);p.x+=dx/l*s;p.z+=dz/l*s;lom.actor.setMove(1.45,0,false);turn(Math.atan2(-dx,-dz))}
 

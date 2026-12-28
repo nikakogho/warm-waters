@@ -22,20 +22,20 @@ export function identify(g,o,d,range,burst=false){
 
 export function fireGuard(g){
  const o=new g.THREE.Vector3(),d=o.clone(),input=g.input;
- let wait=0,latch=false,label='',node,ring;
+ let wait=0,latch=false,label='',node,ring,ui;
  function show(text){
   if(text===label)return;
   label=text;
   if(!node){
    node=document.createElement('aside');
    node.id='hold-fire';
-   node.style.cssText='position:absolute;left:50%;bottom:54%;transform:translateX(-50%);color:#d3fff3;background:#0a252eee;border-bottom:2px solid #72e1c2;padding:.36rem .72rem;font:600 1rem system-ui;white-space:nowrap;pointer-events:none';
+   node.style.cssText='position:absolute;left:50%;bottom:63%;transform:translateX(-50%);color:#d3fff3;background:#0a252eee;border-bottom:2px solid #72e1c2;padding:.36rem .72rem;font:600 1rem system-ui;white-space:nowrap;pointer-events:none';
    ring=document.createElement('span');
    ring.style.cssText='position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:1.45rem;height:1.45rem;border:2px solid #72e1c2;border-radius:50%;box-shadow:0 0 2px black;pointer-events:none';
    const slash=document.createElement('i');
    slash.style.cssText='position:absolute;top:50%;height:2px;width:100%;background:#72e1c2;transform:translateY(-50%) rotate(-45deg);box-shadow:0 0 2px black';
    ring.append(slash);
-   const ui=document.getElementById('ui')||document.body;
+   ui??=document.getElementById('ui')||document.body;
    ui.append(node,ring)
   }
   ring.hidden=node.hidden=!text;
@@ -48,8 +48,10 @@ export function fireGuard(g){
    const down=input.down('fire'),pressed=input.pressed('fire');
    if(!down||pressed)latch=false;
    if(!ready){show('');wait=0;return latch}
-   if(document.getElementById('ui')?.classList.contains('map-open')){show('');return trigger}
+   ui??=document.getElementById('ui');
+   if(ui?.classList.contains('map-open')){show('');latch=input.down('fire');return trigger}
    if(latch)return true;
+   if(!trigger&&!g.story?.civilians?.length){show('');return false}
    // A fresh pull on a surrendered soldier remains a deliberate decision.
    // Scanning is throttled for the HUD only. Every trigger is checked.
    if(!trigger&&(wait-=dt)>0)return false;

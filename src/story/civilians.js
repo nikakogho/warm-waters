@@ -15,7 +15,11 @@ export class Civilians{
  update(dt){const{ctx}=this,p=ctx.player?.pos;
   for(const c of this.list){if(c.actor.gone)continue;if(c.state==='held'){if(p&&this.near(c,p,7)){c.near=true;this.turn(c,p,dt)}else c.near=false;continue}
    if(c.state==='safe')continue;c.t+=dt;
+   // A freed captive should not walk out of a held medical interaction.
    const hot=ctx.ai?.alert==='combat';
+   if(c.wounded&&(ctx.time-c.hurtAt<6||p&&this.near(c,p,2.5))){
+    c.actor.setMove?.(0,0,true);continue
+   }
    if(hot||c.t<4){c.actor.setMove?.(0,0,hot);if(!hot&&p)this.turn(c,p,dt);continue}                    // talk first, hide while there is shooting
    if(!c.path){const e=ctx.world.markers.extraction?.pos;c.path=(e&&ctx.nav?.path?.(c.pos,e))||[];c.i=0}
    const w=c.path[c.i];if(!w||c.i===c.path.length-1&&this.near(c,w,.4+1.1*this.list.indexOf(c))){c.state='safe';c.actor.setMove?.(0,0,true);continue}
@@ -53,6 +57,7 @@ export class Civilians{
  }
  wound(c){
   const {ctx}=this;
+  if(c.wounded)return;
   c.wounded=true;c.hurtAt=ctx.time;
   c.offAid=ctx.player.addInteractable({
    kind:'aid',id:c.id,pos:c.pos,radius:2.3,hold:1.8,once:false,
@@ -61,7 +66,7 @@ export class Civilians{
    onUse:()=>{
     if(!c.wounded||!this.list.includes(c))return;
     c.wounded=false;c.offAid?.();c.offAid=null;
-    ctx.ui.toast?.(friendlyName(c)+' is stable','good');
+    ctx.ui?.toast?.(friendlyName(c)+' is stable','good');
     ctx.bus.emit('friendly:aid',{id:c.id,who:c.who,pos:c.pos.clone()})
    }
   })
@@ -75,7 +80,7 @@ export class Civilians{
    return
   }
   this.wound(c);
-  ctx.ui.toast?.(friendlyName(c)+' is wounded. Hold [E] nearby to help.','warn');
+  ctx.ui?.toast?.(friendlyName(c)+' is wounded. Hold [E] nearby to help.','warn');
   ctx.bus.emit('friendly:wounded',{id:c.id,who:c.who,pos:c.pos.clone(),source})
  }
  blast(pos,r){
