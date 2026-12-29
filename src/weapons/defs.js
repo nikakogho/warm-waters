@@ -25,6 +25,7 @@ export const DEFS={
   hipSpread:2.6,adsSpread:.08,bloom:0,moveSpread:2.4,zoom:1.4,adsT:.36,adsZ:.27,hip:[.150,-.215,-.36],hipR:[.012,.03,-.03],vmFov:66,adsFov:46,
   recoil:[[2.4,.35]],kick:{z:.055,p:.06,r:.035},drawT:.8,reload:{tac:3.8,empty:3.8},casing:0}};
 // Number keys: guns that share a key (press again for the other one). ORDER is also the order of the wheel and [Q].
+export const ONE_HAND=['pistol','smg','revolver'];
 export const SLOTS=[['pistol','smg'],['ak','shotgun'],['carbine'],['crossbow'],['launcher']],ORDER=SLOTS.flat();
 // Attachments: found, kept per gun (W.attach), no menu. fits: gun -> what changes in its numbers; the first gun listed is the first choice.
 export const ATTACH={
@@ -47,7 +48,7 @@ export const ANIM={
   round:{root:[[0,-.03,.035,.03,.20,.16,.30],[.55,-.03,.026,.03,.23,.16,.31],[.7,-.03,.036,.03,.19,.16,.30],[1,-.03,.035,.03,.20,.16,.30]],lift:[[0,1],[1,1]],bolt:[[0,1],[1,1]],hand:[[0,'q'],[.45,'p'],[.68,'p'],[1,'q']],round:[[0,-.07,.10,.02,.5,.4,0],[.42,-.006,.038,-.004,.22,.08,0],[.66,0,.0,-.012,0,0,0]],ev:[[.6,'in1']]},
   close:{root:[[0,-.03,.035,.03,.20,.16,.30],[.55,-.02,.02,.01,.1,.1,.2],[1,0,0,0,0,0,0]],lift:[[0,1],[.48,1],[.65,0],[1,0]],bolt:[[0,1],[.12,1],[.48,0],[1,0]],rhand:[[0,'g'],[.1,'b'],[.68,'b'],[.95,'g']],dur:.6}}};
 ANIM.launcher={empty:{root:[[0,0,0,0,0,0,0],[.12,-.02,.03,.10,.10,.10,.10],[.26,-.05,.075,.20,.20,.34,.22],[.62,-.05,.070,.20,.18,.34,.22],[.71,-.05,.074,.225,.17,.34,.22],[.80,-.04,.05,.14,.10,.18,.12],[1,0,0,0,0,0,0]],
- round:[[.34,-.16,-.24,.05,.5,.2,0],[.52,-.01,.004,-.16,.06,.02,0],[.58,0,0,-.13,0,0,0],[.71,0,0,0,0,0,0]],hand:[[0,'s'],[.14,'s'],[.27,'o'],[.33,'o'],[.36,'p'],[.71,'p'],[.92,'s']],ev:[[.71,'in']]}};ANIM.launcher.tac=ANIM.launcher.empty;
+ round:[[.34,-.16,-.24,.05,.5,.2,0],[.52,-.01,.004,-.16,.06,.02,0],[.58,0,0,-.13,0,0,0],[.71,0,0,0,0,0,0]],hand:[[0,'s'],[.14,'s'],[.27,'o'],[.28,'o'],[.38,'p'],[.71,'p'],[.92,'s']],ev:[[.71,'in']]}};ANIM.launcher.tac=ANIM.launcher.empty;
 // Shotgun: open, then one 'round' per shell (firing cuts it short), close; 'cycle' is the pump, also after loading an empty gun.
 {const L=[-.050,.070,.035,.30,.20,-.62];ANIM.shotgun={cycle:{root:[[0,0,0,0,0,0,0],[.22,-.004,-.004,.004,.03,.01,.03],[.48,-.008,-.012,.024,.07,.03,.07],[.78,-.003,.002,-.010,-.01,.01,.02],[1,0,0,0,0,0,0]],bolt:[[0,0],[.24,0],[.47,1],[.54,1],[.76,0],[1,0]],hand:[[0,'s'],[1,'s']],ev:[[.24,'pump']]},
  open:{root:[[0,0,0,0,0,0,0],[1,...L]],hand:[[0,'s'],[.25,'s'],[1,'q']],dur:.34},
