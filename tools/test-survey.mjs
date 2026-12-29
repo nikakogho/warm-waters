@@ -130,7 +130,8 @@ try{
  }
  const r=await p.evaluate(()=>window.surveyProbe.finish());
  console.log('Result',JSON.stringify(r));
- assert.ok(r.driven>5700&&r.nearest<7&&r.worst<7&&r.airRun<30,'Missed the turnaround, strayed or went airborne');
+ // the scout sets off from the kerb, 9 m from the middle; the road ends at 10
+ assert.ok(r.driven>5700&&r.nearest<7&&r.worst<9.5&&r.airRun<30,'Missed the turnaround, strayed or went airborne');
  assert.ok(r.hp>0&&r.vehicleHP>0);
  assert.ok(r.maxLoaded&&r.stream.evicted&&r.stream.loaded===r.stream.created-r.stream.evicted,'Detail stream did not retire cells');
  assert.deepEqual([...r.errors,...errors],[]);

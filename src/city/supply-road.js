@@ -1,6 +1,16 @@
 import {CatmullRomCurve3,Vector3} from 'three';
 import {along} from './survey-sites.js';
 
+// Patrols only: a point of the lane beside c, with a and b ten metres before and after it. Fillet the inside of a sharp junction, independent
+// of the variable spacing of the survey points. The outside keeps its full distance: filleted as well, a truck came round the
+// bend in the middle of the road and stood nose to nose with whoever came the other way.
+function inLane(a,b,c,side,r){
+ const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);
+ const inside=((c[0]-a[0])*(b[1]-c[1])-(c[1]-a[1])*(b[0]-c[0]))*side>0;
+ const k=(inside?Math.max(3.6,r-(20-l)*.95):r)*side/l,m=inside?1:0;
+ return [c[0]+m*((a[0]+b[0])*.25-c[0]*.5)-dz*k,c[1]+m*((a[1]+b[1])*.25-c[1]*.5)+dx*k]
+}
+
 // One continuous route. Leave Freedom Square for Vera, return uphill to
 // the funicular road, then loop down to the southern checkpoint. The truck
 // and its escort share exactly the same distance frame including all bends.
@@ -66,9 +76,8 @@ function ring(world,controls){
 export function patrolLoop(world,line,from,to,r=5.2){
  const controls=[],n=Math.round((to-from)/6);
  const lane=(d,side)=>{
-  const a=along(line,d-10),b=along(line,d+10),c=along(line,d),dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);
-  const k=Math.max(3.6,r-(20-l)*.95)*side/l;
-  return [(a[0]+b[0]+2*c[0])*.25-dz*k,(a[1]+b[1]+2*c[1])*.25+dx*k]
+  const a=along(line,d-10),b=along(line,d+10),c=along(line,d);
+  return inLane(a,b,c,side,r)
  };
  const add=([x,z])=>controls.push(new Vector3(x,0,z));
  const turn=(d,side)=>{

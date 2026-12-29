@@ -95,8 +95,8 @@ try{
  for(const row of rows){
   assert.equal(row.rescues,0);assert.equal(row.health[0],row.health[1]);assert.equal(row.health[2],row.health[3]);
   if(!before&&row.at<300){
-   assert.equal(row.guide[0],row.at===175?'↗':'↑');
-   assert.match(row.guide,/^[↑↗]\s+Detention yard\s+\d+ m by road/);
+   assert.equal(row.guide[0],{10:'↖',175:'↗'}[row.at]||'↑'); // it pulls out from the kerb
+   assert.match(row.guide,/^[↑↗↖]\s+Detention yard\s+\d+ m by road/);
    assert.ok(Math.abs(parseInt(row.guide.match(/\d+/)[0])-(310-row.at))<6)
   }
  }

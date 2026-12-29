@@ -417,6 +417,16 @@ export function installLife(g,survey=null){
    if(groups.length)unjam(a,dt,front,shoved,open)
   }
  }
+ // A driver looks a second and a half down his own lane, round the bend too, and stops when the player's
+ // vehicle is coming the other way on his side.
+ function meets(a,path,car){
+  const {x,z}=car.vel;if(x*x+z*z<9||a.mesh.position.distanceToSquared(car.pos)>40**2||x*a.dir.x+z*a.dir.z>0)return false;
+  for(let t=.25;t<1.6;t+=.25){
+   const p=path.pts[Math.floor((a.s+Math.max(a.speed,0)*t)/path.step)%path.pts.length];
+   if(Math.abs(p.y-car.pos.y)<3&&(car.pos.x+x*t-p.x)**2+(car.pos.z+z*t-p.z)**2<2.5**2)return true
+  }
+  return false
+ }
  function crowd(dt){
   if(survey)return survey.crowd(dt,traffic);
   for(const [i,w] of walkers.entries()){
@@ -453,12 +463,17 @@ export function installLife(g,survey=null){
      if(x*x+z*z<48**2&&x*dir.x+z*dir.z>0&&car.vel.dot(dir)<-1)a.limit=0
     }
    }
-   if(survey&&car&&a.limit>9){
+   // only for one who comes the other way: whoever follows him would run into his back
+   if(survey&&car&&a.limit>9&&(car.pos.x-a.mesh.position.x)*a.dir.x+(car.pos.z-a.mesh.position.z)*a.dir.z>0){
     const turn=path.pts[Math.floor((a.s+9)/path.step)%path.pts.length];
     if(turn.v<9&&car.pos.distanceToSquared(turn)<48**2&&
        (turn.x-car.pos.x)*car.vel.x+(turn.z-car.pos.z)*car.vel.z>0)a.limit=0
    }
-   if(!a.army)a.limit=scare.limit(a,path,traffic)
+   if(!a.army){
+    a.limit=scare.limit(a,path,traffic)
+   }
+   // patrols cut the sharp bends too; once they are after him they do not wait
+   if(car&&(a.extra||!a.army)&&!(a.army&&g.city?.occupation?.wanted)&&meets(a,path,car))a.limit=0
   }
   if(close){
    for(const a of traffic){

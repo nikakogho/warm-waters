@@ -38,7 +38,7 @@ export function layout(roads){
   });
  const car=(id,paint,s,o)=>[id,paint,...point(s,o),...point(s+2,o)];
  return {survey:true,stops,
-  parking:[car('survey-scout','green',10,0),car('liberty-saloon','sedan',702,-9),
+  parking:[car('survey-scout','green',10,9),car('liberty-saloon','sedan',702,-9),
    car('square-taxi','taxi',831,9),car('east-transport','truck',1375,-9),
    car('market-bus','bus',1975,9),car('vera-scout','sand',2790,9)],
   chapters:{winter:point(723),cups:point(46,-11),vera:point(2901,-11),rustaveli:point(1820),mast:point(1214,11,spur)},

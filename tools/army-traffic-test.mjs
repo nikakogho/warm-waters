@@ -3,7 +3,8 @@
 import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';import {Scene,Vector3} from 'three';
 globalThis.location={search:'?city=1'};
 const {Bus}=await import('../src/core/bus.js'),{makeSurvey,roadHeight}=await import('../src/city/ribbon.js'),{layout}=await import('../src/city/survey.js'),{fortSites}=await import('../src/city/fort-sites.js');
-const {armySites,GATES}=await import('../src/city/army-sites.js'),{BUSY,parkedRow}=await import('../src/city/parked-cars.js'),{installLife}=await import('../src/city/life.js'),{boulevardCircuit}=await import('../src/city/survey-life.js');
+const {patrolLoop}=await import('../src/city/supply-road.js');
+const {armySites,GATES,ROUNDS}=await import('../src/city/army-sites.js'),{BUSY,parkedRow}=await import('../src/city/parked-cars.js'),{installLife}=await import('../src/city/life.js'),{boulevardCircuit}=await import('../src/city/survey-life.js');
 const {districtAt}=await import('../src/city/occupation.js'),{along}=await import('../src/city/survey-sites.js');
 const geo=makeSurvey(JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
 const u=Object.assign({},geo,layout(geo.roads),{ground:roadHeight,survey:true});u.forts=fortSites(u);u.army=armySites(u,BUSY);
@@ -56,4 +57,18 @@ test('a save holds the regular traffic only, and loading puts new patrols on the
  const {life,out}=town(new Set(['baths','stairs']),1300);for(let i=0;i<200;i++)life.update(1/20);
  const s=JSON.parse(JSON.stringify(life.snapshot()));assert.ok(s.traffic.length&&!s.traffic.some(a=>/^(patrol|town)-/.test(a.id)));
  life.restore(s);assert.equal(out().length,0);life.update(1/20);assert.ok(out().some(a=>a.army))
+});
+
+test('patrols stay smoothly on their own side in the sharp bends',()=>{
+ for(const [name,route,from,to] of ROUNDS){
+  const line=u.roads[route],pts=patrolLoop({uptown:u,groundAt:roadHeight},line,from,to).pts,n=pts.length;let least=9;
+  for(const [i,p] of pts.entries()){
+   const a=pts[(i+1)%n],b=pts[(i+n-1)%n];
+   const turn=Math.abs(Math.atan2((p.x-b.x)*(a.z-p.z)-(p.z-b.z)*(a.x-p.x),(p.x-b.x)*(a.x-p.x)+(p.z-b.z)*(a.z-p.z)));
+   assert.ok(turn<Math.PI*2/9,name+' '+i);
+   let d=1e9,at=0;for(let s=from;s<to;s++){const [x,z]=along(line,s),q=Math.hypot(p.x-x,p.z-z);if(q<d){d=q;at=s}}
+   if(at>from+14&&at<to-14)least=Math.min(least,d)
+  }
+  assert.ok(least>1.4,name+' '+least)
+ }
 });
