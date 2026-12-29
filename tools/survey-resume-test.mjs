@@ -40,7 +40,7 @@ test('legacy metro approach guard catches deep interior saves and preserves near
  }
 });
 test('old town, transfer seam, all road vertices and active survey saves remain intact',()=>{
- assert.equal(u.layoutVersion,5);
+ assert.equal(u.layoutVersion,6);
  for(const pos of [[-405,8.75,-179],[0,4,0],...roads.flat().map(feet)]){
   assert.equal(u.resumePosition(pos),pos);
   assert.equal(u.resumePosition(pos,3),pos)
@@ -59,4 +59,11 @@ test('pre-fort saves relocate once, current infiltration saves stay inside',()=>
  const pos=feet([-872,-722]);
  assert.deepEqual(world.resumePosition(pos,4),[-880,world.ground(-880,-711)+.04,-711]);
  assert.equal(world.resumePosition(pos,5),pos)
+});
+
+test('only old saves inside new court solids move to a legal landing',()=>{
+ const world={...u,courtResume:(x,z)=>x===-800&&z===-600?[-804,-601]:null};installSurveyResume(world);
+ const p=feet([-800,-600]),safe=world.resumePosition(p,5);
+ assert.deepEqual(safe,[-804,world.ground(-804,-601)+.04,-601]);
+ assert.equal(world.resumePosition(safe,5),safe);assert.equal(world.resumePosition(p,6),p)
 });
