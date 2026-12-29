@@ -6,6 +6,38 @@ import {waterMaterial} from './water.js';import {Lod} from './lod.js';import {Ba
 import {level} from './level.js';import {panes} from './glass.js';import {breakables} from './breakables.js';import {MAP} from './maps/index.js';
 import {far,riverPoly} from './far.js';import {nature} from './nature.js';import {dressing} from './props.js';import {climbs,cable} from './climbs.js';import {interactive} from './interact.js';import {createPower} from './power.js';import {missions} from '../missions/index.js';import {Scans} from './scans.js';import {leafTime} from '../core/props.js';
 const box=([x0,x1,z0,z1],x,z)=>x>x0&&x<x1&&z>z0&&z<z1;
+// The survey is a lower-city grid plus disconnected shelter and hill areas.
+// The player also needs the upper balcony. Guards only need the hillside,
+// which Nav samples downwards from 50 m above the navigation box.
+export function worldExtent(map,uptown,survey){
+ const [x0,x1,z0,z1]=map.bounds;
+ const mast=survey&&uptown.mast;
+ const navBounds=new THREE.Box3(
+  new THREE.Vector3(survey?uptown.limits[0]:x0,map.ys[0],survey?uptown.limits[1]:uptown?-575:z0),
+  new THREE.Vector3(x1,mast?300:uptown?200:map.ys[1],z1));
+ if(!survey)return {bounds:navBounds,navBounds,navWhere:uptown?((x,z)=>z>=-180||x>=-480&&x<=-135):undefined};
+ const bounds=navBounds.clone();
+ bounds.min.x=Math.min(mast?-2520:-2120,bounds.min.x);
+ bounds.max.y=mast?420:380;
+ const areas=uptown.shelter?.areas;
+ const centre=mast?.at(0,0);
+ function navWhere(x,z){
+  if(z>=-180)return x>=x0;
+  if(mast&&x<=centre.x+80){
+   // Do not sweep the entire, mostly empty strip west of the road grid.
+   // Keep both yards and the 28 m passage around the ridge footpath.
+   if(mast.inside(x,z)){
+    const a=x-centre.x,b=z-centre.z;
+    return a< -225||a> -60||b>=2&&b<=30
+   }
+   if(x<centre.x)return false
+  }
+  return uptown.navWhere(x,z)||uptown.inFort?.(x,z)||uptown.shelter?.inside(x,z)||
+   z>-290&&x>-530&&x< -325&&uptown.kitchen?.inside(x,z)
+ }
+ return {bounds,navBounds,navWhere,navSkip:['water','ceiling'],
+  navAreas:mast?[...(areas||[]),mast.at(3,12),mast.at(-285,21)]:areas}
+}
 export async function create(ctx){if(MAP.create)return(await MAP.create()).create(ctx); /* a map that is not part of the city builds itself */ const{scene,renderer}=ctx,say=t=>ctx.loadProgress?.(t),pause=()=>new Promise(r=>setTimeout(r));
  const parts=await MAP.parts(),geo=await(await fetch(new URL(MAP.geo||'./geo-data.json',import.meta.url))).json(),G=buildGeo(geo),CUSTOM=parts.custom||new Set();G.geo=geo;if(MAP.deep!==undefined)G.deep=MAP.deep;await pause();
  const tex=await buildTextures(renderer,()=>say('Painting tile and plaster…')),mats=makeMaterials(tex,ctx,G);mats.water=o=>waterMaterial(mats.shared,o);
@@ -35,7 +67,8 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
   await pause()
  }
  // invisible edge keeps the player on the map without a visible wall
- const[x0,x1,z0,z1]=MAP.bounds,b=new THREE.Box3(new THREE.Vector3(survey?uptown.limits[0]:x0,MAP.ys[0],survey?uptown.limits[1]:uptown?-575:z0),new THREE.Vector3(x1,uptown?200:MAP.ys[1],z1));if(survey){
+ const[x0,x1,z0,z1]=MAP.bounds,extent=worldExtent(MAP,uptown,survey),b=extent.navBounds;
+ if(survey){
   // Survey ribbon owns the northern perimeter, leaving the Betlemi opening.
   C.walls('stone',[[x0+1,z0],[x0+1,z1-1],[x1-1,z1-1],[x1-1,z0]],-30,140,false)
  }else C.walls('stone',[[b.min.x+1,b.min.z+1],[b.max.x-1,b.min.z+1],[b.max.x-1,b.max.z-1],[b.min.x+1,b.max.z-1]],-30,140);
@@ -54,14 +87,8 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);if(!scene.background)scene.background=new THREE.Color(0xe6c39a);if(!scene.fog)scene.fog=new THREE.Fog(0xe0bd98,120,620);
  const glass=panes(ctx,G.panes,scene,mats);ctx.physics.onGlass=(id,p,k,d)=>glass.smash(id,p)||brk.hit(id,p,k,d);ctx.physics.onThrough=brk.through;
  const surface=fn=>uptown?((x,z)=>uptown.ground(x,z)??fn(x,z)):fn;
- // The upper platform has physical collision but no street AI or road link.
  if(survey)inter.dressForts?.(uptown.forts);
- const bounds=survey?b.clone():b;
- if(survey){bounds.min.x=Math.min(-2120,b.min.x);bounds.max.y=Math.max(380,b.max.y)}
- const world={stream,uptown,colliders,bounds,navBounds:b,heightAt:surface(G.heightAt),groundAt:surface(G.ground),
-  navAreas:survey?uptown.shelter?.areas:undefined,
-  navSkip:survey?['water','ceiling']:undefined,
-  navWhere:survey?((x,z)=>z>=-180?x>=x0:uptown.navWhere(x,z)||uptown.inFort?.(x,z)||uptown.shelter?.inside(x,z)||z>-290&&x>-530&&x< -325&&uptown.kitchen?.inside(x,z)):uptown?((x,z)=>z>=-180||x>=-480&&x<=-135):undefined,
+ const world={stream,uptown,colliders,...extent,heightAt:surface(G.heightAt),groundAt:surface(G.ground),
   edgeText:uptown?'Beyond the city perimeter. Turn back.':undefined,sun,hemi,markers,steam:(G.domes||[]).map(d=>new THREE.Vector3(d[0],d[3]+d[2]*1.05+1.3,d[1])),surfaces:{},geo:G,scans:scan,materials:mats,...inter.api,power:power?.api||null,lightAt:MAP.city?(p=>now==='stairs'&&p.x<-215&&p.z>=-180?power.api.lightAt(p):-1):power?.api.lightAt,
   get map(){return MAP.city&&now==='stairs'?'sololaki':MAP.id},MAP,setMission,layoutOf:id=>id===now?markers:layouts.get(id)||null,navLinks:G.navLinks,glass,breakables:brk,beforeNav:()=>brk.prep(),
   // for checkpoints
