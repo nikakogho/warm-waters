@@ -1,3 +1,4 @@
+import './lib/manual-only.mjs';
 // assets/models/<id>/<id>.gltf (raw scan) -> assets/props/<id>.glb with nodes LOD0, LOD1, LOD2 (merged by material). Raw folder is not shipped.
 import fs from 'fs';import {fileURLToPath} from 'url';import {NodeIO,Logger} from '@gltf-transform/core';import {ALL_EXTENSIONS} from '@gltf-transform/extensions';import {weld,simplify,flatten,join,dedup,prune,cloneDocument} from '@gltf-transform/functions';import {MeshoptSimplifier} from 'meshoptimizer';
 const root=fileURLToPath(new URL('../assets/',import.meta.url)),man=JSON.parse(fs.readFileSync(root+'manifest.json'));const[,,part='0/1']=process.argv,[pi,pn]=part.split('/').map(Number);await MeshoptSimplifier.ready;

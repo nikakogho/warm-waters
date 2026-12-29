@@ -1,3 +1,4 @@
+import './lib/manual-only.mjs';
 // node tools/bake-gi.mjs [--step 2] [--rays 160] [--mission stairs] [--workers 10]: bakes skylight, bounced sunlight and street lamps into the light file of that mission's map (MAP.gi, assets/gi.bin for the first; format: loadVolume in src/cine/gi.js).
 // Starts the real game once to read its collision triangles, sky and sun, then path-traces a probe grid on all CPU cores.
 // Re-run after changing world geometry, the sun or the sky.

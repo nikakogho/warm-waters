@@ -1,10 +1,7 @@
 // Opens the real game for a tool: own throwaway profile, straight at the wanted page, with the shaders the last run prepared (a cold start compiles them for up to 20 s).
 //   const {app,p,close}=await open({page:'?mission=vera',vsync:false,play:false,tag:'c'});  ... finally await close()
-// A broad node --test glob used to launch dozens of games, even across worktrees.
-// Reject during import, before callers can create profiles or overwrite captures.
-if(process.env.NODE_TEST_CONTEXT || process.execArgv.includes('--test'))
- throw Error('Electron probe under node --test. Use npm test for CPU checks or node tools/gpu.mjs tools/test-NAME.mjs for one native run.');
-const {_electron}=await import('playwright');import fs from 'fs';import os from 'os';import path from 'path';
+import './manual-only.mjs';
+import {_electron} from 'playwright';import fs from 'fs';import os from 'os';import path from 'path';
 const CACHES=['GPUCache','DawnGraphiteCache','DawnWebGPUCache','GrShaderCache','ShaderCache','GraphiteDawnCache'],store=path.join(os.tmpdir(),'ww-shaders');
 export const root=path.resolve(import.meta.dirname,'../..');
 export async function open({page='',vsync=false,play=false,windowed=true,tag='t',args=[]}={}){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ww-'+tag+'-'));

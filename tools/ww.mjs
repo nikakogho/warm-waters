@@ -1,3 +1,4 @@
+import './lib/manual-only.mjs';
 import {sheet,perf,compare} from './ww-qa.mjs';
 import fs from 'node:fs';
 import path from 'node:path';

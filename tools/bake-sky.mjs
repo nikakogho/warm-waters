@@ -1,3 +1,4 @@
+import './lib/manual-only.mjs';
 // node tools/bake-sky.mjs [preview.png]: ray-marches the dawn cloud deck once and writes assets/cine/clouds.webp
 // (R opacity, G sunlight scattered to the eye, B skylight; u = azimuth, v = sqrt(elevation)). The sky gradient itself stays analytic in src/cine/sky.js.
 import fs from 'fs';import path from 'path';import {createRequire} from 'module';const {chromium}=createRequire(import.meta.url)('playwright');

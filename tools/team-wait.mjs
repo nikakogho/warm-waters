@@ -1,3 +1,4 @@
+import './lib/manual-only.mjs';
 // Sleeps until the other lane says something new, then prints it and exits, so an
 // idle agent is woken by the event instead of polling. Costs nothing while waiting.
 // node tools/team-wait.mjs [minutes=120] [since: ISO time, default the last own report]

@@ -1,3 +1,4 @@
+import './lib/manual-only.mjs';
 // Records the lines of src/story/voices/*.js with ElevenLabs into assets/voice (only what is missing). The key comes from .env of the main folder and is never printed.
 //  node tools/voices.mjs [--only cups,vera] [--max 4000]   record; --max: characters at most (default 3000), so that a mistake stays cheap
 //  node tools/voices.mjs --dry      count      --check [--only x]   listens back and compares (uses credits too)     --prune   delete files no line uses

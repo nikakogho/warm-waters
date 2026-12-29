@@ -1,3 +1,4 @@
+import './lib/manual-only.mjs';
 import {execFileSync} from 'node:child_process';
 import {mkdirSync,existsSync} from 'node:fs';
 import assert from 'node:assert/strict';

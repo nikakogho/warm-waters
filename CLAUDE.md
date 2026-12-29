@@ -1,3 +1,5 @@
+Run **npm test** for CPU tests. Never use `node --test tools/*.mjs` or a directory glob. That also runs asset builders and game launches. For one desktop probe use `node tools/gpu.mjs tools/test-NAME.mjs`.
+
 Read docs/LOG.md first for current ownership, handoff and release state.
 # Warm Water
 First-person stealth-action game (Far Cry 4 outpost style) set in Abanotubani, Old Tbilisi. Desktop app: three.js r180 in Electron, plain ES modules, no build step.

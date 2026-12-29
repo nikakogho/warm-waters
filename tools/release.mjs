@@ -1,3 +1,4 @@
+import './lib/manual-only.mjs';
 // node tools/release.mjs [--out folder]   builds a separate copy of the game that plays without this folder: "<main folder>/dist/Warm Water/Warm Water.exe".
 // It takes the COMMITTED state of this branch plus the assets; work in progress never gets in. Close the game first: a running copy is left alone.
 import {propFilter} from './lib/package-props.mjs';

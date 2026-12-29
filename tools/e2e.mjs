@@ -1,3 +1,4 @@
+import './lib/manual-only.mjs';
 // Real clicks and keys through the menu with the live loop. node tools/e2e.mjs [url]
 import {createRequire} from 'module';import {spawn} from 'child_process';const {chromium}=createRequire(import.meta.url)('playwright');
 let sv,url=process.argv[2];if(!url){sv=spawn('python3',['-m','http.server','8123','-b','127.0.0.1'],{cwd:import.meta.dirname+'/..',stdio:'ignore'});await new Promise(r=>setTimeout(r,800));url='http://127.0.0.1:8123/index.html'}

@@ -1,3 +1,4 @@
+import './lib/manual-only.mjs';
 // node tools/tryrelease.mjs [pictures folder]   opens the built game (dist/Warm Water) by its menu, as a player does, and starts every mission in it
 import {_electron} from 'playwright';import fs from 'fs';import os from 'os';import path from 'path';import {execFileSync} from 'child_process';
 const root=path.resolve(import.meta.dirname,'..'),main=path.dirname(path.resolve(root,execFileSync('git',['rev-parse','--git-common-dir'],{cwd:root}).toString().trim())),pics=process.argv[2],dir=fs.mkdtempSync(path.join(os.tmpdir(),'ww-r-'));let bad=0;

@@ -1,3 +1,4 @@
+import './lib/manual-only.mjs';
 import {Bank,bake} from '../src/audio/bank.js';
 import {keyForBank,decodeBank} from '../src/audio/bank-cache.js';
 import {SR} from '../src/audio/dsp.js';
