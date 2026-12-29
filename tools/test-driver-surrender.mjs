@@ -1,11 +1,11 @@
-// node tools/gpu.mjs tools/test-driver-surrender.mjs [--sim]
-// Stage a blocked supply lane and a truck with only a driver. Use loaded
+// node tools/gpu.mjs tools/test-driver-surrender.mjs [--sim] [--crew]
+// Stage a blocked supply lane and a truck, with --crew for two occupants. Use loaded
 // ADS, Y, then the ordinary prisoner and military takeover controls.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-async function probe(sim){
+async function probe({sim,crew}){
  const g=window.__game,{city:c,input:i,player:p,world:w,vehicles:v}=g;
  const {wait,walk}=(await import('/src/player/tests/ghost.js')).controls(g);
  const {along}=await import('/src/city/survey-sites.js');
@@ -35,7 +35,11 @@ async function probe(sim){
    current:v.mine?.id,hp:p.health,who:g.ai.enemies.filter(e=>e.alive&&
     e.pos.distanceToSquared(truck.mesh.position)<30**2).map(e=>e.id)});
  async function shot(name){
-  steps.push({name,...state()});
+  const q=crew&&g.ai.enemies.find(q=>q.id==='roadblock-'+truck.id);
+  steps.push({name,...state(),inspector:q&&{state:q.state,watch:q.checkingVan,alert:q.awareness,
+    range:p.pos.distanceTo(q.pos),yaw:q.yaw,tied:q.tied,
+    local:!truck.captured&&truck.mesh.worldToLocal(q.pos.clone()).toArray(),
+    player:!truck.captured&&truck.mesh.worldToLocal(p.pos.clone()).toArray()}});
   if(sim)return;
   for(let j=0;j<4;j++)draw(1/30);
   await new Promise(resolve=>setTimeout(resolve,220));await window.driverShot(name)
@@ -61,23 +65,55 @@ async function probe(sim){
   p.teleport(observer,Math.atan2(observer.x-lane.x,observer.z-lane.z));p.pitch=-.14;
   const snap=c.life.snapshot();
   Object.assign(snap.traffic[0],{s:arc+100,speed:9,stop:0,shift:0});
-  Object.assign(snap.traffic[1],{s:arc-36,speed:9,stop:0,shift:0,crew:{driver:2,second:0,wait:0}});
+  Object.assign(snap.traffic[1],{s:arc-36,speed:9,stop:0,shift:0,crew:{driver:2,second:crew?2:0,wait:0}});
   c.life.restore(snap);
   wait(1.2);
   check(truck.speed>4&&!truck.driverOut&&driver.visible&&!truck.crew.away,'No moving crew');
   check(wait(10,()=>truck.speed<.5&&roadObstacle(truck,van)?.blocked),'No physical braking');
   check(wait(2,()=>truck.speed<.25),'Not stopped');
-  const stopped=g.time;
+  const inspectorId='roadblock-'+truck.id;
+  const inspector=()=>g.ai.enemies.find(q=>q.id===inspectorId);
+  const actions=['enemy:ordered','enemy:surrender','enemy:tied'];
+  for(const event of [...actions,'enemy:killed','vehicle:seized'])
+   g.bus.on(event,e=>events.push([event,e.enemy?.id||e.from]));
+  let stopped=g.time;
+  if(crew){
+   check(wait(13,()=>inspector()?.checkingVan),'No van inspection');
+   const q=inspector();
+   wait(.3);
+   g.bus.on('city:brandish',e=>events.push(['brandish',e.observer]));
+   const from=q.pos.clone().addScaledVector(truck.dir,-3.55).addScaledVector(V(-truck.dir.z,0,truck.dir.x),1.1);
+   from.y=w.groundAt(from.x,from.z)+.06;
+   aim(q.pos.clone().add(V(0,1.12,0)));await shot('curb');
+   walk(from.x,from.z,.2);
+   const target=()=>aim(q.pos.clone().add(V(0,1.12,0)));
+   target();wait(.2);
+   i.tap('holster');wait(.65);target();i.set('aim',true);wait(.35);
+   await shot('inspector');
+   check(q.checkingVan&&q.state==='post'&&g.ai.alert==='calm'&&!c.occupation.wanted&&
+     g.weapons.aiming&&g.weapons.current.mag>0&&truck.crew.away,'Lost opportunity');
+   i.tap('order');wait(.26,target);await shot('inspector-order');
+   check(wait(.74,()=>{target();return q.yielded}),'Co-driver refused');
+   stopped=g.time;
+   i.clear();wait(.3);i.tap('holster');wait(.45);
+   walk(q.pos.x,q.pos.z,1.48);target();wait(.23);
+   await shot('inspector-prisoner');
+   check(/tie/i.test(p.promptText),'No co-driver tie prompt');
+   hold(1.7);
+   check(q.tied&&!truck.crew.away&&!truck.crew.isolated&&!canTake(),'No secured co-driver');
+  }
   check(wait(12,()=>truck.crew.isolated),'Not isolated');
   check(g.time-stopped>=4.9&&roadObstacle(truck,van)?.blocked&&!truck.stop&&
     !c.occupation.inspection.active&&!truck.crew.snapshot().second&&
     c.life.traffic[0].mesh.position.distanceTo(truck.mesh.position)>42,'Invalid isolation');
   check(!canTake()&&!state().who.length,'Witness or takeover before compliance');
-  for(const event of ['enemy:ordered','enemy:surrender','enemy:tied','vehicle:seized'])
-   g.bus.on(event,e=>events.push([event,e.enemy?.id||e.from]));
   const from=local(6.6,0,1.56);
   from.y=w.groundAt(from.x,from.z)+.06;
-  p.teleport(from);aim(head());wait(.5);
+  if(crew){
+   // Bisect the 1.2m gap behind the truck before the next car in line.
+   for(const q of [local(-3,0,-4.1),local(3,0,-4.1),from])walk(q.x,q.z,.3)
+  }else p.teleport(from);
+  aim(head());wait(.5);
   i.tap('holster');wait(.65);aim(head());i.set('aim',true);wait(.35);
   check(g.weapons.aiming&&g.weapons.current.mag>0,'No loaded ADS');
   await shot('window');
@@ -107,16 +143,18 @@ async function probe(sim){
   hold(1.25);
   check(truck.captured&&v.mine&&v.mine===c.hijack.seized(truck.id),'No captured truck');
   check(g.ai.enemies.filter(a=>a.id===id).length===1&&e.tied,'Duplicate or missing driver');
-  const order=['enemy:ordered','enemy:surrender','enemy:tied','vehicle:seized'];
-  check(events.length===order.length&&events.every(([key,actor],j)=>
-    key===order[j]&&actor===(j===3?truck.id:id)),'Unexpected order or duplicate event');
+  if(crew)check(inspector().tied&&g.ai.enemies.filter(a=>a.id===inspectorId).length===1&&
+    !truck.crew.snapshot().second,'Inspector duplicated or absent');
+  const expected=(crew?[inspectorId,id]:[id]).flatMap(actor=>actions.map(key=>[key,actor]));
+  expected.push(['vehicle:seized',truck.id]);
+  check(JSON.stringify(events)===JSON.stringify(expected),'Unexpected order or duplicate event');
   await shot('inside');
   return {steps,events,errors:g.errors}
  }catch(e){
   await shot('failure');return {steps,events,error:e.stack,errors:g.errors}
  }finally{i.clear();g.render=draw}
 }
-const sim=process.argv.includes('--sim');
+const sim=process.argv.includes('--sim'),crew=process.argv.includes('--crew');
 const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1'+(sim?'&sim=1':''),tag:'driver-surrender',args:['--ww-hidden','--mute-audio']});
 try{
  const errors=[];
@@ -129,9 +167,9 @@ try{
    const wc=BrowserWindow.getAllWindows()[0].webContents;
    return (await wc.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(92).toString('base64')
   });
-  writeFileSync('shots/milestones/driver-surrender-'+name+'.jpg',Buffer.from(data,'base64'))
+  writeFileSync('shots/milestones/driver-surrender-'+(crew?'crew-':'')+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(probe,sim);
+ const result=await p.evaluate(probe,{sim,crew});
  console.log(JSON.stringify(result));
  assert.deepEqual([...errors,...result.errors],[]);
  assert.ok(!result.error,result.error)
