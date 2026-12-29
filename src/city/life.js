@@ -1,7 +1,7 @@
 import {cabGlass} from '../vehicles/cab.js';
 // The boulevard has its own traffic circuit and radio net. These are deliberately
 // separate from the current mission's garrison, alarm tally and clear condition.
-import {appendSidecars} from './sidecars.js';
+import {appendSidecars,bathsCircuit} from './sidecars.js';
 import {supplyRoad,projectDistance} from './supply-road.js';
 import {troopCarrier} from './troop-carrier.js';
 import {installConvoy} from './convoy.js';
@@ -74,6 +74,10 @@ export function installLife(g,survey=null){
   a.road=supply;
   a.offset=projectDistance(road,supply,58+a.offset)-58
  }
+ // Move one existing driver from the boulevard to the Baths approach.
+ // 58 is the convoy phase on a new game. Start 24 m into the outbound leg.
+ const baths=survey&&bathsCircuit(W.uptown,W.groundAt),compact=traffic[4];
+ if(baths){compact.road=baths;compact.offset=24-58}
  if(survey)appendSidecars(g,traffic);
  const apc=traffic[0].mesh,turret=turretOf(apc);
  const walkers=survey?.walkers??Array.from({length:12},(_,i)=>({x:-300+(i%2?9.33:-9.33),phase:(i*31)%380,actor:null}));
@@ -274,6 +278,17 @@ export function installLife(g,survey=null){
    a.limit=path.pts[Math.floor(a.s/path.step)%path.pts.length].v;
    // On a broad two-way avenue a vehicle crossing the centre line to
    // turn around must first yield to oncoming through traffic.
+   if(car&&path.turns){
+    // These hairpins follow slow bends. Yield before entering, even at
+    // low speed. Never stop halfway across the oncoming lane to yield.
+    for(const {entry,dir} of path.turns){
+     const dx=entry.x-a.mesh.position.x,dz=entry.z-a.mesh.position.z;
+     const ahead=dx*dir.x+dz*dir.z;
+     if(ahead<0||ahead>9||a.dir.dot(dir)<.7)continue;
+     const x=car.pos.x-entry.x,z=car.pos.z-entry.z;
+     if(x*x+z*z<48**2&&x*dir.x+z*dir.z>0&&car.vel.dot(dir)<-1)a.limit=0
+    }
+   }
    if(survey&&car&&a.limit>9){
     const turn=path.pts[Math.floor((a.s+9)/path.step)%path.pts.length];
     if(turn.v<9&&car.pos.distanceToSquared(turn)<48**2&&
@@ -330,13 +345,21 @@ export function installLife(g,survey=null){
   burst=(burst+1)%4;fire=burst?.14:1.55
  }
  place();
- return {update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
+ return {update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
    optic.reset();radio=0;
    sent=s.sent===true;cameraOff=!!survey||s.cameraOff===true;turretOff=s.turretOff===true;led();
    alert=!turretOff&&Number.isFinite(s.alert)?clamp(s.alert,0,35):0;fire=1.4;
    let saved=s.traffic,cargo=s.transport;
+   if(baths){
+    const old=!s.bathsRoute&&Array.isArray(saved)&&saved.find(a=>a?.id===compact.id);
+    // Leave legacy damage, wrecks and stopped cars exactly where they were.
+    // Transfer only ordinary moving traffic, once, on loading a checkpoint.
+    const keep=old&&Number.isFinite(old.s)&&(old.health<compact.max||old.fire||old.stop||old.crew);
+    compact.road=keep?undefined:baths;
+    if(old&&!keep)saved=saved.map(a=>a===old?{...a,s:24,shift:0}:a)
+   }
    if(supply&&!s.supplyRoute){
     const migrate=d=>projectDistance(road,supply,clamp(d,0,road.length));
     if(Array.isArray(saved))saved=saved.map(a=>

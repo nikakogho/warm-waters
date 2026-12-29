@@ -1,4 +1,5 @@
 import {Vector3} from 'three';
+import {along} from './survey-sites.js';
 
 // The boulevard has its own convoy and junction reservations. Local drivers
 // turn back inside their street rather than crossing those reservations.
@@ -21,40 +22,53 @@ function smooth(pts,r){
   return out.multiplyScalar(1/(2*n+1))
  })
 }
-export function localCircuit(lane,ground){
+// Stop well short of the military supply route. The first and last 31m
+// are run-out for a full U-turn between the two directions of traffic.
+export function bathsCircuit(uptown,ground){
+ const street=uptown.roads?.[0];
+ if(!street||street.length<2)return;
+ const points=Array.from({length:216},(_,i)=>along(street,i*2));
+ return localCircuit({points},ground,true)
+}
+export function localCircuit(lane,ground,avenue=false){
  const line=sample(lane.points.map(([x,z])=>new Vector3(x,0,z)));
- const path=smooth(smooth(line.pts,10),10);
+ const span=avenue?18:10;
+ const path=smooth(smooth(line.pts,span),span);
  const start=Math.ceil((lane.label==='Kiacheli'?131:31)/line.step);
  const end=path.length-1-Math.ceil(31/line.step);
  if(end<=start+36)return;
  const side=[],other=[];
- const radius=2.58;
+ const radius=avenue?4.4:2.58;
  for(let i=start;i<=end;i++){
   const p=path[i],dir=path[i+1].clone().sub(path[i-1]).normalize();
   const bend=path[i-13].clone().sub(p).normalize().add(path[i+13].clone().sub(p).normalize()).length();
   const d=Math.min(i-start,end-i)*line.step;
-  const w=radius+(Math.max(.35,1.95-bend*2.3)-radius)*Math.min(1,d/11);
+  const width=avenue?radius:Math.max(.35,1.95-bend*2.3);
+  const w=radius+(width-radius)*Math.min(1,d/11);
   side.push(new Vector3(p.x-dir.z*w,0,p.z+dir.x*w));
   other.push(new Vector3(p.x+dir.z*w,0,p.z-dir.x*w))
  }
- const raw=[];
+ const raw=[],turns=[];
  function half(list,i){
   raw.push(...list);
   const p=path[i],right=list.at(-1).clone().sub(p);
   const dir=new Vector3(right.z,0,-right.x);
-  for(let j=1;j<16;j++){
-   const a=j*Math.PI/16;
+  if(avenue)turns.push({entry:list.at(-1),dir:dir.clone().normalize()});
+  const segments=avenue?24:16;
+  for(let j=1;j<segments;j++){
+   const a=j*Math.PI/segments;
    raw.push(p.clone().addScaledVector(right,Math.cos(a)).addScaledVector(dir,Math.sin(a)))
   }
  }
- half(smooth(side,3),end);half(smooth(other.reverse(),3),start);
+ half(smooth(side,avenue?8:3),end);half(smooth(other.reverse(),avenue?8:3),start);
  raw.push(raw[0]);
  const road=sample(raw,true),{pts,step}=road,n=pts.length;
+ if(avenue)road.turns=turns;
  for(let i=0;i<n;i++){
   const p=pts[i],before=pts[(i+n-2)%n],after=pts[(i+2)%n];
   const a=Math.atan2(p.x-before.x,p.z-before.z),b=Math.atan2(after.x-p.x,after.z-p.z);
   const bend=Math.abs(Math.atan2(Math.sin(a-b),Math.cos(a-b)))/(step*2);
-  p.v=Math.min(7.6,Math.sqrt(2.75/Math.max(.01,bend)));
+  p.v=Math.min(avenue?9.4:7.6,Math.sqrt(2.75/Math.max(.01,bend)));
   p.y=ground(p.x,p.z);
   if(!Number.isFinite(p.y))return
  }
