@@ -2,7 +2,24 @@
 // The office furniture changes only once the occupying detail has left.
 export function lodging(g,h,active,finished,ghost){
  const {player:p,city}=g;
- let paid=false,open=false;
+ let paid=false,open=false,coat='stored';
+ function dress(state){
+  coat=state;
+  p._?.hands?.arms?.setCoat?.(coat==='worn');
+  g.weapons?.vm?.setCoat?.(coat==='worn')
+ }
+ function burn(){
+  if(coat!=='worn')return;
+  dress('spent');g.ui.toast('Cover blown · The coat is recognised','warn');city.requestSave?.()
+ }
+ g.bus.on('shot',e=>{if(e.by==='player')burn()});
+ // At a distance the sentry hesitates. Suspicion, restricted access and
+ // hearing are unchanged. Only a calm sentry can be fooled.
+ function blends(){
+  return coat==='worn'&&active()&&p.mode==='walk'&&p.grounded&&g.weapons?.holstered&&
+   !p.sprinting&&!p.crouched&&!p.binoculars&&!p.handsBusy&&!p.carrying&&
+   !city.occupation?.wanted&&g.ai.alert==='calm'
+ }
  const tariff=(clean,bargain)=>Math.round((clean?20:32)*(bargain ? .85 : 1));
  const price=()=>tariff(ghost(),city.progression.has?.('bargain'));
  const standing=()=>active()&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&!p.binoculars&&p.alive&&h.inside(p.pos.x,p.pos.z)&&Math.abs(p.pos.y-h.y)<1;
@@ -24,7 +41,7 @@ export function lodging(g,h,active,finished,ghost){
   paid=true;
   g.bus.emit('city:trade',{shop:'lile',item:'room',price:cost});
   g.audio?.play?.('lock_snap');
-  g.ui.toast('Key 01 · Use the bed in the old archive','good');
+  g.ui.toast(coat==='stored'?'Room 01 · Check the drawers left of the bed before resting':'Key 01 · Use the bed in the old archive','good');
   city.requestSave?.()
  }
  function sleep(hour){
@@ -49,6 +66,12 @@ export function lodging(g,h,active,finished,ghost){
    add('lile-key-'+amount,h.at(-3.4,1.22),'Rent Room 01 · ₾'+amount+' · One rest, 50 HP',
     ()=>!paid&&price()===amount,()=>{if(price()===amount)rent()})
   }
+  add('lile-coat',h.at(-6.7,-6.13),'Wear abandoned army coat · Lost if spotted or firing',
+   ()=>paid&&coat==='stored',()=>{
+    if(!paid||coat!=='stored'||!allowed())return;
+    dress('worn');city.requestSave?.();
+    g.ui.subtitle('Lela','Walk with your gun put away. The coat might fool a distant sentry, but stay away from officers.',6)
+   });
   for(const [x,hour,when] of [[-4.9,6,'dawn'],[-3.1,21,'nightfall']])
    add('lile-rest-'+hour,h.at(x,-5.53),'Rest until '+when+' · Return key',()=>paid,()=>sleep(hour))
  }
@@ -57,9 +80,9 @@ export function lodging(g,h,active,finished,ghost){
   open=v;h.room?.(v)
  }
  return {
-  register,get open(){return open},
+  register,blends,burn,get coat(){return coat},get open(){return open},
   snapshot:()=>paid,
-  restore(s){paid=finished()&&s===true;setOpen(finished())},
+  restore(s,state){dress(finished()&&['worn','spent'].includes(state)?state:'stored');paid=finished()&&s===true;setOpen(finished())},
   update(){
    if(!finished()||open||h.inside(p.pos.x,p.pos.z)||g.ai.enemies.some(e=>e.hotelGuard&&e.alive&&!e.yielded))return;
    setOpen(true);h.power(true);

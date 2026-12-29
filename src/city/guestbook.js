@@ -55,7 +55,7 @@ export function installGuestbook(g){
   seen=true;save();
   g.ui.toast('Hotel alerted · The street phone is still safe to use','warn')
  }
- bus.on('ai:sighting',({enemyId})=>{if(states.has(enemyId))alarm()});
+ bus.on('ai:sighting',({enemyId})=>{room.burn();if(states.has(enemyId))alarm()});
  for(const event of ['enemy:killed','enemy:surrender'])bus.on(event,({enemy})=>{
   if(!states.has(enemy?.id))return;
   remember(enemy);save()
@@ -131,7 +131,7 @@ export function installGuestbook(g){
   copied=!!s?.copied;seen=!!s?.seen;off=!!s?.off;usedPhone=!!s?.usedPhone;briefed=!!s?.briefed;
   done=!!s?.done||!!g.city.progression?.claimed?.('guestbook');copied||=done;
   timer=ring=0;near=occupied=notice=false;
-  room.restore(s?.roomKey);h.power(!off||room.open);h.collect(copied);
+  room.restore(s?.roomKey,s?.coat);h.power(!off||room.open);h.collect(copied);
   for(const {id} of crew){
    const row=s?.crew?.[id];
    states.set(id,{hp:Number.isFinite(row?.hp)&&row.hp>=-1?row.hp:undefined,tagged:!!row?.tagged})
@@ -139,6 +139,7 @@ export function installGuestbook(g){
   cleanReport=done?(typeof s?.cleanReport==='boolean'?s.cleanReport:!seen&&!kills()):undefined
  }
  return {
+  blends:room.blends,
   get lodging(){return room.locations},
   get locations(){
    if(done||!active())return [];
@@ -151,7 +152,7 @@ export function installGuestbook(g){
   snapshot(){
    for(const e of ai.enemies)if(e.hotelGuard)remember(e);
    const rows={};for(const [id,m] of states)rows[id]={...m};
-   return {copied,seen,off,usedPhone,briefed,done,cleanReport,roomKey:room.snapshot(),crew:rows}
+   return {copied,seen,off,usedPhone,briefed,done,cleanReport,roomKey:room.snapshot(),coat:room.coat,crew:rows}
   },restore,
   update(dt){
    if(!active()||dt<=0)return;

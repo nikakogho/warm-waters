@@ -32,6 +32,8 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
     if(A.los(e.eye,P.chest))seen=A.los(e.eye,P.eye)?1:.6;else if(A.los(e.eye,P.eye))seen=.4;
     if(seen){const x=1-d/range,focus=ang<inner?1:.42*(1-(ang-inner)/(outer-inner))+.08;
      rate=(.05+1.35*Math.pow(x,2.2))*(.12+.88*vis)*focus*(.5+.5*seen)*(hot?1.7:keen?1.4:1)*(e.wary?1.25:1)*(Math.abs(elev)>.45&&!warm?.55:1)*(e.busy?.75:1)*D.detection;
+     if(e.fortGuard&&!warm&&!recent&&d>10&&e.type!=='officer'&&e.type!=='sniper'&&
+        P.speed<4&&!P.carry&&A.ctx.city?.guestbook?.blends?.())rate*=.55;
      if(d<3.5)rate=Math.max(rate,2.2*focus*D.detection);if(d>range*.5&&focus<.42&&!warm)rate*=.4;if(P.carry)rate=d<24?99:rate*3}}}}} // a comrade over a stranger's shoulder needs no second look
  if(!neutral&&A.ctx.torch){const q=torchSight(A,e,dt);if(q>rate){source='torch';rate=q;seen=Math.max(seen,.6)}}
  e.rate=rate;

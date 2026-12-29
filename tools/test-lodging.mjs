@@ -31,17 +31,17 @@ try{
   const start=g.city.progression.cash;
   walk(0,3.1);walk(-3.4,2.4);hold(h.at(-3.4,1.1,1.3));
   const key=job.snapshot().roomKey,spent=start-g.city.progression.cash;
-  walk(0,2.9);walk(0,-5.02);walk(-4.9,-4.49);
+  walk(0,2.9);walk(0,-5.02);walk(-6.6,-5.03);hold(h.at(-6.7,-6.13,1.15));walk(-4.9,-4.49);
   if(!g.weapons.holstered)I.tap('holster');g.step(.55);
   const hp=P.health;
   hold(h.at(-4.9,-5.9,1.18));
   g.render=render;
-  return {rows,hp:P.health-hp,hour:g.city.weather.hour,spent,key,returned:!job.snapshot().roomKey,shots,errors:g.errors}
+  return {rows,coat:job.snapshot().coat,hp:P.health-hp,hour:g.city.weather.hour,spent,key,returned:!job.snapshot().roomKey,shots,errors:g.errors}
  });
  const {shots,...summary}=result;console.log(JSON.stringify(summary));
  mkdirSync('shots/milestones',{recursive:true});
  shots?.forEach((data,i)=>writeFileSync('shots/milestones/lodging-'+i+'.jpg',Buffer.from(data,'base64')));
  assert.deepEqual(result.errors,[]);assert.ok(result.key&&result.returned);
  assert.equal(result.spent,20);assert.ok(result.hour>=6&&result.hour<6.1);
- assert.equal(result.hp,50)
+ assert.equal(result.hp,50);assert.equal(result.coat,'worn')
 }finally{await close()}

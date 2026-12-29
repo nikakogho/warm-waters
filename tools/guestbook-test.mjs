@@ -99,3 +99,19 @@ test('An unseen withdrawal releases tags only when the detail actually goes off 
  g.ai.withdrawPost=e=>{g.ai.enemies.splice(g.ai.enemies.indexOf(e),1);return true};j.update(.5);
  assert.equal(p.tagged.length,0);assert.equal(j.lodging[0].label,'Hotel Lile · Reception')
 });
+
+test('One abandoned coat, requires key and quiet walk, blown cover survives sleep and reload',()=>{
+ const t=stay();t.g.weapons={holstered:true};
+ assert.ok(!t.use('coat',-6.7,-5));
+ t.use('key-20',-3.4,2);assert.ok(t.use('coat',-6.7,-5));assert.ok(t.j.blends());
+ for(const key of ['sprinting','crouched','carrying','binoculars','handsBusy']){
+  t.p[key]=true;assert.ok(!t.j.blends());t.p[key]=false
+ }
+ t.g.weapons.holstered=false;assert.ok(!t.j.blends());t.g.weapons.holstered=true;
+ t.use('rest-6',-4.9,-4.4);
+ const r=stay(t.j.snapshot());r.g.weapons={holstered:true};assert.ok(r.j.blends());
+ r.g.bus.emit('shot',{by:'enemy'});assert.ok(r.j.blends());
+ r.g.bus.emit('ai:sighting',{enemyId:'other'});assert.ok(!r.j.blends());
+ const s=stay(r.j.snapshot());s.use('key-20',-3.4,2);assert.ok(!s.use('coat',-6.7,-5));
+ t.g.bus.emit('shot',{by:'player'});assert.ok(!t.j.blends())
+});

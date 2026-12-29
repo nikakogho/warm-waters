@@ -211,3 +211,22 @@ test('yard replacements use the same truck and arrive under their own command',(
  g.physics.lineOfSight=()=>true;t.arrived=true;advance(2);
  assert.ok(hp>0);assert.equal(ai.enemies.find(e=>e.id===s.id).fortGuard,'radio')
 });
+test('coat delays distant calm fort guards only and never defeats line of sight',()=>{
+ const {g,ai,A}=fixture(),e=ai.enemies[0],p=A.P;
+ e.fortGuard='prison';e.yaw=-Math.PI/2;e.type='rifleman';
+ g.city.forts={restricted:()=>true};
+ const rate=(d,coat,state='post',type='rifleman')=>{
+  g.city.guestbook={blends:()=>coat};
+  e.awareness=0;e.state=state;e.type=type;e.lastSeen=-100;
+  A.t=5;p.active=true;p.speed=2;p.vis=1;p.lit=-1;
+  p.pos.copy(e.pos).add(new Vector3(d,0,0));
+  p.eye.copy(p.pos).setY(11.6);p.chest.copy(p.pos).setY(11);
+  look(A,e,.05);return e.rate
+ };
+ const base=rate(14,false);assert.ok(base>0);
+ assert.equal(rate(14,true),base*.55);
+ assert.equal(rate(8,true),rate(8,false));
+ assert.equal(rate(14,true,'search'),rate(14,false,'search'));
+ assert.equal(rate(14,true,'post','sniper'),rate(14,false,'post','sniper'));
+ g.physics.lineOfSight=()=>false;assert.equal(rate(14,true),0)
+});
