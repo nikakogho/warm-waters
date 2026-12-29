@@ -45,6 +45,20 @@ A capture can substitute for the district's story mission in the control table. 
 
 On the surveyed streets, the minimap names the road below the district and its control status. Look for dashed gold paths on the close map. Follow the cobbles under the wooden balconies at Besiki, Lermontovi and Kiacheli. The gates are for people on foot. Kiacheli cuts a 155 m road detour down to about 34 m. The courtyards are invented passages between surveyed streets.
 
+### The Night Register
+
+After The Stairs on Full-scale streets, open **M** and find **The Night Register · Hotel Lile** on Rustaveli. The hotel is fictional. Enter the ground floor from the pavement. The upper levels are scenery. Finish any running chapter or side request before starting.
+
+Use **B** from the street. Hold your gaze on a doorway, street phone or drop box to add an approach note to the map. Scouting is optional. Ring reception from the street to draw a guard away, or find the breaker down the linen corridor. A dark hall still carries footsteps. Crouch and listen before crossing a doorway.
+
+Hold **E** to copy the list in the records office. With no confirmed sightings and no deaths, use the box outside for a quiet handoff worth 525 XP and ₾145 before bonuses. If spotted, break contact and call Lela on the street phone. A compromised job still pays 260 XP and ₾70.
+
+### Wingsuit and parachute
+
+- In **One More Turn**, take the relay radio and approach the striped west rail between the ladder and the cable. Hold **E** to launch. The cable is also available.
+- In Full-scale free roam after The Stairs, ride the funicular to the summit. Walk about 12 metres left along the platform to the striped rail. Press **E** to fly down to the streets. You can repeat this trip.
+- Use **A/D** to bank, **W** to dive and **S** to slow down. Look around independently with the mouse. On the first try, stay on the launch heading and press **Space** when OPEN PARACHUTE appears. The canopy takes time to inflate. Under canopy **W** extends your glide and **S** brakes. Ordinary falls do not activate this equipment.
+
 ### Work with resistance couriers
 
 Look for neighbours when a local crew is in the district. Approach with your weapon stowed and hold **E** if offered. Calm contacts, questioned soldiers and watch changes supply leads. Couriers can pass information between districts. A crew with equipment and a lead can interrupt radio calls for 45 seconds. On the full map, stopping a loaded truck requires two leads. A false order buys 25 seconds. A heavy search can disrupt their plans. Watch Lela’s reports and the temporary markers on the Operations map.
@@ -54,6 +68,8 @@ Watch the saloons and taxis on Rustaveli. When a sentry stops a driver for a pap
 If the driver carries radio batteries, use **T** to draw the sentry away from the car. A radio jam can also get the parcel through. Keep the vehicle intact until it clears the checkpoint. Neighbours can tell you what happened later.
 
 With two leads, supplies and a local sighting of that truck, a crew on the surveyed streets can set a spike strip ahead of it. Look for the case on the verge. The escort gunner can spot the case, and the driver can miss the strip. A hit damages the truck and buys you up to 15 seconds to intercept it.
+
+On Full-scale streets, find a loaded relief truck with **B**. Once it is marked, keep it centred for two more seconds to ask couriers to prioritise its route for one minute. Each load accepts one request. A crew must still get there with enough intelligence and equipment.
 
 Press **I** for the fieldbook. The second skill in each branch unlocks an action. Use **6** to place a ₾20 decoy and press it again to trigger the noise. Use **7** to unpack the reserve pouch bought at a workshop. Use **8** to pay ₾50 for sightings from nearby lookouts. Without a sighting you keep the money.
 
