@@ -22,7 +22,7 @@ export function fieldSites(u){
  const [x,z]=pointAt(portals[1],3);
  return [...rows,{label:'Escape to Rustaveli Metro',pos:new T.Vector3(x,u.ground(x,z),z),guards:[]}]
 }
-function chest(radio){
+export function dispatchChest(radio){
  const parts=[];
  function block(x,y,z,w,h,d,color){
   const q=new T.BoxGeometry(w,h,d).translate(x,y,z),n=q.attributes.position.count;
@@ -124,7 +124,7 @@ export function installAvenue(g,finish){
    if(nearby&&!warned)g.ui.toast('Dispatch cordon · Guards will challenge even unarmed visitors','warn');
    warned=nearby;
    if(!models.length)for(let i=0;i<3;i++){
-    const m=chest(i===2);m.position.copy(sites[i].pos);m.rotation.y=sites[i].yaw;
+    const m=dispatchChest(i===2);m.position.copy(sites[i].pos);m.rotation.y=sites[i].yaw;
     models.push(m);g.scene.add(m)
    }
    for(const [i,m] of models.entries())m.visible=active(i)&&m.position.distanceToSquared(p.pos)<100**2
