@@ -100,7 +100,7 @@ In free roam, open **M**, select another liberated district with **← →** and
 
 In Full-scale streets, pin Liberty Square or Rustaveli Metro. With the street quiet, hold **E** at the doors. Walk to the centre car and press **E** to board, or **R** to go back. Press **E** at the destination to leave.
 
-Hold **E** at the lower funicular call box. Look around on the way up or use **Space** to skip the ride. In Full-scale streets you step out at the summit gardens. Walk about 30 m straight ahead to the striped gate and press **E** to start One More Turn when the lead is active. Return to the upper station and press **E** to ride down.
+Hold **E** at the lower funicular call box. Look around on the way up or use **Space** to skip the ride. In Full-scale streets you step out at the summit gardens. When One More Turn is next, the ride starts the operation. Take the stairs to the right beyond the flowerbeds. Watch both patrols before approaching the yellow ladders. At 70 m take the radio. Use the cable or hold **E** at the striped west rail and press **Space** to open the parachute. Lose the patrol before calling the operator at the blue intercom under the wheel. Return to the upper station and press **E** to ride down.
 
 ## Encounters and cars
 
@@ -143,7 +143,7 @@ After The Stairs and all four Roll Call relays, look for Homecoming on the stree
 
 ## Continue the story
 
-After The Stairs, open **M** and find the gold story star. In Full-scale streets take the bus to Gudauri, then follow the star to each local entrance. Walk through the covered passage on foot or hold **E** at the back door. Take the funicular for the tower. In Compact city hold **E** at the street phone. In Full-scale streets, Two Cups, Lamp Nine and Last Dispatch play in the live city. Gudauri and the tower still use separate operations. The city stays in memory during separate operations and pauses while you are away. Approaching a lead can prepare it in advance. Arriving quickly may still show a loading screen. **Continue campaign** resumes an interrupted operation. Separate operations return you to the city after victory or let you stay on the results screen. Use a completed departure point again to pin the next meeting. Only completion pays the chapter reward.
+After The Stairs, open **M** and find the gold story star. In Full-scale streets take the bus to Gudauri, then follow the star to each local entrance. Walk through the covered passage on foot or hold **E** at the back door. Take the funicular for the tower. In Compact city hold **E** at the street phone. In Full-scale streets, Two Cups, Lamp Nine, Last Dispatch and One More Turn play in the live city. Gudauri uses a separate operation. The city stays in memory during separate operations and pauses while you are away. Approaching a lead can prepare it in advance. Arriving quickly may still show a loading screen. **Continue campaign** resumes an interrupted operation. Separate operations return you to the city after victory or let you stay on the results screen. Use a completed departure point again to pin the next meeting. Only completion pays the chapter reward.
 
 | Departure | Destination |
 | --- | --- |
