@@ -34,9 +34,15 @@ export function createMarket(g){
     const cars=fleet.filter(k=>!k.wreck&&Math.hypot(k.body.pos.x-site.x,k.body.pos.z-site.z)<18);
     for(const k of cars){
      const punctures=k.body.wheels?flats(k):0,missing=Math.max(0,HULL.health-k.health),cost=20+Math.ceil(220*missing/HULL.health);
-     line(k.id,'Repair · '+k.id.replaceAll('-',' '),Math.round(100*k.health/HULL.health)+'% hull · '+(punctures?punctures+' flat · ':'')+'restore to full',cost,()=>{
-      g.vehicles.mendTyres(k);k.health=HULL.health;k.fire=0;k.burning=false;k.view.burn(false);
-     },!missing&&!punctures?'Undamaged':k.body.speed>1?'Park first':'')
+     const defects=[];
+     if(punctures)defects.push(punctures+' flat');
+     else if(k.body.wheels?.some(w=>w.air<1))defects.push('low air');
+     if(k.engine<1)defects.push(Math.round(k.engine*100)+'% engine');
+     if(k.view?.windows?.panes.some(p=>p.broken))defects.push('glass');
+     if(k.spare===0)defects.push('no spare');
+     line(k.id,'Repair · '+k.id.replaceAll('-',' '),Math.round(100*k.health/HULL.health)+'% hull · '+(defects.join(' · ')||'restore to full'),cost,()=>{
+      g.vehicles.overhaul(k);k.health=HULL.health;k.fire=0;k.burning=false;k.view.burn(false);
+     },!missing&&!defects.length?'Undamaged':k.body.speed>1?'Park first':'')
     }
     // Wreck recovery and delivery share a single physical bay.
     // Align the rebuild bay with the local kerb.
@@ -47,7 +53,7 @@ export function createMarket(g){
       const point=k.body.pos.clone().set(x,g.world.groundAt(x,z)+CAR.ride,z);
       k.body.dead=false;k.body.place(point,yaw);k.body.flips=0;
       Object.assign(k,{wreck:false,health:HULL.health,burning:false,running:false,fire:0,smokeT:0,crashT:0});
-      g.vehicles.mendTyres(k);k.ram.clear();k.view.burn(false);k.view.sync(k.body,1);
+      g.vehicles.overhaul(k);k.ram.clear();k.view.burn(false);k.view.sync(k.body,1);
      },blocked?'Bay occupied':k.fire>0?'Still burning':'')
     }
     // Buy the existing car. Registration doesn't remove damage or clear
@@ -66,7 +72,7 @@ export function createMarket(g){
        if(!owned)(locker.titles??=[]).push(id);
        if(!parked){
         const point=k.body.pos.clone().set(x,g.world.groundAt(x,z)+CAR.ride,z);
-        k.body.place(point,yaw);k.running=false;g.vehicles.mendTyres(k);k.ram.clear();k.view.sync(k.body,1)
+        k.body.place(point,yaw);k.running=false;k.ram.clear();k.view.sync(k.body,1)
        }
       },!owned&&account.level<level?'Level '+level:owned&&parked?'Already here':unavailable)
     }

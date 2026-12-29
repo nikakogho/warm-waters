@@ -20,11 +20,15 @@ function cars(){
 test('parking, damage, tilt and wreck survive a shuffled JSON round trip',()=>{
  const a=cars(),restored=cars().reverse(),b=a.map(k=>restored.find(r=>r.id===k.id));
  a[0].body.wheels[2].leak=.5;
+ a[0].engine=0;a[0].spare=0;
+ a[2].view.windows.break(1);
  a[0].body.pos.set(-285,17,-117);
  a[0].body.q.setFromAxisAngle(new Vector3(1,0,0),.35);
  a[1].health=0;a[1].fire=4;
  restoreCars(restored,JSON.parse(JSON.stringify(saveCars(a))),bounds);
  assert.deepEqual(b[0].body.wheels.map(w=>w.air),[1,1,0,1]);
+ assert.equal(b[0].engine,0);assert.equal(b[0].body.power,0);assert.equal(b[0].spare,0);
+ assert.equal(b[2].view.windows.panes[1].broken,true);
  assert.equal(b[1].wreck,true);assert.equal(b[1].fire,4);
  assert.equal(b[1].body.dead,true);assert.equal(b[1].view.rim.visible,false);
  assert.equal(b[0].health,230);assert.equal(b[0].by,'enemy');

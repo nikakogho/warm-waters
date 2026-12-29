@@ -16,7 +16,7 @@ function fixture(){
   owns:id=>guns.has(id),give:id=>guns.add(id),has:(id,m)=>mods.has(id+m),attach:(id,m)=>mods.add(id+m)};
  const car={id:'truck',body:{wake(){},wheels:Array.from({length:4},()=>({air:1,leak:0})),pos:{x:-232,z:-231},speed:0},view:{burn(){}},health:170};
  const fleet=[car],job={remaining:0};
- const m=createMarket({world:{groundAt:()=>10},city:{progression:opts,weather:clock,activities:{snapshot:()=>job}},player,weapons:w,vehicles:{cars:fleet,mendTyres:mend},bus:{emit:(k,e)=>events.push(e)}});
+ const m=createMarket({world:{groundAt:()=>10},city:{progression:opts,weather:clock,activities:{snapshot:()=>job}},player,weapons:w,vehicles:{cars:fleet,overhaul(k){mend(k);k.engine=1;k.spare=1;k.view.windows?.mend()}},bus:{emit:(k,e)=>events.push(e)}});
  const trade=(id,key)=>m.trade(locations.find(l=>l.id===id),key);
  return {m,trade,opts,job,fleet,player,events,clock,car,ak,mods,guns}
 }
@@ -64,6 +64,15 @@ test('a full hull with a puncture can be repaired exactly once',()=>{
  assert.equal(car.body.wheels[0].leak,0);assert.equal(trade('car','truck'),false)
 });
 
+test('workshop offers a full overhaul for glass, engine or spent spares alone',()=>{
+ const {car,trade}=fixture();car.health=HULL.health;
+ car.view.windows={panes:[{broken:true}],mend(){this.panes[0].broken=false}};
+ assert.ok(trade('car','truck'));assert.equal(car.view.windows.panes[0].broken,false);
+ car.engine=.6;assert.ok(trade('car','truck'));assert.equal(car.engine,1);
+ car.spare=0;assert.ok(trade('car','truck'));assert.equal(car.spare,1);
+ assert.equal(trade('car','truck'),false)
+});
+
 test('five service counters leave the street clear',()=>{
  const counters=[];shopCounters({box:(...a)=>counters.push(a)},()=>10);
  assert.equal(counters.length,5);
@@ -101,6 +110,7 @@ test('safehouse refit persists and a timed delivery cannot be slept through',()=
 
 test('garage sells an existing vehicle once and delivers it without repairing it',()=>{
  const {m,trade,opts,car,fleet,job}=fixture();
+ car.engine=.4;car.spare=0;car.body.wheels[1].air=0;
  car.id='liberty-saloon';car.ram=new Set();car.view.sync=()=>{};
  car.body.pos=new Vector3(-259,10,-282);car.body.place=p=>car.body.pos.copy(p);
  opts.cash=1000;
@@ -109,7 +119,7 @@ test('garage sells an existing vehicle once and delivers it without repairing it
  opts.level=2;
  job.active='drive';assert.equal(trade('car',buy),false);delete job.active;
  assert.ok(trade('car',buy));assert.equal(opts.cash,640);
- assert.equal(car.health,170);assert.equal(car.body.wheels[1].air,1);assert.equal(car.body.pos.x,-241);
+ assert.equal(car.health,170);assert.equal(car.body.wheels[1].air,0);assert.equal(car.body.pos.x,-241);
  assert.equal(trade('car',buy),false);assert.equal(trade('car',deliver),false);
  const save=JSON.parse(JSON.stringify(m.snapshot()));
  m.restore({...save,titles:[...save.titles,'unknown',car.id]});
@@ -118,5 +128,6 @@ test('garage sells an existing vehicle once and delivers it without repairing it
  fleet.push({id:'obstruction',health:300,body:{pos:{x:-241,z:-224}}});
  assert.equal(trade('car',deliver),false);fleet.pop();
  assert.ok(trade('car',deliver));assert.equal(opts.cash,610);
+ assert.equal(car.engine,.4);assert.equal(car.spare,0);assert.equal(car.body.wheels[1].air,0);
  assert.equal(fleet.length,1);assert.equal(car.health,170)
 });

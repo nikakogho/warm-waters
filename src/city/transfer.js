@@ -8,13 +8,13 @@ export function transferLayout(s){
  const damage=new Map(cars.map(v=>[v.id,v]));
  world.vehicles=(old.cars||[]).map(v=>{
   const q=damage.get(v.id);
-  return q?{...q,at:v.at,rot:v.rot}:v
+  return q?{...q,at:v.at,rot:v.rot,repark:v.repark}:v
  });
  // Cars in Old Town retain their location on the first transfer too.
  for(const v of cars){
   if(world.vehicles.some(c=>c.id===v.id))continue;
   if(v.at?.[2]>-170)world.vehicles.push(v);
-  else world.vehicles.push({id:v.id,health:v.health,fire:v.fire,by:v.by,tyres:v.tyres,repark:true})
+  else world.vehicles.push({id:v.id,health:v.health,fire:v.fire,by:v.by,tyres:v.tyres,motor:v.motor,glass:v.glass,repark:true})
  }
  const nextLife={...old.life,sent:life.sent,turretOff:life.turretOff,alert:0};
  // The same cargo cannot arrive a second time at a stale layout-specific stop.

@@ -1,3 +1,5 @@
+import {saveEngine,restoreEngine} from '../vehicles/engine.js';
+import {saveWindows,restoreWindows} from '../vehicles/windows.js';
 import {saveTyres,restoreTyres} from '../vehicles/tyres.js';
 import {lowBeam} from '../vehicles/coachwork.js';
 import {Vector3} from 'three';
@@ -19,7 +21,8 @@ export const PARKING=[
 // repairs, rights or respawns a stolen vehicle. Checkpoints are taken on foot.
 export function saveCars(cars){
  return cars.map(k=>({id:k.id,at:k.body.pos.toArray(),rot:k.body.q.toArray(),
-  health:k.health,fire:k.fire||0,by:k.by,tyres:saveTyres(k)||undefined}))
+  health:k.health,fire:k.fire||0,by:k.by,tyres:saveTyres(k)||undefined,
+  motor:saveEngine(k)||undefined,glass:saveWindows(k)||undefined}))
 }
 function valid(a,n){return Array.isArray(a)&&a.length===n&&a.every(Number.isFinite)}
 export function restoreCars(cars,saved,bounds){
@@ -38,6 +41,7 @@ export function restoreCars(cars,saved,bounds){
   k.burning=!k.wreck&&k.health<HULL.health*HULL.fire;
   k.fire=k.wreck&&Number.isFinite(v.fire)?Math.min(9,v.fire):0;
   if(b.wheels)restoreTyres(k,v.tyres);
+  restoreEngine(k,v.motor);restoreWindows(k,v.glass);
   k.view.sync(b,1)
  }
 }
