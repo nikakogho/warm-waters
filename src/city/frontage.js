@@ -170,7 +170,11 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     const floor=street?height(mx+dx*door,mz+dz*door):stepped?Math.min(grade,top-2.5):rear;
     const base=stepped?floor+.32:foot;
     if(stepped){
-     shell.quad([a,foot,b],[f,foot,g],[f,base,g],[a,base,b],L.ashlar,0xb39d82,{ao:[.62,.62,.9,.9]});
+     // Keep the downhill stone exposed to the sky, and darken the lip
+     // where the same foundation almost disappears into rising ground.
+     const rim=y=>.52+.35*Math.min(1,Math.max(0,base-y)/1.4);
+     shell.quad([a,foot,b],[f,foot,g],[f,base,g],[a,base,b],L.ashlar,0xb39d82,
+      {ao:[.31,.31,rim(ys[(i+1)%poly.length]),rim(ys[i])]});
      plinths++
     }
     const h=top-floor,floors=Math.max(1,Math.round(h/3.2)),bottom=(base-floor)*floors/h;
