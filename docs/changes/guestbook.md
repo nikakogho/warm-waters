@@ -17,3 +17,11 @@ The normal quiet-save rules apply. Only the first payment uses the guestbook rec
 - node tools/gpu.mjs tools/test-guestbook.mjs --front walks in openly at the main entrance to test exposure. This trial drew a confirmed sighting with all five guards alive and zero runtime errors. See shots/milestones/lile-front.jpg.
 
 No new voice generation. The short lines are subtitled. Intelligence reaches Lela via an event. Civilian evacuations are implied in dialogue.
+
+## Room 01
+
+Once the names reach Lela, check Service on the map. Give the detail a chance to withdraw. In continuous play the player needs to leave the area, go more than 195 m from the phone and break sight before calm sentries withdraw. A completed campaign save also restores the hotel without its temporary detail. Tagged posts lose their tag on successful withdrawal only. The original mission outcome stays fixed at delivery.
+
+When the hotel reopens the lights come back, the archive becomes Room 01 and a bed replaces the register on the raised platform. The room is on the same ground floor. At the brass bell, hold E for one stay. A clean hand-in gives the local rate of ₾20. A compromised run costs ₾32. Bargain applies the usual 15 percent discount. Checking in saves a key you can keep until use. Face the pillow to wake at 06:00 or the other end for 21:00. Rest returns the key, advances the existing city weather clock and heals up to 50 HP. It never clears heat, refills ammunition or grants immunity. Active requests, operations, searches and inspections block both check-in and rest. Upper floors remain scenery.
+
+Run node --test tools/guestbook-test.mjs tools/hotel-recon-test.mjs for the receipt, compact-layout transfer, clock choices, alert and payment gates. Run node tools/gpu.mjs tools/test-lodging.mjs to stage a completed save state at the kerb, walk to reception, rent a stay and use the bed. The GPU check stages the completed state and a wound. The original stealth route still has a separate probe.

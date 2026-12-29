@@ -1,6 +1,7 @@
 // Hotel Lile. An open job, never a modal mission or a replacement checkpoint.
 // The lobby pays less if a witness sees Tako or a soldier dies. Either route
 // can be abandoned. A copy remains good until delivery, including after a save.
+import {lodging} from './lodging.js';
 import {yawTo} from '../ai/types.js';
 
 const title='The Night Register';
@@ -24,7 +25,9 @@ export function installGuestbook(g){
  const inside=q=>Math.abs(q.y-h.records.y)<4&&h.inside(q.x,q.z);
  const distance=()=>p.pos.distanceToSquared(h.phone);
  const kills=()=>crew.reduce((count,s)=>count+Number(states.get(s.id).hp===0),0);
- const ghost=()=>!seen&&!kills();
+ let cleanReport;
+ const ghost=()=>cleanReport??(!seen&&!kills());
+ const room=lodging(g,h,active,()=>done,ghost);
  const restricted=q=>!done&&active()&&inside(q);
  const control=(q,label)=>({x:q.x,z:q.z,label});
  const toDrop=()=>ghost()?h.drop:h.phone;
@@ -36,7 +39,7 @@ export function installGuestbook(g){
  const page=()=>g.audio?.play?.('ui_page');
  const line=(who,text)=>g.ui.subtitle(who,text,5);
  const original=world.lightAt;
- const blackoutAt=q=>off&&inside(q);
+ const blackoutAt=q=>off&&!room.open&&inside(q);
  world.lightAt=q=>blackoutAt(q)? .035 : original?.(q)??-1;
  function remember(e){
   const m=states.get(e.id);if(!m)return;
@@ -63,7 +66,7 @@ export function installGuestbook(g){
    g.ui.toast('Lose the search before contacting Lela','warn');return
   }
   const report={district:h.district,seen,kills:kills(),ghost:ghost()};
-  done=true;ring=0;
+  cleanReport=report.ghost;done=true;ring=0;
   const cash=report.ghost?145:70,xp=report.ghost?525:260;
   g.city.progression.award('guestbook',{xp,cash,rep:report.ghost?4:1,district:h.district,influence:9});
   g.ui.toast(title+' · '+(report.ghost?'Undetected · ':'')+xp+' XP','good');
@@ -88,6 +91,7 @@ export function installGuestbook(g){
  }
  bus.on('reset',()=>{
   timer=ring=0;near=notice=occupied=false;
+  room.register();
   function add(key,text,point,time,enabled,use){
    const pos=point.clone();pos.y-=1;
    p.addInteractable({id:'lile-'+key,kind:'guestbook',text,pos,radius:2.2,hold:time,once:false,
@@ -105,7 +109,13 @@ export function installGuestbook(g){
    const e=ai.enemies.find(k=>k.id===s.id);
    if(e){
     remember(e);
-    if(e.alive&&!e.tagged&&d>195**2&&e.pos.distanceToSquared(p.pos)>165**2&&!g.physics.lineOfSight(p.eye(),e.eye))ai.withdrawPost(e);
+    if(e.alive&&(done||!e.tagged)&&d>195**2&&e.pos.distanceToSquared(p.pos)>165**2&&!g.physics.lineOfSight(p.eye(),e.eye)){
+     // A marked sentry should not hold the hotel closed forever. Only
+     // release the tag when a quiet, unseen withdrawal actually succeeds.
+     const tagged=e.tagged;e.tagged=false;
+     if(!ai.withdrawPost(e))e.tagged=tagged;
+     else if(tagged){const i=p.tagged.indexOf(e);if(i>=0)p.tagged.splice(i,1)}
+    }
     continue
    }
    if(done||d>140**2||forgotten(s.id))continue;
@@ -121,25 +131,27 @@ export function installGuestbook(g){
   copied=!!s?.copied;seen=!!s?.seen;off=!!s?.off;usedPhone=!!s?.usedPhone;briefed=!!s?.briefed;
   done=!!s?.done||!!g.city.progression?.claimed?.('guestbook');copied||=done;
   timer=ring=0;near=occupied=notice=false;
-  h.power(!off);h.collect(copied);
+  room.restore(s?.roomKey);h.power(!off||room.open);h.collect(copied);
   for(const {id} of crew){
    const row=s?.crew?.[id];
    states.set(id,{hp:Number.isFinite(row?.hp)&&row.hp>=-1?row.hp:undefined,tagged:!!row?.tagged})
   }
+  cleanReport=done?(typeof s?.cleanReport==='boolean'?s.cleanReport:!seen&&!kills()):undefined
  }
  return {
+  get lodging(){return room.locations},
   get locations(){
    if(done||!active())return [];
    const q=copied?toDrop():h.at(0,8);
    return [{id:'hotel',district:h.district,x:q.x,z:q.z,label:copied?'Deliver the register':title+' · Hotel Lile',
-    summary:copied?'Break contact and send the names.':'Copy an arrest list. Extra pay for no sightings or deaths.'}]
+    summary:copied?'Break contact and send the names.':'Copy an arrest list. No sightings or kills earns extra pay and a forged manifest.'}]
   },
   get done(){return done},get copied(){return copied},get ghost(){return ghost()},
   blackoutAt,restricted,target:()=>near&&!done&&free()?localTarget():null,
   snapshot(){
    for(const e of ai.enemies)if(e.hotelGuard)remember(e);
    const rows={};for(const [id,m] of states)rows[id]={...m};
-   return {copied,seen,off,usedPhone,briefed,done,crew:rows}
+   return {copied,seen,off,usedPhone,briefed,done,cleanReport,roomKey:room.snapshot(),crew:rows}
   },restore,
   update(dt){
    if(!active()||dt<=0)return;
@@ -151,7 +163,7 @@ export function installGuestbook(g){
    timer=.4;
    const d=distance();
    if(d<150**2||occupied){guards(d);occupied=ai.enemies.some(e=>e.hotelGuard&&e.alive)}
-   if(done)return;
+   if(done){room.update();return}
    near=d<38**2;
    if(!near){notice=false;return}
    if(!free())return;

@@ -1,4 +1,6 @@
 import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {along} from './survey-sites.js';
 import {L} from '../world/textures.js';
 
@@ -128,10 +130,10 @@ function decorate(B,h,box){
   // Writing desk with a brass reading lamp, ink pot, loose files and pens.
   B.lathe(-3.02,.96,-6.13,[[.16,0],[.16,.025],[.08,.05],[.024,.08],[.021,.49],[.072,.52],[0,.54]],16,L.metal,brass);
   B.lathe(-3.02,1.34,-6.13,[[.21,0],[.21,.04],[.18,.11],[.12,.15],[0,.16]],16,L.metal,0x27745a);
-  B.cyl(-3.25,.96,-5.8,.057,.135,12,L.metal,brass);
-  for(let j=0;j<3;j++)B.cyl(-3.28+j*.028,1.09,-5.8,.009,.054+j*.014,6,L.paint,j===1?0x4c72ae:ink);
+  B.cyl(-2.76,.96,-5.8,.057,.135,12,L.metal,brass);
+  for(let j=0;j<3;j++)B.cyl(-2.79+j*.028,1.09,-5.8,.009,.054+j*.014,6,L.paint,j===1?0x4c72ae:ink);
   for(let j=0;j<5;j++){
-   const x=-5+j*.012,z=-6.11+j*.02;
+   const x=-2.8+j*.012,z=-6.45+j*.02;
    B.box(x,.96+j*.042,z,.43,.037,.31,L.plaster,ivory,{ry:j*.09});
    B.box(x,.997+j*.042,z,.46,.005,.33,L.cloth,j%2?teal:0xc39562,{ry:j*.09})
   }
@@ -171,11 +173,14 @@ function details(scene,h){
  canvas.width=512;canvas.height=512;
  const ctx=canvas.getContext('2d');
  const xyz=[],uv=[],idx=[];
- function plaque(x,y,z,w,d,label,i,ry=0){
+ function lettering(i,label){
   ctx.fillStyle=i===1?'#773a32':'#173631';ctx.fillRect(0,i*64,512,64);
   ctx.strokeStyle='#c7a567';ctx.lineWidth=2;ctx.strokeRect(5,i*64+5,502,54);
   ctx.font='bold 32px Georgia, serif';ctx.textAlign='center';ctx.textBaseline='middle';
   ctx.fillStyle='#ffedbc';ctx.fillText(label,256,i*64+32,482);
+ }
+ function plaque(x,y,z,w,d,label,i,ry=0){
+  lettering(i,label);
   const a=xyz.length/3;
   for(const [s,t] of [[0,0],[1,0],[1,1],[0,1]]){
    xyz.push(x+(s-.5)*w*Math.cos(ry),y+(t-.5)*d,z-(s-.5)*w*Math.sin(ry));uv.push(s,1-(i+1-t)/8)
@@ -215,5 +220,32 @@ function details(scene,h){
  }
  lamps.add(bulbs,pools);
  h.power=on=>lamps.visible=!!on;
+ // The requisitioned platform gets its mattress back when the detail
+ // leaves. Reuse the solid base, the lamp and the hotel's distance cull.
+ const linen=[];
+ function layer(x,y,z,w,t,d,color,r=0){
+  const geo=r?new RoundedBoxGeometry(w,t,d,2,r):new T.BoxGeometry(w,t,d).toNonIndexed();
+  const colors=new T.BufferAttribute(new Float32Array(geo.attributes.position.count*3),3);
+  const c=new T.Color(color);
+  for(let i=0;i<colors.count;i++)colors.setXYZ(i,c.r,c.g,c.b);
+  geo.setAttribute('color',colors);linen.push(geo.translate(x,y,z))
+ }
+ layer(-4.37,1.035,-6,2.14,.15,1.04,0xefe4c5,.06);
+ layer(-4.02,1.14,-6,1.45,.07,1.21,0x1b655c,.012);
+ layer(-4.71,1.176,-6,.15,.015,1.215,0xf2dfb2,.007);
+ for(const x of [-4.59,-3.52,-3.45])layer(x,1.175,-6,.026,.003,1.211,0xebac65);
+ for(const z of [-6.59,-5.41]){
+  layer(-4.02,.975,z,1.45,.38,.03,0x1b655c);
+  for(const x of [-4.59,-3.52,-3.45])layer(x,.98,z,.026,.39,.032,0xebac65)
+ }
+ layer(-5.13,1.18,-6,.48,.18,.72,0xfff2d9,.09);
+ const bed=new T.Mesh(mergeGeometries(linen),new T.MeshStandardMaterial({roughness:1,vertexColors:true}));
+ group.add(bed);bed.visible=false;
+ h.room=open=>{
+  bed.visible=open;book.visible=!open;
+  lettering(3,open?'ოთახი 01    /    ROOM 01':'არქივი     /     АРХИВ');
+  lettering(7,open?'ოთახი 01    ·    ROOM 01    →':'არქივი     ·     ARCHIVE    →');
+  tex.needsUpdate=true
+ };
  h.collect=taken=>slip.visible=!taken
 }

@@ -52,3 +52,50 @@ test('Live phone diversion works once, detection and dead guards reduce pay, sur
  assert.ok(r.use('call',9,8));assert.deepEqual(r.events[0],{district:'rustaveli',seen:true,kills:1,ghost:false});
  assert.equal(r.awards[0][1].xp,260)
 });
+
+function stay(saved={done:true}){
+ const t=trial(saved),{p,g,hotel}=t;
+ hotel.y=0;p.alive=true;p.health=10;p.heal=n=>p.health+=n;
+ g.canTravel=()=>true;
+ g.city.weather={hour:14,advance(n){this.hour=(this.hour+n)%24}};
+ Object.assign(g.city.progression,{cash:60,spend(n){if(n>this.cash)return false;this.cash-=n;return true}});
+ return t
+}
+test('Room 01 keys persist across travel, consumed once and never grant a new register reward',()=>{
+ const {use,j,g}=stay({done:true,off:true});
+ assert.equal(g.world.lightAt(new Vector3(0,1,3)),-1);
+ assert.ok(use('key-20',-3.4,2.4));
+ assert.equal(g.city.progression.cash,40);
+ assert.ok(!use('key-20',-3.4,2.4));
+ assert.equal(j.lodging[0].status,'Key in hand');
+ const compact=installGuestbook({world:{}});compact.restore(JSON.parse(JSON.stringify(j.snapshot())));
+ const t=stay(compact.snapshot());
+ t.g.city.occupation.wanted=true;t.use('rest-6',-4.9,-4.4);
+ assert.equal(t.p.health,10);assert.equal(t.g.city.weather.hour,14);
+ t.g.city.occupation.wanted=false;t.use('rest-6',-4.9,-4.4);
+ assert.equal(t.p.health,60);assert.equal(t.g.city.weather.hour,6);
+ assert.ok(!t.use('rest-21',-3,-4.4));assert.equal(t.j.snapshot().roomKey,false);
+ assert.equal(t.events.length,0);assert.equal(t.awards.length,0)
+});
+test('Hotel requires a completed job, quiet arrival and sufficient cash, with a discount for bargain',()=>{
+ const old=stay({done:false,roomKey:true});
+ assert.equal(old.j.lodging.length,0);assert.ok(!old.j.snapshot().roomKey);
+ const {use,g,j}=stay({done:true,seen:true});
+ const wallet=g.city.progression;wallet.has=k=>k==='bargain';
+ assert.ok(!use('key-20',-3.4,2));assert.ok(!use('key-27',-3.4,8));
+ wallet.cash=26;use('key-27',-3.4,2);assert.equal(wallet.cash,26);assert.ok(!j.snapshot().roomKey);
+ wallet.cash=27;g.city.activities={snapshot:()=>({remaining:10})};use('key-27',-3.4,2);assert.equal(wallet.cash,27);
+ g.city.activities=null;g.ai.alert='combat';use('key-27',-3.4,2);assert.equal(wallet.cash,27);
+ g.ai.alert='calm';use('key-27',-3.4,2);assert.equal(wallet.cash,0);
+ use('rest-21',-3,-4.4);assert.equal(g.city.weather.hour,21)
+});
+test('An unseen withdrawal releases tags only when the detail actually goes off duty',()=>{
+ const {j,g,p,use}=stay({copied:true});
+ p.tagged=[g.ai.enemies[0]];p.tagged[0].tagged=true;
+ use('box',-6,8);j.update(.5);assert.equal(j.lodging[0].label,'Hotel Lile · Closed');
+ const late=g.ai.enemies[1];late.alive=false;g.bus.emit('enemy:killed',{enemy:late});
+ assert.equal(j.ghost,true);assert.equal(stay(j.snapshot()).j.ghost,true);
+ p.pos.x=300;g.ai.withdrawPost=()=>false;j.update(.5);assert.ok(p.tagged[0].tagged);
+ g.ai.withdrawPost=e=>{g.ai.enemies.splice(g.ai.enemies.indexOf(e),1);return true};j.update(.5);
+ assert.equal(p.tagged.length,0);assert.equal(j.lodging[0].label,'Hotel Lile · Reception')
+});
