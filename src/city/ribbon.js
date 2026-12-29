@@ -181,7 +181,7 @@ function surface(B,C,poly,distance,shade){
   piece(tri,2)
  }
 }
-function roadPaint(B,roads,ground){
+function roadPaint(B,roads,ground,distance){
  const crossings=paintCrossings(B,roads,ground);
  // Short guides and edge paint follow each surveyed tangent. Leave the
  // centre open at an intersection and stop well ahead of sharp bends.
@@ -195,6 +195,17 @@ function roadPaint(B,roads,ground){
     if(t<0||z+t*dz>SEAM-3||Math.hypot(x+t*dx+805,z+t*dz+578)<40)continue;
     if(crossings.some(q=>Math.hypot(q.x-x-dx*(t+1),q.z-z-dz*(t+1))<5))continue;
     B.quad(p(t,-.08),p(t+.01,.08),p(t+2,.08),p(t+2,-.08),L.concrete,0xfdfdfa)
+    // Leave a 3 m strip for parked vehicles. Sample beyond the shoulder
+    // as well as on it so a lane mouth or a switchback breaks the line.
+    for(const side of [-1,1]){
+     const clear=(s,r)=>{
+      const a=x+dx*s-dz*side*r,b=z+dz*s+dx*side*r;
+      return b<SEAM-4&&distance(a,b)>r-.13
+     };
+     if(!clear(t,7)||!clear(t+2,7)||!clear(t-1,11.4)||!clear(t+3,11.4))continue;
+     const l=side*7-.075,r=side*7+.075;
+     B.quad(p(t,l),p(t,r),p(t+2,r),p(t+2,l),L.concrete,0xe1dece)
+    }
    }
    previous=(previous+length)%7
   }
@@ -254,7 +265,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
   const a=height(l,s),c=w===1?vertex(l+w,n).v[1]:height(l+w,n);
   return u>v?a*(1-u)+height(l+w,s)*(u-v)+c*v:a*(1-v)+c*u+(w===1?vertex(l,n).v[1]:height(l,n))*(v-u)
  }
- roadPaint(B,roads,ground);
+ roadPaint(B,roads,ground,kerb);
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
  return {ground,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,

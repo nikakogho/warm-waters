@@ -41,3 +41,19 @@ test('markings face upwards and remain flush on the station grade',()=>{
  assert.equal(count,26*sites.length);
  assert.ok(min>.001&&max<.049,'paint offset '+[min,max])
 });
+test('parking shoulders leave the pavement, striped crossings and side streets clear',()=>{
+ const marks=[];
+ const u=buildRibbon({heightAt:()=>8.52},{quad(a,b,c,d,layer,color){
+  if(color===0xe1dece)marks.push([a,b,c,d])
+ }},{quad(){}},null,null,data);
+ assert.ok(marks.length>750&&marks.length<950);
+ for(const [a,b,c,d] of marks){
+  assert.ok((b[2]-a[2])*(d[0]-a[0])>(b[0]-a[0])*(d[2]-a[2]));
+  const x=(a[0]+c[0])/2,z=(a[2]+c[2])/2;
+  assert.ok(u.kerb(x,z)>6.7&&u.kerb(x,z)<7.1);
+  assert.ok(Math.abs((a[1]+c[1])/2-u.ground(x,z))<.055);
+  for(const q of sites)if(Math.hypot(q.x-x,q.z-z)<11){
+   assert.ok(Math.abs((q.x-x)*q.dx+(q.z-z)*q.dz)>4.4)
+  }
+ }
+});
