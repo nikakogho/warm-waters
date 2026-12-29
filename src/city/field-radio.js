@@ -64,21 +64,31 @@ export function installFieldRadio(g,view=receiver()){
  }
  bus.on('reset',reset);
  bus.on('state',({state})=>{if(state!=='playing')silence()});
- bus.on('city:fortSabotaged',({id})=>send(id,MAJOR,reports[id]?.[0],2,40));
- bus.on('city:fortCaptured',({id})=>send(id,NET,reports[id]?.[1],3,40));
+ function fort(id,taken){
+  const closed=city.forts?.offline?.('depot');
+  let text=reports[id]?.[Number(taken)];
+  // Do not promise a second trip if the other installation is down.
+  if(id==='barracks'&&closed)text=taken?
+   'We have the garrison. With the depot out, they can’t send fresh replacements at all.':
+   'The reserve list has burnt. Please tell me you kept a copy at the depot.';
+  if(id==='depot')cancel('barracks');
+  send(id,taken?NET:MAJOR,text,taken?3:2,40)
+ }
+ bus.on('city:fortSabotaged',({id})=>fort(id,false));
+ bus.on('city:fortCaptured',({id})=>fort(id,true));
  bus.on('city:resistance',({kind,district,text,urgent})=>{
   if(urgent)return;
   const fast=interrupt.has(kind);
-  send('cell-'+district,NET,text,fast?4:2,fast?1:16)
+  send(kind==='halt'?'halt':'cell-'+district,NET,text,fast?4:2,fast?1:16)
  });
  bus.on('city:reliefSent',({manifest})=>{
   if(manifest?.length)send('lorry',MAJOR,manifest.length===1?
    'One passenger. Please don’t sign for the empty seat.':
    'Two men on the lorry. Kindly sign for them when they step down.')
  });
- bus.on('city:reliefLanded',()=>cancel('lorry'));
+ bus.on('city:reliefLanded',()=>{cancel('lorry');cancel('halt')});
  bus.on('city:reliefLost',({lost})=>{
-  cancel('lorry');
+  cancel('lorry');cancel('halt');
   if(lost?.length)send('loss',MAJOR,lost.length===1?
    'He was still aboard? Then put his name on my copy, please.':
    'Both men were still aboard. I’ll need two envelopes, please.',2)
@@ -103,6 +113,9 @@ export function installFieldRadio(g,view=receiver()){
   const fast=head?.rank===4;
   if(live||!head||!fast&&(now<next||g.ui?.coversGuide||g.weapons?.aiming||g.player?.binoculars))return;
   live=queue.shift();
+  // The convoy can reach the kerb between capture and the end of a dialogue.
+  if(live.key==='depot'&&live.speaker===NET&&city.posts?.delivery?.())
+   live.text='We have the depot. The last load got out. Watch for the lorry.';
   end=now+Math.min(6.4,3+live.text.length*.037);
   next=now+13;
   view.show(live)

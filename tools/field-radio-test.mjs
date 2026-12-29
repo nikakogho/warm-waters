@@ -56,3 +56,20 @@ test('bursts coalesce into one watch report and respect quiet time',()=>{
  emit('postWithdrawn',{});tick(11);assert.equal(rows.length,1);
  tick(3);assert.equal(rows.length,2);tick(60);assert.equal(rows.length,2)
 });
+test('reports account for depot closure and query the last load only at transmission',()=>{
+ const {emit,tick,rows,g,reset}=rig();
+ g.city.forts={offline:id=>id==='depot'};
+ emit('fortCaptured',{id:'barracks'});tick(.25);
+ assert.match(rows[0].text,/depot out/);
+ reset();g.ui.coversGuide=true;
+ emit('fortCaptured',{id:'depot'});tick(3);
+ g.city.posts={delivery:()=>({count:1})};g.ui.coversGuide=false;
+ tick(.25);assert.match(rows[1].text,/last load/);
+ reset();emit('fortCaptured',{id:'depot'});g.city.posts.delivery=()=>null;tick(.25);
+ assert.doesNotMatch(rows[2].text,/last load/)
+});
+test('unloading ends the temporary lorry report even if time remains',()=>{
+ const {emit,tick,view}=rig();
+ emit('resistance',{kind:'halt',district:'vera',text:'Marked for 25 s.'});tick(.2);
+ assert.ok(view.live);emit('reliefLanded',{});assert.equal(view.live,null)
+});
