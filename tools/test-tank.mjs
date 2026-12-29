@@ -1,6 +1,6 @@
 // node tools/gpu.mjs tools/test-tank.mjs (WW_PACKAGED=1 for installed build)
 // Isolate the barracks gun crew, leaving collision, visibility, cannon,
-// alarm response and blast damage live. Staged impacts replace the launcher.
+// alarm response and blast damage live. Two staged impacts test persistence, then a live rocket checks the mesh.
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {open} from './lib/open.mjs';
@@ -53,6 +53,7 @@ try{
    const exposed=g.time;stage(lane());
    for(let i=0;i<100&&!shots.length;i++)wait(.1);
    const delay=shots[0]?.time-exposed;
+   stage(f.at(5,-10.5,.08));wait(.45);
    const strike=()=>{
     const at=center(1);
     at.x+=Math.cos(t.root.rotation.y)*1.86;at.z-=Math.sin(t.root.rotation.y)*1.86;
@@ -61,7 +62,15 @@ try{
    };
    const first=strike(),second=strike();
    fresh();t.restore(second);wait(.3);
-   return {images,start,quiet,hidden,delay,shots,first,second,restored:t.snapshot(),active:t.active,errors:g.errors}
+   const restored=t.snapshot(),active=t.active;
+   // Check the actual projectile against the moving collision mesh too.
+   fresh();stage(f.at(9,24,.08));
+   if(g.weapons.holstered){g.input.tap('holster');wait(.4)}
+   g.weapons.give('launcher');wait(.4);g.weapons.select('launcher');wait(1);aim();wait(.1);aim();
+   const before=g.weapons.current.mag;
+   g.input.set('fire',true);wait(.08);g.input.clear();wait(.65);
+   const rocket={state:g.state,health:P.health,mode:P.mode,owns:g.weapons.owns('launcher'),holstered:g.weapons.holstered,id:g.weapons.current.id,before,after:g.weapons.current.mag,hp:t.snapshot().hp};
+   return {images,start,quiet,hidden,delay,shots,first,second,restored,active,rocket,errors:g.errors}
   }finally{g.render=draw}
  });
  const {images,...r}=out;
@@ -75,5 +84,6 @@ try{
  assert.ok(r.shots[0]?.clear&&r.delay>1&&r.delay<10);
  assert.ok(r.first.active&&r.first.hp>0&&r.first.hp<300);
  assert.equal(r.second.hp,0);assert.equal(r.second.active,false);
+ assert.equal(r.rocket.id,'launcher');assert.ok(r.rocket.after<r.rocket.before&&r.rocket.hp<300);
  assert.equal(r.restored.hp,0);assert.equal(r.active,false)
 }finally{await close()}
