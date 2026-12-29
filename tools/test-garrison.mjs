@@ -1,0 +1,89 @@
+// node tools/gpu.mjs tools/test-garrison.mjs [--sim]
+// Begin outside the garrison on the narrow pavement behind the left corner.
+// From there use crouch, walk, look and E only. No clearance of defenders.
+import {open} from './lib/open.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+
+async function probe(sim){
+ const g=window.__game,{city:c,input:i,player:p,world:w}=g;
+ const {wait,walk,look}=(await import('/src/player/tests/ghost.js')).controls(g);
+ const draw=g.render,h=w.uptown.forts.find(f=>f.id==='barracks');
+ const forts=c.forts,site=forts.sites.find(f=>f.id===h.id);
+ const events=[],views=[],round=n=>+n.toFixed(2);
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+ const guards=()=>g.ai.enemies.filter(e=>e.id.startsWith('fort-barracks-')&&e.alive);
+ const point=q=>{
+  const x=q.x-h.x,z=q.z-h.z;
+  return [x*Math.cos(h.yaw)-z*Math.sin(h.yaw),x*Math.sin(h.yaw)+z*Math.cos(h.yaw)].map(round)
+ };
+ const toward=q=>{
+  const d=q.clone().sub(p.eye());
+  look(q.x,q.z,Math.atan2(d.y,Math.hypot(d.x,d.z)));wait(.13)
+ };
+ const go=(x,z)=>{
+  const q=h.at(x,z);walk(q.x,q.z,.21);
+  check(p.grounded&&p.crouched&&p.mode==='walk','Lost footing')
+ };
+ async function shot(name){
+  views.push({name,t:round(g.time),pos:point(p.pos),target:h.safe&&point(h.safe),prompt:p.promptText,
+   hp:p.health,alert:g.ai.alert,heat:c.occupation.wanted,quiet:site.quiet,codes:forts.armorCodes,
+   guards:guards().map(e=>[e.id.slice(-1),e.state,...point(e.pos),round(e.awareness)])});
+  if(sim)return;
+  for(let j=0;j<4;j++)draw(1/30);
+  await new Promise(resolve=>setTimeout(resolve,220));await window.fortShot(name)
+ }
+ try{
+  wait(.5);g.render=()=>{};
+  if(sim){g.renderer.render(new g.THREE.Scene(),g.camera);wait(.1)}
+  for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
+  wait(6);if(!g.weapons.holstered)i.tap('holster');wait(.75);
+  check(g.story.roaming&&g.ai.isReal&&!p.godMode&&g.weapons.holstered,'Live roaming required');
+  check(h.safe&&!forts.armorCodes&&!site.sabotaged&&site.quiet&&!site.captured,'Expected fresh garrison');
+  for(const event of ['ai:sighting','enemy:killed','enemy:surrender','city:fortAlarm','shot','interact','progress:change'])
+   g.bus.on(event,e=>events.push([event,e.id||e.enemyId||e.enemy?.id||e.by,e.xp,e.cash]));
+  const start=h.at(-23.2,-8.5,.08),gap=h.at(-10.5,-7,1.25);
+  p.teleport(start,Math.atan2(start.x-gap.x,start.z-gap.z));wait(.6);
+  if(!p.crouched)i.tap('crouch');wait(.4);
+  const rescues=p._.move.rescues.length;
+  toward(gap);await shot('before');
+  check(!h.inside(p.pos.x,p.pos.z)&&guards().length===site.total,'Missing guards or wrong perimeter');
+  go(-10.5,-8.5);toward(h.safe);await shot('gap');
+  go(-10.5,-4.45);toward(h.safe);await shot('inside');
+  go(-7,-4.45);toward(h.safe);await shot('safe');
+  check(/copy.*code/i.test(p.promptText)&&!forts.armorCodes,'No code prompt');
+  i.set('interact',true);wait(1.3);check(!forts.armorCodes,'Early copy');
+  wait(1);i.clear();wait(.22);await shot('copied');
+  check(forts.armorCodes,'No codes');
+  go(-10.5,-4.45);go(-10.5,-8.5);go(-23.2,-8.5);
+  toward(gap);wait(1);await shot('escape');
+  check(!h.inside(p.pos.x,p.pos.z)&&p._.move.rescues.length===rescues,'Did not walk out');
+  check(!site.sabotaged&&!site.captured&&!site.muted&&site.quiet&&guards().length===site.total,'Changed fort state');
+  check(!c.occupation.wanted&&g.ai.alert==='calm'&&p.health===100&&forts.armorCodes,'Detected or hurt');
+  check(c.progression.claimed('barracks-orders')&&events.some(([,id,xp,cash])=>id==='barracks-orders'&&xp===220&&cash===70),'No unseen receipt');
+  check(events.every(([type])=>type==='interact'||type==='progress:change'),'Unintended combat');
+  return {views,events,errors:g.errors}
+ }catch(e){
+  await shot('failure');return {views,events,error:e.stack,errors:g.errors}
+ }finally{i.clear();g.render=draw}
+}
+const sim=process.argv.includes('--sim');
+const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1'+(sim?'&sim=1':''),tag:'garrison',args:['--ww-hidden','--mute-audio']});
+try{
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+ assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
+ mkdirSync('shots/milestones',{recursive:true});
+ await p.exposeFunction('fortShot',async name=>{
+  const data=await app.evaluate(async({BrowserWindow})=>{
+   const wc=BrowserWindow.getAllWindows()[0].webContents;
+   return (await wc.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(92).toString('base64')
+  });
+  writeFileSync('shots/milestones/garrison-'+name+'.jpg',Buffer.from(data,'base64'))
+ });
+ const result=await p.evaluate(probe,sim);
+ console.log(JSON.stringify(result));
+ assert.deepEqual([...errors,...result.errors],[]);
+ assert.ok(!result.error,result.error)
+}finally{await close()}
