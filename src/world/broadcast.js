@@ -5,13 +5,13 @@
 // cues: [second, id]. They are written against a piece of REF seconds and stretched to the real length.
 export const REF=85.6,CUES=[[14,'radio1'],[20,'radio2'],[26,'truck1'],[34,'phones'],[38,'radio3'],[46,'grille'],[48,'boots1'],[54,'boots2'],[58,'fists'],[61,'truck2'],[64,'shouts'],[67,'butt'],[72,'wide'],[74,'butt'],[79,'boots3']];
 export function broadcast(ctx,{src,desk,horns=[],cues=CUES,wide=72/REF}){let raw=null,own=null,t=0,on=false,n=0,live=null,busy=null;const list=()=>cues.map(([s,id])=>({t:s/REF*own.duration,id}));let due=[];
- const decode=()=>busy||=(async()=>{const a=await new OfflineAudioContext(2,1,48000).decodeAudioData((await raw).slice(0));own=a;return a})();
+ const decode=()=>busy||=(async()=>{if(!src)return own={duration:REF};const a=await new OfflineAudioContext(2,1,48000).decodeAudioData((await raw).slice(0));own=a;return a})();
  const drop=()=>{if(!live)return;const l=live;live=null;try{l.src.stop()}catch{}for(const q of l.nodes)q.disconnect()};
- function sound(){const m=ctx.audio.mixer,ac=m?.ac;if(!ac||ac.state!=='running')return;const s=ac.createBufferSource(),nodes=[s],mono=ac.createGain(),N=x=>(nodes.push(x),x);s.buffer=own;mono.channelCount=1;mono.channelCountMode='explicit';N(mono);s.connect(mono);
+ function sound(){if(!src)return;const m=ctx.audio.mixer,ac=m?.ac;if(!ac||ac.state!=='running')return;const s=ac.createBufferSource(),nodes=[s],mono=ac.createGain(),N=x=>(nodes.push(x),x);s.buffer=own;mono.channelCount=1;mono.channelCountMode='explicit';N(mono);s.connect(mono);
   const f=(type,hz)=>{const b=N(ac.createBiquadFilter());b.type=type;b.frequency.value=hz;return b},out=(p,g,ref,lo,hi,delay,wet)=>{let q=mono.connect(f('highpass',lo)).connect(f('lowpass',hi));if(delay){const d=N(ac.createDelay(1.5));d.delayTime.value=delay;q=q.connect(d)}const v=N(ac.createGain()),pan=N(ac.createPanner()),w=N(ac.createGain());v.gain.value=g;w.gain.value=wet;pan.panningModel='equalpower';pan.distanceModel='inverse';pan.refDistance=ref;pan.positionX.value=p.x;pan.positionY.value=p.y;pan.positionZ.value=p.z;q.connect(v).connect(pan).connect(m.sfx);pan.connect(w).connect(m.send);return v};
   const thin=[out(desk,.75,2,300,3400,0,.12)];horns.forEach((h,i)=>thin.push(h.street?out(h.pos,.7,14,350,5000,[.15,.4,.9][i%3],.4):out(h,.42,4,400,4000,.02+i*.02,.8)));const full=N(ac.createGain());full.gain.value=0;s.connect(full).connect(m.sfx);s.start(0,t);live={ac,src:s,nodes,full,thin,t0:ac.currentTime-t}}
  const B={desk,horns,get playing(){return on},get time(){return t},get duration(){return own?.duration||0},get sounding(){return!!live},
-  load(){raw||=fetch(src).then(r=>r.arrayBuffer());raw.catch(e=>console.error('broadcast',e));return raw},decode(){B.load();return decode()},
+  load(){if(!src)return Promise.resolve(null);raw||=fetch(src).then(r=>r.arrayBuffer());raw.catch(e=>console.error('broadcast',e));return raw},decode(){B.load();return decode()},
   async play(){if(on)return;B.load();await decode();on=true;t=0;due=list();n=0;ctx.bus.emit('broadcast:start',{duration:own.duration})},
   stop(finished=false){if(!on)return;on=false;drop();ctx.bus.emit('broadcast:end',{finished})},
   update(real){if(!on)return;if(ctx.state!=='playing'&&ctx.state!=='outro'){drop();return}if(!live)sound();const D=own.duration;t=live?live.ac.currentTime-live.t0:t+real;

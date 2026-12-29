@@ -1,3 +1,4 @@
+import {broadcastSource} from '../audio/recordings.js';
 // Lamp Nine. Same city scene, player, equipment, traffic and collision world.
 // The service shaft connects a short covered passage to the old shelter.
 import * as T from 'three';
@@ -53,7 +54,7 @@ export function installShelter(g,finish){
  function talk(...lines){queue=lines;delay=0}
  function cast(){
   if(tape)return;
-  tape=broadcast(g,{src:new URL('../../assets/music/anthem.mp3',import.meta.url),desk:at(-19.2,57.3,1.1),
+  tape=broadcast(g,{src:broadcastSource,desk:at(-19.2,57.3,1.1),
    horns:[at(-14,18.4,2.2),at(-56,18.4,2.2),at(-67.2,48,2.2),at(-20,52.4,2.2)]});
   noise=commotion(g,tape,{radio:at(-15.4,59.6,1.2),above:at(30,-20,14),above2:at(-30,40,14),
    duty:at(-12.7,15,1),tunnel:at(-28,66,.3),corridor:at(-24,53.1,.2),door:at(-17.5,54.2,1.2)});
