@@ -191,3 +191,20 @@ test('Sightings lose the stealth bonus. An operational tank still guards an empt
  use('console');assert.equal(use('flag'),false);assert.match(a.target().label,/rear interlock/);
  g.city.tank.active=false;assert.equal(use('flag'),true);assert.equal(a.has('barracks'),true)
 });
+
+test('A second garrison eyewitness can restart a cut-off call from scratch, but cannot report for others',()=>{
+ for(const mode of ['clear','hidden','held','down','asleep','other','wire','jam','depot']){
+  const {a,g,start,use,radio}=trial(false,mode!=='depot');start();
+  const [first,second]=g.ai.enemies;
+  second.sees=mode==='hidden'?0:.4;second.held=mode==='held';second.asleep=mode==='asleep';
+  if(mode==='other')second.id='fort-radio-0';
+  if(mode==='down')second.alive=false;
+  g.bus.emit('ai:sighting',{enemyId:first.id});
+  g.bus.emit('ai:sighting',{enemyId:second.id});
+  a.update(3.3);first.alive=false;a.update(.25);
+  if(mode==='wire')use('alarm');
+  if(mode==='jam')g.city.resistance.jammed=()=>true;
+  a.update(3.3);assert.equal(radio.length,0,mode);
+  a.update(.25);assert.equal(radio.length,mode==='clear'?1:0,mode)
+ }
+});

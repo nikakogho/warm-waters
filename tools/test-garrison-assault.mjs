@@ -32,9 +32,10 @@ try{
   };
   p.teleport(f.at(0,15,.05),f.yaw);aim(f.at(0,0,1.45));wait(1.2);
   const roster=guards().map(e=>e.type),quiet=site.quiet,publicStreet=!c.forts.restricted('barracks',p.pos);
+  const tank={...c.tank.snapshot(),active:c.tank.active,visible:c.tank.root.visible};
   await shot('approach');
   const start=g.time;
-  for(const k of ['ai:sighting','shot','city:fortAlarm'])g.bus.on(k,q=>{
+  for(const k of ['ai:sighting','shot','city:fortAlarm','tank:fire'])g.bus.on(k,q=>{
    if(events.length<45)events.push([k,q.enemyId||q.by||q.id,+(g.time-start).toFixed(2)])
   });
   if(w.holstered)i.tap('holster');wait(.65);
@@ -42,10 +43,11 @@ try{
   i.set('fire',true);wait(.1);i.clear();i.set('forward',true);wait(1.3);
   i.clear();await shot('assault');
   for(let j=0;j<55&&p.alive;j++)wait(.1);
-  return {roster,quiet,publicStreet,events,alert:g.ai.alert,hp:p.health,alarm:site.alarmRaised,
+  return {roster,tank,quiet,publicStreet,events,alert:g.ai.alert,hp:p.health,alarm:site.alarmRaised,
    remaining:site.remaining,captured:site.captured,sabotaged:site.sabotaged,errors:g.errors}
  });
  console.log(JSON.stringify(r));
+ assert.ok(r.tank.active&&r.tank.visible&&r.tank.hp===300);
  assert.deepEqual(r.errors,[]);assert.equal(r.roster.length,8);
  assert.equal(r.roster.filter(t=>t==='heavy').length,2);assert.equal(r.quiet,true);assert.ok(r.publicStreet);
  assert.ok(r.events.some(([k,s])=>k==='shot'&&s==='player'));

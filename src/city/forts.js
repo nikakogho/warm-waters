@@ -225,13 +225,26 @@ export function installForts(g){
   const m=members.get(enemyId||id);if(!m)return;
   const f=data.get(m.spec.fort);f.site.quiet=false;
   if(f.site.muted||f.called||f.report||f.site.captured)return;
-  f.report=m;f.ring=3.5;
-  g.ui.toast(f.site.label+' · Guard calling for help','warn')
+  call(f,m,'Guard calling for help')
  });
+ function call(f,m,message){
+  f.report=m;f.ring=3.5;
+  g.ui.toast(f.site.label+' · '+message,'warn')
+ }
  function alarm(f,dt){
   if(!f.report)return;
   const e=ai.enemies.find(e=>e.id===f.report.spec.id);
-  if(!e?.alive||e.held||e.yielded){f.report=null;return}
+  if(!e?.alive||e.held||e.yielded){
+   f.report=null;
+   // Simultaneous sightings are edge-triggered. A second sentry who kept
+   // eyes on the player won't emit another sighting until contact breaks.
+   // Only the garrison has a backup operator. No inherited call progress.
+   if(f.site.id==='barracks'){
+    const next=ai.enemies.find(q=>q.alive&&!q.held&&!q.yielded&&!q.asleep&&q.sees>0&&members.get(q.id)?.spec.fort===f.site.id);
+    if(next)call(f,members.get(next.id),'Another sentry is calling for help')
+   }
+   return
+  }
   if((f.ring-=dt)>0)return;
   f.report=null;
   if(offline('radio')||g.city.resistance?.jammed?.(f.site.district)){
