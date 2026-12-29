@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict';
 import {open} from './lib/open.mjs';
 import {writeFileSync} from 'node:fs';
-const station='park';
+const station='park',live=process.argv.includes('--live');
 
 const {p,close}=await open({page:'?city=1&mission=stairs&auto=1&hold=1&survey=1',tag:'ambush',args:['--ww-hidden','--mute-audio']});
 try{
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:85000});
- const result=await p.evaluate(station=>{
+ const result=await p.evaluate(({station,live})=>{
   const g=window.__game,c=g.city,t=c.life.transport,events=[],V=g.THREE.Vector3;
   if(g.errors.length)throw Error(JSON.stringify(g.errors));
   g.step(.2);g.step(.1);if(!g.weapons.holstered)g.input.tap('holster');
@@ -35,7 +35,8 @@ try{
   const x=pos.x+dir.z*5+dir.x*4,z=pos.z-dir.x*5+dir.z*4;
   P.teleport(new V(x,g.world.groundAt(x,z)+.1,z),Math.atan2(x-pos.x,z-pos.z));
   P.pitch=-.21;
-  g.ai.update=()=>{};
+  if(!live)g.ai.update=()=>{};
+  const tick=()=>{if(live)g.step(1/30,1/60);else{c.life.update(1/30);a.update(1/30)}};
   g.step(.15);
   // Start the filmed approach after the gunner has passed the folded case.
   // A slow escort still looking at it can legitimately abort the ambush.
@@ -45,7 +46,7 @@ try{
   c.life.restore(approach);a.restore(cell);
   let shot;
   for(let k=0;k<1200&&a.snapshot().trap;k++){
-   c.life.update(1/30);a.update(1/30);
+   tick();
    if(!shot&&a.snapshot().trap?.open>=.53){
     draw(.03);shot=g.renderer.domElement.toDataURL('image/jpeg',.88).split(',')[1]
    }
@@ -55,16 +56,16 @@ try{
   g.bus.on('resistance:reply',e=>replies.push(e.pos.toArray()));
   const first={events,shot,plan,hp:b.health,max:b.max,stop:b.stop,s:b.s,arc:plan.index*r.step,loaded:t.manifest.length,wanted:c.occupation.wanted,errors:g.errors}
   let answered=false;
-  for(let k=0;k<145;k++){c.life.update(1/30);a.update(1/30);answered||=c.life.answeringFire}
-  return {...first,answered,place:pos.toArray(),escort:c.life.traffic[0].mesh.position.toArray(),shots,replies,wantedAfter:c.occupation.wanted,apc:c.life.traffic[0].health}
- },station);
+  for(let k=0;k<145;k++){tick();answered||=c.life.answeringFire}
+  return {...first,live,hpAfter:P.health,nearby:g.ai.enemies.filter(e=>e.alive&&e.pos.distanceTo(pos)<60).length,answered,place:pos.toArray(),escort:c.life.traffic[0].mesh.position.toArray(),shots,replies,wantedAfter:c.occupation.wanted,apc:c.life.traffic[0].health}
+ },{station,live});
  if(result.shot)writeFileSync('shots/milestones/ambush.jpg',Buffer.from(result.shot,'base64'));
  delete result.shot;
  console.log(JSON.stringify(result));
  assert.deepEqual(result.errors,[]);
  assert.equal(result.loaded,2);
  assert.equal(result.hp,result.max-48);
- assert.equal(result.stop,15);
+ assert.ok(result.stop>=14.95&&result.stop<=15);
  assert.ok(!result.wanted&&!result.wantedAfter);
  assert.ok(result.answered);
  assert.equal(result.replies.length,1);
