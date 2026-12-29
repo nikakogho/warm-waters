@@ -49,7 +49,7 @@ export function installRoadInspections(g){
   if(a.speed<1||pos.distanceToSquared(ev.pos)<9**2)return;
   departing=null;
   bus.emit('city:parcelRescued',{...ev,stage:'rescued',pos:pos.clone(),reason});
-  if(heard)g.ui.toast('Courier through · Radio batteries delivered','good');
+  if(heard||ev.seen)g.ui.toast('Courier through · Radio batteries delivered','good');
   c.requestSave?.()
  }
  function observe(dt){
@@ -93,7 +93,7 @@ export function installRoadInspections(g){
   if(!live.seen&&p.mode==='drive'&&!c.chapters?.running&&p.pos.distanceToSquared(pos)<58**2)
    live.seen=g.physics.lineOfSight(p.eye(),to);
   if(live.seen&&!hint&&!live.hinted){
-   g.ui.toast(p.mode==='drive'?'Papers check ahead · Pull over to listen on foot':'Papers check · Listen nearby or watch through binoculars');
+   g.ui.toast(p.mode==='drive'?'Papers check · Pull over to listen or honk [H] to draw attention':'Papers check · Listen nearby or watch through binoculars');
    live.hinted=true;hint=90
   }
   if(live.job){

@@ -3,10 +3,11 @@
 import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
+const horn=process.argv.includes('--horn');
 const {p,close}=await open({page:'?city=1&survey=1&mission=stairs&hold=1',tag:'papers',args:['--ww-hidden','--mute-audio']});
 try{
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:200000});
- const {image,...r}=await p.evaluate(async()=>{
+ const {image,...r}=await p.evaluate(async horn=>{
   const g=window.__game,c=g.city,P=g.player,I=g.input;
   if(g.errors.length)return {errors:g.errors};
   const {boulevardCircuit}=await import('/src/city/survey-life.js');
@@ -36,20 +37,37 @@ try{
   P.teleport(pose,Math.atan2(x-v.x,z-v.z));P.pitch=-.1;
   g.bus.on('city:roadInspection',e=>events.push([e.stage,e.post,e.car,e.observer]));
   g.bus.on('city:papersHeard',e=>heard.push(e.district));
+  const honks=[],feedback=[],toast=g.ui.toast;
+  if(horn){
+   const V=g.vehicles;
+   const pos=pose.clone().addScaledVector(new g.THREE.Vector3(q.dx,0,q.dz),-6);
+   pos.y=g.world.groundAt(pos.x,pos.z)+.08;
+   const bike=V.adopt({id:'witness',paint:'bike',pos,yaw:P.yaw});
+   if(!V.driver.enter(bike))throw Error('could not mount');
+   g.bus.on('vehicle:horn',e=>honks.push(e.id));
+   g.ui.toast=(t,...a)=>{feedback.push(t);return toast.call(g.ui,t,...a)}
+  }
   const saved=c.resistance.snapshot();saved.blocks.rustaveli.intel=1;saved.blocks.rustaveli.tools=0;
   c.resistance.restore(saved);
   const parcels=[],rocks=[];
   g.bus.on('city:parcelRescued',e=>parcels.push(e.reason));
   g.bus.on('impact',e=>{if(e.by==='rock')rocks.push(e.point)});
   const before=c.resistance.report('rustaveli').intel;
-  for(let j=0;j<110&&!heard.length;j++)g.step(.1,1/30);
+  for(let j=0;j<110&&!heard.length;j++){
+   g.step(.1,1/30);
+   if(horn&&c.roadInspections.active?.seen){
+    const examiner=g.ai.enemies.find(e=>e.id===c.roadInspections.active.observer);
+    if(examiner?.pos.distanceTo(car.mesh.position)<2.3&&back.speed<.3)break
+   }
+  }
   const after=c.resistance.report('rustaveli').intel;
   const active=c.roadInspections.active;
   const guards=g.ai.enemies.filter(e=>e.id.startsWith('post-parliament')).map(e=>[e.id,e.state,e.turnT]);
   const stop=car.speed,follow=back.speed,gap=back.mesh.position.distanceTo(car.mesh.position);
   draw(.03);const image=g.renderer.domElement.toDataURL('image/jpeg',.88).split(',')[1];
   const guard=g.ai.enemies.find(e=>e.id===active?.observer),at=guard?.pos.clone(),driver=car.mesh.position.clone();
-  if(guard){
+  if(horn){I.set('heal',true);g.step(.25,1/30);I.set('heal',false)}
+  else if(guard){
    // Land beyond the inspector, more than four metres from the courier.
    const aim=at.clone().addScaledVector(car.dir,5);
    aim.x-=3.6*car.dir.z;aim.z+=3.6*car.dir.x;
@@ -61,13 +79,16 @@ try{
   }
   g.step(12,1/30);
   const kits=c.resistance.report('rustaveli').tools;
-  return {image,at,driver,pose,rocks,parcels,kits,distance,guards,active,before,after,events,heard,stop,follow,gap,resume:car.speed,queue:back.speed,errors:g.errors}
- });
+  return {image,honks,feedback,at,driver,pose,rocks,parcels,kits,distance,guards,active,before,after,events,heard,stop,follow,gap,resume:car.speed,queue:back.speed,errors:g.errors}
+ },horn);
  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
  mkdirSync('shots/milestones',{recursive:true});
- writeFileSync('shots/milestones/papers.jpg',Buffer.from(image,'base64'));
- assert.equal(r.active?.post,'parliament');assert.deepEqual(r.heard,['rustaveli']);
- assert.ok(r.after>r.before,'guard schedules reach the local network');
+ writeFileSync(horn?'shots/milestones/papers-horn.jpg':'shots/milestones/papers.jpg',Buffer.from(image,'base64'));
+ assert.equal(r.active?.post,'parliament');assert.deepEqual(r.heard,horn?[]:['rustaveli']);
+ if(horn){
+  assert.deepEqual(r.honks,['witness']);assert.equal(r.after,r.before);
+  assert.ok(r.feedback.some(t=>t.includes('Courier through')))
+ }else assert.ok(r.after>r.before,'guard schedules reach the local network');
  assert.ok(r.at&&Math.hypot(r.at.x-r.driver.x,r.at.z-r.driver.z)<2.3,'examiner at the car window');
  assert.ok(r.gap>4.4&&r.gap<8&&r.stop<.1&&r.follow<.3);
  assert.ok(r.resume>4&&r.queue>3);assert.deepEqual(r.parcels,['distraction']);assert.equal(r.kits,1)
