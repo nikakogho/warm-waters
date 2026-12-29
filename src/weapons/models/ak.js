@@ -9,7 +9,7 @@ export function ak(M){const G=new THREE.Group(),b=new Part(),B=.052;
  // Rolled cover lip. A thin dark reveal separates it from the lower receiver.
  for(const side of [-1,1]){
   b.add(box(.0025,.0022,.206,.00025),'steel',0x26262a,{p:[side*.0165,.055,.010],wear:0});
-  b.add(box(.002,.0013,.206,.00038),'steel',0xa1a09a,{p:[side*.01655,.0566,.010],wear:0});
+  b.add(box(.002,.0013,.206,.00038),'steel',0x777a7d,{p:[side*.01655,.0566,.010],wear:0});
  }
  b.add(box(.012,.012,.012,.003),'steel',C.dark,{p:[0,.068,.119]});
  // Stamped cover ribs wrap around the crown, worn where the sling brushes.
