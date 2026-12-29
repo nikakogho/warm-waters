@@ -40,9 +40,45 @@ function canopy(data,pos,distances2,height){
  const p=[],c=[],ix=[];
  let seed=48372;
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
- for(let k=0;k<distances2.length&&ix.length<36000;k++){
+ // The observation deck and inclined railway look directly down into
+ // the old low-detail cones. Reserve the first part of the same budget
+ // for smaller groups of offset, rounded crowns beside the carriage.
+ const byRail=(x,z)=>{
+  const t=Math.max(0,Math.min(1,(-1615-x)/425));
+  return Math.hypot(x+1615+425*t,z+798-53*t);
+ };
+ const near=(x,z)=>Math.hypot(x+2040,z+745)<210||byRail(x,z)<100;
+ function crown(x,z,r,h){
+  const y=height(x,z),v=p.length/3,t=rand()*Math.PI,a=.65+rand()*.52;
+  p.push(x+r*(rand()-.5)*.5,y+h,z+r*(rand()-.5)*.5);
+  c.push(.113*a,.149*a,.057*a);
+  for(let i=0;i<5;i++){
+   const b=t+i*Math.PI*.4,s=r*(.75+rand()*.48),dx=s*Math.cos(b),dz=s*Math.sin(b);
+   const X=x+dx,Z=z+dz;
+   p.push(x+dx*.78,y+h*(.50+.28*rand()),z+dz*.78,X,height(X,Z)-.7,Z);
+   c.push(.068*a,.102*a,.029*a,.022*a,.04*a,.012*a);
+   const u=v+1+2*i,w=v+1+2*((i+1)%5);
+   ix.push(v,w,u,u,w,w+1,u,w+1,u+1);
+  }
+ }
+ // Interleave cells so reaching the cap never clears an entire south edge.
+ const n=distances2.length;
+ for(let pass=0;pass<7;pass++)for(let k=pass;k<n&&ix.length+135<=9000;k+=7){
+  const x=pos[k*3],z=pos[k*3+2];
+  if(x< -2250||x> -1515||z< -955||z> -535||!near(x,z))continue;
+  if(distances2[k]<75*75||byRail(x,z)<30||Math.hypot(x+2040,z+745)<70)continue;
+  if(![0,1,2,8,9].includes(data.getUint8(k*4+2))||rand()>.28)continue;
+  const t=rand()*2*Math.PI;
+  for(let j=0;j<3;j++){
+   const b=t+2.1*j;
+   crown(x+3*Math.sin(b),z+3*Math.cos(b),2.4+rand()*2,2.8+rand()*4);
+  }
+ }
+ seed=48372;
+ for(let pass=0;pass<7;pass++)for(let k=pass;k<n&&ix.length+18<=36000;k+=7){
   if(distances2[k]<75*75)continue;
   const kind=data.getUint8(k*4+2),x=pos[k*3],y=pos[k*3+1],z=pos[k*3+2];
+  if(near(x,z))continue;
   const park=kind===1||kind===2;
   if(!park&&(![0,8,9].includes(kind)||y<100))continue;
   if(edge(x,z)<.3||rand()>(park ? .58 : kind===8 ? .56 : .23))continue;
