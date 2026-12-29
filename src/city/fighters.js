@@ -37,9 +37,12 @@ function pitch(g,s,e){
 }
 export function installFighters(g){
  const {city:c,bus,ai,player}=g;
- if(!g.world.uptown?.survey||g.mission.id!=='stairs')return {};
+ // A campaign can start in the baths and reach free roam in this same world.
+ if(!g.world.uptown?.survey){
+  let archive;return {snapshot:()=>archive,restore:s=>{archive=s}}
+ }
  let contact,last,wait=12,serial=0;
- const roam=()=>g.story.roaming&&!c.chapters?.running&&!c.chapters?.inside&&!g.metro?.active;
+ const roam=()=>g.mission.id==='stairs'&&g.story.roaming&&!c.chapters?.running&&!c.chapters?.inside&&!g.metro?.active;
  const quiet=()=>!c.occupation?.wanted&&!c.life?.alerted&&ai.alert==='calm'&&
    !c.activities?.snapshot?.().active&&player.alive;
  function cease(f){
