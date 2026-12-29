@@ -37,6 +37,8 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
   const vel=k.body.vel.clone(),yaw=P.yaw;end();if(p)P._.move.teleport(p);else P._.move.teleport(k.body.pos.clone().setY(k.body.pos.y+1.2));P.yaw=yaw;P.vel.copy(vel).multiplyScalar(.5).setY(0);if(v>7)P.damage((v-7)*3.2,{type:'fall',from:P.pos.clone()});bus.emit('vehicle:leave',{id:k.id,speed:v});return true}
  function end(){const k=car;car=null;post=false;rounds(null);k.running=k.body.ridden=false;k.body.in.throttle=k.body.in.steer=0;k.body.in.hand=false;P.mode='walk';P.cam=null;P.crouched=false;P.height=1.78;P._.hands.arms.left.visible=P._.hands.arms.right.visible=true;P._.hands.reset();if(before!==ctx.weapons.current?.id)ctx.weapons.select(before);el.style.display='none'}
  const viewYaw=()=>{b.set(0,0,1).applyQuaternion(car.view.root.quaternion);return Math.atan2(b.x,b.z)};
+ // his weight on the seat springs: a dip after a kerb, never more than four centimetres
+ let bobY=0,bobV=0,lastY=0;function bob(k,dt){const vy=k.body.vel.y;if(dt>0){const d=Math.min(dt,.033);bobV-=cl(vy-lastY,-1.2,1.2)*.22;bobV+=(-150*bobY-15*bobV)*d;bobY=cl(bobY+bobV*d,-.04,.04)}lastY=vy}
  // follow the seat: look direction turns with the vehicle, most of its pitch and roll reaches the eyes
  function ride(dt){const k=car,R=k.view.root;if(k.body.U.y<-.2&&k.body.speed<3&&!k.body.flipT)k.body.wake();const y=viewYaw();P.yaw+=wrap(y-yaw0);yaw0=y;if(post)return man(dt,k,R,y);let rel=cl(wrap(P.yaw-y),-2.7,2.7);
   gun=input.pressed('fire')||input.down('fire')||input.down('aim')?1.6:gun-dt;const w=ctx.weapons,want=gun>0&&!P.blocked;if(want!==out){out=want;w.setHidden(!want)}if(!ONE.includes(w.current?.id)&&!w.throwing)w.select('pistol');if(w.reloading)gun=Math.max(gun,.3);
@@ -44,8 +46,8 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
   idle=input.dx||input.dy||out?0:idle+dt;if(idle>1.6&&k.body.fwd>4){rel*=Math.exp(-1.8*dt);P.pitch+=(-.06-P.pitch)*damp(1.2,dt)}if((settle-=dt)>0&&!out){const f=Math.exp(-5*dt);rel*=f;P.pitch+=(-.08-P.pitch)*(1-f)}P.yaw=y+rel;
   // lean: out over the door to shoot sideways, up over the hood to shoot forward
   const side=cl(rel/1.1,-1,1),t=out?damp(9,dt):damp(6,dt);seat.x+=((out?(side>0?-.34*side:-.24*side):-cl(k.body.steer*k.body.fwd*.012,-.07,.07))-seat.x)*t;seat.y+=((out?.10+.06*Math.abs(side):0)-seat.y)*t;seat.z+=((out?-.10*(1-Math.abs(side)):0)-seat.z)*t;
-  const bike=k.body.kit?.bike;if(bike){seat.x=cl(seat.x,-.09,.09);seat.z*=.5}
-  const eye=k.body.kit?.eye||CAR.eye;a.set(eye[0]+seat.x,eye[1]+seat.y,eye[2]+seat.z).applyQuaternion(R.quaternion).add(R.position);
+  const bike=k.body.kit?.bike;bob(k,dt);if(bike){seat.x=cl(seat.x,-.09,.09);seat.z*=.5}
+  const eye=k.body.kit?.eye||CAR.eye;a.set(eye[0]+seat.x,eye[1]+seat.y+bobY,eye[2]+seat.z).applyQuaternion(R.quaternion).add(R.position);
   q1.setFromAxisAngle(UP,-y);tilt.copy(R.quaternion).multiply(q1);q.copy(ID).slerp(tilt,bike?.55:.8);q1.setFromEuler(e.set(cl(P.pitch,-1.3,1.2),P.yaw,0));q.multiply(q1);e.setFromQuaternion(q);const c=P.cam||(P.cam={pos:V(),pitch:0,yaw:0,roll:0});c.pos.copy(a);c.pitch=e.x;c.yaw=e.y;c.roll=e.z;
   P.crouched=true;P.height=1.12;P.grounded=true;P.sprinting=P.sliding=false;P.speed=k.body.speed;P.vel.copy(k.body.vel);P.pos.set(a.x,a.y-1,a.z);P.surface='metal';P.inWater=false}
  // standing behind the gun: he looks where he likes, whatever the car does under him, and the gun follows his eyes within its mount

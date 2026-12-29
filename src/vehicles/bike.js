@@ -5,7 +5,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CAR,BIKE} from './tune.js';
 
 export const kit={label:'Motorcycle',bike:true,tall:false,roof:1.25,mass:BIKE.mass,yaw:BIKE.yaw,cover:BIKE.cover,armor:BIKE.armor,
- eye:[0,.93,.30],extents:[.34,1.06],axle:.70,track:.13,face:.19,wheelAt:[0,.42,-.42],dash:[0,.175,-.045],grip:[.345,.217,.146],
+ eye:[0,.93,.30],extents:[.34,1.06],axle:.70,track:.13,face:.19,springs:[.85,.8],wheelAt:[0,.42,-.42],dash:[0,.175,-.045],grip:[.345,.217,.146],
  hull:[...[-.78,-.39,0,.39,.78].map(z=>[0,-.06,z,.21]),[0,.24,-.42,.22],[0,.30,.05,.20],[0,.26,.45,.19]],
  drive:{...CAR.drive,...BIKE.drive},cabin:[-.7,-.6,-1.35,.7,1.7,1.35],box:[[-.17,-.34,-1.02,.17,.36,1.0]]};
 
