@@ -2,6 +2,7 @@
 import {open} from './lib/open.mjs';
 import fs from 'node:fs';
 import assert from 'node:assert/strict';
+import sharp from 'sharp';
 import {execFileSync} from 'node:child_process';
 const label=process.argv[2]||'after';
 assert.match(label,/^[a-z0-9-]{1,32}$/);
@@ -12,7 +13,10 @@ const switches=label==='control'?'&skyridge=0&skyblocks=0':label==='pilot'?'&sky
 const page='?city=1&survey=1&mission=baths&auto=1&hold=1'+switches;
 const {p,close}=await open({page,tag:'skyline',args:['--ww-hidden','--mute-audio']});
 try{
- await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:190000});
+ await Promise.race([
+  p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:90000}),
+  new Promise((_,reject)=>p.once('pageerror',reject))
+ ]);
  const result=await p.evaluate(()=>{
   const g=window.__game;if(g.errors.length)return {errors:g.errors};
   const R=g.renderer,P=g.player,cam=g.camera,T=g.THREE,u=g.world.uptown;
@@ -68,21 +72,40 @@ try{
   const median=(values,q=.5)=>values.sort((a,b)=>a-b)[Math.floor((values.length-1)*q)];
   const approach={frames:samples.length,p50:+median(samples).toFixed(2),p95:+median(samples,.95).toFixed(2),
    calls:median(calls),tris:median(triangles),maxDrift:+Math.max(...dist).toFixed(3),state:g.state};
-  return {errors:g.errors,stats,approach,size:[gl.drawingBufferWidth,gl.drawingBufferHeight],image:canvas.toDataURL('image/jpeg',.95).split(',')[1]}
+  const {count,tiles,bytes,triangles:faces,pilot,proxies}=u.skyblocks||{};
+  const blocks=u.skyblocks?{count,tiles,bytes,triangles:faces,pilot,proxies}:null;
+  return {errors:g.errors,stats,approach,blocks,ridge:!!u.ridge,size:[gl.drawingBufferWidth,gl.drawingBufferHeight],image:canvas.toDataURL('image/jpeg',.95).split(',')[1]}
  });
  assert.deepEqual(result.errors,[]);assert.deepEqual(result.size,[1600,900]);
  const {image,...data}=result;
  fs.mkdirSync(dir,{recursive:true});
  fs.writeFileSync(file+'.jpg',Buffer.from(image,'base64'));
  fs.writeFileSync(file+'.json',JSON.stringify({build,...data},null,2));
- console.log({build,switches,approach:data.approach});
+ console.log({build,switches,blocks:data.blocks,ridge:data.ridge,approach:data.approach});
+ if(label==='control'){assert.equal(data.blocks,null);assert.equal(data.ridge,false)}
+ if(label==='pilot'||label==='after'){
+  assert.equal(data.ridge,true,'Missing relief');
+  assert.ok(data.blocks?.count>0,'Missing skyline geometry');
+  assert.equal(data.blocks.pilot,label==='pilot')
+ }
  assert.equal(data.approach.state,'playing');
  assert.ok(data.approach.maxDrift<1,'Route has unexpectedly left the road');
  console.table(data.stats.map(({name,calls,tris,ms})=>({name,calls,tris,ms})));
  if(label!=='before'&&fs.existsSync(dir+'/skyline-before.json')){
   const baseline=JSON.parse(fs.readFileSync(dir+'/skyline-before.json'));
+  const pair=[];
+  const before=dir+'/skyline-before.jpg';
+  const preview=async(src,i)=>sharp(src).extract({left:i%2*1600,top:Math.floor(i/2)*900,width:1600,height:900})
+   .resize(800,450).png().toBuffer();
   for(const [i,s] of data.stats.entries()){
-   for(const k of ['name','pos','aim','fov'])assert.deepEqual(s[k],baseline.stats[i][k])
+   for(const k of ['name','pos','aim','fov'])assert.deepEqual(s[k],baseline.stats[i][k]);
+   if(['pilot','after'].includes(label)){
+    for(const [col,src] of [before,file+'.jpg'].entries()){
+     pair.push({input:await preview(src,i),left:col*800,top:i*450})
+    }
+   }
   }
+  if(pair.length)await sharp({create:{width:1600,height:2700,channels:3,background:'#000'}})
+   .composite(pair).jpeg({quality:93}).toFile(file+'-pairs.jpg')
  }
 }finally{await close()}
