@@ -1,5 +1,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {dispatchCover} from './dispatch-cover.js';
+import {yawTo,wrap} from '../ai/types.js';
 import {text} from '../story/rustaveli.js';
 import {along} from './survey-sites.js';
 import {portals,pointAt} from '../metro/entrances.js';
@@ -17,7 +19,7 @@ export function fieldSites(u){
    return {id:'dispatch-'+i+'-'+j,type,pos:q,yaw:Math.atan2(-d.x,-d.z),
     patrol:j===0?[at(m-17,10.8*s),at(m+16,10.8*s)]:[]}
   });
-  return {label,pos,yaw:Math.atan2(dir.x,dir.z),guards}
+  return {label,pos,cover:i?at(m-25,10.8*s):null,yaw:Math.atan2(dir.x,dir.z),guards}
  });
  const [x,z]=pointAt(portals[1],3);
  return [...rows,{label:'Escape to Rustaveli Metro',pos:new T.Vector3(x,u.ground(x,z),z),guards:[]}]
@@ -51,6 +53,7 @@ export function installAvenue(g,finish){
  const sites=fieldSites(g.world.uptown),p=g.player;
  let running=false,bits=0,roster={},clock=0,alerted=false,warned=false;
  const active=i=>running&&(i<2?!(bits&(1<<i)):i===2?bits===3:bits===7);
+ const support=dispatchCover(g,sites,active);
  const models=[];
  const next=()=>sites.findIndex((_,i)=>active(i));
  const point=i=>({label:sites[i].label,x:sites[i].pos.x,z:sites[i].pos.z});
@@ -60,21 +63,26 @@ export function installAvenue(g,finish){
   const c=g.city;
   if(i===3){
    if(c.occupation.wanted||g.ai.alert!=='calm'||c.life.alerted){g.ui.toast('Break contact before leaving the list','warn');return}
-   running=false;hide();finish();c.requestSave();return
+   support.reset();running=false;hide();finish();c.requestSave();return
   }
   bits|=1<<i;if(models[i])models[i].visible=false;
   if(c.pin?.label===sites[i].label){c.pin=null;c.footpath=null}
   p.makeNoise(i===2?19:6,'metal');
   for(const e of g.ai.enemies){
    if(!e.alive||!e.streetPost||e.yielded||e.pos.distanceToSquared(p.pos)>22**2)continue;
-   if(!g.physics.lineOfSight(e.eye,p.eye()))continue;
-   g.ai.challengePost(e.id,p.pos);g.bus.emit('ai:sighting',{id:e.id,target:p.pos.toArray()});break
+   // Hearing the latch can turn a sentry around. It doesn't mean he saw
+   // who opened it. Use the same outer viewing arcs as ordinary perception.
+   if(e.asleep||e.held)continue;
+   const yaw=Math.abs(wrap(yawTo(e.pos,p.pos)-e.yaw));
+   if(yaw>=(e.state==='combat'||e.state==='search'?1.6:1.25)||!g.physics.lineOfSight(e.eye,p.eye()))continue;
+   g.ai.challengePost(e.id,p.pos);g.bus.emit('ai:sighting',{enemyId:e.id,target:p.pos.toArray()});break
   }
   c.requestSave();
   if(i<2)g.ui.note(text.notes[i]);
   else g.ui.subtitle('Tako','Back to the Metro. Lose them before you hand over the names.',5)
  }
  g.bus.on('reset',()=>{
+  support.reset();
   for(const [i,s] of sites.entries())p.addInteractable({id:'avenue-'+i,kind:'dispatch',once:false,pos:s.pos,
    text:i===3?'Hand over the list':s.label,radius:i===3?3:2.35,hold:i===2?2.2:1.1,
    enabled:()=>active(i)&&p.grounded&&p.mode==='walk'&&!p.handsBusy,onUse:()=>collect(i)})
@@ -112,8 +120,9 @@ export function installAvenue(g,finish){
    for(const e of g.ai.enemies)if(e.dispatchGuard)roster[e.id]=e.yielded?-1:e.alive?e.health:0;
    return {running,bits,roster:{...roster}}
   },
-  restore(s){running=!!s?.running;bits=[0,1,2,3,7].includes(s?.bits)?s.bits:0;roster={...s?.roster};clock=0;hide()},
+  restore(s){support.reset();running=!!s?.running;bits=[0,1,2,3,7].includes(s?.bits)?s.bits:0;roster={...s?.roster};clock=0;hide()},
   update(dt){
+   support.update(dt);
    if((clock-=dt)>0)return;
    clock=.4;
    if(!running&&!alerted)return;

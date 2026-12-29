@@ -33,3 +33,22 @@ test('Last Dispatch keeps missing guards missing after save, including surrender
  assert.equal(b.g.ai.enemies.length,7);
  assert.equal(b.a.health('dispatch-0-0'),0);assert.equal(b.a.health('dispatch-0-1'),-1)
 });
+
+test('the latch is audible behind a sentry, but only a real witness reports the thief',()=>{
+ for(const [yaw,wall,state,expected] of [[0,false,'post',1],[Math.PI,false,'post',0],
+  [1.43,false,'post',0],[1.43,false,'search',1],[0,true,'post',0],[0,false,'asleep',0]]){
+  const {g,a,actions}=setup(),seen=[],noise=[],challenges=[];
+  g.physics={lineOfSight:()=>!wall};
+  g.player.eye=()=>g.player.pos.clone().setY(1.65);
+  g.player.makeNoise=(...args)=>noise.push(args);
+  g.ai.challengePost=id=>challenges.push(id);
+  g.bus.on('ai:sighting',e=>seen.push(e.enemyId));
+  a.start();const pos=a.sites[1].pos.clone();
+  g.player.pos.copy(pos);pos.z+=12;
+  const e={id:'dispatch-1-0',streetPost:true,alive:true,state,yaw,asleep:state==='asleep',pos,eye:pos.clone().setY(1.6)};
+  g.ai.enemies.push(e);
+  actions[1].onUse();actions[1].onUse();
+  assert.deepEqual(noise,[[6,'metal']]);
+  assert.deepEqual(seen,expected?[e.id]:[]);assert.deepEqual(challenges,seen)
+ }
+});
