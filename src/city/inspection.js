@@ -11,7 +11,7 @@ const approaches=[
  ['park',-300,-517],
  ['hill',-405,-309]
 ].map(([post,x,z])=>({post,x,z,dx:0,dz:1}));
-export function installInspection(g,submit,papers){
+export function installInspection(g,submit,papers,decision){
  const {player:p,bus,ai,physics}=g;
  const from=new Vector3(),to=new Vector3();
  const passes=new Map();
@@ -20,7 +20,7 @@ export function installInspection(g,submit,papers){
  const emit=(stage,check)=>bus.emit('city:inspection',{stage,observer:check.e.id,car:check.car.id,post:check.post});
  function finish(stage){
   const check=stop;stop=null;text='';
-  if(check)emit(stage,check)
+  if(check){decision?.(stage,check);emit(stage,check)}
  }
  function visible(e,pos){
   from.copy(e.pos);from.y+=1.6;

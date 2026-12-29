@@ -2,6 +2,7 @@
 // crossing, while a cooling search stays centred on the last reported position.
 import {Vector3} from 'three';
 import {installPapers} from './papers.js';
+import {installPlateWatch} from './plate-watch.js';
 import {installInspection} from './inspection.js';
 const bands=['Quiet','Notice','Search','Pursuit','Manhunt','Lockdown'];
 const districts=['baths','stairs','liberty','rustaveli','vera','mast'];
@@ -56,7 +57,8 @@ export function installOccupation(g){
    tracked=g.vehicles.mine.id;plateTime=120
   }
  }
- const papers=installPapers(g),inspection=installInspection(g,file,papers);
+ const papers=installPapers(g),plateWatch=installPlateWatch(g);
+ const inspection=installInspection(g,file,papers,plateWatch.decision);
  let inspectionText='';
  bus.on('state',({state})=>{if(state!=='playing')show(0)});
  bus.on('ai:sighting',({target,enemyId})=>{
@@ -169,6 +171,7 @@ export function installOccupation(g){
   time+=dt;
   if(tracked&&(plateTime-=dt)<=0)tracked='';
   if((check-=dt)<=0){check=.25;watch()}
+  plateWatch.update(dt,tracked);
   const order=inspection.update(dt,tracked,points>0);
   if(order||inspectionText){
    inspectionText=order;
@@ -219,8 +222,8 @@ export function installOccupation(g){
   if(challenged&&time-reported>6&&time-since<2){show(0,'[0] Holster now');return}
   show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):pursuit?'Spotted · Break sight':time-seen<3?'Spotted':'Reported')
  }
- return {update,inspection,papers,get heat(){return level()},get wanted(){return points>0},
-  snapshot:()=>({manifest:papers.snapshot(),passes:inspection.snapshot(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
+ return {update,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
+  snapshot:()=>({plateWatch:plateWatch.snapshot(),manifest:papers.snapshot(),passes:inspection.snapshot(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
   restore(s){
    papers.restore(s?.manifest);inspection.restore(s?.passes);inspectionText='';unloading=null;
    // Campaign checkpoints are only issued when a search has ended.
@@ -228,6 +231,7 @@ export function installOccupation(g){
    for(const k of districts)pressure[k]=clamp(Number(s?.pressure?.[k])||0,0,3);
    tracked=typeof s?.tracked==='string'?s.tracked:'';
    plateTime=clamp(Number(s?.plateTime)||0,0,120);cameraOff=survey||!!s?.cameraOff;
+   plateWatch.restore(s?.plateWatch,tracked,plateTime);
    dispatch=clamp(Math.floor(Number(s?.dispatch)||0),0,3);show(0)
   }}
 }
