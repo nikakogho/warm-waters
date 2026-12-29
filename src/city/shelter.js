@@ -39,7 +39,8 @@ export function installShelter(g,finish){
  let running=false,complete=false,bits=0,read=0,off=false,health={},check=0,loaded=false;
  let queue=[],delay=0,tape=null,announcing=false,line=0,tail=0,light=null,gia,vet,nine,noise,hum,air;
  const save=()=>g.city.requestSave?.();
- const objective=()=>bits===7&&off?['Restore power · battery room',SWITCH]:path[bits===0?0:bits===1?1:bits===3?2:bits===7?3:4];
+ const picks=()=>running&&bits===3&&g.city.deadLetter?.picks;
+ const objective=()=>picks()?['Pick the broadcast desk or take Vetrov’s key',DESK]:bits===7&&off?['Restore power · battery room',SWITCH]:path[bits===0?0:bits===1?1:bits===3?2:bits===7?3:4];
  const target=()=>{
   if(!running)return complete&&inside()?{x:ENTRY.x,z:ENTRY.z,label:'Return to Vera Park'}:null;
   if(!inside())return {x:gate.x,z:gate.z,label:'Return to Vera shelter'};
@@ -135,6 +136,12 @@ export function installShelter(g,finish){
    if(g.ai.alert==='combat'){g.ui.toast('Break contact first','warn');return}
    talk('gia1','gia2','gia3','gia4','gia5','gia6');bits=3;save()
   });
+  // The borrowed tools open only the desk. Gia, power and the tape stay mandatory.
+  add('pick',DESK,'Pick the desk lock with Nino’s tools',()=>picks()&&g.ai.alert==='calm',()=>{
+   if(!picks()||g.ai.alert!=='calm')return;
+   bits=7;g.audio.play('lock_snap');save();
+   g.ui.toast(off?'Desk unlocked · Restore power in the battery room':'Desk unlocked · Play the tape')
+  },3.5,1.85);
   add('key',VET,'Take the key · Vetrov has surrendered',()=>running&&bits===3,()=>{
    talk('vetrov');bits=7;save();g.audio.play('ui_page')
   });
@@ -154,7 +161,11 @@ export function installShelter(g,finish){
  g.bus.on('enemy:killed',({enemy})=>{if(enemy?.shelterGuard){health[enemy.id]=0;save()}});
  return {
   get hasPlan(){return !!bits},get inside(){return inside()},get running(){return running},target,
-  locations(){const t=target();return t?[t]:[]},
+  locations(){
+   const t=target();
+   if(picks()&&inside())return [t,{x:VET.x,z:VET.z,label:path[2][0]}];
+   return t?[t]:[]
+  },
   start(){
    if(inside())return;
    const was=running;running=!complete;

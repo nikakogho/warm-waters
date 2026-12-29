@@ -51,6 +51,7 @@ export function installDeadLetter(g,build=deadLetterProps){
   const award=c.progression.award(receipt,{district,xp,rep:reported?1:2,influence:reported?3:6,cash:reported||tools?0:45});
   if(award&&tools)c.resistance.supply(district);
   g.ui.toast('Dead Letter · '+xp+' XP'+(reported?'':tools?' · Rustaveli crew +1 tool':' · Stores full, ₾'+money+' instead'),'good');
+  if(!reported&&!c.progression.claimed('mission:vera'))g.ui.toast('Nino’s picks · Open the broadcast desk in Vera without the key','good');
   g.ui.subtitle('Nino',reported?'I hear them. Leave the kit. I’ll take the back stairs.':
     tools?'Tell the crew the spare picks are under the mat. I’ll lock up.':'I can still get the kit out. Here, take this.',5);
   save()
@@ -87,6 +88,7 @@ export function installDeadLetter(g,build=deadLetterProps){
   if(phase==='open')reported=false
  }
  return {update,target,restore,get active(){return carrying()},get phase(){return phase},
+  get picks(){return phase==='saved'&&!reported},
   snapshot:()=>({phase,left,reported}),
   get locations(){
    if(carrying())return [{...target(),status:'Dead Letter',summary:'Lose any pursuit and knock on the marked door before the search.'}];

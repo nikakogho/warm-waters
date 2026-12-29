@@ -58,3 +58,13 @@ test('Other commitments suppress the offer; full tool stores pay cash',()=>{
  const before=city.progression.cash;inputs.slip.onUse();inputs.door.onUse();
  assert.equal(city.progression.cash-before,45);assert.equal(count(),0)
 });
+
+test('Nino keeps a set of picks for Tako only when her tools made it out unseen',()=>{
+ for(const witness of [false,true]){
+  const {job,city,inputs}=fixture({witness,full:true});
+  assert.equal(job.picks,false);
+  inputs.slip.onUse();city.occupation.wanted=false;inputs.door.onUse();
+  assert.equal(job.picks,!witness);
+  job.restore(job.snapshot());assert.equal(job.picks,!witness)
+ }
+});

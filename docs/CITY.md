@@ -205,3 +205,9 @@ In Full-scale after The Stairs, deliver the battery case or save a courier's par
 Look for **C** on Rustaveli. Pull up next to Natia with a free passenger seat and sound **H**. Waiting at the inspection gets her through but puts her name on file. For a clean run, pin Griboedov South before the first turn, take Besiki and keep your plate off the radio. An unlisted Natia gives you the desk reference early. Otherwise take the carbon first in Last Dispatch. Across from dispatch, hold **E** on the blue telephone while the watch is calm. One guard goes to countersign. He comes back, and the call only works once.
 
 **Pause > Recent messages** keeps the last 20 dialogue lines and notifications in this session, newest first. Reloading or starting over clears them. Papers found stays separate.
+
+### Dead Letter and Vera
+
+On the Full-scale map after The Stairs, find **D** at the Parliament post. Hold **E** to steal the order. Take cover first. Nino has 95 seconds and a sighting costs 35 seconds once. Break contact before knocking. A late warning leaves the workshop sealed.
+
+A clean rescue earns 205 XP and a tool for the Rustaveli crew, or 45 lari if their stores are full. Nino also lends you her picks. After talking to Gia in the city version of Lamp Nine, stay calm and hold **E** at the broadcast desk for 3.5 seconds to open it without Vetrov's key. The tape still needs power. A witnessed but successful warning earns 105 XP and leaves the original key route available.
