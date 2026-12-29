@@ -49,6 +49,7 @@ export function createMarket(g){
      else if(k.body.wheels?.some(w=>w.air<1))defects.push('low air');
      if(k.engine<1)defects.push(Math.round(k.engine*100)+'% engine');
      if(k.view?.windows?.panes.some(p=>p.broken))defects.push('glass');
+     if(k.blind)defects.push(k.blind===3?'headlights':'headlight');
      if(k.spare===0)defects.push('no spare');
      line(k.id,'Repair · '+k.id.replaceAll('-',' '),Math.round(100*k.health/HULL.health)+'% hull · '+(defects.join(' · ')||'restore to full'),cost,()=>{
       g.vehicles.overhaul(k);k.health=HULL.health;k.fire=0;k.burning=false;k.view.burn(false);

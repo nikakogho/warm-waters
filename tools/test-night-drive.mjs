@@ -54,7 +54,7 @@ try{
  if(image){fs.mkdirSync('shots/night',{recursive:true});fs.writeFileSync('shots/night/sheet.jpg',Buffer.from(image,'base64'))}
  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
  assert.equal(r.day[0].lit,0);assert.equal(r.day[1],0);assert.ok(r.auto[0].lit>.9&&r.auto[1]>100);
- assert.deepEqual(r.dark,[{mode:'blackout',lit:0,brake:0,back:0},0,false]);assert.equal(r.darkBrake,0);assert.equal(r.brake,1);assert.deepEqual(r.parked,[0,false]);
+ assert.deepEqual(r.dark,[{mode:'blackout',lit:0,head:0,brake:0,back:0},0,false]);assert.equal(r.darkBrake,0);assert.equal(r.brake,1);assert.deepEqual(r.parked,[0,false]);
  assert.equal(r.head,1);assert.deepEqual(r.column,[1,1]);assert.ok(r.ticks>=180&&r.cost<.3);const all=Object.values(r.turns);assert.ok(all.some(q=>q[0])&&all.some(q=>q[1]),'somebody turned both ways');assert.ok(all.every(q=>q[0]+q[1]<90),'nobody indicates half the time');
  assert.deepEqual(r.off,[true,false,0]);assert.ok(r.held<.3&&r.roll[1]>1.5&&r.roll[3]<9&&r.stopped<.4);assert.deepEqual(r.on,[false,true]);assert.ok(r.pull>2&&r.pull2>2);assert.deepEqual(r.left,[false,false]);assert.deepEqual(r.again,[true,true]);assert.deepEqual(r.wreck,[true,false,false]);
 }finally{await close()}

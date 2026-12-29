@@ -1,4 +1,5 @@
 import {clearSight} from './street-sight.js';
+import {unlit} from '../vehicles/headlights.js';
 // At the staffed approaches, a marked van or recognised plate needs papers.
 // Public traffic and pedestrians do not attract this kind of inspection.
 import {postDistrict} from './territories.js';
@@ -126,7 +127,7 @@ export function installInspection(g,submit,papers,decision){
    if(!e||!visible(e,pos))continue;
    // A slow unlit vehicle in a switched-off pool can pass before a
    // challenge. Going dark after the order never voids a live stop.
-   if(car.dark&&g.city.weather?.daylight<.16&&g.city.grid?.outAt?.(post)&&
+   if(unlit(car)&&g.city.weather?.daylight<.16&&g.city.grid?.outAt?.(post)&&
       g.city.grid.darkAt(pos)&&Math.abs(car.body.speed)<=4)continue;
    // A short grace period starts before the stop line. Give the driver
    // no retroactive penalty for appearing next to the guard on load.

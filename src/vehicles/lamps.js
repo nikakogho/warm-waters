@@ -7,6 +7,7 @@
 // reversing lamp (where the spec has no clear lens of its own), and what both throw on the road.
 import * as T from 'three';
 import {CAR} from './tune.js';
+import {sideOf,working,dress} from './headlights.js';
 
 export const ROLE=['head','rear','left','right','pool','brake','back','redroad','whiteroad'];
 const TINT={head:[5.2,4.7,3.6],rear:[2.3,.020,.012],left:[4.2,1.65,.10],right:[4.2,1.65,.10],pool:[.034,.030,.021],
@@ -37,12 +38,12 @@ function shape(own,road){
  let s=shapes.get(own);if(s)return s;
  const p=[],index=[],who=[];
  for(const l of [...own,...behind(own,road)]){
-  const o=p.length/3,flat=l.role==='pool'||l.flat,r=ROLE.indexOf(l.role);
+  const o=p.length/3,flat=l.role==='pool'||l.flat,side=l.role==='head'?sideOf(l):0,r=ROLE.indexOf(l.role);
   const at=(u,v,out)=>flat?p.push(l.x+u*l.w,l.y,l.z+v*l.h*l.dir):p.push(l.x+u*l.w,l.y+v*l.h,l.z+out*l.dir);
-  at(0,0,0);who.push([r,1]);
+  at(0,0,0);who.push([r,1,side]);
   for(const [size,power,out] of flat?[[.4,.55,0],[1,0,0]]:[[1,.8,0],[l.halo||2.6,0,l.halo?.007:.004]])for(let i=0;i<N;i++){
    const a=i/N*Math.PI*2,c=Math.cos(a),q=Math.sin(a),k=size===1&&!flat?1/Math.max(Math.abs(c),Math.abs(q))**.7:1;
-   at(c*k*size,q*k*size,out);who.push([r,power])
+   at(c*k*size,q*k*size,out);who.push([r,power,side])
   }
   // seen from the front only; a pool from above
   const front=flat?l.dir<0:l.dir>0,tri=(a,b,c)=>front?index.push(a,b,c):index.push(a,c,b);
@@ -56,14 +57,16 @@ export function createLamps(spec,road=0){
  g.setAttribute('position',s.position);g.setAttribute('color',c);g.setIndex(s.index);g.boundingSphere=s.sphere;
  material??=new T.MeshBasicMaterial({vertexColors:true,transparent:true,blending:T.AdditiveBlending,depthWrite:false,fog:false,polygonOffset:true,polygonOffsetFactor:-2,polygonOffsetUnits:-2});
  const mesh=new T.Mesh(g,material);mesh.name='Lamps';mesh.visible=false;mesh.renderOrder=3;mesh.raycast=()=>{};
- let was='';const level=ROLE.map(()=>0);
- return {mesh,level,set({head=0,rear=0,left=0,right=0,back=0}={}){
+ let was='',mark=null,dead=0;const level=ROLE.map(()=>0);
+ return {mesh,level,set({head=0,rear=0,left=0,right=0,back=0,blind=0}={}){
+  // blind: headlights shot out, see headlights.js. head stays the level of the switch, the rest follows it
+  if(blind!==dead){dead=blind;mark=dress(mesh.parent||mesh,spec,blind,mark)}
   const brake=(rear-TAIL)/(1-TAIL);
   // on the road only after dark, when the car's own lamps are on
-  [head,rear,left,right,head,brake,back,brake*head,back*head].forEach((v,i)=>{level[i]=Math.round(Math.min(1,Math.max(0,v))*32)/32});
-  const key=level.join();if(key===was)return;was=key;
+  [head,rear,left,right,head*working(blind),brake,back,brake*head,back*head].forEach((v,i)=>{level[i]=Math.round(Math.min(1,Math.max(0,v))*32)/32});
+  const key=level.join()+blind;if(key===was)return;was=key;
   mesh.visible=level.some(v=>v>0);if(!mesh.visible)return;
-  s.who.forEach(([r,k],i)=>{const t=TINT[ROLE[r]],v=level[r]*k;c.setXYZ(i,t[0]*v,t[1]*v,t[2]*v)});c.needsUpdate=true
+  s.who.forEach(([r,k,side],i)=>{const t=TINT[ROLE[r]],v=side&&(side&blind)===side?0:level[r]*k;c.setXYZ(i,t[0]*v,t[1]*v,t[2]*v)});c.needsUpdate=true
  }}
 }
 

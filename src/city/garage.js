@@ -1,6 +1,7 @@
 import {saveEngine,restoreEngine} from '../vehicles/engine.js';
 import {saveWindows,restoreWindows} from '../vehicles/windows.js';
 import {saveTyres,restoreTyres} from '../vehicles/tyres.js';
+import {saveHeads,readHeads} from '../vehicles/headlights.js';
 import {lowBeam} from '../vehicles/coachwork.js';
 import {Quaternion,Vector3} from 'three';
 import {create,HULL} from '../vehicles/index.js';
@@ -22,7 +23,7 @@ export const PARKING=[
 export function saveCars(cars,layout){
  return cars.map(k=>({id:k.id,layout,at:k.body.pos.toArray(),rot:k.body.q.toArray(),
   health:k.health,fire:k.fire||0,by:k.by,tyres:saveTyres(k)||undefined,
-  motor:saveEngine(k)||undefined,glass:saveWindows(k)||undefined}))
+  motor:saveEngine(k)||undefined,glass:saveWindows(k)||undefined,lamps:saveHeads(k)}))
 }
 function valid(a,n){return Array.isArray(a)&&a.length===n&&a.every(Number.isFinite)}
 function bypassOverlap(survey,v,body){
@@ -55,7 +56,7 @@ export function restoreCars(cars,saved,bounds,survey){
   k.burning=!k.wreck&&k.health<HULL.health*HULL.fire;
   k.fire=k.wreck&&Number.isFinite(v.fire)?Math.min(9,v.fire):0;
   if(b.wheels)restoreTyres(k,v.tyres);
-  restoreEngine(k,v.motor);restoreWindows(k,v.glass);
+  restoreEngine(k,v.motor);restoreWindows(k,v.glass);k.blind=readHeads(v.lamps);
   k.view.sync(b,1)
  }
 }
