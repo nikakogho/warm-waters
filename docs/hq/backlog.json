@@ -110,5 +110,9 @@
   "VEH-027": {
     "owner": "claude",
     "title": "Native seated van and light truck views, passenger clipping and mirrors"
+  },
+  "VEH-028": {
+    "owner": "claude",
+    "title": "Readable vehicle braking and reversing at night and during pursuits"
   }
 }
