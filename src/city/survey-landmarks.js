@@ -3,7 +3,7 @@ import {buildStations} from '../metro/entrances.js';
 // facade anchors, not the centroids used to label the geographic atlas.
 import {roadHeight} from './ribbon.js';
 import {liberty} from './boulevard.js';
-import {cityHall,operaFront} from './streetscape.js';
+import {cityHall,hallCourses,operaFront} from './streetscape.js';
 import {L} from '../world/textures.js';
 import {archBay} from '../world/arch.js';
 
@@ -44,7 +44,7 @@ function lamp(B,x,z){
 
 // On approach, the player sees the long sides before the entrance.
 // Flat lit glazing costs one quad per bay. Keep the sills in streamed cells.
-function sideBays(B,w,h,d,striped){
+function sideBays(B,w,h,d,striped,hall){
  const bays=Math.max(3,Math.round(d/4)),n=Math.max(2,Math.round(h/4));
  for(const side of [-1,1])B.at(side*w/2,0,-d/2,side*Math.PI/2,()=>{
   for(let i=0;i<n;i++){
@@ -52,6 +52,14 @@ function sideBays(B,w,h,d,striped){
    B.box(0,y-h/n/2,.04,d,.18,.18,L.ashlar,striped?0x9b4434:cream);
    for(let j=0;j<bays;j++){
     const x=(j+.5)*d/bays-d/2;
+    if(hall){
+     const r=d/bays*.5;
+     for(const dir of [-1,1]){
+      hallCourses(B,x+dir*(r+.84)*.5,i*h/n,.032,r-.84,2.82);
+      B.box(x+.81*dir,y-1,.08,.12,2.06,.18,L.ashlar,cream,{skip:'bk'})
+     }
+     B.box(x,y+1,.084,1.91,.146,.26,L.ashlar,cream,{skip:'k'})
+    }
     B.quad([x-.74,y-1,.04],[x+.74,y-1,.04],[x+.74,y+1,.04],[x-.74,y+1,.04],L.window,0x788087,{uv:[0,0,1,0,1,1,0,1]});
     B.with(1,()=>B.box(x,y-1.17,.09,1.83,.17,.32,L.ashlar,cream))
    }
@@ -68,6 +76,7 @@ function backBays(B,w,h,d){
    const x=(j+.5)*pitch-w/2;
    archBay(B,(u,v,a)=>[u,v,a+.24],x-pitch/2,x+pitch/2,y,y+tall,{w:1.24,b:y+.62,spring:y+tall-1.18,k:1.08,d:.2,n:4,
     lay:L.plaster,col:rose,back:L.window,backCol:0x647488,trim:L.ashlar,trimCol:cream,tw:.14});
+   for(const dir of [-1,1])hallCourses(B,x+dir*1.14,y,.251,.72,2.77);
    B.with(1,()=>B.box(x,y+.48,.3,1.6,.14,.26,L.ashlar,cream))
   }
   for(const y of [0,3.2,h-.3])B.box(0,y,.27,w+.3,.24,.36,L.ashlar,cream);
@@ -176,7 +185,7 @@ export function buildLandmarks(G,B,C,mats,scene,data,uptown){
     B.cyl(x,y+h,z,.14,.28,8,L.metal,0xe7b34d,{r1:.02});
     uptown.standards.push({district,x:a+cs*x+sn*z,y:base+y+h-scale,z:b-sn*x+cs*z,yaw:angle+.22,scale})
    }
-   if(h)sideBays(B,w,h,d,id==='opera');
+   if(h)sideBays(B,w,h,d,id==='opera',id==='cityHall');
    if(id==='parliament')parliament(B);
    if(id==='station')station(B);
    if(id==='park')park(B);
@@ -185,7 +194,10 @@ export function buildLandmarks(G,B,C,mats,scene,data,uptown){
     B.box(0,0,-d/2,w,h,d,L.plaster,rose,{top:L.tin,topColor:roof});
     for(const side of [-1,1]){
      B.at(side*17.25,0,0,0,()=>{
-      for(const level of [0,3.3])arcade(B,3,2.5,3.28,level,rose,.34);
+      for(const level of [0,3.3]){
+       arcade(B,3,2.5,3.28,level,rose,.34);
+       for(const m of [-1.25,1.25])hallCourses(B,m,level,.394,.46,2.6)
+      }
       for(const y of [0,3.22,6.5])B.box(0,y,.29,7.5,.21,.73,L.ashlar,cream);
       B.box(side*3.6,0,.36,.38,7.24,.42,L.ashlar,cream)
      })
