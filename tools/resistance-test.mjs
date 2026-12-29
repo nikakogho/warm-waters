@@ -9,7 +9,7 @@ function setup(){
  const sites=[{id:'depot',district:'liberty',label:'Supply depot',x:-625,z:-600},
   {id:'barracks',district:'vera',label:'Garrison',x:-1550,z:-1900}];
  const p={pos:new Vector3(-625,1,-600),mode:'walk',addInteractable(q){this.offer=q}};
- const c={chapters:{},forts:{sites,has:id=>sites.some(s=>s.id===id&&s.captured)},
+ const c={chapters:{},forts:{sites,has:id=>c.forts.sites.some(s=>s.id===id&&s.captured)},
   life:{transport:{truck,eta:62},walkers:[]},posts:{delivery:()=>c.load}};
  const g={world:{uptown:{survey:true}},mission:{id:'stairs'},story:{roaming:true},player:p,city:c,bus,weapons:{holstered:true},ai:{alert:'calm'}};
  bus.on('city:resistance',event=>news.push(event));
@@ -120,4 +120,34 @@ test('a courier without a kit can bring a local lead to another cell that has on
  assert.equal(a.jammed('liberty'),true);
  assert.equal(news.length,1);
  assert.equal(a.report('liberty').intel,0)
+});
+
+// Counterfactual stress probe. Keep the city and its shift schedule the same,
+// change only the detention yard and repeated house searches in Freedom Square.
+// No events in Vera depend directly on either intervention.
+test('24-hour courier simulation redirects support under local searches without stacking',()=>{
+ function day(prison,searches){
+  const {c,bus,a,run,news}=setup();
+  c.territories={liberated:id=>id==='stairs'||id==='baths'};
+  c.forts.sites=[['prison','stairs'],['depot','liberty'],['radio','rustaveli'],['barracks','vera'],['fuel','mast']]
+   .map(([id,district])=>({id,district,label:id,captured:id==='prison'&&prison}));
+  const totals={},last={};
+  for(let t=0;t<86400;t++){
+   if(t%1200===0)for(const id of ['square','camera','park','hill'])bus.emit('city:shift',{id:'post-'+id});
+   if(searches&&t%180===70)bus.emit('city:heat',{level:5,district:'liberty'});
+   run(1);
+   for(const {district:id,kind} of news)if(kind==='jam'){
+    if(last[id]!=null)assert.ok(t-last[id]>=180);
+    totals[id]=(totals[id]||0)+1;last[id]=t
+   }
+   news.length=0
+  }
+  assert.ok(JSON.stringify(a.snapshot()).length<1024);
+  return totals
+ }
+ const baseline=day(false,false),freed=day(true,false),sweeps=day(true,true);
+ console.log({baseline,freed,sweeps});
+ assert.ok(freed.liberty>baseline.liberty);
+ assert.ok(sweeps.liberty<freed.liberty);
+ assert.ok(sweeps.vera>freed.vera)
 });
