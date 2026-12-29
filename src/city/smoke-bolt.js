@@ -2,17 +2,20 @@
 // ammunition crates, reserve pouches and the ordinary bolt pool independent.
 export const smokeCost=110,smokeLevel=6;
 export function installSmokeBolt(g){
- if(!g.world.uptown?.survey)return {};
+ if(!g.world.uptown?.survey){
+  let archived;
+  return {snapshot:()=>archived,restore(s){archived=s?.stocked===true?{stocked:true,armed:false}:undefined}}
+ }
  const c=g.city,w=g.weapons,p=g.player;
- let stocked=false,armed=false;
+ let stocked=false,armed=false,resuming=false;
  const available=()=>!!c.steam?.screen&&w.owns('crossbow')&&g.story.roaming&&!c.chapters?.inside&&!c.chapters?.running;
  const say=(line,kind='info')=>g.ui?.toast?.(line,kind);
  function disarm(){
   if(!armed)return;
   armed=false;c.requestSave?.()
  }
- g.bus.on('weapon:switch',({id})=>{if(id!=='crossbow')disarm()});
- g.bus.on('reset',()=>{armed=false});
+ g.bus.on('weapon:switch',({id})=>{if(!resuming&&id!=='crossbow')disarm()});
+ g.bus.on('reset',()=>{if(!resuming)armed=false});
  return {
   get stocked(){return stocked},get armed(){return armed},get available(){return available()},
   buy(){
@@ -38,8 +41,10 @@ export function installSmokeBolt(g){
    g.bus.emit('noise',{pos,radius:16,kind:'metal'});
    g.audio?.playAt?.('impact_metal',pos,{pitch:.72,volume:.8})
   },
-  update(){if(armed&&(w.holstered||!available()))disarm()},
+  update(){resuming=false;if(armed&&(w.holstered||!available()))disarm()},
   snapshot:()=>stocked?{stocked:true,armed}:undefined,
-  restore(s){stocked=s?.stocked===true;armed=stocked&&s.armed===true&&w.owns('crossbow')&&!w.holstered}
+  // Campaign restores city systems before resetting weapons and regranting
+  // purchased guns. Ignore only those synthetic switch events on the first tick.
+  restore(s){stocked=s?.stocked===true;armed=resuming=stocked&&s.armed===true}
  }
 }

@@ -60,7 +60,7 @@ export function createBallistics(ctx,vm,fx){
   // Launcher: leaves slowly, then the motor takes over
   rocket(def,o,d,m){const g=take('rocket');live.push({k:'rocket',o:g,def,p:o.clone().addScaledVector(d,.3),v:d.clone().multiplyScalar(24),off:m.clone().sub(o),t:0,trail:0})},
   // Crossbow bolt: flies from the eye line, converging from the visible bow
-  bolt(def,o,d,m){const g=take('bolt');live.push({k:'bolt',o:g,def,p:o.clone().addScaledVector(d,.25),v:d.clone().multiplyScalar(def.projectile),off:m.clone().sub(o),t:0,trail:0})},
+  bolt(def,o,d,m,smoke=false){const g=take('bolt');live.push({k:'bolt',smoke,o:g,def,p:o.clone().addScaledVector(d,.25),v:d.clone().multiplyScalar(def.projectile),off:m.clone().sub(o),t:0,trail:0})},
   throw(kind,o,v,m){const g=take(kind),T=THROW[kind];live.push({k:kind,o:g,p:o.clone(),v:v.clone(),off:m?m.clone().sub(o):V(),t:0,fuse:T.fuse,w:V(-9-Math.random()*5,Math.random()*3,Math.random()*4),rest:0,by:'player',n:0});ctx.audio.play?.('throw');return live[live.length-1]},
   enemyFire(o,d,{damage=8,type='rifle',enemy}={}){d=c.copy(d).normalize().clone();const P=ctx.player,w=physics.shot(o,d,180,20),wd=w?w.distance:180;const H=P.height||1.75,eye=P.eye();let hit=false;
    // closest approach between the shot and the player's body axis
@@ -96,8 +96,14 @@ export function createBallistics(ctx,vm,fx){
    if(x){if(x.panel)breakPanel(x,o.p,dir);if(x.enemy)ctx.stats.hits=(ctx.stats.hits||0)+1;d2.copy(o.p).addScaledVector(dir,x.distance);return boom(d2,dir,.3)}
    o.p.addScaledVector(dir,l);o.trail+=l;if(o.trail>.5){o.trail%=.5;a.copy(o.p).addScaledVector(o.off,Math.max(0,1-o.t*4.5)).addScaledVector(dir,-.3);fx.trail(a,o.v)}}
   q.setFromUnitVectors(NZ,dir);o.o.quaternion.copy(q);place(o);if(o.p.y<-60){o.o.visible=false;return true}if(o.t>5)return boom(o.p,dir,0)}
- function flyBolt(o,dt){const n=Math.max(1,Math.ceil(o.v.length()*dt/3)),h=dt/n;for(let i=0;i<n;i++){o.v.y-=7*h;const l=o.v.length()*h,dir=c.copy(o.v).normalize().clone(),w=physics.shot(o.p,dir,l),e=ctx.ai.raycast(o.p,dir,w?w.distance:l),br=barrel(o.p,dir,w?w.distance:l),tr=trap(o.p,dir,w?w.distance:l),civ=ctx.story?.raycastCivilian?.(o.p,dir,w?w.distance:l);q.setFromUnitVectors(NZ,dir);
+ function flyBolt(o,dt){const n=Math.max(1,Math.ceil(o.v.length()*dt/3)),h=dt/n;for(let i=0;i<n;i++){o.v.y-=7*h;const l=o.v.length()*h,dir=c.copy(o.v).normalize().clone(),w=o.smoke?physics.raycast(o.p,dir,l):physics.shot(o.p,dir,l),e=ctx.ai.raycast(o.p,dir,w?w.distance:l),br=barrel(o.p,dir,w?w.distance:l),tr=trap(o.p,dir,w?w.distance:l),civ=ctx.story?.raycastCivilian?.(o.p,dir,w?w.distance:l);q.setFromUnitVectors(NZ,dir);
    const box=panel(o.p,dir,Math.min(w?.distance??l,e?.distance??l,br?.distance??l,tr?.distance??l,civ?.distance??l));
+   // Blunt impact stops on the first surface, never invokes destructive shot callbacks.
+   if(o.smoke){
+    const distance=Math.min(w?.distance??Infinity,e?.distance??Infinity,br?.distance??Infinity,tr?.distance??Infinity,civ?.distance??Infinity,box?.distance??Infinity);
+    if(distance<=l){ctx.city.smokeBolt.impact(o.p.clone().addScaledVector(dir,Math.max(0,distance-.02)));o.o.visible=false;return true}
+    o.p.addScaledVector(dir,l);continue
+   }
    if(box){breakPanel(box,o.p,dir);o.o.visible=false;return true}
    if(civ&&civ.distance<=Math.min(e?.distance??l,br?.distance??l,tr?.distance??l)){ctx.story.hurtCivilian?.(civ.civilian,'bolt');o.o.visible=false;return true}if(tr&&(!e||tr.distance<e.distance)&&(!br||tr.distance<br.distance)){tr.t.hit();o.o.visible=false;return true}if(br&&(!e||br.distance<e.distance)){detonate(br.x,'player',.05);o.o.visible=false;return true}
    if(e){hitEnemy(e,o.def.id,dir,o.def.dmg,o.p.distanceTo(ctx.camera.position));o.o.visible=false;return true}
