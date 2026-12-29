@@ -47,13 +47,33 @@ try{await start();const pick=names?names.split(','):null;
     P.teleport(V(s.quiet[0].x,H(s.quiet[0].x,s.quiet[0].z)+.05,s.quiet[0].z));step(.3);row.round=s.quiet.slice(1,-1).every(k=>go(k));
     const end=s.quiet.at(-1);let n=0;I.set('forward',true);for(;n<12&&Math.hypot(end.x-P.pos.x,end.z-P.pos.z)>.5;n++){aim(end.x,P.eye().y-.3,end.z);I.tap('jump');for(let i=0;i<36&&Math.hypot(end.x-P.pos.x,end.z-P.pos.z)>.5;i++){aim(end.x,P.eye().y-.3,end.z);step(1/60)}}I.set('forward',false);row.jumps=n;row.quiet=s.inside(P.pos.x,P.pos.z);
     if(s.climb){const c=s.climb;P.teleport(V(c.bottom.x,c.bottom.y+.05,c.bottom.z));aim(c.rungs.first.x,P.eye().y,c.rungs.first.z);step(.4);row.prompt=P.promptText;I.tap('interact');step(.3);I.set('forward',true);for(let i=0;i<500&&P.mode==='climb';i++)step(1/60);I.set('forward',false);step(.4);row.up=+(P.pos.y-s.top.y).toFixed(2)}
-    const c=s.crate;P.teleport(V(s.front[1].x,s.front[1].y+.1,s.front[1].z));step(.2);const L=g.nav.path(P.pos,c);row.crate=!!L;if(L){for(const k of L.slice(1))go(k,.45,240);go(c,1.15,240);aim(c.x,c.y+.4,c.z);step(.3);row.crate=P.promptText}
+    // The route to a chest can cut across a step the player cannot climb
+    // (Kostava container). Retry via the walkable approach checked by
+    // war-outposts-test. Start both attempts at the gate, never the chest.
+    const c=s.crate,chest='outpost-'+f.id+'-chest';
+    const route={box:[[2.9,1],[2.6,-1.8],[-2.8,-1.75]],kiosk:[[.3,1.2],[-.4,-1.27],[-2,-1.3]],camp:[[3.2,1],[3.7,-1.5]],yard:[[2.2,.2]]};
+    row.attempts=[];
+    for(const path of ['nav','walk']){
+     const gate=s.front[1];P.teleport(V(gate.x,gate.y+.1,gate.z));step(.3);
+     const via=path==='nav'?g.nav.path(P.pos,c)?.slice(1):route[s.layout].map(t=>s.P(...t));
+     if(!via){row.attempts.push({path,reason:'no path'});continue}
+     const radius=path==='nav' ? .45 : .24;
+     const reached=via.every(k=>go(k,radius,240));
+     if(path==='nav')go(c,1.15,240);
+     step(.25);aim(c.x,c.y+.4,c.z);step(.3);
+     const target=P._.interact.current?.id;
+     row.attempts.push({path,reached,target,distance:+P.pos.distanceTo(c).toFixed(2),grounded:P.grounded});
+     if(target!==chest)continue;
+     row.crate=P.promptText;I.tap('interact');step(.3);
+     row.looted=f.loot&&P.lastInteract?.id===chest;
+     break
+    }
     P.pitch=0;out.push(row)}
    return {out,errors:g.errors}},pick);
   for(const q of r.out)console.log(JSON.stringify(q));assert.deepEqual(r.errors,[]);
   const requested=pick||PLACES.filter(t=>t.kind==='outpost').map(t=>t.id);
   assert.deepEqual(r.out.map(q=>q.id).sort(),[...requested].sort(),'All requested outposts must actually load');
-  for(const q of r.out){assert.ok(q.front&&q.round&&q.quiet,q.id);if('up' in q)assert.ok(Math.abs(q.up)<.1,q.id+' ladder')}
+  for(const q of r.out){assert.ok(q.front&&q.round&&q.quiet,q.id);assert.ok(q.looted,q.id+' chest '+JSON.stringify(q.attempts));if('up' in q)assert.ok(Math.abs(q.up)<.1,q.id+' ladder')}
  }
  if(part==='play'){
   const quiet=pick?.[0]||'liberty-outpost-1',loud=pick?.[1]||'liberty-outpost-3';
