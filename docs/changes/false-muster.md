@@ -4,7 +4,13 @@ Capture any of the five yards to recover one duty code. Find a different occupie
 
 Stay on the street side of the barrier. Holster before approaching, wait until the search is over and hold E for 1.5 seconds. One or two eligible sentries walk to the far barrier and look out for twenty seconds after arrival. Each returns by the normal AI route. They can see or hear you the whole time. The preferred pair is the officer and the guard nearest the alarm. The sniper stays put. A refused call costs nothing.
 
-A yard accepts only one successful false order per save. Captured flags minus accepted orders give your balance. Legacy captures therefore count. Saving after the call and reloading preserves the spent code but resets the temporary diversion. Sabotage, alarm, repair, reinforcements, surrender, survivors, wanted state and capture rewards still use the regular rules.
+A yard accepts only one successful coded order per save. Captured flags minus accepted orders give your balance. Legacy captures therefore count. Saving after the call and reloading preserves the spent code but resets the temporary diversion. Sabotage, alarm, repair, reinforcements, surrender, survivors, wanted state and capture rewards still use the regular rules.
+
+## A call without a code
+
+After The Night Register, rent Room 01 at Hotel Lile and take the army coat from the drawers before resting. Walking upright and holstered makes a distant rifleman hesitate. Crouching loses that benefit, but lets you stay below the barrier and use the low handset.
+
+With no code and no ongoing diversion, hold E for two seconds at an unused phone while holstered and calm. One available rifleman goes to the far barrier for twelve seconds after arrival. The coat is spent when he answers. This leaves the yard eligible for a later coded order once the call is over. A real code always takes priority. If you stand in full view, recognition can burn the coat before you finish.
 
 ## Reproduce
 
