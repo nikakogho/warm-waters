@@ -30,9 +30,10 @@ export function installRoadInspections(g){
   bus.emit('city:roadInspection',ev)
  }
  function observe(dt){
-  if(live.heard||p.mode!=='walk'||p.handsBusy||c.chapters?.running)return;
+  if(live.heard)return;
+  if(p.mode!=='walk'||p.handsBusy||c.chapters?.running){live.focus=0;return}
   const eye=p.eye(),distance=eye.distanceToSquared(to);
-  if(distance>125**2)return;
+  if(distance>125**2){live.focus=0;return}
   const hear=distance<=13**2;
   const scoped=p.binoculars&&g.camera.getWorldDirection(look).dot(from.subVectors(to,eye).normalize())>.996;
   if(!hear&&!scoped||!g.physics.lineOfSight(eye,to)){live.focus=0;return}
