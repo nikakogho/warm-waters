@@ -21,6 +21,7 @@ export function roadHeight(x,z){
 }
 
 import {pavementShade} from './pavement-shade.js';
+import {streetRepairs,asphaltLight} from './road-surface.js';
 import {buildings} from '../world/frontage-data.js';
 import {streetNames} from './street-names.js';
 import {lanes} from '../world/lanes-data.js';
@@ -141,15 +142,17 @@ const decks=[
 ];
 const vistas=[[-780,-583,53],[-777,-503,40],[-1066,-956,104],[-1210,-1440,76],[-1596,-802,49],[-1885,-2259,89]];
 function surface(B,C,poly,distance,shade){
- function face(a,b,c,d,i){
+ function face(p,q,r,s,i){
   const [,layer,color]=decks[i],m=sizeOf(layer);
-  B.quad(a,b,c,d,layer,color,{ao:[shade(a),shade(b),shade(c),shade(d)],uv:[a[0]/m,-a[2]/m,b[0]/m,-b[2]/m,c[0]/m,-c[2]/m,d[0]/m,-d[2]/m]})
+  const a=p.v,b=q.v,c=r.v,d=s.v;
+  const ao=i===0?[p,q,r,s].map(v=>shade(v.v)*asphaltLight(v)):[shade(a),shade(b),shade(c),shade(d)];
+  B.quad(a,b,c,d,layer,color,{ao,uv:[a[0]/m,-a[2]/m,b[0]/m,-b[2]/m,c[0]/m,-c[2]/m,d[0]/m,-d[2]/m]})
  }
  function piece(points,i){
   if(points.length<3)return;
   const [a,b,c,d,e]=points;
-  face(a.v,b.v,c.v,(d||c).v,i);
-  if(e)face(a.v,d.v,e.v,e.v,i);
+  face(a,b,c,d||c,i);
+  if(e)face(a,d,e,e,i);
   // Follow the actual clipped asphalt boundary through every junction.
   if(i===0)for(let j=0;j<points.length;j++){
    const u=points[j],v=points[(j+1)%points.length];
@@ -157,8 +160,9 @@ function surface(B,C,poly,distance,shade){
    const dx=v.v[0]-u.v[0],dz=v.v[2]-u.v[2],l=Math.hypot(dx,dz);
    if(l<.04)continue;
    const k=([x,y,z],w)=>[x-dz*w/l,y+.023,z+dx*w/l];
-   const band=(a,b,layer,color)=>B.quad(k(u.v,a),k(u.v,b),k(v.v,b),k(v.v,a),layer,color);
-   band(-.19,.18,L.ashlar,0xf4e6ce)
+   const left=shade(u.v),right=shade(v.v);
+   B.quad(k(u.v,-.19),k(u.v,.18),k(v.v,.18),k(v.v,-.19),L.ashlar,0xf4e6ce,
+    {ao:[left*.44,left*.93,right*.93,right*.44]})
   }
  }
  // The same grass covers both sides of the fence. Keep the contour for
@@ -187,7 +191,7 @@ function surface(B,C,poly,distance,shade){
    if(last)barrier(B,C,...last)
   }
  }
- if(max<decks[i][0]||i>=2){face(a.v,b.v,c.v,d.v,Math.min(i,2));return}
+ if(max<decks[i][0]||i>=2){face(a,b,c,d,Math.min(i,2));return}
  for(let tri of [[a,b,c],[a,c,d]]){
   for(let k=i;k<2&&tri.length;k++){
    const [inner,outer]=split(tri,decks[k][0],distance);
@@ -281,6 +285,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
   return u>v?a*(1-u)+height(l+w,s)*(u-v)+c*v:a*(1-v)+c*u+(w===1?vertex(l,n).v[1]:height(l,n))*(v-u)
  }
  roadPaint(B,roads,ground,kerb);
+ if(B.with)B.with(1,()=>streetRepairs(B,lanes,ground,kerb));
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
  return {ground,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,

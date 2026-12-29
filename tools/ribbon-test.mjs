@@ -7,6 +7,7 @@ const {Batch,Colliders}=await import('../src/world/batch.js');
 const {buildGeo}=await import('../src/world/geo.js');
 const {Physics}=await import('../src/core/physics.js');
 const {buildRibbon,routeLines,makeSurvey}=await import('../src/city/ribbon.js');
+const {streetRepairs,asphaltLight}=await import('../src/city/road-surface.js');
 const load=f=>JSON.parse(fs.readFileSync(new URL('../src/world/'+f,import.meta.url)));
 const data=load('tbilisi-route.json');
 const G=buildGeo(load('geo-data.json')),B=new Batch(),C=new Colliders();
@@ -16,6 +17,24 @@ const sum=Object.values(C.s).reduce((s,a)=>s+a.length/9,0);
 console.log('metre route ms',Math.round(performance.now()-t),'graphics',B.tris(),'physics',sum);
 const physics=new Physics();physics.build(C.build());
 const ray=(x,y,z)=>physics.raycast(new T.Vector3(x,y+2,z),new T.Vector3(0,-1,0),3);
+
+test('drains and repair seams stay on the asphalt and follow the grade',()=>{
+ let quads=0;
+ streetRepairs({quad(a,b,c,d){
+  quads++;
+  for(const [p,q,r] of [[a,b,c],[a,c,d]]){
+   assert.ok((q[2]-p[2])*(r[0]-p[0])>(q[0]-p[0])*(r[2]-p[2]),'upward face');
+   for(const [x,y,z] of [p,q,r,p.map((v,i)=>(v+q[i]+r[i])/3)]){
+    const lift=y-U.ground(x,z);
+    assert.ok(lift>.01&&lift<.026,'floating or buried road detail');
+    assert.ok(U.kerb(x,z)<9.8,'clear of kerb')
+   }
+  }
+ }},U.lanes,U.ground,U.kerb);
+ assert.ok(quads>800&&quads<1340);
+ const v=[-1200,42,-1168];
+ assert.ok(asphaltLight({v,d:10})<asphaltLight({v,d:7}))
+});
 
 test('Betlemi extension continues existing road and joins survey branches',()=>{
  const [main,spur]=routeLines(data);
