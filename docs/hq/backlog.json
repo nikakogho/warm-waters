@@ -122,5 +122,9 @@
   "VEH-030": {
     "owner": "claude",
     "title": "Civilian drivers react to visible gunfire and street ambushes"
+  },
+  "VEH-031": {
+    "owner": "claude",
+    "title": "Tracked tank art for military base"
   }
 }
