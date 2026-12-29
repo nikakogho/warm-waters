@@ -56,7 +56,7 @@ export function supperSite(court){
  if(!court)return;
  const {d,y}=court.gates[0];
  const point=(x,z,h)=>court.at(d-z,x).setY(y+3.4+h);
- return {table:point(3.45,2.98,.928),guest:point(2.07,2.56,-.03),yaw:court.yaw}
+ return {table:point(3.45,2.98,.928),guest:point(-2.07,2.56,-.03),yaw:court.yaw}
 }
 
 export function installCourtSupper(g){
@@ -75,6 +75,7 @@ export function installCourtSupper(g){
  g.bus.on('explosion',e=>scare(e.pos,65));
  g.bus.on('reset',()=>{stop();fear=0});
  function update(dt){
+  if(fear>0)fear=Math.max(0,fear-dt);
   const p=g.player.pos,d2=p.distanceToSquared(guest);
   if(d2>42**2){if(table?.visible)stop();return}
   const c=g.city;
@@ -94,7 +95,6 @@ export function installCourtSupper(g){
    actor.root.name='Kiacheli · Zaira';actor.root.position.copy(guest);actor.root.rotation.y=yaw+Math.PI;
    actor.setWeaponVisible(false);actor.play('idle')
   }
-  fear=Math.max(0,fear-dt);
   if((fear>0)!==panic){panic=fear>0;actor.play(panic?'panic':'idle')}
   if(!waved&&!panic&&g.ai.alert==='calm'&&d2<14**2&&(check-=dt)<=0&&
     (p.x-guest.x)*forward.x+(p.z-guest.z)*forward.z>3){

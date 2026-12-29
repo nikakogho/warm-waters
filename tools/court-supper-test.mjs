@@ -36,7 +36,7 @@ test('the table and host fit above the existing footway and stay in the same bay
  assert.ok(geo.index.count/3<2800);
  const bytes=[geo.index,...Object.values(geo.attributes)].reduce((n,a)=>n+a.array.byteLength,0);
  assert.ok(bytes<140000);
- assert.ok(guest.distanceTo(court.at(gate.d-2.56,2.07).setY(guest.y))<.01);
+ assert.ok(guest.distanceTo(court.at(gate.d-2.56,-2.07).setY(guest.y))<.01);
  geo.dispose()
 });
 test('both orders of rescue and Vera control, restore and second approach',()=>{
