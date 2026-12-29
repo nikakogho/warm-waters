@@ -27,7 +27,7 @@ function street(save){
   assert.ok(q.enabled(),id);q.onUse()
  };
  const snapshot=()=>({...save,survey,checkpoint:{player:{},extra:{world:{}}},progression:progression.snapshot(),spareKey:api.snapshot()});
- return {g,spots,actors,lines,player,tick,use,snapshot,progression,ring:()=>g.scene.getObjectByName('Sololaki · Red thread')}
+ return {api,g,spots,actors,lines,player,tick,use,snapshot,progression,ring:()=>g.scene.getObjectByName('Sololaki · Red thread')}
 }
 function throughCompact(s){
  const compact=street(transferLayout(s.snapshot()));
@@ -38,13 +38,14 @@ function throughCompact(s){
 }
 
 test('The garden stays empty until Sololaki is liberated and Maia waits out danger',()=>{
- const s=street();s.tick();assert.equal(s.actors.size,0);assert.equal(s.g.scene.children.length,0);
+ const s=street();s.tick();assert.deepEqual(s.api.locations,[]);assert.equal(s.actors.size,0);assert.equal(s.g.scene.children.length,0);
  s.g.freed=true;s.tick();assert.equal(s.actors.size,1);
+ assert.match(s.api.locations[0].label,/Meet Maia/);
  const talk=s.spots['key-maia'];
  s.g.bus.emit('shot',{pos:s.player.pos});assert.ok(!talk.enabled());
  s.tick();s.tick();assert.ok(talk.enabled());
  s.g.city.chapters={running:true};assert.ok(!talk.enabled());
- s.g.city.chapters.running=false;s.use('key-maia');
+ s.g.city.chapters.running=false;s.use('key-maia');assert.match(s.api.locations[0].label,/Choose a hook/);
  s.g.ai.alert='combat';s.tick();assert.ok(!s.spots['keys:gate'].enabled());
  s.spots['keys:gate'].onUse();assert.equal(s.progression.xp,0)
 });

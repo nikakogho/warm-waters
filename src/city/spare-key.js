@@ -117,5 +117,8 @@ export function installSpareKey(g){
    }
   }
  }
- return {...persistence,update}
+ return {...persistence,update,get locations(){
+  if(!here()||outcome()>=0)return [];
+  return [{x:host.x,z:host.z,label:offered?'The Spare Key · Choose a hook':'The Spare Key · Meet Maia'}]
+ }}
 }

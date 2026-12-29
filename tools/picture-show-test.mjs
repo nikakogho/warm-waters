@@ -49,7 +49,11 @@ test('Besiki leaves the path clear and only a calm, liberated courtyard can repa
  g.ai.alert='calm';g.city.chapters.running=true;assert.ok(!repair.enabled())
 });
 test('Repair by day, return after dusk, watch three different slides, replay without farming',t=>{
- const f=fixture(t,null,12);f.api.update(.2);f.repair.onUse();
+ const f=fixture(t,null,12);
+ f.g.free=false;assert.deepEqual(f.api.locations,[]);
+ f.g.free=true;assert.match(f.api.locations[0].label,/Repair/);
+ f.api.update(.2);f.repair.onUse();
+ assert.match(f.api.locations[0].label,/19:00/);
  assert.equal(f.g.city.progression.xp,40);assert.equal(f.ops.length,0);
  const {g,api,ops,repair,replay}=fixture(t,f.g.city.progression.snapshot());
  api.update(.1);assert.equal(api.frame,0);assert.ok(!repair.enabled());

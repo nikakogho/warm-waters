@@ -193,5 +193,9 @@ export function installPictureShow(g){
   const next=Math.floor(elapsed/5);
   slide(next<slides?next:-1)
  }
- return {update,get playing(){return frame>=0},get frame(){return frame},projector,screen}
+ return {update,get locations(){
+  if(!local())return [];
+  const label=repaired()?(dusk(c)?'Red Kite · Screening':'Red Kite · Return after 19:00'):'Besiki · Repair the projector';
+  return [{x:projector.x,z:projector.z,label}]
+ },get playing(){return frame>=0},get frame(){return frame},projector,screen}
 }
