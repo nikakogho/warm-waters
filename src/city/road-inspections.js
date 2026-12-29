@@ -184,7 +184,9 @@ export function installRoadInspections(g){
   }
   if(departing)follow(elapsed);else if(live)check(elapsed);else begin()
  }
- return {update,get active(){return live?event(live.checking?'checking':'ordered'):null},
+ // Reuse the guard position for horizontal gaze, without cloning an event per car per frame.
+ function examiner(car){return live?.checking&&live.a===car?live.e.pos:null}
+ return {update,examiner,get active(){return live?event(live.checking?'checking':'ordered'):null},
   snapshot:()=>Object.fromEntries(sites.filter(q=>q.cool).map(q=>[q.post,q.cool])),
   restore(s){
    live?.job?.cancel();live=departing=null;poll=0;

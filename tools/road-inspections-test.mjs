@@ -223,3 +223,13 @@ test('only Last Dispatch shares its sidewalk with witnessed checks and courier d
   assert.deepEqual(heard,running?['rustaveli']:[])
  }
 });
+
+test('only the car being checked can turn its driver toward the inspector',()=>{
+ const {a,car,guard,military,run}=fixture();
+ assert.equal(a.examiner(car),null);
+ run(25);
+ assert.equal(a.examiner(car),guard.pos);
+ assert.equal(a.examiner(military),null);
+ a.restore(null);
+ assert.equal(a.examiner(car),null)
+});
