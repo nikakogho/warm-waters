@@ -27,7 +27,7 @@ export function footCourts(B,C,u){
   const inside=(A,D,w=3)=>Math.abs(A-x)<70&&Math.abs(D-z)<70&&
    Math.abs((A-x)*c-(D-z)*s)<w&&((x-A)*s+(z-D)*c)>from-1&&((x-A)*s+(z-D)*c)<to+1;
   const slim=id==='kiacheli';
-  const site={id,yaw,at,inside,points,start,end,paint,plaster,slim};
+  const site={id,yaw,at,inside,points,start,end,paint,plaster,slim,kerb:u.distance};
   B.at(x,0,z,yaw,()=>{
    function wall(d,m,w,l,h,base,mat,color){
     const p=at(d,m);
@@ -67,7 +67,7 @@ export function footCourts(B,C,u){
 // washing lines use the same batched materials as the old neighbourhood.
 function decorate(B,t,from,to){
  const {at,paint,plaster,gates,start,end,slim}=t;
- const wood=0x573b31,cream=0xf4dec2,slate=0x45494a;
+ const garden=t.id==='lermontovi',wood=0x573b31,cream=0xf4dec2,slate=0x45494a;
  const box=(x,y,z,w,h,d,col=paint,l=L.woodTrim)=>B.box(x,y,z,w,h,d,l,col,{skip:''});
  const beam=(a,b,s,col=paint,l=L.woodTrim)=>B.beam(a,b,s,s,l,col);
  const base=(m,d)=>[m,at(d,m).y+.035,-d];
@@ -79,6 +79,10 @@ function decorate(B,t,from,to){
  }
  for(const {d,w,y} of gates){
   const z=-d,h=y+3.4;
+  if(garden){
+   for(const dir of [-1,1])box(dir*(w+1.85)*.5,h-3.95,z,w-1.81,3.95,4.04,0xf0d6ad,L.ashlar);
+   box(0,h-.22,z,w*2+.1,.16,4.21,0x98b5c5,L.tileBlue)
+  }
   box(0,h+3.24,z,2*w+.55,.28,4.8,wood);
   for(const side of [-1,1]){
    const face=z+side*2;
@@ -128,8 +132,41 @@ function decorate(B,t,from,to){
   }
   box(0,h+3.96,z,2*w+.8,.24,.24,0xb76442,L.terracotta)
  }
+ // The ground remains walkable. Planted edges soften the transition from
+ // the narrow courtyard lots to the outer gardens and open pavements.
+ B.with(1,()=>{
+  B.kind='cutout';
+  for(const sign of [-1,1])for(let j=0;j<(slim?14:68);j++){
+   const d=start-.7+(end-start+1.4)*((j*.618033)%1);
+   const a=sign*((slim?4.6:5.24)+(j%5)*.58),p=at(d,a);
+   if(!Number.isFinite(p.y)||t.kerb(p.x,p.z)<15.7)continue;
+   for(let k=0;k<3;k++){
+    const ang=j*1.9+k*1.0472,w=.45+(j%4)*.12,dx=Math.cos(ang)*w,dz=Math.sin(ang)*w;
+    const Y=p.y-.12,H=Y+.51+.22*(j%4);
+    const U=[0,1,0];
+    B.card([a-dx,Y,-d-dz],[a+dx,Y,-d+dz],[a+dx,H,-d+dz],[a-dx,H,-d-dz],
+      j%6===0?L.flowers:L.weeds,garden?0xc9d697:0xb4bf95,{nrm:[U,U,U,U],wind:[0,0,.35,.35]})
+   }
+  }
+  B.kind='opaque'
+ });
  if(slim)return;
  const mid=(start+end)/2,y=at(mid).y;
+ if(garden){
+  for(const sign of [-1,1]){
+   box(sign*3.47,y-.52,-mid,.18,3.51,end-start-4,plaster,L.plasterWorn);
+   for(let j=0;j<3;j++){
+    const z=mid-4+j*4,ground=at(z,sign*2.83).y;
+    B.cyl(sign*2.89,ground-.045,-z,.22,.44,9,L.terracotta,0xc5764c,{r1:.31});
+    B.kind='cutout';
+    for(let k=0;k<3;k++){
+     const a=sign*2.89,l=ground+.32,r=l+.71,dx=.52*Math.cos(k*1.04),dz=.52*Math.sin(k*1.04);
+     B.card([a-dx,l,-z-dz],[a+dx,l,-z+dz],[a+dx,r,-z+dz],[a-dx,r,-z-dz],L.flowers,0xebeab6)
+    }
+    B.kind='opaque'
+   }
+  }
+ }
  for(const sign of [-1,1]){
   const x=sign*3.5;
   box(x,y+6.33,-mid,2.52,.21,end-start-3,0x7c523e,L.terracotta);
