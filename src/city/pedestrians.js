@@ -39,8 +39,8 @@ export function streetCrowd(g,walkers){
  }
  function rainCover(w){return g.city?.weather?.rainfall>.15+.055*(w.seed%5)}
  function shopping(w,hour){
-  if(hour<7||hour>=20)return false;
-  return w.shop?w.shop.food&&w.phase>w.shop.d:w.seed%5<2
+  if(hour<6.5||hour>=20)return false;
+  return w.shop?hour>=7&&w.shop.food&&w.phase>w.shop.d:w.seed%5<2
  }
  function show(w){
   const need=w.pair?2:1;
@@ -198,7 +198,9 @@ export function streetCrowd(g,walkers){
     const t=clamp(-(a*vel.x+c*vel.z)/(b.speed*b.speed),0,1.3);
     if((a+t*vel.x)**2+(c+t*vel.z)**2<3.5**2)scatter(w,a,c,2.5)
    }
-   if(a*a+c*c<5**2&&(a*w.dx+c*w.dz)*(w.phase>w.span?-1:1)>0){
+   // Leave space for the rider without turning back across a whole pavement.
+   const clearance=b.kit?.bike&&b.speed<1?1.75:5;
+   if(a*a+c*c<clearance**2&&(a*w.dx+c*w.dz)*(w.phase>w.span?-1:1)>0){
     reverse(w);blocked=true
    }
   }
@@ -266,8 +268,8 @@ export function streetCrowd(g,walkers){
   w.pose=pose;
   let next=w.phase+dt*speed;
   if(w.shop&&w.phase<w.shop.d&&next>=w.shop.d&&!w.fear&&!w.hurry&&rain<.35){
-   const hour=g.city.weather.hour;
-   if(hour>=7&&hour<20){
+   const hour=g.city?.weather?.hour??8;
+   if(hour>=(w.shop.trade==='flowers'?6.5:7)&&hour<20){
     next=w.shop.d;w.browsing=true;w.wait=w.shop.food?4:2.5;w.chat=false;w.chatIn=9
    }
   }

@@ -1,3 +1,4 @@
+import {along} from './survey-sites.js';
 import {surveyPosts} from './survey-posts.js';
 import {crossings} from './pavement.js';
 import {joinWalks,shopStops} from './errands.js';
@@ -93,12 +94,33 @@ export function footCrossings(uptown,walks){
  return out
 }
 
+// The baths approach is made of short survey fragments, some below the
+// avenue walk cutoff. Span the shallow bends, never the sharp turn at 184 m.
+// Fixed seeds keep shifts and conversation times independent of distant roads.
+export function bathsWalks(uptown){
+ const road=uptown.roads[0];
+ function walk(start,end,offset,phase,seed,pair=false){
+  const [x,z]=along(road,start,offset),[u,v]=along(road,end,offset);
+  const span=Math.hypot(u-x,v-z);
+  return {x,z,dx:(u-x)/span,dz:(v-z)/span,span,side:-Math.sign(offset),phase,seed,pair}
+ }
+ return [
+  walk(16,37,-11.45,13,1003),
+  walk(120,171,-10.9,36,1011), // Market bag opposite the florist
+  walk(145,171,10.9,5,1005),
+  walk(198,222,11.2,11,1040,true), // Neighbours outside the tailor
+  walk(254,280,-11.45,2,1009)
+ ]
+}
+
 export function installSurveyLife(g){
  const road=boulevardCircuit(g.world),n=road.length;
  const walkers=pavementWalks(g.world.uptown);
  const crossing=footCrossings(g.world.uptown,walkers);
  const u=g.world.uptown;
  joinWalks(u,walkers,crossing,obstacles(u));
+ // Append after automatic joins to preserve saved phase indices.
+ walkers.push(...bathsWalks(u));
  shopStops(walkers,u.frontage?.shops);
  const crowd=streetCrowd(g,[...walkers,...crossing]);
  return installLife(g,{road,walkers,crowd,crossing,offsets:[0,-18,-n*.27,-n*.55,-n*.8]})
