@@ -1,0 +1,111 @@
+// Written intercepts only. The simulation owns every fact, marker and timer.
+// Pending reports are disposable, including when changing layout or reloading.
+import {h} from '../ui/dom.js';
+
+const MAJOR='Granit  /  Major Belsky', NET='Resistance  /  Lela';
+const interrupt=new Set(['jam','halt']);
+const reports={
+ depot:['Leave the lorry on its run. I can’t put another man aboard at the depot.',
+  'Our people have the depot. A truck already on the road can still unload.'],
+ radio:['If the car is late, please put the time of your call in the margin.',
+  'The signals station is ours. It’ll take them longer to send a car.'],
+ barracks:['One replacement per stop, please. There’s room on the form for two.',
+  'One man a stop now. Listen for the truck coming round a second time.'],
+ prison:['Check the visitors’ book, please. Someone has been copying it.',
+  'The detention yard is ours. Now we have people who know their routines.'],
+ fuel:['Gently on the accelerator, gentlemen. The fuel yard isn’t answering.',
+  'The trucks are saving fuel. You can catch them on the bends.']
+};
+
+// Reuse the notification stack so the map and menus hide the card too.
+// The usual subtitle stream stays free for voiced lines and instructions.
+function receiver(){
+ const root=globalThis.document?.getElementById('ui');
+ const host=root?.querySelector('.toasts'),subs=root?.querySelector('.subs');
+ let card;
+ return {
+  busy:()=>root?.matches('.cine,.menu-open,.map-open')||!!subs?.firstChild||
+   !!root?.querySelector('.cardline.on,.note.on,.field-hint:not([hidden])'),
+  clear(){card?.remove();card=null},
+  show({speaker,text}){
+   if(!host)return;
+   const callsign=h('b',{style:'color:var(--k);font-size:.78rem;letter-spacing:.07em;text-transform:uppercase'},speaker);
+   card=h('div',{class:'toast field-radio '+(speaker===MAJOR?'warn':'good'),
+    style:'display:grid;gap:.23rem;max-width:min(23rem,38vw);padding:.7rem .95rem;font-weight:400'},
+    callsign,h('span',{},text));
+   host.append(card)
+  }
+ }
+}
+
+export function installFieldRadio(g,view=receiver()){
+ const {bus,city}=g;
+ let now=0,next=0,poll=0,end=0,live=null;
+ const queue=[];
+ function tuned(){
+  return g.state==='playing'&&g.story?.roaming&&!city.reloading&&!city.chapters?.inside&&
+   !city.chapters?.kitchen?.running&&!g.metro?.active&&!city.funicular?.active&&g.player?.mode!=='scene'
+ }
+ function silence(){if(live){view.clear();live=null}}
+ function reset(){queue.length=0;silence();now=next=poll=0}
+ function cancel(key){
+  if(live?.key===key)silence();
+  const i=queue.findIndex(q=>q.key===key);
+  if(i>=0)queue.splice(i,1)
+ }
+ function send(key,speaker,text,rank=1,ttl=23){
+  if(!text||!tuned())return;
+  if(live?.key===key&&live.text===text)return;
+  cancel(key);
+  queue.push({key,speaker,text,rank,until:now+ttl});
+  queue.sort((a,b)=>b.rank-a.rank);
+  if(queue.length>4)queue.pop();
+  poll=0
+ }
+ bus.on('reset',reset);
+ bus.on('state',({state})=>{if(state!=='playing')silence()});
+ bus.on('city:fortSabotaged',({id})=>send(id,MAJOR,reports[id]?.[0],2,40));
+ bus.on('city:fortCaptured',({id})=>send(id,NET,reports[id]?.[1],3,40));
+ bus.on('city:resistance',({kind,district,text,urgent})=>{
+  if(urgent)return;
+  const fast=interrupt.has(kind);
+  send('cell-'+district,NET,text,fast?4:2,fast?1:16)
+ });
+ bus.on('city:reliefSent',({manifest})=>{
+  if(manifest?.length)send('lorry',MAJOR,manifest.length===1?
+   'One passenger. Please don’t sign for the empty seat.':
+   'Two men on the lorry. Kindly sign for them when they step down.')
+ });
+ bus.on('city:reliefLanded',()=>cancel('lorry'));
+ bus.on('city:reliefLost',({lost})=>{
+  cancel('lorry');
+  if(lost?.length)send('loss',MAJOR,lost.length===1?
+   'He was still aboard? Then put his name on my copy, please.':
+   'Both men were still aboard. I’ll need two envelopes, please.',2)
+ });
+ bus.on('city:shift',({night})=>send('watch',NET,night?
+  'They’re changing the night watch. Check which pavement the sentry walks now.':
+  'Morning shift. Take another look before you cross the road.',1,12));
+ bus.on('city:postWithdrawn',()=>send('withdrawal',MAJOR,
+  'Bring the barrier back, please. The post has closed. We still own the barrier.'));
+ function update(dt){
+  if(!(dt>0))return;
+  now+=dt;
+  if(!live&&!queue.length)return;
+  if(!tuned()){reset();return}
+  if((poll-=dt)>0)return;
+  poll=.2;
+  while(queue[0]?.until<now)queue.shift();
+  const head=queue[0];
+  if(live&&(now>=end||head?.rank>live.rank))silence();
+  if(!live&&!head)return;
+  if(g.voice?.live||view.busy()){silence();return}
+  const fast=head?.rank===4;
+  if(live||!head||!fast&&(now<next||g.ui?.coversGuide||g.weapons?.aiming||g.player?.binoculars))return;
+  live=queue.shift();
+  end=now+Math.min(6.4,3+live.text.length*.037);
+  next=now+13;
+  view.show(live)
+ }
+ return {update,restore:reset}
+}
