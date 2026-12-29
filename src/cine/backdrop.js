@@ -68,14 +68,14 @@ function terrain(inner,extension){
   C.copy(town).lerp(dry,Math.min(1,high*.8+n*.3)).lerp(scrub,Math.min(1,woods*1.5)).lerp(forest,THREE.MathUtils.clamp(woods*1.5-.45+(n-.5),0,1));
   pos.set([x,y,z],k*3);C.toArray(col,k*3);uv.set([x/120,z/120],k*2)}
  if(extension?.survey)seatSurveyTerrain(pos,extension);
- const ix=[];for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){const a=j*N+i;ix.push(a,a+N,a+1,a+1,a+N,a+N+1)}
+ const ix=[];for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){if(extension?.ridge?.inside(GRID[i],GRID[j]))continue;const a=j*N+i;ix.push(a,a+N,a+1,a+1,a+N,a+N+1)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map:speckle()}));m.name='far-terrain';return m}
 
-function water(){const gs=[];let pos=[],ix=[];
+function water(ridge){const gs=[];let pos=[],ix=[];
  for(const w of WATER){const V=a=>{const r=[];for(let i=0;i<a.length;i+=2)r.push(new THREE.Vector2(a[i],a[i+1]));return r},o=V(w.o),h=w.h.map(V);if(o.length<3)continue;const base=pos.length/3;for(const p of[o,...h].flat())pos.push(p.x,0,p.y);for(const t of THREE.ShapeUtils.triangulateShape(o,h))ix.push(base+t[0],base+t[1],base+t[2])}
  // river surface drapes slightly above the coarse bed
- for(let i=0;i<pos.length;i+=3)pos[i+1]=farHeight(pos[i],pos[i+2])+1.2;
+ for(let i=0;i<pos.length;i+=3){const x=pos[i],z=pos[i+2],y=farHeight(x,z)+1.2;pos[i+1]=ridge?ridge.water(x,z,y):y}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{cinePlane:GI.cinePlane,cinePl:GI.cinePl},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-40,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 vP;uniform sampler2D cinePlane;uniform vec4 cinePl;${FOGFN}
  float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
@@ -130,14 +130,17 @@ function city(inner,extension,ground){
 
 // off: a map elsewhere in the city, with its own origin: [x,y,z] to add to city coordinates to get that map's
 export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]-off[0],at[1]-off[2]]:at;
- const grp=new THREE.Group();const flat=[terrain(inner,ctx.world.uptown),water()];
+ const grp=new THREE.Group();const ridge=ctx.world.uptown?.ridge;const flat=[terrain(inner,ctx.world.uptown),water(ridge)];
  // Sample the rendered triangles, including the extra relief added above. The DEM alone can be metres off.
  const pos=flat[0].geometry.attributes.position;
- const ground=(x,z)=>{
+ const coarse=(x,z)=>{
   const i=idx(x),j=idx(z),k=j*N+i,u=(x-GRID[i])/(GRID[i+1]-GRID[i]),v=(z-GRID[j])/(GRID[j+1]-GRID[j]);
   return u+v<=1?(1-u-v)*pos.getY(k)+u*pos.getY(k+1)+v*pos.getY(k+N)
    :(u+v-1)*pos.getY(k+N+1)+(1-u)*pos.getY(k+N)+(1-v)*pos.getY(k+1);
  };
+ if(ridge)grp.add(ridge.mesh(coarse));
+ const ground=(x,z)=>ridge?.height(x,z)??coarse(x,z);
+ if(ridge)ctx.world.uptown.skyGround=ground;
  flat.push(city(inner,ctx.world.uptown,ground));
  const blocks=ctx.world.uptown?.skyblocks;
  if(blocks?.group){blocks.bind(flat.at(-1));grp.add(blocks.group)}

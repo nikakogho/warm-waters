@@ -1,0 +1,43 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import * as THREE from 'three';
+import {makeSurvey,roadHeight} from '../src/city/ribbon.js';
+import {buildSkyridge} from '../src/city/skyridge.js';
+globalThis.location={search:'?city=1&survey=1'};
+globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},strokeRect(){},beginPath(){},arc(){},fill(){}})})};
+globalThis.fetch=async url=>new Response(fs.readFileSync(url));
+const {createBackdrop}=await import('../src/cine/backdrop.js');
+const data=JSON.parse(fs.readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url)));
+const uptown={...makeSurvey(data),ground:roadHeight,survey:true};
+await buildSkyridge(uptown);
+const bg=new THREE.Scene();
+createBackdrop({world:{uptown,MAP:{city:true}},mission:{id:'baths'}},bg,330,[-190,0]);
+const geom=bg.getObjectByName('survey-relief').geometry;
+test('finite indexed relief within budget, aligned with shells and summit',()=>{
+ for(const attr of Object.values(geom.attributes))assert.ok(attr.array.every(Number.isFinite));
+ assert.ok(geom.index.count/3<70000);
+ const p=geom.attributes.position;
+ for(let i=0;i<p.count;i+=47){
+  const y=uptown.ridge.height(p.getX(i),p.getZ(i));
+  if(y!==undefined)assert.ok(Math.abs(y-p.getY(i))<.002);
+ }
+ assert.ok(uptown.skyGround(-2152,-851)>300);
+});
+test('keep both shoulders and centre below the survey',()=>{
+ let worst=-Infinity,at;
+ for(const line of uptown.lines)for(let i=1;i<line.length;i++){
+  const [x,z]=line[i-1],[u,v]=line[i],d=Math.hypot(u-x,v-z);
+  for(let s=0;s<d;s+=2)for(const t of [-20,0,20]){
+   const a=x+((u-x)*s-(v-z)*t)/d,b=z+((v-z)*s+(u-x)*t)/d;
+   const delta=uptown.ridge.height(a,b)-roadHeight(a,b);
+   if(delta>worst){worst=delta;at=[a,b]}
+  }
+ }
+ assert.ok(worst<-.5,'highest overlap '+worst+' at '+at);
+});
+test('control skips the patch and retains fallback height',async()=>{
+ globalThis.location.search='?skyridge=0';
+ const u={ground:roadHeight};await buildSkyridge(u);
+ assert.equal(u.ridge,undefined);assert.equal(u.skyGround(-1300,-800),roadHeight(-1300,-800));
+});
