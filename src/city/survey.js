@@ -53,6 +53,24 @@ export async function buildSurvey(G,B,C,mats,scene){
  footCourts(B,C,u);
  buildHotel(B,C,u,scene);
  u.installKitchen=installKitchen;
+ // Development build of the continuous plateau. The released route
+ // retains its separate operation while traversal and saves are tested.
+ if(new URLSearchParams(globalThis.location?.search).get('cityMast')==='1'){
+  const [{buildMastSite},{buildMastProps},{buildMastEquipment},{installMastStory}]=await Promise.all([
+   import('./mast-site.js'),import('./mast-props.js'),import('./mast-equipment.js'),import('./mast-story.js')
+  ]);
+  u.cityMast=true;
+  const m=buildMastSite(G,B,C,mats,scene,u);
+  const ground=u.ground,where=u.navWhere,update=u.update;
+  u.ground=(x,z)=>m.ground(x,z)??ground(x,z);
+  u.navWhere=(x,z)=>m.inside(x,z)||where(x,z);
+  u.limits[0]=Math.min(u.limits[0],-2520);
+  buildMastProps(G,m.batch,C,mats,m.group,u);
+  buildMastEquipment(G,m.batch,C,mats,m.group,u);
+  m.finish();
+  u.update=dt=>{update(dt);m.spin(dt)};
+  u.installMastStory=installMastStory
+ }
  summitPark(C,u);
  buildShelter(B,C,u,mats,scene);
  u.installShelter=installShelter;

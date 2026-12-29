@@ -34,8 +34,9 @@ export function installChapters(g){
  const avenue=u?.survey&&u.roads&&g.scene&&u.ground?installAvenue(g,()=>finish('rustaveli')):null;
  const kitchen=u?.installKitchen?.(g,()=>finish('cups'));
  const shelter=u?.installShelter?.(g,()=>finish('vera'));
- const local={cups:kitchen,vera:shelter,rustaveli:avenue};
- const running=()=>kitchen?.running?kitchen:shelter?.running?shelter:avenue?.running?avenue:null;
+ const mast=u?.installMastStory?.(g,()=>finish('mast'));
+ const local={cups:kitchen,vera:shelter,rustaveli:avenue,mast};
+ const running=()=>kitchen?.running?kitchen:shelter?.running?shelter:avenue?.running?avenue:mast?.running?mast:null;
  const revisit=t=>t.id==='vera'&&!!shelter&&!shelter.inside&&(shelter.running||done.includes('vera')&&!running());
  const stage=createStage(g,data=>{
   g.city.chapters.restore(data.chapters);
@@ -65,7 +66,7 @@ export function installChapters(g){
    const hill=t.id==='mast'&&g.world.uptown?.survey;
    if(hill)g.player.addInteractable({
     kind:'funicular',id:'summit',once:false,pos:door,radius:2.65,hold:.8,
-    text:'Ride the funicular to Mtatsminda',enabled:()=>current()!==t&&g.player.grounded&&g.player.mode==='walk',
+    text:'Ride the funicular to Mtatsminda',enabled:()=>(current()!==t||mast?.running)&&g.player.grounded&&g.player.mode==='walk',
     onUse:()=>g.city.funicular.board(null)
    });
    if(t.entry){
@@ -113,10 +114,10 @@ export function installChapters(g){
   return {x:t.x,z:t.z,label:tripName(t)+' · '+t.label}
  }
  return {
-  avenue,kitchen,shelter,get running(){return !!running()},get inside(){return !!shelter?.inside},
+  avenue,kitchen,shelter,mast,get running(){return !!running()},get inside(){return !!shelter?.inside},
   get locations(){if(running())return running().locations();const t=current();return t?[{x:t.x,z:t.z,label:tripName(t)}]:[]},
   stage,target,snapshot:()=>({done:[...done],pending,away,...(avenue?{avenue:avenue.snapshot()}:{}),
-   kitchen:kitchen?.snapshot(),shelter:shelter?.snapshot(),...returnView(),...(conduct.length?{conduct}:{})}),
+   kitchen:kitchen?.snapshot(),shelter:shelter?.snapshot(),...(mast?{mast:mast.snapshot()}:{}),...returnView(),...(conduct.length?{conduct}:{})}),
   restore(s){
    for(const t of boards)t.previous=null;
    done=trips.filter(t=>s?.done?.includes(t.id)).map(t=>t.id);
@@ -127,7 +128,8 @@ export function installChapters(g){
    const next=g.mission.id==='stairs'?trips.find(t=>!done.includes(t.id))?.id:null;
    avenue?.restore(next==='rustaveli'?s?.avenue:null);
    kitchen?.restore(next==='cups'||done.includes('cups')?s?.kitchen:null,done.includes('cups'));
-   shelter?.restore(next==='vera'||done.includes('vera')?s?.shelter:null,done.includes('vera'))
+   shelter?.restore(next==='vera'||done.includes('vera')?s?.shelter:null,done.includes('vera'));
+   mast?.restore(next==='mast'?s?.mast:{...s?.mast,running:false},done.includes('mast'))
   },
   update(dt){
    if(g.state!=='playing'||!(dt>0))return;
@@ -144,6 +146,7 @@ export function installChapters(g){
    avenue?.update(dt);
    kitchen?.update(dt);
    shelter?.update(dt);
+   mast?.update(dt);
    const here=local[active?.id]||shelter?.inside;
    const riding=active?.id==='mast'&&g.city.funicular?.active;
    stage?.approach(here?undefined:active?.id,here?Infinity:riding?0:active?dist(active):Infinity);
