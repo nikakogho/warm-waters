@@ -61,33 +61,61 @@ export function installCaches(g){
  if(!spots.length)return {};
  const w=g.city.progression,p=g.player,cleared=s=>g.city.territories.liberated(s.district);
  const lid=hatch(),panel=document.createElement('aside');
- panel.style.cssText='position:fixed;bottom:22%;left:50%;transform:translateX(-50%);color:#ffefcf;background:#0c2629ef;padding:14px 20px;width:min(420px,75vw);font:600 16px system-ui;z-index:5;pointer-events:none';
+ panel.id='cache-panel';
+ panel.style.cssText='position:fixed;bottom:22%;left:50%;transform:translateX(-50%);color:#ffefcf;background:#0c2629ef;padding:14px 20px;width:min(420px,75vw);font:600 16px/1.5 system-ui;white-space:pre-line;z-index:5;pointer-events:none';
  panel.innerHTML='<b></b><div style="height:14px;background:#526365;position:relative;margin-top:10px"><span style="position:absolute;height:100%;background:#eda949"></span><i style="position:absolute;height:155%;top:-27%;background:white;width:4px"></i></div>';
  panel.hidden=true;document.body.append(panel);
  const [text,zone,cursor]=panel.querySelectorAll('b,span,i');
- let active=null,lock=null;
+ let active=null,lock=null,skipOrder=false;
  function stop(){active=null;lock=null;panel.hidden=true}
  function hint(){
   text.textContent='Latch '+(lock.pins+1)+' / 3    ·    Tap E inside the amber band';
   zone.style.left=100*(lock.center-lock.width)+'%';zone.style.width=200*lock.width+'%'
  }
- function loot(s){
+ function loot(s,send=false){
+  // The receipt may already have returned from a checkpoint. Never send
+  // twice. supply() rechecks capacity and only mutates in memory.
+  if(w.claimed(s.key))return stop();
+  if(send&&!g.city.resistance?.supply?.(s.district)){
+   g.ui.toast('Crew cannot take another tool · E to keep the supplies','warn');return
+  }
   stop();
-  if(!w.award(s.key,{xp:55,cash:45,district:s.district,influence:4}))return;
-  const can=p.medkits<p.maxMedkits;
+  if(!w.award(s.key,{xp:55,cash:send?0:45,district:s.district,influence:4}))return;
+  const can=!send&&p.medkits<p.maxMedkits;
   if(can)p.medkits++;
-  g.ui.toast(s.label+' · Cache recovered'+(can?' · +1 dressing':''),'good');
+  g.ui.toast(s.label+(send?' · Crew received 1 tool':' · Cache recovered'+(can?' · +1 dressing':'')),'good');
   g.audio.play?.('ui_confirm');g.city.requestSave()
  }
+ function opened(s){
+  if(!g.city.resistance?.canSupply?.(s.district))return loot(s);
+  active=s;lock=null;skipOrder=true;
+  panel.hidden=false;zone.parentElement.hidden=true;
+  const cash=w.has('runner')?54:45;
+  text.textContent='[E] Keep ₾'+cash+(p.medkits<p.maxMedkits?' + 1 dressing':'')+
+   '\n[Y] Send 1 tool to the local crew\nBoth earn 55 XP and district influence.'
+ }
+ function giveOrder(s){
+  // Surrender and questioning run before city updates. A nearby courier
+  // can also accept a manifest on held Y after this update.
+  const check=g.city.roadInspections?.active;
+  const papers=check?.parcel&&g.weapons?.holstered&&g.city.occupation?.papers?.available();
+  if(g.weapons?.aiming||g.input.down('aim')||g.ai?.enemies?.some(e=>
+   e.yielded&&e.tied&&p.pos.distanceToSquared(e.pos)<=2.25**2||
+   papers&&e.id===check.observer&&p.pos.distanceToSquared(e.pos)<25)){
+   g.ui.toast('Y in use · Lower your aim or move clear of the guard','warn');return
+  }
+  loot(s,true)
+ }
  function use(s){
-  if(w.claimed(s.key))return;
-  if(cleared(s))return loot(s);
+  if(w.claimed(s.key)||g.input.down('fire'))return;
+  if(active===s&&!lock)return loot(s);
+  if(cleared(s))return opened(s);
   if(!equipped(w)){g.ui.toast('Learn Quick hands, get tools or liberate the district','warn');return}
   if(active!==s){
-   active=s;lock=pick(s.seed,w.has('wire'));hint();panel.hidden=false;return
+   active=s;lock=pick(s.seed,w.has('wire'));hint();zone.parentElement.hidden=false;panel.hidden=false;return
   }
   const result=lock.press();
-  if(result==='open')return loot(s);
+  if(result==='open')return opened(s);
   if(result==='jam'){p.makeNoise(19,'metal');g.ui.toast('Latch slipped · Nearby guards can hear you','warn')}
   else g.audio.play?.('ui_page');
   hint()
@@ -101,23 +129,29 @@ export function installCaches(g){
  }
  g.bus.on('reset',()=>{
   stop();
-  for(const s of spots)p.addInteractable({id:s.key,kind:'cache',text:'Open resistance cache',pos:s.mesh.position,once:false,radius:2.45,low:true,
+  for(const s of spots)p.addInteractable({id:s.key,kind:'cache',text:'Resistance cache',pos:s.mesh.position,once:false,radius:2.45,low:true,
    enabled:()=>!w.claimed(s.key)&&p.mode==='walk'&&p.grounded&&!p.handsBusy,
    onUse:()=>use(s)})
  });
  g.bus.on('state',({state})=>{if(state!=='playing')stop()});
- g.bus.on('enemy:questioned',()=>{
-  const s=spots.filter(q=>!w.claimed(q.key)&&!w.claimed('tip:'+q.label))
+ function markSupply(id){
+  const s=spots.filter(q=>(id===undefined||q.district===id)&&!w.claimed(q.key)&&!w.claimed('tip:'+q.label))
    .sort((a,b)=>p.pos.distanceToSquared(a.mesh.position)-p.pos.distanceToSquared(b.mesh.position))[0];
-  if(s&&w.award('tip:'+s.label,{}))g.ui.toast('Cache marked on M · '+s.label,'good')
+  if(s&&w.award('tip:'+s.label,{}))return s.label
+ }
+ g.bus.on('enemy:questioned',()=>{
+  const label=markSupply();
+  if(label)g.ui.toast('Cache marked on M · '+label,'good')
  });
- return {spots,known:s=>cleared(s)||w.claimed('tip:'+s.label),update(dt){
+ return {spots,markSupply,get choosing(){return !!active&&!lock},known:s=>cleared(s)||w.claimed('tip:'+s.label),update(dt){
   if(dt<=0)return;
   for(const s of spots){
    const d=p.pos.distanceToSquared(s.mesh.position);
    s.mesh.visible=d<65**2&&!w.claimed(s.key);
-   if(s===active&&(d>2.45**2||p.handsBusy||p.mode!=='walk'||!p.grounded||g.input.down('fire')))stop()
+   if(s===active&&(d>2.45**2||w.claimed(s.key)||!p.alive||p.blocked||p.binoculars||p.carrying||p.handsBusy||p.mode!=='walk'||!p.grounded||g.input.down('fire')))stop()
   }
-  if(active){lock.tick(dt);cursor.style.left=100*lock.cursor+'%'}
+  if(lock){lock.tick(dt);cursor.style.left=100*lock.cursor+'%'}
+  else if(active&&!skipOrder&&g.input.pressed('order'))giveOrder(active);
+  skipOrder=false
  }}
 }

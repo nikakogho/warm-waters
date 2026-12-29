@@ -1,3 +1,4 @@
+import {lanes} from '../src/world/lanes-data.js';
 import {open} from './lib/open.mjs';
 import {writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -35,7 +36,7 @@ try{
  });
  const {shot,...stats}=result;console.log(stats);
  if(shot)writeFileSync('shots/milestones/cache.jpg',Buffer.from(shot,'base64'));
- assert.deepEqual(result.errors,[]);assert.equal(result.rows.length,6);
+ assert.deepEqual(result.errors,[]);assert.deepEqual(result.rows.map(([label])=>label),lanes.map(l=>l.label));
  for(const [label,text,grounded,d,visible] of result.rows){
   assert.ok(grounded&&visible&&d<2,label+' approach blocked');
   assert.match(text,/resistance cache/i)
