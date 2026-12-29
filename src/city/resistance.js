@@ -29,7 +29,42 @@ export function installResistance(g){
  const blocks={};
  let bags,serial,hold,second,contactIn,local,prisonIn,watch;
  const seen={};
+ // Luka used to carry messages in his bassoon case. The first use of a
+ // fresh strip can leave him a repairable frame. The original courier stays
+ // on the block to take delivery. An abort never leaves a second kit.
+ let pickup;
+ const luka=()=>survey&&c.progression?.claimed?.('baths:rescue:c1');
+ const waiting=b=>pickup&&bags[pickup.bag]===b;
+ function finish(recovered,line){
+  const {id,bag}=pickup;
+  pickup=null;
+  if(recovered){bags[bag].kit=true;bags[bag].patched=true}
+  announce('salvage',id,line)
+ }
+ function collect(){
+  if(!pickup)return;
+  const q=pickup;
+  if(!q.left){if(!trap.active)pickup=null;return}
+  const t=c.life?.transport?.truck,point=t?.road?.pts[q.index];
+  if(!point||q.serial!==serial||!luka()){pickup=null;return}
+  if(pressure(q.id)||t.wreck||--q.left<=0)return finish(false,'Luka left the case. Too risky.');
+  // Check once per crew tick, only for the brief roadside handoff.
+  const close=pos=>pos&&point.distanceToSquared(pos)<18**2;
+  if(close(t.mesh.position)||close(c.life.traffic?.[0]?.mesh.position)||
+     g.ai?.enemies?.some(e=>e.alive&&!e.held&&!e.yielded&&!e.asleep&&close(e.pos)))q.clear=0;
+  else if(++q.clear===4)finish(true,'Luka got the frame back. One more use in it.')
+ }
+ bus.on('explosion',({pos,radius})=>{
+  if(!pickup?.left||!pos)return;
+  const point=c.life?.transport?.truck?.road?.pts[pickup.index];
+  if(point&&point.distanceToSquared(pos)<radius**2)finish(false,'Blast ruined the frame. Luka got clear.')
+ });
  const announce=(kind,id,line,pos)=>{
+  if(kind==='abort')pickup=null;
+  if(kind==='snag'&&pickup){
+   if(c.life.transport.truck.wreck)pickup=null;
+   else{pickup.left=45;line+=' Give Luka a clear lane.'}
+  }
   bus.emit('city:resistance',{kind,district:id,pos,text:names[id]+' · '+line,seconds:kind==='jam'?JAM:kind==='halt'?HOLD:undefined});
   c.requestSave?.()
  };
@@ -167,7 +202,8 @@ export function installResistance(g){
    }
    return
   }
-  if(!a.pressure&&!b.kit&&a.tools){a.tools--;b.kit=true}
+  if(waiting(b)){if(b.rest>0)b.rest--;return}
+  if(!a.pressure&&!b.kit&&a.tools){a.tools--;b.kit=true;delete b.patched}
   // A street contact can be useful even after the local installation falls.
   // Move a spare lead in the bag, one copy only. A different cell with the
   // equipment can act on it after delivery.
@@ -190,8 +226,11 @@ export function installResistance(g){
      if(watch.left>0&&c.life.transport.eta>18)return
     }
     if(!survey||a.intel>=2){
-     serial=load.id;watch=null;
+     serial=load.id;watch=null;pickup=null;
      const physical=survey&&seen[id]===serial&&trap.start(load,id);
+     if(physical&&luka()&&!b.patched){
+      pickup={bag:bags.indexOf(b),serial,id,index:trap.snapshot().index,left:0,clear:0}
+     }
      use(b,a);
      if(survey)a.intel--;
      if(physical)return;
@@ -266,6 +305,7 @@ export function installResistance(g){
     a.refill=120;a.tools++
    }
   }
+  collect();
   direct(load);
   for(const b of bags)work(b,load);
   meet()
@@ -288,7 +328,7 @@ export function installResistance(g){
   if(!active()){
    // The real truck is still moving upstairs. Never reissue an expired stop
    // when the player leaves the shelter or a train.
-   local=null;hold=Math.max(0,hold-dt);return
+   pickup=null;local=null;hold=Math.max(0,hold-dt);return
   }
   if(local){
    if(!available())local=null;
@@ -307,7 +347,7 @@ export function installResistance(g){
   }
  }
  function snapshot(){
-  return {order:order?{...order}:undefined,watch:watch?{...watch}:undefined,trap:trap.snapshot(),seen:{...seen},bags:bags.map(b=>({...b})),blocks:Object.fromEntries(districts.map(id=>[id,{...blocks[id]}])),serial,hold,second,contactIn,prisonIn}
+  return {pickup:pickup?{...pickup}:undefined,order:order?{...order}:undefined,watch:watch?{...watch}:undefined,trap:trap.snapshot(),seen:{...seen},bags:bags.map(b=>({...b})),blocks:Object.fromEntries(districts.map(id=>[id,{...blocks[id]}])),serial,hold,second,contactIn,prisonIn}
  }
  function restore(s){
   local=null;serial=Number.isSafeInteger(s?.serial)?s.serial:null;
@@ -315,7 +355,7 @@ export function installResistance(g){
   bags=fresh().map((init,i)=>{
    const b=s?.bags?.[i];
    if(!valid(b?.at))return init;
-   return {at:b.at,to:roads[b.at].includes(b.to)?b.to:null,kit:b.kit===true,note:b.note===true,rest:clipped(b.rest,40)}
+   return {at:b.at,to:roads[b.at].includes(b.to)?b.to:null,kit:b.kit===true,...(b.patched===true?{patched:true}:{}),note:b.note===true,rest:clipped(b.rest,40)}
   });
   for(const id of districts){
    if(Number.isSafeInteger(s?.seen?.[id]))seen[id]=s.seen[id];else delete seen[id];
@@ -329,7 +369,13 @@ export function installResistance(g){
   const w=s?.watch;
   watch=valid(w?.id)&&Number.isSafeInteger(w.serial)&&w.serial!==serial?
    {id:w.id,serial:w.serial,left:clipped(w.left,20)}:null;
-  trap.restore(s?.trap,serial)
+  trap.restore(s?.trap,serial);
+  pickup=null;
+  const q=s?.pickup,b=bags[q?.bag],point=c.life?.transport?.truck?.road?.pts?.[q?.index];
+  if(q&&luka()&&Number.isSafeInteger(serial)&&q.serial===serial&&[0,1].includes(q.bag)&&
+     b.at===q.id&&!b.to&&!b.kit&&!b.patched&&Number.isInteger(q.index)&&point&&district(point)===q.id&&
+     Number.isInteger(q.left)&&q.left>=0&&q.left<=45&&Number.isInteger(q.clear)&&q.clear>=0&&q.clear<4&&
+     (q.left?!trap.active:trap.active&&trap.snapshot().index===q.index))pickup={...q}
  }
  restore();
  return {update,report,jammed,request,canRequest,snapshot,restore,get locations(){return locations()}}
