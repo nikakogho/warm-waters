@@ -41,13 +41,19 @@ A guard needs 3.5 seconds to radio for help. Cut the red alarm with **E** for a 
 
 A capture can substitute for the district's story mission in the control table. You still need the listed relay. The story stays available. A garrison can hold out after the surrounding checkpoints stand down.
 
+### Find a way through the block
+
+On the surveyed streets, the minimap names the road below the district and its control status. Look for dashed gold paths on the close map. Follow the cobbles under the wooden balconies at Besiki, Lermontovi and Kiacheli. The gates are for people on foot. Kiacheli cuts a 155 m road detour down to about 34 m. The courtyards are invented passages between surveyed streets.
+
 ### Work with resistance couriers
 
-Look for neighbours when a local crew is in the district. Approach with your weapon stowed and hold **E** if offered. Calm contacts, questioned soldiers and watch changes supply leads. Couriers can pass information between districts. A crew with equipment and a lead can interrupt radio calls for 45 seconds or send a loaded truck a false order to stop for 25 seconds. A heavy search can disrupt their plans. Watch Lela’s reports and the temporary markers on the Operations map.
+Look for neighbours when a local crew is in the district. Approach with your weapon stowed and hold **E** if offered. Calm contacts, questioned soldiers and watch changes supply leads. Couriers can pass information between districts. A crew with equipment and a lead can interrupt radio calls for 45 seconds. On the full map, stopping a loaded truck requires two leads. A false order buys 25 seconds. A heavy search can disrupt their plans. Watch Lela’s reports and the temporary markers on the Operations map.
 
 Watch the saloons and taxis on Rustaveli. When a sentry stops a driver for a papers check, get close or keep binoculars trained on the stop to pick up a lead. Calm neighbours can also report a relief truck they see. Gunfire and searches can cost you those witnesses.
 
-With two leads and supplies, a crew on the surveyed streets can set a spike strip ahead of a loaded truck. Look for the case on the verge. The crew can be spotted or driven off, and the driver can miss the strip. A hit damages the truck and buys you up to 15 seconds to intercept it.
+If the driver carries radio batteries, use **T** to draw the sentry away from the car. A radio jam can also get the parcel through. Keep the vehicle intact until it clears the checkpoint. Neighbours can tell you what happened later.
+
+With two leads, supplies and a local sighting of that truck, a crew on the surveyed streets can set a spike strip ahead of it. Look for the case on the verge. The escort gunner can spot the case, and the driver can miss the strip. A hit damages the truck and buys you up to 15 seconds to intercept it.
 
 Press **I** for the fieldbook. The second skill in each branch unlocks an action. Use **6** to place a ₾20 decoy and press it again to trigger the noise. Use **7** to unpack the reserve pouch bought at a workshop. Use **8** to pay ₾50 for sightings from nearby lookouts. Without a sighting you keep the money.
 
@@ -103,7 +109,7 @@ Visit green ₾ markers on foot when the search has ended. Use **E** at a counte
 
 - Tamar's bakery and the pharmacy restore health. The pharmacy also buys and sells dressings.
 - The safehouse stores dressings and rifle rounds. Sleep until dawn or nightfall when a timed job is not running.
-- On drivable vehicles, a puncture makes the car pull sideways and increases braking distance. A flat stays flat through saves and city transfers. Park within 18 m of the garage and get out to repair tyres and bodywork. The garage can recover a wreck after the fire goes out.
+- On drivable vehicles, a puncture makes the car pull sideways and increases braking distance. A flat stays flat through saves and city transfers. Hold **E** for four seconds beside a damaged wheel to use the spare. Later patches restore partial pressure. Hold **E** at the bonnet of a failing car to get the engine back to 60%. An intact window stops one bullet. Once shattered, shots can reach the driver. Park within 18 m of the garage and get out for a full overhaul, including glass and a fresh spare. The garage can recover a wreck after the fire goes out.
 - The Vera dealer sells ammunition, attachments and weapons unlocked at levels 3, 4 and 10. Select the weapon you want to modify before visiting.
 
 ## A walk through Vera

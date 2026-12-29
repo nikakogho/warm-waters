@@ -13,3 +13,19 @@ Run `node tools/gpu.mjs tools/test-street-art.mjs before` with `$env:WW_PACKAGED
 Compared installed 8b8b7e9 to development 8e3923a with the revised shop and courtyard artwork. All ten fixed views matched. New bilingual shop signs and goods read well. A tree partly covers the Liberty sign. The two long passages have clear sight lines under both arches. Laundry, stonework and planters read best under the arch. From the opposite pavement the buildings still look isolated in the lawn, and plants cross some Lermontovi cobbles. All sixteen camera sites had zero measured horizontal displacement.
 
 The initial development pass at 986c196 showed an outlier of 17.5 ms at the first west shop versus 7.3 ms in the reference. After further artwork changes the fresh launch measured 7.1 ms and revisiting the west shop last measured 7.0 ms. All ten matched medians were within 0.5 ms of the reference on that second run. Scene calls increased by 7 to 23 per view, triangles changed by −7,740 to +36,768. The six extra courtyard views measured 5.5 to 8.4 ms. The test cannot isolate the cost of the artwork from simultaneous gameplay changes.
+
+## Packaged follow-up
+
+The 6311ef1 sweep includes planted edges and a Lermontovi flower exclusion along the footpath. The cobbles were clear in the release gallery, camera 12. All 16 cameras passed. Local comparison files are shots/milestones/street-art-release.jpg and street-art-release-pairs.jpg.
+
+High, RTX 5060 Laptop, fixed camera survey on 528717a before the flower exclusion and local news hooks. Four utilisation samples each, one session. Measured working set and dedicated GPU memory in MiB. Compare to docs/LOG.md for the previous baseline. FPS here is for held render views, not driving or combat.
+
+| View | RAM | VRAM | CPU cores | GPU 3D % | GPU ms | p95 ms | FPS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baths 720p | 4167 | 2328 | 2.19 | 41 | 8.34 | 11.3 | 98.9 |
+| Baths 1080p | 3916 | 2702 | 2.11 | 71 | 6.92 | 11.1 | 100.9 |
+| Baths 1440p | 3610 | 2735 | 2.70 | 100 | 11.76 | 14.0 | 89.1 |
+| Baths 2160p | 3580 | 3379 | 2.38 | 100 | 21.76 | 38.3 | 49.6 |
+| Freedom 1080p | 3638 | 2627 | 2.18 | 47 | 7.23 | 10.6 | 105.9 |
+
+GPU utilisation rounded to whole percentages. The 1440p counter reported 100.15%. The 4K p95 rose from 28.0 ms to 38.3 ms even though mean FPS was similar. Recheck frame pacing with sustained driving and combat before spending more GPU time.
