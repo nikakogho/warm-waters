@@ -109,7 +109,11 @@ Hold **E** at the lower funicular call box. Look around on the way up or use **S
 - When the crossed ring warns you about a friendly, move off them and release the trigger. If you wound someone by accident, get close and follow the **E** prompt to help. Further harm can still fail the mission.
 - Taking an empty civilian car in occupied or contested territory costs no reputation. In a liberated district it costs 4. A car you bought or already took is free to re-enter.
 - Hold **E** by the door of a stopped or slow boulevard saloon, taxi or compact to pull the driver out. This costs 12 reputation in every district. Nearby pedestrians flee, and taking a courier’s car loses the delivery. The driver runs away unharmed.
-- You can seize a slow crewed scout. Its soldiers can keep fighting on foot. Transport trucks and armoured carriers on the reinforcement route remain under convoy control.
+- You can seize a slow crewed scout. Its soldiers can keep fighting on foot.
+- After The Stairs in the full city, park across a lane and get out. Leave a gap and traffic will try to go around. Block a calm convoy for five seconds on a street with room to walk and the co-driver or gunner may investigate. Check the seats with binoculars. Let the carrier through first to isolate the truck.
+- When the truck driver is alone and blocked, aim a loaded weapon through his side window, press **Y** and keep your aim steady. Secure him before boarding. Nearby troops, an escort, a troop delivery or a confiscated load can prevent surrender. Carrier crew will not surrender from inside.
+- Hold **E** at the driver's door to take a stopped, empty truck or carrier with at least 30% hull left. You keep its damage. The carrier gun stays locked. Look for **Parked** in the street index after you get out. A staffed checkpoint can demand a military manifest even if the guards know your name. Roll at 2-15 km/h and hold **Y** with papers or turn back before crossing.
+- **Cold Water** is optional after the rescue and The Stairs. Look for Otar by the red rug on Lermontovi. Stop nearby with a free seat. Sound the horn with **H**, give him room to board and take him back to the baths. Let the search die down before dropping him off.
 - At the garage you can buy a saloon at level 2, a taxi at level 3 or a minibus at level 5. Delivery costs 30 lari and keeps existing damage.
 
 ## After dark
