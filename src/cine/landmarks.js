@@ -69,8 +69,9 @@ function peaceBridge(B){ // Bridge of Peace: glass bow over the river, 150 m
  const x0=-307,x1=-158,z=-535,y=3;for(let i=0;i<30;i++){const t=(i+.5)/30,x=x0+(x1-x0)*t,h=4+8*Math.sin(Math.PI*t);B.box([.6,.6,.6],x,y+4*Math.sin(Math.PI*t),z,5.2,.7,7);
   B.add(new THREE.CylinderGeometry(9,9,5.05,10,1,true,-1.15,2.3),i%2?[.42,.60,.62]:[.55,.72,.72],x,y+h-5+3*Math.sin(Math.PI*t),z,0,0,Math.PI/2)}}
 
-function churches(B,H){ // conical domes that stud the old town
- const ch=(x,z,s,roof=[.42,.40,.36],c=STONE)=>{const y=H(x,z);B.push(x,y-2,z,.0,s);B.box(c,0,0,0,20,13,13);B.gable(roof,0,13,0,14,4,21,Math.PI/2);B.box(c,0,0,0,9,17,18);B.gable(roof,0,17,0,9.6,4,19);B.cyl(c,0,17,0,4.2,4.2,11,12);B.add(new THREE.ConeGeometry(5,8,12),roof,0,32,0);B.box(GOLD,0,36,0,.3,2.4,.3);B.box(GOLD,0,37.2,0,1.3,.3,.3);for(let i=0;i<8;i++){const a=i*Math.PI/4;B.add(new THREE.BoxGeometry(.8,6,.3),DARK,Math.sin(a)*4.2,23,Math.cos(a)*4.2,0,a)}B.pop()};
+// Skyline stand-ins only. One beside a street fills the view and has no walls to stop you.
+function churches(B,H,road){ // conical domes that stud the old town
+ const ch=(x,z,s,roof=[.42,.40,.36],c=STONE)=>{if(road?.(x,z)<60)return;const y=H(x,z);B.push(x,y-2,z,.0,s);B.box(c,0,0,0,20,13,13);B.gable(roof,0,13,0,14,4,21,Math.PI/2);B.box(c,0,0,0,9,17,18);B.gable(roof,0,17,0,9.6,4,19);B.cyl(c,0,17,0,4.2,4.2,11,12);B.add(new THREE.ConeGeometry(5,8,12),roof,0,32,0);B.box(GOLD,0,36,0,.3,2.4,.3);B.box(GOLD,0,37.2,0,1.3,.3,.3);for(let i=0;i<8;i++){const a=i*Math.PI/4;B.add(new THREE.BoxGeometry(.8,6,.3),DARK,Math.sin(a)*4.2,23,Math.cos(a)*4.2,0,a)}B.pop()};
  ch(-276,-354+0,1.05);ch(-762,-949,.7);ch(394,-786,.7);ch(-690,-470,.75,[.42,.17,.1]);ch(-1010,-1090,1.1);ch(720,-420,.6);
  ch(-1905,-960,.6)} // St David's below the TV tower
 
@@ -93,5 +94,5 @@ export function mastSkyline(H){
  mesh.name='survey-mast-skyline';
  return mesh
 }
-export function landmarks(H,omitTower=false,omitDeda=false){const B=builder();sameba(B,473,41,-1043);if(!omitDeda)deda(B,DEDA.x,H(DEDA.x,DEDA.z),DEDA.z,Math.PI-.75);if(!omitTower)tvTower(B,-2152,H(-2152,-851.5)-4,-851.5,H);peaceBridge(B);churches(B,H);
+export function landmarks(H,omitTower=false,omitDeda=false,road=null){const B=builder();sameba(B,473,41,-1043);if(!omitDeda)deda(B,DEDA.x,H(DEDA.x,DEDA.z),DEDA.z,Math.PI-.75);if(!omitTower)tvTower(B,-2152,H(-2152,-851.5)-4,-851.5,H);peaceBridge(B);churches(B,H,road);
  const m=B.build(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x0}));m.name='landmarks';return m}
