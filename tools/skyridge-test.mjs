@@ -58,3 +58,12 @@ test('skyline foundations follow the final blended terrain',()=>{
   }
  }
 });
+test('Mtkvari stays above its bed and descends through four city bends',()=>{
+ let previous=Infinity;
+ for(const [x,z] of [[-1660,-2350],[-1290,-1850],[-300,-1350],[-195,-850]]){
+  const level=uptown.ridge.water(x,z,0);
+  assert.ok(level<previous);
+  assert.ok(level-uptown.skyGround(x,z)>2.5);
+  previous=level;
+ }
+});
