@@ -25,6 +25,28 @@ Use **← →** for district reports. Use **↑ ↓** to return to the street in
 
 Liberated posts stop inspections and sending new local patrols. Guards can still be on their way out. Convoys and a pursuit from another street can still reach you.
 
+## Raid a military installation
+
+After The Stairs in Full-scale streets, press **M**, then **O** for Operations. Use the arrow keys to select a target, **K** to zoom and **Enter** to pin it. The local objective takes over as you approach. Holster with **0** to scout from outside. Crossing into a yard or carrying a gun in view of a sentry can start a fight. **Space** vaults suitable barriers and climbs ledges in free roam.
+
+A guard needs 3.5 seconds to radio for help. Cut the red alarm with **E** or shoot it. Use the site control, clear the garrison and break contact before raising the flag. Undetected captures award 450 XP instead of 300. Sabotage takes effect immediately.
+
+| Site | Consequence |
+| --- | --- |
+| Sololaki detention yard | Seized records reveal patrol information. Capture keeps intelligence flowing. |
+| Freedom Square depot | Stops fresh replacement loads. A truck already on the road keeps its passengers. |
+| Rustaveli signals station | Cuts garrison calls and slows pursuit dispatch. |
+| Vera garrison | Limits new truck loads to one replacement. |
+| Mtatsminda fuel yard | Reduces military traffic speed limits by 35%. |
+
+A capture can substitute for the district's story mission in the control table. You still need the listed relay. The story stays available. A garrison can hold out after the surrounding checkpoints stand down.
+
+### Work with resistance couriers
+
+Look for neighbours when a local crew is in the district. Approach with your weapon stowed and hold **E** if offered. Calm contacts, questioned soldiers and watch changes supply leads. Couriers can pass information between districts. A crew with equipment and a lead can interrupt radio calls for 45 seconds or send a loaded truck a false order to stop for 25 seconds. A heavy search can disrupt their plans. Watch Lela’s reports and the temporary markers on the Operations map.
+
+Press **I** for the fieldbook. The second skill in each branch unlocks an action. Use **6** to place a ₾20 decoy and press it again to trigger the noise. Use **7** to unpack the reserve pouch bought at a workshop. Use **8** to pay ₾50 for sightings from nearby lookouts. Without a sighting you keep the money.
+
 ## Lose a pursuit
 
 In free roam after The Stairs, you can pass through an occupied district quietly. Once a soldier spots you doing something hostile, staying in sight can bring another pair of guards about every 25 seconds. Break sight for at least three seconds to interrupt the calls. Move away from the last place you were seen. The armoured carrier can watch the corner you just ducked behind. If you cross a boundary unseen, the old district stops sending teams. Troops already searching keep going, and a new sighting can start another pursuit. Contested districts have a limited response.
