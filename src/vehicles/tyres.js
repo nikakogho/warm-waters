@@ -3,9 +3,11 @@
 // nothing to the driving sums, so a sound car drives exactly as before.
 import {CAR,TYRE} from './tune.js';
 export const WHERE=['Front left','Front right','Rear left','Rear right'];
+// how the driver knows the wheel
+export const wheelName=(k,i)=>k.body.kit?.bike?(i<2?'Front':'Rear'):WHERE[i];
 export const flats=k=>k.body.wheels.reduce((n,w)=>n+(w.leak>0||w.air<.5),0);
 // Outer face of the wheel for bullets, just proud of the hull box beside it.
-export const face=kit=>Math.max(.9,(kit?.extents?.[0]||0)+.02);
+export const face=kit=>kit?.face??Math.max(.9,(kit?.extents?.[0]||0)+.02);
 
 // Ray in body space against the four wheels as short drums on the x axis.
 export function wheelHit(body,o,d,max){
@@ -29,7 +31,8 @@ export function wheelHit(body,o,d,max){
 // rate: share of the air lost per second. Returns true for a fresh puncture.
 export function puncture(k,i,rate=TYRE.leak){
  const w=k.body.wheels[i];if(k.wreck||!w||w.air<=0)return false;
- const fresh=!(w.leak>0)&&w.air===1;w.leak=Math.max(w.leak||0,rate);k.body.wake();return fresh
+ const fresh=!(w.leak>0)&&w.air===1;w.leak=Math.max(w.leak||0,rate);if(k.body.kit?.bike)k.body.wheels[i^1].leak=w.leak; // one tyre, two rays
+ k.body.wake();return fresh
 }
 export function leak(k,dt){
  for(const w of k.body.wheels)if(w.leak>0){w.air=Math.max(0,w.air-w.leak*dt);if(w.air===0)w.leak=0;k.body.wake()}

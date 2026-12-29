@@ -35,5 +35,8 @@ export const THEFT={empty:4,driver:12,pull:.8,board:.8,crew:.9,crewSpeed:3,stagg
 // share of enemy damage that reaches him (at the wheel HULL.cover); grips and muzzle around the pivot; def: ballistics of one round
 export const MOUNT={belt:120,rate:.105,heat:.029,cool:.24,rest:.35,ready:.35,spread:[.75,.3],bloom:.6,shake:.7,kick:.2,yaw:2.2,pitch:[-.5,.75],cover:.65,loud:85,
  pivot:[0,1.13,.72],eye:[.27,.182],back:.62,grip:[.085,0,.285],muzzle:[0,.065,-.87],def:{dmg:32,range:260,falloff:[45,140,.65]}};
+// motorcycle: share of a car's mass in collisions; share of enemy damage that reaches the rider; hull strength; greatest lean and lean on the stand (radians);
+// stiffness and damping of the balance; extra yaw damping, against weaving; pull to its side when knocked over; hit in m/s that throws him off, damage per m/s above `soft`; hit that knocks a parked one over
+export const BIKE={mass:.3,cover:.9,armor:.4,lean:.74,stand:.17,k:95,c:17,yaw:4,fall:26,thrown:6.5,soft:4,hurt:4.2,knock:3.5,drive:{accel:8.2,power:92,vmax:33,brake:10.5,revAccel:1.6,rev:1.4}};
 export const RAM={min:3,kill:6.5,per:22,player:7,lift:2.6};  // running people over: speeds m/s, damage per m/s
 export const CREW={cruise:11,chase:23,lat:7.5,look:[7,.55],spot:85,forget:14,gap:9,side:4.2,near:32,stop:17,bail:26,stuck:1.5};

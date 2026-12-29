@@ -28,4 +28,4 @@ test('saves: nothing for a sound car, damage back, bad data ignored',()=>{
  assert.equal(n.engine,.2);assert.equal(n.spare,0);assert.ok(n.body.power<1);
  for(const bad of [undefined,null,{engine:NaN},{engine:4},{engine:'x',spare:9}]){restoreEngine(n,bad);assert.equal(n.engine,1);assert.equal(n.spare,1);assert.equal(n.body.power,1)}
 });
-test('the engine bay is the front of every chassis',()=>{for(const kit of [undefined,...Object.values(variants)])assert.ok(bay(kit)<-.9&&bay(kit)>-(kit?.extents[1]||1.9))});
+test('the engine bay is the front of every chassis',()=>{for(const kit of [undefined,...Object.values(variants)])assert.ok(bay(kit)<(kit?.bike?0:-.9)&&bay(kit)>-(kit?.extents[1]||1.9))});

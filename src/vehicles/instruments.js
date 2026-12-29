@@ -55,20 +55,21 @@ export function dashboard(){
  return car=>{
   const switched=attached!==car;
   if(switched){
-   mesh?.removeFromParent();attached=car;
+   mesh?.removeFromParent();attached=car;mesh?.rotation.set(0,0,0);
    if(!car)return;
    mesh??=new T.Mesh(geom,gauges());mesh.name='Driver instruments';
    const kit=variants[car.m.paint];
-   if(kit){
+   if(kit?.dash){mesh.position.set(...kit.dash);mesh.rotation.x=-.62}
+   else if(kit){
     mesh.position.set(-.38,(kit.tall?1.26:.99)+.045-CAR.ride,kit.eye[2]-.575);
 
    }else{mesh.position.set(-.39,1.07-CAR.ride,-.496)}
-   for(let i=0;i<base;i++)p.setX(i,pos[3*i]+(kit?(i<base/2?-.038:.038):0));
+   for(let i=0;i<base;i++)p.setX(i,pos[3*i]+(kit&&!kit.dash?(i<base/2?-.038:.038):0));
    p.clearUpdateRanges();p.needsUpdate=true;geom.computeBoundingSphere();
-   car.view.root.add(mesh)
+   (car.view.dash||car.view.root).add(mesh)
   }
   if(!car)return;
-  const values=readings(car),spacing=variants[car.m.paint]?.236:.16;
+  const values=readings(car),spacing=variants[car.m.paint]&&!variants[car.m.paint].dash?.236:.16;
   for(let j=0;j<2;j++){
    const a=sweep(values[j]),sn=Math.sin(a),cs=Math.cos(a);
    for(let i=0;i<6;i++){

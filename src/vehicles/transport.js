@@ -20,9 +20,11 @@ function chassis(label,{tall=false,roof=1.72,accel,power,vmax,brake,armor=1}){
   cabin:[-x,-.6,-z,x,roof,z],
   box:[[-x,-.27,-z,x,.4,z],[-x+.08,.4,tall?-2.27:-.8,x-.08,roof-CAR.ride,tall?2.44:1.34]]}
 }
+import {kit as bike} from './bike.js';
 export const variants={
  sedan:chassis('Saloon',{accel:7.6,power:87,vmax:31,brake:12,armor:.82}),
  taxi:chassis('Taxi',{accel:7.1,power:75,vmax:28,brake:12,armor:.82}),
  bus:chassis('Marshrutka',{tall:true,roof:2.47,accel:5.3,power:52,vmax:21,brake:9.8,armor:1.12}),
- truck:chassis('Troop carrier',{tall:true,roof:2.6,accel:4.95,power:46,vmax:19,brake:9,armor:1.65})
+ truck:chassis('Troop carrier',{tall:true,roof:2.6,accel:4.95,power:46,vmax:19,brake:9,armor:1.65}),
+ bike
 };
