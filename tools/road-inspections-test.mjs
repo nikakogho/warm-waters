@@ -4,6 +4,7 @@ import {Vector3} from 'three';
 import {Bus} from '../src/core/bus.js';
 import {installResistance} from '../src/city/resistance.js';
 import {installRoadInspections} from '../src/city/road-inspections.js';
+import {installInspection} from '../src/city/inspection.js';
 import {hear} from '../src/ai/perception.js';
 import {thinkCalm,thinkSuspicious,thinkInvestigate} from '../src/ai/calm.js';
 
@@ -295,4 +296,64 @@ test('A visible printer diversion does not require eavesdropping or grant papers
  assert.ok(f.a.active.seen);assert.deepEqual(f.heard,[]);
  f.call();thinkCalm(f.A,f.guard,.15);f.run(1);f.depart();
  assert.deepEqual(f.rescued,['distraction']);assert.deepEqual(f.heard,[])
+});
+
+function competingStop(id='seized-boulevard-apc'){
+ const toasts=[],reports=[];
+ const f=parcelFixture({setup(g,e){
+  e.actor={};g.player.mode='drive';g.player.pos.z=-22;
+  g.city.territories.liberated=()=>false;
+  g.vehicles.mine={id,body:{pos:g.player.pos,vel:new Vector3(0,0,3),speed:3}};
+  g.ui.toast=text=>toasts.push(text)
+ }});
+ const {g}=f;
+ const inspection=g.city.occupation.inspection=installInspection(g,()=>reports.push('reported'));
+ const order=()=>inspection.update(.25,'',false);
+ return {...f,toasts,reports,inspection,order,body:g.vehicles.mine.body}
+}
+
+test('a stolen truck or APC takes over the same sentry’s window check without buying a pass',()=>{
+ for(const id of ['seized-boulevard-truck','seized-boulevard-apc']){
+  const f=competingStop(id),{guard:e,g}=f;
+  Object.assign(e,{type:'rifleman',goal:new Vector3(),home:e.pos.clone(),awareness:0,route:[]});
+  e.duty({enemies:[e],paths:{cancel(){},request(){}},enter(e,state){e.state=state}});
+  assert.match(f.toasts[0],/army vehicle/);
+  f.order();f.run(2);
+  assert.equal(e.duty,null);assert.equal(e.state,'post');assert.equal(f.a.active,null);
+  assert.equal(f.inspection.active,true);assert.match(f.toasts.at(-1),/flashes/);
+  f.body.speed=0;f.car.mesh.position.z+=8;f.car.speed=3;f.run(2);assert.equal(f.tools(),0);
+  f.car.mesh.position.z+=1;f.run(4);f.depart();
+  assert.deepEqual(f.rescued,['diversion']);assert.deepEqual(f.heard,[]);assert.equal(f.tools(),1);
+  assert.equal(f.inspection.hasPass('parliament',id),false);
+  f.body.pos.z=7;for(let i=0;i<8;i++)f.order();
+  assert.deepEqual(f.reports,['reported']);assert.equal(f.inspection.active,false);
+  e.turnT=0;f.run(1);assert.equal(e.state,'return')
+ }
+});
+
+test('no courier credit for resumed, unrelated, unseen, interrupted or drive-through orders',()=>{
+ for(const mode of ['resumed','other post','other guard','van','obscured','exit','moving','damage','withdrawn','reset']){
+  const f=competingStop(mode==='van'?'east-transport':undefined),{g}=f;
+  if(mode==='other post')g.city.posts.approaches[0].post='park';
+  if(mode==='other guard'||mode==='other post')g.ai.enemies.unshift({...f.guard,id:mode==='other guard'?'post-parliament-foot':'post-park'});
+  if(mode==='obscured')g.physics.lineOfSight=from=>from.y<1.59||from.x!==g.player.pos.x;
+  if(mode==='resumed'){
+   g.city.occupation.inspection={active:true};
+   g.bus.emit('city:inspection',{stage:'ordered',observer:f.guard.id,post:'parliament',car:g.vehicles.mine.id,resumed:true})
+  }else f.order();
+  assert.equal(g.city.occupation.inspection.active,true,mode);
+  f.run(1);
+  if(mode!=='moving')f.body.speed=0;
+  if(mode==='damage')f.car.health--;
+  if(mode==='exit'){const car=g.vehicles.mine;g.vehicles.mine=null;f.order();g.vehicles.mine=car;f.order()}
+  if(mode==='withdrawn'){f.body.pos.z=-40;f.order()}
+  if(mode==='reset')g.bus.emit('reset');
+  f.depart();f.body.speed=0;f.run(2);
+  assert.deepEqual(f.rescued,[],mode);assert.equal(f.tools(),0,mode)
+ }
+});
+
+test('a player check does not erase a courier already escaping from a distraction',()=>{
+ const f=parcelFixture();f.distract();f.g.city.occupation.inspection.active=true;
+ f.depart();assert.deepEqual(f.rescued,['distraction']);assert.equal(f.tools(),1)
 });

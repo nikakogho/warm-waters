@@ -13,7 +13,8 @@ export function installRoadInspections(g){
  const from=new Vector3(),to=new Vector3(),look=new Vector3();
  const sites=(c.posts?.approaches||[]).map(q=>({...q,district:postDistrict(q.post),
   ids:['post-'+q.post,'post-'+q.post+'-foot'],cool:0}));
- let live=null,departing=null,poll=0,hint=0;
+ let live=null,departing=null,handoff=null,poll=0,hint=0;
+ const military=id=>id==='seized-boulevard-truck'||id==='seized-boulevard-apc';
  const ready=(e,job)=>e?.alive&&e.streetPost&&(!e.duty||e.duty===job?.duty)&&!e.held&&!e.asleep&&!e.disarmed&&!e.yielded&&e.state==='post'&&!e.chat;
  const control=q=>c.territories.status(q.district).state;
  function clearView(e,pos){
@@ -25,17 +26,20 @@ export function installRoadInspections(g){
   const {q,e,a}=live;
   return {stage,district:q.district,post:q.post,observer:e.id,seen:live.seen,car:a.id,parcel:live.parcel,pos:a.mesh.position.clone()}
  }
- function release(stage,reason){
+ function release(stage,reason,order){
   if(!live)return;
   const ev=event(stage);
   const {a,e,parcel,heard,job}=live;
   const seized=parcel&&stage==='cleared'&&!reason;
   const atWindow=!!(seized&&job?.ready);
-  job?.cancel(atWindow);
+  // A return walk takes the guard out of 'post' and voids the player's
+  // order. Keep him at the kerb until the vehicle inspection ends.
+  if(order&&job)handoff={job,e};
+  job?.cancel(atWindow||!!order);
   if(stage==='cleared')e.actor?.play?.(seized?'point':'salute');
   // Let the ordinary traffic controller handle acceleration and obstructions.
   // The kit is still in transit until this particular car gets through.
-  if(parcel&&reason)departing={a,ev,reason,heard,left:9,health:live.health};
+  if(parcel&&reason)departing={a,ev,reason,heard,left:9,health:live.health,order};
   live=null;
   bus.emit('city:roadInspection',ev);
   if(seized){
@@ -45,8 +49,20 @@ export function installRoadInspections(g){
   }
  }
  function follow(dt){
-  const {a,health,ev,reason,heard}=departing,pos=a.mesh.position;
+  const {a,health,ev,reason,heard,order}=departing,pos=a.mesh.position;
   if(!c.life.traffic.includes(a)||a.wreck||a.driverOut||a.health!==health||(departing.left-=dt)<=0){departing=null;return}
+  if(order){
+   const car=g.vehicles?.mine;
+   if(!c.occupation.inspection?.active||car?.id!==order.car||p.mode!=='drive'){departing=null;return}
+   if(!departing.hinted){
+    departing.hinted=true;
+    g.ui.toast('Courier slipping past · Stop and hold the guard’s attention until the car flashes')
+   }
+   if(Math.abs(car.body.speed)>.55){
+    if(pos.distanceToSquared(ev.pos)>=9**2)departing=null;
+    return
+   }
+  }
   if(a.speed<1||pos.distanceToSquared(ev.pos)<9**2)return;
   departing=null;
   bus.emit('city:parcelRescued',{...ev,stage:'rescued',pos:pos.clone(),reason});
@@ -97,7 +113,8 @@ export function installRoadInspections(g){
   if(!live.seen&&p.mode==='drive'&&watching()&&p.pos.distanceToSquared(pos)<58**2)
    live.seen=clearSight(g,p.eye(),to);
   if(live.seen&&!hint&&!live.hinted){
-   g.ui.toast(p.mode==='drive'?'Papers check · Pull over to listen or honk [H] to draw attention':'Papers check · Listen nearby or watch through binoculars');
+   g.ui.toast(live.parcel&&military(g.vehicles?.mine?.id)?'Courier stopped · Get the same guard to stop your army vehicle':
+    p.mode==='drive'?'Papers check · Pull over to listen or honk [H] to draw attention':'Papers check · Listen nearby or watch through binoculars');
    live.hinted=true;hint=90
   }
   if(live.job){
@@ -145,6 +162,21 @@ export function installRoadInspections(g){
    }
   }
  }
+ bus.on('city:inspection',order=>{
+  if(order.stage!=='ordered'){
+   // A parked vehicle may still be challenged on re-entry. Leave its
+   // guard on normal sentry duty instead of forcing a return walk.
+   if(order.stage==='cancelled')handoff=null;
+   if(departing?.order)departing=null;
+   return
+  }
+  if(!live?.checking||order.post!==live.q.post||order.observer!==live.e.id)return;
+  const {a,e,job,parcel}=live;
+  const draw=parcel&&!order.resumed&&military(order.car)&&order.car===g.vehicles?.mine?.id&&
+   p.mode==='drive'&&watching()&&ready(e,job)&&a.speed<=.25&&clearView(e,a.mesh.position)&&clearSight(g,p.eye(),to);
+  if(draw)live.seen=true;
+  release('cancelled',draw?'diversion':null,order)
+ });
  bus.on('impact',({point,by})=>{
   if(!live?.parcel||!live.heard||by!=='rock'||!point)return;
   // Gadgets emit impact after hearing runs. A miss outside earshot cannot
@@ -179,24 +211,29 @@ export function installRoadInspections(g){
   if(live&&id==='street-'+live.a.id)release('cancelled')
  });
  bus.on('shot',interrupt);bus.on('explosion',interrupt);
- bus.on('reset',()=>{live?.job?.cancel();live=departing=null;poll=0});
+ bus.on('reset',()=>{live?.job?.cancel();live=departing=handoff=null;poll=0});
  function update(dt){
   if(dt<=0||g.state!=='playing')return;
   if((poll+=dt)<.12)return;
   const elapsed=Math.min(poll,.3);poll=0;
   for(const q of sites)q.cool=Math.max(0,q.cool-elapsed);
   hint=Math.max(0,hint-elapsed);
-  if(g.mission.id!=='stairs'||!g.story.roaming||c.occupation.wanted||c.occupation.inspection?.active||!p.alive||c.chapters?.inside||g.metro?.active){
+  const inspecting=c.occupation.inspection?.active;
+  if(handoff&&!ready(handoff.e))handoff=null;
+  if(handoff&&!inspecting&&!(handoff.e.turnT>0)){
+   handoff.job.resume();handoff=null
+  }
+  if(g.mission.id!=='stairs'||!g.story.roaming||c.occupation.wanted||!p.alive||c.chapters?.inside||g.metro?.active){
    departing=null;release('cancelled');return
   }
-  if(departing)follow(elapsed);else if(live)check(elapsed);else begin()
+  if(departing)follow(elapsed);else if(inspecting)release('cancelled');else if(live)check(elapsed);else begin()
  }
  // Reuse the guard position for horizontal gaze, without cloning an event per car per frame.
  function examiner(car){return live?.checking&&live.a===car?live.e.pos:null}
  return {update,examiner,get active(){return live?event(live.checking?'checking':'ordered'):null},
   snapshot:()=>Object.fromEntries(sites.filter(q=>q.cool).map(q=>[q.post,q.cool])),
   restore(s){
-   live?.job?.cancel();live=departing=null;poll=0;
+   live?.job?.cancel();live=departing=handoff=null;poll=0;
    for(const q of sites)q.cool=Number.isFinite(s?.[q.post])?Math.max(0,Math.min(80,s[q.post])):0
   }}
 }
