@@ -56,7 +56,7 @@ test('street detail streams with bounded cost and collision stays off the road',
   assert.ok(Number.isFinite(surf[i+1]))
  }
  const collisions=samples.reduce((a,v)=>a+v.length/9,0);
- console.log({...summary,triangles,collisions,meshes:scene.children.length,bytes,stream});
+ console.log({...summary,shops:summary.shops.length,triangles,collisions,meshes:scene.children.length,bytes,stream});
  assert.ok(summary.fronts>100&&summary.trees>90&&summary.solid>80);
  assert.ok(bytes<12e6&&stream<8e6&&collisions<25000);
  assert.ok([...B.b.keys()].every(k=>k.includes('|1|')))
@@ -75,4 +75,33 @@ test('street ornaments stay behind the walk strip and share the existing materia
   }
  }
  for(const k of ['glass','signs','fret','lattice','door','shutter','cloth'])assert.ok(layers.has(L[k]),k);
+});
+test('shop art shares one survey canvas and streams in facade cells',()=>{
+ const B=new Batch(),C=new Colliders(),scene=new T.Scene(),m=new T.MeshBasicMaterial();
+ const u={ground:roadHeight},before=globalThis.document;
+ const {shops}=buildFrontage({},B,C,{opaque:m,cutout:m,farWall:m},scene,data,u);
+ assert.ok(shops.length>150&&new Set(shops.map(s=>s.trade)).size===6);
+ for(const s of shops){
+  assert.ok(Math.abs(Math.hypot(s.nx,s.nz)-1)<1e-6);
+  assert.ok(geo.distance(s.x+s.nx,s.z+s.nz)<geo.distance(s.x,s.z));
+ }
+ const ctx=new Proxy({createRadialGradient:()=>({addColorStop(){}})},{get:(o,k)=>o[k]??(()=>{})});
+ globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ let vertices=0,cells=0,atlas;
+ try{
+  u.addShopSigns({add(id,x,z,lod,build){
+   assert.equal(lod,1);cells++;
+   const mesh=build(),{position:p,uv}=mesh.geometry.attributes;
+   atlas??=mesh.material.map;
+   assert.equal(mesh.material.map,atlas);
+   assert.ok(uv.array.every(v=>v>=0&&v<=1));
+   assert.ok(p.array.every(Number.isFinite));
+   for(let i=0;i<p.count;i++)assert.ok(geo.distance(p.getX(i),p.getZ(i))>12.9);
+   vertices+=p.count;
+   mesh.geometry.dispose()
+  }})
+ }finally{globalThis.document=before}
+ const stream=vertices*31+[...B.b.values()].reduce((n,b)=>n+b.v*31,0);
+ assert.ok(cells>0&&vertices>0&&stream<8e6);
+ console.log({shops:shops.length,cells,vertices,stream});
 });

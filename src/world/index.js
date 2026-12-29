@@ -48,7 +48,7 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  for(const m of missions)if(layouts.has(m.id))for(const q of m.breakables||[])G.breakables.push({...q,mission:m.id,pos:[q.at[0],q.at[2]??G.ground(q.at[0],q.at[1]),q.at[1]]});const brk=breakables(ctx,G,C,G.breakables);
  G.stats={tris:B.tris()};const lod=new Lod(ctx,mats);
  const stream=(MAP.city||MAP.id==='rustaveli')&&!new URLSearchParams(location.search).has('resident')?new DetailStream(scene):null;
- lod.add(B.build(scene,mats,{stream}));inter.finish(mats);power?.finish(mats);brk.finish(scene,mats);say('Placing scanned objects…');await scan.finish(scene);colliders.push(...C.build());
+ lod.add(B.build(scene,mats,{stream}));uptown?.addShopSigns?.(stream,lod);inter.finish(mats);power?.finish(mats);brk.finish(scene,mats);say('Placing scanned objects…');await scan.finish(scene);colliders.push(...C.build());
  // default light: the cine system restyles or replaces these
  const sun=new THREE.DirectionalLight(0xffd2a0,3.2);sun.position.set(170,72,105);sun.target.position.set(-20,0,20);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-150,right:150,top:120,bottom:-120,near:10,far:480});sun.shadow.bias=-.0006;sun.shadow.normalBias=.35;scene.add(sun,sun.target);
  const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);if(!scene.background)scene.background=new THREE.Color(0xe6c39a);if(!scene.fog)scene.fog=new THREE.Fog(0xe0bd98,120,620);

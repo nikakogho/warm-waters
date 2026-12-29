@@ -1,3 +1,4 @@
+import {shopfronts} from './shopfronts.js';
 import {spanLights} from './span-lights.js';
 import {trim} from './frontage-trim.js';
 // Real footprint shells on the geographic city routes. OSM coordinates are
@@ -93,6 +94,7 @@ function avenue(B,C,geo,height){
 export function buildFrontage(G,B,C,mats,scene,data,uptown){
  const geo=makeSurvey(data),height=(x,z)=>uptown.ground(x,z)??roadHeight(x,z);
  const walls=new Batch({chunk:155,name:'frontage-'}),shell=new Batch({chunk:155,name:'avenue-'});
+ const stores=shopfronts(uptown,scene);
  let solid=0,fronts=0,planters=0;
  for(const [seed,n,flags,poly] of buildings){
   const ys=poly.map(([x,z])=>height(x,z)),low=Math.min(...ys)-1;
@@ -136,7 +138,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
        planters++
       }
      }
-     B.with(1,()=>B.at(mx,floor,mz,-Math.atan2(dz,dx),()=>trim(B,w,floors,bays,seed+i,flags&1,h,style,seed%255)))
+     B.with(1,()=>B.at(mx,floor,mz,-Math.atan2(dz,dx),()=>trim(B,w,floors,bays,seed+i,flags&1,h,style,seed%255,stores.draw)))
     }
    }
   }
@@ -148,6 +150,6 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  const suspended=spanLights(shell,height,uptown.streetLamps??[]);
  shell.build(scene,mats);
  uptown.footprintsSurvey=buildings;
- uptown.frontage={blocks:buildings.length,solid,fronts,trees,garden,suspended,planters};
+ uptown.frontage={blocks:buildings.length,solid,fronts,trees,garden,suspended,planters,shops:stores.shops};
  return uptown.frontage
 }

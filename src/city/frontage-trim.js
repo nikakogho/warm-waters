@@ -59,11 +59,12 @@ function awning(B,left,right,k,stripes){
  B.box((left+right)/2,2.385,1.17,w,.03,.04,L.woodTrim,stone);
 }
 
-function shop(B,x,bay,i,seed,k,entry){
+function shop(B,x,bay,i,seed,k,entry,type){
  const w=bay-.25;
  if(entry){
+  if(type>=3)return;
   // Projecting Georgian trade signs use the existing atlas and read both ways.
-  const cell=7+seed%3,u=cell%4/4+.003,v=.75-Math.floor(cell/4)/4+.003;
+  const cell=7+type,u=cell%4/4+.003,v=.75-Math.floor(cell/4)/4+.003;
   const a=x-Math.min(.97,bay*.45);
   B.box(a,2.5,.58,.04,.05,1.14,L.metal,0x433830);
   for(const side of [-1,1]){
@@ -83,26 +84,14 @@ function shop(B,x,bay,i,seed,k,entry){
   face(B,x,.34,.084,w-.12,2.19,L.glass,shade(k,1.6),
    {uv:[id,0,id+1,0,id+1,1,id,1],streak:(seed+i)%4/8,em:i%3?.84:.33});
   relief(B,x,.29,w,.082,.22,L.woodTrim,k);
-  // Display shelves sit behind the sill edge. Face cards share the existing
-  // glazing draw, and the bottles only appear in selected shop bays.
-  if((seed+i)%3===1){
-   face(B,x,.68,.094,w-.26,.072,L.woodTrim,k);
-   const shelf=(seed+i)%2;
-   for(let j=0;j<5;j++){
-    const u=x+(.19*j-.38)*(w-.36),b=.23+.09*((j+seed)%3);
-    const bottle=seed%3===1||shelf;
-    face(B,u,.75,.096,bottle?.126:.22,b,L.paint,bottle?0x25392a:0x78352b);
-    if(bottle)face(B,u,.75+b,.096,.052,.107,L.paint,0x29382a);
-    face(B,u,.795,.102,bottle?.116:.2,.11,L.cloth,j%2?0xecc785:0xc89966);
-   }
-  }
   if((seed+i)%4===1)face(B,x,1.74,.12,w-.08,.85,L.corrugated,0xbdbcaf,{uv:[0,0,0,1,1,1,1,0]});
  }
  relief(B,x-w/2,.03,.13,2.59,.14,L.woodTrim,k);
 }
 
-export function trim(B,w,n,bays,seed,shops,h,style,sd){
- const bay=w/bays,k=paint[seed%paint.length],a=w*.5,idx=Math.floor(bays*.5);
+export function trim(B,w,n,bays,seed,shops,h,style,sd,drawShop){
+ const store=shops?drawShop(B,w,bays,seed):null;
+ const bay=w/bays,k=store?.tint??paint[seed%paint.length],a=w*.5,idx=Math.floor(bays*.5);
  const door=(idx+.5)*bay-a,dw=Math.min(1.55,bay*.76);
  const step=h/n;
  relief(B,0,3.07,w,.19,.28,L.ashlar,stone);
@@ -119,8 +108,7 @@ export function trim(B,w,n,bays,seed,shops,h,style,sd){
  relief(B,door,2.49,dw+.46,.13,.32,L.ashlar,trim);
  if(shops){
   for(let i=0;i<bays;i++){
-   shop(B,(i+.5)*bay-a,bay,i,seed,k,i===idx);
-   if(i%2===0)awning(B,i*bay-a+.105,Math.min(a,(i+2)*bay-a)-.105,k,seed%3===0)
+   shop(B,(i+.5)*bay-a,bay,i,seed,k,i===idx,store.type);
   }
  }else{
   // Keep the sill and shutter positions in lockstep with the proxy shader.
