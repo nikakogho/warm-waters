@@ -24,7 +24,7 @@ export const HULL={health:320,smoke:.55,fire:.26,burn:15,            // health p
 export const TYRE={leak:.8,rate:{pistol:.5,smg:.5,ak:.8,carbine:1.4,crossbow:.6,shotgun:1.2},drop:.09,grip:.56,drag:.085,drive:.5,crew:.8,enemy:.34,hull:.3,blast:.72,patched:.6,knock:.03};                    // knock: step in metres that is heard and felt
 // engine: points of bullet damage it takes; thresholds; pull left just before it dies; seconds between and during cut-outs;
 // share of soldiers' hits that reach it; crash: share lost per m/s above the free crash speed; condition after a roadside fix; seconds of work
-export const ENGINE={hp:150,rough:.6,stall:.28,pull:.45,every:[5,10],out:[.9,1.9],enemy:.5,crash:.035,patched:.6,work:4};
+export const ENGINE={hp:150,rough:.6,stall:.28,pull:.45,every:[5,10],out:[.9,1.9],enemy:.5,crash:.035,patched:.6,work:4,crank:.7,roll:.3};   // crank: seconds of starter before it pulls; roll: what is left of the engine's braking with the engine off
 // windows: free crash speed before the glass on that side goes; reach of a blast as a share of its radius
 export const GLASS={crash:8.5,blast:.75};
 // taking cars: reputation for an empty car in a liberated district, and for dragging a driver out anywhere; seconds of work, then until the player is in;
