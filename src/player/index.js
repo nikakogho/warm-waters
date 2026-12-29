@@ -18,6 +18,8 @@ export function create(ctx){const{THREE}=ctx;
   if(st==='dead'){if(dt>0)view.dead(dt);hands.root.visible=false;return}
   if(st!=='playing'){hands.root.visible=st==='paused'&&hands.root.visible;return}
   if(dt<=0)return;dt=Math.min(dt,.05);
+  // Tracked vehicles own movement and place the camera after the hull moves.
+  if(P.tankSeat){view.look(dt);health.update(dt);return}
   carry.before();view.look(dt);P.ski?.before(dt);move.update(dt);combat.update(dt);if(ctx.state!=='playing')return;gadgets.update(dt);interact.update(dt);loot.update(dt);traps.update(dt);health.update(dt);stealth.update(dt);view.update(dt);carry.update(dt);hands.update(dt)};
  ctx.bus.on('state',({state})=>{if(state==='outro'||state==='complete'||state==='dead'||state==='menu'){P.flight.reset();hands.root.visible=false;ctx.ui?.prompt?.(null);if(P.binoculars)P.dropBinoculars()}});
  return P}
