@@ -33,6 +33,13 @@ try{
   if(!g.weapons.holstered)i.tap('holster');
   wait(.65);if(!g.weapons.holstered)throw Error('Holster before approaching Parliament');
   g.settings.guide=false;
+  const desk=road(1083,13.4);
+  p.teleport(road(1084,-10),0);wait(.5);
+  face(desk);p.pitch=Math.atan2(desk.y+1.27-p.eye().y,Math.hypot(desk.x-p.pos.x,desk.z-p.pos.z));
+  i.tap('binoculars');wait(.65);await shot('optics');
+  const reading=document.querySelector('.convoy-readout')?.textContent;
+  if(!reading?.startsWith('Search order'))throw Error('Missing intelligence: '+reading);
+  i.tap('binoculars');wait(.4);
   p.teleport(road(1083,11.82),0);face(road(1083,13.4));wait(1.1);
   await shot('slip');
   c.steam.screen(p.pos);wait(.65);

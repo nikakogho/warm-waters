@@ -68,3 +68,17 @@ test('Nino keeps a set of picks for Tako only when her tools made it out unseen'
   job.restore(job.snapshot());assert.equal(job.picks,!witness)
  }
 });
+test('reading the order through binoculars respects depth and smoke, with no advance sighting',()=>{
+ const {job,city,inputs}=fixture();
+ const eye=new Vector3(0,1.32,20),dir=new Vector3(0,0,-1);
+ city.occupation.taggedWatch=()=>null;
+ assert.equal(job.scan(eye,dir,15),null);
+ assert.equal(job.scan(eye,new Vector3(1,0,0),50),null);
+ city.steam={blocks:()=>true};
+ assert.equal(job.scan(eye,dir,50),null);city.steam=null;
+ assert.match(job.scan(eye,dir,50).label,/95 s/);
+ city.occupation.taggedWatch=()=>'watch';
+ assert.match(job.scan(eye,dir,50).label,/Tagged/);
+ assert.equal(job.phase,'open');inputs.slip.onUse();
+ assert.equal(job.scan(eye,dir,50),null)
+});

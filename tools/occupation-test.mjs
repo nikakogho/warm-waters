@@ -324,3 +324,13 @@ test('stealing orders requires a living witness with a clear view of the handoff
  assert.equal(desk.witnessTheft(gate),'watch');
  assert.equal(desk.wanted,true);
 });
+test('scouting only reports tagged guards facing the desk and cannot raise heat',()=>{
+ const {desk,g}=fixture();
+ const guard={id:'watch',streetPost:true,alive:true,pos:gate.clone().add(new Vector3(0,0,10)),yaw:0};
+ g.ai.enemies.push(guard);
+ assert.equal(desk.taggedWatch(gate),'');
+ guard.tagged=true;assert.equal(desk.taggedWatch(gate),'watch');
+ guard.yaw=Math.PI;assert.equal(desk.taggedWatch(gate),'');
+ guard.yaw=0;g.city.steam={blocks:()=>true};assert.equal(desk.taggedWatch(gate),'');
+ assert.equal(desk.wanted,false)
+});

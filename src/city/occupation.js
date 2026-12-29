@@ -130,8 +130,14 @@ export function installOccupation(g){
   if(id){file(pos,32,true);seen=time}
   return id
  }
- function observerAtChest(source){
-  const light=.45+.55*clamp(p.visibility??1,0,1);
+ // The binoculars can report a tagged sentry watching the fully exposed desk.
+ // The later theft is checked independently at the actual player's position.
+ function taggedWatch(point){
+  chest.copy(point);
+  return observerAtChest('slip',true)
+ }
+ function observerAtChest(source,taggedOnly=false){
+  const light=taggedOnly?1:.45+.55*clamp(p.visibility??1,0,1);
   function sees(x,z,range,cos){
    const dx=chest.x-from.x,dz=chest.z-from.z,d2=dx*dx+dz*dz;
    if(from.distanceToSquared(chest)>(range*light)**2||Math.abs(chest.y-from.y)>1.5+.6*Math.sqrt(d2))return false;
@@ -139,6 +145,7 @@ export function installOccupation(g){
    return clearSight(g,from,chest)
   }
   for(const e of ai.enemies){
+   if(taggedOnly&&!e.tagged)continue;
    if(e.fortGuard||e.mastGuard||e.hotelGuard||!e.streetPost||!e.alive||e.asleep||e.held||e.yielded||e.disarmed)continue;
    // The surprised co-driver turns toward the shout. Defer his automatic
    // open-carry report only while he resolves that order. Other eyes count.
@@ -146,6 +153,7 @@ export function installOccupation(g){
    from.copy(e.pos);from.y+=e.crouch?1.15:1.6;
    if(sees(-Math.sin(e.yaw),-Math.cos(e.yaw),32,.35))return e.id
   }
+  if(taggedOnly)return '';
   for(const a of g.city?.life?.traffic??[]){
    if(a.i>1||a.captured||source&&a.id===source||a.wreck||a.crew?.empty||!a.dir)continue;
    if(a.i&&a.crew?.cabEye){
@@ -255,7 +263,7 @@ export function installOccupation(g){
   if(challenged&&time-reported>6&&time-since<2){show(0,'[0] Holster now');return}
   show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):pursuit?'Spotted · Break sight':time-seen<3?'Spotted':'Reported')
  }
- return {update,witnessTheft,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
+ return {update,taggedWatch,witnessTheft,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
   get trackedPlate(){return tracked},
   snapshot:()=>({plateWatch:plateWatch.snapshot(),manifest:papers.snapshot(),passes:inspection.snapshot(),orders:inspection.pending(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
   restore(s){

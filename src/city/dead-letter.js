@@ -8,6 +8,16 @@ export function installDeadLetter(g,build=deadLetterProps){
   return {locations:[],active:false,target:()=>null,snapshot:()=>archive,restore(s){archive=s}}
  }
  const props=build(g),{slip,door}=props;
+ const paper=slip.clone();paper.y+=1.32;
+ const aim=slip.clone();
+ function scan(eye,dir,depth){
+  if(phase!=='open'||eye.distanceToSquared(paper)>100**2)return null;
+  const distance=aim.subVectors(paper,eye).dot(dir);
+  if(distance<0||distance>depth||aim.addScaledVector(dir,-distance).lengthSq()>.68**2)return null;
+  if(!free()||c.steam?.blocks?.(eye,paper))return null;
+  const watched=c.occupation.taggedWatch(paper);
+  return {distance,label:watched?'Search order · Tagged sentry watching':'Search order · 95 s to warn Nino'}
+ }
  let phase='open',reported=false,left=0,briefed=false;
  const carrying=()=>phase==='carrying';
  const roam=()=>g.mission.id==='stairs'&&g.story.roaming&&!c.chapters?.running;
@@ -87,7 +97,7 @@ export function installDeadLetter(g,build=deadLetterProps){
   if(!carrying())left=0;
   if(phase==='open')reported=false
  }
- return {update,target,restore,get active(){return carrying()},get phase(){return phase},
+ return {update,scan,target,restore,get active(){return carrying()},get phase(){return phase},
   get picks(){return phase==='saved'&&!reported},
   snapshot:()=>({phase,left,reported}),
   get locations(){
