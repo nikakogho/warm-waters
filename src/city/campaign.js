@@ -1,4 +1,5 @@
 import {degree,neighbour} from '../core/nav-edges.js';
+import {lastCall} from './last-call.js';
 import {driveGuide} from './drive-guide.js';
 import {reachPin} from './escape-routes.js';
 import {transferLayout} from './transfer.js';
@@ -41,7 +42,7 @@ function compass(g){
 export function installCity(g){
  installGarage(g);
  const w=g.world,p=g.player,cp=g.story.checkpoint,show=compass(g);
- const survey=!!w.uptown?.survey;
+ const survey=!!w.uptown?.survey,call=lastCall(g);
  const jobs=installJobs(g),life=survey?installSurveyLife(g):installLife(g);
  let otherLayout;
  const home=installHome(g);
@@ -107,8 +108,11 @@ export function installCity(g){
   if(!q.has('hold'))g.setState('paused');
   if(s&&!resume)g.ui.toast?.('Campaign save unavailable. Restarting chapter.','warn')
  }
+ const atMeeting=()=>g.mission.id==='baths'&&g.story.roaming&&dist(meetup)<=3.5;
+ const canMeet=()=>atMeeting()&&p.mode==='walk'&&p.grounded&&p.alive&&!busy()&&g.ai.alert==='calm';
  function beginStairs(){
-  if(g.mission.id!=='baths'||!g.story.roaming||dist(meetup)>3.5||p.mode!=='walk'||!p.grounded||busy()||g.ai.alert!=='calm')return false;
+  if(!canMeet())return false;
+  call.clearPin();
   const s=cp.snapshot('district transfer'),pos=p.pos.clone();
   prior={freed:s.story.freed,cut:s.alarmsCut};
   // Leave the courier at the rendezvous until the player has walked away.
@@ -121,17 +125,19 @@ export function installCity(g){
   g.ui.toast?.('The Stairs · Scout the occupied post','good');return true
  }
  function complete(){
-  pending=true;countdown=.25;
+  pending=true;countdown=.25;call.announce();
   g.ui.toast?.(g.mission.id==='baths'?'Quarter liberated · Meet in Betlemi · M then S to pin':'The lines are open · M then S to pin the next lead','good')
  }
  function target(){
   if(g.city.chapters?.inside)return g.city.chapters.shelter.target();
   const pin=g.city.pin;
-  if(pin&&pin.transport==null&&pin.parcel==null&&dist(pin)<3)reachPin(g.city);
+  if(pin&&pin.transport==null&&pin.parcel==null&&dist(pin)<3){
+   if(pin.detained)call.clearPin();else reachPin(g.city)
+  }
   // Arriving consumes a pin. Keep the actual meeting prompt until departure,
   // even with an optional job still running on the other side of town.
-  if(g.story.roaming&&g.mission.id==='baths'&&dist(meetup)<=3.5)
-   return {...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':busy()||g.ai.alert!=='calm'?'Lose your pursuers':'[E]  Meet the resistance · The Stairs'};
+  if(atMeeting())
+   return {...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':busy()||g.ai.alert!=='calm'?'Lose your pursuers':call.prompt()};
   const side=g.city.activities?.target(),story=g.city.chapters?.target();
   const extra=side?.prompt&&(!g.city.pin||g.city.pin.request===side.request)?side:story?.prompt?story:null;
   if(extra)return extra;
@@ -150,11 +156,11 @@ export function installCity(g){
  }
  function update(dt){
   show(target());
-  if(g.state!=='playing'||dt<=0){g.city.weather.update(0);return}
+  if(g.state!=='playing'||dt<=0){call.cancel();g.city.weather.update(0);return}
   started=true;
   life.update(dt);
   systems.update(dt);
-  if(g.state!=='playing'||g.city.funicular?.active)return;
+  if(g.state!=='playing'||g.city.funicular?.active){call.cancel();return}
   if(g.story.roaming&&g.mission.id==='stairs'){
    jobs.update(dt);
    if(!jobs.target())home.update(dt)
@@ -173,10 +179,10 @@ export function installCity(g){
    contact.root.rotation.y=Math.atan2(at.x-p.pos.x,at.z-p.pos.z);
    makeRoom(dt)
   }
-  if(g.input.pressed('interact')&&beginStairs())return;
+  if(call.confirm(dt,canMeet()&&!document.getElementById('ui')?.classList.contains('map-open'))&&beginStairs())return;
   if((countdown-=dt)<=0&&!save())countdown=pending?1:5
  }
- g.city={surveyStops:w.uptown?.stops,jobs,life,home,meetup,start,complete,beginStairs,save,update,target};
+ g.city={lastCall:call,surveyStops:w.uptown?.stops,jobs,life,home,meetup,start,complete,beginStairs,save,update,target};
  g.city.changeLayout=()=>{
   if(g.city.chapters?.running||g.city.chapters?.inside)return 'Finish the operation and return to the street first';
   if(g.recorder?.busy)return 'Stop recording first';
