@@ -19,6 +19,9 @@ test('parcel stays on the actual convoy tailgate and transfers without duplicate
  assert.ok(Math.abs(bounds.max.z-panel.z)<.01,'clips tailgate or hovers');
  assert.ok(bounds.max.y<1.7&&bounds.min.y>1.15,'keep crew curtain free');
  assert.ok(ray.intersectObject(bag)[0].distance<from.distanceTo(panel));
+ const steel=new Raycaster(new Vector3(.269,1.24,-5),axis);
+ assert.ok(steel.intersectObject(bag).length,'mounted shelf and strut');
+ assert.equal(geo.drawRange.count,geo.index.count);
  assert.ok(geo.index.count/3<800);
  for(const attr of Object.values(geo.attributes))assert.ok(attr.array.every(Number.isFinite));
  for(const a of [0,Math.PI/2,Math.PI,-.58]){
@@ -30,6 +33,10 @@ test('parcel stays on the actual convoy tailgate and transfers without duplicate
  const pos=new Vector3(7,3,-6);
  kit.show('hand',pos);
  assert.ok(bag.position.equals(pos)&&bag.parent===scene);
+ assert.ok(geo.drawRange.count<geo.index.count);
+ bag.updateMatrixWorld();
+ steel.ray.origin.set(pos.x+.269,pos.y-.186,pos.z-1);
+ assert.equal(steel.intersectObject(bag).length,0,'carrier stays off the hand model');
  kit.show('ground',pos);
  kit.show('ground',pos);
  assert.ok(Math.abs(new Box3().setFromObject(bag).min.y-pos.y)<.0001);
@@ -38,5 +45,6 @@ test('parcel stays on the actual convoy tailgate and transfers without duplicate
  assert.equal(scene.children.length,1);
  assert.equal(mesh.children.length,0);
  kit.show('truck');
- assert.equal(mesh.children[0],bag)
+ assert.equal(mesh.children[0],bag);
+ assert.equal(geo.drawRange.count,geo.index.count)
 });

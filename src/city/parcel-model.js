@@ -52,26 +52,55 @@ function battery(){
   }
  }
  box(0,.245,0,.203,.029,.034,rubber);
- const geometry=B.geometry([...B.b.values()][0]);
+ // Fold-down carrier on the tailgate. Keep its triangles at the end of
+ // the same buffer so a guard never carries the steel shelf away.
+ const buffer=B.b.values().next().value,bodyVertices=buffer.v;
+ const iron=0x44483e,zinc=0x93937a;
+ box(0,-foot-.014,-.015,.599,.028,.302,iron);
+ box(0,-.157,-.161,.598,.058,.018,zinc);
+ for(const s of both){
+  const x=s*.269;
+  box(x,-.01,.118,.072,.382,.036,iron);
+  for(const y of [.144,-.143])box(x,y,.093,.032,.032,.019,steel);
+  box(x,-.143,-.014,.035,.072,.269,iron);
+  B.beam([x,.089,.098],[x,-.125,-.15],.025,.032,L.metal,zinc,{caps:1});
+  box(x,-.126,-.153,.046,.044,.042,iron);
+  box(x,-.126,-.18,.024,.024,.014,steel);
+  // Short cinch between each belt buckle and the adjacent mounting eye.
+  const corner=[s*.235,.041,-.132];
+  B.beam([s*.154,.021,-.129],corner,.019,.028,L.cloth,web,{caps:1});
+  B.beam(corner,[x,.099,.103],.019,.028,L.cloth,web,{caps:1})
+ }
+ const geometry=B.geometry(buffer);
+ const looseCount=geometry.index.array.findIndex(i=>i>=bodyVertices);
+ const looseBounds=new T.Box3().setFromArray(buffer.p.subarray(0,bodyVertices*3));
+ const mountedBounds=geometry.boundingBox;
+
  // Fleet materials expect linear RGB. Unpack the static atlas batch once.
  const source=geometry.attributes.color.array,rgb=new Float32Array(source.length/4*3);
  for(let i=0;i<source.length/4;i++)for(let c=0;c<3;c++)rgb[3*i+c]=(source[4*i+c]/255)**2;
  geometry.setAttribute('color',new T.BufferAttribute(rgb,3));
  geometry.deleteAttribute('fx');
  geometry.deleteAttribute('uv');
- return geometry
+ return {geometry,looseCount,looseBounds,mountedBounds}
 }
 
 export function parcelModel(g,truck){
- let parcel;
+ let parcel,parts;
  const rear=()=>truck.mesh.localToWorld(rearAnchor.clone());
  function show(mode,pos){
   if(!parcel){
-   parcel=new T.Mesh(battery(),truck.mesh.material);
+   parts=battery();
+   parcel=new T.Mesh(parts.geometry,truck.mesh.material);
    parcel.name='Seized radio battery';parcel.receiveShadow=true
   }
   const loaded=mode==='truck',parent=loaded?truck.mesh:g.scene;
-  if(parcel.parent!==parent)parent.add(parcel);
+  if(parcel.parent!==parent){
+   const {geometry,looseCount,looseBounds,mountedBounds}=parts;
+   geometry.setDrawRange(0,loaded?geometry.index.count:looseCount);
+   geometry.boundingBox=loaded?mountedBounds:looseBounds;
+   parent.add(parcel)
+  }
   parcel.position.copy(loaded?rearAnchor:pos);
   if(mode==='ground')parcel.position.y+=foot
  }
