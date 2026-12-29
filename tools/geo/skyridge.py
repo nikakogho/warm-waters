@@ -78,12 +78,22 @@ cover[sea]=7
 # land without adding any shader texture lookups or per-frame updates.
 rng=np.random.default_rng(743)
 noise=rng.normal(size=(H,W))
+# Landuse gaps above town are mostly the Mtatsminda flank. Use height
+# and slope to vary scrub, evergreen foliage and exposed weathered rock.
+relief=map_coordinates(dem,[np.interp(np.linspace(top,bottom,H),zs,np.arange(h))[:,None].repeat(W,1),
+                             np.interp(np.linspace(left,right,W),xs,np.arange(w))[None,:].repeat(H,0)],order=1)
+slope=np.hypot(*np.gradient(relief,2.5))
+grove=gaussian_filter(noise,13)*15+gaussian_filter(noise,3)*2
+flank=(cover==0)&(relief>85)
+cover[flank&(grove>.06)]=8
+cover[flank&(grove<-.29)]=9
+cover[flank&(slope>.54+grove*.09)]=10
 weight=gaussian_filter(noise,4)*2+gaussian_filter(noise,1)*.45
 shades=np.clip(np.rint(3.5+weight*4),0,7).astype('uint8')
 shades[(cover>=4)&(cover<6)]=4
 result=Image.fromarray(cover*8+shades)
 palette=[]
-for c in [(205,191,163),(101,132,87),(143,158,91),(189,170,148),(217,204,182),(120,120,114),(127,126,108),(70,90,80)]:
+for c in [(180,164,127),(101,132,87),(143,158,91),(158,146,126),(170,160,148),(120,120,114),(127,126,108),(70,90,80),(102,131,73),(136,153,87),(184,158,132)]:
     for k in range(8):palette.extend([round(t*(.85+.04*k)) for t in c])
 result.putpalette(palette)
 result.save(out / 'ridge-colours.png',optimize=True)

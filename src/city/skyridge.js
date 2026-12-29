@@ -34,6 +34,38 @@ function distances(lines,X,Z){
  return d;
 }
 
+// A single static batch breaks up the ridgeline. Park and woodland
+// locations use the baked cover mask. Mountain scrub is illustrative.
+function canopy(data,pos,distances2,height){
+ const p=[],c=[],ix=[];
+ let seed=48372;
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ for(let k=0;k<distances2.length&&ix.length<36000;k++){
+  if(distances2[k]<75*75)continue;
+  const kind=data.getUint8(k*4+2),x=pos[k*3],y=pos[k*3+1],z=pos[k*3+2];
+  const park=kind===1||kind===2;
+  if(!park&&(![0,8,9].includes(kind)||y<100))continue;
+  if(edge(x,z)<.3||rand()>(park ? .58 : kind===8 ? .56 : .23))continue;
+  const r=park?4+rand()*4:7+rand()*7,h=4+rand()*6,theta=rand()*Math.PI;
+  const v=p.length/3,a=.67+rand()*.54;
+  p.push(x+rand()*2-1,y+h,z+rand()*2-1);
+  c.push(.087*a,.145*a,.04*a);
+  for(let j=0;j<6;j++){
+   const b=theta+j*Math.PI/3,radius=r*(.75+rand()*.47);
+   const X=x+Math.cos(b)*radius,Z=z+Math.sin(b)*radius;
+   p.push(X,(height(X,Z)??y)-1,Z);
+   c.push(.042*a,.065*a,.022*a);
+   ix.push(v,v+1+(j+1)%6,v+1+j);
+  }
+ }
+ const g=new THREE.BufferGeometry();
+ g.setAttribute('position',new THREE.Float32BufferAttribute(p,3));
+ g.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
+ g.setIndex(ix);g.computeVertexNormals();
+ const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));
+ m.name='survey-canopy';return m;
+}
+
 export async function buildSkyridge(u){
  u.skyGround=(x,z)=>u.ground(x,z)??roadHeight(x,z);
  if(new URLSearchParams(globalThis.location?.search).get('skyridge')==='0')return;
@@ -41,7 +73,7 @@ export async function buildSkyridge(u){
  const [W,H]=new Uint32Array(buf,0,2);
  const X=new Float32Array(buf,8,W),Z=new Float32Array(buf,8+W*4,H);
  const data=new DataView(buf,8+4*(W+H));
- const pos=new Float32Array(W*H*3),col=new Float32Array(W*H*3),uv=new Float32Array(W*H*2),ix=[];
+ const pos=new Float32Array(W*H*3),col=new Float32Array(W*H*3),uv=new Float32Array(W*H*2),ix=new Uint16Array((W-1)*(H-1)*6);
  const distances2=distances(u.lines,X,Z);
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
   const k=j*W+i,x=X[i],z=Z[j],d=Math.sqrt(distances2[k]);
@@ -60,8 +92,8 @@ export async function buildSkyridge(u){
   }
   pos.set([x,y,z],3*k);uv.set([(x-L)/(R-L),1-(z-T)/(B-T)],2*k);
   const wild=kind===0?fade(y,70,180):0;
-  col.set([.65-.31*wild,.68-.14*wild,.7-.4*wild],3*k);
-  if(j<H-1&&i<W-1)ix.push(k,k+W,k+1,k+1,k+W,k+W+1);
+  col.set([.22-.07*wild,.234+.012*wild,.213-.116*wild],3*k);
+  if(j<H-1&&i<W-1)ix.set([k,k+W,k+1,k+1,k+W,k+W+1],(j*(W-1)+i)*6);
  }
  // Same diagonal as the index buffer so a footing follows its triangle.
  const Y=k=>pos[3*k+1];
@@ -80,11 +112,11 @@ export async function buildSkyridge(u){
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
   g.setAttribute('uv',new THREE.BufferAttribute(uv,2));
-  g.setIndex(ix);g.computeVertexNormals();
+  g.setIndex(new THREE.BufferAttribute(ix,1));g.computeVertexNormals();
   const map=globalThis.document?.createElementNS?new THREE.TextureLoader().load(new URL('./ridge-colours.png',import.meta.url).href):null;
   if(map){map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=2}
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map}));
-  m.name='survey-relief';return m;
+  m.name='survey-relief';m.add(canopy(data,pos,distances2,height));return m;
  }
  u.skyGround=(x,z)=>height(x,z)??u.ground(x,z)??roadHeight(x,z);
  u.ridge={inside,height,mesh,water:(x,z,y)=>mix(y,level(z),edge(x,z))};

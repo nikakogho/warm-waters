@@ -1,0 +1,8 @@
+# Survey skyline terrain
+
+For the continuous city, the background replaces a 3.37 × 2.57 km section of its coarse mesh. The camera still renders this behind the playable world. No new cover, traversal, collision, navigation or save state comes from these visuals. The survey streets and railway take precedence over the elevation data. River grade, woodland gaps and tree clusters are illustrative.
+
+- Run `python tools/geo/atlas.py` at the repository root to refresh a missing local cache, then `python tools/geo/skyridge.py`. Existing snapshots use the same Terrarium elevation and OpenStreetMap sources as the city atlas. The licence and attribution in the game continue to apply.
+- `src/city/ridge-field.bin` starts with uint32 width and height, then float32 X and Z axes, then rows of 4-byte little-endian cells. A signed 16-bit quarter metre height relative to 406 m precedes a cover index and a river distance byte. Rebuild this together with `ridge-colours.png`. The latter is a palette image in sRGB.
+- The background removes just the coarse cells covering the replacement grid. Original boundary vertices are shared in world coordinates. Build skyblock foundations after the outer edge blends to the coarse surface. Budget is two extra draws, 64,780 ground triangles and up to 12,000 canopy triangles. A decoded RGBA8 1344 × 1024 texture including mipmaps costs about 7 MiB before driver overhead.
+- `node --no-warnings --test tools/skyridge-test.mjs tools/survey-skyline-test.mjs` checks elevation and geometry. `node tools/gpu.mjs tools/test-skyline.mjs control` compares against `after` with both layers enabled. Use `?skyridge=0` to disable the terrain only.
