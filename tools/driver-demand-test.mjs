@@ -161,11 +161,11 @@ test('A challenge must be sustained after the actual order and transfers one ins
   guard.duty(A);s.stop(.1);s.stop(.1);
   assert.ok(guard.checkingVan);
   s.tick(false,10);assert.match(s.prompts.at(-1),/Surprise/);
-  s.tick(true,3);assert.deepEqual(s.events,['noise']);
+  s.tick(true,3);assert.deepEqual(s.events,['noise']);assert.ok(guard.challengedUntil>A.t);
   guard.state='investigate';guard.awareness=.7;guard.yaw=0;
   s.stop(.05);
   if(interrupt){g.player.yaw=0;s.tick();g.player.yaw=Math.PI}
-  s.tick(false,15);
+  s.tick(false,15);assert.ok(!guard.challengedUntil);
   if(interrupt){
    assert.ok(guard.alive&&crew.away);assert.deepEqual(s.events,['noise'])
   }else{

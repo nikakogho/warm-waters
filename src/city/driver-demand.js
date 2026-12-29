@@ -76,7 +76,7 @@ export function driverDemand(g,a,seat){
   if(actor)return;
   const guard=seat.inspector();
   if(dt>0&&blocker&&guard?.alive&&eligible()){
-   if(obstacle!==blocker)ordered=null;
+   if(obstacle!==blocker){ordered=null;guard.challengedUntil=0}
    if(advised!==guard&&guard.checkingVan&&g.player.mode==='walk'&&g.ai.debug.yields.will(guard)>=.95&&
       g.player.pos.distanceToSquared(guard.pos)<10**2&&!cover(g,a,guard)&&
       clearSight(g,g.player.eye(),guard.eye)){
@@ -86,6 +86,7 @@ export function driverDemand(g,a,seat){
    obstacle=blocker;seconds=0;return
   }
   if(!blocker||!seat.available()||a.wreck||a.captured||a.speed>.25||a.stop>0||dt<=0){
+   if(guard)guard.challengedUntil=0;
    obstacle=ordered=null;seconds=0;return
   }
   if(obstacle!==blocker){obstacle=blocker;seconds=0;ordered=null}
@@ -101,10 +102,17 @@ export function driverDemand(g,a,seat){
   last=time;
   const guard=seat.inspector();
   if(guard?.alive){
+   // Only this soldier's instant radio report pauses while under the
+   // muzzle. The audible order still turns him, and all others can see.
+   // Renew per frame so a holster or a switch of targets clears it too.
+   guard.challengedUntil=0;
    if(!obstacle||!eligible()||!holdUp(g,a,guard,eye,ray,ordered!=null)){ordered=null;return false}
    if(fresh)ordered=time;
    if(ordered==null){g.ui.prompt('[Y] Surprise co-driver');return false}
-   if(time-ordered<=.45){g.ui.prompt('Keep the co-driver covered',(time-ordered)/.45);return fresh}
+   if(time-ordered<=.45){
+    guard.challengedUntil=Math.min(ordered+.5,time+.08);
+    g.ui.prompt('Keep the co-driver covered',(time-ordered)/.45);return fresh
+   }
    ordered=null;
    g.bus.emit('enemy:ordered',{enemy:guard,pos:guard.pos.clone()});
    g.ai.debug.yields.yield(guard);
