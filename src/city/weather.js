@@ -146,8 +146,11 @@ export function installWeather(g){
   u.cloudCover.value=cloud;u.night.value=1-day;u.sunK.value=(.08+.92*day)*(1-cloud);
   g.scene.fog.color.setRGB(u.skyTint.value.x,u.skyTint.value.y,u.skyTint.value.z);g.scene.fog.density=FOG*(1+cloud*5);
   GI.cineWet.value=s.wet;
-  GI.cineAmb.value=(.076+.924*day)*(1-.46*cloud);
-  for(const [i,[q,v]] of amb.entries())q.copy(v).multiplyScalar([.54+.46*day,.78+.22*day,1-.24*dusk][i]);
+  // Keep the night visibility model unchanged. Under clear skies the
+  // directional sun does more of the work and open shade is cooler.
+  const clear=geo.uptown?.survey?day*(1-cloud):0;
+  GI.cineAmb.value=(.076+.924*day)*(1-.46*cloud)*(1-.20*clear);
+  for(const [i,[q,v]] of amb.entries())q.copy(v).multiplyScalar([.54+.46*day-.095*clear,.78+.22*day-.015*clear,1-.24*dusk+.08*clear][i]);
   g.scene.environmentIntensity=GI.cineAmb.value;
   c.post.T.comp.u.vK.value=c.post.vol?day*(1-cloud)*(1-high*.82):0;
  }

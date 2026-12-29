@@ -20,6 +20,8 @@ export function roadHeight(x,z){
  return boulevard+slope
 }
 
+import {pavementShade} from './pavement-shade.js';
+import {buildings} from '../world/frontage-data.js';
 import {streetNames} from './street-names.js';
 import {lanes} from '../world/lanes-data.js';
 const BUCKET=64,key=(i,j)=>i*4096+j;
@@ -131,10 +133,10 @@ const decks=[
  [50,L.grass,0x9ea985]
 ];
 const vistas=[[-780,-583,53],[-777,-503,40],[-1066,-956,104],[-1210,-1440,76],[-1596,-802,49],[-1885,-2259,89]];
-function surface(B,C,poly,distance){
+function surface(B,C,poly,distance,shade){
  function face(a,b,c,d,i){
   const [,layer,color]=decks[i],m=sizeOf(layer);
-  B.quad(a,b,c,d,layer,color,{uv:[a[0]/m,-a[2]/m,b[0]/m,-b[2]/m,c[0]/m,-c[2]/m,d[0]/m,-d[2]/m]})
+  B.quad(a,b,c,d,layer,color,{ao:[shade(a),shade(b),shade(c),shade(d)],uv:[a[0]/m,-a[2]/m,b[0]/m,-b[2]/m,c[0]/m,-c[2]/m,d[0]/m,-d[2]/m]})
  }
  function piece(points,i){
   if(points.length<3)return;
@@ -217,7 +219,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
   const h=edge[i]+((edge[i+1]??edge[i])-edge[i])*k;
   return y+(h-y)*smooth((z-SEAM+30)/30)
  };
- const inside=new Set();
+ const inside=new Set(),shade=pavementShade(buildings);
  const vertex=(x,z)=>{
   // Sample the first seam at old town's 1 m resolution. The next row
   // interpolates onto the coarse mesh, keeping every shared edge planar.
@@ -232,7 +234,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
   const w=z===SEAM-STEP?1:STEP;
   for(let j=x;j<x+STEP;j+=w){
    const a=vertex(j,z+STEP),b=vertex(j+w,z+STEP),c=vertex(j+w,z),d=vertex(j,z);
-   surface(B,C,[a,b,c,d],kerb)
+   surface(B,C,[a,b,c,d],kerb,shade)
   }
  }
  // Seal the former north and west map boundaries except at Betlemi.
