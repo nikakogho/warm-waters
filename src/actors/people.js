@@ -49,12 +49,34 @@ function material(p,skin,hair){const s=bodies.get(p.set),t=p.tint||{},u=META[p.s
 {vec3 k=texture2D(uMask,vMapUv).rgb;float s=max(0.,1.-k.r-k.g-k.b);vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.3,.59,.11));diffuseColor.rgb=mix(c,l*uTop.rgb,uTop.a)*k.r+mix(c,l*uLegs.rgb,uLegs.a)*k.g+(uHair.a>0.?min(l,uHair.a*1.9)*uHair.rgb:c)*k.b+c*uSkin*s;}`).replace('#include <roughnessmap_fragment>','vec3 kr=texture2D(uMask,vMapUv).rgb;float roughnessFactor=mix(.56,.93,min(1.,kr.r+kr.g))+kr.b*.10;')};m.customProgramCacheKey=()=>'peopleTint'}
  mats.set(key,m);return m}
 export const bodyMaterials=(b,skin=0)=>{const L=list(b);return[...L.map(p=>material(p,p.skin??skin,false)),...L.filter(p=>cards(p).length).map(p=>material(p,p.skin??skin,true))]};
+// The rolled sleeves on Gia's mesh repurpose a suit sleeve and neck skin.
+// Match the photographed hand at the join, then taper the old cuff inside
+// its slightly off-centre oval. The inside cuff vertices retain their normals.
+function rolledArm(A,col,d){
+ const i=d*3,x=A.position[i],y=A.position[i+1],z=A.position[i+2];
+ if(y<.85||y>1.13||Math.abs(x)<.14||Math.abs(z)>.06)return;
+ const u=A.uv[d*2],v=A.uv[d*2+1];
+ if(u<.64||u>.85||v<.32||v>.45)return;
+ const t=1-THREE.MathUtils.smoothstep(y,.88,1.06);
+ col[i]*=.90-.10*t;
+ col[i+1]*=1.07-.05*t;
+ col[i+2]*=1.26+.07*t;
+ if(y>=.922)return;
+ const side=Math.sign(x),dx=Math.abs(x)-.19,dz=z-.008;
+ const f=1-THREE.MathUtils.smoothstep(y,.87,.922);
+ A.position[i]-=side*f*(.005+.30*dx);
+ A.position[i+2]+=f*(.001+.04*dz);
+ const nx=side*dx*1.3,nz=dz,r=Math.hypot(nx,nz);
+ if(r>0&&nx*A.normal[i]+nz*A.normal[i+2]>0){
+  A.normal[i]=nx/r;A.normal[i+1]=0;A.normal[i+2]=nz/r;
+ }
+}
 // g: geometry from Kit.build() -> same attributes plus uv, the chosen pieces appended. Sets with three levels follow ours, sets with two keep the full one up to the far level
 export function withBody(g,b,lod){const a=g.attributes,k=a.position.count,P=list(b),runs=[];const lodOf=p=>{const L=bodies.get(p.set).lods;return L.length>2?L[lod]:L[lod===2?1:0]};
- for(const hair of[false,true])for(const p of P){const L=lodOf(p),op=bodies.get(p.set).opacity;if(hair&&!cards(p).length)continue;const names=L.parts?(p.parts||Object.keys(L.parts)).filter(n=>op.includes(n)===hair):[null],ix=[];for(const n of names){const r=n===null?[0,L.idx.length]:L.parts[n];if(!r)throw Error('body '+p.set+' has no part '+n);for(let i=r[0];i<r[0]+r[1];i++)ix.push(L.idx[i])}runs.push({L,ix})}
+ for(const hair of[false,true])for(const p of P){const L=lodOf(p),op=bodies.get(p.set).opacity;if(hair&&!cards(p).length)continue;const names=L.parts?(p.parts||Object.keys(L.parts)).filter(n=>op.includes(n)===hair):[null],ix=[];for(const n of names){const r=n===null?[0,L.idx.length]:L.parts[n];if(!r)throw Error('body '+p.set+' has no part '+n);for(let i=r[0];i<r[0]+r[1];i++)ix.push(L.idx[i])}runs.push({L,ix,rolled:p.set==='gia'&&p.parts?.includes('forearm')})}
  let N=k,I=g.index.count;for(const r of runs){r.at=N;const m=r.map=new Map();for(const v of r.ix)if(!m.has(v))m.set(v,m.size);N+=m.size;I+=r.ix.length}
  const o=new THREE.BufferGeometry(),set=(n,arr,z,norm)=>o.setAttribute(n,new THREE.BufferAttribute(arr,z,norm)),A={position:new Float32Array(N*3),normal:new Float32Array(N*3),uv:new Float32Array(N*2),skinIndex:new Uint8Array(N*4),skinWeight:new Uint8Array(N*4)},col=new Float32Array(N*3).fill(1);
  for(const n of G)if(a[n])A[n].set(a[n].array);col.set(a.color.array);const ix=new(N>65535?Uint32Array:Uint16Array)(I);ix.set(g.index.array);o.addGroup(0,g.index.count,0);let q=g.index.count;
- runs.forEach(({L,ix:R,at,map},j)=>{for(const[v,w]of map){const d=at+w;for(let c=0;c<3;c++){A.position[d*3+c]=L.position[v*3+c];A.normal[d*3+c]=L.normal[v*4+c]/127;if(L.color)col[d*3+c]=L.color[v*4+c]/255}A.uv[d*2]=L.uv[v*2];A.uv[d*2+1]=L.uv[v*2+1];for(let c=0;c<4;c++){A.skinIndex[d*4+c]=L.skinIndex[v*4+c];A.skinWeight[d*4+c]=L.skinWeight[v*4+c]}}
+ runs.forEach(({L,ix:R,at,map,rolled},j)=>{for(const[v,w]of map){const d=at+w;for(let c=0;c<3;c++){A.position[d*3+c]=L.position[v*3+c];A.normal[d*3+c]=L.normal[v*4+c]/127;if(L.color)col[d*3+c]=L.color[v*4+c]/255}A.uv[d*2]=L.uv[v*2];A.uv[d*2+1]=L.uv[v*2+1];if(rolled)rolledArm(A,col,d);for(let c=0;c<4;c++){A.skinIndex[d*4+c]=L.skinIndex[v*4+c];A.skinWeight[d*4+c]=L.skinWeight[v*4+c]}}
   for(let i=0;i<R.length;i++)ix[q+i]=at+map.get(R[i]);o.addGroup(q,R.length,j+1);q+=R.length});
  set('position',A.position,3);set('normal',A.normal,3);set('uv',A.uv,2);set('color',col,3);for(const n of['aMat','aSurf']){const r=new Uint8Array(N*4);r.set(a[n].array);set(n,r,4,true)}set('skinIndex',A.skinIndex,4);set('skinWeight',A.skinWeight,4,true);o.setIndex(new THREE.BufferAttribute(ix,1));g.dispose();return o}

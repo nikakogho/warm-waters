@@ -115,6 +115,19 @@ export function waistcoat(k,d,{c=0x4a3a2c,pad=.020,y0=.95}={}){k.loft([y0,y0+.01
  k.both(()=>k.loft([1.31,1.36,1.40,1.43,1.455].map(y=>({...section(y,d,pad)})),{seg:8,arc:[Math.PI*(1.60),Math.PI*1.90],c,s:S.wool,cap0:false,cap1:false,wf:()=>[[B.chest,1]]}));
  k.fine(()=>{for(let i=0;i<4;i++){const y=.99+i*.075;k.bone(torsoW(0,y),()=>onBody(k,d,y,0,pad+.003,()=>k.ball(.007,.007,.004,{c:0x1c1612,s:S.rubber,seg:7,rings:4})))}})}
 export function towel(k,c=0xe6dfd0){k.bone(B.foreL,()=>{for(const[dy,cc]of[[0,c],[.052,0x9fb6bd]])k.at(M(-.19,1.0+dy*1.9-.02,.0),()=>k.tube([[-.066,0,.20,.007],[-.064,0,.10,.008],[-.062,0,.02,.009],[-.044,0,-.044,.010],[0,0,-.062,.010],[.044,0,-.044,.010],[.062,0,.02,.009],[.066,0,.10,.008],[.068,0,.25,.007]],{c:cc,s:S.wool,seg:10,flat:dy?1.6:8.5,round:false,up:[0,1,0]}))})}
+// A small wind-up watch for Otar after he gets his belongings back.
+export function wristwatch(k){
+ k.mid(()=>k.bone([[B.foreL,.82],[B.handL,.18]],()=>k.at(M(-.19,.923,.008),()=>{
+  k.loft([[-.012,.032,.036],[-.010,.035,.038],[.010,.037,.040],[.012,.034,.038]],
+   {c:0x48291d,s:S.leather,seg:14,cap0:false,cap1:false});
+  k.at(M(-.034,0,0,0,0,Math.PI/2),()=>{
+   k.loft([[-.004,.018],[.003,.020],[.007,.018],{y:.0073,rx:.015,c:0xefe0b8},{y:.0076,rx:.014}],
+    {c:0xc5995e,s:S.metal,seg:16,cap0:false});
+   k.fine(()=>k.tube([[-.009,.008,0,.0012],[0,.008,0,.0012],[.005,.008,.009,.0012]],
+    {c:0x2f211c,s:S.dark,seg:4,round:false,up:[0,1,0]}));
+  });
+ })));
+}
 export function braces(k,d,c=0x5a3a26,fitted=false){k.both(()=>{
  // Otar wears Gia’s shirt. Follow the actual chest and scapula profile of that mesh.
  if(fitted){
@@ -122,6 +135,11 @@ export function braces(k,d,c=0x5a3a26,fitted=false){k.both(()=>{
    [.084,1.36,-.111],[.092,1.41,-.078],[.092,1.46,-.031],[.092,1.49,.007],
    [.092,1.492,.047],[.092,1.46,.095],[.078,1.36,.126],[.06,1.22,.122],[.035,1.08,.122],[.03,.99,.117]];
   k.tube(strap.map(p=>[...p,.0038]),{c,s:S.leather,seg:8,flat:3.75,round:false,up:[1,0,0],ws:strap.map(p=>torsoW(0,p[1]))});
+  k.mid(()=>k.bone(torsoW(0,1.0),()=>k.at(M(.075,1.002,-.133),()=>{
+   k.box(.029,.029,.009,{c:0xb98955,s:S.metal,b:.002});
+   k.at(M(0,.013,-.004),()=>k.box(.021,.032,.006,{c:0x442718,s:S.leather,b:.002}));
+   k.fine(()=>k.at(M(0,.012,-.007),()=>k.ball(.004,.004,.002,{c:0xcaa26f,s:S.metal,seg:6,rings:4})));
+  })));
   if(!k.lod)k.bone(torsoW(0,1.25),()=>k.at(M(.080,1.25,-.137),()=>{
    const brass={c:0xc9a164,s:S.metal,seg:5,round:false};
    k.tube([[-.016,-.014],[.016,-.014],[.016,.014],[-.016,.014],[-.016,-.014]].map(([x,y])=>[x,y,0,.0024]),brass);
