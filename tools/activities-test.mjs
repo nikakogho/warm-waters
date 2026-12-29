@@ -238,3 +238,21 @@ test('driving cancels only a borrowed courtyard pin, never the actual delivery',
   assert.equal(A.summary().id,'edition')
  }
 });
+
+test('Clean sheets uses one nearby basket, reuses it on restore and clears it on pickup',()=>{
+ const {g,A,actions,p}=fixture();
+ const n=g.scene.children.length;
+ actions.get('baths').onUse();
+ const basket=g.scene.children.at(-1);
+ assert.equal(g.scene.children.length,n+1);
+ assert.ok(basket.isMesh&&basket.geometry.index.count/3<6000);
+ p.pos.copy(basket.position);A.update(.1);assert.equal(basket.visible,true);
+ p.pos.x+=150;A.update(.1);assert.equal(basket.visible,false);
+ A.restore(A.snapshot());assert.equal(g.scene.children.length,n+1);
+ p.pos.copy(basket.position);A.update(.1);assert.equal(basket.visible,true);
+ actions.get('laundry0').onUse();A.update(.1);assert.equal(basket.visible,false);
+ const drop=g.scene.children.at(-1);
+ assert.notEqual(drop,basket);assert.ok(drop.isMesh&&drop.geometry.index.count<6000);
+ p.pos.copy(drop.position);A.update(.1);assert.ok(drop.visible);
+ actions.get('laundry1').onUse();assert.equal(drop.visible,false)
+})

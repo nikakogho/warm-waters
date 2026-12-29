@@ -1,3 +1,4 @@
+import {linenBasket,streetDrop} from './street-drops.js';
 import {clearSight} from './street-sight.js';
 import * as T from 'three';
 import {printDesk,printRun} from './print-run.js';
@@ -62,7 +63,7 @@ function models(scene,print){
   return {root,ribbon,paint:poster(root,site)}
  }
  const props={};
- for(const kind of ['parcel','cut','watch','gate']){
+ for(const kind of ['cut','watch','gate']){
   const {root,box}=group();props[kind]=root;
   if(kind==='gate'){
    for(const s of [-1,1]){
@@ -74,14 +75,14 @@ function models(scene,print){
   }
   const h=kind==='watch'?2.45:1;
   box(0,h/2,0,.072,h+.22,.072,ink);
-  box(0,h,0,.55,.46,kind==='parcel'?.43:.24,kind==='parcel'?0x975b31:ink);
-  box(0,h+.17,0,.57,.095,kind==='parcel'?.45:.25,mint,true);
+  box(0,h,0,.55,.46,.24,ink);
+  box(0,h+.17,0,.57,.095,.25,mint,true);
   if(kind==='watch'){
    box(0,h-.05,0,.34,.22,.25,paper);
    for(const x of [-.09,0,.09])box(x,h-.05,0,.04,.14,.26,ink)
   }else if(kind==='cut'){
    box(.11,h-.06,0,.08,.2,.28,0xe5451e);box(-.1,h-.06,0,.09,.1,.29,paper)
-  }else box(0,h,0,.085,.47,.44,paper)
+  }
  }
  if(print){
   const {root,box}=group();props.papers=root;
@@ -113,6 +114,7 @@ export function installActivities(g){
  let job=null,print=null,index=0,remaining=0,focus=0,prompt,saveIn=0,remove=[];
  const distance=site=>Math.hypot(site.x-p.pos.x,site.z-p.pos.z);
  const current=()=>job?.stages[index];
+ let activeProp;
  const next=b=>b.jobs.find(j=>!done.has(j.id));
  const locations=sites.map(b=>({x:b.x,z:b.z,label:b.label+' requests'}));
  function register(){
@@ -129,7 +131,17 @@ export function installActivities(g){
     enabled:()=>p.mode==='walk'&&p.grounded&&!p.handsBusy,onUse:()=>job?returnJob(job.id):start(j)}))
   }
   const t=current();if(!t)return;
-  props[t.kind].position.copy(t.pos);props[t.kind].rotation.y=t.yaw??0;
+  const linen=job.id==='laundry'&&index===0;
+  const key=linen?'linen':t.kind;
+  if(!props[key]&&t.kind==='parcel'){
+   props[key]=linen?linenBasket():streetDrop();props[key].visible=false;g.scene.add(props[key])
+  }
+  activeProp=props[key];
+  activeProp.position.copy(t.pos);activeProp.rotation.y=t.yaw??0;
+  if(key==='parcel'){
+   const prev=job.stages[index-1]||sites.find(b=>b.district===job.district);
+   if(prev)activeProp.rotation.y=t.yaw??Math.atan2(prev.x-t.x,prev.z-t.z)
+  }
   if(t.kind==='gate'){
    const prev=job.stages[index-1]||sites.find(b=>b.district===job.district);
    props.gate.rotation.y=t.yaw??Math.atan2(t.x-prev.x,t.z-prev.z)
@@ -197,7 +209,7 @@ export function installActivities(g){
   if(print&&!print.quiet&&g.city.pin?.passage)clearRequestPin();
   if(job.seconds&&(remaining-=dt)<=0){stop('Time ran out');return}
   const t=current(),d=distance(t);
-  props[t.kind].visible=d<100;
+  activeProp.visible=d<100;
   if(t.kind==='gate'){
    if(g.vehicles.mine&&d<4.7&&Math.abs(t.pos.y-p.pos.y)<3)advance();
    return

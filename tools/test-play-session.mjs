@@ -1,6 +1,7 @@
-// node tools/gpu.mjs tools/test-play-session.mjs [--cautious | --aggressive]
+// node tools/gpu.mjs tools/test-play-session.mjs [--cautious | --aggressive | --explore]
 // Two fresh Full-scale campaigns on Rebel. Follow the cable and the lane
 // to the north cage. No actor reads, repositioning, inventory or state edits.
+// --explore takes the street request instead and uses the walk graph to follow the pins.
 // A death, missed prompt or bad turn is evidence, not a renderer crash.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
@@ -41,15 +42,35 @@ async function play(style){
   check(reached&&alive(),'Blocked approaching '+[x,z]+' from '+point())
  }
  async function use(q,label){
-  look(q.x,q.z);wait(.25);await frame(label);
+  look(q.x,q.z,style==='explore'?(label==='board'?-.23:-.49):0);wait(.25);await frame(label);
   if(!p.promptText)problems.push('No prompt at '+label);
   i.set('interact',true);wait(.7);await frame(label+'-holding');wait(1.15);i.set('interact',false);wait(.2);
   check(alive(),'Interaction failed');await frame(label+'-after')
  }
- try{
-  check(g.mission.id==='baths'&&g.city&&g.ai.isReal&&!p.godMode&&alive(),'Expected a fresh campaign');
-  g.render=()=>{};
-  wait(.5);await frame('spawn');
+ async function explore(){
+   const A=g.city.activities;
+   const board=A.locations.find(b=>b.label.includes('Clean sheets'));
+   check(board,'Missing Baths board');
+   wait(2);if(!g.weapons.holstered)i.tap('holster');wait(1);
+   check(g.weapons.holstered,'Could not stow weapon');
+   go(board.x,board.z,1.5);await use(board,'board');
+   for(const stage of ['linen','washhouse']){
+    const goal=A.target();
+    check(goal?.request==='laundry','Lost request at '+stage);
+    const pos=new g.THREE.Vector3(goal.x,g.world.groundAt(goal.x,goal.z),goal.z);
+    const route=g.nav.path(p.pos,pos,{maxNodes:16000});
+    check(route?.length,'No walk to '+stage+' at '+pos.toArray());
+    for(const v of route.slice(1)){
+     if(Math.hypot(p.pos.x-goal.x,p.pos.z-goal.z)<1.65)break;
+     if(Math.hypot(v.x-goal.x,v.z-goal.z)<1.3){go(goal.x,goal.z,1.52);break}
+     if(Math.hypot(p.pos.x-v.x,p.pos.z-v.z)>.6)go(v.x,v.z,.53)
+    }
+    await use(goal,stage)
+   }
+   check(A.snapshot().done.includes('laundry'),'No laundry completion');
+   wait(1);await frame('outcome')
+ }
+ async function rescue(){
   if(!rush){
    wait(4.5);await frame('orientation');i.tap('binoculars');wait(.6);
    // Sweep the roofs by eye along a fixed arc from the overlook.
@@ -79,16 +100,22 @@ async function play(style){
   await use(markers.cages.find(c=>c.id==='c2').pos,'cage');
   go(-39,-36.8);await use(markers.alarms.find(a=>a.id==='alarmNorth').pos,'wire');
   i.clear();wait(2);await frame('outcome')
+ }
+ try{
+  check(g.mission.id==='baths'&&g.city&&g.ai.isReal&&!p.godMode&&alive(),'Expected a fresh campaign');
+  g.render=()=>{};
+  wait(.5);await frame('spawn');
+  if(style==='explore')await explore();else await rescue()
  }catch(e){
   problems.push(e.message);await frame('stop')
  }finally{i.clear();g.render=draw}
- for(const key of ['captive:freed','alarm:disabled'])if(!events.some(e=>e[1]===key))problems.push('Missing '+key);
+ if(style!=='explore')for(const key of ['captive:freed','alarm:disabled'])if(!events.some(e=>e[1]===key))problems.push('Missing '+key);
  return {style,clips,events,problems,shots,end:state(),errors:g.errors}
 }
 const out='shots/session';
 mkdirSync(out,{recursive:true});
 const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'Development';
-for(const style of ['cautious','aggressive']){
+for(const style of process.argv.includes('--explore')?['explore']:['cautious','aggressive']){
  if(process.argv.includes(style==='cautious'?'--aggressive':'--cautious'))continue;
  const {app,p,close}=await open({page:'?city=1&survey=1&cityNew=1&mission=baths&diff=rebel&auto=1&hold=1',tag:'session',args:['--ww-hidden','--mute-audio']});
  try{
