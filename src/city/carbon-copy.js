@@ -93,6 +93,7 @@ export function installExtraction(g){
   c.progression.award(receipt,{district:'rustaveli',xp:clean?150:100,rep:clean?3:1});
   g.ui.toast(clean?'Carbon Copy · Unlisted · 150 XP':'Carbon Copy · Courier safe · 100 XP','good');
   say(clean&&!c.progression.claimed('mission:rustaveli')?'The dispatch desk uses Blue Four. You didn’t hear it from me.':
+   recorded&&!c.progression.claimed('mission:rustaveli')?'Watch the next car they stop. Sometimes a guard walks over from dispatch.':
    clean?'That’s my stop. Same run tomorrow. They still don’t know my name.':
    'I’ll have to change routes. Tell the others to use the back door.');
   save()

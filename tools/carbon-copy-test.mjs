@@ -59,6 +59,7 @@ test('Before the permit, explain the record. Only the right passenger, guard and
   f.blocked=true;c.occupation.wanted=false;step(4);assert.ok(!receipts.length);
   f.blocked=false;step(40);
   assert.equal(receipts.length,1);assert.equal(receipts[0].xp,bonus?150:100);
+  assert.equal(lines.at(-1).includes('from dispatch'),stage==='cleared'&&!manifest);
   assert.equal(r.unlisted,bonus);assert.equal(lines.at(-1).includes('Blue Four'),bonus);
   assert.ok(!r.active&&!r.aboard&&!r.locations.length);drive(8,1660);step(90);assert.equal(receipts.length,1)
  }
