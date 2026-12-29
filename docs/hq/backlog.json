@@ -54,5 +54,17 @@
   "VEH-013": {
     "owner": "claude",
     "title": "Visible civilian drivers at checkpoint windows"
+  },
+  "VEH-014": {
+    "owner": "claude",
+    "title": "Blackout driving and player-controlled lights"
+  },
+  "VEH-015": {
+    "owner": "claude",
+    "title": "Civilian traffic signals and night readability"
+  },
+  "VEH-016": {
+    "owner": "claude",
+    "title": "Quiet approaches by coasting with engine off"
   }
 }
