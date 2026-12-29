@@ -147,3 +147,26 @@ test('far patrol steps sparsely while tagged and active guards still update each
  e.tagged=false;streetStep(e,p,1/60);
  e.state='search';assert.equal(streetStep(e,p,1/60),1/60);assert.equal(e.actor.root.visible,true)
 });
+
+test('Only a rolling accepted manifest marks the clearance, and the pass is live during delivery',()=>{
+ for(const forged of [false,true]){
+  const {g,step,desk,car}=fixture(true),inspection=g.city.occupation.inspection;
+  const reports=[];
+  g.bus.on('city:inspection',ev=>reports.push([ev,inspection.hasPass(ev.post,ev.car)]));
+  let key=false;
+  g.input={down:id=>id==='order'&&key};g.player.mode='drive';g.weapons={hidden:true};
+  g.bus.emit('city:guestbook',{ghost:true});
+  step(27,3);key=true;step(13,forged?3:0,forged?.6:3.2);
+  assert.deepEqual(reports.map(([ev,valid])=>[ev.stage,valid]),[['ordered',false],['cleared',true]]);
+  const [[order],[receipt]]=reports,{post}=receipt;
+  assert.ok(!('manifest' in order));
+  assert.equal('manifest' in receipt,forged);
+  if(forged)assert.equal(receipt.manifest,true);
+  assert.equal(desk.papers.snapshot(),forged?'spent':'ready');
+  assert.ok(!inspection.hasPass(post,'taxi')&&!inspection.hasPass('other',car.id));
+  const saved=inspection.snapshot();
+  inspection.restore(saved);assert.ok(inspection.hasPass(post,car.id));
+  assert.deepEqual(inspection.snapshot(),saved);
+  inspection.update(121,null,true);assert.ok(!inspection.hasPass(post,car.id))
+ }
+});

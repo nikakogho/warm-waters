@@ -18,7 +18,9 @@ export function installInspection(g,submit,papers,decision){
  const passes=new Map();
  let stop=null,t=0,poll=0,text='';
  const announced=new Set();
- const emit=(stage,check)=>bus.emit('city:inspection',{stage,observer:check.e.id,car:check.car.id,post:check.post});
+ const hasPass=(post,carId)=>(passes.get(post+':'+carId)||0)>t;
+ const emit=(stage,check)=>bus.emit('city:inspection',{stage,observer:check.e.id,car:check.car.id,post:check.post,
+  ...(stage==='cleared'&&check.manifest?{manifest:true}:{})});
  function finish(stage){
   const check=stop;stop=null;text='';
   if(check){decision?.(stage,check);emit(stage,check)}
@@ -50,6 +52,7 @@ export function installInspection(g,submit,papers,decision){
   stop.wait=checking?stop.wait+dt:0;
   const left=stop.duration-stop.wait;
   if(offer==='accepted'||left<=0){
+   if(offer==='accepted')stop.manifest=true;
    passes.set(key,t+120);
    e.actor?.play?.('salute');
    g.ui?.toast?.(offer==='accepted'?'Manifest retained · Proceed through this checkpoint':
@@ -82,7 +85,7 @@ export function installInspection(g,submit,papers,decision){
    const side=Math.sign(along);
    if(!car.body.vel||(car.body.vel.x*dx+car.body.vel.z*dz)*side>-.5)continue;
    const key=post+':'+car.id;
-   if((passes.get(key)||0)>t)continue;
+   if(hasPass(post,car.id))continue;
    const e=ai.enemies.find(q=>ready(q)&&(q.id==='post-'+post||q.id==='post-'+post+'-foot')&&Math.hypot(q.pos.x-x,q.pos.z-z)<20);
    if(!e||!visible(e,pos))continue;
    // A slow unlit vehicle in a switched-off pool can pass before a
@@ -104,7 +107,7 @@ export function installInspection(g,submit,papers,decision){
   return ''
  }
  bus.on('reset',()=>{finish('cancelled');poll=0});
- return {update,get active(){return !!stop},get message(){return text},
+ return {update,hasPass,get active(){return !!stop},get message(){return text},
   snapshot:()=>[...passes].filter(([,until])=>until>t).map(([key,until])=>[key,until-t]),
   restore(saved){
    finish('cancelled');passes.clear();t=poll=0;
