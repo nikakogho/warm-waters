@@ -14,7 +14,7 @@ export function transferLayout(s){
  for(const v of cars){
   if(world.vehicles.some(c=>c.id===v.id))continue;
   if(v.at?.[2]>-170)world.vehicles.push(v);
-  else world.vehicles.push({id:v.id,health:v.health,fire:v.fire,by:v.by,repark:true})
+  else world.vehicles.push({id:v.id,health:v.health,fire:v.fire,by:v.by,tyres:v.tyres,repark:true})
  }
  const nextLife={...old.life,sent:life.sent,turretOff:life.turretOff,alert:0};
  // The same cargo cannot arrive a second time at a stale layout-specific stop.
