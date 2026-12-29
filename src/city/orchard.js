@@ -32,22 +32,33 @@ export function orchard(B,t){
   const limb=(a,b,r)=>B.beam(a,b,r,r,L.bark,0xe7c59b);
   const root=[x,y-.43,-d],crotch=[x+side*.24,y+2.42,-d];
   limb(root,crotch,.32);
+  // Build three overlapping fans around the actual branch tips. Pitch
+  // the outer sprays away from each fork, with narrower hanging skirts.
   for(let i=0;i<3;i++){
    const p=[x+side*(1.38+i*.54),y+h*(.56+i*.052),-d+(i-1)*1.74];
+   const tip=[p[0]+side*.89,p[1]+1.25,p[2]+.32];
    limb(crotch,p,.16);
-   limb(p,[p[0]+side*.89,p[1]+1.25,p[2]+.32],.075)
+   limb(p,tip,.075);
+   cards(()=>{
+    const spin=cover()*6.28;
+    for(let j=0;j<15;j++){
+     const a=j*2.4+spin,c=Math.cos(a),s=Math.sin(a);
+     const f=(j+.5)/15,v=f*2-1,r=Math.sqrt(1-v*v);
+     const span=r*(.81+.56*cover()),w=.74+.35*cover();
+     const X=tip[0]+c*span,Y=tip[1]+v*1.29,Z=tip[2]+s*span;
+     const pitch=v*1.35+.52*(cover()-.5),out=Math.cos(pitch),rise=Math.sin(pitch);
+     const point=(b,t)=>[X+w*(c*out*t-s*b),Y+w*rise*t,Z+w*(s*out*t+c*b)];
+     const normal=(b,t)=>{
+      const nx=c*(r+t*out*.42)-s*b*.62,ny=v+.32+t*rise*.62,nz=s*(r+t*out*.42)+c*b*.62;
+      const l=Math.hypot(nx,ny,nz);
+      return [nx/l,ny/l,nz/l]
+     };
+     B.card(point(-1,-1),point(1,-1),point(.81,1),point(-.81,1),L.plane,
+      shade(leaf,(.6+.43*f)*(.8+.37*cover())),{wind:[0,0,.46,.46],ao:[.58,.58,1,1],ln:true,
+       nrm:[normal(-1,-1),normal(1,-1),normal(1,1),normal(-1,1)]})
+    }
+   })
   }
-  cards(()=>{
-   for(let i=0;i<36;i++){
-    const a=i*2.4,co=Math.cos(a),si=Math.sin(a),f=(i+.4)/36;
-    const span=(.38+.62*Math.sin(Math.PI*f))*(1.45+cover()*1.75);
-    const X=x+side*2.64+co*span,Y=y+h*.48+f*4.22,Z=-d+si*span;
-    const w=1.04+cover()*.42,u=.28+f*.86;
-    B.card([X-si*w,Y-w,Z+co*w],[X+si*w,Y-w,Z-co*w],
-     [X+si*w+co*u,Y+w,Z-co*w+si*u],[X-si*w+co*u,Y+w,Z+co*w+si*u],
-     L.plane,shade(leaf,(.39+.64*f)*(.7+.44*cover())),{wind:[0,0,.46,.46],ao:[.61,.61,1,1],nrm})
-   }
-  })
  }
  // Continue the visible park beyond the ribbon fence. Here the trunks
  // are outside the playable area and do not require new collision.
@@ -60,20 +71,13 @@ export function orchard(B,t){
   const approach=i?-1:1;
   for(const sign of [-1,1]){
    if(!slim||sign>0)tree(sign*(w-.055),d-approach*1.26,7.15+R()*2.2);
-   // Rough ground at the edge of a court. Keep the route through the
-   // gate clear and sample both corners of each clump on sloping lots.
+   // Low crossed sprays break up the lawn without blocking the gate.
    cards(()=>{
-    for(let j=0;j<26;j++){
+    for(let j=0;j<8;j++){
      const x=sign*(2.9+cover()*9.2),d0=d-approach*(2.1+cover()*9.6);
      const r=distance(x,d0);
-     if(r<15.07||r>32)continue;
-     const layer=cover()<.16?L.weeds:cover()<.18?L.dry:L.blades;
-     const tint=shade(0xe4dda1,.63+cover()*.48);
-     const width=.21+cover()*.31,h=.17+cover()*.34;
-     const a=cover()*Math.PI,dx=Math.sin(a)*width,dz=Math.cos(a)*width;
-     const l=v(x-dx,d0-dz,-.045),b=v(x+dx,d0+dz,-.045);
-     B.card(l,b,[b[0],b[1]+h,b[2]],[l[0],l[1]+h,l[2]],layer,tint,
-       {ao:[.36,.36,1,1],nrm,wind:[0,0,.27,.27]})
+     if(r<15.44||r>32)continue;
+     plant(x,d0,.27+cover()*.24,cover()<.16?L.flowers:L.shrubLeaf)
     }
    });
    // Gravel apron at the threshold, with an inlaid stone border.
