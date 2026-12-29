@@ -7,7 +7,7 @@ import {trim} from './frontage-trim.js';
 import {buildings,reserves} from '../world/frontage-data.js';
 import {gardenReserve} from './foot-courts.js';
 import {makeSurvey,roadHeight} from './ribbon.js';
-import {Batch} from '../world/batch.js';
+import {Batch,shade} from '../world/batch.js';
 import {rng} from '../world/geo.js';
 import {L} from '../world/textures.js';
 
