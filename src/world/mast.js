@@ -2,6 +2,7 @@
 // occupation are fictional. Each ladder transfers onto a smaller balcony.
 import * as T from 'three';
 import {L} from './textures.js';
+import {markFlight,installJump} from './mast-jump.js';
 import {fair} from './mast-fair.js';
 import {coat,bands,towerShape,porcelain} from './tower-paint.js';
 import {builder} from '../cine/landmarks.js';
@@ -133,7 +134,7 @@ export function parts(){
  let spin;
  return {
   prepare(G){G.noTree=[[0,0,26],[-316,26,38],[-227,18,13],[65,89,6],...Array.from({length:11},(_,i)=>[-120-i*10,11+i*.68,14])]},
-  build:[(G,B,C,mats,scene)=>{install(G,B,C);fair(G,B,C,mats,scene);spin=wheel(G,B,C,scene)}],
-  wrap(world){const tick=world.update;world.update=(dt,raw)=>{tick(dt,raw);spin(dt)};return world}
+  build:[(G,B,C,mats,scene)=>{install(G,B,C);markFlight(G,B);fair(G,B,C,mats,scene);spin=wheel(G,B,C,scene)}],
+  wrap(world,{ctx}){installJump(ctx);const tick=world.update;world.update=(dt,raw)=>{tick(dt,raw);spin(dt)};return world}
  }
 }

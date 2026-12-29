@@ -31,7 +31,7 @@ export default {
   {id:'east',type:'reach',at:[8.75,-3,23],rise:22.7,r:3.2,text:'At 23 m, follow the east rail to the next ladder',say:'east',save:'east'},
   {id:'west',type:'reach',at:[-7.75,-3,46],rise:45.7,r:3.2,text:'At 46 m, cross the north side to the west ladder',say:'west',save:'west'},
   {id:'radios',type:'radios',at:[-4.9,-.5,70],text:'Take the relay radio from the 70 m balcony',say:'relay',save:'relay'},
-  {id:'out',type:'reach',at:'exit',r:5,text:'Take the west zipline and meet the operator under the wheel'}
+  {id:'out',type:'reach',at:'exit',r:5,text:'Meet the operator under the wheel · Wingsuit or cable at the west rail'}
  ],
  side:{undetected:'Never be seen',alarms:'Cut both alarms'},
  goals:[{id:'ghost',name:'Above suspicion',text:'Leave unseen.'},{id:'noAlarm',name:'Night shift',text:'Finish without an alarm.'},
