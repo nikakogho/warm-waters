@@ -18,7 +18,11 @@ export function makeRig(T,root){
   };
   return {quad,finish}
  }
- const cell=batch(),suit=batch();
+ const cell=batch(),suit=batch(),open=new T.Quaternion();
+ // Curl the longer fingers farther around the narrow lower end than a rifle grip.
+ const toggleGrip={index:[1.17,1.38,1.06,0],middle:[1.23,1.42,1.15,0],
+  ring:[1.21,1.43,1.05,0],pinky:[1.13,1.15,.75,0]};
+ const handX=.345,handY=.025,handZ=-.46;
  const arc=(x,u,billow=0)=>[x,5.15-.092*x*x-.48*u*u+billow,1.55*u-.4];
  for(let i=-5;i<5;i++){
   const shade=i===-5||i===4||i===0||i===-1?0xc04924:Math.abs(i+.5)<2?0xede5ce:0x475e63;
@@ -32,9 +36,22 @@ export function makeRig(T,root){
    const point=(p,s)=>[p[0]+w*s,p[1],p[2]];
    cell.quad(point(a,-1),point(a,1),point(b,1),point(b,-1),color)
   };
-  const grip=[.345*d,.025,-.46],fork=[.45*d,.83,-.52];
-  strip(grip,fork,.018,0x293231);
-  strip([.345*d,-.108,-.46],grip,.017,0xe5822f);
+  // Padded toggles run along the thumb axis of the closed hand. The wider
+  // riser stops above the glove instead of passing through the curled fingers.
+  const x=handX*d,fork=[.45*d,.83,-.52];
+  strip([x,handY+.066,handZ],fork,.015,0x293231);
+  const loop=(i,h,r)=>[x+r*Math.cos(i*Math.PI/4),handY+h,handZ+r*Math.sin(i*Math.PI/4)];
+  const band=(h,r,k,s,c)=>{
+   for(let i=0;i<8;i++)cell.quad(loop(i,h,r),loop(i,k,s),loop(i+1,k,s),loop(i+1,h,r),c)
+  };
+  band(-.073,0,-.071,.013,0x292622);
+  band(-.071,.013,-.065,.013,0x463a2e);
+  band(-.065,.013,-.062,.012,0xd2b479);
+  band(-.062,.012,-.045,.009,0xae421e);
+  band(-.045,.009,.052,.012,0xa54420);
+  band(.052,.012,.063,.013,0xe4792c);
+  band(.063,.013,.070,.015,0x453b30);
+  band(.070,.015,.071,0,0x292622);
   for(let i=0;i<=5;i++)for(const z of [-.9,.9])strip(fork,arc(d*.82*i,z),.0036,0xe2d5bb);
   suit.quad([.14*d,-.62,-.09],[.15*d,-.51,-.25],[.55*d,-.25,-.48],[.72*d,-.22,.08],0x224154);
   suit.quad([.15*d,-.51,-.25],[.17*d,-.51,-.29],[.55*d,-.25,-.5],[.55*d,-.25,-.48],0xd18a38)
@@ -46,12 +63,16 @@ export function makeRig(T,root){
   arms.group.quaternion.copy(group.quaternion);
   const q=f.inflation,t=Math.min(1,q*2.8);
   canopy.visible=q>.04;fabric.visible=q<.23;
-  canopy.scale.set(.45+.55*q,.24+.76*q,.7+.3*q);
+  canopy.scale.set(.8+.2*q,.24+.76*q,.95+.05*q);
   for(const side of ['left','right']){
    const h=arms[side],sign=side==='left'?-1:1;
-   h.pos.set(sign*(.565-.22*t),-.245+.27*t-.04*sign*f.bank*(1-t),-.52+.06*t);
-   h.hold(t>.6?'fist':'palmDown',h.pos);
-   h.fingers(t>.6?'grip':'flat')
+   const reach=t*t*(3-2*t),a=1-reach;
+   h.pos.set(sign*(.565*a+handX*canopy.scale.x*reach),(-.245-.04*sign*f.bank)*a+handY*canopy.scale.y*reach,-.52*a+handZ*canopy.scale.z*reach);
+   h.hold('palmDown',h.pos);
+   open.copy(h.quat);
+   h.hold('verticalGrip',h.pos);
+   h.quat.slerp(open,a);
+   h.fingers(toggleGrip);h.fingers('flat',Math.min(1,2*a))
   }
  }}
 }
