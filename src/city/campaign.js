@@ -9,7 +9,7 @@ import {installLife} from './life.js';
 import {installSurveyLife} from './survey-life.js';
 import {installGarage} from './garage.js';
 
-const KEY='ww.city.v1';
+import {cityKey as KEY} from './trips.js';
 const meetup={label:'The Stairs · Betlemi rendezvous',x:-464,z:-131.5};
 function read(){
  try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}

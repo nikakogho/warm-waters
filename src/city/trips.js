@@ -16,8 +16,10 @@ export function tripLabel(t,survey){
  if(survey&&t.id==='winter')return 'Freedom Square · Gudauri bus';
  return t.label
 }
-export const tripKey=id=>'warm-water-trip-checkpoint:'+id;
-export const cityKey='ww.city.v1';
+// Keep experimental high-altitude checkpoints out of release profiles.
+export const cityMastTest=new URLSearchParams(globalThis.location?.search).get('cityMast')==='1';
+export const tripKey=id=>'warm-water-trip-checkpoint:'+(cityMastTest?'mast-test:':'')+id;
+export const cityKey=cityMastTest?'ww.city.v1.mast-test':'ww.city.v1';
 export const nextTrip=(s={})=>trips.find(t=>!s?.done?.includes(t.id));
 export function fieldTrip(save){
  const next=nextTrip(save?.chapters);

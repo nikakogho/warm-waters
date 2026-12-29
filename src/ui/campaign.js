@@ -1,10 +1,11 @@
+import {cityKey} from '../city/trips.js';
 import {missionOf} from '../missions/index.js';
 import {DIFFICULTY} from '../core/difficulty.js';
 
 // The campaign has its own save slot. Standalone chapter replays continue to use story/checkpoint.
 export function citySave(){
  try{
-  const s=JSON.parse(localStorage.getItem('ww.city.v1'));
+  const s=JSON.parse(localStorage.getItem(cityKey));
   if(s&&missionOf(s.mission)&&Object.hasOwn(DIFFICULTY,s.difficulty))return s;
  }catch{}
  return null;
