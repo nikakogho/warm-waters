@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createMarkers} from '../src/ui/markers.js';
-import {activeGoals,freeSlot,splitMini} from '../src/ui/objective-layout.js';
+import {activeGoals,freeSlot,splitMini,alarmName,lookReminder,waveNotice} from '../src/ui/objective-layout.js';
 
 function element(){
  return {children:[],style:{},classList:{toggle(){}},setAttribute(){},
@@ -70,4 +70,41 @@ test('clipped minimap bearings remain distinct at any heading and scale',()=>{
   splitMini(clear,[primary],u,edge);
   assert.deepEqual(clear,[0,0]);
  }
+});
+
+test('Nearby alarm and captive markers stay distinct on compass and street when slots are recycled',()=>{
+ globalThis.document={createElement:element};
+ globalThis.innerWidth=1600;globalThis.innerHeight=900;
+ const goal=(id,z)=>({id,state:'active',text:'Find '+id,pos:new THREE.Vector3(0,0,z),optional:true});
+ const a=goal('alarms',-9),b=goal('captives',-10),root=element();
+ const hud=createMarkers({THREE,camera:new THREE.PerspectiveCamera(75,16/9,.1,1000),
+  player:{pos:new THREE.Vector3(),yaw:0},story:{objectives:[a,b]}},root);
+ hud.fit(16);hud.update(false);
+ const [layer,compass]=root.children,pips=compass.children[0].children[1].children;
+ const [bell,lock]=layer.children.map(e=>e.children[1].innerHTML);
+ assert.ok(bell&&lock&&bell!==lock);
+ assert.deepEqual(pips.map(e=>e.innerHTML),[bell,lock]);
+ assert.deepEqual(layer.children.map(e=>e.children[2].children[0].textContent),['Alarm','Captive']);
+ a.state='done';hud.update(false);
+ assert.equal(layer.children[0].children[1].innerHTML,lock);
+ assert.equal(pips[0].innerHTML,lock);
+ hud.update(true);assert.equal(layer.children[0].children[2].children[0].textContent,'Find captives')
+});
+test('Baths warnings name the actual reporting box and preserve other mission timers',()=>{
+ assert.equal(alarmName('alarmNorth'),'North alarm');
+ assert.equal(waveNotice(alarmName('alarmSouth'),21.25),'South alarm · Reinforcements in 22 s');
+ assert.equal(waveNotice(alarmName('alarmPost'),19.6),'Reinforcements in 20 s')
+});
+test('Only teach fallback turning on quiet feet and preserve actual loss of pointer control',()=>{
+ const c={input:{down:()=>false,fallback:true},player:{mode:'walk'},ai:{alert:'calm'}};
+ assert.match(lookReminder(c,2,false),/mouse/);
+ assert.equal(lookReminder(c,6,false),'');assert.equal(lookReminder(c,1,true),'');
+ for(const mode of ['drive','zip','climb']){
+  c.player.mode=mode;assert.equal(lookReminder(c,1,false),'')
+ }
+ c.player.mode='walk';c.player.binoculars=true;assert.equal(lookReminder(c,1,false),'');
+ c.player.binoculars=false;c.input.down=()=>true;assert.equal(lookReminder(c,1,false),'');
+ c.input.down=()=>false;c.ai.alert='combat';assert.equal(lookReminder(c,1,false),'');
+ c.input.fallback=false;assert.match(lookReminder(c,9,true),/Click/);
+ c.input.locked=true;assert.equal(lookReminder(c,1,false),'')
 });

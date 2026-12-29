@@ -40,3 +40,26 @@ export function splitMini(q,previous,u,edge){
   if(d>edge){q[0]*=edge/d;q[1]*=edge/d}
  }
 }
+
+// Share these symbols across the compass, scene and orders. Only the
+// collapsed HUD leads with current orders. Tab keeps the mission timeline.
+export function goalIcon(id){
+ return id==='alarms'?'bell':id==='captives'?'lock':'star';
+}
+export function nearbyGoal(id){
+ return id==='alarms'?'Alarm':id==='captives'?'Captive':'';
+}
+export function alarmName(id){
+ return id==='alarmNorth'?'North alarm':id==='alarmSouth'?'South alarm':'';
+}
+export function waveNotice(source,seconds){
+ return (source?source+' · ':'')+'Reinforcements in '+Math.ceil(seconds)+' s';
+}
+export function lookReminder(ctx,seconds,busy){
+ const i=ctx.input,p=ctx.player;
+ if(i.locked||i.usingTouch)return '';
+ if(!i.fallback)return 'Click to take control of the view';
+ if(busy||seconds>=6||p.mode!=='walk'||p.binoculars||ctx.weapons?.aiming||
+    i.down('fire')||ctx.ai?.alert&&ctx.ai.alert!=='calm')return '';
+ return 'Move the mouse to look. Hold at the edge to keep turning.';
+}

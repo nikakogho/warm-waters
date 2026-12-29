@@ -1,4 +1,4 @@
-import{activeGoals,freeSlot}from'./objective-layout.js';
+import{activeGoals,freeSlot,goalIcon,nearbyGoal}from'./objective-layout.js';
 // World-anchored markers (tagged enemies, objectives) and the compass strip. DOM is pooled; only transforms change per frame.
 import{h,text,cls,xf,op,wrap}from'./dom.js';import{icon}from'./ornament.js';
 export const TYPE={rifleman:'Rifleman',heavy:'Heavy',sniper:'Sniper',officer:'Officer'};
@@ -8,7 +8,7 @@ export function createMarkers(ctx,root){
  const strip=h('div',{class:'strip'}),pips=h('div',{class:'pips'}),compass=h('div',{class:'compass'},h('div',{class:'win'},strip,pips),h('i',{class:'needle'}));root.append(compass);
  for(let d=-180;d<=540;d+=15){const n=((d%360)+360)%360,nm={0:'N',45:'NE',90:'E',135:'SE',180:'S',225:'SW',270:'W',315:'NW'}[n];strip.append(h('span',{class:nm?(nm.length===1?'card4':'card8'):'deg',style:`left:${(d*PXDEG).toFixed(2)}rem`},nm||''))}
  const mkE=()=>{const ic=h('div',{class:'chip'}),nm=h('b'),ds=h('span'),e=h('div',{class:'mk enemy'},ic,h('div',{class:'lbl'},nm,ds)),pip=h('i',{class:'pip foe'});layer.append(e);pips.append(pip);return{e,ic,nm,ds,pip,type:''}};
- const mkO=()=>{const ds=h('span'),tx=h('b'),ar=h('i',{class:'arr'}),e=h('div',{class:'mk obj'},ar,h('div',{class:'chip',html:icon('star')}),h('div',{class:'lbl'},tx,ds)),pip=h('i',{class:'pip goal',html:icon('star')});layer.append(e);pips.append(pip);return{e,ds,tx,ar,pip}};
+ const mkO=()=>{const ds=h('span'),tx=h('b'),ar=h('i',{class:'arr'}),chip=h('div',{class:'chip'}),e=h('div',{class:'mk obj'},ar,chip,h('div',{class:'lbl'},tx,ds)),pip=h('i',{class:'pip goal'});layer.append(e);pips.append(pip);return{e,ds,tx,ar,pip,chip}};
  let u=16,W=1,H=1,yawKey='';const used=[],goals=[],bearings=[],rows=[];
  // Fills P with screen position; returns false when behind the camera.
  const proj=(x,y,z,P)=>{v.set(x,y,z).applyMatrix4(ctx.camera.matrixWorldInverse);P.z=v.z;P.cx=v.x;P.cy=v.y;v.applyMatrix4(ctx.camera.projectionMatrix);P.x=(v.x+1)*W/2;P.y=(1-v.y)*H/2;return P.z<-.1};
@@ -36,7 +36,10 @@ export function createMarkers(ctx,root){
     const m=O[n]||(O[n]=mkO());n++;
     const dist=Math.hypot(o.pos.x-pl.pos.x,o.pos.y-pl.pos.y,o.pos.z-pl.pos.z),front=proj(o.pos.x,o.pos.y+2.4,o.pos.z,P);let x=P.x,y=P.y;const mx=4.5*u,top=7*u,bot=H-13*u;let out=!front||x<mx||x>W-mx||y<top||y>bot;
     if(out){let dx=P.cx,dy=-P.cy;if(!front&&Math.abs(dx)<.01)dx=.01;if(!front)dy=Math.max(dy,Math.abs(P.z)*.3);const l=Math.hypot(dx,dy)||1;dx/=l;dy/=l;const cy=(top+bot)/2,k=Math.min(Math.abs(dx)>1e-3?(W/2-mx)/Math.abs(dx):1e9,Math.abs(dy)>1e-3?(bot-top)/2/Math.abs(dy):1e9);x=W/2+dx*k;y=cy+dy*k;xf(m.ar,`rotate(${Math.atan2(dy,dx).toFixed(2)}rad)`)}
-    const named=!out&&(full||Math.hypot(x-W/2,y-H/2)<H*.14);
+    const symbol=goalIcon(o.id);
+    if(symbol!==m.symbol){m.symbol=symbol;m.chip.innerHTML=m.pip.innerHTML=icon(symbol)}
+    const nearby=!full&&dist<18&&nearbyGoal(o.id);
+    const named=!out&&(full||!!nearby||Math.hypot(x-W/2,y-H/2)<H*.14);
     if(m.optional!==!!o.optional){
      m.optional=!!o.optional;m.e.style.zIndex=m.pip.style.zIndex=m.optional?'0':'1';
      cls(m.e,'opt',m.optional);cls(m.pip,'opt',m.optional);
@@ -49,6 +52,6 @@ export function createMarkers(ctx,root){
     }
     if(rows.length)y=freeSlot(y,rows,gap*u,top,bot);
     m.x=x;m.y=y;m.named=named;m.out=out;m.visible=dist>=2.5;
-    cls(m.e,'edge',out);cls(m.e,'named',named);text(m.ds,Math.round(dist)+' m');text(m.tx,o.short||o.text||'');
+    cls(m.e,'edge',out);cls(m.e,'named',named);text(m.ds,Math.round(dist)+' m');text(m.tx,nearby||o.short||o.text||'');
     op(m.e,dist<2.5?0:o.optional&&!full&&dist>60?.55:1);xf(m.e,`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);pipAt(m.pip,o.pos,true,o)}
    for(let i=n;i<O.length;i++){op(O[i].e,0);op(O[i].pip,0)}}}}
