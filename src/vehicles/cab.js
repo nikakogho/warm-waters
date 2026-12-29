@@ -5,11 +5,11 @@ import * as T from 'three';
 import {daylit} from './lamps.js';
 let material;
 export const PANES=both=>both.map(s=>[[s*.05,1.985,2.218],[s*.985,1.985,2.218],[s*.985,2.748,1.998],[s*.05,2.748,1.998]]);
-export function cabGlass(hull){
+export function cabGlass(hull,panes=PANES([-1,1])){
  const p=[],c=[],index=[];
  // Sky in the top of the pane, clear in the middle, road dust along the bottom.
  const rows=[[0,.55,.5,.42,.62],[.12,.36,.42,.45,.3],[.55,.4,.52,.58,.2],[1,.6,.74,.82,.46]];
- for(const [a,b,d,e] of PANES([-1,1]))for(const [i,[t,r,g,bl,alpha]] of rows.entries()){
+ for(const [a,b,d,e] of panes)for(const [i,[t,r,g,bl,alpha]] of rows.entries()){
   const L=a.map((v,k)=>v+(e[k]-v)*t),R=b.map((v,k)=>v+(d[k]-v)*t);
   p.push(...L,...R);c.push(r,g,bl,alpha,r,g,bl,alpha);
   if(i){const n=p.length/3-4;index.push(n,n+1,n+3,n,n+3,n+2)}

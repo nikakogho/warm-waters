@@ -1,10 +1,10 @@
 // Downloaded vehicle models, packed by tools/vehicles/build-*.mjs. Loaded once at boot, before anything asks for a car.
 //   await loadScans()          main.js. A file that is missing or broken leaves its car as built in code
-//   scan('lada')               null, or {parts:{name:{geometry,at}},extras,material}
+//   scan('lada')               null, or {parts:{name:geometry},nodes:{name:{at,extras}},extras,material}; `extras` is all nodes' together
 // Geometry comes as plain floats with a `color` that is white; a car's paint goes there, see painted().
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-export const FILES={lada:'assets/vehicles/lada.glb'};
+export const FILES={lada:'assets/vehicles/lada.glb',btr:'assets/vehicles/btr.glb',ural:'assets/vehicles/ural.glb'};
 const got=new Map();
 export const scan=name=>got.get(name)||null;
 export const setScan=(name,s)=>{s?got.set(name,s):got.delete(name)}; // tests, and pictures of the old cars
@@ -27,18 +27,18 @@ if(!gl_FrontFacing){diffuseColor.rgb=diffuse*vec3(.055,.052,.048);roughnessFacto
 }
 const plain=(a,n)=>{const f=new Float32Array(a.count*n);for(let i=0;i<a.count;i++)for(let k=0;k<n;k++)f[i*n+k]=a.getComponent(i,k);return new T.BufferAttribute(f,n)};
 export async function readScan(buffer){
- const {scene}=await new GLTFLoader().parseAsync(buffer,''),parts={},extras={};let material=null;
+ const {scene}=await new GLTFLoader().parseAsync(buffer,''),parts={},nodes={},extras={};let material=null;
  scene.updateMatrixWorld(true);
  scene.traverse(o=>{if(!o.isMesh)return;
   const g=new T.BufferGeometry(),q=o.geometry.attributes;
   g.setAttribute('position',plain(q.position,3));g.setAttribute('normal',plain(q.normal,3));g.setAttribute('uv',plain(q.uv,2));
   // quantized: the node carries the scale back to metres
   g.applyMatrix4(o.matrixWorld);g.setIndex(new T.BufferAttribute(Uint16Array.from(o.geometry.index.array),1));
-  parts[o.name]=g;Object.assign(extras,o.userData);
+  parts[o.name]=g;Object.assign(extras,o.userData);nodes[o.name]={at:o.getWorldPosition(new T.Vector3()).toArray(),extras:{...o.userData}};
   const m=o.material;material??=new ScanPaint({vertexColors:true,map:m.map,normalMap:m.normalMap,roughnessMap:m.roughnessMap,metalnessMap:m.metalnessMap,roughness:1,metalness:m.metalnessMap?1:0,side:T.DoubleSide});
   o.geometry.dispose()});
  for(const k of ['map','normalMap','roughnessMap'])if(material[k])material[k].anisotropy=4;
- return {parts,extras,material}
+ return {parts,nodes,extras,material}
 }
 export async function loadScans(names=Object.keys(FILES),url=''){
  await Promise.all(names.map(async n=>{if(got.has(n))return;

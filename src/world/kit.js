@@ -1,4 +1,5 @@
 import {fleet} from '../vehicles/fleet.js';
+import {shape} from '../vehicles/army.js';
 // Occupation prop kit: each call draws the prop, adds a simple collider and registers cover points.
 import {L} from './textures.js';
 import {shade} from './batch.js';
@@ -15,9 +16,14 @@ export function kit(G,B,C){const H=G.ground,P=(...a)=>G.scan.put(...a);const K={
  lamp(x,z,ry=0,lit=true){const y=H(x,z);P('street_lamp_01',x,y,z,ry,1,{range:190});if(lit&&!G.breakables)B.box(x,y+3.3,z,.09,.16,.09,L.cloth,0xffe0a8,{em:.9,skip:''});C.cyl('metal',x,y,z,.12,3.4,5)},
  flood(x,z,ry,on=true){const y=H(x,z);for(let k=0;k<3;k++){const a=k/3*6.283;B.beam([x+Math.cos(a)*.8,y,z+Math.sin(a)*.8],[x,y+1.6,z],.06,.06,L.metal,0x707468)}B.box(x,y+1.2,z,.09,2.6,.09,L.metal,0x808478);B.at(x,y+3.6,z,ry,B=>{B.box(0,0,0,1.3,.1,.1,L.metal,0x606458,{skip:''});for(const u of[-.38,.38]){B.box(u,.12,0,.6,.44,.16,L.metal,DK,{skip:''});B.quad([u-.26,.16,.09],[u+.26,.16,.09],[u+.26,.52,.09],[u-.26,.52,.09],L.cloth,0xfff2d0,{em:on?1:0})}});C.cyl('metal',x,y,z,.2,3.6,5)},
  generator(x,z,ry=0){const y=H(x,z);B.at(x,y,z,ry,B=>{B.box(0,.15,0,1.9,1.05,1,L.metal,OD2,{ao:.7});B.box(0,0,0,2.1,.15,1.1,L.metal,DK);for(let i=0;i<5;i++)B.box(-.5+i*.16,.4,.51,.08,.5,.02,L.metal,DK);B.box(.6,.5,.51,.4,.4,.03,L.concrete,0xc8c0a0);B.cyl(.6,1.2,-.2,.06,.7,6,L.metal,0x6a5a4a)});C.box('metal',x,y,z,2,1.2,1.05,ry);K.cover2(x,z,2,ry,1.15)},
- truck(x,z,ry){const c=Math.cos(ry),s=Math.sin(ry),y=(H(x+s*2.4,z+c*2.4)+H(x-s*2.4,z-c*2.4))/2+.03;
+ // own: drawn into B by the code-built model, for a truck that moves with its part.
+ // back: metres the larger downloaded model stands further back, to keep the way in front of it open
+ truck(x,z,ry,{own=false,back=0}={}){const c=Math.cos(ry),s=Math.sin(ry),a=own?null:shape('truck');if(a){x-=s*back;z-=c*back}const y=(H(x+s*2.4,z+c*2.4)+H(x-s*2.4,z-c*2.4))/2+.03;
+  if(a){standing(P,H,x,z,ry,'truck',y,a);C.box('metal',x,y+.4,z,a.half[0]*2,2.5,a.half[1]*2,ry);K.cover2(x,z,a.half[1]*2-.2,ry+Math.PI/2,a.half[0]+.7);G.noTree.push([x,z,5]);return}
   parked(B,H,x,z,ry,'truck',y);C.box('metal',x,y+.4,z,2.4,2.5,6.6,ry);K.cover2(x,z,6.4,ry+Math.PI/2,1.9);G.noTree.push([x,z,5])},
- apc(x,z,ry){const y=H(x,z);parked(B,H,x,z,ry,'apc',y);
+ apc(x,z,ry,{back=0}={}){const a=shape('apc'),s=Math.sin(ry),c=Math.cos(ry);if(a){x-=s*back;z-=c*back}const y=H(x,z);
+  if(a){standing(P,H,x,z,ry,'apc',y,a);C.box('metal',x,y,z,a.half[0]*2,a.height,a.half[1]*2,ry);C.cyl('metal',x+s*a.pivot,y+a.height,z+c*a.pivot,.8,.38,8);K.cover2(x,z,a.half[1]*2-.2,ry+Math.PI/2,a.half[0]+.75);G.noTree.push([x,z,5]);return}
+  parked(B,H,x,z,ry,'apc',y);
   C.box('metal',x,y,z,2.9,2.05,6.3,ry);C.cyl('metal',x,y+2,z,.8,.6,6);K.cover2(x,z,6.2,ry+Math.PI/2,2.2);G.noTree.push([x,z,5])},
  boom(x,z,ry,len=5){const y=H(x,z);B.box(x,y,z,.3,1.05,.3,L.metal,0x8a8a80);B.at(x,y+1,z,ry,B=>{const n=8;for(let i=0;i<n;i++)B.beam([i*len/n,0,0],[(i+1)*len/n,0,0],.1,.1,L.cloth,i%2?0xf0ece0:0xb03020,{caps:1})})},
  canopy(x,z,w,d,ry=0,h=2.5){const y=H(x,z);B.at(x,y,z,ry,B=>{for(const a of[-1,1])for(const b of[-1,1])B.box(a*w/2,-.2,b*d/2,.07,h+.2,.07,L.metal,0x8a8a7a);const c=0x7d8464;for(const s of[1,-1]){const q=[[-w/2-.2,h-.1,s*(d/2+.25)],[w/2+.2,h-.1,s*(d/2+.25)],[w/2+.2,h+.55,0],[-w/2-.2,h+.55,0]];if(s<0)q.reverse(),q.push(q.shift()),q.push(q.shift());B.quad(...q,L.cloth,c);B.quad(...[...q].reverse(),L.cloth,shade(c,.55))}})},
@@ -25,9 +31,9 @@ export function kit(G,B,C){const H=G.ground,P=(...a)=>G.scan.put(...a);const K={
  barrel(x,z,c){const y=H(x,z);P('barrel_03',x,y,z,x*3.1,.98,{range:150,tint:c?0xd8c8a0:undefined});C.cyl('metal',x,y,z,.31,.9,7)}};return K}
 
 // Fit the axles to the local street without changing the existing hull colliders.
-export function streetPose(H,x,z,ry,kind,y){
- const s=Math.sin(ry),c=Math.cos(ry),clamp=t=>Math.max(-.17,Math.min(.17,t));
- const span=kind==='apc'?1.22:1,ends=kind==='apc'?[-2.17,2.17]:[-2.3,2.2];
+export function streetPose(H,x,z,ry,kind,y,model){
+ const s=Math.sin(ry),c=Math.cos(ry),steep=model?.42:.17,clamp=t=>Math.max(-steep,Math.min(steep,t)); // the code-built one is sheared, not turned, and looks wrong beyond that
+ const span=kind==='apc'?1.22:1,ends=model?[model.axles[1],model.axles[0]]:kind==='apc'?[-2.17,2.17]:[-2.3,2.2];
  const read=(u,v)=>H(x+c*u+s*v,z-s*u+c*v);
  const rows=ends.map(v=>{
   // The canal's stone walkway spans a drop in the original height grid.
@@ -41,6 +47,11 @@ export function streetPose(H,x,z,ry,kind,y){
  const across=clamp((rows[0].bank+rows[1].bank)/2);
  const rise=clamp(rows[0].height-ends[0]*along-y);
  return {along,across,base:y+rise-.033}
+}
+// the downloaded model, instanced with the other scans; its axles lean with the street as parked() does it
+function standing(put,H,x,z,ry,kind,y,model){
+ const {base,along,across}=streetPose(H,x,z,ry,kind,y,model);
+ put(kind==='apc'?'army_btr':'army_ural',x,base,z,ry,1,{rx:-Math.atan(along),rz:Math.atan(across),range:260})
 }
 function parked(B,H,x,z,ry,kind,y){
  const {base,along,across}=streetPose(H,x,z,ry,kind,y);

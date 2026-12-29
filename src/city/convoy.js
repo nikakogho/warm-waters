@@ -4,6 +4,7 @@
 import * as T from 'three';
 import {installCrew} from './crew.js';
 import {fleetGeometry} from '../vehicles/fleet.js';
+import {bare} from '../vehicles/army.js';
 import {HULL} from '../vehicles/tune.js';
 import {breakHead,readHeads} from '../vehicles/headlights.js';
 const ids=['boulevard-apc','boulevard-truck','saloon','taxi','compact'];
@@ -16,14 +17,14 @@ export function installConvoy(g,traffic,react){
   a.mesh.material.color.setScalar(a.wreck?.04:.45+.55*a.health/a.max);
   if(a.glass)a.glass.visible=!a.wreck
  };
- const helm=fleetGeometry('helm','near');
+ const helm=bare(fleetGeometry('helm','near'));
  let weapon='',foe=false;
  for(const a of traffic){
   a.id=a.id||ids[a.i];a.health=a.max=health[a.i]??130;a.fire=a.smoke=a.stop=a.shift=0;
   a.speed=8;a.wreck=false;
   const m=a.mesh.material=a.mesh.material.clone();
   for(const child of a.mesh.children)child.material=m;
-  if(a.i<2)a.crew=installCrew(g,a,helm,a.i===1?fleetGeometry('helm-passenger','near'):helm);
+  if(a.i<2)a.crew=installCrew(g,a,helm,a.i===1?bare(fleetGeometry('helm-passenger','near')):helm);
  }
  if(S?.raycast){
   // The existing car impact emits sparks without leaving a decal floating

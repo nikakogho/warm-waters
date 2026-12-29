@@ -38,7 +38,7 @@ export default {
    K.bags(81,-30,3,-.7);K.crate(75,-22);K.jersey(96,-4,.6);K.jersey(94,-6,.6);
    K.canopy(105,-80,8,5);K.bags(106,-70,5,0);K.hesco(93,-84,3,1.5);K.crate(98,-75);
    K.table(105,-81);K.truck(117,-84,.3);K.apc(109,-92,1.3);K.crate(110,-79);K.crate(122,-73);K.jersey(132,-66,.1);
-   K.jersey(64,-77,-.7);K.jersey(13,-101,.7);K.truck(31,-111,2.2);K.crate(26,-106);
+   K.jersey(64,-77,-.7);K.jersey(13,-101,.7);K.truck(31,-111,2.2,{back:2.2});K.crate(26,-106);
    K.bags(-115,-23,4,.8);K.truck(-21,9,-2.2)
   },
   boards:(S,pi)=>[[-111,-75,.3,S.ruZone],[-89,-34,-2,S.ruStop],[-41,-116,.2,S.ruKpp],[40,12,-1,S.ruPost],[77,-30,.3,S.ruStop],[98,-69,.2,S.ruZone],[136,-80,1,S.ruZone]],

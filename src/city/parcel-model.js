@@ -3,8 +3,9 @@
 import * as T from 'three';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
+import {bare,tailboard} from '../vehicles/army.js';
 
-const rearAnchor=new T.Vector3(0,1.426,-3.44);
+const builtAnchor=new T.Vector3(0,1.426,-3.44);
 const foot=.174;
 function battery(){
  const B=new Batch({chunk:0});
@@ -87,10 +88,11 @@ function battery(){
 
 export function parcelModel(g,truck){
  let parcel,parts;
+ const rearAnchor=tailboard()||builtAnchor;
  const rear=()=>truck.mesh.localToWorld(rearAnchor.clone());
  function show(mode,pos){
   if(!parcel){
-   parts=battery();
+   parts=battery();bare(parts.geometry);
    parcel=new T.Mesh(parts.geometry,truck.mesh.material);
    parcel.name='Seized radio battery';parcel.receiveShadow=true
   }

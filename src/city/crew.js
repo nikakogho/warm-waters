@@ -1,5 +1,6 @@
 import {driverDemand} from './driver-demand.js';
 import {installRoadblock} from './roadblock.js';
+import {seats as armySeats} from '../vehicles/army.js';
 import {Mesh} from 'three';
 
 // The seats own the visible silhouettes and the only per-person hit meshes.
@@ -8,7 +9,7 @@ const delay=6;
 export function installCrew(g,a,geo,passenger=geo){
  const carrier=a.i===0,hull=a.mesh;
  const turret=carrier&&hull.getObjectByName('Boulevard turret');
- const positions=carrier?[[.65,1.572,1.12],[0,2.309,-.052]]:[[.51,1.781,1.56],[-.51,1.781,1.56]];
+ const positions=armySeats(carrier?'apc':'shuttle')??(carrier?[[.65,1.572,1.12],[0,2.309,-.052]]:[[.51,1.781,1.56],[-.51,1.781,1.56]]);
  const hp=[2,2],seats=positions.map((p,i)=>{
   const m=new Mesh(i?passenger:geo,hull.material);
   m.name=(i?(carrier?'Gunner':'Co-driver'):'Driver')+' · '+a.id;
