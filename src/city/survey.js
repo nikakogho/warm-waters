@@ -1,3 +1,4 @@
+import {roofEntry} from './roof-entry.js';
 import {buildHotel} from './hotel.js';
 import {footCourts} from './foot-courts.js';
 import {buildSkyblocks} from './skyblocks.js';
@@ -48,6 +49,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  streetEntries(B,u);
  cookhouse(B,C,u);
  buildForts(B,C,u,scene);
+ roofEntry(G,B,u);
  footCourts(B,C,u);
  buildHotel(B,C,u,scene);
  u.installKitchen=installKitchen;
