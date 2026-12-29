@@ -57,9 +57,12 @@ for(const id of weapons)test(id+' grip follows aim, firing and reload',()=>{
   assert.ok(idle[i].distanceTo(aimed[i])<.001,'bone '+i+' moved while aiming');
  const pull=frame(m,{fire:true});
  assert.ok(pull.at(-1).distanceTo(idle.at(-1))>.003,'trigger finger did not move');
- // Models share the trigger origin. Allow for finger thickness and guard shape.
- const nearest=new THREE.Line3(pull[index],pull.at(-1)).closestPointToPoint(V(),true,V());
- assert.ok(nearest.length()<.03,'firing finger far from trigger '+nearest.toArray());
+ // Midpoints of the trigger curves in the model files, relative to the
+ // receiver origin. Compare the whole distal phalanx to the trigger pad.
+ const pad=V(0,id==='crossbow'?-.020:id==='carbine'?-.018:-.008,
+  id==='crossbow'?-.010:id==='pistol'?-.009:-.006);
+ const nearest=new THREE.Line3(pull[index],pull.at(-1)).closestPointToPoint(pad,true,V());
+ assert.ok(nearest.distanceTo(pad)<.019,'firing finger far from trigger '+nearest.toArray());
  const kind=['shotgun','carbine'].includes(id)?'round':id==='crossbow'?'tac':'empty';
  const reloading=frame(m,{action:{kind,t:.38,dur:1}});
  assert.ok(reloading[left+wrist].distanceTo(idle[left+wrist])>.025,'off hand did not release');
