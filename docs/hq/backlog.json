@@ -42,5 +42,13 @@
   "VEH-010": {
     "owner": "claude",
     "title": "Suspension and engine sound"
+  },
+  "VEH-011": {
+    "owner": "claude",
+    "title": "Motorcycle rider contact and cockpit finish"
+  },
+  "VEH-012": {
+    "owner": "claude",
+    "title": "Vehicle horn for traffic and diversion"
   }
 }
