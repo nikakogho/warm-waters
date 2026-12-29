@@ -64,7 +64,7 @@ function paintAtlas(){
      oval(x,y-h+19,10,6,k);fill(x-9,y-22,18,14,cream);
      fill(x-4,y-h,8,6,gold);fill(x-7,y-h+19,2,h-21,'#fff4')
     }else if(trade==='bakery'){
-     oval(x,y-23,13,27,j%2?'#cc8038':'#e8ac51',.35);
+     oval(x,y-26,11,25,j%2?'#cc8038':'#e8ac51',.35);
      for(let t=0;t<3;t++)oval(x+4-t*2,y-37+t*11,9,2,'#985126',.43)
     }else if(trade==='flowers'){
      fill(x-8,y-22,16,22,color);
@@ -72,6 +72,14 @@ function paintAtlas(){
       oval(x+5*t,y-25,3,17,'#456020',t*.4);
       oval(x+t*9,y-40+(j+t)%5,8,9,['#d85649','#eff2c7','#eea943'][t+1])
      }
+    }else if(trade==='tailor'){
+     // Spools on brass racks, with thread wound at varying heights.
+     const H=28+((j*17+y)%21);
+     fill(x-4,y-H-6,8,8,gold);
+     fill(x-11,y-H,22,H,color);
+     for(let p=4;p<H;p+=4)fill(x-11,y-p,22,1,'#fff4');
+     fill(x-7,y-H,4,H,'#fff3');
+     oval(x,y-H,13,3,'#e4bc7e');oval(x,y-3,13,3,'#b38855')
     }else if(trade==='cafe'){
      oval(x+9,y-15,7,8,cream);oval(x+9,y-15,4,5,color);
      oval(x-2,y-16,10,13,cream);oval(x-2,y-24,9,3,'#51311b');
@@ -86,6 +94,12 @@ function paintAtlas(){
     }
    }
   }
+  // Reflect a sliver of sky across the lower shop glass.
+  for(const a of [788,801,950]){
+   g.beginPath();g.moveTo(a,3);g.lineTo(a+7,3);g.lineTo(a+46,165);g.lineTo(a+39,165);
+   g.fillStyle='#f5fbff1a';g.fill()
+  }
+  for(let t=4;t<170;t+=3)fill(0,t,600,1,'#24180f12');
   g.restore()
  }
  const map=new T.CanvasTexture(c);
@@ -123,7 +137,12 @@ export function shopfronts(u,scene){
       [X+.02*s,2.4,.74-.31*s],[X+.02*s,2.4,.74+.31*s]],602,2,146,166)
     }
    }else if((seed+i*3)%7!==0){
-    panel(m,.39,.105,bay-.42,1.15,754,4,266,161);
+    // Keep some glazing free on a long run of windows. Short shops
+    // always show their stock, even if an adjoining shutter is down.
+    if(bays<=4||i===door-1||(seed+i)%3!==0){
+     const flip=i%2===0;
+     panel(m,.39,.105,bay-.42,1.15,flip?1020:754,4,flip?-266:266,161);
+    }
     B.box(m,1.52,.104,bay-.38,.066,.083,L.woodTrim,tint,{skip:'bkrl'});
     B.box(m,.35,.109,.07,2.1,.079,L.woodTrim,tint,{skip:'bkt'});
     if(i===door-1)
