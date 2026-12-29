@@ -26,6 +26,31 @@ export function cookhouse(B,C,u){
    B.box(x,h,z,w,t,d,layer,color,{skip:''});
    const [px,pz]=f.at(x,z);C.box(surface,px,f.y+h,pz,w,t,d,f.yaw)
   };
+  // Outside, where the avenue sees three bare brick walls: flat windows, courses, a drainpipe and ivy.
+  for(const [x,z,ry,w] of [[3,-20.01,Math.PI,12],[-3.01,-16,-Math.PI/2,7.8],[9.01,-16,Math.PI/2,7.8]])B.at(x,0,z,ry,()=>{
+   for(const h of [3.02,6.12])B.box(0,h,.05,w+.1,.17,.12,L.ashlar,0xd9c6a4);
+   const n=w>9?3:2;
+   for(let i=0;i<n;i++){
+    const a=(i-(n-1)/2)*w/n;
+    B.quad([a-.5,4.05,.03],[a+.5,4.05,.03],[a+.5,5.55,.03],[a-.5,5.55,.03],L.window,0x8a9094,{uv:[0,0,1,0,1,1,0,1]});
+    B.box(a,3.92,.1,1.3,.12,.22,L.ashlar,0xe6d6b6);B.box(a,5.55,.06,1.24,.16,.12,L.ashlar,0xe6d6b6);
+    for(const s of [-1,1])B.box(a+s*.79,4.05,.05,.52,1.5,.06,L.shutter,0x3f6f63,{uvw:true})
+   }
+   B.with(1,()=>{
+    B.cyl(w/2-.35,.1,.1,.06,6.1,6,L.tin,0x6b6f6c);
+    const kind=B.kind;B.kind='cutout';
+    for(let i=0;i<9;i++){const a=-w/2+.5+(i%3)*.75,h=.15+Math.floor(i/3)*1.0;B.card([a-.75,h,.07+i*.004],[a+.75,h,.07+i*.004],[a+.75,h+1.5,.07+i*.004],[a-.75,h+1.5,.07+i*.004],L.ivy,[0xc9d6a8,0xb3c795,0xd8dcae][i%3])}
+    B.kind=kind
+   })
+  });
+  // The low yard walls stand closest to the road: stone coping, piers, plaster panels and a vine over the top.
+  for(const [x,ry] of [[-3.01,-Math.PI/2],[9.01,Math.PI/2]])B.at(x,0,-8,ry,()=>{
+   B.box(0,1.74,-.11,8.1,.12,.38,L.ashlar,0xe3d2b0,{skip:''});B.box(0,.1,.04,8,.3,.1,L.ashlar,0xb9a78c);
+   for(let i=0;i<4;i++){const a=-3.9+i*2.6;B.box(a,.1,.05,.34,1.64,.14,L.ashlar,0xd2bf9c);if(i<3)B.quad([a+.3,.55,.02],[a+2.3,.55,.02],[a+2.3,1.6,.02],[a+.3,1.6,.02],L.plasterWorn,0xf0cf9f)}
+   B.with(1,()=>{const kind=B.kind;B.kind='cutout';
+    for(let i=0;i<13;i++){if(i%5===3)continue;const a=-3.7+i*.6,h=.62+((i*7)%5)*.13,w=.62;B.card([a-w,h,.1+i%3*.03],[a+w,h,.1+i%3*.03],[a+w,h+1.25,.13],[a-w,h+1.25,.13],L.ivy,[0xc9d6a8,0xb3c795,0xd8dcae][i%3])}
+    B.kind=kind})
+  });
   // Raised stone wine store and upper timber flat. Two street exits
   // make the cellar traversable independently of the gallery stair.
   wall(0,-.36,-3.51,2.08,.4,.7,L.ashlar,0xa79278,'stone');

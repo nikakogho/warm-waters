@@ -22,6 +22,7 @@ import {shopCounters} from './shop-sites.js';
 // All northern interactions in this layout are located by distance along a
 // surveyed road, in the same metre frame as Old Town. Positive offset is right.
 import {along} from './survey-sites.js';
+import {dressStreet} from './street-dressing.js';
 import {parkedRow,parkedSolids} from './parked-cars.js';
 export {along};
 export function layout(roads){
@@ -81,6 +82,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  u.installShelter=installShelter;
  u.shelter.areas=watches().map(s=>s.pos);
  installSurveyResume(u);
+ dressStreet(G,B,C,u);
  u.parked=parkedRow(u);parkedSolids(C,u.parked);
  buildSkyblocks(u,mats,scene);
  return u

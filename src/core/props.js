@@ -1,9 +1,10 @@
 // Scanned objects (assets/props/<id>.glb + .lod1/.lod2). await ctx.props.load(id) -> {parts:[{name,lods:[geometry,geometry,geometry],material}], size:Box3}
 // Geometry is baked to metres with the origin at the model's own base. Multi-piece scans (grass, stones, shrubs, moss sets) keep one entry per piece: pick by part name prefix.
 // Build InstancedMesh/BatchedMesh from the parts; materials are MeshStandardMaterial and shared per id. Returns null when missing.
-import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {Box3,CanvasTexture} from 'three';import {PARKED,parkedScan} from '../vehicles/army.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {Box3,BufferAttribute,CanvasTexture} from 'three';import {PARKED,parkedScan} from '../vehicles/army.js';
 // The converted scans lost their leaf transparency (JPEG). These have a black background, so opacity comes back from brightness.
 const LUMA=/^(grass_medium|nettle|weed_plant|periwinkle|dandelion|jacaranda|searsia|potted_plant_0[12])/;
+const SINGLE={linden:'assets/nature/linden.glb'};
 export const leafTime={value:0};
 function keyed(t){const s=t.image,c=document.createElement('canvas');c.width=s.width;c.height=s.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(s,0,0);const I=g.getImageData(0,0,c.width,c.height),d=I.data;let R=0,G=0,B=0,n=0;for(let i=0;i<d.length;i+=16){const m=Math.max(d[i],d[i+1],d[i+2]);if(m>40){R+=d[i];G+=d[i+1];B+=d[i+2];n++}}n=n||1;R/=n;G/=n;B/=n;
  for(let i=0;i<d.length;i+=4){const m=Math.max(d[i],d[i+1],d[i+2]),a=Math.min(1,Math.max(0,(m-9)/22));if(a<1){d[i]=d[i]*a+R*(1-a);d[i+1]=d[i+1]*a+G*(1-a);d[i+2]=d[i+2]*a+B*(1-a)}d[i+3]=Math.max(1,a*255)}
@@ -18,6 +19,13 @@ function leafy(m){m.map=keyed(m.map);m.transparent=false;m.depthWrite=true;m.alp
 #endif`);s.fragmentShader=s.fragmentShader.replace('#include <map_fragment>','#include <map_fragment>\n{vec2 tx=vMapUv*1024.;vec2 a=dFdx(tx),b=dFdy(tx);float mip=max(0.,.5*log2(max(dot(a,a),dot(b,b))));diffuseColor.a*=1.+mip*.45;}').replace('#include <lights_physical_pars_fragment>','#include <lights_physical_pars_fragment>\n'+LEAF)};m.customProgramCacheKey=()=>'leafscan'}
 export function createProps(renderer){const L=new GLTFLoader(),cache=new Map(),aniso=Math.min(8,renderer.capabilities.getMaxAnisotropy());
  const read=async f=>{const g=await L.loadAsync('assets/props/'+f);g.scene.updateMatrixWorld(true);const o=[];g.scene.traverse(m=>{if(m.isMesh){const q=m.geometry.clone().applyMatrix4(m.matrixWorld);o.push({name:(m.parent&&m.parent!==g.scene&&m.parent.type==='Group'&&m.parent.name)||m.name,mat:m.material,geo:q})}});return o};
- const load=id=>{if(PARKED[id])return Promise.resolve(parkedScan(id));if(!cache.has(id))cache.set(id,(async()=>{try{const[a,b,c]=await Promise.all([read(id+'.glb'),read(id+'.lod1.glb'),read(id+'.lod2.glb')]);const size=new Box3();
+ // quantized: the node carries the scale back to metres, which whole numbers cannot take
+ const floats=g=>{const o=g.clone();for(const k of ['position','normal']){const a=o.attributes[k],f=new Float32Array(a.count*3);for(let i=0;i<a.count;i++)for(let j=0;j<3;j++)f[i*3+j]=a.getComponent(i,j);o.setAttribute(k,new BufferAttribute(f,3))}return o};
+ // models packed as one file with nodes near, mid and far
+ const single=async id=>{try{const g=await L.loadAsync(SINGLE[id]),by={near:[],mid:[],far:[]};g.scene.updateMatrixWorld(true);
+   g.scene.traverse(m=>{if(!m.isMesh)return;let n=m;while(n&&!by[n.name])n=n.parent;if(n)by[n.name].push({mat:m.material,geo:floats(m.geometry).applyMatrix4(m.matrixWorld)})});
+   const size=new Box3(),parts=by.near.map(p=>{const at=l=>(by[l].find(q=>q.mat.name===p.mat.name)||p).geo;p.geo.computeBoundingBox();size.union(p.geo.boundingBox);if(p.mat.map)p.mat.map.anisotropy=aniso;return{name:p.mat.name,material:p.mat,lods:[p.geo,at('mid'),at('far')]}});
+   return{id,parts,size}}catch(e){console.warn('prop',id,e.message);return null}};
+ const load=id=>{if(PARKED[id])return Promise.resolve(parkedScan(id));if(SINGLE[id]){if(!cache.has(id))cache.set(id,single(id));return cache.get(id)}if(!cache.has(id))cache.set(id,(async()=>{try{const[a,b,c]=await Promise.all([read(id+'.glb'),read(id+'.lod1.glb'),read(id+'.lod2.glb')]);const size=new Box3();
    const parts=a.map((p,i)=>{p.geo.computeBoundingBox();size.union(p.geo.boundingBox);for(const k of ['map','normalMap','roughnessMap'])if(p.mat[k])p.mat[k].anisotropy=aniso;if(p.mat.userData.done)return{name:p.name,material:p.mat,lods:[p.geo,(b[i]||p).geo,(c[i]||b[i]||p).geo]};p.mat.userData.done=true;if(LUMA.test(id)&&p.mat.transparent&&p.mat.map)leafy(p.mat);else if(p.mat.transparent||p.mat.alphaTest>0){p.mat.transparent=false;p.mat.alphaTest=.4;p.mat.side=2}return{name:p.name,material:p.mat,lods:[p.geo,(b[i]||p).geo,(c[i]||b[i]||p).geo]}});return{id,parts,size}}catch(e){console.warn('prop',id,e.message);return null}})());return cache.get(id)};
  return{load,loadAll:ids=>Promise.all(ids.map(load))}}

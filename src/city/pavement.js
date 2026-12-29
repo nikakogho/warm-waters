@@ -52,7 +52,7 @@ export function streetFixtures(roads,distance){
 
 import {L} from '../world/textures.js';
 const iron=0x273d40;
-function bench(B){
+export function bench(B){
  for(const x of [-.68,.68]){
   B.box(x,-.21,0,.1,.64,.42,L.metal,iron);
   B.box(x,.43,-.21,.07,.47,.06,L.metal,iron)
