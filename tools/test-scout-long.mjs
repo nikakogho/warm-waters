@@ -77,6 +77,9 @@ try{
    assert.ok(jpg);writeFileSync('shots/milestones/long-trip-'+row.at+'.jpg',Buffer.from(jpg,'base64'))
   }
   assert.ok(!row.failure,row.failure);assert.deepEqual(row.errors,[]);assert.equal(row.rescues,0);
-  if(s===start.end)assert.ok(row.at>=start.end-3&&row.speed<1)
+  if(s===start.end){
+   assert.ok(row.at>=start.end-3&&row.speed<1);
+   assert.match(row.guide,/Vera Park · Arrived/)
+  }
  }
 }finally{await close()}
