@@ -115,4 +115,18 @@ export function waistcoat(k,d,{c=0x4a3a2c,pad=.020,y0=.95}={}){k.loft([y0,y0+.01
  k.both(()=>k.loft([1.31,1.36,1.40,1.43,1.455].map(y=>({...section(y,d,pad)})),{seg:8,arc:[Math.PI*(1.60),Math.PI*1.90],c,s:S.wool,cap0:false,cap1:false,wf:()=>[[B.chest,1]]}));
  k.fine(()=>{for(let i=0;i<4;i++){const y=.99+i*.075;k.bone(torsoW(0,y),()=>onBody(k,d,y,0,pad+.003,()=>k.ball(.007,.007,.004,{c:0x1c1612,s:S.rubber,seg:7,rings:4})))}})}
 export function towel(k,c=0xe6dfd0){k.bone(B.foreL,()=>{for(const[dy,cc]of[[0,c],[.052,0x9fb6bd]])k.at(M(-.19,1.0+dy*1.9-.02,.0),()=>k.tube([[-.066,0,.20,.007],[-.064,0,.10,.008],[-.062,0,.02,.009],[-.044,0,-.044,.010],[0,0,-.062,.010],[.044,0,-.044,.010],[.062,0,.02,.009],[.066,0,.10,.008],[.068,0,.25,.007]],{c:cc,s:S.wool,seg:10,flat:dy?1.6:8.5,round:false,up:[0,1,0]}))})}
-export function braces(k,d,c=0x5a3a26){k.both(()=>{const P=[[.075,1.0],[.078,1.12],[.080,1.25],[.082,1.36]].map(([x,y])=>{const q=section(y,d,.016);return[x,y,q.z-q.rf*Math.pow(1-Math.pow(x/q.rx,2.35),1/2.35),.013]}),K=[[.078,1.36],[.06,1.22],[.035,1.08],[.03,1.0]].map(([x,y])=>{const q=section(y,d,.016);return[x,y,q.z+q.rb*Math.pow(1-Math.pow(x/q.rx,2.35),1/2.35),.013]}),A=[...P,[.092,1.462,-.02,.013],...K];k.tube(A,{c,s:S.leather,seg:5,flat:.3,round:false,up:[1,0,0],ws:A.map(p=>torsoW(0,p[1]))})})}
+export function braces(k,d,c=0x5a3a26,fitted=false){k.both(()=>{
+ // Otar wears Gia’s shirt. Follow the actual chest and scapula profile of that mesh.
+ if(fitted){
+  const strap=[[.075,.99,-.13],[.078,1.12,-.13],[.080,1.25,-.132],[.082,1.32,-.123],
+   [.084,1.36,-.111],[.092,1.41,-.078],[.092,1.46,-.031],[.092,1.49,.007],
+   [.092,1.492,.047],[.092,1.46,.095],[.078,1.36,.126],[.06,1.22,.122],[.035,1.08,.122],[.03,.99,.117]];
+  k.tube(strap.map(p=>[...p,.0038]),{c,s:S.leather,seg:8,flat:3.75,round:false,up:[1,0,0],ws:strap.map(p=>torsoW(0,p[1]))});
+  if(!k.lod)k.bone(torsoW(0,1.25),()=>k.at(M(.080,1.25,-.137),()=>{
+   const brass={c:0xc9a164,s:S.metal,seg:5,round:false};
+   k.tube([[-.016,-.014],[.016,-.014],[.016,.014],[-.016,.014],[-.016,-.014]].map(([x,y])=>[x,y,0,.0024]),brass);
+   k.tube([[-.017,0,0,.0024],[.017,0,0,.0024]],brass);
+  }));
+  return;
+ }
+ const P=[[.075,1.0],[.078,1.12],[.080,1.25],[.082,1.36]].map(([x,y])=>{const q=section(y,d,.016);return[x,y,q.z-q.rf*Math.pow(1-Math.pow(x/q.rx,2.35),1/2.35),.013]}),K=[[.078,1.36],[.06,1.22],[.035,1.08],[.03,1.0]].map(([x,y])=>{const q=section(y,d,.016);return[x,y,q.z+q.rb*Math.pow(1-Math.pow(x/q.rx,2.35),1/2.35),.013]}),A=[...P,[.092,1.462,-.02,.013],...K];k.tube(A,{c,s:S.leather,seg:5,flat:.3,round:false,up:[1,0,0],ws:A.map(p=>torsoW(0,p[1]))})})}

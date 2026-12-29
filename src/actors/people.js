@@ -10,9 +10,30 @@ const list=b=>!b?[]:Array.isArray(b)?b:[typeof b==='string'?{set:b}:b],G=['posit
 // how bright cloth and hair are in the pictures (sets.json, from tools/people/civil.py) is divided out, so a tint is the colour one sees;
 // dyed cloth is never as pure as a paint swatch, same as in kit.js
 let META={};const mats=new Map(),lin=(c,k=1)=>{const q=new THREE.Color(c??0x808080);return new THREE.Vector3(q.r/k,q.g/k,q.b/k)},dye=(c,k)=>{const v=lin(c,k),g=v.x*.3+v.y*.59+v.z*.11;return v.multiplyScalar(.66).addScalar(g*.34).multiplyScalar(.78)};
+// Paint subtle creases and contact shade once in bind space. The existing tint
+// buffer keeps bruising and baked dirt underneath. Hair cards use a separate map.
+function portraitShade(L){
+ if(!L.color)return;
+ const spot=(x,y)=>Math.max(0,1-x*x-y*y)**2;
+ for(let i=0;i<L.n;i++){
+  const x=Math.abs(L.position[3*i]),y=L.position[3*i+1],z=L.position[3*i+2];
+  if(y<1.46||y>1.79||x>.105)continue;
+  const front=THREE.MathUtils.smoothstep(-z,.022,.064);
+  const brow=spot((x-.033)/.037,(y-1.678)/.025);
+  const cheek=spot((x-.060)/.032,(y-1.609)/.034);
+  const chin=spot(x/.078,(y-1.543)/.048);
+  const hairline=spot(x/.097,(y-1.773)/.044);
+  const shade=1-front*(.28*brow+.17*cheek+.18*hairline)-.29*chin;
+  const j=i*4;
+  L.color[j]=Math.round(L.color[j]*shade);
+  L.color[j+1]=Math.round(L.color[j+1]*shade);
+  L.color[j+2]=Math.round(L.color[j+2]*(shade+.035*front*cheek));
+ }
+}
 export async function loadPeople(names=Object.keys(SETS),url=''){META=await fetch(url+'assets/people/sets.json').then(r=>r.json()).catch(()=>({}));await Promise.all(names.filter(n=>SETS[n]&&!bodies.has(n)).map(async n=>{const s=SETS[n];try{const T=new THREE.TextureLoader(),tx=async(k,srgb,ext='jpg')=>{const t=await T.loadAsync(`${url}assets/people/${s.tex||n}_${k}.${ext}`);t.anisotropy=8;if(srgb)t.colorSpace=THREE.SRGBColorSpace;return t};
   const r=await fetch(`${url}assets/people/${n}.bin`);if(!r.ok)throw Error('people '+n+' '+r.status);const b=await r.arrayBuffer(),h=new DataView(b).getUint32(0,true),H=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,h)));let o=4+h;const take=(C,k)=>{const a=new C(b,o,k);o+=Math.ceil(a.byteLength/4)*4;return a};
   const lods=H.lods.map(({verts:v,tris:t,parts})=>({n:v,parts,position:take(Float32Array,v*3),normal:take(Int8Array,v*4),uv:take(Float32Array,v*2),skinIndex:take(Uint8Array,v*4),skinWeight:take(Uint8Array,v*4),color:H.color&&take(Uint8Array,v*4),idx:take(Uint16Array,t*3)}));
+  if(s.mask)lods.forEach(portraitShade);
   const[normalMap,roughnessMap,mask,hair,...maps]=await Promise.all([tx('n'),s.mask?null:tx('r'),s.mask?tx('m',0,'png'):null,s.opacity?tx('o',1,'webp'):null,...s.skins.map(k=>tx(k,1))]);bodies.set(n,{lods,shX:H.shX,maps,normalMap,roughnessMap,mask,hair,opacity:s.opacity||[]})}catch(e){console.error('body',n,'missing, using the coded one',e)}}))}
 export const hasBody=b=>{const L=list(b);return L.length>0&&L.every(p=>bodies.has(p.set))};
 // half shoulder width of the piece that has the arms (a woman's shoulders are narrower than our skeleton's)
