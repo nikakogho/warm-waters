@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 import * as T from 'three';
 import {DEFS} from '../weapons/defs.js';
 
@@ -88,7 +89,7 @@ export function installSkills(g){
    for(const eye of from){
     if(eye.distanceToSquared(e.eye)>70**2)continue;
     rays++;
-    if(g.physics.lineOfSight(eye,e.eye)){seen.push(e);break}
+    if(clearSight(g,eye,e.eye)){seen.push(e);break}
     if(rays>=24)break
    }
    if(seen.length===3||rays>=24)break

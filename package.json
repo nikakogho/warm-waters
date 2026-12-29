@@ -5,6 +5,7 @@
  "main": "desktop/main.cjs",
  "scripts": {
   "start": "electron .",
+  "test": "node --no-warnings --test --test-concurrency=3 tools/*-test.mjs tools/test-uptown.mjs src/ai/test/tactics.mjs",
   "dist:win": "electron-builder --win zip --x64",
   "dist": "electron-builder",
   "windowed": "electron . --windowed",

@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 import {Vector3} from 'three';
 
 // Walkers outside the ten rendered rigs have the same schedule and
@@ -51,7 +52,7 @@ export function curbside(g){
     if(eye.distanceToSquared(pos)>sight)continue
    }
    eye.y+=1.56;
-   if(!g.physics.lineOfSight(eye,target)){if(--checks===0)break;continue}
+   if(!clearSight(g,eye,target)){if(--checks===0)break;continue}
    // Keep the truck position by reference. Let walkers turn before pointing.
    if(root){
     w.browsing=false;w.watch=pos;w.signal=!!q;w.wait=q?2.55:2+w.seed%3;

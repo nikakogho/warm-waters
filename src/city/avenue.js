@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {dispatchCover} from './dispatch-cover.js';
@@ -74,7 +75,7 @@ export function installAvenue(g,finish){
    // who opened it. Use the same outer viewing arcs as ordinary perception.
    if(e.asleep||e.held)continue;
    const yaw=Math.abs(wrap(yawTo(e.pos,p.pos)-e.yaw));
-   if(yaw>=(e.state==='combat'||e.state==='search'?1.6:1.25)||!g.physics.lineOfSight(e.eye,p.eye()))continue;
+   if(yaw>=(e.state==='combat'||e.state==='search'?1.6:1.25)||!clearSight(g,e.eye,p.eye()))continue;
    g.ai.challengePost(e.id,p.pos);g.bus.emit('ai:sighting',{enemyId:e.id,target:p.pos.toArray()});break
   }
   c.requestSave();

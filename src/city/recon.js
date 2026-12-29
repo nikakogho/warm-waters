@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 import {Vector3} from 'three';
 
 // The original hotelRecon save slot keeps its four low bits. Give each yard a
@@ -78,7 +79,7 @@ export function hotelRecon(g){
     const aim=d.normalize().dot(look);
     if(aim>best){best=aim;pick=s}
    }
-   if(!pick||(notes&pick.bit)||!g.physics.lineOfSight(eye,pick.aim)){selected=null;focus=0;return}
+   if(!pick||(notes&pick.bit)||!clearSight(g,eye,pick.aim)){selected=null;focus=0;return}
    if(pick!==selected){focus=0;selected=pick}
    if((focus+=elapsed)<.65)return;
    notes|=pick.bit;

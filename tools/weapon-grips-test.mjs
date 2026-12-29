@@ -192,3 +192,15 @@ test('fingertips stay below the string or barrel and curl onto the far cheek',()
   }
  }
 });
+
+test('only the index enters the carbine and crossbow trigger guards',()=>{
+ for(const id of ['carbine','crossbow']){
+  const m=vm.models[id];vm.reset();vm.select(id);
+  for(const fire of [false,true]){
+   const joints=frame(m,{fire}),a=joints[10],b=joints[11];
+   assert.ok(a.x>0&&b.x<0);
+   const y=THREE.MathUtils.lerp(a.y,b.y,a.x/(a.x-b.x));
+   assert.ok(y<-.050,id+' middle finger intrudes into guard '+y)
+  }
+ }
+});

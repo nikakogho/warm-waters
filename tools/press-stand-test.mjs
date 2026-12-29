@@ -56,3 +56,50 @@ test('pickup and publication share a bounded, culled batch and restore both edit
  h.update(new T.Vector3());assert.ok(!h.group.visible);
  console.log({tris,meshes})
 });
+
+import {printDesk} from '../src/city/print-run.js';
+import {pavementWalks,footCrossings,obstacles} from '../src/city/survey-life.js';
+import {joinWalks} from '../src/city/errands.js';
+import {Motor} from '../src/player/motor.js';
+
+test('Besiki print board and its approach clear walking pairs, crossings and walls',async()=>{
+ const [{Batch,Colliders},{Physics},{buildSurvey}]=await Promise.all([
+  import('../src/world/batch.js'),import('../src/core/physics.js'),import('../src/city/survey.js')
+ ]);
+ const C=new Colliders(),m=new T.MeshBasicMaterial(),before=globalThis.fetch;
+ let city;
+ try{
+  globalThis.fetch=async url=>new Response(readFileSync(url));
+  city=await buildSurvey({heightAt:()=>8.52},new Batch(),C,{opaque:m,cutout:m,farWall:m},new T.Scene())
+ }finally{globalThis.fetch=before}
+ const physics=new Physics();physics.build(C.build());
+ const motor=new Motor(physics),walks=pavementWalks(city),crossings=footCrossings(city,walks);
+ joinWalks(city,walks,crossings,obstacles(city));
+ const {x,z,yaw}=printDesk(city);
+ const point=(across,front)=>{
+  const X=x+Math.cos(yaw)*across+Math.sin(yaw)*front,Z=z-Math.sin(yaw)*across+Math.cos(yaw)*front;
+  const p=new T.Vector3(X,city.ground(X,Z),Z);
+  assert.ok(Number.isFinite(p.y)&&city.navWhere(X,Z)&&motor.fits(p,1.85));
+  return p
+ };
+ // Both neighbours can be 52 cm off the path. Test the exact closest
+ // point on each finite leg, including joined walks and crosswalk ends.
+ function clearance(p){
+  let min=Infinity;
+  for(const w of [...walks,...crossings]){
+   let start=0;
+   for(const l of w.legs??[w]){
+    const a=p.x-l.x,b=p.z-l.z,end=l.end??w.span,t=Math.max(start,Math.min(end,a*l.dx+b*l.dz));
+    min=Math.min(min,Math.hypot(a-l.dx*t,b-l.dz*t)-(w.pair?.52:0));
+    start=end;
+   }
+  }
+  return min
+ }
+ const hold=point(0,1.72),centre=point(0,0);
+ assert.ok(physics.lineOfSight(hold.clone().add(new T.Vector3(0,1.6,0)),centre.clone().add(new T.Vector3(0,1.2,0))));
+ assert.ok(clearance(hold)>.72,'walkers clip the player at the board');
+ for(const side of [-.625,0,.625])for(const depth of [-.16,.16]){
+  assert.ok(clearance(point(side,depth))>.42,'walkers clip the notice board')
+ }
+});

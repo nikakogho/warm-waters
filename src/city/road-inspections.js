@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 import {Vector3} from 'three';
 import {inspectionDetail} from './inspector.js';
 import {postDistrict} from './territories.js';
@@ -62,7 +63,7 @@ export function installRoadInspections(g){
   if(distance>125**2){live.focus=0;return}
   const hear=distance<=13**2;
   const scoped=p.binoculars&&g.camera.getWorldDirection(look).dot(from.subVectors(to,eye).normalize())>.996;
-  if(!hear&&!scoped||!g.physics.lineOfSight(eye,to)){live.focus=0;return}
+  if((!hear&&(!scoped||c.steam?.blocks?.(eye,to)))||!g.physics.lineOfSight(eye,to)){live.focus=0;return}
   if((live.focus+=dt)<(hear?1.4:.85))return;
   live.heard=true;
   bus.emit('city:papersHeard',event('checking'));
@@ -91,10 +92,10 @@ export function installRoadInspections(g){
    live.job=e.actor&&inspector.start(e,a);
    if(live.job)live.left+=6;
    bus.emit('city:roadInspection',event('checking'));
-   live.seen=p.pos.distanceToSquared(pos)<70**2&&watching()&&g.physics.lineOfSight(p.eye(),to);
+   live.seen=p.pos.distanceToSquared(pos)<70**2&&watching()&&clearSight(g,p.eye(),to);
   }
   if(!live.seen&&p.mode==='drive'&&watching()&&p.pos.distanceToSquared(pos)<58**2)
-   live.seen=g.physics.lineOfSight(p.eye(),to);
+   live.seen=clearSight(g,p.eye(),to);
   if(live.seen&&!hint&&!live.hinted){
    g.ui.toast(p.mode==='drive'?'Papers check · Pull over to listen or honk [H] to draw attention':'Papers check · Listen nearby or watch through binoculars');
    live.hinted=true;hint=90
@@ -128,7 +129,7 @@ export function installRoadInspections(g){
     const state=control(q);
     if(state!=='occupied'&&state!=='contested')break;
     const side=q.dx*a.dir.x+q.dz*a.dir.z>0?0:1;
-    const eligible=b=>ready(b)&&clearView(b,pos);
+    const eligible=b=>ready(b)&&clearView(b,pos)&&!c.steam?.blocks?.(from,to);
     const e=ai.enemies.find(b=>q.ids[side]===b.id&&eligible(b))||
       ai.enemies.find(b=>q.ids[1-side]===b.id&&eligible(b));
     if(!e)continue;
@@ -151,13 +152,19 @@ export function installRoadInspections(g){
   const {e,a}=live;
   if(e.heard==='rock'&&e.stim?.distanceToSquared(point)<.25&&a.mesh.position.distanceToSquared(point)>4**2){live.sound='rock';live.diversion=.7}
  });
- // The horn has to draw this examiner away from a witnessed stop. Listen
- // for the street noise event, not the button, so the horn cooldown applies.
+ // A noise only arms a short window. The examiner must independently
+ // break off the check, and the driver still has to make it out intact.
  bus.on('noise',({kind,pos})=>{
-  if(kind!=='horn'||!live?.parcel||!live.checking||!live.seen||p.mode!=='drive'||!pos)return;
+  if(!live?.parcel||!live.checking||!pos)return;
   const {e,a}=live;
-  if(e.heard==='horn'&&e.stim?.distanceToSquared(pos)<.25&&a.mesh.position.distanceToSquared(pos)>7**2){
-   live.sound='horn';live.diversion=.7
+  if(kind==='printer'){
+   // Many soldiers may hear the call. Only the investigator leaves his post.
+   if(!(live.seen||live.heard)||e.id!=='post-camera-foot'||!e.curious||
+      !c.printer?.calling||!(c.printer.position?.distanceToSquared(pos)<.1))return
+  }else if(kind!=='horn'||!live.seen||p.mode!=='drive')return;
+  const clearance=kind==='printer'?4:7;
+  if(e.heard===kind&&e.stim?.distanceToSquared(pos)<.25&&a.mesh.position.distanceToSquared(pos)>clearance**2){
+   live.sound=kind;live.diversion=.7
   }
  });
  function interrupt({pos}){

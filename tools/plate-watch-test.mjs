@@ -139,3 +139,27 @@ test('a different vehicle, malformed save or jam at the time of refusal cannot r
  f.step(6,true);f.g.vehicles.mine=f.car;f.step(3,true);
  assert.equal(f.count('plateWarning'),0)
 });
+
+test('smoke obscures an approaching plate and breaks an existing lock',()=>{
+ const f=fixture();f.refuse();f.face();
+ let hidden=true;f.g.city.steam={blocks:()=>hidden};
+ f.step(1,true);assert.equal(f.count('plateWarning'),0);
+ hidden=false;f.step(.8,true);assert.equal(f.count('plateWarning'),1);
+ hidden=true;f.step(.4,true);hidden=false;f.step(2,true);
+ assert.equal(f.count('plateMatched'),0);assert.equal(f.shots.length,0)
+});
+
+test('a slow blackout approach needs both night and the local breaker, before an order',()=>{
+ for(const mode of ['slip','fast','still lit','another switch','morning','headlamps','late']){
+  const f=fixture();
+  f.g.city.weather={daylight:mode==='morning'?1:0};
+  f.g.city.grid={outAt:post=>post===q.post&&mode!=='another switch',darkAt:()=>mode!=='still lit'};
+  f.car.dark=mode!=='headlamps'&&mode!=='late';
+  f.approach(25,mode==='fast'?7:3,.6);
+  assert.equal(f.count('ordered'),mode==='slip'?0:1,mode);
+  if(mode==='late'){
+   f.car.dark=true;f.approach(10,3,1.6);f.approach(-7,3,.5);
+   assert.equal(f.count('refused'),1)
+  }
+ }
+});

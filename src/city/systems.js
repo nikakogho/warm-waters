@@ -1,3 +1,4 @@
+import {installPrinter} from './printer.js';
 import {installSmokeBolt} from './smoke-bolt.js';
 import {installSteam} from './steam.js';
 import {installSeizures} from './seizures.js';
@@ -54,6 +55,7 @@ const factories=[
  ['guestbook',installGuestbook],
  ['supper',installCourtSupper],
  ['press',installPress],
+ ['printer',installPrinter],
  ['boxing',installBoxing],
  ['hotelRecon',hotelRecon],
  ['hijack',installHijack],

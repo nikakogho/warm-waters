@@ -2,6 +2,8 @@
  * By default a fixed camera with manual 60 Hz ticks. Add --drive 1080 to
  * steer the scout in real traffic, one resolution per fresh launch.
  * --legacy-hill disables the linked summit for earlier survey comparisons.
+ * --fixed with --drive: 700 draw ticks in seven sections. GPU timers and
+ * frame pacing only. No external counter sampler, same route length every run.
  * --cpu samples renderer JS stacks (timings include profiler overhead).
  * Single profile to measure realistic render-target resize costs. No release changes.
  */
@@ -15,7 +17,9 @@ import {readFileSync} from 'node:fs';
 const child=promisify(execFile),sizes={720:1280,1080:1920,1440:2560,2160:3840};
 const args=process.argv.slice(2),drive=args.includes('--drive'),survey=drive||args.includes('--survey');
 const cpu=args.includes('--cpu'),legacyHill=args.includes('--legacy-hill');
-const requested=args.filter(a=>a!=='--survey'&&a!=='--drive'&&a!=='--cpu'&&a!=='--legacy-hill');
+const fixed=args.includes('--fixed');
+if(fixed)assert.ok(drive&&!cpu,'--fixed requires --drive without --cpu');
+const requested=args.filter(a=>a!=='--fixed'&&a!=='--survey'&&a!=='--drive'&&a!=='--cpu'&&a!=='--legacy-hill');
 const res=requested.length?requested.map(Number):Object.keys(sizes).map(Number);
 if(drive)assert.equal(res.length,1,'Choose one height for a moving run');
 assert.ok(res.every(h=>sizes[h]),'Pass heights in {720,1080,1440,2160}');
@@ -55,7 +59,7 @@ try{
  if(!drive&&survey&&res.includes(1080))trials.push({h:1080,site:'freedom'});
  for(const {h,site} of trials){
   const w=sizes[h];
-  const setup=await p.evaluate(([w,h,site])=>{
+  const setup=await p.evaluate(([w,h,site,fixed])=>{
    const g=window.__game,R=g.renderer,gl=R.getContext();
    R.setPixelRatio(1);R.setSize(w,h,false);g.camera.aspect=w/h;g.camera.updateProjectionMatrix();g.bus.emit('resize',{w,h});
    if(site==='freedom'){
@@ -73,6 +77,7 @@ try{
    const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
    let q=null;
    const s=window.__budget={frames:[],js:[],timers:[],active:true,start:performance.now(),last:performance.now()};
+   s.sections=[];
    const draw=()=>{
     if(!s.active)return;
     if(gl.isContextLost())throw Error('lost context');
@@ -87,17 +92,26 @@ try{
     const end=performance.now();
     if(sample)gl.endQuery(ext.TIME_ELAPSED_EXT);
     s.frames.push(end-s.last);s.last=end;s.js.push(end-t);
+    if(fixed&&s.frames.length%100===0){
+     const recent=s.frames.slice(-100).sort((a,b)=>a-b);
+     const pass=g.cine.post.scenePass;
+     s.sections.push({metre:Math.round(window.driveCheck.report().driven),
+      fps:Math.round(100000/recent.reduce((a,b)=>a+b)),p95:+recent[94].toFixed(1),
+      draws:pass.calls,triangles:pass.tris,cabins:g.city.life.traffic.filter(a=>a.cabin?.near).length});
+     if(s.frames.length===700){s.active=false;return}
+    }
     setTimeout(draw,0)
    };
    draw();
    return [gl.drawingBufferWidth,gl.drawingBufferHeight,g.cine.post.composer.readBuffer.width,g.cine.post.composer.readBuffer.height]
-  },[w,h,site]);
+  },[w,h,site,fixed]);
   assert.deepEqual(setup,[w,h,w,h]);
   const ids=await app.evaluate(({app})=>app.getAppMetrics().map(m=>m.pid));
   if(cdp)await cdp.send('Profiler.start');
-  const {stdout}=await child('pwsh.exe',['-NoProfile','-File','tools/budget-sample.ps1','-Ids',ids.join(',')],{windowsHide:true,timeout:40000});
+  if(fixed)await p.waitForFunction(()=>!window.__budget.active,null,{timeout:90000,polling:250});
+  const {stdout}=fixed?{stdout:''}:await child('pwsh.exe',['-NoProfile','-File','tools/budget-sample.ps1','-Ids',ids.join(',')],{windowsHide:true,timeout:40000});
   const profile=cdp?(await cdp.send('Profiler.stop')).profile:null;
-  const data=stdout.trim().split(/\r?\n/).map(s=>JSON.parse(s));
+  const data=fixed?[]:stdout.trim().split(/\r?\n/).map(s=>JSON.parse(s));
   // Windows occasionally returns wrapped engine counters with status OK.
   // Allow small scheduling skew, discard impossible values and show coverage.
   const busy=data.map(d=>d.gpu3d).filter(v=>Number.isFinite(v)&&v>=0&&v<=110);
@@ -109,11 +123,12 @@ try{
   assert.deepEqual(stat.errors,[]);assert.equal(stat.state,'playing');assert.ok(stat.frames.length>5);
   const pct=(a,p=.5)=>a.length?a.sort((x,y)=>x-y)[Math.floor((a.length-1)*p)]:null;
   const sum=k=>data.reduce((v,d)=>v+d[k],0);
-  const peak=k=>data.every(d=>d[k]!=null)?round(Math.max(...data.map(d=>d[k]))/1048576):null;
+  const peak=k=>data.length&&data.every(d=>d[k]!=null)?round(Math.max(...data.map(d=>d[k]))/1048576):null;
   const row={site,h,route:stat.route,position:stat.position.map(round),frames:stat.frames.length,fps:round(stat.frames.length*1000/(stat.last-stat.start)),
    p50:round(pct(stat.frames)),p95:round(pct(stat.frames,.95)),stepMs:round(pct(stat.js)),gpuMs:round(pct(stat.timers)),queries:stat.timers.length,
-   cpuCores:round(1000*sum('cpuSeconds')/sum('ms')),gpuSamples:busy.length,gpu3d:busy.length>=3?round(busy.reduce((a,b)=>a+b,0)/busy.length):null,
+   cpuCores:fixed?null:round(1000*sum('cpuSeconds')/sum('ms')),gpuSamples:busy.length,gpu3d:busy.length>=3?round(busy.reduce((a,b)=>a+b,0)/busy.length):null,
    wsMiB:peak('ws'),commitMiB:peak('commit'),dedicatedMiB:peak('dedicated'),sharedMiB:peak('shared'),calls:stat.calls,triangles:stat.tris};
+  if(fixed){assert.equal(row.frames,700);row.sections=stat.sections}
   rows.push(row);console.log(JSON.stringify(row));
   if(profile){
    showCPU(profile);

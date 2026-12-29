@@ -79,8 +79,8 @@ export function fighters(g,scene,camera){
   own.push(a);other.push(b);sleeves.push(sleeve);
   scene.add(a,sleeve);boxer.root.add(b)
  }
- const collar=new T.Mesh(new T.SphereGeometry(1,24,16),new T.MeshStandardMaterial({color:0x37251f,roughness:.98}));
- collar.scale.set(.109,.087,.108);boxer.root.add(collar);
+ const collar=new T.Mesh(new T.CylinderGeometry(.052,.064,.078,24),new T.MeshStandardMaterial({color:0xa67658,roughness:.88}));
+ collar.rotation.x=-.2;boxer.root.add(collar);
  const contact=new T.Mesh(new T.CircleGeometry(1,36),new T.MeshBasicMaterial({color:0x180a08,transparent:true,opacity:.28,depthWrite:false}));
  contact.rotation.x=-Math.PI/2;contact.scale.set(.48,.35,1);contact.position.set(0,.006,-.22);scene.add(contact);
  const prev=new T.Vector3(),dir=new T.Vector3(),q=new T.Quaternion(),goal=new T.Vector3();
@@ -102,7 +102,7 @@ export function fighters(g,scene,camera){
   rig.set(B.neck,.16,sd*(.28*wind-.31*hit),0);
   rig.set(B.head,.15+.12*shake+recoil*.28,lean*-.7,sd*recoil*.21);
   rig.set(B.lid,0,0,0);rig.set(B.jaw,-.05,0,0);
-  collar.position.fromArray(rig.X,B.neck*3);collar.position.y-=.024;collar.position.z-=.021;
+  collar.position.fromArray(rig.X,B.neck*3);collar.position.y-=.041;collar.position.z+=.033;
   camera.position.set(lean,1.61+bob-.07*Math.abs(b.lean),1.1+.075*shake-.34*b.punch);
   camera.rotation.set(-.145+.08*shake,-.56*lean,-.3*lean+.022*shake,'YXZ');
   for(let i=0;i<2;i++){

@@ -63,7 +63,8 @@ export function create(ctx){
  function eject(){const D=def();if(!D.casing)return;camera.matrixWorld.extractBasis(right,up,t2);vm.toWorld(vm.models[cur.id].eject,m);t1.copy(right).multiplyScalar(1.5+Math.random()*.9).addScaledVector(up,1.3+Math.random()*.8).addScaledVector(t2,.15+Math.random()*.5).add(ctx.player.vel);fx.casing(m,t1,D.casing)}
  function currentSpread(P){const D=def(),a=vm.aim,sk=P.ski?.active,sp=sk?P.ski.spreadK:Math.min(1,Math.hypot(P.vel.x,P.vel.z)/5);const air=P.grounded===false&&P.mode!=='lift'?1.6:0;return((D.hipSpread*(P.crouched?.72:1)+D.moveSpread*sp+air+bloom)*(1-a)+(D.adsSpread+bloom*.16+D.moveSpread*.22*sp+air)*a)*D2R}
  function shoot(P){const D=def();cur.mag--;cd=Math.max(cd,-.02)+D.rate;cyc=1;sinceShot=0;ctx.stats.shots=(ctx.stats.shots||0)+1;camera.getWorldPosition(o);camera.getWorldDirection(d);const sp=currentSpread(P),a=Math.random()*6.283,r=Math.sqrt(Math.random())*Math.tan(sp);camera.matrixWorld.extractBasis(right,up,t2);d.addScaledVector(right,Math.cos(a)*r).addScaledVector(up,Math.sin(a)*r).normalize();vm.toWorld(vm.models[cur.id].muzzle,m);
-  bus.emit('shot',{by:'player',pos:o.clone(),dir:d.clone(),loudness:D.loud,weapon:cur.id,suppressed:!!D.suppressed});W.lastShot=D.pellets?{...ball.pellets(D,o,d,m,(D.cone[0]+(D.cone[1]-D.cone[0])*vm.aim)*D2R),dir:d.clone()}:D.projectile?(ball[cur.id==='launcher'?'rocket':'bolt'](D,o,d,m),{dir:d.clone()}):{...ball.fire(D,o,d,m),dir:d.clone()};
+  const smoke=cur.id==='crossbow'&&ctx.city?.smokeBolt?.consume?.()===true;
+  bus.emit('shot',{by:'player',pos:o.clone(),dir:d.clone(),loudness:D.loud,weapon:cur.id,suppressed:!!D.suppressed});W.lastShot=D.pellets?{...ball.pellets(D,o,d,m,(D.cone[0]+(D.cone[1]-D.cone[0])*vm.aim)*D2R),dir:d.clone()}:D.projectile?(ball[cur.id==='launcher'?'rocket':'bolt'](D,o,d,m,smoke),{dir:d.clone()}):{...ball.fire(D,o,d,m),dir:d.clone()};
   if(cur.id==='launcher'){fx.backblast(vm.toWorld(vm.models.launcher.rear,V.back||=V()).addScaledVector(d,-.25),d);ctx.cine?.shake?.(.45,.35)}
   fx.muzzle(m,d,{suppressed:D.suppressed,big:D.big||1,light:false});if(!D.suppressed){t1.copy(m).addScaledVector(d,.35).addScaledVector(up,.22);fx.light(t1,D.big?13:7,.06)}
   vm.kick();const R=D.recoil[Math.min(shotI,D.recoil.length-1-(shotI>=D.recoil.length?(shotI%4):0))],k=(P.crouched?.82:1)*(1-vm.aim*.12);rec[0]+=R[0]*D2R*k;rec[1]+=(R[1]+(Math.random()-.5)*.12)*D2R*k;shotI++;bloom=Math.min(D.hipSpread*1.6,bloom+D.bloom);if(D.casing&&!D.manual)eject();if(D.manual){if(cur.mag>0)startAct('cycle',D.cycle);else cur.rack=true}}
@@ -90,7 +91,10 @@ export function create(ctx){
   // recoil is fed to the view over a few frames so it reads as a push, not a jump
   if(rec[0]||rec[1]){const k=1-Math.exp(-dt*38),p=rec[0]*k,y=rec[1]*k;rec[0]-=p;rec[1]-=y;P.addRecoil?.(p,y);if(Math.abs(rec[0])<1e-5)rec[0]=rec[1]=0}
   if(!busy){for(let i=0;i<SLOTS.length;i++)if(input.pressed('slot'+(i+1)))slotKey(i);if(!thr&&(input.wheel||input.pressed('nextWeapon'))){const i=slots.indexOf(next||cur),k=input.wheel?Math.sign(input.wheel):1;W.select(slots[(i+k+slots.length)%slots.length].id)}}
-  if(input.pressed('fire'))buffer=Math.max(buffer,.16);if(input.pressed('reload')&&!busy&&!thr)reload();if(input.pressed('grenade')&&!busy&&!thr&&!next)startThrow();
+  if(cur.id==='crossbow'&&!busy&&!next&&input.pressed('smokeBolt')&&ctx.city?.smokeBolt?.toggle){
+   buffer=0;ctx.city.smokeBolt.toggle()
+  }else if(input.pressed('fire'))buffer=Math.max(buffer,.16);
+  if(input.pressed('reload')&&!busy&&!thr)reload();if(input.pressed('grenade')&&!busy&&!thr&&!next)startThrow();
   if(thr)runThrow(dt,busy);
   // draw / holster
   if(next){draw=Math.max(0,draw-dt/(D.drawT*.5));if(draw<=0){cur=next;next=null;last[SLOTS.findIndex(g=>g.includes(cur.id))]=cur.id;shotI=0;bloom=0;vm.select(cur.id)}}else if(!hidden&&!W.holstered&&draw<1)draw=Math.min(1,draw+dt/def().drawT);

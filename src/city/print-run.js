@@ -10,7 +10,8 @@ export function printDesk(u){
   return {x,z,yaw:Math.atan2(a-x,b-z)}
  }
  const drop=(m,side,verb)=>({...kerb(lane.points,m,side),kind:'papers',verb});
- return {...kerb(u.roads[0],1483,-10),district:'besiki',label:'Besiki',jobs:[{
+ // Beyond the plane tree and the end of the paired walk, 7 m before the court.
+ return {...kerb(u.roads[0],1488,-12.65),district:'besiki',label:'Besiki',jobs:[{
   id:'edition',title:'Second edition',cash:65,xp:140,seconds:0,district:'rustaveli',
   brief:'Deliver both bundles. Extra ₾60 for speed, or go on foot through the blue-rug yard without firing.',
   stages:[drop(181,7,'Leave papers on Kirile Ukleba'),drop(376,-7,'Supply the hill road')]
@@ -40,10 +41,11 @@ export function printRun(g,save){
   return bonus()?{cash:125,xp:220}:{cash:65,xp:140}
  }
  function delivered(){
-  if(!bonus())return;
-  const label=g.city.caches?.markSupply?.();
-  g.ui.subtitle('Printer',(passed&&quiet?'The yard stayed quiet.':'You made the early edition.')+
-   (label?' We marked a cache on your map. '+label+'.':' Both streets have their copies.'),5)
+  const label=bonus()&&g.city.caches?.markSupply?.();
+  const favour=!g.city.printer?.spent&&!g.city.territories?.liberated('rustaveli');
+  const news=!bonus()?'Both streets have their copies.':passed&&quiet?'The yard stayed quiet.':'You made the early edition.';
+  g.ui.subtitle('Mariam',news+(label?' Cache marked · '+label+'.':'')+
+   (favour?' I owe you one. Meet me by the blue rug on Besiki. Holster first.':''),7)
  }
  return {update,pay,delivered,get needsPassage(){return quiet&&!passed},get quiet(){return quiet},shot(){quiet=false},
   brief:(limit>70?'Free press · 25 extra seconds. ':'Two drops. ')+'Drive it in '+limit+' seconds, or take the blue-rug yard on foot without firing. M then R shows both routes.',

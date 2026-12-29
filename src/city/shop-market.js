@@ -1,3 +1,4 @@
+import {smokeCost,smokeLevel} from './smoke-bolt.js';
 import {DEFS,ATTACH} from '../weapons/defs.js';
 import {flats} from '../vehicles/tyres.js';
 import {CAR,HULL,MOUNT} from '../vehicles/tune.js';
@@ -101,6 +102,9 @@ export function createMarket(g){
      const weapon=a.fits[id]?id:Object.keys(a.fits).find(x=>w.owns(x)&&!w.has(x,key));
      if(weapon)line(key,a.name,'Fit to '+DEFS[weapon].name,{reddot:180,bigmag:270,suppressor:350}[key],()=>w.attach(weapon,key),w.has(weapon,key)?'Installed':'')
     }
+    const smoke=g.city.smokeBolt;
+    if(smoke?.available)line('smokeBolt','Crossbow · Smoke head','[9] Fit to a loaded bolt · 5 s cover · No damage',smokeCost,()=>smoke.buy(),
+     smoke.stocked?'Packed':account.level<smokeLevel?'Level '+smokeLevel:'');
     // Otar's voucher follows the original Baths rescue receipt through saves.
     const otar=account.claimed?.('baths:rescue:c0');
     line('revolver',DEFS.revolver.name,'[1] Loud · 6 loaded + 12 spare'+(otar?' · Otar covered ₾90':''),otar?630:720,

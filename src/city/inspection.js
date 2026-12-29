@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 // At the staffed approaches, a marked van or recognised plate needs papers.
 // Public traffic and pedestrians do not attract this kind of inspection.
 import {postDistrict} from './territories.js';
@@ -12,7 +13,7 @@ const approaches=[
  ['hill',-405,-309]
 ].map(([post,x,z])=>({post,x,z,dx:0,dz:1}));
 export function installInspection(g,submit,papers,decision){
- const {player:p,bus,ai,physics}=g;
+ const {player:p,bus,ai}=g;
  const from=new Vector3(),to=new Vector3();
  const passes=new Map();
  let stop=null,t=0,poll=0,text='';
@@ -25,7 +26,7 @@ export function installInspection(g,submit,papers,decision){
  function visible(e,pos){
   from.copy(e.pos);from.y+=1.6;
   to.copy(pos);to.y+=.65;
-  return Math.abs(to.y-from.y)<3&&physics.lineOfSight(from,to)
+  return Math.abs(to.y-from.y)<3&&clearSight(g,from,to)
  }
  const ready=e=>e?.alive&&e.streetPost&&!e.held&&!e.asleep&&!e.disarmed&&e.state==='post';
  function inspect(car,pos,dt){
@@ -84,6 +85,10 @@ export function installInspection(g,submit,papers,decision){
    if((passes.get(key)||0)>t)continue;
    const e=ai.enemies.find(q=>ready(q)&&(q.id==='post-'+post||q.id==='post-'+post+'-foot')&&Math.hypot(q.pos.x-x,q.pos.z-z)<20);
    if(!e||!visible(e,pos))continue;
+   // A slow unlit vehicle in a switched-off pool can pass before a
+   // challenge. Going dark after the order never voids a live stop.
+   if(car.dark&&g.city.weather?.daylight<.16&&g.city.grid?.outAt?.(post)&&
+      g.city.grid.darkAt(pos)&&Math.abs(car.body.speed)<=4)continue;
    // A short grace period starts before the stop line. Give the driver
    // no retroactive penalty for appearing next to the guard on load.
    if(Math.abs(along)<13)continue;

@@ -3,7 +3,7 @@
 import * as T from 'three';
 
 const PI=Math.PI,V=(...p)=>new T.Vector3(...p);
-const grout=0x435452,copper=0xb8784c,verdigris=0x39847c,iron=0x313b40,cream=0xe2c595;
+const grout=0x435452,copper=0x925536,verdigris=0x285658,iron=0x313b40,cream=0xe2c595;
 const red=0xa73d30,blue=0x28618a,brass=0xcf9b54,leather=0x723a2b;
 const up=V(0,1,0);
 function surface(w,h,paint){
@@ -64,10 +64,10 @@ function prints(c,r){
  // A hand-lettered enamel sign, a neighbourhood fight bill and the gauge face.
  c.fillStyle='#153c3f';c.fillRect(0,0,512,256);
  c.strokeStyle='#d6c194';c.lineWidth=4;c.strokeRect(10,10,492,236);
- paintType(c,'ჭალა',256,105,125,'#f5e4af');
+ paintType(c,'ჭალა',256,109,106,'#f5e4af');
  paintType(c,'C H A L A     •     T B I L I S I',256,201,23,'#9dded0');
- for(const x of [61,451]){
-  c.fillStyle='#bd633d';c.beginPath();c.moveTo(x,75);c.lineTo(x-18,112);c.lineTo(x,149);c.lineTo(x+18,112);c.fill()
+ for(const x of [49,463]){
+  c.fillStyle='#bd633d';c.beginPath();c.moveTo(x,75);c.lineTo(x-13,112);c.lineTo(x,149);c.lineTo(x+13,112);c.fill()
  }
  c.save();c.translate(0,264);
  c.fillStyle='#ebd39d';c.fillRect(0,0,180,244);
@@ -126,18 +126,30 @@ function batch(root,name,map=null,lit=true){
   g.setIndex(idx);
   const options={vertexColors:true,map,side:T.DoubleSide};
   const mat=lit?new T.MeshStandardMaterial({...options,roughness:.75}):new T.MeshBasicMaterial(options);
-  const mesh=new T.Mesh(g,mat);mesh.name=name;root.add(mesh)
+  const mesh=new T.Mesh(g,mat);mesh.name=name;root.add(mesh);return mesh
  }
  return {add,build}
 }
 
 export function cellar(scene){
  const root=new T.Group();root.name='Chala · bath vault';scene.add(root);
- const solid=batch(root,'Ropes and fittings'),bulbs=batch(root,'Filaments',null,false),
+ const solid=batch(root,'Ropes and fittings',surface(128,128,(c,r)=>{
+  c.fillStyle='#fff';c.fillRect(0,0,128,128);
+  for(let i=0;i<650;i++){
+   c.fillStyle='#735b4428';c.fillRect(r()*128,r()*128,1,1+r()*7)
+  }
+ })),bulbs=batch(root,'Filaments',null,false),
   walls=batch(root,'Firebrick',surface(512,512,brick)),
   tiles=batch(root,'Glazed tile',surface(256,256,faience)),
   paper=batch(root,'Enamel and paper',surface(512,512,prints)),
   floor=batch(root,'Ring canvas',surface(512,512,canvasFloor));
+ // Soft contacts on the brickwork and a slight halo below each practical.
+ // This single alpha batch reuses one tiny radial falloff for both.
+ const soft=batch(root,'Lamp haze and static contacts',surface(128,128,c=>{
+  const v=c.createRadialGradient(64,64,1,64,64,63);
+  v.addColorStop(0,'#fffb');v.addColorStop(.48,'#fff6');v.addColorStop(1,'#fff0');
+  c.fillStyle=v;c.fillRect(0,0,128,128)
+ }),false);
  const turn=(x=0,y=0,z=0)=>new T.Quaternion().setFromEuler(new T.Euler(x,y,z));
  const cube=new T.BoxGeometry(),flat=new T.PlaneGeometry(),pipe=new T.CylinderGeometry(1,1,1,10),
   drum=new T.CylinderGeometry(1,1,1,20),rim=new T.TorusGeometry(1,.09,5,20);
@@ -153,10 +165,10 @@ export function cellar(scene){
  walls.add(vault,0xc3aba7,[0,2,0],[5.4,12.8,2.65],turn(-PI/2),[0,0,8,8]);
  box(0,-.48,0,11,.2,13,0x243437);
  for(const s of [-1,1]){
-  walls.add(flat,0xdfc5af,[0,2.15,s*6.4],[10.8,5.1,1],turn(0,s===1?PI:0),[0,0,7,3]);
-  walls.add(flat,0xd8c2b2,[s*5.4,.8,0],[12.8,2.4,1],turn(0,-s*PI/2),[0,0,8,1.5]);
-  tiles.add(flat,0xffffff,[0,.55,s*6.37],[10.8,1.85,1],turn(0,s===1?PI:0),[0,0,14,2.4]);
-  tiles.add(flat,0xffffff,[s*5.37,.55,0],[12.8,1.85,1],turn(0,-s*PI/2),[0,0,16,2.4]);
+  walls.add(flat,0xb09880,[0,2.15,s*6.4],[10.8,5.1,1],turn(0,s===1?PI:0),[0,0,7,3]);
+  walls.add(flat,0x9f897a,[s*5.4,.8,0],[12.8,2.4,1],turn(0,-s*PI/2),[0,0,8,1.5]);
+  tiles.add(flat,0x849799,[0,.55,s*6.37],[10.8,1.85,1],turn(0,s===1?PI:0),[0,0,11,1.9]);
+  tiles.add(flat,0x849799,[s*5.37,.55,0],[12.8,1.85,1],turn(0,-s*PI/2),[0,0,13,1.9]);
   box(0,1.5,s*6.32,10.8,.09,.17,cream);
   box(s*5.31,1.5,0,.16,.09,12.8,cream)
  }
@@ -171,6 +183,12 @@ export function cellar(scene){
    box(s*5.25,.81,z,.3,2.4,.3,0x90664b);box(s*5.24,1.93,z,.43,.24,.47,0xb88259)
   }
  }
+ const shadow=(x,y,w,h)=>soft.add(flat,0x180f10,[x,y,-6.29],[w,h,1]);
+ shadow(0,2.44,15,1.38);shadow(0,2.88,5.3,2.55);
+ for(const s of [-1,1]){
+  shadow(s*4.7,1.1,1.65,6.22);shadow(s*4.95,.12,6.2,2.7);
+  shadow(s*2.68,.15,5.4,1.7)
+ }
  // The old main crosses the room behind the club sign and feeds a low
  // header. Cap and bands sit proud of the worn copper jacket.
  for(const y of [2.42,2.74]){
@@ -184,24 +202,33 @@ export function cellar(scene){
   cyl(x,1.48,-5.58,.067,.51,brass,toZ);
   solid.add(rim,red,[x,1.48,-5.31],[.3,.3,.3]);
   for(let k=0;k<6;k++)rod([x,1.48,-5.31],[x+.3*Math.sin(k*PI/3),1.48+.3*Math.cos(k*PI/3),-5.31],.018,red);
-  // Changing bench under the tiles.
-  for(let k=0;k<4;k++)box(s*3,.13,-5.21+.13*k,2.26,.075,.117,0x905030);
-  for(const dx of [-.83,.83])box(s*3+dx,-.135,-5.01,.13,.51,.45,iron)
+  // Keep the left bench clear of the grille.
+  const bench=s<0?-1.08:3,length=s<0?1.24:2.26;
+  for(let k=0;k<4;k++)box(bench,.13,-5.21+.13*k,length,.075,.117,0x905030);
+  for(const dx of [-.37,.37])box(bench+length*dx,-.135,-5.01,.13,.51,.45,iron)
  }
  cyl(4.69,2.13,-5.57,.25,.25,brass,toZ);
  paper.add(new T.CircleGeometry(.217,28),0xffffff,[4.69,2.13,-5.44],[1,1,1],undefined,[.4,.06,.407,.4]);
  box(0,3.03,-5.64,2.95,1.52,.15,brass);
  paper.add(flat,0xffffff,[0,3.03,-5.555],[2.86,1.43,1],undefined,[.005,.506,.99,.49]);
  for(const s of [-1,1])rod([s*1.12,3.73,-5.65],[s*1.12,4.6,-5.65],.022,iron);
- for(const [x,y,k] of [[2.66,1.52,-.047],[3.57,1.34,.073]]){
-  box(x,y,-6.1,.92,1.23,.065,iron,turn(0,0,k));
-  paper.add(flat,0xffffff,[x,y,-6.064],[.89,1.2,1],turn(0,0,k),[.006,.013,.34,.467])
- }
+ const poster=turn(0,0,-.047);
+ box(2.6,1.52,-6.1,.92,1.23,.065,iron,poster);
+ paper.add(flat,0xffffff,[2.6,1.52,-6.064],[.89,1.2,1],poster,[.006,.013,.34,.467]);
  // Old changing-room grille, with cool daylight seeping down the stair.
  box(-2.72,.91,-6.15,1.71,2.63,.35,grout);
- bulbs.add(flat,0x4a9396,[-2.72,.88,-5.96],[1.44,2.39,1]);
+ bulbs.add(flat,0x326266,[-2.72,.88,-5.96],[1.44,2.39,1]);
+ for(let j=0;j<11;j++){
+  const x=-2.72-.39+j*.085;
+  box(x,1.99-j*.158,-5.942,.72,.048,.02,grout)
+ }
  for(let j=0;j<10;j++)box(-3.45+j*.162,.9,-5.92,.046,2.52,.06,iron);
  for(let j=0;j<5;j++)box(-2.72,.16+.47*j,-5.91,1.56,.052,.06,iron);
+ // A hand-wound practice bell on a wooden striking block.
+ box(3.65,1.42,-6.04,.68,.84,.12,leather);
+ solid.add(new T.SphereGeometry(1,24,14),brass,[3.65,1.53,-5.98],[.273,.273,.112]);
+ cyl(3.65,1.53,-5.84,.041,.055,iron,toZ);
+ rod([3.53,1.13,-5.94],[3.79,1.21,-5.91],.031,brass);
  // Leather heavy bag with sling.
  const bx=-3.72,bz=-4.14;
  cyl(bx,1.1,bz,.256,1.48,leather);
@@ -236,12 +263,16 @@ export function cellar(scene){
   solid.add(shade,verdigris,[x,3.07,z],[1,1,1]);
   cyl(x,2.94,z,.348,.03,brass);cyl(x,3.24,z,.082,.13,iron);
   bulbs.add(drum,0xffe0a0,[x,2.916,z],[.326,.029,.326]);
+  bulbs.add(drum,0xffffff,[x,2.886,z],[.167,.047,.167]);
+  soft.add(flat,0xffd57f,[x,2.85,z+.18],[1.3,1.15,1]);
   const light=new T.PointLight(s<0?0xffb977:0xffd493,14,6.6,2);
   light.position.set(x,2.8,z);root.add(light)
  }
  const key=new T.DirectionalLight(0xffe2be,1.85);
  key.position.set(-3,5,3);root.add(key,key.target,new T.HemisphereLight(0xc7e1ff,0x947275,1.16));
  for(const b of [solid,bulbs,walls,tiles,paper,floor])b.build();
+ const veil=soft.build().material;
+ veil.transparent=true;veil.depthWrite=false;veil.forceSinglePass=true;
  return ()=>{
   scene.remove(root);
   root.traverse(o=>{

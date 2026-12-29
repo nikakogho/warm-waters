@@ -25,7 +25,13 @@ const jeep=car+path('M54 20V11H80',ink,4);
 const bag=shape('M32 26H64V50H32Z','#efba45')+path('M32 26H64V50H32ZM40 26V20H56V26M33 33H63M47 32V39',ink,2.5);
 const phone=shape('M30 15H65V53H30Z','#246597')+path('M36 21L41 21V30L38 33V38L41 41V48H36L34 44V25ZM49 24H60M49 30H60M49 36H60',paper,2.5);
 const rail=path('M3 55V27H33V55M10 26L17 17M24 26L31 17','#e57928',6)+path('M17 26L24 17',paper,6);
+const wheel=dot(48,30,20,red)+dot(48,30,16,paper)+path('M48 13V47M31 30H65',red,4)+dot(48,30,5,ink);
+const cloud=shape('M16 49Q3 36 20 28Q14 9 38 16Q55 -1 63 20Q88 13 81 34Q94 48 72 50Z',sea)+
+ path('M34 41C48 32 24 27 38 22M51 40C64 31 42 28 55 19M66 43Q73 36 67 28',paper,2);
+const bolt=path('M12 45L77 16M16 42L7 39M23 40L14 36M20 42L15 50M28 39L23 47',ink,3)+path('M67 20L80 14',red,8);
 const diagrams={
+ bleed:[wheel,cloud+path('M8 54H82L75 48M82 54L75 58',ink,3),person(77)+cloud+path('M5 35L88 30',red,3)],
+ smoke:[bolt,travel+dot(82,48,6,sea),cloud+path('M15 7L81 54',red,4)],
  phone:[phone+glass(),shape('M15 23H65L71 28H43L38 45H27L30 28H15Z',ink)+path('M18 11L74 51',red,5),phone+path('M73 20Q84 30 73 40M79 14Q96 30 79 46',red,3)],
  courier:[car+glass(),wall+person(21,.7,paper)+bag,bag+path('M66 39L73 46L90 22',sea,5)],
  scoutCar:[jeep+path('M8 9V26M2 20L8 26L14 20',red,3),jeep+dot(53,13,9,red)+dot(53,13,4,paper),jeep+path('M84 11H93M83 6L89 3M83 16L89 20',red,3)],
@@ -50,6 +56,8 @@ const pages=[
  ['aid','Bandages','დახმარება','Get behind cover before healing. Stay out of fire while you wrap the wound. Watch the kit count beside your health.', ['C','Duck'],['H','Bandage'],['Wait','Recover']],
  ['dark','In the dark','სიბნელე','Move slowly through shade. The torch helps you see but its light can draw a guard. Tap L again to switch it off.', ['C','Crouch'],['W','Move'],['L','Torch']],
  ['phone','False orders','ცრუ ბრძანება','Capture a yard for a duty code. Scout another yard and call from the blue street phone while things are quiet. Watch the patrol move. The sniper stays put.', ['B','Find phone'],['0','Stow gun'],['Hold E','Call']],
+ ['bleed','Steam in the yard','ორთქლი','Look in the grass west of the south alarm before liberating the Baths. Turn the red wheel once. The hiss draws attention. Cross before the steam clears. Guards can still hear you and fire through it.', ['Hold E','Open valve'],['W','Cross'],['C','Stay low']],
+ ['smoke','Smoke bolt','კვამლი','At level 6, fit a smoke head from Vera to a loaded crossbow in Full-scale free roam. Press 9 again to remove it. Aim at the ground. The impact makes noise and obscures sight for five seconds. Old tags remain.', ['9','Fit head'],['Click','Fire'],['5 sec','Break sight']],
  ['courier','Seized batteries','ბატარეები','Watch a papers check in Full-scale streets. If a guard takes the yellow bag, recover it at the post, the stopped truck or the receiving yard. A burning wreck costs you the batteries.', ['B','Observe'],['M','Find bag'],['Hold E','Recover']],
  ['scoutCar','Mounted gun','ტყვიამფრქვევი','Approach a green scout from behind. Switching to the gun brakes the car. Fire short bursts to avoid overheating. Buy belts at the garage.', ['E','Board'],['C','Swap seats'],['Click','Fire']],
  ['glide','Wingsuit','ფრთები','On the tower, take the relay before using the striped rail. Steer for open ground. Open your parachute when the prompt appears. The cable is beside the launch point.', ['Find','Striped rail'],['Hold E','Launch'],['Space','Chute']],
@@ -90,6 +98,7 @@ export function createGuide(ctx,root){
   poll=.24;
   const p=ctx.player,w=ctx.weapons,armed=!p.unarmed;
   const hints=[
+   ['bleed',ctx.city?.steam?.base&&ctx.mission.id==='baths'&&!ctx.story.roaming&&!ctx.city.steam.snapshot()&&p.pos.distanceToSquared(ctx.city.steam.base)<6**2],
    ['skis',p.mode==='ski'],['scout',p.binoculars],['trap',p.placing],['rock',p.rockAim],
    ['grenade',w.throwing],['aid',p.medkits>0&&p.health<p.maxHealth*.8],
    ['dark',ctx.torch&&p.lit>=0&&p.lit<.45],
