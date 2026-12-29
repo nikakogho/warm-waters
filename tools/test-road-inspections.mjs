@@ -33,6 +33,11 @@ try{
   P.teleport(pose,Math.atan2(x-v.x,z-v.z));P.pitch=-.1;
   g.bus.on('city:roadInspection',e=>events.push([e.stage,e.post,e.car,e.observer]));
   g.bus.on('city:papersHeard',e=>heard.push(e.district));
+  const saved=c.resistance.snapshot();saved.blocks.rustaveli.intel=1;saved.blocks.rustaveli.tools=0;
+  c.resistance.restore(saved);
+  const parcels=[],rocks=[];
+  g.bus.on('city:parcelRescued',e=>parcels.push(e.reason));
+  g.bus.on('impact',e=>{if(e.by==='rock')rocks.push(e.point)});
   const before=c.resistance.report('rustaveli').intel;
   g.step(6,1/30);
   const after=c.resistance.report('rustaveli').intel;
@@ -40,8 +45,17 @@ try{
   const guards=g.ai.enemies.filter(e=>e.id.startsWith('post-parliament')).map(e=>[e.id,e.state,e.turnT]);
   const stop=car.speed,follow=back.speed,gap=back.mesh.position.distanceTo(car.mesh.position);
   draw(.03);const image=g.renderer.domElement.toDataURL('image/jpeg',.88).split(',')[1];
+  const guard=g.ai.enemies.find(e=>e.id===active?.observer),at=guard?.pos.clone(),driver=car.mesh.position.clone();
+  if(guard){
+   const aim=at.clone().sub(driver).normalize().multiplyScalar(2).add(at);
+   P.yaw=Math.atan2(x-aim.x,z-aim.z);
+   const d=Math.hypot(x-aim.x,z-aim.z);
+   P.pitch=Math.atan2((aim.y-P.eye().y)*18/d-4+10*d/18,18);
+   g.step(.1,1/30);I.tap('throwRock');
+  }
   g.step(12,1/30);
-  return {image,distance,guards,active,before,after,events,heard,stop,follow,gap,resume:car.speed,queue:back.speed,errors:g.errors}
+  const kits=c.resistance.report('rustaveli').tools;
+  return {image,at,driver,pose,rocks,parcels,kits,distance,guards,active,before,after,events,heard,stop,follow,gap,resume:car.speed,queue:back.speed,errors:g.errors}
  });
  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
  mkdirSync('shots/milestones',{recursive:true});
@@ -49,5 +63,5 @@ try{
  assert.equal(r.active?.post,'parliament');assert.deepEqual(r.heard,['rustaveli']);
  assert.ok(r.after>r.before,'guard schedules reach the local network');
  assert.ok(r.gap>4.4&&r.gap<8&&r.stop<.1&&r.follow<.3);
- assert.ok(r.resume>4&&r.queue>3)
+ assert.ok(r.resume>4&&r.queue>3);assert.deepEqual(r.parcels,['distraction']);assert.equal(r.kits,1)
 }finally{await close()}

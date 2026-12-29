@@ -79,3 +79,73 @@ test('a contested district processes cars sooner and a guard returning to patrol
  a.restore(null);g.city.life.traffic[1].speed=9;run(4);assert.ok(a.active);
  guard.state='patrol';run(1);assert.equal(a.active,null)
 });
+
+function parcelFixture({jam=0,tools=0,intel=1}={}){
+ const f=fixture(),{g,car,guard,run}=f,rescued=[],seized=[];
+ const r=g.city.resistance=installResistance(g);
+ const s=r.snapshot();Object.assign(s.blocks.rustaveli,{jam,tools,intel});r.restore(s);
+ g.bus.on('city:parcelRescued',e=>rescued.push(e.reason));
+ g.bus.on('city:parcelSeized',e=>seized.push(e.car));
+ car.health=130;run(24);
+ function distract(){
+  guard.stim=guard.pos.clone();guard.heard='rock';
+  g.bus.emit('impact',{point:guard.stim,by:'rock'});
+  guard.state='suspicious';run(1)
+ }
+ function depart(){
+  car.mesh.position.z+=10;car.speed=5;run(5)
+ }
+ return {...f,rescued,seized,distract,depart,tools:()=>r.report('rustaveli').tools}
+}
+test('couriers require existing local information and a shortage of batteries',()=>{
+ for(const config of [{intel:0},{tools:2}]){
+  const f=parcelFixture(config);assert.equal(f.a.active.parcel,false);
+  f.run(95);assert.deepEqual(f.seized,[])
+ }
+ const f=parcelFixture();assert.equal(f.a.active.parcel,true);
+ f.run(95);f.depart();assert.deepEqual(f.seized,['taxi']);assert.equal(f.tools(),0)
+});
+test('guard distraction lets a real courier drive away with a single kit',()=>{
+ const f=parcelFixture();f.distract();assert.equal(f.a.active,null);
+ f.run(15);assert.equal(f.tools(),0);
+ f.depart();assert.equal(f.tools(),1);assert.deepEqual(f.rescued,['distraction']);
+ f.a.restore(f.a.snapshot());f.depart();assert.equal(f.tools(),1)
+});
+test('a jam must still be active at clearance',()=>{
+ for(const jam of [0,10]){
+  const f=parcelFixture({jam:20}),r=f.g.city.resistance,s=r.snapshot();
+  s.blocks.rustaveli.jam=jam;r.restore(s);
+  f.run(80);f.depart();assert.equal(f.tools(),jam?1:0);
+  assert.deepEqual(f.rescued,jam?['jam']:[])
+ }
+});
+test('lost contact, gunfire, a stolen car, damage, a blocked exit and reloading cancel delivery',()=>{
+ for(const cancel of [f=>f.car.wreck=true,f=>f.car.health--,f=>f.car.driverOut=true,
+  f=>f.g.city.life.traffic.pop(),f=>f.run(74),f=>f.g.city.occupation.wanted=true,
+  f=>f.g.bus.emit('explosion',{pos:f.guard.pos}),f=>f.a.restore(f.a.snapshot())]){
+  const f=parcelFixture();f.distract();cancel(f);f.depart();assert.equal(f.tools(),0)
+ }
+ for(const cancel of [f=>f.guard.state='suspicious',f=>f.g.physics.lineOfSight=()=>false,
+  f=>f.g.bus.emit('shot',{pos:f.guard.pos}),f=>f.guard.alive=false]){
+  const f=parcelFixture();cancel(f);f.run(2);f.depart();assert.equal(f.tools(),0)
+ }
+});
+test('an existing local jam can protect an unwatched delivery without giving away intel',()=>{
+ const f=fixture(),r=f.g.city.resistance=installResistance(f.g);
+ const s=r.snapshot();Object.assign(s.blocks.rustaveli,{intel:1,jam:30});r.restore(s);
+ f.g.player.pos.z=-160;
+ const toasts=[];f.g.ui.toast=m=>toasts.push(m);
+ f.run(99);f.car.speed=5;f.car.mesh.position.z+=10;f.run(5);
+ assert.deepEqual(toasts,[]);assert.deepEqual(f.heard,[]);
+ assert.equal(r.report('rustaveli').tools,1);assert.equal(r.report('rustaveli').intel,1)
+});
+test('a rock near the car or a rock the wrong guard heard does not free the parcel',()=>{
+ for(const matched of [false,true]){
+  const f=parcelFixture(),{guard,car,g}=f;
+  guard.stim=matched?car.mesh.position.clone():guard.pos.clone();
+  guard.heard='rock';
+  g.bus.emit('impact',{point:matched?guard.stim:guard.pos.clone().addScalar(3),by:'rock'});
+  guard.state='suspicious';f.run(2);f.depart();
+  assert.equal(f.tools(),0)
+ }
+});

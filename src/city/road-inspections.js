@@ -10,7 +10,7 @@ export function installRoadInspections(g){
  const from=new Vector3(),to=new Vector3(),look=new Vector3();
  const sites=(c.posts?.approaches||[]).map(q=>({...q,district:postDistrict(q.post),
   ids:['post-'+q.post,'post-'+q.post+'-foot'],cool:0}));
- let live=null,poll=0,hint=0;
+ let live=null,departing=null,poll=0,hint=0;
  const ready=e=>e?.alive&&e.streetPost&&!e.held&&!e.asleep&&!e.disarmed&&!e.yielded&&e.state==='post'&&!e.chat;
  const control=q=>c.territories.status(q.district).state;
  function clearView(e,pos){
@@ -20,14 +20,32 @@ export function installRoadInspections(g){
  }
  function event(stage){
   const {q,e,a}=live;
-  return {stage,district:q.district,post:q.post,observer:e.id,car:a.id,pos:a.mesh.position.clone()}
+  return {stage,district:q.district,post:q.post,observer:e.id,car:a.id,parcel:live.parcel,pos:a.mesh.position.clone()}
  }
- function release(stage){
+ function release(stage,reason){
   if(!live)return;
   const ev=event(stage);
-  if(stage==='cleared')live.e.actor?.play?.('salute');
+  const {a,e,parcel,heard}=live;
+  const seized=parcel&&stage==='cleared'&&!reason;
+  if(stage==='cleared')e.actor?.play?.(seized?'point':'salute');
+  // Let the ordinary traffic controller handle acceleration and obstructions.
+  // The kit is still in transit until this particular car gets through.
+  if(parcel&&reason)departing={a,ev,reason,heard,left:9,health:live.health};
   live=null;
-  bus.emit('city:roadInspection',ev)
+  bus.emit('city:roadInspection',ev);
+  if(seized){
+   bus.emit('city:parcelSeized',{...ev,stage:'seized'});
+   if(heard)g.ui.toast('Checkpoint seized the courier’s batteries','warn')
+  }
+ }
+ function follow(dt){
+  const {a,health,ev,reason,heard}=departing,pos=a.mesh.position;
+  if(!c.life.traffic.includes(a)||a.wreck||a.driverOut||a.health!==health||(departing.left-=dt)<=0){departing=null;return}
+  if(a.speed<1||pos.distanceToSquared(ev.pos)<9**2)return;
+  departing=null;
+  bus.emit('city:parcelRescued',{...ev,stage:'rescued',pos:pos.clone(),reason});
+  if(heard)g.ui.toast('Courier through · Radio batteries delivered','good');
+  c.requestSave?.()
  }
  function observe(dt){
   if(live.heard)return;
@@ -40,13 +58,21 @@ export function installRoadInspections(g){
   if((live.focus+=dt)<(hear?1.4:.85))return;
   live.heard=true;
   bus.emit('city:papersHeard',event('checking'));
-  g.ui.toast('Patrol schedule passed to the couriers','good');
+  if(live.parcel){
+   g.ui.toast(c.resistance.jammed(live.q.district)?'Courier batteries · A radio jam can cover the driver':'Courier batteries · Toss a rock past the guard (T)');
+  }else g.ui.toast('Patrol schedule passed to the couriers','good');
   c.requestSave?.()
  }
  function check(dt){
   const {q,e,a}=live,pos=a.mesh.position;
-  if(!ready(e)||!ai.enemies.includes(e)||a.wreck||a.driverOut||control(q)==='liberated'||
+  if(!ai.enemies.includes(e)||!c.life.traffic.includes(a)||a.wreck||a.driverOut||a.health!==live.health||control(q)==='liberated'||
      !clearView(e,pos)||(live.left-=dt)<=0){release('cancelled');return}
+  if(!ready(e)){
+   const distracted=live.rock>0&&e.alive&&!e.held&&!e.yielded&&!e.asleep&&!e.disarmed&&
+    e.heard==='rock'&&(e.state==='suspicious'||e.state==='investigate');
+   release('cancelled',distracted?'distraction':null);return
+  }
+  live.rock=Math.max(0,live.rock-dt);
   a.stop=Math.max(a.stop,.32);
   e.turnYaw=Math.atan2(e.pos.x-pos.x,e.pos.z-pos.z);e.turnT=.38;
   if(a.speed>.25)return;
@@ -59,7 +85,7 @@ export function installRoadInspections(g){
    }
   }
   observe(dt);
-  if((live.wait-=dt)<=0)release('cleared')
+  if((live.wait-=dt)<=0)release('cleared',live.parcel&&c.resistance.jammed(q.district)?'jam':null)
  }
  function begin(){
   for(const q of sites){
@@ -77,33 +103,44 @@ export function installRoadInspections(g){
     if(!e)continue;
     const occupied=state==='occupied';
     q.cool=occupied?48:80;
-    live={q,e,a,wait:occupied?11:7,left:14,checking:false,heard:false,focus:0};
+    // Local information gives a driver a route, scarce kits give them a reason.
+    const cell=a.i<=3&&c.resistance?.report?.(q.district);
+    const parcel=!!cell&&cell.intel>0&&cell.tools<2;
+    live={q,e,a,parcel,rock:0,health:a.health,wait:occupied?11:7,left:14,checking:false,heard:false,focus:0};
     a.stop=Math.max(a.stop,.32);
     e.actor?.play?.('point');
     bus.emit('city:roadInspection',event('ordered'));return
    }
   }
  }
+ bus.on('impact',({point,by})=>{
+  if(!live?.parcel||!live.heard||by!=='rock'||!point)return;
+  // Gadgets emit impact after hearing runs. A miss outside earshot cannot
+  // distract this guard, even if a different soldier heard the same rock.
+  const {e,a}=live;
+  if(e.heard==='rock'&&e.stim?.distanceToSquared(point)<.25&&a.mesh.position.distanceToSquared(point)>4**2)live.rock=.7
+ });
  function interrupt({pos}){
+  if(departing&&pos&&departing.a.mesh.position.distanceToSquared(pos)<48**2)departing=null;
   if(live&&pos&&live.a.mesh.position.distanceToSquared(pos)<48**2)release('cancelled')
  }
  bus.on('shot',interrupt);bus.on('explosion',interrupt);
- bus.on('reset',()=>{live=null;poll=0});
+ bus.on('reset',()=>{live=departing=null;poll=0});
  function update(dt){
   if(dt<=0||g.state!=='playing')return;
   if((poll+=dt)<.12)return;
   const elapsed=Math.min(poll,.3);poll=0;
   for(const q of sites)q.cool=Math.max(0,q.cool-elapsed);
   hint=Math.max(0,hint-elapsed);
-  if(g.mission.id!=='stairs'||!g.story.roaming||c.occupation.wanted||c.occupation.inspection?.active||!p.alive){
-   release('cancelled');return
+  if(g.mission.id!=='stairs'||!g.story.roaming||c.occupation.wanted||c.occupation.inspection?.active||!p.alive||c.chapters?.inside||g.metro?.active){
+   departing=null;release('cancelled');return
   }
-  if(live)check(elapsed);else begin()
+  if(departing)follow(elapsed);else if(live)check(elapsed);else begin()
  }
  return {update,get active(){return live?event(live.checking?'checking':'ordered'):null},
   snapshot:()=>Object.fromEntries(sites.filter(q=>q.cool).map(q=>[q.post,q.cool])),
   restore(s){
-   live=null;poll=0;
+   live=departing=null;poll=0;
    for(const q of sites)q.cool=Number.isFinite(s?.[q.post])?Math.max(0,Math.min(80,s[q.post])):0
   }}
 }
