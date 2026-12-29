@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CAR,TYRE} from './tune.js';
 import {variants} from './transport.js';
-import {coachwork,glazing} from './coachwork.js';import {daylit} from './lamps.js';import {hatch,hatchGlass} from './hatch.js';
+import {coachwork,glazing} from './coachwork.js';import {daylit} from './lamps.js';import {hatch,hatchGlass} from './hatch.js';import {buildMilitary} from './military.js';
 export const PAINT={sand:0xa8946a,green:0x4b5540,courier:0x9a402c};
 const DK=0x1d1e1c,RUB=0x1c1b1a,STEEL=0x74767a,SEAT=0x3a3128,C=new THREE.Color(),Y=-CAR.ride;let shared=null;
 const G=(g,hex,p,r)=>{g=g.index?g.toNonIndexed():g;if(r)g.rotateX(r[0]).rotateY(r[1]).rotateZ(r[2]);if(p)g.translate(...p);const P=g.attributes.position,N=g.attributes.normal,n=P.count,c=new Float32Array(n*3),u=new Float32Array(n*2);C.set(hex);
@@ -74,7 +74,7 @@ import {createWindows} from './windows.js';import {buildBike} from './bike.js';
 import {armed,gunParts} from './mounted.js';import {MOUNT} from './tune.js';
 export function buildCar(ctx,paint='sand',color){
  if(!shared){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15,side:THREE.DoubleSide});if(ctx.mats?.apply(m,'metal_painted',{normalScale:.5})){m.map=null;m.metalness=.25}m.name='vehicle';const burnt=new THREE.MeshStandardMaterial({color:0x2a2521,vertexColors:true,roughness:.95,metalness:.1,side:THREE.DoubleSide});shared={m,burnt,wheel:wheel(),rim:rim(),body:{}}}
- const S=shared;if(variants[paint]?.bike)return buildBike(S,{G,slab,cyl,tube});const root=new THREE.Group(),mk=(g,p=root)=>{const m=new THREE.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;p.add(m);return m};root.name='vehicle';
+ const S=shared;if(variants[paint]?.bike)return buildBike(S,{G,slab,cyl,tube});if(variants[paint]?.military)return buildMilitary(S,paint);const root=new THREE.Group(),mk=(g,p=root)=>{const m=new THREE.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;p.add(m);return m};root.name='vehicle';
  const kit=variants[paint];
  const b=mk(S.body[paint+(color??'')]||=(kit?.hatch?hatch(kit,{G,color}):kit?coachwork(paint,kit,{G,plate,slab,cyl,color}):body(PAINT[paint]))),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...(kit?.wheelAt||CAR.wheelAt));col.rotation.x=-.62;root.add(col);const sw=mk(S.rim,col);sw.castShadow=false;
  const glass=kit?new THREE.Mesh(kit.hatch?hatchGlass():glazing(paint,kit),S.glass??=daylit(new THREE.MeshBasicMaterial({color:0x3f6076,transparent:true,opacity:.53,depthWrite:false}))):null;

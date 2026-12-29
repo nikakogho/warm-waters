@@ -9,7 +9,9 @@ const paint=0x646c50,light=0x798264,dark=0x474d39,steel=0x565850,
  black=0x232624,tyre=0x292a28,glass=0x34484e,amber=0xd88b36,red=0x992d1a,cream=0xe0d8ae;
 const both=[-1,1],tau=Math.PI*2;
 
-export function fleet(B,kind,detail='street'){
+// options for a drivable copy: tires:false and wheel:false leave out the tyres and the truck's
+// steering wheel, part:'tire' is one tyre of that vehicle around its own hub, outside at +x
+export function fleet(B,kind,detail='street',{tires=true,wheel=true,part=null}={}){
  const box=(x,y,z,w,h,d,c=paint,l=L.metal)=>B.box(x,y-h/2,z,w,h,d,l,c,{skip:'',ao:.79});
  const rod=(a,b,w=.024,c=steel,h=w)=>B.beam(a,b,w,h,L.metal,c,{caps:1});
  // Move cosmetic layers to the existing middle-distance stream. The movable
@@ -39,7 +41,7 @@ export function fleet(B,kind,detail='street'){
   box(x,y,z+.035,w*.048,h,.025,paint);
  }
  function tire(s,z,x,r,w){
-  const point=(a,d,rad)=>[s*(x+d*w),r+rad*r*Math.sin(a),z+rad*r*Math.cos(a)];
+  const point=(a,d,rad)=>[s*(x+d*w),(part?0:r)+rad*r*Math.sin(a),z+rad*r*Math.cos(a)];
   function ring(a,b,u,v,c,l){
    const q=[point(a,...u),point(b,...u),point(b,...v),point(a,...v)];
    if(s>0)q.reverse();
@@ -98,10 +100,11 @@ export function fleet(B,kind,detail='street'){
   return;
  }
  const apc=kind==='apc';
+ if(part==='tire'){tire(1,0,0,apc?.55:.5,apc?.39:.34);return}
  box(0,.694,0,1.26,.35,5.95,black);
  for(const z of apc?[-2.17,-.75,.75,2.17]:[-2.3,-1.15,2.2]){
   box(0,.52,z,apc?2.45:2,.14,.20,black);
-  for(const s of both)tire(s,z,apc?1.22:1,apc?.55:.5,apc?.39:.34);
+  if(tires)for(const s of both)tire(s,z,apc?1.22:1,apc?.55:.5,apc?.39:.34);
  }
  // Body from transverse sections, each plane rolled in from the belt line.
  // `hole`: [section, x0, x1, z0, z1] leaves a rectangular opening in a level roof.
@@ -250,10 +253,12 @@ export function fleet(B,kind,detail='street'){
   for(const s of both){
    box(s*1.054,2.31,1.035,.113,.862,.174);
   }
+  if(wheel){
   const rim=i=>[.51+.198*Math.cos(i*Math.PI/6),2.027+.115*Math.sin(i*Math.PI/6),1.859+.158*Math.sin(i*Math.PI/6)];
   for(let i=0;i<12;i++)rod(rim(i),rim(i+1),.027,black);
   rod(rim(0),rim(6),.042,black);
   rod([.51,1.822,1.99],[.51,2.027,1.86],.059,black)
+  }
  }else hull([[.87,1.11,1,1.03,2.78],[1.99,1.11,1,1.03,2.78],[2.26,1.11,1,1.08,1.9]]);
  box(0,2.813,1.43,2.17,.103,1.26,light,L.metalWorn);
  hull([[2.19,.775,1.086,.69,1.916],[3.239,.775,1.086,.69,1.823]]);
@@ -316,7 +321,8 @@ export function fleet(B,kind,detail='street'){
    const z=.676-j*.325;
    const panel=[arc(i,z),arc(i,z-.325),arc(i+1,z-.325),arc(i+1,z)];
    face(panel,j%2?0x85836d:0x797960,L.cloth);
-   if(kind==='shuttle')face(panel.reverse(),0x454839,L.cloth);
+   // the lining hangs a little inside, or both sides flicker on a two-sided material
+   if(kind==='shuttle')face(panel.map(([x,y,z])=>[x*.985,y-.02,z]).reverse(),0x454839,L.cloth);
   }
   for(const z of [.676,-3.224]){
    const q=[arc(i,z),arc(i+1,z),[0,1.669,z]];
@@ -341,8 +347,8 @@ export function fleet(B,kind,detail='street'){
 
 // Cutscene and driving meshes use standard materials. Decode the static batch's
 // square-root RGB encoding and drop its atlas data for the dynamic renderer.
-export function fleetGeometry(kind,detail='far'){
- const b=new Batch({chunk:0});fleet(b,kind,detail);
+export function fleetGeometry(kind,detail='far',options){
+ const b=new Batch({chunk:0});fleet(b,kind,detail,options);
  const g=b.geometry([...b.b.values()][0]);
  const a=g.attributes.color,c=new Float32Array(a.count*3);
  for(let i=0;i<a.count;i++)for(let j=0;j<3;j++)c[3*i+j]=(a.array[4*i+j]/255)**2;
