@@ -54,7 +54,12 @@ test('park cover clears patrols, gear, landing strip and relay access on the sum
  for(const p of [mission.spawn.at,mission.exit,...mission.ammo,...mission.medkits,
   ...map.alarms.map(a=>a.at),...mission.barrels.map(q=>q.at),map.ziplines[0].to,[3,9.75]])
   clear('goal '+p,p[0],p[1],1);
- for(let x=-220;x<=-135;x++)for(let z=5;z<=20;z++)clear('landing',x,z,1);
+ // Wider than the landing trigger, including the walking route out.
+ for(let x=-220;x<=-135;x++)for(let z=-3;z<=30;z++)clear('landing',x,z,1);
+ clear('cable runout',-227,18,4);
+ for(const [x,z] of [[-243,16],[-266,18],[-282,20],[-300,23],[-313,26]])clear('exit walk',x,z,2);
+ assert.ok(scans.filter(([id])=>id==='painted_wooden_bench').length>=5);
+ for(const [,x,y,z] of scans)assert.ok(mast.inside(x,z)&&Number.isFinite(y));
  for(const [x,z,nx,nz,y] of G.coverPts){
   assert.equal(y,ground(x,z));
   assert.ok(Math.abs(Math.hypot(nx,nz)-1)<1e-6);
@@ -64,7 +69,9 @@ test('park cover clears patrols, gear, landing strip and relay access on the sum
  const collision=Object.values(C.s).reduce((total,q)=>total+q.length/9,0);
  console.log({bytes,collision,signs:scene.children.length,scans:scans.length,cover:G.coverPts.length});
  assert.deepEqual([...clips],[]);
- assert.ok(G.coverPts.length>=30&&bytes<700000&&collision<1150&&scans.length<300);
+ // Original fair + station: 629,424 vertex bytes / 966 collider triangles
+ // (700k / 1150 allowance). With both gardens, stay under 1 MiB total.
+ assert.ok(G.coverPts.length>=30&&bytes<1024*1024&&collision<1600&&scans.length<300);
  assert.equal(scene.children.length,6);
  for(const plate of scene.children)assert.ok(Math.abs(plate.position.y-ground(plate.position.x,plate.position.z)-3.02)<.03)
 });
