@@ -31,7 +31,7 @@ export default {
  papers:[{id:'carbon',at:[103,-79]},{id:'dispatch',at:[58,-9]}],radios:[{id:'set',at:[61,-9]}],
  loadout:{weapons:['crossbow','pistol','ak'],throwables:{grenade:2,molotov:1},mines:2},
  objectives:[
-  {id:'intel',type:'intel',text:'Recover both dispatch lists',say:'intelDone',save:'lists'},
+  {id:'intel',type:'intel',text:'Recover both dispatch lists',say:'intelDone',firstSave:'first list',save:'lists'},
   {id:'radios',type:'radios',at:[61,-9],text:'Take the dispatch radio',say:'outbound',save:'radio'},
   {id:'out',type:'reach',text:'Return to Rustaveli Metro',at:'exit',r:6}
  ],
