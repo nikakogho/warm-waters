@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import * as THREE from 'three';
 import {makeSurvey,roadHeight} from '../src/city/ribbon.js';
+import {buildSkyblocks} from '../src/city/skyblocks.js';
 import {buildSkyridge} from '../src/city/skyridge.js';
 globalThis.location={search:'?city=1&survey=1'};
 globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},strokeRect(){},beginPath(){},arc(){},fill(){}})})};
@@ -11,12 +12,15 @@ const {createBackdrop}=await import('../src/cine/backdrop.js');
 const data=JSON.parse(fs.readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url)));
 const uptown={...makeSurvey(data),ground:roadHeight,survey:true};
 await buildSkyridge(uptown);
+buildSkyblocks(uptown);
 const bg=new THREE.Scene();
 createBackdrop({world:{uptown,MAP:{city:true}},mission:{id:'baths'}},bg,330,[-190,0]);
 const geom=bg.getObjectByName('survey-relief').geometry;
 test('finite indexed relief within budget, aligned with shells and summit',()=>{
  for(const attr of Object.values(geom.attributes))assert.ok(attr.array.every(Number.isFinite));
  assert.ok(geom.index.count/3<70000);
+ const trees=bg.getObjectByName('survey-canopy').geometry.index.count/3;
+ assert.ok(trees>0&&trees<=12000);
  const p=geom.attributes.position;
  for(let i=0;i<p.count;i+=47){
   const y=uptown.ridge.height(p.getX(i),p.getZ(i));
@@ -40,4 +44,17 @@ test('control skips the patch and retains fallback height',async()=>{
  globalThis.location.search='?skyridge=0';
  const u={ground:roadHeight};await buildSkyridge(u);
  assert.equal(u.ridge,undefined);assert.equal(u.skyGround(-1300,-800),roadHeight(-1300,-800));
+});
+test('skyline foundations follow the final blended terrain',()=>{
+ const blocks=bg.getObjectByName('skyblocks'),city=bg.getObjectByName('far-city');
+ assert.equal(blocks.children.length,uptown.skyblocks.tiles);
+ for(const mesh of blocks.children){
+  assert.equal(mesh.material,city.material);
+  const {position:p,aW:w}=mesh.geometry.attributes;
+  for(let i=0;i<w.count;i++){
+   const clearance=p.getY(i)-uptown.skyGround(p.getX(i),p.getZ(i));
+   if(w.getW(i)<0)assert.ok(clearance>=1.79&&clearance<85,'roof clearance '+clearance);
+   else if(w.getY(i)<0)assert.ok(clearance<=-3.99,'exposed footing '+clearance);
+  }
+ }
 });
