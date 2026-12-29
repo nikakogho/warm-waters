@@ -223,3 +223,23 @@ test('retiring a reserve removes only that body and its pickup prompts',async()=
  assert.equal(removed,2);
  for(const list of [loot.items,carry.items])assert.deepEqual(list.map(i=>i.enemy.id),['other'])
 });
+
+test('Summit sentries need a working alarm even under sustained fire or visible open carry',()=>{
+ const {desk,g,emit,advance,calls}=fixture();
+ g.weapons={holstered:false,aiming:true};
+ g.player.mode='walk';
+ const e={id:'mast-ticket',alive:true,mastGuard:true,streetPost:true,state:'combat',sees:1,yaw:0,
+  pos:gate.clone().add(new Vector3(0,0,8)),mem:{known:true,pos:gate}};
+ g.ai.enemies.push(e);
+ for(let i=0;i<5;i++){
+  emit('ai:sighting',{enemyId:e.id,target:gate.toArray()});
+  emit('shot');advance(1)
+ }
+ assert.equal(desk.wanted,false);assert.equal(calls.length,0);
+ emit('city:fortAlarm',{district:'mast',pos:e.pos});advance(.4);
+ assert.equal(desk.wanted,true);assert.equal(calls.length,1);
+ assert.deepEqual(calls[0][0],e.pos);
+ const street=fixture();
+ street.emit('ai:sighting',{enemyId:'patrol',target:gate.toArray()});
+ assert.equal(street.desk.wanted,true)
+});
