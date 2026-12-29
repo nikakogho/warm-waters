@@ -10,7 +10,8 @@ export function printDesk(u){
   return {x,z,yaw:Math.atan2(a-x,b-z)}
  }
  const drop=(m,side,verb)=>({...kerb(lane.points,m,side),kind:'papers',verb});
- return {...kerb(u.roads[0],1483,-10),district:'besiki',label:'Besiki',jobs:[{
+ // Beyond the plane tree and the end of the paired walk, 7 m before the court.
+ return {...kerb(u.roads[0],1488,-12.65),district:'besiki',label:'Besiki',jobs:[{
   id:'edition',title:'Second edition',cash:65,xp:140,seconds:0,district:'rustaveli',
   brief:'Deliver both bundles. Extra ₾60 for speed, or go on foot through the blue-rug yard without firing.',
   stages:[drop(181,7,'Leave papers on Kirile Ukleba'),drop(376,-7,'Supply the hill road')]
