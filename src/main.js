@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import {Bus} from './core/bus.js';import {Input} from './core/input.js';import {Physics} from './core/physics.js';import {Nav} from './core/nav.js';import {loadMatlib} from './core/matlib.js';import {createProps} from './core/props.js';import {DIFFICULTY} from './core/difficulty.js';import {missionOf,textOf,equip} from './missions/index.js';import {launch,relaunch,START} from './core/launch.js';
 import {installRecorder} from './core/recorder.js';
+import {loadScans} from './vehicles/scans.js';
 import {installJournal} from './core/journal.js';
 import {installMetro} from './metro/index.js';
 import {installTravel} from './core/travel.js';
@@ -47,6 +48,7 @@ async function load(n){if(gym&&n==='world')return(await import(drive?`./stubs/${
 const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
 (async()=>{
  ctx.mats=await loadMatlib(renderer,say,ctx.operationHost?.images,{simOnly:ctx.simOnly});ctx.props=createProps(renderer);
+ await loadScans(); // vehicle models, before any car is built
  for(const n of ORDER){say('Loading '+n+'…');bus.owner=n;ctx[n]=await load(n);if(n==='world'){say('Building collision…');await new Promise(r=>setTimeout(r));physics.build(ctx.world.colliders);ctx.world.beforeNav?.();await ctx.nav.build(ctx.world.navBounds||ctx.world.bounds,{links:ctx.world.navLinks,skip:ctx.world.navSkip,where:ctx.world.navWhere,onProgress:p=>say('Mapping the streets… '+Math.round(p*100)+'%')})}}
  for(const n of ORDER){bus.owner=n;await ctx[n].init?.()}bus.owner=null;                     // everything exists now
  if(!gym){

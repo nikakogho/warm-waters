@@ -5,6 +5,20 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CAR} from './tune.js';
 import {dusk} from './lamps.js';
 import {working} from './headlights.js';
+// three dials over the steering column, y above the road
+export function dials(G,cyl,y,dash){
+ const out=[],box=(x,y,z,w,h,d,c,r)=>out.push(G(new T.BoxGeometry(w,h,d),c,[x,y,z],r));
+ for(let i=-1;i<=1;i++){
+  const x=-.38+i*.118;
+  out.push(cyl([x,y,dash+.19],.053,.015,0x333b3f,[Math.PI/2,0,0]));
+  for(let n=0;n<11;n++){
+   const a=(n-5)*.44;
+   box(x+Math.sin(a)*.043,y+Math.cos(a)*.043,dash+.199,.004,.009,.002,n>8?0xd1441c:0xf9f2d8,[0,0,-a]);
+  }
+  box(x,y,dash+.2,.006,.075,.005,0xe45333,[0,0,.55+i*.3]);
+ }
+ return out
+}
 export function coachwork(key,kit,{G,plate,slab,cyl,color}){
  const out=[],add=(...pieces)=>out.push(...pieces);
  const box=(x,y,z,w,h,d,c,r)=>add(G(new T.BoxGeometry(w,h,d),c,[x,y,z],r));
@@ -66,15 +80,7 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
  const dash=eye[2]-.78;
  box(0,belt-.055,dash,1.62,.15,.37,dark);
  box(-.38,belt+.035,dash+.1,.43,.17,.17,dark);
- for(let i=-1;i<=1;i++){
-  const x=-.38+i*.118;
-  add(cyl([x,belt+.045,dash+.19],.053,.015,0x333b3f,[Math.PI/2,0,0]));
-  for(let n=0;n<11;n++){
-   const a=(n-5)*.44;
-   box(x+Math.sin(a)*.043,belt+.045+Math.cos(a)*.043,dash+.199,.004,.009,.002,n>8?0xd1441c:0xf9f2d8,[0,0,-a]);
-  }
-  box(x,belt+.045,dash+.2,.006,.075,.005,0xe45333,[0,0,.55+i*.3]);
- }
+ add(...dials(G,cyl,belt+.045,dash));
  if(!tall)add(...rearCabin(kit,{G,slab,seat}));
  for(const s of [-1,1]){
   const x=s*.38;

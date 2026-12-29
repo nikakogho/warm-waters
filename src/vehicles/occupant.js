@@ -9,6 +9,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {sedan} from './sedan.js';
+import {ladaCabin,ladaPanes,onSwatch} from './lada.js';
 import {daylit} from './lamps.js';
 import {tube} from './figures.js';
 
@@ -43,7 +44,7 @@ function sketch(){
 const box=(B,x,y,z,w,h,d,c,rx=0)=>B.add(new T.BoxGeometry(w,h,d).rotateX(rx).translate(x,y,z),c);
 const ball=(B,p,s,c,n=14)=>B.add(new T.SphereGeometry(1,n,10).scale(...s).translate(...p),c);
 
-export function interior(k,{wheel=true}={}){
+export function interior(k,{wheel=true,seats=true}={}){
  const B=sketch(),card=0x4a453d,seat=0x3b3835,dark=0x1f2123,lining=0x8d887b,X=k.low-.03;
  const wall=(p,c)=>{const q=p.map(v=>new T.Vector3(...v));B.tri(p[0],p[1],p[2],0,c);B.tri(p[0],p[2],p[3],0,c);return q};
  for(const s of both){
@@ -58,12 +59,12 @@ export function interior(k,{wheel=true}={}){
  box(B,0,.552,(k.cowl+k.tail)/2,X*2,.012,k.cowl-k.tail,dark);
  // dash under the windscreen, hood over the dials, bulkhead and shelf behind
  box(B,0,.79,k.cowl-.16,X*2,.27,.24,dark);box(B,0,k.belt-.012,k.cowl-.11,X*2,.02,.34,0x2a2c2d);box(B,SEAT[0],k.belt+.012,k.cowl-.22,.34,.05,.13,dark);
- box(B,0,.75,k.tail+.05,X*2,.4,.05,seat);box(B,0,k.belt-.01,k.tail+.12,X*2,.02,.28,dark);
- for(const s of both){
+ if(seats){box(B,0,.75,k.tail+.05,X*2,.4,.05,seat);box(B,0,k.belt-.01,k.tail+.12,X*2,.02,.28,dark)}
+ if(seats)for(const s of both){
   box(B,s*SEAT[0],SEAT[1]-.045,SEAT[2]+.05,.46,.1,.48,seat);box(B,s*SEAT[0],.86,SEAT[2]-.215,.45,.52,.09,seat,-.13);
   if(!k.two)box(B,s*SEAT[0],1.17,SEAT[2]-.27,.23,.12,.07,seat,-.1)
  }
- const back=k.two?-.86:-.80;box(B,0,.60,back+.2,1.3,.1,.4,seat);box(B,0,.80,back-.04,1.3,.40,.09,seat,-.2);
+ const back=k.two?-.86:-.80;if(seats)box(B,0,.60,back+.2,1.3,.1,.4,seat);if(seats)box(B,0,.80,back-.04,1.3,.40,.09,seat,-.2);
  // wheel and column
  if(wheel){
  B.add(new T.TorusGeometry(.175,.013,7,22).rotateX(-.42).translate(SEAT[0],.905,SEAT[2]+.40),0x17181a);
@@ -131,8 +132,16 @@ function shellOf(source){ // one open body per closed one; the clones share both
  return once(shells,source,()=>{const {color,variant}=source.userData;return sedan(color,variant,{open:true})})
 }
 const person=seed=>((seed%DRIVERS.length)+DRIVERS.length)%DRIVERS.length;
+// the scanned car: its own seats and panes, the driver a little higher on them
+const UP=.035;
+function scanned(shell,who){
+ const cabin=once(cabins,'scan',()=>({empty:ladaCabin(interior(shell.userData.cabin,{seats:false})),glass:ladaPanes(),taken:new Map()}));
+ const body=once(people,'scan'+who,()=>({torso:onSwatch(torso(DRIVERS[who]),UP,shell.userData.shift),head:onSwatch(headOf(DRIVERS[who]),UP)}));
+ return {shell,empty:cabin.empty,glass:cabin.glass,head:body.head,taken:once(cabin.taken,who,()=>mergeGeometries([cabin.empty,body.torso]))}
+}
 export function parts(source,seed=0){
- const {variant}=source.userData,who=person(seed),shell=shellOf(source);
+ const {variant,scan}=source.userData,who=person(seed),shell=shellOf(source);
+ if(scan)return scanned(shell,who);
  const cabin=once(cabins,variant,()=>({empty:interior(shell.userData.cabin),glass:glazing(shell.userData.cabin.panes),taken:new Map()}));
  const body=once(people,who,()=>({torso:torso(DRIVERS[who]),head:headOf(DRIVERS[who])}));
  return {shell,empty:cabin.empty,glass:cabin.glass,head:body.head,taken:once(cabin.taken,who,()=>mergeGeometries([cabin.empty,body.torso]))}
@@ -146,7 +155,7 @@ export function occupant(mesh,{seed=0}={}){
  const child=(g,m,name)=>{const x=new T.Mesh(g,m);x.name=name;x.visible=false;x.raycast=()=>{};mesh.add(x);return x};
  const cabin=child(p.taken,mesh.material,'Street car cabin'),head=child(p.head,mesh.material,'Street car driver'),glass=child(p.glass,pane,'Street car glass');
  cabin.receiveShadow=head.receiveShadow=true;glass.renderOrder=2;
- head.position.set(SEAT[0]+NECK[0],SEAT[1]+NECK[1],SEAT[2]+NECK[2]);
+ head.position.set(SEAT[0]+NECK[0],SEAT[1]+NECK[1],SEAT[2]+NECK[2]+(source.userData.shift||0));
  mesh.raycast=function(ray,hits){const g=this.geometry;this.geometry=source;try{T.Mesh.prototype.raycast.call(this,ray,hits)}finally{this.geometry=g}};
  let near=false,yaw=0;
  const o={out:false,cabin,head,glass,get near(){return near},
