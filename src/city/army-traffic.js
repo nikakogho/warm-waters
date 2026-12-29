@@ -6,10 +6,14 @@ import {districtAt} from './occupation.js';
 import {seats as armySeats,shape,cabPanes} from '../vehicles/army.js';
 import {cabGlass} from '../vehicles/cab.js';
 
-// vehicles from the front backwards. `ahead`: this one is met from behind, the others come towards him
+// vehicles from the front backwards. `ahead`: this one is met from behind, the others come towards him.
+// `min`: only from this `presence` of core/difficulty.js on (.65 story, 1 rebel, 1.6 partisan)
 export const GROUPS=[
- {id:'convoy',army:['apc','truck','truck']},{id:'escort',army:['truck','apc'],ahead:true},{id:'patrol',army:['apc']},{id:'supply',army:['truck'],ahead:true},
- {id:'town-a',cars:1},{id:'town-b',cars:1,ahead:true},{id:'town-c',cars:1},{id:'town-d',cars:1,ahead:true},{id:'town-e',cars:1}
+ {id:'convoy',army:['apc','truck','truck']},{id:'escort',army:['truck','apc'],ahead:true,min:.9},{id:'patrol',army:['apc']},{id:'supply',army:['truck'],ahead:true,min:.9},
+ {id:'town-a',cars:1},{id:'town-b',cars:1,ahead:true},{id:'town-c',cars:1},{id:'town-d',cars:1,ahead:true},{id:'town-e',cars:1},
+ // `call`: comes only when somebody sends for it, and stops at a kerb: the truck of army-raids.js
+ {id:'raid',army:['truck'],call:true},
+ {id:'convoy-b',army:['apc','truck','truck'],ahead:true,min:1.3},{id:'patrol-b',army:['apc'],min:1.3}
 ];
 const GAP=17,SEEN=280,CAR=185,FAR=330;      // metres: between two vehicles, drawn within, out of the game beyond
 export const sightOf=a=>a.army?SEEN:CAR;
@@ -22,7 +26,10 @@ export function appendGroups(g,traffic,{carrier,truck}){
   const mesh=new T.Mesh(from.mesh.geometry,from.mesh.material);mesh.name='Patrol '+kind;mesh.receiveShadow=true;
   const a=add(mesh,{id:'patrol-'+q.id+'-'+n,army:kind,mass:apc?5:3,width,half});
   if(apc){const t=traffic[0].mesh.getObjectByName('Boulevard turret'),head=new T.Mesh(t.geometry,mesh.material);head.position.copy(t.position);head.name='Patrol turret';mesh.add(head);a.head=head}
-  a.models=apc?carrier:truck;return a
+  a.models=apc?carrier:truck;
+  // people who are not soldiers may sit in this one: it can be shot to a standstill, but it does not burn under them
+  if(q.call){let health=0;a.prisoners=0;Object.defineProperty(a,'health',{get:()=>health,set:v=>{health=a.prisoners?Math.max(1,v):v}})}
+  return a
  }):[add(traffic[2+k%3].mesh.clone(),{id:'town-'+q.id,width:.92,half:2.23})]}))
 }
 
@@ -44,15 +51,37 @@ export function patrolCrew(g,a,geo,passenger){
  }
 }
 
+// A stop at the kerb. a.berth={s,shift}: where on its round, and how far to the left of the lane (negative: towards the kerb).
+// It comes to rest there (a.held), and drives on once `go` is set and the lane behind it is free. Returns the shift for this moment.
+export const RUN=20;                        // metres in which it leaves or finds its lane
+const ease=t=>{t=Math.min(1,Math.max(0,t));return t*t*(3-2*t)};
+export function berth(a,traffic){
+ const b=a.berth,n=a.road.length,d=(b.s-a.s+n*1.5)%n-n*.5;
+ b.limit=Infinity;
+ if(!b.out){
+  if(d<.12)a.held=true;
+  if(!a.held||!b.go){b.limit=a.held?0:Math.max(.35,Math.sqrt(3.2*Math.max(0,d-.1)));return b.shift*ease(1-(d-2)/RUN)}
+  for(const c of traffic)if(c!==a&&!c.away&&!c.wreck&&!c.held&&c.speed>.5){
+   const x=c.mesh.position.x-a.mesh.position.x,z=c.mesh.position.z-a.mesh.position.z,back=-(x*a.dir.x+z*a.dir.z);
+   if(back>-9&&back<24&&Math.abs(x*a.dir.z-z*a.dir.x)<5&&c.dir.dot(a.dir)>.5){b.limit=0;return b.shift}
+  }
+  b.out=true;a.held=false
+ }
+ if(-d>=RUN){a.berth=null;return 0}
+ return b.shift*(1-ease(-d/RUN))
+}
+
 export function groupTraffic(g,traffic,groups){
  const loops=g.world.uptown.army.loops,P=g.player,eye=new T.Vector3(),q=new T.Vector3();
  let poll=0,fresh=true;
  const free=d=>!!g.city?.territories?.liberated(d);
+ // the level may change with a load: ask every time
+ const level=()=>g.difficulty?.presence??1,due=o=>!o.min||level()>=o.min;
  // nobody sees the place: behind a house. Which way he looks does not matter, he can turn round
  const hidden=p=>!g.physics.lineOfSight(eye.copy(P.eye()),q.copy(p).setY(p.y+1.8))&&!g.physics.lineOfSight(eye,q.setY(p.y+3));
  const gone=(p,r)=>{const d=p.distanceToSquared(P.pos);return d>r*r||d>75*75&&hidden(p)};
- function retire(a){a.away=true;a.speed=0;a.stop=0;a.detonate=null;a.fire=0;a.mesh.visible=false;a.mesh.position.set(1e6+a.i*50,-1e4,1e6);a.lamps?.reset()}
- function leave(o){for(const a of o.members)retire(a);o.state='away';o.wait=2+Math.random()*(o.army?7:4)}
+ function retire(a){a.away=true;a.speed=0;a.stop=0;a.detonate=null;a.fire=0;a.berth=null;a.held=false;a.veer=0;a.prisoners=0;a.mesh.visible=false;a.mesh.position.set(1e6+a.i*50,-1e4,1e6);a.lamps?.reset()}
+ function leave(o){for(const a of o.members)retire(a);o.state='away';o.busy=false;o.wait=(2+Math.random()*(o.army?7:4))/(o.army?level():1)}
  // Best place to put a group in: a straight piece, room for all of it, out of sight, and coming his way
  function place(o){
   let best=null,most=-1e9;const sight=(o.army?SEEN:CAR)+8,start=fresh?60:0;
@@ -76,14 +105,35 @@ export function groupTraffic(g,traffic,groups){
    }
   }
   if(!best)return false;
+  return enter(o,best)
+ }
+ function enter(o,best){
   o.members.forEach((a,k)=>{
    a.road=best.road;a.s=((best.i-k*best.back+best.n*4)%best.n)*best.road.step;
-   a.away=a.wreck=false;a.health=a.max;a.fire=a.smoke=a.stop=a.shift=0;a.detonate=null;a.blind=0;a.held=false;a.still=0;a.speed=8;
+   a.away=a.wreck=false;a.health=a.max;a.fire=a.smoke=a.stop=a.shift=0;a.detonate=null;a.blind=0;a.held=false;a.berth=null;a.veer=0;a.still=0;a.speed=8;
    a.mesh.material.color.setScalar(1);if(a.glass)a.glass.visible=true;a.crew?.restore();
   });
   o.district=best.road.district;o.state='out';return true
  }
- return {
+ // The truck that was sent for: it joins its round before the stop, where nobody sees it, and goes on as an ordinary patrol after.
+ const called=groups.find(o=>o.call),car=called?.members[0];
+ const raid=car&&{truck:car,loops,
+  get out(){return called.state==='out'},
+  send(road,s,shift){
+   if(called.state==='out'||free(road.district))return false;
+   const n=road.pts.length,at=Math.round(s/road.step);
+   for(let back=70;back<460&&back<road.length*.8;back+=9){
+    const i=((at-Math.round(back/road.step))%n+n)%n,p=road.pts[i];
+    if(p.v<8||!gone(p,SEEN+8)||traffic.some(b=>!b.away&&!b.captured&&b.mesh.position.distanceToSquared(p)<20*20)||g.vehicles.cars.some(k=>k.body.pos.distanceToSquared(p)<14*14))continue;
+    enter(called,{road,i,back:0,n});car.berth={s,shift,go:false,out:false,limit:Infinity};called.busy=true;return true
+   }
+   return false
+  },
+  drive(){if(car.berth)car.berth.go=true;called.busy=false},       // from now on it is one patrol more
+  hold(){called.busy=true},
+  dismiss(){if(called.state==='out')leave(called)}
+ };
+ return {raid,
   reset(){fresh=true;poll=0;for(const o of groups){leave(o);o.wait=0}},
   // a hit on one stops the others of its group
   partners:a=>groups.find(o=>o.members.includes(a))?.members||[a],
@@ -91,9 +141,10 @@ export function groupTraffic(g,traffic,groups){
    if((poll-=dt)>0)return;poll=.5;
    if(!g.city?.territories||g.mission?.id!=='stairs'||!g.story?.roaming||g.metro?.active){fresh=false;return}
    for(const o of groups){
-    if(o.state==='away'){if((o.wait-=.5)<=0&&!place(o))o.wait=1.5;continue}
+    if(o.call&&(o.state==='away'||o.busy))continue;
+    if(o.state==='away'){if(!due(o))continue;if((o.wait-=.5)<=0&&!place(o))o.wait=1.5;continue}
     // the district has changed hands: off the street as soon as nobody looks
-    const wrong=free(o.district)===!!o.army;
+    const wrong=free(o.district)===!!o.army||!due(o);
     for(const a of o.members)a.still=a.speed<.3&&!a.wreck?a.still+.5:0;
     const stuck=o.members.some(a=>a.still>25);
     if(o.members.every(a=>gone(a.mesh.position,wrong||stuck?(a.army?SEEN:CAR):FAR))&&

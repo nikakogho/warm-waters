@@ -6,7 +6,7 @@ import {cabGlass} from '../vehicles/cab.js';
 // separate from the current mission's garrison, alarm tally and clear condition.
 import {appendSidecars,bathsCircuit} from './sidecars.js';
 import {supplyRoad,projectDistance} from './supply-road.js';
-import {appendGroups,groupTraffic,bypass,sightOf} from './army-traffic.js';
+import {appendGroups,berth,groupTraffic,bypass,sightOf} from './army-traffic.js';
 import {troopCarrier} from './troop-carrier.js';
 import {installConvoy} from './convoy.js';
 import * as T from 'three';
@@ -263,7 +263,7 @@ export function installLife(g,survey=null){
    const t=a.s/roadway.step,i=Math.floor(t),n=roadway.pts.length;
    const p=roadway.pts[i%n],q=roadway.pts[(i+1)%n],r=roadway.pts[(i+2)%n];
    const m=a.mesh;m.position.lerpVectors(p,q,t-i);
-   a.dir.subVectors(q,p).lerp(hit.subVectors(r,q),t-i).normalize();m.rotation.y=Math.atan2(a.dir.x,a.dir.z);
+   a.dir.subVectors(q,p).lerp(hit.subVectors(r,q),t-i).normalize();m.rotation.y=Math.atan2(a.dir.x,a.dir.z)+(a.veer||0);
    if(survey){m.rotation.order='YXZ';m.rotation.x=-Math.asin(clamp(a.dir.y,-1,1))}
    m.position.x+=a.dir.z*a.shift;m.position.z-=a.dir.x*a.shift;
    const d2=P.pos.distanceToSquared(m.position);
@@ -394,6 +394,8 @@ export function installLife(g,survey=null){
     if(walker)avoid(walker.root.position,.48,.4,false)
    }
    if(a.road)for(const pos of footTraffic)avoid(pos,.48,.4,false);
+   const kerb=a.berth?berth(a,traffic):null;
+   if(kerb!==null){shift=kerb;limit=Math.min(limit,a.berth?.limit??limit)}
    if((a.stop-=dt)>0)limit=0;else a.stop=0;
    if(a.crew?.roadblock?.(dt,blocker)){
     // Hold the cab still until the investigating passenger returns.
@@ -405,6 +407,8 @@ export function installLife(g,survey=null){
    // shoved backwards in a crash: it skids to a halt first
    a.speed=a.speed<0?Math.min(0,a.speed+9*dt):clamp(limit,a.speed-17*dt,a.speed+3.4*dt);
    a.shift+=clamp(shift-a.shift,-2.9*dt,2.9*dt);
+   // its nose follows the way to the kerb and back
+   if(a.berth||a.veer)a.veer=a.speed>.4?a.veer+(Math.atan((a.shift-oldShift)/(a.speed*dt))-a.veer)*Math.min(1,dt*6):Math.abs(a.veer)<.004?0:a.veer;
    {const n=(a.road||road).length;a.s=(a.s+a.speed*dt+n)%n}
    position(a,dt);
    if(obstruction(a)>oldDepth+.0001){
@@ -535,7 +539,7 @@ export function installLife(g,survey=null){
   burst=(burst+1)%4;fire=burst?.14:1.55
  }
  place();
- return {capture,get answeringFire(){return answeringFire},get turretReady(){return !turretOff&&!traffic[0].gunnerOut&&!traffic[0].wreck},
+ return {capture,raid:patrols?.raid,get answeringFire(){return answeringFire},get turretReady(){return !turretOff&&!traffic[0].gunnerOut&&!traffic[0].wreck},
   update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({taxiRoute:supply&&taxi.road===supply?1:undefined,bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
