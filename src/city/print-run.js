@@ -41,10 +41,11 @@ export function printRun(g,save){
   return bonus()?{cash:125,xp:220}:{cash:65,xp:140}
  }
  function delivered(){
-  if(!bonus())return;
-  const label=g.city.caches?.markSupply?.();
-  g.ui.subtitle('Printer',(passed&&quiet?'The yard stayed quiet.':'You made the early edition.')+
-   (label?' We marked a cache on your map. '+label+'.':' Both streets have their copies.'),5)
+  const label=bonus()&&g.city.caches?.markSupply?.();
+  const favour=!g.city.printer?.spent&&!g.city.territories?.liberated('rustaveli');
+  const news=!bonus()?'Both streets have their copies.':passed&&quiet?'The yard stayed quiet.':'You made the early edition.';
+  g.ui.subtitle('Mariam',news+(label?' Cache marked · '+label+'.':'')+
+   (favour?' I owe you one. Meet me by the blue rug on Besiki. Holster first.':''),7)
  }
  return {update,pay,delivered,get needsPassage(){return quiet&&!passed},get quiet(){return quiet},shot(){quiet=false},
   brief:(limit>70?'Free press · 25 extra seconds. ':'Two drops. ')+'Drive it in '+limit+' seconds, or take the blue-rug yard on foot without firing. M then R shows both routes.',
