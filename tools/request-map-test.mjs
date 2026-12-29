@@ -59,3 +59,19 @@ test('The nearest captive can be pinned without duplicating a pre-liberation tip
  screen.draw();key('KeyC');assert.equal(g.city.pin.detained,'c1');
  key('KeyS');assert.equal(g.city.pin.detained,undefined)
 });
+
+test('a completed press changes colour and taking an active request leaves no stale press route in the index',t=>{
+ const {g,screen,key}=fixture(t);
+ const press=g.city.press={locations:[{x:12,z:6,id:'press',label:'Free Press'}]};
+ g.city.boxing={locations:[{x:17,z:25,label:'Club Chala'}]};
+ screen.draw();
+ const row=kind=>g.streetIndex().find(q=>q.kind===kind);
+ assert.equal(row('Free press').color,'#ffad80');
+ assert.equal(row('Sparring').label,'Club Chala');
+ key('KeyR');key('Enter');
+ press.liberated=true;screen.draw();
+ assert.equal(row('Free press').color,'#7ee5bf');
+ press.locations=[];screen.draw();
+ assert.equal(row('Free press'),undefined);
+ assert.equal(g.city.pin.request,'laundry')
+});

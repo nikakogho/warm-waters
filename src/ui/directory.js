@@ -19,6 +19,7 @@ export function destinations(g,field=true){
  };
  add('Story','★','#ffcb68',city.chapters?.locations);
  add('Infiltration','★','#a0e6dc',city.guestbook?.locations);
+ add('Free press','P',city.press?.liberated?'#7ee5bf':'#ffad80',city.press?.locations);
  add('Foot escape','↗','#ffd271',escapeRoutes(g));
  add('Scouted','◇','#a0e6dc',city.hotelRecon?.locations);
  if(g.story.roaming&&g.mission.id==='baths'&&city.meetup)
@@ -37,6 +38,7 @@ export function destinations(g,field=true){
  }
  add('Service','₾','#9adab1',city.shops?.locations);
  add('Service','₾','#9adab1',city.guestbook?.lodging);
+ add('Sparring','G','#efa364',city.boxing?.locations);
  add('Notice board','!','#6bd7e6',city.activities?.locations);
  if(city.residents?.table)add('Vera Park','N','#f6ce87',[city.residents.table]);
  add('Street power','ϟ','#ffcb68',city.grid?.locations);
