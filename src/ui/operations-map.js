@@ -12,7 +12,7 @@ export function operations(city,active=true){
   const {x,z,id,label,district,captured,sabotaged}=s;
   if(!Number.isFinite(x)||!Number.isFinite(z))continue;
   const summary=!active?'Complete The Stairs to begin operations.':
-   id==='prison'&&captured?'Freed prisoners shared intelligence across the city.':
+   id==='prison'&&captured?'Couriers shared intelligence from the prison records across the city.':
    ((id!=='prison'&&!sabotaged&&!captured)?'Sabotage · ':'')+effects[id];
   const status=captured?'Captured':sabotaged?'Disabled':'Occupied';
   out.push({x,z,label,district,site:id,kind:'Outpost',status,

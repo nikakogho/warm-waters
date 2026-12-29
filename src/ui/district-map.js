@@ -35,8 +35,8 @@ export function districtPanel(g,board){
  const guide=h('aside',{class:'street-index map-note control-guide'},
   h('strong',{},'District report'),
   ticket,couriers,
-  h('p',{},'In occupied areas, break line of sight and stay hidden to stop reinforcements.'),
-  h('p',{},'Liberation stops fresh local patrols. Troops in transit can still spot you.'),
+  h('p',{},g.world?.uptown?.survey?'Capture a local outpost or finish its district mission. Complete any required relay too. Capture leaves the story mission open.':'In occupied areas, break line of sight and stay hidden to stop reinforcements.'),
+  h('p',{},'Liberation stops new local patrols. Remaining garrisons and passing troops are still hostile.'),
   h('small',{},'← →   Inspect districts\n↑ ↓   Street index\nJ   Geography'));
  guide.hidden=true;board.append(guide);
  const key=h('small',{class:'sector-toggle'});

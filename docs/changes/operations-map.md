@@ -1,0 +1,9 @@
+# Operations map in Full-scale streets
+
+Main 3776938 and d7df883. Press M, then O to switch from the street index to Operations. Up and down select an outpost or report, Enter pins it, K cycles zoom, Backspace clears and O restores the street list. The index also includes these destinations just before the convoy. An active report changes the shortcut hint to LIVE. If a radio jam and its target appear together, they share a point with separate callouts. Use left and right to inspect district resources after The Stairs.
+
+In a district with an outpost, its capture can substitute for the story objective toward liberation. A required relay still applies. Capture does not skip story content. Liberation stops new local patrols but leaves any independent garrison in place.
+
+Sites derive from g.city.forts.sites. Red flags indicate occupation, amber crosses sabotage and green ticks capture. The crew panel reads g.city.resistance.report(selectedDistrict). Timed incidents come from g.city.resistance.locations. Incident pins include the temporary id so resistance.update can clear the pin and route on expiry. Report labels and temporary timing are only materialized with the paper map open or an explicit streetIndex query. Pinning reuses the campaign road router. Routes end on roads near installations. Continue on foot to reach objectives.
+
+Run node --no-warnings --test tools/district-map-test.mjs tools/operations-map-test.mjs. Then run node tools/gpu.mjs tools/test-operations-map.mjs for a visual check. This stages campaign receipts, an incident and three fort statuses in the isolated test profile. It tests the map presentation separately from the simulation. All seven map tests passed. The integrated survey probe verified the incident route, a second permanent pin, zoom and the resource readout. See shots/milestones/operations-live.jpg, operations-zoom.jpg and operations-crews.jpg.
