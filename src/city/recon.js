@@ -40,6 +40,8 @@ export function hotelRecon(g){
   // Put the route endpoint on walkable ground in front of the prop.
   mark(0,'phone','Blue phone',site.at(-14,8.35),()=>!s.musterUsed&&s.remaining!==0,()=>g.city.forts.codes>0?
    'When quiet, spend a code to draw up to two guards to the far barrier.':
+   g.city.guestbook?.coat==='worn'?
+   'Walk up holstered. Hold E for 2 s to spend the coat and draw one rifleman away for 12 s.':
    'Take another yard for a code. Call from here to draw sentries away.');
   mark(1,'alarm','Alarm',site.at(-12,1.9),()=>!s.muted,
    ()=>'Cut the wire quietly or shoot the red box to prevent repairs.');

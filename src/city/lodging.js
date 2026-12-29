@@ -20,6 +20,11 @@ export function lodging(g,h,active,finished,ghost){
    !p.sprinting&&!p.crouched&&!p.binoculars&&!p.handsBusy&&!p.carrying&&
    !city.occupation?.wanted&&g.ai.alert==='calm'
  }
+ function spendCoat(){
+  if(!blends())return false;
+  dress('spent');city.requestSave?.();
+  return true
+ }
  const tariff=(clean,bargain)=>Math.round((clean?20:32)*(bargain ? .85 : 1));
  const price=()=>tariff(ghost(),city.progression.has?.('bargain'));
  const standing=()=>active()&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&!p.binoculars&&p.alive&&h.inside(p.pos.x,p.pos.z)&&Math.abs(p.pos.y-h.y)<1;
@@ -70,7 +75,7 @@ export function lodging(g,h,active,finished,ghost){
    ()=>paid&&coat==='stored',()=>{
     if(!paid||coat!=='stored'||!allowed())return;
     dress('worn');city.requestSave?.();
-    g.ui.subtitle('Lela','Walk with your gun put away. The coat might fool a distant sentry, but stay away from officers.',6)
+    g.ui.subtitle('Lela','Walk with your gun away. Keep clear of officers. No code? Bluff one sentry on a blue phone, then ditch the coat.',8)
    });
   for(const [x,hour,when] of [[-4.9,6,'dawn'],[-3.1,21,'nightfall']])
    add('lile-rest-'+hour,h.at(x,-5.53),'Rest until '+when+' · Return key',()=>paid,()=>sleep(hour))
@@ -80,7 +85,7 @@ export function lodging(g,h,active,finished,ghost){
   open=v;h.room?.(v)
  }
  return {
-  register,blends,burn,get coat(){return coat},get open(){return open},
+  register,blends,burn,spendCoat,get coat(){return coat},get open(){return open},
   snapshot:()=>paid,
   restore(s,state){dress(finished()&&['worn','spent'].includes(state)?state:'stored');paid=finished()&&s===true;setOpen(finished())},
   update(){

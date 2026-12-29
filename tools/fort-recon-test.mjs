@@ -39,6 +39,18 @@ test('one shared LOS probe, sustained gaze and no reconnaissance through cover',
  assert.ok(r.locations[0].status)
 });
 
+test('the binocular phone hint tracks the worn coat and prioritises duty codes',()=>{
+ const {g,r,aim,forts:[f]}=trial();
+ g.city.guestbook.coat='worn';
+ let line;
+ g.ui.subtitle=(_,text)=>line=text;
+ aim(f.phone);
+ assert.match(line,/holstered.*2 s.*coat.*one rifleman.*12 s/);
+ g.city.forts.codes=1;assert.match(r.locations[0].summary,/spend a code/);
+ g.city.forts.codes=0;g.city.guestbook.coat='spent';
+ assert.match(r.locations[0].summary,/another yard/)
+});
+
 test('repaired alarms reappear, used phones and objectives clear only their own pins',()=>{
  const {g,r,aim,forts:[f],sites:[s]}=trial();
  aim(f.phone);aim(f.alarm);aim(f.console);

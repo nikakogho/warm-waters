@@ -115,3 +115,31 @@ test('One abandoned coat, requires key and quiet walk, blown cover survives slee
  const s=stay(r.j.snapshot());s.use('key-20',-3.4,2);assert.ok(!s.use('coat',-6.7,-5));
  t.g.bus.emit('shot',{by:'player'});assert.ok(!t.j.blends())
 });
+
+test('The phone bluff consumes an eligible coat once without sounding the cover warning',()=>{
+ const {g,p,j,use}=stay();
+ const hands=[],weapon=[],toasts=[];
+ let saves=0,line='';
+ p._={hands:{arms:{setCoat:v=>hands.push(v)}}};
+ g.weapons={holstered:true,vm:{setCoat:v=>weapon.push(v)}};
+ g.ui.subtitle=(who,text)=>{if(who==='Lela')line=text};
+ assert.equal(j.spendCoat(),false);
+ use('key-20',-3.4,2);use('coat',-6.7,-5);
+ assert.match(line,/officers.*blue phone/);
+ g.city.requestSave=()=>saves++;
+ g.ui.toast=text=>toasts.push(text);
+ p.binoculars=true;
+ assert.equal(j.spendCoat(),false);
+ p.binoculars=false;g.weapons.holstered=false;
+ assert.equal(j.spendCoat(),false);
+ g.weapons.holstered=true;g.city.occupation.wanted=true;
+ assert.equal(j.spendCoat(),false);
+ g.city.occupation.wanted=false;
+ assert.equal(j.coat,'worn');assert.equal(saves,0);
+ assert.equal(j.spendCoat(),true);
+ assert.equal(j.coat,'spent');assert.equal(j.spendCoat(),false);
+ assert.deepEqual(hands,[true,false]);assert.deepEqual(weapon,hands);
+ assert.equal(saves,1);assert.deepEqual(toasts,[]);
+ const restored=stay(j.snapshot());
+ assert.equal(restored.j.coat,'spent');assert.ok(!restored.use('coat',-6.7,-5))
+});

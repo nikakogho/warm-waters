@@ -9,7 +9,7 @@ export function installGuestbook(g){
  const {bus,ai,player:p,world}=g,h=world.uptown?.hotel;
  if(!h){
   let archive;
-  return {locations:[],restricted:()=>false,target:()=>null,snapshot:()=>archive,restore(s){archive=s}}
+  return {locations:[],restricted:()=>false,target:()=>null,spendCoat:()=>false,snapshot:()=>archive,restore(s){archive=s}}
  }
  const states=new Map(),targets=[h.at(0,8),h.at(2,3),h.at(0,8),h.at(8,5),h.at(0,-2)];
  const crew=h.guards.map((pos,i)=>{
@@ -139,7 +139,7 @@ export function installGuestbook(g){
   cleanReport=done?(typeof s?.cleanReport==='boolean'?s.cleanReport:!seen&&!kills()):undefined
  }
  return {
-  blends:room.blends,
+  blends:room.blends,spendCoat:room.spendCoat,get coat(){return room.coat},
   get lodging(){return room.locations},
   get locations(){
    if(done||!active())return [];
