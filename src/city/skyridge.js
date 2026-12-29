@@ -34,9 +34,32 @@ function distances(lines,X,Z){
  return d;
 }
 
+// The playable tower and fair sit on cut terraces in a separately drawn
+// foreground pass. Fit the relief below them, including every triangle
+// touching the edge (grid diagonal <26 m), so a camera on either yard
+// cannot see the underside of the uncut mountain. Keep the railway cut.
+function seatPlateau(site,pos){
+ const origin=site.at(0,0);
+ const gap=(x,z)=>{
+  const a=x-origin.x,b=z-origin.z;
+  if(a< -481||a>205||b< -165||b>221)return Infinity;
+  return Math.min(Math.hypot(Math.max(-356-a,a+60,0),Math.max(-20-b,b-60,0)),
+                  Math.hypot(Math.max(-60-a,a-80,0),Math.max(-40-b,b-96,0)));
+ };
+ for(let i=0;i<pos.length;i+=3){
+  const x=pos[i],z=pos[i+2],d=gap(x,z);
+  if(d>=122)continue;
+  const y=site.at(Math.max(-356,Math.min(80,x-origin.x)),0).y;
+  const t=Math.max(0,Math.min(1,(-1615-x)/425)),rail=Math.hypot(x+1615+425*t,z+798-53*t);
+  const bed=mix(Math.min(y-3,101+229*t),y-3,fade(rail,20,45));
+  pos[i+1]=mix(bed,pos[i+1],fade(d,26,122));
+ }
+ return gap;
+}
+
 // A single static batch breaks up the ridgeline. Park and woodland
 // locations use the baked cover mask. Mountain scrub is illustrative.
-function canopy(data,pos,distances2,height){
+function canopy(data,pos,distances2,height,plateauGap){
  const p=[],c=[],ix=[];
  let seed=48372;
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
@@ -65,6 +88,7 @@ function canopy(data,pos,distances2,height){
  const n=distances2.length;
  for(let pass=0;pass<7;pass++)for(let k=pass;k<n&&ix.length+135<=9000;k+=7){
   const x=pos[k*3],z=pos[k*3+2];
+  if(plateauGap&&plateauGap(x,z)<48)continue;
   if(x< -2250||x> -1515||z< -955||z> -535||!near(x,z))continue;
   if(distances2[k]<75*75||byRail(x,z)<30||Math.hypot(x+2040,z+745)<70)continue;
   if(![0,1,2,8,9].includes(data.getUint8(k*4+2))||rand()>.28)continue;
@@ -78,7 +102,7 @@ function canopy(data,pos,distances2,height){
  for(let pass=0;pass<7;pass++)for(let k=pass;k<n&&ix.length+18<=36000;k+=7){
   if(distances2[k]<75*75)continue;
   const kind=data.getUint8(k*4+2),x=pos[k*3],y=pos[k*3+1],z=pos[k*3+2];
-  if(near(x,z))continue;
+  if(near(x,z)||plateauGap&&plateauGap(x,z)<125)continue;
   const park=kind===1||kind===2;
   if(!park&&(![0,8,9].includes(kind)||y<100))continue;
   if(edge(x,z)<.3||rand()>(park ? .58 : kind===8 ? .56 : .23))continue;
@@ -144,6 +168,7 @@ export async function buildSkyridge(u){
    const x=pos[3*k],z=pos[3*k+2],f=edge(x,z);
    if(f<1)pos[3*k+1]=mix(coarse(x,z),Y(k),f);
   }
+  const plateauGap=u.cityMast&&u.mast?seatPlateau(u.mast,pos):null;
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
   g.setAttribute('color',new THREE.BufferAttribute(col,3));
@@ -152,7 +177,7 @@ export async function buildSkyridge(u){
   const map=globalThis.document?.createElementNS?new THREE.TextureLoader().load(new URL('./ridge-colours.png',import.meta.url).href):null;
   if(map){map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=2}
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map}));
-  m.name='survey-relief';m.add(canopy(data,pos,distances2,height));return m;
+  m.name='survey-relief';m.add(canopy(data,pos,distances2,height,plateauGap));return m;
  }
  u.skyGround=(x,z)=>height(x,z)??u.ground(x,z)??roadHeight(x,z);
  u.ridge={inside,height,mesh,water:(x,z,y)=>mix(y,level(z),edge(x,z))};
