@@ -2,7 +2,7 @@ import {fleetGeometry} from './fleet.js';
 // The one vehicle: an invented, unmarked, open-top light off-roader. Built in code; heights here are above the ground, shifted to the centre of mass at the end.
 import * as THREE from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {CAR} from './tune.js';
+import {CAR,TYRE} from './tune.js';
 import {variants} from './transport.js';
 import {coachwork,glazing} from './coachwork.js';
 export const PAINT={sand:0xa8946a,green:0x4b5540,courier:0x9a402c};
@@ -79,4 +79,4 @@ export function buildCar(ctx,paint='sand'){
  if(glass)root.add(glass);
  const armor=paint==='green'?mk(S.armor??=fleetGeometry('scout','street').rotateY(Math.PI).translate(0,Y,0)):null;
  return{root,body:b,wheels,rim:sw,column:col,burn(on){if(glass)glass.visible=!on;if(armor)armor.material=on?S.burnt:S.m;for(const m of[b,sw,...wheels.map(w=>w.m)])m.material=on?S.burnt:S.m;sw.visible=!on},
-  sync(B,k){B.pose(k,root.position,root.quaternion);if(armor)armor.visible=!ctx.camera||ctx.camera.position.distanceToSquared(root.position)<110*110;B.wheels.forEach((w,i)=>{const g=wheels[i];g.g.position.set(w.x,w.y,w.z);g.g.rotation.y=w.front?B.steer:0;g.m.rotation.x=(i%2===0?-1:-1)*w.spin});sw.rotation.z=B.steer*3.4;root.updateMatrixWorld(true)}}}
+  sync(B,k){B.pose(k,root.position,root.quaternion);if(armor)armor.visible=!ctx.camera||ctx.camera.position.distanceToSquared(root.position)<110*110;B.wheels.forEach((w,i)=>{const g=wheels[i];g.g.position.set(w.x,w.y,w.z);g.g.scale.set(1+.14*(1-w.air),1-TYRE.drop/CAR.wheel.r*(1-w.air),1);g.g.rotation.y=w.front?B.steer:0;g.m.rotation.x=(i%2===0?-1:-1)*w.spin});sw.rotation.z=B.steer*3.4;root.updateMatrixWorld(true)}}}

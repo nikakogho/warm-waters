@@ -19,5 +19,8 @@ export const CAR={mass:1150,inertia:[1500,1900,720],gravity:14,ride:.62,
 export const HULL={health:320,smoke:.55,fire:.26,burn:15,            // health points; fractions; points lost per second when burning (bullets then count `burnt` as much, so there is time to get out)
  bullet:{pistol:10,ak:9,carbine:42,crossbow:20,smg:10,shotgun:5,enemy:9},burnt:.3,cover:.32,crash:[7,6.5],         // crash: free speed, points per m/s above it
  blast:{r:6.5,dmg:150},scale:250,rocket:1.7,push:7.5};                 // own explosion; points at the heart of somebody else's explosion; shove m/s
+// tyres: share of the air lost per second by weapon; drop of the hub on the rim; grip, rolling drag and drive left on a flat;
+// speed a crew still dares per flat; share of soldiers' hits that puncture; share of a tyre hit that reaches the hull
+export const TYRE={leak:.8,rate:{pistol:.5,smg:.5,ak:.8,carbine:1.4,crossbow:.6,shotgun:1.2},drop:.09,grip:.56,drag:.085,drive:.5,crew:.8,enemy:.34,hull:.3,blast:.72};
 export const RAM={min:3,kill:6.5,per:22,player:7,lift:2.6};  // running people over: speeds m/s, damage per m/s
 export const CREW={cruise:11,chase:23,lat:7.5,look:[7,.55],spot:85,forget:14,gap:9,side:4.2,near:32,stop:17,bail:26,stuck:1.5};

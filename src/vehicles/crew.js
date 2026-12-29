@@ -2,7 +2,7 @@
 // Mounted men stay in ai.enemies (so shots, tags, markers and counters work) but do not think: e.ride holds {car,seat}. On foot they are ordinary soldiers again.
 import * as THREE from 'three';
 import {look} from '../ai/perception.js';
-import {CAR,CREW} from './tune.js';
+import {CAR,CREW,TYRE} from './tune.js';import {flats} from './tyres.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>{while(a>Math.PI)a-=6.28318531;while(a<-Math.PI)a+=6.28318531;return a};
 export function createCrew(ctx,S){const{physics}=ctx,V=()=>new THREE.Vector3(),a=V(),b=V(),c=V(),tgt=V(),A=()=>ctx.ai.debug,teams=[];
  const au=ctx.ai.update;ctx.ai.update=dt=>{before(dt);au.call(ctx.ai,dt);if(dt>0)seatAll()};
@@ -36,7 +36,7 @@ export function createCrew(ctx,S){const{physics}=ctx,V=()=>new THREE.Vector3(),a
   if(!T.re&&Math.hypot(R[T.i].x-B.pos.x,R[T.i].z-B.pos.z)>4.5&&!clear(tgt))for(let k=0;k<30;k+=2){const q=R[(T.i-T.dir*k+n*8)%n];if(Math.hypot(q.x-B.pos.x,q.z-B.pos.z)>6&&clear(q)){T.re=q;T.reT=7;break}}if(T.re)return steer(T,T.re,7,dt);steer(T,tgt,speedFor(T.i,T.dir,v),dt,true)}
  const feel=[[0,0],[-.32,.55],[.32,.55]];
  function steer(T,to,v,dt,lane=false){const B=T.car.body,I=B.in;if(T.back>0){T.back-=dt;I.throttle=-1;I.steer=T.backS;I.hand=false;return}
-  const y=B.yaw,ang=wrap(Math.atan2(-(to.x-B.pos.x),-(to.z-B.pos.z))-y);let st=cl(ang*2.3-B.w.y*.18,-1,1);
+  const holes=flats(T.car);if(holes)v*=TYRE.crew**holes;const y=B.yaw,ang=wrap(Math.atan2(-(to.x-B.pos.x),-(to.z-B.pos.z))-y);let st=cl(ang*2.3-B.w.y*.18,-1,1);
   // three feelers at bumper height: away from what is near, slower the nearer it is
   const reach=lane?6+B.speed*.35:7+B.speed*.75;let av=0,front=reach;for(const[f,w]of feel){b.copy(B.B).negate().applyAxisAngle(B.U,-f);a.copy(B.pos).addScaledVector(B.U,.25).addScaledVector(b,1.6);const h=physics.raycast(a,b,reach*(w?.75:1));if(!h||h.normal.y>.6)continue;const q=1-h.distance/reach;if(!w){front=h.distance;if(!lane)av+=(h.normal.dot(B.R)>0?-1:1)*q*.9}else av+=Math.sign(f)*q*w*(lane?.6:1.6)}
   st=cl(st+av,-1,1);if(front<reach&&(!lane||front<4))v=Math.min(v,Math.max(4.5,Math.sqrt(2*7*Math.max(0,front-2))));if(Math.abs(ang)>1.2)v=Math.min(v,7);
