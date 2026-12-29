@@ -21,8 +21,12 @@ function chassis(label,{tall=false,roof=1.72,accel,power,vmax,brake,springs,armo
   box:[[-x,-.27,-z,x,.4,z],[-x+.08,.4,tall?-2.27:-.8,x-.08,roof-CAR.ride,tall?2.44:1.34]]}
 }
 import {kit as bike} from './bike.js';
+import {HATCH} from './hatch.js';
+// a shorter boot, seats and openings where hatch.js has them
+function hatchback(k){const z=HATCH.half;return Object.assign(k,{hatch:true,axle:HATCH.axle,extents:[k.extents[0]+.03,z],cabin:[-.93,-.6,-z,.93,k.roof,z],box:[[-.93,-.27,-z,.93,.4,z],[-.80,.4,-.72,.80,k.roof-CAR.ride-.08,1.55]]})}
 export const variants={
  sedan:chassis('Saloon',{accel:7.6,power:87,vmax:31,springs:[.8,.72],brake:12,armor:.82}),
+ compact:hatchback(chassis('Hatchback',{roof:HATCH.roof,accel:7.3,power:74,vmax:29,springs:[.78,.66],brake:12.2,armor:.78})),
  taxi:chassis('Taxi',{accel:7.1,power:75,vmax:28,springs:[.72,.6],brake:12,armor:.82}),
  bus:chassis('Marshrutka',{tall:true,roof:2.47,accel:5.3,power:52,vmax:21,springs:[.8,.62],brake:9.8,armor:1.12}),
  truck:chassis('Troop carrier',{tall:true,roof:2.6,accel:4.95,power:46,vmax:19,springs:[1.3,.85],brake:9,armor:1.65}),

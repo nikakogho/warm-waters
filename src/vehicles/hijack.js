@@ -7,9 +7,9 @@ import {districtAt} from '../city/occupation.js';
 import {boulevardCircuit} from '../city/survey-life.js';
 import {saveCars,restoreCars} from '../city/garage.js';
 
-const civilian=['sedan','taxi','bus'];
+const civilian=['sedan','compact','taxi','bus'];
 // traffic car -> what the player drives; colours as in src/city/life.js
-export const STREET={saloon:['sedan',0x596c75,'Saloon'],taxi:['taxi',0xded7bc,'Taxi'],compact:['sedan',0x8b4341,'Hatchback']};
+export const STREET={saloon:['sedan',0x596c75,'Saloon'],taxi:['taxi',0xded7bc,'Taxi'],compact:['compact',0x8b4341,'Hatchback']};
 const prefix='street-';
 
 export function price({occupied,liberated}){return occupied?THEFT.driver:liberated?THEFT.empty:0}

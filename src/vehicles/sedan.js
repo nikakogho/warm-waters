@@ -24,7 +24,7 @@ export const SHAPES={
 
 // open: the same car without its painted-on glass, lined inside. The panes and
 // the cabin's measures go into userData for src/vehicles/occupant.js.
-export function sedan(color,variant='saloon',{open:clearGlass=false}={}){
+export function sedan(color,variant='saloon',{open:clearGlass=false,wheels=true}={}){
  const S=SHAPES[variant];
  if(!S)throw Error('Unknown car: '+variant);
  const parts=[],panes=[],paint=new T.Color(color),rgb=c=>c instanceof T.Color?c:new T.Color(c);
@@ -215,7 +215,7 @@ export function sedan(color,variant='saloon',{open:clearGlass=false}={}){
  // ---- wheels: tyre with a rounded shoulder and a dished steel rim
  const {r}=WHEEL,turn=(line,n,c,s,z)=>keep(new T.LatheGeometry(line.map(([a,b])=>new T.Vector2(a,b)),n).rotateZ(-s*Math.PI/2).translate(s*WHEEL.x,r,z),c);
  const rim=S.caps==='steel'?0x3b3d3e:S.caps==='baby'?0xc9c3b2:0x9b9f9f;
- for(const s of both)for(const k of both){
+ if(wheels)for(const s of both)for(const k of both){
   const z=k*WHEEL.z;
   turn([[.2,-.078],[r-.022,-.08],[r,-.058],[r,.058],[r-.022,.08],[.232,.084],[.213,.07]],22,rubber,s,z);
   turn([[.216,.068],[.208,.079],[.192,.074],[.184,.046],[.11,.036],[.085,.052],[0,.056]],18,(x,y,q)=>{const d=Math.hypot(y-r,q-z);return d>.12&&d<.188?shade(rim,.6):rim},s,z);

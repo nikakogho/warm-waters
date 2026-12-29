@@ -39,7 +39,7 @@ function sketch(){
 const box=(B,x,y,z,w,h,d,c,rx=0)=>B.add(new T.BoxGeometry(w,h,d).rotateX(rx).translate(x,y,z),c);
 const ball=(B,p,s,c,n=14)=>B.add(new T.SphereGeometry(1,n,10).scale(...s).translate(...p),c);
 
-function interior(k){
+export function interior(k,{wheel=true}={}){
  const B=sketch(),card=0x4a453d,seat=0x3b3835,dark=0x1f2123,lining=0x8d887b,X=k.low-.03;
  const wall=(p,c)=>{const q=p.map(v=>new T.Vector3(...v));B.tri(p[0],p[1],p[2],0,c);B.tri(p[0],p[2],p[3],0,c);return q};
  for(const s of both){
@@ -61,9 +61,10 @@ function interior(k){
  }
  const back=k.two?-.86:-.80;box(B,0,.60,back+.2,1.3,.1,.4,seat);box(B,0,.80,back-.04,1.3,.40,.09,seat,-.2);
  // wheel and column
+ if(wheel){
  B.add(new T.TorusGeometry(.175,.013,7,22).rotateX(-.42).translate(SEAT[0],.905,SEAT[2]+.40),0x17181a);
  B.add(new T.BoxGeometry(.33,.026,.014).rotateX(-.42).translate(SEAT[0],.905,SEAT[2]+.40),0x17181a);
- B.add(new T.CylinderGeometry(.022,.026,.26,8).rotateX(Math.PI/2-.42).translate(SEAT[0],.86,SEAT[2]+.51),0x17181a);
+ B.add(new T.CylinderGeometry(.022,.026,.26,8).rotateX(Math.PI/2-.42).translate(SEAT[0],.86,SEAT[2]+.51),0x17181a)}
  // mirror
  box(B,0,k.rail-.05,k.top-.05,.2,.055,.02,dark);
  return B.done()
