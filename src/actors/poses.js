@@ -62,6 +62,14 @@ export function grabbed(P,a){ // taken from behind: pulled back, hands to the th
 const talkA=(P,t,a)=>{const s=a.seed*20,g=sin(t*2.1+s)*.5+.5,h=sin(t*1.7+s*2)*.5+.5;P[I.jaw]=max(0,.10*sin(t*11+sin(t*3)*2))*(.6+.4*sin(t*2.3));P[I.hdx]+=.05*sin(t*2.6);P[I.hdy]+=.07*sin(t*1.3);P[I.hdz]=.04*sin(t*1.9);P[I.sy]+=.05*sin(t*1.1)};
 export const HATOFF=.78;
 export const CLIPS={
+ // Kneeling field aid. Retain the rifle in the right hand and press,
+ // regrip and tighten with the left rather than aiming at the casualty.
+ dressWound:{dur:3,mask:BODY,in:.24,out:.32,fnFree:true,fn(P,t){
+  const reach=bump(t,.16,.58,2.45,2.8),pull=bump(t,1.05,1.26,1.42,1.69)+bump(t,1.97,2.17,2.28,2.48);
+  P[I.wl]=0;P[I.sx]-=.22*reach;P[I.sy]+=.14*reach;P[I.hdx]=-.25;
+  P[I.wx]+=.1;P[I.wry]-=.34;
+  lh(P,-.14-.06*pull,-.08+.13*reach,-.20-.36*reach+.095*pull,-1.32+.48*pull,.12,.21+.32*pull,.27)
+ }},
  talk:{dur:3.4,mask:BODY,in:.3,out:.4,fn(P,t,a){talkA(P,t,a);if(a.armed&&!a.sitting&&a.hold!=='pistol'){P[I.wl]*=1-bump(t,.4,.7,2.2,2.7);const g=bump(t,.4,.8,2.2,2.7);if(g>0)lh(P,-.24-.05*sin(t*4),-.10+.04*sin(t*5),-.30,-1.5+.6*sin(t*3.3),.1,.15,0);return}
   const g=bump(t,.1,.6,2.5,3.2),q=sin(t*3.1+a.seed*9),r=sin(t*2.3+1);const mR=(x,y,z,ro,cu)=>{P[I.rx]+=(x-P[I.rx])*g;P[I.ry]+=(y-P[I.ry])*g;P[I.rz]+=(z-P[I.rz])*g;P[I.rroll]+=(ro-P[I.rroll])*g;P[I.rcurl]=.2},mL=(x,y,z,ro)=>{const h=g*(.45+.55*R(sin(t*1.2+a.seed*5),-.2,.5));P[I.lx]+=(x-P[I.lx])*h;P[I.ly]+=(y-P[I.ly])*h;P[I.lz]+=(z-P[I.lz])*h;P[I.lroll]+=(ro-P[I.lroll])*h;P[I.lcurl]=.2};mR(.20+.05*q,-.10+.06*r,-.32,1.35+.5*q);mL(-.21-.04*r,-.12+.05*q,-.30,-1.35+.5*r);P[I.wr]=0;P[I.wl]=0}},
  point:{dur:1.9,mask:BODY,in:.18,out:.35,fn(P,t,a){const d=a.dirL,k=1;const x=-.20+d.x*.52,y=.17+d.y*.45,z=.02+d.z*.52;lh(P,x+.02*sin(t*9)*0,y+.012*sin(t*8),z,-.9,-.05,.06,0);P[I.wl]=0;P[I.sy]+=.18+max(-.3,min(.3,-d.x*.4));P[I.hdy]+=-Math.atan2(d.x,-d.z)*.7;P[I.jaw]=.09*max(0,sin(t*12))*(t<1.2?1:0)}},
