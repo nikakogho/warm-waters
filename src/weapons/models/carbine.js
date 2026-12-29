@@ -29,4 +29,4 @@ export function carbine(M){const G=new THREE.Group(),b=new Part(),B=.044;
  const bolt=new THREE.Group();bolt.add(o.build(M));bolt.position.y=B;bolt.name='bolt';G.add(bolt);
  const r=new Part();r.add(cyl(.0058,.044,{seg:14}),'brass',C.brass);r.add(lathe([[.0058,-.044],[.0040,-.049],[.0040,-.056]],14),'brass',C.brass);r.add(lathe([[.0040,-.055],[.0036,-.064],[.001,-.072],[0,-.0722]],12),'brass',C.copper);const round=new THREE.Group();round.add(r.build(M));round.name='round';round.visible=false;G.add(round);
  const ch=charm(M);ch.position.set(-.0195,.018,-.292);G.add(ch);
- return{root:G,parts:{bolt,round,charm:ch},muzzle:[0,B,-.595],eject:[.018,.058,-.03],sight:{rear:[0,S,.066],front:[0,S,-.2]},grip:{p:[.026,-.026,.085],r:[.08,.05,-Math.PI/2+.12],pose:'stock'},support:{p:[-.004,-.010,-.245],pose:'support'},magHold:{p:[.01,.07,-.03]}}}
+ return{root:G,parts:{bolt,round,charm:ch},muzzle:[0,B,-.595],eject:[.018,.058,-.03],sight:{rear:[0,S,.066],front:[0,S,-.2]},grip:{p:[0,-0.01,0.075],r:[-0.58,.18,-2.12],radius:0.018,pose:'stock'},support:{p:[-0.006, 0.023, -0.245],r:[-0.15,-1.28,Math.PI],radius:0.018,pose:'support'},magHold:{p:[.01,.07,-.03]}}}
