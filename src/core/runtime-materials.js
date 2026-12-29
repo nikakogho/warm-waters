@@ -7,7 +7,13 @@ const unused=new Set([
  'concrete_dirty','metal_rust'
 ]);
 export const includeMaterialSlot=slot=>!unused.has(slot);
+// Cloth packs normal, albedo and ORM only. Clay jars explicitly disable
+// the albedo map and borrow just the plaster normal for surface detail.
+const unusedImages=new Set([
+ 'fabric_denim/height.jpg','leather/height.jpg',
+ 'plaster_rough/albedo.jpg','plaster_rough/height.jpg','plaster_rough/orm.jpg'
+]);
 export function includeMaterialPath(rel){
- const [root,slot]=rel.split(/[\\/]/,2);
- return root!=='materials'||includeMaterialSlot(slot)
+ const [root,slot,file]=rel.split(/[\\/]/);
+ return root!=='materials'||includeMaterialSlot(slot)&&!unusedImages.has(slot+'/'+file)
 }
