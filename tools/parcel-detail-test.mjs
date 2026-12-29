@@ -76,3 +76,15 @@ test('A distracted sentry cannot dispatch the opposite shift across moving traff
  g.ai.placePost({id:'post-park',type:'rifleman',pos:at(-15,0)});
  assert.equal(start(),null)
 });
+
+test('The inspector walks the confiscated case from the window to the curb before returning',()=>{
+ const {g,e,tick,rig}=trial(),detail=parcelDetail(g);
+ const job=detail.seize(e,at(11,0));
+ assert.ok(job.carrying&&job.picked);
+ assert.equal(rig.parcelGrip,'carry');
+ assert.equal(detail.seize(e,at(11,0)),null);
+ for(let n=0;n<250&&!job.done;n++){tick(job);assert.ok(!job.failed)}
+ assert.equal(e.duty,null);assert.ok(job.done);
+ assert.ok(e.pos.distanceTo(at(11,0))<1);
+ assert.equal(rig.parcelGrip,null);assert.equal(e.state,'return')
+});

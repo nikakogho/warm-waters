@@ -19,14 +19,20 @@ export function parcelDetail(g){
    q.type!=='sniper'&&(pickingUp?(q.id===post||q.id===post+'-foot')&&sameSide(q):q.fortGuard===site.id))
    .sort((a,b)=>a.pos.distanceToSquared(from)-b.pos.distanceToSquared(from))[0];
   if(!e)return null;
-  const rig=e.actor.rig;
-  // Stand outside the tailgate, including on the uphill approach. Both
-  // destinations are frozen for the duration of the truck's stop.
+  // Stand outside the tailgate, including on the uphill approach.
   const rear=(pickingUp?to:from).clone().addScaledVector(truck.dir,-.62);
   rear.x-=truck.dir.z*.17;rear.z+=truck.dir.x*.17;
   rear.y=g.world.groundAt(rear.x,rear.z);
+  return assign(e,from,to,pickingUp,rear)
+ }
+ function seize(e,to){
+  if(!e||!available(e)||e.duty||e.crouch||e.awareness>.3)return null;
+  return assign(e,e.pos.clone(),to,false,null)
+ }
+ function assign(e,from,to,pickingUp,rear){
+  const rig=e.actor.rig;
   const ground=(pickingUp?from:to).clone();
-  const approach=(pickingUp?e.pos:rear).clone().sub(ground).setY(0);
+  const approach=(pickingUp||!rear?e.pos:rear).clone().sub(ground).setY(0);
   ground.addScaledVector(approach.normalize(),.43);
   ground.y=g.world.groundAt(ground.x,ground.z);
   const legs=pickingUp?[ground,rear]:[rear,ground];
@@ -81,7 +87,13 @@ export function parcelDetail(g){
   }
   e.chatCd=Math.max(1,e.chatCd);
   e.duty=duty;
+  // On confiscation the inspector already has the bag at the window.
+  if(!rear){
+   leg=1;job.picked=job.carrying=true;
+   if(rig)rig.parcelGrip='carry';
+   e.actor.hand(true,pos)
+  }
   return job
  }
- return {start}
+ return {start,seize}
 }

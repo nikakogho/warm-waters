@@ -1,4 +1,5 @@
 import {Vector3} from 'three';
+import {inspectionDetail} from './inspector.js';
 import {postDistrict} from './territories.js';
 
 // A sentry can hold a passing civilian car. The driver brakes with ordinary
@@ -7,11 +8,12 @@ import {postDistrict} from './territories.js';
 export function installRoadInspections(g){
  const {city:c,player:p,bus,ai}=g;
  if(!g.world.uptown?.survey)return {};
+ const inspector=inspectionDetail(g);
  const from=new Vector3(),to=new Vector3(),look=new Vector3();
  const sites=(c.posts?.approaches||[]).map(q=>({...q,district:postDistrict(q.post),
   ids:['post-'+q.post,'post-'+q.post+'-foot'],cool:0}));
  let live=null,departing=null,poll=0,hint=0;
- const ready=e=>e?.alive&&e.streetPost&&!e.duty&&!e.held&&!e.asleep&&!e.disarmed&&!e.yielded&&e.state==='post'&&!e.chat;
+ const ready=(e,job)=>e?.alive&&e.streetPost&&(!e.duty||e.duty===job?.duty)&&!e.held&&!e.asleep&&!e.disarmed&&!e.yielded&&e.state==='post'&&!e.chat;
  const control=q=>c.territories.status(q.district).state;
  function clearView(e,pos){
   from.copy(e.pos);from.y+=1.55;
@@ -25,8 +27,10 @@ export function installRoadInspections(g){
  function release(stage,reason){
   if(!live)return;
   const ev=event(stage);
-  const {a,e,parcel,heard}=live;
+  const {a,e,parcel,heard,job}=live;
   const seized=parcel&&stage==='cleared'&&!reason;
+  const atWindow=!!(seized&&job?.ready);
+  job?.cancel(atWindow);
   if(stage==='cleared')e.actor?.play?.(seized?'point':'salute');
   // Let the ordinary traffic controller handle acceleration and obstructions.
   // The kit is still in transit until this particular car gets through.
@@ -34,7 +38,8 @@ export function installRoadInspections(g){
   live=null;
   bus.emit('city:roadInspection',ev);
   if(seized){
-   bus.emit('city:parcelSeized',{...ev,stage:'seized',witnessed:!!(heard||ev.seen)});
+   bus.emit('city:parcelSeized',{...ev,atWindow,stage:'seized',witnessed:!!(heard||ev.seen)});
+   if(atWindow&&!e.duty)job.resume();
    if(heard&&!c.seizures?.marker)g.ui.toast('Checkpoint seized the courier’s batteries','warn')
   }
  }
@@ -68,26 +73,37 @@ export function installRoadInspections(g){
   const {q,e,a}=live,pos=a.mesh.position;
   if(!ai.enemies.includes(e)||!c.life.traffic.includes(a)||a.wreck||a.driverOut||a.health!==live.health||control(q)==='liberated'||
      !clearView(e,pos)||(live.left-=dt)<=0){release('cancelled');return}
-  if(!ready(e)){
+  if(!ready(e,live.job)){
    const distracted=live.diversion>0&&e.heard===live.sound&&e.alive&&!e.held&&!e.yielded&&!e.asleep&&!e.disarmed&&
     (e.state==='suspicious'||e.state==='investigate');
    release('cancelled',distracted?'distraction':null);return
   }
   live.diversion=Math.max(0,live.diversion-dt);
   a.stop=Math.max(a.stop,.32);
-  e.turnYaw=Math.atan2(e.pos.x-pos.x,e.pos.z-pos.z);e.turnT=.38;
-  if(a.speed>.25)return;
+  if(!live.checking&&a.speed>.25){
+   e.turnYaw=Math.atan2(e.pos.x-pos.x,e.pos.z-pos.z);e.turnT=.38;return
+  }
   if(!live.checking){
-   live.checking=true;
+   live.checking=true;e.turnT=0;
+   live.job=e.actor&&inspector.start(e,a);
+   if(live.job)live.left+=6;
    bus.emit('city:roadInspection',event('checking'));
    live.seen=p.pos.distanceToSquared(pos)<70**2&&!c.chapters?.running&&g.physics.lineOfSight(p.eye(),to);
-
   }
   if(!live.seen&&p.mode==='drive'&&!c.chapters?.running&&p.pos.distanceToSquared(pos)<58**2)
    live.seen=g.physics.lineOfSight(p.eye(),to);
   if(live.seen&&!hint&&!live.hinted){
    g.ui.toast(p.mode==='drive'?'Papers check ahead · Pull over to listen on foot':'Papers check · Listen nearby or watch through binoculars');
    live.hinted=true;hint=90
+  }
+  if(live.job){
+   live.job.update(dt);
+   if(live.job.failed){release('cancelled');return}
+   if(!live.job.ready)return
+  }else{
+   // A blocked pavement or a lone sentry across the road. Keep the
+   // checkpoint working without walking through vehicles.
+   e.turnYaw=Math.atan2(e.pos.x-pos.x,e.pos.z-pos.z);e.turnT=.38
   }
   observe(dt);
   if(live.heard&&live.parcel&&!c.resistance.jammed(q.district)&&c.occupation.papers?.courier(live,dt)){
@@ -108,7 +124,10 @@ export function installRoadInspections(g){
        Math.abs(a.dir.x*q.dx+a.dir.z*q.dz)<.92)continue;
     const state=control(q);
     if(state!=='occupied'&&state!=='contested')break;
-    const e=ai.enemies.find(b=>q.ids.includes(b.id)&&ready(b)&&clearView(b,pos));
+    const side=q.dx*a.dir.x+q.dz*a.dir.z>0?0:1;
+    const eligible=b=>ready(b)&&clearView(b,pos);
+    const e=ai.enemies.find(b=>q.ids[side]===b.id&&eligible(b))||
+      ai.enemies.find(b=>q.ids[1-side]===b.id&&eligible(b));
     if(!e)continue;
     const occupied=state==='occupied';
     q.cool=occupied?48:80;
@@ -150,7 +169,7 @@ export function installRoadInspections(g){
   if(live&&id==='street-'+live.a.id)release('cancelled')
  });
  bus.on('shot',interrupt);bus.on('explosion',interrupt);
- bus.on('reset',()=>{live=departing=null;poll=0});
+ bus.on('reset',()=>{live?.job?.cancel();live=departing=null;poll=0});
  function update(dt){
   if(dt<=0||g.state!=='playing')return;
   if((poll+=dt)<.12)return;
@@ -165,7 +184,7 @@ export function installRoadInspections(g){
  return {update,get active(){return live?event(live.checking?'checking':'ordered'):null},
   snapshot:()=>Object.fromEntries(sites.filter(q=>q.cool).map(q=>[q.post,q.cool])),
   restore(s){
-   live=departing=null;poll=0;
+   live?.job?.cancel();live=departing=null;poll=0;
    for(const q of sites)q.cool=Number.isFinite(s?.[q.post])?Math.max(0,Math.min(80,s[q.post])):0
   }}
 }

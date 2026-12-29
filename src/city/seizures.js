@@ -75,6 +75,10 @@ export function installSeizures(g){
   const site=route.pickup(ev.post,guard?.home||guard?.pos);
   if(!site)return;
   item={id:++serial,district:ev.district,post:ev.post,known:true};
+  if(ev.atWindow){
+   job=detail.seize(guard,point(site));
+   if(job)job.fromWindow=true
+  }
   phase('post',site);
   g.ui.toast('Batteries seized · Recover the yellow bag at the checkpoint [M]','warn')
  });
@@ -91,6 +95,15 @@ export function installSeizures(g){
   if(!item||dt<=0||g.state!=='playing')return;
   if(riding()&&truck.wreck){fail();return}
   const loading=item.phase==='post',site=item.site;
+  if(loading&&job?.picked&&job.fromWindow){
+   job.update(dt);
+   if(job.done||job.failed){
+    const old=job;job=null;
+    if(old.failed)phase('loose',old.drop);
+    else phase('post',site)
+   }else present();
+   return
+  }
   if(!job&&!loading&&!riding())return;
   if(!job&&truck.wreck)return;
   if(!job&&(delay-=dt)>0){if(riding())present();return}
@@ -113,7 +126,7 @@ export function installSeizures(g){
      // troop dispatch always takes priority over collecting another load.
      if(!c.life.transport.manifest.length)truck.stop=Math.max(truck.stop||0,3.5);
      phase('truck',destination());
-     g.ui.toast('Track the truck [M] · Stop it and take the bag from the rear','warn')
+     g.ui.toast('Take the bag from the rear while stopped · Track [M]','warn')
     }else{
      phase('yard',site);
      g.ui.toast('Batteries unloaded · Recover them inside the yard [M]')

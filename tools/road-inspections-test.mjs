@@ -11,7 +11,7 @@ function fixture(){
  const military={...car,i:1,id:'shuttle'};
  const guard={id:'post-parliament',alive:true,state:'post',streetPost:true,pos:new Vector3(-11,0,0)};
  const p={pos:new Vector3(-5,0,-12),eye(){return this.pos.clone().add(new Vector3(0,1.6,0))},mode:'walk',alive:true};
- const g={world:{uptown:{survey:true}},state:'playing',bus,mission:{id:'stairs'},story:{roaming:true},
+ const g={world:{uptown:{survey:true},groundAt:()=>0},vehicles:{cars:[]},state:'playing',bus,mission:{id:'stairs'},story:{roaming:true},
   player:p,ai:{enemies:[guard]},ui:{toast(){}},camera:{getWorldDirection:v=>v.set(0,0,1)},physics:{lineOfSight:()=>true},
   city:{posts:{approaches:[{x:0,z:0,dx:0,dz:1,post:'parliament'}]},life:{traffic:[military,car]},territories:{status:()=>({state:'occupied'})},
    occupation:{wanted:false,inspection:{active:false}}}};
@@ -180,4 +180,29 @@ test('A passing driver notices a visible stop already underway without free inte
  f.run(22);assert.equal(toasts.length,0);
  f.g.player.pos.z=-30;f.run(12);
  assert.equal(toasts.length,1);assert.match(toasts[0],/Pull over/);assert.deepEqual(f.heard,[])
+});
+
+
+test('The assigned inspector owns his approach until the stop ends or is interrupted',()=>{
+ for(const end of ['reset','restore','shot','combat']){
+  const f=fixture();f.guard.actor={};
+  f.run(18);
+  assert.ok(f.a.active);
+  assert.equal(typeof f.guard.duty,'function');
+  assert.equal(f.guard.turnT,0);
+  assert.deepEqual(f.heard,[]); // no papers read until he reaches the window
+  if(end==='reset')f.g.bus.emit('reset');
+  if(end==='restore')f.a.restore(f.a.snapshot());
+  if(end==='shot')f.g.bus.emit('shot',{pos:f.guard.pos});
+  if(end==='combat'){f.guard.state='combat';f.run(2)}
+  assert.equal(f.guard.duty,null);assert.equal(f.a.active,null)
+ }
+});
+
+test('Prefer the near-side sentry on the other carriageway',()=>{
+ const f=fixture();
+ f.car.mesh.position.set(5,0,6);f.car.dir.z=-1;
+ const guard={...f.guard,id:'post-parliament-foot',pos:new Vector3(11,0,0)};
+ f.g.ai.enemies.push(guard);f.run(12);
+ assert.equal(f.a.active.observer,guard.id)
 });
