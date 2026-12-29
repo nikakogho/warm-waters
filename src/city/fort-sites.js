@@ -30,6 +30,6 @@ export function fortSites(u){
   const stop=({prison:[-727.43,-375.49],barracks:[-1777.74,-1998.27]})[id];
   const drop=stop&&new Vector3(stop[0],u.ground(...stop),stop[1]);
   return {id,district,x,z,yaw,at,inside,guards,patrol,drop,
-   flag:at(0,-1.86,1),console:at(11,-2.54,1),alarm:at(-12,.77,1.25)}
+   phone:at(-14,7.24,.87),flag:at(0,-1.86,1),console:at(11,-2.54,1),alarm:at(-12,.77,1.25)}
  })
 }

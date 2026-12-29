@@ -73,8 +73,44 @@ function buildSite(B,C,t,scene){
    }
   }
   trim(B,t,y)
+  fieldPhone(B,t)
  });
  signals(t,scene)
+}
+
+// Shared blue call box on the street side of the front barricade. The
+// bracket bridges the joint between two concrete slabs on the sloping road.
+function fieldPhone(B,t){
+ const navy=0x153357,blue=0x168dea,ivory=0xfff6d3,rubber=0x22272b;
+ B.at(-14,t.phone.y,7.24,0,()=>{
+  const box=(x,y,z,w,h,d,c,l=L.paint)=>B.box(x,y,z,w,h,d,l,c,{skip:'k'});
+  box(0,-.26,-.09,.43,.48,.074,navy);
+  box(0,-.24,-.03,.395,.437,.096,blue);
+  box(0,.193,.005,.45,.024,.245,0x0069bf);
+  B.with(1,()=>{
+   // White handset pictogram on the folded rain hood.
+   box(0,.14,.12,.446,.07,.016,blue);
+   const stripe=(x,y,w,h)=>box(x,y,.13,w,h,.005,ivory);
+   stripe(0,.17,.112,.012);
+   for(const side of [-1,1]){
+    stripe(side*.06,.157,.038,.018);
+    stripe(side*.066,.15,.033,.01)
+   }
+   // Bakelite receiver with flared earpieces, rubber boots and steel cradle.
+   for(const h of [.065,-.185])box(-.105,h,.034,.101,.04,.04,0x909995,L.metal);
+   B.lathe(-.105,-.188,.067,[[0,0],[.048,.004],[.049,.028],[.043,.05],[.024,.075],
+    [.021,.227],[.045,.25],[.049,.281],[.044,.298],[0,.302]],10,L.paint,rubber);
+   const cord=[[-.105,-.18,.07],[-.14,-.28,.065],[-.14,-.368,.052],[-.115,-.41,.041],
+    [-.066,-.433,.027],[.024,-.424,.014],[.066,-.39,0],[.084,-.314,-.013],[.084,-.23,-.016]];
+   for(let i=1;i<cord.length;i++)B.beam(cord[i-1],cord[i],.014,.014,L.paint,rubber);
+   box(.072,-.161,.025,.16,.21,.024,navy);
+   box(.072,.07,.022,.16,.046,.011,ivory);
+   for(let i=0;i<4;i++)for(let j=-1;j<=1;j++)
+    box(.072+j*.046,-.148+i*.049,.042,.035,.035,.016,i===0&&j===1?0xffac24:0xa7b2ad,L.metal);
+   for(const y of [0,.014,.028])box(.072,.075+y,.029,.115,.005,.005,navy);
+   for(const x of [-.165,.165])for(const y of [-.216,.093])box(x,y,.02,.014,.014,.01,0xb7c9cb,L.metal)
+  })
+ })
 }
 
 // The high-detail pieces share the street material atlas and follow the
