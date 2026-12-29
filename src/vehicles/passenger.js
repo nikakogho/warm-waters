@@ -12,12 +12,12 @@ import {CAR} from './tune.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,damp=(k,dt)=>1-Math.exp(-k*dt),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 
 // Vehicle axes, heights above the ground. hip: hip joint; floor: under his soles; tip and bend: hips and spine, + leans back;
-// feet and hands: [right,left]; knee and lift: how far the knees point outwards and up (in the tall ones they stay under the raised floor); roll: of the hands. duck: the same while Tako fires across him.
+// feet and hands: [right,left]; knee and lift: how far the knees point outwards and up; roll: of the hands. duck: the same while Tako fires across him.
 const SIT={tip:.20,bend:-.10,knee:-.10,lift:1,roll:-.7,flex:.15,curl:.35,duck:{tip:-.62,bend:-.80,head:.1}};
 export const SEATS={
  saloon:{...SIT,tip:.15,bend:-.06,hip:[.38,.70,.13],floor:.60,feet:[[.47,.60,-.60],[.30,.60,-.58]],hands:[[.48,.87,-.13],[.28,.87,-.12]]},
  hatch:{...SIT,hip:[.39,.77,.12],floor:.63,feet:[[.48,.63,-.68],[.31,.63,-.66]],hands:[[.49,.93,-.14],[.29,.93,-.13]]},
- tall:{...SIT,lift:-1,hip:[.38,1.12,-.80],floor:.90,feet:[[.47,.90,-1.42],[.30,.90,-1.40]],hands:[[.48,1.32,-1.06],[.28,1.32,-1.05]]},
+ tall:{...SIT,hip:[.38,1.12,-.80],floor:.61,feet:[[.47,.61,-1.42],[.30,.61,-1.40]],hands:[[.48,1.32,-1.06],[.28,1.32,-1.05]]},
  scout:{...SIT,hip:[.38,.85,.30],floor:.545,feet:[[.47,.545,-.36],[.30,.545,-.34]],hands:[[.48,1.00,.04],[.28,1.00,.05]]},
  shuttle:{...SIT,tip:.08,hip:[.51,1.86,-1.50],floor:1.38,feet:[[.61,1.38,-2.00],[.43,1.38,-1.98]],hands:[[.61,2.02,-1.74],[.41,2.02,-1.73]]},
  bike:{hip:[0,.99,.67],floor:.40,tip:-.06,bend:-.14,knee:1.1,roll:.1,flex:-.1,curl:.6,feet:[[.27,.40,.47],[-.27,.40,.47]],hands:[[.21,1.10,.42],[-.21,1.10,.42]],behind:true}

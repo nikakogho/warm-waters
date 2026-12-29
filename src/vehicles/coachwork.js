@@ -19,7 +19,7 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
  box(0,.91,(-len+front)/2,w*2-.035,.1,len+front-.12,paint);
  if(!tall)box(0,.91,(len+rear)/2,w*2-.035,.1,len-rear-.12,paint);
  if(!tall)box(0,.53,.16,1.53,.12,2.47,seat);
- if(tall)box(0,1.095,(front+rear)/2,w*2-.07,.32,rear-front,paint);
+ if(tall)add(...tallCabin(key,kit,{G,slab,seat,paint}));
  const a=kit.axle;
  for(const s of [-1,1]){
   const x=s*(w-.055);
@@ -35,7 +35,7 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
   pillar((rear+back)/2,Math.hypot(rear-back,roof-belt),Math.atan2(back-rear,roof-belt));
   if(!truck)pillar(tall?-.48:.53,roof-belt);
   if(bus)for(const z of [.38,1.43])pillar(z,roof-belt);
-  for(const z of [eye[2]+.31,...(truck?[]:[tall?1.29:.66])]){
+  for(const z of [eye[2]+.31,...(truck?[]:[tall?.93:.66])]){
    box(s*w,belt-.18,z,.055,.036,.19,chrome);
    box(s*w,.7,z+.1,.012,.43,.018,dark);
   }
@@ -46,7 +46,7 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
   if(taxi)for(let i=0;i<16;i++)box(s*w,.91-(i%2)*.063,-.69+i*.092,.013,.065,.093,dark);
   if(bus){
    box(s*(w+.002),1.085,.4,.025,.13,4.15,0x124f78);
-   for(const z of [-.48,.4,1.41])box(s*(w+.01),.86,z,.026,.72,.019,dark);
+   for(const z of [-.48,.4,1.03])box(s*(w+.01),.86,z,.026,.72,.019,dark);
    box(s*(w-.018),roof-.13,.08,.045,.12,4.58,0xf9f4e1);
   }
  }
@@ -122,12 +122,43 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
 // ARCH in metres above the road: centre height, reach along the car, height, inner face. The tyre
 // takes x .62 to .86 and rises to about .87 on a hard bump.
 export const ARCH={y:.42,z:.47,h:.53,x:.585};
-function rearCabin(kit,{G,slab,seat}){
- const out=[],w=kit.extents[0]-.055,z=kit.axle,deep=w-ARCH.x,carpet=0x2a2b2d,piping=0x55565c;
+const carpet=0x2a2b2d;
+function housing(G,s,w,z,color=carpet){
+ const deep=w-ARCH.x,tunnel=new T.CylinderGeometry(1,1,deep,14,1,true,0,Math.PI).rotateZ(Math.PI/2).scale(1,ARCH.h,ARCH.z);
+ const face=new T.CircleGeometry(1,14,0,Math.PI).rotateY(-s*Math.PI/2).scale(1,ARCH.h,ARCH.z);
+ return [G(tunnel,color,[s*(ARCH.x+deep/2),ARCH.y,z]),G(face,color,[s*ARCH.x,ARCH.y,z])]
+}
+// Van and light truck: a low floor between the wheel housings, walls up to the windows, a footwell.
+export const FLOOR=.605;
+function tallCabin(key,kit,{G,slab,seat,paint}){
+ const {front,rear,belt}=cabin(key,kit),bus=key==='bus',w=kit.extents[0]-.055,a=kit.axle,wall=bus?0x8d8a7a:0x4a5134,rubber=0x34363a,black=0x202321,steel=0x8b9089;
+ const out=[],box=(x,y,z,sx,sy,sz,c,r)=>out.push(G(new T.BoxGeometry(sx,sy,sz),c,[x,y,z],r)),span=(x,sx,z0,z1)=>z1-z0>.02&&box(x,FLOOR-.02,(z0+z1)/2,sx,.04,z1-z0,rubber);
+ span(0,ARCH.x*2,front,rear);
+ // beside the housings the floor stops short of the open wheel arches
+ const holes=[-a,...(bus?[a]:[])];
  for(const s of [-1,1]){
-  const tunnel=new T.CylinderGeometry(1,1,deep,14,1,true,0,Math.PI).rotateZ(Math.PI/2).scale(1,ARCH.h,ARCH.z);
-  const face=new T.CircleGeometry(1,14,0,Math.PI).rotateY(-s*Math.PI/2).scale(1,ARCH.h,ARCH.z);
-  out.push(G(tunnel,carpet,[s*(ARCH.x+deep/2),ARCH.y,z]),G(face,carpet,[s*ARCH.x,ARCH.y,z]));
+  const side=(z0,z1)=>{span(s*(ARCH.x+w)/2,w-ARCH.x,z0,z1);if(z1-z0>.02)box(s*(w-.054),.77,(z0+z1)/2,.012,.34,z1-z0,wall)};
+  let z=front;for(const h of holes){side(z,h-ARCH.z);out.push(...housing(G,s,w,h));z=h+ARCH.z}side(z,rear);
+  // the side keeps its outer face; the lining hides the thin outer plate from inside
+  box(s*(w+.003),1.078,(front+rear)/2,.034,.355,rear-front,paint);
+  box(s*(w-.022),1.09,(front+rear)/2,.012,.31,rear-front-.04,wall);
+  // armrest and door pull beside the front seats, grab handle on the pillar
+  out.push(slab(s*(w-.06),1.13,kit.eye[2]+.02,.07,.05,.40,seat,.015));box(s*(w-.036),1.02,kit.eye[2]-.30,.02,.03,.12,steel);
+ }
+ // firewall, cowl under the windscreen, lower dash, tunnel over the gearbox with its lever
+ box(0,.92,front+.02,w*2,.66,.04,black);box(0,belt-.03,front+.17,w*2,.03,.34,black);
+ box(0,.76,front+.62,.26,.30,1.18,rubber);box(.02,1.02,kit.eye[2]-.36,.02,.28,.02,steel,[.18,0,0]);out.push(slab(.02,1.17,kit.eye[2]-.385,.05,.06,.05,black,.015));
+ for(const x of [-.50,-.38,-.26])box(x,.74,front+.24,.065,.085,.02,steel,[-.5,0,0]);
+ // engine cover between the front seats, seat bases bolted to the floor
+ for(const s of [-1,1])for(const z of [kit.eye[2],...(bus?[.18,1.03,1.89]:[])]){box(s*.36,(FLOOR+.88)/2,z+.02,.42,.88-FLOOR,.36,black)}
+ if(bus){box(0,1.078,rear-.02,w*2,.355,.04,paint);box(0,.75,rear-.03,w*2,.34,.03,wall);for(let i=0;i<7;i++)box(0,FLOOR+.004,-.35+i*.36,.40,.006,.05,0x4b4e53)}
+ else {box(0,.87,.03,w*2,.56,.08,wall);box(0,1.28,-.02,1.5,.30,.02,0x5b6240);for(const x of [-.45,.45])box(x,1.75,-.02,.03,.9,.03,wall)}
+ return out
+}
+function rearCabin(kit,{G,slab,seat}){
+ const out=[],w=kit.extents[0]-.055,z=kit.axle,piping=0x55565c;
+ for(const s of [-1,1]){
+  out.push(...housing(G,s,w,z));
   // shoulder of the backrest above the housing, armrest pad on the door, belt buckle
   out.push(slab(s*.70,1.075,z+.075,.25,.27,.11,seat,.03,[.1,0,0]),slab(s*(w-.075),.80,.62,.06,.05,.42,seat,.015),slab(s*.10,.655,1.06,.035,.05,.025,0x9b3323,.006));
   out.push(slab(s*.30,1.275,z+.115,.26,.15,.10,seat,.035));
