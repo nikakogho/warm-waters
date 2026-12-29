@@ -208,3 +208,18 @@ test('A second garrison eyewitness can restart a cut-off call from scratch, but 
   a.update(.25);assert.equal(radio.length,mode==='clear'?1:0,mode)
  }
 });
+
+test('Tank codes point at the moving rear keypad on approach, then return to the original objective',()=>{
+ const {a,g,start,use}=trial(false,true);start();
+ const rear=new V(2,5.75,10.45);g.city.tank={active:true,interlock:rear};
+ g.player.pos.set(1,5,12);assert.match(a.target().label,/Burn/);
+ g.player.pos.set(-7,5,-4.6);assert.ok(use('safe'));assert.match(a.target().label,/Burn/);
+ g.player.pos.set(4,5,12);assert.match(a.target().label,/Optional.*interlock/);
+ assert.equal(a.target().x,2);rear.x=8;assert.equal(a.target().x,8);
+ g.city.tank.active=false;assert.match(a.target().label,/Burn/);
+ g.city.tank.active=true;use('console');
+ for(const e of g.ai.enemies){e.alive=false;g.bus.emit('enemy:killed',{enemy:e})}
+ g.player.pos.set(-12,5,-3);assert.equal(a.target().x,8);assert.equal(a.target().z,10.45);
+ assert.doesNotMatch(a.target().label,/Optional/);
+ g.city.tank.active=false;assert.match(a.target().label,/Raise/)
+});

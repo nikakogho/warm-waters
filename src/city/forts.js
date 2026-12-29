@@ -293,9 +293,14 @@ export function installForts(g){
   const {h,site:s,action}=near;
   if(h.safe&&!armorCodes&&p.pos.distanceToSquared(h.safe)<8**2)
    return {x:h.safe.x,z:h.safe.z,label:'Optional · Copy the tank codes'};
-  if(tank(s)&&s.sabotaged&&!s.remaining){
-   const q=armorCodes?h.at(9,10.45):h.safe;
-   return {x:q.x,z:q.z,label:tankHint()}
+  if(tank(s)){
+   const rear=armorCodes&&g.city.tank.interlock;
+   if(s.sabotaged&&!s.remaining){
+    const q=armorCodes?rear||h.at(9,10.45):h.safe;
+    return {x:q.x,z:q.z,label:tankHint()}
+   }
+   if(rear&&p.mode==='walk'&&p.pos.distanceToSquared(rear)<8**2)
+    return {x:rear.x,z:rear.z,label:'Optional · Use tank codes at rear interlock'}
   }
   const {x,z}=!s.sabotaged?h.console:h.flag;
   const label=!s.sabotaged?action:s.remaining?'Clear the yard · '+s.remaining+' left':'Raise the flag';
