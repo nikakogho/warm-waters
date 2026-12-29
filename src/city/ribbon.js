@@ -161,8 +161,8 @@ function surface(B,C,poly,distance,shade){
    if(l<.04)continue;
    const k=([x,y,z],w)=>[x-dz*w/l,y+.023,z+dx*w/l];
    const left=shade(u.v)*vergeLight(u,false),right=shade(v.v)*vergeLight(v,false);
-   B.quad(k(u.v,-.19),k(u.v,.18),k(v.v,.18),k(v.v,-.19),L.ashlar,0xddd1bf,
-    {ao:[left*.44,left*.93,right*.93,right*.44]})
+   B.quad(k(u.v,-.19),k(u.v,.18),k(v.v,.18),k(v.v,-.19),L.ashlar,0xf4e6ce,
+    {ao:[left*.36,left*.74,right*.74,right*.36]})
   }
  }
  // The same grass covers both sides of the fence. Keep the contour for
