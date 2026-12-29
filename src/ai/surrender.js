@@ -30,7 +30,18 @@ export function surrender(A){const{ctx}=A,{bus}=ctx;let later=[],guns=new Map(),
  // he is back on his feet and in the garrison's count again
  function rise(e){orders.bound.delete(e);e.offTie?.();e.offTie=null;unlist(e);e.yielded=e.tied=false;e.alive=true;A.alive++;e.aloneT=0;e.stagger=0;e.actor.play('idle');count()}
  function tie(e,quiet){if(!e.yielded||e.tied||e.released)return;orders.bound.add(e);e.tied=true;e.state='tied';e.offTie?.();e.offTie=null;halt(A,e);e.speed=0;e.actor.setMove?.(0,0,false);e.actor.play('bound');if(quiet)return;bus.emit('enemy:tied',{enemy:e,pos:e.pos.clone()});ctx.ui?.toast?.('Secured  ·  [Y] Question   [U] Release','good');if(Math.random()<.6)speak('tied',e,.8)}
- const G={get refuse(){return refused.size>0},tie,later:()=>later,
+ function prisonerState(e,q){
+  e.asked=!!q.asked;e.prisonerHurt=!!q.prisonerHurt;
+  if(q.released){unlist(e);e.offTie?.();e.offTie=null;e.released=true;e.state='released'}
+  else if(q.tied)tie(e,true)
+ }
+ const G={get refuse(){return refused.size>0},tie,will,later:()=>later,
+  // The vehicle owns this slot and restores its soldier through placePost.
+  // Rebuild custody without replaying the surrender or dropping another gun.
+  restorePrisoner(e,state){
+   if(!state||!e?.streetPost||!e.alive||!A.enemies.includes(e))return false;
+   G.yield(e,{quiet:true,gun:false});prisonerState(e,state);return true
+  },
   yield(e,{quiet=false,gun=null}={}){if(!e.alive)return;halt(A,e);if(e.held)e.held=false;e.alive=false;e.yielded=true;e.tied=false;A.alive--;e.state='surrender';e.st=0;e.token=e.burst=e.sees=e.awareness=0;e.spot=e.claim=e.chat=e.alarm=e.role=null;e.crouch=e.canShoot=e.asleep=false;e.open=0;e.shoutT=-1;e.aloneT=0;A.glint?.off(e);
    e.graceUntil=!quiet&&ctx.input?.down('fire')?A.t+.45:0;
    e.giveT=0;e.orderedUntil=0;
@@ -104,7 +115,5 @@ export function surrender(A){const{ctx}=A,{bus}=ctx;let later=[],guns=new Map(),
   reset(){for(const e of[...guns.keys()])dropMesh(e);later=[];noted=false;refused.clear();orders.reset()},
   snapshot:()=>({refused:[...refused],noted,men:A.enemies.filter(e=>e.yielded&&!e.streetPost).map(e=>({id:e.id,type:e.type,reinf:!!e.reinf,health:e.health,pos:e.pos.toArray(),yaw:e.yaw,tied:!!e.tied,asked:!!e.asked,released:!!e.released,prisonerHurt:!!e.prisonerHurt,
     gun:guns.has(e)?guns.get(e).position.toArray().map((v,i)=>i===1&&falling.has(e)?falling.get(e).ground:v):null}))}),
-  restore(s){if(!s)return;for(const id of s.refused||[])refused.add(id);noted=!!s.noted;for(const q of s.men||[]){if(!TYPES[q.type])continue;const w=ctx.world.markers.enemySpawns.find(x=>x.id===q.id),e=A.make({id:q.id,type:q.type,yaw:q.yaw,patrol:[],...w?.loot&&{loot:w.loot}},new Vector3(...q.pos),q.reinf);e.health=q.health;e.yaw=q.yaw;G.yield(e,{quiet:true,gun:q.gun?new Vector3(...q.gun).setY(q.gun[1]-.035):false});e.asked=!!q.asked;e.prisonerHurt=!!q.prisonerHurt;
-   if(q.released){unlist(e);e.offTie?.();e.offTie=null;e.released=true;e.state='released'}
-   else if(q.tied)tie(e,true)}count()}};
+  restore(s){if(!s)return;for(const id of s.refused||[])refused.add(id);noted=!!s.noted;for(const q of s.men||[]){if(!TYPES[q.type])continue;const w=ctx.world.markers.enemySpawns.find(x=>x.id===q.id),e=A.make({id:q.id,type:q.type,yaw:q.yaw,patrol:[],...w?.loot&&{loot:w.loot}},new Vector3(...q.pos),q.reinf);e.health=q.health;e.yaw=q.yaw;G.yield(e,{quiet:true,gun:q.gun?new Vector3(...q.gun).setY(q.gun[1]-.035):false});prisonerState(e,q)}count()}};
  return G}
