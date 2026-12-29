@@ -1,7 +1,7 @@
 # Passenger API (src/vehicles/passenger.js, reached through g.vehicles)
 
 Status: implemented as written here, uncommitted on claude/vehicles. CPU tests and a run on the driving ground pass;
-not run in the live city. Notes and gaps: docs/changes/passenger.md.
+not run in the live city. Notes and gaps: docs/changes/veh-021.md.
 
 `car` is an entry of g.vehicles.cars or its id. One passenger per vehicle, always on Tako's right (or behind her).
 
