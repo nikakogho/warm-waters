@@ -31,7 +31,7 @@ test('Ghost spends once, plants a persistent local decoy, and broadcasts at its 
  s.restore({...save,decoy:{...save.decoy,survey:false}});assert.equal(s.snapshot().decoy,null)
 });
 
-test('Workshop price, partial reserve use, no duplication, persistent cooldown and valid gun limits',()=>{
+test('Workshop price, partial reserve use, no duplication and valid gun limits',()=>{
  const {g,s,a,p,act,learn,shots,space}=fixture(),m=createMarket(g),shop={id:'arms'};
  assert.equal(m.trade(shop,'pouch'),false);learn('medic','brace');
  assert.ok(m.trade(shop,'pouch'));assert.equal(a.cash,250);assert.ok(!m.trade(shop,'pouch'));
@@ -55,4 +55,13 @@ test('Street watch depends on live witnesses, line of sight, the wallet and surv
  enemies[0].yielded=false;s.restore(s.snapshot());act('lookout');assert.equal(a.cash,275);
  s.update(91);act('lookout');assert.equal(a.cash,225);assert.ok(enemies[0].tagged);
  s.update(91);act('lookout');assert.equal(a.cash,225)
+});
+
+test('Daylight walkers can spot guards while present and calm',()=>{
+ const {g,learn,act,a,enemies}=fixture();learn('bargain','runner');
+ const walker={actors:[{root:{visible:false,position:new Vector3()}}]};
+ g.city.life={walkers:[walker]};enemies.push({alive:true,eye:new Vector3(1,1,0)});
+ act('lookout');assert.equal(a.cash,325);
+ walker.actors[0].root.visible=true;walker.fear=5;act('lookout');assert.equal(a.cash,325);
+ walker.fear=0;act('lookout');assert.ok(enemies[0].tagged);assert.equal(a.cash,275)
 });

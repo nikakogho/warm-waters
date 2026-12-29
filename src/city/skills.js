@@ -20,7 +20,7 @@ export function installSkills(g){
   if(!at){if(mesh)mesh.visible=false;return}
   if(!g.scene)return;
   if(!mesh){
-   // One indexed mesh allocated only on first use. Brass can with a red tab.
+   // Single small mesh allocated only on first use. Brass tin with a red lid.
    const geo=new T.CylinderGeometry(.06,.06,.16,10),v=geo.attributes.position,colors=[];
    for(let i=0;i<v.count;i++)colors.push(...(v.getY(i)>.075?[.83,.065,.017]:[.57,.44,.22]));
    geo.setAttribute('color',new T.Float32BufferAttribute(colors,3));
@@ -70,6 +70,13 @@ export function installSkills(g){
    if(!q.actor||q.fear||q.pos.distanceToSquared(p.pos)>65**2)continue;
    const pos=q.pos.clone();pos.y+=1.52;from.push(pos)
   }
+  // The same street crowds that feed courier contacts can witness a post.
+  // Use one viewpoint per group. Never project abstract offscreen walkers.
+  for(const q of c.life?.walkers||[]){
+   const root=q.actors?.[0]?.root;
+   if(!root?.visible||q.fear||root.position.distanceToSquared(p.pos)>65**2)continue;
+   const pos=root.position.clone();pos.y+=1.52;from.push(pos)
+  }
   for(const s of c.forts?.sites||[]){
    if(!s.captured||Math.hypot(s.x-p.pos.x,s.z-p.pos.z)>100)continue;
    from.push(new T.Vector3(s.x,g.world.groundAt(s.x,s.z)+2,s.z))
@@ -113,7 +120,7 @@ export function installSkills(g){
     if(!p.alive||p.mode!=='walk'||g.metro?.active||c.funicular?.active||
        globalThis.document?.querySelector('#ui.map-open'))return;
     if(!a.has(k.rank))return toast('Learn rank two in the fieldbook · [I]',true);
-    if(!p.grounded||p.handsBusy||p.healing>0||w.throwing||w.reloading)return toast('Stand still with hands free',true);
+    if(!p.grounded||p.handsBusy||p.healing>0||w.throwing||w.reloading)return toast('Get on solid ground with hands free',true);
     use[i]();return
    }
   },
