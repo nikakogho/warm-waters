@@ -103,7 +103,7 @@ Visit green ₾ markers on foot when the search has ended. Use **E** at a counte
 
 - Tamar's bakery and the pharmacy restore health. The pharmacy also buys and sells dressings.
 - The safehouse stores dressings and rifle rounds. Sleep until dawn or nightfall when a timed job is not running.
-- Park within 18 m of the garage and get out to repair. The garage can recover a wreck after the fire goes out.
+- On drivable vehicles, a puncture makes the car pull sideways and increases braking distance. A flat stays flat through saves and city transfers. Park within 18 m of the garage and get out to repair tyres and bodywork. The garage can recover a wreck after the fire goes out.
 - The Vera dealer sells ammunition, attachments and weapons unlocked at levels 3, 4 and 10. Select the weapon you want to modify before visiting.
 
 ## A walk through Vera
