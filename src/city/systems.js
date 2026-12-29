@@ -20,6 +20,7 @@ import {installResidents} from './residents.js';
 import {installActivities} from './activities.js';
 import {hotelRecon} from './recon.js';
 import {installPress} from './free-press.js';
+import {installBoxing} from './boxing.js';
 import {installGuestbook} from './guestbook.js';
 import {installHijack} from '../vehicles/hijack.js';
 import {installChapters} from './chapters.js';
@@ -49,6 +50,7 @@ const factories=[
  ['skills',installSkills],
  ['guestbook',installGuestbook],
  ['press',installPress],
+ ['boxing',installBoxing],
  ['hotelRecon',hotelRecon],
  ['hijack',installHijack],
 ];
