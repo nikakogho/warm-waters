@@ -285,3 +285,15 @@ test('a captured escort cannot witness an armed passerby or a wreck, and its tru
  emit('city:convoyHit',{id:truck.id});truck.captured=true;advance(2);assert.equal(count,0);
  truck.captured=false;emit('city:convoyHit',{id:truck.id});advance(2);assert.equal(count,1)
 });
+test('a truck driver watches from the cab, not from behind the front seats',()=>{
+ const {g,car,advance,alarms}=street();
+ car.i=1;car.mesh.position.copy(gate).z+=1;
+ car.crew={cabEye(i,out){
+  if(i)return false;
+  out.copy(car.mesh.position).add(new Vector3(-.51,2.411,-1.56));return true
+ }};
+ g.weapons.aiming=true;g.player.pos.x+=2;
+ advance(2.5);assert.equal(alarms.length,0);
+ g.player.pos.z-=4;advance(.6);
+ assert.equal(alarms[0]?.observer,'boulevard-truck')
+});

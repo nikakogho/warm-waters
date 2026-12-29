@@ -139,6 +139,11 @@ export function installOccupation(g){
   }
   for(const a of g.city?.life?.traffic??[]){
    if(a.i>1||a.captured||source&&a.id===source||a.wreck||a.crew?.empty||!a.dir)continue;
+   if(a.i&&a.crew?.cabEye){
+    if(a.mesh.position.distanceToSquared(chest)>32**2)continue;
+    for(let i=0;i<2;i++)if(a.crew.cabEye(i,from)&&sees(a.dir.x,a.dir.z,28,.25))return 'boulevard-truck';
+    continue
+   }
    from.copy(a.mesh.position);from.y+=a.i?2:2.45;
    if(sees(a.dir.x,a.dir.z,a.i?28:42,a.i?.25:-.22))return a.i?'boulevard-truck':'boulevard-apc'
   }

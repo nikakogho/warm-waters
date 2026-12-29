@@ -57,6 +57,13 @@ export function installCrew(g,a,geo,passenger=geo){
   leave(){hp[0]=0;slump[0]=0;refresh()}
  });
  return {
+  // Cab only. Leave the turret watch to the carrier. A dead or
+  // dismounted occupant cannot see through the empty seat.
+  cabEye(i,out){
+   if(carrier||!hp[i])return false;
+   out.set(...positions[i]);out.y+=.63;
+   hull.localToWorld(out);return true
+  },
   get away(){return patrol.away},
   roadblock(dt,blocker){driver?.update(dt,blocker);return patrol.roadblock(dt,blocker)},
   get driverStatus(){return driver?.status},
