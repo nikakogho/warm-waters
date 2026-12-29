@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createViewModel} from '../src/weapons/viewmodel.js';
+import {createArms} from '../src/actors/arms.js';
 import {FINGERS} from '../src/actors/hand.js';
 
 function build(){
@@ -80,5 +81,31 @@ test('shotgun support hand tracks the pump through the full stroke',()=>{
    const delta=pump[i].clone().sub(idle[i]);
    assert.ok(delta.distanceTo(i===wrist?V():m.parts.bolt.position)<.001,'pump drift at '+t)
   }
+ }
+});
+
+test('coat changes only sleeve fabric on both rigs and restores every colour',()=>{
+ const hands=createArms();
+ for(const [rig,mesh] of [[hands,hands.mesh],[vm,vm.root.getObjectByName('fpArms').children[0]]]){
+  const {color,position,skinIndex,aSurf}=mesh.geometry.attributes;
+  const original=color.array.slice(),version=color.version;
+  rig.setCoat(false);
+  assert.equal(color.version,version);
+  rig.setCoat(true);
+  const sides=new Set();
+  for(let i=0;i<color.count;i++){
+   if(color.getX(i)===original[i*3]&&color.getY(i)===original[i*3+1]&&color.getZ(i)===original[i*3+2])continue;
+   const bone=skinIndex.getX(i);
+   assert.ok(bone%left<wrist&&position.getY(i)>.02,'hand changed');
+   assert.equal(aSurf.getY(i),0,'metal changed');
+   assert.ok(color.getX(i)>color.getY(i)&&color.getY(i)>color.getZ(i),'expected muted khaki');
+   sides.add(Math.floor(bone/left))
+  }
+  assert.equal(sides.size,2);
+  rig.setCoat(true);
+  assert.equal(color.version,version+1);
+  rig.setCoat(false);
+  assert.deepEqual(color.array,original);
+  assert.equal(color.version,version+2)
  }
 });

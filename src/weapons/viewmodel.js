@@ -52,7 +52,7 @@ export function createViewModel(ctx){
   else{pose='pinch';const r=m.parts.round;p.copy(r.position);if(d.id==='shotgun'){if(a==='q')p.set(-.085,-.120,.010);else p.add(v.set(-.048,-.046,.032));o.copy(SHQ);return pose}if(d.id==='launcher'){pose='mag';p.add(v.set(-.052,-.006,-.02));o.copy(MAG);return pose}if(d.id==='carbine')p.add(v.set(-.034,.044,.030));else p.add(v.set(-.034,.044,.03));o.copy(PIN);if(a==='q'){p.set(-.12,-.10,.06)}}
   return pose}
  const im=new THREE.Matrix4();let bolt=0,str=1,lift=0;const pa=V(),pb=V(),qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
- const api={root,M,models,thr,VM,flash,
+ const api={root,M,models,thr,VM,flash,setCoat:arms.setCoat,
   get aim(){return aim},springs:{kz,kp,kr},
   // attachments: list of ids on that gun, d: its numbers with them
   fit(n,list,d){const m=models[n];DEFS[n]=d;m.muzzle=m.base.muzzle;m.sight=m.base.sight;for(const a in m.att){const g=m.att[a],on=list.includes(a);g.visible=on;if(on){m.muzzle=g.userData.muzzle||m.muzzle;m.sight=g.userData.sight||m.sight}}if(m.std)m.std.visible=!list.includes('bigmag')},

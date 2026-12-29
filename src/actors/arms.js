@@ -1,4 +1,4 @@
-// First-person arms. createArms(THREE,opts) -> {group, left, right, update(), setVisible(b), colors...}
+// First-person arms. createArms(THREE,opts) -> {group, left, right, update(), setVisible(b), setCoat(worn)}
 // One skinned draw call for both arms. Work in `group` space (parent it to the camera or viewmodel: -z forward, +x right).
 //
 //   const arms=createArms(THREE); viewmodel.add(arms.group);
@@ -34,7 +34,7 @@ export const FINGER_POSES={ // per finger [mcp,pip,dip,spread]; thumb [oppose, a
  rock:{thumb:[0.65, -0.15, 0.45, 0.3],index:[.55,.75,.5,.12],middle:[.58,.8,.5,.03],ring:[.62,.8,.5,-.07],pinky:[.7,.75,.5,-.16]}};
 const KEYS=['index','middle','ring','pinky'];
 export function createArms(THREE=T3,{sleeve=0x35505e,cuffColor,glove=0x4a3527,skin=0xc68e6c,accent=0x2b2520,strap=0xa8452c,bare=false,tips=!bare,lod=0}={}){
- const k=new Kit({lod}),cc=cuffColor??shade(sleeve,.72);
+ const sleeves=[],k=new Kit({lod}),cc=cuffColor??shade(sleeve,.72);
  for(const side of[0,1]){const o=side*BPA,U=o,F=o+1,Hd=o+2,fi=[0,1,2,3].map(i=>[0,1,2].map(j=>o+6+i*3+j)),th=[o+3,o+4,o+5];
   // rest: right arm hanging, wrist at origin, elbow at y=L2, shoulder at y=L1+L2. Left is mirrored.
   k.at(M(0,0,0,0,0,0,side?-1:1,1,1),()=>{const f=[[F,1]],u=[[U,1]];
@@ -62,11 +62,34 @@ export function createArms(THREE=T3,{sleeve=0x35505e,cuffColor,glove=0x4a3527,sk
    }));
    k.loft([{y:-.012,rx:.0215,rz:.031,w:[[Hd,1]]},{y:.012,rx:.022,rz:.030,w:[[Hd,.5],[F,.5]]},{y:.05,rx:.026,rz:.033,w:f},{y:.09,rx:.03,rz:.036,w:f}],{seg:18,c:skin,s:S.skin,cap0:false,cap1:false});
    const wob=(q,t,r)=>{const a=r.fold||0;if(!a)return q;const d=1+a*(Math.sin(t*2+q[1]*90)*.5+Math.sin(t*3-q[1]*61+1.3)*.5);return[q[0]*d,q[1]+a*.03*Math.sin(t*2+1),q[2]*d]};
+   const start=k.c.length;
    k.loft([{y:.036,rx:.031,rz:.038,w:f,ao:.35,sharp:true},{y:.03,rx:.036,rz:.043,w:f},{y:.033,rx:.0385,rz:.0455,w:f,sharp:true},{y:.066,rx:.040,rz:.0465,w:f},{y:.0675,rx:.0385,rz:.045,w:f,ao:.7,c:sleeve,sharp:true},{y:.074,rx:.043,rz:.05,w:f,fold:.05},{y:.088,rx:.0455,rz:.0525,w:f,fold:.05},{y:.1,rx:.0425,rz:.0495,w:f,fold:.045,ao:.86},{y:.118,rx:.0465,rz:.054,w:f,fold:.05},{y:.14,rx:.0455,rz:.0525,w:f,fold:.035},{y:.16,rx:.0485,rz:.055,w:f,fold:.04},{y:.19,rx:.0505,rz:.0565,w:f,fold:.03},{y:.225,rx:.052,rz:.058,w:[[F,.85],[U,.15]],fold:.04},{y:.245,rx:.0505,rz:.057,w:[[F,.65],[U,.35]],fold:.05,ao:.88},{y:.265,rx:.0545,rz:.061,w:[[F,.45],[U,.55]],fold:.05},{y:.285,rx:.052,rz:.059,w:[[F,.2],[U,.8]],fold:.05,ao:.9},{y:.32,rx:.056,rz:.063,w:u,fold:.03},{y:.42,rx:.062,rz:.07,w:u,fold:.02},{y:.56,rx:.068,rz:.078,w:u}],{seg:26,c:cc,s:S.cloth,cap0:false,f:wob});
+   sleeves.push({start,end:k.c.length});
    // cuff button and stitched seam
    k.bone(F,()=>{k.at(M(.0395,.049,.012,0,0,-Math.PI/2),()=>k.ball(.0065,.003,.0065,{c:0xb79a63,s:S.metal,seg:10,rings:4}));k.tube([[.0,.068,.047,.0016],[.0,.1,.0525,.0016],[0,.15,.0565,.0016],[0,.2,.059,.0016]],{c:shade(sleeve,.6),seg:4});
     if(!side&&strap)k.loft([{y:.128,rx:.049,rz:.0565,sharp:true,ao:.8},{y:.131,rx:.0515,rz:.059,sharp:true},{y:.149,rx:.0515,rz:.059,sharp:true},{y:.152,rx:.049,rz:.0565,sharp:true,ao:.8}],{seg:24,c:strap,cap0:false,cap1:false})})})}
  const geo=k.build({ao:false}),mat=charMaterial(),bones=Array.from({length:BPA*2},()=>new THREE.Bone()),inv=[];
+ // Only the sleeve loft changes. Preserve the cuff shading and leave bare
+ // wrists, fingers, button, strap and gloves in their original colours.
+ let wearing=false;
+ function setCoat(worn){
+  if(wearing===!!worn)return;
+  wearing=!!worn;
+  const color=geo.attributes.color,values=color.array;
+  color.clearUpdateRanges();
+  const khaki=shade(0x76734d,1/Math.max(...shade(sleeve,1),.001));
+  for(const span of sleeves){
+   const {start,end}=span;
+   span.original??=values.slice(start,end);
+   if(wearing)for(let i=start;i<end;i+=3){
+    const light=Math.max(values[i],values[i+1],values[i+2]);
+    values[i]=khaki[0]*light;values[i+1]=khaki[1]*light;values[i+2]=khaki[2]*light
+   }
+   else values.set(span.original,start);
+   color.addUpdateRange(start,end-start)
+  }
+  color.needsUpdate=true
+ }
  const REST=[];const thR=thumbRest();
  for(const side of[0,1]){const sx=side?-1:1,m=(x,y,z)=>new THREE.Matrix4().makeTranslation(x*sx,y,z);REST.push(m(0,L1+L2,0),m(0,L2,0),m(0,0,0));
   // thumb joints carry the angled rest frame so flexion is about a sensible axis
@@ -99,4 +122,4 @@ export function createArms(THREE=T3,{sleeve=0x35505e,cuffColor,glove=0x4a3527,sk
  // [fingerDir, thumbDir, grip radius, finger preset] for the RIGHT hand; x is mirrored for the left.
  const HOLD={pistolGrip:[[0,-.05,-1],[0,1,-.05],.014,'trigger'],verticalGrip:[[0,0,-1],[0,1,0],.014,'grip'],foregrip:[[-.62,.5,-.6],[-.45,.12,-.88],.02,'foregrip'],overBarrel:[[-.7,-.3,-.65],[-.6,.2,-.78],.02,'foregrip'],sideGrip:[[0,.25,-1],[0,1,.25],.018,'foregrip'],bolt:[[-.5,.2,-.85],[-.3,.9,.3],.01,'pinch'],magazine:[[-.25,.85,-.45],[-.2,.45,-.87],.016,'mag'],fist:[[0,0,-1],[-1,.2,0],.012,'fist'],knife:[[-.35,-.1,-1],[-.2,1,-.1],.012,'knife'],rock:[[0,.55,-.83],[-1,0,0],.026,'rock'],palmDown:[[-.15,.05,-1],[-1,0,.1],.014,'open']};
  const right=mk(0),left=mk(1);right.hold('pistolGrip',V(.14,-.2,-.35));left.hold('foregrip',V(.09,-.17,-.62));
- const api={group,mesh,material:mat,right,left,update(){right.solve();left.solve()},setVisible(b){group.visible=b},FINGER_POSES,HOLD};api.update();return api}
+ const api={group,mesh,material:mat,right,left,setCoat,update(){right.solve();left.solve()},setVisible(b){group.visible=b},FINGER_POSES,HOLD};api.update();return api}
