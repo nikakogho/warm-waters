@@ -17,12 +17,16 @@ export function turretSight(){
  const origin=new T.Vector3(),last=new T.Vector3();
  let age=Infinity,scan=0,clear=false;
  function reset(){age=Infinity;scan=0;clear=false}
- return {reset,get visible(){return clear},update(dt,active,car,player,physics){
+ return {reset,get visible(){return clear},update(dt,active,car,player,physics,screen){
   if(!active){reset();return null}
   age+=dt;
   if((scan-=dt)<=0){
    scan=.1;origin.copy(car);origin.y+=2.52;
-   clear=!player.hidden&&origin.distanceToSquared(player.pos)<85**2&&physics.lineOfSight(origin,player.eye());
+   clear=false;
+   if(!player.hidden&&origin.distanceToSquared(player.pos)<85**2){
+    const eye=player.eye();
+    clear=!screen?.blocks?.(origin,eye)&&physics.lineOfSight(origin,eye)
+   }
    if(clear){last.copy(player.pos);age=0}
   }
   return age<1.8?last:null
@@ -377,7 +381,7 @@ export function installLife(g,survey=null){
   // An APC may turn toward a reported plate during the warning. Only a
   // sustained sighting releases fire. A separate combat alert is unchanged.
   const plate=g.city?.occupation?.plateWatch;
-  const tracking=optic.update(dt,alert>0||!!plate?.tracking,apc.position,P,g.physics);
+  const tracking=optic.update(dt,alert>0||!!plate?.tracking,apc.position,P,g.physics,g.city?.steam);
   const yaw=tracking?Math.atan2(tracking.x-apc.position.x,tracking.z-apc.position.z)-apc.rotation.y:0;
   const delta=yaw-turret.rotation.y,error=Math.atan2(Math.sin(delta),Math.cos(delta));
   turret.rotation.y+=clamp(error,-2.5*dt,2.5*dt);

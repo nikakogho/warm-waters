@@ -17,3 +17,16 @@ test('carrier tracks only sighted positions and clears old aim',()=>{
  p.hidden=false;assert.equal(step().x,40);
  optic.reset();p.pos.x=110;assert.equal(step(),null)
 });
+
+test('a carrier holds its last sighting through smoke without tracking the driver inside it',()=>{
+ const optic=turretSight(),car=new Vector3();
+ const p={pos:new Vector3(12,0,0),eye:()=>p.pos.clone().setY(1.6)};
+ let covered=false;
+ const step=()=>optic.update(.11,true,car,p,{lineOfSight:()=>true},{blocks:()=>covered});
+ assert.equal(step().x,12);
+ covered=true;p.pos.x=24;
+ assert.equal(step().x,12);assert.equal(optic.visible,false);
+ for(let i=0;i<18;i++)step();
+ assert.equal(step(),null);
+ covered=false;assert.equal(step().x,24);assert.ok(optic.visible)
+});
