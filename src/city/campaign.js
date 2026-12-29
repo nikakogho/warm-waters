@@ -21,9 +21,15 @@ function compass(g){
  const root=document.getElementById('ui')||document.body;
  hud.hidden=true;root.append(hud);
  return t=>{
-  hud.hidden=!t||g.state!=='playing'||!!g.metro?.active||root.classList.contains('map-open');
+  const visible=g.state==='playing'&&!g.metro?.active&&!root.classList.contains('map-open');
+  const road=visible?guide(t):null;
+  hud.hidden=!visible||!t&&!road;
   if(hud.hidden)return;
-  const p=g.player,road=guide(t),aim=road||t,dx=aim.x-p.pos.x,dz=aim.z-p.pos.z;
+  if(road?.notice){
+   if(hud.textContent!==road.notice)hud.textContent=road.notice;
+   return
+  }
+  const p=g.player,aim=road||t,dx=aim.x-p.pos.x,dz=aim.z-p.pos.z;
   const angle=Math.atan2(dx,-dz)+p.yaw;
   const arrow='↑↗→↘↓↙←↖'[(Math.round(angle*4/Math.PI)%8+8)%8];
   const range=road?Math.round(road.metres)+' m by road':Math.round(Math.hypot(dx,dz))+' m';

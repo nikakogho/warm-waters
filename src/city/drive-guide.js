@@ -5,6 +5,30 @@ import {surveyRoute} from '../ui/directory.js';
 export function driveGuide(g){
  const u=g.world.uptown;
  if(!u?.survey||!u.lines?.length)return ()=>null;
+ // The campaign consumes a pin before the next compass draw. Remember the
+ // driver's displayed destination only, so other HUD queries remain pure.
+ let last=null,arrival=null;
+ function reset(){last=arrival=null}
+ g.bus?.on('reset',reset);
+ const route=roadGuide(g,u);
+ return t=>{
+  const {mode,pos:p}=g.player,pin=g.city.pin;
+  if(mode!=='drive'||g.vehicles?.driver?.post||t?.prompt||t?.incident!=null||t?.transport!=null){
+   reset();return null
+  }
+  if(pin){
+   arrival=null;
+   last=t===pin&&!pin.escape&&pin.label?pin:null;
+   return route(t)
+  }
+  if(last&&Math.hypot(last.x-p.x,last.z-p.z)<3)
+   arrival={x:last.x,z:last.z,until:g.time+6,notice:last.label+' · Arrived'};
+  last=null;
+  if(arrival&&(g.time>=arrival.until||Math.hypot(arrival.x-p.x,arrival.z-p.z)>=25))arrival=null;
+  return arrival
+ }
+}
+function roadGuide(g,u){
  const seam=u.lines[0][0][1],cue={x:0,z:0,metres:0};
  let pin,tx,tz,originX,originZ,route=[],length=0;
  function plan(p,t){
@@ -30,8 +54,7 @@ export function driveGuide(g){
  }
  return t=>{
   const player=g.player,p=player.pos;
-  if(player.mode!=='drive'||g.vehicles?.driver?.post||t!==g.city.pin||!t||t.transport!=null||
-     t.incident!=null||t.prompt||p.z>seam||t.z>seam||u.distance(p.x,p.z)>14){
+  if(t!==g.city.pin||p.z>seam||t.z>seam||u.distance(p.x,p.z)>14){
    pin=null;return null
   }
   if(pin!==t||tx!==t.x||tz!==t.z)plan(p,t);

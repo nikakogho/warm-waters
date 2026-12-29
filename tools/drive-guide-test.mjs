@@ -68,3 +68,59 @@ test('disconnected street falls back without repeating a graph search every fram
  assert.equal(scans,first);
  g.player.pos.z-=10;assert.equal(read(),null);assert.ok(scans>first)
 });
+
+function approach(){
+ const pin={...street(2924),label:'Vera Park'},story={...street(780),label:'The Second Winter'};
+ const {g,guide}=setup(street(2900),pin);
+ g.time=12;
+ guide(pin);
+ g.player.pos=street(2922);
+ return {pin,story,g,guide}
+}
+test('Vera arrival replaces the distant story arrow for six simulation seconds, including time parked',()=>{
+ const {g,guide,story}=approach();
+ g.city.pin=null;
+ assert.equal(guide(story).notice,'Vera Park · Arrived');
+ g.time+=3;
+ assert.equal(guide(null).notice,'Vera Park · Arrived');
+ g.time+=3;
+ assert.equal(guide(story),null)
+});
+test('drive-through arrival clears at 25m and never retriggers on return',()=>{
+ const {g,guide,story,pin}=approach();
+ g.city.pin=null;
+ assert.ok(guide(story).notice);
+ g.player.pos={x:pin.x+25,z:pin.z};
+ assert.equal(guide(story),null);
+ g.player.pos=pin;
+ assert.equal(guide(story),null)
+});
+test('a follow-up pin, prompt or change of seat immediately ends the arrival',()=>{
+ for(const cancel of [
+  g=>g.city.pin={...street(745),label:'Freedom Square'},
+  g=>g.city.pin={...street(745),label:'Convoy',transport:0},
+  g=>g.city.pin={...street(745),label:'Call',incident:0},
+  g=>{g.player.mode='walk'},g=>{g.vehicles.driver.post=true},()=>({prompt:'Leave vehicle'})
+ ]){
+  const {g,guide,story}=approach();
+  g.city.pin=null;
+  assert.ok(guide(story).notice);
+  const next=cancel(g),cue=guide(next);
+  assert.ok(!cue?.notice);
+  if(next?.label==='Freedom Square')assert.ok(cue.metres>2000);
+  g.city.pin=null;g.player.mode='drive';g.vehicles.driver.post=false;
+  assert.equal(guide(story),null)
+ }
+});
+test('report, escape, transport, on-foot and distant cancellations never announce a driving arrival',()=>{
+ for(const change of [
+  p=>p.transport=0,p=>p.incident=1,p=>p.escape=[{x:1,z:1}],
+  (p,g)=>g.player.mode='walk',(p,g)=>g.player.pos=street(2890)
+ ]){
+  const {g,guide,pin,story}=approach();
+  change(pin,g);guide(pin);
+  g.city.pin=null;
+  g.player.mode='drive';
+  assert.equal(guide(story),null)
+ }
+});
