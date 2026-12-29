@@ -1,3 +1,4 @@
+import {StaticMapLayer} from '../world/static-scene.js';
 import {planeTree} from './street-trees.js';
 import {shopfronts} from './shopfronts.js';
 import {spanLights} from './span-lights.js';
@@ -144,10 +145,11 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
   }))shell.poly(poly,top,layer,tint);
   if(near){C.walls('plaster',poly,low,top);C.poly('plaster',poly,top);solid++}
  }
- for(const m of walls.build(scene,mats))m.material=mats.farWall;
+ const resident=G.MAP?.city?new StaticMapLayer(scene):scene;
+ for(const m of walls.build(resident,mats))m.material=mats.farWall;
  const trees=avenue(shell,C,geo,height),garden=gardens(shell,geo,height);
  const suspended=spanLights(shell,height,uptown.streetLamps??[]);
- shell.build(scene,mats);
+ shell.build(resident,mats);
  uptown.footprintsSurvey=buildings;
  uptown.frontage={blocks:buildings.length,solid,fronts,trees,garden,suspended,planters,shops:stores.shops};
  return uptown.frontage
