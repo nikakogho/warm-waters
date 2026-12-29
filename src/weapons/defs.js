@@ -1,6 +1,8 @@
 // Weapon tuning. Angles in degrees, metres, seconds. hip/ads = camera-space position of the trigger; rotations in radians.
+import {revolverDef,revolverAnim} from './revolver-action.js';
 const D=Math.PI/180;
 export const DEFS={
+ revolver:revolverDef,
  pistol:{id:'pistol',name:'Suppressed Pistol',ka:'ჩუმი',mag:8,reserve:40,maxReserve:80,crate:24,dmg:36,rate:.135,auto:false,suppressed:true,loud:8,range:70,falloff:[18,50,.6],
   hipSpread:1.5,adsSpread:.18,bloom:.55,moveSpread:1.4,zoom:1.18,adsT:.16,adsZ:.44,hip:[.115,-.135,-.40],hipR:[.015,.045,-.02],vmFov:58,adsFov:36,
   recoil:[[.75,.05],[.8,-.12],[.85,.14],[.8,-.1]],kick:{z:.022,p:.085,r:.03},drawT:.32,reload:{tac:1.45,empty:1.8},casing:.72},
@@ -26,7 +28,7 @@ export const DEFS={
   recoil:[[2.4,.35]],kick:{z:.055,p:.06,r:.035},drawT:.8,reload:{tac:3.8,empty:3.8},casing:0}};
 // Number keys: guns that share a key (press again for the other one). ORDER is also the order of the wheel and [Q].
 export const ONE_HAND=['pistol','smg','revolver'];
-export const SLOTS=[['pistol','smg'],['ak','shotgun'],['carbine'],['crossbow'],['launcher']],ORDER=SLOTS.flat();
+export const SLOTS=[ONE_HAND,['ak','shotgun'],['carbine'],['crossbow'],['launcher']],ORDER=SLOTS.flat();
 // Attachments: found, kept per gun (W.attach), no menu. fits: gun -> what changes in its numbers; the first gun listed is the first choice.
 export const ATTACH={
  suppressor:{name:'Suppressor',fits:{ak:{suppressed:true,loud:15,dmg:31,falloff:[30,95,.55]},smg:{suppressed:true,loud:10,dmg:20,falloff:[12,40,.4]}}},
@@ -38,6 +40,7 @@ export const THROW={grenade:{n:3,max:5,fuse:3.1,speed:15,radius:7,dmg:170},molot
 // Animation tracks. Times are fractions of the action duration. root: [t, x,y,z, rx,ry,rz]; mag likewise (weapon space);
 // hand: [t, anchor] with s=support, m=on magazine, o=out of view, b=bolt handle/slide, p=round at the breech. bolt: [t,0..1]
 export const ANIM={
+ revolver:revolverAnim,
  pistol:{tac:{root:[[0,0,0,0,0,0,0],[0.12,-0.032,0.085,0.02,0.3,0.1,-0.38],[0.45,-0.035,0.089,0.02,0.34,0.12,-0.42],[0.62,-0.035,0.105,0.02,0.37,0.12,-0.4],[0.68,-0.03,0.085,0.02,0.28,0.1,-0.34],[1,0,0,0,0,0,0]],mag:[[0,0,0,0,0,0,0],[.14,0,0,0,0,0,0],[.26,0,-.20,.05,.2,0,0],[.27,-.02,-.45,.1,0,0,0],[.40,-.02,-.40,.1,0,0,0],[.56,0,-.075,.018,.12,0,0],[.64,0,0,0,0,0,0]],hand:[[0,'s'],[.14,'s'],[.30,'o'],[.36,'o'],[.44,'m'],[.68,'m'],[.86,'s']],ev:[[.62,'in']]},
   empty:{root:[[0,0,0,0,0,0,0],[0.1,-0.032,0.085,0.02,0.3,0.1,-0.38],[0.38,-0.035,0.089,0.02,0.34,0.12,-0.42],[0.5,-0.035,0.105,0.02,0.37,0.12,-0.4],[0.56,-0.03,0.075,0.02,0.2,0.1,-0.28],[0.72,-0.05,0.083,0.05,0.1,0.22,0.25],[0.8,-0.05,0.081,0.065,0.12,0.22,0.27],[1,0,0,0,0,0,0]],mag:[[0,0,0,0,0,0,0],[.10,0,0,0,0,0,0],[.20,0,-.20,.05,.2,0,0],[.21,-.02,-.45,.1,0,0,0],[.32,-.02,-.40,.1,0,0,0],[.44,0,-.075,.018,.12,0,0],[.51,0,0,0,0,0,0]],hand:[[0,'s'],[.10,'s'],[.24,'o'],[.29,'o'],[.36,'m'],[.54,'m'],[.68,'b'],[.80,'b'],[.94,'s']],bolt:[[0,1],[.70,1],[.79,1.12],[.82,0],[1,0]],ev:[[.49,'in']]}},
  ak:{tac:{root:[[0,0,0,0,0,0,0],[0.1,-0.055,0.075,0.02,0.22,0.12,-0.42],[0.22,-0.055,0.068,0.02,0.24,0.12,-0.48],[0.52,-0.059,0.084,0.02,0.28,0.14,-0.52],[0.66,-0.059,0.102,0.015,0.33,0.14,-0.48],[0.73,-0.051,0.080,0.02,0.22,0.1,-0.4],[1,0,0,0,0,0,0]],mag:[[0,0,0,0,0,0,0],[.15,0,0,0,0,0,0],[.21,0,-.012,-.022,.42,0,0],[.32,-.03,-.24,-.03,.5,0,.1],[.36,-.08,-.5,0,.3,0,0],[.42,-.08,-.48,0,.4,0,0],[.56,-.01,-.05,-.055,.5,0,0],[.63,0,-.008,-.012,.30,0,0],[.69,0,0,0,0,0,0]],hand:[[0,'s'],[.05,'s'],[.15,'m'],[.72,'m'],[.90,'s']],ev:[[.67,'in']]},

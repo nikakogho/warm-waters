@@ -101,6 +101,10 @@ export function createMarket(g){
      const weapon=a.fits[id]?id:Object.keys(a.fits).find(x=>w.owns(x)&&!w.has(x,key));
      if(weapon)line(key,a.name,'Fit to '+DEFS[weapon].name,{reddot:180,bigmag:270,suppressor:350}[key],()=>w.attach(weapon,key),w.has(weapon,key)?'Installed':'')
     }
+    // Otar's voucher follows the original Baths rescue receipt through saves.
+    const otar=account.claimed?.('baths:rescue:c0');
+    line('revolver',DEFS.revolver.name,'[1] Loud · 6 loaded + 12 spare'+(otar?' · Otar covered ₾90':''),otar?630:720,
+     ()=>w.give('revolver'),w.owns('revolver')?'Owned':account.level<5?'Level 5':'');
     for(const [key,cost,lv] of [['smg',650,3],['shotgun',780,4],['launcher',1800,10]]){
      line(key,DEFS[key].name,'Includes a full load · Level '+lv,cost,()=>w.give(key),w.owns(key)?'Owned':account.level<lv?'Level '+lv:'')
     }

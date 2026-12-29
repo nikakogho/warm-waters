@@ -1,3 +1,4 @@
+import {revolver} from './models/revolver.js';
 import {grips} from './grip-poses.js';
 // First-person rig: weapon models, hands, procedural motion (sway, bob, inertia, recoil springs) and animation playback.
 import * as THREE from 'three';
@@ -9,7 +10,7 @@ const damp=(k,dt)=>1-Math.exp(-k*dt),mix=(a,b,k)=>a+(b-a)*k,ss=t=>{t=t<0?0:t>1?1
 class Spring{constructor(k,d){this.k=k;this.d=d;this.x=0;this.v=0}step(dt){const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){this.v+=(-this.k*this.x-this.d*this.v)*h;this.x+=this.v*h}return this.x}zero(){this.x=this.v=0}}
 export function createViewModel(ctx){
  const M=createMaterials(ctx),reflections=weaponReflections(ctx,M),root=new THREE.Group(),gun=new THREE.Group(),camera=ctx.camera;root.name='viewmodel';root.add(gun);camera.add(root);const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),E=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
- const models={pistol:pistol(M),ak:ak(M),carbine:carbine(M),crossbow:crossbow(M),launcher:launcher(M),shotgun:shotgun(M),smg:smg(M)},DEFS={...BASE};for(const k in models){for(const a in models[k].att)models[k].att[a].visible=false;models[k].base={muzzle:models[k].muzzle,sight:models[k].sight};models[k].root.visible=false;gun.add(models[k].root)}
+ const models={pistol:pistol(M),revolver:revolver(M),ak:ak(M),carbine:carbine(M),crossbow:crossbow(M),launcher:launcher(M),shotgun:shotgun(M),smg:smg(M)},DEFS={...BASE};for(const k in models){for(const a in models[k].att)models[k].att[a].visible=false;models[k].base={muzzle:models[k].muzzle,sight:models[k].sight};models[k].root.visible=false;gun.add(models[k].root)}
  // Hand targets (palm frame: fingers -z, palm faces -y); shared() maps them onto the character arms
  const hand=m=>{const h=new THREE.Object3D();h.mir=m;h.pose=p=>{h.poseName=p};return h},RH=hand(false),LH=hand(true);
  // Shared character arms: same sleeve and gloves as the hero model
@@ -76,9 +77,13 @@ export function createViewModel(ctx){
    // one hand on skis: arm out further, the gun tipped inwards around the line of sight
    one+=(((pl.ski?.oneHand||pl.oneHand)?1:0)-one)*(1-Math.exp(-9*dt));if(one>.002){const r=.24*one,h=m.sight.rear[1];e.z+=r;gun.position.x+=h*Math.sin(r)*a+.02*one*ia;gun.position.y+=h*(1-Math.cos(r))*a-.012*one*ia;gun.position.z-=.13*one}gun.quaternion.setFromEuler(e);
    // moving parts
+   if(m.setCylinder){
+    const cycle=S.cylinderCycle||0;
+    m.setCylinder({open:bolt,rounds:S.rounds??(S.empty?0:6),cycle,hammer:Math.sin(Math.PI*cycle),dt});
+   }
    const pt=m.parts;if(pt.mag){pt.mag.position.set(mg[0],mg[1],mg[2]);pt.mag.rotation.set(mg[3],mg[4],mg[5]);pt.mag.visible=mg[1]>-.4}
    if(!A&&S.cyc>0&&!d.manual)bolt=Math.max(bolt,Math.sin(Math.min(1,S.cyc)*Math.PI));if(id==='pistol')pt.bolt.position.z=bolt*.022;if(id==='ak')pt.bolt.position.z=bolt*.075;if(m.travel)pt.bolt.position.z=bolt*m.travel;if(id==='carbine'){pt.bolt.rotation.z=lift*1.15;pt.bolt.position.z=bolt*.088}if(m.setString)m.setString(str);
-   if(pt.round){const r=pt.round,R0=m.round0||(id==='carbine'?[.004,.050,-.012]:[0,.0415,-.022]);if(round){r.visible=A.t/A.dur>=ANIM[id][A.kind].round[0][0];r.position.set(R0[0]+round[0],R0[1]+round[1],R0[2]+round[2]);r.rotation.set(round[3],round[4],0)}else{r.position.fromArray(R0);r.rotation.set(0,0,0);r.visible=(id==='crossbow'||id==='launcher')&&S.loaded&&(!A||A.kind!=='tac')}}
+   if(pt.round){const r=pt.round,R0=m.round0||(id==='carbine'?[.004,.050,-.012]:[0,.0415,-.022]);if(round){r.visible=A.t/A.dur>=ANIM[id][A.kind].round[0][0]&&!(id==='revolver'&&A.t>=A.dur*.64);r.position.set(R0[0]+round[0],R0[1]+round[1],R0[2]+round[2]);r.rotation.set(round[3],round[4],0)}else{r.position.fromArray(R0);r.rotation.set(0,0,0);r.visible=(id==='crossbow'||id==='launcher')&&S.loaded&&(!A||A.kind!=='tac')}}
    pt.charm.rotation.set(chX.x*.35-e.x*.8,0,chZ.x*.3-e.z+.0);
    GR[m.grip.pose]=m.grip.radius;GR[m.support.pose]=m.support.radius;
    // left hand
