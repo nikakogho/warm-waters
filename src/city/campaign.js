@@ -143,6 +143,9 @@ export function installCity(g){
   if(extra)return extra;
   const atHome=g.story.roaming&&g.mission.id==='stairs'&&!jobs.target()&&home.target();
   if(atHome?.prompt)return atHome;
+  const ride=g.city.fatherRide,boarding=ride?.prompt?.();
+  if(boarding)return boarding;
+  if(ride?.active&&(p.mode!=='drive'||!g.city.pin||g.city.pin.fatherRide))return ride.target();
   if(g.city.pin)return g.city.funicular?.nextStop?.(g.city.pin)??g.city.pin;
   if(side)return side;
   const cargo=g.city.smuggling?.target?.();
@@ -189,6 +192,7 @@ export function installCity(g){
  g.city={lastCall:call,surveyStops:w.uptown?.stops,jobs,life,home,meetup,start,complete,beginStairs,save,update,target};
  g.city.changeLayout=()=>{
   if(g.city.chapters?.running||g.city.chapters?.inside)return 'Finish the operation and return to the street first';
+  if(g.city.fatherRide?.active)return 'Take Otar to the baths or walk away from the parked car first';
   if(g.recorder?.busy)return 'Stop recording first';
   if(g.city.activities.snapshot().active)return 'Finish or cancel the active request';
   if(!save())return 'Resume and find a quiet place on foot';
@@ -203,7 +207,7 @@ export function installCity(g){
    location.replace(url)
   }catch{return 'Cannot switch routes. Check available storage.'}
  };
- g.canTravel=()=>!busy()&&cp.quiet(true);
+ g.canTravel=()=>!g.city.fatherRide?.active&&!busy()&&cp.quiet(true);
  const systems=installSystems(g);
  g.city.requestSave=()=>{pending=true;countdown=.35};
  for(const event of ['city:home','city:relay','city:convoyDown','city:trade','city:reward','city:activity'])g.bus.on(event,g.city.requestSave);

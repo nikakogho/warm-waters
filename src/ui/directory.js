@@ -18,6 +18,7 @@ export function destinations(g,field=true){
    out.push({...p,kind,mark,color})
  };
  add('Story','★','#ffcb68',city.chapters?.locations);
+ add('Family','O','#ffce87',city.fatherRide?.locations);
  add('Courier','▣','#ffda55',city.smuggling?.locations);
  add('Infiltration','★','#a0e6dc',city.guestbook?.locations);
  add('Free press','P',city.press?.liberated?'#7ee5bf':'#ffad80',city.press?.locations);
@@ -87,7 +88,7 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,incident,escape,parcel,request,crewTip,detained,passage,cargo}){
+ function pin({x,z,label,transport,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide}){
   if(parcel!=null){
    // The carrier may have moved or been intercepted since the last map draw.
    const live=g.city.seizures?.marker;
@@ -103,6 +104,7 @@ export function directory(g,board){
   g.city.pin={x,z,label};
   if(request)g.city.pin.request=request;
   if(cargo)g.city.pin.cargo=true;
+  if(fatherRide)g.city.pin.fatherRide=true;
   if(passage)g.city.pin.passage=true;
   if(crewTip)g.city.pin.crewTip=crewTip;
   if(detained)g.city.pin.detained=detained;
