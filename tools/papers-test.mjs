@@ -108,7 +108,10 @@ test('no auto-spend on entry with Y held, no erasure of a known plate',()=>{
 test('a captured carrier can pass on a forged sheet but only at the issuing post',()=>{
  const {g,desk,step,finish,keys,events}=fixture();
  const id=g.vehicles.mine.id='seized-boulevard-apc';
- finish(true);step();assert.match(desk.inspection.message,/hold Y/);
+ finish(true);keys.add('order');step(6);
+ assert.match(desk.inspection.message,/Release Y/);
+ assert.ok(desk.papers.available());
+ keys.delete('order');step();assert.match(desk.inspection.message,/hold Y/);
  keys.add('order');step();step();
  assert.deepEqual(events,['ordered','cleared']);
  assert.ok(desk.inspection.hasPass('parliament',id));

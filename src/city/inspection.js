@@ -51,7 +51,7 @@ export function installInspection(g,submit,papers,decision){
   // The civilian delivery list cannot clear a captured military hull.
   // Waiting is safe. Only crossing against the order reports the plate.
   if(stop.military&&offer!=='accepted'){
-   text=ahead<0?'Military vehicle · Back up':offer?
+   text=offer&&!stop.canSign?offer:ahead<0?'Military vehicle · Back up':offer?
     'Military vehicle · Roll at 2–15 km/h and hold Y, or turn back':
     'Military vehicle · Manifest required · Turn back';
    return
