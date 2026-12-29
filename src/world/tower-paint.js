@@ -1,5 +1,8 @@
 // Shared silhouette for the climb, campaign and distant views. Approximate
 // heights from the Mtatsminda skyline seen from the Metekhi cliff.
+// Virtual opaque layer, decoded to L.paint before texture lookup. Never
+// allocate another atlas slice for the tower's colour-neutral enamel.
+export const towerFinish=63;
 export const enamel=0xb5433d,porcelain=0xfdfdff,glass=0x324859;
 export const bands=[-1,20,80,132,174,204,225,254,267,274.5];
 export const coat=y=>y<20||y>=80&&y<132||y>=174&&y<204||y>=225&&y<254||y>=267?enamel:porcelain;

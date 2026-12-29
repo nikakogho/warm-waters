@@ -3,6 +3,7 @@ import {SURVEY_PLASTER,SURVEY_PANES} from '../city/frontage-surface.js';
 import {MAP} from './maps/index.js';
 import * as THREE from 'three';
 import {L,FOL} from './textures.js';
+import {towerFinish} from './tower-paint.js';
 import {FX} from './geo.js';
 import {FACADE} from './facade.js';import {SUNG} from '../cine/look.js';
 import {scanArrays,groundTexture,noiseTexture} from './surface.js';
@@ -67,12 +68,18 @@ if(li==${L.glass}){vec2 u=fract(vU);float id=floor(vU.x+.0001)+floor(vU.y+.0001)
  float ed=min(min(u.x,1.-u.x),min(u.y,1.-u.y)),fw=max(fwidth(vU.x),fwidth(vU.y));int ps=int(vFx.w*8.+.5);float mx=ps==2?.36:.5,my=ps==1?.36:.7,mt=ps==1?.017:.02;
  float fr=max(1.-smoothstep(.052-fw,.052+fw,ed),max(1.-smoothstep(.03-fw,.03+fw,abs(u.x-mx)),ps==2?0.:1.-smoothstep(mt-fw,mt+fw,abs(u.y-my))));if(ps==1)fr=max(fr,1.-smoothstep(mt-fw,mt+fw,abs(u.y-.68)));if(ps==3)fr=max(fr,step(u.y,.7)*(1.-smoothstep(.010-fw,.010+fw,abs(abs(u.x-.5)-.24))));
  float cu;vec3 e=room(u,id,V,vFx.y,cu);float dust=texture(uN,vW.xy*.7+vW.z*.7).r;vec4 pc,pd;raw(${L.woodTrim},vU*vec2(1.,1.6),dX,dY,pc,pd);c=vec4(mix(vec3(.018,.021,.022)+dust*dust*.03,pc.rgb*vColor.rgb*(.75+.4*dust),fr),1.);gE=e*(1.-fr);d=vec4(mix(vec2(.5)+(texture(uN,vW.xz*.31+vW.y*.27).rg-.5)*.012,pd.xy,fr),mix(.05+dust*.14,.6,fr),1.);diffuseColor.rgb=c.rgb;gAO=1.;}
-else{samp(li,vU,dX,dY,c,d);
+else{
+ // Keep the metal scan's roughness and local relief but not its green
+ // pigment. Both the live tower and skyline use the same vertex colours.
+ bool enamel=li==${towerFinish};
+ if(enamel)li=${L.paint};
+ samp(li,vU,dX,dY,c,d);
+ if(enamel)c.rgb=vec3(.54+.46*dot(c.rgb,vec3(.25,.6,.15)));
 #if QL>0
  vec4 n1=texture(uN,vec2(vW.x+vW.z,vW.y)*.23),n2=texture(uN,(vW.xz+vW.yy*vec2(.7,.3))*.045);vec3 gr=ground(vW.xz+Nw.xz*.75);float hg=vW.y-gr.x${G.deep!==undefined?`+(vW.y<gr.x-3.?gr.x-(${G.deep.toFixed(2)}):0.)`:''},wall=1.-smoothstep(.35,.75,abs(Nw.y)),dist=length(vViewPosition);
 ${DEEP?`bool dp=vW.y<gr.x-3.;
  // under ground: the painted metal and wood scans are pulled to a neutral mean, so a tint means what it says; paint comes off in flakes over damp walls
- if(li==${L.metal}||li==${L.paint})c.rgb=min(c.rgb*vec3(3.1,2.1,4.1),vec3(.92));else if(dp&&li==${L.metalWorn})c.rgb=min(mix(vec3(dot(c.rgb,vec3(.33))),c.rgb,.45)*6.,vec3(.85));else if(dp&&li==${L.planks})c.rgb=mix(vec3(dot(c.rgb,vec3(.4,.4,.2))),c.rgb,.55)*1.1;else if(dp&&li==${L.woodTrim})c.rgb=mix(vec3(dot(c.rgb,vec3(.33))),c.rgb*vec3(.82,1.2,1.75),.30);
+ if(!enamel&&(li==${L.metal}||li==${L.paint}))c.rgb=min(c.rgb*vec3(3.1,2.1,4.1),vec3(.92));else if(dp&&li==${L.metalWorn})c.rgb=min(mix(vec3(dot(c.rgb,vec3(.33))),c.rgb,.45)*6.,vec3(.85));else if(dp&&li==${L.planks})c.rgb=mix(vec3(dot(c.rgb,vec3(.4,.4,.2))),c.rgb,.55)*1.1;else if(dp&&li==${L.woodTrim})c.rgb=mix(vec3(dot(c.rgb,vec3(.33))),c.rgb*vec3(.82,1.2,1.75),.30);
  if(dp&&li==${L.plaster}){bool fl=abs(Nw.y)<.02;vec2 q=fl?vec2(vW.x+vW.z,vW.y):vec2(vW.x+vW.y*.2,vW.z);vec4 f1=texture(uN,q*.21),f2=texture(uN,q*.83+.37);float blk=1.-smoothstep(.02,.04,dot(vColor.rgb,vec3(.33))),low=smoothstep(1.9,.25,hg);
   float m=mix(f1.g*.42+f2.r*.40+f2.a*.18,f1.r*.62+f2.g*.30+f2.a*.08,blk),th=mix(.725-.10*age-.15*low*(.3+.7*age),.5,blk),t=smoothstep(th,th+.008,m),rim=smoothstep(th-.03,th,m)*(1.-t),dp2=smoothstep(th+.11,th+.125,m)*(1.-blk);
   vec3 pa=vColor.rgb,un=mix(vec3(.62,.585,.50),vec3(.70,.67,.58),blk)*(.7+.6*f2.b);un=mix(un,vec3(.36,.32,.26),dp2);pa*=.80+.40*f1.a;pa=mix(pa,vec3(dot(pa,vec3(.33)))*1.25+.05,.35*smoothstep(.5,.7,f1.b)*age*(1.-blk));

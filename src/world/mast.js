@@ -4,7 +4,7 @@ import * as T from 'three';
 import {L} from './textures.js';
 import {markFlight,installJump} from './mast-jump.js';
 import {fair} from './mast-fair.js';
-import {coat,bands,towerShape,porcelain} from './tower-paint.js';
+import {coat,bands,towerShape,porcelain,enamel,towerFinish} from './tower-paint.js';
 import {builder} from '../cine/landmarks.js';
 const V=(...v)=>new T.Vector3(...v);
 const red=0xbe4235,white=0xebe8d6,steel=0x829099,blue=0x224355,yellow=0xf3ae29;
@@ -14,7 +14,7 @@ const runs=[
  [[-7.75,46,-3],[-5.9,70,-3],[-1,0]]
 ];
 export function install(G,B,C,spread=41){
- const beam=(a,b,d,c=white)=>B.beam(a,b,d,d,L.metal,c);
+ const beam=(a,b,d,c=white)=>B.beam(a,b,d,d,c===porcelain||c===enamel?towerFinish:L.metal,c);
  const deck=(y,r,side,gap)=>{
   B.box(0,y-.4,0,2*r,.4,2*r,L.metal,steel,{skip:''});C.box('metal',0,y-.4,0,r*2,.4,r*2);
   for(let k=0;k<4;k++){
@@ -33,7 +33,7 @@ export function install(G,B,C,spread=41){
  };
  // Broad centre tube, collar bands, diagonal struts and two splayed legs.
  const radius=h=>h<=157?3.5-(h+1)*1.4/197:2.05-(h-157)*.0138;
- const skin=(y,h,r,r1,c)=>B.cyl(0,y,0,r,h,24,L.paint,c,{r1});
+ const skin=(y,h,r,r1,c)=>B.cyl(0,y,0,r,h,24,towerFinish,c,{r1});
  for(let i=1;i<bands.length;i++){
   const a=bands[i-1],b=bands[i];skin(a,b-a,radius(a),radius(b),coat(a))
  }
