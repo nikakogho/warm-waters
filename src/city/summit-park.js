@@ -14,14 +14,41 @@ export function localPark(p){
  return [a*co-b*si,a*si+b*co]
 }
 const beds=[-10,10],rows=[13,27];
+// The upper landing meets the surveyed substation's south wall square on.
+// The lower one overlaps the rotated terrace by ~0.5m at the narrow end.
+const stairX=-2078,foot=-758.65,head=-762.05,rise=1.4,deck=line.y+line.dy;
+// Shared spans keep the rendered rails and capsule walls aligned at the gate.
+const sideRail=[[23,38]],openRail=[[18.85,29.7],[40.15,3.7]];
+function stairHeight(x,z){
+ if(Math.abs(x-stairX)<=2&&z>=-762.5&&z<=-757.5)
+  return deck+rise*Math.max(0,Math.min(1,(z-foot)/(head-foot)))
+}
+function serviceSteps(B){
+ const [x,z]=localPark({x:stairX,z:foot}),step=(foot-head)/8;
+ B.at(x,0,z,-yaw,b=>{
+  const tread=(h,z,d)=>b.box(0,-3,z,4,3+h,d,L.ashlar,0xcebb99);
+  tread(-.012,.575,1.15);
+  for(let i=0;i<8;i++){
+   const h=rise*(i+1)/8;
+   tread(h,-(i+.5)*step,step);
+   b.box(0,h,-i*step-.04,3.88,.008,.07,L.paint,0xe5aa55)
+  }
+  tread(rise,-8*step-.225,.45);
+  for(const a of [-1.94,1.94]){
+   for(let i=0;i<=8;i++)b.box(a,-.1,-i*step,.09,1.2+i*rise/8,.09,L.metal,0x325149);
+   for(const h of [.46,1.1])b.beam([a,h,0],[a,h+rise,-8*step],.084,.084,L.metal,0xb08044)
+  }
+ })
+}
 export function summitPark(C,u){
+ const linked=!!u.cityMast;
  const solid=(x,y,z,w,h,d)=>{
   const p=parkPoint(x,z,y);
   C.box('stone',p.x,p.y,p.z,w,h,d,yaw)
  };
  solid(0,-1,23,36,1,38);
  for(const s of [-1,1]){
-  solid(17.85*s,0,23,.3,5,38);
+  for(const [z,d] of linked&&s<0?openRail:sideRail)solid(17.85*s,0,z,.3,5,d);
   solid(0,0,23+s*18.85,36,5,.3)
  }
  solid(0,0,40,10,5,4);
@@ -30,14 +57,27 @@ export function summitPark(C,u){
   solid(x,.66,z,.63,5,.63);
   solid(x*.75,0,z,.9,1,2.45)
  }
- const old=u.ground;
- u.ground=(x,z)=>{
+ if(linked){
+  // Smooth capsule ramp behind the tread nosings.
+  const edge=z=>[stairX-2,stairHeight(stairX,z),z];
+  let a=edge(-757.5);
+  for(const z of [foot,head,-762.5]){
+   const b=edge(z);
+   C.quad('stone',a,[a[0]+4,a[1],a[2]],[b[0]+4,b[1],b[2]],b);a=b
+  }
+  for(const x of [stairX-1.94,stairX+1.94])C.box('stone',x,deck,-760,.12,5,5)
+ }
+ const old=u.ground,where=u.navWhere;
+ const height=(x,z)=>{
   if(x< -2030&&z> -770&&z< -717){
+   const y=linked?stairHeight(x,z):undefined;
+   if(y!=null)return y;
    const [a,b]=localPark({x,z});
    if(Math.abs(a)<=18&&b>=4&&b<=42)return line.y+line.dy
   }
-  return old(x,z)
- }
+ };
+ u.ground=(x,z)=>height(x,z)??old(x,z);
+ if(linked)u.navWhere=(x,z)=>height(x,z)!=null||!!where?.(x,z)
 }
 // A single cutout batch softens silhouettes without changing visibility checks.
 function spray(B,x,y,z,a,r,h,layer){
@@ -52,7 +92,7 @@ function evergreen(B,x,y,z,h){
  B.lathe(x,y,z,[[.95,0],[1.56,h*.29],[.82,h*.68],[.07,h*.92]],6,L.grass,0x425d2f);
  for(let j=0;j<6;j++)spray(B,x,y-.35,z,j*2.4,2.3,h+.7,L.cypressSpray)
 }
-export function parkVisuals(B){
+export function parkVisuals(B,linked=false){
  const iron=0x325149,cream=0xfbe0b2,red=0xaa3830,gold=0xe5aa55;
  const box=(x,y,z,w,h,d,c,l=L.ashlar,o)=>B.box(x,y,z,w,h,d,l,c,o);
  box(0,-6,23,36,6,38,0xc5b6a0,L.pavers);
@@ -64,13 +104,18 @@ export function parkVisuals(B){
    box(x-.24,.003,z,.08,.01,7.98,gold,L.paint)
   }
  }
+ if(linked)serviceSteps(B);
  for(const s of [-1,1]){
   for(const side of [true,false]){
    const w=side?.29:36,d=side?38:.29,x=side?s*17.85:0,z=side?23:23+s*18.85;
-   box(x,0,z,w,.33,d,cream);
-   for(const h of [.37,1.14,1.26])box(x,h,z,side?.09:w,.061,side?d:.09,iron,L.metal);
+   const opening=linked&&side&&s<0;
+   for(const [mid,len] of opening?openRail:[[z,d]]){
+    box(x,0,mid,w,.33,len,cream);
+    for(const h of [.37,1.14,1.26])box(x,h,mid,side?.09:w,.061,side?len:.09,iron,L.metal)
+   }
    for(let i=0;i<=(side?126:119);i++){
     const a=side?x:-17.85+i*.30,b=side?4.1+i*.30:z;
+    if(opening&&Math.abs(b-36)<2.3)continue;
     if(i%7)box(a,.33,b,.035,.84,.035,iron,L.metal);
     else{
      box(a,.33,b,.17,.99,.17,cream);
@@ -80,6 +125,7 @@ export function parkVisuals(B){
   }
   for(let i=0;i<26;i++){
    const x=s*(21+3.5*Math.sin(i*5)**2),z=2+i*1.9,h=6+Math.sin(i*3.3+2*s)*3;
+   if(linked&&s<0&&z>27)continue;
    B.cyl(x,-13,z,.4,11,6,L.bark,0x593c28);
    evergreen(B,x,-4,z,h+1)
   }
@@ -119,7 +165,7 @@ export function parkVisuals(B){
   box(1.89*s,0,37.78,.28,4.4,.47,cream);
   box(s*.21,1.15,37.85,.06,.5,.12,gold,L.metal);
   box(s*.78,2.97,37.84,.94,.12,.14,0xffc687,L.glass,{em:1});
-  for(const z of [6,21,35]){
+  for(const z of [6,21,linked&&s<0?33:35]){
    const x=s*17.85;
    B.lathe(x,0,z,[[.24,0],[.24,.6],[.09,.85],[.07,3.54],[.31,3.64]],8,L.metal,iron);
    B.cyl(x,3.64,z,.29,.61,6,L.glass,0xffdeb0,{em:1,r1:.36});
@@ -129,13 +175,14 @@ export function parkVisuals(B){
  for(let i=0;i<14;i++)box(-1.56+i*.24,2.37,37.84,.24,.18,.08,i%2?cream:red,L.paint);
  for(let i=0;i<20;i++){
   const x=(i-10)*2.4;
+  if(linked&&x< -11)continue;
   B.cyl(x,-8,46,.41,11,6,L.bark,0x593c28);
   evergreen(B,x,-3,46,10+2*Math.cos(i*6.9))
  }
 }
 
 // The surveillance gate is visible all the way from the arrival platform.
-export function gatePlate(root){
+export function gatePlate(root,linked=false){
  if(typeof document==='undefined')return;
  const c=document.createElement('canvas');
  c.width=768;c.height=128;
@@ -144,7 +191,7 @@ export function gatePlate(root){
  g.strokeStyle='#c7ac75';g.lineWidth=4;g.strokeRect(5,5,758,118);
  g.textAlign='center';g.fillStyle='#ffe3a7';
  g.font='bold 56px system-ui';g.fillText('თბილისის ტელეანძა',384,64);
- g.font='bold 29px system-ui';g.fillText('TV TOWER    •    SERVICE ACCESS',384,107);
+ g.font='bold 29px system-ui';g.fillText(linked?'TV TOWER    •    SERVICE STAIRS   →':'TV TOWER    •    SERVICE ACCESS',384,107);
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
  const plate=new T.Mesh(new T.PlaneGeometry(4.92,.82),new T.MeshBasicMaterial({map}));
  plate.rotation.y=Math.PI;plate.position.set(0,line.dy+3.88,run+37.61);

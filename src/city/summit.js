@@ -61,11 +61,11 @@ function track(g,car,bogies){
   }
  }
  B.at(0,line.dy,run,0,b=>{
-  parkVisuals(b);
+  parkVisuals(b,g.world.uptown.cityMast);
   for(let i=0;i<9;i++)b.box(10+i*.55,1.23,4.15,.55,.16,.14,L.paint,i%2?0xfff6cc:0xff6616)
  });
  for(const m of B.build(null,g.world.materials,{shadow:false}))root.add(m);
- gatePlate(root);
+ gatePlate(root,g.world.uptown.cityMast);
  const cars=[car(g,-1,true),car(g,1,true)];
  bogies(g,cars,slope,1.16);
  for(const m of cars)root.add(m);
@@ -74,9 +74,9 @@ function track(g,car,bogies){
 }
 
 export function installSummit(g,{car,bogies,runningGear}){
- const p=g.player,site=g.world.uptown.chapters.mast;
+ const p=g.player,u=g.world.uptown,site=u.chapters.mast,linked=!!u.cityMast;
  const locations=[{x:site[0],z:site[1],label:'Mtatsminda · Funicular'}];
- let ride=null,model=null,platform=false,descent=null;
+ let ride=null,model=null,platform=false,descent=null,returnPose=null;
  // The terrace has a five-metre invisible retaining wall. Step onto the
  // outside of its rail only when committing to a launch. Preserve the
  // original station return point in case of a safe but inaccessible landing.
@@ -117,16 +117,20 @@ export function installSummit(g,{car,bogies,runningGear}){
   model??=track(g,car,bogies);
   model.root.visible=true;
   ride={start:p.pos.clone(),yaw:p.yaw,pitch:p.pitch,t:0,down:false,continueTrip,sound:runningGear(g.audio?.mixer,run)};
+  if(linked)returnPose=[...ride.start.toArray(),p.yaw,p.pitch];
   p.mode='scene';p.vel.set(0,0,0);p.sprinting=false;p.grounded=false;p.speed=0;
   p.yaw=yaw;p.pitch=-.175;
   curtain();g.bus.emit('funicular:board',{station:0});
   place(0)
  }
- function place(t){
+ function parkCars(t){
   for(const [i,m] of model.cars.entries()){
    const f=i?1-t:t;
    m.position.set(i?2.2:-2.2,f*line.dy,f*run)
   }
+ }
+ function place(t){
+  parkCars(t);
   const pos=model.cars[0].position;
   p.pos.copy(pos);p.pos.x+=.42;p.pos.z+=.12;
   p.pos.applyAxisAngle(axis,yaw).add(model.root.position)
@@ -139,7 +143,17 @@ export function installSummit(g,{car,bogies,runningGear}){
   if(enter)continueTrip();else g.city.requestSave()
  }
  function update(dt){
-  if(!ride||dt<=0||g.state!=='playing')return;
+  if(dt<=0||g.state!=='playing')return;
+  // A save can now resume anywhere on the summit. Rebuild only the parked
+  // car and scenery. Never repeat a mission start or move the player.
+  if(!ride&&linked&&p.mode==='walk'&&p.pos.y>300&&p.pos.x< -2030&&
+     (u.mast?.inside(p.pos.x,p.pos.z)||p.pos.x> -2090&&p.pos.z> -770&&p.pos.z< -717)){
+   model??=track(g,car,bogies);
+   model.root.visible=true;parkCars(1);
+   const [x,y,z,angle,pitch]=returnPose||[site[0],g.world.groundAt(...site)+.05,site[1],yaw,0];
+   ride={t:27,start:new T.Vector3(x,y,z),yaw:angle,pitch}
+  }
+  if(!ride)return;
   const r=ride;
   if(r.t<27){
    r.t=Math.min(27,r.t+dt);
@@ -154,11 +168,20 @@ export function installSummit(g,{car,bogies,runningGear}){
    curtain();
    p.teleport(parkPoint(0,7,.05),yaw+Math.PI);p.pitch=-.1;
    g.bus.emit('funicular:arrive',{station:1});
+   if(linked){
+    g.ui.toast(r.continueTrip||g.city.chapters?.running?'Tower stairs on the right past the gardens':'Tower stairs on the right · Wingsuit at the striped rail on the left','good');
+    r.continueTrip?.();r.continueTrip=null;
+    g.city.requestSave();return
+   }
    g.ui.toast(r.continueTrip?'Tower gate ahead · Wingsuit at the striped rail on your left':'Summit gardens · Wingsuit at the striped rail on your left','good');
    return
   }
   const [x,z]=localPark(p.pos);
   if(Math.abs(x)>18.5||z<3.5||z>42.5||p.pos.y<line.y+line.dy-1){
+   if(linked){
+    if(p.pos.y<290||p.pos.x> -1950)clear();
+    return
+   }
    p.teleport(parkPoint(0,7,.05),yaw+Math.PI);return
   }
   const gate=Math.abs(x)<4&&z>34,station=Math.abs(x)<6&&z<9;
@@ -169,7 +192,7 @@ export function installSummit(g,{car,bogies,runningGear}){
    if(g.input.pressed('interact')&&p.grounded&&!p.handsBusy&&p.mode==='walk')depart();
    return
   }
-  g.ui.prompt(gate?r.continueTrip?'[E] Start tower operation':'Tower access restricted':
+  g.ui.prompt(gate?linked?'Tower service stairs along the garden rail  →':r.continueTrip?'[E] Start tower operation':'Tower access restricted':
     station?'[E] Ride down'+(canFly?' · Wingsuit beside the striped rail':''):null);
   if(!g.input.pressed('interact')||!p.grounded||p.handsBusy||p.mode!=='walk')return;
   if(gate&&r.continueTrip){
@@ -184,6 +207,12 @@ export function installSummit(g,{car,bogies,runningGear}){
  }
  g.bus.on('reset',()=>{descent=null;if(ride)clear()});
  g.bus.on('state',({state})=>{if(['dead','menu','complete'].includes(state)){descent=null;if(ride)clear()}});
- return {board,locations,get active(){return !!ride},update,
-  snapshot:()=>({swapped:platform}),restore(s){platform=!!s?.swapped}}
+ return {board,locations,get active(){return !!ride&&(!linked||ride.t<27)},update,
+  snapshot:()=>({swapped:platform,...(linked&&returnPose?{returnPose}:{})}),
+  restore(s){
+   platform=!!s?.swapped;
+   const a=s?.returnPose;
+   returnPose=linked&&Array.isArray(a)&&a.length===5&&a.every(Number.isFinite)&&
+    Math.hypot(a[0]-site[0],a[2]-site[1])<4?a:null
+  }}
 }
