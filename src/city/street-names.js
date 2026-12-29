@@ -14,8 +14,10 @@ export function streetNames(data,lanes){
    add(x,z,a,b,short(data.ways?.[way]?.['name:en']),17)
   }
  }
- for(const {label,points} of lanes)for(let i=1;i<points.length;i++){
-  add(...points[i-1],...points[i],label+' St',11)
+ for(const {label,points,names} of lanes)for(let i=1;i<points.length;i++){
+  // Some routes take several turns. A stable route ID is not always
+  // the street under the player's feet.
+  add(...points[i-1],...points[i],short(names?.[i-1])||label+' St',11)
  }
  return (x,z,last)=>{
   let best=Infinity,name='';

@@ -59,8 +59,15 @@ export function destinations(g,field=true){
 const laneCache=new WeakMap();
 function laneStops(u){
  if(!u.lanes)return [];
- if(!laneCache.has(u.lanes))laneCache.set(u.lanes,u.lanes.map(({label,points})=>{
-  const [x,z]=points[Math.floor(points.length/2)];
+ if(!laneCache.has(u.lanes))laneCache.set(u.lanes,u.lanes.map(({label,points,names})=>{
+  // Use the longest named stretch so a side street pin never lands
+  // around the corner on a different road.
+  const stem=label.replace(/ South$/,'');
+  let [x,z]=points[Math.floor(points.length/2)],span=0;
+  for(let i=0;i<names?.length;i++)if(names[i].includes(stem)){
+   const [a,b]=points[i],[u,v]=points[i+1],d=Math.hypot(a-u,b-v);
+   if(d>span){span=d;x=(a+u)/2;z=(b+v)/2}
+  }
   return {x,z,label}
  }));
  return laneCache.get(u.lanes)
