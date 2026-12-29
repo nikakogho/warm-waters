@@ -249,8 +249,19 @@ export async function createMap(ctx,root){
     }
     g.restore()
    };
+   // Stops and their parked vehicles sit only metres apart. Use the
+   // neighbourhood zoom for individual vehicles at these stops.
+   const overview=survey&&g===big.g&&!index.focus;
+   if(overview&&park&&!index.field){
+    const q=place(ctx.world.uptown.mast.at(-151,-40));
+    g.save();g.font='bold '+u*.78+'px '+getFont();g.textBaseline='bottom';g.textAlign='center';
+    g.strokeStyle='#152a28';g.lineWidth=.24*u;g.fillStyle='#faf0d4';
+    g.strokeText('Mtatsminda',q[0],q[1]-.38*u);g.fillText('Mtatsminda',q[0],q[1]-.38*u);
+    g.restore()
+   }
    for(const car of ctx.vehicles?.cars||[]){
     if(car===ctx.vehicles.mine||car.wreck||car.burning||car.crew?.driver?.ride||car.crew?.gunner?.ride)continue;
+    if(overview&&index.points.some(t=>t.kind==='Route'&&Math.hypot(t.x-car.body.pos.x,t.z-car.body.pos.z)*k<1.5*u))continue;
     badge(car.body.pos,false,car)
    }
    if(!survey||g!==big.g||index.focus)for(const stop of ctx.metro?.stops||[])badge(stop.pos,true);

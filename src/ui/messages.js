@@ -20,7 +20,8 @@ export function createMessages(ctx,root){
   fade(to=1,seconds=.5,color='#000'){f.done?.();black.style.background=color;f={...f,from:f.v,to,t:0,d:Math.max(.001,seconds)};return new Promise(r=>{f.done=r})},
   reset(){for(const s of S)s.e.remove();for(const t of T)t.e.remove();S.length=T.length=0;cardT=noteT=0;lbTo=0;if(f.to>0||f.v>0)o.fade(0,.6)},
   update(dt,rawDt){const st=ctx.state,run=st==='paused'?0:rawDt;
-   for(let i=S.length;i--;){const s=S[i];s.t-=run;if(s.t<=0){s.e.remove();S.splice(i,1)}}
+   // Keep a line available after closing the paper map.
+   if(S.length&&!root.classList.contains('map-open'))for(let i=S.length;i--;){const s=S[i];s.t-=run;if(s.t<=0){s.e.remove();S.splice(i,1)}}
    for(let i=T.length;i--;){const s=T[i];s.t-=run;cls(s.e,'out',s.t<.3);if(s.t<=0){s.e.remove();T.splice(i,1)}}
    cardT-=run;cls(card,'on',cardT>0);noteT-=run;cls(note,'on',noteT>0&&st==='playing');
    if(lb!==lbTo){lb=clamp(lb+Math.sign(lbTo-lb)*rawDt*2.2,0,1);const p=((1-lb)**2*100).toFixed(1);xf(bt,`translateY(-${p}%)`);xf(bb,`translateY(${p}%)`)}

@@ -174,7 +174,7 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .bigmap footer{gap:1.4rem;font-size:.92rem}.k{display:inline-block;width:.8rem;height:.8rem;margin-right:.4rem;vertical-align:-.05rem;background:var(--c)}.k.bath{--c:var(--tile-c)}.k.holy{--c:#e9d9b8}.k.goal{--c:var(--saffron);transform:rotate(45deg)}.k.foe{--c:var(--red);border-radius:50%}.k.step{--c:repeating-linear-gradient(90deg,#c08a4e 0 .2rem,transparent .2rem .33rem)}
 
 /* The open map and the menus clear the table */
-.hud.mapped>:not(.bigmap,.vig,.hurt){visibility:hidden}.menu-open>:is(.subs,.toasts,.note,.lb,.cardline){visibility:hidden}.map-open>:is(.note,.toasts){visibility:hidden}.map-open>.subs{bottom:.9rem}
+.hud.mapped>:not(.bigmap,.vig,.hurt){visibility:hidden}.menu-open>:is(.subs,.toasts,.note,.lb,.cardline){visibility:hidden}.map-open>:is(.note,.toasts){visibility:hidden}.map-open>.subs{visibility:hidden}
 
 /* ---------- Messages ---------- */
 .fps{position:absolute;right:.4rem;top:.3rem;z-index:4;display:none;font-weight:700;font-size:.95rem;padding:.1rem .5rem;background:rgba(21,17,15,.7)}.fps.on{display:block}
