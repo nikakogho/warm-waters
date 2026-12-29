@@ -76,7 +76,12 @@ export function surrender(A){const{ctx}=A,{bus}=ctx;let later=[],guns=new Map(),
    e.giveT=(e.giveT||0)+dt;if(e.giveT>.45)G.yield(e)},
   // every frame for a man who has given up
   tick(e,dt){if(e.released)return orders.retreat(e,dt);const q=A.bodies[entry(e)];if(q?.by&&(!q.by.alive||q.by.freeing!==q||q.by.state!=='search')){if(q.by.freeing===q)q.by.freeing=null;q.by=null;q.found=false}if(e.tied)return;
-   e.stagger-=dt;const d=d3(e.pos,A.P.pos);e.speedWant=0;e.faceYaw=d<25?yawTo(e.pos,A.P.pos):null;if(d<70)move(A,e,dt);if(q)q.pos.copy(e.pos);
+   if(e.cabStep!=null){
+    const age=A.t-e.cabStep;
+    e.crouch=!!e.path&&age<.16;
+    if(!e.path||age>1){halt(A,e);e.cabStep=null}
+   }
+   e.stagger-=dt;const d=d3(e.pos,A.P.pos);if(e.cabStep==null)e.speedWant=0;e.faceYaw=d<25?yawTo(e.pos,A.P.pos):null;if(d<70)move(A,e,dt);if(q)q.pos.copy(e.pos);
    e.pt-=dt;if(e.pt>0)return;e.pt=.5;const P=ctx.player;a.copy(e.pos).sub(A.P.pos).setY(0).normalize();const watched=d<7||d<32&&a.x*-Math.sin(P.yaw)+a.z*-Math.cos(P.yaw)>.35&&A.los(A.P.eye,e.eye);e.aloneT=watched?0:(e.aloneT||0)+.5;if(e.aloneT>ALONE)G.slip(e)},
   // only while the fight is still open: with the post cleared, or no alarm left to ring, he stays where he is
   slip(e){const n=A.alive>0&&!A.raised&&A.liveAlarm(e);if(!n){e.aloneT=0;return false}rise(e);if(guns.has(e))rearm(e);sendRunner(A,e,n.al);bus.emit('enemy:slip',{enemy:e,pos:e.pos.clone()});speak('slip',e,.2);return true},

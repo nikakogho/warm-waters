@@ -1,7 +1,23 @@
+import {clearSight} from './street-sight.js';
+import {cover,holdUp} from './roadblock-order.js';
 import {Vector3} from 'three';
 import {pressure} from '../ai/surrender-orders.js';
+import {go} from '../ai/move.js';
 import {yawTo} from '../ai/types.js';
 import {driverExit,aimedAtDriver} from './driver-exit.js';
+
+// Transfer to a walkable point just outside the step. The short stride
+// uses regular AI motion and feet, with the surrender pose over the gait.
+function stepDown(g,a,e){
+ const A=g.ai.debug,end=e.pos.clone();
+ const start=a.mesh.localToWorld(new Vector3(1.78,0,1.42));
+ const y=g.world.groundAt(start.x,start.z);
+ if(!Number.isFinite(y)||Math.abs(end.y-y)>.28)return null;
+ start.y=y;
+ if(start.distanceToSquared(end)<.4**2||!A.paths.ok(start.x,y,start.z)||!A.paths.clear2(start,end))return null;
+ e.pos.copy(start);e.gy=y;e.home.copy(end);
+ return end
+}
 
 // A seat has no combat mind. The fallback to this order runs only after
 // ordinary enemies and tied prisoners have had first refusal on Y.
@@ -9,16 +25,25 @@ export function driverDemand(g,a,seat){
  const id='roadblock-driver-'+a.id;
  const who={id,type:'rifleman'};
  let obstacle,seconds=0,ordered=null,last=-1,hinted=false;
- let actor=null,pending=null;
+ let actor=null,pending=null,advised=null;
+ // Street posts are excluded from the mission prisoner checkpoint.
+ // Stable enemy IDs keep the normal first-tie receipt across saves.
+ for(const event of ['enemy:tied','enemy:released','enemy:questioned','enemy:freed','enemy:killed']){
+  g.bus.on(event,({enemy})=>{if(actor&&actor===enemy)g.city.requestSave?.()})
+ }
+ function eligible(){
+  if(a.wreck||a.captured||a.speed>.25||a.stop>0)return false;
+  const c=g.city;
+  return !!(g.world.uptown?.survey&&g.mission?.id==='stairs'&&g.story?.roaming&&g.ai?.isReal&&
+     !c.chapters?.running&&!c.boxing?.active&&!g.metro?.active&&!c.life.transport?.manifest.length&&
+     !c.seizures?.truckBusy&&!c.occupation?.inspection?.active)
+ }
  function isolated(){
-  if(seconds<5||!seat.available()||a.wreck||a.captured||a.speed>.25||a.stop>0)return false;
-  const c=g.city,origin=a.mesh.position;
-  if(!g.world.uptown?.survey||g.mission?.id!=='stairs'||!g.story?.roaming||!g.ai?.isReal||
-     c.chapters?.running||c.boxing?.active||g.metro?.active||c.life.transport?.manifest.length||
-     c.seizures?.truckBusy||c.occupation?.inspection?.active)return false;
-  const escort=c.life.traffic[0];
-  if(escort&&escort!==a&&!escort.wreck&&!escort.captured&&!escort.crew?.empty&&origin.distanceToSquared(escort.mesh.position)<42**2)return false;
-  return !g.ai.enemies.some(e=>e.alive&&!e.yielded&&!e.asleep&&!e.held&&!e.disarmed&&e.pos.distanceToSquared(origin)<30**2)
+  return seconds>=5&&!!seat.available()&&eligible()&&!cover(g,a)
+ }
+ function status(){
+  if(!seconds||!seat.available()||!eligible())return null;
+  return cover(g,a)||(seconds<5?'Keep truck boxed in':null)
  }
  const outside=e=>!!e&&!e.tied&&!e.released&&(e.alive||e.yielded);
  function snapshot(){
@@ -28,7 +53,7 @@ export function driverDemand(g,a,seat){
    tied:!!actor.tied,asked:!!actor.asked,released:!!actor.released,prisonerHurt:!!actor.prisonerHurt}
  }
  function restore(s){
-  obstacle=actor=ordered=null;seconds=0;last=-1;hinted=false;
+  obstacle=actor=ordered=advised=null;seconds=0;last=-1;hinted=false;
   pending=s&&Array.isArray(s.pos)&&s.pos.length===3&&s.pos.every(Number.isFinite)&&
    Number.isFinite(s.yaw)&&Number.isFinite(s.health)&&s.health>0?s:null;
   return !!pending
@@ -49,6 +74,17 @@ export function driverDemand(g,a,seat){
  function update(dt,blocker){
   if(pending){resume();return}
   if(actor)return;
+  const guard=seat.inspector();
+  if(dt>0&&blocker&&guard?.alive&&eligible()){
+   if(obstacle!==blocker)ordered=null;
+   if(advised!==guard&&guard.checkingVan&&g.player.mode==='walk'&&g.ai.debug.yields.will(guard)>=.95&&
+      g.player.pos.distanceToSquared(guard.pos)<10**2&&!cover(g,a,guard)&&
+      clearSight(g,g.player.eye(),guard.eye)){
+    advised=guard;
+    g.ui?.toast?.('Co-driver distracted · Aim from behind within 4 m and press Y')
+   }
+   obstacle=blocker;seconds=0;return
+  }
   if(!blocker||!seat.available()||a.wreck||a.captured||a.speed>.25||a.stop>0||dt<=0){
    obstacle=ordered=null;seconds=0;return
   }
@@ -63,6 +99,19 @@ export function driverDemand(g,a,seat){
   // gun, crouch, input and existing target arbitration live in surrenderOrders.
   if(time-last>.12||time<last)ordered=null;
   last=time;
+  const guard=seat.inspector();
+  if(guard?.alive){
+   if(!obstacle||!eligible()||!holdUp(g,a,guard,eye,ray,ordered!=null)){ordered=null;return false}
+   if(fresh)ordered=time;
+   if(ordered==null){g.ui.prompt('[Y] Surprise co-driver');return false}
+   if(time-ordered<=.45){g.ui.prompt('Keep the co-driver covered',(time-ordered)/.45);return fresh}
+   ordered=null;
+   g.bus.emit('enemy:ordered',{enemy:guard,pos:guard.pos.clone()});
+   g.ai.debug.yields.yield(guard);
+   g.ui.toast('Co-driver surrendered · Tie him or risk him raising the alarm');
+   g.city.requestSave?.();
+   return false
+  }
   if(eye.distanceToSquared(a.mesh.position)>13**2||!isolated()||!aimedAtDriver(g,a,eye,ray)){ordered=null;return false}
   const door=driverExit(g,a);
   const system=g.ai.debug.yields;
@@ -78,13 +127,19 @@ export function driverDemand(g,a,seat){
   const e=g.ai.placePost({...who,pos:door,yaw:yawTo(door,g.player.pos)});
   if(!e)return false;
   e.health=e.maxHealth*seat.available()/2;
+  const landing=stepDown(g,a,e);
   seat.leave();actor=e;
   g.bus.emit('enemy:ordered',{enemy:e,pos:e.pos.clone()});
   system.yield(e,{gun:false});
-  g.ui.toast('Driver surrendered · Tie his hands before taking the truck');
+  if(landing){
+   go(g.ai.debug,e,landing,1.45,{direct:true});
+   e.cabStep=time;
+   e.actor.setMove?.(0,0,true)
+  }
+  g.ui.toast('Driver surrendered · Approach to secure him');
   g.city.requestSave?.();
   return false
  }
- return {update,demand,snapshot,restore,get isolated(){return isolated()},
+ return {update,demand,snapshot,restore,get isolated(){return isolated()},get status(){return status()},
   get outside(){return pending?!(pending.tied||pending.released):outside(actor)}}
 }

@@ -4,7 +4,13 @@ Park across a lane and leave the vehicle. Traffic measures the vehicle's orienta
 
 The gunner leaves the APC turret empty. The transport's co-driver leaves the driver and any replacement troops aboard. A dismounted soldier can hear a distraction, spot the player, fight or surrender. Removing the obstruction calls him back. Only his actual return restores that seat. If the driver is lost while he is out, he can take the wheel. A capture or wreck leaves him on the street.
 
-The soldier steps into view at the door and walks from there. Vehicles have no exit animation. The driver waits for the investigation and then queues again if the obstruction remains. No towing or automatic removal of the player's barricade.
+The co-driver steps into view at the passenger door and walks from there. The driver waits for the investigation and then queues again if the obstruction remains. No towing or automatic removal of the player's barricade.
+
+## A quiet ambush
+
+Let the carrier get clear. Watch the passenger walk up to the obstruction. When he stops to inspect it, get behind him within four metres, aim at his back with a loaded weapon and tap Y. Keep him covered while he turns. The shout carries, so choose a place away from infantry. Surprise only works during the brief inspection. An alert soldier follows the regular surrender rules. Taking your eyes off him during the order breaks the attempt.
+
+Secure him and keep the truck blocked. The binocular readout distinguishes a nearby escort, troop support and the need to maintain an obstruction. Tied investigators keep their own custody record alongside the driver's. Neither occupied seat is duplicated by a save.
 
 ## The last driver
 
@@ -12,7 +18,7 @@ When only the truck driver remains, check the cab with binoculars. The same obst
 
 Stand 2.5–9 m from the driver's face. Aim a loaded gun through the driver's side window, tap Y and keep him covered for half a second. Darkness, cover and approaching traffic can make the window hard to see. If the step is obstructed he stays in his seat. The shout can be heard and witnesses still react to a drawn gun. Existing enemy demands and prisoner questions have first priority.
 
-The driver enters ordinary custody at the door. Secure him before trying to take the truck. He can be questioned and released normally. His custody, injury and question receipt are stored with the crew. The survey location stays archived while playing on the compact layout.
+The driver steps out from beside the wheel as his hands rise. Where the pavement is too uneven he appears directly at the safe landing. The cab door itself stays fixed. Secure him before trying to take the truck. He can be questioned and released normally. His custody, injury and question receipt are stored with the crew. The survey location stays archived while playing on the compact layout.
 
 ## Checks
 
@@ -20,3 +26,4 @@ The driver enters ordinary custody at the door. Secure him before trying to take
 - `node tools/roadblock-investigator-test.mjs --survey` adds the actual Rustaveli navigation strip.
 - `node tools/gpu.mjs tools/test-roadblock.mjs` places a crosswise van and an approaching truck on the real road. The probe removes the van after the co-driver reaches it. The truck brakes, the co-driver walks out and back, and traffic resumes under normal AI.
 - `node --test tools/driver-demand-test.mjs tools/driver-exit-test.mjs tools/driver-prisoner-test.mjs tools/surrender-orders-test.mjs` covers target priority, pressure, nearby support, custody and saved state. Use `node tools/driver-exit-test.mjs --survey` for the actual truck, street and navigation mesh.
+- `node tools/gpu.mjs tools/test-driver-surrender.mjs` follows an unsupported single driver from a staged approach through braking, the Y demand, custody and E takeover. Native Rustaveli capture measured his grounded step from 1.81 to 2.48 m off the centre line and ended at 100 HP with no alert.

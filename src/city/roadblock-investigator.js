@@ -84,6 +84,7 @@ export function startInvestigation(g,a,blocker,seatHp,restored=null){
  }
  if(!released){e.chatCd=1;e.duty=duty}
  function clearDuty(){
+  e.checkingVan=false;
   if(e.duty!==duty)return;
   e.duty=null;
   if(e.state==='post'){halt(ai.debug,e);e.faceYaw=null}
@@ -99,6 +100,7 @@ export function startInvestigation(g,a,blocker,seatHp,restored=null){
   e.tagged=tag;return false
  }
  function update(dt,stillBlocked){
+  e.checkingVan=false;
   if(result!=='away')return result;
   if(!e.alive||e.yielded||e.tied||!ai.enemies.includes(e)){
    release();return result='gone'
@@ -109,6 +111,7 @@ export function startInvestigation(g,a,blocker,seatHp,restored=null){
    back=true;phase='';return result
   }
   if(!back&&phase==='watch'&&(left-=dt)<=0)back=true;
+  e.checkingVan=!back&&phase==='watch';
   if(back&&e.pos.distanceToSquared(door)<.4**2&&e.awareness<=.15&&ai.alert==='calm'&&!a.wreck){
    if(!dismiss()&&!e.duty)e.duty=duty
   }

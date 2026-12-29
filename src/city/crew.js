@@ -52,12 +52,14 @@ export function installCrew(g,a,geo,passenger=geo){
   }
  });
  const driver=carrier?null:driverDemand(g,a,{
+  inspector:()=>patrol.investigator,
   available:()=>!wait&&!hp[1]&&!patrol.away&&hp[0],
   leave(){hp[0]=0;slump[0]=0;refresh()}
  });
  return {
   get away(){return patrol.away},
   roadblock(dt,blocker){driver?.update(dt,blocker);return patrol.roadblock(dt,blocker)},
+  get driverStatus(){return driver?.status},
   demand:driver?.demand,get isolated(){return !!driver?.isolated},get driverOutside(){return !!driver?.outside},
   get empty(){return !hp[0]&&!hp[1]},
   hit(i,damage,by){
