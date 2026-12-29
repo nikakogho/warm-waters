@@ -1,0 +1,107 @@
+// The mini outposts in the running game: pictures of every layout, a walk into all fourteen, one taken without a sound, one loudly,
+// with a save between them, and what they cost per frame.
+// node --no-warnings tools/gpu.mjs tools/test-war-outposts.mjs [look|enter|play|call|cost] [outpost,outpost] [story|rebel|partisan]     pictures: shots/outposts/
+import {open} from './lib/open.mjs';import fs from 'node:fs';import assert from 'node:assert/strict';
+const [part='play',names='',level='rebel']=process.argv.slice(2);
+const {p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1&diff='+level,tag:'outposts',args:['--ww-hidden','--mute-audio']});
+const ready=()=>p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+const tools=()=>{const g=__game,V=(...a)=>new g.THREE.Vector3(...a),P=g.player,I=g.input,W=g.world,u=W.uptown,O=g.city.warOutposts,real=g.render,ai=g.ai;
+ const step=(t,d=1/60)=>{g.render=()=>{};g.step(t,d);g.render=real},H=(x,z)=>W.groundAt(x,z),post=id=>O.posts.find(f=>f.id===id);
+ const aim=(x,y,z)=>{const e=P.eye();P.yaw=Math.atan2(-(x-e.x),-(z-e.z));P.pitch=Math.atan2(y-e.y,Math.hypot(x-e.x,z-e.z))};
+ const shots={},shot=(name,look)=>{for(let i=0;i<14;i++){W.update(.016,.016);look?.();g.render(1/60)}const c=document.createElement('canvas');c.width=1280;c.height=720;c.getContext('2d').drawImage(g.renderer.domElement,0,0,1280,720);shots[name]=c.toDataURL('image/jpeg',.88).split(',')[1]};
+ const hour=h=>{g.city.weather.advance((h-g.city.weather.hour+24)%24);step(.1)};
+ const begin=(h=13)=>{for(let i=0;i<6;i++)g.step(.03,.03);for(const k of ['roof','scout','power','radios','out'])g.story.advance(k);step(.65);g.story.hush();hour(h);if(!g.weapons.holstered)I.tap('holster');step(.5)};
+ const face=q=>aim(q.x,q.y??P.eye().y,q.z);
+ const go=(q,r=.3,left=900)=>{I.set('forward',true);let ok=true;while(Math.hypot(q.x-P.pos.x,q.z-P.pos.z)>r){if(!left--){ok=false;break}P.yaw=Math.atan2(P.pos.x-q.x,P.pos.z-q.z);P.pitch=0;step(1/60)}I.set('forward',false);return ok};
+ const way=(q,r=.4)=>{const L=g.nav.path(P.pos,q);if(!L)return go(q,r);for(const k of L.slice(1))if(!go(k,.45))return false;return go(q,r)};
+ // from far off, with the back turned first, so that the men are there as in a real approach
+ const arrive=(id,at)=>{const s=post(id).site,q=at||s.P(0,16);const far=u.roads.flat().map(([x,z])=>[x,z,Math.hypot(x-s.x,z-s.z)]).filter(r=>r[2]>95&&r[2]<170).sort((a,b)=>a[2]-b[2])[0];
+  if(far){P.teleport(V(far[0],H(far[0],far[1])+.05,far[1]));for(let i=0;i<8;i++){P.yaw+=1.3;step(.45,1/30)}}P.teleport(V(q.x,H(q.x,q.z)+.05,q.z));step(.3);return O.garrison(id).map(m=>m.e).filter(e=>e?.alive)};
+ const use=t=>{I.set('interact',true);I.tap('interact');step(t);I.set('interact',false);step(.2)};
+ return {g,V,P,I,W,u,H,O,post,step,aim,shot,shots,begin,hour,face,go,way,arrive,use,ai}};
+const run=(fn,...a)=>p.evaluate(`(${fn})(...${JSON.stringify(a)})`);p.on('console',m=>/^@/.test(m.text())&&console.log(m.text()));
+let failed=false;const save=s=>{fs.mkdirSync('shots/outposts',{recursive:true});for(const [k,v] of Object.entries(s||{}))fs.writeFileSync(`shots/outposts/${k}.jpg`,Buffer.from(v,'base64'))};
+const start=async()=>{await ready();await p.evaluate(`window.__t=(${tools})();0`)};
+try{await start();const pick=names?names.split(','):null;
+ if(part==='look'){
+  const r=await run(pick=>{const {g,P,V,H,O,post,step,aim,shot,shots,begin,hour,arrive,u}=__t,out=[];begin(15);P.godMode=true;
+   const cam=(q,up,t)=>()=>{g.camera.position.set(q.x,H(q.x,q.z)+up,q.z);g.camera.lookAt(t.x,t.y,t.z);g.camera.updateMatrixWorld(true)};
+   const set=pick||['stairs-outpost-1','liberty-outpost-2','rustaveli-outpost-3','rustaveli-outpost-1'];
+   for(const id of set){const f=post(id),s=f.site,men=arrive(id,s.P(-3,15));step(6);
+    const t=s.P(0,0,1.2),A=s.P(-6,17),B=s.P(1.2,2.9),C=s.P(3,-6);
+    shot(id+'-street',cam(A,1.7,t));shot(id+'-front',cam(s.P(3.5,9),1.7,s.P(-.8,-1,1)));shot(id+'-inside',cam(B,1.8,s.P(-1.6,-2.2,.9)));shot(id+'-inside2',cam(s.P(-.6,2.8),1.8,s.P(3.4,-2,.9)));shot(id+'-back',cam(C,2.3,s.P(0,1,.8)));
+    out.push([id,s.layout,men.map(e=>[e.type,e.state,e.asleep,+(e.pos.y-H(e.pos.x,e.pos.z)).toFixed(2)])])}
+   return {out,errors:g.errors,shots}},pick);save(r.shots);console.log(JSON.stringify(r.out),r.errors);
+  const n=await run(pick=>{const {g,P,H,post,step,shot,shots,hour,arrive,O}=__t;for(const k in shots)delete shots[k];const out=[];
+   const cam=(q,up,t)=>()=>{g.camera.position.set(q.x,H(q.x,q.z)+up,q.z);g.camera.lookAt(t.x,t.y,t.z);g.camera.updateMatrixWorld(true)};
+   const set=pick||['stairs-outpost-1','liberty-outpost-2','rustaveli-outpost-3','rustaveli-outpost-1'];hour(23.5);
+   for(const id of set){const s=post(id).site;g.ai.reset();g.bus.emit('reset');const men=arrive(id,s.P(-3,15));step(12);shot(id+'-night',cam(s.P(-4,12),1.7,s.P(0,0,1.1)));shot(id+'-night-in',cam(s.P(1.2,2.9),1.8,s.P(-1.6,-2.2,.9)));out.push(men.map(e=>!!e.asleep))}
+   hour(11);for(const id of set){const f=post(id),s=f.site;g.ai.reset();g.bus.emit('reset');arrive(id,s.P(-3,15));for(const m of O.garrison(id))if(m.e){m.e.alive=false;m.e.yielded=true;m.e.actor.root.visible=false}step(.6);out.push([id,O.capture(id)]);step(8);arrive(id,s.P(-3,15));step(2);shot(id+'-taken',cam(s.P(-4,12),1.7,s.P(0,0,1.4)));shot(id+'-taken-in',cam(s.P(1.2,2.9),1.8,s.P(-1.6,-1.2,.9)))}
+   return {out,errors:g.errors,shots}},pick);save(n.shots);console.log(JSON.stringify(n.out),n.errors);assert.deepEqual(n.errors,[])
+ }
+ if(part==='enter'){
+  const r=await run(pick=>{const {g,P,I,H,V,O,post,step,go,arrive,begin,shot,shots,aim}=__t,out=[];begin();P.godMode=true;const real=O.update;O.update=()=>{};
+   for(const f of O.posts){if(pick&&!pick.includes(f.id))continue;const s=f.site,row={id:f.id,layout:s.layout},q=s.front[0];
+    P.teleport(V(q.x,H(q.x,q.z)+.05,q.z));step(.3);row.front=go(s.front[1])&&s.inside(P.pos.x,P.pos.z);
+    P.teleport(V(s.quiet[0].x,H(s.quiet[0].x,s.quiet[0].z)+.05,s.quiet[0].z));step(.3);row.round=s.quiet.slice(1,-1).every(k=>go(k));
+    const end=s.quiet.at(-1);let n=0;I.set('forward',true);for(;n<12&&Math.hypot(end.x-P.pos.x,end.z-P.pos.z)>.5;n++){aim(end.x,P.eye().y-.3,end.z);I.tap('jump');for(let i=0;i<36&&Math.hypot(end.x-P.pos.x,end.z-P.pos.z)>.5;i++){aim(end.x,P.eye().y-.3,end.z);step(1/60)}}I.set('forward',false);row.jumps=n;row.quiet=s.inside(P.pos.x,P.pos.z);
+    if(s.climb){const c=s.climb;P.teleport(V(c.bottom.x,c.bottom.y+.05,c.bottom.z));aim(c.rungs.first.x,P.eye().y,c.rungs.first.z);step(.4);row.prompt=P.promptText;I.tap('interact');step(.3);I.set('forward',true);for(let i=0;i<500&&P.mode==='climb';i++)step(1/60);I.set('forward',false);step(.4);row.up=+(P.pos.y-s.top.y).toFixed(2)}
+    const c=s.crate;P.teleport(V(s.front[1].x,s.front[1].y+.1,s.front[1].z));step(.2);const L=g.nav.path(P.pos,c);row.crate=!!L;if(L){for(const k of L.slice(1))go(k,.45,240);go(c,1.15,240);aim(c.x,c.y+.4,c.z);step(.3);row.crate=P.promptText}
+    P.pitch=0;out.push(row)}
+   return {out,errors:g.errors}},pick);
+  for(const q of r.out)console.log(JSON.stringify(q));assert.deepEqual(r.errors,[]);
+  for(const q of r.out){assert.ok(q.front&&q.round&&q.quiet,q.id);if('up' in q)assert.ok(Math.abs(q.up)<.1,q.id+' ladder')}
+ }
+ if(part==='play'){
+  const quiet=pick?.[0]||'liberty-outpost-1',loud=pick?.[1]||'liberty-outpost-3';
+  const r=await run((id,level)=>{const {g,P,I,H,V,O,post,step,go,way,arrive,begin,hour,use,shot,shots,aim,ai}=__t;begin(1.5);P.godMode=level!=='rebel';
+   const o={id},s=post(id).site;let men=arrive(id,s.P(9,17));o.men=men.map(e=>e.type+(e.asleep?' asleep':''));const t0=g.time;let worst='calm';g.bus.on('ai:sighting',e=>{o.seen=(o.seen||0)+1;(o.by??=[]).push([e.enemyId?.slice(-1),+(g.time-t0).toFixed(1)])});
+   g.weapons.select('crossbow');if(g.weapons.holstered)I.tap('holster');step(1);I.tap('crouch');step(.3);
+   const hit=e=>{for(let n=0;n<4&&e.alive&&P.alive;n++){const d=e.pos.distanceTo(P.pos);I.set('aim',true);step(.55);aim(e.eye.x,e.eye.y-.03+d*d*.0013,e.eye.z);step(1/60);aim(e.eye.x,e.eye.y-.03+d*d*.0013,e.eye.z);I.set('fire',true);step(.06);I.set('fire',false);step(.35);I.set('aim',false);if(e.alive)step(2.6)}step(1.6);return !e.alive};
+   // he goes round the outside, shoots whoever he can see alone, and takes the rest from behind
+   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),lone=(e,all)=>all.filter(q=>q!==e&&!q.asleep&&q.pos.distanceTo(e.pos)<16&&(q.pos.distanceTo(e.pos)<3||Math.abs(wrap(Math.atan2(q.pos.x-e.pos.x,q.pos.z-e.pos.z)-q.yaw))<1.3)&&g.physics.lineOfSight(q.eye,e.eye)).length;
+   const spots=[s.P(9,17),s.P(-9,15),...s.quiet.slice(0,-1),s.quiet.at(-1),s.P(1.5,1),s.front[0]];o.log=[];
+   for(const [i,q] of spots.entries()){if(i&&!go(q,.45,700))way(q,.6);
+    let idle=0;for(let k=0;k<7&&P.alive;k++){men=O.garrison(id).map(m=>m.e).filter(e=>e?.alive);if(!men.length)break;
+     const near=men.filter(e=>g.physics.lineOfSight(P.eye(),e.eye)).sort((a,b)=>lone(a,men)-lone(b,men)||P.pos.distanceTo(a.pos)-P.pos.distanceTo(b.pos))[0];
+     if(near&&lone(near,men)&&idle<45){idle+=.5;k--;step(.5);continue}if(!near){if(idle<12&&i<2){idle++;k--;step(1);continue}break}const d=P.pos.distanceTo(near.pos);
+     if(near.asleep&&d<7){const L=g.nav.path(P.pos,near.pos);for(const k of (L||[]).slice(1))go(k,.5,200);go(near.pos,1.15,200);aim(near.pos.x,near.pos.y+.9,near.pos.z);step(.15);const t=P.promptText;I.tap('melee');step(3.2);o.log.push(['takedown',near.type,!near.alive,t]);if(near.alive)hit(near)}
+     else o.log.push(['bolt',near.type,hit(near),+d.toFixed(1),+(g.time-t0).toFixed(0)]);if(ai.alert!=='calm')worst=ai.alert}}
+   o.bolts=g.weapons.current?.reserve;o.alive=P.alive;o.left=O.state(id).remaining;o.worst=worst;o.seconds=+(g.time-t0).toFixed(0);o.wanted=!!g.city.occupation.wanted;o.called=O.state(id).called;if(!P.crouched)I.tap('crouch');I.tap('crouch');
+   way(s.P(s.plan.pole[0]-1,s.plan.pole[1]-.6),.5);aim(s.pole.x,s.pole.y+1.2,s.pole.z);step(.4);o.prompt=P.promptText;use(2.8);o.done=g.city.war.done(id);step(3);shot('silent-taken');
+   way(s.crate,1.2);aim(s.crate.x,s.crate.y+.4,s.crate.z);step(.3);o.chest=P.promptText;const med=P.medkits;P.medkits=0;use(.3);o.got=P.medkits;
+   o.saved=O.snapshot().posts;o.kept=g.city.save();o.minutes=+((g.time-t0)/60).toFixed(1);o.health=P.health;o.errors=g.errors;return {o,shots}},quiet,level);
+  save(r.shots);console.log(JSON.stringify(r.o));assert.deepEqual(r.o.errors,[]);assert.ok(r.o.done,'not taken');
+  await p.reload();await start();
+  const l=await run((id,loud)=>{const {g,P,I,H,V,O,post,step,go,way,arrive,begin,hour,use,shot,shots,aim,ai}=__t;step(1);g.story.hush();const o={kept:g.city.war.done(id),men:arrive(id).length,keepers:post(id).scene?.length};hour(14);
+   P.godMode=false;P.health=100;const s=post(loud).site,men=arrive(loud,s.P(2,19));o.garrison=men.length;const t0=g.time;o.said=[];const say=g.ui.toast;g.ui.toast=(t,...a)=>{o.said.push([+(g.time-t0).toFixed(0),t]);say.call(g.ui,t,...a)};let hurt=0,last=P.health,deaths=0;
+   g.weapons.select('ak');if(g.weapons.holstered)I.tap('holster');step(1);const cover=[s.P(2,19),s.P(-7,14),s.P(7.5,6),s.P(-1,8)];let c=0;
+   while(g.time-t0<230){const list=O.garrison(loud).map(m=>m.e).filter(e=>e?.alive&&!e.yielded);if(!list.length&&!O.garrison(loud).some(m=>m.due&&m.hp!==0))break;
+    const e=list.filter(e=>g.physics.lineOfSight(P.eye(),e.eye)).sort((a,b)=>P.pos.distanceTo(a.pos)-P.pos.distanceTo(b.pos))[0];
+    if(e){const d=e.pos.distanceTo(P.pos);I.set('aim',true);aim(e.eye.x,e.eye.y-.3,e.eye.z);step(.3);for(let i=0;i<4&&e.alive;i++){aim(e.eye.x,e.eye.y-.28,e.eye.z);I.set('fire',true);step(.1);I.set('fire',false);step(.12)}I.set('aim',false)}else{step(.3);if(list.length)way(list[0].pos.clone().lerp(P.pos,.45),1.2)}
+    if((g.weapons.current?.mag??1)<6){I.tap('reload');step(2.4)}if(P.health<last)hurt+=last-P.health;if(P.health<45&&P.medkits)P.health=100,P.medkits--;last=P.health;if(!P.alive){deaths++;break}}
+   o.seconds=+(g.time-t0).toFixed(0);o.hurt=Math.round(hurt);o.deaths=deaths;o.state=O.state(loud);o.near=O.posts.filter(f=>f.district==='liberty').map(f=>[f.id,O.state(f.id).remaining]);I.set('fire',false);
+   for(let i=0;i<60&&(ai.alert!=='calm');i++)step(1,1/30);o.calmAfter=+(g.time-t0).toFixed(0);way(s.P(s.plan.pole[0]-1,s.plan.pole[1]-.6),.5);aim(s.pole.x,s.pole.y+1.2,s.pole.z);step(.4);o.prompt=P.promptText;use(2.8);o.done=g.city.war.done(loud);step(4);shot('loud-taken');
+   o.errors=g.errors;return {o,shots}},quiet,loud);
+  save(l.shots);console.log(JSON.stringify(l.o));assert.deepEqual(l.o.errors,[]);assert.ok(l.o.kept&&!l.o.men&&l.o.keepers===2,'after loading');assert.ok(l.o.done,'loud not taken')
+ }
+ if(part==='call'){
+  const r=await run(pick=>{const {g,P,H,V,O,post,step,arrive,begin,shot,shots,aim}=__t,o={};begin(12);P.godMode=true;const id=pick?.[0]||'rustaveli-outpost-4',s=post(id).site;arrive(id,s.P(0,13));o.before=O.posts.filter(f=>f.district===s.district).map(f=>[f.id,O.state(f.id).remaining]);
+   const t0=g.time;o.said=[];const say=g.ui.toast;g.ui.toast=(t,...a)=>{o.said.push([+(g.time-t0).toFixed(1),t]);say.call(g.ui,t,...a)};if(g.weapons.holstered)g.input.tap('holster');step(1);
+   aim(s.x,s.y+1.2,s.z);for(let i=0;i<140;i++){step(.5,1/30);for(const m of O.garrison(id))if(m.now!==m.own&&m.e&&!m.seen){m.seen=1;(o.arrived??=[]).push({t:+(g.time-t0).toFixed(1),m:+m.e.pos.distanceTo(P.pos).toFixed(0),sight:g.physics.lineOfSight(P.eye(),m.e.eye)})}}
+   o.after=O.posts.filter(f=>f.district===s.district).map(f=>[f.id,O.state(f.id).remaining]);o.helpers=O.garrison(id).filter(m=>m.now!==m.own).map(m=>[m.id,m.due,m.e?.state,m.e&&+m.e.pos.distanceTo(s.pole).toFixed(0)]);o.errors=g.errors;return o},pick);
+  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);assert.equal(r.helpers.length,2);assert.ok(r.helpers.every(h=>h[2]))
+ }
+ if(part==='cost'){
+  const r=await run(()=>{const {g,P,H,V,O,post,step,arrive,begin}=__t,out={tris:g.outpostArt.tris};begin(12);P.godMode=true;
+   const real=O.update;let ms=0,n=0,worst=0;O.update=dt=>{const t=performance.now();real(dt);const d=performance.now()-t;ms+=d;n++;worst=Math.max(worst,d)};const take=()=>{const r={ms:+(ms/n).toFixed(4),worst:+worst.toFixed(2),frames:n};ms=n=worst=0;return r};
+   arrive('vera-outpost-2');step(1);take();step(25);out.at=take();P.teleport(V(-535,H(-535,-300)+.05,-300));step(3);take();step(25);out.away=take();
+   // the picture: draw calls and triangles with and without, from the street
+   const s=post('vera-outpost-2').site;arrive('vera-outpost-2',s.P(-4,14));const info=g.renderer.info,cam=()=>{g.camera.position.set(s.P(-4,14).x,s.y+1.7,s.P(-4,14).z);g.camera.lookAt(s.x,s.y+1,s.z);g.camera.updateMatrixWorld(true)};
+   const count=()=>{info.autoReset=false;for(let i=0;i<6;i++){cam();g.render(1/60)}info.reset();cam();g.render(1/60);const r=[info.render.calls,info.render.triangles];info.autoReset=true;return r},gl=g.renderer.getContext(),px=new Uint8Array(4);
+   const time=()=>{const L=[];for(let i=0;i<50;i++){const t=performance.now();cam();g.render(1/60);gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);L.push(performance.now()-t)}L.sort((a,b)=>a-b);return +L[25].toFixed(2)};
+   const G=g.outpostArt.groups.get('vera-outpost-2').group;out.with=count();out.t=[time()];G.visible=false;out.without=count();out.t.push(time());G.visible=true;out.t.push(time());G.visible=false;out.t.push(time());G.visible=true;out.errors=g.errors;return out});
+  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);assert.ok(r.at.ms<.5&&r.away.ms<.1&&r.tris<45000)
+ }
+}catch(e){failed=true;console.error(e)}finally{await close()}
+process.exit(failed?1:0);
