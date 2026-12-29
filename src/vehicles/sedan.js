@@ -22,10 +22,12 @@ export const SHAPES={
   tuck:.7,crown:.085,bow:.16,doors:[.79,-.36],lamps:'round',caps:'baby'}
 };
 
-export function sedan(color,variant='saloon'){
+// open: the same car without its painted-on glass, lined inside. The panes and
+// the cabin's measures go into userData for src/vehicles/occupant.js.
+export function sedan(color,variant='saloon',{open:clearGlass=false}={}){
  const S=SHAPES[variant];
  if(!S)throw Error('Unknown car: '+variant);
- const parts=[],paint=new T.Color(color),rgb=c=>c instanceof T.Color?c:new T.Color(c);
+ const parts=[],panes=[],paint=new T.Color(color),rgb=c=>c instanceof T.Color?c:new T.Color(c);
  const shade=(c,k)=>rgb(c).clone().multiplyScalar(k);
  function keep(geo,tint){
   const p=geo.attributes.position,a=new Float32Array(p.count*3);
@@ -92,15 +94,18 @@ export function sedan(color,variant='saloon'){
  const low=skin(0,belt)-.05,high=S.tuck,rail=roof-.045;
  const glass=(x,y)=>new T.Color(0x18242b).lerp(new T.Color(0x6f8791),.75*(1-clamp((y-belt)/(rail-belt)))**1.6);
  const wind=.07,screen=(zb,zt,k)=>[0,.33,.67,1].map(t=>[-1,-.6,0,.6,1].map(u=>[u*mix(low,high,t),mix(belt-.01,rail+.01,t),mix(zb,zt,t)-k*wind*u*u]));
- sheet(screen(cowl,S.top,1),glass,[0,.6,1]);sheet(screen(tail,S.back,-1),glass,[0,.6,-1]);
+ const pane=(rows,out)=>clearGlass?panes.push({rows,out}):sheet(rows,glass,out);
+ // through an open window the far side is seen from within
+ const frame=(rows,tint,out)=>{sheet(rows,tint,out);if(clearGlass)sheet(rows.map(r=>r.map(([x,y,z])=>[x-Math.sign(x)*.012,y,z])),0x24282a,out.map(v=>-v))};
+ pane(screen(cowl,S.top,1),[0,.6,1]);pane(screen(tail,S.back,-1),[0,.6,-1]);
  const front=t=>mix(cowl,S.top,t)-wind,rear=t=>mix(tail,S.back,t)+wind;
  const edge=(s,t,z,o=0)=>[s*(mix(low,high,t)+o),mix(belt,rail,t),z];
  for(const s of both){
-  sheet([0,.35,.7,1].map(t=>[0,.25,.5,.75,1].map(k=>edge(s,t,mix(front(t),rear(t),k)))),glass,[s,.3,0]);
-  const pillar=(a,b,c,d,o=.011)=>sheet([[edge(s,0,a,o),edge(s,0,b,o)],[edge(s,1,d,o),edge(s,1,c,o)]],paint,[s,.3,0]);
+  pane([0,.35,.7,1].map(t=>[0,.25,.5,.75,1].map(k=>edge(s,t,mix(front(t),rear(t),k)))),[s,.3,0]);
+  const pillar=(a,b,c,d,o=.011)=>frame([[edge(s,0,a,o),edge(s,0,b,o)],[edge(s,1,d,o),edge(s,1,c,o)]],paint,[s,.3,0]);
   pillar(front(0)+.015,front(0)-.055,front(1)-.055,front(1)+.015);
   const [,mid,last]=S.doors;
-  sheet([[edge(s,0,mid+.035,.008),edge(s,0,mid-.035,.008)],[edge(s,1,mid+.035,.008),edge(s,1,mid-.035,.008)]],ink,[s,.3,0]);
+  frame([[edge(s,0,mid+.035,.008),edge(s,0,mid-.035,.008)],[edge(s,1,mid+.035,.008),edge(s,1,mid-.035,.008)]],ink,[s,.3,0]);
   if(variant==='saloon')pillar(rear(0)+.2,rear(0)-.02,rear(1)-.02,rear(1)+.07);
   if(variant==='taxi'){pillar(rear(0)+.055,rear(0)-.02,rear(1)-.02,rear(1)+.055);sheet([[edge(s,0,-.86,.009),edge(s,0,-.905,.009)],[edge(s,1,-.86,.009),edge(s,1,-.905,.009)]],ink,[s,.3,0])}
   if(variant==='compact')pillar(rear(0)+.36,rear(0)-.02,rear(1)-.02,rear(1)+.16);
@@ -110,7 +115,7 @@ export function sedan(color,variant='saloon'){
   bar([s*(high+.012),rail+.004,S.top-wind],[s*(high+.012),rail+.004,S.back+wind],.026,.022,variant==='compact'?paint:chrome);
   bar([s*(low+.01),belt+.006,cowl-wind-.02],[s*(low+.01),belt+.006,tail+wind+.02],.022,.018,variant==='compact'?ink:chrome);
   // the driver and front seats, seen dimly through the glass
-  for(const [z,t0,t1,r] of [[.03,.02,.42,.12],[-.62,.02,.34,.13]]){
+  if(!clearGlass)for(const [z,t0,t1,r] of [[.03,.02,.42,.12],[-.62,.02,.34,.13]]){
    if(variant==='compact'&&z<0)continue;
    sheet([[edge(s,t0,z+r,.003),edge(s,t0,z-r,.003)],[edge(s,t1,z+r*.75,.003),edge(s,t1,z-r*.8,.003)]],0x10171b,[s,.3,0])
   }
@@ -219,5 +224,7 @@ export function sedan(color,variant='saloon'){
  }
  const merged=mergeGeometries(parts);parts.forEach(p=>p.dispose());
  merged.computeBoundingBox();merged.computeBoundingSphere();
+ merged.userData={color,variant};
+ if(clearGlass)merged.userData.cabin={panes,low,high,belt,rail,cowl,tail,top:S.top,back:S.back,two:variant==='compact'};
  return merged
 }
