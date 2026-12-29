@@ -120,9 +120,15 @@ export function installForts(g){
  // Each captured ledger contains one usable order. The phones are on
  // their own local lines, independent of the alarm circuit and uplink.
  const codes=()=>Math.max(0,sites.reduce((n,s)=>n+Number(s.captured)-Number(s.musterUsed),0));
- function order(f){
+ // A borrowed coat can fool one ordinary guard on a quiet line. Separate
+ // prompts keep a changing balance from spending a different resource.
+ function canBluff(){
+  if(codes()||!g.city.guestbook?.blends?.())return false;
+  for(const f of data.values())if(f.muster)return false;
+  return true
+ }
+ function order(f,bluff){
   const s=f.site;
-  if(s.captured||s.musterUsed||!codes())return;
   if(ai.alert!=='calm'||g.city.occupation?.wanted||g.city.life?.alerted||f.report){
    g.ui.toast('They know you’re here · Lose the search first','warn');return
   }
@@ -131,11 +137,14 @@ export function installForts(g){
    const m=members.get(e.id);
    if(m?.spec.fort===s.id&&f.fix?.id!==e.id)candidates.push({e,spec:m.spec})
   }
-  const job=beginMuster(g,f.h,candidates);
-  if(!job){g.ui.toast('No sentry answered · Code kept','warn');return}
-  f.muster=job;s.musterUsed=true;
+  const job=beginMuster(g,f.h,candidates,bluff);
+  if(!job){g.ui.toast(bluff?'No rifleman answered · Coat kept':'No sentry answered · Code kept','warn');return}
+  if(bluff){
+   if(!g.city.guestbook?.spendCoat?.()){job.cancel();return}
+  }else s.musterUsed=true;
+  f.muster=job;
   g.audio?.playAt?.('ui_confirm',f.h.phone,{volume:.55});
-  g.ui.toast(job.count===2?'Two sentries ordered to the far barrier':'One sentry ordered to the far barrier','good');
+  g.ui.toast(bluff?'Coat spent · One rifleman sent to the far barrier':job.count===2?'Two sentries ordered to the far barrier':'One sentry ordered to the far barrier','good');
   save()
  }
  function capture(f){
@@ -161,11 +170,16 @@ export function installForts(g){
    if(h.phone){
     const pos=h.phone.clone();pos.y-=1;
     const c=Math.cos(h.yaw),v=Math.sin(h.yaw);
-    p.addInteractable({id:'fort-'+s.id+'-phone',kind:'fort',once:false,pos,radius:1.9,
-     text:'Call sentries away · Spend one duty code',hold:1.5,
-     enabled:()=>active()&&!s.captured&&!s.musterUsed&&s.remaining>0&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&
-      (p.pos.x-pos.x)*v+(p.pos.z-pos.z)*c>0&&nearSite(h,p.pos,32)&&codes()>0,
-     onUse:()=>order(f)})
+    for(const bluff of [false,true]){
+     const enabled=()=>{
+      const dx=p.pos.x-pos.x,dz=p.pos.z-pos.z;
+      return active()&&!s.captured&&!s.musterUsed&&!f.muster&&s.remaining>0&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&
+       dx*dx+dz*dz<=1.9**2&&dx*v+dz*c>0&&nearSite(h,p.pos,32)&&(bluff?canBluff():codes()>0)
+     };
+     p.addInteractable({id:'fort-'+s.id+(bluff?'-bluff':'-phone'),kind:'fort',once:false,pos,radius:1.9,
+      text:bluff?'Bluff one sentry · Spend one army coat':'Call sentries away · Spend one duty code',hold:bluff?2:1.5,
+      enabled,onUse(){if(enabled())order(f,bluff)}})
+    }
    }
    add('alarm','Cut the alarm wire',1.25,()=>!s.muted,mute);
    add('console',f.action,1.8,()=>!s.sabotaged,sabotage);
@@ -269,7 +283,8 @@ export function installForts(g){
     else if(p.pos.distanceToSquared(f.h.flag)>100**2&&ai.alert==='calm')f.called=false
    }
    if(visit&&visit!==near){
-    const hint=codes()&&!visit.site.musterUsed?'Blue phone · Draw sentries away':'Scout the red alarm with binoculars';
+    const hint=!visit.site.musterUsed&&codes()?'Blue phone · Draw sentries away':
+     !visit.site.musterUsed&&canBluff()?'Blue phone · Spend the coat to bluff one sentry':'Scout the red alarm with binoculars';
     g.ui.toast(visit.site.label+' · Restricted · '+hint,'warn')
    }
    near=visit

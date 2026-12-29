@@ -6,7 +6,7 @@ import {TYPES} from '../ai/types.js';
 // hearing and combat state. No position or persistent assignment changes.
 const available=e=>e.alive&&!e.held&&!e.yielded&&!e.asleep&&!e.chat&&!e.egress&&
  !(e.turnT>0)&&(e.state==='post'||e.state==='patrol');
-function detail(e,goal,yaw){
+function detail(e,goal,yaw,seconds){
  let owner=null,elapsed=0,watch=0,done=false;
  function release(){
   done=true;
@@ -28,7 +28,7 @@ function detail(e,goal,yaw){
   if(e.noPath||e.pos.distanceToSquared(goal)>2.5**2){release();return}
   watch+=dt;
   e.faceYaw=yaw+Math.sin(watch*.65)*.75;
-  if(watch>=20)release()
+  if(watch>=seconds)release()
  }
  e.chatCd=Math.max(e.chatCd,1);
  e.duty=duty;
@@ -41,7 +41,7 @@ function detail(e,goal,yaw){
  }
 }
 
-export function beginMuster(g,h,candidates){
+export function beginMuster(g,h,candidates,bluff=false){
  if(g.ai.alert!=='calm')return null;
  const eligible=candidates.filter(({e})=>e&&e.streetPost&&!e.duty&&!e.script&&available(e)&&e.awareness<=.15);
  // Leave the long-range watch in place. Prefer the officer and the soldier
@@ -50,11 +50,11 @@ export function beginMuster(g,h,candidates){
  eligible.sort((a,b)=>rank(a.e)-rank(b.e));
  const jobs=[];
  for(const {e} of eligible){
-  if(e.duty||e.type==='sniper')continue;
-  const goal=h.at(jobs.length?11:15,10);
+  if(e.duty||e.type==='sniper'||bluff&&(e.type!=='rifleman'||e.disarmed))continue;
+  const goal=h.at(bluff||jobs.length?11:15,10);
   if(e.pos.distanceToSquared(goal)<4**2)continue;
-  jobs.push(detail(e,goal,h.yaw+Math.PI));
-  if(jobs.length===2)break
+  jobs.push(detail(e,goal,h.yaw+Math.PI,bluff?12:20));
+  if(bluff||jobs.length===2)break
  }
  if(!jobs.length)return null;
  function cancel(){for(const j of jobs)j.release()}
@@ -68,3 +68,4 @@ export function beginMuster(g,h,candidates){
   }
  }
 }
+export {detail as patrolDetail};
