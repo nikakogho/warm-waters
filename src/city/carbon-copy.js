@@ -27,7 +27,7 @@ export function installExtraction(g){
  const detour=lane?.[Math.floor(lane.length/2)];
  const back=detour&&{x:detour[0],z:detour[1],label:'Natia · Griboedov South',extraction:true,detour:true};
  const calm=()=>g.ai.alert==='calm'&&!c.life.alerted&&!c.occupation.wanted&&!c.occupation.inspection?.active;
- const available=()=>g.mission.id==='stairs'&&g.story.roaming&&!c.chapters?.running&&!g.metro?.active&&
+ const available=()=>!c.deadLetter?.active&&g.mission.id==='stairs'&&g.story.roaming&&!c.chapters?.running&&!g.metro?.active&&
   !c.funicular?.active&&!c.boxing?.active&&!c.fatherRide?.active&&!c.activities?.summary?.()&&
   c.smuggling?.phase!=='loaded'&&c.smuggling?.phase!=='across';
  const save=()=>c.requestSave?.();

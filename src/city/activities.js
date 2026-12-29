@@ -141,7 +141,7 @@ export function installActivities(g){
  function start(j){
   // Chapters already require a clear request slot on entry. Keep the
   // reciprocal rule at street boards while that chapter holds the route.
-  if(g.city.chapters?.running){
+  if(g.city.deadLetter?.active||g.city.chapters?.running){
    g.ui.toast('Finish the current operation before taking a street request','warn');return
   }
   job=j;remaining=j.seconds;index=focus=0;prompt=undefined;register();

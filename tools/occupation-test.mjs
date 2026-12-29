@@ -309,3 +309,18 @@ test('an inspector resolving a surrender cannot report his own caller until inte
   else{g.ai.debug.t=2.1;advance(.4);assert.equal(alarms[0].observer,e.id)}
  }
 });
+
+test('stealing orders requires a living witness with a clear view of the handoff',()=>{
+ const {desk,g}=fixture();
+ const e={id:'watch',streetPost:true,alive:true,pos:gate.clone().add(new Vector3(0,0,12)),yaw:Math.PI};
+ g.ai.enemies.push(e);
+ assert.equal(desk.witnessTheft(gate),'');
+ e.yaw=0;g.physics.lineOfSight=()=>false;
+ assert.equal(desk.witnessTheft(gate),'');
+ g.physics.lineOfSight=()=>true;e.yielded=true;
+ assert.equal(desk.witnessTheft(gate),'');
+ assert.equal(desk.wanted,false);
+ e.yielded=false;
+ assert.equal(desk.witnessTheft(gate),'watch');
+ assert.equal(desk.wanted,true);
+});

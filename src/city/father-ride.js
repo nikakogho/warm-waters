@@ -26,7 +26,7 @@ export function installFatherRide(g){
  const done=()=>c.progression.claimed(receipt);
  const unlocked=()=>g.mission.id==='stairs'&&g.story.roaming&&c.progression.claimed('baths:rescue:c0');
  const outside=()=>unlocked()&&!c.chapters.running&&!c.chapters.inside&&!g.metro?.active&&!c.funicular?.active&&!c.boxing?.active;
- const available=()=>outside()&&!c.extraction?.active&&!c.activities?.summary?.()&&c.smuggling?.phase!=='loaded'&&c.smuggling?.phase!=='across';
+ const available=()=>!c.deadLetter?.active&&outside()&&!c.extraction?.active&&!c.activities?.summary?.()&&c.smuggling?.phase!=='loaded'&&c.smuggling?.phase!=='across';
  const calm=()=>g.ai.alert==='calm'&&!c.occupation.wanted&&!c.life.alerted;
  const stopped=k=>k&&k.body.speed<.4&&k.body.U.y>.8;
  const usable=k=>k&&!k.wreck&&!k.burning&&!k.body.dead&&!k.mount;

@@ -27,15 +27,18 @@ function compass(g){
   const road=visible?guide(t):null;
   hud.hidden=!visible||!t&&!road;
   if(hud.hidden)return;
+  const deadline=g.city.deadLetter?.active?g.city.deadLetter.target():null;
   if(road?.notice){
-   if(hud.textContent!==road.notice)hud.textContent=road.notice;
+   const notice=deadline?deadline.label+'  |  '+road.notice:road.notice;
+   if(hud.textContent!==notice)hud.textContent=notice;
    return
   }
   const p=g.player,aim=road||t,dx=aim.x-p.pos.x,dz=aim.z-p.pos.z;
   const angle=Math.atan2(dx,-dz)+p.yaw;
   const arrow='↑↗→↘↓↙←↖'[(Math.round(angle*4/Math.PI)%8+8)%8];
   const range=road?Math.round(road.metres)+' m by road':Math.round(Math.hypot(dx,dz))+' m';
-  const line=t.prompt||[arrow,t.label,range].join('   ');
+  const route=t.prompt||[arrow,t.label,range].join('   ');
+  const line=deadline&&!t.deadLetter?deadline.label+'  |  '+route:route;
   if(hud.textContent!==line)hud.textContent=line;
  }
 }
@@ -138,6 +141,8 @@ export function installCity(g){
   // even with an optional job still running on the other side of town.
   if(atMeeting())
    return {...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':busy()||g.ai.alert!=='calm'?'Lose your pursuers':call.prompt()};
+  const warning=g.city.deadLetter?.target();
+  if(warning&&(!g.city.pin||g.city.pin.deadLetter))return warning;
   const side=g.city.activities?.target(),story=g.city.chapters?.target();
   const extra=side?.prompt&&(!g.city.pin||g.city.pin.request===side.request)?side:story?.prompt?story:null;
   if(extra)return extra;
@@ -195,6 +200,7 @@ export function installCity(g){
  g.city={lastCall:call,surveyStops:w.uptown?.stops,jobs,life,home,meetup,start,complete,beginStairs,save,update,target};
  g.city.changeLayout=()=>{
   if(g.city.chapters?.running||g.city.chapters?.inside)return 'Finish the operation and return to the street first';
+  if(g.city.deadLetter?.active)return 'Warn Nino before changing city layout';
   if(g.city.extraction?.active)return 'Drop off Natia or walk away from the parked car first';
   if(g.city.fatherRide?.active)return 'Take Otar to the baths or walk away from the parked car first';
   if(g.recorder?.busy)return 'Stop recording first';
@@ -211,7 +217,7 @@ export function installCity(g){
    location.replace(url)
   }catch{return 'Cannot switch routes. Check available storage.'}
  };
- g.canTravel=()=>!g.city.extraction?.active&&!g.city.fatherRide?.active&&!busy()&&cp.quiet(true);
+ g.canTravel=()=>!g.city.deadLetter?.active&&!g.city.extraction?.active&&!g.city.fatherRide?.active&&!busy()&&cp.quiet(true);
  const systems=installSystems(g);
  g.city.requestSave=()=>{pending=true;countdown=.35};
  for(const event of ['city:home','city:relay','city:convoyDown','city:trade','city:reward','city:activity'])g.bus.on(event,g.city.requestSave);

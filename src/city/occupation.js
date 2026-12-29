@@ -124,6 +124,12 @@ export function installOccupation(g){
   chest.copy(p.eye());chest.y-=.32;
   return observerAtChest()
  }
+ function witnessTheft(pos){
+  chest.copy(pos);chest.y+=1;
+  const id=observerAtChest('slip');
+  if(id){file(pos,32,true);seen=time}
+  return id
+ }
  function observerAtChest(source){
   const light=.45+.55*clamp(p.visibility??1,0,1);
   function sees(x,z,range,cos){
@@ -249,7 +255,7 @@ export function installOccupation(g){
   if(challenged&&time-reported>6&&time-since<2){show(0,'[0] Holster now');return}
   show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):pursuit?'Spotted · Break sight':time-seen<3?'Spotted':'Reported')
  }
- return {update,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
+ return {update,witnessTheft,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
   get trackedPlate(){return tracked},
   snapshot:()=>({plateWatch:plateWatch.snapshot(),manifest:papers.snapshot(),passes:inspection.snapshot(),orders:inspection.pending(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
   restore(s){

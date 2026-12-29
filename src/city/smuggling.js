@@ -32,7 +32,7 @@ export function installSmuggling(g,makeModel=smugglingProp){
  const live=()=>phase==='loaded'||phase==='across';
  const viable=()=>!van.wreck&&!van.burning&&!van.body.dead;
  const parked=()=>!g.vehicles.mine&&van.body.speed<.5;
- const local=()=>!c.extraction?.active&&g.mission.id==='stairs'&&g.story.roaming&&!c.chapters?.inside&&!g.metro?.active&&
+ const local=()=>!c.deadLetter?.active&&!c.extraction?.active&&g.mission.id==='stairs'&&g.story.roaming&&!c.chapters?.inside&&!g.metro?.active&&
   !c.boxing?.active&&!c.chapters?.running&&!c.activities?.summary?.();
  const calm=()=>g.ai.alert==='calm'&&!c.occupation.wanted&&!c.life.alerted;
  const ready=()=>local()&&calm()&&parked()&&viable()&&p.alive&&p.grounded&&p.mode==='walk'&&

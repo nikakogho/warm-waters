@@ -1,3 +1,4 @@
+import {installDeadLetter} from './dead-letter.js';
 import {installExtraction} from './carbon-copy.js';
 import {installSmuggling} from './smuggling.js';
 import {installPrinter} from './printer.js';
@@ -65,6 +66,7 @@ const factories=[
  ['hijack',installHijack],
  ['fatherRide',installFatherRide],
  ['extraction',installExtraction],
+ ['deadLetter',installDeadLetter],
 ];
 export function installSystems(g){
  const live=[];

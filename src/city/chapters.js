@@ -54,6 +54,7 @@ export function installChapters(g){
   g.ui.toast(requestCue,'warn');return true
  }
  function go(t){
+  if(g.city.deadLetter?.active){g.ui.toast('Warn Nino first','warn');return}
   if(revisit(t))return shelter.start();
   if(running())return;
   if(t!==current())return;
@@ -92,7 +93,7 @@ export function installChapters(g){
    g.player.addInteractable({
     kind:'departure',id:t.id,once:false,pos:door,radius:2.65,hold:1.2,
     text:(hill?'Ride to Mtatsminda':t.entry?'Enter':t.action)+' · '+tripName(t),
-    enabled:()=>(!running()&&current()===t&&!onRequest()||revisit(t))&&g.player.grounded&&g.player.mode==='walk',
+    enabled:()=>!g.city.deadLetter?.active&&(!running()&&current()===t&&!onRequest()||revisit(t))&&g.player.grounded&&g.player.mode==='walk',
     onUse:()=>{if(!hill)return go(t);if(!blocked())g.city.funicular.board(()=>go(t))}
    });
    g.player.addInteractable({
