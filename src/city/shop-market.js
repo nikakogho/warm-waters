@@ -1,6 +1,6 @@
 import {DEFS,ATTACH} from '../weapons/defs.js';
 import {flats} from '../vehicles/tyres.js';
-import {CAR,HULL} from '../vehicles/tune.js';
+import {CAR,HULL,MOUNT} from '../vehicles/tune.js';
 
 // Recompute offers after every transaction. A stale quote can never bill twice.
 const titles=[
@@ -33,6 +33,15 @@ export function createMarket(g){
     const fleet=g.vehicles?.cars||[];
     const cars=fleet.filter(k=>!k.wreck&&Math.hypot(k.body.pos.x-site.x,k.body.pos.z-site.z)<18);
     for(const k of cars){
+     // A belt is separate from mechanical repairs. Partial top-ups cost
+     // the same per round, including the depot's captured stock discount.
+     if(k.mount&&k.mount.belt<MOUNT.belt){
+      const n=Math.min(40,MOUNT.belt-k.mount.belt),depot=g.city.forts?.has?.('depot');
+      const idle=k.body.speed<=1&&!k.crew?.driver?.ride&&!k.crew?.gunner?.ride;
+      line('belt.'+k.id,'Mounted gun · '+k.id.replaceAll('-',' '),
+       '+'+n+' rounds · '+k.mount.belt+' / '+MOUNT.belt+(depot?' · Depot rate':''),n*(depot?1:2),
+       ()=>{k.mount.belt+=n},idle?'':'Park first')
+     }
      const punctures=k.body.wheels?flats(k):0,missing=Math.max(0,HULL.health-k.health),cost=20+Math.ceil(220*missing/HULL.health);
      const defects=[];
      if(punctures)defects.push(punctures+' flat');

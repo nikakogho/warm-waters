@@ -21,7 +21,7 @@ export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3
   puncture(k,i,rate,by='player'){if(!puncture(k,i,rate))return false;const w=k.body.wheels[i];k.body.world(a.set(w.x,w.y,w.z),a);sound.burst(a);for(let n=0;n<7;n++)ctx.weapons.fx.P(a.x,a.y,a.z,(Math.random()-.5)*2,Math.random(),(Math.random()-.5)*2,.35+Math.random()*.4,.05,.28,.6,.58,.54,.3,0,Math.random()*4|0,-.05,2,0,0,.1);if(driver?.car===k)ctx.ui?.toast?.(WHERE[i]+' tyre punctured','warn');bus.emit('vehicle:tyre',{id:k.id,wheel:i,by,pos:a.clone()});return true},
   // garage work: everything mechanical, not the hull
   mendTyres(k){mend(k)},
-  overhaul(k){mend(k);fresh(k);if(k.mount)Object.assign(k.mount,freshGun());k.view.windows?.mend()},
+  overhaul(k){mend(k);fresh(k);k.view.windows?.mend()},
   // one pane falls out; at: world point of the blow, or its middle
   smash(k,i,at,by='player'){const w=k.view.windows;if(k.wreck||!w?.break(i))return false;const v=w.panes[i],p=at?.clone()||k.view.root.localToWorld(V().set(...[0,1,2].map(j=>v.q.reduce((s,x)=>s+x[j]/4,0)))),R=Math.random;
    a.set(...v.n).applyQuaternion(k.view.root.quaternion);for(let n=0;n<26;n++)ctx.weapons.fx.P(p.x+(R()-.5)*.5,p.y+(R()-.5)*.35,p.z+(R()-.5)*.5,k.body.vel.x*.6+a.x*R()*1.6+(R()-.5)*1.4,R()*1.3,k.body.vel.z*.6+a.z*R()*1.6+(R()-.5)*1.4,.45+R()*.5,.012,.004,.72,.86,.9,.85,0,R()*4|0,9.5,.6,.02+R()*.02);

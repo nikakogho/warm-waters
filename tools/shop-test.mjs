@@ -6,7 +6,7 @@ import {mend} from '../src/vehicles/tyres.js';
 import {createMarket} from '../src/city/shop-market.js';
 import {locations,shopCounters} from '../src/city/shop-sites.js';
 
-function fixture(){
+function fixture(forts){
  const events=[],opts={cash:125,level:1,bargain:false,has(k){return k==='bargain'&&this.bargain},
   spend(n){if(n>this.cash)return false;this.cash-=n;return true},credit(n){this.cash+=n;return true}};
  const clock={hour:23.5,advance(n){this.hour=(this.hour+n)%24}};
@@ -16,7 +16,7 @@ function fixture(){
   owns:id=>guns.has(id),give:id=>guns.add(id),has:(id,m)=>mods.has(id+m),attach:(id,m)=>mods.add(id+m)};
  const car={id:'truck',body:{wake(){},wheels:Array.from({length:4},()=>({air:1,leak:0})),pos:{x:-232,z:-231},speed:0},view:{burn(){}},health:170};
  const fleet=[car],job={remaining:0};
- const m=createMarket({world:{groundAt:()=>10},city:{progression:opts,weather:clock,activities:{snapshot:()=>job}},player,weapons:w,vehicles:{cars:fleet,overhaul(k){mend(k);k.engine=1;k.spare=1;k.view.windows?.mend()}},bus:{emit:(k,e)=>events.push(e)}});
+ const m=createMarket({world:{groundAt:()=>10},city:{forts,progression:opts,weather:clock,activities:{snapshot:()=>job}},player,weapons:w,vehicles:{cars:fleet,overhaul(k){mend(k);k.engine=1;k.spare=1;k.view.windows?.mend()}},bus:{emit:(k,e)=>events.push(e)}});
  const trade=(id,key)=>m.trade(locations.find(l=>l.id===id),key);
  return {m,trade,opts,job,fleet,player,events,clock,car,ak,mods,guns}
 }
@@ -130,4 +130,15 @@ test('garage sells an existing vehicle once and delivers it without repairing it
  assert.ok(trade('car',deliver));assert.equal(opts.cash,610);
  assert.equal(car.engine,.4);assert.equal(car.spare,0);assert.equal(car.body.wheels[1].air,0);
  assert.equal(fleet.length,1);assert.equal(car.health,170)
+});
+
+test('intact mounted scout can buy a partial belt, depot stock requires capture',()=>{
+ let depot=false;
+ const {trade,opts,car}=fixture({has:id=>id==='depot'&&depot});
+ car.mount={belt:65};car.health=HULL.health;
+ car.body.speed=4;assert.ok(!trade('car','belt.truck'));car.body.speed=0;
+ assert.ok(trade('car','belt.truck'));assert.equal(car.mount.belt,105);assert.equal(opts.cash,45);
+ depot=true;assert.ok(trade('car','belt.truck'));assert.equal(car.mount.belt,120);
+ assert.ok(!trade('car','belt.truck'));assert.equal(opts.cash,30);
+ car.mount.belt=0;car.wreck=true;assert.ok(!trade('car','belt.truck'))
 });

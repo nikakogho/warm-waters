@@ -77,7 +77,7 @@ export function createGunner(ctx,S){
     ctx.player.addRecoil?.((MOUNT.kick+Math.random()*.12)*Math.PI/180,(Math.random()-.5)*.32*Math.PI/180);k.view.recoil=.03
    }
    if(g.jam&&!was){ctx.ui?.toast?.('Too hot · let the barrel cool','warn');k.view.mount.localToWorld(b.set(0,.1,-.4));for(let i=0;i<6;i++)fx.P(b.x,b.y,b.z,(Math.random()-.5)*.4,.6+Math.random()*.5,(Math.random()-.5)*.4,.9+Math.random()*.7,.05,.4,.75,.76,.78,.25,0,Math.random()*4|0,-.05,1.2)}
-   if(g.belt===0&&n)ctx.ui?.toast?.('The belt is empty','warn');
+   if(g.belt===0&&n)ctx.ui?.toast?.(ctx.city?'Empty belt · Park near the garage to buy ammunition':'The belt is empty','warn');
    return n
   }}
 }
