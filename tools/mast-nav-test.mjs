@@ -1,17 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Scene,Vector3} from 'three';
+import {summitFixture} from './lib/mast-nav.mjs';
 import {worldExtent} from '../src/world/index.js';
 import city from '../src/world/maps/city.js';
-import {Batch,Colliders} from '../src/world/batch.js';
-import {cable} from '../src/world/climbs.js';
-import {Physics} from '../src/core/physics.js';
-import {Nav} from '../src/core/nav.js';
 import {Paths} from '../src/ai/paths.js';
-import {buildMastSite} from '../src/city/mast-site.js';
-import {buildMastProps} from '../src/city/mast-props.js';
-import {buildMastEquipment} from '../src/city/mast-equipment.js';
-import {summitPark,parkPoint} from '../src/city/summit-park.js';
+import {parkPoint} from '../src/city/summit-park.js';
 import {mastPosts} from '../src/city/mast-guards.js';
 
 test('compact, standalone and lower survey retain their own player and AI limits',()=>{
@@ -32,25 +25,10 @@ test('compact, standalone and lower survey retain their own player and AI limits
 });
 
 test('ridge guards can walk from tower to fair on the isolated survey component',async()=>{
- const G={climbs:[],ziplines:[],coverPts:[],scan:{put(){}}},B=new Batch(),C=new Colliders(),scene=new Scene();
- const shelter=new Vector3(-1860,-14,-2170);
- const u={cityMast:true,limits:[-2520,-2260],navWhere:()=>false,ground:()=>undefined,shelter:{areas:[shelter],inside:(x,z)=>Math.abs(x+1860)<20&&Math.abs(z+2170)<20}};
- const mast=buildMastSite(G,B,C,{},scene,u);
- const prev=globalThis.document;
- globalThis.document={createElement:()=>({getContext:()=>({fillText(){},fillRect(){}})})};
- try{buildMastProps(G,mast.batch,C,{},mast.group,u)}finally{if(prev===undefined)delete globalThis.document;else globalThis.document=prev}
- buildMastEquipment(G,mast.batch,C,{},mast.group,u);
- u.ground=mast.ground;u.navWhere=mast.inside;
- summitPark(C,u);
- cable(G,B,C,G.ziplines);
- const {bounds,navBounds,navAreas,navWhere,navSkip}=worldExtent(city,u,true);
+ const {nav,mast,navAreas,navWhere,bounds,shelter}=await summitFixture();
  assert.ok(bounds.containsPoint(mast.at(-355,10))&&bounds.containsPoint(mast.at(0,0,72.3)));
  assert.ok(navAreas.includes(shelter)&&navWhere(shelter.x,shelter.z));
  assert.ok(!navWhere(-2250,-1680));
- // Trim to the summit for this test while preserving production grid alignment.
- navBounds.min.z=-900;navBounds.max.x=-2020;navBounds.max.z=-700;
- const ph=new Physics();ph.build(C.build());
- const nav=new Nav(ph);await nav.build(navBounds,{where:navWhere,skip:navSkip});
  const paths=new Paths(nav,navAreas);
  const target=mast.at(3,12),posts=mastPosts(mast);
  assert.equal(posts.length,15);
