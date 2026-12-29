@@ -56,7 +56,7 @@ export function printerWalk(g){
    actor.root.position.copy(q);actor.root.rotation.y=yaw;
    actor.setMove(speed)
   }
-  move(start,Math.atan2(x-start.x,z-start.z),0);
+  move(start,Math.atan2(start.x-x,start.z-z),0);
   function dispose(){
    if(!bundle.parent)return;
    actor.afterPose=null;actor.rig.shopping=false;

@@ -65,6 +65,8 @@ test('Mariam has a clear pavement route and a lazy, disposable offhand prop',asy
  }
  const {actor,move,dispose}=route.create(),bundle=actor.root.children[0];
  assert.equal(spawned,1);assert.ok(start.equals(actor.root.position));
+ const [rx,rz]=along(city.roads[0],1494);
+ assert.ok(Math.abs(actor.root.rotation.y-Math.atan2(start.x-rx,start.z-rz))<.001);
  assert.ok(bundle.geometry.index.count/3<650);
  actor.afterPose(actor,2);assert.ok(bundle.visible&&Number.isFinite(bundle.position.y));
  actor.afterPose(actor,50);assert.ok(!bundle.visible);
