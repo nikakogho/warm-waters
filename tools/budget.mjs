@@ -1,6 +1,8 @@
 /** WW_PACKAGED=1 node tools/gpu.mjs tools/budget.mjs
  * By default a fixed camera with manual 60 Hz ticks. Add --drive 1080 to
  * steer the scout in real traffic, one resolution per fresh launch.
+ * --legacy-hill disables the linked summit for earlier survey comparisons.
+ * --cpu samples renderer JS stacks (timings include profiler overhead).
  * Single profile to measure realistic render-target resize costs. No release changes.
  */
 import {roadTest} from './survey-driver.mjs';
@@ -12,12 +14,13 @@ import {readFileSync} from 'node:fs';
 
 const child=promisify(execFile),sizes={720:1280,1080:1920,1440:2560,2160:3840};
 const args=process.argv.slice(2),drive=args.includes('--drive'),survey=drive||args.includes('--survey');
-const requested=args.filter(a=>a!=='--survey'&&a!=='--drive');
+const cpu=args.includes('--cpu'),legacyHill=args.includes('--legacy-hill');
+const requested=args.filter(a=>a!=='--survey'&&a!=='--drive'&&a!=='--cpu'&&a!=='--legacy-hill');
 const res=requested.length?requested.map(Number):Object.keys(sizes).map(Number);
 if(drive)assert.equal(res.length,1,'Choose one height for a moving run');
 assert.ok(res.every(h=>sizes[h]),'Pass heights in {720,1080,1440,2160}');
 const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'dev';
-const {app,p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1'+(survey?'&survey=1':''),tag:survey?'survey-budget':'budget',args:['--mute-audio','--ww-hidden']});
+const {app,p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1'+(survey?'&survey=1':'')+(legacyHill?'&cityMast=0':''),tag:survey?'survey-budget':'budget',args:['--mute-audio','--ww-hidden']});
 const rows=[],errors=[],round=x=>x==null?null:Math.round(x*100)/100;
 try{
  p.on('pageerror',e=>errors.push(e.message));
@@ -28,9 +31,12 @@ try{
   if(!g.city||g.state!=='playing')throw Error('game did not start');
   if(!!g.world.uptown?.survey!==survey)throw Error('Requested layout did not load');
   g.settings.quality='high';g.settings.renderScale=1;g.bus.emit('settings',g.settings);
-  return {quality:g.cine.post.quality,gpu:e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):null,logical:navigator.hardwareConcurrency,position:g.player.pos.toArray()}
+  return {linkedSummit:!!g.world.uptown?.cityMast,quality:g.cine.post.quality,gpu:e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):null,logical:navigator.hardwareConcurrency,position:g.player.pos.toArray()}
  },survey);
+ if(legacyHill)assert.equal(env.linkedSummit,false);
  console.log({version,survey,...env});
+ const cdp=cpu?await p.context().newCDPSession(p):null;
+ if(cdp)await cdp.send('Profiler.enable');
  const trials=res.map(h=>({h,site:drive?'drive':'spawn'}));
  if(drive)await p.evaluate('('+function setup(test){
   const g=window.__game,k=g.vehicles.cars.find(c=>c.id==='survey-scout');
@@ -88,7 +94,9 @@ try{
   },[w,h,site]);
   assert.deepEqual(setup,[w,h,w,h]);
   const ids=await app.evaluate(({app})=>app.getAppMetrics().map(m=>m.pid));
+  if(cdp)await cdp.send('Profiler.start');
   const {stdout}=await child('pwsh.exe',['-NoProfile','-File','tools/budget-sample.ps1','-Ids',ids.join(',')],{windowsHide:true,timeout:40000});
+  const profile=cdp?(await cdp.send('Profiler.stop')).profile:null;
   const data=stdout.trim().split(/\r?\n/).map(s=>JSON.parse(s));
   // Windows occasionally returns wrapped engine counters with status OK.
   // Allow small scheduling skew, discard impossible values and show coverage.
@@ -107,8 +115,85 @@ try{
    cpuCores:round(1000*sum('cpuSeconds')/sum('ms')),gpuSamples:busy.length,gpu3d:busy.length>=3?round(busy.reduce((a,b)=>a+b,0)/busy.length):null,
    wsMiB:peak('ws'),commitMiB:peak('commit'),dedicatedMiB:peak('dedicated'),sharedMiB:peak('shared'),calls:stat.calls,triangles:stat.tris};
   rows.push(row);console.log(JSON.stringify(row));
+  if(profile){
+   showCPU(profile);
+   console.log('Resident map matrix pass',await p.evaluate(compareMatrices))
+  }
   if(drive)assert.ok(row.route.driver&&row.route.driven>10,'Traffic run did not move');
  }
  assert.deepEqual(errors,[]);
  console.log('PASS',rows.length)
 }finally{await close()}
+
+// Aggregate identical call sites across parents, counting inclusive samples
+// just once per frame in recursive routines like scene traversal.
+function showCPU({nodes,samples}){
+ const frames=new Map(),parents=new Map(),byName=new Map();
+ for(const {id,callFrame:f,children=[]} of nodes){
+  const file=f.url.split('/').slice(-2).join('/');
+  const name=(f.functionName||'<anonymous>')+(file?' '+file+':'+(f.lineNumber+1):'');
+  if(!byName.has(name))byName.set(name,{name,self:0,stack:0});
+  frames.set(id,byName.get(name));
+  for(const c of children)parents.set(c,id)
+ }
+ const seen=new Set();
+ for(const id of samples){
+  frames.get(id).self++;seen.clear();
+  for(let n=id;n;n=parents.get(n)){
+   const frame=frames.get(n);
+   if(!seen.has(frame)){frame.stack++;seen.add(frame)}
+  }
+ }
+ const rows=Array.from(byName.values());
+ const top=(key,filter)=>rows.filter(filter).sort((a,b)=>b[key]-a[key]).slice(0,18);
+ console.log('Renderer JS sample shares incl idle',samples.length);
+ const pct=n=>Math.round(n*1000/samples.length)/10;
+ console.table([...new Set([...top('self',()=>true),...top('stack',r=>r.name.includes('.js:'))])]
+  .map(r=>({frame:r.name,self:pct(r.self),inclusive:pct(r.stack)})))
+}
+
+// After sampling, time the same resident meshes with and without the skip.
+// Parent matrices, visibility and all game state remain unchanged.
+function compareMatrices(){
+ const {scene,THREE}=window.__game,layers=scene.children.filter(o=>o.name==='resident-map');
+ if(!layers.length)return null;
+ const base=THREE.Object3D.prototype.updateMatrixWorld;
+ const groups={};
+ for(const root of scene.children){
+  const key=root.name.split(/[:|]/)[0]||root.type;
+  root.traverse(()=>groups[key]=(groups[key]||0)+1)
+ }
+ const before=layers.flatMap(l=>l.children.map(m=>[m,m.matrixWorld.clone()]));
+ const run=(full,n=200)=>{
+  const start=performance.now();
+  for(let i=0;i<n;i++)for(const layer of layers){
+   if(full)base.call(layer,true);
+   else layer.updateMatrixWorld(true)
+  }
+  return (performance.now()-start)/n
+ };
+ run(true,8);run(false,8);
+ const median=full=>Array.from({length:5},()=>run(full)).sort((a,b)=>a-b)[2];
+ const oldMs=median(true),skipMs=median(false);
+ if(before.some(([m,prior])=>!m.matrixWorld.equals(prior)))throw Error('A map transform changed on forced matrix update');
+ // Alternate short blocks of identical-camera renders to avoid comparing
+ // two different drives, actor states or laptop clock periods. Drain GL at
+ // each boundary so queued driver work is charged to the right block.
+ const g=window.__game,gl=g.renderer.getContext(),px=new Uint8Array(4);
+ const fence=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px);
+ const drawMs={full:[],cached:[]};
+ fence();
+ try{
+  for(const full of [true,false,false,true,false,true,true,false]){
+   for(const layer of layers){
+    if(full)layer.updateMatrixWorld=base;
+    else delete layer.updateMatrixWorld
+   }
+   const start=performance.now();
+   for(let i=0;i<30;i++)g.render(0);
+   fence();
+   drawMs[full?'full':'cached'].push((performance.now()-start)/30)
+  }
+ }finally{for(const layer of layers)delete layer.updateMatrixWorld}
+ return {meshes:before.length,oldMs,skipMs,drawMs,sceneNodes:Object.entries(groups).sort((a,b)=>b[1]-a[1]).slice(0,10)}
+}
