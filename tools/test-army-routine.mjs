@@ -55,7 +55,7 @@ if(!arg||arg==='break'){
   // the same while one of them is behind a painted door
   {const s=get('shop',s=>!s.shop.room);if(s){const a=s.men[0];for(let t=0;t<90&&!a.inside;t+=.2)step(.2);o.inside=!!a.inside;g.bus.emit('shot',{pos:P.pos.clone(),by:'player',suppressed:false});step(5);o.shop={broken:s.broken,ghost:!!a.ghost,script:!!a.script,wall:!!g.physics.depenetrate(a.pos.clone(),.25,1.7).wall,road:+u.distance(a.pos.x,a.pos.z).toFixed(1)}}o.shopLeft=away()}
   // a shop with a real room
-  {const s=get('shop',s=>s.shop.room,[540,650,840,950]);if(s){o.room=[];for(let t=0;t<120&&s.men.length&&R.list.includes(s);t+=.5){step(.5);const a=s.men[0];if(!a)break;const k=(a.act?.at?a.act.clip||'stand':'walk')+' '+u.distance(a.pos.x,a.pos.z).toFixed(0)+' '+Object.values(a.actor.kitProps||{}).map(m=>m.kind);if(k!==o.room.at(-1))o.room.push(k);if(P.pos.distanceTo(a.pos)>16)stand(s,10)}o.roomBroken=s.broken}else o.room=nullo.roomLeft=away()}
+  {const s=get('shop',s=>s.shop.room,[540,650,840,950]);if(s){o.room=[];for(let t=0;t<120&&s.men.length&&R.list.includes(s);t+=.5){step(.5);const a=s.men[0];if(!a)break;const k=(a.act?.at?a.act.clip||'stand':'walk')+' '+u.distance(a.pos.x,a.pos.z).toFixed(0)+' '+Object.values(a.actor.kitProps||{}).map(m=>m.kind);if(k!==o.room.at(-1))o.room.push(k);if(P.pos.distanceTo(a.pos)>16)stand(s,10)}o.roomBroken=s.broken}else o.room=null;o.roomLeft=away()}
   o.errors=g.errors.slice(0,3);return o});
  console.log('break',JSON.stringify(r));assert.deepEqual(r.errors,[]);
  assert.ok(r.stone?.slipped&&r.stone.free&&!r.stone.broken&&r.stone.back.every(q=>q==='post true'),'the stone');
