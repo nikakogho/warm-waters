@@ -1,10 +1,24 @@
-import {open} from './lib/open.mjs';
+// Isolate the real viewmodel in a software-rendered studio. No map, save or AI.
+// Columns: support, firing finger, low ready, aimed, reload at 38%.
+import {chromium} from 'playwright';
 import fs from 'node:fs';
-const {p,close}=await open({page:'?mission=baths&auto=1&hold=1',tag:'grips',args:['--ww-hidden','--mute-audio']});
+const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-gpu','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
 try{
- await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000});
- const image=await p.evaluate(()=>{
-  const g=window.__game,T=g.THREE,vm=g.weapons.vm,r=g.renderer,scene=new T.Scene(),V=(...a)=>new T.Vector3(...a);
+ const p=await browser.newPage(),errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ p.on('console',m=>{if(m.type()==='error')errors.push(m.text())});
+ await p.route('**/*',route=>{
+  const path=new URL(route.request().url()).pathname;
+  if(path==='/')return route.fulfill({contentType:'text/html',body:'<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>'});
+  if(!/^\/(src|lib)\/[A-Za-z0-9/_.-]+\.js$/.test(path))return route.abort();
+  return route.fulfill({contentType:'application/javascript',path:'.'+path})
+ });
+ await p.goto('http://studio.local/');
+ const image=await p.evaluate(async coat=>{
+  const T=await import('three'),{createViewModel}=await import('./src/weapons/viewmodel.js');
+  const r=new T.WebGLRenderer({antialias:true}),scene=new T.Scene(),V=(...a)=>new T.Vector3(...a);
+  const g={THREE:T,camera:new T.PerspectiveCamera(),renderer:r,scene,player:{},time:1};
+  const vm=createViewModel(g);vm.setCoat(coat);
   scene.background=new T.Color(0x80939a);scene.add(vm.root,new T.HemisphereLight(0xffffff,0xddeeff,2));
   const key=new T.DirectionalLight(0xfff4df,2);key.position.set(-2,4,3);scene.add(key);
   const w=320,h=172,cv=document.createElement('canvas');cv.width=5*w;cv.height=7*h;
@@ -26,7 +40,8 @@ try{
    }
    c.fillStyle='white';c.font='14px sans-serif';c.fillText(id,6,h*row+16);row++
   }
-  if(g.errors.length)throw Error(g.errors.join());return cv.toDataURL('image/jpeg',.93)
- });
+  return cv.toDataURL('image/jpeg',.93)
+ },process.argv.includes('--coat'));
+ if(errors.length)throw Error(errors.join('\n'));
  fs.mkdirSync('shots/milestones',{recursive:true});fs.writeFileSync('shots/milestones/'+(process.argv[2]||'grips')+'.jpg',Buffer.from(image.split(',')[1],'base64'));
-}finally{await close()}
+}finally{await browser.close()}
