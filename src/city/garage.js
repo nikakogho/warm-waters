@@ -19,17 +19,20 @@ export const PARKING=[
 
 // Save parked state, including tilt on steep streets. A mission handover never
 // repairs, rights or respawns a stolen vehicle. Checkpoints are taken on foot.
-export function saveCars(cars){
- return cars.map(k=>({id:k.id,at:k.body.pos.toArray(),rot:k.body.q.toArray(),
+export function saveCars(cars,layout){
+ return cars.map(k=>({id:k.id,layout,at:k.body.pos.toArray(),rot:k.body.q.toArray(),
   health:k.health,fire:k.fire||0,by:k.by,tyres:saveTyres(k)||undefined,
   motor:saveEngine(k)||undefined,glass:saveWindows(k)||undefined}))
 }
 function valid(a,n){return Array.isArray(a)&&a.length===n&&a.every(Number.isFinite)}
-export function restoreCars(cars,saved,bounds){
+export function restoreCars(cars,saved,bounds,survey){
  if(!Array.isArray(saved))return;
  for(const k of cars){
   let v=saved.find(v=>v?.id===k.id);
-  if(v?.repark)v={...v,at:k.body.pos.toArray(),rot:k.body.q.toArray()};
+  // Check only obsolete survey coordinates. A car embedded in a new gate
+  // returns to its bay with its existing damage, never to a foot landing.
+  const oldGate=survey?.courtResume&&!(v?.layout>=6)&&valid(v?.at,3)&&survey.courtResume(v.at[0],v.at[2]);
+  if(v?.repark||oldGate)v={...v,at:k.body.pos.toArray(),rot:k.body.q.toArray()};
   if(!v||!valid(v.at,3)||!valid(v.rot,4)||Math.abs(Math.hypot(...v.rot)-1)>.01||!Number.isFinite(v.health))continue;
   const p=new Vector3(...v.at);
   if(bounds&&!bounds.containsPoint(p))continue;
@@ -64,8 +67,8 @@ export function installGarage(g){
   mission=g.mission.id;engine=0;
   reset.call(this);fleet.reset();restoreCars(fleet.cars,carry,this.bounds)
  };
- w.snapshot=function(){return {...snapshot.call(this),vehicles:saveCars(fleet.cars)}};
- w.restore=function(s){restore.call(this,s);restoreCars(fleet.cars,s?.vehicles,this.bounds)};
+ w.snapshot=function(){return {...snapshot.call(this),vehicles:saveCars(fleet.cars,this.uptown?.layoutVersion)}};
+ w.restore=function(s){restore.call(this,s);restoreCars(fleet.cars,s?.vehicles,this.bounds,this.uptown)};
  w.update=function(dt,raw){
   update.call(this,dt,raw);fleet.update(dt);headlights(fleet.mine,g.city?.weather?.daylight);
   // An idling or moving scout can be heard even before an actual collision.

@@ -20,6 +20,7 @@ export function roadHeight(x,z){
  return boulevard+slope
 }
 
+import {streetNames} from './street-names.js';
 import {lanes} from '../world/lanes-data.js';
 const BUCKET=64,key=(i,j)=>i*4096+j;
 export function makeSurvey(data){
@@ -254,6 +255,6 @@ export function buildRibbon(G,B,C,mats,scene,data){
  roadPaint(B,roads,ground);
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
- return {ground,roads,lanes,lines,limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
+ return {ground,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
   colliders:[],streetLamps:dressPavement(B,C,roads,distance,ground),footprints:[],update(){}}
 }

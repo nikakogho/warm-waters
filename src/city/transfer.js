@@ -8,7 +8,7 @@ export function transferLayout(s){
  const damage=new Map(cars.map(v=>[v.id,v]));
  world.vehicles=(old.cars||[]).map(v=>{
   const q=damage.get(v.id);
-  return q?{...q,at:v.at,rot:v.rot,repark:v.repark}:v
+  return q?{...q,at:v.at,rot:v.rot,repark:v.repark,layout:v.layout}:v
  });
  // Cars in Old Town retain their location on the first transfer too.
  for(const v of cars){

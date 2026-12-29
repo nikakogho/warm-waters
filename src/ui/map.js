@@ -90,6 +90,11 @@ function surveySheet(geo,north){
  town(geo,320,-190,0)(tile,x=>(x-x0)*PX,z=>(z-z0)*PX);
  const base=atlasImage(),streets=new Path2D(),tiles=new Map(),connector=new Path2D();
  for(const [x,z] of [...CITY_ROAD,...WEST_APPROACH])connector.lineTo(x,z);
+ const courtyards=new Path2D();
+ for(const {points} of north.courtyards||[]){
+  courtyards.moveTo(points[0].x,points[0].z);
+  for(const p of points.slice(1))courtyards.lineTo(p.x,p.z)
+ }
  const alleys=new Path2D();
  for(const {points} of north.lanes||[]){
   alleys.moveTo(...points[0]);
@@ -135,7 +140,9 @@ function surveySheet(geo,north){
    g.lineWidth=5/k;g.strokeStyle='#14363a';g.stroke(connector);
    g.lineWidth=2.7/k;g.strokeStyle='#85e5d4';g.stroke(connector)
   }else{
-   line(20,1,'#344c4d');g.setLineDash([4,6]);line(.55,.8,'#97e9d5')
+   line(20,1,'#344c4d');g.setLineDash([4,6]);line(.55,.8,'#97e9d5');
+   g.setLineDash([]);g.lineWidth=4;g.strokeStyle='#342617';g.stroke(courtyards);
+   g.setLineDash([2.3,1.4]);g.strokeStyle='#ffda86';g.lineWidth=1.8;g.stroke(courtyards)
   }
   g.restore()
  }
@@ -175,18 +182,27 @@ export async function createMap(ctx,root){
   zone.style.cssText='position:absolute;bottom:12.55rem;width:100%;text-align:center;pointer-events:none;font:700 .85rem system-ui;color:#fff3de;background:#101d21db;padding:.24rem 0;border-radius:.16rem';
   zone.hidden=true;mm.append(zone)
  }
- let zoneTime=0,previousZone='';
+ let zoneTime=0,previousZone='',street='';
  function showZone(dt){
   if(!zone||!ctx.city?.territories||(zoneTime-=dt)>0)return;
   zoneTime=.35;
   const id=districtAt(ctx.player.pos,survey),state=ctx.city.territories.status(id).state;
-  if(previousZone===id+state)return;
-  previousZone=id+state;
+  const {x,z}=ctx.player.pos,u=ctx.world.uptown;
+  const court=survey&&u.courtyards?.find(c=>c.inside(x,z,4));
+  street=!survey||ctx.city.chapters?.inside?'':court?court.id[0].toUpperCase()+court.id.slice(1)+' yard':u.streetName?.(x,z,street)||'';
+  if(previousZone===id+state+street)return;
+  previousZone=id+state+street;
   const row=sectorReports(ctx).find(r=>r.id===id);
   if(!row)return;
   const status=h('div',{},state.toUpperCase());
   status.style.cssText='letter-spacing:.1em;font-size:.71rem;color:'+row.color;
-  zone.replaceChildren(row.label,status);zone.hidden=false
+  zone.replaceChildren(row.label,status);
+  if(street){
+   const plate=h('div',{},street);
+   plate.style.cssText='font:600 .75rem system-ui;color:#fbdfb2;line-height:1.45';
+   zone.append(plate)
+  }
+  zone.hidden=false
  }
  let acc=1,open=false,span=55;
  let lastPath=null,marked=null;

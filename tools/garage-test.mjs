@@ -72,3 +72,13 @@ test('windscreens are visible from the street and clear when driving',()=>{
   assert.equal(street.intersectObject(pane).length,1,key);
  }
 });
+
+test('legacy gate collisions send a vehicle back to its own bay without repairing it',()=>{
+ const live=cars(),bay=live[0].body.pos.clone(),saved=saveCars(live,5);
+ saved[0].at=[-361,12,-210];saved[0].health=33;
+ const u={courtResume:(x,z)=>x===-361&&z===-210?[0,0]:null};
+ restoreCars(live,saved,bounds,u);
+ assert.ok(bay.equals(live[0].body.pos));assert.equal(live[0].health,33);
+ saved[0].layout=6;restoreCars(live,saved,bounds,u);
+ assert.deepEqual(live[0].body.pos.toArray(),saved[0].at)
+});
