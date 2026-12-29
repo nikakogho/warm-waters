@@ -65,3 +65,13 @@ test('steering banks with momentum and brake shortens the route',()=>{
  const s=site();s.run((f,p,t)=>{s.i.x=t>.75&&t<1.3?1:0;s.i.y=f.chute?-1:0;return t>1&&f.hint.includes('OPEN PARACHUTE')});
  assert.equal(s.events.at(-1),'land');assert.ok(Math.abs(s.p.pos.z)>20&&s.p.pos.x> -170)
 });
+
+test('survey launch is unavailable on street-level falls and gives one release signal at altitude',()=>{
+ const {p,g,f}=site();g.mission.id='stairs';g.story.roaming=true;g.world.uptown={survey:true};
+ assert.ok(!f.launch(Math.PI/2));g.world.bounds.max.y=380;p.pos.y=334;
+ let calls=0;g.audio={play:id=>{if(id==='ui_confirm')calls++}};
+ assert.ok(f.launch(Math.PI/2,{deployY:325}));
+ for(let i=0;i<120;i++)f.update(1/30);
+ assert.equal(calls,1);assert.match(f.hint,/OPEN PARACHUTE/);
+ assert.ok(!f.hint.includes('Infinity'))
+});

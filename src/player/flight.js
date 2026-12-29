@@ -5,7 +5,7 @@ const lag=(v,to,k,dt)=>to+(v-to)*Math.exp(-k*dt);
 // never acquire a chute. Flight uses the same solid capsule as locomotion.
 export function createFlight(g,p){
  const m=p._.move.motor,input=g.input;
- let phase='',time=0,heading=0,speed=0,sink=0,bank=0,opening=0,altitude=0,wind,deployY;
+ let phase='',time=0,heading=0,speed=0,sink=0,bank=0,opening=0,altitude=0,wind,deployY,signal=false;
  const send=phase=>g.bus.emit('player:flight',{phase,pos:p.pos});
  function stop(){
   if(!phase)return;
@@ -20,21 +20,20 @@ export function createFlight(g,p){
   get bank(){return bank},
   get altitude(){return altitude},
   get hint(){
-   const h=Math.max(0,Math.round(altitude));
+   const h=Number.isFinite(altitude)?' · '+Math.max(0,Math.round(altitude))+' m':'';
    if(time<.5)return 'Push off · Look towards the landing';
-   if(api.chute)return (opening<1?'Opening…':'A/D turn · W glide · S brake')+' · '+h+' m';
-   const due=Number.isFinite(deployY)?p.pos.y<=deployY:h<=42;
-   return (due?'[Space] OPEN PARACHUTE':'[Space] Parachute · A/D turn · W dive')+' · '+h+' m'
+   if(api.chute)return (opening<1?'Opening…':'A/D turn · W glide · S brake')+h;
+   return (signal?'[Space] OPEN PARACHUTE':'A/D turn · W dive · Wait for the signal')+h
   },
   reset:stop,
   launch(yaw,route={}){
    const mast=g.mission?.id==='mast'&&g.story.stage?.id==='out'&&p.pos.y>68&&p.pos.x< -4;
-   const roam=g.world.uptown?.survey&&g.story?.roaming&&!g.city?.chapters?.running&&!g.city?.chapters?.inside&&!g.metro?.active;
+   const roam=p.pos.y>300&&g.world.uptown?.survey&&g.story?.roaming&&!g.city?.chapters?.running&&!g.city?.chapters?.inside&&!g.metro?.active;
    if(!Number.isFinite(yaw)||!(mast||roam)||g.state!=='playing'||!p.alive||p.handsBusy||!p.grounded||p.mode!=='walk'||p.sliding||!m.fits(p.pos,3.34))return false;
    g.input.clear?.();p._.move.setCrouch(false);p.sprinting=p.grounded=m.grounded=m.over=false;
    p.mode='flight';p.yaw=heading=yaw;p.pitch=-.3;p.stepOffset=p.speed=0;
    p.vel.set(0,8,0);p.setHands();
-   deployY=route.deployY;phase='launch';time=opening=speed=bank=altitude=0;sink=-8;
+   signal=false;deployY=route.deployY;phase='launch';time=opening=speed=bank=altitude=0;sink=-8;
    wind=g.audio?.play?.('wind',{volume:.64,fade:.5});send('launch');return true
   },
   update(dt){
@@ -48,7 +47,12 @@ export function createFlight(g,p){
    for(let i=0;i<steps&&phase;i++)step(dt/steps,axis);
    if(!phase)return;
    const h=m.down(p.pos.x,p.pos.y+.2,p.pos.z,500);
-   altitude=h?Math.max(0,p.pos.y-h.point.y):Math.max(0,p.pos.y-g.world.bounds.min.y);
+   altitude=h?Math.max(0,p.pos.y-h.point.y):Infinity;
+   // Give the player a single cue at the agreed release window. The
+   // surveyed terrain has voids, so use the route datum for the signal.
+   if(!signal&&phase==='suit'&&time>.55&&(Number.isFinite(deployY)?p.pos.y<=deployY:altitude<=42)){
+    signal=true;g.audio?.play?.('ui_confirm',{volume:.84})
+   }
    const look=clamp(Math.atan2(Math.sin(p.yaw-heading),Math.cos(p.yaw-heading)),-1.35,1.35);
    p.yaw=heading+look
   }
