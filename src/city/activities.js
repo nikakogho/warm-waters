@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {printDesk,printRun} from './print-run.js';
 import {laundryLead,porterTip} from './laundry.js';
 import {boardsFor,quietIds} from './activity-data.js';
 
@@ -34,7 +35,7 @@ function poster(root,site){
   map.needsUpdate=true
  }
 }
-function models(scene){
+function models(scene,print){
  const cube=new T.BoxGeometry(),paints=new Map();
  function group(){
   const root=new T.Group();root.visible=false;scene.add(root);
@@ -81,6 +82,16 @@ function models(scene){
    box(.11,h-.06,0,.08,.2,.28,0xe5451e);box(-.1,h-.06,0,.09,.1,.29,paper)
   }else box(0,h,0,.085,.47,.44,paper)
  }
+ if(print){
+  const {root,box}=group();props.papers=root;
+  box(0,.48,0,.38,.96,.34,ink);
+  box(0,.98,0,.63,.08,.48,mint,true);
+  for(const x of [-.145,.145]){
+   box(x,1.09,0,.266,.14,.38,paper);
+   box(x,1.09,0,.026,.15,.39,0x93522e);
+   box(x,1.163,-.124,.24,.006,.04,ink)
+  }
+ }
  return {board,props}
 }
 function anchor(g,site){
@@ -92,13 +103,13 @@ function anchor(g,site){
  return {...site,x:pos.x,z:pos.z,pos}
 }
 export function installActivities(g){
- const p=g.player,{board,props}=models(g.scene);
- const sites=boardsFor(g.world.uptown).map(data=>{
+ const desk=printDesk(g.world.uptown),p=g.player,{board,props}=models(g.scene,desk);
+ const sites=boardsFor(g.world.uptown).concat(desk?[desk]:[]).map(data=>{
   const site=anchor(g,data);
-  return {...site,...board(site),jobs:data.jobs.map(j=>({...j,district:site.district,stages:j.stages.map(t=>anchor(g,t))}))}
+  return {...site,...board(site),jobs:data.jobs.map(j=>({...j,district:j.district||site.district,stages:j.stages.map(t=>anchor(g,t))}))}
  });
  const all=sites.flatMap(b=>b.jobs),done=new Set(),rays=new T.Vector3(),look=new T.Vector3();
- let job=null,index=0,remaining=0,focus=0,prompt,saveIn=0,remove=[];
+ let job=null,print=null,index=0,remaining=0,focus=0,prompt,saveIn=0,remove=[];
  const distance=site=>Math.hypot(site.x-p.pos.x,site.z-p.pos.z);
  const current=()=>job?.stages[index];
  const next=b=>b.jobs.find(j=>!done.has(j.id));
@@ -128,7 +139,8 @@ export function installActivities(g){
  }
  function start(j){
   job=j;remaining=j.seconds;index=focus=0;prompt=undefined;register();
-  g.ui.subtitle('Neighbourhood desk',j.brief,6);g.bus.emit('city:activity',{id:j.id,step:0});saveIn=.3
+  if(j.id==='edition')print=printRun(g);
+  g.ui.subtitle('Neighbourhood desk',print?.brief||j.brief,6);g.bus.emit('city:activity',{id:j.id,step:0});saveIn=.3
  }
  function clearRequestPin(){
   if(g.city.pin?.request!==job.id)return;
@@ -146,7 +158,7 @@ export function installActivities(g){
  function stop(reason){
   if(!job)return;
   clearRequestPin();
-  job=null;index=remaining=focus=0;prompt=undefined;register();saveIn=.3;
+  job=print=null;index=remaining=focus=0;prompt=undefined;register();saveIn=.3;
   if(reason)g.ui.toast(reason+' · Retry at the notice board','warn')
  }
  function advance(){
@@ -160,18 +172,22 @@ export function installActivities(g){
   const complete=index===j.stages.length;
   g.bus.emit('city:activity',{id:j.id,step:index,complete});
   if(!complete){register();saveIn=.3;g.ui.toast(t.verb+' · '+index+'/'+j.stages.length,'good');return}
+  const issue=print,{cash,xp}=issue?.pay()||j;
   done.add(j.id);stop();
   const before=g.city.progression.cash;
-  g.city.progression.award('side.'+j.id,{cash:j.cash,xp:j.xp,rep:j.xp>=180?3:2,district:j.district});
-  const pay=Number.isFinite(before)?g.city.progression.cash-before:j.cash;
+  const paid=g.city.progression.award('side.'+j.id,{cash,xp,rep:xp>=180?3:2,district:j.district});
+  if(paid===false)return;
+  issue?.delivered();
+  const pay=Number.isFinite(before)?g.city.progression.cash-before:cash;
   if(j.id==='laundry')porterTip(g,done);
-  g.ui.toast(j.title+' complete · ₾'+pay+' · '+j.xp+' XP','good')
+  g.ui.toast(j.title+' complete · ₾'+pay+' · '+xp+' XP','good')
  }
  function update(dt){
   if(!(dt>0)||g.state!=='playing')return;
   if(saveIn>0&&(saveIn-=dt)<=0&&!g.city.save())saveIn=4;
   for(const b of sites)b.root.visible=distance(b)<60;
   if(!job)return;
+  print?.update(dt);
   if(job.seconds&&(remaining-=dt)<=0){stop('Time ran out');return}
   const t=current(),d=distance(t);
   props[t.kind].visible=d<100;
@@ -196,20 +212,24 @@ export function installActivities(g){
   if(g.mission?.id!=='baths')clearLead();
   register()
  });
- g.bus.on('shot',e=>{if(e.by==='player'&&quietIds.has(job?.id))stop('The shot gave you away')});
+ g.bus.on('shot',e=>{if(e.by!=='player')return;print?.shot();if(quietIds.has(job?.id))stop('The shot gave you away')});
  return {locations,update,returnJob,
   summary:()=>job?{id:job.id,title:job.title,step:index+1,total:job.stages.length,cash:job.cash,xp:job.xp}:null,
   lead:()=>laundryLead(g,done),
   target(){
    const t=current();if(!t)return null;
-   return {x:t.x,z:t.z,request:job.id,label:job.title+' · '+t.verb+(job.seconds?' · '+Math.ceil(remaining)+' s':''),prompt}
+   return {x:t.x,z:t.z,request:job.id,label:job.title+' · '+t.verb+(print?' · '+print.status():job.seconds?' · '+Math.ceil(remaining)+' s':''),prompt}
   },
-  snapshot:()=>({done:[...done],active:job?.id,index,remaining}),
+  snapshot:()=>({done:[...done],active:job?.id,index,remaining,...(print?{print:print.snapshot()}:{})}),
   restore(s){
-   done.clear();for(const j of all)if(Array.isArray(s?.done)&&s.done.includes(j.id))done.add(j.id);
+   done.clear();
+   // Keep this full-scale receipt through a round trip to compact streets.
+   if(Array.isArray(s?.done)&&s.done.includes('edition')||g.city.progression.claimed?.('side.edition'))done.add('edition');
+   for(const j of all)if(Array.isArray(s?.done)&&s.done.includes(j.id))done.add(j.id);
    job=all.find(j=>j.id===s?.active&&!done.has(j.id))||null;
    index=job&&Number.isInteger(s.index)&&s.index>=0&&s.index<job.stages.length?s.index:0;
    remaining=job&&Number.isFinite(s.remaining)?Math.min(job.seconds,Math.max(0,s.remaining)):0;
+   print=job?.id==='edition'?printRun(g,s.print||{}):null;
    focus=saveIn=0;prompt=undefined;register()
   }}
 }

@@ -1,14 +1,19 @@
+import {readFileSync} from 'node:fs';
+import {makeSurvey} from '../src/city/ribbon.js';
+import {along} from '../src/city/survey-sites.js';
+import {printDesk} from '../src/city/print-run.js';
+import {surveyRoute} from '../src/ui/directory.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {boards} from '../src/city/activity-data.js';
 import {installActivities} from '../src/city/activities.js';
 
-function fixture(){
+function fixture(uptown){
  const actions=new Map(),awards=[],messages=[],listeners=new Map(),seen=[];
  const p={pos:new T.Vector3(),eye(){return this.pos.clone().setY(1.6)},addInteractable(q){actions.set(q.id,q);return ()=>actions.delete(q.id)},
   makeNoise(...args){messages.push(args)},grounded:true,mode:'walk'};
- const g={state:'playing',scene:new T.Scene(),world:{groundAt:()=>0},nav:{nearest:()=>null},player:p,
+ const g={state:'playing',scene:new T.Scene(),world:{groundAt:()=>0,uptown},nav:{nearest:()=>null},player:p,
   physics:{lineOfSight:()=>true},camera:new T.PerspectiveCamera(),vehicles:{mine:null},
   ui:{toast(){},subtitle(){}},city:{save:()=>true,progression:{award(...args){awards.push(args)}}},
   bus:{on(k,f){listeners.set(k,f)},emit(k,data){seen.push([k,data]);listeners.get(k)?.(data)}}};
@@ -146,5 +151,66 @@ test('the porter offers a cable landmark until Zaira is free, with no automatic 
   assert.equal(A.lead(),null);
   assert.equal(g.city.pin,cut?pin:null);assert.equal(g.city.footpath,cut?path:null);
   g.story.rescued=[];g.mission.id='stairs';assert.equal(A.lead(),null)
+ }
+});
+
+function pressFixture(){
+ const u=makeSurvey(JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
+ const [x,z]=along(u.roads[0],1495),[a,b]=along(u.lines[4],530);
+ const d=Math.hypot(a-x,b-z),at=m=>new T.Vector3(x+(a-x)*m/d,0,z+(b-z)*m/d);
+ u.survey=true;u.courtyards=[{id:'besiki',start:22,end:39,at}];
+ const f=fixture(u),tips=[];
+ f.g.city.caches={markSupply(){tips.push(1);return 'Besiki'}};
+ return {...f,u,at,tips}
+}
+
+test('the Besiki desk and both newspaper drops follow the connected driving bypass',()=>{
+ const {u,A,actions}=pressFixture(),desk=printDesk(u);
+ assert.equal(A.locations.length,6);
+ actions.get('besiki').onUse();
+ assert.equal(A.summary().id,'edition');assert.equal(A.snapshot().print.left,70);
+ let last=desk,distance=0;
+ for(const t of desk.jobs[0].stages){
+  assert.ok(u.distance(t.x,t.z)<14);
+  const path=surveyRoute(u.lines,last,t);
+  assert.ok(path.length>1);
+  for(let i=1;i<path.length;i++)distance+=Math.hypot(path[i].x-path[i-1].x,path[i].z-path[i-1].z);
+  last=t
+ }
+ assert.ok(distance>500&&distance<580);
+ assert.equal(printDesk({}),null)
+});
+
+test('quiet courtyard bonus survives a save, grants one cache and survives compact round trips',()=>{
+ const {A,p,at,actions,awards,tips}=pressFixture();
+ actions.get('besiki').onUse();
+ p.pos.copy(at(30));A.update(1);
+ actions.get('edition0').onUse();
+ const state=JSON.parse(JSON.stringify(A.snapshot()));
+ assert.equal(state.print.court,true);
+ A.restore(state);A.update(110);
+ assert.equal(A.summary().step,2);assert.equal(A.snapshot().print.left,0);
+ actions.get('edition1').onUse();
+ assert.deepEqual(awards,[['side.edition',{cash:125,xp:220,rep:3,district:'rustaveli'}]]);
+ assert.equal(tips.length,1);
+ const compact=fixture().A;
+ compact.restore(A.snapshot());A.restore(compact.snapshot());
+ assert.equal(actions.has('besiki'),false);assert.equal(A.summary(),null);
+ compact.restore(state);assert.equal(compact.summary(),null)
+});
+
+test('a liberated press extends express delivery. Missing the deadline or firing still allows normal pay',()=>{
+ for(const route of ['express','late','shot','missed yard']){
+  const {g,p,A,at,actions,awards,tips}=pressFixture();
+  g.city.press={liberated:route==='express'};
+  actions.get('besiki').onUse();p.pos.copy(at(route==='missed yard'?5:30));A.update(1);
+  if(route==='shot')g.bus.emit('shot',{by:'player'});
+  if(route==='express'||route==='late'){p.mode='drive';A.update(1);p.mode='walk'}
+  A.restore(A.snapshot());A.update(80);
+  actions.get('edition0').onUse();actions.get('edition1').onUse();
+  const early=route==='express';
+  assert.equal(awards[0][1].cash,early?125:65);
+  assert.equal(awards[0][1].xp,early?220:140);
+  assert.equal(tips.length,early?1:0)
  }
 });
