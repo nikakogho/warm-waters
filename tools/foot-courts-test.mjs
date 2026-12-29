@@ -71,6 +71,7 @@ test('courtyards reuse the street atlas and bounded geometry',()=>{
  let total=0,detail=0,bytes=0;
  for(const [key,v] of b.b){
   const mesh=b.geometry(v),n=mesh.index.count/3;
+  assert.ok(mesh.attributes.position.array.every(Number.isFinite),'courtyard detail left the sampled ground');
   total+=n;
   if(+key.split('|')[1]>0)detail+=n;
   bytes+=mesh.index.array.byteLength+Object.values(mesh.attributes).reduce((n,a)=>n+a.array.byteLength,0)

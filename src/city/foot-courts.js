@@ -1,3 +1,4 @@
+import {orchard} from './orchard.js';
 import {Vector3} from 'three';
 import {L} from '../world/textures.js';
 import {along} from './survey-sites.js';
@@ -59,7 +60,8 @@ export function footCourts(B,C,u){
     const d=(start+end)*.5,y=at(d).y;
     for(const side of [-1,1])wall(d,side*4.2,1.4,end-start-4,7.7,y-1.2,L.brick,0xd7ad95)
    }
-   decorate(B,site,from,to)
+   decorate(B,site,from,to);
+   orchard(B,site)
   });
   return site
  });
