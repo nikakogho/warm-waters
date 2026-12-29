@@ -26,9 +26,20 @@ export function damage(A,e,i={}){if(!e.alive&&!e.yielded||inBurstGrace(A,e,i))re
   if(!e.armor)A.ctx.ui?.toast?.('Chest plate broken');
   A.ctx.bus.emit('armor:hit',{id:e.id,remaining:e.armor,broken:e.armor===0,point:i.point})
  }
- e.stagger=e.type==='heavy'?(old>0&&!e.armor?.4:.08):.38;e.ramp*=.45;e.charge=0;A.ctx.bus.emit('enemy:hit',{enemy:e,...i,amount,killed:e.health<=0});
+ // A second rebel hitting during recovery still does damage. It cannot
+ // chain-stagger a sentry or keep restarting his aim on the player.
+ const flinch=i.by!=='resistance'||!(e.rebelRecover>A.t);
+ if(flinch){
+  const hit=e.type==='heavy'?(old>0&&!e.armor?.4:.08):.38;
+  if(i.by==='resistance'){
+   e.rebelRecover=A.t+1.5;
+   e.stagger=Math.max(e.stagger,Math.min(.22,hit))
+  }else e.stagger=hit;
+  e.ramp*=.45;e.charge=0
+ }
+ A.ctx.bus.emit('enemy:hit',{enemy:e,...i,amount,killed:e.health<=0});
  if(e.health<=0)return kill(A,e,i);
- if(A.t-e.hitT>.6){e.hitT=A.t;e.actor.play?.('hit',{dir:i.dir,part:i.part});A.bark(e,'hit')}
+ if(flinch&&A.t-e.hitT>.6){e.hitT=A.t;e.actor.play?.('hit',{dir:i.dir,part:i.part});A.bark(e,'hit')}
  if(e.yielded)return A.yields.shot(e,i);
  if(i.by==='player'||i.by===undefined){ // he knows roughly where that came from
   if(e.sees<=0){const D=d3(e.pos,A.P.pos),err=i.weapon==='rock'?2:2+D*.12;e.mem.pos.copy(A.P.pos);e.mem.pos.x+=(Math.random()-.5)*err*2;e.mem.pos.z+=(Math.random()-.5)*err*2;A.paths.snap(e.mem.pos,e.mem.pos);e.mem.t=A.t;e.mem.known=true}

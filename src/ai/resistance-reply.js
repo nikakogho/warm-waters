@@ -12,9 +12,14 @@ const available=e=>e.alive&&!e.aid&&e.streetPost&&!e.script&&!e.held&&!e.asleep&
 
 export function resistanceReply(A){
  const {ctx}=A;
- let lane,next=0;
- function reset(){
-  if(lane)for(const {e} of lane.pair){
+ // One unnamed roadside ambush and up to three independent rebel shooters.
+ // A rifle may cover only one line. If more shooters appear, split pairs
+ // into single leads before assigning more guards.
+ const lanes=new Map(),claims=new Map(),next=new Map();
+ function release(lane){
+  lanes.delete(lane.fighter);
+  for(const {e} of lane.pair){
+   claims.delete(e);
    if(!e.alive||!A.enemies.includes(e)||e.state==='combat'||e.held||e.script)continue;
    e.actor.aimAt?.(null);
    if(e.state==='post'||e.state==='patrol'||e.state==='return'){
@@ -22,34 +27,43 @@ export function resistanceReply(A){
     if(e.stagger<=0)e.actor.play?.('lower')
    }
   }
-  lane=null
  }
  const clear=(p,q)=>!ctx.city?.steam?.blocks?.(p,q)&&A.los(p,q);
  // One active spike ambush. A turret can win the race, or the rebel can
  // leave before the rifleman's aim settles. A reply may withdraw synchronously.
  ctx.bus.on('resistance:withdraw',({fighter}={})=>{
-  if(lane&&lane.fighter===fighter)reset()
+  const lane=lanes.get(fighter);
+  if(lane)release(lane)
  });
  ctx.bus.on('resistance:shot',({pos,target,fighter,foe})=>{
-  if(!A.running||lane||A.t<next||!pos||!target)return;
+  if(!A.running||!pos||!target||lanes.has(fighter))return;
+  if(fighter&&lanes.size>=(lanes.has(undefined)?4:3))return;
+  for(const [id,t] of next)if(t<=A.t)next.delete(id);
+  if(next.has(fighter))return;
   const candidates=[];
   for(const e of A.enemies){
    if(!available(e)||e.eye.distanceToSquared(pos)>42**2||A.apart(e.pos,pos))continue;
-   candidates.push({e,score:foe!=null&&e.id===foe?-1:e.eye.distanceToSquared(pos)+.5*e.eye.distanceToSquared(target)})
+   const prev=claims.get(e);
+   if(prev&&(!fighter||!prev.fighter||prev.fired||prev.pair[0].e===e))continue;
+   const score=foe!=null&&e.id===foe?-1:e.eye.distanceToSquared(pos)+.5*e.eye.distanceToSquared(target);
+   candidates.push({e,prev,score})
   }
   // Give the nearest squad the opportunity. Bound visibility work even
   // if several relief trucks have just unloaded.
   candidates.sort((a,b)=>a.score-b.score);
   const pair=[];
-  for(const {e} of candidates.slice(0,5)){
-   if(!clear(e.eye,pos))continue;
+  for(const {e,prev} of candidates.slice(0,5)){
+   if((prev&&pair.length)||!clear(e.eye,pos))continue;
+   if(prev)prev.pair.pop(); // only a backup may pivot to another witnessed shot
    pair.push({e,at:A.t+(pair.length?1.65:1.15)});
    e.actor.play?.('aim');e.actor.aimAt?.(pos);
    if(pair.length===2)break
   }
   if(!pair.length)return;
-  lane={pair,fighter,source:pos.clone(),until:A.t+2.75,start:A.t};
-  if(fighter&&pair.length===2)spread(pair[1].e,pair[0].e,pos);
+  const lane={pair,fighter,source:pos.clone(),until:A.t+2.75,start:A.t};
+  lanes.set(fighter,lane);
+  for(const {e} of pair)claims.set(e,lane);
+  if(fighter&&pair.length===2&&lanes.size===1)spread(pair[1].e,pair[0].e,pos);
  });
  // The second guard can widen a stationary firing line by a few steps.
  // Stay on connected ground and never replace an active patrol path.
@@ -66,11 +80,8 @@ export function resistanceReply(A){
   go(A,e,b,2.5,{direct:true});
   e.away=true;e.wait=3
  }
- return {
-  get active(){return !!lane},
-  reset(){reset();next=0},
-  update(){
-   if(A.t>=lane.until){reset();return}
+ function aim(lane){
+   if(A.t>=lane.until){release(lane);return}
    if(lane.fired)return;
    const {source,pair}=lane;
    for(const guard of pair){
@@ -85,12 +96,16 @@ export function resistanceReply(A){
     // Only the rebel receives this shot. Do not call enemyFire, alarm or
     // player-targeted hearing, and never promote the contact to A.squad.
     const pos=muzzle.clone();
-    next=lane.fighter?lane.start+1.8:A.t+4;lane.fired=true;lane.until=A.t+.32;
+    next.set(lane.fighter,lane.fighter?lane.start+1.8:A.t+4);lane.fired=true;lane.until=A.t+.32;
     e.mag--;
-    ctx.bus.emit('resistance:reply',{pos,target:source,...lane.fighter&&{fighter:lane.fighter}});
+    ctx.bus.emit('resistance:reply',{pos,target:source,...lane.fighter&&{fighter:lane.fighter,shooter:e.id}});
     e.actor.play?.('fire');
     return
    }
-  }
+ }
+ return {
+  get active(){return !!lanes.size},
+  reset(){for(const lane of lanes.values())release(lane);next.clear()},
+  update(){for(const lane of lanes.values())aim(lane)}
  }
 }
