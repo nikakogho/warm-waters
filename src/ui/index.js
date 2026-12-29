@@ -17,7 +17,7 @@ const store=loadSettings(ctx);
   screens.show({menu:'menu',paused:'pause',complete:'complete'}[state]||null);if(state==='dead')deadT=1.6;if(state==='menu')msgs.fade(0,.8)});
  bus.on('resize',()=>hud?.fit());
  const pauseIfPlaying=()=>{if(!ctx.city?.chapters?.stage?.active&&ctx.state==='playing')ctx.setState('paused')};document.addEventListener('visibilitychange',()=>{if(document.hidden)pauseIfPlaying()});
- return{get coversGuide(){return msgs.coversGuide},subtitle:msgs.subtitle,clearSubtitles:msgs.clearSubtitles,toast:msgs.toast,note:msgs.note,card:msgs.card,letterbox:msgs.letterbox,fade:msgs.fade,
+ return{recent:msgs.recent,get coversGuide(){return msgs.coversGuide},subtitle:msgs.subtitle,clearSubtitles:msgs.clearSubtitles,toast:msgs.toast,note:msgs.note,card:msgs.card,letterbox:msgs.letterbox,fade:msgs.fade,
   // ask: a prompt of the mission itself, shown whenever nothing nearer has one; null ends it
   prompt(t,p,o){hud?.prompt(t,p,o)},ask(t){hud?.ask(t)},show:screens.show,get screen(){return screens.name},
   async init(){hud=await createHud(ctx,root);root.prepend(hud.root);hud.fit()},

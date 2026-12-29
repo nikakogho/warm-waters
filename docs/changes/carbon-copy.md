@@ -18,4 +18,4 @@ Use these commands in the main checkout. The probes stage a successful delivery 
 - `node tools/gpu.mjs tools/test-carbon-copy.mjs` for the direct route, including native shots in `shots/milestones/carbon-copy-*.jpg`.
 - `node tools/gpu.mjs tools/test-carbon-copy.mjs --sim --bypass` for the longer surveyed streets with real steering and no image capture.
 
-Both routes ended calm with 100 HP. The direct route recorded one checkpoint clearance. The detour avoided the post entirely. The right-facing taxi view exposes a rear wheel through the cabin floor, visible in the seat and home shots.
+Both routes ended calm with 100 HP. The direct route recorded one checkpoint clearance. The detour avoided the post entirely. VEH-025 closed the exposed wheel well. The right-facing taxi view now shows the rear bench in build 8cfc5eb.

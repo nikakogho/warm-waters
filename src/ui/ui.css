@@ -20,7 +20,7 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .screens.on{display:block;pointer-events:auto}
 .screen{position:absolute;inset:0;overflow:hidden}
 .screen.left{background:linear-gradient(90deg,rgba(21,17,15,.62),rgba(21,17,15,.12) 62%,rgba(21,17,15,.3))}
-[data-name=pause],[data-name=papers],[data-name=complete]{background:rgba(21,17,15,.58)!important}
+[data-name=pause],[data-name=papers],[data-name=recent],[data-name=complete]{background:rgba(21,17,15,.58)!important}
 /* The panel is a bath-house portal: glazed frame, pointed arch, running off the bottom edge. */
 .facade{position:absolute;left:max(3.5vw,calc(50vw - 62rem));top:2.4rem;bottom:0;width:31rem;padding:1.5rem 1.5rem 0;background:var(--tile) 0 0/3rem 3rem;box-shadow:0 0 0 .2rem var(--paper),0 0 0 .45rem var(--ink),1.2rem 1.2rem 0 .3rem rgba(21,17,15,.4);display:flex;flex-direction:column;animation:rise .5s cubic-bezier(.2,.8,.2,1) both}
 .facade.wide{width:39rem}.facade.ledger{width:min(62rem,93vw);left:50%;margin-left:calc(min(62rem,93vw)/-2)}
@@ -293,3 +293,5 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 
 .range .convoy-readout{display:block;margin-top:.3rem;color:var(--paper,#f6e5c2);font-size:.98rem;max-width:15rem;line-height:1.2;text-shadow:0 1px 3px black}
 .range .convoy-readout:empty{display:none}
+
+.paper.recent strong{color:#892917;margin-right:.4rem}.paper.recent p+p{border-top:1px solid #60402036;padding-top:.55rem}

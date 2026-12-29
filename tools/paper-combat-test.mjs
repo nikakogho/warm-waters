@@ -52,3 +52,18 @@ test('a newer paper replaces a waiting one, and a reset forgets it',()=>{
 test('no soldiers module at all, as on the home screen of the city, still shows papers',()=>{
  const w=make();delete w.ctx.ai;w.m.note(NOTE);w.run(.1);assert.ok(w.shown())
 });
+
+test('recent messages outlive the HUD, respect chapter reset and retain only 20 entries',()=>{
+ const {ctx,m,run}=make();
+ for(let i=0;i<25;i++)m.toast('Stop '+i);
+ m.toast('Stop 24');
+ ctx.settings.subtitles=false;
+ m.subtitle('Natia','Blue Four');
+ run(8);
+ assert.equal(m.recent.length,20);
+ assert.deepEqual(m.recent[0],{speaker:'Natia',line:'Blue Four'});
+ assert.equal(m.recent[19].line,'Stop 6');
+ ctx.state='menu';m.toast('Menu');
+ assert.equal(m.recent[0].speaker,'Natia');
+ m.reset();assert.equal(m.recent.length,0)
+});

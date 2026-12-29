@@ -197,3 +197,11 @@ Look for motorcycles near Betlemi and Vera Park. Press E to ride or dismount. In
 On M, watch for a hatched military perimeter even in liberated neighbourhoods. Scout from outside with B to identify the alarm, objective and blue phone. Capturing a yard earns a duty code. At another occupied yard, put your weapon away with 0 and hold E at the street phone for 1.5 seconds while things are quiet. Watch where the guards actually go. They still see and hear you and the sniper stays on post. Each yard accepts this trick once.
 
 After The Night Register and the withdrawal, rent a room and check the drawers left of the bed before checking out. The coat helps you pass ordinary distant sentries when walking quietly with your gun stowed. Firing or being spotted ruins it. A clean hand-in also earns one forged manifest. Use it with Y at a slow vehicle check or save it for a detained courier.
+
+### From the batteries to the dispatch desk
+
+In Full-scale after The Stairs, deliver the battery case or save a courier's parcel. If a soldier is checking the courier, a tin planted nearby can draw him away. Ghost rank 2 lets you place one on foot with **6** and trigger it with **6** from the car within 90 m. Give the courier room.
+
+Look for **C** on Rustaveli. Pull up next to Natia with a free passenger seat and sound **H**. Waiting at the inspection gets her through but puts her name on file. For a clean run, pin Griboedov South before the first turn, take Besiki and keep your plate off the radio. An unlisted Natia gives you the desk reference early. Otherwise take the carbon first in Last Dispatch. Across from dispatch, hold **E** on the blue telephone while the watch is calm. One guard goes to countersign. He comes back, and the call only works once.
+
+**Pause > Recent messages** keeps the last 20 dialogue lines and notifications in this session, newest first. Reloading or starting over clears them. Papers found stays separate.
