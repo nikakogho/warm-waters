@@ -50,5 +50,5 @@ Navigation and the texture tiles must be baked again: there are new solids and n
 ## Checks
 
 - `node --test tools/army-roofs-test.mjs`: ways up, clearances, navigation, levels, casualties, the roof rule.
-- `node --no-warnings tools/gpu.mjs tools/test-army-roofs.mjs climb|fight|look|seen|walk|drive [posts|""] [level] [off]`: the same in the game; `off` rests the
+- `node --no-warnings tools/gpu.mjs tools/test-army-roofs.mjs climb|fight|look|seen|rest|walk|drive [posts|""] [level] [off]`: the same in the game; `off` rests the
   soldiers' routine scenes, so that walk and drive compare the roofs alone.

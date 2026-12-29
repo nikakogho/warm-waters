@@ -1,6 +1,6 @@
 // The army's roofs in the running game: up to every post with the player's own keys, a silent takedown, a shot from the street, saving,
 // and the avenue past manned posts on foot and in a car, with and without snipers.
-// node --no-warnings tools/gpu.mjs tools/test-army-roofs.mjs [climb|fight|look|seen|walk|drive] [post,post] [story|rebel|partisan] [routine off]     pictures: shots/roofs/
+// node --no-warnings tools/gpu.mjs tools/test-army-roofs.mjs [climb|fight|look|seen|rest|walk|drive] [post,post] [story|rebel|partisan] [routine off]     pictures: shots/roofs/
 import {open} from './lib/open.mjs';import fs from 'node:fs';import assert from 'node:assert/strict';
 const [part='climb',names='',level='rebel',routine='on']=process.argv.slice(2);
 const {p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1&diff='+level,tag:'roofs',args:['--ww-hidden','--mute-audio']});
@@ -47,12 +47,12 @@ try{await ready();await p.evaluate(`window.__t=(${tools})();0`);const pick=names
     // from the far pavement, where the road is widest in front of him
     let best=null;for(const r of u.roads)for(let i=1;i<r.length;i++)for(let t=0;t<1;t+=.1){const X=r[i-1][0]+(r[i][0]-r[i-1][0])*t,Z=r[i-1][1]+(r[i][1]-r[i-1][1])*t,d=Math.hypot(X-q.pos.x,Z-q.pos.z);if(d>38&&d<70&&g.physics.lineOfSight(V(q.pos.x,q.top+1.5,q.pos.z),V(X,H(X,Z)+1.7,Z))){const s=Math.abs(d-48);if(!best||s<best[0])best=[s,X,Z,d]}}
     if(best){P.teleport(V(best[1],H(best[1],best[2])+.05,best[2]));aim(q.pos.x,q.top+.6,q.pos.z);step(.5);aim(q.pos.x,q.top+.6,q.pos.z);out[q.id]=[+best[3].toFixed(0),!!q.e?.alive,q.e?.actor.root.visible,q.e&&g.physics.lineOfSight(P.eye(),q.e.eye)];shot('street-'+q.id)}}
-   // the cost: script of the posts per frame, and what the roof things add to a picture
+   // the cost: script of the posts per frame (the men themselves count with the other soldiers)
    const q=roofs.posts.find(q=>q.id==='metro');man(q);let ms=0,n=0,worst=0;const real=roofs.update;roofs.update=dt=>{const t=performance.now();real(dt);const d=performance.now()-t;ms+=d;n++;worst=Math.max(worst,d)};step(20);roofs.update=real;
-   const gear=g.scene.children.filter(m=>/^Roof /.test(m.name)),draw=on=>{gear.forEach(m=>m.visible=on);const i=g.renderer.info,auto=i.autoReset;i.autoReset=false;i.reset();g.render(1/60);const r=[i.render.calls,i.render.triangles];i.autoReset=auto;return r};draw(true);out.cost={ms:+(ms/n).toFixed(4),worst:+worst.toFixed(2),frames:n,without:draw(false),with:draw(true)};
+   out.cost={ms:+(ms/n).toFixed(4),worst:+worst.toFixed(2),frames:n};
    // at night, and when the district is free again
    g.city.weather.advance((22.5-g.city.weather.hour+24)%24);for(const id of ['theatre','yard']){const q=roofs.posts.find(q=>q.id===id);man(q);const w=q.way,[x,z]=w.path[0];P.teleport(V(x,H(x,z)+.05,z));aim(w.foot.x,w.foot.y+3,w.foot.z);step(.6);aim(w.foot.x,w.foot.y+3,w.foot.z);shot('night-'+id)}
-   g.city.weather.advance(14.5);g.city.territories.liberated=()=>true;const f=roofs.posts.find(q=>q.id==='garden');g.ai.reset();g.bus.emit('reset');P.teleport(V(f.pos.x+Math.sin(f.yaw)*4,f.top+.05,f.pos.z+Math.cos(f.yaw)*4));step(1);aim(f.pos.x,f.top+.8,f.pos.z);shot('free-garden');out.free=f.free;
+   g.city.weather.advance(14.5);g.city.territories.liberated=()=>true;const f=roofs.posts.find(q=>q.id==='garden');g.ai.reset();g.bus.emit('reset');P.teleport(V(f.pos.x+Math.sin(f.yaw)*4,f.top+.05,f.pos.z+Math.cos(f.yaw)*4));step(1);aim(f.flag.x,f.top+1.5,f.flag.z);step(.3);shot('free-garden');out.free=f.free;
    return {out,errors:g.errors,shots}},pick);save(r.shots);console.log(JSON.stringify(r.out),r.errors)
  }
  // Is he really on the screen? The pixels that change when his body is left out of the picture, near and at the end of his sight
@@ -68,6 +68,14 @@ try{await ready();await p.evaluate(`window.__t=(${tools})();0`);const pick=names
      row.push({m:+best[3].toFixed(0),pixels:diff(b,d),noise:diff(a,b)});
      const f=g.camera.fov;g.camera.fov=want===48?14:7;g.camera.updateProjectionMatrix();look();g.render(0);g.render(0);const k=document.createElement('canvas');k.width=960;k.height=540;k.getContext('2d').drawImage(gl,0,0,960,540);shots['zoom-'+q.id+'-'+want]=k.toDataURL('image/jpeg',.88).split(',')[1];g.camera.fov=f;g.camera.updateProjectionMatrix()}}
    return {out,size:[c.width,c.height],errors:g.errors,shots}},pick);save(r.shots);console.log(r.size,JSON.stringify(r.out).replace(/\],/g,'],\n'));assert.deepEqual(r.errors,[])
+ }
+ // his break: to the stool under the net, a smoke, and back behind the sandbags
+ if(part==='rest'){
+  const r=await run(names=>{const {g,V,P,step,roofs,begin,man,shot,shots,aim}=__t;begin();P.godMode=true;const out={};
+   for(const q of roofs.posts){if(!(names||['metro','station']).includes(q.id))continue;const e=man(q),o=out[q.id]={};if(!e){o.empty=true;continue}
+    P.teleport(V(q.pos.x+Math.sin(q.yaw)*5.5,q.top+.05,q.pos.z+Math.cos(q.yaw)*5.5));let t=0;for(;t<200&&!e.resting;t++)step(1,1/30);o.after=t;o.sits=!!e.resting;step(9.5,1/30);aim(e.pos.x,e.pos.y+.9,e.pos.z);step(.1,1/30);o.off=+Math.hypot(e.pos.x-q.rest.x,e.pos.z-q.rest.z).toFixed(2);o.feet=+(e.pos.y-q.top).toFixed(3);shot('rest-'+q.id);
+    for(t=0;t<120&&(e.resting||e.away);t++)step(1,1/30);step(3,1/30);o.back=+Math.hypot(e.pos.x-q.pos.x,e.pos.z-q.pos.z).toFixed(2);o.state=e.state}
+   return {out,errors:g.errors,shots}},pick);save(r.shots);console.log(JSON.stringify(r.out));assert.deepEqual(r.errors,[]);for(const o of Object.values(r.out))assert.ok(o.sits&&o.off<.9&&o.back<.5&&Math.abs(o.feet)<.04)
  }
  if(part==='fight'){
   const r=await run(()=>{const {g,V,P,I,H,step,roofs,begin,climb,over,walk,man,shot,shots,aim,ai,W}=__t,o={};begin();P.godMode=true;const by=id=>roofs.posts.find(q=>q.id===id);
