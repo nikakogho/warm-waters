@@ -47,3 +47,15 @@ test('Pinning story after liberation gives the meeting route, preserves an unfin
  assert.equal(f.returned,1);assert.deepEqual(g.city.pin,g.city.meetup);
  assert.ok(screen.points.some(p=>p.kind==='Neighbour tip'))
 });
+
+test('The nearest captive can be pinned without duplicating a pre-liberation tip',t=>{
+ const {screen,key,g}=fixture(t);
+ g.city.lastCall={locations:[{x:1,z:2,detained:'c2',label:'Free Zaira'},{x:3,z:4,detained:'c1',label:'Free Luka'}]};
+ screen.draw();key('KeyC');
+ assert.equal(g.city.pin.detained,'c2');
+ assert.equal(g.city.footpath.at(-1).z,2);
+ assert.ok(!screen.points.some(q=>q.kind==='Neighbour tip'));
+ g.city.lastCall.locations.shift();
+ screen.draw();key('KeyC');assert.equal(g.city.pin.detained,'c1');
+ key('KeyS');assert.equal(g.city.pin.detained,undefined)
+});

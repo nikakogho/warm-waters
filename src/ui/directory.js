@@ -25,8 +25,12 @@ export function destinations(g,field=true){
   add('Story','★','#ffcb68',[city.meetup]);
  const task=city.activities?.target?.();
  if(task)add('Current request','!','#6bd7e6',[task]);
- const lead=city.activities?.lead?.();
- if(lead)add('Neighbour tip','?','#e4cfa3',[lead]);
+ const waiting=city.lastCall?.locations;
+ if(waiting?.length)add('Captive','+','#ffe4a6',waiting);
+ else{
+  const lead=city.activities?.lead?.();
+  if(lead)add('Neighbour tip','?','#e4cfa3',[lead])
+ }
  if(g.story.roaming&&g.mission.id==='stairs'){
   const side=city.jobs.target()||city.home.target();
   if(side)add('Resistance','R','#ffcb68',[side])
@@ -78,7 +82,7 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,incident,escape,parcel,request,crewTip}){
+ function pin({x,z,label,transport,incident,escape,parcel,request,crewTip,detained}){
   if(parcel!=null){
    // The carrier may have moved or been intercepted since the last map draw.
    const live=g.city.seizures?.marker;
@@ -94,6 +98,7 @@ export function directory(g,board){
   g.city.pin={x,z,label};
   if(request)g.city.pin.request=request;
   if(crewTip)g.city.pin.crewTip=crewTip;
+  if(detained)g.city.pin.detained=detained;
   if(incident!=null)g.city.pin.incident=incident;
   if(survey)g.city.footpath=routeToStop(g,g.city.pin);
   else{
@@ -161,7 +166,8 @@ export function directory(g,board){
   const active=points[index]?.request;
   const job=active&&g.city.activities?.summary?.();
   if(returning!==active)returning=null;
-  const count=job?5:field?7:lookup('Current request')>=0?7:9;
+  const rescue=lookup('Captive')>=0;
+  const count=job?5:field?7:rescue||lookup('Current request')>=0?7:9;
   const first=Math.max(0,Math.min(index-Math.floor(count/2),points.length-count));
   const rows=points.slice(first,first+count),p=g.player.pos,selected=points[index];
   if(!selected)return;
@@ -185,20 +191,19 @@ export function directory(g,board){
   }));
   const shortcuts=[];
   if(lookup('Story')>=0)shortcuts.push('S  Pin story');
-  if(!job&&lookup('Current request')>=0)shortcuts.push('R  Request');
+  if(rescue)shortcuts.push('C  Rescue');
   tip.textContent=returning?'Enter  Return    ·    Delete  Keep':
-   ['↑ ↓  Browse   ·   Enter  Pin',job&&'Delete  Return request',shortcuts.join('  ·  '),
+   ['↑ ↓  Browse   ·   Enter  Pin',job?'Delete  Return request':lookup('Current request')>=0&&'R  Current request',shortcuts.join('  ·  '),
     g.city.pin&&'Backspace  Clear pin'].filter(Boolean).join('\n')
  };
  addEventListener('keydown',e=>{
   if(board.classList.contains('below')||!board.classList.contains('on')||g.state!=='playing'||!points.length)return;
   if(returning&&!['Enter','Delete'].includes(e.code)){returning=null;last=''}
   if(!atlas&&!field&&!report.active){
-   const story=e.code==='KeyS',jump=story||e.code==='KeyR';
-   const next=jump?lookup(story?'Story':'Current request'):-1;
+   const next=e.code==='KeyS'?lookup('Story'):e.code==='KeyC'?lookup('Captive'):e.code==='KeyR'?lookup('Current request'):-1;
    if(next>=0){
     e.preventDefault();e.stopImmediatePropagation();
-    if(!e.repeat){index=next;if(story)pin(points[index]);draw()}
+    if(!e.repeat){index=next;if(e.code!=='KeyR')pin(points[index]);draw()}
     return
    }
    const request=points[index]?.request;
