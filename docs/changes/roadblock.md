@@ -12,6 +12,13 @@ Look for the portable red PAPERS board on the outbound kerb. While roaming after
 
 A native run at the original 18 m spacing measured 6.57 seconds between the rear of the carrier and front of the truck at avenue metre 1660, compared with about one second at cruising speed. Allow room for braking and getting out. Binoculars read “Checking in” at the stop. A free sentry is required, so a truck can pass without stopping.
 
+### Set up the blockade
+
+1. On the Full-scale avenue, head from Freedom Square toward Vera. Continue about 150 m past the PAPERS board. This is avenue metre 1660. Start with an empty transport van perpendicular to the road at the right kerb, facing the centre line. The probe places the centre of the van 10 m to the right of the road centre.
+2. Holster and use E to enter. Wait for the rear of the carrier to pass and confirm there is a gap before the truck. If it stays close, skip the attempt. A civilian or active inspection can also spoil the window.
+3. About half a second after the carrier clears, press W. Drive approximately four metres, then press S to brake and Space for the handbrake. Aim to stop broadside in the truck lane, van centre about 4–5 m right of the avenue centre. Press E to get out. Keep the gun holstered.
+4. Move a few metres away from the van door to clear the E prompt. Wait by the passenger side of the truck. If it cannot pass the van and remains stopped for five seconds, the co-driver gets out. Keep the door and his path to the van clear.
+
 ## A quiet ambush
 
 Let the carrier get clear. Watch the passenger walk up to the obstruction. When he stops to inspect it, get behind him within four metres, aim at his back with a loaded weapon and tap Y. Keep him covered while he turns. The shout carries, so choose a place away from infantry. He cannot radio in your drawn weapon while you have him covered during this order. Other witnesses can still report you. Surprise only works during the brief inspection. An alert soldier follows the regular surrender rules. Taking your eyes off him during the order breaks the attempt.
@@ -37,3 +44,4 @@ The driver steps out from beside the wheel as his hands rise. Where the pavement
 
 - `node --test tools/truck-check-test.mjs tools/convoy-optics-test.mjs` checks formation spacing, alert, obstruction, jobs, cargo, relief, observer position, reload and invalidation.
 - `node tools/gpu.mjs tools/test-convoy-window.mjs` stages a healthy approach with an 18 m starting gap. Observe the sentry, the binocular readout and the gap at the downstream crossing.
+- `node tools/gpu.mjs tools/test-convoy-window.mjs --block` stages the van only at the kerb, before the player gets in. The player then drives by ordinary input. Both the simulation and rendered run parked 2.97 s after the carrier cleared, stopped the approaching truck at 7.90 s and saw the co-driver leave at 12.93 s, with full health and no report. The separate two-prisoner test starts with the van already in the lane.
