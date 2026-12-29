@@ -1,6 +1,7 @@
 // node tools/gpu.mjs tools/test-garrison.mjs [--sim]
 // Begin outside the garrison on the narrow pavement behind the left corner.
 // From there use crouch, walk, look and E only. No clearance of defenders.
+// Second stage restores a cleared yard to isolate a live rear interlock.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -27,7 +28,7 @@ async function probe(sim){
  };
  async function shot(name){
   views.push({name,t:round(g.time),pos:point(p.pos),target:h.safe&&point(h.safe),prompt:p.promptText,
-   hp:p.health,alert:g.ai.alert,heat:c.occupation.wanted,quiet:site.quiet,codes:forts.armorCodes,
+   tank:c.tank.snapshot(),hp:p.health,alert:g.ai.alert,heat:c.occupation.wanted,quiet:site.quiet,codes:forts.armorCodes,
    guards:guards().map(e=>[e.id.slice(-1),e.state,...point(e.pos),round(e.awareness)])});
   if(sim)return;
   for(let j=0;j<4;j++)draw(1/30);
@@ -48,6 +49,7 @@ async function probe(sim){
   const rescues=p._.move.rescues.length;
   toward(gap);await shot('before');
   check(!h.inside(p.pos.x,p.pos.z)&&guards().length===site.total,'Missing guards or wrong perimeter');
+  check(c.tank.active&&c.tank.root.visible,'Tank absent from stealth route');
   go(-10.5,-8.5);toward(h.safe);await shot('gap');
   go(-10.5,-4.45);toward(h.safe);await shot('inside');
   go(-7,-4.45);toward(h.safe);await shot('safe');
@@ -62,6 +64,23 @@ async function probe(sim){
   check(!c.occupation.wanted&&g.ai.alert==='calm'&&p.health===100&&forts.armorCodes,'Detected or hurt');
   check(c.progression.claimed('barracks-orders')&&events.some(([,id,xp,cash])=>id==='barracks-orders'&&xp===220&&cash===70),'No unseen receipt');
   check(events.every(([type])=>type==='interact'||type==='progress:change'),'Unintended combat');
+  const t=c.tank;
+  check(t.active&&t.root.visible&&t.snapshot().hp===300,'Tank changed on stealth route');
+  const state=forts.snapshot();
+  g.ai.reset();
+  state.barracks.guards=h.guards.map(()=>({hp:0}));
+  forts.restore(state);t.restore({hp:300,x:9,disabled:false});
+  const rear=h.at(5.35,10.45,.55);
+  p.teleport(h.at(3.95,10.45,.08),0);wait(.3);toward(rear);await shot('interlock');
+  check(!guards().length&&t.active&&forts.armorCodes,'Expected empty yard with live tank, codes in hand');
+  check(/shut down tank/i.test(p.promptText),'Interlock prompt missing');
+  i.set('interact',true);wait(1.8);check(t.active,'Interlock opened early');
+  wait(.9);i.clear();wait(.2);await shot('disabled');
+  const saved=t.snapshot();
+  check(events.some(([type,id])=>type==='interact'&&id==='tank-interlock'),'No interlock event');
+  check(!t.active&&saved.disabled&&saved.hp===300,'Expected intact disabled tank');
+  t.restore(saved);wait(.25);
+  check(!t.active&&t.root.visible&&t.snapshot().disabled,'Tank woke on load');
   return {views,events,errors:g.errors}
  }catch(e){
   await shot('failure');return {views,events,error:e.stack,errors:g.errors}
