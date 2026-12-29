@@ -81,7 +81,7 @@ for(const delay of [2,17,75])test('Vera return drive avoids moving traffic after
  }}))];
  run(delay);
  g.player.mode='drive';g.vehicles.mine=car;
- g.vehicles.damage=()=>assert.fail('Ram near '+pos.toArray()+life.traffic.filter(a=>pos.distanceTo(a.mesh.position)<12).map(a=>[a.id,a.s,a.speed]));
+ const ram=()=>assert.ok(b.hitV<6,'Ram near '+pos.toArray()+life.traffic.filter(a=>pos.distanceTo(a.mesh.position)<12).map(a=>[a.id,a.s,a.speed]));
  b.place(new Vector3(-412.55,.62,-186.23),1.09);
  const driver=roadTest(uptown.roads[0],[...WEST_APPROACH].reverse());
  for(let i=0;i<30000;i++){
@@ -91,7 +91,7 @@ for(const delay of [2,17,75])test('Vera return drive avoids moving traffic after
   for(let j=0;j<4;j++)b.step();
   const x=b.pos.x,y=b.pos.y,z=b.pos.z;
   b.pos.y+=roadHeight(x,z);
-  pos.copy(b.pos);life.update(1/30);
+  pos.copy(b.pos);life.update(1/30);ram();
   assert.ok(Math.hypot(x-b.pos.x,z-b.pos.z)<1e-6,'Side swipe at '+pos.toArray());
   b.pos.y=y
  }

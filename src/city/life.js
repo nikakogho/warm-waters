@@ -13,6 +13,7 @@ import {sedan} from '../vehicles/sedan.js';
 import {trafficLamps} from '../vehicles/traffic-lamps.js';
 import {occupant} from '../vehicles/occupant.js';
 import {fleetGeometry} from '../vehicles/fleet.js';
+import {strike,HARD,FAULT} from './traffic-crash.js';
 import {patrolRoad} from '../vehicles/patrol.js';
 
 // Only a clear optic can refresh the turret bearing. A short memory lets
@@ -252,6 +253,32 @@ export function installLife(g,survey=null){
   const f=Math.abs(dir.dot(axis)),r=Math.abs(dir.x*axis.z-dir.z*axis.x);
   return [f*w+r*h,f*h+r*w]
  }
+ // The driven car, or Tako on foot, against one traffic vehicle. Null when it is out of the way;
+ // `normal` points away from the traffic vehicle and is there only when they touch.
+ function contact(a,car){
+  const d=hit.subVectors(car?.pos||P.pos,a.mesh.position);
+  if(Math.abs(d.y)>2.8||d.lengthSq()>18**2)return null;
+  const forward=d.dot(a.dir),side=d.x*a.dir.z-d.z*a.dir.x;
+  const [w,h]=car?project(a.dir,car.B,...(car.kit?.extents??[1,2.2])):[.34,.36];
+  const clearance=a.width+w,length=a.half+h;
+  if(Math.abs(side)>clearance)return null;
+  const across=clearance-Math.abs(side),along=length-Math.abs(forward);
+  const normal=along<=0?null:along<across?a.dir.clone().multiplyScalar(Math.sign(forward)||1):V(a.dir.z,0,-a.dir.x).multiplyScalar(Math.sign(side)||1);
+  return {forward,length,across,along,normal}
+ }
+ // Same consequences as against a parked car. Soldiers hear it like any other crash. Only a
+ // military vehicle that the player drives into also counts as an attack on the convoy.
+ function crash(a,car,normal){
+  const e=strike(a,car,normal);
+  if(!e||e.v<=HARD)return;
+  const army=a.i<2,attack=e.own>FAULT&&(army||!survey);
+  let harm=(e.v-5)*5;
+  // a civilian car is left standing by an accident, however fast: its driver must not blow up
+  if(!army)harm=Math.min(harm,a.health-a.max*.15);
+  convoy.hit(a,harm,attack?'player':'accident');
+  if(!a.wreck)a.stop=Math.max(a.stop||0,e.v>10?5:2.5);
+  if(attack)reportCar()
+ }
  function obstruction(a){
   const p=a.mesh.position;
   function penetration(q,axis,w,h){
@@ -326,11 +353,15 @@ export function installLife(g,survey=null){
    }
    if(a.driverOut)limit=0;
    const oldS=a.s,oldShift=a.shift,oldDepth=obstruction(a);
-   a.speed=clamp(limit,a.speed-17*dt,a.speed+3.4*dt);
+   // shoved backwards in a crash: it skids to a halt first
+   a.speed=a.speed<0?Math.min(0,a.speed+9*dt):clamp(limit,a.speed-17*dt,a.speed+3.4*dt);
    a.shift+=clamp(shift-a.shift,-2.9*dt,2.9*dt);
-   a.s=(a.s+a.speed*dt)%(a.road||road).length;
+   {const n=(a.road||road).length;a.s=(a.s+a.speed*dt+n)%n}
    position(a,dt);
    if(obstruction(a)>oldDepth+.0001){
+    // it drove into the player's vehicle: that counts, before it is put back
+    const car=g.vehicles?.mine?.body,c=car&&a.speed>1.5&&contact(a,car);
+    if(c?.normal)crash(a,car,c.normal);
     a.s=oldS;a.shift=oldShift;a.speed=0;position(a)
    }
   }
@@ -380,21 +411,13 @@ export function installLife(g,survey=null){
   if(close){
    for(const a of traffic){
     if(a.captured)continue;
-    const d=hit.subVectors(car?.pos||P.pos,a.mesh.position);
-    if(Math.abs(d.y)>2.8||d.lengthSq()>18**2)continue;
-    const forward=d.dot(a.dir),side=d.x*a.dir.z-d.z*a.dir.x;
-    const [w,h]=car?project(a.dir,car.B,...(car.kit?.extents??[1,2.2])):[.34,.36];
-    const clearance=a.width+w;
-    if(Math.abs(side)>clearance)continue;
-    const length=a.half+h;
-    if(forward>=0)a.limit=Math.min(a.limit,Math.max(0,(forward-length-.65)*2.5));
-    if(Math.abs(forward)>=length)continue;
-    const across=clearance-Math.abs(side),along=length-Math.abs(forward);
-    const normal=along<across?a.dir.clone().multiplyScalar(Math.sign(forward)||1):V(a.dir.z,0,-a.dir.x).multiplyScalar(Math.sign(side)||1);
+    const c=contact(a,car);
+    if(!c)continue;
+    if(c.forward>=0)a.limit=Math.min(a.limit,Math.max(0,(c.forward-c.length-.65)*2.5));
+    if(!c.normal)continue;
+    const {normal,across,along}=c;
     if(car){
-     const v=car.vel.dot(normal);
-     if(v< -6){g.vehicles.damage(mine,(-v-5)*6);convoy.hit(a,(-v-5)*5,'player');reportCar()}
-     if(v<0)car.vel.addScaledVector(normal,-1.18*v);
+     crash(a,car,normal);
      car.pos.addScaledVector(normal,Math.min(1.5,across,along));car.wake()
     }else if(P.mode==='walk'){
      P.pos.addScaledVector(normal,Math.min(.55,across,along));P._?.move?.motor.resolve(P.pos,P.height,false)
