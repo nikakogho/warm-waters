@@ -51,6 +51,13 @@ export function gardenPlan(u){
 }
 export function dressStreet(G,B,C,u){
  const H=u.ground,plan=u.gardens=gardenPlan(u),scan=G.scan||{put(){}};   // headless probes have no scans
+ // Road-facing outlets in the grass beyond the public pavement. Keep
+ // sight lines and the benches clear, and seat the foot into the grade.
+ for(const [x,z,angle] of [[-555,-241,19],[-732,-328,11],[-736,-575,20],[-789,-608,19]]){
+  const y=H(x,z)-.018;
+  scan.put('hydrant',x,y,z,angle*Math.PI/12,1,{range:48});
+  C.cyl('metal',x,y,z,.135,.8,8)
+ }
  for(const q of plan.trees){const y=H(q.x,q.z)-.04;scan.put('linden',q.x,y,q.z,q.yaw,q.s,{range:260});C.cyl('wood',q.x,y-.2,q.z,.24*q.s+.05,3,6)}
  for(const q of plan.tufts)scan.put('grass_medium_02',q.x,H(q.x,q.z)-.02,q.z,q.yaw,q.s,{piece:'02_'+'cde'[Math.floor(q.yaw*7)%3],range:60,shadow:false});
  for(const q of plan.benches){
