@@ -26,7 +26,7 @@ function trial(){
  function tick(...actions){for(const key of actions)keys.add(key);a.update(.5);keys.clear()}
  const seal=rows.get('press-seal'),print=rows.get('press-print'),burn=rows.get('press-burn');
  function take(){seal.onUse();p.pos.copy(h.stand);p._.interact.current=print}
- return {g,p,c,h,a,ai,crew,w,seal,print,burn,take,tick,events,bus}
+ return {rows,g,p,c,h,a,ai,crew,w,seal,print,burn,take,tick,events,bus}
 }
 test('both guards patrol and a clean schedule reaches local crews once with no kill requirement',()=>{
  const {a,ai,h,crew,w,take,tick,events,print,burn}=trial();
@@ -102,4 +102,23 @@ test('standing down and conflicting E or Y actions cannot accidentally publish',
  c.roadInspections={active:{parcel:true,observer:guard.id}};tick('order');
  assert.ok(!a.done);c.roadInspections.active=null;
  tick('order');assert.equal(a.choice,'index')
+});
+test('a search replaces both E and Y offers at the stand until the pursuit clears',()=>{
+ const {ai,c,crew,tick,take,print,burn,rows,a}=trial();
+ tick();take();const wait=rows.get('press-search');
+ for(const full of [false,true]){
+  if(full){
+   const state=crew.snapshot();
+   for(const row of Object.values(state.blocks))row.intel=3;
+   crew.restore(state)
+  }
+  for(const [object,key,value] of [[ai,'alert','suspicious'],[c.life,'alerted',true],[c.occupation,'wanted',true]]){
+   const was=object[key];object[key]=value;
+   assert.ok(wait.enabled()&&!print.enabled()&&!burn.enabled());
+   assert.match(wait.deny,/Lose the search/);assert.match(a.target().label,/Lose the search/);
+   print.onUse();burn.onUse();tick('order');assert.ok(!a.done);
+   object[key]=was;
+   assert.ok(!wait.enabled());assert.equal(print.enabled(),!full);assert.equal(burn.enabled(),full)
+  }
+ }
 });

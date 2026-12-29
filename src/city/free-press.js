@@ -102,11 +102,14 @@ export function installPress(g){
     onUse(){if(enabled())onUse()}})
   }
   add('press-seal','Take the censorship seal',seal,1.35,()=>!taken,take);
+  // Show a reason in place of the E/Y actions even with another pin active.
+  p.addInteractable({kind:'press',id:'press-search',pos:h.stand,radius:2.15,once:false,
+   deny:'Lose the search before reopening the stand',enabled:()=>taken&&!calm()&&ready(h.stand)});
   add('press-print','Print schedule · +2 intel   /   Y destroy index · +12 influence',h.stand,1.4,
-   ()=>taken&&canPrint(),()=>publish('schedule'));
+   ()=>taken&&calm()&&canPrint(),()=>publish('schedule'));
   // A change of stock while holding E must never silently switch decisions.
   add('press-burn','Destroy index · +12 influence · Intel full',h.stand,1.4,
-   ()=>taken&&!canPrint(),()=>publish('index'))
+   ()=>taken&&calm()&&!canPrint(),()=>publish('index'))
  });
  function alternate(){
   // Y belongs to surrender, questioning or a checkpoint when in conflict.
@@ -137,7 +140,7 @@ export function installPress(g){
   update(dt){
    if(dt<=0)return;
    h.update(p.pos);
-   if(taken&&!choice&&g.input.pressed('order'))alternate();
+   if(taken&&!choice&&g.input.pressed('order')&&calm())alternate();
    if((timer-=dt)>0)return;
    timer=.4;
    const d=p.pos.distanceToSquared(h.stand),available=d<150**2&&free();
