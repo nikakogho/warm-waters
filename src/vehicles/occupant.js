@@ -1,6 +1,7 @@
 // Somebody at the wheel of a civilian street car, seen from close by.
 //   const c=occupant(mesh,{seed})        mesh: any car whose geometry came from sedan(), clones too
 //   c.sync(dt,distance²,{wreck,driverOut,look})   every frame, look: a world point he turns to, or null
+//   c.who, c.change(seed)                which of the six neighbours drives, and another one
 //   c.out=true                           pulled out of the car (hijack.js); false: somebody drives again
 // Beyond NEAR, wrecked, or never synced, the mesh is exactly the car it was: same
 // geometry, no children drawn. Rays always meet the closed car, so shots, damage and
@@ -14,12 +15,15 @@ import {tube} from './figures.js';
 export const NEAR=26,FAR=30; // metres: in, out again
 // left-hand drive; +Z is forward, so his left is +X
 export const SEAT=[.37,.60,-.06],NECK=[0,.44,-.012];
+// The same six neighbours as civilian0..civilian5 in actors/types.js, in the same order:
+// whoever is seen at the wheel is the actor who gets out (hijack.js).
 export const DRIVERS=[
- {coat:0x3f5063,collar:0xc9c4b6,skin:0xb98768,hair:0x2a211c,style:'short'},
- {coat:0x6d4b3c,collar:0x4b332a,skin:0xc09072,hair:0x33241c,style:'long'},
- {coat:0x4d4f45,collar:0x8b8674,skin:0xb58465,hair:0x9a968e,style:'cap'},
- {coat:0x7a7467,collar:0x2e3236,skin:0xad7b5d,hair:0x241d19,style:'beard'},
- {coat:0x35544f,collar:0xd2c8b4,skin:0xc4977a,hair:0x6b4a31,style:'tied'}
+ {coat:0x5d5243,collar:0x6b6152,skin:0xb98768,hair:0x9a948a,style:'cap',hat:0x5a5348,lip:0x9a948a},
+ {coat:0x2f6f78,collar:0x2f6f78,skin:0xc4977a,hair:0x3a2318,style:'long'},
+ {coat:0x6b4a78,collar:0x2c7f7c,skin:0xbd8f74,hair:0x8a847c,style:'kerchief',hat:0x2c7f7c},
+ {coat:0xa0713a,collar:0x8a6228,skin:0xb98768,hair:0x1c1411,style:'short'},
+ {coat:0xb8543a,collar:0xe0cda0,skin:0xc4977a,hair:0x1d1512,style:'tied'},
+ {coat:0x3e6b52,collar:0x365d47,skin:0xb58465,hair:0x2a1f19,style:'beard',apron:0x9a5a36}
 ];
 const both=[-1,1],lerp=T.MathUtils.lerp,clamp=T.MathUtils.clamp;
 
@@ -72,6 +76,7 @@ export function interior(k,{wheel=true}={}){
 function torso(d){
  const B=sketch(),T_=(l,c,o)=>tube(B,l,c,o),[x,y,z]=SEAT;
  T_([[0,0,0,.145,.115],[0,.14,.004,.155,.118],[0,.28,.002,.182,.12],[0,.37,-.006,.182,.102],[0,.418,-.012,.115,.076],[0,.44,-.008,.066,.062]],d.coat,{sides:12});
+ if(d.apron)T_([[0,.0,.002,.149,.119],[0,.14,.006,.159,.122],[0,.2,.006,.168,.124]],d.apron,{sides:12});
  T_([[0,.41,-.006,.071,.066],[0,.452,-.004,.063,.06]],d.collar,{sides:12});
  for(const s of both){
   // hands at a quarter to three on the rim
@@ -97,8 +102,12 @@ function headOf(d){
  const cap=(k=1)=>ball(B,[0,.205,.004],[.079*k,.084*k,.1*k],d.hair,18);
  // hair is a shell set back from the brow
  if(d.style==='cap'){
-  T_([[0,.205,.006,.079,.094],[0,.235,.008,.086,.104],[0,.262,.006,.078,.094],[0,.278,.002,.03,.04]],0x3a3936,{sides:14});
-  box(B,0,.212,.108,.12,.01,.055,0x31302e,.2);for(const s of both)box(B,s*.066,.17,-.02,.012,.06,.07,d.hair);box(B,0,.16,-.066,.11,.08,.03,d.hair)
+  T_([[0,.205,.006,.079,.094],[0,.235,.008,.086,.104],[0,.262,.006,.078,.094],[0,.278,.002,.03,.04]],d.hat,{sides:14});
+  box(B,0,.212,.108,.12,.01,.055,d.hat,.2);for(const s of both)box(B,s*.066,.17,-.02,.012,.06,.07,d.hair);box(B,0,.16,-.066,.11,.08,.03,d.hair)
+ if(d.lip)box(B,0,.0995,.108,.052,.013,.013,d.lip)
+ }else if(d.style==='kerchief'){
+  // tied behind, a rim of hair at the brow
+  ball(B,[0,.212,.02],[.066,.05,.078],d.hair,16);T_([[0,.284,.0,.03,.036],[0,.268,.002,.062,.074],[0,.238,.002,.083,.098],[0,.2,-.006,.088,.096],[0,.14,-.02,.086,.08],[0,.06,-.022,.08,.066],[0,-.01,-.02,.074,.062],[0,-.04,-.03,.06,.05]],d.hat,{sides:16});ball(B,[0,.05,-.105],[.03,.026,.022],d.hat,10)
  }else cap();
  if(d.style==='long'){T_([[0,.2,-.035,.079,.066],[0,.12,-.042,.082,.06],[0,.02,-.045,.086,.052],[0,-.045,-.05,.07,.036]],d.hair,{sides:12})}
  if(d.style==='tied'){ball(B,[0,.15,-.05],[.066,.07,.055],d.hair);ball(B,[0,.17,-.112],[.03,.034,.03],d.hair,10)}
@@ -121,17 +130,18 @@ const once=(m,k,f)=>{if(!m.has(k))m.set(k,f());return m.get(k)};
 function shellOf(source){ // one open body per closed one; the clones share both
  return once(shells,source,()=>{const {color,variant}=source.userData;return sedan(color,variant,{open:true})})
 }
+const person=seed=>((seed%DRIVERS.length)+DRIVERS.length)%DRIVERS.length;
 export function parts(source,seed=0){
- const {variant}=source.userData,who=((seed%DRIVERS.length)+DRIVERS.length)%DRIVERS.length,shell=shellOf(source);
+ const {variant}=source.userData,who=person(seed),shell=shellOf(source);
  const cabin=once(cabins,variant,()=>({empty:interior(shell.userData.cabin),glass:glazing(shell.userData.cabin.panes),taken:new Map()}));
- const person=once(people,who,()=>({torso:torso(DRIVERS[who]),head:headOf(DRIVERS[who])}));
- return {shell,empty:cabin.empty,glass:cabin.glass,head:person.head,taken:once(cabin.taken,who,()=>mergeGeometries([cabin.empty,person.torso]))}
+ const body=once(people,who,()=>({torso:torso(DRIVERS[who]),head:headOf(DRIVERS[who])}));
+ return {shell,empty:cabin.empty,glass:cabin.glass,head:body.head,taken:once(cabin.taken,who,()=>mergeGeometries([cabin.empty,body.torso]))}
 }
 
 export function occupant(mesh,{seed=0}={}){
  const source=mesh.geometry;
  if(!source.userData?.variant)throw Error('occupant() needs a car made by sedan()');
- const p=parts(source,seed),at=new T.Vector3();
+ let p=parts(source,seed),who=person(seed);const at=new T.Vector3();
  pane??=daylit(new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}));
  const child=(g,m,name)=>{const x=new T.Mesh(g,m);x.name=name;x.visible=false;x.raycast=()=>{};mesh.add(x);return x};
  const cabin=child(p.taken,mesh.material,'Street car cabin'),head=child(p.head,mesh.material,'Street car driver'),glass=child(p.glass,pane,'Street car glass');
@@ -140,6 +150,9 @@ export function occupant(mesh,{seed=0}={}){
  mesh.raycast=function(ray,hits){const g=this.geometry;this.geometry=source;try{T.Mesh.prototype.raycast.call(this,ray,hits)}finally{this.geometry=g}};
  let near=false,yaw=0;
  const o={out:false,cabin,head,glass,get near(){return near},
+  // index into DRIVERS, which is also the actor variant
+  get who(){return who},
+  change(seed){who=person(seed);p=parts(source,seed);head.geometry=p.head;yaw=0},
   sync(dt,d2,{wreck=false,driverOut=false,look=null}={}){
    near=!wreck&&d2<(near?FAR:NEAR)**2;
    mesh.geometry=near?p.shell:source;cabin.visible=glass.visible=near;

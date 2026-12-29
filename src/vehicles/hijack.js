@@ -98,7 +98,10 @@ export function installHijack(g){
 
  // ---- the driver, once he is out
  function eject(t){
-  runner??={actor:g.actors.spawn('civilian',{variant:t.i%6}),dir:V(),t:0,think:0};
+  // the one from the wheel, see DRIVERS in occupant.js; only ever one actor for all cars
+  const who=t.cabin?.who??t.i%6;
+  if(runner&&runner.who!==who){runner.actor.dispose?.();runner=null}
+  runner??={who,actor:g.actors.spawn('civilian',{variant:who}),dir:V(),t:0,think:0};
   const r=runner,root=r.actor.root;
   r.actor.setWeaponVisible?.(false);r.actor.rig?.resetStride?.();
   a.set(1.75,0,-.35);t.mesh.localToWorld(a);
@@ -170,7 +173,7 @@ export function installHijack(g){
    }
    if(pull&&(pull.left-=dt)<=0){
     const {t}=pull,near=P.alive&&P.pos.distanceToSquared(door(t))<4.5**2;pull=null;
-    const k=t.wreck?null:take(t);if(t.cabin)t.cabin.out=false;
+    const k=t.wreck?null:take(t);if(t.cabin){t.cabin.out=false;if(k)t.cabin.change?.(t.cabin.who+3)} // another car, another driver
     if(k&&near)S.driver.enter(k)
    }
    flee(dt)
