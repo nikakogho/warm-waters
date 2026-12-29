@@ -17,12 +17,15 @@ export function move(A,e,dt){const p=e.pos;let vx=0,vz=0,want=0;
   if(d<.8){const k=(.8-d)*3;sx+=(dx/d||(e.n&1?.5:-.5))*k;sz+=dz/d*k}
   if(want&&d<1.7&&-(dx*vx+dz*vz)/d>.6){sx-=vz*.9;sz+=vx*.9}}
  const nx=p.x+(vx*e.speed+sx)*dt,nz=p.z+(vz*e.speed+sz)*dt,moved=Math.abs(nx-p.x)+Math.abs(nz-p.z)>1e-5;
+ // Distant street actors already run at 8 Hz. A fixed frame stride can
+ // miss every floor or collision sample on a long sloping approach.
+ const sample=e.farWatch?(e.walkSample=(e.walkSample??e.n)+1):A.frame+e.n;
  if(moved){if((sx||sz)&&!A.paths.ok(nx,p.y,nz)){p.x+=vx*e.speed*dt;p.z+=vz*e.speed*dt}else{p.x=nx;p.z=nz}
-  if((A.frame+e.n)%2===0||e.speed>2){// the nav line says roughly where the floor is; props hit at chest height or a gap below never win over it
+  if(e.farWatch||sample%2===0||e.speed>2){// the nav line says roughly where the floor is; props hit at chest height or a gap below never win over it
    let ey=p.y;if(e.path){const w=e.path[e.pi];if(e.segW!==w){e.segW=w;e.segY=p.y;e.segL=Math.max(.3,Math.hypot(w.x-p.x,w.z-p.z))}ey=w.y+(e.segY-w.y)*clamp(Math.hypot(w.x-p.x,w.z-p.z)/e.segL,0,1)}
    const h=A.ctx.physics.raycast(o.set(p.x,ey+1.1,p.z),down,2.2);e.gy=h&&Math.abs(h.point.y-ey)<.8?h.point.y:e.path?ey:e.gy}}
  // nav cells know nothing about the edge of a crate: ease bodies out of props and walls (capsule lifted clear of the floor)
- if((A.frame+e.n)%3===0&&(moved||e.squeezed)){q.set(p.x,p.y+.42,p.z);A.ctx.physics.depenetrate(q,.27,1.25);let dx=q.x-p.x,dz=q.z-p.z;if(want){const back=dx*vx+dz*vz;if(back<0){dx-=vx*back;dz-=vz*back}}const l=Math.hypot(dx,dz);e.squeezed=l>.01;if(l>.002){const k=Math.min(1,.14/l);dx*=k;dz*=k;if(A.paths.ok(p.x+dx,p.y,p.z+dz)){p.x+=dx;p.z+=dz}}}
+ if(sample%3===0&&(moved||e.squeezed)){q.set(p.x,p.y+.42,p.z);A.ctx.physics.depenetrate(q,.27,1.25);let dx=q.x-p.x,dz=q.z-p.z;if(want){const back=dx*vx+dz*vz;if(back<0){dx-=vx*back;dz-=vz*back}}const l=Math.hypot(dx,dz);e.squeezed=l>.01;if(l>.002){const k=Math.min(1,.14/l);dx*=k;dz*=k;if(A.paths.ok(p.x+dx,p.y,p.z+dz)){p.x+=dx;p.z+=dz}}}
  p.y+=clamp((e.gy-p.y)*Math.min(1,dt*14),-dt*7,dt*5);
  // stuck: no progress toward the waypoint for a while -> new path, then a nudge to the nearest cell
  if(e.path&&want>.3&&e.stagger<=0){e.stuckT+=dt;if(e.stuckT>.9){const w=e.path[e.pi],d=d2(p,w)+(e.path.length-e.pi)*50;if(e.lastD-d<.2&&e.lastPath===e.path){e.stuck++;A.stats.stuck++;if(e.stuck>2){const s=A.paths.snap(p);if(s){p.x=s.x;p.z=s.z;e.gy=s.y}e.stuck=0}go2(A,e)}e.lastD=d;e.lastPath=e.path;e.stuckT=0}}

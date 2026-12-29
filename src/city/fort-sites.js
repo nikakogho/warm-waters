@@ -25,7 +25,11 @@ export function fortSites(u){
   }
   const guards=[at(1,3),at(-15,1),at(14,4),at(-4,-4.8),at(16,-4.7)];
   const patrol=[at(-14,4),at(-4,4),at(4,4),at(15,4)];
-  return {id,district,x,z,yaw,at,inside,guards,patrol,
+  // The shuttle cannot fit on these side streets. Dismount at the nearest
+  // safe stop on its circuit and cover the last leg on foot.
+  const stop=({prison:[-727.43,-375.49],barracks:[-1777.74,-1998.27]})[id];
+  const drop=stop&&new Vector3(stop[0],u.ground(...stop),stop[1]);
+  return {id,district,x,z,yaw,at,inside,guards,patrol,drop,
    flag:at(0,-1.86,1),console:at(11,-2.54,1),alarm:at(-12,.77,1.25)}
  })
 }

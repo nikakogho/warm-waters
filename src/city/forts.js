@@ -143,12 +143,12 @@ export function installForts(g){
    const e=ai.enemies.find(e=>e.id===s.id);
    if(e){
     mark(m,e);
-    if(e.alive&&d>235**2&&e.pos.distanceToSquared(p.pos)>200**2&&!e.tagged&&!g.physics.lineOfSight(p.eye(),e.eye))ai.withdrawPost(e);
+    if(e.alive&&e.state!=='return'&&!e.egress&&d>235**2&&e.pos.distanceToSquared(p.pos)>200**2&&!e.tagged&&!g.physics.lineOfSight(p.eye(),e.eye))ai.withdrawPost(e);
     continue
    }
-   if(d>185**2||!alive(m.hp))continue;
+   if(!alive(m.hp)||d>185**2&&!m.at)continue;
    const at=vector(m.at);
-   const a=ai.placePost(s,at&&at.distanceToSquared(s.pos)<110**2?at:null);
+   const a=ai.placePost(s,at&&at.distanceToSquared(s.pos)<360**2?at:null);
    if(!a)continue;
    a.fortGuard=s.fort;
    if(m.hp>0)a.health=Math.min(a.maxHealth,m.hp);
