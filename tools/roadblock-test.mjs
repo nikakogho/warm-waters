@@ -11,9 +11,9 @@ const seat=(carrier=false)=>{
   dir:new Vector3(0,0,1),speed:0,s:0,stop:0,limit:10};
  a.mesh.material=new MeshBasicMaterial();
  const van={id:'east-transport',body:{pos:new Vector3(1.6,0,6.95),B:new Vector3(1,0,0)}};
- const g={bus:new Bus(),difficulty:{enemyHealth:1},world:{groundAt:()=>0,MAP:{city:true},uptown:{survey:true}},
+ const g={bus:new Bus(),stats:{},difficulty:{enemyHealth:1},world:{groundAt:()=>0,MAP:{city:true},uptown:{survey:true}},
   player:{pos:new Vector3(9,0,11),alive:true},physics:{raycast:()=>null,depenetrate(){}},
-  actors:{spawn:()=>({root:new Group()})},city:{life:{traffic:[a]},occupation:{}},vehicles:{cars:[van]},
+  actors:{spawn:()=>({root:new Group(),play(){},setWeaponVisible(){}})},city:{life:{traffic:[a]},occupation:{}},vehicles:{cars:[van]},
   mission:{id:'stairs'},story:{roaming:true}};
  const ai=g.ai=create(g),A=ai.debug;ai.isReal=true;
  A.running=true;A.paths={snap:v=>v.clone(),ok:()=>true,clear2:()=>true,cancel(){}};
@@ -82,3 +82,58 @@ test('A surrendered investigator never returns to the roster or creates a replac
  assert.equal(s.crew.snapshot().second,0);s.tick(10);assert.ok(!s.crew.away&&!s.second.visible);
  assert.equal(s.ai.enemies.length,1)
 })
+
+function surrender(){
+ const s=seat();s.tick(5.1);
+ const e=s.ai.enemies[0];e.health=34;
+ s.ai.debug.yields.yield(e,{gun:false});
+ assert.ok(!e.alive&&e.yielded&&!e.duty&&!s.crew.away);
+ assert.ok(s.crew.snapshot().away.custody.yielded);
+ return {...s,e}
+}
+test('The prisoner saves separately from a working investigator and leaves the lone driver exposed',()=>{
+ const s=surrender();s.ai.tie(s.e);s.e.asked=s.e.prisonerHurt=true;
+ const saved=s.crew.snapshot(),next=seat();
+ const replay=[];
+ next.g.bus.on('*',type=>replay.push(type));
+ next.crew.restore(saved);assert.ok(!next.crew.away);
+ next.tick(.1);next.tick(5.1);
+ assert.ok(next.crew.isolated&&!next.second.visible);
+ assert.equal(next.ai.enemies.length,1);
+ const [e]=next.ai.enemies;
+ assert.ok(e.tied&&e.asked&&e.prisonerHurt&&!e.alive&&!e.duty);assert.equal(e.health,34);
+ assert.deepEqual(next.ai.snapshot().men,[]);
+ assert.ok(!replay.some(k=>k.startsWith('enemy:')));
+ next.crew.restore(next.crew.snapshot());next.tick(.1);
+ assert.equal(next.ai.enemies.length,1);assert.equal(next.ai.debug.bodies.length,1);
+ assert.equal(next.crew.snapshot().second,0)
+});
+test('Released and freed co-drivers retain their distinct states and never reclaim the seat',()=>{
+ for(const freed of [false,true]){
+  const s=surrender(),e=s.e;
+  if(freed){
+   e.alive=true;e.yielded=false;e.disarmed=false;s.g.bus.emit('enemy:freed',{enemy:e})
+  }else{
+   e.released=true;e.state='released';s.g.bus.emit('enemy:released',{enemy:e})
+  }
+  const next=seat();next.crew.restore(s.crew.snapshot());next.tick(.1);next.tick(6);
+  const [person]=next.ai.enemies;
+  assert.ok(!next.crew.away&&!person.duty&&!next.second.visible);
+  assert.equal(person.alive,freed);assert.equal(!!person.released,!freed);
+  assert.equal(next.crew.isolated,!freed);
+  next.crew.hit(0,80,'player');next.tick(10);
+  assert.ok(next.a.driverOut&&next.crew.empty);
+  assert.equal(next.ai.enemies.length,1)
+ }
+});
+test('A destroyed truck can restore both prisoners without duplicating either',()=>{
+ const s=surrender(),saved=s.crew.snapshot();
+ saved.driver=0;saved.prisoner={pos:[3,0,1],yaw:0,health:44,yielded:true,tied:true};
+ const next=seat();next.a.wreck=true;next.crew.restore(saved);next.tick(.1);
+ assert.equal(new Set(next.ai.enemies.map(e=>e.id)).size,2);
+ assert.equal(next.ai.debug.bodies.length,2);
+ assert.ok(next.crew.empty&&!next.crew.away);
+ const co=next.ai.enemies.find(e=>e.health===34);
+ next.ai.debug.yields.gone(co);next.tick(.1);
+ assert.ok(!next.crew.snapshot().away&&next.crew.snapshot().prisoner)
+});
