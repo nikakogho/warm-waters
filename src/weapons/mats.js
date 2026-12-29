@@ -1,8 +1,20 @@
 // View-model materials. They render inside the normal scene (same lights, shadows, fog, post) but a vertex-shader
 // patch squeezes their depth into the nearest 4% of the range, so the gun never cuts into walls, and applies its own FOV.
 import * as THREE from 'three';
-export const VM={vmK:{value:1},vmHide:{value:0}};
-export function patch(m,key='vm',extra){m.onBeforeCompile=s=>{Object.assign(s.uniforms,VM);s.vertexShader='uniform float vmK,vmHide;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.xy*=vmK;gl_Position.z=gl_Position.z*.04-gl_Position.w*.96;if(vmHide>.5)gl_Position=vec4(3.,3.,3.,1.);');extra?.(s)};m.customProgramCacheKey=()=>key;return m}
+export const VM={vmK:{value:1},vmHide:{value:0},vmSun:{value:1}};
+// Vera's streets and underground rooms share one scene. Their directional
+// sun must not illuminate the camera rig beneath the shelter roof. Leave
+// spotlights, room irradiance and local muzzle lights intact.
+export function viewShader(s){
+ Object.assign(s.uniforms,VM);s.vertexShader='uniform float vmK,vmHide;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.xy*=vmK;gl_Position.z=gl_Position.z*.04-gl_Position.w*.96;if(vmHide>.5)gl_Position=vec4(3.,3.,3.,1.);');
+ const direct='getDirectionalLightInfo( directionalLight, directLight );';
+ const lights=THREE.ShaderChunk.lights_fragment_begin.replace(direct,direct+' directLight.color*=vmSun;');
+ s.fragmentShader='uniform float vmSun;\n'+s.fragmentShader.replace('#include <lights_fragment_begin>',lights)
+}
+export function patch(m,key='vm',extra){
+ m.onBeforeCompile=s=>{viewShader(s);extra?.(s)};
+ m.customProgramCacheKey=()=>key;return m
+}
 export function rng(s=1){return()=>{s=(s*1664525+1013904223)>>>0;return s/4294967296}}
 // Tileable value-noise fbm
 export function noise(seed=1){const r=rng(seed),L=new Float32Array(65536);for(let i=0;i<65536;i++)L[i]=r();
@@ -23,10 +35,12 @@ export function weaponReflections(ctx,M){
  const intensity=materials.map(m=>m.envMapIntensity);
  let gain;
  return dt=>{
-  const interior=ctx.city?.chapters?.shelter?.inside||ctx.world?.under?.()>.5;
+  const shelter=ctx.city?.chapters?.shelter?.inside;
+  VM.vmSun.value=shelter?0:1;
+  const interior=shelter||ctx.world?.under?.()>.5;
   const ambient=ctx.scene.environmentIntensity??1;
   const local=interior?Math.max(0,ctx.world.lightAt?.(ctx.player.pos)??0):0;
-  const target=interior?.045+.20*local+(ctx.torch?.on?.05:0):.06+.84*Math.min(1,ambient);
+  const target=interior ? .045+.20*local+(ctx.torch?.on ? .05 : 0) : .06+.84*Math.min(1,ambient);
   if(gain===target)return;
   gain=gain===undefined||Math.abs(gain-target)<.001?target:gain+(target-gain)*(1-Math.exp(-16*dt));
   for(let i=0;i<materials.length;i++)materials[i].envMapIntensity=intensity[i]*gain

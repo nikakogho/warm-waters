@@ -5,6 +5,7 @@ vec3 fix(vec3 c){if(any(isnan(c))||any(isinf(c)))return vec3(0.);return clamp(c,
 import {LOOK} from './look.js';
 export const COMP=`uniform sampler2D tC,tD,tAO,tV;uniform vec2 px;uniform float aoK,vK;${YC}
 void main(){vec3 c=fix(texture2D(tC,vUv).rgb);float d=texture2D(tD,vUv).x,z=d<.042?0.:d>=.99999?-1.:lin(d);
+ if(aoK>0.&&z==0.)c*=1.+min(0.,texture2D(tAO,vUv).y);
  if(aoK>0.&&z>0.){float ao=texture2D(tAO,vUv).x;ao=mix(ao,1.,.45*smoothstep(.5,1.8,L(c)));vec3 alb=clamp(c/(L(c)+.25),0.,.8);c*=mix(vec3(1.),max(vec3(ao),((2.04*alb-.33)*ao+(-4.8*alb+.64))*ao*ao+(2.76*alb+.69)*ao),aoK);}
  if(vK>0.){vec4 v=vec4(0.);float w=0.;float zz=z<0.?900.:z;for(int i=0;i<4;i++){vec2 o=(vec2(i&1,i>>1)*2.-1.)*px*1.4;float dd=texture2D(tD,vUv+o).x,qz=dd<.042?0.:dd>=.99999?900.:lin(dd);float k=1./(.05+abs(qz-zz)/(zz+.5));v+=texture2D(tV,vUv+o)*k;w+=k;}v/=w;if(z!=0.)c=c*v.a+v.rgb;}
  gl_FragColor=vec4(c,z);}`;
