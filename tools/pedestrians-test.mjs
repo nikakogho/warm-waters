@@ -330,3 +330,23 @@ test('All visible walkers share a single bounded cover budget independent of rat
  }
  assert.ok(rays>0&&rays<=10)
 });
+
+test('A runner shields the temple at full stride and folds low only once stopped',async()=>{
+ const {Rig}=await import('../src/actors/rig.js');
+ const {B}=await import('../src/actors/bones.js');
+ const r=new Rig({},new Float32Array(16*40)),root=new Group();
+ const bone=b=>new Vector3().fromArray(r.X,b*3);
+ r.play('panic');r.vf=3.85;
+ for(let j=0;j<120;j++){
+  root.position.z-=r.vf/60;
+  r.update(1/60,root,()=>0,false);
+  if(j<40)continue;
+  const head=bone(B.head),hand=bone(B.handR);
+  assert.ok(head.y>1.29&&bone(B.hips).y>.77);
+  assert.ok(Math.abs(hand.y-head.y)<.13&&hand.distanceTo(head)<.29);
+  assert.ok(bone(B.handL).y<1.19)
+ }
+ r.vf=0;
+ for(let j=0;j<80;j++)r.update(1/60,root,()=>0,false);
+ assert.ok(bone(B.head).y<1.09&&bone(B.hips).y<.66)
+});
