@@ -94,5 +94,9 @@
   "VEH-023": {
     "owner": "claude",
     "title": "Readable driver hatch and dials for the captured carrier"
+  },
+  "VEH-024": {
+    "owner": "claude",
+    "title": "Traffic closing speeds, crash consequences and local military hearing"
   }
 }
