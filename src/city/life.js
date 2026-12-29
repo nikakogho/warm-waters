@@ -1,3 +1,4 @@
+import {cabGlass} from '../vehicles/cab.js';
 // The boulevard has its own traffic circuit and radio net. These are deliberately
 // separate from the current mission's garrison, alarm tally and clear condition.
 import {appendSidecars} from './sidecars.js';
@@ -80,6 +81,7 @@ export function installLife(g,survey=null){
  const convoy=installConvoy(g,traffic,react);
  convoy.restore(null,road.length,58);
  const seats=[],kits=new Map(),truck=traffic[1];
+ truck.glass=cabGlass(truck.mesh);
  const flap=new T.Mesh(fleetGeometry('cargo-flap','near'),truck.mesh.material);
  flap.position.set(0,3.019,-3.227);flap.name='Rolled rear curtain';truck.mesh.add(flap);
  let tail=0;
@@ -328,7 +330,7 @@ export function installLife(g,survey=null){
   burst=(burst+1)%4;fire=burst?.14:1.55
  }
  place();
- return {update,walkers,traffic,transport,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
+ return {update,walkers,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
    optic.reset();radio=0;

@@ -11,7 +11,10 @@ const clamp=T.MathUtils.clamp;
 export function installConvoy(g,traffic,react){
  const {vehicles:S,bus,weapons:W}=g,impacts=new WeakMap(),caster=new T.Raycaster();
  const d=new T.Vector3(),fx=W.fx;
- const paint=a=>a.mesh.material.color.setScalar(a.wreck?.04:.45+.55*a.health/a.max);
+ const paint=a=>{
+  a.mesh.material.color.setScalar(a.wreck?.04:.45+.55*a.health/a.max);
+  if(a.glass)a.glass.visible=!a.wreck
+ };
  const helm=fleetGeometry('helm','near');
  let weapon='',foe=false;
  for(const a of traffic){
@@ -19,7 +22,7 @@ export function installConvoy(g,traffic,react){
   a.speed=8;a.wreck=false;
   const m=a.mesh.material=a.mesh.material.clone();
   for(const child of a.mesh.children)child.material=m;
-  if(a.i<2)a.crew=installCrew(g,a,helm);
+  if(a.i<2)a.crew=installCrew(g,a,helm,a.i===1?fleetGeometry('helm-passenger','near'):helm);
  }
  if(S?.raycast){
   // The existing car impact emits sparks without leaving a decal floating

@@ -10,12 +10,11 @@ try{
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
  const {image,...r}=await p.evaluate(async()=>{
   const g=window.__game,T=g.THREE;if(g.errors.length)return {errors:g.errors};
-  const {cabGlass}=await import('/src/vehicles/cab.js');
   const view=g.renderer.domElement,w=800,h=Math.round(w*view.height/view.width),canvas=document.createElement('canvas');
   canvas.width=w*2;canvas.height=h*3;const ctx=canvas.getContext('2d'),cam=g.camera,stats=[];
   g.weapons.enemyFire=()=>{};g.step(.5);if(!g.weapons.holstered)g.input.tap('holster');g.step(1);g.player.godMode=true;
   const [apc,truck]=g.city.life.traffic;
-  if(!truck.mesh.getObjectByName('Cab glass'))cabGlass(truck.mesh);
+  if(!truck.glass||truck.mesh.getObjectByName('Cab glass')!==truck.glass)throw Error('Missing live truck glass');
   const gl=g.renderer.getContext(),px=new Uint8Array(4);
   const views=[[apc,[3.2,3.3,4.6],[.2,2,.7]],[apc,[2.4,3.5,-2.4],[0,2.5,0]],[truck,[3.3,2.6,6],[0,1.8,.8]],[truck,[1.3,2.75,3.9],[0,2.2,1.4]],[truck,[2.7,2.55,1.75],[.3,2.2,1.5]],[truck,[-2.6,2.7,-6.4],[0,1.8,-2]]];
   for(const [i,[a,from,to]] of views.entries()){
