@@ -9,7 +9,7 @@ const labels={square:'Freedom Square',parliament:'Parliament',camera:'Rustaveli'
 export const equipped=wallet=>wallet.claimed('tools:utility')||wallet.has('wire');
 const within=(q,x,z)=>(x-q.x)**2+(z-q.z)**2<125**2;
 export function breakerPrompt(name,daylight){
- return 'Cut '+name+' lights · 90 s'+(daylight<.16?'':' · Too bright to slip past')
+ return 'Cut '+name+' street lights · 90 s'+(daylight<.16?'':' · Too bright to slip past')
 }
 export function circuits(roads,lamps){
  const used=new Set(),rows=[];

@@ -228,3 +228,17 @@ Next investigate whether witnesses normally see a transport before a one-lead fa
 - Vera offers the revolver and a smoke head for the crossbow. Press 9 to fit or remove. A clang draws attention as smoke screens sight, including the carrier. South Baths has a single steam release. Rechecked grip contact on all eight weapons. The Kiacheli supper needs both Zaira and a free Vera.
 - Use npm test for offline checks (708 passed before packaging) and node tools/gpu.mjs tools/test-NAME.mjs for each native launch. A broad Node test invocation in the vehicle checkout exhausted memory. The shared launcher now throws during import in Node test children. Confirmed rejection and normal import.
 - Packaged 7a604bd size 965.64 MiB. Two fixed 700-frame High 1080p drives covered 121.68 m each. The earlier 4646832 run averaged 50.75 fps with 30.3 ms p95, later 7a604bd 88.54 fps with 15.5 ms p95. Nearly identical geometry and zero active cabins on this stretch. Background load and hardware clocks uncontrolled, do not infer an optimisation gain. Repeat with WW_PACKAGED=1 and node tools/gpu.mjs tools/budget.mjs --fixed --drive 1080.
+
+### Baseline on 7a604bd
+
+High, full render scale, fixed city start. Set WW_PACKAGED=1 and run node tools/gpu.mjs tools/budget.mjs --survey 720 1080 1440 2160. Graphics memory, working set and committed memory are sampled peaks in MiB. GPU utilisation is an approximate average of four samples. The table records a single sequential run in the same process. Earlier allocations can affect later resolutions. These numbers are not minimum requirements.
+
+| Site | FPS | p95 ms | CPU cores | GPU 3D | Working set | Committed | Dedicated | Shared |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| 720p | 92.7 | 12.1 | 2.25 | 37% | 4336 | 5849 | 2335 | 622 |
+| 1080p | 95.8 | 11.7 | 2.11 | 61% | 3853 | 5639 | 2709 | 624 |
+| 1440p | 89.3 | 12.3 | 2.63 | 100% | 3814 | 5867 | 2738 | 636 |
+| 2160p | 49.3 | 37.0 | 2.35 | 100% | 3658 | 6342 | 3416 | 646 |
+| Freedom Square 1080p | 94.4 | 12.0 | 2.27 | 45% | 3690 | 5665 | 2589 | 680 |
+
+4K has a pronounced slow tail. Check a moving route under fire separately. Keep the game at the existing player-selected quality.
