@@ -5,7 +5,7 @@ import {DEFS} from '../weapons/defs.js';
 // Each second rank grants a field action. Reuse old skill receipts, including
 // saves earned before field actions existed. No second wallet or unlock tree.
 export const actions=[
- {key:'6',action:'lure',rank:'roll',name:'Tin decoy',how:'Plant at your feet for ₾20. Press again to rattle it within 90 m.'},
+ {key:'6',action:'lure',rank:'roll',name:'Tin decoy',how:'Plant on foot for ₾20. Trigger within 90 m, even while driving. Draw a guard off a courier.'},
  {key:'7',action:'reserveKit',rank:'brace',name:'Reserve pouch',how:'Open a spare magazine and dressing. Buy at the workshop for ₾75.'},
  {key:'8',action:'lookout',rank:'runner',name:'Street watch',how:'Pay ₾50 to mark guards seen by nearby locals. Panic silences them.'}
 ];
@@ -31,8 +31,10 @@ export function installSkills(g){
   mesh.position.copy(at);mesh.visible=true
  }
  function rattle(){
-  g.bus.emit('impact',{by:'rock',point:at.clone(),surface:'metal'});
+  // Match a thrown rock. The impact listener checks who heard this
+  // exact pulse, so the hearing update has to happen first.
   g.bus.emit('noise',{kind:'rock',radius:31,pos:at.clone()});
+  g.bus.emit('impact',{by:'rock',point:at.clone(),surface:'metal'});
   next=1.6;
   if(--pulses===0){at=null;show();save()}
  }
@@ -106,6 +108,9 @@ export function installSkills(g){
   return signal>0?Math.ceil(signal)+'s':'₾50'
  }
  return {
+  canDivert(carPos){
+   return !!at&&!pulses&&at.distanceToSquared(p.pos)<=90**2&&at.distanceToSquared(carPos)>4**2
+  },
   status,get packed(){return !!pouch},
   pack(id){
    if(!validGun(id)||pouch||!a.has('brace')||!w.owns(id))return false;
@@ -118,9 +123,14 @@ export function installSkills(g){
    if(pulses&&(next-=dt)<=0)rattle();
    for(let i=0;i<actions.length;i++){
     const k=actions[i];if(!g.input.pressed(k.action))continue;
-    if(!p.alive||p.mode!=='walk'||g.metro?.active||c.funicular?.active||
+    const remote=i===0&&p.mode==='drive'&&at&&!pulses&&g.vehicles?.mine&&!g.vehicles.driver?.post;
+    if(!p.alive||(!remote&&p.mode!=='walk')||g.metro?.active||c.funicular?.active||
        globalThis.document?.querySelector('#ui.map-open'))return;
     if(!a.has(k.rank))return toast('Learn rank two in the fieldbook · [I]',true);
+    if(remote){
+     if(at.distanceToSquared(p.pos)>90**2)return toast('Decoy out of range · Move within 90 m',true);
+     lure();return
+    }
     if(!p.grounded||p.handsBusy||p.healing>0||w.throwing||w.reloading)return toast('Get on solid ground with hands free',true);
     use[i]();return
    }

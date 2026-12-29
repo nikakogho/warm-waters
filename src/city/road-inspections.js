@@ -85,6 +85,7 @@ export function installRoadInspections(g){
   bus.emit('city:papersHeard',event('checking'));
   if(live.parcel){
    g.ui.toast(c.resistance.jammed(live.q.district)?'Courier batteries · Radio jam active. Let the car clear.':
+    c.skills?.canDivert?.(live.a.mesh.position)?'Courier batteries · [6] Rattle the decoy to distract the guard':
     !c.chapters?.running&&c.occupation.papers?.available()?'Courier batteries · Holster and approach the guard with your manifest':'Courier batteries · Toss a rock past the guard (T)');
   }else g.ui.toast('Patrol schedule passed to the couriers','good');
   c.requestSave?.()

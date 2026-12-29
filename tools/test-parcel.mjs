@@ -17,7 +17,7 @@ try{
   });
   writeFileSync('shots/milestones/parcel-'+id+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(async()=>{
+ const result=await p.evaluate(async decoy=>{
   const g=window.__game,{city:c,player:P,input:I}=g;
   if(g.errors.length)throw Error(g.errors.join());
   const {boulevardCircuit}=await import('/src/city/survey-life.js');
@@ -47,6 +47,14 @@ try{
    wait(.5);g.render=()=>{};
    for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
    wait(.4);if(!g.weapons.holstered)I.tap('holster');wait(.55);
+   if(decoy){
+    c.progression.award('test:tin',{xp:5000,cash:200});
+    for(const id of ['soft','roll'])if(!c.progression.has(id))c.progression.learn(id);
+    const x=q.x-q.dx*15-q.dz*11.5,z=q.z-q.dz*15+q.dx*11.5;
+    P.teleport(new g.THREE.Vector3(x,g.world.groundAt(x,z)+.05,z),0);wait(.4);
+    I.tap('lure');wait(.18);
+    check(c.skills.snapshot().decoy,'no decoy');
+   }
    const conf=c.life.snapshot();
    const loop=c.life.transport.truck.road.length;
    // Reserve enough time to recover the bag before the relief truck arrives.
@@ -73,6 +81,12 @@ try{
    audit.along=delta.dot(car.dir);
    check(guard.duty&&car.speed<.25&&Math.abs(audit.offset-car.width-.78)<.49&&Math.abs(audit.along-.18)<.49,'inspector missed window');
    look(windowPos.x,windowPos.z,-.13);wait(.25);await shot('inspection');
+   if(decoy){
+    I.tap('lure');wait(.45);audit.heard=guard.heard;audit.state=guard.state;
+    wait(8,()=>events.some(([k])=>k==='parcelRescued'));
+    check(events.filter(([k])=>k==='parcelRescued').length===1&&tools()===1&&!c.seizures.marker,'rattle did not free courier');
+    await shot('decoy');return state()
+   }
    wait(12,()=>!!c.seizures.marker);
    check(events.find(([k])=>k==='parcelSeized')?.[5],'seizure away from window');
    wait(2,()=>guard.pos.distanceTo(windowPos)>1.25);
@@ -114,6 +128,6 @@ try{
   }catch(e){
    await shot('failure');return {...state(),error:e.stack}
   }finally{I.clear();g.render=draw}
- });
+ },process.argv.includes('--decoy'));
  console.log(JSON.stringify(result));assert.ok(!result.error);assert.deepEqual([...pageErrors,...result.errors],[]);
 }finally{await close()}

@@ -65,3 +65,17 @@ test('Daylight walkers can spot guards while present and calm',()=>{
  walker.actors[0].root.visible=true;walker.fear=5;act('lookout');assert.equal(a.cash,325);
  walker.fear=0;act('lookout');assert.ok(enemies[0].tagged);assert.equal(a.cash,275)
 });
+
+test('car remote can fire a planted tin without consuming another, and the listener hears before impact',()=>{
+ const {act,a,g,p,s,events,learn}=fixture();
+ learn('soft','roll');g.vehicles={mine:{id:'square-taxi'}};
+ p.mode='drive';p.grounded=false;act('lure');assert.equal(s.snapshot().decoy,null);
+ p.mode='walk';p.grounded=true;act('lure');const paid=a.cash;
+ p.mode='drive';p.grounded=false;p.pos.z=95;
+ act('lure');assert.ok(s.snapshot().decoy);assert.ok(!s.canDivert(p.pos));
+ p.pos.z=25;assert.ok(s.canDivert(p.pos));
+ g.vehicles.driver={post:true};act('lure');assert.ok(s.snapshot().decoy);
+ g.vehicles.driver.post=false;act('lure');act('lure');s.update(1.7);s.update(1.7);
+ assert.equal(s.snapshot().decoy,null);assert.equal(a.cash,paid);
+ assert.deepEqual(events.filter(([k])=>k==='noise'||k==='impact').map(([k])=>k),['noise','impact','noise','impact','noise','impact'])
+});
