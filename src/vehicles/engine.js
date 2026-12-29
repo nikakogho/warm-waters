@@ -10,7 +10,8 @@ export function fresh(k){k.off=false;k.crank=0;k.body.off=false;k.engine=1;k.spa
 export function strain(k,n){
  if(k.wreck||!(n>0)||k.engine<=0)return false;
  const was=k.engine;k.engine=clamp(k.engine-n);if(k.engine<.02)k.engine=0;
- return was>ENGINE.rough&&k.engine<=ENGINE.rough?'rough':was>ENGINE.stall&&k.engine<=ENGINE.stall&&k.engine>0?'stall':k.engine===0?'dead':false
+ // the worst news first: one hit can take it from sound to dead
+ return k.engine===0?'dead':was>ENGINE.stall&&k.engine<=ENGINE.stall?'stall':was>ENGINE.rough&&k.engine<=ENGINE.rough?'rough':false
 }
 // The key: cut the engine to roll quietly, or start it again. A dead engine does not start.
 export function ignition(k,on){

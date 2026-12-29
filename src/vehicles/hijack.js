@@ -11,6 +11,9 @@ const civilian=['sedan','compact','taxi','bus'];
 // traffic car -> what the player drives; colours as in src/city/life.js
 export const STREET={saloon:['sedan',0x596c75,'Saloon'],taxi:['taxi',0xded7bc,'Taxi'],compact:['compact',0x8b4341,'Hatchback']};
 const prefix='street-';
+// convoy vehicle -> what the player drives once its crew is gone, see military.js; where its door is, in its own axes (+Z ahead)
+export const CAPTURE={'boulevard-truck':['shuttle','Army truck',[1.65,0,1.35]],'boulevard-apc':['apc','Carrier',[1.9,0,1.1]]};
+const seizedPrefix='seized-';
 
 export function price({occupied,liberated}){return occupied?THEFT.driver:liberated?THEFT.empty:0}
 
@@ -31,7 +34,7 @@ export function installHijack(g){
  const S=g.vehicles,P=g.player,city=()=>g.city,survey=!!g.world.uptown?.survey;
  if(!S?.adopt)return {};
  const V=()=>new Vector3(),a=V(),b=V(),doors=new Map();
- let road=null,pull=null,runner=null,saved=null;
+ let road=null,pull=null,runner=null,saved;
  const traffic=()=>survey?(city()?.life?.traffic||[]).filter(t=>STREET[t.id]):[];
  const liberated=pos=>!!city()?.territories?.liberated(districtAt(pos,survey));
  const book=()=>city()?.progression;
@@ -45,7 +48,8 @@ export function installHijack(g){
   if(!w.award(key,cost?{repCost:cost}:{}))return 0;
   const lost=before-w.rep;
   if(cost)g.ui?.toast?.(label+(lost?' · Reputation -'+lost:''),'warn');
-  city().requestSave?.();
+  // a carjacking is saved together with the car, once he has it
+  if(!key.startsWith('carjack:'))city().requestSave?.();
   return lost
  }
  // shown on the door before he decides
@@ -94,6 +98,30 @@ export function installHijack(g){
   const k=S.adopt({id,paint,color,label,taken:true,pos,yaw});
   k.health=HULL.health*part;
   return k
+ }
+
+ // ---- the convoy's own vehicles, after the crew is gone. The city decides which may be taken (eligible) and
+ // clears the slot on vehicle:seized; nothing here changes the traffic record.
+ const seized=id=>S.cars.find(k=>k.id===seizedPrefix+id)||null;
+ const convoy=()=>survey?(city()?.life?.traffic||[]).filter(t=>CAPTURE[t.id]):[];
+ const seizable=t=>!!t&&!!CAPTURE[t.id]&&!t.wreck&&!!t.driverOut&&!!t.crew?.empty&&!(t.speed>.2)&&t.health>=t.max*.3&&!seized(t.id);
+ function seize(t){
+  if(!seizable(t)||!H.eligible(t))return null;
+  const [kind,label]=CAPTURE[t.id],m=t.mesh,pos=m.position.clone();m.updateWorldMatrix(true,false);
+  const ahead=a.set(0,0,1).transformDirection(m.matrixWorld);
+  const k=S.adopt({id:seizedPrefix+t.id,paint:kind,label,taken:true,pos,yaw:Math.atan2(-ahead.x,-ahead.z)});
+  k.health=HULL.health*Math.min(1,t.health/t.max);
+  g.bus.emit('vehicle:seized',{id:k.id,from:t.id,kind,pos,car:k});
+  city().requestSave?.();
+  return k
+ }
+ function offerConvoy(){
+  for(const t of convoy()){
+   const at=V();doors.set(t,at);
+   P.addInteractable?.({kind:'vehicle',id:seizedPrefix+t.id,pos:at,radius:2.6,once:false,hold:THEFT.pull,text:'Take the '+CAPTURE[t.id][1].toLowerCase(),
+    enabled:()=>P.mode==='walk'&&!P.carrying&&!P.handsBusy&&seizable(t)&&H.eligible(t),
+    onUse:()=>{const k=seize(t);if(k)S.driver.enter(k);return !!k}})
+  }
  }
 
  // ---- the driver, once he is out
@@ -146,26 +174,40 @@ export function installHijack(g){
 
  // ---- saved with the other city systems, because the garage only knows its own list
  const taken=()=>S.cars.filter(k=>k.m.taken);
+ function forget(s){
+  const keep=new Set(s?.survey===survey&&Array.isArray(s.cars)?s.cars.map(v=>v?.id):[]);
+  for(const k of taken())if(!keep.has(k.id)){
+   if(S.driver.car===k)S.driver.leave?.({force:true});
+   k.wreck=true; // its door no longer answers
+   k.view.root.removeFromParent();S.cars.splice(S.cars.indexOf(k),1)
+  }
+ }
  function recall(s){
   if(!s||s.survey!==survey||!Array.isArray(s.cars))return;
   for(const v of s.cars){
-   const id=typeof v?.id==='string'&&v.id.startsWith(prefix)?v.id.slice(prefix.length):'';
-   if(!Object.hasOwn(STREET,id)||!Array.isArray(v.at)||v.at.length!==3||!v.at.every(Number.isFinite))continue;
+   const army=typeof v?.id==='string'&&v.id.startsWith(seizedPrefix),id=typeof v?.id==='string'?v.id.slice(v.id.startsWith(prefix)?prefix.length:army?seizedPrefix.length:1e9):'';
+   if(!Object.hasOwn(army?CAPTURE:STREET,id)||!Array.isArray(v.at)||v.at.length!==3||!v.at.every(Number.isFinite))continue;
    if(!g.world.bounds?.containsPoint(a.fromArray(v.at))&&g.world.bounds)continue;
-   const [paint,color,label]=STREET[id];
+   const [paint,color,label]=army?[CAPTURE[id][0],undefined,CAPTURE[id][1]]:STREET[id];
    S.adopt({id:v.id,paint,color,label,taken:true,pos:a.clone(),yaw:0})
   }
   restoreCars(taken(),s.cars,g.world.bounds)
  }
  g.bus.on('reset',()=>{
   if(pull?.t.cabin)pull.t.cabin.out=false;pull=null;if(runner)runner.actor.root.visible=false;
-  const s=saved;saved=null;if(s)recall(s);
-  offer()
+  // a loaded game replaces what was taken; an ordinary reset keeps it
+  if(saved!==undefined){const s=saved;saved=undefined;forget(s);if(s)recall(s)}
+  offer();offerConvoy()
  });
- return {
+ const H={
+  // set by the city: (traffic record) => may this one be taken now
+  eligible:()=>false,seizable,seize,seized,
+  // a point on the ground outside the driver's door, for a record of the convoy
+  door(t,out=V()){const [x,y,z]=CAPTURE[t.id][2];t.mesh.updateWorldMatrix(true,false);return t.mesh.localToWorld(out.set(x,y,z))},
   drag,ready,offer,get runner(){return runner},
   update(dt){
    if(!(dt>0)||g.state!=='playing')return;
+   for(const t of convoy())if(t.driverOut&&doors.has(t))H.door(t,doors.get(t));
    for(const t of traffic()){
     const p=door(t);
     // a driver waits for somebody standing at his door
@@ -174,6 +216,7 @@ export function installHijack(g){
    if(pull&&(pull.left-=dt)<=0){
     const {t}=pull,near=P.alive&&P.pos.distanceToSquared(door(t))<4.5**2;pull=null;
     const k=t.wreck?null:take(t);if(t.cabin){t.cabin.out=false;if(k)t.cabin.change?.(t.cabin.who+3)} // another car, another driver
+    city()?.requestSave?.();
     if(k&&near)S.driver.enter(k)
    }
    flee(dt)
@@ -181,5 +224,6 @@ export function installHijack(g){
   snapshot:()=>taken().length?{survey,cars:saveCars(taken())}:null,
   // before the first reset of a loaded game
   restore(s){saved=s||null}
- }
+ };
+ return H
 }
