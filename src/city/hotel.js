@@ -161,8 +161,11 @@ function decorate(B,h,box){
 function details(scene,h){
  h.power=()=>{};h.collect=()=>{};
  if(typeof document==='undefined'||!scene)return;
- const group=new T.Group();
- group.position.set(h.x,h.y,h.z);group.rotation.y=h.yaw;scene.add(group);
+ // Keep the survey skyline in the ordinary static chunks. Beyond the
+ // block the lettering, register and light pools need no draw calls.
+ const group=new T.Group(),lod=new T.LOD();
+ lod.position.set(h.x,h.y,h.z);lod.rotation.y=h.yaw;
+ lod.addLevel(group,0);lod.addLevel(new T.Group(),115,.1);scene.add(lod);
  // Shared hotel directory atlas, one draw across all the labels.
  const canvas=document.createElement('canvas');
  canvas.width=512;canvas.height=512;
