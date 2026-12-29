@@ -29,8 +29,18 @@ try{
   roll();
   const before=events.slice();
   C.grid.restore([]);roll();
-  return {dark,level,lights:V.lights(v),before,events,errors:g.errors}
+  const heard=[],hear=g.ai.noise;
+  g.ai.noise=(pos,radius,kind)=>{if(kind==='engine')heard.push(radius);return hear(pos,radius,kind)};
+  I.set('jump',true);step(1.6);
+  const idle=heard.splice(0);
+  const key=()=>{I.set('place',true);step(.05);I.set('place',false);step(.15)};
+  key();step(1.5);
+  const quiet=heard.splice(0),off=v.off,placing=!!P.placing;
+  key();step(.6);I.set('jump',false);
+  return {dark,level,lights:V.lights(v),before,events,errors:g.errors,idle,quiet,off,placing,restart:heard,driver:V.mine===v}
  });
  console.log(report);assert.deepEqual(report.errors,[]);assert.ok(report.dark&&report.level<.16);
- assert.equal(report.lights.mode,'blackout');assert.deepEqual(report.before,[]);assert.ok(report.events.includes('ordered'))
+ assert.equal(report.lights.mode,'blackout');assert.deepEqual(report.before,[]);assert.ok(report.events.includes('ordered'));
+ assert.ok(report.driver&&report.off&&!report.placing);
+ assert.ok(report.idle.some(r=>r>=10));assert.deepEqual(report.quiet,[]);assert.deepEqual(report.restart,[16])
 }finally{await close()}

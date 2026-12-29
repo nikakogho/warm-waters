@@ -28,3 +28,11 @@ test('how far it is heard',()=>{
  const at=(running,v,t=0)=>hum({running,body:{speed:v,in:{throttle:t}}});
  assert.equal(at(true,0),10);assert.equal(at(true,30,1),38);assert.equal(at(false,0),0);assert.ok(at(false,8)<6&&at(false,8)>3);assert.equal(at(false,60),9)
 });
+
+test('a stall or destroyed motor only leaves tyre noise, wrecks are silent',()=>{
+ const k={running:true,body:{speed:5,in:{throttle:1}}};
+ assert.equal(hum(k),27);
+ k.cut=.5;assert.equal(hum(k),3.75);
+ k.cut=0;k.engine=0;assert.equal(hum(k),3.75);
+ k.wreck=true;assert.equal(hum(k),0)
+});

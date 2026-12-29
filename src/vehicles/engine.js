@@ -18,7 +18,7 @@ export function ignition(k,on){
  k.off=!on;k.running=on;k.crank=on?ENGINE.crank:0;k.body.off=!on;k.body.wake();return true
 }
 // How far a vehicle is heard, in metres. With the engine off only the tyres are left.
-export const hum=k=>{const B=k.body,v=B.speed;return k.running?10+Math.min(28,2*v+7*Math.abs(B.in.throttle)):v<1?0:Math.min(9,1.5+.45*v)};
+export const hum=k=>{const B=k.body,v=B.speed;return k.wreck?0:k.running&&k.engine!==0&&!(k.cut>0)?10+Math.min(28,2*v+7*Math.abs(B.in.throttle)):v<1?0:Math.min(9,1.5+.45*v)};
 // Returns 'cut' on the frame the engine drops out.
 export function run(k,dt,random=Math.random){
  const e=k.engine??1,B=k.body;let event=false;

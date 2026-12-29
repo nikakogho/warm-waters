@@ -25,12 +25,17 @@ try{
   const cam=new T.PerspectiveCamera(40,view.width/view.height,.05,300),from=(e,t)=>{const a=k.view.root.localToWorld(V(...e)),b=k.view.root.localToWorld(V(...t));const s=P.cam;S.driver.leave({force:true});k.running=true;step(.1);P.teleport(a.setY(a.y-1));look(b);step(.05);pic();k.running=false;(o.back??=[]).push([S.driver.enter(k),P.mode,+k.body.speed.toFixed(1),+k.body.U.y.toFixed(2),k.burning,!!S.driver.car]);step(.2)};
   from([2.6,1,-6.5],[0,.2,-1]);from([-2.4,1,6.5],[0,.2,1]);
   S.driver.leave({force:true});step(.2);o.parked=[S.lights(k).lit,k.lamps.mesh.visible];
-  // ---- traffic: attached here until life.js does it
-  const {trafficLamps}=await import('/src/vehicles/traffic-lamps.js'),life=g.city.life,civ=life.traffic.filter(a=>a.i>1);o.wired=!!civ[0].lamps;let ms=0,n=0;
-  if(!o.wired){for(const a of civ)a.lamps=trafficLamps(a.mesh);const u=g.city.update;g.city.update=function(dt,...x){const r=u.call(this,dt,...x),t=performance.now();for(const a of civ)a.lamps.sync(dt,a,{road:a.road,daylight:g.city.weather.daylight});ms+=performance.now()-t;n++;return r}}
+  // Time the installed signal loop once per tick. Injecting a fallback
+  // would hide a missing hookup, and used to report zero on a real build.
+  const civ=g.city.life.traffic.filter(a=>a.i>1);
+  if(!civ.length||civ.some(a=>!a.lamps))throw Error('Missing civilian lamps');
+  o.wired=true;let ms=0,n=0,start=0;
+  const first=civ[0].lamps,last=civ.at(-1).lamps,begin=first.sync,end=last.sync;
+  first.sync=function(...args){start=performance.now();return begin.apply(this,args)};
+  last.sync=function(...args){const result=end.apply(this,args);ms+=performance.now()-start;n++;return result};
   o.turns={};for(const a of civ){const [x,,z]=[a.mesh.position.x,0,a.mesh.position.z];o.turns[a.id]=[0,0,0]}
   for(let i=0;i<180;i++){step(.5);for(const a of civ){const q=o.turns[a.id];if(a.lamps.turn>0)q[0]++;if(a.lamps.turn<0)q[1]++;if(a.lamps.braking)q[2]++}}
-  o.cost=+(ms/Math.max(1,n)).toFixed(3);o.head=civ[0].lamps.level[0];
+  first.sync=begin;last.sync=end;o.ticks=n;o.cost=+(ms/n).toFixed(3);o.head=civ[0].lamps.level[0];
   for(const id of ['saloon','taxi','compact'])for(const [x,z] of [[2.2,7],[-2,-6]]){const a=civ.find(q=>q.id===id),m=a.mesh;for(let i=0;i<3;i++){a.stop=9;const e=m.localToWorld(V(x,0,z));P.teleport(e.setY(ground(e.x,e.z)+.04));look(m.localToWorld(V(0,.7,z>0?3:-1)));step(.4)}pic()}
   // ---- engine off: the steepest straight 60 m of any lane, downhill
   let best=null;for(const l of g.world.uptown.lanes)for(let i=1;i<l.points.length;i++){const [a,b]=l.points[i-1],[c2,d]=l.points[i],L=Math.hypot(c2-a,d-b);if(L<45)continue;const f=(ground(a,b)-ground(c2,d))/L;for(const s of [1,-1])if(!best||f*s>best.f)best={f:f*s,L,label:l.label,a:s>0?[a,b]:[c2,d],b:s>0?[c2,d]:[a,b]}}
@@ -45,6 +50,6 @@ try{
  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
  assert.equal(r.day[0].lit,0);assert.equal(r.day[1],0);assert.ok(r.auto[0].lit>.9&&r.auto[1]>100);
  assert.deepEqual(r.dark,[{mode:'blackout',lit:0,brake:0},0,false]);assert.equal(r.darkBrake,0);assert.equal(r.brake,1);assert.deepEqual(r.parked,[0,false]);
- assert.equal(r.head,1);assert.ok(r.cost<.3);const all=Object.values(r.turns);assert.ok(all.some(q=>q[0])&&all.some(q=>q[1]),'somebody turned both ways');assert.ok(all.every(q=>q[0]+q[1]<90),'nobody indicates half the time');
+ assert.equal(r.head,1);assert.ok(r.ticks>=180&&r.cost<.3);const all=Object.values(r.turns);assert.ok(all.some(q=>q[0])&&all.some(q=>q[1]),'somebody turned both ways');assert.ok(all.every(q=>q[0]+q[1]<90),'nobody indicates half the time');
  assert.deepEqual(r.off,[true,false,0]);assert.ok(r.held<.3&&r.roll[1]>1.5&&r.roll[3]<9&&r.stopped<.4);assert.deepEqual(r.on,[false,true]);assert.ok(r.pull>2&&r.pull2>2);assert.deepEqual(r.left,[false,false]);assert.deepEqual(r.again,[true,true]);assert.deepEqual(r.wreck,[true,false,false]);
 }finally{await close()}

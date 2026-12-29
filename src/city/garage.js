@@ -77,6 +77,13 @@ export function installGarage(g){
  fleet.init();fleet.reset();
  const headlights=lowBeam(g.scene);
  let mission=g.mission.id,engine=0;
+ // Use the same hearing rules as ordinary motor noise. Restarting cannot
+ // summon reinforcements by itself or reveal the driver's exact position.
+ g.bus.on('vehicle:ignition',({id,on,pos})=>{
+  if(fleet.mine?.id!==id||g.state!=='playing')return;
+  if(on)g.ai.noise(pos,16,'engine');
+  engine=on?1.25:0
+ });
  const {reset,update,snapshot,restore}=w;
  w.reset=function(){
   const carry=mission!==g.mission.id?saveCars(fleet.cars):null;
@@ -90,8 +97,8 @@ export function installGarage(g){
   // An idling or moving scout can be heard even before an actual collision.
   if(!fleet.mine||dt<=0||g.state!=='playing'){engine=0;return}
   if((engine-=dt)<=0){
-   const b=fleet.mine.body;
-   g.ai.noise(b.pos.clone(),10+Math.min(28,2*b.speed+7*Math.abs(b.in.throttle)),'engine');
+   const radius=fleet.hum(fleet.mine);
+   if(radius>0)g.ai.noise(fleet.mine.body.pos.clone(),radius,'engine');
    engine=1.25
   }
  };
