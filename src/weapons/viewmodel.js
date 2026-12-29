@@ -33,7 +33,8 @@ export function createViewModel(ctx){
  const bowStock={...stock,thumb:[-.04,.25,.14,.18]};
  const tiller=wrap(1,.66,[.14,-.07,.22,.18]);
  const ready={...arms.FINGER_POSES.trigger,thumb:[.96,.39,.76,.8],index:[.08,.21,.13,.31]};
- const pistolReady={...ready,index:[.04,1.18,.92,.15]};
+ const pistolReady={...ready,thumb:[.77,.47,.65,.51],index:[.04,1.18,.92,.15]};
+ const pistolOne={...ONE,thumb:pistolReady.thumb};
  function shared(h,A,dt){const p=h.poseName;fd.set(0,0,-1).applyQuaternion(h.quaternion);td.set(h.mir?1:-1,0,0).applyQuaternion(h.quaternion);A.orient(fd,td);A.radius=GR[p];A.pos.set(0,-(.012+GR[p]),-.012).applyQuaternion(h.quaternion).add(h.position);
   const support=id==='crossbow'?tiller:GR.support>.04?tube:GR.support>.02?wide:narrow;
   const fingers=p==='grip'?(id==='pistol'?pistolReady:ready):p==='stock'?(id==='crossbow'?bowStock:stock):p==='cup'?cup:p==='support'?support:FP[p];
@@ -107,7 +108,7 @@ export function createViewModel(ctx){
    // throwing hand replaces the gun hand
    for(const k in thr)thr[k].root.visible=false;if(S.throw&&th>.02){const T=S.throw,o=thr[T.kind].root,s=ss(T.swing);pa.set(mix(.20,-.02,s),mix(-.19,-.06,s)-(1-th)*.35-(s>.5?(s-.5)*.6:0),mix(-.34,-.62,s));e.set(mix(.55,-.9,s),mix(-.15,.1,s),mix(-.25,.1,s));q.setFromEuler(e);RH.pose('ball');RH.position.copy(pa);e.set(.15,.1,-Math.PI/2+.25);RH.quaternion.copy(q).multiply(q2.setFromEuler(e));if(!T.released){o.visible=true;o.position.set(T.kind==='molotov'?-.047:-.044,T.kind==='molotov'?.01:.012,-.030).applyQuaternion(q).add(pa);o.quaternion.copy(q);if(thr[T.kind].pin)thr[T.kind].pin.visible=T.t<.22}
     LH.position.y-=.15*th}
-   shared(RH,arms.right,dt);shared(LH,arms.left,dt);arms.left.visible=!(pl.ski?.oneHand||pl.oneHand);if(one>.01)arms.right.fingers(ONE,one);if(S.fire&&!S.throw)arms.right.fingers(pull[id],.96);arms.update()
+   shared(RH,arms.right,dt);shared(LH,arms.left,dt);arms.left.visible=!(pl.ski?.oneHand||pl.oneHand);if(one>.01)arms.right.fingers(id==='pistol'?pistolOne:ONE,one);if(S.fire&&!S.throw)arms.right.fingers(pull[id],.96);arms.update()
    // muzzle flash follows the muzzle
    if(flashT>0){flashT-=dt;v.fromArray(m.muzzle).applyMatrix4(gun.matrix);flash.position.copy(v);flash.quaternion.copy(gun.quaternion).multiply(q2.setFromAxisAngle(z3,flashR));flash.scale.setScalar(flashS);if(flashT<=0)flash.visible=false}
    const fov=mix(d.vmFov,d.adsFov,a);VM.vmK.value=1/(camera.projectionMatrix.elements[5]*Math.tan(fov*Math.PI/360))},

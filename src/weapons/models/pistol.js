@@ -1,5 +1,5 @@
 import {C,Part,box,ext,cyl,lathe,tube,screw,wrap,charm,plate,KA,THREE} from './common.js';
-// Compact service pistol, taped home-made suppressor. Origin: trigger, bore y=.034, sights y=.0555
+// Compact service pistol, taped home-made suppressor. Origin: trigger, bore y=.034, sights y=.0502
 export function pistol(M){const G=new THREE.Group(),b=new Part(),B=.034;
  // frame + grip
  b.add(ext([[.050,.004],[.054,.018],[-.078,.018],[-.078,.006],[-.040,.004]],.022,.0016),'steel',C.gun);
@@ -8,9 +8,9 @@ export function pistol(M){const G=new THREE.Group(),b=new Part(),B=.034;
  b.add(tube([[0,.006,-.034],[0,-.012,-.037],[0,-.024,-.024],[0,-.025,-.006],[0,-.018,.014]],.0022,24,6),'steel',C.gun,{s:[2.4,1,1]});b.add(tube([[0,.006,-.006],[0,-.007,-.009],[0,-.016,-.006]],.0024,10,6),'steel',C.worn,{s:[1.6,1,1]});
  b.add(ext([[.052,.022],[.060,.030],[.071,.036],[.069,.030],[.060,.016]],.007,.001),'steel',C.worn);
  // barrel extension and suppressor
- b.add(cyl(.0075,.04,{seg:16}),'steel',C.worn,{p:[0,B,-.082]});b.add(lathe([[0,-.094],[.0125,-.094],[.0155,-.097],[.0155,-.232],[.0140,-.236],[.0055,-.236],[.0055,-.215],[0,-.215]],24),'steel',C.dark,{p:[0,B-.001,0]});
- for(const z of[-.104,-.218,-.225])b.add(lathe([[.0155,z],[.0164,z-.001],[.0164,z-.004],[.0155,z-.005]],24),'steel',C.gun,{p:[0,B-.001,0]});
- for(let i=0;i<7;i++)b.add(lathe([[.0155,0],[.0168+(i%2)*.0005,-.0006],[.0168+(i%2)*.0005,-.0118],[.0155,-.0124]],24),'cloth',i===5?C.red:C.tapeD,{p:[0,B-.001,-.118-i*.0115],r:[(i%2-.5)*.05,(i%3-1)*.02,i]});
+ b.add(cyl(.0075,.054,{seg:16}),'steel',C.worn,{p:[0,B,-.048]});b.add(lathe([[0,-.094],[.0125,-.094],[.0155,-.097],[.0155,-.232],[.0140,-.236],[.0055,-.236],[.0055,-.215],[0,-.215]],24),'steel',C.dark,{p:[0,B,0]});
+ for(const z of[-.104,-.218,-.225])b.add(lathe([[.0155,z],[.0164,z-.001],[.0164,z-.004],[.0155,z-.005]],24),'steel',C.gun,{p:[0,B,0]});
+ for(let i=0;i<7;i++)b.add(lathe([[.0155,0],[.0168+(i%2)*.0005,-.0006],[.0168+(i%2)*.0005,-.0118],[.0155,-.0124]],24),'cloth',i===5?C.red:C.tapeD,{p:[0,B,-.118-i*.0115],r:[(i%2-.5)*.05,(i%3-1)*.02,i]});
  b.add(new THREE.TorusGeometry(.0055,.001,6,16),'steel',C.worn,{p:[0,-.0885,.062],r:[.2,Math.PI/2,0]});
  G.add(b.build(M,'body'));
  // slide
@@ -32,4 +32,4 @@ export function pistol(M){const G=new THREE.Group(),b=new Part(),B=.034;
  const bolt=new THREE.Group();bolt.add(s.build(M));bolt.name='slide';G.add(bolt);
  const m=new Part();m.add(ext([[.0215,.004],[.044,.004],[.066,-.080],[.044,-.085]],.0145,.001),'steel',C.gun);m.add(ext([[.034,-.086],[.0745,-.0785],[.077,-.084],[.074,-.0885],[.034,-.094]],.022,.002),'steel',C.dark);m.add(cyl(.0047,.017,{seg:12}),'brass',C.brass,{p:[0,.0075,.040]});m.add(new THREE.SphereGeometry(.0045,10,8),'brass',C.copper,{p:[0,.0075,.023],s:[1,1,1.5]});
  const mag=new THREE.Group();mag.add(m.build(M));mag.name='mag';G.add(mag);const ch=charm(M);ch.scale.setScalar(.8);ch.position.set(0,-.093,.064);G.add(ch);
- return{root:G,parts:{mag,bolt,charm:ch},muzzle:[0,B,-.24],eject:[.013,.037,-.016],sight:{rear:[0,.0502,.046],front:[0,.0502,-.070]},grip:{p:[0, -0.038, 0.042],r:[-0.22,0,-Math.PI/2],radius:0.015,pose:'grip'},support:{p:[0.002,-0.052,0.032],r:[-0.17,-0.27,1.58],radius:.034,pose:'cup'},magHold:{p:[0,-.075,.06]}}}
+ return{root:G,parts:{mag,bolt,charm:ch},muzzle:[0,B,-.24],eject:[.013,.037,-.016],sight:{rear:[0,.0502,.046],front:[0,.0502,-.070]},grip:{p:[0,-.044,.042],r:[-.13,0,-Math.PI/2],radius:0.015,pose:'grip'},support:{p:[0.002,-0.052,0.032],r:[-0.17,-0.27,1.58],radius:.034,pose:'cup'},magHold:{p:[0,-.075,.06]}}}
