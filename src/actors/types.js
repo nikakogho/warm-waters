@@ -111,7 +111,7 @@ const neckerchief=k=>k.loft([
   return [x+ripple,y-drop+.012*Math.sin(t+.52)+.004*Math.sin(3*t+60*y),z+ripple-drop*.68]
  }
 });
-const resistance=(body,gear,neck=1.13)=>()=>({body,fore:[0,.052,-.205],foreCurl:.82,extras(k){
+const resistance=(body,gear,neck=1.13)=>()=>({body,extras(k){
  gear(k);
  onNeck(k,()=>neckerchief(k),neck);
  gun(k,'carbine',{wood:0x7a4524})

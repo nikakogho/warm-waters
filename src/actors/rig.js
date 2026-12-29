@@ -6,7 +6,13 @@ const {sin,cos,PI,abs,max,min,hypot,sqrt,atan2,exp}=Math,cl=(x,a,b)=>x<a?a:x>b?b
 const A=new Float32Array(N),C=new Float32Array(N),t3=new Float32Array(48),tq=new Float32Array(64);
 const HANDQ=new Float32Array(12); // hand orientation in weapon space: 0 right grip, 1 left foregrip, 2 left pistol support
 const hq=(i,f,t,left)=>{const l=hypot(...f),y=f.map(v=>-v/l),m=hypot(...t);let z=t.map(v=>-v/m),x=[y[1]*z[2]-y[2]*z[1],y[2]*z[0]-y[0]*z[2],y[0]*z[1]-y[1]*z[0]];const k=hypot(...x);x=x.map(v=>v/k);z=[x[1]*y[2]-x[2]*y[1],x[2]*y[0]-x[0]*y[2],x[0]*y[1]-x[1]*y[0]];qBasis(HANDQ,i*4,...x,...y,...z)};
-hq(0,[0,-.06,-1],[0,1,-.06]);hq(1,[.62,.50,-.6],[.45,.12,-.88]);hq(2,[.42,-.1,-.9],[.1,.98,0]);
+hq(0,[0,-.06,-1],[0,1,-.06]);
+// Facing -Z, the left palm (+X in hand space) points up and inward.
+// The thumb stays on the near side while the fingertips curl across.
+hq(1,[.66,.04,-.75],[-.55,.50,-.69]);
+hq(2,[.42,-.1,-.9],[.1,.98,0]);
+const PALM=new Float32Array(3);
+rot(PALM,0,HANDQ,4,-.044,.078,-.002);
 export class Rig{
  constructor(spec,skinOut){this.spec=spec;this.out=skinOut;this.P=new Float32Array(N);this.Q=new Float32Array(NB*4);this.X=new Float32Array(NB*3);for(let i=0;i<NB;i++)this.Q[i*4+3]=1;
   this.gun=spec.gun?GUN[spec.gun]:null;this.armed=!!spec.gun;this.hold=this.gun?.hold;this.sniper=spec.gun==='long';this.scale=spec.scale||1;this.officer=spec.officer;this.shX=spec.shX??0;
@@ -145,12 +151,28 @@ export class Rig{
      else{if(mg)rot(t3,3,Q,cq,.185,-.02,-.02);else rot(t3,3,Q,cq,.118,.185,-.118);t3[3]+=X[cx];t3[4]+=X[cx+1];t3[5]+=X[cx+2];rot(t3,6,tq,8,-G.butt[0],-G.butt[1],-G.butt[2]+rk*.55);t3[3]+=t3[6];t3[4]+=t3[7];t3[5]+=t3[8]}
      const k=ss(aw,0,1);t3[0]+=(t3[3]-t3[0])*k;t3[1]+=(t3[4]-t3[1])*k;t3[2]+=(t3[5]-t3[2])*k;qSlerp(tq,0,tq,0,tq,8,k)}
     X[Wx]=t3[0];X[Wx+1]=t3[1];X[Wx+2]=t3[2];Q[Wq]=tq[0];Q[Wq+1]=tq[1];Q[Wq+2]=tq[2];Q[Wq+3]=tq[3]}
+   // Bring a long weapon back within reach before placing the magazine
+   // or either hand. A low heavy stance otherwise leaves the support
+   // hand behind when the muzzle dips. Preserve the barrel direction.
+   if(!pistol&&this.weaponVis&&!this.freeGun&&!this.clip?.fnFree&&this.clip!==CLIPS.reload){
+    const hold=ss(max(P[I.wl],aw),0,1);
+    if(hold>.001){
+     const s=this.gun.fore,shoulder=B.armL*3;
+     rot(t3,27,Q,Wq,s[0]+PALM[0],s[1]-.006+PALM[1],s[2]+PALM[2]);
+     const dx=X[Wx]+t3[27]-X[shoulder],dy=X[Wx+1]+t3[28]-X[shoulder+1],dz=X[Wx+2]+t3[29]-X[shoulder+2];
+     const reach=(LEN.upper+LEN.fore)*.997,d2=dx*dx+dy*dy+dz*dz;
+     if(d2>reach*reach){
+      const k=(1-reach/sqrt(d2))*hold;
+      X[Wx]-=dx*k;X[Wx+1]-=dy*k;X[Wx+2]-=dz*k
+     }
+    }
+   }
    // magazine comes out and back in during a reload
    const u=this.magT,mb=B.mag,out=u>.18&&u<.60;if(u>=0)this.magOut=out?1:0;else this.magOut=0;qMul(Q,mb*4,Q,Wq,ID,0);this.at(mb)}
   // arms
   for(let i=0;i<2;i++){const sd=i?-1:1,a=i?B.armL:B.armR,F=a+1,H=a+2,o=i?I.lx:I.rx,roll=P[o+3],flex=P[o+4],curl=P[o+5],el=P[o+6];let w=this.gun&&this.weaponVis&&!this.freeGun?(i?P[I.wl]:P[I.wr]):0;if(this.gun&&this.weaponVis&&!this.freeGun&&!(i&&this.clip===CLIPS.reload)&&!this.clip?.fnFree)w=max(w,aw);w=ss(w,0,1);
    rot(t3,12,Q,cq,P[o]+sd*ck*(P[o+1]<0?1:.6),P[o+1],P[o+2]);let x=t3[12]+X[cx],y=t3[13]+X[cx+1],z=t3[14]+X[cx+2];
-   if(w>.001){const G=this.gun,s=i?(this.spec.fore??G.fore):ZERO,hqi=i?(pistol?2:1):0,rad=i?(pistol?.040:.026):.014;qMul(tq,16,Q,Wq,HANDQ,hqi*4);const slide=i&&pistol?-.03:0;rot(t3,15,Q,Wq,s[0],s[1]+(i&&!pistol?-.006:0),s[2]);rot(t3,18,tq,16,sd*(.018+rad),.078,-.002);
+   if(w>.001){const G=this.gun,s=i?G.fore:ZERO,hqi=i?(pistol?2:1):0,rad=i?(pistol?.040:.026):.014;qMul(tq,16,Q,Wq,HANDQ,hqi*4);rot(t3,15,Q,Wq,s[0],s[1]+(i&&!pistol?-.006:0),s[2]);rot(t3,18,tq,16,sd*(.018+rad),.078,-.002);
     const gx=X[Wx]+t3[15]+t3[18],gy=X[Wx+1]+t3[16]+t3[19],gz=X[Wx+2]+t3[17]+t3[20];x+=(gx-x)*w;y+=(gy-y)*w;z+=(gz-z)*w}
    // elbow pole in the chest frame, swung by `el`
    const e0=i&&this.gun?w*(.5-.85*aw):0,ce=cos(el*sd+e0*sd),se=sin(el*sd+e0*sd),kx0=sd*(.42+(i?0:.22*aw*(mg||pistol?0:1))),ky0=-.75,kz0=.55;rot(t3,21,Q,cq,kx0*ce-ky0*se,kx0*se+ky0*ce,kz0);this.ik(a,F,LEN.upper,LEN.fore,x,y,z,t3[21],t3[22],t3[23],-1);
@@ -158,7 +180,9 @@ export class Rig{
    qEuler(tq,20,flex,0,0);qEuler(tq,24,0,-roll*1,0);qMul(tq,28,tq,24,tq,20);qMul(tq,20,Q,F*4,tq,28);if(w>.001)qSlerp(Q,H*4,tq,20,tq,16,w);else{Q[H*4]=tq[20];Q[H*4+1]=tq[21];Q[H*4+2]=tq[22];Q[H*4+3]=tq[23]}
    // share half of the wrist twist with the forearm
    {const q=F*4,h=H*4,ax=-Q[q],ay2=-Q[q+1],az=-Q[q+2],aw2=Q[q+3];const ry=ay2*Q[h+3]+aw2*Q[h+1]+az*Q[h]-ax*Q[h+2],rw=aw2*Q[h+3]-ax*Q[h]-ay2*Q[h+1]-az*Q[h+2];let tw=2*atan2(ry,rw);tw=wrap(tw)*.45;tq[32]=0;tq[33]=sin(tw/2);tq[34]=0;tq[35]=cos(tw/2);qMul(tq,36,Q,q,tq,32);Q[q]=tq[36];Q[q+1]=tq[37];Q[q+2]=tq[38];Q[q+3]=tq[39]}
-   const g=w>.5?(i?(pistol?.75:(this.spec.foreCurl??.62)):1):curl,fa=H+1,pt=curl<-.5&&w<.5;const c1=pt?1.3:g*1.35+.04,c2=pt?1.6:g*1.75+.08;this.set(fa,0,0,-sd*c1);this.set(H+2,0,0,-sd*c2);this.set(H+3,pt?.2:-.15*g,0,-sd*(.25+.25*g))}
+   const g=w>.5?(i?(pistol?.75:.82):1):curl,fa=H+1,pt=curl<-.5&&w<.5;const c1=pt?1.3:g*1.35+.04,c2=pt?1.6:g*1.75+.08-(i&&!pistol?w*.46:0);this.set(fa,0,0,-sd*c1);this.set(H+2,0,0,-sd*c2);// Extend the left thumb along the wood, easing out for a reload.
+   const support=i&&!pistol?w:0,tx=pt?.2:-.15*g,tz=-sd*(.25+.25*g);
+   this.set(H+3,tx+(-.15-tx)*support,0,tz+(-.23-tz)*support)}
   // legs
   const yawH=hy;for(let i=0;i<2;i++){const f=i?f1:f0,sd=i?-1:1,T=i?B.thighL:B.thighR,Sn=T+1,Ft=T+2,Te=T+3,dw=i?fl:fr,o=i?I.flx:I.frx;this.at(T);let x=f.x+(P[o]-f.x)*dw,y=f.y+(P[o+1]-f.y)*dw,z=f.z+(P[o+2]-f.z)*dw,p=f.p+(P[o+3]-f.p)*dw,yw=f.yaw*(1-dw)-sd*.22*dw;
    // pitch pivots on the ball (toe-off) or the heel (strike)

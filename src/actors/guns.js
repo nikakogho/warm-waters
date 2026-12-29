@@ -2,10 +2,10 @@
 // SOCK: fore (support hand), butt, muzzle, sight height, mag centre.
 import {M,S,shade} from './kit.js';import {B} from './bones.js';
 export const GUN={
- rifle:{fore:[0,.036,-.285],butt:[0,.034,.262],muzzle:[0,.074,-.60],sight:.125,mag:[0,-.02,-.135],hold:'rifle'},
- mg:{fore:[0,.030,-.30],butt:[0,.045,.30],muzzle:[0,.082,-.80],sight:.155,mag:[0,-.05,-.15],hold:'mg'},
- long:{fore:[0,.030,-.285],butt:[0,.028,.31],muzzle:[0,.070,-.92],sight:.140,mag:[0,-.005,-.15],hold:'rifle'},
- carbine:{fore:[0,.034,-.235],butt:[0,.034,.225],muzzle:[0,.072,-.45],sight:.122,mag:[0,-.02,-.125],hold:'rifle'},
+ rifle:{fore:[0,.052,-.267],butt:[0,.034,.262],muzzle:[0,.074,-.60],sight:.125,mag:[0,-.02,-.135],hold:'rifle'},
+ mg:{fore:[0,.032,-.273],butt:[0,.045,.30],muzzle:[0,.082,-.80],sight:.155,mag:[0,-.05,-.15],hold:'mg'},
+ long:{fore:[0,.042,-.26],butt:[0,.028,.31],muzzle:[0,.070,-.92],sight:.140,mag:[0,-.005,-.15],hold:'rifle'},
+ carbine:{fore:[0,.052,-.205],butt:[0,.034,.225],muzzle:[0,.072,-.45],sight:.122,mag:[0,-.02,-.125],hold:'rifle'},
  pistol:{fore:[-.004,-.012,-.004],butt:[0,.03,.03],muzzle:[0,.062,-.165],sight:.082,mag:[0,-.045,.006],hold:'pistol'}};
 const steel=0x2b2d30,poly=0x23251f;
 const grip=(k,c=poly)=>k.at(M(0,-.012,.006,.28),()=>k.box(.028,.105,.042,{c,s:S.rubber,b:.009}));
@@ -19,7 +19,7 @@ export function gun(k,type,{furn=0x3b3f33,wood=null}={}){const fc=wood||furn,fs=
   k.at(M(0,.056,-.285*sh-.02*(1-sh),-Math.PI/2),()=>k.loft([{y:-.09*sh,rx:.022,rz:.030},{y:-.08*sh,rx:.025,rz:.034},{y:.07*sh,rx:.023,rz:.031},{y:.085*sh,rx:.018,rz:.026}],{seg:12,c:fc,s:fs,n:3}));
   if(wood){k.at(M(0,.045,.16,-Math.PI/2+.10),()=>k.loft([{y:-.12,rx:.019,rf:.058,rb:.034},{y:-.105,rx:.02,rf:.060,rb:.034},{y:.02,rx:.018,rf:.034,rb:.024},{y:.11,rx:.016,rf:.024,rb:.022}],{seg:12,c:fc,s:fs,n:3}))}
   else{k.at(M(0,.030,.248,.06),()=>k.box(.030,.125,.026,{c:poly,s:S.rubber,b:.008}));k.rod(0,.072,.24,.04,.0085,{c:steel});k.rod(0,-.0,.24,.05,.0075,{c:steel});bx(0,.060,.17,.026,.045,.085,fc,S.rubber,{b:.008})}
-  k.mid(()=>{bx(0,.107,-.43*sh,.008,.034,.012);bx(0,.108,-.165,.024,.014,.05);bx(.021,.066,-.05,.012,.007,.05,0x45484c,S.metal);if(!wood){k.at(M(0,.128,-.075),()=>{k.at(M(0,0,0,-Math.PI/2),()=>k.loft([{y:-.045,rx:.019,rz:.019},{y:.045,rx:.021,rz:.021}],{seg:12,c:0x1d1f22,s:S.dark}));k.at(M(0,0,-.0457,-Math.PI/2),()=>k.loft([{y:0,rx:.016,rz:.016},{y:.001,rx:.015,rz:.015}],{seg:12,c:0x5a2a18,s:S.glass}))});bx(0,.105,-.075,.018,.018,.05)}
+  k.mid(()=>{bx(0,.099,-.43*sh,.012,.05,.014);bx(0,.101,-.165,.024,.026,.05);bx(.021,.066,-.05,.012,.007,.05,0x45484c,S.metal);if(!wood){k.at(M(0,.128,-.075),()=>{k.at(M(0,0,0,-Math.PI/2),()=>k.loft([{y:-.045,rx:.019,rz:.019},{y:.045,rx:.021,rz:.021}],{seg:12,c:0x1d1f22,s:S.dark}));k.at(M(0,0,-.0457,-Math.PI/2),()=>k.loft([{y:0,rx:.016,rz:.016},{y:.001,rx:.015,rz:.015}],{seg:12,c:0x5a2a18,s:S.glass}))});bx(0,.105,-.075,.018,.018,.05)}
    k.tube([[0,.028,-.02,.003],[0,.004,-.038,.003],[0,.006,-.07,.003],[0,.03,-.085,.003]],{c:steel,s:S.dark,seg:5,up:[1,0,0]})});
   mag(()=>{const n=k.lod?2:5,p=[];for(let i=0;i<=n;i++){const t=i/n;p.push({y:.03-.165*t,rx:.0125,rz:.031,z:-.135-.052*t*t-.01*t,tilt:0})}k.loft(p,{seg:10,c:wood?0x6a3a20:0x2a2c2e,s:S.rubber,n:4});k.at(M(0,-.137,-.197,.25),()=>k.box(.03,.012,.068,{c:0x1f2022,s:S.dark,b:.003}))});
   k.fine(()=>k.tube([[-.02,.045,-.36*sh,.0045],[-.035,-.05,-.18,.0045],[-.035,-.075,.03,.0045],[-.02,-.005,.24,.0045]],{c:0x3a3b30,s:S.nylon,seg:4,flat:.4,up:[1,0,0]}))}
