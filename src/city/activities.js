@@ -1,4 +1,5 @@
 import * as T from 'three';
+import {laundryLead,porterTip} from './laundry.js';
 import {boardsFor,quietIds} from './activity-data.js';
 
 // Small, double-sided cork boards share a visual language with the dead drops.
@@ -28,7 +29,7 @@ function poster(root,site){
    line+=word+' '
   }
   c.fillText(line,31,y);c.fillStyle='#a7462d';c.fillRect(30,307,580,3);c.font='bold 24px system-ui';
-  c.fillText(taken?'HOLD E TO CANCEL':job?'HOLD E TO ACCEPT':'ALL REQUESTS FILLED',30,351);
+  c.fillText(taken?'HOLD E TO CANCEL':job?'OPTIONAL · HOLD E TO ACCEPT':'ALL REQUESTS FILLED',30,351,358);
   if(job){c.textAlign='right';c.fillText('₾'+job.cash+'   •   '+job.xp+' XP',606,351);c.textAlign='left'}
   map.needsUpdate=true
  }
@@ -107,13 +108,13 @@ export function installActivities(g){
   for(const root of Object.values(props))root.visible=false;
   for(const [i,b] of sites.entries()){
    const j=next(b);
-   b.ribbon.visible=!!j;
+   b.ribbon.visible=!!(job||j);
    b.paint(job||j,!!job);
-   locations[i].label=b.label+' · '+(j?j.title:'Complete');
+   locations[i].label=b.label+' · '+(job?'Cancel '+job.title:j?'Optional · '+j.title:'Complete');
    if(!j&&!job)continue;
-   const text=job?'Cancel '+job.title:j.title+' · ₾'+j.cash+(j.seconds?' · '+j.seconds+' s':'');
+   const text=job?'Cancel '+job.title:'Optional · '+j.title+' · ₾'+j.cash+(j.seconds?' · '+j.seconds+' s':'');
    remove.push(p.addInteractable({kind:'notice',id:b.district,pos:b.pos,text,once:false,hold:job?1.65:.65,radius:2.65,
-    enabled:()=>p.mode==='walk'&&p.grounded&&!p.handsBusy,onUse:()=>job?stop('Request cancelled'):start(j)}))
+    enabled:()=>p.mode==='walk'&&p.grounded&&!p.handsBusy,onUse:()=>job?returnJob(job.id):start(j)}))
   }
   const t=current();if(!t)return;
   props[t.kind].position.copy(t.pos);props[t.kind].rotation.y=t.yaw??0;
@@ -129,8 +130,22 @@ export function installActivities(g){
   job=j;remaining=j.seconds;index=focus=0;prompt=undefined;register();
   g.ui.subtitle('Neighbourhood desk',j.brief,6);g.bus.emit('city:activity',{id:j.id,step:0});saveIn=.3
  }
+ function clearRequestPin(){
+  if(g.city.pin?.request!==job.id)return;
+  g.city.pin=null;g.city.footpath=null
+ }
+ function returnJob(id){
+  if(!job||job.id!==id)return false;
+  stop();
+  // The map may still be open. If combat prevents a safe snapshot, the
+  // regular update retries after play resumes. No reward for returning it.
+  if(g.city.save())saveIn=0;
+  g.ui.toast('Request cancelled · Retry at the original board','good');
+  return true
+ }
  function stop(reason){
   if(!job)return;
+  clearRequestPin();
   job=null;index=remaining=focus=0;prompt=undefined;register();saveIn=.3;
   if(reason)g.ui.toast(reason+' · Retry at the notice board','warn')
  }
@@ -140,6 +155,7 @@ export function installActivities(g){
    p.makeNoise(42,'sabotage',t.pos);
    g.bus.emit('city:transmission',{x:t.x,z:t.z})
   }
+  clearRequestPin();
   index++;focus=0;prompt=undefined;
   const complete=index===j.stages.length;
   g.bus.emit('city:activity',{id:j.id,step:index,complete});
@@ -148,6 +164,7 @@ export function installActivities(g){
   const before=g.city.progression.cash;
   g.city.progression.award('side.'+j.id,{cash:j.cash,xp:j.xp,rep:j.xp>=180?3:2,district:j.district});
   const pay=Number.isFinite(before)?g.city.progression.cash-before:j.cash;
+  if(j.id==='laundry')porterTip(g,done);
   g.ui.toast(j.title+' complete · ₾'+pay+' · '+j.xp+' XP','good')
  }
  function update(dt){
@@ -170,12 +187,22 @@ export function installActivities(g){
   prompt=d<=6?'Back up to read the plate · 6–55 m':d<55?(on?'Reading · '+Math.floor(focus*100/1.25)+'%':'[B] Centre the teal marker · '+t.verb):undefined;
   if(focus>=1.25)advance()
  }
- g.bus.on('reset',register);
+ function clearLead(){
+  if(g.city.pin?.crewTip!=='c2')return;
+  g.city.pin=null;g.city.footpath=null
+ }
+ g.bus.on('captive:freed',({id})=>{if(id==='c2')clearLead()});
+ g.bus.on('reset',()=>{
+  if(g.mission?.id!=='baths')clearLead();
+  register()
+ });
  g.bus.on('shot',e=>{if(e.by==='player'&&quietIds.has(job?.id))stop('The shot gave you away')});
- return {locations,update,
+ return {locations,update,returnJob,
+  summary:()=>job?{id:job.id,title:job.title,step:index+1,total:job.stages.length,cash:job.cash,xp:job.xp}:null,
+  lead:()=>laundryLead(g,done),
   target(){
    const t=current();if(!t)return null;
-   return {x:t.x,z:t.z,label:job.title+' · '+t.verb+(job.seconds?' · '+Math.ceil(remaining)+' s':''),prompt}
+   return {x:t.x,z:t.z,request:job.id,label:job.title+' · '+t.verb+(job.seconds?' · '+Math.ceil(remaining)+' s':''),prompt}
   },
   snapshot:()=>({done:[...done],active:job?.id,index,remaining}),
   restore(s){
