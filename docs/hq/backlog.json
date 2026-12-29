@@ -130,5 +130,9 @@
   "VEH-032": {
     "owner": "claude",
     "title": "Drive captured tank with tracks and real street collisions"
+  },
+  "VEH-033": {
+    "owner": "claude",
+    "title": "Pilot attributed VAZ saloon and taxi across street traffic, parking and theft"
   }
 }
