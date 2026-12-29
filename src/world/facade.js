@@ -2,6 +2,10 @@
 // Every mask is box-filtered over the pixel footprint and melts into its average, so nothing shimmers far away. No lettering.
 // style: 0 plaster, 1 arched windows, 2 timber galleries above the ground floor, 3 Soviet block with loggias, 4 blank wall
 export const FACADE=`
+// Distant backdrop materials do not define the street quality tier.
+#ifndef QL
+ #define QL 0
+#endif
 float fbx(float x,float a,float b,float w){return clamp((min(x+w*.5,b)-max(x-w*.5,a))/w,0.,1.);}
 float frc(vec2 p,vec2 a,vec2 b,vec2 w){return fbx(p.x,a.x,b.x,w.x)*fbx(p.y,a.y,b.y,w.y);}
 vec3 fh3(vec2 i,float s){vec3 q=fract((i.xyx+s*vec3(.37,.71,.13))*vec3(.1031,.1030,.0973));q+=dot(q,q.yzx+33.33);return fract((q.xxy+q.yzz)*q.zyx);}

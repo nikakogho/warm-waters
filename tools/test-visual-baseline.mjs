@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/test-visual-baseline.mjs before
+// node tools/gpu.mjs tools/test-visual-baseline.mjs before [--details]
 // Repeat with another label after editing. Fresh profile, fixed-step game,
 // live actors, then a frozen scene. Compare calls and triangles first.
 // Submission timings exclude the game tick and do not measure GPU time.
@@ -13,8 +13,12 @@ const dir='shots/visual/'+label;
 mkdirSync(dir,{recursive:true});
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const report={revision:git('rev-parse','HEAD'),modified:git('status','--porcelain','--','src','assets','desktop').split('\n').filter(Boolean),
- quality:'high',renderScale:1,resolution:[1280,720],samples:24,scenes:[]};
+ details:process.argv.includes('--details'),quality:'high',renderScale:1,resolution:[1280,720],samples:24,scenes:[]};
 const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'visual',args:['--mute-audio','--ww-hidden','--force-device-scale-factor=1']});
+const shaderErrors=[];
+p.on('console',m=>{
+ if(m.type()==='error'&&/shader error|validate_status|fragment shader|vertex shader/i.test(m.text()))shaderErrors.push(m.text().slice(0,1200))
+});
 try{
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(1280,720));
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:180000});
@@ -39,7 +43,7 @@ try{
   writeFileSync(dir+'/stats.json',JSON.stringify(report,null,1));
   console.log(row.name,row.calls,row.triangles,row.submitMs,rssMiB)
  });
- await p.evaluate(async ({quality,renderScale,samples})=>{
+ await p.evaluate(async ({quality,renderScale,samples,details})=>{
   const g=window.__game,{camera:C,renderer:R,player:P,input:I,world:w,city:c,THREE:{Vector3:V}}=g;
   const check=()=>{if(!g.ready||g.errors.length||g.state!=='playing')throw Error(g.state+' '+g.errors)};
   check();
@@ -110,6 +114,14 @@ try{
   await photo('street',at(x+3.1,-340.8).add(new V(0,1.43,0)),b.pos.clone().add(new V(0,.52,0)),60);
   P.teleport(at(3,78),1);step(1.2);
   await photo('vista',new V(-105,61,54),new V(19,11,-20),54);
+  if(details){
+   // Keep these additional close views after the original five samples so
+   // measuring them cannot warm buffers or stream extra detail into a score.
+   P.teleport(at(x,z+2.35),0);step(1.5);
+   await photo('portrait',otar.clone().add(new V(.18,1.62,1.19)),otar.clone().add(new V(0,1.54,0)),36);
+   await photo('window',new V(x+4,15.96,-341.8),new V(x+7.2,16.44,-345),36)
+  }
   check()
- },report)
+ },report);
+ assert.deepEqual(shaderErrors,[],'Shader compilation failed: '+shaderErrors.join('\n'))
 }finally{await close()}
