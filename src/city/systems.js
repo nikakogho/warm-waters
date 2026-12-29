@@ -20,6 +20,10 @@ import {installTerritories} from './territories.js';
 import {installConsequences} from './consequences.js';
 import {installPosts} from './posts.js';
 import {installArmyPresence} from './army-presence.js';
+import {installArmyDay} from './army-day.js';
+import {installArmyRaids} from './army-raids.js';
+import {installArmyRoofs} from './army-roofs.js';
+import {installArmyRoutine} from './army-routine.js';
 import {installProgression} from './progression.js';
 import {installWeather} from './weather.js';
 import {installOccupation} from './occupation.js';
@@ -56,6 +60,10 @@ const factories=[
  ['chapters',installChapters],
  ['forts',installForts],
  ['army',installArmyPresence],
+ ['armyDay',installArmyDay],
+ ['armyRoofs',installArmyRoofs],
+ ['armyRaids',installArmyRaids],
+ ['armyRoutine',installArmyRoutine],
  ['tank',installTank],
  ['fuelDrums',installFuelDrums],
  ['resistance',installResistance],
