@@ -1,0 +1,68 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Scene,Vector3 as V} from 'three';
+import {Bus} from '../src/core/bus.js';
+import {createBallistics} from '../src/weapons/ballistics.js';
+import {drumRange,installFuelDrums} from '../src/city/fuel-drums.js';
+
+function fixture(clear=true){
+ const bus=new Bus(),blasts=[],damage=[],debug={ownBlast:false};
+ const player={pos:new V(14,0,-12),eye:()=>player.pos.clone().setY(1.63),damage:n=>damage.push(n)};
+ const fort={id:'depot',at:(x,z)=>new V(x,0,z)};
+ const g={scene:new Scene(),story:{roaming:true},mission:{id:'stairs'},city:{},player,bus,camera:{position:player.eye()},
+  world:{uptown:{survey:true,forts:[fort]},markers:{explosives:[]}},
+  physics:{shot:()=>null,raycast:()=>null,lineOfSight:()=>clear},
+  ai:{debug,raycast:()=>null,explosion:()=>blasts.push(debug.ownBlast)}};
+ const fx=new Proxy({},{get:()=>()=>{}});
+ const ball=createBallistics(g,{M:{}},fx);g.weapons={ball,fx};
+ const drums=g.city.fuelDrums=installFuelDrums(g,()=>()=>{});
+ drums.restore();bus.emit('reset');bus.emit('reset');assert.equal(g.world.markers.explosives.length,2);
+ const pos=new V(14,.92,12),dir=new V(0,0,-1);
+ const tick=seconds=>{for(let i=0;i<Math.round(seconds*60);i++)drums.update(1/60)};
+ return {g,drums,ball,blasts,damage,pos,dir,tick}
+}
+test('Tight drum collision covers the cap and rejects grazing rays or a nearer wall',()=>{
+ const base=new V(),down=new V(0,-1,0);
+ assert.equal(drumRange(base,new V(0,3,0),down,10),1.9);
+ assert.equal(drumRange(base,new V(.401,3,0),down,10),Infinity);
+ assert.equal(drumRange(base,new V(0,3,0),down,1.89),Infinity);
+ const {g,drums,pos,dir}=fixture();
+ assert.equal(drums.scan(pos,dir,7),null);
+ assert.match(drums.scan(pos,dir,20).label,/Delayed/);
+ g.city.steam={blocks:()=>true};
+ assert.equal(drums.scan(pos,dir,20),null)
+});
+test('Incoming fire stops at the first drum. Two blasts retain enemy credit through reload',()=>{
+ const {g,drums,ball,pos,dir,damage,blasts,tick}=fixture();
+ assert.equal(ball.enemyFire(pos,dir),false);
+ assert.deepEqual(damage,[]);
+ tick(.8);assert.equal(blasts.length,0);
+ const mid=drums.snapshot();
+ assert.equal(mid.length,1);assert.equal(mid[0].by,'enemy');
+ ball.enemyFire(pos,dir);assert.deepEqual(drums.snapshot(),mid);
+ drums.restore(mid);tick(1);
+ assert.deepEqual(blasts,[true]);
+ assert.equal(g.ai.debug.ownBlast,false);
+ const next=drums.snapshot();assert.equal(next.length,2);
+ drums.restore(next);tick(1);
+ assert.deepEqual(blasts,[true,true]);assert.equal(ball.gone.size,2);
+ drums.restore(drums.snapshot());tick(3);assert.equal(blasts.length,2);
+ assert.equal(ball.barrel(pos,dir,60),null);
+ assert.equal(ball.enemyFire(pos,dir),true);assert.equal(damage.length,1)
+});
+test('A wall blocks the chain and a player in front of a drum takes the round',()=>{
+ const {g,drums,ball,pos,dir,blasts,tick}=fixture(false);
+ g.player.pos.z=6;assert.equal(ball.enemyFire(pos,dir),true);
+ assert.deepEqual(drums.snapshot(),[]);
+ ball.barrel(pos,dir,20).x.arm('player');tick(4);
+ assert.deepEqual(blasts,[false]);assert.equal(ball.gone.size,1)
+});
+test('Old layouts keep the spent ledger. Other chapters cannot set it off',()=>{
+ const {g,drums,ball,pos,dir,tick}=fixture();
+ g.mission.id='baths';assert.equal(drums.hit(pos,dir,20),null);
+ assert.equal(ball.barrel(pos,dir,20),null);
+ g.mission.id='stairs';ball.barrel(pos,dir,20).x.arm('player');tick(3);
+ const legacy=installFuelDrums({world:{}});legacy.restore(drums.snapshot());
+ drums.restore(legacy.snapshot());assert.equal(ball.gone.size,2);
+ drums.restore();assert.equal(ball.gone.size,0)
+});

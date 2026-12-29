@@ -6,6 +6,7 @@ import {installSmokeBolt} from './smoke-bolt.js';
 import {installSteam} from './steam.js';
 import {installSeizures} from './seizures.js';
 import {installRoadInspections} from './road-inspections.js';
+import {installFuelDrums} from './fuel-drums.js';
 import {installForts} from './forts.js';
 import {installResistance} from './resistance.js';
 import {installFieldRadio} from './field-radio.js';
@@ -51,6 +52,7 @@ const factories=[
  ['activities',installActivities],
  ['chapters',installChapters],
  ['forts',installForts],
+ ['fuelDrums',installFuelDrums],
  ['resistance',installResistance],
  ['roadInspections',installRoadInspections],
  ['seizures',installSeizures],
