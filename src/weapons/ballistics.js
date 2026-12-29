@@ -1,6 +1,7 @@
 // Shots, projectiles, explosions, fire. All hits resolve here.
 import * as THREE from 'three';
 import {DEFS,THROW} from './defs.js';
+import {struck} from './strike.js';
 import {boltModel} from './models/crossbow.js';import {rocket} from './models/launcher.js';import {grenade,molotov} from './models/throwables.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
 export function createBallistics(ctx,vm,fx){
@@ -24,8 +25,8 @@ export function createBallistics(ctx,vm,fx){
  function panel(o,d,max){
   let hit=null;
   for(const x of ctx.world.markers?.alarms||[]){
-   if(ctx.ai.alarmDisabled?.(x.id))continue;
-   const wall=x.id==='alarmDuty'||x.id==='alarmControl',rot=wall?0:-(x.yaw||0);
+   if(ctx.world.alarmBroken?ctx.world.alarmBroken(x.id):ctx.ai.alarmDisabled?.(x.id))continue; // one with its wire cut can still be shot to pieces
+   const wall=x.id==='alarmDuty'||x.id==='alarmControl',rot=-(x.yaw||0);
    alarmRay.origin.subVectors(o,x.pos).applyAxisAngle(UP,rot);
    alarmRay.direction.copy(d).applyAxisAngle(UP,rot);
    if(!alarmRay.intersectBox(wall?wallBox:postBox,contact))continue;
@@ -35,13 +36,28 @@ export function createBallistics(ctx,vm,fx){
   return hit
  }
  function breakPanel(hit,o,d){
-  const point=o.clone().addScaledVector(d,hit.distance),normal=d.clone().negate();
-  ctx.ai.disableAlarm(hit.panel.id);
+  const {id}=hit.panel,live=!ctx.ai.alarmDisabled?.(id),point=o.clone().addScaledVector(d,hit.distance);
+  ctx.ai.disableAlarm(id);
+  slashed(point,d,live);
+  bus.emit('alarm:shot',{id,pos:point});
+ }
+ // sparks and noise of a control box coming apart; the city's own boxes listen for the impact
+ function slashed(point,d,live=true){
+  const normal=d.clone().negate();
   fx.impact(point,normal,'metal',1.6);
   bus.emit('impact',{point,normal,surface:'metal'});
-  bus.emit('noise',{pos:point,radius:31,kind:'sparks'});
-  bus.emit('alarm:shot',{id:hit.panel.id,pos:point});
+  if(live)bus.emit('noise',{pos:point,radius:31,kind:'sparks'})
  }
+ // The knife: same boxes, same end as a bullet, as loud.
+ bus.on?.('player:strike',s=>{
+  for(const x of ctx.world.markers?.alarms||[]){
+   if(ctx.world.alarmBroken?.(x.id))continue;
+   const wall=x.id==='alarmDuty'||x.id==='alarmControl',p=V(0,1.35,wall?0:-.27).applyAxisAngle(UP,x.yaw||0).add(x.pos);
+   if(!struck(s,p)||!physics.lineOfSight(s.from,p))continue;
+   const dir=p.clone().sub(s.from),distance=dir.length();
+   s.hit=true;breakPanel({panel:x,distance},s.from,dir.normalize());return
+  }
+ });
  // --- player traps (player/traps.js registers them): {p, r, hit()}. A sphere test, so a mine lying on the wall itself still counts
  const traps=[],trap=(o,d,max)=>{let best=null;for(const t of traps){a.subVectors(t.p,o);const f=a.dot(d);if(f<=0||f>max+t.r)continue;if(a.lengthSq()-f*f<t.r*t.r&&(!best||f<best.distance))best={t,distance:Math.min(f,max)}}return best};
  const detonate=(x,by,delay=0,source)=>{if(gone.has(x.id))return;
@@ -49,7 +65,7 @@ export function createBallistics(ctx,vm,fx){
   gone.add(x.id);pending.push({t:delay,x,by})};
  const enemyAlive=()=>{const s=new Set();for(const e of ctx.ai.enemies||[])if(e.alive)s.add(e);return s};
  function hitEnemy(h,def,dir,amount,dist){const e=h.enemy;if(!e.alive)return;const before=e.health;const plate=e.armor;ctx.ai.damage(e,{amount,part:h.part,point:h.point.clone(),dir:dir.clone(),weapon:def,by:'player'});if(plate>e.armor){const normal=dir.clone().negate();fx.impact(h.point,normal,'metal',1.4);bus.emit('impact',{point:h.point,normal,surface:'metal'})}else fx.flesh(h.point,dir);ctx.stats.hits=(ctx.stats.hits||0)+1;bus.emit('weapon:hit',{part:h.part,killed:!e.alive,distance:dist,amount:before-e.health});return true}
- const B={gone,barrel,panel,live,fires,stuck,traps,mats:W,mk,
+ const B={gone,barrel,panel,slashed,live,fires,stuck,traps,mats:W,mk,
   // One trigger pull of a shotgun: def.pellets rays in a cone (radians) around d. Damage is added up per enemy, so it counts as one hit
   pellets(def,o,d,m,cone){const bag={hits:new Map(),n:0,civ:false},pts=[],r=V().crossVectors(d,UP).normalize(),u=V().crossVectors(r,d),t0=Math.random()*6.283,n=def.pellets;
    for(let i=0;i<n;i++){const s=Math.sqrt((i+Math.random())/n)*Math.tan(cone),t=t0+i*2.4;pts.push(B.fire(def,o,d.clone().addScaledVector(r,Math.cos(t)*s).addScaledVector(u,Math.sin(t)*s).normalize(),m,bag).point)}

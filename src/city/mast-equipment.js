@@ -4,6 +4,8 @@ import mission from '../missions/mast.js';
 import map from '../world/maps/mast.js';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
+import {alarmUnit} from '../world/alarm-art.js';
+import {struck} from '../weapons/strike.js';
 
 export function buildMastEquipment(G,B,C,mats,scene,u){
  if(!u.mast)return;
@@ -41,24 +43,12 @@ export function buildMastEquipment(G,B,C,mats,scene,u){
  const alarms=map.alarms.map(a=>{
   const pos=at(...a.at),{x,y,z}=pos,yaw=a.yaw;
   const panel=pos.clone().set(x-.42*Math.sin(yaw),y+1.35,z-.42*Math.cos(yaw));
-  B.at(x,y,z,yaw,b=>{
-   b.box(0,0,-.55,.16,4.4,.16,L.metal,0x6a7060);
-   b.box(0,1,-.42,.5,.7,.22,L.metal,0xb04028,{skip:''});
-   b.box(0,1.12,-.3,.36,.44,.02,L.concrete,0xd8d4c4);
-   b.box(.08,1.22,-.28,.12,.12,.05,L.cloth,0xc02010);
-   for(const side of [-1,1])b.at(0,3.9,-.55,side*Math.PI/2,h=>{
-    for(let j=0;j<8;j++){
-     const p=(n,r,d)=>[Math.cos(n*Math.PI/4)*r,Math.sin(n*Math.PI/4)*r,d];
-     const q=[p(j,.07,.1),p(j+1,.07,.1),p(j+1,.3,.62),p(j,.3,.62)];
-     h.quad(...q,L.metal,0x55564c);h.quad(...q.reverse(),L.metal,0xa8a894)
-    }
-   })
-  });
+  const unit=alarmUnit('post').finish(mats);
+  unit.group.position.copy(pos);unit.group.rotation.y=yaw;scene.add(unit.group);
   const pole=pos.clone().set(x-.55*Math.sin(yaw),y,z-.55*Math.cos(yaw));
   C.box('metal',pole.x,y,pole.z,.18,4.4,.18,yaw);
   C.box('metal',panel.x,y+1,panel.z,.5,.7,.22,yaw);
-  const lamp=make('mast-beacon',b=>b.box(pole.x,y+4.4,pole.z,.24,.23,.24,L.cloth,0xff3020,{em:1}));
-  return {id:'mast-'+a.id,pos,panel,yaw,lamp,cut:false}
+  return {id:'mast-'+a.id,pos,panel,yaw,unit,cut:false,broken:false}
  });
  u.mast.equipment={markers,alarms}
 }
@@ -72,13 +62,19 @@ export function installMastEquipment(g){
  const show=(parts,on)=>{for(const q of parts)q.visible=on};
  function silence(a){
   a.call=null;a.siren?.stop?.(.3);a.siren=null;a.time=0;
-  show(a.lamp,!a.cut)
+  a.unit.smash(a.broken);a.unit.glow(a.cut?0:.8)
  }
  function cut(a){
   if(a.cut||!active())return;
   a.cut=true;silence(a);save();
   g.audio?.playAt?.('wire_cut',a.pos);
   g.ui.toast('Alarm cut · '+alarms.filter(q=>q.cut).length+' / 2','good')
+ }
+ // Shot, blown up or slashed: cut for good, and it shows.
+ function wreck(a){
+  if(a.broken||!active())return;
+  a.broken=true;
+  if(a.cut){silence(a);save()}else cut(a)
  }
  function take(m){
   if(m.used||!active())return;
@@ -118,15 +114,22 @@ export function installMastEquipment(g){
     enabled:()=>ready()&&!m.used&&(m.kind!=='medkit'||p.medkits<p.maxMedkits),onUse:()=>take(m)})
   }
  });
+ bus.on('player:strike',s=>{
+  if(!active())return;
+  for(const a of alarms){
+   if(a.broken||!struck(s,a.panel)||!g.physics.lineOfSight(s.from,a.panel.clone().lerp(s.from,.4)))continue;
+   s.hit=true;g.weapons.ball.slashed(a.panel.clone().lerp(s.from,.2),s.dir)
+  }
+ });
  bus.on('impact',({point,surface,by})=>{
   if(!active()||!point||surface!=='metal'||by==='rock')return;
-  for(const a of alarms)if(point.distanceToSquared(a.panel)<.45**2)cut(a)
+  for(const a of alarms)if(point.distanceToSquared(a.panel)<.45**2)wreck(a)
  });
  bus.on('explosion',({pos,radius})=>{
   if(!active()||!pos)return;
   for(const a of alarms){
    const d=pos.distanceTo(a.panel);
-   if(d<Math.min(4,radius)&&(d<.7||g.physics.lineOfSight(pos,a.panel.clone().lerp(pos,.65/d))))cut(a)
+   if(d<Math.min(4,radius)&&(d<.7||g.physics.lineOfSight(pos,a.panel.clone().lerp(pos,.65/d))))wreck(a)
   }
  });
  bus.on('ai:sighting',({enemyId,target})=>{
@@ -155,10 +158,10 @@ export function installMastEquipment(g){
  }
  return {
   markers,alarms,get raised(){return alarms.some(a=>a.sent)},get cuts(){return alarms.filter(a=>a.cut).length},
-  snapshot:()=>({used:markers.filter(m=>m.used).map(m=>m.id),cut:alarms.filter(a=>a.cut).map(a=>a.id),sent:alarms.filter(a=>a.sent).map(a=>a.id)}),
+  snapshot:()=>({used:markers.filter(m=>m.used).map(m=>m.id),cut:alarms.filter(a=>a.cut).map(a=>a.id),sent:alarms.filter(a=>a.sent).map(a=>a.id),broken:alarms.filter(a=>a.broken).map(a=>a.id)}),
   restore(s){
    const has=(key,id)=>Array.isArray(s?.[key])&&s[key].includes(id);
-   for(const a of alarms){a.cut=has('cut',a.id);a.sent=has('sent',a.id);silence(a)}
+   for(const a of alarms){a.cut=has('cut',a.id);a.sent=has('sent',a.id);a.broken=has('broken',a.id);silence(a)}
    for(const m of markers)m.used=has('used',m.id);
    sync()
   },
@@ -171,7 +174,7 @@ export function installMastEquipment(g){
     if(a.call)report(a,dt);
     if(a.time>0){
      if((a.time-=dt)<=0)silence(a);
-     else show(a.lamp,Math.sin(a.time*9)>0)
+     else a.unit.glow(Math.sin(a.time*9)>0?5:.4)
     }
    }
   }

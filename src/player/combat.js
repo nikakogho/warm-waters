@@ -50,8 +50,10 @@ export function createCombat(ctx,P,move,view){const{THREE,bus,input}=ctx,V=()=>n
    if(!press||cd>0||P.healing>0)return;if(target&&above){if(P.pos.y-target.pos.y<1.85)return start(target,true);drop=target;return}
    if(target)return start(target);
    a.set(P.pos.x,P.pos.y+1.2,P.pos.z);d.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));if(ctx.story?.raycastCivilian?.(a,d,1.6)){cd=.5;ctx.ui?.toast?.('Easy. They are with us.','warn');return} // no blade near our own
+   const swing={from:a.clone(),dir:d.clone(),hit:false}; // the checks below reuse a and d
    let best=null,bd=2.3;for(const e of ctx.ai?.enemies||[]){if(!upright(e))continue;const l=facing(e,.6);if(l&&l<bd&&sees(e)){bd=l;best=e}}
    if(best&&grip.can(best)&&grip.start(best))return;
-   const it=best?null:ctx.world.breakables?.strike(),kick=!!it&&/door|crate|box/.test(it.kind); // nobody there: a thin door flies open, a crate splinters
-   cd=.46;P.dropBinoculars?.();P.shoveT=.4;P.slash=1-(P.slash||0);view.punch(-.02,P.slash?.03:-.03);bus.emit('player:melee',{hit:!!best,enemy:best,pos:P.pos,kind:kick?'kick':'slash'});P.makeNoise(best?7:2,'melee');P.setHands();
+   if(!best)bus.emit('player:strike',swing); // an alarm box in reach
+   const it=best||swing.hit?null:ctx.world.breakables?.strike(),kick=!!it&&/door|crate|box/.test(it.kind); // nobody there: a thin door flies open, a crate splinters
+   cd=.46;P.dropBinoculars?.();P.shoveT=.4;P.slash=1-(P.slash||0);view.punch(-.02,P.slash?.03:-.03);bus.emit('player:melee',{hit:!!best,enemy:best,pos:P.pos,kind:kick?'kick':'slash'});P.makeNoise(best||swing.hit?7:2,'melee');P.setHands();
    if(best){a.copy(best.pos).sub(P.pos).setY(0).normalize();const pt=best.pos.clone();pt.y+=1.25;ctx.ai.damage?.(best,{amount:SLASH,part:'body',point:pt,dir:a.clone(),weapon:'knife',by:'player'});if(best.alive&&best.type!=='heavy')best.stagger=Math.max(best.stagger,.6);ctx.cine?.shake?.(.2,.12)}}}}

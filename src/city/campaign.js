@@ -85,6 +85,7 @@ export function installCity(g){
   w.raiseFlag(1);
   for(const id of prior.freed)w.openCage(id);
   for(const id of prior.cut)w.setAlarmDisabled(id);
+  for(const id of prior.broken||[])w.breakAlarm?.(id);
  }
  const busy=()=>life.alerted||g.city?.occupation?.wanted||g.city?.funicular?.active||g.metro?.active;
  function save(){
@@ -117,7 +118,7 @@ export function installCity(g){
   if(!canMeet())return false;
   call.clearPin();
   const s=cp.snapshot('district transfer'),pos=p.pos.clone();
-  prior={freed:s.story.freed,cut:s.alarmsCut};
+  prior={freed:s.story.freed,cut:s.alarmsCut,broken:s.alarmsBroken};
   // Leave the courier at the rendezvous until the player has walked away.
   // A mission handoff must never make the person in front of the player vanish.
   if(contact){stepTo=null;contact.setMove(0);contact.play('talk')}

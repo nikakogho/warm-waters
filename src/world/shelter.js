@@ -2,7 +2,8 @@ import {broadcastSource} from '../audio/recordings.js';
 // Brings the bunker (bunker.js) to life in a world that has a surface above it: doors, lamps, cameras and the man who watches them, loudspeakers, power, padlock, plan.
 // Used by the sandbox (stubs/bunker.js, ?gym=bunker) and by the Vera Park map (vera.js). g(x,z): height of the ground; the hatch itself is always at GRASS.
 import * as THREE from 'three';
-import {hash} from './geo.js';import {L} from './textures.js';import {Batch} from './batch.js';import {bunker,GRASS,DOORS} from './bunker.js';import {RoomBatch,createCull} from './bunkercull.js';import {Scans} from './scans.js';import {bunkerMarks,PLATE_ON} from './bunker-art.js';import {wallPlan} from './bunkerplan.js';import {doors} from './doors.js';import {bunkerLight} from './bunkerlight.js';import {bunkerSound} from './bunkersound.js';import {torches} from './torch.js';import {cameras} from './cameras.js';import {createWatch} from '../ai/watch.js';import {broadcast,commotion} from './broadcast.js';import {pierce} from './interior.js';
+import {hash} from './geo.js';import {alarmUnit} from './alarm-art.js';
+import {L} from './textures.js';import {Batch} from './batch.js';import {bunker,GRASS,DOORS} from './bunker.js';import {RoomBatch,createCull} from './bunkercull.js';import {Scans} from './scans.js';import {bunkerMarks,PLATE_ON} from './bunker-art.js';import {wallPlan} from './bunkerplan.js';import {doors} from './doors.js';import {bunkerLight} from './bunkerlight.js';import {bunkerSound} from './bunkersound.js';import {torches} from './torch.js';import {cameras} from './cameras.js';import {createWatch} from '../ai/watch.js';import {broadcast,commotion} from './broadcast.js';import {pierce} from './interior.js';
 const Y=GRASS;
 // a small building with walls that have openings: [edge n e s w, from, to, y0, y1]; Y: its floor
 export function hutBuilder(B,C){
@@ -41,7 +42,7 @@ export function shelter(ctx,G,B,C,{scan,g,cable=[-40.8,10.6]}){const{scene,bus}=
   if(l.kind==='cage'&&((x<-47&&x>-53&&z<20)||(x<-45&&x>-54&&z>61)))l.power=0;
  }
  const light=bunkerLight(ctx,data,{vols:[{min:V(-93,15,-2.5),max:V(14,23,34.5),when:p=>p.x>.85&&p.x<4&&p.z>17&&p.z<21.5||p.y>7},{min:V(-93,1,-2.5),max:V(98,84,4.5)}],grass:GRASS,sky:[{pos:V(3.4,19.2,25.3),power:9,reach:9}]});light.glass(mats,cull);
- const B2=new Batch({chunk:0,name:'alarms'});for(const al of boxes){B2.box(al.pos.x,al.pos.y+1.1,al.pos.z,.34,.5,.16,L.metal,0xb04028,{skip:''});B2.box(al.pos.x,al.pos.y,al.pos.z,.07,1.1,.07,L.metal,0x5a5c56,{skip:''})}B2.build(scene,mats);
+ const units=boxes.map(al=>{const u=alarmUnit('wall').finish(mats);u.group.position.copy(al.pos);u.group.rotation.y=al.yaw+(al.id==='alarmDuty'?Math.PI:0);/* its yaw looks at the wall */scene.add(u.group);return[al.id,u]});
  // the padlock on its hasp; gone once it is broken
  const pad=new THREE.Group(),pb=new Batch({chunk:0,name:'padlock'});pb.box(0,-.05,0,.035,.075,.075,L.metalWorn,0xc8b070,{skip:''});for(const z of[-.024,.024])pb.box(0,.02,z,.012,.05,.012,L.metalWorn,0xd0d0c8,{skip:''});pb.box(0,.06,0,.012,.012,.06,L.metalWorn,0xd0d0c8,{skip:''});pb.box(-.03,.02,-.02,.012,.05,.2,L.metal,0x7a6a5a,{skip:''});for(const m of pb.build(null,mats)){m.matrixAutoUpdate=true;pad.add(m)}pad.scale.setScalar(1.75);pad.position.copy(data.hatch.lock);scene.add(pad);
  const watchCams=cameras(ctx,markers.cameras,{screens:[{pos:V(-96.2,-2.205,hy+1.0),yaw:0,w:.42},{pos:V(-95.55,-2.205,hy+1.0),yaw:0,w:.42}]});watchCams.build(mats);
@@ -56,7 +57,7 @@ export function shelter(ctx,G,B,C,{scan,g,cable=[-40.8,10.6]}){const{scene,bus}=
  function breakLock(how){const d=D.get('hatch');if(!d.locked)return false;d.locked=false;ctx.audio?.playAt?.('lock_snap',data.hatch.lock);const r={wrench:5,kick:18,shot:0}[how];if(r)ctx.player.makeNoise(r,'lock',data.hatch.lock.clone());bus.emit('hatch:broken',{how});D.set(d,true,{quiet:how==='wrench'});return true}
  const bunkerApi={get mapped(){return mapped},data,doors:D,cull,light,power,cams:watchCams,watch,cast,breakLock,get valve(){return valve}};
  return{light,cull,cast,noise,torch,watch,watchCams,plan,power,breakLock,padlock:pad,api:bunkerApi,ambience:bunkerSound(ctx,data,{on:()=>light.on}),get mapped(){return mapped},
-  init(){light.init();cast.load();ctx.torch=torch;
+  init(){for(const[id,u]of units)ctx.world.addAlarm?.(id,u);light.init();cast.load();ctx.torch=torch;
    bus.on('player:melee',({pos})=>{if(D.get('hatch').locked&&pos.distanceTo(data.hatch.pos)<1.5)breakLock('kick')});
    bus.on('explosion',({pos})=>{if(data.hot.diesel.some(q=>q.distanceTo(pos)<5)){valve=true;power.cut('explosion')}if(pos.distanceTo(data.hatch.pos)<3)breakLock('shot')});
    bus.on('power:switch',({on,by})=>on?power.restore(by):power.cut('switch'));

@@ -223,3 +223,15 @@ test('Tank codes point at the moving rear keypad on approach, then return to the
  assert.doesNotMatch(a.target().label,/Optional/);
  g.city.tank.active=false;assert.match(a.target().label,/Raise/)
 });
+test('the knife wrecks the box for good, shows it, and a save keeps it that way',()=>{
+ const {a,g,start,fort,calls}=trial(),looks=[],hits=[];
+ fort.smash=on=>looks.push(on);start();
+ g.physics.lineOfSight=()=>true;
+ g.weapons={ball:{slashed:(point,dir)=>{hits.push(dir);g.bus.emit('impact',{point,surface:'metal'})}}};
+ const swing=z=>{const s={from:fort.alarm.clone().add(new V(0,.2,z)),dir:new V(0,0,-1),hit:false};g.bus.emit('player:strike',s);return s.hit};
+ assert.ok(!swing(3));assert.ok(!swing(-1));assert.equal(hits.length,0);
+ assert.ok(swing(1.2));assert.ok(fort.muted);assert.equal(looks.at(-1),true);
+ assert.ok(!swing(1.2),'nothing left to hit');assert.ok(!calls.includes('alarm:triggered'));
+ const b=trial(),again=[];b.fort.smash=on=>again.push(on);b.a.restore(JSON.parse(JSON.stringify(a.snapshot())));
+ assert.equal(again.at(-1),true)
+});

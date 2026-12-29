@@ -82,3 +82,20 @@ test('only a completed, unjammed local call redirects guards, once, to the last 
  bus.emit('explosion',{pos:equipment.alarms[0].panel,radius:2});
  assert.equal(equipment.cuts,1);assert.equal(equipment.raised,true)
 });
+test('a cut alarm goes dark, a slashed or shot one is a wreck, also after loading',()=>{
+ const {g,bus,equipment,inputs}=fixture(),[yard,gate]=equipment.alarms;
+ g.weapons.ball.slashed=point=>bus.emit('impact',{point,surface:'metal'});
+ assert.ok(yard.unit.lit>0&&gate.unit.lit>0);
+ inputs['mast-yard'].onUse();
+ assert.equal(yard.unit.lit,0);assert.ok(!yard.unit.broken);
+ const s={from:gate.panel.clone().add(gate.pos.clone().sub(gate.panel).setY(0).normalize()),hit:false};
+ s.dir=gate.panel.clone().sub(s.from).setY(0).normalize();
+ bus.emit('player:strike',s);
+ assert.ok(s.hit&&gate.cut&&gate.broken&&gate.unit.broken);assert.equal(gate.unit.lit,0);
+ bus.emit('impact',{point:yard.panel,surface:'metal'});
+ assert.ok(yard.unit.broken,'one with its wire cut can still be shot to pieces');assert.equal(equipment.cuts,2);
+ const next=fixture(equipment.snapshot()).equipment;
+ assert.ok(next.alarms.every(a=>a.cut&&a.unit.broken&&!a.unit.lit));
+ const old=equipment.snapshot();delete old.broken;
+ assert.ok(fixture(old).equipment.alarms.every(a=>a.cut&&!a.unit.broken))
+});

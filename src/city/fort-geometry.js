@@ -4,8 +4,9 @@ import {fortProps} from './fort-props.js';
 import {fortSites} from './fort-sites.js';
 import {sign} from '../world/arch.js';
 import {L} from '../world/textures.js';
+import {alarmUnit} from '../world/alarm-art.js';
 import * as T from 'three';
-export function buildForts(B,C,u,scene){
+export function buildForts(B,C,u,scene,mats=null){
  const sites=u.forts=fortSites(u);
  u.inFort=(x,z)=>sites.some(t=>t.inside(x,z));
  u.fortResume=(x,z)=>{
@@ -16,7 +17,8 @@ export function buildForts(B,C,u,scene){
  };
  for(const t of sites){
   t.liberate=()=>{}; // replaced by the same animated flag rig used in the Old City
-  buildSite(B,C,t,scene)
+  buildSite(B,C,t,scene);
+  if(mats)placeCabinet(t,scene,mats)
  }
 }
 
@@ -46,7 +48,8 @@ function buildSite(B,C,t,scene){
   }
   solid(8,1,2.8,1.74,2.4,L.planks,0xb68f6c,'wood');
   solid(-8,1,3.6,.95,1.6,L.burlap,0x978966,'sand');
-  solid(-12,.5,.72,1.55,.46,L.metalWorn,0xb03827,'metal');
+  {const p=at(-12,.5);C.box('metal',p.x,p.y-.27,p.z,.72,1.82,.46,t.yaw);
+   B.box(-12,p.y-.27,.4,.66,1.74,.26,L.metalWorn,0xb03827)}
   solid(11,-3,1.2,1.36,.8,L.metalWorn,0x507365,'metal');
   solid(0,-2,.47,.46,.47);
   const f=at(0,-2);
@@ -145,14 +148,10 @@ function trim(B,t,y){
   }
   for(const x of [8.98,7.02])box(x,y(8,1)-.1,1,.088,1.88,2.43,0x687065);
   for(const x of [-9.6,-8.5,-7.4,-6.4])box(x,y(-8,1)-.1,1,.085,1.07,1.63,0x725b47,L.woodTrim);
-  const a=y(-12,.5),c=y(11,-3);
-  box(-12,a+.5,.5,.75,.072,.51);
-  box(-12,a+1.54,.5,.84,.072,.57);
-  box(-12,a+1.07,.741,.51,.355,.025,0x571a15);
+  const c=y(11,-3);
   box(11,c+.97,-2.58,.88,.29,.055);
   box(11,c+1.36,-3,1.32,.09,.93,yellow);
   for(let j=0;j<5;j++)box(11,c+.27+j*.084,-2.586,.78,.044,.045);
-  B.cyl(-11.99,a+1.61,.5,.12,.24,8,L.metal,0xe33a20);
   for(const x of [-8.4,8.4]){
    const h=y(x,-7);
    B.cyl(x,h,-7,.052,4,6,L.metal,0x686862);
@@ -201,10 +200,25 @@ function trim(B,t,y){
  }
 }
 
+// The detailed alarm cabinet's shapes exist once. Each yard shows it within
+// 80 m; further off only the plain box inside it, in the street batch, is left.
+function placeCabinet(t,scene,mats){
+ const unit=alarmUnit('yard').finish(mats),lod=new T.LOD(),p=t.at(-12,.5),{mute}=t;
+ lod.name='yard-alarm';lod.addLevel(unit.group,0);lod.addLevel(new T.Object3D(),80);
+ lod.position.copy(p);lod.rotation.y=t.yaw;scene.add(lod);
+ t.mute=on=>{mute(on);unit.glow(on?0:.8)};
+ const {smash}=t;
+ t.smash=on=>{smash(on);unit.smash(on)}
+}
+
 // One small unlit indicator batch per yard. Updating a status only changes
 // the appropriate vertex colours when the control is operated or restored.
+function geomPlace(g,count){
+ const a=g.getAttribute('position'),y=Float32Array.from({length:count},(_,i)=>a.getY(i));
+ return gone=>{for(let i=0;i<count;i++)a.setY(i,gone?y[0]:y[i]);a.needsUpdate=true}
+}
 function signals(t,scene){
- const geom=new T.BoxGeometry(.37,.16,.048).toNonIndexed();
+ const geom=new T.CylinderGeometry(.06,.072,.03,18).rotateX(Math.PI/2).toNonIndexed();
  const lamp=geom.getAttribute('position'),count=lamp.count,p=[];
  for(const [x,y,z] of [[-12,1.26,.78],[11,1.12,-2.53]]){
   const base=t.at(x,z,y).y;
@@ -220,5 +234,7 @@ function signals(t,scene){
   colors.needsUpdate=true
  };
  t.mute=status(0,0xff2214);t.sabotage=status(1,0xffc62b);
+ // the lamp of a wrecked box is gone with its door
+ const place=geomPlace(g,count);t.smash=on=>place(on);
  t.mute(false);t.sabotage(false)
 }
