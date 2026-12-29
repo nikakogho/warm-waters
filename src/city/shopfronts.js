@@ -143,7 +143,7 @@ export function shopfronts(u,scene){
      const flip=i%2===0;
      panel(m,.39,.105,bay-.42,1.15,flip?1020:754,4,flip?-266:266,161);
     }
-    B.box(m,1.52,.104,bay-.38,.066,.083,L.woodTrim,tint,{skip:'bkrl'});
+    B.box(m,1.52,.104,bay-.38,.066,.083,L.woodTrim,tint,{skip:'bks'});
     B.box(m,.35,.109,.07,2.1,.079,L.woodTrim,tint,{skip:'bkt'});
     if(i===door-1)
      panel(m+(bay-.6)*.31,.84,.171,.49,.63,602,2,146,166);
@@ -157,7 +157,7 @@ export function shopfronts(u,scene){
    quad([[l,2.72,depth],[r,2.72,depth],[r,3.03,.04],[l,3.03,.04]],4,91,592,75);
    if(i<=door&&door<i+2)panel((l+r)/2,2.22,depth,r-l,.51,4,3,592,84);
    else panel((l+r)/2,2.47,depth,r-l,.255,4,91,592,75);
-   B.box((l+r)/2,2.699,depth,r-l,.035,.042,L.woodTrim,tint,{skip:'bklr'});
+   B.box((l+r)/2,2.699,depth,r-l,.035,.042,L.woodTrim,tint,{skip:'bks'});
    for(const X of [l,r]){
     B.kind='cutout';
     B.tri([X,2.72,.04],[X,2.72,depth],[X,3.03,.04],L.cloth,tint);

@@ -23,6 +23,22 @@ test('survey block walls follow clockwise xz and avoid every lane',()=>{
   assert.ok(area<0&&n>0&&n<=14&&Number.isInteger(seed)&&Number.isInteger(flags))
  }
 });
+test('survey bypasses have frontage on both sides beyond the junctions',()=>{
+ for(const {label,points} of geo.lanes){
+  const sides=[new Set(),new Set()];
+  for(const [id,,,poly] of buildings)for(const [x,z] of poly){
+   if([points[0],points.at(-1)].some(([a,b])=>Math.hypot(x-a,z-b)<20))continue;
+   for(let j=1;j<points.length;j++){
+    const [a,b]=points[j-1],[u,v]=points[j],dx=u-a,dz=v-b;
+    const t=((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz);
+    if(t<0||t>1)continue;
+    const offset=((z-b)*dx-(x-a)*dz)/Math.hypot(dx,dz);
+    if(Math.abs(offset)<16)sides[Number(offset>0)].add(id);
+   }
+  }
+  assert.ok(sides.every(s=>s.size>=3),label+' lost a row of houses');
+ }
+});
 test('street detail streams with bounded cost and collision stays off the road',()=>{
  const B=new Batch(),C=new Colliders(),scene=new T.Scene();
  const material=new T.MeshBasicMaterial(),mats={opaque:material,cutout:material,farWall:material};

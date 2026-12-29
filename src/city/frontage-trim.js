@@ -86,7 +86,8 @@ function shop(B,x,bay,i,seed,k,entry,type){
   relief(B,x,.29,w,.082,.22,L.woodTrim,k);
   if((seed+i)%4===1)face(B,x,1.74,.12,w-.08,.85,L.corrugated,0xbdbcaf,{uv:[0,0,0,1,1,1,1,0]});
  }
- relief(B,x-w/2,.03,.13,2.59,.14,L.woodTrim,k);
+ // Vertical frame between pavement and awning. Keep both visible sides.
+ B.box(x-w/2,.03,.07,.13,2.59,.14,L.woodTrim,k,{skip:'bkt'});
 }
 
 // Fascia with a shaded soffit. Three exposed faces rather than a box
@@ -124,10 +125,11 @@ export function trim(B,w,n,bays,seed,shops,h,style,sd,drawShop){
  if(n>1)upper(B,w,n,bays,seed,h,style,sd);
  else face(B,0,h-.2,.075,w,.23,L.plaster,stone);
  const color=seed%4?shade(k,1.48):0x8b5640;
- B.box(door,.02,.1,dw,2.47,.18,L.door,color,{uvw:true,skip:'bkt'});
+ // The door and its two jambs meet edge to edge in the same plane.
+ B.box(door,.02,.1,dw,2.47,.18,L.door,color,{uvw:true,skip:'bkts'});
  const trim=shops?k:stone;
  for(const sign of [-1,1]){
-  const u=door+sign*(dw/2+.077);
+  const u=door+sign*(dw/2+.075);
   face(B,u,-.07,.19,.15,2.56,L.ashlar,trim);
   face(B,u,-.085,.218,.21,.39,L.ashlar,shade(trim,.68));
   face(B,door+sign*.095,.93,.213,.025,.32,L.metal,brass)
