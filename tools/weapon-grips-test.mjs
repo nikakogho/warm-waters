@@ -1,0 +1,81 @@
+// node --test tools/weapon-grips-test.mjs
+// Use the production viewmodel and arm solver. Only 2D lettering and flash
+// painting need stubs. See inspect-grips.mjs for glove and sleeve clipping.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import {createViewModel} from '../src/weapons/viewmodel.js';
+import {FINGERS} from '../src/actors/hand.js';
+
+function build(){
+ const previous=globalThis.document;
+ const paint={save(){},restore(){},translate(){},rotate(){},scale(){},clearRect(){},fillRect(){},fillText(){},
+  createRadialGradient(){return {addColorStop(){}}}};
+ globalThis.document={createElement:()=>({getContext:()=>paint})};
+ try{return createViewModel({THREE,scene:{environment:new THREE.Texture()},camera:new THREE.PerspectiveCamera(),time:1,player:{}})}
+ finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous}
+}
+const vm=build(),bones=vm.root.getObjectByName('fpArms').children[0].skeleton.bones;
+const V=(...args)=>new THREE.Vector3(...args);
+const weapons=['ak','carbine','crossbow','launcher','pistol','shotgun','smg'];
+const wrist=2,left=18,index=8;
+function frame(m,state={}){
+ // Let pose interpolation settle before comparing bones in weapon space.
+ for(let i=0;i<30;i++)vm.update(1/30,{speed:0,draw:1,loaded:true,grounded:true,yaw:0,pitch:0,vy:0,...state});
+ const inverse=m.root.parent.matrix.clone().invert();
+ const points=bones.map(b=>V().setFromMatrixPosition(b.matrixWorld).applyMatrix4(inverse));
+ points.push(V(0,-FINGERS[0].l[2],0).applyMatrix4(bones[index].matrixWorld).applyMatrix4(inverse));
+ assert.ok(points.every(p=>Number.isFinite(p.lengthSq())),'non-finite arm transform');
+ return points
+}
+function checkAnchor(m,t){
+ assert.ok(t.p.length===3&&t.r.length===3&&[...t.p,...t.r].every(Number.isFinite));
+ assert.ok(t.radius>.005&&t.radius<.06);
+ // The support hand cups the other hand on a pistol, not a separate fore-end.
+ if(t.pose==='cup'){
+  assert.ok(V(...t.p).distanceTo(V(...m.grip.p))<.06);
+  return
+ }
+ // Probe the real mesh from the side, including the pump and heat guard.
+ const gun=m.root.parent;
+ gun.updateMatrixWorld(true);
+ const axis=V(1,0,0).transformDirection(gun.matrixWorld);
+ const from=V(0,t.p[1],t.p[2]).applyMatrix4(gun.matrixWorld).addScaledVector(axis,.12);
+ const hits=new THREE.Raycaster(from,axis.negate(),0,.24).intersectObject(m.root);
+ assert.ok(hits.length,t.pose+' misses weapon');
+ const width=.12-hits[0].distance;
+ assert.ok(Math.abs(width-t.radius)<.012,t.pose+' has incompatible grip radius '+width);
+ assert.ok(Math.abs(t.p[0])<width,t.pose+' centre outside weapon')
+}
+test('all held models have a grip check',()=>assert.deepEqual(Object.keys(vm.models).sort(),weapons));
+for(const id of weapons)test(id+' grip follows aim, firing and reload',()=>{
+ const m=vm.models[id];vm.reset();vm.select(id);
+ const idle=frame(m);
+ checkAnchor(m,m.grip);checkAnchor(m,m.support);
+ const aimed=frame(m,{aiming:true,speed:3,yaw:.2,pitch:-.1});
+ for(let i=0;i<bones.length;i++)if(i%left>=wrist)
+  assert.ok(idle[i].distanceTo(aimed[i])<.001,'bone '+i+' moved while aiming');
+ const pull=frame(m,{fire:true});
+ assert.ok(pull.at(-1).distanceTo(idle.at(-1))>.003,'trigger finger did not move');
+ // Models share the trigger origin. Allow for finger thickness and guard shape.
+ const nearest=new THREE.Line3(pull[index],pull.at(-1)).closestPointToPoint(V(),true,V());
+ assert.ok(nearest.length()<.03,'firing finger far from trigger '+nearest.toArray());
+ const kind=['shotgun','carbine'].includes(id)?'round':id==='crossbow'?'tac':'empty';
+ const reloading=frame(m,{action:{kind,t:.38,dur:1}});
+ assert.ok(reloading[left+wrist].distanceTo(idle[left+wrist])>.025,'off hand did not release');
+ const returned=frame(m);
+ for(const i of [wrist,left+wrist,index,left+index])
+  assert.ok(returned[i].distanceTo(idle[i])<.001,'bone '+i+' did not return')
+});
+test('shotgun support hand tracks the pump through the full stroke',()=>{
+ const m=vm.models.shotgun;vm.reset();vm.select('shotgun');
+ const idle=frame(m);
+ for(const t of [.35,.5,.65,.8]){
+  const pump=frame(m,{action:{kind:'cycle',t,dur:1}});
+  if(t===.5)assert.ok(m.parts.bolt.position.z>.07);
+  for(const i of [wrist,left+wrist,left+index]){
+   const delta=pump[i].clone().sub(idle[i]);
+   assert.ok(delta.distanceTo(i===wrist?V():m.parts.bolt.position)<.001,'pump drift at '+t)
+  }
+ }
+});
