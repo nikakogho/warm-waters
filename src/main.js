@@ -16,6 +16,9 @@ const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'h
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(75,1,.05,1500);camera.rotation.order='YXZ';scene.add(camera);
 const bus=new Bus(),physics=new Physics();
 const ctx={THREE,renderer,scene,camera,bus,physics,nav:new Nav(physics),input:new Input(canvas),state:'loading',time:0,dt:0,timeScale:1,
+ // Opt in only for fixed-step logic probes. Normal play, visual probes and
+ // every cache bake must still build all graphics, even in a hidden window.
+ simOnly:Q.get('hold')==='1'&&Q.get('sim')==='1'&&!Q.has('bake'),
  mission:START, // the current mission's data (src/missions); ?mission=id for development
  difficulty:DIFFICULTY.rebel,settings:{sensitivity:1,fov:75,volume:.8,invertY:false,quality:'high',subtitles:true},stats:{},
  // menu | intro | playing | paused | dead | outro | complete
@@ -43,7 +46,7 @@ const resize=()=>{const w=innerWidth,h=innerHeight;renderer.setSize(away()?64:w,
 async function load(n){if(gym&&n==='world')return(await import(drive?`./stubs/${Q.get('gym')}.js`:bunker?'./stubs/bunker.js':'./stubs/gym.js')).create(ctx);const useReal=(!real||real.includes(n))&&!stub.includes(n);if(useReal)try{const o=await(await import(`./${n}/index.js`)).create(ctx);o.isReal=true;return o}catch(e){console.error('SYSTEM',n,'failed, using stub',e);ctx.errors.push(n+': '+(e.stack||e))}return(await import(`./stubs/${n}.js`)).create(ctx)}
 const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
 (async()=>{
- ctx.mats=await loadMatlib(renderer,say,ctx.operationHost?.images);ctx.props=createProps(renderer);
+ ctx.mats=await loadMatlib(renderer,say,ctx.operationHost?.images,{simOnly:ctx.simOnly});ctx.props=createProps(renderer);
  for(const n of ORDER){say('Loading '+n+'…');bus.owner=n;ctx[n]=await load(n);if(n==='world'){say('Building collision…');await new Promise(r=>setTimeout(r));physics.build(ctx.world.colliders);ctx.world.beforeNav?.();await ctx.nav.build(ctx.world.navBounds||ctx.world.bounds,{links:ctx.world.navLinks,skip:ctx.world.navSkip,where:ctx.world.navWhere,onProgress:p=>say('Mapping the streets… '+Math.round(p*100)+'%')})}}
  for(const n of ORDER){bus.owner=n;await ctx[n].init?.()}bus.owner=null;                     // everything exists now
  if(!gym){
@@ -65,6 +68,8 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
   installJournal(ctx);
   ctx.audio.wake?.()
  }
+ // Preserve transforms for ray tests on fixed steps without drawing a frame.
+ if(ctx.simOnly)ctx.render=()=>scene.updateMatrixWorld();
  resize();ctx.ready=true;boot.remove();bus.emit('ready');
  if(ctx.city)ctx.city.start(Q);
  else if(activation)ctx.startMission(activation.difficulty,activation);
@@ -77,7 +82,8 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
   if(ctx.metro?.tick(dt,draw))return;
   ctx.rawDt=dt;const sim=['playing','intro','outro','dead'].includes(ctx.state);ctx.dt=sim?dt*ctx.timeScale:0;ctx.time+=ctx.dt;
   for(const n of ORDER)ctx[n].update?.(ctx.dt,dt);for(const n of ORDER)ctx[n].lateUpdate?.(ctx.dt,dt);ctx.city?.update(ctx.dt);if(away())return;ctx.journal?.tick(ctx.dt,dt);ctx.input.endFrame();if(draw)ctx.render(ctx.dt)};
- ctx.step=(s,h=1/30)=>{for(let t=0;t<s;t+=h)tick(h,false);if(away())return;if(ctx.metro?.active)ctx.metro.render();else ctx.render(0)};
+ ctx.step=(s,h=1/30)=>{for(let t=0;t<s;t+=h)tick(h,false);if(away())return;
+  if(ctx.metro?.active){if(!ctx.simOnly)ctx.metro.render()}else ctx.render(0)};
  ctx.hold=Q.get('hold')==='1';                                   // ?hold=1: no automatic loop, tests drive step()
  // Slow computers: step quality down until it is playable, unless the player picked a level.
  let slowT=0,slowN=0,userQ=ctx.settings.quality;const autoQ=raw=>{if(ctx.state!=='playing'||raw>1||document.hidden){slowT=slowN=0;return}if(ctx.settings.quality!==userQ){userQ=null;return}if(userQ===null)return;

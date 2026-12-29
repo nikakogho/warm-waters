@@ -16,7 +16,11 @@ export class Scans{
   g.padding=Math.max(g.padding||1,.18*Math.abs(s));
   g.items.push(it);this.count++;
   const y0=y;return{lift(h){it.y=y0+h;it.m[13]=y0+h;self.dirty=true},get visible(){return it.on},set visible(v){if(it.on!==!!v){it.on=!!v;self.dirty=true}}}}
- async finish(scene){const ids=[...new Set([...this.groups.values()].map(g=>ALIAS[g.id]||g.id))],lib={};(await this.ctx.props.loadAll(ids)).forEach((p,i)=>lib[ids[i]]=p);
+ async finish(scene){
+  // put() already registered every instance, switch and lift. The meshes
+  // below are display-only and never contribute to the collision graph.
+  if(this.ctx.simOnly)return;
+  const ids=[...new Set([...this.groups.values()].map(g=>ALIAS[g.id]||g.id))],lib={};(await this.ctx.props.loadAll(ids)).forEach((p,i)=>lib[ids[i]]=p);
   for(const g of this.groups.values()){const p=lib[ALIAS[g.id]||g.id];if(!p){console.warn('scan missing',g.id);continue}const parts=p.parts.filter(q=>new RegExp(g.piece).test(q.name));if(!parts.length){console.warn('scan piece missing',g.id,g.piece);continue}
    const bb=new THREE.Box3();for(const q of parts)bb.union(q.lods[0].boundingBox||(q.lods[0].computeBoundingBox(),q.lods[0].boundingBox));const cx=g.piece?(bb.min.x+bb.max.x)/2:0,cz=g.piece?(bb.min.z+bb.max.z)/2:0,r=bb.getSize(P).length()/2,n=g.items.length;
    const meshes=[0,1,2].map(l=>parts.map(q=>{const geo=g.piece?q.lods[l].clone().translate(-cx,0,-cz):q.lods[l],m=new THREE.InstancedMesh(geo,g.id==='sandbag'?this.burlap(q.material):q.material,n);m.instanceMatrix.setUsage(THREE.DynamicDrawUsage);if(g.items.some(i=>i.c))m.instanceColor=new THREE.InstancedBufferAttribute(new Float32Array(n*3).fill(1),3);m.frustumCulled=false;m.matrixAutoUpdate=false;m.castShadow=g.shadow??(l<2?r>.22:r>.8||g.range>150);m.receiveShadow=true;m.visible=false;m.count=0;m.name='s:'+g.id+g.piece+l;scene.add(m);return m}));

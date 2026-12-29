@@ -4,21 +4,24 @@
 import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
-const {app,p,close}=await open({page:'?city=1&mission=baths&survey=1&hold=1&auto=1',tag:'last-call',args:['--ww-hidden','--mute-audio']});
+// --sim exercises inputs, layout measurements and saves without screenshots.
+const sim=process.argv.includes('--sim');
+const {app,p,close}=await open({page:'?city=1&mission=baths&survey=1&hold=1&auto=1'+(sim?'&sim=1':''),tag:'last-call',args:['--ww-hidden','--mute-audio']});
 try{
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
- mkdirSync('shots/milestones',{recursive:true});
- await p.exposeFunction('lastCallShot',async id=>{
+ if(!sim)mkdirSync('shots/milestones',{recursive:true});
+ if(!sim)await p.exposeFunction('lastCallShot',async id=>{
   const data=await app.evaluate(async({BrowserWindow})=>{
    const wc=BrowserWindow.getAllWindows()[0].webContents;
    return (await wc.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1360}).toJPEG(90).toString('base64')
   });
   writeFileSync('shots/milestones/last-call-'+id+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(async()=>{
+ const result=await p.evaluate(async sim=>{
   const g=window.__game,{city:c,player:P,input:I}=g;
+  if(!!g.simOnly!==sim)throw Error('Incorrect simulation mode');
   if(g.errors.length)throw Error(g.errors.join());
   const {cityKey}=await import('/src/city/trips.js');
   const R=c.progression,draw=g.render,ai=g.ai.update;
@@ -34,7 +37,7 @@ try{
   };
   const selection=()=>document.querySelector('.street-index .chosen span')?.textContent;
   const shot=async id=>{
-   for(let j=0;j<4;j++)draw(.033);
+   if(!sim)for(let j=0;j<4;j++)draw(.033);
    await new Promise(done=>setTimeout(done,360));
    for(const e of document.querySelectorAll('.campaign-map.on .street-index,.campaign-map.on .district-list,[data-city-compass]')){
     const b=e.getBoundingClientRect();
@@ -42,7 +45,7 @@ try{
     if(b.left< -1||b.right>innerWidth+1||b.top< -1||b.bottom>innerHeight+1||e.scrollWidth>e.clientWidth+2)
      audit.overflow.push([id,e.className,b.left,b.right,b.top,b.bottom,e.scrollWidth,e.clientWidth])
    }
-   await window.lastCallShot(id)
+   if(!sim)await window.lastCallShot(id)
   };
   const V=(...q)=>new g.THREE.Vector3(...q);
   const left=()=>c.lastCall.locations;
@@ -128,8 +131,8 @@ try{
    audit.where={mission:g.mission.id,phase:g.story.phase,pin:c.pin,pos:P.pos.toArray(),prompt:P.promptText,contact:c.target(),progress:P.interactProgress};
    await shot('failure')
   }finally{I.clear();g.render=draw;g.ai.update=ai}
-  return {...audit,errors:g.errors}
- });
+  return {sim,...audit,errors:g.errors}
+ },sim);
  console.log(JSON.stringify(result));
  assert.ok(!result.error);assert.deepEqual([...errors,...result.errors,...result.issues,...result.overflow],[]);
 }finally{await close()}

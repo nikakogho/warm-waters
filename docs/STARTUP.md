@@ -18,3 +18,21 @@ A complete bake adds around 220 MiB locally. Old keyed files may remain after so
 ## Packed navigation and texture banks
 
 Release packaging compresses only copies of the selected nav and tile banks. A WWZ1 prefix and little-endian uncompressed length precede a gzip stream. The reader bounds the output and verifies the same payload digest as a development load. Sound effect banks remain raw because the space savings there were small. Use node tools/release.mjs --raw-banks for comparison or fallback. Changes to the collision grid still require node tools/gpu.mjs tools/bake-start.mjs --nav-only --verify survey before publishing a fast survey build.
+
+## Native logic probes
+
+Use the shared GPU queue and a fresh disposable Electron profile for each independent result. Even a logic probe initializes WebGL.
+
+```powershell
+node tools/gpu.mjs tools/test-plate-watch.mjs --sim
+node tools/gpu.mjs tools/test-last-call.mjs --sim
+node tools/gpu.mjs tools/test-plate-watch.mjs --pair
+```
+
+The first two commands opt in to a held simulation with `&hold=1&sim=1`. It keeps the normal mission, procedural fallback materials, world and prop placement, collision, navigation, UI and gameplay systems. It skips material JPEG loading, decorative scan instancing and the final scene draw on each fixed step. A step still updates scene transforms. The cache baker ignores the flag. A bare `sim=1` has no effect.
+
+Use this for input, route, AI and save assertions after a probe has passed normally. Keep the default launch for any screenshots, animation or camera checks, scan coverage, package validation, texture or lighting work, audio/visual sync, renderer callbacks, transitions between pages and performance measurements. Last Call skips screenshots in simulation mode. For a new probe, pass both query flags explicitly to `open` only on a requested simulation run and assert `window.__game.simOnly` before using speedup results. The flag is local to one page and never changes settings or an owner's save.
+
+The paired plate check opens a full survey and a separate simulation profile. It compares the packed navigation digest, initial position and rosters, followed by the inspection events, vehicle positions and shot timings. Boot timing starts before Electron launch and ends when the game reports ready. The scripted check is timed separately. Use `node tools/gpu.mjs recent` for queue delays and total run durations.
+
+A paired Full-scale run on the development checkout on 29 December measured 21.729 s to ready and 3.136 s for the check with normal rendering. The logic run took 7.409 s and 0.787 s. Both had the same graph digest across 536,591 nodes and identical inspection events and four shots. These are single-pair observations on a shared laptop and exclude queue wait and digest computation. Last Call also passed in simulation mode with routes of 69, 73 and 75 points and both departure outcomes.

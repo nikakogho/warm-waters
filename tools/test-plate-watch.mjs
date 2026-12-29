@@ -3,9 +3,26 @@
 // the warning, bailing out and staying put. No injected sightings or fire.
 import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
-const {p,close}=await open({page:'?city=1&mission=stairs&survey=1&auto=1&hold=1',tag:'plate-watch',args:['--ww-hidden','--mute-audio']});
+// --sim omits scans and frames. --pair repeats the same inputs in two fresh
+// profiles and compares actual navigation, plate timings and shots.
+const pair=process.argv.includes('--pair');
+async function run(sim){
+const t=performance.now();
+const {p,close}=await open({page:'?city=1&mission=stairs&survey=1&auto=1&hold=1'+(sim?'&sim=1':''),tag:'plate-watch',args:['--ww-hidden','--mute-audio']});
 try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:220000,polling:150});
+ const boot=Math.round(performance.now()-t);
+ const probe=await p.evaluate(async pair=>{
+  const g=window.__game;
+  if(!pair)return {sim:!!g.simOnly};
+  const {hashParts,timings}=await import('/src/core/baked.js');
+  const {packNav}=await import('/src/core/nav-bake.js');
+  return {sim:g.simOnly,slots:g.mats.slots.length,sets:g.world.scans.sets.length,hit:timings.nav.hit,
+   graph:await hashParts(packNav(g.nav)),nodes:g.nav.nodes.length,
+   player:g.player.pos.toArray(),actors:g.ai.enemies.map(e=>e.id),traffic:g.city.life.traffic.map(a=>a.id)}
+ },pair);
+ assert.equal(probe.sim,sim);
+ const start=performance.now();
  const result=await p.evaluate(()=>{
   const g=window.__game,{player:P,input:I,vehicles:V,weapons:W}=g;
   const draw=g.render,fire=W.enemyFire,L=g.city.life,desk=g.city.occupation;
@@ -52,7 +69,8 @@ try{
    return {events,shots,report:report.plateWatch,clean,left,apc:a.toArray(),car:v.body.pos.toArray(),errors:g.errors}
   }finally{I.clear();W.enemyFire=fire;g.render=draw}
  });
- console.log(JSON.stringify(result));
+ const check=Math.round(performance.now()-start);
+ console.log(JSON.stringify({sim,boot,check,...result}));
  assert.deepEqual(result.errors,[]);
  assert.equal(result.report.id,'east-transport');
  assert.equal(result.clean,2);
@@ -62,4 +80,14 @@ try{
  assert.equal(id,'east-transport');
  assert.equal(heat,0);assert.equal(matchedHeat,0);
  assert.ok(match-warning>=1.499&&result.shots.length&&result.shots[0][0]>=match&&!result.shots[0][1]);
+ return {probe,result}
 }finally{await close()}
+}
+if(pair){
+ const a=await run(false),b=await run(true);
+ const {sim,slots,sets,...full}=a.probe;
+ console.log('Full scans',slots,sets,'graph',full.nodes,full.graph);
+ assert.ok(slots&&sets);
+ assert.deepEqual(b.probe,{sim:true,slots:0,sets:0,...full});
+ assert.deepEqual(b.result,a.result)
+}else await run(process.argv.includes('--sim'))
