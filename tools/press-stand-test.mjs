@@ -14,14 +14,14 @@ test('press backs onto an actual facade and leaves a public route past the patro
  assert.equal(scene.children.length,1);
  const wall=buildings.find(([id])=>id===16743)[3];
  const edge=new T.Line3(...wall.slice(1,3).map(([x,z])=>new T.Vector3(x,0,z)));
- for(const [q,d,rise] of [[h.stand,48,0],[h.seal,72,1.1]]){
+ for(const [q,d,rise] of [[h.stand,48,0],[h.seal,73.6,1.1]]){
   const p=q.clone();p.y=0;
   assert.ok(p.distanceTo(edge.closestPointToPoint(p,true,new T.Vector3()))<1.1);
   assert.ok(Math.abs(q.y-u.ground(q.x,q.z)-rise)<.01);
   const approach=h.at(d,7.55);
   assert.ok(approach.distanceTo(q)<2.1&&h.inside(approach.x,approach.z));
  }
- for(const d of [48,72])for(const side of [-7,0,4.8]){
+ for(const d of [48,73.6])for(const side of [-7,0,4.8]){
   const p=h.at(d,side);
   assert.ok(!h.inside(p.x,p.z))
  }

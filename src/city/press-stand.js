@@ -11,7 +11,7 @@ export function buildPressStand(u,scene){
   const [x,z]=along(line,d,side);
   return new T.Vector3(x,u.ground(x,z)+h,z)
  };
- const stand=at(48,8.62),seal=at(72,9.14,1.1),face=at(48,7).sub(stand);
+ const stand=at(48,8.62),seal=at(73.6,9.14,1.1),face=at(48,7).sub(stand);
  face.y=0;face.normalize();
  const patrols=[[40,51,65].map(d=>at(d,6.6)),[88,64,48].map(d=>at(d,-6.4))];
  const root=new T.Group();
@@ -204,11 +204,26 @@ function display(root,locker){
  cabinet.box(0,.69,-.16,1,.06,.59,gold);
  cabinet.front(0,.38,.043,.89,.22,0xffffff,[0,280,374,92]);
  cabinet.box(0,-.37,.05,.69,.67,.04,0x181919);
+ cabinet.box(0,-.37,.175,.72,.035,.28,gold);
+ for(const x of [-.37,.37]){
+  cabinet.box(x,-.45,.06,.031,.78,.06,wood);
+  for(const y of [-.433,.307])cabinet.box(x,y,.095,.026,.026,.024,gold)
+ }
  cabinet.finish();
  const seal=batch(locker,mat,'Press seal');
- seal.box(0,-.31,.096,.57,.56,.064,alarm);
- seal.box(0,-.17,.14,.245,.24,.024,gold);
- seal.box(0,-.12,.174,.15,.14,.06,ink);
- seal.box(0,-.06,.219,.22,.033,.04,paper);
+ // The confiscated seal sits on a brass shelf. The empty recess
+ // remains after collection, so a return trip reads correctly.
+ seal.box(0,-.33,.14,.55,.57,.038,alarm);
+ seal.box(0,-.33,.237,.35,.047,.152,ink);
+ seal.box(0,-.283,.237,.33,.042,.151,gold);
+ const rings=[[-.242,.089],[-.20,.089],[-.178,.043],[-.092,.04],
+  [-.042,.082],[.063,.094],[.102,.073],[.118,.001]];
+ for(let j=0;j<rings.length-1;j++)for(let i=0;i<10;i++){
+  const v=(k,n)=>{
+   const [y,r]=rings[k],a=n*Math.PI/5;
+   return [r*Math.cos(a),y,.228+r*Math.sin(a)]
+  };
+  seal.quad(v(j,i),v(j,i+1),v(j+1,i+1),v(j+1,i),j<2?gold:0x382523)
+ }
  return {open,closed,stamp:seal.finish()}
 }
