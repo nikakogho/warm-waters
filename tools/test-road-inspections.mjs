@@ -66,6 +66,15 @@ try{
   const stop=car.speed,follow=back.speed,gap=back.mesh.position.distanceTo(car.mesh.position);
   draw(.03);const image=g.renderer.domElement.toDataURL('image/jpeg',.88).split(',')[1];
   const guard=g.ai.enemies.find(e=>e.id===active?.observer),at=guard?.pos.clone(),driver=car.mesh.position.clone();
+  const seat=car.cabin,local=at&&car.mesh.worldToLocal(at.clone());
+  const faces=seat?.head.visible&&local&&Math.sign(seat.head.rotation.y)===Math.sign(local.x-seat.head.position.x);
+  const scene=g.cine.post.scenePass,near=c.life.traffic.filter(a=>a.cabin?.near);
+  const calls=scene.calls,tris=scene.tris;
+  for(const a of near)a.cabin.sync(0,Infinity,a);
+  draw(.03);
+  const cost=[calls-scene.calls,tris-scene.tris];
+  for(const a of near)a.cabin.sync(0,P.pos.distanceToSquared(a.mesh.position),a);
+  const driverView={faces,yaw:seat?.head.rotation.y,waiting:back.cabin?.head.visible,near:near.length,cost};
   if(horn){I.set('heal',true);g.step(.25,1/30);I.set('heal',false)}
   else if(guard){
    // Land beyond the inspector, more than four metres from the courier.
@@ -79,11 +88,12 @@ try{
   }
   g.step(12,1/30);
   const kits=c.resistance.report('rustaveli').tools;
-  return {image,honks,feedback,at,driver,pose,rocks,parcels,kits,distance,guards,active,before,after,events,heard,stop,follow,gap,resume:car.speed,queue:back.speed,errors:g.errors}
+  return {image,driverView,honks,feedback,at,driver,pose,rocks,parcels,kits,distance,guards,active,before,after,events,heard,stop,follow,gap,resume:car.speed,queue:back.speed,errors:g.errors}
  },horn);
  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
  mkdirSync('shots/milestones',{recursive:true});
  writeFileSync(horn?'shots/milestones/papers-horn.jpg':'shots/milestones/papers.jpg',Buffer.from(image,'base64'));
+ assert.ok(r.driverView.faces&&r.driverView.waiting&&Math.abs(r.driverView.yaw)>.2,'driver looks toward the examiner and the taxi is occupied');
  assert.equal(r.active?.post,'parliament');assert.deepEqual(r.heard,horn?[]:['rustaveli']);
  if(horn){
   assert.deepEqual(r.honks,['witness']);assert.equal(r.after,r.before);

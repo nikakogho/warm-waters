@@ -7,6 +7,7 @@ import {troopCarrier} from './troop-carrier.js';
 import {installConvoy} from './convoy.js';
 import * as T from 'three';
 import {sedan} from '../vehicles/sedan.js';
+import {occupant} from '../vehicles/occupant.js';
 import {fleetGeometry} from '../vehicles/fleet.js';
 import {patrolRoad} from '../vehicles/patrol.js';
 
@@ -113,6 +114,9 @@ export function installLife(g,survey=null){
  const walkers=survey?.walkers??Array.from({length:12},(_,i)=>({x:-300+(i%2?9.33:-9.33),phase:(i*31)%380,actor:null}));
  let sent=false;
  const convoy=installConvoy(g,traffic,react);
+ // Prepare shared shells once, after convoy assigns individual damage paint.
+ // No geometry creation when the first car comes into view.
+ for(const a of traffic)if(a.i>1)a.cabin=occupant(a.mesh,{seed:a.i});
  convoy.restore(null,road.length,58);
  const seats=[],kits=new Map(),truck=traffic[1];
  truck.glass=cabGlass(truck.mesh);
@@ -204,14 +208,20 @@ export function installLife(g,survey=null){
    alert=0;turretOff=true;toast('Convoy gun disabled','good');bus.emit('city:gunOff',{pos:apc.position.clone()})
   }else if(by!=='resistance'&&pos.distanceToSquared(apc.position)<90**2)alarm()
  });
- function position(a,roadway=a.road||road){
+ function position(a,dt=0){
+   const roadway=a.road||road;
    const t=a.s/roadway.step,i=Math.floor(t),n=roadway.pts.length;
    const p=roadway.pts[i%n],q=roadway.pts[(i+1)%n],r=roadway.pts[(i+2)%n];
    const m=a.mesh;m.position.lerpVectors(p,q,t-i);
    a.dir.subVectors(q,p).lerp(hit.subVectors(r,q),t-i).normalize();m.rotation.y=Math.atan2(a.dir.x,a.dir.z);
    if(survey){m.rotation.order='YXZ';m.rotation.x=-Math.asin(clamp(a.dir.y,-1,1))}
    m.position.x+=a.dir.z*a.shift;m.position.z-=a.dir.x*a.shift;
-   m.visible=P.pos.distanceToSquared(m.position)<185**2;m.castShadow=P.pos.distanceToSquared(m.position)<65**2
+   const d2=P.pos.distanceToSquared(m.position);
+   m.visible=d2<185**2;m.castShadow=d2<65**2;
+   if(a.cabin&&(a.cabin.near||m.castShadow)){
+    a.look=g.city?.roadInspections?.examiner?.(a);
+    a.cabin.sync(dt,d2,a)
+   }
  }
  function place(){for(const a of traffic)position(a)}
  // Project oriented chassis onto the other driver's forward/right axes.
@@ -251,7 +261,10 @@ export function installLife(g,survey=null){
    for(const actor of w.actors)if(actor?.root.visible)footTraffic.push(actor.root.position)
   }
   for(const a of traffic){
-   if(a.wreck)continue;
+   if(a.wreck){
+    if(a.cabin?.near)a.cabin.sync(0,Infinity,a);
+    continue
+   }
    const p=a.mesh.position;
    let limit=a.limit,shift=0;
    if(a.i<2&&g.city?.forts?.offline('fuel'))limit*=.65;
@@ -283,7 +296,7 @@ export function installLife(g,survey=null){
    a.speed=clamp(limit,a.speed-17*dt,a.speed+3.4*dt);
    a.shift+=clamp(shift-a.shift,-2.9*dt,2.9*dt);
    a.s=(a.s+a.speed*dt)%(a.road||road).length;
-   position(a);
+   position(a,dt);
    if(obstruction(a)>oldDepth+.0001){
     a.s=oldS;a.shift=oldShift;a.speed=0;position(a)
    }
