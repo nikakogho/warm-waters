@@ -32,7 +32,7 @@ export function kit(G,B,C){const H=G.ground,P=(...a)=>G.scan.put(...a);const K={
 
 // Fit the axles to the local street without changing the existing hull colliders.
 export function streetPose(H,x,z,ry,kind,y,model){
- const s=Math.sin(ry),c=Math.cos(ry),clamp=t=>Math.max(-.17,Math.min(.17,t));
+ const s=Math.sin(ry),c=Math.cos(ry),steep=model?.42:.17,clamp=t=>Math.max(-steep,Math.min(steep,t)); // the code-built one is sheared, not turned, and looks wrong beyond that
  const span=kind==='apc'?1.22:1,ends=model?[model.axles[1],model.axles[0]]:kind==='apc'?[-2.17,2.17]:[-2.3,2.2];
  const read=(u,v)=>H(x+c*u+s*v,z-s*u+c*v);
  const rows=ends.map(v=>{
