@@ -9,8 +9,10 @@ export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3
  const instruments=dashboard();
  const S={cars,acc:0,alpha:0,get mine(){return driver?.car||null},
   init(){hook();driver=S.driver=createDriver(ctx,S);crew=S.crew=createCrew(ctx,S);
-   for(const m of ctx.world.markers.vehicles||[]){const view=buildCar(ctx,m.paint);scene.add(view.root);cars.push({id:m.id,m,view,body:new Body(physics,variants[m.paint]),health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0,ram:new Map(),spin:0,by:'player'})}},
-  reset(){acc=0;driver?.reset();crew?.reset();sound.hush(cars);for(const k of cars){mend(k);fresh(k);k.view.windows?.mend();const g=physics.groundAt(k.m.pos.x,k.m.pos.z,k.m.pos.y+2);a.copy(k.m.pos).setY((g?g.point.y:k.m.pos.y)+CAR.ride);k.body.dead=false;k.body.place(a,k.m.yaw);k.body.flips=0;Object.assign(k,{health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0});k.ram.clear();k.view.burn(false);k.view.sync(k.body,1)}},
+   for(const m of ctx.world.markers.vehicles||[])build(m)},
+  // one more car while the game runs, or the same one again at another place
+  adopt(m){let k=cars.find(c=>c.id===m.id);const add=!k;if(add)k=build(m);else Object.assign(k.m,m);place(k);if(add)driver.offer(k);return k},
+  reset(){acc=0;driver?.reset();crew?.reset();sound.hush(cars);for(const k of cars)place(k)},
   // before the player and the soldiers of this frame
   update(dt){shotDmg=0;if(dt>0){crew.drive(dt);driver.control(dt);acc+=dt;let n=0;while(acc>=STEP&&n++<12){acc-=STEP;for(const k of cars)k.body.step(STEP);for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)collide(cars[i].body,cars[j].body)}if(n>12)acc=0;S.alpha=acc/STEP;for(const k of cars){k.view.sync(k.body,S.alpha);leak(k,dt);if(run(k,dt)&&driver.car===k)ctx.ui?.toast?.('The engine cuts out','warn');wear(k,dt);ram(k)}}
    instruments(driver.car);sound.update(cars,driver.car,dt);driver.hud(dt)},
@@ -38,6 +40,8 @@ export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3
      if(ax<0||t0>t1||t0>=bt)continue;bt=t0;const n=V();n.setComponent(ax,sg);best={point:o.clone().addScaledVector(dir,t0/l),normal:n.applyQuaternion(q.quaternion),distance:t0,surface:'car',car:k}}
     if(pane&&!pane.broken&&pane.t<bt){bt=pane.t;best={point:o.clone().addScaledVector(dir,bt/l),normal:V().set(...pane.n).applyQuaternion(q.quaternion),distance:bt,surface:'car',car:k,pane:pane.i}}}return best},
   inside(p,k,m=0){a.copy(p);k.body.local(a,b);const kit=k.body.kit,[x,z]=kit?.extents||[.9,2];return Math.abs(b.x)<x+m&&b.z>-(kit?z:1.95)-m&&b.z<z+m&&b.y>-1.2&&b.y<(kit?kit.roof-CAR.ride:1.6)?b:null}};
+ function build(m){const view=buildCar(ctx,m.paint,m.color);scene.add(view.root);const k={id:m.id,m,view,body:new Body(physics,variants[m.paint]),health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0,ram:new Map(),spin:0,by:'player'};cars.push(k);return k}
+ function place(k){mend(k);fresh(k);k.view.windows?.mend();const g=physics.groundAt(k.m.pos.x,k.m.pos.z,k.m.pos.y+2);a.copy(k.m.pos).setY((g?g.point.y:k.m.pos.y)+CAR.ride);k.body.dead=false;k.body.place(a,k.m.yaw);k.body.flips=0;Object.assign(k,{health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0});k.ram.clear();k.view.burn(false);k.view.sync(k.body,1)}
  // ---- weapons see vehicles: only while weapon code runs, so that nobody walks on, or takes cover behind, a wall that drives away
  function hook(){if(hooked)return;hooked=true;const rc=physics.raycast,W=ctx.weapons;
   physics.raycast=(o,dir,max=500)=>{const h=rc.call(physics,o,dir,max);if(!rays||(dir.x===0&&dir.z===0))return h;const k=S.raycast(o,dir,h?h.distance:max);if(k){lastHit=k.car;lastWheel=k.wheel??-1;lastPane=k.pane??-1;lastAt.copy(k.point)}return k||h};

@@ -71,11 +71,11 @@ function rim(){const o=[G(new THREE.TorusGeometry(.185,.0145,12,64),0x282420),cy
  }
  for(const a of[0,2.2,-2.2]){const g=new THREE.BoxGeometry(.022,.17,.008).translate(0,-.09,-.006);g.rotateZ(a);o.push(G(g,STEEL))}return mergeGeometries(o)}
 import {createWindows} from './windows.js';
-export function buildCar(ctx,paint='sand'){
+export function buildCar(ctx,paint='sand',color){
  if(!shared){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15,side:THREE.DoubleSide});if(ctx.mats?.apply(m,'metal_painted',{normalScale:.5})){m.map=null;m.metalness=.25}m.name='vehicle';const burnt=new THREE.MeshStandardMaterial({color:0x2a2521,vertexColors:true,roughness:.95,metalness:.1,side:THREE.DoubleSide});shared={m,burnt,wheel:wheel(),rim:rim(),body:{}}}
  const S=shared,root=new THREE.Group(),mk=(g,p=root)=>{const m=new THREE.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;p.add(m);return m};root.name='vehicle';
  const kit=variants[paint];
- const b=mk(S.body[paint]||=(kit?coachwork(paint,kit,{G,plate,slab,cyl}):body(PAINT[paint]))),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...(kit?.wheelAt||CAR.wheelAt));col.rotation.x=-.62;root.add(col);const sw=mk(S.rim,col);sw.castShadow=false;
+ const b=mk(S.body[paint+(color??'')]||=(kit?coachwork(paint,kit,{G,plate,slab,cyl,color}):body(PAINT[paint]))),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...(kit?.wheelAt||CAR.wheelAt));col.rotation.x=-.62;root.add(col);const sw=mk(S.rim,col);sw.castShadow=false;
  const glass=kit?new THREE.Mesh(glazing(paint,kit),S.glass??=new THREE.MeshBasicMaterial({color:0x3f6076,transparent:true,opacity:.53,depthWrite:false})):null;
  const windows=glass?createWindows(glass.geometry):null;if(glass)root.add(glass);
  const armor=paint==='green'?mk(S.armor??=fleetGeometry('scout','street').rotateY(Math.PI).translate(0,Y,0)):null;

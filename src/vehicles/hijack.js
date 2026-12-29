@@ -1,0 +1,182 @@
+// Taking cars that belong to somebody. City system: installHijack(g), listed in src/city/systems.js.
+// The owner's rules (2026-12-29): an empty civilian car is free to take in an occupied district and costs reputation in a
+// liberated one; a car with its driver inside can be taken anywhere, and costs a lot. The driver is pulled out, never hurt, and runs.
+import {Vector3} from 'three';
+import {HULL,THEFT} from './tune.js';
+import {districtAt} from '../city/occupation.js';
+import {boulevardCircuit} from '../city/survey-life.js';
+import {saveCars,restoreCars} from '../city/garage.js';
+
+const civilian=['sedan','taxi','bus'];
+// traffic car -> what the player drives; colours as in src/city/life.js
+export const STREET={saloon:['sedan',0x596c75,'Saloon'],taxi:['taxi',0xded7bc,'Taxi'],compact:['sedan',0x8b4341,'Hatchback']};
+const prefix='street-';
+
+export function price({occupied,liberated}){return occupied?THEFT.driver:liberated?THEFT.empty:0}
+
+// A place on the circuit for the next car: far from the player, with room around it.
+export function refill(pts,player,cars,{hidden=THEFT.hidden,room=THEFT.room}={}){
+ let best=-1,most=room;
+ for(let i=0;i<pts.length;i+=4){
+  const p=pts[i];
+  if(Math.hypot(p.x-player.x,p.z-player.z)<hidden)continue;
+  let gap=1e9;
+  for(const c of cars)gap=Math.min(gap,Math.hypot(p.x-c.x,p.z-c.z));
+  if(gap>most){most=gap;best=i}
+ }
+ return best
+}
+
+export function installHijack(g){
+ const S=g.vehicles,P=g.player,city=()=>g.city,survey=!!g.world.uptown?.survey;
+ if(!S?.adopt)return {};
+ const V=()=>new Vector3(),a=V(),b=V(),doors=new Map();
+ let road=null,pull=null,runner=null,saved=null;
+ const traffic=()=>survey?(city()?.life?.traffic||[]).filter(t=>STREET[t.id]):[];
+ const liberated=pos=>!!city()?.territories?.liberated(districtAt(pos,survey));
+ const book=()=>city()?.progression;
+
+ // ---- empty cars parked in the street
+ const own=k=>k.m.taken||!civilian.includes(k.m.paint)||book()?.claimed('theft:'+k.id)||
+  city()?.shops?.snapshot?.()?.titles?.includes(k.id);
+ function charge(key,cost,label){
+  const w=book();if(!w)return 0;
+  const before=w.rep;
+  if(!w.award(key,cost?{repCost:cost}:{}))return 0;
+  const lost=before-w.rep;
+  if(cost)g.ui?.toast?.(label+(lost?' · Reputation -'+lost:''),'warn');
+  city().requestSave?.();
+  return lost
+ }
+ // shown on the door before he decides
+ S.theft=k=>own(k)?null:{cost:price({liberated:liberated(k.body.pos)})};
+ g.bus.on('vehicle:enter',({id})=>{
+  const k=S.cars.find(c=>c.id===id);
+  if(!k||own(k))return;
+  const cost=price({liberated:liberated(k.body.pos)}),district=districtAt(k.body.pos,survey);
+  const lost=charge('theft:'+id,cost,'Stolen from a free district');
+  g.bus.emit('vehicle:stolen',{id,driver:false,district,cost,lost,pos:k.body.pos.clone()})
+ });
+
+ // ---- cars in traffic, with somebody at the wheel
+ const door=t=>{let p=doors.get(t);if(!p)doors.set(t,p=V());return t.mesh.localToWorld(p.set(1.32,0,-.1))};
+ const old=t=>S.cars.find(k=>k.id===prefix+t.id);
+ function ready(t){
+  if(pull||t.wreck||t.health<t.max*.3||t.speed>THEFT.slow||P.mode!=='walk'||P.carrying||P.handsBusy)return false;
+  const k=old(t); // the last one of this kind must be out of sight before it is replaced
+  return !k||k!==S.mine&&k.body.pos.distanceToSquared(P.pos)>THEFT.apart**2
+ }
+ function offer(){
+  for(const t of traffic())P.addInteractable?.({kind:'vehicle',id:prefix+t.id,pos:door(t),radius:2.3,once:false,hold:THEFT.pull,
+   text:'Drag the driver out · reputation -'+THEFT.driver,enabled:()=>ready(t),onUse:()=>drag(t)})
+ }
+ function drag(t){
+  if(!ready(t))return false;
+  const at=t.mesh.position.clone(),district=districtAt(at,survey);
+  pull={t,left:THEFT.board};t.stop=Math.max(t.stop,THEFT.board+.3);
+  eject(t);
+  let n=1;while(book()?.claimed('carjack:'+t.id+':'+n))n++;
+  const lost=charge('carjack:'+t.id+':'+n,THEFT.driver,'You dragged a driver out of the car');
+  g.ai.noise?.(at.clone(),THEFT.noise,'shout');
+  g.bus.emit('vehicle:stolen',{id:prefix+t.id,driver:true,district,cost:THEFT.driver,lost,pos:at});
+  return true
+ }
+ function take(t){
+  road??=boulevardCircuit(g.world);
+  const m=t.mesh,[paint,color,label]=STREET[t.id],id=prefix+t.id;
+  const pos=m.position.clone(),yaw=Math.atan2(-t.dir.x,-t.dir.z),part=t.health/t.max;
+  // The same slot of the traffic comes back as another car, out of sight.
+  const others=[...city().life.traffic.filter(o=>o!==t).map(o=>o.mesh.position),...S.cars.map(k=>k.body.pos)];
+  const i=refill(road.pts,P.pos,others);
+  if(i<0)return null;
+  t.s=i*road.step;t.shift=0;t.stop=0;t.speed=0;t.health=t.max;t.fire=0;
+  m.visible=false;m.position.copy(road.pts[i]);m.material.color?.setScalar(1);
+  const k=S.adopt({id,paint,color,label,taken:true,pos,yaw});
+  k.health=HULL.health*part;
+  return k
+ }
+
+ // ---- the driver, once he is out
+ function eject(t){
+  runner??={actor:g.actors.spawn('civilian',{variant:t.i%6}),dir:V(),t:0,think:0};
+  const r=runner,root=r.actor.root;
+  r.actor.setWeaponVisible?.(false);r.actor.rig?.resetStride?.();
+  a.set(1.75,0,-.35);t.mesh.localToWorld(a);
+  root.position.set(a.x,g.world.groundAt(a.x,a.z),a.z);root.visible=true;
+  r.dir.copy(a).sub(t.mesh.position).setY(0).normalize();r.t=0;r.think=THEFT.daze;
+  root.rotation.y=Math.atan2(-r.dir.x,-r.dir.z);
+  r.actor.play('panic');r.actor.setMove(0)
+ }
+ // off the road and away from him, round walls and cars
+ function heading(r){
+  const p=r.actor.root.position,far=g.world.uptown.distance;
+  let best=-1e9;
+  for(let i=0;i<12;i++){
+   const w=i/12*Math.PI*2,dx=Math.sin(w),dz=Math.cos(w);
+   let v=(p.x-P.pos.x)*dx+(p.z-P.pos.z)*dz>0?1.5:0;
+   v+=dx*r.dir.x+dz*r.dir.z;
+   if(far)v+=Math.max(-3,Math.min(3,far(p.x+dx*5,p.z+dz*5)-far(p.x,p.z)))*.7;
+   a.set(p.x,p.y+.9,p.z);b.set(dx,0,dz);
+   const hit=g.physics.raycast(a,b,6);if(hit)v-=(6-hit.distance)*1.2;
+   if(Math.abs(g.world.groundAt(p.x+dx*2,p.z+dz*2)-p.y)>.8)v-=8;
+   for(const k of S.cars)if(S.inside(a.set(p.x+dx*1.6,p.y+.6,p.z+dz*1.6),k,.4))v-=8;
+   for(const o of city().life.traffic)if(Math.hypot(o.mesh.position.x-p.x-dx*2.5,o.mesh.position.z-p.z-dz*2.5)<2.6)v-=5;
+   if(v>best){best=v;r.next=[dx,dz]}
+  }
+  r.dir.set(r.next[0],0,r.next[1])
+ }
+ function flee(dt){
+  const r=runner,root=r?.actor.root;
+  if(!root?.visible)return;
+  r.t+=dt;
+  if(r.t<THEFT.daze)return;
+  if((r.think-=dt)<=0){r.think=.45;heading(r)}
+  const p=root.position,d=root.rotation.y,want=Math.atan2(-r.dir.x,-r.dir.z),turn=Math.atan2(Math.sin(want-d),Math.cos(want-d));
+  root.rotation.y+=Math.max(-7*dt,Math.min(7*dt,turn));
+  a.set(p.x,p.y+.9,p.z);
+  const go=g.physics.raycast(a,r.dir,.6)?0:THEFT.run;
+  p.x+=r.dir.x*go*dt;p.z+=r.dir.z*go*dt;p.y=g.world.groundAt(p.x,p.z);
+  r.actor.setMove(go);
+  const gone=p.distanceToSquared(P.pos);
+  if(gone>THEFT.gone**2||r.t>40&&gone>20**2)root.visible=false
+ }
+
+ // ---- saved with the other city systems, because the garage only knows its own list
+ const taken=()=>S.cars.filter(k=>k.m.taken);
+ function recall(s){
+  if(!s||s.survey!==survey||!Array.isArray(s.cars))return;
+  for(const v of s.cars){
+   const id=typeof v?.id==='string'&&v.id.startsWith(prefix)?v.id.slice(prefix.length):'';
+   if(!Object.hasOwn(STREET,id)||!Array.isArray(v.at)||v.at.length!==3||!v.at.every(Number.isFinite))continue;
+   if(!g.world.bounds?.containsPoint(a.fromArray(v.at))&&g.world.bounds)continue;
+   const [paint,color,label]=STREET[id];
+   S.adopt({id:v.id,paint,color,label,taken:true,pos:a.clone(),yaw:0})
+  }
+  restoreCars(taken(),s.cars,g.world.bounds)
+ }
+ g.bus.on('reset',()=>{
+  pull=null;if(runner)runner.actor.root.visible=false;
+  const s=saved;saved=null;if(s)recall(s);
+  offer()
+ });
+ return {
+  drag,ready,offer,get runner(){return runner},
+  update(dt){
+   if(!(dt>0)||g.state!=='playing')return;
+   for(const t of traffic()){
+    const p=door(t);
+    // a driver waits for somebody standing at his door
+    if(!t.wreck&&t.speed<THEFT.slow&&P.mode==='walk'&&P.pos.distanceToSquared(p)<THEFT.wait**2)t.stop=Math.max(t.stop,.35)
+   }
+   if(pull&&(pull.left-=dt)<=0){
+    const {t}=pull,near=P.alive&&P.pos.distanceToSquared(door(t))<4.5**2;pull=null;
+    const k=t.wreck?null:take(t);
+    if(k&&near)S.driver.enter(k)
+   }
+   flee(dt)
+  },
+  snapshot:()=>taken().length?{survey,cars:saveCars(taken())}:null,
+  // before the first reset of a loaded game
+  restore(s){saved=s||null}
+ }
+}
