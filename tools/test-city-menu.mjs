@@ -48,6 +48,8 @@ try{
   const saved=await p.evaluate(()=>{
    const g=window.__game;
    g.hold=true;g.startMission('rebel',{skipIntro:true});g.step(.1);
+   // Standalone missions only permit checkpoints after the opening tag objective.
+   if(!g.story.advance('scout'))throw Error('Expected the Baths scouting objective');
    return g.story.checkpoint.save('title replay smoke')
   });
   assert.ok(saved);
