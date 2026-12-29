@@ -1,3 +1,4 @@
+import {installExtraction} from './carbon-copy.js';
 import {installSmuggling} from './smuggling.js';
 import {installPrinter} from './printer.js';
 import {installSmokeBolt} from './smoke-bolt.js';
@@ -63,6 +64,7 @@ const factories=[
  ['hotelRecon',hotelRecon],
  ['hijack',installHijack],
  ['fatherRide',installFatherRide],
+ ['extraction',installExtraction],
 ];
 export function installSystems(g){
  const live=[];

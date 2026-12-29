@@ -18,6 +18,8 @@ export function installInspection(g,submit,papers,decision){
  const passes=new Map(),parked=new Map();
  let stop=null,t=0,poll=0,text='';
  const announced=new Set();
+ const passenger=(car,post)=>!!g.city?.extraction?.scrutiny?.(car,post);
+ const passKey=(car,post)=>(passenger(car,post)?'carbon:':'')+post+':'+car.id;
  const hasPass=(post,carId)=>(passes.get(post+':'+carId)||0)>t;
  const emit=(stage,check)=>bus.emit('city:inspection',{stage,observer:check.e.id,car:check.car.id,post:check.post,
   ...(stage==='ordered'&&check.resumed?{resumed:true}:{}),
@@ -65,12 +67,12 @@ export function installInspection(g,submit,papers,decision){
    passes.set(key,t+120);
    const seize=!stop.manifest&&g.city.smuggling?.searchable(car.id,stop.post);
    e.actor?.play?.(seize?'point':'salute');
-   if(!seize)g.ui?.toast?.(offer==='accepted'?'Manifest retained · Proceed through this checkpoint':
+   if(!seize&&(!passenger(car,stop.post)||stop.manifest))g.ui?.toast?.(offer==='accepted'?'Manifest retained · Proceed through this checkpoint':
     stop.listed?'Your name is on the delivery list. Go.':'Transit permit checked. Move on.','good');
    finish('cleared');return
   }
   if(checking){
-   text='Checking papers  ·  Hold still  '+Math.ceil(left)+' s'
+   text=(passenger(car,stop.post)?'Natia’s name goes on record in ':'Checking papers  ·  Hold still  ')+Math.ceil(left)+' s'
   }else{
    text=offer||(ahead>19?'Inspection ahead  ·  Slow down':ahead< -5?'Checkpoint  ·  Back up':'Stop for inspection  ·  Space')
   }
@@ -88,7 +90,7 @@ export function installInspection(g,submit,papers,decision){
   const e=ai.enemies.find(a=>a.id===q.observer&&ready(a)&&Math.hypot(a.pos.x-x,a.pos.z-z)<20);
   if(!e||!visible(e,pos)||Math.abs((pos.x-x)*dz-(pos.z-z)*dx)>10||
     Math.abs((pos.x-x)*dx+(pos.z-z)*dz)>35)return;
-  stop={e,x,z,dx,dz,side:q.side,key:post+':'+car.id,post,car,military:army(car),
+  stop={e,x,z,dx,dz,side:q.side,key:passKey(car,post),post,car,military:army(car),
    listed:q.listed===true,started:t,wait:0,duration:q.listed===true?1.5:3,resumed:true};
   emit('ordered',stop)
  }
@@ -109,16 +111,17 @@ export function installInspection(g,submit,papers,decision){
   const pos=car.body.pos;
   if(!stop&&pos&&parked.size)resume(car);
   if(stop){inspect(car,pos,elapsed);return text}
-  const military=army(car);
-  if(!pos||(!military&&car.id!=='east-transport'&&car.id!==tracked))return '';
+  const military=army(car),ordinary=military||car.id==='east-transport'||car.id===tracked;
+  if(!pos||(!ordinary&&!passenger(car,'camera')))return '';
   for(const {post,x,z,dx,dz} of g.city?.posts?.approaches||approaches){
    const along=(pos.x-x)*dx+(pos.z-z)*dz;
    if(Math.abs((pos.x-x)*dz-(pos.z-z)*dx)>8||Math.abs(along)>31)continue;
    if(g.city?.territories?.liberated(postDistrict(post)))continue;
    const side=Math.sign(along);
    if(!car.body.vel||(car.body.vel.x*dx+car.body.vel.z*dz)*side>-.5)continue;
-   const key=post+':'+car.id;
-   if(hasPass(post,car.id))continue;
+   if(!ordinary&&!passenger(car,post))continue;
+   const key=passKey(car,post);
+   if((passes.get(key)||0)>t)continue;
    const e=ai.enemies.find(q=>ready(q)&&(q.id==='post-'+post||q.id==='post-'+post+'-foot')&&Math.hypot(q.pos.x-x,q.pos.z-z)<20);
    if(!e||!visible(e,pos))continue;
    // A slow unlit vehicle in a switched-off pool can pass before a

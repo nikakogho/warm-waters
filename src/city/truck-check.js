@@ -20,7 +20,7 @@ export function truckCheck(g,escort,truck,transport){
  }
  function quiet(c){
   return g.mission?.id==='stairs'&&g.story?.roaming&&g.ai?.isReal&&g.ai.alert==='calm'&&g.player.alive&&
-   !g.metro?.active&&!c.chapters?.running&&!c.boxing?.active&&!c.fatherRide?.active&&!c.activities?.summary?.()&&
+   !g.metro?.active&&!c.chapters?.running&&!c.boxing?.active&&!c.extraction?.active&&!c.fatherRide?.active&&!c.activities?.summary?.()&&
    !c.life.alerted&&!c.occupation?.wanted&&!c.occupation?.plateWatch?.tracking&&!c.occupation?.inspection?.active&&
    !c.seizures?.truckBusy&&!transport.manifest.length&&c.roadInspections?.active?.post!=='camera'&&
    c.smuggling?.phase!=='loaded'&&!c.territories?.liberated?.('rustaveli')

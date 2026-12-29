@@ -250,6 +250,7 @@ export function installOccupation(g){
   show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):pursuit?'Spotted · Break sight':time-seen<3?'Spotted':'Reported')
  }
  return {update,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
+  get trackedPlate(){return tracked},
   snapshot:()=>({plateWatch:plateWatch.snapshot(),manifest:papers.snapshot(),passes:inspection.snapshot(),orders:inspection.pending(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
   restore(s){
    papers.restore(s?.manifest);inspection.restore(s?.passes,s?.orders);inspectionText='';unloading=null;
