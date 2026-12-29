@@ -2,7 +2,7 @@ import {saveEngine,restoreEngine} from '../vehicles/engine.js';
 import {saveWindows,restoreWindows} from '../vehicles/windows.js';
 import {saveTyres,restoreTyres} from '../vehicles/tyres.js';
 import {lowBeam} from '../vehicles/coachwork.js';
-import {Vector3} from 'three';
+import {Quaternion,Vector3} from 'three';
 import {create,HULL} from '../vehicles/index.js';
 
 import {CITY_ROAD} from '../world/maps/old-town-road.js';
@@ -25,6 +25,14 @@ export function saveCars(cars,layout){
   motor:saveEngine(k)||undefined,glass:saveWindows(k)||undefined}))
 }
 function valid(a,n){return Array.isArray(a)&&a.length===n&&a.every(Number.isFinite)}
+function bypassOverlap(survey,v,body){
+ if(!survey.bypassBlocked||v.layout>=9||!valid(v.rot,4))return false;
+ const q=new Quaternion().fromArray(v.rot).normalize();
+ return body.spheres.some(({l,r})=>{
+  const p=l.clone().applyQuaternion(q);
+  return survey.bypassBlocked(v.at[0]+p.x,v.at[1]+p.y-r,v.at[2]+p.z,r,2*r)
+ })
+}
 export function restoreCars(cars,saved,bounds,survey){
  if(!Array.isArray(saved))return;
  for(const k of cars){
@@ -32,6 +40,7 @@ export function restoreCars(cars,saved,bounds,survey){
   // Check only obsolete survey coordinates. A car embedded in a new gate
   // returns to its bay with its existing damage, never to a foot landing.
   const oldGate=survey&&valid(v?.at,3)&&(
+   bypassOverlap(survey,v,k.body)||
    !(v.layout>=7)&&survey.hotelResume?.(v.at[0],v.at[2])||
    !(v.layout>=6)&&survey.courtResume?.(v.at[0],v.at[2]));
   if(v?.repark||oldGate)v={...v,at:k.body.pos.toArray(),rot:k.body.q.toArray()};

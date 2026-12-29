@@ -82,3 +82,15 @@ test('legacy gate collisions send a vehicle back to its own bay without repairin
  saved[0].layout=6;restoreCars(live,saved,bounds,u);
  assert.deepEqual(live[0].body.pos.toArray(),saved[0].at)
 });
+
+test('pre-bypass parked hulls are checked at the saved rotation and keep their damage',()=>{
+ const live=cars(),car=live[0],bay=car.body.pos.clone(),saved=saveCars(live,8);
+ const v=saved[0];v.health=37;v.at=[-365,12,-231];v.rot=[0,Math.SQRT1_2,0,Math.SQRT1_2];
+ const survey={bypassBlocked:(x,y,z,r)=>x+r>-363.6};
+ restoreCars(live,saved.slice(0,1),bounds,survey);
+ assert.ok(bay.equals(car.body.pos));assert.equal(car.health,37);
+ v.rot=[0,0,0,1];restoreCars(live,saved.slice(0,1),bounds,survey);
+ assert.deepEqual(car.body.pos.toArray(),v.at);
+ v.layout=9;v.at[0]=-362;restoreCars(live,saved.slice(0,1),bounds,survey);
+ assert.deepEqual(car.body.pos.toArray(),v.at)
+});

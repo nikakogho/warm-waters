@@ -1,3 +1,4 @@
+import {bypassCollision,bypassLanding} from './bypass-resume.js';
 import {covered,landing,shell} from './doorsteps.js';
 import {portals,pointAt,stationShell} from '../metro/entrances.js';
 import {R} from '../player/motor.js';
@@ -15,11 +16,14 @@ function inRotunda(x,z,r,n){
   Math.max(0,len*Math.abs(Math.sin(a))-r*Math.sin(half))**2<R*R
 }
 export function installSurveyResume(u){
- u.layoutVersion=8;
+ u.layoutVersion=9;
+ u.bypassBlocked=bypassCollision(u);
  u.resumePosition=(pos,version)=>{
   const [x,y,z]=pos;
-  if(version>=8||z>=-180)return pos;
+  if(version>=9||z>=-180)return pos;
   const pavement=([a,b])=>[a,u.ground(a,b)+.04,b];
+  if(u.bypassBlocked(x,y,z,R,1.8))return pavement(bypassLanding(u,x,z));
+  if(version>=8)return pos;
   const park=u.veraResume?.(x,z);
   if(park)return pavement(park);
   if(version>=7)return pos;

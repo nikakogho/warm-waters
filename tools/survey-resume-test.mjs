@@ -40,7 +40,7 @@ test('legacy metro approach guard catches deep interior saves and preserves near
  }
 });
 test('old town, transfer seam, all road vertices and active survey saves remain intact',()=>{
- assert.equal(u.layoutVersion,8);
+ assert.equal(u.layoutVersion,9);
  for(const pos of [[-405,8.75,-179],[0,4,0],...roads.flat().map(feet)]){
   assert.equal(u.resumePosition(pos),pos);
   assert.equal(u.resumePosition(pos,3),pos)
@@ -80,4 +80,24 @@ test('the Vera gateway relocates blocked positions once and preserves the new pa
  const pos=feet([-1881,-2274]),out=w.resumePosition(pos,7);
  assert.deepEqual(out,[-1885,w.ground(-1885,-2259)+.04,-2259]);
  assert.equal(w.resumePosition(out,7),out);assert.equal(w.resumePosition(pos,8),pos)
+});
+
+test('side-street saves move only blocked capsules onto a paved shoulder and retain the new roofs',async()=>{
+ const {buildings}=await import('../src/world/frontage-data.js');
+ const w={...u,...makeSurvey(data),footprintsSurvey:buildings};installSurveyResume(w);
+ // Two areas reclaimed by the clipped lots and a capsule grazing the west wall.
+ for(const spot of [[-1403,-841],[-1263,-1274],[-1404.582,-837.306]]){
+  const pos=feet(spot),before=[...pos],out=w.resumePosition(pos,8);
+  assert.deepEqual(pos,before);assert.notEqual(out,pos);
+  const [x,y,z]=out;
+  assert.ok(w.distance(x,z)<=11.41);assert.equal(y,w.ground(x,z)+.04);
+  assert.equal(w.resumePosition(out,8),out);
+  assert.equal(w.resumePosition(pos,9),pos);
+  assert.equal(w.resumePosition(pos,10),pos);
+  assert.deepEqual(w.resumePosition(pos),out)
+ }
+ const [,n,,poly]=buildings.find(([id])=>id===53823);
+ const top=Math.max(...poly.map(([x,z])=>w.ground(x,z)))+3.2*n;
+ for(const pos of [feet([-1404.721,-837.25]),[-1396,top,-840],...w.lines.slice(8).flat().map(feet)])
+  assert.equal(w.resumePosition(pos,8),pos)
 });
