@@ -25,7 +25,8 @@ test('a local sighting and dispatched truck create a single temporary halt, incl
  c.load={...load};
  run(1);assert.equal(truck.stop,0);
  bus.emit('city:reliefSent',{district:'liberty'});
- run(1);
+ run(1);assert.equal(truck.stop,0);
+ bus.emit('city:truckWitness',{district:'liberty',serial:load.id});run(1);
  assert.equal(truck.stop,25);assert.equal(news[0].seconds,25);
  assert.equal(a.report('liberty').intel,0);
  const [marker]=a.locations;
@@ -44,6 +45,7 @@ test('a local sighting and dispatched truck create a single temporary halt, incl
 test('interception cannot act on passengers already arriving, a disabled driver or a cancelled load',()=>{
  const {c,bus,a,truck,run}=setup();
  c.load={...load};bus.emit('city:reliefSent',{district:'liberty'});
+ bus.emit('city:truckWitness',{district:'liberty',serial:load.id});
  c.life.transport.eta=8;run(1);assert.equal(truck.stop,0);
  c.life.transport.eta=40;truck.driverOut=true;run(1);assert.equal(truck.stop,0);
  truck.driverOut=false;run(1);assert.equal(a.locations.length,1);

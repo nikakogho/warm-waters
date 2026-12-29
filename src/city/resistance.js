@@ -27,7 +27,7 @@ export function installResistance(g){
  const active=()=>g.mission.id==='stairs'&&g.story?.roaming&&!c.chapters?.inside&&!g.metro?.active;
  const district=pos=>districtAt(pos,survey);
  const blocks={};
- let bags,serial,hold,second,contactIn,local,prisonIn;
+ let bags,serial,hold,second,contactIn,local,prisonIn,watch;
  const seen={};
  const announce=(kind,id,line,pos)=>{
   bus.emit('city:resistance',{kind,district:id,pos,text:names[id]+' · '+line,seconds:kind==='jam'?JAM:kind==='halt'?HOLD:undefined});
@@ -68,6 +68,7 @@ export function installResistance(g){
  });
  bus.on('city:postWithdrawn',e=>signal(e.district,0,1));
  bus.on('city:reliefSent',e=>signal(e.district));
+ bus.on('city:parcelRescued',e=>signal(e.district,0,1));
  bus.on('city:papersHeard',e=>signal(e.district));
  bus.on('city:truckWitness',({district:id,serial:n})=>{
   if(!active()||!valid(id)||!Number.isSafeInteger(n)||seen[id]===n||delivery()?.id!==n)return;
@@ -146,18 +147,24 @@ export function installResistance(g){
   }
   const truck=c.life?.transport?.truck;
   if(!a.pressure&&!a.cool&&b.kit&&a.intel){
-   // A forged radio order buys a window. It cannot create a load, kill
-   // passengers, release a seat or permanently stop a second assignment.
+   // A timetable is a reason to watch the road, not proof that a truck is
+   // there. Wait up to 20 s for a second source while the wheels keep moving.
+   // A physical trap needs a local sighting of this very assignment.
    if(load&&load.id!==serial&&district(load)===id&&truck&&!truck.driverOut&&c.life.transport.eta>12){
-    // Two independent leads buy a physical intercept. On a short or
-    // crowded approach the courier can still use the old radio order.
-    serial=load.id;
-    if(survey&&a.intel>=2&&trap.start(load,id)){
-     use(b,a);a.intel--;return
+    if(survey&&seen[id]!==load.id){
+     if(!watch)watch={id,serial:load.id,left:20};
+     if(watch.left>0&&c.life.transport.eta>18)return
     }
-    hold=HOLD;use(b,a);
-    truck.stop=Math.max(truck.stop||0,hold);
-    announce('halt',id,'False orders. Relief truck marked on M for '+HOLD+' s.');return
+    if(!survey||a.intel>=2){
+     serial=load.id;watch=null;
+     const physical=survey&&seen[id]===serial&&trap.start(load,id);
+     use(b,a);
+     if(survey)a.intel--;
+     if(physical)return;
+     hold=HOLD;
+     truck.stop=Math.max(truck.stop||0,hold);
+     announce('halt',id,'False orders. Relief truck marked on M for '+HOLD+' s.');return
+    }
    }
    const fort=localSite;
    if(fort&&(!load||load.district!==id)&&b.rest<=0){
@@ -190,6 +197,10 @@ export function installResistance(g){
  }
  function tick(){
   const load=delivery();
+  if(watch){
+   if(load?.id!==watch.serial||district(load)!==watch.id)watch=null;
+   else if(watch.left>0)watch.left--
+  }
   if(trap.active&&load?.id!==serial)trap.restore(null,serial);
   // Freed clerks pass along a fresh schedule. Send to the most poorly
   // informed crew with a live target, one district per delivery.
@@ -258,7 +269,7 @@ export function installResistance(g){
   }
  }
  function snapshot(){
-  return {trap:trap.snapshot(),seen:{...seen},bags:bags.map(b=>({...b})),blocks:Object.fromEntries(districts.map(id=>[id,{...blocks[id]}])),serial,hold,second,contactIn,prisonIn}
+  return {watch:watch?{...watch}:undefined,trap:trap.snapshot(),seen:{...seen},bags:bags.map(b=>({...b})),blocks:Object.fromEntries(districts.map(id=>[id,{...blocks[id]}])),serial,hold,second,contactIn,prisonIn}
  }
  function restore(s){
   local=null;serial=Number.isSafeInteger(s?.serial)?s.serial:null;
@@ -274,6 +285,9 @@ export function installResistance(g){
    blocks[id]={intel:units(a?.intel),tools:units(a?.tools,id==='stairs'?1:0),
     pressure:clipped(a?.pressure,120),cool:clipped(a?.cool,180),jam:clipped(a?.jam,JAM),refill:clipped(a?.refill,120,90)}
   }
+  const w=s?.watch;
+  watch=valid(w?.id)&&Number.isSafeInteger(w.serial)&&w.serial!==serial?
+   {id:w.id,serial:w.serial,left:clipped(w.left,20)}:null;
   trap.restore(s?.trap,serial)
  }
  restore();

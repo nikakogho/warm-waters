@@ -118,8 +118,18 @@ export function roadTrap(g,district,announce){
   const ahead=gap(arc,truck.s,truck.road.length);
   if((plan.seconds-=dt)<=0||ahead>235)return close('The relief truck slipped past.');
   if(pressure(id))return close('Patrols closed in. We pulled the spikes.');
+  const escort=life().traffic[0];
+  // A watchful gunner can spot the folded case from a slowing carrier.
+  // A dead gunner, a blind bend or a fast drive-by leaves the gap open.
+  if(escort?.dir&&!escort.wreck&&!escort.gunnerOut&&escort.speed<7&&
+     escort.mesh.position.distanceToSquared(pos)<16**2&&(plan.scan=(plan.scan||0)-dt)<=0){
+   plan.scan=.3;
+   const eye=escort.mesh.position,dx=pos.x-eye.x-dir.z*2.56,dz=pos.z-eye.z+dir.x*2.56;
+   if(dx*escort.dir.x+dz*escort.dir.z>2&&Math.abs(dx*escort.dir.z-dz*escort.dir.x)<5&&
+      g.physics.lineOfSight(v.copy(eye).setY(eye.y+2.3),new T.Vector3(eye.x+dx,pos.y+.2,eye.z+dz)))
+    return close('The gunner spotted the case. We pulled back.')
+  }
   if(ahead<=17){
-   const escort=life().traffic[0];
    if(!plan.open&&threatened())return close('A sentry saw us. We pulled back.');
    if(escort&&!escort.wreck&&crossing(escort.mesh.position,4)){
     if(!plan.open&&ahead>10)return; // wait for the escort to pass

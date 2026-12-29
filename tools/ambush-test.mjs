@@ -4,7 +4,7 @@ import {EventEmitter} from 'node:events';
 import {Scene,Vector3} from 'three';
 import {installResistance} from '../src/city/resistance.js';
 
-function setup(){
+function setup(auto=true){
  const bus=new EventEmitter(),events=[],hits=[];
  bus.on('city:resistance',e=>events.push(e.kind));
  const pts=Array.from({length:800},(_,i)=>Object.assign(new Vector3(-625,10,-420-i),{v:10.5}));
@@ -19,12 +19,14 @@ function setup(){
   city:{life,posts:{delivery:()=>({id:7,district:'vera',x:truck.mesh.position.x,z:truck.mesh.position.z})}}};
  const a=installResistance(g);
  const clue={district:'liberty',serial:7};
+ if(auto){
  bus.emit('city:truckWitness',clue);
  bus.emit('city:truckWitness',clue);
  assert.equal(a.report('liberty').intel,1);
  bus.emit('city:papersHeard',clue);a.update(1);
  assert.equal(a.report('liberty').intel,0);
  assert.equal(a.locations[0].id,'trap-7');
+ }
  function approach(side=0){
   for(let i=1;i<=222;i++){
    truck.s=i;truck.mesh.position.copy(pts[i]);truck.mesh.position.x+=side;
@@ -87,4 +89,62 @@ test('restoring mid-deployment resumes once and ignores stale load tickets',()=>
  a.update(.34);a.update(.1);
  assert.deepEqual(hits,[[218,48,'resistance']]);
  assert.deepEqual(events,['ambush','snag'])
+});
+
+test('a route tip leaves the truck moving until a civilian actually sees this assignment',()=>{
+ const {a,bus,truck,clue,events,approach,hits}=setup(false);
+ bus.emit('city:papersHeard',clue);
+ for(let k=0;k<8;k++)a.update(1);
+ const before=a.snapshot();
+ assert.equal(before.watch.left,13);
+ assert.equal(before.bags[0].kit,true);
+ assert.equal(truck.stop,undefined);
+ a.restore(JSON.parse(JSON.stringify(before)));
+ bus.emit('city:truckWitness',{...clue,serial:6});a.update(1);
+ assert.deepEqual(events,[]);
+ bus.emit('city:truckWitness',clue);a.update(1);
+ assert.deepEqual(events,['ambush']);
+ approach();assert.equal(hits.length,1);
+ bus.emit('city:truckWitness',clue);
+ bus.emit('city:papersHeard',clue);
+ bus.emit('city:papersHeard',clue);
+ for(let i=0;i<280;i++)a.update(1);
+ assert.deepEqual(events,['ambush','snag'])
+});
+
+test('an unconfirmed tip never buys a stop, even after a long drive',()=>{
+ const {a,bus,truck,clue,events,approach,hits,t}=setup(false);
+ bus.emit('city:reliefSent',clue);
+ approach();t.eta=12;a.update(1);
+ assert.equal(a.snapshot().serial,null);
+ assert.equal(truck.stop,undefined);
+ assert.equal(t.manifest.length,1);
+ assert.deepEqual(events,[]);assert.deepEqual(hits,[])
+});
+
+test('two desk reports wait for a witness then consume one kit on a single 25 s false order',()=>{
+ const {a,bus,truck,events,clue}=setup(false);
+ bus.emit('city:papersHeard',clue);bus.emit('city:reliefSent',clue);
+ for(let i=0;i<20;i++)a.update(1);
+ assert.deepEqual(events,[]);
+ a.update(1);assert.deepEqual(events,['halt']);
+ assert.equal(truck.stop,25);
+ assert.equal(a.report('liberty').intel,0);
+ bus.emit('city:truckWitness',clue);
+ for(let i=0;i<25;i++)a.update(1);
+ assert.equal(a.snapshot().hold,0);
+ assert.deepEqual(events,['halt'])
+});
+
+test('a slow escort spots the folded case only with a gunner, a clear view and the correct heading',()=>{
+ for(const mode of ['alert','blocked','fast','vacant','wrong direction']){
+  const {g,pts,traffic,hits,events,approach}=setup();
+  Object.assign(traffic[0],{speed:mode==='fast'?10:5,gunnerOut:mode==='vacant',
+   dir:new Vector3(0,0,mode==='wrong direction'?1:-1)});
+  traffic[0].mesh.position.copy(pts[209]);
+  g.physics.lineOfSight=()=>mode!=='blocked';
+  approach();
+  assert.equal(events[1],mode==='alert'?'abort':'snag',mode);
+  assert.equal(hits.length,mode==='alert'?0:1)
+ }
 });
