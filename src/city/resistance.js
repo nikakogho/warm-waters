@@ -1,3 +1,4 @@
+import {crossfire} from './crossfire.js';
 import {roadTrap} from './ambush.js';
 import {Vector3} from 'three';
 import {districtAt} from './occupation.js';
@@ -70,6 +71,7 @@ export function installResistance(g){
   bus.emit('city:resistance',{kind,district:id,pos,text:names[id]+' · '+line,seconds:kind==='jam'?JAM:kind==='halt'?HOLD:undefined});
   c.requestSave?.()
  };
+ const support=crossfire(g);
  const trap=roadTrap(g,district,announce);
  const pressure=id=>blocks[id].pressure;
  const delivery=()=>c.posts?.delivery?.();
@@ -348,6 +350,7 @@ export function installResistance(g){
  function update(dt){
   if(!(dt>0))return;
   if(order?.left)order.left=Math.max(0,order.left-dt);
+  support.update(dt,active());
   if(trap.active)trap.update(dt,pressure,active());
   if(!active()){
    // The real truck is still moving upstairs. Never reissue an expired stop
@@ -374,6 +377,7 @@ export function installResistance(g){
   return {pickup:pickup?{...pickup}:undefined,order:order?{...order}:undefined,watch:watch?{...watch}:undefined,trap:trap.snapshot(),seen:{...seen},bags:bags.map(b=>({...b})),blocks:Object.fromEntries(districts.map(id=>[id,{...blocks[id]}])),serial,hold,second,contactIn,prisonIn}
  }
  function restore(s){
+  support.reset();
   local=null;serial=Number.isSafeInteger(s?.serial)?s.serial:null;
   hold=clipped(s?.hold,HOLD);second=clipped(s?.second,1);contactIn=clipped(s?.contactIn,90);prisonIn=clipped(s?.prisonIn,105,105);
   bags=fresh().map((init,i)=>{
@@ -402,5 +406,5 @@ export function installResistance(g){
      (q.left?!trap.active:trap.active&&trap.snapshot().index===q.index))pickup={...q}
  }
  restore();
- return {update,report,jammed,request,canRequest,canSupply,supply,canPrint,snapshot,restore,get locations(){return locations()}}
+ return {support,update,report,jammed,request,canRequest,canSupply,supply,canPrint,snapshot,restore,get locations(){return locations()}}
 }

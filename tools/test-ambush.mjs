@@ -44,7 +44,12 @@ try{
     draw(.03);shot=g.renderer.domElement.toDataURL('image/jpeg',.88).split(',')[1]
    }
   }
-  return {events,shot,plan,hp:b.health,max:b.max,stop:b.stop,s:b.s,arc:plan.index*r.step,loaded:t.manifest.length,wanted:c.occupation.wanted,errors:g.errors}
+  const shots=[],replies=[];
+  g.bus.on('resistance:shot',e=>shots.push(e.pos.toArray()));
+  g.bus.on('resistance:reply',e=>replies.push(e.pos.toArray()));
+  const first={events,shot,plan,hp:b.health,max:b.max,stop:b.stop,s:b.s,arc:plan.index*r.step,loaded:t.manifest.length,wanted:c.occupation.wanted,errors:g.errors}
+  for(let k=0;k<145;k++){c.life.update(1/30);a.update(1/30)}
+  return {...first,shots,replies,wantedAfter:c.occupation.wanted,apc:c.life.traffic[0].health}
  },station);
  if(result.shot)writeFileSync('shots/milestones/ambush.jpg',Buffer.from(result.shot,'base64'));
  delete result.shot;

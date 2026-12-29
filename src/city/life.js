@@ -436,10 +436,17 @@ export function installLife(g,survey=null){
   // An APC may turn toward a reported plate during the warning. Only a
   // sustained sighting releases fire. A separate combat alert is unchanged.
   const plate=g.city?.occupation?.plateWatch;
-  const tracking=optic.update(dt,alert>0||!!plate?.tracking,apc.position,P,g.physics,g.city?.steam);
+  const playerTrack=optic.update(dt,alert>0||!!plate?.tracking,apc.position,P,g.physics,g.city?.steam);
+  const support=g.city?.resistance?.support;
+  const counter=!playerTrack&&support?.target;
+  const tracking=counter||playerTrack;
   const yaw=tracking?Math.atan2(tracking.x-apc.position.x,tracking.z-apc.position.z)-apc.rotation.y:0;
   const delta=yaw-turret.rotation.y,error=Math.atan2(Math.sin(delta),Math.cos(delta));
   turret.rotation.y+=clamp(error,-2.5*dt,2.5*dt);
+  if(counter){
+   if(Math.abs(error)<.12)support.reply(turret.localToWorld(V(0,2.52,2.86)));
+   return
+  }
   if(!alert&&!plate?.engaged){
    if(plate?.tracking){fire=0;burst=0}
    return
