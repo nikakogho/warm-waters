@@ -93,6 +93,18 @@ export function installResistance(g){
   if(!active()||!valid(id))return;
   const a=blocks[id];a.intel=units(a.intel+intel);a.tools=units(a.tools+tools)
  }
+ // A print run yields two copies. If the local cell already knows the
+ // schedule, send remaining copies to the closest cells with capacity.
+ const canPrint=()=>districts.reduce((n,id)=>n+STOCK_LIMIT-blocks[id].intel,0)>=2;
+ bus.on('city:press',({choice,district:id})=>{
+  if(choice!=='schedule'||!valid(id)||!canPrint())return;
+  let left=2;
+  for(const key of districts.slice().sort((a,b)=>paths[id][a].d-paths[id][b].d)){
+   const n=Math.min(left,STOCK_LIMIT-blocks[key].intel);
+   signal(key,n);left-=n;
+   if(!left)break
+  }
+ });
  bus.on('city:fortSabotaged',e=>signal(e.district,1,1));
  bus.on('city:fortCaptured',e=>{
   signal(e.district,1,2);
@@ -389,5 +401,5 @@ export function installResistance(g){
      (q.left?!trap.active:trap.active&&trap.snapshot().index===q.index))pickup={...q}
  }
  restore();
- return {update,report,jammed,request,canRequest,canSupply,supply,snapshot,restore,get locations(){return locations()}}
+ return {update,report,jammed,request,canRequest,canSupply,supply,canPrint,snapshot,restore,get locations(){return locations()}}
 }

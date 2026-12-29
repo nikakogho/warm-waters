@@ -210,3 +210,20 @@ test('A courier short of batteries marks a local cache, then the crew spends the
   assert.equal(news.length,1);assert.equal(news[0].kind,'jam');assert.equal(news[0].seconds,45)
  }
 });
+
+test('a printed schedule fills local intel first and sends spare copies to a neighbouring cell',()=>{
+ const {a,bus}=setup(),press=choice=>bus.emit('city:press',{district:'rustaveli',choice});
+ assert.ok(a.canPrint());
+ press('index');assert.equal(a.report('rustaveli').intel,0);
+ press('schedule');assert.equal(a.report('rustaveli').intel,2);
+ const saved=a.snapshot();
+ for(const q of Object.values(saved.blocks))q.intel=3;
+ saved.blocks.rustaveli.intel=2;a.restore(saved);
+ assert.equal(a.canPrint(),false);
+ press('schedule');assert.equal(a.report('rustaveli').intel,2);
+ saved.blocks.vera.intel=0;saved.blocks.baths.intel=0;a.restore(saved);
+ assert.equal(a.canPrint(),true);
+ press('schedule');
+ assert.equal(a.report('rustaveli').intel,3);
+ assert.equal(a.report('vera').intel,1);assert.equal(a.report('baths').intel,0)
+});
