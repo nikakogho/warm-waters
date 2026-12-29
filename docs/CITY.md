@@ -91,6 +91,9 @@ Hold **E** at the lower funicular call box. Look around on the way up or use **S
 - Press **0** to stow your weapon. Occupation posts can challenge you. A witnessed attack on a convoy can bring reinforcements.
 - In a fight, aim a loaded weapon at a guard within 12 m and press **Y**. A shaken guard may yield. Others can hear the order. Hold **E** to tie a surrendering guard. Use **Y** up close to question a tied guard or hold **U** to release him. An unsecured prisoner can still raise the alarm.
 - When the crossed ring warns you about a friendly, move off them and release the trigger. If you wound someone by accident, get close and follow the **E** prompt to help. Further harm can still fail the mission.
+- Taking an empty civilian car in occupied or contested territory costs no reputation. In a liberated district it costs 4. A car you bought or already took is free to re-enter.
+- Hold **E** by the door of a stopped or slow boulevard saloon, taxi or compact to pull the driver out. This costs 12 reputation in every district. Nearby pedestrians flee, and taking a courier’s car loses the delivery. The driver runs away unharmed.
+- You can seize a slow crewed scout. Its soldiers can keep fighting on foot. Transport trucks and armoured carriers on the reinforcement route remain under convoy control.
 - At the garage you can buy a saloon at level 2, a taxi at level 3 or a minibus at level 5. Delivery costs 30 lari and keeps existing damage.
 
 ## Take a first walk
