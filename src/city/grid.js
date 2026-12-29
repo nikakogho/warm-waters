@@ -99,6 +99,8 @@ export function installGrid(g){
    onUse:()=>use(r)})
  });
  return {
+  outAt(post){return rows.some(r=>r.id===post&&r.until>now())},
+  darkAt(pos){return rows.some(r=>r.until>now()&&(r.pos.x-pos.x)**2+(r.pos.z-pos.z)**2<125**2)},
   get locations(){return rows.map(r=>({x:r.pos.x,z:r.pos.z,label:r.name+(r.until>now()?' · Dark '+Math.ceil((r.until-now())*120)+'s':r.ready>now()?' · Resetting':' · Night switch')}))},
   snapshot:switches.snapshot,restore:s=>switches.restore(s,now()),
   update(dt){

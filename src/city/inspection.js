@@ -85,6 +85,10 @@ export function installInspection(g,submit,papers,decision){
    if((passes.get(key)||0)>t)continue;
    const e=ai.enemies.find(q=>ready(q)&&(q.id==='post-'+post||q.id==='post-'+post+'-foot')&&Math.hypot(q.pos.x-x,q.pos.z-z)<20);
    if(!e||!visible(e,pos))continue;
+   // A slow unlit vehicle in a switched-off pool can pass before a
+   // challenge. Going dark after the order never voids a live stop.
+   if(car.dark&&g.city.weather?.daylight<.16&&g.city.grid?.outAt?.(post)&&
+      g.city.grid.darkAt(pos)&&Math.abs(car.body.speed)<=4)continue;
    // A short grace period starts before the stop line. Give the driver
    // no retroactive penalty for appearing next to the guard on load.
    if(Math.abs(along)<13)continue;
