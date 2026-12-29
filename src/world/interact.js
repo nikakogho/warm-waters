@@ -37,6 +37,16 @@ export function interactive(ctx,G,B,C,F,layouts){const{scene,bus}=ctx,done=[];le
  const off=new Set(),api={flagPole:pole,raiseFlag:setFlag,removeExplosive(id){const g=set?.ex[id];if(g)g.visible=false},setAlarmDisabled(id,v=true){v===false?off.delete(id):off.add(id)},openCage(id,v=true){if(doors[id])doors[id].open=v}};
  let T=0,alarm=false;bus.on?.('alarm:triggered',()=>{alarm=true});
  bus.on?.('pickup',e=>{const i=e.index??parseInt(String(e.id).replace(/\D/g,''));if(!set)return;const g=e.kind==='ammo'?set.ammo[i]:e.kind==='medkit'?set.med[i]:e.kind==='intel'?set.intel[M.intel.findIndex(q=>q.id===e.id)]??set.intel[i]:e.kind==='radio'?set.radio[M.radios.findIndex(q=>q.id===e.id)]:null;if(g)g.visible=false});
- return{api,select(id){set=sets.get(id);M=layouts.get(id);show()},finish(mats){for(const g of done){for(const m of g.userData.b.build(null,mats)){m.matrixAutoUpdate=true;g.add(m)}delete g.userData.b}},
+ function dressForts(sites){
+  for(const t of sites||[]){
+   const standard=flag(occT);
+   standard.position.copy(t.at(0,-2,6));
+   standard.rotation.y=t.yaw+.32;
+   standard.scale.setScalar(.92);
+   scene.add(standard);
+   t.liberate=on=>{standard.material.map=on?geoT:occT}
+  }
+ }
+ return{api,dressForts,select(id){set=sets.get(id);M=layouts.get(id);show()},finish(mats){for(const g of done){for(const m of g.userData.b.build(null,mats)){m.matrixAutoUpdate=true;g.add(m)}delete g.userData.b}},
   reset(){off.clear();alarm=false;setFlag(0);show();for(const k in doors){doors[k].open=false;doors[k].t=0;doors[k].g.rotation.y=0}},
   update(dt,raw=0){T+=raw;uT.value=T;for(const k in lights)lights[k].material.emissiveIntensity=off.has(k)||!M?.alarms.some(a=>a.id===k)?0:alarm?(Math.sin(T*9)>0?5:.4):.8;for(const k in doors){const d=doors[k];if(d.open&&d.t<1){d.t=Math.min(1,d.t+raw*1.4);d.g.rotation.y=1.9*(1-(1-d.t)**2)}}}}}

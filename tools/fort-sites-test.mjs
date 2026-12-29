@@ -1,5 +1,6 @@
 // Node-only static survey integration audit. Dynamic vehicles and mission NPCs
 // are separate tests. This builds the actual collider BVH with a flat seam.
+import {buildForts} from '../src/city/fort-geometry.js';
 import fs from 'node:fs/promises';
 import assert from 'node:assert/strict';
 import * as T from 'three';
@@ -49,3 +50,17 @@ for(const t of u.forts){
   t[k](true);t[k](false)
  }
 }
+
+// Measure only the additional atlas geometry. Indicators and waving flags
+// have one mesh each per outpost, independent of the number of static props.
+const batch=new Batch();
+buildForts(batch,new Colliders(),{ground:u.ground,lines:u.lines},new T.Scene());
+let near=0,total=0,bytes=0;
+for(const [key,b] of batch.b){
+ const g=batch.geometry(b);
+ total+=g.index.count/3;
+ if(+key.split('|')[1]>0)near+=g.index.count/3;
+ bytes+=g.index.array.byteLength+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0)
+}
+console.log({total,near,bytes});
+assert.ok(total<20000&&bytes<1440000);

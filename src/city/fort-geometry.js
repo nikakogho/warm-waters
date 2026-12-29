@@ -11,11 +11,10 @@ export function buildForts(B,C,u,scene){
   return [p.x,p.z]
  };
  for(const t of sites){
-  t.liberate=t.sabotage=t.mute=()=>{};
+  t.liberate=()=>{}; // replaced by the same animated flag rig used in the Old City
   buildSite(B,C,t,scene)
  }
 }
-
 
 const steel=0x575b50, sand=0xc9b899;
 function buildSite(B,C,t,scene){
@@ -24,7 +23,9 @@ function buildSite(B,C,t,scene){
  function solid(x,z,w,h,d,mat=L.concrete,color=sand,surface='stone',base=-.27){
   const p=at(x,z);
   C.box(surface,p.x,p.y+base,p.z,w,h-base,d,t.yaw);
+  if(mat===L.grating)B.kind='cutout';
   B.box(x,p.y+base,z,w,h-base,d,mat,color,{skip:base>0?'':'b'});
+  B.kind='opaque';
  }
  const sheet=(x,z,w,h,d)=>solid(x,z,w,h,d,L.corrugated,steel,'metal');
  B.at(t.x,0,t.z,t.yaw,()=>{
@@ -74,5 +75,102 @@ function buildSite(B,C,t,scene){
  });
  signals(t,scene)
 }
-function trim(){}
-function signals(){}
+
+// The high-detail pieces share the street material atlas and follow the
+// ordinary world detail tiers. No additional textures, lights or shadow maps.
+function trim(B,t,y){
+ const {id}=t,iron=0x414844,yellow=0xffbd2c;
+ const box=(x,Y,z,w,h,d,col=iron,l=L.metal)=>B.box(x,Y,z,w,h,d,l,col,{skip:''});
+ B.with(1,()=>{
+  for(const side of [-1,1]){
+   for(const x of [4,8,12,16]){
+    const base=y(x*side,7);
+    box(x*side,base+1.045,7,3.99,.117,.262,iron);
+    for(const a of [-1.6,-.8,0,.8,1.6])box(x*side+a,base+1.048,7,.42,.116,.27,yellow,L.paint)
+   }
+   for(const x of [2.5,6.5,10.5,14.5,18.5]){
+    if(side===-1&&x===10.5)continue;
+    const base=y(x*side,-7);
+    for(const n of [0,2])box(x*side,base+.22+n,-7,4,.1,.19);
+    box(x*side,base-.1,-7,.095,2.58,.22)
+   }
+  }
+  for(const x of [8.98,7.02])box(x,y(8,1)-.1,1,.088,1.88,2.43,0x687065);
+  for(const x of [-9.6,-8.5,-7.4,-6.4])box(x,y(-8,1)-.1,1,.085,1.07,1.63,0x725b47,L.woodTrim);
+  const a=y(-12,.5),c=y(11,-3);
+  box(-12,a+.5,.5,.75,.072,.51);
+  box(-12,a+1.54,.5,.84,.072,.57);
+  box(-12,a+1.07,.741,.51,.355,.025,0x571a15);
+  box(11,c+.97,-2.58,.88,.29,.055);
+  box(11,c+1.36,-3,1.32,.09,.93,yellow);
+  for(let j=0;j<5;j++)box(11,c+.27+j*.084,-2.586,.78,.044,.045);
+  B.cyl(-11.99,a+1.61,.5,.12,.24,8,L.metal,0xe33a20);
+  for(const x of [-8.4,8.4]){
+   const h=y(x,-7);
+   B.cyl(x,h,-7,.052,4,6,L.metal,0x686862);
+   box(x,h+3.81,-6.82,.74,.39,.29);
+   box(x,h+3.86,-6.656,.63,.295,.04,0xffedbf,L.paint)
+  }
+ });
+ if(id==='radio'){
+  const h=y(-7,-2.5);
+  for(const a of [-1,1])for(const b of [-1,1]){
+   const x=-7+.85*a,z=-2.5+.85*b;
+   for(let j=0;j<5;j++){
+    const Y=h+1.55+j*2.9,col=j%2?0xe8e4dd:0xc63221;
+    box(x,Y,z,.16,2.9,.16,col);
+    B.beam([x,Y,z],[x-a*1.7,Y+2.9,z],.066,.066,L.metal,col);
+    B.beam([x,Y,z],[x,Y+2.9,z-b*1.7],.066,.066,L.metal,col)
+   }
+  }
+  for(const sign of [-1,1])box(-7+sign,h+13.1,-1.37,.38,2.9,.26,0xefdfce);
+  B.cyl(-7,h+16,-2.5,.053,3.8,7,L.metal,iron)
+ }
+ if(id==='fuel')for(const x of [-7,6,-15]){
+  const h=y(x,-2.5);
+  for(const n of [.33,2.38,3.17])B.cyl(x,h+n,-2.5,1.389,n===2.38?.34:.078,20,L.metal,n===2.38?0xd74e22:iron,{cap:false});
+  B.lathe(x,h+3.23,-2.5,[[1.37,0],[.5,.27],[.42,.42],[0,.42]],16,L.metal,0x9c9786)
+ }
+ if(id==='prison')for(const x of [-7,6]){
+  const h=y(x,-2.5);
+  box(x,h+2.95,-2.5,4.23,.155,3.12);
+  for(const a of [-1.95,-.85,.85,1.95])box(x+a,h+1,-1.02,.074,2,.09);
+  for(const n of [1.09,2.68])box(x,h+n,-1.02,3.98,.095,.095)
+ }
+ if(id==='depot')for(const [x,z,w,h] of [[-7,-2.8,5,2.65],[5,-2.7,2.6,2.6],[-15,-2,3,1.5]]){
+  const Y=y(x,z);
+  for(const n of [.07,h-.13])box(x,Y+n,z,w+.06,.13,2.27);
+  for(const a of [-.48,-.24,0,.24,.48])box(x+a*w,Y,z+1.13,.073,h,.062);
+  box(x+.21*w,Y+h-.58,z+1.15,.46,.32,.036,0xefce6a)
+ }
+ if(id==='barracks')for(const x of [-7,6]){
+  const h=y(x,-2);
+  for(const a of [-1,1]){
+   B.beam([x,h+3.7,-.23],[x+2.95*a,h+2.48,-.23],.13,.17,L.metal,iron);
+   B.quad([x,h+3.7,-.23],[x,h+3.7,-3.9],[x+a*2.95,h+2.48,-3.9],[x+a*2.95,h+2.48,-.23],L.camo,0x9b926f);
+   B.quad([x,h+3.7,-.23],[x+a*2.95,h+2.48,-.23],[x+a*2.95,h+2.48,-3.9],[x,h+3.7,-3.9],L.camo,0x9b926f)
+  }
+ }
+}
+
+// One small unlit indicator batch per yard. Updating a status only changes
+// the appropriate vertex colours when the control is operated or restored.
+function signals(t,scene){
+ const geom=new T.BoxGeometry(.37,.16,.048).toNonIndexed();
+ const lamp=geom.getAttribute('position'),count=lamp.count,p=[];
+ for(const [x,y,z] of [[-12,1.26,.78],[11,1.12,-2.53]]){
+  const base=t.at(x,z,y).y;
+  for(let i=0;i<count;i++)p.push(x+lamp.getX(i),base+lamp.getY(i),z+lamp.getZ(i))
+ }
+ const g=new T.BufferGeometry(),colors=new T.Float32BufferAttribute(new Float32Array(p.length),3);
+ g.setAttribute('position',new T.Float32BufferAttribute(p,3));g.setAttribute('color',colors);
+ const m=new T.Mesh(g,new T.MeshBasicMaterial({vertexColors:true}));
+ m.position.set(t.x,0,t.z);m.rotation.y=t.yaw;scene.add(m);
+ const status=(index,color)=>on=>{
+  const rgb=new T.Color(on?0x231e18:color);
+  for(let i=0;i<count;i++)colors.setXYZ(index*count+i,rgb.r*2,rgb.g*2,rgb.b*2);
+  colors.needsUpdate=true
+ };
+ t.mute=status(0,0xff2214);t.sabotage=status(1,0xffc62b);
+ t.mute(false);t.sabotage(false)
+}
