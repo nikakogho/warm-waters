@@ -15,6 +15,7 @@ import {rng,inside} from '../world/geo.js';
 import {along} from './survey-sites.js';
 import {L,sizeOf} from '../world/textures.js';
 import {pitchedRoof} from './skyblocks.js';
+import {wallOpenings,lintel} from './side-routes.js';
 
 const paint=[0xe1c099,0xe3cca9,0xf2dfbf,0xbfc5ba,0xc5d4db,0xd2af9c,0xcac2ae,0xd8ad80];
 
@@ -151,6 +152,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
   }
   const rear=y-3.2*Math.min(31-n,Math.round((y-foot-1)/3.2));
   let near=false;
+  const holes=wallOpenings(seed,poly);   // a covered passage leaves part of the ground floor open
   for(let i=0;i<poly.length;i++){
    const [x,z]=poly[i],[u,v]=poly[(i+1)%poly.length],dx=u-x,dz=v-z,width=Math.hypot(dx,dz);
    const cx=(x+u)/2,cz=(z+v)/2,d=geo.distance(cx,cz);
@@ -180,9 +182,15 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
      plinths++
     }
     const h=top-floor,floors=Math.max(1,Math.round(h/3.2)),bottom=(base-floor)*floors/h;
-    walls.quad([a,base,b],[f,base,g],[f,top,g],[a,top,b],(w<1.9?4:style)+8*floors,color,{
-     ao:street?undefined:[.58,.58,1,1],uv:[0,bottom,bays,bottom,bays,floors,0,floors],em:(seed%255)/255,wind:w/bays/10,streak:(street?flags|8:stepped?flags&~1:flags)/255
-    });
+    const hole=holes?.[i],over=hole&&lintel(top,height(x+dx*(hole[0]+hole[1])/2,z+dz*(hole[0]+hole[1])/2));
+    for(const [s,e,lo] of hole?[[0,hole[0],base],[hole[0],hole[1],over],[hole[1],1,base]]:[[0,1,base]]){
+     if(e-s<.001)continue;
+     const A=[a+(f-a)*s,b+(g-b)*s],D=[a+(f-a)*e,b+(g-b)*e],v=bottom+(lo-base)*floors/h;
+     walls.quad([A[0],lo,A[1]],[D[0],lo,D[1]],[D[0],top,D[1]],[A[0],top,A[1]],(w<1.9?4:style)+8*floors,color,{
+      ao:street?undefined:[.58,.58,1,1],uv:[bays*s,v,bays*e,v,bays*e,floors,bays*s,floors],em:(seed%255)/255,wind:w/bays/10,streak:(street?flags|8:stepped?flags&~1:flags)/255
+     });
+     if(near&&hole)C.walls('plaster',[A,D],lo===base?low:lo,top,false)
+    }
     // bare bays of the walls behind get a spray tag here and there
     if(stepped&&w>2.6&&style!==3){
      const bare=front(seed%255,w/bays,style);
@@ -217,7 +225,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
    const m=sizeOf(layer);
    shell.tri(a,b,c,layer,tint,{uv:[a,b,c,c].flatMap(([x,,z])=>[x/m,-z/m])});
   }))shell.poly(poly,top,layer,tint);
-  if(near){C.walls('plaster',poly,low,top);C.poly('plaster',poly,top);solid++}
+  if(near){if(!holes)C.walls('plaster',poly,low,top);else poly.forEach((p,i)=>holes[i]||C.walls('plaster',[p,poly[(i+1)%poly.length]],low,top,false));C.poly('plaster',poly,top);solid++}
  }
  const resident=G.MAP?.city?new StaticMapLayer(scene):scene;
  for(const m of walls.build(resident,mats))m.material=mats.farWall;
