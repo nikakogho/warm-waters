@@ -25,7 +25,7 @@ export function mastSite(){
  return {inside,ground,at}
 }
 
-function terrace(B,C,site){
+function terrace(B,C,site,skirt){
  const point=(x,z,h=0)=>site.at(x,z,h).toArray();
  // Lower the west walk to a flat glider landing strip, then rise to the fair.
  const pads=[
@@ -50,7 +50,7 @@ function terrace(B,C,site){
   const [x,z]=edge[i-1],[u,v]=edge[i],n=Math.ceil(Math.hypot(u-x,v-z)/4);
   const a=point(x,z),b=point(u,v);
   C.quad('stone',a,b,point(u,v,3),point(x,z,3));
-  B.quad(point(u,v,-50),point(x,z,-50),a,b,L.rock,0x777067);
+  B.quad(point(u,v,-skirt),point(x,z,-skirt),a,b,L.rock,0x777067);
   B.beam(point(x,z,.52),point(u,v,.52),.25,1.06,L.ashlar,0xb59780);
   B.beam(point(x,z,1.08),point(u,v,1.08),.34,.09,L.concrete,0xe4d0ab);
   for(let j=0;j<n;j++){
@@ -79,7 +79,10 @@ function terrace(B,C,site){
 export function buildMastSite(G,_B,C,mats,scene,u){
  const site=u.mast=mastSite(),B=site.batch=new Batch({name:'mast:'}),group=site.group=new Group();
  group.name='survey-mast';scene.add(group);
- terrace(B,C,site);
+ // seatPlateau sets the ridge three metres below the decks. The
+ // foreground pass has no terrain depth to clip oversized skirts at
+ // the upper landing. Retain the deep fallback for the coarse control.
+ terrace(B,C,site,u.ridge?5:50);
  const local={heightAt:grade,climbs:[]};
  const moved=f=>(s,x,y,z,...args)=>C[f](s,X+x,Y+y,Z+z,...args);
  B.at(X,Y,Z,0,()=>{

@@ -67,3 +67,27 @@ test('Mtkvari stays above its bed and descends through four city bends',()=>{
   previous=level;
  }
 });
+
+test('mast skirts cannot show through the ridge below the playable plateau',async()=>{
+ const {mastSite}=await import('../src/city/mast-site.js');
+ const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera();
+ const mast=mastSite();
+ mast.group=new THREE.Group();
+ const world={uptown:{...makeSurvey(data),mast,ground:roadHeight,survey:true},MAP:{city:true}};
+ createBackdrop({world,mission:{id:'stairs'}},scene,330,[-190,0]);
+ const skyline=scene.getObjectByName('survey-mast-skyline');
+ assert.ok(skyline.geometry.attributes.position.array.every(Number.isFinite));
+ const check=(eye,full)=>{
+  camera.position.copy(eye);camera.updateMatrixWorld(true);
+  scene.onBeforeRender(null,scene,camera);
+  assert.equal(mast.group.visible,full);
+  assert.equal(skyline.visible,!full)
+ };
+ // Lower service yard, cable midway, upper station, west walk and high tower.
+ check(new THREE.Vector3(-1511,85,-784),false);
+ check(new THREE.Vector3(-1830,221,-772),false);
+ check(new THREE.Vector3(-2040,335,-745),true);
+ check(mast.at(-227,18,.8),true);
+ check(mast.at(0,0,160),true);
+ check(mast.at(800,0,1),false)
+});

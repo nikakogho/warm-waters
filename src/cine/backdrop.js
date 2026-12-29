@@ -244,7 +244,10 @@ export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]
   bg.onBeforeRender=function(renderer,scene,camera,...rest){
    before?.call(this,renderer,scene,camera,...rest);
    eye.setFromMatrixPosition(camera.matrixWorld);
-   proxy.visible=eye.distanceToSquared(centre)>850*850;
+   // From below the park, draw the skyline with terrain depth. The
+   // foreground pass clears it, exposing buried retaining skirts and a
+   // wheel through the ridge. The centre lies on the lowest terrace.
+   proxy.visible=eye.y<centre.y-1||eye.distanceToSquared(centre)>850*850;
    site.group.visible=!proxy.visible
   }
  }
