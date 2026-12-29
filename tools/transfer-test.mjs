@@ -67,3 +67,16 @@ test('layout change returns a surviving attached investigator once, never casual
   assert.equal(crew.away.hp,hp)
  }
 });
+
+test('both surrendered crew remain archived across layouts without creating a spare seat',()=>{
+ const crew={driver:0,second:0,wait:0,
+  prisoner:{pos:[200,16,-270],health:43,yaw:2,yielded:true,tied:true,asked:true},
+  away:{pos:[198,16,-272],hp:1,health:20,yaw:0,released:true,blocker:'east-transport',
+   custody:{yielded:true,tied:true,asked:false}}};
+ const life={traffic:[{id:'boulevard-truck',captured:true,health:160,crew}]};
+ const trip=transferLayout({survey:true,checkpoint:{player:{},extra:{world:{vehicles:[]}}},life});
+ assert.deepEqual(trip.life.traffic[0].crew,crew);
+ const back=transferLayout(structuredClone(trip));
+ assert.deepEqual(back.life.traffic[0].crew,crew);
+ assert.equal(back.life.traffic[0].captured,true)
+});

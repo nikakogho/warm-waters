@@ -37,7 +37,10 @@ export function transferLayout(s){
    // A dismounted investigator cannot follow an old road into a new city.
    // Return only a living, attached crew member to an empty seat.
    const {away,...crew}=a.crew;
-   if(!next.captured&&a.health>0&&!away?.released&&[1,2].includes(away?.hp)){
+   // A surrendered inspector owns a street post in Full-scale. Archive
+   // him like the driver. Neither materializes on Compact streets.
+   if(away?.released&&away.custody)crew.away=away;
+   else if(!next.captured&&a.health>0&&!away?.released&&[1,2].includes(away?.hp)){
     if(!crew.driver)crew.driver=away.hp;
     else if(!crew.second)crew.second=away.hp;
     crew.wait=0
