@@ -1,6 +1,6 @@
 // Rigid body on four suspension rays with arcade tyres. Uses the project's collision mesh only: rays for wheels, spheres for the hull.
 import * as THREE from 'three';
-import {CAR,STEP,TYRE} from './tune.js';import {balance} from './bike.js';
+import {CAR,STEP,TYRE,ENGINE} from './tune.js';import {balance} from './bike.js';
 const V=()=>new THREE.Vector3(),{abs,min,max,sign,atan2,sin,cos,hypot,exp}=Math,cl=(v,a,b)=>v<a?a:v>b?b:v;
 const ray=new THREE.Ray(),box=new THREE.Box3(),O=V(),r=V(),n=V(),pv=V(),f=V(),s=V(),F=V(),T=V(),t1=V(),t2=V(),t3=V(),cp=V(),imp=V(),dq=new THREE.Quaternion(),iq=new THREE.Quaternion(),UP=new THREE.Vector3(0,1,0);
 const W=CAR.wheel,HUBS=[[-W.x,W.front],[W.x,W.front],[-W.x,W.rear],[W.x,W.rear]];
@@ -30,8 +30,9 @@ export class Body{
   this.time+=h;this.axes();const vf=this.fwd,vr=this.vel.dot(this.R),sp=hypot(vf,vr);
   // steering: narrower with speed, turns into a slide by itself a little
   const Z=CAR.steer,mx=min(Z.max,(this.kit?2*this.kit.axle:2.32)*Z.lat/max(1,vf*vf)+Z.slack);let want=I.steer*mx;if(vf>5&&!this.dead)want-=Z.assist*cl(atan2(vr,vf),-.6,.6);want=cl(want,-Z.max,Z.max);this.steer+=cl(want-this.steer,-(I.steer?Z.rate:Z.back)*h,(I.steer?Z.rate:Z.back)*h);
-  let push=0,brake=0;const th=this.dead?0:I.throttle;
-  if(th>0){if(vf<-.6)brake=D.brake;else push=min(D.accel,D.power/max(vf,1))*th*(vf>D.vmax?0:1)*this.power}else if(th<0){if(vf>.6)brake=D.brake;else push=vf<-D.rev?0:D.revAccel*th*this.power}else brake=this.dead?2.5:sp<1.6?D.park:D.coast;
+  let push=0,brake=0;const th=this.dead?0:I.throttle,off=this.off&&!this.dead;
+  // engine off: W lets the brakes go so that a slope can take the car, S still brakes, nothing pulls
+  if(off)brake=th<0||th>0&&vf<-.6?D.brake:th>0||sp>=1.6?D.coast*ENGINE.roll:D.park;else if(th>0){if(vf<-.6)brake=D.brake;else push=min(D.accel,D.power/max(vf,1))*th*(vf>D.vmax?0:1)*this.power}else if(th<0){if(vf>.6)brake=D.brake;else push=vf<-D.rev?0:D.revAccel*th*this.power}else brake=this.dead?2.5:sp<1.6?D.park:D.coast;
   F.set(0,-CAR.gravity*M,0).addScaledVector(this.vel,-D.drag*M*sp);T.set(0,0,0);let grounded=0;const cs=cos(this.steer),sn=sin(this.steer);
   for(const k of this.wheels){r.set(k.x,W.top,k.z).applyQuaternion(this.q);O.copy(this.pos).add(r).addScaledVector(this.U,.35);ray.origin.copy(O);ray.direction.copy(this.U).negate();const g=this.ph.bvh.raycastFirst(ray,THREE.DoubleSide,0,S.len+.35);k.ground=false;k.load=k.slip=0;
    if(g){n.copy(g.face.normal);if(n.dot(ray.direction)>0)n.negate();if(n.dot(this.U)<.35){k.y+=(W.top-S.len+W.r-k.y)*.1;continue}
