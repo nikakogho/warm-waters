@@ -20,6 +20,7 @@ export function installFatherRide(g){
  const end=road(CITY_ROAD[2]),link=road(WEST_APPROACH.at(-1));
  const turns=[...WEST_APPROACH.slice(1).reverse(),...CITY_ROAD.slice(2).reverse()].map(road);
  const waiting=pin(start,'Otar · Lermontovi'),junction=pin(link,'Otar · Betlemi turn'),home=pin(end,'Otar · Baths');
+ let waved=false,panic=false;
  let riding=false,retry=0,man,car,approach,walk=[],rest,leg=0,stage=0,wait=0,pending,travel=0,previous=new Vector3();
  const done=()=>c.progression.claimed(receipt);
  const unlocked=()=>g.mission.id==='stairs'&&g.story.roaming&&c.progression.claimed('baths:rescue:c0');
@@ -34,7 +35,7 @@ export function installFatherRide(g){
  };
  function clearPin(){if(c.pin?.fatherRide){c.pin=null;c.footpath=null}}
  function remove(){
-  man?.dispose();man=null;walk=[];approach=rest=null
+  man?.dispose();man=null;walk=[];approach=rest=null;waved=panic=false
  }
  function reset(){
   clearPin();if(riding&&f.riding(man))f.alight(car,{force:true});
@@ -124,8 +125,9 @@ export function installFatherRide(g){
   // Follow the side he actually stepped out on along the verge.
   const dest=exit.clone().add(new Vector3(5,0,6));dest.y=w.groundAt(dest.x,dest.z);
   const path=g.nav.path(exit,dest,{maxNodes:160});
+  // The first grid centre can land inside the hull margin. Start at the real door.
   if(path?.length&&near(exit,path[0],1.2)&&near(dest,path.at(-1),1.5)&&
-     !path.some(q=>q.link||f.inside(q,vehicle,.12)))walk=path;
+     !path.some((q,i)=>q.link||(i>0&&f.inside(q,vehicle,.12))))walk=path.slice(1);
   c.progression.award(receipt,{xp:55});
   c.requestSave?.();
   say('Otar','Leave me here. You’re on the first shift tomorrow, plumber.')
@@ -157,6 +159,13 @@ export function installFatherRide(g){
   if(!man){
    if(!near(start,p.pos,29)||!available()||g.story.civilians?.some(q=>q.who==='otar'))return;
    spawn(start)
+  }
+  if(!approach&&!walk.length){
+   const danger=!calm();
+   if(danger!==panic){panic=danger;man.play(panic?'panic':'idle')}
+   if(!waved&&!panic&&f.mine&&near(p.pos,stop,22)){
+    waved=true;man.play('wave')
+   }
   }
   if(approach&&(approach!==f.mine||!stopped(approach)||!calm()||!available()||!usable(approach))){
    approach=null;walk=[stop]

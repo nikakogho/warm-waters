@@ -84,3 +84,12 @@ test('The cold tap story requires travel and pauses under fire',()=>{
  assert.equal(lines.length,2);g.ai.alert='calm';step(170);
  assert.deepEqual(lines.slice(2).map(([who])=>who),['Tako','Otar','Tako','Otar'])
 });
+test('Step from the real passenger exit when nav snaps the start into the car margin',()=>{
+ const {g,p,k,f,cast,step,board}=fixture();board();
+ k.body.pos.copy(home);p.pos.copy(home);
+ g.nav.path=(a,b)=>[a.clone().add(new V(.35,0,-.16)),b];
+ f.inside=q=>q.z<home.z+1;
+ step(65);
+ const [man]=cast;
+ assert.ok(man.root.position.distanceTo(home)>6)
+});

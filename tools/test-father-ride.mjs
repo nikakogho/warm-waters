@@ -55,7 +55,7 @@ try{
    I.tap('interact');step(1);I.clear();step(.5);
    assert(!f.passenger(k)&&r.active,'Otar did not follow');
    const saved=r.snapshot();info.saved=saved;
-   r.restore(JSON.parse(JSON.stringify(saved)));step(.4);
+   assert(c.save(),'parked city save');c.start(new URLSearchParams('city=1&survey=1&mission=stairs&hold=1'));step(.5);
    assert(r.active&&man()&&!f.passenger(k),'parked restore');
    P.yaw=b.yaw;await board();I.clear();
    if(!drive){
@@ -91,7 +91,7 @@ try{
    I.clear();I.set('jump',true);step(2.2);
    assert(!r.active&&!f.passenger(k)&&c.progression.claimed('ride:otar'),'no arrival');
    const exit=man().position.clone();step(4.8);
-   info.walk=exit.distanceTo(man().position);await shot('home');
+   info.walk=exit.distanceTo(man().position);P.yaw=Math.atan2(P.pos.x-man().position.x,P.pos.z-man().position.z);P.pitch=.05;step(.1);await shot('home');
    assert(info.walk>2,'no walk after alighting');
    assert(!r.locations.length&&events.length===4,'duplicate')
   }catch(e){info.failed=e.message;await shot('failure')}
