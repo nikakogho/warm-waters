@@ -35,7 +35,9 @@ export function depotGuards(g,sites,over){
    }
    if(n>=ALL||off||!wanted(m)||hp.get(m.id)===0||d>PLACE)continue;
    // on loading he finds them there; later they come out of sight or so far off that they are a speck
-   if(d<(fresh?18:30)||!fresh&&d<165&&!day.unseen(m.pos,2,165))continue;
+   // A checkpoint may be just behind the wall. On its initial load,
+   // restore nearby posts too, without spawning a man inside the player.
+   if(d<(fresh?1.5:30)||!fresh&&d<165&&!day.unseen(m.pos,2,165))continue;
    e=ai.placePost({id:m.id,type:m.type,pos:m.pos,yaw:m.yaw,patrol:m.patrol});if(!e)continue;
    if(hp.get(m.id)>0)e.health=Math.min(e.maxHealth,hp.get(m.id));
    placed.set(m.id,e);dress(m,e);n++
