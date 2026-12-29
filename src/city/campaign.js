@@ -103,7 +103,7 @@ export function installCity(g){
   const atHome=g.story.roaming&&g.mission.id==='stairs'&&!jobs.target()&&home.target();
   if(atHome?.prompt)return atHome;
   const pin=g.city.pin;
-  if(pin&&pin.transport==null&&dist(pin)<3)reachPin(g.city);
+  if(pin&&pin.transport==null&&pin.parcel==null&&dist(pin)<3)reachPin(g.city);
   if(g.city.pin)return g.city.pin;
   if(side)return side;
   const hotel=g.city.guestbook?.target?.();

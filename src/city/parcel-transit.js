@@ -40,11 +40,16 @@ export function parcelTransit(g){
   stops.set(id,list);
   return list
  }
- function pickup(post){
+ function pickup(post,observer){
   const q=city.posts?.approaches?.find(a=>a.post===post);
   if(!q)return null;
+  const stops=curbs(q);
+  // Keep a witnessed confiscation on the sentry's side, even when a
+  // vehicle on the opposite carriageway would arrive earlier.
+  if(observer&&stops.length)return stops.reduce((a,b)=>
+   a.pos.distanceToSquared(observer)<=b.pos.distanceToSquared(observer)?a:b);
   let best=null,wait=Infinity;
-  for(const site of curbs(q)){
+  for(const site of stops){
    const d=forward(site.s);
    // If a call comes too late to brake, use the other side of the post.
    if(d>=truck.speed**2/34&&d<wait){best=site;wait=d}

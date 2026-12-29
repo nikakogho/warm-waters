@@ -1,3 +1,4 @@
+import {installSeizures} from './seizures.js';
 import {installRoadInspections} from './road-inspections.js';
 import {installForts} from './forts.js';
 import {installResistance} from './resistance.js';
@@ -40,6 +41,7 @@ const factories=[
  ['forts',installForts],
  ['resistance',installResistance],
  ['roadInspections',installRoadInspections],
+ ['seizures',installSeizures],
  ['fieldRadio',installFieldRadio],
  ['skills',installSkills],
  ['guestbook',installGuestbook],

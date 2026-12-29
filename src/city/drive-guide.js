@@ -13,7 +13,7 @@ export function driveGuide(g){
  const route=roadGuide(g,u);
  return t=>{
   const {mode,pos:p}=g.player,pin=g.city.pin;
-  if(mode!=='drive'||g.vehicles?.driver?.post||t?.prompt||t?.incident!=null||t?.transport!=null){
+  if(mode!=='drive'||g.vehicles?.driver?.post||t?.prompt||t?.parcel!=null||t?.incident!=null||t?.transport!=null){
    reset();return null
   }
   if(pin){

@@ -11,7 +11,7 @@ export function installRoadInspections(g){
  const sites=(c.posts?.approaches||[]).map(q=>({...q,district:postDistrict(q.post),
   ids:['post-'+q.post,'post-'+q.post+'-foot'],cool:0}));
  let live=null,departing=null,poll=0,hint=0;
- const ready=e=>e?.alive&&e.streetPost&&!e.held&&!e.asleep&&!e.disarmed&&!e.yielded&&e.state==='post'&&!e.chat;
+ const ready=e=>e?.alive&&e.streetPost&&!e.duty&&!e.held&&!e.asleep&&!e.disarmed&&!e.yielded&&e.state==='post'&&!e.chat;
  const control=q=>c.territories.status(q.district).state;
  function clearView(e,pos){
   from.copy(e.pos);from.y+=1.55;
@@ -20,7 +20,7 @@ export function installRoadInspections(g){
  }
  function event(stage){
   const {q,e,a}=live;
-  return {stage,district:q.district,post:q.post,observer:e.id,car:a.id,parcel:live.parcel,pos:a.mesh.position.clone()}
+  return {stage,district:q.district,post:q.post,observer:e.id,seen:live.seen,car:a.id,parcel:live.parcel,pos:a.mesh.position.clone()}
  }
  function release(stage,reason){
   if(!live)return;
@@ -34,8 +34,8 @@ export function installRoadInspections(g){
   live=null;
   bus.emit('city:roadInspection',ev);
   if(seized){
-   bus.emit('city:parcelSeized',{...ev,stage:'seized'});
-   if(heard)g.ui.toast('Checkpoint seized the courier’s batteries','warn')
+   bus.emit('city:parcelSeized',{...ev,stage:'seized',witnessed:!!(heard||ev.seen)});
+   if(heard&&!c.seizures?.marker)g.ui.toast('Checkpoint seized the courier’s batteries','warn')
   }
  }
  function follow(dt){
@@ -80,11 +80,14 @@ export function installRoadInspections(g){
   if(!live.checking){
    live.checking=true;
    bus.emit('city:roadInspection',event('checking'));
-   if(!hint&&p.pos.distanceToSquared(pos)<70**2&&!c.chapters?.running&&g.physics.lineOfSight(p.eye(),to)){
+   live.seen=p.pos.distanceToSquared(pos)<70**2&&!c.chapters?.running&&g.physics.lineOfSight(p.eye(),to);
+   if(!hint&&live.seen){
     g.ui.toast('Papers check · Listen nearby or watch through binoculars');
     hint=90
    }
   }
+  if(live.parcel&&!live.seen&&p.mode==='drive'&&!c.chapters?.running&&p.pos.distanceToSquared(pos)<58**2)
+   live.seen=g.physics.lineOfSight(p.eye(),to);
   observe(dt);
   if(live.heard&&live.parcel&&!c.resistance.jammed(q.district)&&c.occupation.papers?.courier(live,dt)){
    g.ui.toast('Manifest retained · Let the courier drive clear','good');
@@ -110,7 +113,7 @@ export function installRoadInspections(g){
     q.cool=occupied?48:80;
     // Local information gives a driver a route, scarce kits give them a reason.
     const cell=a.i<=3&&c.resistance?.report?.(q.district);
-    const parcel=!!cell&&cell.intel>0&&cell.tools<2;
+    const parcel=!!cell&&cell.intel>0&&cell.tools<2&&!c.seizures?.marker;
     live={q,e,a,parcel,rock:0,health:a.health,wait:occupied?11:7,left:14,checking:false,heard:false,focus:0};
     a.stop=Math.max(a.stop,.32);
     e.actor?.play?.('point');
