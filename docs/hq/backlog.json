@@ -90,5 +90,9 @@
   "VEH-022": {
     "owner": "claude",
     "title": "Vehicle regression audit and isolated bug fixes"
+  },
+  "VEH-023": {
+    "owner": "claude",
+    "title": "Readable driver hatch and dials for the captured carrier"
   }
 }
