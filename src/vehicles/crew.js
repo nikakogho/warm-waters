@@ -2,7 +2,7 @@
 // Mounted men stay in ai.enemies (so shots, tags, markers and counters work) but do not think: e.ride holds {car,seat}. On foot they are ordinary soldiers again.
 import * as THREE from 'three';
 import {look} from '../ai/perception.js';
-import {CAR,CREW,TYRE} from './tune.js';import {flats} from './tyres.js';
+import {CAR,CREW,TYRE,THEFT} from './tune.js';import {flats} from './tyres.js';
 const cl=(v,a,b)=>v<a?a:v>b?b:v,wrap=a=>{while(a>Math.PI)a-=6.28318531;while(a<-Math.PI)a+=6.28318531;return a};
 export function createCrew(ctx,S){const{physics}=ctx,V=()=>new THREE.Vector3(),a=V(),b=V(),c=V(),tgt=V(),A=()=>ctx.ai.debug,teams=[];
  const au=ctx.ai.update;ctx.ai.update=dt=>{before(dt);au.call(ctx.ai,dt);if(dt>0)seatAll()};
@@ -87,7 +87,9 @@ export function createCrew(ctx,S){const{physics}=ctx,V=()=>new THREE.Vector3(),a
  // back to an ordinary soldier, standing beside the vehicle on the nav grid
  function out(T,e){const k=T.car,B=k.body,ai=A(),s=e.ride.seat==='driver'?-1:1;let p=null;for(const r of[1.7,2.4,3.4,5]){for(const q of[s,-s]){a.copy(B.pos).addScaledVector(B.R,q*r).addScaledVector(B.B,s>0?.9:0);const n=ai.paths.snap(a,V(),3);if(n&&!S.inside(n,k,.3)&&Math.abs(n.y-B.pos.y)<2.5){p=n;break}}if(p)break}if(!p)p=ai.paths.snap(B.pos,V(),8);if(!p)return false;
   free(e);e.pos.copy(p);e.gy=p.y;e.eye.set(p.x,p.y+1.64,p.z);e.pt=.1;e.stagger=.45;e.home=p.clone();e.route=[];e.actor.setWeaponVisible(true);e.actor.play('stand');e.role=null;e.spot=null;e.phase='';if(e.state==='combat'){e.actor.play('aim');e.canShoot=true}else{e.state='post';e.st=0}k.running=!!(T.driver.ride&&T.driver.alive);if(!k.running)B.in.throttle=B.in.steer=0,B.in.hand=true;ctx.bus.emit('vehicle:dismount',{id:k.id,enemy:e});return true}
+ // the player opens the door: the driver lands beside the car and needs a moment, the gunner jumps down after him
+ function pulled(k){const T=k.crew,d=T?.driver;if(!d?.alive||!d.ride||!out(T,d))return false;ctx.ai.debug.engage?.(d,{quiet:true});d.stagger=THEFT.stagger;d.actor.play('hit',{dir:k.body.R.clone().negate(),part:'body'});const g=T.gunner;if(g?.alive&&g.ride){out(T,g);ctx.ai.debug.engage?.(g)}k.body.in.hand=true;ctx.bus.emit('vehicle:seized',{id:k.id,pos:k.body.pos.clone()});return true}
  function free(e){e.ride=null;const r=e.actor.rig;if(r&&Object.hasOwn(r,'update'))delete r.update}
- return S.crew={teams,mount,drive,out,near,follow,seatAll,blind:false,reset(){teams.length=0;for(const k of S.cars)k.crew=null},
+ return S.crew={teams,mount,drive,out,pulled,near,follow,seatAll,blind:false,reset(){teams.length=0;for(const k of S.cars)k.crew=null},
   killed(e){if(!e?.ride)return;const T=e.ride.car.crew,B=e.ride.car.body;if(e.ride.seat==='driver')T.drift=(Math.random()<.5?-1:1)*(.25+Math.random()*.6);const seat=e.ride.seat;free(e);S.fling(e,a.copy(B.vel).addScaledVector(B.R,seat==='driver'?-1.6:1.2).setY(B.vel.y+1.8))},
   blown(k){const T=k.crew;if(!T)return;for(const s of['driver','gunner']){const e=T[s];if(e?.ride&&e.alive)ctx.ai.kill(e,{part:'body',dir:V().set(0,1,0),weapon:'explosion',by:k.by})}}}}

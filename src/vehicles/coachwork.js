@@ -3,11 +3,11 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CAR} from './tune.js';
-export function coachwork(key,kit,{G,plate,slab,cyl}){
+export function coachwork(key,kit,{G,plate,slab,cyl,color}){
  const out=[],add=(...pieces)=>out.push(...pieces);
  const box=(x,y,z,w,h,d,c,r)=>add(G(new T.BoxGeometry(w,h,d),c,[x,y,z],r));
  const truck=key==='truck',taxi=key==='taxi',bus=key==='bus';
- const paint={sedan:0x40637b,taxi:0xf1bd30,truck:0x58603d,bus:0xf3c145}[key];
+ const paint=color??{sedan:0x40637b,taxi:0xf1bd30,truck:0x58603d,bus:0xf3c145}[key];
  const {tall,roof,eye}=kit,[w,len]=kit.extents,dark=0x202321,chrome=0xbac0ba,seat=truck?0x493e2e:0x393a40;
  const {front,rear,beam,back,belt}=cabin(key,kit);
  const paintTrim=truck?0x303627:0x353839;
