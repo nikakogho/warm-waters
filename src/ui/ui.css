@@ -146,7 +146,10 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .hp{position:relative;width:1.4rem;height:2.17rem;display:block}.hp svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 0 .15rem rgba(15,10,8,.7))}.hp path{fill:rgba(21,17,15,.72);stroke:var(--paper);stroke-width:1.8}
 .hp .fill{position:absolute;inset:.22rem .2rem .16rem;background:var(--turq);transform-origin:bottom;clip-path:polygon(0 100%,0 40%,14% 22%,50% 0,86% 22%,100% 40%,100% 100%)}
 .low .hp .fill{background:var(--red-hi)}.low .segs .hp path{stroke:var(--red-hi)}
-.kit,.thr{display:inline-flex;align-items:center;gap:.3rem;font-weight:700;font-size:1.1rem}.kit{margin-left:.8rem}.kit .i,.thr .i{width:1.5rem;height:1.5rem;filter:drop-shadow(0 0 .15rem var(--ink))}.kit kbd,.thr kbd{font-size:.68rem!important;text-shadow:none;opacity:.9}.kit.none,.thr.none{opacity:.45}
+.kit,.thr{display:inline-flex;align-items:center;gap:.3rem;font-weight:700;font-size:1.1rem}.kit{margin-left:.8rem}
+.kit.needed kbd{background:#ffe3aa;color:#251c16;opacity:1;animation:kitPrompt .8s ease-in-out 3}
+@keyframes kitPrompt{50%{box-shadow:0 0 .6rem #ffb956;transform:scale(1.12)}}
+.dead .cause{margin:.65rem auto 0;color:#ffe3aa;font-size:1rem;font-weight:600}.kit .i,.thr .i{width:1.5rem;height:1.5rem;filter:drop-shadow(0 0 .15rem var(--ink))}.kit kbd,.thr kbd{font-size:.68rem!important;text-shadow:none;opacity:.9}.kit.none,.thr.none{opacity:.45}
 .hidden{display:flex;align-items:center;gap:.35rem;margin-bottom:.4rem;font-weight:700;color:#b9e39a;opacity:0;transition:opacity .2s}.hidden.on{opacity:1}
 .healbar{position:absolute;left:0;right:0;top:-.75rem;height:.35rem;background:rgba(21,17,15,.8);opacity:0}.healbar.on{opacity:1}.healbar i{display:block;height:100%;background:var(--turq);transform-origin:left}
 .arms{isolation:isolate;position:absolute;right:1.6rem;bottom:1.6rem;text-align:right}.arms.gone{visibility:hidden}.arms::before{content:"";position:absolute;inset:-2.5rem -1.6rem -1.6rem -4rem;background:radial-gradient(ellipse at 100% 100%,rgba(21,17,15,.7),transparent 70%);z-index:-1}

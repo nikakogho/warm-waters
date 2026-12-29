@@ -34,7 +34,9 @@ export async function createHud(ctx,ui){
  bus.on('alarm:triggered',e=>{alarmOn=9;ringing.add(e.id)});bus.on('alarm:disabled',e=>ringing.delete(e.id));bus.on('reinforcements',()=>{reinf=8});
  const ringing=new Set();
  function health(P){const v=clamp(P.health/(P.maxHealth||100),0,1)*SEG,low=P.lowHealth===true||v/SEG<=.3;for(let i=0;i<SEG;i++){const f=clamp(v-i,0,1);xf(segs[i].f,`scaleY(${f.toFixed(2)})`);cls(segs[i].e,'part',f>0&&f<1)}cls(vitals,'low',low&&P.alive);
-  text(kit,String(P.medkits??0));cls(kitE,'none',!(P.medkits>0));cls(hid,'on',P.hidden);const hl=typeof P.healing==='number'?P.healing:0;cls(heal,'on',hl>0);if(hl>0)xf(healbar,`scaleX(${hl.toFixed(2)})`)}
+  text(kit,String(P.medkits??0));cls(kitE,'none',!(P.medkits>0));
+  cls(kitE,'needed',low&&P.alive&&P.medkits>0&&!P.healing&&(P.mode==='walk'||P.ski?.calm));
+  cls(hid,'on',P.hidden);const hl=typeof P.healing==='number'?P.healing:0;cls(heal,'on',hl>0);if(hl>0)xf(healbar,`scaleX(${hl.toFixed(2)})`)}
  function weapon(W,P,dt){const c=W.current;emptyT-=dt;
   // The driver has a dashboard, and the mounted gun has its own belt counter.
   const hidden=!c||P.mode==='drive'&&(W.holstered||!ctx.vehicles?.driver?.gunOut);

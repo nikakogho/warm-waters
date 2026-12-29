@@ -8,7 +8,7 @@ export function createCarry(ctx,P,move,view){const{THREE,bus,input,physics}=ctx,
   for(let k=items.length-1;k>=0;k--)if(items[k].enemy===enemy){items[k].off?.();items.splice(k,1)}
  });
  bus.on('enemy:killed',({enemy:e})=>{const rag=e?.actor?.rag;if(!rag||items.some(i=>i.enemy===e))return;const i={enemy:e,actor:e.actor,rag,pos:e.pos.clone(),t:0,off:null,rest:false,moved:false};items.push(i);
-  i.off=P.addInteractable({kind:'carry',id:e.id,pos:i.pos,radius:1.9,low:2,once:false,hold:.6,text:'Carry the body',deny:e.type==='heavy'?'Too heavy to carry':null,enabled:()=>!P.carrying&&!busy()&&(rag.done||i.t>1.2),onUse:()=>lift(i)})});
+  i.off=P.addInteractable({kind:'carry',id:e.id,pos:i.pos,radius:1.9,low:2,once:false,hold:.6,text:'Carry the body',deny:e.type==='heavy'?'Too heavy to carry':null,enabled:()=>!P.carrying&&!ctx.weapons?.aiming&&!busy()&&(rag.done||i.t>1.2),onUse:()=>lift(i)})});
  // shoulder pose, relative to the eye: s to the left, y up, z ahead. Belly on the shoulder, legs in front, head behind.
  function pose(o,i){const N=i.rag.len,k=i.rag.s,bob=P.bobAmp||0;view.eye(b);b.y+=-.11-Math.abs(Math.sin(P.bobPhase))*.03*bob;F.set(-Math.sin(yaw),0,-Math.cos(yaw));L.set(F.z,0,-F.x);const lo=P.pos.y+.08;
   const put=(n,s,y,z,h=0)=>{s+=sw.x*h;z+=sw.z*h;o[n*3]=b.x+L.x*s+F.x*z;o[n*3+1]=Math.max(lo,b.y+y);o[n*3+2]=b.z+L.z*s+F.z*z};
