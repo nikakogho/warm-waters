@@ -1,5 +1,6 @@
 import {surveyPosts} from './survey-posts.js';
 import {crossings} from './pavement.js';
+import {joinWalks,shopStops} from './errands.js';
 import {streetCrowd} from './pedestrians.js';
 import {locationsFor} from './shop-sites.js';
 import {boardsFor} from './activity-data.js';
@@ -20,7 +21,7 @@ export function boulevardCircuit(world){
 
 // Keep straight walks on the paved band. The clearance check includes the
 // full shoulder of two neighbours walking together and both ends of the walk.
-function obstacles(uptown){
+export function obstacles(uptown){
  const fixtures=[...locationsFor(uptown).map(q=>({...q,r:4.25})),...boardsFor(uptown),
   ...Object.values(uptown.chapters||{}).map(([x,z])=>({x,z})),
   ...(uptown.parking||[]).map(([,,x,z])=>({x,z,r:5}))];
@@ -96,6 +97,9 @@ export function installSurveyLife(g){
  const road=boulevardCircuit(g.world),n=road.length;
  const walkers=pavementWalks(g.world.uptown);
  const crossing=footCrossings(g.world.uptown,walkers);
+ const u=g.world.uptown;
+ joinWalks(u,walkers,crossing,obstacles(u));
+ shopStops(walkers,u.frontage?.shops);
  const crowd=streetCrowd(g,[...walkers,...crossing]);
  return installLife(g,{road,walkers,crowd,crossing,offsets:[0,-18,-n*.27,-n*.55,-n*.8]})
 }

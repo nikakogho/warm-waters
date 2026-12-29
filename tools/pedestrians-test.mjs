@@ -209,3 +209,40 @@ test('a pooled shopper moved uphill starts upright on the new pavement',async()=
   assert.ok(r.foot.every(f=>Math.abs(f.g)<.02))
  }
 });
+
+test('Survey errands follow connected pavements, with no jumps or crossings in either direction',async()=>{
+ const {joinWalks,followLeg}=await import('../src/city/errands.js');
+ const {obstacles}=await import('../src/city/survey-life.js');
+ const {districtAt}=await import('../src/city/occupation.js');
+ const routes=pavementWalks(u),fixtures=obstacles(u),stops=footCrossings(u,routes);
+ joinWalks(u,routes,stops,fixtures);
+ const linked=routes.filter(w=>w.legs);
+ assert.ok(linked.length>=12);assert.equal(routes.filter(w=>w.joined).length,linked.length);
+ for(const w of linked){
+  let px=w.x,pz=w.z;
+  for(let phase=0;phase<2*w.span;phase+=.25){
+   w.phase=phase;followLeg(w);
+   const d=Math.min(phase,2*w.span-phase),x=w.x+d*w.dx,z=w.z+d*w.dz;
+   assert.ok(Math.hypot(px-x,pz-z)<.251);
+   assert.equal(w.district,districtAt({x,z},true));px=x;pz=z;
+   if(d<=w.legs[0].end||d>=w.legs[1].end)continue;
+   assert.ok(u.distance(x,z)>10.17&&u.distance(x,z)<12.1);
+   for(const q of fixtures)assert.ok(Math.hypot(x-q.x,z-q.z)>(q.r??2.7));
+   for(const q of stops)for(const r of [0,q.span])assert.ok(Math.hypot(x-q.x-r*q.dx,z-q.z-r*q.dz)>1.85)
+  }
+ }
+});
+
+test('A shopper turns toward an open bakery, collects a tote and scatters on confiscation',async()=>{
+ const {shopStops}=await import('../src/city/errands.js');
+ const {g}=scenario();
+ const w={x:0,z:0,dx:1,dz:0,phase:10,span:60,seed:2,pair:false,side:1};
+ g.actors.spawn=()=>({rig:{},root:new Group(),setMove(speed){this.speed=speed}});
+ shopStops([w],[{x:12,z:4,nx:0,nz:-1,trade:'bakery'}]);
+ const tick=streetCrowd(g,[w]),run=n=>{for(let i=0;i<n*30;i++)tick(1/30)};
+ run(2);assert.ok(w.browsing);assert.equal(w.actors[0].speed,0);assert.ok(!w.actors[0].rig.shopping);
+ run(4);assert.ok(w.actors[0].rig.shopping);assert.ok(w.actors[0].speed>0);
+ g.bus.emit('city:parcelRescued',{pos:new Vector3(20,0,0)});run(.1);assert.equal(w.pose,'wave');
+ g.bus.emit('city:parcelSeized',{pos:new Vector3(20,0,0)});run(.1);
+ assert.equal(w.pose,'panic')
+});

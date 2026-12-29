@@ -87,3 +87,14 @@ test('Shocked witnesses and people on crossings never report an approaching carr
  w.cross=false;g.bus.emit('city:fortAlarm',{pos:new Vector3(22,0,0)});
  run(6);assert.ok(w.shaken);assert.equal(w.fear,0);assert.equal(reports.length,0)
 });
+
+test('Unloaded walks can notice the truck but still obey schedules, occlusion and nearby alarms',()=>{
+ const {g,w,weather,reports,run}=stage();
+ g.player.pos.x=301;weather.hour=2;
+ run(1);assert.equal(reports.length,0);
+ weather.hour=11;g.physics.lineOfSight=()=>false;run(1);assert.equal(reports.length,0);
+ g.bus.emit('city:fortAlarm',{pos:new Vector3(12,0,0)});
+ g.physics.lineOfSight=()=>true;run(4);assert.equal(reports.length,0);
+ run(12);assert.equal(reports.length,1);assert.equal(w.actors.length,0);
+ assert.ok(reports[0].pos.x>10&&reports[0].pos.y===1.56)
+});

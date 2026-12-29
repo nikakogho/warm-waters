@@ -1,4 +1,5 @@
 import {districtAt} from './occupation.js';
+import {followLeg} from './errands.js';
 import {curbside} from './curbside.js';
 import {umbrellas} from './umbrella.js';
 import {groceries} from './groceries.js';
@@ -26,16 +27,21 @@ export function streetCrowd(g,walkers){
  let now=0,refreshed=0;
  for(const w of walkers){
   w.district=districtAt({x:w.x+w.span*w.dx/2,z:w.z+w.span*w.dz/2},true);
+  if(w.legs)followLeg(w)
   w.quietAt=0;
   w.actors=[];w.fear=w.lookIn=0;w.wait=w.cross?2+w.seed%3:0;w.chatIn=2+w.seed%13;w.cool=0;
  }
  function release(w){
   if(w.cross){w.phase=distanceAlong(w)>w.span/2?w.span:0;w.wait=2}
   for(const a of w.actors){a.putAway?.();a.root.visible=false;pool.push(a)}
-  if(w.watch){w.watch=null;w.wait=0}
+  if(w.watch||w.browsing){w.browsing=false;w.wave=false;w.watch=null;w.wait=0}
   w.inspection=null;w.actors.length=0;w.pose='';w.fear=w.cool=0;w.chat=false
  }
  function rainCover(w){return g.city?.weather?.rainfall>.15+.055*(w.seed%5)}
+ function shopping(w,hour){
+  if(hour<7||hour>=20)return false;
+  return w.shop?w.shop.food&&w.phase>w.shop.d:w.seed%5<2
+ }
  function show(w){
   const need=w.pair?2:1;
   for(let i=0;i<need;i++){
@@ -47,7 +53,7 @@ export function streetCrowd(g,walkers){
    a.rig?.resetStride?.();
    const hour=g.city?.weather?.hour??8;
    if(!w.pair&&!w.cross&&rainCover(w))cover(a,w.seed);
-   else if(!i&&!w.cross&&hour>=7&&hour<20&&w.seed%5<2)pack(a,w.seed);
+   else if(!i&&!w.cross&&shopping(w,hour))pack(a,w.seed);
    w.actors.push(a)
   }
   w.pose=''
@@ -60,14 +66,17 @@ export function streetCrowd(g,walkers){
   // stay current without spawning any extra actors or issuing path requests.
   const open=new Map();
   for(const w of walkers){
+   if(w.joined)continue;
    if(!open.has(w.district))open.set(w.district,g.city?.territories?.liberated(w.district));
    const free=open.get(w.district),awake=outside(w,hour,free);
+   w.awake=awake;
    // Evening promenades in cleared streets, a brisk walk home after curfew.
    w.stroll=free&&hour>=17&&hour<22.5;
    w.hurry=!free&&(hour<6||hour>=19.5);
    if(!w.actors.length&&awake&&!w.cross&&now>=w.quietAt){
     w.phase=(w.phase+elapsed*(.93+.065*(w.seed%5)))%(2*w.span)
    }
+   if(w.legs)followLeg(w);
    if(Math.abs(w.x-p.pos.x)>w.span+98||Math.abs(w.z-p.pos.z)>w.span+98){
     if(w.actors.length)release(w);
     continue
@@ -95,21 +104,22 @@ export function streetCrowd(g,walkers){
     if(a.rig&&wet!==!!a.rig.umbrella){
      a.putAway?.();
      if(wet)cover(a,w.seed);
-     else if(hour>=7&&hour<20&&w.seed%5<2)pack(a,w.seed)
+     else if(shopping(w,hour))pack(a,w.seed)
     }
    }
   }
  }
  function scatter(w,dx,dz,time){
   if(!w.cross&&(dx*w.dx+dz*w.dz)*(w.phase>w.span?-1:1)>0)reverse(w);
-  w.watch=null;w.shaken=true;w.fear=Math.max(w.fear,time);w.wait=0;w.chat=false;w.chatIn=9
+  w.watch=null;w.wave=false;w.browsing=false;w.shaken=true;w.fear=Math.max(w.fear,time);w.wait=0;w.chat=false;w.chatIn=9
  }
  function noise(at,r){
   if(!at)return;
-  for(const w of active){
+  for(const w of walkers){
+   if(w.joined||Math.abs(w.x-at.x)>w.span+r||Math.abs(w.z-at.z)>w.span+r)continue;
    const d=distanceAlong(w),x=at.x-w.x-w.dx*d,z=at.z-w.z-w.dz*d;
-   if(w.actors.length&&x*x+z*z<r*r){
-    scatter(w,x,z,5+w.seed%4);
+   if(x*x+z*z<r*r){
+    if(w.actors.length)scatter(w,x,z,5+w.seed%4);
     w.threatX=at.x;w.threatZ=at.z;w.quietAt=now+14+w.seed%13
    }
   }
@@ -119,6 +129,14 @@ export function streetCrowd(g,walkers){
  bus.on('city:convoyHit',e=>noise(e.pos,35));
  bus.on('city:resistance',e=>{if(e.kind==='snag')noise(e.pos,42)});
  bus.on('city:fortAlarm',e=>noise(e.pos,55));
+ bus.on('city:parcelSeized',e=>noise(e.pos,24));
+ bus.on('city:parcelRescued',e=>{
+  for(const w of active){
+   if(w.cross||w.fear||w.shaken||w.watch||w.browsing||!w.actors.length||
+      w.actors[0].root.position.distanceToSquared(e.pos)>13**2)continue;
+   w.watch=e.pos;w.signal=false;w.wave=true;w.wait=1.9;w.chat=false;w.cool=9;break
+  }
+ });
  // Cross in a gap, with enough space for a vehicle travelling at the
  // boulevard speed limit. Once committed, finish crossing without stopping.
  function cross(w,dt,traffic){
@@ -155,6 +173,7 @@ export function streetCrowd(g,walkers){
   w.pose=pose;a.setMove(speed)
  }
  function update(w,dt,rain){
+  if(w.legs)followLeg(w);
   const d=distanceAlong(w),x=w.x+d*w.dx,z=w.z+d*w.dz;
   const px=p.pos.x-x,pz=p.pos.z-z,r=px*px+pz*pz;
   w.fear=Math.max(0,w.fear-dt);w.cool-=dt;
@@ -189,13 +208,22 @@ export function streetCrowd(g,walkers){
    w.chatIn=15+w.seed%12
   }
   w.wait=Math.max(0,w.wait-dt);
-  if(!w.wait)w.watch=null;
+  if(!w.wait){
+   w.watch=null;w.wave=false;
+   if(w.browsing){
+    const a=w.actors[0];
+    if(w.shop.food&&!a.rig?.umbrella&&!a.rig?.shopping)pack(a,w.seed);
+    w.browsing=false
+   }
+  }
   const sign=w.phase>w.span?-1:1;
   let speed=w.fear?3.85:1.14+(w.seed%5)*.09+rain*.42+(w.hurry ? .38 : w.stroll&&rain<.4 ? -.21 : 0);
   let pose=w.fear?'panic':'idle';
-  if(w.watch){
+  if(w.browsing){speed=0;pose='look'}
+  else if(w.watch){
    speed=0;
-   if(w.signal&&w.wait<1.96)pose='signal'
+   if(w.wave)pose='wave';
+   else if(w.signal&&w.wait<1.96)pose='signal'
   }else if(!w.fear&&close){
    speed=0;
    if(!armed&&!w.pair&&nextGreeting<=0&&w.cool<=0){
@@ -217,6 +245,7 @@ export function streetCrowd(g,walkers){
    root.position.set(ax,offset?world.groundAt(ax,az):y,az);
    let angle=Math.atan2(-w.dx*sign,-w.dz*sign);
    if(!w.fear&&now<w.quietAt)angle=Math.atan2(ax-w.threatX,az-w.threatZ);
+   else if(w.browsing)angle=Math.atan2(ax-w.shop.x,az-w.shop.z);
    else if(w.watch)angle=Math.atan2(ax-w.watch.x,az-w.watch.z);
    else if(close&&!w.fear)angle=Math.atan2(ax-p.pos.x,az-p.pos.z);
    else if(w.wait>0)angle=Math.atan2(w.dz,-w.dx)+((w.pair?offset:w.side)<0?Math.PI:0);
@@ -228,13 +257,20 @@ export function streetCrowd(g,walkers){
     const talk=i?pose==='second':pose==='first';
     // A greeting is a one-shot clip. Let it finish when the player passes.
     const point=pose==='signal'&&(!w.pair||i===1)&&!a.rig?.shopping&&!a.rig?.umbrella;
-    const clip=point?'point':pose==='signal'?'idle':talk?'talk':pose==='first'||pose==='second'?'idle':pose;
+    const clip=pose==='wave'&&i?'idle':pose==='look'?'idle':point?'point':pose==='signal'?'idle':talk?'talk':pose==='first'||pose==='second'?'idle':pose;
     if(w.pose!=='wave'||clip!=='idle')a.play?.(clip)
    }
    a.setMove(speed)
   }
   w.pose=pose;
-  const next=w.phase+dt*speed;
+  let next=w.phase+dt*speed;
+  if(w.shop&&w.phase<w.shop.d&&next>=w.shop.d&&!w.fear&&!w.hurry&&rain<.35){
+   const hour=g.city.weather.hour;
+   if(hour>=7&&hour<20){
+    next=w.shop.d;w.browsing=true;w.wait=w.shop.food?4:2.5;w.chat=false;w.chatIn=9
+   }
+  }
+  if(w.shop&&next>=2*w.span&&w.actors[0].rig?.shopping)w.actors[0].putAway();
   if(speed&&(next>=2*w.span||w.phase<=w.span&&next>w.span)){
    w.chat=false;
    if(w.fear)w.wait=w.fear;
@@ -245,7 +281,7 @@ export function streetCrowd(g,walkers){
  return (dt,traffic=[])=>{
   now+=dt;
   if((poll-=dt)<=0){refresh();poll=.28}
-  observe(active,dt,now);
+  observe(walkers,dt,now);
   nextGreeting-=dt;
   for(const w of active)if(w.actors.length){
    if(w.cross)cross(w,dt,traffic);
