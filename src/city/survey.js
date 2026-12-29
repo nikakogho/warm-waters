@@ -1,3 +1,4 @@
+import {footCourts} from './foot-courts.js';
 import {buildSkyblocks} from './skyblocks.js';
 import {buildSkyridge} from './skyridge.js';
 import {buildForts} from './fort-geometry.js';
@@ -46,6 +47,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  streetEntries(B,u);
  cookhouse(B,C,u);
  buildForts(B,C,u,scene);
+ footCourts(B,C,u);
  u.installKitchen=installKitchen;
  summitPark(C,u);
  buildShelter(B,C,u,mats,scene);

@@ -1,0 +1,158 @@
+import {Vector3} from 'three';
+import {L} from '../world/textures.js';
+import {along} from './survey-sites.js';
+
+// Both mouths land on existing pavements. The old road graph remains a
+// vehicle graph. Only the pedestrian navigation window grows in the yard.
+const cuts=[
+ ['besiki',0,1495,4,530,22,39,0x67adac,0xeec4a2],
+ ['lermontovi',3,145,3,235,20,38,0x637d76,0xffda96],
+ ['kiacheli',0,2475,7,160,20,24,0x517a9d,0xe6b7a1]
+];
+export function footCourts(B,C,u){
+ const plots=[];
+ u.courtyards=cuts.map(([id,i,a,j,b,start,end,paint,plaster])=>{
+  const [x,z]=along(u.lines[i],a),[X,Z]=along(u.lines[j],b);
+  const length=Math.hypot(x-X,z-Z),yaw=Math.atan2(x-X,z-Z),c=Math.cos(yaw),s=Math.sin(yaw);
+  const at=(d,m=0,h=0)=>{
+   const A=x-s*d+c*m,D=z-c*d-s*m;
+   return new Vector3(A,u.ground(A,D)+h,D)
+  };
+  let from=4,to=length-4;
+  const dist=d=>{const p=at(d);return u.distance(p.x,p.z)};
+  while(from<start&&dist(from)<10.95)from+=.1;
+  while(to>end&&dist(to)<10.95)to-=.1;
+  if(!(from<start&&to>end&&dist(from)>=10.95&&dist(to)>=10.95))throw Error('Courtyard mouth outside route '+id);
+  const points=[at(from),at(start),at(end),at(to)];
+  const inside=(A,D,w=3)=>Math.abs(A-x)<70&&Math.abs(D-z)<70&&
+   Math.abs((A-x)*c-(D-z)*s)<w&&((x-A)*s+(z-D)*c)>from-1&&((x-A)*s+(z-D)*c)<to+1;
+  const slim=id==='kiacheli';
+  const site={id,yaw,at,inside,points,start,end,paint,plaster,slim};
+  B.at(x,0,z,yaw,()=>{
+   function wall(d,m,w,l,h,base,mat,color){
+    const p=at(d,m);
+    B.box(m,base,-d,w,h,l,mat,color,{skip:''});
+    C.box('plaster',p.x,base,p.z,w,h,l,yaw);
+    if(base<p.y+1)plots.push({x:p.x,z:p.z,s,c,w:w*.5+.4,l:l*.5+.4,recover:at(d)})
+   }
+   site.gates=(slim?[start]:[start,end]).map(d=>{
+    const y=at(d).y,w=slim?4.2:4.9;
+    for(const side of [-1,1]){
+     const m=(w+1.85)*.5*side;
+     wall(d,m,w-1.85,4,4.5,y-1.1,L.brick,0xcc9a7a)
+    }
+    wall(d,0,w*2,4,3.3,y+3.4,L.plasterWorn,plaster);
+    return {d,w,y}
+   });
+   if(!slim){
+    const d=(start+end)*.5,y=at(d).y;
+    for(const side of [-1,1])wall(d,side*4.2,1.4,end-start-4,7.7,y-1.2,L.brick,0xd7ad95)
+   }
+   decorate(B,site,from,to)
+  });
+  return site
+ });
+ const before=u.navWhere;
+ u.navWhere=(x,z)=>before(x,z)||u.courtyards.some(t=>t.inside(x,z,2.2));
+ u.courtResume=(x,z)=>{
+  for(const q of plots){
+   const A=x-q.x,D=z-q.z;
+   if(Math.abs(A*q.c-D*q.s)<q.w&&Math.abs(A*q.s+D*q.c)<q.l)return [q.recover.x,q.recover.z]
+  }
+  return null
+ }
+}
+
+// Street-facing timber galleries, carved rails, wrought iron and short
+// washing lines use the same batched materials as the old neighbourhood.
+function decorate(B,t,from,to){
+ const {at,paint,plaster,gates,start,end,slim}=t;
+ const wood=0x573b31,cream=0xf4dec2,slate=0x45494a;
+ const box=(x,y,z,w,h,d,col=paint,l=L.woodTrim)=>B.box(x,y,z,w,h,d,l,col,{skip:''});
+ const beam=(a,b,s,col=paint,l=L.woodTrim)=>B.beam(a,b,s,s,l,col);
+ const base=(m,d)=>[m,at(d,m).y+.035,-d];
+ for(let a=from;a<to;a+=1.6){
+  const b=Math.min(to,a+1.6);
+  for(const [l,r] of [[-1.6,-1.4],[-1.4,1.4],[1.4,1.6]]){
+   B.quad(base(l,a),base(r,a),base(r,b),base(l,b),r===1.4?L.cobble:L.ashlar,r===1.4?0xe9d4b3:0xe1d1bd)
+  }
+ }
+ for(const {d,w,y} of gates){
+  const z=-d,h=y+3.4;
+  box(0,h+3.24,z,2*w+.55,.28,4.8,wood);
+  for(const side of [-1,1]){
+   const face=z+side*2;
+   const eave=(w+.32)*side;
+   B.quad([-eave,h+3.52,z+2.43*side],[eave,h+3.52,z+2.43*side],
+     [eave,h+4.14,z],[-eave,h+4.14,z],L.terracotta,0xb95d3c);
+   box(0,h-.14,face+side*.49,2*w+.2,.22,1.15,wood,L.planks);
+   box(0,h+2.94,face+side*.54,w*2+.42,.18,1.45,paint);
+   const rail=face+side*.98;
+   box(0,h+.83,rail,w*2,.11,.104,cream);
+   box(0,h+.13,rail,w*2,.083,.086);
+   for(let j=-2;j<=2;j++){
+    const x=j*w*.39;
+    box(x,h+.04,face+side*.035,1.22,2.5,.14,wood);
+    box(x,h+.17,face+side*.13,.98,2.21,.064,0x829599,L.galleryWin);
+    box(x,h+.13,face+side*.181,.052,2.26,.055,cream);
+    box(x,h+1.85,face+side*.182,1.1,.064,.054,cream)
+   }
+   for(let j=0;j<=6;j++){
+    const x=(j/3-1)*(w-.06);
+    box(x,h,rail,.115,3,.115);
+    box(x,h+2.78,rail,.29,.15,.19,cream);
+    if(j>0)beam([x,h+2.44,rail],[x-.51,h+2.96,rail],.085,cream);
+    if(j<6)beam([x,h+2.44,rail],[x+.51,h+2.96,rail],.085,cream)
+   }
+   B.with(1,()=>{
+    for(let i=1;i<36;i++){
+     if(i%6===0)continue;
+     const x=(i/18-1)*(w-.06);
+     box(x,h+.17,rail,.055,.68,.065);
+     box(x,h+.38,rail,.11,.12,.103,cream)
+    }
+    for(const dir of [-1,1]){
+     const X=dir*(w+1.85)/2;
+     box(X,y+.3,face+side*.048,1.41,2.18,.15,cream,L.plaster);
+     box(X,y+.45,face+side*.14,1.13,1.84,.12,0xc4cab6,L.window);
+     for(const a of [-1,1])box(X+a*.79,y+.42,face+side*.125,.4,1.92,.1,paint,L.shutter);
+     box(X,y+.28,face+side*.18,1.68,.14,.37,cream,L.ashlar);
+     beam([X,y+2.27,face],[X,h-.18,rail],.12,wood)
+    }
+   });
+   for(let k=-1;k<=1;k++){
+    box(k*.13,h-.54,face+side*.04,.12,.27,.145,0xfee9a4,L.paint)
+   }
+   for(const x of [-1.82,1.82])box(x,y-.54,face+side*.055,.23,3.72,.24,cream,L.ashlar);
+   box(0,h-.42,face+side*.067,3.93,.21,.22,cream,L.ashlar)
+  }
+  box(0,h+3.96,z,2*w+.8,.24,.24,0xb76442,L.terracotta)
+ }
+ if(slim)return;
+ const mid=(start+end)/2,y=at(mid).y;
+ for(const sign of [-1,1]){
+  const x=sign*3.5;
+  box(x,y+6.33,-mid,2.52,.21,end-start-3,0x7c523e,L.terracotta);
+  box(x-sign*.26,y+3,-mid,.96,.22,end-start-3.9,paint);
+  for(let z=start+3.3;z<end-2.6;z+=2.45){
+   const q=at(z,x).y;
+   for(const bottom of [q+.72,y+3.75]){
+    box(x-sign*.089,bottom,-z,.17,2.2,1.62,cream,L.ashlar);
+    box(x-sign*.19,bottom+.135,-z,.11,1.95,1.36,0x889a98,L.window);
+    box(x-sign*.28,bottom,-z,.46,.12,1.74,cream,L.ashlar)
+   }
+   box(x-sign*.64,y+3.12,-z,.115,3.26,.115)
+  }
+  box(x-sign*.65,y+4,-mid,.1,.12,end-start-3.9,cream)
+ }
+ B.with(1,()=>{
+  const line=a=>[a,y+4.47+a*a*.06,-mid+a*.37];
+  for(let k=-3;k<3;k++)beam(line(k),line(k+1),.022,slate,L.metal);
+  const wash=[0xeee0d1,0x918a75,0xf0caa5,paint,0xc36949];
+  for(const [i,col] of wash.entries()){
+   const a=line((i-2)*.94-.38),b=line((i-2)*.94+.38);
+   const hem=p=>[p[0]+.08,p[1]-(i%2?.9:1.32),p[2]+.19];
+   B.quad(a,hem(a),hem(b),b,L.cloth,col);B.quad(b,hem(b),hem(a),a,L.cloth,col)
+  }
+ })
+}
