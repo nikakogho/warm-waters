@@ -1,3 +1,4 @@
+import {doubleWatch} from './double-watch.js';
 import {postDistrict} from './territories.js';
 import {surveyPosts} from './survey-posts.js';
 import {reliefContact} from './relief-contact.js';
@@ -56,13 +57,16 @@ export function installPosts(g){
  const station=s=>s.order||s.id.slice(5).replace(/-foot$/,'');
  const labels={square:'Freedom Square',camera:'Rustaveli',parliament:'Parliament',park:'Vera Park',hill:'Mtatsminda'};
  const entry=id=>id&&assignments().find(s=>s.id===id);
+ const label=s=>s.fort?g.city.forts.sites.find(q=>q.id===s.fort)?.label||s.fort:s.order?'Last Dispatch':labels[station(s)];
+ const relieved=s=>s.fort?g.city.forts.has(s.fort):!s.order&&g.city.territories?.liberated(s.district);
+ const watch=doubleWatch(g,{entry,assignments,station,soldier,absent,relieved,label});
  const transport=()=>g.city.life?.transport;
  const contact=reliefContact(g);
  function delivery(){
   const t=transport(),s=entry(t?.manifest?.[0]?.id);
   if(!s||t.truck.captured||t.destroyed)return null;
   const {x,z}=t.truck.mesh.position,drop=s.drop||s.pos;
-  return {x,z,dropX:drop.x,dropZ:drop.z,label:(s.fort?g.city.forts.sites.find(q=>q.id===s.fort)?.label||s.fort:s.order?'Last Dispatch':labels[station(s)])+' · Replacement truck',district:s.district,count:t.manifest.length,id:serial}
+  return {x,z,dropX:drop.x,dropZ:drop.z,label:label(s)+' · Replacement truck',district:s.district,count:t.manifest.length,id:serial}
  }
  function notify(event,info){
   bus.emit('city:'+event,info);g.city.requestSave?.()
@@ -74,8 +78,9 @@ export function installPosts(g){
    if(t.manifest.length){
     const lost=t.manifest.map(q=>({...q}));
     losses+=lost.length;t.cancel();
+    const destination=watch.lost(lost);
     notify('reliefLost',{serial,lost});
-    g.ui?.toast?.('Replacement truck destroyed · '+lost.length+' aboard','warn')
+    g.ui?.toast?.('Replacement truck destroyed · '+lost.length+' aboard'+(destination?' · '+destination:''),'warn')
    }
    return
   }
@@ -132,17 +137,16 @@ export function installPosts(g){
   const men={...saved};
   for(const [id,e] of placed)men[id]={hp:e.alive?e.health:0,tagged:e.alive&&e.tagged,
    armor:e.armor,at:e.alive&&e.state==='return'?(e.egress?.at||e.pos).toArray():undefined};
-  return {men,serial,stock,losses,turnaround,waits:{...waits},survey:!!survey,
+  return {men,serial,stock,losses,...(watch.snapshot()?{vacancy:watch.snapshot()}:{}),turnaround,waits:{...waits},survey:!!survey,
    ...(transport()?.manifest.length?{contact:contact.snapshot(),interval:Math.max(0,interval)}:{})}
  }
  function reset(){
-  saved=snapshot().men;placed.clear();timer=0;
+  watch.reset();saved=snapshot().men;placed.clear();timer=0;
   pending=roster.filter(s=>saved[s.id]?.hp!==0).map(s=>({s,wait:false}))
  }
  bus.on('reset',reset);
  bus.on('city:brandish',({observer,pos})=>ai.challengePost(observer,pos));
  bus.on('enemy:killed',({enemy})=>{if(enemy?.streetPost)g.city.requestSave?.()});
- const relieved=s=>s.fort?g.city.forts.has(s.fort):!s.order&&g.city.territories?.liberated(s.district);
  const sight=new Vector3();
  function rotate(){
   const hour=g.city.weather?.hour;
@@ -160,6 +164,7 @@ export function installPosts(g){
     }
     continue
    }
+   if(watch.owns(e))continue;
    const offset=Math.floor(i/2)*.2;
    const night=hour>=19+offset||hour<5+offset;
    if(night===!!e.nightWatch)continue;
@@ -192,11 +197,11 @@ export function installPosts(g){
    if(q?.tagged){e.tagged=true;player.tagged.push(e);e.actor.highlight?.(true)}
    return false
   });
-  rotate();
+  watch.update();rotate();
   if(!transport()?.manifest.length)supply(1)
  }
  return {update,snapshot,delivery,approaches:survey?.approaches,restore(s){
-  placed.clear();saved={...s?.men};
+  watch.restore(s?.vacancy);placed.clear();saved={...s?.men};
   turnaround=Math.max(0,Math.min(30,Number(s?.turnaround)||0));
   interval=Math.min(3.4,Math.max(0,Number(s?.interval)||0));
   contact.restore(s?.survey===!!survey?s.contact:null);

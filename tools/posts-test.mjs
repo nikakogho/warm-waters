@@ -1,3 +1,4 @@
+import {move} from '../src/ai/move.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from 'three';
@@ -273,4 +274,71 @@ test('coat delays distant calm fort guards only and never defeats line of sight'
  assert.equal(rate(14,true,'search'),rate(14,false,'search'));
  assert.equal(rate(14,true,'post','sniper'),rate(14,false,'post','sniper'));
  g.physics.lineOfSight=()=>false;assert.equal(rate(14,true),0)
+});
+test('a lost second passenger gives the landed sentry both beats without replacing a man',()=>{
+ const {g,posts,party,t,advance}=replacementDesk();
+ const events=[],notes=[];
+ g.bus.on('city:doubleWatch',e=>events.push(e));
+ g.ui={toast:m=>notes.push(m)};
+ advance(42);assert.equal(t.manifest.length,2);
+ g.physics.lineOfSight=()=>true;t.arrived=true;advance(1);
+ const [survivor]=party(),[missing]=t.manifest;
+ survivor.pos.copy(survivor.home);
+ const old=survivor.pos.clone();
+ t.destroyed=true;advance(2);
+ assert.equal(events.length,0,'do not interrupt disembarkation');
+ assert.equal(posts.snapshot().vacancy,missing.id);
+ assert.match(notes.at(-1),/Parliament short-staffed/);
+ survivor.egress=null;survivor.state='post';
+ g.city.occupation.wanted=true;advance(2);assert.equal(events.length,0);
+ g.city.occupation.wanted=false;advance(1);
+ assert.equal(events.length,1);assert.equal(events[0].vacancy,missing.id);
+ assert.equal(survivor.state,'return');assert.ok(old.equals(survivor.pos));
+ assert.deepEqual(survivor.route.map(q=>q.toArray()),[[-308,10,-418],[-308,10,-407]]);
+ g.physics.raycast=()=>null;g.physics.depenetrate=()=>{};
+ for(let i=0;i<20;i++)move(g.ai.debug,survivor,.05);
+ assert.ok(survivor.pos.distanceTo(old)>.5&&survivor.pos.distanceTo(old)<3);
+ assert.ok(survivor.pos.distanceTo(survivor.route[0])<old.distanceTo(survivor.route[0]));
+ g.player.pos.copy(survivor.home);advance(5);
+ assert.equal(notes.filter(m=>m.includes('covering two posts')).length,1);
+ assert.equal(party().length,1);assert.equal(posts.snapshot().stock,6);
+ const saved=JSON.parse(JSON.stringify(posts.snapshot()));
+ const again=replacementDesk();
+ again.ai.enemies.length=0;again.posts.restore(saved);again.t.destroyed=true;
+ again.advance(2);
+ assert.equal(again.party().length,1);
+ // Reloaded actors finish their saved walk before receiving fresh orders.
+ const [reloaded]=again.party();
+ assert.equal(reloaded.state,'return');reloaded.state='post';reloaded.pos.copy(reloaded.home);again.advance(1);
+ assert.deepEqual(again.party()[0].route.map(q=>q.toArray()),survivor.route.map(q=>q.toArray()));
+ assert.equal(again.posts.snapshot().losses,1)
+});
+test('an empty truck, an old casualty and a wiped post cannot manufacture a watch',()=>{
+ const {g,posts,t,party,advance}=replacementDesk();
+ const events=[];g.bus.on('city:doubleWatch',e=>events.push(e));
+ const notices=[];g.ui={toast:m=>notices.push(m)};
+ t.destroyed=true;advance(60);assert.equal(posts.snapshot().vacancy,undefined);
+ t.destroyed=false;advance(45);assert.equal(t.manifest.length,2);
+ t.destroyed=true;advance(60);
+ assert.equal(party().length,0);assert.equal(events.length,0);
+ assert.match(notices.at(-1),/Parliament checkpoint unmanned/);
+ assert.equal(posts.snapshot().losses,2)
+});
+test('a yard lost its relief. The order waits for repairs and the muster, then uses a connected path',()=>{
+ const {g,posts,ai,t,advance}=replacementDesk();
+ const seats=[0,1].map(i=>({id:'fort-radio-'+i,fort:'radio',order:'fort-radio',type:'rifleman',
+  district:'rustaveli',pos:new Vector3(-301+i*12,10,-410),yaw:0,patrol:[]}));
+ g.city.territories={liberated:()=>true};
+ g.city.forts={sites:[{id:'radio',label:'Signals'}],assignments:seats,has:()=>false,
+  health:id=>id===seats[0].id?0:100,casualty(){}};
+ const sentry=ai.placePost(seats[1]);sentry.home.x+=6;
+ const events=[];g.bus.on('city:doubleWatch',e=>events.push(e));
+ advance(42);assert.equal(t.manifest[0].id,seats[0].id);
+ t.destroyed=true;advance(1);assert.equal(events.length,0);
+ sentry.home.copy(seats[1].pos);sentry.duty=()=>{};advance(2);assert.equal(events.length,0);
+ sentry.duty=null;g.nav={path:()=>null};advance(2);assert.equal(events.length,0);
+ g.nav.path=(a,b)=>[a,b];advance(23);
+ assert.equal(events.length,1);assert.equal(events[0].id,seats[1].id);
+ assert.ok(sentry.route[0].equals(seats[0].pos));
+ assert.equal(posts.snapshot().stock,7)
 });
