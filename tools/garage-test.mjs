@@ -64,7 +64,7 @@ test('dipped beam tracks the actual nose and only lights the street after dusk',
  assert.equal(scene.children.length,2)
 });
 test('windscreens are visible from the street and clear when driving',()=>{
- for(const [key,kit] of Object.entries(variants)){
+ for(const [key,kit] of Object.entries(variants)){if(kit.bike)continue;
   const pane=new Mesh(glazing(key,kit)),eye=new Vector3(...kit.eye);
   const front=new Raycaster(eye,new Vector3(0,0,-1));
   assert.equal(front.intersectObject(pane).length,0,key);

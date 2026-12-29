@@ -28,7 +28,7 @@ export function run(k,dt,random=Math.random){
 export function patch(k){if(k.wreck||k.engine>=ENGINE.patched)return false;k.engine=ENGINE.patched;k.cut=0;k.body.power=1;return true}
 export function fixWheel(k,i){
  const w=k.body.wheels[i];if(k.wreck||!w||!(w.leak>0||w.air<.5))return false;
- const spare=k.spare>0;if(spare)k.spare--;w.leak=0;w.air=spare?1:TYRE.patched;k.body.wake();return spare?'spare':'patched'
+ const spare=k.spare>0;if(spare)k.spare--;w.leak=0;w.air=spare?1:TYRE.patched;if(k.body.kit?.bike)Object.assign(k.body.wheels[i^1],{leak:0,air:w.air});k.body.wake();return spare?'spare':'patched'
 }
 // the belt of a mounted gun travels with it, so that the garage needs one hook
 export const saveEngine=k=>(k.engine??1)===1&&(k.spare??1)===1&&saveGun(k)===undefined?null:{engine:+(k.engine??1).toFixed(3),spare:k.spare??1,belt:saveGun(k)};
