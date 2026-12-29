@@ -142,3 +142,23 @@ Windows runtime f34bd85. [Guide](CITY.md), [Last Dispatch and hardware measureme
 - 319 CPU tests, 80,333 clearance samples and 95 navigation routes passed. Scripted site trials used frozen AI and staged deaths. A separate packaged depot walk used live AI and damage after staging prerequisites, and verified detection after entry and the 3.5 s call. In a separate approach run an immediate sighting occurred when staging around the transition. Difficulty across all five sites is unverified. No campaign-length playthrough.
 - Package 1,207.18 MiB. Development 6,879.76 MiB, including retained baselines of 3,691.07 and 550.84 for the active Claude worktree at measurement. Removed the superseded main survey bake after verification. See docs/changes/live-interiors.md for the four-resolution run. 4K p95 is 37.9 ms.
 - Research only in docs/changes/bike-reference.md with tools/geo/skyline_audit.py. Next visual trial is the 600 m square around Freedom Square. Keep the street simulation and physics independent from any distant skyline.
+
+## 2026-12-29 · Survey skyline, street intelligence and repairs
+
+- Windows 8b8b7e9 includes the full survey trial. View the mast from Sololaki and look across the river at Vera. Terrain and 2,065 OSM shells use the existing map sources. No extracted game art. This changes the backdrop only. The remaining overhead seam by Freedom Square and the limited difference on foot argue for working on close streets next. See docs/changes/skyqa.md, skyridge.md and skyblocks.md.
+- After The Stairs, try the Parliament sentries with a stowed weapon. Observe civilian stops, listen near the car or use binoculars. Neighbours can report a loaded truck. In the right conditions couriers can spend two leads on a physical spike strip. The staged Vera trial used a real two-person manifest, seeded reports and paused soldier AI. The hit took 48 hull and stopped the truck for 15 s. See docs/CITY.md and docs/changes/streetlife.md.
+- Intercept replacements or shoot the alarm panel to prevent repairs. The live prison and barracks trial staged casualty and arrival timing. Real AI repaired a cut wire at the prison and both replacements reached posts within 0.56 m. Reload, combat, jamming, permanent panel damage, surrender and death have CPU coverage.
+- Claude VEH-002 and VEH-003 accepted. Seated crews and glass joined traffic. Individual flats apply to physics vehicles. Save, layout transfer and garage hooks landed in 91ec90b. Enemy bullets that strike a wheel have a 34% puncture chance, subject to play feedback. VEH-004 engine work is tracked separately by local HQ. Use node tools/team.mjs status for live state.
+- Packaged street watch on 8b8b7e9, 300 simulated seconds at 20 Hz with a completed story and two barracks vacancies staged. No seeded intel, repositioned traffic or AI freeze. Eight civilian inspections cleared across Rustaveli. Relief departed at 39 s, couriers halted it at 135 s and both seats disembarked at 198–199 s. No direct witness or spike strip in that sample. Player stayed unharmed on the pavement. Earlier close staging without a holster assertion drew heat and ended at 9 s. These runs differ in both positioning and holster timing.
+- 361 CPU tests passed, 95 fort routes and 80,333 clearance samples checked. Logical storage 1,207.84 MiB playable, 6,902.64 MiB development including retained baselines 3,691.07 MiB and linked checkout 669.57 MiB at measurement.
+- High fixed cameras, RTX 5060 Laptop, single packaged session via tools/budget.mjs --survey. Working set and dedicated memory in MiB. These are samples, not minimum specifications. CPU in average logical cores, GPU from four 3D samples. Combat and driving can cost more.
+
+| Site | RAM | VRAM | CPU | GPU % | GPU ms | p95 ms | FPS |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baths 720p | 4059 | 2419 | 2.23 | 40 | 8.43 | 11.6 | 95.8 |
+| Baths 1080p | 3965 | 2677 | 2.15 | 66 | 6.69 | 11.4 | 98.0 |
+| Baths 1440p | 3527 | 2741 | 2.67 | 100 | 11.78 | 14.0 | 88.8 |
+| Baths 2160p | 3512 | 3392 | 2.34 | 100 | 21.63 | 28.0 | 49.9 |
+| Freedom 1080p | 3558 | 2552 | 2.20 | 47 | 8.41 | 11.0 | 102.9 |
+
+Next investigate whether witnesses normally see a transport before a one-lead false order spends the opportunity. Check street-level detail and the slope seam before widening coverage.
