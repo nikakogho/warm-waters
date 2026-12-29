@@ -1,3 +1,4 @@
+import {activeGoals,splitMini} from './objective-layout.js';
 import {parkChart} from './park-chart.js';
 import {warning,perimeters} from './yard-map.js';
 import {fieldLabels} from './operations-map.js';
@@ -258,7 +259,8 @@ export async function createMap(ctx,root){
  function pick(){const s=sheets.find(q=>(!q.when||q.when(ctx.player.pos))&&(!q.known||q.known()))||null;if(s===sheet)return s;sheet=s;bm.classList.toggle('below',!!s?.lower);mm.style.display=s?'':'none';if(!s){if(open){open=false;cls(bm,'on',false)}return s}s.base||=bake(s);name.textContent=s.title[0];nameKa.textContent=s.title[1];for(const k of['bath','holy','step'])keys[k].style.display=(s.keys||[]).includes(k)?'':'none';span=s.span||55;return s}
  const arrow=(g,s)=>{g.beginPath();g.moveTo(0,-s);g.lineTo(s*.72,s*.8);g.lineTo(0,s*.42);g.lineTo(-s*.72,s*.8);g.closePath();g.fillStyle=C.paper;g.strokeStyle=C.ink;g.lineWidth=s*.24;g.stroke();g.fill()};
  // rot: map rotation; k: screen px per metre; cx,cz: world centre
- function dots(g,k,u,rot,cx,cz,edge){const co=Math.cos(rot),si=Math.sin(rot),place=(p,cl)=>{const x=(p.x-cx)*k,y=(p.z-cz)*k;let a=x*co-y*si,b=x*si+y*co;const l=Math.hypot(a,b);if(l>edge){if(!cl)return null;a*=edge/l;b*=edge/l}return[a,b]};
+ const goals=[],goalPoints=[];
+ function dots(g,k,u,rot,cx,cz,edge,isMini=false){const co=Math.cos(rot),si=Math.sin(rot),place=(p,cl)=>{const x=(p.x-cx)*k,y=(p.z-cz)*k;let a=x*co-y*si,b=x*si+y*co;const l=Math.hypot(a,b);if(l>edge){if(!cl)return null;a*=edge/l;b*=edge/l}return[a,b]};
   const destination=sheet.lower?ctx.city.chapters.shelter.target():ctx.city?.target?.();
   let parcelPinned=false;
   if(ctx.city&&!sheet.lower){
@@ -349,9 +351,17 @@ export async function createMap(ctx,root){
   }
   for(const e of ctx.ai?.enemies||[]){if(!e.alive||!e.tagged||survey&&!!sheet.lower!==!!e.shelterGuard)continue;const q=place(e.pos);if(!q)continue;g.save();g.translate(q[0],q[1]);g.rotate(rot-(e.yaw||0));g.beginPath();g.moveTo(0,0);g.arc(0,0,u*.95,-Math.PI/2-.5,-Math.PI/2+.5);g.closePath();g.fillStyle='rgba(244,234,216,.38)';g.fill();g.beginPath();g.arc(0,0,u*.27,0,7);g.fillStyle=C.red;g.strokeStyle=C.paper;g.lineWidth=u*.09;g.fill();g.stroke();g.restore()}
   if(parcelPinned)return;
-  for(const o of destination?[{pos:destination,state:'active'}]:ctx.story?.objectives||[]){if(o.state!=='active'||typeof o.pos?.x!=='number')continue;const q=place(o.pos,true);g.save();g.translate(q[0],q[1]);const s=u*(o.optional?.38:.55);g.scale(s,s);g.fillStyle=o.optional?C.ice:C.saffron;g.strokeStyle=C.ink;g.lineWidth=.32;g.stroke(star);g.fill(star);g.restore()}}
+  activeGoals(goals,destination?[{pos:destination,state:'active'}]:ctx.story?.objectives);
+  goalPoints.length=0;
+  for(const o of goals){
+   const q=place(o.pos,true);
+   if(isMini&&o.optional)splitMini(q,goalPoints,u,edge);
+   goalPoints.push(q);
+  }
+  // Paint gold last. The full chart retains exact coordinates for navigation.
+  for(let i=goals.length-1;i>=0;i--){const o=goals[i],q=goalPoints[i];g.save();g.translate(q[0],q[1]);const s=u*(o.optional?.38:.55);g.scale(s,s);g.fillStyle=o.optional?C.ice:C.saffron;g.strokeStyle=C.ink;g.lineWidth=.32;g.stroke(star);g.fill(star);g.restore()}}
  function drawMini(u){const{g,s,w}=mini,P=ctx.player,k=w/2/span,yaw=P.yaw;g.setTransform(s,0,0,s,w/2*s,w/2*s);g.clearRect(-w,-w,w*2,w*2);g.save();g.beginPath();for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,r=w/2*1.0823;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.clip();g.fillStyle='#2a211c';g.fillRect(-w,-w,w*2,w*2);
-  g.rotate(yaw);background(g,sheet,P.pos.x,P.pos.z,k,span*1.1);if(survey&&!sheet.lower){perimeters(g,ctx,P.pos.x,P.pos.z,k,span*1.2);travelLine(g,P.pos.x,P.pos.z,k,u)}g.rotate(-yaw);dots(g,k,u,yaw,P.pos.x,P.pos.z,w/2-u*.75);
+  g.rotate(yaw);background(g,sheet,P.pos.x,P.pos.z,k,span*1.1);if(survey&&!sheet.lower){perimeters(g,ctx,P.pos.x,P.pos.z,k,span*1.2);travelLine(g,P.pos.x,P.pos.z,k,u)}g.rotate(-yaw);dots(g,k,u,yaw,P.pos.x,P.pos.z,w/2-u*.75,true);
   g.restore();arrow(g,u*.5);const nx=Math.sin(yaw)*(w/2-u*.62),ny=-Math.cos(yaw)*(w/2-u*.62);g.beginPath();g.arc(nx,ny,u*.52,0,7);g.fillStyle=C.ink;g.fill();g.fillStyle=C.paper;g.font=`700 ${u*.72}px ${getFont()}`;g.textAlign='center';g.textBaseline='middle';g.fillText('N',nx,ny+u*.04)}
  let font='';const getFont=()=>font||(font=getComputedStyle(root).fontFamily);
  const tint=MAP.city?territoryPaint(survey,park?.area):null;
