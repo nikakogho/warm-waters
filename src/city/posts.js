@@ -83,7 +83,7 @@ export function installPosts(g){
     stock=Math.min(8,stock+t.manifest.length);t.cancel();turnaround=30;g.city.requestSave?.();return
    }
    if(!t.arrived||(interval-=dt)>0)return;
-   const e=ai.deployPost(s,t.truck);
+   const e=s.fort&&g.city.forts.unload?g.city.forts.unload(s,t.truck):ai.deployPost(s,t.truck);
    if(!e)return;
    if(s.order){if(s.fort)e.fortGuard=s.fort;else e.dispatchGuard=true;owner(s).casualty(s.id,e.health)}
    else placed.set(s.id,e);

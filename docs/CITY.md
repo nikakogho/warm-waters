@@ -29,7 +29,7 @@ Liberated posts stop inspections and sending new local patrols. Guards can still
 
 After The Stairs in Full-scale streets, press **M**, then **O** for Operations. Use the arrow keys to select a target, **K** to zoom and **Enter** to pin it. The local objective takes over as you approach. Holster with **0** to scout from outside. Crossing into a yard or carrying a gun in view of a sentry can start a fight. **Space** vaults suitable barriers and climbs ledges in free roam.
 
-A guard needs 3.5 seconds to radio for help. Cut the red alarm with **E** or shoot it. Use the site control, clear the garrison and break contact before raising the flag. Undetected captures award 450 XP instead of 300. Sabotage takes effect immediately.
+A guard needs 3.5 seconds to radio for help. Cut the red alarm with **E** for a quiet entry. A replacement guard can walk over and reconnect it in eight seconds once the fighting stops. Jamming interrupts repairs. Shoot or blast the panel to put it out of service permanently. Use the site control, clear the garrison and break contact before raising the flag. Undetected captures award 450 XP instead of 300. Sabotage takes effect immediately.
 
 | Site | Consequence |
 | --- | --- |
@@ -44,6 +44,10 @@ A capture can substitute for the district's story mission in the control table. 
 ### Work with resistance couriers
 
 Look for neighbours when a local crew is in the district. Approach with your weapon stowed and hold **E** if offered. Calm contacts, questioned soldiers and watch changes supply leads. Couriers can pass information between districts. A crew with equipment and a lead can interrupt radio calls for 45 seconds or send a loaded truck a false order to stop for 25 seconds. A heavy search can disrupt their plans. Watch Lela’s reports and the temporary markers on the Operations map.
+
+Watch the saloons and taxis on Rustaveli. When a sentry stops a driver for a papers check, get close or keep binoculars trained on the stop to pick up a lead. Calm neighbours can also report a relief truck they see. Gunfire and searches can cost you those witnesses.
+
+With two leads and supplies, a crew on the surveyed streets can set a spike strip ahead of a loaded truck. Look for the case on the verge. The crew can be spotted or driven off, and the driver can miss the strip. A hit damages the truck and buys you up to 15 seconds to intercept it.
 
 Press **I** for the fieldbook. The second skill in each branch unlocks an action. Use **6** to place a ₾20 decoy and press it again to trigger the noise. Use **7** to unpack the reserve pouch bought at a workshop. Use **8** to pay ₾50 for sightings from nearby lookouts. Without a sighting you keep the money.
 

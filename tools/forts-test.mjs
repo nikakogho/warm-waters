@@ -68,3 +68,34 @@ test('Cut, strike, surrender and resistance jamming interrupt a call without ale
   assert.equal(a.sites[0].quiet,false)
  }
 });
+
+function wireDetail(){
+ const {a,g,start,use,fort,calls}=trial();
+ // Stand just outside the box, within reach of the alarm.
+ fort.at=(x,z)=>new V(5,5,1);
+ start();g.player.pos.copy(fort.alarm);assert.ok(use('alarm'));
+ const s=a.assignments[0];
+ g.ai.enemies.shift();
+ g.ai.deployPost=q=>Object.assign(g.ai.placePost(q),{home:q.pos.clone(),state:'return'});
+ g.ai.rotatePost=e=>{e.state='return';return true};
+ const worker=a.unload(s,{});a.casualty(s.id,100);
+ const advance=()=>{for(let i=0;i<20;i++)a.update(.5)};
+ return {worker,advance,s,g,a,fort,calls}
+}
+test('a wire repair needs a living replacement at the panel and an unjammed channel',()=>{
+ const {worker,advance,s,g,a,fort,calls}=wireDetail();
+ advance();assert.ok(fort.muted);
+ worker.state='post';g.city.resistance.jammed=()=>true;
+ advance();assert.ok(fort.muted);assert.ok(a.snapshot().depot.fix);
+ g.city.resistance.jammed=()=>false;advance();
+ assert.equal(fort.muted,false);assert.ok(worker.home.equals(s.pos));
+ assert.equal(calls.filter(x=>x==='city:alarmRestored').length,1)
+});
+test('a shot through a cut alarm prevents field repair, even on reload',()=>{
+ const {worker,advance,s,g,a,fort}=wireDetail();
+ g.bus.emit('impact',{surface:'metal',point:fort.alarm,by:'player'});
+ worker.state='post';advance();
+ assert.ok(fort.muted&&worker.home.equals(s.pos));
+ const b=trial();b.a.restore(a.snapshot());
+ assert.equal(b.a.snapshot().depot.broken,true);assert.equal(b.a.snapshot().depot.fix,undefined)
+});

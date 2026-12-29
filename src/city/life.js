@@ -164,11 +164,11 @@ export function installLife(g,survey=null){
   if(pos.distanceToSquared(apc.position)<(suppressed?12:78)**2||!cameraOff&&pos.distanceToSquared(panel)<40**2)alarm();
   if(survey||Math.abs(pos.x+300)<58&&pos.z< -300)panic=6
  });
- bus.on('explosion',({pos,radius=6})=>{
+ bus.on('explosion',({pos,radius=6,by})=>{
   if(!cameraOff&&pos.distanceTo(panel)<radius)disable();
   if(!turretOff&&pos.distanceTo(apc.position)<radius+1.8){
    alert=0;turretOff=true;toast('Convoy gun disabled','good');bus.emit('city:gunOff',{pos:apc.position.clone()})
-  }else if(pos.distanceToSquared(apc.position)<90**2)alarm()
+  }else if(by!=='resistance'&&pos.distanceToSquared(apc.position)<90**2)alarm()
  });
  function position(a,roadway=a.road||road){
    const t=a.s/roadway.step,i=Math.floor(t),n=roadway.pts.length;

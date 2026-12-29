@@ -69,6 +69,47 @@ export function installForts(g){
   f.site.muted=true;f.h.mute(true);f.report=null;
   g.ui.toast(f.site.label+' · Alarm disabled','good');save()
  }
+ function shatter(f){
+  if(f.site.captured||f.site.broken)return;
+  f.site.broken=true;
+  if(!f.site.muted)mute(f);else save();
+  if(f.fix)g.ui.toast('Alarm box destroyed · Repairs impossible','good')
+ }
+ // A soldier actually disembarking from the relief truck can bring a
+ // replacement wire. A destroyed panel cannot be fixed in the field.
+ function destination(f,s){
+  return {...s,pos:f.h.at(-12,1.9),patrol:[],yaw:f.h.yaw}
+ }
+ function unload(s,truck){
+  const f=data.get(s.fort);
+  const repair=f.site.muted&&!f.site.broken&&!f.fix&&!offline('radio');
+  const e=ai.deployPost(repair?destination(f,s):s,truck);
+  if(e&&repair){
+   f.fix={id:s.id,left:8};
+   bus.emit('city:repairDetail',{label:f.site.label,id:s.fort})
+  }
+  return e
+ }
+ function work(f,e,s){
+  const r=f.fix;
+  if(!e.alive||e.yielded){f.fix=null;return}
+  if(e.state!=='post'||e.held||e.awareness>.15||e.chat||e.egress)return;
+  if(f.site.muted&&!f.site.broken&&!offline('radio')&&e.pos.distanceToSquared(f.h.alarm)<2.5**2){
+   if(ai.alert!=='calm'||g.city.resistance?.jammed?.(s.district))return;
+   if(!r.begun){
+    r.begun=true;
+    if(p.pos.distanceToSquared(e.pos)<60**2)g.ui.toast('Repairing the alarm · '+f.site.label,'warn')
+   }
+   e.faceYaw=f.h.yaw;e.crouch=true;
+   if((r.left-=.45)>0)return;
+   f.site.muted=false;f.called=false;f.h.mute(false);
+   bus.emit('city:alarmRestored',{label:f.site.label,id:s.fort})
+  }
+  const old=e.home.clone();
+  e.home.copy(s.pos);
+  if(!ai.rotatePost(e,s.patrol)){e.home.copy(old);return}
+  e.postYaw=s.yaw;f.fix=null;save()
+ }
  function sabotage(f){
   const s=f.site;if(s.sabotaged||s.captured)return;
   s.sabotaged=true;f.h.sabotage(true);p.makeNoise(8,'metal');
@@ -127,13 +168,13 @@ export function installForts(g){
  }
  // Real impact points only. Ground and walls elsewhere cannot trip the box.
  bus.on('impact',({point,surface,by})=>{
-  if(point&&active()&&by!=='rock'&&surface==='metal')for(const f of data.values())if(point.distanceToSquared(f.h.alarm)<.42**2)mute(f)
+  if(point&&active()&&by!=='rock'&&surface==='metal')for(const f of data.values())if(point.distanceToSquared(f.h.alarm)<.42**2)shatter(f)
  });
  bus.on('explosion',({pos,radius})=>{
   if(!pos||!active())return;
   for(const f of data.values()){
    const a=f.h.alarm,d=pos.distanceTo(a);
-   if(d<Math.min(4,radius)&&(d<.7||g.physics.lineOfSight(pos,a.clone().lerp(pos,.65/d))))mute(f)
+   if(d<Math.min(4,radius)&&(d<.7||g.physics.lineOfSight(pos,a.clone().lerp(pos,.65/d))))shatter(f)
   }
  });
  function stream(f){
@@ -142,13 +183,14 @@ export function installForts(g){
    const {spec:s}=m;
    const e=ai.enemies.find(e=>e.id===s.id);
    if(e){
+    if(f.fix?.id===s.id)work(f,e,s);
     mark(m,e);
-    if(e.alive&&e.state!=='return'&&!e.egress&&d>235**2&&e.pos.distanceToSquared(p.pos)>200**2&&!e.tagged&&!g.physics.lineOfSight(p.eye(),e.eye))ai.withdrawPost(e);
+    if(f.fix?.id!==s.id&&e.alive&&e.state!=='return'&&!e.egress&&d>235**2&&e.pos.distanceToSquared(p.pos)>200**2&&!e.tagged&&!g.physics.lineOfSight(p.eye(),e.eye))ai.withdrawPost(e);
     continue
    }
-   if(!alive(m.hp)||d>185**2&&!m.at)continue;
+   if(!alive(m.hp)||d>185**2&&!m.at&&f.fix?.id!==s.id)continue;
    const at=vector(m.at);
-   const a=ai.placePost(s,at&&at.distanceToSquared(s.pos)<360**2?at:null);
+   const a=ai.placePost(f.fix?.id===s.id?destination(f,s):s,at&&at.distanceToSquared(s.pos)<360**2?at:null);
    if(!a)continue;
    a.fortGuard=s.fort;
    if(m.hp>0)a.health=Math.min(a.maxHealth,m.hp);
@@ -165,7 +207,7 @@ export function installForts(g){
   return {x,z,label}
  }
  return {
-  sites,assignments,has,offline,restricted,target,
+  sites,assignments,has,offline,restricted,target,unload,
   health:id=>members.get(id)?.hp,
   casualty(id,hp){
    const m=members.get(id);if(!m)return;
@@ -195,7 +237,7 @@ export function installForts(g){
   snapshot(){
    tally();
    const out={};
-   for(const {site:s,detail} of data.values())out[s.id]={captured:s.captured,sabotaged:s.sabotaged,muted:s.muted,quiet:s.quiet,
+   for(const {site:s,detail,fix} of data.values())out[s.id]={broken:!!s.broken,fix:fix?{id:fix.id,left:fix.left}:undefined,captured:s.captured,sabotaged:s.sabotaged,muted:s.muted,quiet:s.quiet,
     guards:detail.map(({hp,tagged,armor,at})=>({hp,tagged,armor,at}))};
    return out
   },
@@ -204,7 +246,8 @@ export function installForts(g){
    for(const f of data.values()){
     const {site:s,h,detail}=f,q=state?.[s.id];
     s.captured=!!q?.captured||!!g.city.progression?.claimed?.('fort:'+s.id);
-    s.muted=s.captured||!!q?.muted;s.sabotaged=s.captured||!!q?.sabotaged;s.quiet=q?.quiet!==false;
+    s.broken=!!q?.broken;
+    s.muted=s.captured||s.broken||!!q?.muted;s.sabotaged=s.captured||!!q?.sabotaged;s.quiet=q?.quiet!==false;
     f.report=null;f.called=false;
     h.liberate(s.captured);h.sabotage(s.sabotaged);h.mute(s.muted);
     detail.forEach((m,i)=>{
@@ -212,6 +255,9 @@ export function installForts(g){
      m.hp=s.captured?-1:Number.isFinite(a?.hp)&&a.hp>=-1?a.hp:undefined;
      m.armor=a?.armor;m.tagged=!!a?.tagged;m.at=a?.at
     });
+    const job=q?.fix;
+    f.fix=job&&s.muted&&!s.captured&&detail.some(m=>m.spec.id===job.id&&alive(m.hp))?
+     {id:job.id,left:Math.max(.45,Math.min(8,Number(job.left)||8))}:null;
     recount(f)
    }
   }

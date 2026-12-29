@@ -87,6 +87,8 @@ export function installFieldRadio(g,view=receiver()){
    'One passenger. Please don’t sign for the empty seat.':
    'Two men on the lorry. Kindly sign for them when they step down.')
  });
+ bus.on('city:repairDetail',({label,id})=>send('repair-'+id,NET,label+' · One of the replacements has spare wire. Break the box to keep it quiet.',3,16));
+ bus.on('city:alarmRestored',({label,id})=>send('repair-'+id,NET,label+' · Their alarm is working again.',3,14));
  bus.on('city:reliefLanded',()=>{cancel('lorry');cancel('halt')});
  bus.on('city:reliefLost',({lost})=>{
   cancel('lorry');cancel('halt');
