@@ -177,7 +177,7 @@ export function sedan(color,variant='saloon',{open:clearGlass=false}={}){
   for(let i=0;i<9;i++)box(-.36+i*.09,ny,face(-.36+i*.09,1,ny)+.02,.018,.15,.014,chrome);
   band(.4,ny,.016,.03,chrome);
  }else{
-  for(const s of both){const z=face(.6,1,ny);disc(s*.6,ny+.01,z-.04,.124,.13,paint,18);lamp(s*.6,ny+.01,.092);box(s*.6,ny-.155,z+.01,.12,.045,.04,amber);lens('head',s*.6,ny+.01,face(.6,1,ny+.01)+.048,.085,.085);lens(side(s),s*.6,ny-.155,z+.035,.055,.02)}
+  for(const s of both){const z=face(.6,1,ny);disc(s*.6,ny+.01,z-.04,.124,.13,paint,18);lamp(s*.6,ny+.01,.092);box(s*.77,ny,face(.77,1,ny)-.004,.05,.10,.04,amber);lens('head',s*.6,ny+.01,face(.6,1,ny+.01)+.048,.085,.085);lens(side(s),s*.77,ny,face(.77,1,ny)+.024,.023,.046)}
   for(let i=0;i<4;i++)band(.25-.025*Math.abs(i-1.5),ny-.05+i*.026,.013,.005,ink);
   disc(0,ny+.055,face(0,1,ny)+.006,.032,.014,chrome,12);
  }
