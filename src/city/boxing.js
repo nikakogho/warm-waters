@@ -1,3 +1,4 @@
+import {civilianStart} from './civilian-start.js';
 import * as T from 'three';
 import {face} from '../world/arch.js';
 import {ccw} from '../world/buildings.js';
@@ -60,8 +61,8 @@ export function installBoxing(g){
    if(g.state==='shopping'){g.input.clear();g.setState('playing');g.city.requestSave()}
   }
  }
- g.bus.on('reset',()=>g.player.addInteractable({kind:'club',id:'boxing',once:false,text:'Club Chala · Go down to the ring',pos,radius:2.65,
-  enabled:()=>g.story.roaming&&g.player.mode==='walk'&&g.player.grounded&&!g.city.chapters?.running,onUse:visit}));
+ g.bus.on('reset',()=>g.player.addInteractable(civilianStart(g,{kind:'club',id:'boxing',once:false,text:'Club Chala · Go down to the ring',pos,radius:2.65,
+  enabled:()=>g.story.roaming&&g.player.mode==='walk'&&g.player.grounded&&!g.city.chapters?.running,onUse:visit})));
  return {locations:[{x,z,label:'Club Chala · Boxing cellar'}],get active(){return active},get bout(){return bout}}
 }
 

@@ -39,3 +39,13 @@ test('repeatable chatter cannot farm roll call',()=>{
  vano.onUse();r.update(6);vano.onUse();
  assert.equal(awards.length,1)
 });
+
+test('Vano can still talk when only the player stands inside a hostile gate',()=>{
+ const {g,offers}=create(),table=offers.find(o=>o.kind==='nardi');
+ const {x,z}=table.pos;
+ g.player.grounded=true;g.player.pos.set(x+1,10,z);
+ g.world.uptown={forts:[{x,z,id:'test',label:'Gate',inside:a=>a>x+.5}]};
+ assert.ok(table.enabled());assert.match(table.deny,/Gate/);
+ assert.ok(offers.find(o=>o.text==='Talk to Vano').enabled());
+ g.player.pos.x=x;assert.ok(table.enabled());assert.equal(table.deny,null)
+});

@@ -116,3 +116,13 @@ test('map follows the case after pickup and clears only the smuggling pin',()=>{
  city.pin={label:'Service'};drive();assert.equal(city.pin.label,'Service');
  assert.equal(job.locations[0].x,1600)
 })
+
+test('Only taking a fresh battery case checks the picket, never unloading one',()=>{
+ const {g,load,drop,job,drive,park,event}=scene();
+ const fort={x:1371,z:-10,id:'test',label:'Guard house',inside:()=>true};
+ g.world.uptown.forts=[fort];assert.ok(load.enabled());assert.match(load.deny,/Guard house/);
+ load.onUse();assert.equal(job.phase,'ready');
+ fort.x=1600;assert.ok(load.enabled());assert.equal(load.deny,null);load.onUse();
+ drive(1375,1490);event({manifest:true});drive(1491);park();
+ assert.ok(drop.enabled());drop.onUse();assert.equal(job.phase,'delivered')
+});

@@ -1,3 +1,4 @@
+import {civilianStart} from './civilian-start.js';
 // One night in the reclaimed hotel. Checking out consumes a saved room key.
 // The office furniture changes only once the occupying detail has left.
 export function lodging(g,h,active,finished,ghost){
@@ -63,16 +64,19 @@ export function lodging(g,h,active,finished,ghost){
   city.requestSave?.()
  }
  function register(){
-  const add=(id,pos,text,enabled,onUse)=>p.addInteractable({
-   kind:'lodging',id,pos,text,enabled:()=>open&&standing()&&enabled(),onUse,
-   radius:1.85,hold:1.25,low:true,once:false
-  });
+  const add=(id,pos,text,enabled,onUse,start=false)=>{
+   const item={
+    kind:'lodging',id,pos,text,enabled:()=>open&&standing()&&enabled(),onUse,
+    radius:1.85,hold:1.25,low:true,once:false
+   };
+   p.addInteractable(start?civilianStart(g,item):item)
+  };
   // The interaction system copies text on registration. A skill purchase
   // between visits must change both the displayed quote and the debit.
   for(const clean of [true,false])for(const bargain of [true,false]){
    const amount=tariff(clean,bargain);
    add('lile-key-'+amount,h.at(-3.4,1.22),'Rent Room 01 · ₾'+amount+' · One rest, 50 HP',
-    ()=>!paid&&price()===amount,()=>{if(price()===amount)rent()})
+    ()=>!paid&&price()===amount,()=>{if(price()===amount)rent()},true)
   }
   add('lile-coat',h.at(-6.7,-6.13),'Wear abandoned army coat · Lost if spotted or firing',
    ()=>paid&&coat==='stored',()=>{
