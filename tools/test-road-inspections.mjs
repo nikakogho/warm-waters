@@ -10,6 +10,7 @@ try{
   const g=window.__game,c=g.city,P=g.player,I=g.input;
   if(g.errors.length)return {errors:g.errors};
   const {boulevardCircuit}=await import('/src/city/survey-life.js');
+  const {projectDistance}=await import('/src/city/supply-road.js');
   const road=boulevardCircuit(g.world),q=c.posts.approaches.find(t=>t.post==='parliament');
   let distance=Infinity,start;
   for(const [i,v] of road.pts.entries()){
@@ -23,7 +24,9 @@ try{
   g.step(.4);if(!g.weapons.holstered)I.tap('holster');g.step(.55);
   const conf=c.life.snapshot();
   for(const [i,delta] of [[2,21],[3,39]]){
-   conf.traffic[i].s=start-delta;conf.traffic[i].speed=9;conf.traffic[i].stop=0
+   const lane=c.life.traffic[i].road;
+   conf.traffic[i].s=lane?projectDistance(road,lane,start-delta):start-delta;
+   conf.traffic[i].speed=9;conf.traffic[i].stop=0
   }
   c.life.restore(conf);c.roadInspections.restore(null);c.occupation.restore(null);
   const [car,back]=c.life.traffic.slice(2,4);
@@ -39,7 +42,7 @@ try{
   g.bus.on('city:parcelRescued',e=>parcels.push(e.reason));
   g.bus.on('impact',e=>{if(e.by==='rock')rocks.push(e.point)});
   const before=c.resistance.report('rustaveli').intel;
-  g.step(6,1/30);
+  for(let j=0;j<110&&!heard.length;j++)g.step(.1,1/30);
   const after=c.resistance.report('rustaveli').intel;
   const active=c.roadInspections.active;
   const guards=g.ai.enemies.filter(e=>e.id.startsWith('post-parliament')).map(e=>[e.id,e.state,e.turnT]);
@@ -47,7 +50,10 @@ try{
   draw(.03);const image=g.renderer.domElement.toDataURL('image/jpeg',.88).split(',')[1];
   const guard=g.ai.enemies.find(e=>e.id===active?.observer),at=guard?.pos.clone(),driver=car.mesh.position.clone();
   if(guard){
-   const aim=at.clone().sub(driver).normalize().multiplyScalar(2).add(at);
+   // Land beyond the inspector, more than four metres from the courier.
+   const aim=at.clone().addScaledVector(car.dir,5);
+   aim.x-=3.6*car.dir.z;aim.z+=3.6*car.dir.x;
+   aim.y=g.world.groundAt(aim.x,aim.z);
    P.yaw=Math.atan2(x-aim.x,z-aim.z);
    const d=Math.hypot(x-aim.x,z-aim.z);
    P.pitch=Math.atan2((aim.y-P.eye().y)*18/d-4+10*d/18,18);
@@ -62,6 +68,7 @@ try{
  writeFileSync('shots/milestones/papers.jpg',Buffer.from(image,'base64'));
  assert.equal(r.active?.post,'parliament');assert.deepEqual(r.heard,['rustaveli']);
  assert.ok(r.after>r.before,'guard schedules reach the local network');
+ assert.ok(r.at&&Math.hypot(r.at.x-r.driver.x,r.at.z-r.driver.z)<2.3,'examiner at the car window');
  assert.ok(r.gap>4.4&&r.gap<8&&r.stop<.1&&r.follow<.3);
  assert.ok(r.resume>4&&r.queue>3);assert.deepEqual(r.parcels,['distraction']);assert.equal(r.kits,1)
 }finally{await close()}

@@ -30,14 +30,14 @@ try{
    const d=Math.hypot(v.x-q.x,v.z-q.z);
    if(d<distance){distance=d;start=i*road.step}
   }
-  const events=[],draw=g.render,tools=()=>c.resistance.report('rustaveli').tools;
+  const events=[],audit={},draw=g.render,tools=()=>c.resistance.report('rustaveli').tools;
   const shot=async id=>{
    for(let j=0;j<4;j++)draw(.033);
    await new Promise(done=>setTimeout(done,420));
    await window.parcelShot(id)
   };
   const check=(ok,msg)=>{if(!ok)throw Error(msg)};
-  const state=()=>({events,pos:P.pos.toArray(),prompt:P.promptText,hp:P.health,alert:g.ai.alert,tools:tools(),item:c.seizures?.snapshot()?.item,pin:c.pin,errors:g.errors});
+  const state=()=>({events,audit,pos:P.pos.toArray(),prompt:P.promptText,hp:P.health,alert:g.ai.alert,tools:tools(),item:c.seizures?.snapshot()?.item,pin:c.pin,errors:g.errors});
   const mapOpen=()=>document.getElementById('ui').classList.contains('map-open');
   const entry=()=>g.streetIndex().find(a=>a.kind==='Seizure');
   const bag=()=>g.scene.getObjectByName('Seized radio battery');
@@ -58,16 +58,31 @@ try{
    P.teleport(new g.THREE.Vector3(x,g.world.groundAt(x,z)+.05,z),Math.atan2(x-v.x,z-v.z));P.pitch=-.1;
    const rescues=P._.move.rescues.length;
    for(const kind of ['roadInspection','papersHeard','parcelSeized','parcelRescued','parcelRecovered','ai:sighting']){
-    g.bus.on(kind.includes(':')?kind:'city:'+kind,e=>events.push([kind,e.stage,e.post,e.car,e.observer]))
+    g.bus.on(kind.includes(':')?kind:'city:'+kind,e=>events.push([kind,e.stage,e.post,e.car,e.observer,e.atWindow]))
    }
    const saved=c.resistance.snapshot();
    Object.assign(saved.blocks.rustaveli,{intel:1,tools:0});c.resistance.restore(saved);
-   wait(6);
+   wait(11,()=>events.some(([k])=>k==='papersHeard'));
    const a=c.roadInspections.active;
    check(a?.parcel&&a.post==='parliament'&&a.stage==='checking'&&g.weapons.holstered,'no courier inspection');
    check(events.some(([k,,post])=>k==='papersHeard'&&post===a.post),'missed conversation');
-   await shot('inspection');
-   wait(10,()=>!!c.seizures.marker);wait(.35);
+   const guard=g.ai.enemies.find(e=>e.id===a.observer),car=c.life.traffic.find(b=>b.id===a.car);
+   const windowPos=guard.pos.clone();
+   const delta=windowPos.clone().sub(car.mesh.position).setY(0);
+   audit.offset=delta.z*car.dir.x-delta.x*car.dir.z;
+   audit.along=delta.dot(car.dir);
+   check(guard.duty&&car.speed<.25&&Math.abs(audit.offset-car.width-.78)<.49&&Math.abs(audit.along-.18)<.49,'inspector missed window');
+   look(windowPos.x,windowPos.z,-.13);wait(.25);await shot('inspection');
+   wait(12,()=>!!c.seizures.marker);
+   check(events.find(([k])=>k==='parcelSeized')?.[5],'seizure away from window');
+   wait(2,()=>guard.pos.distanceTo(windowPos)>1.25);
+   look(guard.pos.x,guard.pos.z,-.15);wait(.2);await shot('carry');
+   const grip=new g.THREE.Vector3();
+   guard.actor.hand(true,grip);grip.y-=.245;
+   audit.handError=bag()?.position.distanceTo(grip);
+   audit.carried=guard.pos.distanceTo(windowPos);
+   check(guard.actor.rig.parcelGrip==='carry'&&audit.handError<.22&&audit.carried>1,'battery missing from inspector hand');
+   wait(9,()=>c.seizures.snapshot().item?.phase==='post');wait(.35);
    const item=c.seizures.snapshot().item,m=c.seizures.marker;
    check(events.filter(([k,,,car])=>k==='parcelSeized'&&car===a.car).length===1,'expected same car seizure');
    check(tools()===0&&item?.known&&item.phase==='post'&&m,'lost witnessed parcel');
