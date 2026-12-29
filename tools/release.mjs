@@ -1,5 +1,6 @@
 // node tools/release.mjs [--out folder]   builds a separate copy of the game that plays without this folder: "<main folder>/dist/Warm Water/Warm Water.exe".
 // It takes the COMMITTED state of this branch plus the assets; work in progress never gets in. Close the game first: a running copy is left alone.
+import {propFilter} from './lib/package-props.mjs';
 import {footprint,sizeReport} from './lib/footprint.mjs';
 import {packBanks} from './lib/pack-banks.mjs';
 import {graphFilter} from './lib/nav-index.mjs';
@@ -16,11 +17,11 @@ const tar=path.join(tmp,'src.tar');git('archive','--format=tar','-o',tar,revisio
 const {includeMaterialPath}=await import('data:text/javascript;base64,'+fs.readFileSync(path.join(app,'src/core/runtime-materials.js')).toString('base64'));
 const tileKey='tiles-'+await hashParts(...['textures','foliage-tex','bunker-tex','geo'].map(n=>fs.readFileSync(path.join(app,'src/world',n+'.js'),'utf8').replaceAll('\r\n','\n')))+'.bin';
 const as=fs.realpathSync(path.join(root,'assets')),baked=path.join(as,'baked');
-const keepBake=graphFilter(baked);
+const keepBake=graphFilter(baked),keepProp=propFilter(path.join(app,'src'));
 fs.cpSync(as,path.join(app,'assets'),{recursive:true,dereference:true,filter:f=>{
  const rel=path.relative(as,f),name=path.basename(f);
  if(path.dirname(f)===baked&&!keepBake(name))return false;
- return includeMaterialPath(rel)&&(!name.startsWith('tiles-')||name===tileKey)&&!/^(models|rocketbox)([\\/]|$)/.test(rel)
+ return keepProp(rel)&&includeMaterialPath(rel)&&(!name.startsWith('tiles-')||name===tileKey)&&!/^(models|rocketbox)([\\/]|$)/.test(rel)
 }});
 // Only release a packed cache to a revision with its decoder.
 if(!A.includes('--raw-banks')&&fs.readFileSync(path.join(app,'src/core/baked.js'),'utf8').includes('function unpackBake('))
