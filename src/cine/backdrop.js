@@ -12,10 +12,73 @@ export const farHeight=(x,z)=>{x=Math.max(GRID[0],Math.min(GRID[N-1]-1,x));z=Mat
 const noise=(x,z)=>{const i=Math.floor(x),j=Math.floor(z),a=x-i,b=z-j,u=a*a*(3-2*a),v=b*b*(3-2*b);return(rnd(i,j)*(1-u)+rnd(i+1,j)*u)*(1-v)+(rnd(i,j+1)*(1-u)+rnd(i+1,j+1)*u)*v};
 const fbm=(x,z)=>noise(x,z)*.55+noise(x*2.1,z*2.1)*.3+noise(x*4.3,z*4.3)*.15;
 
-function speckle(){const c=document.createElement('canvas');c.width=c.height=256;const g=c.getContext('2d');g.fillStyle='#b4b4b4';g.fillRect(0,0,256,256);
- for(let i=0;i<5200;i++){const x=rnd(i,1)*256,y=rnd(i,2)*256,r=.9+rnd(i,3)*2.4,l=140+rnd(i,4)*80|0;for(const[a,b]of[[0,0],[256,0],[0,256],[-256,0],[0,-256]]){g.fillStyle=`rgba(70,76,84,.45)`;g.beginPath();g.arc(x+a-r*.35,y+b+r*.3,r,0,7);g.fill();g.fillStyle=`rgb(${l},${l},${l})`;g.beginPath();g.arc(x+a,y+b,r*.85,0,7);g.fill()}}
- const t=new THREE.CanvasTexture(c);t.wrapS=t.wrapT=THREE.RepeatWrapping;t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;return t}
-
+// Pack several scales of periodic value noise into the old 256² map budget.
+// The red channel drives large patches of brush, green is broken stone and
+// blue supplies the smaller cracks. Generated only when building the backdrop.
+function hillsideMaterial(){
+ const pixels=new Uint8Array(256*256*4);
+ const seed=Uint8Array.from({length:65536},(_,i)=>rnd(i,7)*256);
+ function field(x,y,period){
+  const i=x|0,j=y|0,a=x-i,b=y-j,t=a*a*(3-2*a),s=b*b*(3-2*b);
+  const r=(i+1)%period,u=((j+1)%period)*256,v=j*256;
+  return (seed[v+i]*(1-t)+seed[v+r]*t)*(1-s)+(seed[u+i]*(1-t)+seed[u+r]*t)*s;
+ }
+ for(let y=0,k=0;y<256;y++)for(let x=0;x<256;x++,k+=4){
+  const f=n=>field(x*n/256,y*n/256,n);
+  pixels[k]=.58*f(7)+.27*f(19)+.15*f(43);
+  pixels[k+1]=.53*f(39)+.30*f(89)+.17*seed[k>>2];
+  pixels[k+2]=seed[k>>2];pixels[k+3]=255;
+ }
+ const map=new THREE.DataTexture(pixels,256,256);
+ map.wrapS=map.wrapT=THREE.RepeatWrapping;
+ map.generateMipmaps=true;map.magFilter=THREE.LinearFilter;map.minFilter=THREE.LinearMipmapLinearFilter;map.needsUpdate=true;
+ const m=new THREE.MeshLambertMaterial({vertexColors:true,map});
+ m.onBeforeCompile=s=>{
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vBank;')
+   .replace('#include <begin_vertex>','#include <begin_vertex>\nvBank=vec2(position.y,1.-normal.y);');
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec2 vBank;')
+   .replace('#include <map_fragment>','')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+    // Dry schist outcrops interrupt the canopy along steep valley walls.
+    vec3 brush=texture2D(map,vMapUv*.57).rgb;
+    vec3 grain=texture2D(map,mat2(1.63,1.22,-1.22,1.63)*vMapUv).rgb;
+    float openBank=smoothstep(.03,.20,vBank.y);
+    float gaps=brush.r+.55*(grain.r-.5)+.4*(grain.g-.5);
+    float stone=smoothstep(.33,.62,gaps+.25*openBank-.11)*openBank;
+    vec2 layers=vec2(vMapUv.x+vMapUv.y*.42,(vBank.x+brush.r*4.+grain.g)*.035);
+    vec3 seam=texture2D(map,layers).rgb;
+    vec3 rock=mix(vec3(.092,.064,.047),vec3(.245,.193,.143),seam.r);
+    rock*=.50+.55*seam.g+.42*grain.g+.15*grain.b;
+    vec3 leaves=diffuseColor.rgb*(.22+.32*brush.r+.23*brush.g+.19*grain.g);
+    diffuseColor.rgb=mix(leaves,rock,stone);
+   `);
+ };
+ return m;
+}
+// Break up the hard DEM crest west of Sololaki with low, irregular copses.
+// Seat each crown on the rendered slope and keep the monument approach clear.
+function foothillBrush(ground){
+ const shape=new THREE.IcosahedronGeometry(1),unit=shape.attributes.position,c=[];
+ for(let k=0;k<unit.count;k++){
+  const a=.60+.42*unit.getY(k);
+  c.push(.084*a,.113*a,.037*a);
+ }
+ shape.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
+ const m=new THREE.InstancedMesh(shape,new THREE.MeshLambertMaterial({vertexColors:true}),140*4);
+ const transform=new THREE.Matrix4(),color=new THREE.Color();m.count=0;
+ for(let i=0;i<140;i++){
+  const cx=-995+460*rnd(i,1),cz=-106+110*rnd(i,2);
+  if(fbm(cx*.025,cz*.022)<.46||Math.hypot(cx+515,cz-14)<68)continue;
+  for(let j=0;j<4;j++){
+   const id=i*4+j,x=cx+rnd(id,8)*16-8,z=cz+rnd(id,9)*11-5;
+   const r=2+rnd(id,5)*3,h=r*(.85+.85*rnd(id,3)),y=ground(x,z)-.45;
+   const tint=.74+.54*rnd(id,4);
+   m.setMatrixAt(m.count,transform.makeScale(r,h,r).setPosition(x,y,z));
+   m.setColorAt(m.count++,color.setScalar(tint));
+  }
+ }
+ m.name='foothill-brush';return m;
+}
 let AT=[0,0]; // centre of the detailed world (the map's)
 // The DEM uses cells up to 90 m wide under Vera. A per-vertex distance
 // cutoff can miss a lane crossing a cell diagonally. Lower all four corners
@@ -70,7 +133,7 @@ function terrain(inner,extension){
  if(extension?.survey)seatSurveyTerrain(pos,extension);
  const ix=[];for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){if(extension?.ridge?.inside(GRID[i],GRID[j]))continue;const a=j*N+i;ix.push(a,a+N,a+1,a+1,a+N,a+N+1)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
- const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map:speckle()}));m.name='far-terrain';return m}
+ const m=new THREE.Mesh(g,hillsideMaterial());m.name='far-terrain';return m}
 
 function water(ridge){const gs=[];let pos=[],ix=[];
  for(const w of WATER){const V=a=>{const r=[];for(let i=0;i<a.length;i+=2)r.push(new THREE.Vector2(a[i],a[i+1]));return r},o=V(w.o),h=w.h.map(V);if(o.length<3)continue;const base=pos.length/3;for(const p of[o,...h].flat())pos.push(p.x,0,p.y);for(const t of THREE.ShapeUtils.triangulateShape(o,h))ix.push(base+t[0],base+t[1],base+t[2])}
@@ -96,6 +159,8 @@ function city(inner,extension,ground){
   // This backdrop is rendered with separate depth. Keep raw building
   // footprints outside the playable extension even at the north edge.
   if(extension?.survey?extension.distance(x,z)<75:extension&&x>-550&&x<155&&z<-300&&z>-600)continue;
+  // Omit the raw funicular station footprint over the playable summit.
+  if(extension?.survey&&x===-2015&&z===-748)continue;
   if(extension?.skyblocks?.replaces(x,z,a,b))continue;
   if(Math.max(Math.abs(x-AT[0]),Math.abs(z-AT[1]))<inner||CLEAR.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]))continue;const s=rnd(x,z);if(h>9)h*=.9+s*.2;
   // Seat the coarse buildings on the same rendered triangles. Extend
@@ -141,6 +206,7 @@ export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]
  if(ridge)grp.add(ridge.mesh(coarse));
  const ground=(x,z)=>ridge?.height(x,z)??coarse(x,z);
  if(ridge)ctx.world.uptown.skyGround=ground;
+ if(ridge&&!off)grp.add(foothillBrush(ground));
  flat.push(city(inner,ctx.world.uptown,ground));
  const blocks=ctx.world.uptown?.skyblocks;
  if(blocks?.group){blocks.bind(flat.at(-1));grp.add(blocks.group)}
