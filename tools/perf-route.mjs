@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/perf-route.mjs [label] [--reverse]
+// node tools/gpu.mjs tools/perf-route.mjs [label] [--reverse] [--ultra] [--scale=0.85] [--1440]
 // One native city, one walk repeated. Hidden uncapped rAF intervals include
 // gameplay, HUD and GPU backpressure, not physical display presentation.
 // RSS includes shared pages. Sample memory after each pass, outside timing.
@@ -8,13 +8,15 @@ import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
 assert(!process.argv.includes('--vsync'),'Hidden synced windows can throttle to 1 Hz');
 const reverse=process.argv.includes("--reverse");
+const renderScale=Number(process.argv.find(a=>a.startsWith('--scale='))?.split('=')[1]??1);
+assert(renderScale>=.5&&renderScale<=1&&Number.isInteger(renderScale*20),'Use a scale from 0.5 to 1 in 0.05 steps');
 const label=process.argv[2]||'walk';
 assert.match(label,/^[a-z0-9][a-z0-9_-]*$/i);
 const dir='shots/perf-route/'+label;
 mkdirSync(dir,{recursive:true});
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const report={version:process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'dev',revision:git('rev-parse','HEAD'),modified:git('status','--porcelain','--','src','assets','desktop'),
- quality:'high',renderScale:1,mode:'hidden uncapped native rAF, warm walk, post-pass memory',passes:[]};
+ quality:process.argv.includes('--ultra')?'ultra':'high',renderScale,mode:'hidden uncapped native rAF, warm walk, post-pass memory',passes:[]};
 const {app,p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'walk',vsync:false,
  args:['--mute-audio','--ww-hidden','--force-device-scale-factor=1']});
 try{
@@ -89,7 +91,7 @@ try{
   throw Error('No clear surveyed route')
  },report);
  console.log(report.route);
- const sizes=[[1280,720],[1920,1080],[2560,1440]];
+ const sizes=process.argv.includes("--1440")?[[2560,1440]]:[[1280,720],[1920,1080],[2560,1440]];
  for(const size of reverse?sizes.reverse():sizes){
   await resize(size);
   // Some desktop configurations constrain the hidden window to the monitor.
@@ -110,7 +112,8 @@ try{
    maxCalls:Math.max(...samples.map(s=>s[1])),maxTriangles:Math.max(...samples.map(s=>s[2]))});
   console.log(info);
   assert.deepEqual(errors,[]);
-  assert.deepEqual(info.size,size);
+  info.target=size;
+  assert.deepEqual(info.size,size.map(v=>Math.floor(v*renderScale)));
   assert.ok(info.metres>=18&&Math.abs(info.drift)<.75&&info.doorDraws>0,'Blocked walk or missing door');
   if(process.platform==='win32'){
    const ids=await app.evaluate(({app})=>app.getAppMetrics().map(q=>q.pid));

@@ -2,11 +2,19 @@
 
 Choose **Continue campaign** to keep your city progress. **New campaign** offers Full-scale streets for a continuous city or Compact city for lower memory use. Both start in Abanotubani. The separate mission menu is for replays. You can finish the first two chapters in the same city, with a resistance contact in Betlemi between them.
 
+Choose **Begin story** for Tako’s introduction or **Skip opening** to start at the overlook. **Enter** skips the introduction while it plays. Continuing a save takes you back to your checkpoint.
+
+Rescue markers and alarms now have separate symbols. Cutting the north alarm still leaves the south one live. If a soldier gets to it, listen for which box reported you and watch the countdown above the street.
+
+A rifleman or officer who sees a grenade land may run for safety. A grenade behind cover can go unnoticed, and sustained fire can delay the response.
+
 ## Take the long road to Vera
 
 If you started in Compact city, get somewhere quiet on foot outside a job. Pause, choose **Full-scale streets** and confirm the trip to Betlemi. You can return the same way with **Compact city**. Both layouts use the same campaign save. Switching reloads the city and puts you at Betlemi. It keeps your equipment, progress and car damage.
 
 Press **M** to pick Vera. Follow the road through Freedom Square and along Rustaveli, about 2.93 km each way. Six side streets add about 2.77 km of alternative routes. The streets use OpenStreetMap geometry with approximate slopes, widths and buildings. Each side street has a local driver who brakes for pedestrians and turns back before the main junction. A side street can take you around a post, but military traffic can still cross your route when you rejoin the avenue.
+
+Look for the turquoise arrows on the brick gates below the lower funicular station. On foot you can cut through the service yard and come out on the other side of the bend. The gates are too narrow for a car.
 
 ## Who controls the streets?
 
@@ -94,6 +102,8 @@ With two leads, supplies and a local sighting of that truck, a crew on the surve
 If you're close enough to see the ambush, listen for covering fire. A resistance lookout with a clear shot from a nearby building can distract the carrier. Its gunner can turn and answer. Two street guards can also cover the same firing position. The first clear reply drives the lookout back inside. Moving under cover of that exchange still leaves you vulnerable to anyone watching your route.
 
 Gunfire can scatter pedestrians and stop approaching drivers. People already crossing try to finish crossing first. Traffic starts moving again after a lull. A military vehicle can pass a waiting car on a straight road.
+
+If a loaded truck is destroyed, a surviving guard at its destination can start checking a vacant post as well as their own. Watch for the gap when they leave. If nobody survived at the checkpoint, the post stays empty until help arrives.
 
 On Full-scale streets, find a loaded relief truck with **B**. Once it is marked, keep it centred for two more seconds to ask couriers to prioritise its route for one minute. Each load accepts one request. A crew must still get there with enough intelligence and equipment.
 
