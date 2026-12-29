@@ -4,6 +4,7 @@ import {trim} from './frontage-trim.js';
 // Real footprint shells on the geographic city routes. OSM coordinates are
 // already clipped around the kerbs and authored landmarks by tools/geo/frontage.py.
 import {buildings,reserves} from '../world/frontage-data.js';
+import {gardenReserve} from './foot-courts.js';
 import {makeSurvey,roadHeight} from './ribbon.js';
 import {Batch,shade} from '../world/batch.js';
 import {rng} from '../world/geo.js';
@@ -33,7 +34,7 @@ function planeTree(B,C,X,y,Z,h,i){
 // Two garden plots on Lermontovi. Trunks sit behind the city barrier.
 // Street-facing beds consist only of walk-through cutout vegetation.
 function gardens(B,geo,height){
- const R=rng(872);
+ const R=rng(872),reserved=gardenReserve(geo.lines);
  let trees=0,beds=0,minimumDistance=Infinity;
  for(const [a,b,z,side] of [[-799,-749,-342,1],[-901,-879,-336,-1]]){
   for(let x=a+3;x<b;x+=7+R()*3){
@@ -52,6 +53,7 @@ function gardens(B,geo,height){
    const y=height(x,v)-.085,h=.22+R()*.3+(d>22?.33:0);
    const f=R(),layer=f<.24?L.flowers:f<.46?L.weeds:L.blades;
    const color=shade(0xd8dfaa,.72+R()*.32),angle=R()*Math.PI;
+   if(reserved(x,v))continue;
    for(const t of [angle,angle+Math.PI/2]){
     const dx=Math.sin(t)*.74,dz=Math.cos(t)*.74;
     B.card([x-dx,y,v-dz],[x+dx,y,v+dz],[x+dx,y+h,v+dz],[x-dx,y+h,v-dz],

@@ -9,6 +9,17 @@ const cuts=[
  ['lermontovi',3,145,3,235,20,38,0x637d76,0xffda96],
  ['kiacheli',0,2475,7,160,20,24,0x517a9d,0xe6b7a1]
 ];
+// Frontage scatters the Lermontovi garden before collision assembly.
+// Keep its full plant cards clear of the future paved walk and gate walls.
+export function gardenReserve(lines){
+ const [,i,a,j,b]=cuts.find(c=>c[0]==='lermontovi');
+ const [x,z]=along(lines[i],a),[X,Z]=along(lines[j],b);
+ const dx=X-x,dz=Z-z,len2=dx*dx+dz*dz;
+ return (u,v)=>{
+  const t=Math.max(0,Math.min(1,((u-x)*dx+(v-z)*dz)/len2));
+  return (u-x-dx*t)**2+(v-z-dz*t)**2<2.6**2
+ }
+}
 export function footCourts(B,C,u){
  const plots=[];
  u.courtyards=cuts.map(([id,i,a,j,b,start,end,paint,plaster])=>{
