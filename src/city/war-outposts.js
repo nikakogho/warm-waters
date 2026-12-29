@@ -103,7 +103,7 @@ export function installOutposts(g){
    place(m)
   }
  }
- // ---- the telephone. The caller has to live and stay near it for as long as it rings; then two men come from the next post
+ // ---- the telephone. The caller has to live and stay near it for as long as it rings; then up to two men come from the nearest available post
  function mute(f){if(f.muted||f.taken)return;f.muted=true;f.report=null;dirty=true;p.makeNoise?.(5,'metal');g.ui?.toast?.(f.label+' · Telephone dead','good');save()}
  function smash(f){if(f.taken||f.broken)return;f.broken=true;dirty=true;if(!f.muted)mute(f);else save()}
  const caller=f=>here(f).map(m=>m.e).find(e=>e?.alive&&!e.held&&!e.yielded&&!e.asleep&&e.state==='combat'&&e.sees>0&&d2(e.pos,f.site.phone)<REACH);
@@ -119,18 +119,32 @@ export function installOutposts(g){
   const e=caller(f);if(!e)return;
   f.report={e,t:RING};e.actor.play?.('point');g.audio?.playAt?.('radio_on',f.site.box,{volume:.6});g.ui?.toast?.(f.label+' · They are calling for help','warn')
  }
+ // Leave the lookout on his platform. A man who is already
+ // fighting or in custody must not be reassigned by a neighbouring post.
+ function available(m){
+  if(m.a.up)return false;
+  const e=m.e;
+  return !e||e.alive&&!e.held&&!e.tied&&!e.yielded&&!e.disarmed&&!(e.turnT>0)&&
+   (e.state==='post'||e.state==='patrol'||e.state==='return')
+ }
  function help(f){
   if(!war.works('tower',f.district)||g.city.resistance?.jammed?.(f.district)){g.ui?.toast?.('No reply on the line','good');return 0}
-  const next=posts.filter(o=>o!==f&&o.district===f.district&&!o.taken&&here(o).length).sort((a,b)=>d2(a.site,f.site)-d2(b.site,f.site))[0];
+  let next,candidates,far=Infinity;
+  for(const o of posts){
+   if(o===f||o.district!==f.district||o.taken||fallen(o))continue;
+   const d=d2(o.site,f.site);if(d>=far)continue;
+   const ready=here(o).filter(available);if(!ready.length)continue;
+   next=o;candidates=ready;far=d
+  }
   if(!next){g.ui?.toast?.('Nobody left to answer the call','good');return 0}
-  const go_=here(next).filter(m=>!m.a.up).sort((a,b)=>(a.type!=='rifleman')-(b.type!=='rifleman')||b.i-a.i).slice(0,2),far=d2(next.site,f.site);
-  go_.forEach((m,k)=>{
+  const sent=candidates.sort((a,b)=>(a.type!=='rifleman')-(b.type!=='rifleman')||b.i-a.i).slice(0,2);
+  sent.forEach((m,k)=>{
    m.now=f.id;m.slot=k;
    // one who stands in the player's world already runs from where he is
    if(m.e?.alive){if(m.e.asleep)ai.debug.wake(m.e);strip(m.e);m.e.duty=null;m.e.outpostGuard=f.id;m.e.home.copy(at(m));m.e.route.length=0;startSearch(ai.debug,f.site.pole,[m.e])}
    else m.due=clock+Math.max(12,Math.min(40,far/4.4))+k*1.5
   });
-  g.ui?.toast?.((go_.length===1?'One man':'Two men')+' on the way · '+next.label,'warn');save();return go_.length
+  g.ui?.toast?.((sent.length===1?'One man':'Two men')+' on the way · '+next.label,'warn');save();return sent.length
  }
  function arrive(f,m){
   if(away(f)>PLACE||!ai.debug?.paths){m.due=0;return}
