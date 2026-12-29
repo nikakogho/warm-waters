@@ -63,6 +63,7 @@ export class Body{
  balls(){for(const k of this.spheres){this.world(k.l,k.c);k.d=0}}
  walls(){this.balls();box.makeEmpty();for(const k of this.spheres){box.expandByPoint(t1.copy(k.c).addScalar(k.r));box.expandByPoint(t1.copy(k.c).addScalar(-k.r))}const L=this.spheres;let any=false;
   this.ph.bvh.shapecast({intersectsBounds:b=>b.intersectsBox(box),intersectsTriangle:t=>{for(const k of L){t.closestPointToPoint(k.c,cp);const d2=cp.distanceToSquared(k.c);if(d2>=k.r*k.r)continue;const d=Math.sqrt(d2),p=k.r-d;if(p<=k.d)continue;k.d=p;any=true;if(d>1e-5)k.n.copy(k.c).sub(cp).divideScalar(d);else{t.getNormal(k.n);if(k.n.dot(this.vel)>0)k.n.negate()}}return false}});
+  if(this.ph.tankHull?.walls(this.pos,L))any=true;
   if(!any)return;L.forEach(k=>k.o=k.d);const done=imp.set(0,0,0);
   for(const k of[...L].sort((a,b)=>b.d-a.d)){if(k.d<=0)continue;const left=k.d-done.dot(k.n);if(left>0){this.pos.addScaledVector(k.n,left);done.addScaledVector(k.n,left)}r.copy(k.c).addScaledVector(k.n,-k.r).sub(this.pos);this.bump(k.n,r,null)}}
  // one contact: stop the approach, scrape along it. other = second body or null for the world

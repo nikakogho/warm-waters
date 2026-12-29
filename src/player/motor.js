@@ -24,6 +24,8 @@ export class Motor{
     best=top;s.hit=true;s.steep=false;s.normal.set(0,1,0);s.surface='metal'
    }
   }
+  const top=this.ph.tankHull?.top(pos);
+  if(top>best&&top<=oy&&top>=pos.y-dn){best=top;s.hit=true;s.steep=false;s.normal.set(0,1,0);s.surface='metal'}
   if(s.steep&&flat)s.steep=false;s.y=best;return s}
  // Push the body out of walls horizontally (exact distance), report ceilings.
  resolve(pos,h,air){const c=this.contact,bottom=air?.26:STEP;c.wall=c.ceil=false;c.normal.set(0,0,0);c.deep=0;
@@ -43,6 +45,12 @@ export class Motor{
     any=c.wall=true;c.deep=Math.max(c.deep,k);c.normal.x+=nx*k;c.normal.z+=nz*k;
     pos.x+=nx*k;pos.z+=nz*k
    }
+   const hull=this.ph.tankHull,push=hull?.depth(pos,pos.y+bottom,pos.y+h,R);
+   if(push>0){
+    const k=push+.0001;
+    any=c.wall=true;c.deep=Math.max(c.deep,k);c.normal.addScaledVector(hull.normal,k);
+    pos.addScaledVector(hull.normal,k)
+   }
    if(!any)break;if(it===4)c.deep=Math.max(c.deep,.02);}
   if(c.wall){const l=c.normal.length();if(l>1e-5)c.normal.divideScalar(l);else c.wall=false}return c}
  // Would a body of height h stand here without touching anything?
@@ -50,6 +58,7 @@ export class Motor{
   for(const o of this.ph.walkCylinders?.()??EMPTY){
    if(pos.y+STEP<o.pos.y+o.height&&pos.y+h>o.pos.y&&(pos.x-o.pos.x)**2+(pos.z-o.pos.z)**2<(R+o.radius-margin)**2)return false
   }
+  if(this.ph.tankHull?.depth(pos,pos.y+STEP,pos.y+h,R-margin)>0)return false;
   return !this.ph.bvh.shapecast({intersectsBounds:b=>b.intersectsBox(box),intersectsTriangle:t=>t.closestPointToSegment(seg,tp,sp)<R-margin})}
  // Integrate one frame. Returns landing speed (>0) on the frame we touch down.
  move(pos,vel,h,dt,flying=false){let landed=0;this.vel=vel;this.hitWall=false;this.stairDy=0;const n=Math.min(24,Math.max(1,Math.ceil(vel.length()*dt/.14))),k=dt/n;

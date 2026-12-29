@@ -1,3 +1,4 @@
+import {tankSolid} from '../src/city/tank-solid.js';
 // Crashes between the player's vehicle and moving traffic: closing speed, who is shoved, what is reported.
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -80,4 +81,18 @@ test('a parked car in the same lane is still waited for, without a scratch',()=>
 });
 test('a knock is heard nearby, a real accident down the street, never further than an explosion',()=>{
  assert.equal(crashNoise(4),26);assert.ok(crashNoise(12)>50);assert.equal(crashNoise(60),75);for(let v=0;v<40;v++)assert.ok(crashNoise(v+1)>=crashNoise(v))
+});
+
+test('traffic brakes at a tank even when there is no stopping distance, then clears a removed hull',()=>{
+ const {g,life}=city(),car=life.traffic[2],start=car.s;
+ const root={position:car.mesh.position.clone().addScaledVector(car.dir,car.half+3.54),
+  rotation:{y:Math.atan2(car.dir.x,car.dir.z)},visible:true};
+ tankSolid(g,root);
+ car.speed=12;car.stop=0;
+ life.update(1/30);
+ assert.equal(car.speed,0);
+ assert.equal(car.s,start);
+ root.visible=false;
+ for(let i=0;i<30;i++)life.update(1/30);
+ assert.ok(car.speed>0&&car.s>start)
 });

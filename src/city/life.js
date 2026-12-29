@@ -294,7 +294,8 @@ export function installLife(g,survey=null){
    }
    return depth
   }
-  let depth=0;
+  const hull=g.physics?.tankHull;
+  let depth=hull?.root.visible?Math.max(0,penetration(hull.root.position,hull.dir,hull.width,hull.half)):0;
   for(const b of traffic)if(b!==a)depth=Math.max(depth,penetration(b.mesh.position,b.dir,b.width,b.half));
   for(const car of g.vehicles?.cars||[])depth=Math.max(depth,penetration(car.body.pos,car.body.B,...(car.body.kit?.extents??[1,2.2])));
   if(P.mode==='walk')depth=Math.max(depth,penetration(P.pos,null,.34,.34));
@@ -336,6 +337,11 @@ export function installLife(g,survey=null){
      limit=Math.min(limit,Math.max(0,(ahead-a.half-half-1.2)*1.7))
    };
    for(const b of traffic)if(b!==a)avoid(b.mesh.position,b.width,b.half,b.wreck||b.driverOut||a.i<2&&b.held);
+   const hull=g.physics?.tankHull;
+   if(hull?.root.visible&&hull.root.position.distanceToSquared(p)<32**2&&Math.abs(hull.root.position.y-p.y)<2.8){
+    const [w,h]=project(a.dir,hull.dir,hull.width,hull.half);
+    avoid(hull.root.position,w,h,true)
+   }
    let blocker=null;
    for(const k of g.vehicles?.cars||[])if(k!==g.vehicles.mine){
     const obstacle=roadObstacle(a,k);
