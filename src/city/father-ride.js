@@ -1,6 +1,7 @@
 // Cold Water. Otar stays on the street while Tako chooses whether to stop.
 // World checkpoints save parked cars. A short dismount leaves his seat reserved.
 import {Vector3} from 'three';
+import {passengerDoor,passengerApproach,stepPassenger,leaveKerb} from './ride-walk.js';
 import {CITY_ROAD,WEST_APPROACH} from '../world/maps/old-town-road.js';
 
 const script=[
@@ -25,7 +26,7 @@ export function installFatherRide(g){
  const done=()=>c.progression.claimed(receipt);
  const unlocked=()=>g.mission.id==='stairs'&&g.story.roaming&&c.progression.claimed('baths:rescue:c0');
  const outside=()=>unlocked()&&!c.chapters.running&&!c.chapters.inside&&!g.metro?.active&&!c.funicular?.active&&!c.boxing?.active;
- const available=()=>outside()&&!c.activities?.summary?.()&&c.smuggling?.phase!=='loaded'&&c.smuggling?.phase!=='across';
+ const available=()=>outside()&&!c.extraction?.active&&!c.activities?.summary?.()&&c.smuggling?.phase!=='loaded'&&c.smuggling?.phase!=='across';
  const calm=()=>g.ai.alert==='calm'&&!c.occupation.wanted&&!c.life.alerted;
  const stopped=k=>k&&k.body.speed<.4&&k.body.U.y>.8;
  const usable=k=>k&&!k.wreck&&!k.burning&&!k.body.dead&&!k.mount;
@@ -45,40 +46,17 @@ export function installFatherRide(g){
   man=g.actors.spawn('civilian',{look:'otarwell',id:'ride-otar'});
   man.root.name=name;man.root.position.copy(q);man.setWeaponVisible(false);man.play('idle')
  }
- function move(dt){
-  const pos=man.root.position,to=walk[0]||p.pos;
-  man.root.rotation.y=Math.atan2(pos.x-to.x,pos.z-to.z);
-  if(!walk.length)return;
-  const d=pos.distanceTo(to);
-  pos.lerp(to,Math.min(1,dt*1.85/(d||1)));
-  man.setMove(1.85);
-  if(d<=dt*1.85){walk.shift();if(!walk.length)man.setMove(0)}
- }
- function curb(k,x,z){
-  const q=k.body.world(new Vector3(x,0,z),new Vector3());
-  q.y=w.groundAt(q.x,q.z);
-  return q
- }
- function door(k){return curb(k,k.body.kit?.bike ? .85 : 1.6,k.body.kit?.bike ? .5 : 0)}
  function canSeat(k){return usable(k)&&!f.canBoard(k,man,{far:true})}
  function invite({id}){
   const k=f.mine;
   if(!man||riding||approach||rest||done()||!available()||!calm()||!p.alive||
      id!==k?.id||!usable(k)||car&&k!==car||!stopped(k)||!near(stop,k.body.pos,9)||!canSeat(k))return;
-  const dest=door(k),a=man.root.position;
-  if(walk.length||a.distanceTo(dest)>11)return;
-  // If parked facing the other way, walk around the nearest bumper.
-  const side=a.clone().sub(k.body.pos).dot(k.body.R),path=[];
-  if(side<.95&&!k.body.kit?.bike){
-   const z=(a.clone().sub(k.body.pos).dot(k.body.B)>0?1:-1)*((k.body.kit?.extents?.[1]||2)+.85);
-   if(side<0)path.push(curb(k,-1.55,z));
-   path.push(curb(k,1.55,z))
+  if(walk.length)return;
+  const path=passengerApproach(g,k,man.root.position);
+  if(!path){
+   if(man.root.position.distanceTo(passengerDoor(g,k))<=11)g.ui.toast('Leave space by the passenger door');
+   return
   }
-  path.push(dest);
-  if(path.some((q,i)=>{
-   const prev=path[i-1]||a,up=new Vector3(0,.8,0);
-   return Math.abs(q.y-prev.y)>1.5||!g.physics.lineOfSight(prev.clone().add(up),q.clone().add(up))
-  })){g.ui.toast('Leave space by the passenger door');return}
   walk=path;approach=k;
   say('Otar','Wait for me, Tako. These are my good knees.')
  }
@@ -122,12 +100,7 @@ export function installFatherRide(g){
   car=null;riding=false;clearPin();
   const exit=man.root.position.clone();
   rest=exit;
-  // Follow the side he actually stepped out on along the verge.
-  const dest=exit.clone().add(new Vector3(5,0,6));dest.y=w.groundAt(dest.x,dest.z);
-  const path=g.nav.path(exit,dest,{maxNodes:160});
-  // The first grid centre can land inside the hull margin. Start at the real door.
-  if(path?.length&&near(exit,path[0],1.2)&&near(dest,path.at(-1),1.5)&&
-     !path.some((q,i)=>q.link||(i>0&&f.inside(q,vehicle,.12))))walk=path.slice(1);
+  walk=leaveKerb(g,vehicle,exit);
   c.progression.award(receipt,{xp:55});
   c.requestSave?.();
   say('Otar','Leave me here. You’re on the first shift tomorrow, plumber.')
@@ -153,7 +126,7 @@ export function installFatherRide(g){
   }
   if(rest){
    if(!near(rest,p.pos,38)){reset();return}
-   move(dt);return
+   stepPassenger(man,walk,p.pos,dt);return
   }
   if(!near(stop,p.pos,38)||done()||!outside()){if(man)remove();return}
   if(!man){
@@ -170,10 +143,10 @@ export function installFatherRide(g){
   if(approach&&(approach!==f.mine||!stopped(approach)||!calm()||!available()||!usable(approach))){
    approach=null;walk=[stop]
   }
-  move(dt);
+  stepPassenger(man,walk,p.pos,dt);
   if(approach&&!walk.length){
    const k=approach;approach=null;
-   if(near(man.root.position,door(k),.75))embark(k);
+   if(near(man.root.position,passengerDoor(g,k),.75))embark(k);
    if(!riding)walk=[stop]
   }
  }
@@ -196,7 +169,7 @@ export function installFatherRide(g){
    if(car&&!riding)return [{...pin(stop,'Otar · Waiting'),status:'Cold water',summary:'Bring the same vehicle back beside Otar and sound the horn [H].'}];
    return [{...(car?home:waiting),status:'Cold water',summary:car?'Stop at the baths once the street is quiet.':'Pull over by the red rug. Sound the horn [H] to give your father a lift.'}]
   },
-  snapshot(){return car?{id:car.id,leg,stage,travel,at:riding?door(car).toArray():stop.toArray()}:null},
+  snapshot(){return car?{id:car.id,leg,stage,travel,at:riding?passengerDoor(g,car).toArray():stop.toArray()}:null},
   restore(s){
    reset();
    pending=s
