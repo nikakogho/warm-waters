@@ -62,6 +62,42 @@ function escapeFuel(A,e){
  go(A,e,dest,TYPES[e.type].run);
  return true
 }
+// A bounced grenade can flush exposed infantry. No trajectory prediction,
+// fuse knowledge or player memory. Suppression delays recognition and escape.
+function escapeGrenade(A,e){
+ const live=A.ctx.weapons?.ball?.live;
+ if(!live?.length){if(e.noticedGrenade)e.noticedGrenade=null;return false}
+ if(e.role==='retreat'||e.stagger>0||e.held||e.yielded||e.aid||e.script||e.egress||
+    e.grenadeCooldown>A.t||(e.type!=='rifleman'&&e.type!=='officer'))return false;
+ let near=null,best=5.5**2;
+ for(const g of live){
+  if(g.k!=='grenade'||(!g.n&&!g.rest)||g.by!=='player')continue;
+  const p=g.p,d=e.pos.distanceToSquared(p);
+  if(d>=best||Math.abs(e.pos.y-p.y)>1.4)continue;
+  // A clink right at his boots can turn him around, farther out he must face it.
+  if(d>2.5**2&&Math.abs(wrap(yawTo(e.pos,p)-e.yaw))>1.35)continue;
+  if(A.apart(e.pos,p)||A.ctx.city?.steam?.blocks?.(e.eye,p)||!A.los(e.eye,p))continue;
+  near=g;best=d
+ }
+ if(!near){e.noticedGrenade=null;return false}
+ if(e.noticedGrenade!==near){e.noticedGrenade=near;e.scrambleAt=A.t+.28;return false}
+ if(A.t<e.scrambleAt)return false;
+ e.noticedGrenade=null;e.grenadeCooldown=A.t+4.5;
+ const p=near.p,start=A.paths.snap(e.pos,b,1);
+ if(!start||start.distanceToSquared(e.pos)>1)return false;
+ const dist=d2(e.pos,p),yaw=dist<.1?e.yaw:yawTo(e.pos,p),run=clamp(7.6-dist,3,6.2);
+ // Try the open side of a doorway if the straight route is blocked.
+ for(const turn of [0,.85,-.85]){
+  a.set(e.pos.x+Math.sin(yaw+turn)*run,e.pos.y,e.pos.z+Math.cos(yaw+turn)*run);
+  const dest=A.paths.snap(a,c,1);
+  if(!dest||Math.abs(dest.y-e.pos.y)>1.5||d2(dest,p)<dist+1.5||
+    A.apart(e.pos,dest)||!A.ctx.nav.walkable(start,dest)||A.ctx.city?.fuelDrums?.dangerAt?.(dest))continue;
+  sameRole(e,'retreat');dropToken(e,1.4);e.burst=0;e.pt2=1.7;
+  go(A,e,dest,TYPES[e.type].run,{direct:true});
+  return true
+ }
+ return false
+}
 export function thinkCombat(A,e,dt){if(A.ctx.world.takeAlive?.(A,e,dt))return;const S=A.squad,T=TYPES[e.type],age=A.t-S.t;e.flankCd-=dt;e.spotCd-=dt;e.pt2-=dt;
  if(S.known&&S.t>e.mem.t+.3){e.mem.pos.copy(S.pos);e.mem.vel.copy(S.vel);e.mem.t=S.t}
  if(e.busyT>0)return;if(!e.role)assign(A);
@@ -72,7 +108,7 @@ export function thinkCombat(A,e,dt){if(A.ctx.world.takeAlive?.(A,e,dt))return;co
   e.phase='';e.spot=null;e.crouch=false;e.canShoot=true;
   e.wait=0;e.spotCd=.9;e.flankCd=0
  }
- if(escapeFuel(A,e))return;
+ if(escapeFuel(A,e)||escapeGrenade(A,e))return;
  const d=d2(e.pos,e.mem.pos);
  if(e.health<e.maxHealth*.38&&!e.fled&&(e.type==='rifleman'||e.type==='officer')&&A.alive>1){e.fled=true;const p=retreatSpot(A,e);if(p){sameRole(e,'retreat');dropToken(e,3);go(A,e,p,T.run);e.pt2=rnd(5,8);A.bark(e,'hurt',true)}}
  switch(e.role){
