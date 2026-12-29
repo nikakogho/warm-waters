@@ -7,6 +7,20 @@ const v=new Vector3(),w=new Vector3();
 function openYaw(A,e,base,spread){let best=base,bd=-1;for(let i=0;i<4;i++){const y=wrap(base+rnd(-spread,spread));v.set(-Math.sin(y),0,-Math.cos(y));const h=A.ctx.physics.raycast(e.eye,v,14),d=h?h.distance:14;if(d>7)return y;if(d>bd){bd=d;best=y}}return best}
 const glance=(A,e,dt,base,spread,lo,hi)=>{e.lookT-=dt;if(e.lookT<=0){e.lookT=rnd(lo,hi);e.faceYaw=openYaw(A,e,base,spread)}};
 export function home(A,e){e.crouch=false;e.actor.aimAt?.(null);e.actor.play?.('lower');A.enter(e,e.route.length>1?'patrol':'post');e.wait=0;halt(A,e);e.faceYaw=e.route.length>1?null:e.postYaw;e.lookT=rnd(1,3)}
+// Static sentries occasionally key their radio or shift their kit. Use
+// audio only so a guard cannot investigate his own foley or auto-tag himself.
+export function sentryCue(A,e){
+ if(!A.ctx.city||!A.ctx.audio?.playAt||e.state!=='post'||e.held||e.yielded||e.asleep||
+    e.chat||e.awareness>.08||!e.alive||A.level!=='calm')return;
+ const t=A.t;
+ if(t<(A.nextSentrySound??0)||t<(e.nextSentrySound??0))return;
+ const p=A.P.pos;
+ if(Math.abs(e.pos.y-p.y)>3.4||e.pos.distanceToSquared(p)>13**2)return;
+ if(e.nextSentrySound==null){e.nextSentrySound=t+2+(e.id?.length??0)%4;return}
+ e.nextSentrySound=t+17+Math.floor(t%8);
+ A.nextSentrySound=t+8;
+ A.ctx.audio.playAt((Math.floor(t)&1)?'radio_off':'vox_mumble',e.eye,{volume:.54})
+}
 export function thinkCalm(A,e,dt){
  // anything noticed at all: stop and stare; more than a hunch: go and look
  if(e.awareness>.35){halt(A,e);e.chat=null;A.enter(e,'suspicious');e.wait=rnd(1.4,2.2);if(e.rate>0)e.stim.copy(e.mem.pos);e.faceYaw=yawTo(e.pos,e.stim);A.bark(e,e.rate>0?'suspicious':'heard');e.actor.play?.('point');return}
@@ -26,6 +40,7 @@ export function thinkCalm(A,e,dt){
   if(e.moving){e.moving=false;e.wait=rnd(2,6);e.lookT=.3;e.baseYaw=e.yaw}               // reached a waypoint: pause, look about
   if(e.wait>0){glance(A,e,dt,e.baseYaw,1.3,1.2,2.6);return}
   e.ri=(e.ri+1)%e.route.length;e.moving=true;go(A,e,e.route[e.ri],TYPES[e.type].walk*e.gait);return}
+ sentryCue(A,e);
  // post: sweep the sector, now and then a few steps to stretch the legs
  if(e.path||e.waiting){e.faceYaw=null;return}
  if(e.wait<=0){e.wait=rnd(14,30);if(e.type!=='sniper'&&Math.random()<.6){A.paths.near(e.away?e.home:e.home,e.away?.1:2.6,v);e.away=!e.away;go(A,e,v,TYPES[e.type].walk*.9);return}if(Math.random()<.3)e.actor.play?.('idle')}
