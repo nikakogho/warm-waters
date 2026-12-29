@@ -57,3 +57,14 @@ test('every place lies in its district, apart from the others and off the road',
  }
  assert.equal(new Set([...PLACES,...INFORMANTS].map(q=>q.id)).size,PLACES.length+INFORMANTS.length)
 });
+test('the map lists the base and outposts from the start, the rest once known, his own district first',async()=>{
+ const {operations}=await import('../src/ui/operations-map.js'),{warLines,sectorReports}=await import('../src/ui/district-map.js'),{w,g,win}=city(),n=()=>operations(g.city,true,'vera');
+ g.city.forts={sites:u.forts.map(f=>({...f}))};let list=n();assert.ok(list.length>=5+14&&!list.some(q=>q.kind==='Informant'||q.kind==='Supply dump'));assert.equal(list[0].district,'vera');
+ w.reveal('vera');list=n();assert.ok(list.some(q=>q.site==='vera-supply'));assert.equal(list.filter(q=>q.district==='mast').length,3);
+ win(w.get('vera-supply'));assert.match(n().find(q=>q.site==='vera-supply').status,/Dealt/);
+ const s=JSON.parse(JSON.stringify(w.snapshot())),b=city();b.w.restore(s);assert.ok(b.w.known('vera-tower')&&!b.w.known('mast-tower'));
+ const lines=warLines(sectorReports(g).find(q=>q.id==='vera'));assert.ok(lines[0][1].some(t=>/Outposts 0 \/ 3/.test(t))&&lines[0][1].some(t=>/Main mission · about 1\.\d× the men/.test(t))&&lines[1][1].includes('✓ Supply dump'))
+});
+test('every informant has a place in his district, off the road',async()=>{
+ const {informantSpots}=await import('../src/city/war-informants.js');for(const q of informantSpots(u)){assert.ok(q.spots.length>=2,q.id);for(const k of q.spots)assert.ok(u.distance(k.x,k.z)>5.5,q.id)}
+});

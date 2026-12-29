@@ -276,7 +276,9 @@ export function installOccupation(g){
   if(challenged&&time-reported>6&&time-since<2){show(0,'[0] Holster now');return}
   show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):pursuit?'Spotted · Break sight':time-seen<3?'Spotted':'Reported')
  }
- return {update,ranBarrier,taggedWatch,witnessTheft,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
+ // a neighbour on the phone (war-informants.js): the place, and who it is
+ const tip=pos=>{file(pos,28,true);seen=Math.max(seen,time-2)};
+ return {update,tip,ranBarrier,taggedWatch,witnessTheft,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
   get trackedPlate(){return tracked},
   snapshot:()=>({plateWatch:plateWatch.snapshot(),manifest:papers.snapshot(),passes:inspection.snapshot(),orders:inspection.pending(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
   restore(s){
