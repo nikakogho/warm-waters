@@ -214,3 +214,16 @@ test('a liberated press extends express delivery. Missing the deadline or firing
   assert.equal(tips.length,early?1:0)
  }
 });
+
+test('a running street chapter keeps its route and refuses new jobs but permits returning an old one',()=>{
+ const {g,A,actions}=fixture();
+ g.city.chapters={running:true};
+ actions.get('stairs').onUse();
+ assert.equal(A.summary(),null);
+ A.restore({active:'laundry'});
+ actions.get('stairs').onUse();
+ assert.equal(A.summary(),null);
+ g.city.chapters.running=false;
+ actions.get('stairs').onUse();
+ assert.ok(A.summary())
+});

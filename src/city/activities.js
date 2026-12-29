@@ -138,6 +138,11 @@ export function installActivities(g){
   }
  }
  function start(j){
+  // Chapters already require a clear request slot on entry. Keep the
+  // reciprocal rule at street boards while that chapter holds the route.
+  if(g.city.chapters?.running){
+   g.ui.toast('Finish the current operation before taking a street request','warn');return
+  }
   job=j;remaining=j.seconds;index=focus=0;prompt=undefined;register();
   if(j.id==='edition')print=printRun(g);
   g.ui.subtitle('Neighbourhood desk',print?.brief||j.brief,6);g.bus.emit('city:activity',{id:j.id,step:0});saveIn=.3
