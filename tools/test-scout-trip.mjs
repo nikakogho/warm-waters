@@ -12,9 +12,11 @@ async function setup(test){
  const k=v.cars.find(c=>c.id==='survey-scout'),driver=test(w.uptown.roads[0],[],{through:true});
  const f=city.forts.sites.find(s=>s.id==='prison'),draw=g.render;
  g.step(.4);g.render=()=>{};
- if(!g.weapons.holstered){i.tap('holster');wait(.5)}
+
  for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
  wait(.5);p.teleport(v.driver.spot(k));wait(.5);
+ if(!g.weapons.holstered){i.tap('holster');wait(.5)}
+ if(!g.weapons.holstered)throw Error('Could not stow before boarding');
  look(k.door.x,k.door.z,-.43);wait(.3);
  g.bus.emit('city:directions',f);
  const start={prompt:p.promptText,pin:city.pin,path:city.footpath?.length,roaming:g.story.roaming,clock:city.weather.hour};
@@ -27,6 +29,7 @@ async function setup(test){
  // Leave normally, then stage either side of the live perimeter, inside last.
  window.onFoot=z=>{
   if(v.mine){i.tap('interact');wait(.4);if(v.mine)throw Error('Could not exit')}
+  if(!g.weapons.holstered)throw Error("Drew during ride");
   p.teleport(yard.at(-14,z,.08),yard.yaw);p.pitch=0;wait(.65);render();
   return {z,zone:zone(),inside:yard.inside(p.pos.x,p.pos.z),alert:g.ai.alert,errors:g.errors}
  };
@@ -63,7 +66,15 @@ try{
  console.log(start);assert.ok(start.path>1);
  mkdirSync('shots/milestones',{recursive:true});
  async function shot(s){
-  await p.waitForTimeout(180);
+  await p.waitForTimeout(220);
+  if(!before)await p.evaluate(()=>{
+   const bounds=selector=>document.querySelector(selector)?.getBoundingClientRect();
+   const nav=bounds('[data-city-compass]');
+   if(nav?.height&&(bounds('.hud .status.on')?.bottom>nav.top||bounds('.lockhint.on')?.top<nav.bottom))
+    throw Error('Route obscures alert or mouse guidance');
+   if(window.__game.player.mode==='drive'&&document.querySelector('.field-hint:not([hidden])'))
+    throw Error('Field guide shown to driver')
+  });
   const jpg=await app.evaluate(async({BrowserWindow})=>{
    const img=await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});
    return img.resize({width:1152}).toJPEG(89).toString('base64')
