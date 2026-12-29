@@ -118,5 +118,9 @@
   "VEH-029": {
     "owner": "claude",
     "title": "Shoot out vehicle headlamps to create a dark approach"
+  },
+  "VEH-030": {
+    "owner": "claude",
+    "title": "Civilian drivers react to visible gunfire and street ambushes"
   }
 }
