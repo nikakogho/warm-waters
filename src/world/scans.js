@@ -34,7 +34,7 @@ export class Scans{
   for(const s of this.sets){const n=[0,0,0],a=s.meshes;for(const i of s.g.items){if(!i.on)continue;const d=Math.hypot(i.x-x,i.y-y,i.z-z)-s.r*i.s;if(d>s.range*(i.density??1)*Math.min(1.4,k))continue;
    // Scanned crowns have a large bounding sphere. Use the lower triangle
    // counts earlier than for solid props, still respecting binocular zoom.
-   const q=d/(s.r*i.s*k)*(s.g.id==='jacaranda_tree'?1.65:1),l=q<4?0:q<13?1:2,w=n[l]++;for(const m of a[l]){m.instanceMatrix.array.set(i.m,w*16);if(m.instanceColor)i.c?m.instanceColor.array.set(i.c,w*3):m.instanceColor.array.fill(1,w*3,w*3+3)}}
+   const q=d/(s.r*i.s*k)*(s.g.id==='jacaranda_tree'?1.65:s.g.id==='linden'?2.3:1),l=q<4?0:q<13?1:2,w=n[l]++;for(const m of a[l]){m.instanceMatrix.array.set(i.m,w*16);if(m.instanceColor)i.c?m.instanceColor.array.set(i.c,w*3):m.instanceColor.array.fill(1,w*3,w*3+3)}}
    for(let l=0;l<3;l++)for(const m of a[l]){m.count=n[l];m.visible=n[l]>0;if(n[l]){
     // The compacted instance range changes with every LOD swap, visibility
     // toggle and lift. Keep warm-up uncullable until the first true pack.

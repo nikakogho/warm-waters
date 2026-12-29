@@ -1,3 +1,4 @@
+import {districtAt} from '../city/occupation.js';
 import {escapeRoutes} from '../city/escape-routes.js';
 import {operations} from './operations-map.js';
 import {districtPanel} from './district-map.js';
@@ -65,7 +66,7 @@ export function destinations(g,field=true){
  }
  add('Funicular','F','#f7c7ae',city.funicular?.locations);
  add('Metro','M','#f38b7c',g.metro?.stops?.map(s=>({x:s.pos.x,z:s.pos.z,label:s.en})));
- if(survey&&field)out.push(...operations(city,g.mission?.id==='stairs'&&!!g.story?.roaming));
+ if(survey&&field)out.push(...operations(city,g.mission?.id==='stairs'&&!!g.story?.roaming,g.player?.pos?districtAt(g.player.pos,true):''));
  const truck=city.dispatchIntel?.marker;
  if(truck){
   add('Convoy','T','#ff9563',[truck]);

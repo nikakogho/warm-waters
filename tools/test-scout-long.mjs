@@ -18,7 +18,10 @@ async function setup(test){
   if(d>300){from=j;break}
   from=d
  }
- const drive=test([[x,z],...road.slice(from)],[],{through:true}),end=drive.end+300;
+ // on the right, as everybody drives: at the bends patrols come close to the middle
+ const line=[[x,z],...road.slice(from)],length=line.reduce((d,q,j)=>j?d+Math.hypot(q[0]-line[j-1][0],q[1]-line[j-1][1]):0,0);
+ const lane=Array.from({length:Math.floor(length/6)},(_,j)=>along(line,j*6,Math.min(4,j*.4,(length/6-j)*.4)));
+ const drive=test([...lane,line.at(-1)],[],{through:true}),end=drive.end+300;
  g.step(.4);g.render=()=>{};
  if(!g.weapons.holstered){i.tap('holster');wait(.5)}
  for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
@@ -33,13 +36,21 @@ async function setup(test){
  i.set('interact',true);wait(.25);i.clear();wait(.45);
  if(v.mine!==k||v.driver.post||p.godMode||!initial.roaming)throw Error('Invalid trip setup '+JSON.stringify(initial));
  const guide=document.querySelector('[data-city-compass]'),zone=document.querySelector('.zone-readout');
- let failure;
+ let failure,heading=null,waited=0,longest=0;
  window.toVera=(metre,shot)=>{
   try{
    while(drive.index+300<metre){
     if(!p.alive||v.mine!==k||g.state!=='playing')throw Error('Lost scout');
+    // brake for whoever is in front; a wait of 40 s means the street is jammed
+    const f=k.body.fwd>1?k.body.vel.clone().normalize():null,F=f||heading;if(f)heading=f;
+    const queue=F&&city.life.traffic.some(q=>{if(q.away||q.captured)return false;const X=q.mesh.position.x-k.body.pos.x,Z=q.mesh.position.z-k.body.pos.z,m=X*F.x+Z*F.z;return m>0&&m<7.5+k.body.speed*1.5&&Math.abs(X*F.z-Z*F.x)<1.1+(q.width||1)&&(m<9||q.dir.dot(F)>-.3||q.speed<1)});
+    waited=queue?waited+1/30:0;longest=Math.max(longest,waited);if(waited>40)throw Error('Jammed behind traffic');
+    if(queue){i.set('forward',false);i.set('left',false);i.set('right',false);// nose to nose with a truck that is turning round: back off a little, as anyone would
+     const back=waited>8&&waited%8<2.5;i.set('back',back||k.body.fwd>.4);i.set('jump',!back&&k.body.fwd<=.4);g.step(.015,1/30);continue}
+    i.set('jump',false);
     const cmd=drive.action(k.body);
     if(!cmd)break;
+    const gate=w.uptown.army?.gates.some(q=>Math.hypot(q.x-k.body.pos.x,q.z-k.body.pos.z)<42);if(gate&&k.body.speed>7.5)Object.assign(cmd,{forward:false,back:k.body.speed>8.6}); // an ordinary driver slows down at a checkpoint
     for(const name in cmd)i.set(name,cmd[name]);
     g.step(.015,1/30)
    }
@@ -52,7 +63,7 @@ async function setup(test){
   return {at:drive.index+300,speed:+k.body.speed.toFixed(1),guide:guide?.textContent,
    people:residents.length,near:residents.filter(o=>dist(o)<40).length,zone:zone?.innerText,closest:cars[0],
    health:[p.health,k.health],alert:g.ai.alert,events:events.splice(0),errors:g.errors,
-   rescues:p._.move.rescues.length-rescues,failure,stats:shot?drive.stats():undefined}
+   rescues:p._.move.rescues.length-rescues,longest:+longest.toFixed(1),failure,stats:shot?drive.stats():undefined}
  };
  return initial
 }

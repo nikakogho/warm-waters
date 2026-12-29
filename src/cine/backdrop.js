@@ -151,6 +151,15 @@ function water(ridge){const gs=[];let pos=[],ix=[];
 const WALLS=[[.66,.55,.42],[.58,.47,.37],[.70,.62,.52],[.52,.36,.28],[.62,.56,.50],[.48,.44,.42],[.64,.50,.34]],ROOFS=[[.44,.17,.09],[.38,.15,.09],[.50,.22,.12],[.33,.20,.15],[.36,.34,.34]];
 // keep sculpted landmarks free of their raw footprints
 const CLEAR=[[473,-1043,78],[-515,14,62],[-2152,-851.5,120],[-276,-354,18],[-762,-949,14],[394,-786,14],[-450,20,45],[-430,-5,40]];
+// The centre of a long block can be far from a street its end wall touches.
+export function besideRoad(distance,x,z,a,b,deg,room=42){
+ const t=deg*Math.PI/180,c=Math.cos(t),s=Math.sin(t),n=Math.ceil(a/8),m=Math.ceil(b/8);
+ for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+  if(i%n&&j%m)continue;
+  const u=(i/n-.5)*a,v=(j/m-.5)*b;if(distance(x+u*c-v*s,z+u*s+v*c)<room)return true;
+ }
+ return false
+}
 function city(inner,extension,ground){
  const P=[],C=[],W=[];const quad=(a,b,c,d,col,u0,u1,v0,v1,s=0,w=-1,base=col)=>{for(const[p,u,v]of[[a,u0,v0],[b,u1,v0],[c,u1,v1],[a,u0,v0],[c,u1,v1],[d,u0,v1]]){P.push(...p);C.push(...(v===v0?base:col));W.push(u,v,s,w)}}; // aW: bays, floors, seed+256*(style+8*floors), bay width (-1 roof, -2 plain)
  const tri=(a,b,c,col)=>{if((b[2]-a[2])*(c[0]-a[0])<(b[0]-a[0])*(c[2]-a[2]))[b,c]=[c,b];for(const p of[a,b,c]){P.push(...p);C.push(...col);W.push(0,0,0,-1)}};
@@ -167,6 +176,7 @@ function city(inner,extension,ground){
   // Seat the coarse buildings on the same rendered triangles. Extend
   // foundations down to the lowest corner on steep or newly cut slopes.
   if(extension?.survey)y=Math.min(y,ground(x,z)+1);
+  if(extension?.survey&&besideRoad(extension.distance,x,z,a,b,deg))continue;
   const t=deg*Math.PI/180,ux=Math.cos(t)*a/2,uz=Math.sin(t)*a/2,vx=-Math.sin(t)*b/2,vz=Math.cos(t)*b/2,top=y+h;
   const k=[[x-ux-vx,z-uz-vz],[x+ux-vx,z+uz-vz],[x+ux+vx,z+uz+vz],[x-ux+vx,z-uz+vz]],cw=WALLS[s*7|0].map(c=>c*(.85+.3*rnd(z,x))),q=(n,Y)=>[k[n][0],Y,k[n][1]];
   const grade=extension?.survey?Math.min(y,...k.map(([a,b])=>ground(a,b))):y;
@@ -251,5 +261,5 @@ export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]
    site.group.visible=!proxy.visible
   }
  }
- const marks=landmarks(ground,!!site?.group||ctx.mission.id==='mast'||ctx.world.MAP?.city&&!ctx.world.uptown?.survey,nearDeda);if(off){for(const m of flat)m.geometry.translate(...off);marks.position.add(new THREE.Vector3(...off))}grp.add(...flat,marks);grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
+ const marks=landmarks(ground,!!site?.group||ctx.mission.id==='mast'||ctx.world.MAP?.city&&!ctx.world.uptown?.survey,nearDeda,ctx.world.uptown?.survey?ctx.world.uptown.distance:null);if(off){for(const m of flat)m.geometry.translate(...off);marks.position.add(new THREE.Vector3(...off))}grp.add(...flat,marks);grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
  return{group:grp,height:off?(x,z)=>farHeight(x-off[0],z-off[2])+off[1]:farHeight}}

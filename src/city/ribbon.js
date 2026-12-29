@@ -21,7 +21,7 @@ export function roadHeight(x,z){
 }
 
 import {pavementShade} from './pavement-shade.js';
-import {streetRepairs,asphaltLight,vergeLight} from './road-surface.js';
+import {streetRepairs,avenueWear,asphaltLight,vergeLight} from './road-surface.js';
 import {buildings} from '../world/frontage-data.js';
 import {streetNames} from './street-names.js';
 import {lanes} from '../world/lanes-data.js';
@@ -287,7 +287,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
   return u>v?a*(1-u)+height(l+w,s)*(u-v)+c*v:a*(1-v)+c*u+(w===1?vertex(l,n).v[1]:height(l,n))*(v-u)
  }
  roadPaint(B,roads,ground,kerb);
- if(B.with)B.with(1,()=>streetRepairs(B,lanes,ground,kerb));
+ if(B.with)B.with(1,()=>{streetRepairs(B,lanes,ground,kerb);avenueWear(B,roads,ground,kerb)});
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
  return {ground,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,

@@ -22,7 +22,7 @@ test('survey fire escapes have clear climbs and continuous collision beneath bot
  const isolated=new Batch();
  roofEntry({},isolated,u);
  assert.ok(isolated.tris()<2400);
- assert.equal(G.climbs.length,4);
+ assert.equal(G.climbs.filter(r=>r.roofSite).length,4);
 
  for(const site of ['prison','barracks']){
   const runs=G.climbs.filter(r=>r.roofSite===site);

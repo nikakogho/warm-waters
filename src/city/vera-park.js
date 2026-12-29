@@ -117,7 +117,7 @@ export function buildVeraPark(B,C,u,scene){
  const trees=[[0,-26,12],[-8,-21,10],[8,-20.8,12],[-11,-29,12],[11,-28,10],
   [-15,-16,11],[16,-16,13],[-19,-23,9],[20,-21,10]];
  for(const [i,[x,z,h]] of trees.entries()){
-  const [tx,tz]=at(x,z);planeTree(B,C,tx,ground(x,z),tz,h,i)
+  const [tx,tz]=at(x,z);planeTree(B,C,tx,ground(x,z),tz,h,i);(u.crowns??=[]).push([tx,ground(x,z),tz,h])
  }
  // Old lawn saves may be entirely inside a pier. Leave legal positions
  // alone, including those directly below the new overhead sign.

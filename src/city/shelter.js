@@ -4,6 +4,7 @@ import {broadcastSource} from '../audio/recordings.js';
 import * as T from 'three';
 import {underground as at} from './shelter-geometry.js';
 import {landing} from './doorsteps.js';
+import {companions} from './war-force.js';
 import {vera} from '../story/vera.js';
 import {VERA,DURING} from '../story/voices/vera.js';
 import {broadcast,commotion} from '../world/broadcast.js';
@@ -34,7 +35,7 @@ const path=[['Find the evacuation plan',PLAN],['Find Gia · first aid',GIA],
 export function installShelter(g,finish){
  const u=g.world.uptown,scene=u.shelter;
  if(!scene)return null;
- const gate=landing(u,'vera'),p=g.player,guards=watches();
+ const gate=landing(u,'vera'),p=g.player,guards=watches(),more=companions(g,guards);
  const inside=()=>p.pos.y<0&&scene.inside(p.pos.x,p.pos.z);
  let running=false,complete=false,bits=0,read=0,off=false,health={},check=0,loaded=false;
  let queue=[],delay=0,tape=null,announcing=false,line=0,tail=0,light=null,gia,vet,nine,noise,hum,air;
@@ -112,7 +113,7 @@ export function installShelter(g,finish){
  }
  function deploy(){
   if(!running)return;
-  for(const s of guards){
+  for(const s of [...guards,...more(g.city.war?.force?.('vera'))]){
    if(health[s.id]<=0||g.ai.enemies.some(e=>e.id===s.id))continue;
    const e=g.ai.placePost(s);
    if(e){

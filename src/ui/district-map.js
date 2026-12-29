@@ -13,13 +13,23 @@ const areas=[
 ];
 const colors={occupied:'#ff9c80',contested:'#ffcf6c',liberated:'#77e3c8'};
 export const cordons=['Vake','Saburtalo','Avlabari'];
+// how many soldiers are in the streets there, in words
+const manning=n=>n>1.15?'Streets full of soldiers':n>.8?'Heavily guarded':n>.5?'Thinned out':'Few soldiers left';
+const WORDS={base:'Base',outpost:'Outposts',supply:'Supply dump',tower:'Signal mast',lockup:'Lockup',reserve:'Reserve',informant:'Informants'};
+// the list under a district: what it takes, then what helps
+export function warLines(q){
+ if(!q.war)return [];
+ const {kinds,main,left}=q.war,row=([k,v])=>(v.done===v.all?'✓ ':'· ')+WORDS[k]+(v.all>1?' '+v.done+' / '+v.all:'');
+ const list=Object.entries(kinds),need=list.filter(([k])=>k==='base'||k==='outpost').map(row),extra=list.filter(([k])=>k!=='base'&&k!=='outpost').map(row);
+ return [['To free it',[...need,(main?'✓ ':'· ')+'Main mission'+(main||left<.08?'':' · about '+(1+left).toFixed(1)+'× the men')]],['Weakens them',extra],[q.men,[]]]
+}
 export function sectorReports(g){
  const u=g.world.uptown,api=g.city.territories;
  if(!api)return [];
  return areas.map(([id,label,compact,old],i)=>{
-  const {state,objective}=api.status(id);
+  const {state,objective,war}=api.status(id);
   const [x,z]=u.survey?(old||u.relays[i-2]):compact;
-  return {id,label,x,z,state,objective,color:colors[state]}
+  return {id,label,x,z,state,objective,color:colors[state],...(war&&{war,men:manning(g.city.war.density(id))})}
  })
 }
 export function districtPanel(g,board){
@@ -35,7 +45,7 @@ export function districtPanel(g,board){
  const guide=h('aside',{class:'street-index map-note control-guide'},
   h('strong',{},'District report'),
   ticket,couriers,
-  h('p',{},g.world?.uptown?.survey?'Capture a local outpost or finish its district mission. Complete any required relay too. Capture leaves the story mission open.':'In occupied areas, break line of sight and stay hidden to stop reinforcements.'),
+  h('p',{},g.world?.uptown?.survey?'A district is free when its base, every outpost and its main mission are done, in any order. Everything else there thins the army out first, and the main mission with it.':'In occupied areas, break line of sight and stay hidden to stop reinforcements.'),
   h('p',{},'Liberation stops new local patrols. Remaining garrisons and passing troops are still hostile.'),
   h('small',{},'← →   Inspect districts\n↑ ↓   Street index\nJ   Geography'));
  guide.hidden=true;board.append(guide);
@@ -58,7 +68,7 @@ export function districtPanel(g,board){
   if(deny)confirm=false;
   const message='Fast travel · '+(deny||error||(confirm?'Enter again to confirm':'Enter to request a lift'));
   if(ticket.textContent!==message)ticket.textContent=message;
-  const sig=selected+'|'+next.map(q=>q.state+q.objective).join('|');
+  const sig=selected+'|'+next.map(q=>q.state+q.objective+JSON.stringify(q.war||'')).join('|');
   if(sig===last)return;
   rows=next;last=sig;
   list.replaceChildren(...rows.map(({label,color,state},i)=>{
@@ -68,7 +78,8 @@ export function districtPanel(g,board){
   details.replaceChildren();details.hidden=selected<0;
   if(selected>=0){
    const q=rows[selected];
-   details.append(h('b',{},q.state==='liberated'?q.label:'Remaining work'),h('p',{},q.objective));
+   if(q.war)for(const [head,list] of warLines(q))details.append(h('b',{},head),...list.map(t=>{const p=h('p',{class:'war-line'},t);if(t[0]==='✓')p.style.color=colors.liberated;return p}));
+   else details.append(h('b',{},q.state==='liberated'?q.label:'Remaining work'),h('p',{},q.objective));
   }
   key.textContent=selected<0?'← →   Inspect districts':'← →   Change district\n↑ ↓   Street index'
  }

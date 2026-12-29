@@ -17,8 +17,17 @@ import {installDispatchIntel} from './dispatch-intel.js';
 import {installCaches} from './caches.js';
 import {installGrid} from './grid.js';
 import {installTerritories} from './territories.js';
+import {installWar} from './war.js';
+import {installOutposts} from './war-outposts.js';
+import {installDepots} from './war-depots.js';
+import {installInformants} from './war-informants.js';
 import {installConsequences} from './consequences.js';
 import {installPosts} from './posts.js';
+import {installArmyPresence} from './army-presence.js';
+import {installArmyDay} from './army-day.js';
+import {installArmyRaids} from './army-raids.js';
+import {installArmyRoofs} from './army-roofs.js';
+import {installArmyRoutine} from './army-routine.js';
 import {installProgression} from './progression.js';
 import {installWeather} from './weather.js';
 import {installOccupation} from './occupation.js';
@@ -38,6 +47,7 @@ import {installChapters} from './chapters.js';
 // apply rewards last, after restoring progression and other persistent state.
 const factories=[
  ['progression',installProgression],
+ ['war',installWar],
  ['territories',installTerritories],
  ['steam',installSteam],
  ['smokeBolt',installSmokeBolt],
@@ -54,6 +64,14 @@ const factories=[
  ['activities',installActivities],
  ['chapters',installChapters],
  ['forts',installForts],
+ ['army',installArmyPresence],
+ ['armyDay',installArmyDay],
+ ['armyRoofs',installArmyRoofs],
+ ['armyRaids',installArmyRaids],
+ ['armyRoutine',installArmyRoutine],
+ ['warOutposts',installOutposts],
+ ['warDepots',installDepots],
+ ['warInformants',installInformants],
  ['tank',installTank],
  ['fuelDrums',installFuelDrums],
  ['resistance',installResistance],

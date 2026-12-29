@@ -18,6 +18,11 @@ export function outside(w,hour,liberated=false){
  return w.seed%2?hour>=5&&hour<10||hour>=16&&hour<21:hour>=8&&hour<19
 }
 
+// Who stops a walker for a while (army-routine.js) finds him here: crowdOf(g).hold(walker) gives a handle, `set` places him, `end` lets
+// him go. He walks on along his own route. Danger always wins: the handle is then `broken` and he runs like everybody else.
+const crowds=new WeakMap();
+export const crowdOf=g=>crowds.get(g);
+
 // Pool caps include companions. Persistent route phases use the existing
 // city save. Conversations, reactions and brief stops are local to a visit.
 export function streetCrowd(g,walkers){
@@ -30,9 +35,14 @@ export function streetCrowd(g,walkers){
   w.district=districtAt({x:w.x+w.span*w.dx/2,z:w.z+w.span*w.dz/2},true);
   if(w.legs)followLeg(w)
   w.quietAt=w.commitUntil=0;w.shelter=false;
-  w.actors=[];w.fear=w.lookIn=0;w.wait=w.cross?2+w.seed%3:0;w.chatIn=2+w.seed%13;w.cool=0;
+  w.held=null;w.aside=0;w.brisk=0;w.actors=[];w.fear=w.lookIn=0;w.wait=w.cross?2+w.seed%3:0;w.chatIn=2+w.seed%13;w.cool=0;
+ }
+ function free(w,broken){
+  const h=w.held;if(!h)return;
+  w.held=null;h.w=null;h.broken=broken;w.pose='';w.wait=0;w.chat=false;w.chatIn=12;w.cool=12
  }
  function release(w){
+  free(w,'gone');w.aside=0;w.brisk=0;
   if(w.cross){w.phase=distanceAlong(w)>w.span/2?w.span:0;w.wait=2}
   for(const a of w.actors){a.putAway?.();a.root.visible=false;pool.push(a)}
   if(w.watch||w.browsing){w.browsing=false;w.wave=false;w.watch=null;w.wait=0}
@@ -86,7 +96,7 @@ export function streetCrowd(g,walkers){
    const r=(p.pos.x-w.x-w.dx*d)**2+(p.pos.z-w.z-w.dz*d)**2;
    if(!w.actors.length&&now<w.quietAt)continue;
    if(r<(w.actors.length?98:86)**2&&(awake||w.actors.length&&r<45**2)){
-    w.range=r;active.push(w)
+    w.range=w.held?0:r;active.push(w)
    }else if(w.actors.length)release(w)
   }
   active.sort((a,b)=>a.range-b.range);
@@ -112,7 +122,7 @@ export function streetCrowd(g,walkers){
  }
  function scatter(w,dx,dz,time){
   // A car bearing down on the refuge takes precedence over staying put.
-  w.shelter=false;w.threatY=undefined;
+  free(w,'fear');w.shelter=false;w.threatY=undefined;
   if(!w.cross&&(dx*w.dx+dz*w.dz)*(w.phase>w.span?-1:1)>0)reverse(w);
   w.watch=null;w.wave=false;w.browsing=false;w.shaken=true;w.fear=Math.max(w.fear,time);w.wait=0;w.chat=false;w.chatIn=9
  }
@@ -227,8 +237,40 @@ export function streetCrowd(g,walkers){
   if(pose!==w.pose)a.play?.(pose);
   w.pose=pose;a.setMove(speed)
  }
+ // Held: he stands `aside` metres off his line and does what he is told to, for as long as nothing frightens him
+ function hold(w){
+  if(!w||w.held||w.cross||w.joined||!w.actors.length||w.fear||w.shaken||now<w.quietAt)return null;
+  const h={w,broken:'',aside:0,yaw:null,clip:'idle',moving:false,
+   set(q){Object.assign(h,q)},
+   // away: he hurries off for a while, turning his back on that place
+   end(away=null){
+    const w=h.w;if(!w)return;free(w,'');
+    if(away){
+     const d=distanceAlong(w),x=away.x-w.x-w.dx*d,z=away.z-w.z-w.dz*d;
+     if((x*w.dx+z*w.dz)*(w.phase>w.span?-1:1)>0)reverse(w);w.brisk=16
+    }
+   },
+   run(at){if(h.w)scatter(h.w,at.x-h.w.actors[0].root.position.x,at.z-h.w.actors[0].root.position.z,6)}};
+  if(w.browsing){w.browsing=false;w.wait=0}
+  w.held=h;w.watch=null;w.wave=w.signal=w.chat=false;return h
+ }
+ function stand(w,dt){
+  const h=w.held,d=distanceAlong(w),x=w.x+d*w.dx,z=w.z+d*w.dz,go=clamp(h.aside-w.aside,-dt*1.15,dt*1.15);
+  w.aside+=go;h.moving=Math.abs(go)>1e-4;
+  for(let i=0;i<w.actors.length;i++){
+   const a=w.actors[i],root=a.root,off=w.aside+(w.pair?(i?-.52:.52):0),ax=x+w.dz*off,az=z-w.dx*off;
+   root.position.set(ax,world.groundAt(ax,az),az);root.visible=true;
+   const angle=h.moving?Math.atan2(-w.dz*Math.sign(go),w.dx*Math.sign(go)):h.yaw??root.rotation.y,q=angle-root.rotation.y;
+   root.rotation.y+=clamp(Math.atan2(Math.sin(q),Math.cos(q)),-dt*4,dt*4);
+   const clip=h.moving||i?'idle':h.clip;
+   if(a.heldClip!==clip||w.pose!=='held'){a.heldClip=clip;a.play?.(clip==='idle'?'idle':clip)}
+   a.setMove(h.moving?1.15:0)
+  }
+  w.pose='held'
+ }
  function update(w,dt,rain){
   if(w.legs)followLeg(w);
+  if(w.held){w.lookIn-=dt;w.fear=0}
   const d=distanceAlong(w),x=w.x+d*w.dx,z=w.z+d*w.dz;
   const px=p.pos.x-x,pz=p.pos.z-z,r=px*px+pz*pz;
   w.fear=Math.max(0,w.fear-dt);w.cool-=dt;
@@ -239,7 +281,7 @@ export function streetCrowd(g,walkers){
    // A shop wall should hide it as effectively as a closed street corner.
    w.lookIn=.26;
    const aimed=g.weapons.aiming&&px*Math.sin(p.yaw)+pz*Math.cos(p.yaw)>.94*Math.sqrt(r);
-   if((aimed||r<4**2)&&g.physics.lineOfSight(eye.set(x,world.groundAt(x,z)+1.55,z),p.eye())){
+   if((aimed||r<4**2&&!w.held)&&g.physics.lineOfSight(eye.set(x,world.groundAt(x,z)+1.55,z),p.eye())){
     scatter(w,px,pz,3.3);w.cool=4
    }
   }
@@ -254,10 +296,13 @@ export function streetCrowd(g,walkers){
    }
    // Leave space for the rider without turning back across a whole pavement.
    const clearance=b.kit?.bike&&b.speed<1?1.75:5;
-   if(a*a+c*c<clearance**2&&(a*w.dx+c*w.dz)*(w.phase>w.span?-1:1)>0){
+   if(!w.held&&a*a+c*c<clearance**2&&(a*w.dx+c*w.dz)*(w.phase>w.span?-1:1)>0){
     reverse(w);blocked=true
    }
   }
+  if(w.held){stand(w,dt);return}
+  if(w.aside)w.aside-=clamp(w.aside,-dt*.9,dt*.9);
+  w.brisk=Math.max(0,w.brisk-dt);
   const close=r<(w.pair?2.7:1.45)&&p.mode==='walk';
   if(!w.fear&&now>=w.quietAt&&!close&&w.wait<=0&&(w.chatIn-=dt)<=0){
    w.chat=w.pair&&!w.hurry&&rain<.4;
@@ -274,7 +319,7 @@ export function streetCrowd(g,walkers){
    }
   }
   const sign=w.phase>w.span?-1:1;
-  let speed=w.fear?3.85:1.14+(w.seed%5)*.09+rain*.42+(w.hurry ? .38 : w.stroll&&rain<.4 ? -.21 : 0);
+  let speed=w.fear?3.85:1.14+(w.seed%5)*.09+rain*.42+(w.brisk?.75:w.hurry ? .38 : w.stroll&&rain<.4 ? -.21 : 0);
   let pose=w.fear?'panic':'idle';
   if(w.browsing){speed=0;pose='look'}
   else if(w.watch){
@@ -299,7 +344,7 @@ export function streetCrowd(g,walkers){
   if(blocked)speed=0;
   const y=w.pair?0:world.groundAt(x,z);
   for(let i=0;i<w.actors.length;i++){
-   const a=w.actors[i],root=a.root,offset=w.pair?(i?-.52:.52):0;
+   const a=w.actors[i],root=a.root,offset=w.aside+(w.pair?(i?-.52:.52):0);
    const ax=x+w.dz*offset,az=z-w.dx*offset;
    root.position.set(ax,offset?world.groundAt(ax,az):y,az);
    let angle=Math.atan2(-w.dx*sign,-w.dz*sign);
@@ -307,7 +352,7 @@ export function streetCrowd(g,walkers){
    else if(w.browsing)angle=Math.atan2(ax-w.shop.x,az-w.shop.z);
    else if(w.watch)angle=Math.atan2(ax-w.watch.x,az-w.watch.z);
    else if(close&&!w.fear)angle=Math.atan2(ax-p.pos.x,az-p.pos.z);
-   else if(w.wait>0)angle=Math.atan2(w.dz,-w.dx)+((w.pair?offset:w.side)<0?Math.PI:0);
+   else if(w.wait>0)angle=Math.atan2(w.dz,-w.dx)+((w.pair?offset-w.aside:w.side)<0?Math.PI:0);
    if(!root.visible||!w.pose)root.rotation.y=angle;
    root.visible=true;
    const diff=angle-root.rotation.y;
@@ -354,6 +399,19 @@ export function streetCrowd(g,walkers){
    break
   }
  }
+ // A squad comes along the paving: those near it stop, step towards the kerb and look
+ function makeWay(pos,ahead,r=7){
+  for(const w of active){
+   const root=w.actors[0]?.root;
+   if(!root||w.held||w.cross||w.fear||w.shaken||w.watch||w.browsing||w.cool>0)continue;
+   const x=root.position.x-pos.x,z=root.position.z-pos.z;
+   if(x*x+z*z>r*r||x*ahead.x+z*ahead.z<-1)continue;
+   w.watch=pos;w.signal=w.wave=w.chat=false;w.wait=3+w.seed%3;w.cool=14;w.chatIn=9
+  }
+ }
+ // who comes by here at this hour, whether he is drawn or not: fn(from x,z, to x,z)
+ const routes=(at,r,fn)=>{for(const w of walkers)if(!w.cross&&!w.joined&&w.awake&&Math.abs(w.x-at.x)<w.span+r&&Math.abs(w.z-at.z)<w.span+r)fn(w.x,w.z,w.x+w.dx*w.span,w.z+w.dz*w.span)};
+ crowds.set(g,{hold,makeWay,routes,near:(at,r,fn)=>{for(const w of active)if(w.actors.length&&w.actors[0].root.visible&&w.actors[0].root.position.distanceToSquared(at)<r*r)fn(w)}});
  return (dt,traffic=[])=>{
   now+=dt;
   if((poll-=dt)<=0){refresh();poll=.28}

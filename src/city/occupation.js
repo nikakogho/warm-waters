@@ -98,7 +98,7 @@ export function installOccupation(g){
   // escort. The report names the wreck, even if the shooter has moved on.
   const observed=(from,r)=>from.distanceToSquared(target)<r*r&&clearSight(g,from,target);
   const camera=!cameraOff&&observed(eye.set(-292.18,g.world.groundAt(-292,-349)+1.15,-349),35);
-  const military=g.city?.life?.traffic?.some(a=>a.i<2&&!a.captured&&!a.wreck&&!a.crew?.empty&&observed(eye.copy(a.mesh.position).setY(a.mesh.position.y+1.9),70));
+  const military=g.city?.life?.traffic?.some(a=>(a.i<2||a.army)&&!a.away&&!a.captured&&!a.wreck&&!a.crew?.empty&&observed(eye.copy(a.mesh.position).setY(a.mesh.position.y+1.9),70));
   if(camera||military)file(pos,45)
  });
  bus.on('enemy:killed',({by,stealth,enemy})=>{
@@ -159,16 +159,23 @@ export function installOccupation(g){
   }
   if(taggedOnly)return '';
   for(const a of g.city?.life?.traffic??[]){
-   if(a.i>1||a.captured||source&&a.id===source||a.wreck||a.crew?.empty||!a.dir)continue;
-   if(a.i&&a.crew?.cabEye){
+   const apc=a.i?a.army==='apc':true;
+   if(a.i>1&&!a.army||a.away||a.captured||source&&a.id===source||a.wreck||a.crew?.empty||!a.dir)continue;
+   if(!apc&&a.crew?.cabEye){
     if(a.mesh.position.distanceToSquared(chest)>32**2)continue;
-    for(let i=0;i<2;i++)if(a.crew.cabEye(i,from)&&sees(a.dir.x,a.dir.z,28,.25))return 'boulevard-truck';
+    for(let i=0;i<2;i++)if(a.crew.cabEye(i,from)&&sees(a.dir.x,a.dir.z,28,.25))return a.id||'boulevard-truck';
     continue
    }
-   from.copy(a.mesh.position);from.y+=a.i?2:2.45;
-   if(sees(a.dir.x,a.dir.z,a.i?28:42,a.i?.25:-.22))return a.i?'boulevard-truck':'boulevard-apc'
+   from.copy(a.mesh.position);from.y+=apc?2.45:2;
+   if(sees(a.dir.x,a.dir.z,apc?42:28,apc?-.22:.25))return a.id||(apc?'boulevard-apc':'boulevard-truck')
   }
   return ''
+ }
+ // Through a closed barrier: the same report as driving past an inspection (inspection.js), if the guard saw the car.
+ function ranBarrier(e,pos){
+  if(!clearSight(g,from.copy(e.pos).setY(e.pos.y+1.6),chest.copy(pos).setY(pos.y+.65)))return false;
+  file(pos,37,true);ai.challengePost?.(e.id,pos);
+  g.ui?.toast?.('Checkpoint reported your plate','warn');return true
  }
  // Apply the same range, facing and sight checks to a military takeover.
  // An abandoned hull cannot report its own theft.
@@ -250,13 +257,15 @@ export function installOccupation(g){
   // rotating response. Teams already en route keep their old search target.
   const secured=g.city?.territories?.liberated(district);
   const local=!roaming()||districtAt(p.pos,survey)===district;
-  const pursuit=local&&n>=3&&time-seen<3&&!p.hidden&&occupied(district);
-  const ordinary=waves<(!secured&&n===5?2:1);
+  // Without a signal tower the call takes longer to arrive, without a reserve nobody is left for a second team (war.js)
+  const war=!secured&&g.city?.war?.active?g.city.war:null,deaf=!!war&&!war.works('tower',district),alone=!!war&&!war.works('reserve',district);
+  const ordinary=waves<(!secured&&n===5&&!alone?2:1);
+  const pursuit=local&&!alone&&n>=3&&time-seen<3&&!p.hidden&&occupied(district);
   if(!unloading&&local&&n>=(secured?5:3)&&!cold&&time>=next&&(ordinary||pursuit)&&!g.city.resistance?.jammed?.(district)){
    next=time+8;
    const count=ai.respondToReport?.(report,dispatch,n,pursuit);
    if(count){
-    waves++;next=time+(pursuit?25:22)+(g.city.forts?.offline?.('radio')?10:0);
+    waves++;next=time+(pursuit?25:22)+(g.city.forts?.offline?.('radio')||deaf?10:0);
     if(count>0){
      dispatch=Math.min(3,dispatch+1);
      g.ui.toast?.(pursuit?'Backup called · Break sight or leave the district':
@@ -267,7 +276,9 @@ export function installOccupation(g){
   if(challenged&&time-reported>6&&time-since<2){show(0,'[0] Holster now');return}
   show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):pursuit?'Spotted · Break sight':time-seen<3?'Spotted':'Reported')
  }
- return {update,taggedWatch,witnessTheft,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
+ // a neighbour on the phone (war-informants.js): the place, and who it is
+ const tip=pos=>{file(pos,28,true);seen=Math.max(seen,time-2)};
+ return {update,tip,ranBarrier,taggedWatch,witnessTheft,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
   get trackedPlate(){return tracked},
   snapshot:()=>({plateWatch:plateWatch.snapshot(),manifest:papers.snapshot(),passes:inspection.snapshot(),orders:inspection.pending(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
   restore(s){

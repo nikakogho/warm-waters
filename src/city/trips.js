@@ -40,7 +40,7 @@ export function tripLaunch(search,store){
   const save=JSON.parse(store.getItem(cityKey));
   if(fieldTrip(save)?.id!==id)return null;
   let from;try{from=JSON.parse(store.getItem(tripKey(id)))}catch{/* damaged field save, start the operation over */}
-  return {mission:id,difficulty:save.difficulty,trip:id,from:from?.mission===id&&from.difficulty===save.difficulty?from:null}
+  return {mission:id,difficulty:save.difficulty,trip:id,force:Math.max(1,Math.min(2,+save.war?.locks?.[id]||1)),from:from?.mission===id&&from.difficulty===save.difficulty?from:null}
  }catch{return null}
 }
 export function returnTrip(id,completed,store,conduct){

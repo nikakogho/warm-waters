@@ -22,6 +22,15 @@ import {shopCounters} from './shop-sites.js';
 // All northern interactions in this layout are located by distance along a
 // surveyed road, in the same metre frame as Old Town. Positive offset is right.
 import {along} from './survey-sites.js';
+import {dressStreet} from './street-dressing.js';
+import {sideRoutes} from './side-routes.js';
+import {roofPosts} from './roof-posts.js';
+import {warPlaces} from './war-plan.js';
+import {buildOutposts} from './war-outposts.js';
+import {buildDepots} from './war-depots.js';
+import {avenueChurch} from './avenue-church.js';
+import {parkedRow,parkedSolids,BUSY} from './parked-cars.js';
+import {armySites,buildArmy} from './army-sites.js';
 export {along};
 export function layout(roads){
  const [main,spur]=roads;
@@ -33,7 +42,7 @@ export function layout(roads){
   });
  const car=(id,paint,s,o)=>[id,paint,...point(s,o),...point(s+2,o)];
  return {survey:true,stops,
-  parking:[car('survey-scout','green',10,0),car('liberty-saloon','sedan',702,-9),
+  parking:[car('survey-scout','green',10,9),car('liberty-saloon','sedan',702,-9),
    car('square-taxi','taxi',831,9),car('east-transport','truck',1375,-9),
    car('market-bus','bus',1975,9),car('vera-scout','sand',2790,9)],
   chapters:{winter:point(723),cups:point(46,-11),vera:point(2901,-11),rustaveli:point(1820),mast:point(1214,11,spur)},
@@ -80,6 +89,13 @@ export async function buildSurvey(G,B,C,mats,scene){
  u.installShelter=installShelter;
  u.shelter.areas=watches().map(s=>s.pos);
  installSurveyResume(u);
+ dressStreet(G,B,C,u);
+ sideRoutes(G,B,C,u);
+ avenueChurch(B,C,u);
+ u.army=armySites(u,BUSY);buildArmy(G,C,u);
+ roofPosts(G,B,C,u);
+ u.war=warPlaces(u);buildOutposts(G,B,C,u);buildDepots(G,B,C,u);
+ u.parked=parkedRow(u);parkedSolids(C,u.parked);
  buildSkyblocks(u,mats,scene);
  return u
 }

@@ -1,3 +1,4 @@
+import {KINDS,DISTRICTS} from '../city/war-plan.js';
 // A second reading of the live campaign, with no parallel ownership or timer state.
 const effects={
  depot:'Stops new truck loads. Troops already aboard keep moving.',
@@ -6,8 +7,13 @@ const effects={
  prison:'Capture to share intelligence with all districts.',
  fuel:'Slows military traffic throughout the city.'
 };
-export function operations(city,active=true){
- const out=[];
+const HOW={
+ outpost:'Clear the men, then change the flag.',supply:'Burn it, or open the fuel tap and walk away.',tower:'Cut the cable, or climb up and take the transmitter.',
+ lockup:'Get the keys and open the door.',reserve:'Put every truck out of use.',informant:'Talk alone, gun away.'
+};
+const NAMES={outpost:'Outpost',supply:'Supply dump',tower:'Signal mast',lockup:'Lockup',reserve:'Reserve post',informant:'Informant'};
+export function operations(city,active=true,here=''){
+ const out=[],war=city.war?.active?city.war:null;
  for(const s of city.forts?.sites||[]){
   const {x,z,id,label,district,captured,sabotaged}=s;
   if(!Number.isFinite(x)||!Number.isFinite(z))continue;
@@ -25,11 +31,21 @@ export function operations(city,active=true){
    color:captured?'#7ee5bf':sabotaged?'#ffcd73':'#ff9583',
    mark:captured?'✓':sabotaged?'×':'⚑',summary:summary+order})
  }
+ // The other places of each district's war (war.js), as far as the player knows them
+ if(war&&active)for(const t of war.targets){
+  if(t.kind==='base'||!Number.isFinite(t.x)||!war.known(t.id))continue;
+  const over=war.done(t.id)||war.free(t.district);
+  if(over&&t.kind==='informant')continue;
+  out.push({x:t.x,z:t.z,label:t.label,district:t.district,site:t.id,kind:NAMES[t.kind],status:over?'Dealt with':NAMES[t.kind]+(KINDS[t.kind].required?' · Needed to free the district':' · Optional'),
+   color:over?'#7ee5bf':KINDS[t.kind].required?'#ff9583':'#ffcd73',mark:over?'✓':KINDS[t.kind].mark,summary:over?KINDS[t.kind].gain:HOW[t.kind]+' '+KINDS[t.kind].gain})
+ }
  for(const p of city.resistance?.locations||[]){
   const {x,z,label,district,id,summary}=p;
   if(!Number.isFinite(x)||!Number.isFinite(z))continue;
   out.push({x,z,label:id.startsWith('jam-')?'Jam · '+label:label,district,summary,incident:id,kind:'Incident',status:'Live report',color:'#7dddef',mark:'!'})
  }
+ // one war after the other, his own district first; reports stay at the end
+ if(war){const order=[here,...Object.keys(DISTRICTS)];out.sort((a,b)=>(a.incident?1:0)-(b.incident?1:0)||(a.incident?0:order.indexOf(a.district)-order.indexOf(b.district)))}
  return out
 }
 
@@ -43,6 +59,8 @@ export function fieldLabels(g,points,selected,view,k,u,w,h,font){
  for(const p of points.slice().sort((a,b)=>Number(marked(b))-Number(marked(a)))){
   const x=(p.x-view.x)*k,y=(p.z-view.z)*k;
   if(Math.abs(x)>w/2||Math.abs(y)>h/2)continue;
+  // with every district's places on the map, names only where he is looking
+  if(!marked(p)&&!p.incident&&points.length>12&&selected?.district&&p.district!==selected.district)continue;
   const active=marked(p),width=Math.min(w*.37,g.measureText(p.label).width+1.55*u);
   const side=x<0?-1:1;
   let cx,cy;

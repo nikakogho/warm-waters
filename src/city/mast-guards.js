@@ -1,5 +1,6 @@
 import mastMission from '../missions/mast.js';
 import {yawTo} from '../ai/types.js';
+import {companions} from './war-force.js';
 
 export function mastPosts(mast){
  return mastMission.enemies.map(({id,type,at,look,patrol})=>{
@@ -12,7 +13,7 @@ export function mastPosts(mast){
 // Holding a weapon is not a prerequisite for trespassing on either post.
 export function installMastGuards(g){
  const {ai,player:p,bus}=g,mast=g.world.uptown.mast;
- const specs=mastPosts(mast),tower=mast.at(0,11),approach=mast.at(20,49),fair=mast.at(-289,22);
+ const specs=mastPosts(mast),more=companions(g,specs),tower=mast.at(0,11),approach=mast.at(20,49),fair=mast.at(-289,22);
  const near=(v,c,r)=>(v.x-c.x)**2+(v.z-c.z)**2<r*r;
  const zones=[{pos:tower,r:53,label:'Tower yard'},{pos:approach,r:29,label:'Service yard'},{pos:fair,r:55,label:'Wheel enclosure'}];
  const restricted=v=>near(v,tower,zones[0].r)||near(v,approach,zones[1].r)||near(v,fair,zones[2].r);
@@ -59,9 +60,14 @@ export function installMastGuards(g){
    // A quiet extraction leaves survivors on duty. Reuse the same roster
    // before the chapter, during the climb and on every subsequent visit.
    if(!running&&!done&&!(g.story.roaming&&g.mission.id==='stairs'))return;
+   // gone with the rest of the army once Mtatsminda is free
+   if(done&&g.city.war?.active&&g.city.war.free('mast')){
+    for(const e of [...ai.enemies])if(e.mastGuard&&e.alive&&e.pos.distanceToSquared(p.pos)>95**2&&!g.physics.lineOfSight(p.eye(),e.eye)&&ai.withdrawPost(e))record(e);
+    return
+   }
    if(!nearby&&!near(p.pos,tower,250)&&!near(p.pos,fair,250))return;
    nearby=false;
-   for(const s of specs){
+   for(const s of [...specs,...more(done?1:g.city.war?.force?.('mast'))]){
     const d=s.pos.distanceToSquared(p.pos);
     const e=ai.enemies.find(a=>a.id===s.id);
     if(e){

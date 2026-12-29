@@ -138,7 +138,7 @@ export function installRoadInspections(g){
   for(const q of sites){
    if(q.cool>0)continue;
    for(const a of c.life.traffic){
-    if(a.i<2||a.wreck||a.driverOut||a.speed<2||a.stop>0)continue;
+    if(a.i<2||a.army||a.away||a.wreck||a.driverOut||a.speed<2||a.stop>0)continue;
     const pos=a.mesh.position,dx=q.x-pos.x,dz=q.z-pos.z;
     if(Math.abs(dx)>16||Math.abs(dz)>16)continue;
     const ahead=dx*a.dir.x+dz*a.dir.z;

@@ -27,7 +27,7 @@ export function installChapters(g){
  const u=g.world.uptown;
  function finish(id){
   if(current()?.id!==id)return;
-  done.push(id);pending=id;
+  done.push(id);pending=id;g.city.war?.unlock?.(id);
   g.city.pin=null;g.city.footpath=null;
   g.city.requestSave?.()
  }
@@ -59,11 +59,17 @@ export function installChapters(g){
   if(running())return;
   if(t!==current())return;
   if(blocked())return;
-  if(local[t.id])return local[t.id].start();
+  if(local[t.id]){
+   local[t.id].start();
+   // The number of men is fixed now: a save or a way outside does not change who is in there
+   const war=g.city.war;
+   if(war?.active&&running()){const f=war.lock(t.id);if(f>1.15)setTimeout(()=>g.ui.toast(f>1.6?'The whole district guards this · Nearly twice the men':'The district sent more men here','warn'),7000);g.city.requestSave?.()}
+   return
+  }
   if(g.recorder?.busy){g.ui.toast('Stop recording before leaving the city','warn');return}
-  away=t.id;
+  away=t.id;g.city.war?.lock?.(t.id);
   if(!g.city.save()){
-   away=null;g.ui.toast('Wait for the search to end before leaving','warn');return
+   away=null;g.city.war?.unlock?.(t.id);g.ui.toast('Wait for the search to end before leaving','warn');return
   }
   g.city.reloading=true;
   if(stage?.enter(t.id))return;
