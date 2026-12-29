@@ -2,6 +2,7 @@ import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 const full=process.argv.includes('--full');
+const started=performance.now();
 const {app,p,close}=await open({tag:'city-menu',args:['--mute-audio','--ww-hidden']});
 const errors=[];
 p.on('pageerror',e=>errors.push(e.message));
@@ -15,6 +16,53 @@ const ready=async state=>{
 };
 try{
  await ready('menu');
+ console.log('Desktop to interactive menu',Math.round(performance.now()-started),'ms');
+ const title=await p.evaluate(async()=>{
+  const g=window.__game;
+  const bg=new Image();bg.src='assets/cine/title.jpg';await bg.decode();
+  return {title:g.titleOnly,world:g.world.map,width:bg.naturalWidth,renderer:!!g.renderer,
+   heavy:performance.getEntriesByType('resource').filter(e=>/\/(materials|baked|rocketbox|models)\//.test(e.name)).map(e=>e.name)}
+ });
+ console.log(title);
+ assert.ok(title.title&&!title.renderer&&title.width>=1280);assert.deepEqual(title.heavy,[]);
+ await p.waitForFunction(()=>!!window.__game.audio,null,{timeout:10000});
+ await p.keyboard.press('ArrowDown');
+ assert.match(await p.evaluate(()=>document.activeElement.innerText),/Start the mission/);
+ await p.keyboard.press('Enter');await p.locator('[data-name=missions]').waitFor();
+ await p.keyboard.press('Escape');
+ await click('Controls');assert.match(await p.locator('.controls').innerText(),/F8/);
+ await p.keyboard.press('Escape');
+ await click('Credits');
+ assert.ok(await p.locator('.credits li').count()>0);
+ await p.keyboard.press('Escape');
+ await click('Settings');
+ await p.locator('#set-fov').press('ArrowRight');
+ assert.equal(await p.evaluate(()=>window.__game.settings.fov),76);
+ await p.keyboard.press('Escape');
+ await p.waitForTimeout(500);
+ const audio=await p.evaluate(()=>({debug:window.__game.audio.debug,error:window.__game.audio.err?.message}));
+ console.log('Title audio',audio);assert.ok(!audio.error);
+ if(process.argv.includes('--replay')){
+  await click('Start the mission');await click('Warm Water');await click('Rebel');
+  await ready('intro');
+  const saved=await p.evaluate(()=>{
+   const g=window.__game;
+   g.hold=true;g.startMission('rebel',{skipIntro:true});g.step(.1);
+   return g.story.checkpoint.save('title replay smoke')
+  });
+  assert.ok(saved);
+  await p.goto('app://game/index.html');await ready('menu');
+  await click('Continue mission');await ready('paused');
+  const resumed=await p.evaluate(()=>{
+   const g=window.__game;
+   return {mission:g.mission.id,memory:g.story.checkpoint.memory?.why,note:sessionStorage.getItem('warm-water-launch')}
+  });
+  assert.deepEqual(resumed,{mission:'baths',memory:'title replay smoke',note:null});
+  assert.deepEqual(errors,[]);console.log('Mission launch and resume passed')
+ }else if(process.argv.includes('--title-only')){
+  assert.deepEqual(errors,[]);
+  console.log('Title smoke passed')
+ }else{
  await click('New campaign');
  await click('Compact city');
  await p.keyboard.press('Escape');
@@ -27,6 +75,7 @@ try{
  await click(full?'Full-scale streets':'Compact city');
  await click('Rebel');
  await ready('paused');
+ assert.equal(await p.evaluate(()=>window.__game.settings.fov),76);
  assert.equal(await p.evaluate(()=>!!window.__game.city),true);
  await click('Resume');
  await p.waitForFunction(()=>!!localStorage.getItem('ww.city.v1'),null,{timeout:20000});
@@ -48,6 +97,7 @@ try{
  assert.deepEqual(r.errors,[]);assert.deepEqual(errors,[]);
  assert.equal(r.phase,saved.checkpoint.story.phase);
  assert.deepEqual(r.pos,saved.checkpoint.player.pos)
+ }
 }catch(e){
  console.log(await p.evaluate(()=>({url:location.href,state:window.__game?.state,errors:window.__game?.errors,screen:document.body.innerText.slice(0,180)})));throw e
 }finally{await close()}

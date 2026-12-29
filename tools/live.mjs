@@ -10,11 +10,12 @@ import net from 'net';import fs from 'fs';import path from 'path';import {open} 
 const [cmd,...v]=process.argv.slice(2),A={},pos=[];for(let i=0;i<v.length;i++)v[i].startsWith('--')?A[v[i].slice(2)]=v[++i]:pos.push(v[i]);
 if(cmd==='start'){
  const probe=await new Promise(r=>{const c=net.connect(PIPE,()=>{c.destroy();r(true)});c.on('error',()=>r(false))});if(probe){console.log('already running: use run, load or stop');process.exit(1)}
- const {app,p,close}=await open({page:A.page||'',tag:'l',args:A.hidden?['--mute-audio','--ww-hidden']:[]}),[w,h]=(A.size||'1280x720').split('x').map(Number);let log=[],page=A.page||'';
+ let page=A.page||'?mission=baths';
+ const {app,p,close}=await open({page,tag:'l',args:A.hidden?['--mute-audio','--ww-hidden']:[]}),[w,h]=(A.size||'1280x720').split('x').map(Number);let log=[];
  p.on('console',m=>{const t=m.text();if(['error','warning'].includes(m.type())&&!/GPU stall|GL Driver|X3577|X3595|X4122|Security/.test(t))log.push('['+m.type()+'] '+t.slice(0,300))});p.on('pageerror',e=>log.push('[pageerror] '+e.stack.slice(0,500)));
  const ready=async()=>{const t=Date.now();await p.waitForFunction(()=>window.__game?.ready,null,{timeout:240000,polling:100});await p.evaluate(()=>{window.__game.hold=true});return'ready in '+((Date.now()-t)/1000).toFixed(1)+' s'};
  const act=async q=>{log=[];const t=Date.now();let out;
-  if(q.cmd==='load'){page=q.page??page;await p.goto('app://game/index.html'+page);out=await ready()}
+  if(q.cmd==='load'){page=(q.page??page)||'?mission=baths';await p.goto('app://game/index.html'+page);out=await ready()}
   else{out=await p.evaluate(`(async()=>{const g=window.__game,THREE=g.THREE;${q.fresh?`g.input.clear();g.player.godMode=false;g.startMission(${JSON.stringify(q.fresh)},{skipIntro:true});g.step(.1);`:''}\n${q.js}\n})()`);if(q.out){fs.mkdirSync(path.dirname(q.out),{recursive:true});await p.screenshot({path:q.out,timeout:60000})}}
   return{out,log,ms:Date.now()-t}};
  if(A.hidden)await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].hide());await app.evaluate(({BrowserWindow},s)=>BrowserWindow.getAllWindows()[0].setContentSize(...s),[w,h]);let line=Promise.resolve();

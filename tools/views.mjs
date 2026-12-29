@@ -2,7 +2,7 @@
 import {open} from './lib/open.mjs';import fs from 'fs';import path from 'path';
 const A={};process.argv.slice(3).forEach((a,i,v)=>{if(a.startsWith('--'))A[a.slice(2)]=v[i+1]});const pre=process.argv[2]||'v',root=path.resolve(import.meta.dirname,'..');fs.mkdirSync(root+'/shots',{recursive:true});
 const F=[-10.5,-.9,-9.5],V={overlook:'spawn',sqE:[...F,9.5,-.9,-9.5],sqW:[...F,-30.5,-.9,-9.5],sqN:[...F,-10.5,-.9,-29.5],sqS:[...F,-10.5,-.9,10.5],channel:[-8.5,-4.7,-24.5,-6.5,-4.7,-23.5]},C=['river','domes','cage','church','supra','balconies'];
-const {app,p,close}=await open({page:A.q?'?'+A.q:'',vsync:true,tag:'v'});
+const {app,p,close}=await open({page:A.q?'?'+A.q:'?mission=baths',vsync:true,tag:'v'});
 try{const seen=new Set;p.on('console',m=>{const t=m.text().slice(0,1800);if((m.type()==='error'||m.type()==='warning'&&/cine|material|prop|FEEDBACK|INVALID/i.test(t))&&!seen.has(t)){seen.add(t);console.log('['+m.type()+']',t)}});p.on('pageerror',e=>console.log('[pageerror]',e.stack));
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(1280,720));await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000});
  const js=c=>p.evaluate(`(async()=>{const g=window.__game,THREE=g.THREE;${c}})()`);
