@@ -16,10 +16,12 @@ export function tripLabel(t,survey){
  if(survey&&t.id==='winter')return 'Freedom Square · Gudauri bus';
  return t.label
 }
-// Keep experimental high-altitude checkpoints out of release profiles.
-export const cityMastTest=new URLSearchParams(globalThis.location?.search).get('cityMast')==='1';
-export const tripKey=id=>'warm-water-trip-checkpoint:'+(cityMastTest?'mast-test:':'')+id;
-export const cityKey=cityMastTest?'ww.city.v1.mast-test':'ww.city.v1';
+// Explicit A/B runs use separate saves. A legacy lower-city build cannot
+// restore a player at the top of the new tower.
+const mode=new URLSearchParams(globalThis.location?.search).get('cityMast');
+const profile=mode==='1'?'mast-test':mode==='0'?'lower-test':'';
+export const tripKey=id=>'warm-water-trip-checkpoint:'+(profile?profile+':':'')+id;
+export const cityKey='ww.city.v1'+(profile?'.'+profile:'');
 export const nextTrip=(s={})=>trips.find(t=>!s?.done?.includes(t.id));
 export function fieldTrip(save){
  const next=nextTrip(save?.chapters);

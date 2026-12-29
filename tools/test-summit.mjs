@@ -1,4 +1,3 @@
-import {operation} from './lib/operation.mjs';
 import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -22,12 +21,12 @@ try{
    check(P.promptText?.includes('funicular'),'tourist prompt');shot('ticket');
    hold();wait(1);shot('low');wait(11);shot('view');
    P.yaw+=Math.PI;P.pitch=.37;wait(.25);shot('climb');
-   wait(14);shot('high');P.pitch=-.18;wait(.12);shot('park');check(F.active&&P.pos.y>320,'arrival');
+   wait(14);shot('high');P.pitch=-.18;wait(.12);shot('park');check(!F.active&&!c.chapters.running&&P.pos.y>320,'arrival');
    I.tap('interact');wait(14);shot('return');wait(14);
    check(!F.active&&start.distanceTo(P.pos)<.5&&P._.move.rescues.length===rescues,'return');
    c.chapters.restore({done:['winter','cups','vera','rustaveli']});wait(.35);
    check(P.promptText?.includes('ride to mtatsminda'),'tower prompt');
-   hold();wait(1);I.tap('jump');wait(.45);check(F.active&&P.pos.y>320,'skip');
+   hold();wait(1);I.tap('jump');wait(.45);check(!F.active&&c.chapters.mast.running&&P.pos.y>320,'skip');
    check(P.mode==='walk','walk mode');
    I.set('forward',true);
    for(let i=0;i<150&&P.pos.x> -2075;i++)wait(.1);
@@ -42,6 +41,9 @@ try{
  for(const [id,data] of Object.entries(out.pics))writeFileSync('shots/milestones/summit-'+id+'.jpg',Buffer.from(data,'base64'));
  console.log(Object.keys(out.pics),out.error,out.errors);
  assert.ok(!out.error);assert.deepEqual(out.errors,[]);
- await p.evaluate(()=>{const g=window.__game;g.input.tap('interact');g.step(.04)});
- await operation(p,'mast');
+ const chapter=await p.evaluate(()=>{
+  const g=window.__game;g.input.tap('interact');g.step(.4);
+  return [g.mission.id,g.city.chapters.mast.phase,g.city.chapters.snapshot().away,g.player.grounded]
+ });
+ assert.deepEqual(chapter,['stairs','base',null,true]);
 }finally{await close()}

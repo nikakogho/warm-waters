@@ -54,9 +54,9 @@ export async function buildSurvey(G,B,C,mats,scene){
  footCourts(B,C,u);
  buildHotel(B,C,u,scene);
  u.installKitchen=installKitchen;
- // Development build of the continuous plateau. The released route
- // retains its separate operation while traversal and saves are tested.
- if(new URLSearchParams(globalThis.location?.search).get('cityMast')==='1'){
+ // Full worlds include the summit. Street-only geometry probes use a
+ // minimal height field with no campaign, gear scans or zipline registry.
+ if(G.MAP?.city&&new URLSearchParams(globalThis.location?.search).get('cityMast')!=='0'){
   const [{buildMastSite},{buildMastProps},{buildMastEquipment},{installMastStory}]=await Promise.all([
    import('./mast-site.js'),import('./mast-props.js'),import('./mast-equipment.js'),import('./mast-story.js')
   ]);
