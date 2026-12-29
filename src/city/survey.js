@@ -1,3 +1,4 @@
+import {buildSkyridge} from './skyridge.js';
 import {buildForts} from './fort-geometry.js';
 import {installKitchen} from './kitchen.js';
 import {installShelter,watches} from './shelter.js';
@@ -36,6 +37,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  const data=await (await fetch(new URL('../world/tbilisi-route.json',import.meta.url))).json();
  const u=buildRibbon(G,B,C,mats,scene,data);
  Object.assign(u,layout(u.roads),{along});
+ await buildSkyridge(u,scene);
  buildFrontage(G,B,C,mats,scene,data,u);
  buildLandmarks(G,B,C,mats,scene,data,u);
  shopCounters(C,u.ground,u);

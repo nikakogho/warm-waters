@@ -1,3 +1,4 @@
+import {installRoadInspections} from './road-inspections.js';
 import {installForts} from './forts.js';
 import {installResistance} from './resistance.js';
 import {installFieldRadio} from './field-radio.js';
@@ -35,6 +36,7 @@ const factories=[
  ['chapters',installChapters],
  ['forts',installForts],
  ['resistance',installResistance],
+ ['roadInspections',installRoadInspections],
  ['fieldRadio',installFieldRadio],
  ['skills',installSkills],
 ];

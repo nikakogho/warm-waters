@@ -115,7 +115,7 @@ export function installLife(g,survey=null){
   if(a.i<2){
    // The escort takes up a firing position. Once released, each driver
    // accelerates separately, so one roadblock does not freeze the city.
-   for(const k of traffic.slice(0,2))k.stop=6;
+   for(const k of traffic.slice(0,2))k.stop=Math.max(6,k.stop||0);
    if(!a.i&&(a.wreck||turret&&a.health<a.max*.5)&&!turretOff){
     turretOff=true;alert=0;bus.emit('city:gunOff',{pos:apc.position.clone()})
    }
@@ -125,7 +125,7 @@ export function installLife(g,survey=null){
     hitT=.8
    }
   }
-  else if(!a.wreck)a.stop=.65;
+  else if(!a.wreck)a.stop=Math.max(.65,a.stop||0);
   if(by==='player')alarm()
  }
  function disable(){
