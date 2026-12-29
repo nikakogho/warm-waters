@@ -24,18 +24,19 @@ export function streetCrowd(g,walkers){
  const {world,player:p,bus}=g,active=[],pool=[];
  let poll=0,count=0,nextGreeting=0;
  const eye=new Vector3(),pack=groceries(),cover=umbrellas(),observe=curbside(g);
- let now=0,refreshed=0;
+ let now=0,refreshed=0,peekAt=0,cursor=0,incoming;
+ const source=new Vector3(),nearMiss=new Vector3();
  for(const w of walkers){
   w.district=districtAt({x:w.x+w.span*w.dx/2,z:w.z+w.span*w.dz/2},true);
   if(w.legs)followLeg(w)
-  w.quietAt=0;
+  w.quietAt=w.commitUntil=0;w.shelter=false;
   w.actors=[];w.fear=w.lookIn=0;w.wait=w.cross?2+w.seed%3:0;w.chatIn=2+w.seed%13;w.cool=0;
  }
  function release(w){
   if(w.cross){w.phase=distanceAlong(w)>w.span/2?w.span:0;w.wait=2}
   for(const a of w.actors){a.putAway?.();a.root.visible=false;pool.push(a)}
   if(w.watch||w.browsing){w.browsing=false;w.wave=false;w.watch=null;w.wait=0}
-  w.inspection=null;w.actors.length=0;w.pose='';w.fear=w.cool=0;w.chat=false
+  w.shelter=false;w.commitUntil=0;w.inspection=null;w.actors.length=0;w.pose='';w.fear=w.cool=0;w.chat=false
  }
  function rainCover(w){return g.city?.weather?.rainfall>.15+.055*(w.seed%5)}
  function shopping(w,hour){
@@ -110,21 +111,60 @@ export function streetCrowd(g,walkers){
   }
  }
  function scatter(w,dx,dz,time){
+  // A car bearing down on the refuge takes precedence over staying put.
+  w.shelter=false;w.threatY=undefined;
   if(!w.cross&&(dx*w.dx+dz*w.dz)*(w.phase>w.span?-1:1)>0)reverse(w);
   w.watch=null;w.wave=false;w.browsing=false;w.shaken=true;w.fear=Math.max(w.fear,time);w.wait=0;w.chat=false;w.chatIn=9
+ }
+ // Commit to an escape direction through a burst. Repeated reports from
+ // either end of the street must not send a pair zigzagging into crossfire.
+ function danger(w,at,x,z){
+  if(w.actors.length){
+   const duration=5+w.seed%4;
+   if(w.fear&&now<w.commitUntil){
+    w.fear=Math.max(w.fear,duration)
+   }else{
+    const exposed=!w.shelter||x*x+z*z<6**2||
+     (w.threatX-at.x)**2+(w.threatZ-at.z)**2>9**2;
+    if(exposed){
+     scatter(w,x,z,duration)
+    }else w.fear=Math.max(w.fear,duration);
+    w.commitUntil=now+1.15;
+    w.threatX=at.x;w.threatZ=at.z;w.threatY=at.y
+   }
+  }
+  w.quietAt=now+14+w.seed%13
  }
  function noise(at,r){
   if(!at)return;
   for(const w of walkers){
    if(w.joined||Math.abs(w.x-at.x)>w.span+r||Math.abs(w.z-at.z)>w.span+r)continue;
    const d=distanceAlong(w),x=at.x-w.x-w.dx*d,z=at.z-w.z-w.dz*d;
-   if(x*x+z*z<r*r){
-    if(w.actors.length)scatter(w,x,z,5+w.seed%4);
-    w.threatX=at.x;w.threatZ=at.z;w.quietAt=now+14+w.seed%13
-   }
+   if(x*x+z*z<r*r)danger(w,at,x,z)
   }
  }
- bus.on('shot',e=>noise(e.pos,e.suppressed?9:52));
+ // The bullet, not just its muzzle. Reject misses behind the impact and
+ // above pedestrians. Only occupied routes need this extra check.
+ function passing(a,b){
+  if(!a||!b)return;
+  const dx=b.x-a.x,dy=b.y-a.y,dz=b.z-a.z,l=dx*dx+dy*dy+dz*dz;
+  if(l<1)return;
+  for(const w of active){
+   const q=w.actors[0]?.root.position;
+   if(!q||w.commitUntil>now)continue;
+   const t=clamp(((q.x-a.x)*dx+(q.y+1-a.y)*dy+(q.z-a.z)*dz)/l,0,1);
+   const point=nearMiss.set(a.x+dx*t,a.y+dy*t,a.z+dz*t);
+   if((point.x-q.x)**2+(point.y-q.y-1)**2+(point.z-q.z)**2<(w.pair?3.2:2.7)**2)
+    danger(w,point,point.x-q.x,point.z-q.z)
+  }
+ }
+ bus.on('shot',e=>{
+  noise(e.pos,e.suppressed?9:52);
+  if(e.by==='player'&&e.dir)incoming={event:e,old:g.weapons.lastShot}
+ });
+ const exchange=({pos,target})=>{noise(pos,52);passing(pos,target)};
+ bus.on('resistance:shot',exchange);
+ bus.on('resistance:reply',exchange);
  bus.on('explosion',e=>noise(e.pos,80));
  bus.on('city:convoyHit',e=>noise(e.pos,35));
  bus.on('city:resistance',e=>{if(e.kind==='snag')noise(e.pos,42)});
@@ -166,7 +206,7 @@ export function streetCrowd(g,walkers){
   if(w.phase===0||w.phase===w.span){
    w.wait=Math.max(0,w.wait-dt);
    if(!w.wait){
-    if(w.fear>0||traffic.some(car=>!free(car.mesh.position,car.wreck?null:car.dir,170))||
+    if(w.fear>0||now<w.quietAt||traffic.some(car=>!free(car.mesh.position,car.wreck?null:car.dir,170))||
        g.vehicles.cars.some(({body:b})=>!free(b.pos,b.speed>1?b.vel:null,b.speed*12+15)))w.wait=.5
    }
   }
@@ -194,7 +234,7 @@ export function streetCrowd(g,walkers){
   w.fear=Math.max(0,w.fear-dt);w.cool-=dt;
   const armed=g.weapons?.holstered===false&&!g.weapons.hidden&&!p.binoculars&&!p.hidden&&p.mode==='walk';
   w.lookIn-=dt;
-  if(armed&&r<12**2&&w.lookIn<=0&&!w.fear){
+  if(armed&&r<12**2&&w.lookIn<=0&&!w.fear&&now>=w.quietAt){
    // Only a weapon directed towards the walker gets a long-range reaction.
    // A shop wall should hide it as effectively as a closed street corner.
    w.lookIn=.26;
@@ -219,7 +259,7 @@ export function streetCrowd(g,walkers){
    }
   }
   const close=r<(w.pair?2.7:1.45)&&p.mode==='walk';
-  if(!w.fear&&!close&&w.wait<=0&&(w.chatIn-=dt)<=0){
+  if(!w.fear&&now>=w.quietAt&&!close&&w.wait<=0&&(w.chatIn-=dt)<=0){
    w.chat=w.pair&&!w.hurry&&rain<.4;
    w.wait=w.chat?(w.stroll?10:7.2):w.hurry ? .45 : 1.8;
    w.chatIn=15+w.seed%12
@@ -250,10 +290,12 @@ export function streetCrowd(g,walkers){
    speed=0;
    if(w.chat)pose=w.wait>(w.stroll?5:3.5)?'first':'second'
   }
+  if(w.fear&&w.shelter)speed=0;
   if(!w.fear&&now<w.quietAt){
    // Keep watch at the end of the safe pavement segment before returning.
    speed=0;pose='idle';w.chat=false;w.chatIn=9;
   }
+  if(!w.fear){w.shelter=false;w.threatY=undefined}
   if(blocked)speed=0;
   const y=w.pair?0:world.groundAt(x,z);
   for(let i=0;i<w.actors.length;i++){
@@ -290,14 +332,37 @@ export function streetCrowd(g,walkers){
   if(w.shop&&next>=2*w.span&&w.actors[0].rig?.shopping)w.actors[0].putAway();
   if(speed&&(next>=2*w.span||w.phase<=w.span&&next>w.span)){
    w.chat=false;
-   if(w.fear)w.wait=w.fear;
+   if(w.fear){w.shelter=true;w.wait=w.fear}
    else w.wait=.7+(w.seed%4)*.3
   }
   w.phase=next%(2*w.span)
  }
+ // A blocked line to a lowered head means the walker has reached cover.
+ // Use actual positions along the authored pavement, never a path through
+ // a facade or across the carriageway. Budget one ray for the entire crowd.
+ function findCover(){
+  if(now<peekAt||!g.physics?.lineOfSight)return;
+  peekAt=now+.11;
+  for(let i=0;i<active.length;i++){
+   cursor=(cursor+1)%active.length;
+   const w=active[cursor],root=w.actors[0]?.root;
+   if(!root||!w.fear||w.shelter||w.cross||!Number.isFinite(w.threatY))continue;
+   source.set(w.threatX,w.threatY+.25,w.threatZ);
+   if(source.distanceToSquared(root.position)<6**2)continue;
+   eye.copy(root.position);eye.y+=1.04;
+   if(!g.physics.lineOfSight(source,eye))w.shelter=true;
+   break
+  }
+ }
  return (dt,traffic=[])=>{
   now+=dt;
   if((poll-=dt)<=0){refresh();poll=.28}
+  if(incoming){
+   const ray=g.weapons.lastShot;
+   if(ray&&ray!==incoming.old&&ray.dir?.equals(incoming.event.dir))passing(incoming.event.pos,ray.point);
+   incoming=null
+  }
+  findCover();
   observe(walkers,dt,now);
   nextGreeting-=dt;
   for(const w of active)if(w.actors.length){

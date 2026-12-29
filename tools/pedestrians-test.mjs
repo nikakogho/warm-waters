@@ -256,3 +256,77 @@ test('A horn makes nearby walkers look briefly without a panic or sustained free
  g.bus.emit('vehicle:horn',{pos:g.player.pos});assert.equal(w.watch,null);
  assert.ok(w.actors[0].speed>0)
 });
+
+test('A pair reaches real low cover together and holds it through a firefight',()=>{
+ const {g,w,run}=scenario();let checks=0;g.player.pos.x=24;
+ g.physics={lineOfSight(a,b){checks++;assert.ok(b.y<1.1);return b.x>8}};
+ run(.5);assert.equal(checks,0);
+ const pos=new Vector3(32,1.5,0),target=new Vector3(2,1.45,0);
+ g.bus.emit('city:resistance',{kind:'snag',pos});
+ run(.3);assert.ok(!w.shelter);assert.equal(w.pose,'panic');
+ g.bus.emit('resistance:reply',{pos:target,target:pos});
+ run(1);assert.ok(w.shelter);
+ const at=w.phase;
+ for(let j=0;j<10;j++){
+  g.bus.emit('resistance:shot',{pos,target});run(.3)
+ }
+ assert.equal(w.phase,at);
+ assert.ok(w.actors.every(a=>a.pose==='panic'&&!a.speed));
+ assert.ok(checks>0&&checks<13);
+ run(7);assert.equal(w.pose,'idle');assert.equal(w.actors[0].speed,0);
+ run(8);assert.ok(w.actors[0].speed>0);assert.equal(w.shaken,false)
+});
+
+test('Sustained crossfire never reverses a crossing or pulls the next walker into it',()=>{
+ const {g}=scenario();const w={x:0,z:0,dx:1,dz:0,span:21.6,phase:4,seed:6,cross:true};
+ const tick=streetCrowd(g,[w]),pos=new Vector3(20,1,1);
+ tick(.1);
+ for(let i=0;i<180;i++){
+  const prev=w.phase;
+  if(i%5===0)g.bus.emit('resistance:reply',{pos,target:new Vector3(-6,1,0)});
+  tick(1/30);
+  assert.ok(w.phase>=prev)
+ }
+ assert.equal(w.phase,w.span);
+ for(let i=0;i<16*30;i++)tick(1/30);
+ assert.equal(w.phase,w.span);
+ for(let i=0;i<5*30;i++)tick(1/30);
+ assert.ok(w.phase>w.span)
+});
+
+test('A distant suppressed bullet only scatters locals along its physical path',()=>{
+ const {g,w,run}=scenario();run(.3);
+ const pos=new Vector3(-61,1,0),dir=new Vector3(1,0,0);
+ const fire=end=>{
+  g.bus.emit('shot',{by:'player',suppressed:true,pos,dir});
+  g.weapons.lastShot={dir:dir.clone(),point:new Vector3(end,1,0)};
+  run(.1)
+ };
+ fire(4);assert.equal(w.fear,0);
+ fire(30);assert.equal(w.pose,'panic');
+ assert.ok(w.actors.every(a=>a.speed>3))
+});
+
+test('Resistance shots are local and produce no player heat or injuries',()=>{
+ const {g,w,run}=scenario();run(.5);
+ const unwanted=[];
+ for(const key of ['shot','enemy:killed','city:heat','civilian:hurt','city:brandish'])
+  g.bus.on(key,()=>unwanted.push(key));
+ const pos=new Vector3(-58,1,0);
+ g.bus.emit('resistance:shot',{pos,target:new Vector3(-3,1,0)});
+ run(.1);assert.equal(w.fear,0);
+ g.bus.emit('resistance:shot',{pos,target:new Vector3(30,1,0)});
+ run(.1);assert.equal(w.pose,'panic');
+ assert.deepEqual(unwanted,[])
+});
+
+test('All visible walkers share a single bounded cover budget independent of rate of fire',()=>{
+ const {g,run}=scenario(9);let rays=0;
+ g.physics={lineOfSight(){rays++;return true}};
+ run(.5);
+ for(let i=0;i<30;i++){
+  g.bus.emit('resistance:shot',{pos:new Vector3(36,1,8),target:new Vector3(0,1,8)});
+  run(1/30)
+ }
+ assert.ok(rays>0&&rays<=10)
+});
