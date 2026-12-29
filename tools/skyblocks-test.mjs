@@ -39,18 +39,22 @@ test('disabled, Freedom Square trial and expanded shell batches',()=>{
  buildSkyblocks(u);
  assert.equal(u.skyblocks,undefined);
  globalThis.location.search='?skyblocks=pilot';
+ const shared={material:{},onBeforeRender(){}};
  const trial=buildSkyblocks(u);
+ trial.bind(shared);
  assert.equal(trial.count,pilotCount);
  assert.ok(trial.tiles<=9&&trial.triangles<6000&&trial.bytes<500000);
  assert.ok(pilotBoxes.every(p=>trial.replaces(...p)));
  assert.ok(otherBoxes.some(p=>!trial.replaces(...p)));
  globalThis.location.search='';
  const full=buildSkyblocks(u);
+ assert.equal(full.group.children.length,0);
+ full.bind(shared);
  assert.ok(full.count===shells.length&&full.count>trial.count);
  assert.ok(full.tiles<=32&&full.triangles<45000&&full.bytes<3200000);
  assert.ok(otherBoxes.every(p=>full.replaces(...p)));
- const shared={material:{},onBeforeRender(){}};
  full.bind(shared);
+ assert.equal(full.group.children.length,full.tiles);
  for(const mesh of full.group.children){
   assert.equal(mesh.material,shared.material);
   assert.equal(mesh.onBeforeRender,shared.onBeforeRender);

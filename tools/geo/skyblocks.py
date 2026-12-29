@@ -100,4 +100,3 @@ if __name__=='__main__':
             raise SystemExit('Regenerate skyblocks-data.js')
     else:
         out.write_text(source,encoding='utf8')
-

@@ -85,7 +85,7 @@ export function buildSkyblocks(u){
  const mode=new URLSearchParams(globalThis.location?.search).get('skyblocks');
  if(mode==='0')return;
  const pilot=mode==='pilot',count=pilot?pilotCount:shells.length;
- const height=u.skyGround??u.ground??roadHeight;
+
  const key=(x,z)=>x*65536+z;
  const replaced=new Set((pilot?pilotBoxes:pilotBoxes.concat(otherBoxes)).map(([x,z])=>key(x,z)));
  const tiles=new Map(),group=new THREE.Group();
@@ -95,16 +95,23 @@ export function buildSkyblocks(u){
   if(!tiles.has(id))tiles.set(id,[]);
   tiles.get(id).push(row);
  }
- let triangles=0,bytes=0;
- for(const [id,rows] of tiles){
-  const mesh=tile(rows,height),g=mesh.geometry;
-  mesh.name='skyblocks '+id;
-  triangles+=g.index.count/3;
-  bytes+=g.index.array.byteLength+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0);
-  group.add(mesh);
+ // The backdrop blends the DEM boundary with the coarse hills when its
+ // terrain is created. Build foundations only once that surface is final.
+ function bind(m){
+  if(!group.children.length){
+   const height=u.skyGround??u.ground??roadHeight;
+   for(const [id,rows] of tiles){
+    const mesh=tile(rows,height),g=mesh.geometry;
+    mesh.name='skyblocks '+id;
+    state.triangles+=g.index.count/3;
+    state.bytes+=g.index.array.byteLength+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0);
+    group.add(mesh);
+   }
+   tiles.clear();
+  }
+  for(const mesh of group.children){mesh.material=m.material;mesh.onBeforeRender=m.onBeforeRender}
  }
- return u.skyblocks={group,pilot,count,tiles:tiles.size,triangles,bytes,proxies:replaced.size,
-  replaces:(x,z)=>replaced.has(key(x,z)),
-  bind(m){for(const mesh of group.children){mesh.material=m.material;mesh.onBeforeRender=m.onBeforeRender}}
- };
+ const state={group,pilot,count,tiles:tiles.size,triangles:0,bytes:0,proxies:replaced.size,
+  replaces:(x,z)=>replaced.has(key(x,z)),bind};
+ return u.skyblocks=state;
 }
