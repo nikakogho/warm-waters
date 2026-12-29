@@ -316,13 +316,17 @@ export async function createMap(ctx,root){
     if(survey&&large&&!index.focus&&p.kind!=='Route'&&p.kind!=='Convoy'&&!index.field&&!selected)continue;
     occupied?.push(q);
     if(survey&&large&&!index.field&&(selected||(p.kind==='Route'||p.kind==='Convoy')&&!index.focus)){
-     const side=q[0]>big.w*.24?-1:1,label=p.label;
+     if(Math.abs(q[0])>big.w/2||Math.abs(q[1])>big.h/2)continue;
+     const label=p.label;
      g.save();g.font='bold '+u*.78+'px '+getFont();g.textBaseline='middle';
-     const ww=g.measureText(label).width+u;
-     g.translate(q[0]+side*(u+ww/2),q[1]-u*.8);
+     const ww=Math.min(g.measureText(label).width+u,big.w-u);
+     const side=q[0]+ww+u*1.5>big.w/2&&q[0]>0?-1:1;
+     const dx=(big.w-ww-u)*.5,dy=big.h*.5-u;
+     const y=q[1]+(selected&&q[1]<dy-2*u?1.35:-.8)*u;
+     g.translate(Math.max(-dx,Math.min(dx,q[0]+side*(u+ww/2))),Math.max(-dy,Math.min(dy,y)));
      g.fillStyle='#122c30e8';g.fillRect(-ww/2,-u*.62,ww,1.24*u);
      g.textAlign='center';g.fillStyle=selected?'#ffcf76':'#eee9d2';
-     g.fillText(label,0,0);g.restore()
+     g.fillText(label,0,0,ww-u);g.restore()
     }
     g.save();g.translate(...q);g.scale(u,u);
     if(selected){g.strokeStyle='#fff';g.lineWidth=.14;g.beginPath();g.arc(0,0,.97,0,7);g.stroke()}

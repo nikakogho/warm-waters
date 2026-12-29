@@ -99,9 +99,11 @@ try{
     if(idx>=0)for(let j=0;j<Math.abs(idx-dest);j++)key(idx>dest?'ArrowUp':'ArrowDown');
     expect(selection()===lead().label,'cannot select lead')
    }
+   key('Enter');
+   expect(c.pin?.crewTip==='c2','selected crew hint did not retain identity');
    await shot('lead');map(false);
    g.bus.emit('interact',{kind:'cage',id:'c2'});step(.25);
-   expect(g.story.rescued.includes('c2')&&!A.lead()&&!lead(),'stale laundry lead');
+   expect(g.story.rescued.includes('c2')&&!A.lead()&&!lead()&&!c.pin?.crewTip,'stale laundry lead');
    for(const phase of ['scout','descend','clear','flag'])g.story.advance(phase);
    step(.6);check(g.story.roaming,'Baths completion');
    // A different request must not take a pinned story away on cancellation.
@@ -112,6 +114,11 @@ try{
    key('KeyR');key('Delete');key('Enter');map(false);
    expect(!A.summary()&&distance(c.pin,c.meetup)<.01&&path===c.footpath,'return removed unrelated story pin');
    await shot('route');
+   hold();check(A.summary()?.id==='lists','cannot reaccept after returning');
+   stage(c.meetup);
+   audit.arrival=c.target();
+   expect(!c.pin&&audit.arrival?.prompt?.includes('The Stairs'),'active request masked Betlemi');
+   await shot('meetup');
    const upper=parkPoint(0,7);
    P.teleport(parkPoint(0,32,.08),0);step(.6);
    g.bus.emit('city:directions',c.meetup);step(.45);
