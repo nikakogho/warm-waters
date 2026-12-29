@@ -54,7 +54,7 @@ export function installConvoy(g,traffic,react){
   }
  }
  function hit(a,amount,by,turret=false){
-  if(a.wreck||amount<=0)return;
+  if(a.captured||a.wreck||amount<=0)return;
   a.health=Math.max(0,a.health-amount);
   a.wreck=a.health===0;paint(a);
   const pos=a.mesh.position.clone(),id=a.id;
@@ -71,7 +71,7 @@ export function installConvoy(g,traffic,react){
  }
  bus.on('shot',e=>{if(e.by==='player')weapon=e.weapon});
  bus.on('impact',({point})=>{
-  const h=impacts.get(point);if(!h)return;
+  const h=impacts.get(point);if(!h||h.a.captured)return;
   impacts.delete(point);
   const damage=foe?HULL.bullet.enemy:(HULL.bullet[weapon]||9);
   if(h.seat!==undefined){
@@ -84,7 +84,7 @@ export function installConvoy(g,traffic,react){
  });
  bus.on('explosion',({pos,radius=6,by='player'})=>{
   for(const a of traffic){
-   if(a.wreck)continue;
+   if(a.captured||a.wreck)continue;
    const m=a.mesh,p=m.worldToLocal(pos.clone());
    const dist=Math.hypot(Math.max(0,Math.abs(p.x)-a.width),Math.max(0,Math.abs(p.z)-a.half),Math.max(0,p.y-(a.i===1?3:2),-p.y));
    if(dist>=radius)continue;
@@ -97,7 +97,7 @@ export function installConvoy(g,traffic,react){
  if(g.player?.addInteractable)bus.on('reset',()=>{
   for(const a of traffic.slice(0,2)){
    const key='salvage:'+a.id,p=g.player;
-   const available=()=>a.wreck&&a.fire<=0&&!a.detonate&&p.mode==='walk'&&p.grounded&&
+   const available=()=>!a.captured&&a.wreck&&a.fire<=0&&!a.detonate&&p.mode==='walk'&&p.grounded&&
     !p.handsBusy&&!g.city.progression.claimed(key);
    p.addInteractable({kind:'salvage',id:key,pos:a.mesh.position,once:false,low:true,hold:2.4,
     radius:4.7,text:a.i?'Search transport for tools':'Search carrier for dispatch papers',
@@ -120,6 +120,7 @@ export function installConvoy(g,traffic,react){
  function update(dt){
   weapon='';
   for(const a of traffic){
+   if(a.captured)continue;
    const m=a.mesh,p=m.position;
    a.crew?.update(dt);
    if(a.detonate){
@@ -137,14 +138,15 @@ export function installConvoy(g,traffic,react){
    if(a.fire)fx.flame?.(engine,1.2,1)
   }
  }
- const snapshot=()=>traffic.map(({id,health,fire,speed,s,shift,stop,crew})=>({id,health,fire,speed,s,shift,stop,...(crew?{crew:crew.snapshot()}:{})}));
+ const snapshot=()=>traffic.map(({id,health,fire,speed,s,shift,stop,crew,captured})=>({id,...(captured?{captured:true}:{}),health,fire,speed,s,shift,stop,...(crew?{crew:crew.snapshot()}:{})}));
  function restore(saved,primaryLength,distance){
   for(const a of traffic){
    const length=a.road?.length??primaryLength;
    const q=Array.isArray(saved)?saved.find(v=>v?.id===a.id):null;
    const value=(field,min,max,def=0)=>Number.isFinite(q?.[field])?clamp(q[field],min,max):def;
    a.health=value('health',0,a.max,a.max);a.wreck=!a.health;
-   paint(a);a.crew?.restore(q?.crew);
+   a.captured=a.i<2&&!a.wreck&&q?.captured===true;
+   paint(a);a.crew?.restore(a.captured?{...q?.crew,driver:0,second:0,wait:0}:q?.crew);
    a.fire=value('fire',0,9);a.detonate=null;
    a.speed=a.wreck?0:value('speed',0,16,8);a.stop=value('stop',0,15);
    a.s=value('s',0,length,(distance+a.offset+length)%length);a.shift=value('shift',-4,4)

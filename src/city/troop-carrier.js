@@ -35,9 +35,9 @@ export function troopCarrier(truck,road,onLoad=()=>{}){
   truck,get manifest(){return manifest},get stop(){return stop},
   get destroyed(){return truck.wreck},get arrived(){return !truck.wreck&&arrived},
   get eta(){return stop==null||truck.wreck?null:arrived?0:Math.ceil(distance()/10.5)},
-  canReach:pos=>dropArc(road,pos)!=null,
+  canReach:pos=>!truck.captured&&dropArc(road,pos)!=null,
   dispatch(pos,list){
-   if(truck.wreck||truck.driverOut||manifest.length)return false;
+   if(truck.captured||truck.wreck||truck.driverOut||manifest.length)return false;
    const arc=dropArc(road,pos);
    if(arc==null||!setLoad(list))return false;
    stop=arc;return true
@@ -74,7 +74,7 @@ export function troopCarrier(truck,road,onLoad=()=>{}){
   snapshot:()=>stop==null?null:{stop,wait,arrived,retry,manifest:manifest.map(p=>({...p}))},
   restore(s){
    cancel();
-   if(!Number.isFinite(s?.stop)||s.stop<0||s.stop>=road.length||!setLoad(s.manifest))return;
+   if(truck.captured||!Number.isFinite(s?.stop)||s.stop<0||s.stop>=road.length||!setLoad(s.manifest))return;
    stop=s.stop;retry=s.retry===true;
    arrived=!retry&&s.arrived===true&&Math.min(distance(),road.length-distance())<1&&truck.speed<.3;
    wait=arrived&&Number.isFinite(s.wait)?Math.max(0,Math.min(maxWait,s.wait)):0

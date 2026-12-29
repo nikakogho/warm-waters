@@ -1,3 +1,4 @@
+import {installCapture,retire} from './capture.js';
 import {roadObstacle} from './roadblock-geometry.js';
 import {cabGlass} from '../vehicles/cab.js';
 // The boulevard has its own traffic circuit and radio net. These are deliberately
@@ -158,6 +159,11 @@ export function installLife(g,survey=null){
  const transport=troopCarrier(truck,supply||road,load);
  const optic=turretSight(),horn=streetHorn(g,traffic);let radio=0;
  let alert=0,cooldown=0,fire=0,burst=0,cameraOff=!!survey,turretOff=false,panic=0;
+ function withdraw(a){
+  if(a.i===0){turretOff=true;alert=0;optic.reset();radio=0}
+  else {sent=true;transport.cancel();tail=0}
+ }
+ const capture=installCapture(g,traffic,transport,withdraw);
  const toast=(text,mood)=>g.ui?.toast?.(text,mood);
  const led=()=>{if(!post)return;post.material.emissive.setHex(cameraOff?0:0xff2104);post.material.color.setHex(cameraOff?0x292d2b:0xff340e)};
  led();
@@ -237,7 +243,7 @@ export function installLife(g,survey=null){
     a.cabin.sync(dt,d2,a)
    }
  }
- function place(){for(const a of traffic)position(a)}
+ function place(){for(const a of traffic)if(!a.captured)position(a)}
  // Project oriented chassis onto the other driver's forward/right axes.
  function project(dir,axis,w,h){
   if(!axis)return [w,h];
@@ -275,7 +281,7 @@ export function installLife(g,survey=null){
    for(const actor of w.actors)if(actor?.root.visible)footTraffic.push(actor.root.position)
   }
   for(const a of traffic){
-   if(a.wreck){
+   if(a.captured||a.wreck){
     a.crew?.roadblock?.(dt,null);
     if(a.cabin?.near)a.cabin.sync(0,Infinity,a);
     continue
@@ -347,6 +353,7 @@ export function installLife(g,survey=null){
   const close=survey?true:P.pos.z< -277&&Math.abs(P.pos.x+300)<56;
   convoy.update(dt);hitT-=dt;
   for(const a of traffic){
+   if(a.captured)continue;
    const path=a.road||road;
    a.limit=path.pts[Math.floor(a.s/path.step)%path.pts.length].v;
    // On a broad two-way avenue a vehicle crossing the centre line to
@@ -370,6 +377,7 @@ export function installLife(g,survey=null){
   }
   if(close){
    for(const a of traffic){
+    if(a.captured)continue;
     const d=hit.subVectors(car?.pos||P.pos,a.mesh.position);
     if(Math.abs(d.y)>2.8||d.lengthSq()>18**2)continue;
     const forward=d.dot(a.dir),side=d.x*a.dir.z-d.z*a.dir.x;
@@ -426,7 +434,7 @@ export function installLife(g,survey=null){
   burst=(burst+1)%4;fire=burst?.14:1.55
  }
  place();
- return {get turretReady(){return !turretOff&&!traffic[0].gunnerOut&&!traffic[0].wreck},
+ return {capture,get turretReady(){return !turretOff&&!traffic[0].gunnerOut&&!traffic[0].wreck},
   update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({taxiRoute:supply&&taxi.road===supply?1:undefined,bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
@@ -459,6 +467,7 @@ export function installLife(g,survey=null){
    }
    convoy.restore(saved,road.length,Number.isFinite(s.distance)?clamp(s.distance,0,road.length):58);
    transport.restore(cargo);tail=0;flap.scale.y=1;
+   for(const a of traffic)if(a.captured){retire(a);withdraw(a)}
    if(traffic[0].wreck){turretOff=true;alert=0}
    walkers.forEach((w,i)=>{if(Number.isFinite(s.phases?.[i]))w.phase=clamp(s.phases[i],0,survey?2*w.span:380)});
    place()
