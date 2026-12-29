@@ -282,3 +282,12 @@ High preset at full render scale, RTX 5060 Laptop. Packaged 3d381d8, one process
 | Freedom Square 1080p | 58.1 | 21.2 | 2.48 | 25% | 3710 | 5424 | 2589 | 681 |
 
 The old 92.7 FPS at 720p was not reproducible this session. Same-session dev comparison in fresh processes with shared assets and no profiler, node tools/gpu.mjs tools/budget.mjs --survey 720 with and without --reference. 7a604bd yielded 55.61 FPS and p95 21.4 ms. Current code with the sentry board yielded 56.29 and 22.3 ms. Both measured 12.3 ms median JS step. One pair of runs cannot establish a speedup or rule out regressions elsewhere. The reference tool discards its small source copy and shares assets. The CPU sample found renderer work dominant. Avoid trading away detail solely on this measurement.
+
+## 2026-12-29 | Rustaveli courier and dispatch
+
+- Carbon Copy connects a recovered parcel or battery delivery after The Stairs to a passenger trip. Full-scale uses an actual stop and inspection. The longer Griboedov route can keep Natia off the list, earn 150 XP instead of 100 and reveal Blue Four early. No retroactive inference of pre-update courier rescues. See docs/changes/carbon-copy.md.
+- Wrong Desk gives a one-use opening in Last Dispatch. The watchman leaves to countersign. The first city trial stalled short of the destination, so the final mark moved 6 m onto clear pavement. Standalone, city with carbon and city with Natia reached the post and began returning. See docs/changes/wrong-desk.md.
+- Standalone first-list saves wait for safety. Both orders tested with E, staged alert, death and resume. A planted tin can be fired from the driver's seat. The live parcel probe distracted the examiner without harm. The remote input is also covered by CPU tests.
+- Claude delivered VEH-024 through VEH-026. Moving traffic now counts closing speed and loud crashes draw soldiers. Taxi, saloon, van and truck cabin changes use existing materials. The packaged 8cfc5eb inspection trip passed and the rear wheel was covered in the passenger view.
+- Recent messages retains 20 lines in memory. The newspaper shelter and cloth crate use a shared atlas, up to four extra draws combined and 3,164 triangles. They are decorative with no collision. Five native sightlines checked. Shadow filtering changed pixels in a reverse view, so only the comparison harness shipped. No performance gain claimed.
+- These are staged native scenarios and automated checks. A continuous human playthrough, subjective balance and fresh per-resolution performance measurements remain open.

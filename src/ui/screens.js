@@ -206,7 +206,7 @@ export function createScreens(ctx,root,store,story){
     inCity()?confirmBtn('Reload campaign','ჩატვირთვა','Reload? Press again',retryCity):confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),!trip&&confirmBtn('Quit to menu','მენიუ','Quit? Press again',toMenu),quitBtn('Quit to desktop')),h('div',{class:'domes',html:domesArt()})),
     inCity()&&ctx.story.roaming?cityOrders():h('aside',{class:'orders'},h('h3',{},'Orders'),h('ul',{},(ctx.story?.objectives||[]).filter(o=>o.state!=='hidden').map(o=>h('li',{class:o.state+(o.optional?' opt':'')},o.text,o.optional&&h('small',{},'Optional'))))))},
   recent:()=>h('div',{class:'screen left'},facade('wide',heading('Recent messages','Newest first'),
-   h('div',{class:'scroll',tabindex:0},h('div',{class:'paper recent'},ctx.ui.recent.map(({speaker,line})=>
+   h('div',{class:'scroll',tabindex:0,'data-focus':'true'},h('div',{class:'paper recent'},ctx.ui.recent.map(({speaker,line})=>
     h('p',{},speaker&&h('strong',{},speaker+'  '),line)))),backBtn())),
   papers:()=>h('div',{class:'screen left'},facade('wide',heading('Papers found','საბუთები'),h('div',{class:'papers scroll',tabindex:0},(ctx.story?.collected||[]).map(n=>typeof n==='string'?D().notes?.find(x=>x.id===n):n).filter(Boolean).map(n=>paper(n))),backBtn())),
   dead:()=>{const cause=fatalHit(ctx.player,ctx.story),fail=ctx.story?.failReason==='civilian',lines=D().deathLines||[];const line=ctx.story?.deathLine||lines[Math.floor(Math.random()*lines.length)]||'';
