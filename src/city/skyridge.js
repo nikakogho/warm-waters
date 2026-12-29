@@ -98,6 +98,20 @@ function canopy(data,pos,distances2,height,plateauGap){
    crown(x+3*Math.sin(b),z+3*Math.cos(b),2.4+rand()*2,2.8+rand()*4);
   }
  }
+ // Reserve up to 2500 triangles from the same batch for irregular
+ // groves around the fair. Leave the perimeter fences and train clear.
+ if(plateauGap){
+  const limit=ix.length+7500;
+  for(let i=0;i<72&&ix.length+45<=limit;i++){
+   const x=-2590+460*rand(),z=-832+(i%2?1:-1)*(60+85*rand());
+   for(let j=0;j<6&&ix.length+45<=limit;j++){
+    const X=x+rand()*25-12,Z=z+rand()*19-9;
+    if(plateauGap(X,Z)<12||byRail(X,Z)<45)continue;
+    const r=3+rand()*3.4;
+    crown(X,Z,r,r*(.65+.65*rand()));
+   }
+  }
+ }
  seed=48372;
  for(let pass=0;pass<7;pass++)for(let k=pass;k<n&&ix.length+18<=36000;k+=7){
   if(distances2[k]<75*75)continue;
@@ -124,6 +138,38 @@ function canopy(data,pos,distances2,height,plateauGap){
  g.setIndex(ix);g.computeVertexNormals();
  const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true}));
  m.name='survey-canopy';return m;
+}
+
+// Add two scales of dry grass and fine ground grain without enlarging
+// the baked land-use image. Share one mipmapped 16 KiB field across them.
+function plateauGrass(material){
+ let seed=225;
+ const bytes=Uint8Array.from({length:128*128},()=>((seed=Math.imul(seed,1664525)+1013904223)>>>24));
+ const grain=new THREE.DataTexture(bytes,128,128,THREE.RedFormat);
+ grain.wrapS=grain.wrapT=THREE.RepeatWrapping;
+ grain.generateMipmaps=true;grain.magFilter=THREE.LinearFilter;grain.minFilter=THREE.LinearMipmapLinearFilter;
+ grain.needsUpdate=true;
+ material.addEventListener('dispose',()=>grain.dispose());
+ material.onBeforeCompile=s=>{
+  s.uniforms.uGrain={value:grain};
+  s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nvarying vec3 vSlope;')
+   .replace('#include <begin_vertex>',`#include <begin_vertex>
+    vec2 edgeDist=abs(position.xz-vec2(-2290.,-833.))-vec2(235.,85.);
+    vSlope=vec3(position.xz,1.-smoothstep(105.,190.,max(edgeDist.x,edgeDist.y)));`);
+  s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uGrain;varying vec3 vSlope;')
+   .replace('#include <color_fragment>',`#include <color_fragment>
+   vec2 p=vSlope.xy/128.;
+   vec2 dx=dFdx(p),dz=dFdy(p);
+   if(vSlope.z>.001){
+    float shrubs=textureGrad(uGrain,p*.13,dx*.13,dz*.13).r;
+    float patches=textureGrad(uGrain,p*.55,dx*.55,dz*.55).r;
+    float grass=textureGrad(uGrain,p*4.,dx*4.,dz*4.).r;
+    float earth=smoothstep(.46,.87,shrubs*.47+patches*.38+grass*.15);
+    vec3 scrub=mix(diffuseColor.rgb,vec3(.155,.133,.071),earth*.76);
+    scrub*=.52+shrubs*.20+patches*.30+grass*.45;
+    diffuseColor.rgb=mix(diffuseColor.rgb,scrub,vSlope.z);
+   }`);
+ };
 }
 
 export async function buildSkyridge(u){
@@ -177,6 +223,7 @@ export async function buildSkyridge(u){
   const map=globalThis.document?.createElementNS?new THREE.TextureLoader().load(new URL('./ridge-colours.png',import.meta.url).href):null;
   if(map){map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=2}
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map}));
+  if(plateauGap)plateauGrass(m.material);
   m.name='survey-relief';m.add(canopy(data,pos,distances2,height,plateauGap));return m;
  }
  u.skyGround=(x,z)=>height(x,z)??u.ground(x,z)??roadHeight(x,z);
