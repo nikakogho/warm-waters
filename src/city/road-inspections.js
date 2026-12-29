@@ -152,13 +152,19 @@ export function installRoadInspections(g){
   const {e,a}=live;
   if(e.heard==='rock'&&e.stim?.distanceToSquared(point)<.25&&a.mesh.position.distanceToSquared(point)>4**2){live.sound='rock';live.diversion=.7}
  });
- // The horn has to draw this examiner away from a witnessed stop. Listen
- // for the street noise event, not the button, so the horn cooldown applies.
+ // A noise only arms a short window. The examiner must independently
+ // break off the check, and the driver still has to make it out intact.
  bus.on('noise',({kind,pos})=>{
-  if(kind!=='horn'||!live?.parcel||!live.checking||!live.seen||p.mode!=='drive'||!pos)return;
+  if(!live?.parcel||!live.checking||!pos)return;
   const {e,a}=live;
-  if(e.heard==='horn'&&e.stim?.distanceToSquared(pos)<.25&&a.mesh.position.distanceToSquared(pos)>7**2){
-   live.sound='horn';live.diversion=.7
+  if(kind==='printer'){
+   // Many soldiers may hear the call. Only the investigator leaves his post.
+   if(!(live.seen||live.heard)||e.id!=='post-camera-foot'||!e.curious||
+      !c.printer?.calling||!(c.printer.position?.distanceToSquared(pos)<.1))return
+  }else if(kind!=='horn'||!live.seen||p.mode!=='drive')return;
+  const clearance=kind==='printer'?4:7;
+  if(e.heard===kind&&e.stim?.distanceToSquared(pos)<.25&&a.mesh.position.distanceToSquared(pos)>clearance**2){
+   live.sound=kind;live.diversion=.7
   }
  });
  function interrupt({pos}){

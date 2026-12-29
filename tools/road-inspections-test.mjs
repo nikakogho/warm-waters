@@ -4,8 +4,10 @@ import {Vector3} from 'three';
 import {Bus} from '../src/core/bus.js';
 import {installResistance} from '../src/city/resistance.js';
 import {installRoadInspections} from '../src/city/road-inspections.js';
+import {hear} from '../src/ai/perception.js';
+import {thinkCalm,thinkSuspicious,thinkInvestigate} from '../src/ai/calm.js';
 
-function fixture(){
+function fixture(setup){
  const bus=new Bus(),heard=[],events=[];
  const car={id:'taxi',i:3,speed:10,stop:0,dir:new Vector3(0,0,1),mesh:{position:new Vector3(-5,0,-6)}};
  const military={...car,i:1,id:'shuttle'};
@@ -17,6 +19,7 @@ function fixture(){
    occupation:{wanted:false,inspection:{active:false}}}};
  bus.on('city:roadInspection',e=>events.push(e.stage));
  bus.on('city:papersHeard',e=>heard.push(e.district));
+ setup?.(g,guard);
  const a=installRoadInspections(g);
  const run=n=>{for(let i=0;i<n;i++){
   car.stop=Math.max(0,car.stop-.125);a.update(.125);
@@ -87,8 +90,8 @@ test('a contested district processes cars sooner and a guard returning to patrol
  guard.state='patrol';run(1);assert.equal(a.active,null)
 });
 
-function parcelFixture({jam=0,tools=0,intel=1}={}){
- const f=fixture(),{g,car,guard,run}=f,rescued=[],seized=[];
+function parcelFixture({jam=0,tools=0,intel=1,setup}={}){
+ const f=fixture(setup),{g,car,guard,run}=f,rescued=[],seized=[];
  const r=g.city.resistance=installResistance(g);
  const s=r.snapshot();Object.assign(s.blocks.rustaveli,{jam,tools,intel});r.restore(s);
  g.bus.on('city:parcelRescued',e=>rescued.push(e.reason));
@@ -240,4 +243,56 @@ test('smoke blinds a distant scope without silencing nearby conversation',()=>{
  f.g.city.steam={blocks:(a,b)=>a.z<-10};
  f.run(20);assert.deepEqual(f.heard,[]);
  p.pos.z=-12;p.binoculars=false;f.run(14);assert.deepEqual(f.heard,['rustaveli'])
+});
+
+let noiseTime=100;
+function printerFixture({unseen=false,other=false,distance=0}={}){
+ let A;
+ const f=parcelFixture({setup(g,e){
+  g.city.posts.approaches[0].post='camera';
+  if(unseen)g.player.pos.z=-150;
+  else if(distance)g.player.pos.z=-6-distance;
+  g.city.printer={position:new Vector3(-11,1,10),calling:true};
+  Object.assign(e,{id:other?'post-camera':'post-camera-foot',type:'rifleman',home:e.pos.clone(),
+   route:[],rate:0,awareness:0,eye:e.pos.clone().setY(1.6),goal:new Vector3(),stim:new Vector3()});
+  A={ctx:g,t:++noiseTime,running:true,enemies:g.ai.enemies,apart:()=>false,los:()=>true,
+   bark(){},enter(e,state){e.state=state},paths:{cancel(){},request(){}}};
+  g.bus.on('noise',n=>hear(A,n.pos,n.radius,n.kind))
+ }});
+ f.guard.actor={};
+ const call=(pos=f.g.city.printer.position)=>f.g.bus.emit('noise',{kind:'printer',pos,radius:17});
+ return {...f,A,call}
+}
+test('A witnessed printer call sends the examiner to investigate and return while the driver must escape',()=>{
+ const {a,g,guard:e,call,A,run,tools,depart,rescued}=printerFixture();
+ assert.equal(a.active.observer,'post-camera-foot');
+ call();assert.ok(e.curious);assert.equal(e.state,'post');
+ thinkCalm(A,e,.15);run(1);assert.equal(a.active,null);
+ thinkSuspicious(A,e,3);assert.equal(e.state,'investigate');
+ assert.deepEqual(e.goal,g.city.printer.position);
+ run(10);assert.equal(tools(),0);depart();depart();
+ assert.deepEqual(rescued,['distraction']);assert.equal(tools(),1);
+ e.arrived=true;e.waiting=false;e.lookFor=.05;e.rate=0;
+ thinkInvestigate(A,e,.1);assert.equal(e.state,'return');assert.deepEqual(e.goal,e.home)
+});
+test('No printer rescue from an impostor, a head turn, a distant or unseen call, or a blocked escape',()=>{
+ for(const scenario of ['other','unseen','inactive','fake','far','nearer','blocked','no reaction']){
+  const f=printerFixture({other:scenario==='other',unseen:scenario==='unseen'});
+  const p=f.g.city.printer;
+  if(scenario==='inactive')p.calling=false;
+  if(scenario==='far')p.position.z=30;
+  if(scenario==='nearer')f.A.enemies.push({...f.guard,eye:p.position.clone(),stim:new Vector3()});
+  f.call(scenario==='fake'?p.position.clone().setZ(6):p.position);
+  if(f.guard.heard==='printer'&&scenario!=='no reaction')thinkCalm(f.A,f.guard,.15);
+  f.run(2);
+  if(scenario==='blocked')f.run(80);
+  f.depart();assert.deepEqual(f.rescued,[],scenario);assert.equal(f.tools(),0)
+ }
+});
+
+test('A visible printer diversion does not require eavesdropping or grant papers intel',()=>{
+ const f=printerFixture({distance:45});
+ assert.ok(f.a.active.seen);assert.deepEqual(f.heard,[]);
+ f.call();thinkCalm(f.A,f.guard,.15);f.run(1);f.depart();
+ assert.deepEqual(f.rescued,['distraction']);assert.deepEqual(f.heard,[])
 });
