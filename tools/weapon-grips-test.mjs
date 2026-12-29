@@ -8,12 +8,12 @@ import {createViewModel} from '../src/weapons/viewmodel.js';
 import {createArms} from '../src/actors/arms.js';
 import {FINGERS} from '../src/actors/hand.js';
 
-function build(){
+function build(player={}){
  const previous=globalThis.document;
  const paint={save(){},restore(){},translate(){},rotate(){},scale(){},clearRect(){},fillRect(){},fillText(){},
   createRadialGradient(){return {addColorStop(){}}}};
  globalThis.document={createElement:()=>({getContext:()=>paint})};
- try{return createViewModel({THREE,scene:{environment:new THREE.Texture()},camera:new THREE.PerspectiveCamera(),time:1,player:{}})}
+ try{return createViewModel({THREE,scene:{environment:new THREE.Texture()},camera:new THREE.PerspectiveCamera(),time:1,player})}
  finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous}
 }
 const vm=build(),bones=vm.root.getObjectByName('fpArms').children[0].skeleton.bones;
@@ -127,5 +127,38 @@ test('coat changes only sleeve fabric on both rigs and restores every colour',()
   rig.setCoat(false);
   assert.deepEqual(color.array,original);
   assert.equal(color.version,version+2)
+ }
+});
+
+test('pistol web clears the hammer and slide sweep even when the support hand leaves',()=>{
+ const player={},rig=build(player),m=rig.models.pistol,skin=rig.root.getObjectByName('fpArms').children[0];
+ const {position,skinIndex}=skin.geometry.attributes,point=V();
+ const hammer=new THREE.Box3(V(-.0045,.016,.052),V(.0045,.036,.071));
+ const sweep=new THREE.Box3(V(-.012,.019,-.076),V(.012,.043,.075));
+ rig.select('pistol');
+ for(const one of [false,true]){
+  player.oneHand=one;
+  for(const fire of [false,true]){
+   for(let i=0;i<30;i++)rig.update(1/30,{fire,speed:0,draw:1,loaded:true,grounded:true,yaw:0,pitch:0,vy:0});
+   const inverse=m.root.parent.matrix.clone().invert();
+   for(let i=0;i<position.count;i++){
+    const joint=skinIndex.getX(i);
+    if(joint<2||joint>5)continue;
+    skin.applyBoneTransform(i,point.fromBufferAttribute(position,i)).applyMatrix4(inverse);
+    assert.ok(hammer.distanceToPoint(point)>.002&&sweep.distanceToPoint(point)>.002,'glove clips a moving part')
+   }
+   point.set(0,-.022,0).applyMatrix4(skin.skeleton.bones[5].matrixWorld).applyMatrix4(inverse);
+   assert.ok(point.x<-.019&&point.y<.005&&point.z<.03,'thumb should reach around to the left grip panel')
+  }
+ }
+});
+test('pistol extension reaches the retracted slide and the suppressor is centred on the bore',()=>{
+ const m=vm.models.pistol,body=m.root.getObjectByName('body'),gun=m.root.parent;
+ vm.select('pistol');frame(m,{empty:true});gun.updateMatrixWorld(true);
+ const axis=V(0,-1,0).transformDirection(gun.matrixWorld);
+ for(const [z,radius] of [[-.057,.0075],[-.091,.0075],[-.21,.0155]]){
+  const from=V(0,m.muzzle[1]+.1,z).applyMatrix4(gun.matrixWorld);
+  const hit=new THREE.Raycaster(from,axis,0,.1).intersectObject(body)[0];
+  assert.ok(hit&&Math.abs(.1-hit.distance-radius)<.0004,'missing or off-centre tube at '+z)
  }
 });
