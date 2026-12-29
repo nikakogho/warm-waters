@@ -1,3 +1,4 @@
+import {struck} from '../weapons/strike.js';
 import {Vector3} from 'three';
 import {yawTo} from '../ai/types.js';
 import {beginMuster} from './muster.js';
@@ -81,7 +82,7 @@ export function installForts(g){
  }
  function shatter(f){
   if(f.site.captured||f.site.broken)return;
-  f.site.broken=true;
+  f.site.broken=true;f.h.smash?.(true);
   if(!f.site.muted)mute(f);else save();
   if(f.fix)g.ui.toast('Alarm box destroyed · Repairs impossible','good')
  }
@@ -256,6 +257,14 @@ export function installForts(g){
   g.ui.toast('Alarm sent · '+f.site.label,'warn')
  }
  // Real impact points only. Ground and walls elsewhere cannot trip the box.
+ bus.on('player:strike',s=>{
+  if(!active())return;
+  for(const f of data.values()){
+   const a=f.h.alarm;
+   if(f.site.captured||f.site.broken||!struck(s,a)||!g.physics.lineOfSight(s.from,a.clone().lerp(s.from,.2)))continue;
+   s.hit=true;g.weapons.ball.slashed(a.clone(),s.dir)
+  }
+ });
  bus.on('impact',({point,surface,by})=>{
   if(point&&active()&&by!=='rock'&&surface==='metal')for(const f of data.values())if(point.distanceToSquared(f.h.alarm)<.42**2)shatter(f)
  });
@@ -362,7 +371,7 @@ export function installForts(g){
     s.broken=!!q?.broken;
     s.muted=s.captured||s.broken||!!q?.muted;s.sabotaged=s.captured||!!q?.sabotaged;s.quiet=q?.quiet!==false;
     f.report=null;f.called=false;
-    h.liberate(s.captured);h.sabotage(s.sabotaged);h.mute(s.muted);
+    h.liberate(s.captured);h.sabotage(s.sabotaged);h.mute(s.muted);h.smash?.(s.broken);
     detail.forEach((m,i)=>{
      const a=q?.guards?.[i];
      m.hp=s.captured?-1:Number.isFinite(a?.hp)&&a.hp>=-1?a.hp:undefined;

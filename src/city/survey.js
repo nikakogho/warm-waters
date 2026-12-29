@@ -51,7 +51,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  chapterEntries(C,u);
  streetEntries(B,u);
  cookhouse(B,C,u);
- buildForts(B,C,u,scene);
+ buildForts(B,C,u,scene,mats);
  roofEntry(G,B,u);
  footCourts(B,C,u);
  buildHotel(B,C,u,scene);

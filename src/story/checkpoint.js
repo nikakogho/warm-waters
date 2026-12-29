@@ -22,7 +22,7 @@ export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THRE
   s.weapons={current:W.current?.id,slots:W.slots.map(w=>({id:w.id,mag:w.mag,reserve:w.reserve})),stock:{...W.throwables}};
   s.enemies=ai.enemies.filter(e=>e.alive&&!e.script&&!e.streetPost).map(e=>({id:e.id,type:e.type,health:e.health,tagged:!!e.tagged,radioed:!!e.radioed,reinf:!!e.reinf,pos:post(e).toArray(),yaw:e.postYaw??e.yaw}));
   s.raised=!!ai.alarmRaised;s.waves=(A?.pending||[]).map(w=>({count:w.count,t:Math.max(0,w.t-A.t)}));
-  s.alarmsCut=(M().alarms||[]).filter(x=>ai.alarmDisabled(x.id)).map(x=>x.id);s.barrels=[...W.ball?.gone||[]];s.used=[...P._?.interact?.used||[]].filter(k=>KEEP.has(k.split(':')[0]));
+  s.alarmsCut=(M().alarms||[]).filter(x=>ai.alarmDisabled(x.id)).map(x=>x.id);s.alarmsBroken=s.alarmsCut.filter(id=>ctx.world.alarmBroken?.(id));s.barrels=[...W.ball?.gone||[]];s.used=[...P._?.interact?.used||[]].filter(k=>KEEP.has(k.split(':')[0]));
   s.stats={...ctx.stats};delete s.stats.startTime;s.story=story.snapshot();s.extra={};for(const[k,o]of extras())if(typeof o?.snapshot==='function')try{s.extra[k]=o.snapshot()}catch(e){console.error('checkpoint',k,e)}
   return copy(s)}
  // ---- check: wrong version, unknown mission or damaged data is no save at all
@@ -58,6 +58,7 @@ export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THRE
   ai.enemies.forEach((e,i)=>{const q=s.enemies.find(q=>q.id===e.id&&q.type===e.type);if(!q)return;e.health=Math.min(e.maxHealth,q.health);e.radioed=q.radioed;e.reinf=q.reinf;if(q.tagged){e.tagged=true;P.tagged.push(e);e.actor?.highlight?.(true)}});
   if(A){A.raised=s.raised;for(const q of s.waves)A.pending.push({t:A.t+q.t,count:q.count})}
   for(const id of s.alarmsCut){w.setAlarmDisabled?.(id);bus.emitTo('ai','alarm:disabled',{id})}
+  for(const id of s.alarmsBroken||[])w.breakAlarm?.(id);
   for(const id of s.barrels){W.ball?.gone?.add(id);w.removeExplosive?.(id)}
   for(const k of s.used){P._?.interact?.used?.add(k);const i=k.indexOf(':'),kind=k.slice(0,i),id=k.slice(i+1);if(['ammo','medkit','intel','radio'].includes(kind))bus.emitTo('world','pickup',{kind,id})}
   Object.assign(ctx.stats,s.stats);ctx.stats.startTime=ctx.time-(s.stats.time||0);story.restore(s.story);
