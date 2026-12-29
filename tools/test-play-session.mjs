@@ -3,7 +3,7 @@
 // to the north cage. No actor reads, repositioning, inventory or state edits.
 // A death, missed prompt or bad turn is evidence, not a renderer crash.
 import {open} from './lib/open.mjs';
-import {mkdirSync,writeFileSync} from 'node:fs';
+import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 async function play(style){
@@ -87,6 +87,7 @@ async function play(style){
 }
 const out='shots/session';
 mkdirSync(out,{recursive:true});
+const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'Development';
 for(const style of ['cautious','aggressive']){
  if(process.argv.includes(style==='cautious'?'--aggressive':'--cautious'))continue;
  const {app,p,close}=await open({page:'?city=1&survey=1&cityNew=1&mission=baths&diff=rebel&auto=1&hold=1',tag:'session',args:['--ww-hidden','--mute-audio']});
@@ -103,7 +104,7 @@ for(const style of ['cautious','aggressive']){
    console.log(style,JSON.stringify(data))
   });
   const report=await p.evaluate(play,style);
-  writeFileSync(out+'/'+style+'.json',JSON.stringify(report,null,2));
+  writeFileSync(out+'/'+style+'.json',JSON.stringify({...report,version},null,2));
   console.log(JSON.stringify({style,events:report.events,problems:report.problems}));
   assert.deepEqual([...errors,...report.errors],[])
  }finally{await close()}

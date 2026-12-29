@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/perf-route.mjs [label] [--vsync] [--reverse]
+// node tools/gpu.mjs tools/perf-route.mjs [label] [--reverse]
 // One native city, one walk repeated. Hidden uncapped rAF intervals include
 // gameplay, HUD and GPU backpressure, not physical display presentation.
 // RSS includes shared pages. Sample memory after each pass, outside timing.
@@ -6,15 +6,16 @@ import {open} from './lib/open.mjs';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import assert from 'node:assert/strict';
-const synced=process.argv.includes("--vsync"),reverse=process.argv.includes("--reverse");
+assert(!process.argv.includes('--vsync'),'Hidden synced windows can throttle to 1 Hz');
+const reverse=process.argv.includes("--reverse");
 const label=process.argv[2]||'walk';
 assert.match(label,/^[a-z0-9][a-z0-9_-]*$/i);
 const dir='shots/perf-route/'+label;
 mkdirSync(dir,{recursive:true});
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const report={version:process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'dev',revision:git('rev-parse','HEAD'),modified:git('status','--porcelain','--','src','assets','desktop'),
- quality:'high',renderScale:1,mode:'hidden '+(synced?'desktop sync':'uncapped')+' native rAF, warm walk, post-pass memory',passes:[]};
-const {app,p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'walk',vsync:synced,
+ quality:'high',renderScale:1,mode:'hidden uncapped native rAF, warm walk, post-pass memory',passes:[]};
+const {app,p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'walk',vsync:false,
  args:['--mute-audio','--ww-hidden','--force-device-scale-factor=1']});
 try{
  const errors=[];
