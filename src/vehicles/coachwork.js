@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {CAR} from './tune.js';
+import {dusk} from './lamps.js';
 export function coachwork(key,kit,{G,plate,slab,cyl,color}){
  const out=[],add=(...pieces)=>out.push(...pieces);
  const box=(x,y,z,w,h,d,c,r)=>add(G(new T.BoxGeometry(w,h,d),c,[x,y,z],r));
@@ -141,7 +142,7 @@ export function lowBeam(scene){
  lamp.name='Campaign dipped headlights';
  scene.add(lamp,lamp.target);
  return (car,daylight=1)=>{
-  lamp.intensity=car&&!car.wreck?120*T.MathUtils.clamp((.42-daylight)/.31,0,1):0;
+  lamp.intensity=car&&!car.wreck&&!car.dark?120*dusk(daylight):0;
   if(!lamp.intensity)return;
   const root=car.view.root;
   lamp.position.set(0,.23,-(car.body.kit?.extents[1]??1.92)-.05).applyQuaternion(root.quaternion).add(root.position);

@@ -8,6 +8,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {sedan} from './sedan.js';
+import {daylit} from './lamps.js';
 import {tube} from './figures.js';
 
 export const NEAR=26,FAR=30; // metres: in, out again
@@ -130,7 +131,7 @@ export function occupant(mesh,{seed=0}={}){
  const source=mesh.geometry;
  if(!source.userData?.variant)throw Error('occupant() needs a car made by sedan()');
  const p=parts(source,seed),at=new T.Vector3();
- pane??=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide});
+ pane??=daylit(new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide}));
  const child=(g,m,name)=>{const x=new T.Mesh(g,m);x.name=name;x.visible=false;x.raycast=()=>{};mesh.add(x);return x};
  const cabin=child(p.taken,mesh.material,'Street car cabin'),head=child(p.head,mesh.material,'Street car driver'),glass=child(p.glass,pane,'Street car glass');
  cabin.receiveShadow=head.receiveShadow=true;glass.renderOrder=2;
