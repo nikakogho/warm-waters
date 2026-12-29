@@ -41,7 +41,7 @@ export function destinations(g,field=true){
   for(const stop of laneStops(g.world.uptown)){
    const stash=caches?.spots?.find(s=>s.label===stop.label);
    if(stash&&caches.known(stash)&&!city.progression.claimed(stash.key))
-    add('Cache','◆','#f2c267',[{x:stash.x,z:stash.z,label:stop.label+' · Cache'}]);
+    add('Cache','◆','#f2c267',[{x:stash.x,z:stash.z,label:(g.world.uptown.streetName?.(stash.x,stash.z)||stop.label)+' · Cache'}]);
    else add('Side street','↳','#aad8f3',[stop])
   }
  }
