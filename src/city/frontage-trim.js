@@ -145,7 +145,8 @@ function upper(B,w,n,bays,seed,h,style,sd,shops){
   }
  }
 }
-export function trim(B,w,n,bays,seed,shops,h,style,sd,drawShop){
+// art: scanned service doors and spray tags (street-art.js), none in tests and where the files are missing
+export function trim(B,w,n,bays,seed,shops,h,style,sd,drawShop,art=null){
  const store=shops?drawShop(B,w,bays,seed):null;
  const bay=w/bays,k=store?.tint??paint[seed%paint.length],a=w*.5,idx=Math.floor(bays*.5);
  const door=(idx+.5)*bay-a,dw=Math.min(1.55,bay*.76);
@@ -155,16 +156,35 @@ export function trim(B,w,n,bays,seed,shops,h,style,sd,drawShop){
  if(n>1)upper(B,w,n,bays,seed,h,style,sd,shops);
  else face(B,0,h-.2,.075,w,.23,L.plaster,stone);
  const color=seed%4?shade(k,1.48):0x8b5640;
- // The door and its two jambs meet edge to edge in the same plane.
- B.box(door,.02,.1,dw,2.47,.18,L.door,color,{uvw:true,skip:'bkts'});
+ const scanned=!shops&&art?.door(B,door,bay,seed);
  const trim=shops?k:stone;
- for(const sign of [-1,1]){
-  const u=door+sign*(dw/2+.075);
-  face(B,u,-.07,.19,.15,2.56,L.ashlar,trim);
-  face(B,u,-.085,.218,.21,.39,L.ashlar,shade(trim,.68));
-  face(B,door+sign*.095,.93,.213,.025,.32,L.metal,brass)
+ if(scanned){
+  // The scan brings its own piece of rendered wall. Carry the render up to the
+  // street course, over the window head that the facade shader keeps in this bay.
+  B.box(door,2.4,.06,2.13,.68,.12,L.plaster,0xa08a68,{skip:'kbt'})
+ }else{
+  // Leaves stand back between stone cheeks. Three patterns by seed: plain,
+  // with a light over them, or one leaf between two narrow lights. No faces
+  // that the pavement cannot see: this pays for the cheeks.
+  const kind=(seed*5+(seed>>3))%3,z=.05,top=2.49,glass=0x46545a,single=kind===2&&dw>1.4;
+  const wide=single?.92:dw,high=kind===1?2.06:top;
+  B.card([door-wide/2,.02,z],[door+wide/2,.02,z],[door+wide/2,high,z],[door-wide/2,high,z],L.door,color,{uv:[0,0,single?.5:1,0,single?.5:1,1,0,1]});
+  if(kind===1){
+   face(B,door,2.06,z+.01,dw,.09,L.woodTrim,color);
+   face(B,door,2.15,z,dw,top-2.15,L.glass,glass)
+  }else if(single){
+   face(B,door,-.02,z-.012,dw,.86,L.woodTrim,color);
+   face(B,door,.84,z-.012,dw,top-.84,L.glass,glass)
+  }
+  for(const sign of [-1,1]){
+   const u=door+sign*(dw/2+.075),e=door+sign*dw/2,q=sign<0?[.19,z]:[z,.19];
+   face(B,u,-.07,.19,.15,2.56,L.ashlar,trim);
+   // the cheek that the leaf stands back from, darkest at the leaf
+   B.quad([e,-.07,q[0]],[e,-.07,q[1]],[e,top,q[1]],[e,top,q[0]],L.ashlar,shade(trim,.82),{ao:sign<0?[.8,.42,.36,.7]:[.42,.8,.7,.36]});
+   if(!single||sign>0)face(B,door+sign*(single?.36:.095),.93,z+.023,.025,.32,L.metal,brass)
+  }
+  B.box(door,2.49,.16,dw+.46,.13,.32,L.ashlar,trim,{skip:'kt'})
  }
- relief(B,door,2.49,dw+.46,.13,.32,L.ashlar,trim);
  if(shops){
   for(let i=0;i<bays;i++){
    shop(B,(i+.5)*bay-a,bay,i,seed,k,i===idx,store.type);
@@ -174,6 +194,7 @@ export function trim(B,w,n,bays,seed,shops,h,style,sd,drawShop){
   const p=front(sd,bay,style);
   for(let i=0;i<bays;i++){
    const x=(i+.5)*bay-a;
+   if(i!==idx&&style!==3&&p.blank(i,0))art?.tag(B,x,seed+i*7,Math.min(2.7,bay));
    if(i===idx||p.blank(i,0)||p.gallery(i,0))continue;
    const y=p.y0*step/3.2,hh=(p.y1-p.y0)*step/3.2;
    relief(B,x,y-.17,p.hw*2+.44,.12,.23,L.ashlar,stone);

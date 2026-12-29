@@ -1,6 +1,6 @@
 # Linden tree and Tbilisi doors
 
-Two downloaded models made small. Nothing in the game uses them yet.
+Two downloaded models made small. The doors are in the game since ART-034, with their graffiti as scanned: see art-034.md. The linden is not used yet.
 
 | File | Built by | Source |
 |---|---|---|

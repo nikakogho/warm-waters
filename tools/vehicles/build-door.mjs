@@ -11,6 +11,7 @@ const DOORS=[{at:[[156,149],[752,151],[756,1155],[160,1155]],x:[156,183,204,210,
  {at:[[1112,139],[1707,135],[1712,1155],[1109,1155]],x:[1110,1128,1150,1156,1374,1380,1401,1410,1428,1434,1654,1660,1682,1710],y:[137,150,172,178,384,390,410,416,638,644,665,671,892,898,915,921,1132,1138,1155]}];
 const BOX=[843,413,1028,688],PIPES=[[[878,690],[874,780],[880,900],[881,980],[893,1060],[897,1155]],[[995,690],[993,790],[1001,900],[1003,960],[997,1060],[994,1155]]],LOCKS=[[441,612,485,648],[1391,612,1434,655]];
 
+// The paint, tags and stickers on the doors and the wall stay as they were scanned (owner's decision). Only the pavement, weeds and litter in front go.
 // ---- repairs, in order. clone: [x,y,w,h, from x, from y, soft edge], with 'both' the relief too; key: the same, only where the paint is bright (yellow, red, green);
 // pale: the same, only where it is lighter than its surroundings by the last number; smear: [x,y,w,h, reach], lettering that is too small to read becomes wear
 const FIX=[
@@ -18,24 +19,7 @@ const FIX=[
  ['clone',160,1080,300,80,455,1080,0,'mirror'],['clone',106,975,54,185,106,790,5],['clone',106,225,50,90,106,395,5],
  ['clone',757,1085,120,72,757,1010,10],['clone',905,1085,86,72,905,1010,8],['clone',1012,1085,98,72,1012,1010,10],['clone',858,1098,58,58,851,983,5],['clone',976,1098,52,58,981,983,5],
  ['clone',1714,1100,48,58,1714,1030,8],
- // the wall: tags, covered row by row from the clean band over the doors
- ...[[135,200],[178,1290],[221,1160],[264,420],[307,1230],[334,300]].map(([y,x])=>['clone',757,y,350,56,x,73,12]),['clone',862,362,162,54,1300,74,2,'both'],
- ['clone',106,590,50,220,106,330,8],['clone',106,780,50,90,106,470,8],['clone',1034,380,74,250,1030,690,8],['clone',1092,375,19,270,1088,690,4],
- // door_b
- ['key',1435,235,210,85,0,62],['key',1435,235,210,85,-14,-60],['key',1180,240,115,100,60,0],['key',1180,240,115,100,0,62],
- ['key',1435,440,80,120,70,20],['key',1465,672,185,150,-30,70],['key',1465,672,185,150,-10,95],['clone',1488,676,160,66,1450,828,8],['clone',1500,742,125,78,1470,815,10],
- ['clone',1470,645,180,20,1440,896,3],
- ['pale',1111,380,42,520,1670,380,3,14],['pale',1152,674,60,222,1310,674,3,16],['pale',1111,880,110,50,1240,880,3,14],
- // door_a, panels over the slats: only the paint goes, the rust stays; what is under it comes from door_b, cleaned above
- ['clone',318,398,108,24,214,398,3],['clone',498,396,112,20,600,396,3],['clone',510,424,172,20,510,450,4],['clone',216,678,190,18,216,700,3],
- ...[[212,1440],[494,1440]].flatMap(([x,u])=>[['key',x,674,212,220,u-x,0],['pale',x,674,212,220,u,674,3,20],['key',x,674,212,220,u-x,0]]),
- ['pale',206,826,215,72,1436,826,3,10],['clone',366,832,56,54,1594,832,5],
- // door_a, upper panels
- ['clone',282,296,146,92,1226,296,10],['clone',508,222,196,164,1452,222,12],['key',494,184,212,204,40,0],
- ['smear',545,545,150,90,5],['smear',222,250,206,136,3],
- ['clone',158,1118,599,38,1111,1118,3],
- // the meter box
- ['clone',862,448,30,58,1000,560,6],['clone',878,432,122,26,880,512,5],['clone',946,486,66,46,935,600,8],['smear',864,434,148,238,5]];
+ ['clone',158,1118,599,38,1111,1118,3]];
 
 const browser=await chromium.launch({channel:'msedge',headless:true,args:['--enable-unsafe-swiftshader','--use-angle=swiftshader']});const page=await browser.newPage();page.setDefaultTimeout(300000);page.on('pageerror',e=>console.log(e.message));
 await page.route('**/*',r=>{const n=new URL(r.request().url()).pathname;if(n==='/')return r.fulfill({contentType:'text/html',body:'<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/addons/"}}</script>'});if(n==='/m')return r.fulfill({body:fs.readFileSync(SRC)});return n.startsWith('/lib/')?r.fulfill({contentType:'application/javascript',path:ROOT+n.slice(1)}):r.abort()});
