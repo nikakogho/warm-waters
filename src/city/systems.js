@@ -1,3 +1,4 @@
+import {installFighters} from './fighters.js';
 import {installDeadLetter} from './dead-letter.js';
 import {installExtraction} from './carbon-copy.js';
 import {installSmuggling} from './smuggling.js';
@@ -54,6 +55,7 @@ const factories=[
  ['forts',installForts],
  ['fuelDrums',installFuelDrums],
  ['resistance',installResistance],
+ ['fighters',installFighters],
  ['roadInspections',installRoadInspections],
  ['seizures',installSeizures],
  ['smuggling',installSmuggling],
