@@ -361,10 +361,17 @@ export function installLife(g,survey=null){
   transport.update(dt);curtain(dt);drive(dt);crowd(dt);
   if(turretOff||traffic[0].gunnerOut)return;
   radio-=dt;
-  const tracking=optic.update(dt,alert>0,apc.position,P,g.physics);
+  // An APC may turn toward a reported plate during the warning. Only a
+  // sustained sighting releases fire. A separate combat alert is unchanged.
+  const plate=g.city?.occupation?.plateWatch;
+  const tracking=optic.update(dt,alert>0||!!plate?.tracking,apc.position,P,g.physics);
   const yaw=tracking?Math.atan2(tracking.x-apc.position.x,tracking.z-apc.position.z)-apc.rotation.y:0;
   const delta=yaw-turret.rotation.y,error=Math.atan2(Math.sin(delta),Math.cos(delta));
   turret.rotation.y+=clamp(error,-2.5*dt,2.5*dt);
+  if(!alert&&!plate?.engaged){
+   if(plate?.tracking){fire=0;burst=0}
+   return
+  }
   if(!tracking||!optic.visible||P.hidden||Math.abs(error)>.22)return;
   fire-=dt;
   if(fire>0)return;
@@ -380,7 +387,8 @@ export function installLife(g,survey=null){
   burst=(burst+1)%4;fire=burst?.14:1.55
  }
  place();
- return {update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({taxiRoute:supply&&taxi.road===supply?1:undefined,bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
+ return {get turretReady(){return !turretOff&&!traffic[0].gunnerOut&&!traffic[0].wreck},
+  update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({taxiRoute:supply&&taxi.road===supply?1:undefined,bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
    optic.reset();radio=0;
