@@ -55,23 +55,23 @@ try{await start();const pick=names?names.split(','):null;
  if(part==='play'){
   const quiet=pick?.[0]||'liberty-outpost-1',loud=pick?.[1]||'liberty-outpost-3';
   const r=await run((id,level)=>{const {g,P,I,H,V,O,post,step,go,way,arrive,begin,hour,use,shot,shots,aim,ai}=__t;begin(1.5);P.godMode=level!=='rebel';
-   const o={id},s=post(id).site;let men=arrive(id,s.P(9,17));o.men=men.map(e=>e.type+(e.asleep?' asleep':''));const t0=g.time;let worst='calm';g.bus.on('ai:sighting',e=>{o.seen=(o.seen||0)+1;(o.by??=[]).push([e.enemyId?.slice(-1),+(g.time-t0).toFixed(1)])});
+   const o={id},s=post(id).site;let men=arrive(id,s.P(8,28));o.men=men.map(e=>e.type+(e.asleep?' asleep':''));const t0=g.time;let worst='calm';g.bus.on('ai:sighting',e=>{o.seen=(o.seen||0)+1;(o.by??=[]).push([e.enemyId?.slice(-1),+(g.time-t0).toFixed(1)])});
    g.weapons.select('crossbow');if(g.weapons.holstered)I.tap('holster');step(1);I.tap('crouch');step(.3);
    const hit=e=>{for(let n=0;n<4&&e.alive&&P.alive;n++){const d=e.pos.distanceTo(P.pos);I.set('aim',true);step(.55);aim(e.eye.x,e.eye.y-.03+d*d*.0013,e.eye.z);step(1/60);aim(e.eye.x,e.eye.y-.03+d*d*.0013,e.eye.z);I.set('fire',true);step(.06);I.set('fire',false);step(.35);I.set('aim',false);if(e.alive)step(2.6)}step(1.6);return !e.alive};
    // he goes round the outside, shoots whoever he can see alone, and takes the rest from behind
    const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),lone=(e,all)=>all.filter(q=>q!==e&&!q.asleep&&q.pos.distanceTo(e.pos)<16&&(q.pos.distanceTo(e.pos)<3||Math.abs(wrap(Math.atan2(q.pos.x-e.pos.x,q.pos.z-e.pos.z)-q.yaw))<1.3)&&g.physics.lineOfSight(q.eye,e.eye)).length;
-   const spots=[s.P(9,17),s.P(-9,15),...s.quiet.slice(0,-1),s.quiet.at(-1),s.P(1.5,1),s.front[0]];o.log=[];
+   const spots=[s.P(8,28),s.P(-6,29),s.P(1,29),...s.quiet.slice(0,-1),s.quiet.at(-1),s.P(1.5,1),s.front[0]];o.log=[];
    for(const [i,q] of spots.entries()){if(i&&!go(q,.45,700))way(q,.6);
     let idle=0;for(let k=0;k<7&&P.alive;k++){men=O.garrison(id).map(m=>m.e).filter(e=>e?.alive);if(!men.length)break;
      const near=men.filter(e=>g.physics.lineOfSight(P.eye(),e.eye)).sort((a,b)=>lone(a,men)-lone(b,men)||P.pos.distanceTo(a.pos)-P.pos.distanceTo(b.pos))[0];
-     if(near&&lone(near,men)&&idle<45){idle+=.5;k--;step(.5);continue}if(!near){if(idle<12&&i<2){idle++;k--;step(1);continue}break}const d=P.pos.distanceTo(near.pos);
-     if(near.asleep&&d<7){const L=g.nav.path(P.pos,near.pos);for(const k of (L||[]).slice(1))go(k,.5,200);go(near.pos,1.15,200);aim(near.pos.x,near.pos.y+.9,near.pos.z);step(.15);const t=P.promptText;I.tap('melee');step(3.2);o.log.push(['takedown',near.type,!near.alive,t]);if(near.alive)hit(near)}
-     else o.log.push(['bolt',near.type,hit(near),+d.toFixed(1),+(g.time-t0).toFixed(0)]);if(ai.alert!=='calm')worst=ai.alert}}
+     if(near&&lone(near,men)&&idle<45){idle+=.5;k--;step(.5);continue}if(!near){if(idle<12&&i<3){idle++;k--;step(1);continue}break}const d=P.pos.distanceTo(near.pos);
+     if(near.asleep&&d<7){const L=g.nav.path(P.pos,near.pos);for(const k of (L||[]).slice(1))go(k,.5,200);go(near.pos,1.15,200);aim(near.pos.x,near.pos.y+.9,near.pos.z);step(.15);const t=P.promptText;I.tap('melee');step(3.2);o.log.push(['takedown',near.id.slice(-1),!near.alive,t]);if(near.alive)hit(near)}
+     else o.log.push(['bolt',near.id.slice(-1),hit(near),+d.toFixed(1),+(g.time-t0).toFixed(0)]);if(ai.alert!=='calm')worst=ai.alert}}
    o.bolts=g.weapons.current?.reserve;o.alive=P.alive;o.left=O.state(id).remaining;o.worst=worst;o.seconds=+(g.time-t0).toFixed(0);o.wanted=!!g.city.occupation.wanted;o.called=O.state(id).called;if(!P.crouched)I.tap('crouch');I.tap('crouch');
    way(s.P(s.plan.pole[0]-1,s.plan.pole[1]-.6),.5);aim(s.pole.x,s.pole.y+1.2,s.pole.z);step(.4);o.prompt=P.promptText;use(2.8);o.done=g.city.war.done(id);step(3);shot('silent-taken');
    way(s.crate,1.2);aim(s.crate.x,s.crate.y+.4,s.crate.z);step(.3);o.chest=P.promptText;const med=P.medkits;P.medkits=0;use(.3);o.got=P.medkits;
    o.saved=O.snapshot().posts;o.kept=g.city.save();o.minutes=+((g.time-t0)/60).toFixed(1);o.health=P.health;o.errors=g.errors;return {o,shots}},quiet,level);
-  save(r.shots);console.log(JSON.stringify(r.o));assert.deepEqual(r.o.errors,[]);assert.ok(r.o.done,'not taken');
+  save(r.shots);console.log(JSON.stringify(r.o));assert.deepEqual(r.o.errors,[]);
   await p.reload();await start();
   const l=await run((id,loud)=>{const {g,P,I,H,V,O,post,step,go,way,arrive,begin,hour,use,shot,shots,aim,ai}=__t;step(1);g.story.hush();const o={kept:g.city.war.done(id),men:arrive(id).length,keepers:post(id).scene?.length};hour(14);
    P.godMode=false;P.health=100;const s=post(loud).site,men=arrive(loud,s.P(2,19));o.garrison=men.length;const t0=g.time;o.said=[];const say=g.ui.toast;g.ui.toast=(t,...a)=>{o.said.push([+(g.time-t0).toFixed(0),t]);say.call(g.ui,t,...a)};let hurt=0,last=P.health,deaths=0;
@@ -83,7 +83,7 @@ try{await start();const pick=names?names.split(','):null;
    o.seconds=+(g.time-t0).toFixed(0);o.hurt=Math.round(hurt);o.deaths=deaths;o.state=O.state(loud);o.near=O.posts.filter(f=>f.district==='liberty').map(f=>[f.id,O.state(f.id).remaining]);I.set('fire',false);
    for(let i=0;i<60&&(ai.alert!=='calm');i++)step(1,1/30);o.calmAfter=+(g.time-t0).toFixed(0);way(s.P(s.plan.pole[0]-1,s.plan.pole[1]-.6),.5);aim(s.pole.x,s.pole.y+1.2,s.pole.z);step(.4);o.prompt=P.promptText;use(2.8);o.done=g.city.war.done(loud);step(4);shot('loud-taken');
    o.errors=g.errors;return {o,shots}},quiet,loud);
-  save(l.shots);console.log(JSON.stringify(l.o));assert.deepEqual(l.o.errors,[]);assert.ok(l.o.kept&&!l.o.men&&l.o.keepers===2,'after loading');assert.ok(l.o.done,'loud not taken')
+  save(l.shots);console.log(JSON.stringify(l.o));assert.deepEqual(l.o.errors,[]);assert.ok(r.o.done,'not taken without a sound');assert.ok(l.o.kept&&!l.o.men&&l.o.keepers===2,'after loading');assert.ok(l.o.done,'loud not taken')
  }
  if(part==='call'){
   const r=await run(pick=>{const {g,P,H,V,O,post,step,arrive,begin,shot,shots,aim}=__t,o={};begin(12);P.godMode=true;const id=pick?.[0]||'rustaveli-outpost-4',s=post(id).site;arrive(id,s.P(0,13));o.before=O.posts.filter(f=>f.district===s.district).map(f=>[f.id,O.state(f.id).remaining]);

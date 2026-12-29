@@ -11,6 +11,7 @@ try{
   const {districtAt}=await import('/src/city/occupation.js');
   for(const q of ['baths','stairs','winter','rustaveli','vera','mast'])g.city.progression.award('mission:'+q,{});
   for(let i=0;i<4;i++)g.city.progression.award('relay:'+i,{});
+  if(g.city.war?.active)for(const d of ['stairs','liberty','rustaveli','vera','mast'])g.city.war.win(d);
   const saved=g.story.snapshot();saved.roaming=true;g.story.restore(saved);
   g.step(.5);g.weapons.holstered=true;
   const ids=['baths','stairs','liberty','rustaveli','vera','mast'];

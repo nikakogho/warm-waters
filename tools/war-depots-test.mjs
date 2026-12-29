@@ -1,0 +1,119 @@
+// The supply dumps, signal towers, lockups and reserve posts without a screen: the real streets, solids and rules; soldiers and
+// neighbours are stand-ins. Every lot can be reached and left, every way of finishing each kind, half done work in a save.
+import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import * as T from 'three';
+import {Physics} from '../src/core/physics.js';import {Nav} from '../src/core/nav.js';import {Batch,Colliders} from '../src/world/batch.js';import {Bus} from '../src/core/bus.js';
+globalThis.location={search:'?city=1&survey=1'};
+const {buildSurvey}=await import('../src/city/survey.js'),{installWar}=await import('../src/city/war.js'),{installDepots}=await import('../src/city/war-depots.js');
+const {heads,captives,LOT,PLAN}=await import('../src/city/depot-plan.js'),{installArmyDay}=await import('../src/city/army-day.js');
+const m=new T.MeshBasicMaterial(),C=new Colliders(),ph=new Physics(),G={heightAt:()=>8.52},F=globalThis.fetch;
+globalThis.fetch=async url=>new Response(await fs.readFile(url));
+const u=await buildSurvey(G,new Batch(),C,{opaque:m,cutout:m,farWall:m},new T.Scene());globalThis.fetch=F;ph.build(C.build());
+const V=(...a)=>new T.Vector3(...a),tris=u.depots.reduce((n,s)=>n+Object.values(s.batches).reduce((k,b)=>k+b.tris(),0),0);
+// a batch gives its geometry away once; every town here needs it
+for(const s of u.depots)for(const b of Object.values(s.batches)){const out=b.build(null,{opaque:m,cutout:m});b.build=()=>out}
+globalThis.document={createElement:()=>({getContext:()=>new Proxy({},{get:(o,k)=>k in o?o[k]:()=>({addColorStop(){}}),set:(o,k,v)=>(o[k]=v,true)})})};
+
+test('thirteen places, their men by difficulty, and a triangle budget',()=>{
+ assert.equal(u.depots.length,13);assert.ok(tris<45000,tris+' triangles');
+ for(const [k,want] of Object.entries({supply:[2,3,5],tower:[2,3,4],lockup:[2,4,5],reserve:[3,4,5]})){
+  assert.deepEqual([.65,1,1.6].map(p=>heads(k,p)),want);assert.ok(PLAN[k].men.length>=want[2])}
+ assert.deepEqual([.65,1,1.6].map(captives),[3,4,5]);assert.ok(PLAN.lockup.men[0].keys)
+});
+
+test('every man, job and way out can be reached from the street',async()=>{
+ const bad=[],ok=(v,t)=>{if(!v)bad.push(t)};
+ for(const s of u.depots){
+  const [w,d]=LOT[s.kind],nav=new Nav(ph),b=new T.Box3(V(s.x-34,s.y-14,s.z-34),V(s.x+34,s.y+20,s.z+34));
+  // the open door of a lockup and its shut one are both solid when the game bakes this
+  await nav.build(b,{cell:1,where:(x,z)=>u.navWhere(x,z)});
+  const road=nav.nodes.filter(n=>u.distance(n.x,n.z)>6.5&&u.distance(n.x,n.z)<9.5&&!n.blocked),seen=new Set(road.slice(0,1).map(n=>n.id)),q=road.slice(0,1);
+  ok(q.length,s.id+': no road');const {degree,neighbour}=await import('../src/core/nav-edges.js');
+  while(q.length){const n=q.pop();for(let i=0;i<degree(n);i++){const k=neighbour(n,i);if(!seen.has(k.id)){seen.add(k.id);q.push(k)}}}
+  const spots=nav.nodes.filter(n=>seen.has(n.id)),near=(p,r)=>spots.filter(n=>Math.hypot(n.x-p.x,n.z-p.z)<r&&Math.abs(n.y-p.y)<1.3);
+  for(const k of s.men){for(const p of [k.pos,...k.route])ok(near(p,2).length,s.id+': man '+k.id+' at '+k.at);if(!k.sleep)ok(!ph.depenetrate(k.pos.clone().setY(k.pos.y+.1),.26,1.7).wall,k.id+' stands in something')}
+  // a place to stand from which the thing itself is in sight
+  const jobs={supply:[s.ammo,s.charge,s.fuse],tower:[s.box],lockup:[s.desk,s.door],reserve:s.tyres}[s.kind];
+  for(const [i,p] of jobs.entries()){const at=s.kind==='tower'?(o=>V(o.x,p.y,o.z))(s.at(s.plan.box[0],s.plan.box[1]+.34)):p;
+   ok(near(at,1.95).some(n=>ph.lineOfSight(V(n.x,n.y+1.6,n.z),V(at.x,at.y+1,at.z))),s.id+': job '+i)}
+  if(s.climb){const c=s.climb;ok(near(c.bottom,1.2).length,s.id+': foot of the ladder');ok(!ph.depenetrate(c.top.clone().setY(c.top.y+.05),.3,1.75).wall,s.id+': top of the ladder');
+   for(let y=c.hold.y+.3;y<c.top.y+.4;y+=.4)ok(!ph.depenetrate(V(c.hold.x,y,c.hold.z),.24,1.6).wall,s.id+': ladder blocked at '+y.toFixed(1));
+   ok(ph.lineOfSight(c.top.clone().setY(c.top.y+1.6),s.radio.clone().setY(s.radio.y+1)))}
+  if(s.kind==='lockup'){ph.setPart([...s.parts.shut][0],false);for(let i=1;i<s.out.length;i++)ok(ph.lineOfSight(s.out[i-1].clone().setY(s.out[i-1].y+.9),s.out[i].clone().setY(s.out[i].y+.9)),s.id+': way out '+i);ph.setPart([...s.parts.shut][0],true);
+   for(const p of s.people)ok(!ph.depenetrate(p.clone().setY(p.y+.1),.2,1.6).wall,s.id+': somebody stands in the wall')}
+ }
+ assert.deepEqual(bad,[])
+});
+
+function town(presence=1,claims=new Set()){
+ let made=0;const P={pos:V(0,0,0),yaw:0,mode:'walk',alive:true,list:[],addInteractable(i){this.list.push(i)},eye(){return this.pos.clone().setY(this.pos.y+1.7)}};
+ const cam={getWorldDirection:v=>v.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),getWorldPosition:v=>v.copy(P.eye())},said=[],paid=[],ball={gone:new Set()};
+ const g={world:{uptown:u,groundAt:(x,z)=>u.ground(x,z),markers:{},materials:{opaque:m,cutout:m}},scene:new T.Scene(),bus:new Bus(),state:'playing',mission:{id:'stairs'},story:{roaming:true},player:P,camera:cam,difficulty:{presence},physics:ph,
+  weapons:{holstered:true,fx:{flame(){},smoke(){},light(){},impact(){}},ball},ui:{toast:t=>said.push(t),subtitle:(w,t)=>said.push(t)}};
+ ball.explode=(pos,r,d,by)=>{g.bus.emit('explosion',{pos:pos.clone(),radius:r,by});for(const x of g.world.markers.explosives)if(!ball.gone.has(x.id)&&x.pos.distanceTo(pos)<r*1.1)x.arm(by,pos)};
+ const actor=()=>{made++;return {root:{position:V(),rotation:{y:0},visible:true},play(){},setMove(){},setWeaponVisible(){},dispose(){assert.ok(!this.gone);this.gone=true;made--}}};
+ g.actors={spawn:actor};const enemies=[];
+ g.ai={enemies,alert:'calm',debug:{ctx:g,bodies:[],paths:{cancel(){},snap:(p,o=V())=>o.copy(p),request(o,a,b,cb){cb([b.clone()])}}},
+  placePost(s){const a=actor();a.root.position.copy(s.pos);const e={id:s.id,type:s.type,pos:a.root.position,home:s.pos.clone(),eye:V(),yaw:s.yaw,actor:a,health:100,maxHealth:100,alive:true,state:'post',awareness:0,route:s.patrol,streetPost:true};enemies.push(e);return e},
+  withdrawPost(e){enemies.splice(enemies.indexOf(e),1);e.actor.dispose();return true}};
+ g.city={requestSave(){},progression:{claimed:k=>claims.has(k),award(k,r){if(claims.has(k))return false;claims.add(k);paid.push([k,r]);return true}}};
+ g.city.war=installWar(g);g.city.armyDay=installArmyDay(g);const w=g.city.warDepots=installDepots(g);
+ const reset=()=>{enemies.length=0;P.list=[];g.world.markers={explosives:[]};g.bus.emit('reset')};reset();
+ const step=t=>{for(let i=0;i<t*20;i++)w.update(1/20)},site=id=>u.depots.find(s=>s.id===id);
+ const go=(id,n=60)=>{const s=site(id),q=s.at(0,n);P.pos.set(q.x,s.y,q.z);P.yaw=s.yaw;step(1);return s};
+ const item=(id,k)=>P.list.find(i=>i.id==='depot-'+id+'-'+k),use=(id,k)=>{const i=item(id,k);assert.ok(i.enabled(),id+' '+k+' is not on offer');P.pos.copy(i.pos);i.onUse();step(.1)};
+ const men=id=>enemies.filter(e=>e.id.startsWith('depot-'+id+'-'));
+ const kill=e=>{e.alive=false;e.state='dead';g.bus.emit('enemy:killed',{enemy:e,by:'player'})};
+ const again=()=>{const saved=JSON.parse(JSON.stringify(w.snapshot())),t=town(presence,claims);t.w.restore(saved);t.reset();return t};
+ return {g,w,P,enemies,said,paid,ball,claims,step,site,go,item,use,kill,again,reset,men,get made(){return made}}
+}
+const lit=(s,k)=>s.meshes[k].every(q=>q.visible);
+
+test('a dump: ammunition once, a charge that waits, drums that chain; ashes stay',()=>{
+ let t=town(),id='stairs-supply',s=t.go(id);assert.equal(t.men(id).length,3);assert.ok(lit(s,'stack')&&!lit(s,'ash'));
+ t.use(id,'ammo');assert.ok(!t.item(id,'ammo').enabled()&&!t.item(id,'set').enabled());t.use(id,'charge');
+ t=t.again();s=t.go(id);assert.ok(!t.item(id,'charge').enabled()&&!t.item(id,'ammo').enabled(),'half done work is kept');
+ t.use(id,'set');t.go(id,40);t.step(10);t=t.again();t.go(id,40);assert.ok(!t.g.city.war.done(id));t.step(12);
+ assert.ok(t.g.city.war.done(id)&&lit(s,'ash')&&!lit(s,'stack'));assert.equal(t.paid.length,1);
+ for(const p of s.parts.stack)assert.equal(ph.parts.get(p).on,false);
+ t=t.again();s=t.go(id);assert.ok(lit(s,'ash'));assert.equal(t.men(id).length,0,'nobody comes back');
+ t=town();id='mast-supply';s=t.go(id,12);const o=V(...s.fuel[0].pos.toArray()).add(V(0,.5,6)),x=t.g.world.markers.explosives.find(f=>f.id==='depot-'+id+'-0');
+ assert.ok(Math.abs(x.intersect(o,V(0,0,-1),50)-5.6)<.02,'a bullet finds the drum');assert.equal(x.intersect(o,V(1,0,0),50),Infinity);
+ x.arm('player');assert.ok(!t.g.city.war.done(id));t.step(6);assert.ok(t.g.city.war.done(id),'the stack goes with its drums');assert.equal(t.paid.length,1)
+});
+
+test('a tower: the cable, the transmitter, the generator',()=>{
+ for(const [id,how] of [['stairs-tower','cable'],['liberty-tower','radio'],['vera-tower','gen']]){
+  const t=town(),s=t.go(id,20);assert.equal(t.men(id).length,3);let heard=0;t.g.bus.on('noise',e=>heard=Math.max(heard,e.radius));
+  if(how==='gen'){t.g.world.markers.explosives.find(f=>f.id==='depot-'+id+'-0').arm('player');t.step(2)}else t.use(id,how);
+  assert.ok(t.g.city.war.done(id));t.step(1);assert.ok(s.bulb.every(b=>!b.visible));assert.equal(heard>10,how!=='radio');
+  assert.ok(lit(s,{cable:'cut',radio:'noradio',gen:'genash'}[how]));const r=t.again();r.go(id,20);assert.ok(lit(s,{cable:'cut',radio:'noradio',gen:'genash'}[how]),'after loading')
+ }
+});
+
+test('a lockup: keys from the belt, from the fallen, from the desk; a shot lock; everybody gets home',()=>{
+ const id='liberty-lockup',front=t=>{const e=t.enemies.find(e=>e.id==='depot-'+id+'-0');t.step(.1);return e};
+ for(const [presence,n] of [[.65,3],[1,4],[1.6,5]]){
+  const t=town(presence),s=t.go(id,30);t.step(1);assert.equal(t.w.people.groups.get(id).list.length,n);assert.ok(t.item(id,'locked').enabled()&&!t.item(id,'open').enabled());
+  const e=front(t);t.P.pos.set(e.pos.x-Math.sin(e.yaw),e.pos.y,e.pos.z-Math.cos(e.yaw));assert.ok(!t.item(id,'keys').enabled(),'not to his face');
+  t.P.pos.set(e.pos.x+Math.sin(e.yaw),e.pos.y,e.pos.z+Math.cos(e.yaw));t.item(id,'keys').onUse();assert.ok(t.enemies.every(e=>e.alive));
+  t.use(id,'open');assert.ok(t.g.city.war.done(id)&&lit(s,'open')&&!lit(s,'shut')&&lit(s,'home'));t.go(id,-60);t.P.yaw+=0;t.step(90);
+  assert.equal(t.w.people.groups.size,0,'all went home');assert.equal(t.made,t.enemies.length)
+ }
+ let t=town();t.go(id,30);const e=front(t);t.kill(e);assert.ok(t.item(id,'body').enabled());t=t.again();t.go(id,30);t.step(.5);
+ assert.ok(!t.enemies.some(e=>e.id==='depot-'+id+'-0'),'he stays gone');assert.ok(t.item(id,'spare').enabled());t.use(id,'spare');t=t.again();t.go(id,30);t.use(id,'open');assert.ok(t.g.city.war.done(id));
+ t=town();const s=t.go(id,30);t.g.bus.emit('impact',{point:s.lock.clone().add(V(2,0,0))});assert.ok(!t.g.city.war.done(id));t.g.bus.emit('impact',{point:s.lock.clone()});assert.ok(t.g.city.war.done(id));
+ t.use(id,'list');assert.ok(!t.item(id,'list').enabled()&&t.claims.has('list:'+id))
+});
+
+test('a reserve: two trucks one after the other, sleepers, and a save in between',()=>{
+ const id='liberty-reserve';let t=town(1.6);t.go(id,30);assert.equal(t.men(id).length,5);assert.equal(t.men(id).filter(e=>e.asleep).length,3);
+ t.use(id,'tyre0');assert.ok(!t.g.city.war.done(id));t=t.again();t.go(id,30);assert.ok(!t.item(id,'tyre0').enabled());
+ t.g.world.markers.explosives.find(f=>f.id==='depot-'+id+'-1').arm('player');t.step(4);assert.deepEqual(t.w.state(id).trucks,[2,2],'the neighbour burns with it');assert.ok(t.g.city.war.done(id));
+ t=town();t.go(id,30);t.use(id,'tyre0');t.use(id,'tyre1');assert.ok(t.g.city.war.done(id)&&!t.w.restricted(id,t.site(id)))
+});
+
+test('trespass, men near him only, and a district that is free',()=>{
+ const t=town(),id='vera-supply',s=t.go(id,20);assert.ok(!t.w.restricted(id,t.P.pos));t.g.weapons.holstered=false;assert.ok(t.w.restricted(id,t.P.pos));t.g.weapons.holstered=true;assert.ok(t.w.restricted(id,s));
+ const e=t.enemies[0];e.health=40;t.go(id,900);t.step(1);assert.equal(t.enemies.length,0);assert.ok(!s.group.visible);for(const p of s.parts.base)assert.equal(ph.parts.get(p).on,false);
+ assert.equal(t.w.snapshot().men[e.id],40);const f=town();f.g.city.war.restore({v:1,kept:['vera']});f.reset();f.go(id,20);assert.equal(f.enemies.length,0);assert.ok(lit(s,'ge')&&!lit(s,'ru'))
+});

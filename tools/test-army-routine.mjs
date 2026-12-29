@@ -69,7 +69,7 @@ if(!arg||arg==='walk'){
    const n=R.list.reduce((k,q)=>k+q.men.length,0);top=Math.max(top,n);o.ms.push(R.ms);
    for(const q of R.list){if(!q.log){q.log=1;o.kinds.push(q.kind+'@'+Math.round(t)+' '+Math.round((q.x-P.pos.x)*-Math.sin(P.yaw)+(q.z-P.pos.z)*-Math.cos(P.yaw))+'/'+Math.round(Math.hypot(q.x-P.pos.x,q.z-P.pos.z)))}if(!met.has(q)&&q.men.some(e=>sees(e.pos,70)))met.set(q,q.kind+'@'+Math.round(t)+' '+Math.round(Math.hypot(q.x-P.pos.x,q.z-P.pos.z))+'m')}}
   o.met=[...met.values()];o.stops=[...met.keys()].filter(q=>q.kind==='check').map(q=>q.stops||0);o.top=top;o.often=g.city.armyDay.often;o.limit=g.city.armyDay.limit.men;o.ms=[+(o.ms.reduce((a,b)=>a+b)/o.ms.length).toFixed(3),+Math.max(...o.ms).toFixed(3)];
-  for(const k of ['mission:rustaveli','relay:1'])g.city.progression.award(k,{});place(main,1010);step(3);const free=!g.city.armyDay.occupied(P.pos);step(40,1/20);o.freed=[free,R.list.filter(q=>!q.broken&&!g.city.armyDay.occupied(q)).length];o.errors=g.errors.slice(0,3);return o});
+  g.city.war.win('rustaveli');place(main,1010);step(3);const free=!g.city.armyDay.occupied(P.pos);step(40,1/20);o.freed=[free,R.list.filter(q=>!q.broken&&!g.city.armyDay.occupied(q)).length];o.errors=g.errors.slice(0,3);return o});
  console.log('walk',JSON.stringify(r));assert.deepEqual(r.errors,[]);assert.ok(r.met.length>=4,'too little to see');assert.ok(r.top<=9);assert.deepEqual(r.freed,[true,0])
 }
 console.log('ARMY ROUTINE OK')

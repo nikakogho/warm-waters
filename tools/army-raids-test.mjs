@@ -34,7 +34,7 @@ function town(presence=1){
  const hot=on=>{g.ai.alert=on?'combat':'calm';for(const e of enemies)if(e.alive){e.state=on?'combat':'post';e.path=null;e.arrived=true}};
  const use=at=>{P.pos.copy(at);step(.1);const i=P.list.find(i=>i.id==='raid-free');assert.ok(i.enabled(),'cannot be freed');i.onUse()};
  // he goes away: everything has to follow
- const clean=()=>{P.pos.x+=900;step(90);assert.equal(raids.scene,null);assert.deepEqual(enemies.map(e=>e.id+e.state),[]);assert.equal(made,0,'actors left');assert.equal(g.city.armyDay.leases.size,0);assert.equal(g.city.streetDoorKit.busy,0);const t=life.raid.truck;assert.ok(!t.berth||!life.raid.out);assert.equal(t.prisoners,0)};
+ const clean=()=>{P.pos.x+=900;step(90);assert.equal(raids.scene,null);assert.deepEqual(enemies.map(e=>e.id+e.state),[]);assert.equal(made,0,'actors left');assert.deepEqual([...g.city.armyDay.leases].filter(l=>l.owner!=='raid-soon'),[]);assert.equal(g.city.streetDoorKit.busy,0);const t=life.raid.truck;assert.ok(!t.berth||!life.raid.out);assert.equal(t.prisoners,0)};
  return {g,P,A,life,raids,enemies,said,paid,step,start,until,kill,hot,use,clean}
 }
 // one with a house door, nobody taken from the pavement
@@ -78,6 +78,12 @@ test('a reset and a load in the middle leave nothing; what was paid is not paid 
   if(ph==='lead'){t.raids.restore(snap);assert.equal(t.raids.count,snap.serial)}else{for(const e of t.enemies)e.actor.dispose();t.enemies.length=0;t.g.bus.emit('reset')}
   assert.equal(t.raids.scene,null,ph);t.clean()
  }
+});
+test('no lockup, no arrests in that district; one that is under way goes on',()=>{
+ const t=town(),s=house(t);let open=false;t.g.city.war={active:true,density:()=>1,holds:()=>true,works:(k,d)=>k!=='lockup'||open};
+ assert.ok(t.until('away',200),s.phase);assert.ok(s.people.every(c=>c.state==='aboard'));t.step(200,()=>!t.raids.scene);
+ const n=t.raids.count;t.P.pos.set(s.q.x-s.q.dx*60,s.q.y,s.q.z-s.q.dz*60);assert.equal(t.raids.begin(s.q.id),false);t.step(900);assert.equal(t.raids.count,n);assert.equal(t.raids.reserved,undefined);
+ open=true;t.step(500,()=>t.raids.count>n);assert.ok(t.raids.count>n,'a new lockup, new arrests')
 });
 test('how often: about four to seven minutes at the middle level, rarer on story, more often on partisan',()=>{
  const got={};for(const k of [.65,1,1.6]){const t=town(k),q=raidSites(u).find(q=>q.district==='vera');t.P.pos.set(q.x+q.dx*70,q.y,q.z+q.dz*70);t.g.physics.lineOfSight=(a,b)=>flat(a,b)<20;let first=0;t.step(3600,()=>{if(t.raids.count&&!first)first=t.g.time});got[k]=t.raids.count;console.log(k,'per hour',t.raids.count,'first after',Math.round(first),'s')}

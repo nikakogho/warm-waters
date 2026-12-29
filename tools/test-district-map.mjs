@@ -10,6 +10,7 @@ try{
   g.step(.6);
   // Separate test profile with made-up chapter receipts for all three states.
   for(const id of ['mission:baths','generator','mission:winter','relay:0','relay:1'])g.city.progression.award(id,{});
+  if(g.city.war?.active){g.city.war.win('liberty');g.city.war.take('vera-supply')}
   g.step(.6);
   return {zone:document.querySelector('.zone-readout')?.textContent,streets:g.streetIndex().map(q=>q.label),errors:g.errors}
  });

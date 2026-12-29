@@ -19,7 +19,7 @@ try{
    capture(0);
    book.award('mission:'+chapter,{xp:1});
    const held=map===mesh.material.map;
-   book.award('relay:'+i,{xp:1});capture(1);
+   for(const t of g.city.war.list(id))book.award((t.kind==='base'?'fort:':'war:')+t.id,{xp:1});capture(1);
    const free=ctrl.liberated(id)&&map!==mesh.material.map;
    book.restore(saved);ctrl.restore();
    rows.push([held,free,map===mesh.material.map])

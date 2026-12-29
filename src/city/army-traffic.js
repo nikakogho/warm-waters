@@ -7,13 +7,14 @@ import {seats as armySeats,shape,cabPanes} from '../vehicles/army.js';
 import {cabGlass} from '../vehicles/cab.js';
 
 // vehicles from the front backwards. `ahead`: this one is met from behind, the others come towards him.
-// `min`: only from this `presence` of core/difficulty.js on (.65 story, 1 rebel, 1.6 partisan)
+// `min`: only where the army is at least this strong: `presence` of core/difficulty.js (.65 story, 1 rebel, 1.6 partisan), times
+// what it still has in that district (war.js: 1.5 untouched, .35 nearly won; 1 where there is no war.js)
 export const GROUPS=[
- {id:'convoy',army:['apc','truck','truck']},{id:'escort',army:['truck','apc'],ahead:true,min:.9},{id:'patrol',army:['apc']},{id:'supply',army:['truck'],ahead:true,min:.9},
+ {id:'convoy',army:['apc','truck','truck'],min:.5},{id:'escort',army:['truck','apc'],ahead:true,min:.9},{id:'patrol',army:['apc']},{id:'supply',army:['truck'],ahead:true,min:.9},
  {id:'town-a',cars:1},{id:'town-b',cars:1,ahead:true},{id:'town-c',cars:1},{id:'town-d',cars:1,ahead:true},{id:'town-e',cars:1},
  // `call`: comes only when somebody sends for it, and stops at a kerb: the truck of army-raids.js
  {id:'raid',army:['truck'],call:true},
- {id:'convoy-b',army:['apc','truck','truck'],ahead:true,min:1.3},{id:'patrol-b',army:['apc'],min:1.3}
+ {id:'convoy-b',army:['apc','truck','truck'],ahead:true,min:1.3},{id:'patrol-b',army:['apc'],min:1.3},{id:'patrol-c',army:['apc'],min:2}
 ];
 const GAP=17,SEEN=280,CAR=185,FAR=330;      // metres: between two vehicles, drawn within, out of the game beyond
 export const sightOf=a=>a.army?SEEN:CAR;
@@ -75,18 +76,21 @@ export function groupTraffic(g,traffic,groups){
  const loops=g.world.uptown.army.loops,P=g.player,eye=new T.Vector3(),q=new T.Vector3();
  let poll=0,fresh=true;
  const free=d=>!!g.city?.territories?.liberated(d);
- // the level may change with a load: ask every time
- const level=()=>g.difficulty?.presence??1,due=o=>!o.min||level()>=o.min;
+ // both change under way, with a load or with every place that falls: ask every time
+ const war=()=>g.city?.war?.active?g.city.war:null,level=d=>(g.difficulty?.presence??1)*(war()?.density(d)??1);
+ const due=(o,d)=>!o.min||!o.army||level(d)>=o.min;
+ // lorries bring something, and there has to be somebody who sends it
+ const sent=(o,d)=>o.call||!o.army?.includes('truck')||(war()?.works('supply',d)??true);
  // nobody sees the place: behind a house. Which way he looks does not matter, he can turn round
  const hidden=p=>!g.physics.lineOfSight(eye.copy(P.eye()),q.copy(p).setY(p.y+1.8))&&!g.physics.lineOfSight(eye,q.setY(p.y+3));
  const gone=(p,r)=>{const d=p.distanceToSquared(P.pos);return d>r*r||d>75*75&&hidden(p)};
  function retire(a){a.away=true;a.speed=0;a.stop=0;a.detonate=null;a.fire=0;a.berth=null;a.held=false;a.veer=0;a.prisoners=0;a.mesh.visible=false;a.mesh.position.set(1e6+a.i*50,-1e4,1e6);a.lamps?.reset()}
- function leave(o){for(const a of o.members)retire(a);o.state='away';o.busy=false;o.wait=(2+Math.random()*(o.army?7:4))/(o.army?level():1)}
+ function leave(o){for(const a of o.members)retire(a);o.state='away';o.busy=false;o.wait=(2+Math.random()*(o.army?7:4))/(o.army?Math.max(.35,level(o.district)):1)}
  // Best place to put a group in: a straight piece, room for all of it, out of sight, and coming his way
  function place(o){
   let best=null,most=-1e9;const sight=(o.army?SEEN:CAR)+8,start=fresh?60:0;
   for(const road of loops){
-   if(free(road.district)===!!o.army)continue;
+   if(free(road.district)===!!o.army||!due(o,road.district)||!sent(o,road.district))continue;
    const n=road.pts.length,back=Math.round(GAP/road.step);
    for(let i=Math.floor(Math.random()*6);i<n;i+=6){
     const p=road.pts[i],dx=p.x-P.pos.x,dz=p.z-P.pos.z,d=Math.hypot(dx,dz);
@@ -112,6 +116,8 @@ export function groupTraffic(g,traffic,groups){
    a.road=best.road;a.s=((best.i-k*best.back+best.n*4)%best.n)*best.road.step;
    a.away=a.wreck=false;a.health=a.max;a.fire=a.smoke=a.stop=a.shift=0;a.detonate=null;a.blind=0;a.held=false;a.berth=null;a.veer=0;a.still=0;a.speed=8;
    a.mesh.material.color.setScalar(1);if(a.glass)a.glass.visible=true;a.crew?.restore();
+   // there at once: the next group placed in this same moment must see it, or it is put on top of this one
+   {const i=Math.round(a.s/a.road.step)%best.n,p=a.road.pts[i];a.mesh.position.copy(p);a.dir.subVectors(a.road.pts[(i+1)%best.n],p).normalize()}
   });
   o.district=best.road.district;o.state='out';return true
  }
@@ -142,9 +148,9 @@ export function groupTraffic(g,traffic,groups){
    if(!g.city?.territories||g.mission?.id!=='stairs'||!g.story?.roaming||g.metro?.active){fresh=false;return}
    for(const o of groups){
     if(o.call&&(o.state==='away'||o.busy))continue;
-    if(o.state==='away'){if(!due(o))continue;if((o.wait-=.5)<=0&&!place(o))o.wait=1.5;continue}
-    // the district has changed hands: off the street as soon as nobody looks
-    const wrong=free(o.district)===!!o.army||!due(o);
+    if(o.state==='away'){if((o.wait-=.5)<=0&&!place(o))o.wait=1.5;continue}
+    // the district has changed hands, or the army has grown too weak in it: off the street as soon as nobody looks
+    const wrong=free(o.district)===!!o.army||!due(o,o.district);
     for(const a of o.members)a.still=a.speed<.3&&!a.wreck?a.still+.5:0;
     const stuck=o.members.some(a=>a.still>25);
     if(o.members.every(a=>gone(a.mesh.position,wrong||stuck?(a.army?SEEN:CAR):FAR))&&
@@ -154,12 +160,13 @@ export function groupTraffic(g,traffic,groups){
   }}
 }
 
-// The regular carrier and its supply truck run through the whole town. Empty and unseen they skip the free districts, and
+// The regular carrier and its supply truck run through the whole town. Empty and unseen they skip the districts that are free or have lost their supply, and
 // stay in barracks when there is nothing left to supply.
 export function bypass(g,pair,busy){
  let poll=2;const eye=new T.Vector3(),q=new T.Vector3(),road=pair[0].road,n=road.pts.length;
  const at=s=>road.pts[Math.floor(((s%road.length)+road.length)%road.length/road.step)%n];
- const free=s=>!!g.city.territories?.liberated(districtAt(at(s),true));
+ // free, or without a supply dump: nothing to bring there
+ const free=s=>{const d=districtAt(at(s),true),war=g.city.war;return !!g.city.territories?.liberated(d)||!!war?.active&&!war.works('supply',d)};
  const unseen=p=>{const d=p.distanceToSquared(g.player.pos);return d>240*240||d>90*90&&!g.physics.lineOfSight(eye.copy(g.player.eye()),q.copy(p).setY(p.y+2))};
  function home(){for(const a of pair){a.away=true;a.speed=0;a.mesh.visible=false;a.mesh.position.set(1e6+a.i*50,-1e4,1e6);a.lamps?.reset()}}
  return dt=>{

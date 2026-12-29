@@ -16,7 +16,7 @@ try{
   for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
   g.step(2);
   const before=guards(),state=()=>T.status('vera').state,states=[state()];
-  c.jobs.restore({bits:5});g.bus.emit('city:relay',{station:0});g.bus.emit('city:relay',{station:2});
+  for(const t of c.war.list('vera'))c.progression.award((t.kind==='base'?'fort:':'war:')+t.id,{});
   states.push(state());
   c.chapters.restore({done:['winter','cups','vera'],pending:'vera'});
   g.step(.2);states.push(state());g.step(6);
