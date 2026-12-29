@@ -1,12 +1,15 @@
-// node tools/gpu.mjs tools/test-garrison.mjs [--sim]
+// node tools/gpu.mjs tools/test-garrison.mjs [--sim] [--continuous | --board]
 // Begin outside the garrison on the narrow pavement behind the left corner.
 // From there use crouch, walk, look and E only. No clearance of defenders.
-// Second stage restores a cleared yard to isolate a live rear interlock.
+// By default the second stage restores a cleared yard to isolate the rear
+// interlock. Continuous instead walks the public perimeter to the kerb,
+// times the patrol and uses the codes without moving any actor. The sniper
+// can see this last crossing. --board adds a separate exposed takeover hold.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-async function probe(sim){
+async function probe({sim,continuous,board}){
  const g=window.__game,{city:c,input:i,player:p,world:w}=g;
  const {wait,walk,look}=(await import('/src/player/tests/ghost.js')).controls(g);
  const draw=g.render,h=w.uptown.forts.find(f=>f.id==='barracks');
@@ -58,7 +61,9 @@ async function probe(sim){
   wait(1);i.clear();wait(.22);await shot('copied');
   check(forts.armorCodes,'No codes');
   go(-10.5,-4.45);go(-10.5,-8.5);go(-23.2,-8.5);
-  toward(gap);wait(1);await shot('escape');
+  toward(gap);wait(1);
+  if(g.ai.alert==='suspicious')wait(18,()=>g.ai.alert==='calm');
+  await shot('escape');
   check(!h.inside(p.pos.x,p.pos.z)&&p._.move.rescues.length===rescues,'Did not walk out');
   check(!site.sabotaged&&!site.captured&&!site.muted&&site.quiet&&guards().length===site.total,'Changed fort state');
   check(!c.occupation.wanted&&g.ai.alert==='calm'&&p.health===100&&forts.armorCodes,'Detected or hurt');
@@ -66,19 +71,36 @@ async function probe(sim){
   check(events.every(([type])=>type==='interact'||type==='progress:change'),'Unintended combat');
   const t=c.tank;
   check(t.active&&t.root.visible&&t.snapshot().hp===300,'Tank changed on stealth route');
-  const state=forts.snapshot();
-  g.ai.reset();
-  state.barracks.guards=h.guards.map(()=>({hp:0}));
-  forts.restore(state);t.restore({hp:300,x:9,disabled:false});
-  const rear=h.at(5.35,10.45,.55);
-  p.teleport(h.at(3.95,10.45,.08),0);wait(.3);toward(rear);await shot('interlock');
-  check(!guards().length&&t.active&&forts.armorCodes,'Expected empty yard with live tank, codes in hand');
+  if(continuous){
+   go(-23.2,14.1);await shot('corner');
+   go(7.65,14.5);toward(h.at(11,10.45,.74));await shot('kerb');
+   check(wait(14,()=>t.snapshot().x>12.4),'Tank never cleared the gate');
+   go(7.65,10.45);
+   toward(h.at(t.snapshot().x-3.36,10.45,.74));
+  }else{
+   const state=forts.snapshot();
+   g.ai.reset();
+   state.barracks.guards=h.guards.map(()=>({hp:0}));
+   forts.restore(state);t.restore({hp:300,x:9,disabled:false});
+   const rear=h.at(5.64,10.45,.74);
+   p.teleport(h.at(3.95,10.45,.08),0);wait(.3);toward(rear);
+  }
+  await shot('interlock');
+  check(guards().length===(continuous?site.total:0)&&t.active&&forts.armorCodes,'Expected correct roster with live tank, codes in hand');
   check(/shut down tank/i.test(p.promptText),'Interlock prompt missing');
   i.set('interact',true);wait(1.8);check(t.active,'Interlock opened early');
   wait(.9);i.clear();wait(.2);await shot('disabled');
   const saved=t.snapshot();
   check(events.some(([type,id])=>type==='interact'&&id==='tank-interlock'),'No interlock event');
   check(!t.active&&saved.disabled&&saved.hp===300,'Expected intact disabled tank');
+  if(continuous)check(!site.captured&&p.alive&&p._.move.rescues.length===rescues,'Invalid shutdown');
+  if(board){
+   check(!t.seated,'Boarded without a second hold');
+   i.set('interact',true);wait(1.24);i.clear();wait(.28);await shot('aboard');
+   check(t.seated&&p.alive&&!site.captured,'Failed to take command');
+   check(events.some(([type,id])=>type==='interact'&&id==='tank-board'),'No boarding event');
+   return {views,events,errors:g.errors}
+  }
   t.restore(saved);wait(.25);
   check(!t.active&&t.root.visible&&t.snapshot().disabled,'Tank woke on load');
   return {views,events,errors:g.errors}
@@ -101,7 +123,8 @@ try{
   });
   writeFileSync('shots/milestones/garrison-'+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(probe,sim);
+ const board=process.argv.includes('--board');
+ const result=await p.evaluate(probe,{sim,board,continuous:board||process.argv.includes('--continuous')});
  console.log(JSON.stringify(result));
  assert.deepEqual([...errors,...result.errors],[]);
  assert.ok(!result.error,result.error)
