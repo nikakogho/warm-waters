@@ -15,6 +15,7 @@ import {streetEntries} from './street-entries.js';
 import {chapterEntries} from './doorsteps.js';
 import {buildRibbon} from './ribbon.js';
 import {buildFrontage} from './frontage.js';
+import {loadStreetArt} from './street-art.js';
 import {buildLandmarks} from './survey-landmarks.js';
 import {shopCounters} from './shop-sites.js';
 
@@ -43,6 +44,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  const u=buildRibbon(G,B,C,mats,scene,data);
  Object.assign(u,layout(u.roads),{along});
  await buildSkyridge(u,scene);
+ await loadStreetArt();
  buildFrontage(G,B,C,mats,scene,data,u);
  buildLandmarks(G,B,C,mats,scene,data,u);
  shopCounters(C,u.ground,u);

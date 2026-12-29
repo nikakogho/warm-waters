@@ -43,14 +43,14 @@ test('street detail streams with bounded cost and collision stays off the road',
  const B=new Batch(),C=new Colliders(),scene=new T.Scene();
  const material=new T.MeshBasicMaterial(),mats={opaque:material,cutout:material,farWall:material};
  const uptown={ground:roadHeight};
- const box=B.box;let doorCount=0;
- B.box=function(x,y,z,w,h,d,layer,...args){
+ const quad=B.quad;let doorCount=0;
+ B.quad=function(p,q,t,u,layer,...args){
   if(layer===L.door){
-   const [a,b,c]=this.M(x,y,z);
+   const [a,b,c]=this.M((p[0]+q[0])/2,p[1],p[2]);
    assert.ok(Math.abs(b-roadHeight(a,c))<.05,'door sill floats above its own pavement');
    doorCount++
   }
-  return box.call(this,x,y,z,w,h,d,layer,...args)
+  return quad.call(this,p,q,t,u,layer,...args)
  };
  const summary=buildFrontage({},B,C,mats,scene,data,uptown);
  assert.ok(summary.garden.beds>0&&summary.garden.trees>0);

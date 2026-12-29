@@ -3,6 +3,8 @@ import {planeTree} from './street-trees.js';
 import {shopfronts} from './shopfronts.js';
 import {spanLights} from './span-lights.js';
 import {trim} from './frontage-trim.js';
+import {streetArt} from './street-art.js';
+import {front} from '../world/facade.js';
 // Real footprint shells on the geographic city routes. OSM coordinates are
 // already clipped around the kerbs and authored landmarks by tools/geo/frontage.py.
 import {buildings,reserves} from '../world/frontage-data.js';
@@ -134,7 +136,7 @@ function avenue(B,C,geo,height){
 export function buildFrontage(G,B,C,mats,scene,data,uptown){
  const geo=makeSurvey(data),height=(x,z)=>uptown.ground(x,z)??roadHeight(x,z);
  const walls=new Batch({chunk:155,name:'frontage-'}),shell=new Batch({chunk:155,name:'avenue-'});
- const stores=shopfronts(uptown,scene);
+ const stores=shopfronts(uptown,scene),art=streetArt(height);
  let solid=0,fronts=0,planters=0,plinths=0;
  for(const [seed,n,flags,poly] of buildings){
   const ys=poly.map(([x,z])=>height(x,z)),low=Math.min(...ys)-1;
@@ -181,6 +183,11 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     walls.quad([a,base,b],[f,base,g],[f,top,g],[a,top,b],(w<1.9?4:style)+8*floors,color,{
      ao:street?undefined:[.58,.58,1,1],uv:[0,bottom,bays,bottom,bays,floors,0,floors],em:(seed%255)/255,wind:w/bays/10,streak:(street?flags|8:stepped?flags&~1:flags)/255
     });
+    // bare bays of the walls behind get a spray tag here and there
+    if(stepped&&w>2.6&&style!==3){
+     const bare=front(seed%255,w/bays,style);
+     B.at(mx,grade,mz,-Math.atan2(dz,dx),()=>{for(let k=0;k<bays;k++)if(bare.blank(k,0))art.tag(B,((k+.5)/bays-.5)*w,seed+i*5+k*7,Math.min(2.7,w/bays))})
+    }
     if(street){
      fronts++;
      if(w>5&&seed%3===1&&geo.local(mx,mz)<14){
@@ -200,7 +207,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
        planters++
       }
      }
-     B.with(1,()=>B.at(mx,floor,mz,-Math.atan2(dz,dx),()=>trim(B,w,floors,bays,seed+i,flags&1,h,style,seed%255,stores.draw)))
+     B.with(1,()=>B.at(mx,floor,mz,-Math.atan2(dz,dx),()=>trim(B,w,floors,bays,seed+i,flags&1,h,style,seed%255,stores.draw,art)))
     }
    }
   }
@@ -219,6 +226,6 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  const suspended=spanLights(shell,height,uptown.streetLamps??[]);
  shell.build(resident,mats);
  uptown.footprintsSurvey=buildings;
- uptown.frontage={blocks:buildings.length,solid,fronts,trees,garden,suspended,planters,plinths,shops:stores.shops};
+ uptown.frontage={blocks:buildings.length,solid,fronts,trees,garden,suspended,planters,plinths,shops:stores.shops,...art.build(resident)};
  return uptown.frontage
 }
