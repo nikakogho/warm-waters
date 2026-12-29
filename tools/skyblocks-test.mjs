@@ -66,7 +66,12 @@ test('disabled, Freedom Square trial and expanded shell batches',()=>{
    if(aW.getW(i)<0)assert.ok(normal.getY(i)>0&&y>=ground+1.79);
    else {
     assert.equal(normal.getY(i),0);
-    if(aW.getY(i)<0)assert.ok(y<=ground-3.99);
+    if(aW.getY(i)<0){
+     assert.ok(y<=ground-3.99);
+     // Every downward-facing terrace continues its windows to within
+     // half a storey of grade. v = 0 marks the facade shader's plinth.
+     assert.ok(y-3.2*aW.getY(i)<=ground+1.601,'blank downhill wall');
+    }
    }
   }
  }

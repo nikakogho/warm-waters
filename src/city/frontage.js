@@ -9,7 +9,8 @@ import {gardenReserve} from './foot-courts.js';
 import {makeSurvey,roadHeight} from './ribbon.js';
 import {Batch,shade} from '../world/batch.js';
 import {rng} from '../world/geo.js';
-import {L} from '../world/textures.js';
+import {L,sizeOf} from '../world/textures.js';
+import {pitchedRoof} from './skyblocks.js';
 
 const paint=[0xe1c099,0xe3cca9,0xf2dfbf,0xbfc5ba,0xc5d4db,0xd2af9c,0xcac2ae,0xd8ad80];
 
@@ -83,6 +84,15 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  for(const [seed,n,flags,poly] of buildings){
   const ys=poly.map(([x,z])=>height(x,z)),low=Math.min(...ys)-1;
   const y=Math.max(...ys),top=y+3.2*n,color=paint[seed%paint.length],style=n>6?3:seed%3;
+  // The back of a hillside terrace can expose several extra storeys.
+  // Sample long edges too, without moving the roof, pavement or colliders.
+  let foot=low;
+  for(let i=0;i<poly.length;i++){
+   const [x,z]=poly[i],[u,v]=poly[(i+1)%poly.length];
+   const steps=Math.ceil(Math.hypot(u-x,v-z)/8);
+   for(let j=1;j<steps;j++)foot=Math.min(foot,height(x+(u-x)*j/steps,z+(v-z)*j/steps)-1);
+  }
+  const rear=y-3.2*Math.min(31-n,Math.round((y-foot-1)/3.2));
   let near=false;
   for(let i=0;i<poly.length;i++){
    const [x,z]=poly[i],[u,v]=poly[(i+1)%poly.length],dx=u-x,dz=v-z,width=Math.hypot(dx,dz);
@@ -98,10 +108,10 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     const a=x+dx*run/runs,b=z+dz*run/runs,f=x+dx*(run+1)/runs,g=z+dz*(run+1)/runs;
     const w=width/runs,mx=(a+f)/2,mz=(b+g)/2;
     const bays=Math.max(1,Math.round(w/3.16)),door=((Math.floor(bays/2)+.5)/bays-.5)/runs;
-    const floor=street?height(mx+dx*door,mz+dz*door):y;
-    const h=top-floor,floors=Math.max(1,Math.round(h/3.2)),bottom=(low-floor)*floors/h;
-    walls.quad([a,low,b],[f,low,g],[f,top,g],[a,top,b],(w<1.9?4:style)+8*floors,color,{
-     uv:[0,bottom,bays,bottom,bays,floors,0,floors],em:(seed%255)/255,wind:w/bays/10,streak:(flags|(street?8:0))/255
+    const floor=street?height(mx+dx*door,mz+dz*door):rear;
+    const h=top-floor,floors=Math.max(1,Math.round(h/3.2)),bottom=(foot-floor)*floors/h;
+    walls.quad([a,foot,b],[f,foot,g],[f,top,g],[a,top,b],(w<1.9?4:style)+8*floors,color,{
+     ao:street?undefined:[.58,.58,1,1],uv:[0,bottom,bays,bottom,bays,floors,0,floors],em:(seed%255)/255,wind:w/bays/10,streak:(flags|(street?8:0))/255
     });
     if(street){
      fronts++;
@@ -126,7 +136,12 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     }
    }
   }
-  shell.poly(poly,top,n<4?L.terracotta:L.tin,n<4?0xbb775a:0x8a857d);
+  const layer=n<4?L.terracotta:L.tin,tint=n<4?0xbb775a:0x8a857d;
+  // Leave every playable roof flat. Pitch only the scenic second row.
+  if(near||n>5||!pitchedRoof(poly.map(([x,z])=>[x,top,z]),(a,b,c)=>{
+   const m=sizeOf(layer);
+   shell.tri(a,b,c,layer,tint,{uv:[a,b,c,c].flatMap(([x,,z])=>[x/m,-z/m])});
+  }))shell.poly(poly,top,layer,tint);
   if(near){C.walls('plaster',poly,low,top);C.poly('plaster',poly,top);solid++}
  }
  for(const m of walls.build(scene,mats))m.material=mats.farWall;

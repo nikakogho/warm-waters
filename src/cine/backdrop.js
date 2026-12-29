@@ -151,7 +151,7 @@ const WALLS=[[.66,.55,.42],[.58,.47,.37],[.70,.62,.52],[.52,.36,.28],[.62,.56,.5
 // keep sculpted landmarks free of their raw footprints
 const CLEAR=[[473,-1043,78],[-515,14,62],[-2152,-851.5,120],[-276,-354,18],[-762,-949,14],[394,-786,14],[-450,20,45],[-430,-5,40]];
 function city(inner,extension,ground){
- const P=[],C=[],W=[];const quad=(a,b,c,d,col,u0,u1,v0,v1,s=0,w=-1)=>{for(const[p,u,v]of[[a,u0,v0],[b,u1,v0],[c,u1,v1],[a,u0,v0],[c,u1,v1],[d,u0,v1]]){P.push(...p);C.push(...col);W.push(u,v,s,w)}}; // aW: bays, floors, seed+256*(style+8*floors), bay width (-1 roof, -2 plain)
+ const P=[],C=[],W=[];const quad=(a,b,c,d,col,u0,u1,v0,v1,s=0,w=-1,base=col)=>{for(const[p,u,v]of[[a,u0,v0],[b,u1,v0],[c,u1,v1],[a,u0,v0],[c,u1,v1],[d,u0,v1]]){P.push(...p);C.push(...(v===v0?base:col));W.push(u,v,s,w)}}; // aW: bays, floors, seed+256*(style+8*floors), bay width (-1 roof, -2 plain)
  const tri=(a,b,c,col)=>{if((b[2]-a[2])*(c[0]-a[0])<(b[0]-a[0])*(c[2]-a[2]))[b,c]=[c,b];for(const p of[a,b,c]){P.push(...p);C.push(...col);W.push(0,0,0,-1)}};
  const block=(x,y,z,t,w,h,d,col)=>{const c=Math.cos(t),s=Math.sin(t),q=(i,j,Y)=>[x+i*w/2*c-j*d/2*s,Y,z+i*w/2*s+j*d/2*c],K=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let n=0;n<4;n++){const a=K[(n+1)%4],b=K[n];quad(q(...a,y),q(...b,y),q(...b,y+h),q(...a,y+h),col,0,0,0,0,0,-2)}quad(q(-1,1,y+h),q(1,1,y+h),q(1,-1,y+h),q(-1,-1,y+h),col,0,0,0,0,0,-2)};
  const order=[];for(let i=0;i<CITY.length;i+=7)order.push(i);const from=i=>Math.hypot(CITY[i]-AT[0],CITY[i+1]-AT[1]);order.sort((i,j)=>from(i)-from(j)); // near ones first: they hide the rest before it is shaded
@@ -168,9 +168,14 @@ function city(inner,extension,ground){
   if(extension?.survey)y=Math.min(y,ground(x,z)+1);
   const t=deg*Math.PI/180,ux=Math.cos(t)*a/2,uz=Math.sin(t)*a/2,vx=-Math.sin(t)*b/2,vz=Math.cos(t)*b/2,top=y+h;
   const k=[[x-ux-vx,z-uz-vz],[x+ux-vx,z+uz-vz],[x+ux+vx,z+uz+vz],[x-ux+vx,z-uz+vz]],cw=WALLS[s*7|0].map(c=>c*(.85+.3*rnd(z,x))),q=(n,Y)=>[k[n][0],Y,k[n][1]];
-  const lo=extension?.survey?Math.min(y-6,...k.map(([a,b])=>ground(a,b)-3)):y-6;
+  const grade=extension?.survey?Math.min(y,...k.map(([a,b])=>ground(a,b))):y;
+  const lo=Math.min(y-6,grade-3);
   const big=h>12&&a*b>380||h>19,z0=rnd(x+3,z),st=big?(z0<.8?3:0):z0<.2?2:z0<.42?1:0,nf=Math.min(31,Math.max(1,Math.round(h/3.2))),sd=1+Math.floor(rnd(z,x+9)*254),want=st===3?3.2:2.4+s*.8;
-  for(let n=0;n<4;n++){const m=(n+1)%4,L=n%2?b:a,nb=Math.max(1,Math.round(L/want)),blank=!big&&L<11&&rnd(n+x,z)<.22;quad(q(m,lo),q(n,lo),q(n,top),q(m,top),cw,0,nb,(lo-y)/h*nf,nf,sd+256*((blank?4:st)+8*nf),L/nb)}
+  // Wrap the downhill storeys to grade, keeping the surveyed eaves
+  // and bay spacing. Bake soft contact shade into existing wall vertices.
+  const extra=Math.min(31-nf,Math.round((y-grade)*nf/h)),courses=nf+extra;
+  const bottom=extension?.survey?cw.map(c=>c*.4):cw;
+  for(let n=0;n<4;n++){const m=(n+1)%4,L=n%2?b:a,nb=Math.max(1,Math.round(L/want)),blank=!big&&L<11&&rnd(n+x,z)<.22;quad(q(m,lo),q(n,lo),q(n,top),q(m,top),cw,0,nb,(lo-y)/h*nf+extra,courses,sd+256*((blank?4:st)+8*courses),L/nb,bottom)}
   if(Math.hypot(x-AT[0],z-AT[1])<800)for(let n=0,N=1+(rnd(x,z+5)*2.4|0);n<N;n++){const e=(rnd(n+x,z+1)-.5)*1.5,f=(rnd(n+x,z+2)-.5)*1.1,X=x+ux*e+vx*f,Z=z+uz*e+vz*f,lift=big&&!n;block(X,top-.2,Z,t,lift?4:1,lift?2.9:1.9+rnd(n,x)*1.6,lift?3.2:.7,lift?cw:rnd(n,z)<.6?[.40,.20,.13]:[.55,.48,.40])}
   const flat=h>17||b>26,cr=flat?ROOFS[4]:ROOFS[rnd(z,s)*4|0];
   if(flat){tri(q(0,top),q(3,top),q(2,top),cr);tri(q(0,top),q(2,top),q(1,top),cr)}
