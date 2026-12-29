@@ -32,8 +32,18 @@ try{
   const side=k.body.world(V(-4.2,0,-3),V());stand(side.x,side.z);look(k.body.pos);step(.1);pic();
   // coming back to it is not a second theft
   const r2=book.rep;S.driver.enter(k);step(.2);S.driver.leave({force:true});o.second=r2-book.rep;
+  // Inspect the taken car in the live fleet. Exercise glass damage through
+  // the normal break handler, then check a fresh model on restore.
+  o.paint=k.m.paint;
+  const weather=g.city.weather,wasHour=weather.hour;
+  weather.advance((24-wasHour)%24);step(.3);
+  S.driver.enter(k);step(.25);
+  o.dipped=k.lamps.level[0];S.driver.leave({force:true});step(.2);
+  weather.advance((wasHour-weather.hour+24)%24);
+  o.broken=S.smash(k,0);step(.15);
   // saved and loaded
   const snap=JSON.parse(JSON.stringify(H.snapshot())),at=k.body.pos.clone();o.saved=snap.cars.length;S.cars.splice(S.cars.indexOf(k),1);k.view.root.removeFromParent();H.restore(snap);g.bus.emit('reset',{});const k2=S.cars.find(c=>c.id==='street-compact');o.loaded=k2&&+k2.body.pos.distanceTo(at).toFixed(2);
+  o.restored=[k2.m.paint,k2.view.windows.panes[0].broken];
   // a parked taxi: free under occupation, marked once; the saloon in a liberated district costs a little
   const parked=S.cars.filter(c=>!c.m.taken&&['sedan','taxi','bus'].includes(c.m.paint));o.parked=parked.map(c=>c.id);
   const beside=c=>{const q=c.body.world(V(-1.9,0,.1),V());stand(q.x,q.z);look(c.body.pos.clone().add(V(0,.3,0)));step(.3)};
@@ -44,6 +54,8 @@ try{
  });
  console.log(JSON.stringify(r));if(image){fs.mkdirSync('shots/veh-006',{recursive:true});fs.writeFileSync('shots/veh-006/hijack.jpg',Buffer.from(image,'base64'))}
  assert.deepEqual(r.errors,[]);assert.match(r.prompt,/drag the driver out/);assert.ok(r.waits<1.3);assert.equal(r.lost,12);
+ assert.equal(r.paint,'compact');assert.equal(r.dipped,1);assert.ok(r.broken);
+ assert.deepEqual(r.restored,['compact',true]);
  assert.equal(r.driving,'street-compact');assert.ok(r.moved<1&&r.ran>6&&r.refill>150&&r.again&&r.kmh>15);
  assert.equal(r.second,0);assert.equal(r.saved,1);assert.ok(r.loaded<.5);
  assert.equal(r.freeCost,0);assert.match(r.stealPrompt,/Steal .*reputation -4/);assert.equal(r.stealCost,4);assert.equal(r.stealAgain,0)
