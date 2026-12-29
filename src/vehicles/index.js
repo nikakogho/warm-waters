@@ -2,19 +2,21 @@ import {dashboard} from './instruments.js';
 // Vehicles. The world lists them in markers.vehicles [{id,paint,pos,yaw,crew:{driver,gunner} (enemy ids)}] and gives world.road {pts,width}; without markers nothing here runs.
 // Everything else is reached through ctx: no other folder is edited. The points where this wraps a method of another system are all in hook() and driver.js wrap().
 import * as THREE from 'three';
-import {CAR,HULL,RAM,STEP,TYRE,ENGINE,GLASS,BIKE} from './tune.js';import {PANE} from './windows.js';import {hatchLamps} from './hatch.js';import {militaryLamps} from './military.js';import {createLamps,carLamps,dusk,dim,TAIL} from './lamps.js';import {bay,fresh,strain,run,patch,fixWheel,ignition,hum} from './engine.js';import {wheelName,wheelHit,puncture,leak,mend} from './tyres.js';import {Body,collide} from './body.js';import {buildCar} from './model.js';import {createSound} from './sound.js';import {createDriver} from './driver.js';import {armed,freshGun} from './mounted.js';import {createCrew} from './crew.js';
+import {CAR,HULL,RAM,STEP,TYRE,ENGINE,GLASS,BIKE} from './tune.js';import {PANE} from './windows.js';import {hatchLamps} from './hatch.js';import {militaryLamps} from './military.js';import {createLamps,carLamps,dusk,dim,TAIL} from './lamps.js';import {bay,fresh,strain,run,patch,fixWheel,ignition,hum} from './engine.js';import {wheelName,wheelHit,puncture,leak,mend} from './tyres.js';import {Body,collide} from './body.js';import {buildCar} from './model.js';import {createSound} from './sound.js';import {createDriver} from './driver.js';import {armed,freshGun} from './mounted.js';import {createCrew} from './crew.js';import {createPassengers} from './passenger.js';
 import {variants} from './transport.js';
 export * from './tune.js';
-export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3(),a=V(),b=V(),c=V(),d=V(),cars=[],sound=createSound(ctx),iq=new THREE.Quaternion();let acc=0,rays='',lastHit=null,lastWheel=-1,lastPane=-1,lastAt=V(),weapon='',shotDmg=0,driver=null,crew=null,hooked=false;
+export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3(),a=V(),b=V(),c=V(),d=V(),cars=[],sound=createSound(ctx),iq=new THREE.Quaternion();let acc=0,rays='',lastHit=null,lastWheel=-1,lastPane=-1,lastAt=V(),weapon='',shotDmg=0,driver=null,crew=null,riders=null,hooked=false;
  const instruments=dashboard();
  const S={cars,acc:0,alpha:0,get mine(){return driver?.car||null},
-  init(){hook();driver=S.driver=createDriver(ctx,S);crew=S.crew=createCrew(ctx,S);
+  init(){hook();driver=S.driver=createDriver(ctx,S);crew=S.crew=createCrew(ctx,S);riders=createPassengers(ctx,S);
    for(const m of ctx.world.markers.vehicles||[])build(m)},
   // one more car while the game runs, or the same one again at another place
-  adopt(m){let k=cars.find(c=>c.id===m.id);const add=!k;if(add)k=build(m);else Object.assign(k.m,m);place(k);if(add)driver.offer(k);return k},
-  reset(){acc=0;driver?.reset();crew?.reset();sound.hush(cars);for(const k of cars)place(k)},
+  adopt(m){let k=cars.find(c=>c.id===m.id);const add=!k;if(add)k=build(m);else{riders.clear(k,'reset');Object.assign(k.m,m)}place(k);if(add)driver.offer(k);return k},
+  reset(){acc=0;riders?.reset();driver?.reset();crew?.reset();sound.hush(cars);for(const k of cars)place(k)},
+  // a companion in the other seat, see passenger.js
+  canBoard:(k,actor,o)=>riders.canBoard(k,actor,o),board:(k,actor,o)=>riders.board(k,actor,o),alight:(k,o)=>riders.alight(k,o),passenger:k=>riders?.passenger(k)||null,riding:actor=>riders?.riding(actor)||null,
   // before the player and the soldiers of this frame
-  update(dt){shotDmg=0;if(dt>0){crew.drive(dt);driver.control(dt);acc+=dt;let n=0;while(acc>=STEP&&n++<12){acc-=STEP;for(const k of cars)k.body.step(STEP);for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)collide(cars[i].body,cars[j].body)}if(n>12)acc=0;S.alpha=acc/STEP;for(const k of cars){k.view.sync(k.body,S.alpha);shine(k);leak(k,dt);if(run(k,dt)&&driver.car===k)ctx.ui?.toast?.('The engine cuts out','warn');wear(k,dt);ram(k)}}
+  update(dt){shotDmg=0;if(dt>0){crew.drive(dt);driver.control(dt);acc+=dt;let n=0;while(acc>=STEP&&n++<12){acc-=STEP;for(const k of cars)k.body.step(STEP);for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)collide(cars[i].body,cars[j].body)}if(n>12)acc=0;S.alpha=acc/STEP;for(const k of cars){k.view.sync(k.body,S.alpha);shine(k);leak(k,dt);if(run(k,dt)&&driver.car===k)ctx.ui?.toast?.('The engine cuts out','warn');wear(k,dt);ram(k)}if(riders.list.length)riders.update(dt)}
    dim(ctx.city?.weather?.daylight);instruments(driver.car);sound.update(cars,driver.car,dt);driver.hud(dt)},
   damage(k,n,by='player'){if(k.wreck||!(n>0))return;k.health-=n/(k.body.kit?.armor||1);k.by=by;if(k.health<=0)blow(k)},
   // A hole in one tyre. The driver hears about it once per wheel.
