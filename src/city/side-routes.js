@@ -23,12 +23,12 @@ export const PATHS={
 };
 
 // a line on the ground with its own axes: u along it, v to its right hand when looking down on x east, z south
-function frame(ax,az,bx,bz){
+export function frame(ax,az,bx,bz){
  const l=Math.hypot(bx-ax,bz-az),dx=(bx-ax)/l,dz=(bz-az)/l,ry=Math.atan2(-dz,dx);
  return {l,ry,at:(u,v=0)=>[ax+dx*u-dz*v,az+dz*u+dx*v],ax,az}
 }
 
-function kit(B,C){
+export function kit(B,C){
  // everything below takes u, v in a frame and y in the world
  const local=(F,fn)=>B.at(F.ax,0,F.az,F.ry,fn);
  const at3=(F,u,y,v)=>{const [x,z]=F.at(u,v);return [x,y,z]};
@@ -91,7 +91,7 @@ function kit(B,C){
 }
 
 // ---- things that make a yard a yard
-function decor(B,C,G,u){
+export function decor(B,C,G,u){
  const scan=G.scan||{put(){}},H=u.ground;   // headless probes have no scans
  const lamp=(x,y,z)=>(G.lampsLit??=[]).push([x,y+.3,z]);   // shares the four street lights that follow the player
  const U=[0,1,0],up=[U,U,U,U];
