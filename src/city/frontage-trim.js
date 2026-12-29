@@ -83,7 +83,9 @@ function shop(B,x,bay,i,seed,k,entry,type){
   const id=(seed+i)%127;
   face(B,x,.34,.084,w-.12,2.19,L.glass,shade(k,1.6),
    {uv:[id,0,id+1,0,id+1,1,id,1],streak:(seed+i)%4/8,em:i%3?.84:.33});
-  relief(B,x,.29,w,.082,.22,L.woodTrim,k);
+  // Street-level kickboards are below even the crouched eye. Their
+  // downward faces fund the upper-storey cornices in the same batch.
+  B.box(x,.29,.11,w,.082,.22,L.woodTrim,k,{skip:'bk'});
   if((seed+i)%4===1)face(B,x,1.74,.12,w-.08,.85,L.corrugated,0xbdbcaf,{uv:[0,0,0,1,1,1,1,0]});
  }
  // Vertical frame between pavement and awning. Keep both visible sides.
@@ -92,7 +94,7 @@ function shop(B,x,bay,i,seed,k,entry,type){
 
 // Fascia with a shaded soffit. Three exposed faces rather than a box
 // for each projection. Upper sills match the facade's packed bay width.
-function upper(B,w,n,bays,seed,h,style,sd){
+function upper(B,w,n,bays,seed,h,style,sd,shops){
  const projection=(x,y,width,rise,z,layer,color)=>{
   const l=x-width/2,r=x+width/2;
   B.quad([l,y,.01],[r,y,.01],[r,y,z],[l,y,z],layer,shade(color,.69));
@@ -113,6 +115,15 @@ function upper(B,w,n,bays,seed,h,style,sd){
   if(p.blank(i,j)||p.gallery(i,j))continue;
   const x=(i+.5)*bay-w/2,y=(j+p.y0/3.2)*h/n;
   projection(x,y-.13,2*p.hw+.39,.116,.21,L.ashlar,stone);
+  if(shops&&style===1&&j===1&&p.hood){
+   // A projecting limestone cap aligned to the drawn hood. Taper its
+   // underside and bevel the upper face back towards the wall.
+   const z=(j+(p.y1+p.tw)/3.2)*h/n,r=p.hw+.26,t=r-.07;
+   if(z+.16<h-.37){
+    B.quad([x-t,z,.006],[x+t,z,.006],[x+r,z+.048,.17],[x-r,z+.048,.17],L.ashlar,shade(stone,.53));
+    B.quad([x-r,z+.048,.17],[x+r,z+.048,.17],[x+t,z+.16,.006],[x-t,z+.16,.006],L.ashlar,stone)
+   }
+  }
  }
 }
 export function trim(B,w,n,bays,seed,shops,h,style,sd,drawShop){
@@ -122,7 +133,7 @@ export function trim(B,w,n,bays,seed,shops,h,style,sd,drawShop){
  const step=h/n;
  // Continuous street course, the neighbouring walls close its ends.
  B.box(0,3.07,.14,w,.19,.28,L.ashlar,stone,{skip:'ks'});
- if(n>1)upper(B,w,n,bays,seed,h,style,sd);
+ if(n>1)upper(B,w,n,bays,seed,h,style,sd,shops);
  else face(B,0,h-.2,.075,w,.23,L.plaster,stone);
  const color=seed%4?shade(k,1.48):0x8b5640;
  // The door and its two jambs meet edge to edge in the same plane.

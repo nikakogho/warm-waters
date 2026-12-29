@@ -24,7 +24,9 @@ void facade(vec2 q,vec2 w,vec2 m,int st,float nf,float sd,float shop,vec3 V,vec3
   if(gz){float n=so?3.:4.,u=fract((p.x+hb)/m.x*n),e=.045*n/m.x,fu=w.x*n/m.x,v=fract((p.y-pr)/.62),fv=w.y/.62;float g=fbx(u,e,1.-e,fu)*fbx(v,.06,.94,fv);g=mix(.72,g,1.-smoothstep(.3,.8,max(fu,fv)));
    vec3 cu=h.z>.35&&fract(h.x*7.+floor((p.x+hb)/m.x*n)*.37)>.55?vec3(.30,.27,.22)*(.6+.4*step(bp.y,1.9)):vec3(.035,.04,.045);back=mix(wd,cu,g);gl=in_*g;lit=in_*g*step(.965,h.y);tilt=h.xy-.5;}
   vec3 r=mix(fr,back,in_);c=mix(mix(wd,wall*.22,cv),r,k);gl=mix(gz?cv*.7:0.,gl,k);lit*=k;return;}
- float hw=min(mix(.42,.60,b.x)*(st==3?1.5:1.),hb-.3),y0=mix(.72,.98,b.y),y1=y0+mix(1.4,1.85,b.z),tw=st==3||b.x>.8?0.:.15,ds=.2;if(sh){hw=hb-.32;y0=.12;y1=2.55;tw=.12;}if(hw<.22||h.z<.06&&!sh)return;
+ float hw=min(mix(.42,.60,b.x)*(st==3?1.5:1.),hb-.3),y0=mix(.72,.98,b.y),y1=y0+mix(1.4,1.85,b.z),tw=st==3||b.x>.8?0.:.15,ds=.2;if(sh){hw=hb-.32;y0=.12;y1=2.55;tw=.12;}// Occupancy must match CPU trim. A float hash can cross .06 on the GPU
+ // and leave a sill on a blank wall. Centre the remainder inside each bin.
+ if(hw<.22||(!sh&&mod(id.x*7.+id.y*13.+sd*5.+.5,17.)<1.))return;
  float cv=2.*hw*(y1-y0)/(m.x*m.y);if(k<=0.){c=mix(wall*(1.+.10*step(.01,tw)),vec3(.10,.11,.12),cv);gl=cv*.6;return;}
  float x2=clamp(p.x/hw,-1.,1.),ar=st==1&&!sh?hw*.75*(1.-sqrt(1.-x2*x2)):0.;
  bool wing=!sh&&st!=3&&b.x<.42&&hb>hw*2.;float shut=wing&&h.y>.86||sh&&h.y>.45?1.:0.;
@@ -35,11 +37,50 @@ void facade(vec2 q,vec2 w,vec2 m,int st,float nf,float sd,float shop,vec3 V,vec3
  c*=1.-(.42*sun+.10)*fine*max(frc(q2,sA,sB,w),hood*frc(q2,hA,hB,w));
  c*=1.-.16*fine*frc(p,vec2(-hw,-.1),vec2(hw,y0-.2),w)*(.4+h.x);                                   // rain streaks below the sill
  float O=frc(p,vec2(-hw,y0),vec2(hw,y1-ar),w),T=max(tw>0.?frc(p,vec2(-hw-tw,y0-.05),vec2(hw+tw,y1-ar*.8+tw),w):0.,max(frc(p,sA,sB,w),hood*frc(p,hA,hB,w)));c=mix(c,trim,T);
+ // Only the close plaster bays need a profiled stone surround. Distances
+ // are in bay metres, including the elliptical head of an arched opening.
+ #if QL>0
+ float bead=(!sh&&st<2)?1.-smoothstep(.032,.095,max(w.x,w.y)):0.;
+ if(bead>0.&&abs(p.x)<hw+.29&&p.y>y0-.28&&p.y<y1+.36){
+  float spring=y1-hw*.75;
+  vec2 offset=vec2(abs(p.x),max(0.,p.y-spring)/.75);
+  float rim=(st==1?length(offset):max(offset.x,p.y-y1+hw))-hw;
+  float soft=max(w.x,w.y)*.7;
+  // A weathered chamfer, deep contact line and alternating stone courses.
+  float edge=fbx(rim,0.,.14,soft)*fbx(p.y,y0-.045,y1+.14,w.y);
+  float shadeLine=fbx(rim,.135,.193,soft)*fbx(p.y,y0-.1,y1+.16,w.y);
+  float chamfer=fbx(rim,.087,.126,soft);
+  float joint=fbx(abs(fract((p.y-y0)*2.6)-.5),-.1,.021,soft*2.6)*step(p.y,spring);
+  vec3 casing=mix(trim,vec3(.72,.63,.49),.54);
+  casing*=.78+.38*chamfer-.34*joint-.43*fbx(rim,0.,.033,soft);
+  c=mix(c,casing,edge*bead)*(1.-.34*shadeLine*bead);
+  if(st==1){
+   float key=fbx(abs(p.x),-.2,.087+.19*(p.y-y1),w.x)*fbx(p.y,y1-.015,y1+.16,w.y);
+   c=mix(c,casing*1.28,bead*key);
+  }
+  c*=1.-bead*.37*fbx(abs(p.x),-.2,hw+.18,w.x)*fbx(p.y,y0-.24,y0-.18,w.y);
+ }
+ #endif
  vec3 slat=paint*1.5*(.85+.3*h.x);float sv=mix(.75,.55+.45*fract(p.y/.09),1.-smoothstep(.25,.7,w.y/.09));if(wing&&shut<.5)c=mix(c,slat*sv,max(frc(p,vec2(-hw*2.,y0),vec2(-hw-.03,y1),w),frc(p,vec2(hw+.03,y0),vec2(hw*2.,y1),w)));
  vec2 pp=p+vl*ds;float In=frc(pp,vec2(-hw,y0),vec2(hw,y1),w);vec3 rev=pp.y<y0?wall*.95:wall*.5;
  float bar=1.-fbx(abs(pp.x),sh?.02:.035,hw-.07,w.x)*fbx(pp.y,y0+.08,y1-.07,w.y)*(1.-fbx(pp.y,mix(y0,y1,.7)-.03,mix(y0,y1,.7)+.03,w.y));
  vec3 fc=st==3?vec3(.52,.51,.48):mix(vec3(.55,.51,.44),paint*1.3,step(.55,b.x)),I=vec3(.028,.033,.038);float cx=abs(pp.x)/hw,cu=h.y>.3?1.-smoothstep(-.02,.02,1.-.6*h.x-cx):step(mix(y0,y1,1.-h.x*1.6),pp.y);cu=clamp(cu,0.,1.);
  vec3 cc=mix(vec3(.36,.33,.28),vec3(.26,.15,.11),step(.8,h.z));vec2 sp=pp+sl*ds;float dr=sun*step(abs(sp.x),hw)*step(sp.y,y1);I=mix(I,cc*(.4+.6*dr),cu*.85);fc*=.5+.5*dr;
+ #if QL>0
+ if(bead>0.&&O>0.){
+  float side=hw-abs(pp.x),head=y1-pp.y;
+  if(st==1)head=hw-length(vec2(pp.x,max(0.,pp.y-y1+hw*.75)/.75));
+  float depth=min(side,min(pp.y-y0,head));
+  float aa=max(w.x,w.y);
+  // The pane sits behind the masonry. Let the visible reveal follow
+  // its true curved head, including in glancing views from the garden.
+  In=mix(In,smoothstep(-aa*.5,aa*.5,depth),bead);
+  bar=max(bar,bead*fbx(depth,-.1,.063,aa));
+  rev*=1.-bead*(.23+.4*step(.0,head*-1.));
+  fc*=1.-bead*.4*(1.-smoothstep(.0,.045,depth));
+  I*=1.-bead*.46*(1.-smoothstep(.05,.17,depth));
+ }
+ #endif
  vec3 g=mix(I,fc,bar);gl=In*(1.-bar)*O;lit=gl*step(.968,h.z)*(1.-.5*cu);if(shut>.5){g=(sh?vec3(.30,.31,.30)*(.7+.5*h.x):slat)*sv*(.6+.4*dr);gl=lit=0.;}
  c=mix(c,mix(rev,g,In),O);tilt=h.xy-.5;
  if(sh){vec3 aw=h.x<.33?vec3(.36,.10,.07):h.x<.66?vec3(.11,.22,.17):vec3(.48,.40,.27);c=mix(c,aw,fbx(p.y,2.62,2.95,w.y)*fbx(p.x,-hb+.12,hb-.12,w.x));}
@@ -48,4 +89,4 @@ void facade(vec2 q,vec2 w,vec2 m,int st,float nf,float sd,float shop,vec3 V,vec3
 const fr=v=>v-Math.floor(v);
 export const fh3=(x,y,s)=>{let a=fr((x+s*.37)*.1031),b=fr((y+s*.71)*.1030),c=fr((x+s*.13)*.0973);const d=a*(b+33.33)+b*(c+33.33)+c*(a+33.33);a+=d;b+=d;c+=d;return[fr((a+b)*c),fr((a+c)*b),fr((b+c)*a)]};
 const mx=(a,b,t)=>a+(b-a)*t;
-export const front=(sd,bw,st)=>{const b=fh3(sd,sd*1.7,3),hb=bw/2,hw=Math.min(mx(.42,.6,b[0])*(st===3?1.5:1),hb-.3),y0=mx(.72,.98,b[1]),y1=y0+mx(1.4,1.85,b[2]);return{b,hb,hw,y0,y1,tw:st===3||b[0]>.8?0:.15,hood:st<2&&b[1]<.7,wing:st!==3&&b[0]<.42&&hb>hw*2,gallery:(i,k)=>st===2&&k>0||st===3&&(i+Math.floor(b[0]*3))%3===0,blank:(i,k)=>hw<.22||fh3(i,k,sd)[2]<.06}};
+export const front=(sd,bw,st)=>{const b=fh3(sd,sd*1.7,3),hb=bw/2,hw=Math.min(mx(.42,.6,b[0])*(st===3?1.5:1),hb-.3),y0=mx(.72,.98,b[1]),y1=y0+mx(1.4,1.85,b[2]);return{b,hb,hw,y0,y1,tw:st===3||b[0]>.8?0:.15,hood:st<2&&b[1]<.7,wing:st!==3&&b[0]<.42&&hb>hw*2,gallery:(i,k)=>st===2&&k>0||st===3&&(i+Math.floor(b[0]*3))%3===0,blank:(i,k)=>hw<.22||(i*7+k*13+sd*5)%17===0}};
