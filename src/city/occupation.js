@@ -134,6 +134,9 @@ export function installOccupation(g){
   }
   for(const e of ai.enemies){
    if(e.fortGuard||e.mastGuard||e.hotelGuard||!e.streetPost||!e.alive||e.asleep||e.held||e.yielded||e.disarmed)continue;
+   // The surprised co-driver turns toward the shout. Defer his automatic
+   // open-carry report only while he resolves that order. Other eyes count.
+   if(!source&&e.challengedUntil>g.ai.debug?.t)continue;
    from.copy(e.pos);from.y+=e.crouch?1.15:1.6;
    if(sees(-Math.sin(e.yaw),-Math.cos(e.yaw),32,.35))return e.id
   }

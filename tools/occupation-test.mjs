@@ -297,3 +297,15 @@ test('a truck driver watches from the cab, not from behind the front seats',()=>
  g.player.pos.z-=4;advance(.6);
  assert.equal(alarms[0]?.observer,'boulevard-truck')
 });
+test('an inspector resolving a surrender cannot report his own caller until interrupted, other guards still see',()=>{
+ for(const other of [true,false]){
+  const {g,car,advance,alarms}=street();
+  car.wreck=true;g.ai.debug={t:2};
+  const e={streetPost:true,id:'roadblock-boulevard-truck',pos:car.mesh.position,alive:true,yaw:0,challengedUntil:2.08};
+  g.ai.enemies=[e];g.weapons.aiming=true;
+  if(other)g.ai.enemies.push({...e,id:'post-camera',challengedUntil:0});
+  advance(.4);assert.equal(alarms.length,other?1:0);
+  if(other)assert.equal(alarms[0].observer,'post-camera');
+  else{g.ai.debug.t=2.1;advance(.4);assert.equal(alarms[0].observer,e.id)}
+ }
+});
