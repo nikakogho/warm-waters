@@ -15,11 +15,12 @@ const approaches=[
 export function installInspection(g,submit,papers,decision){
  const {player:p,bus,ai}=g;
  const from=new Vector3(),to=new Vector3();
- const passes=new Map();
+ const passes=new Map(),parked=new Map();
  let stop=null,t=0,poll=0,text='';
  const announced=new Set();
  const hasPass=(post,carId)=>(passes.get(post+':'+carId)||0)>t;
  const emit=(stage,check)=>bus.emit('city:inspection',{stage,observer:check.e.id,car:check.car.id,post:check.post,
+  ...(stage==='ordered'&&check.resumed?{resumed:true}:{}),
   ...(stage==='cleared'&&check.manifest?{manifest:true}:{})});
  function finish(stage){
   const check=stop;stop=null;text='';
@@ -74,19 +75,41 @@ export function installInspection(g,submit,papers,decision){
    text=offer||(ahead>19?'Inspection ahead  ·  Slow down':ahead< -5?'Checkpoint  ·  Back up':'Stop for inspection  ·  Space')
   }
  }
+ // A driver can walk away. The same sentry remembers the same vehicle
+ // inside the approach, without accruing inspection time while unoccupied.
+ const order=q=>({id:q.car.id,post:q.post,side:q.side,observer:q.e.id,listed:q.listed});
+ function resume(car){
+  const q=parked.get(car.id);
+  if(!q)return;
+  parked.delete(car.id);
+  const lane=(g.city?.posts?.approaches||approaches).find(a=>a.post===q.post);
+  if(!lane||g.city?.territories?.liberated(postDistrict(q.post)))return;
+  const {x,z,dx,dz,post}=lane,pos=car.body.pos;
+  const e=ai.enemies.find(a=>a.id===q.observer&&ready(a)&&Math.hypot(a.pos.x-x,a.pos.z-z)<20);
+  if(!e||!visible(e,pos)||Math.abs((pos.x-x)*dz-(pos.z-z)*dx)>10||
+    Math.abs((pos.x-x)*dx+(pos.z-z)*dz)>35)return;
+  stop={e,x,z,dx,dz,side:q.side,key:post+':'+car.id,post,car,military:army(car),
+   listed:q.listed===true,started:t,wait:0,duration:q.listed===true?1.5:3,resumed:true};
+  emit('ordered',stop)
+ }
+ const army=car=>car.id==='seized-boulevard-truck'||car.id==='seized-boulevard-apc';
  function update(dt,tracked,wanted){
   t+=dt;poll+=dt;
   const car=g.vehicles?.mine;
   if(stop&&g.city?.territories?.liberated(postDistrict(stop.post)))finish('withdrawn');
   if(wanted||!p.alive||!car||!car.body||stop&&stop.car!==car){
-   if(stop)finish('cancelled');
+   if(stop){
+    if(p.alive&&!wanted)parked.set(stop.car.id,order(stop));
+    finish('cancelled')
+   }
    poll=0;return ''
   }
   if(poll<.2)return text;
   const elapsed=Math.min(.4,poll);poll=0;
   const pos=car.body.pos;
+  if(!stop&&pos&&parked.size)resume(car);
   if(stop){inspect(car,pos,elapsed);return text}
-  const military=car.id==='seized-boulevard-truck'||car.id==='seized-boulevard-apc';
+  const military=army(car);
   if(!pos||(!military&&car.id!=='east-transport'&&car.id!==tracked))return '';
   for(const {post,x,z,dx,dz} of g.city?.posts?.approaches||approaches){
    const along=(pos.x-x)*dx+(pos.z-z)*dz;
@@ -117,13 +140,20 @@ export function installInspection(g,submit,papers,decision){
   return ''
  }
  bus.on('vehicle:replaced',({id})=>{
+  parked.delete(id);
   if(stop?.car.id===id)finish('cancelled');
   for(const key of passes.keys())if(key.endsWith(':'+id))passes.delete(key)
  });
- bus.on('reset',()=>{finish('cancelled');poll=0});
+ bus.on('reset',()=>{parked.clear();finish('cancelled');poll=0});
  return {update,hasPass,get active(){return !!stop},get message(){return text},
   snapshot:()=>[...passes].filter(([,until])=>until>t).map(([key,until])=>[key,until-t]),
-  restore(saved){
+  pending:()=>[...parked.values(),...(stop?[order(stop)]:[])],
+  restore(saved,pending){
+   parked.clear();
+   if(Array.isArray(pending))for(const q of pending.slice(0,32)){
+    if(typeof q?.id==='string'&&typeof q.post==='string'&&(q.side===1||q.side===-1)&&
+      (q.observer==='post-'+q.post||q.observer==='post-'+q.post+'-foot'))parked.set(q.id,q)
+   }
    finish('cancelled');passes.clear();t=poll=0;
    if(Array.isArray(saved))for(const item of saved.slice(0,32)){
     if(Array.isArray(item)&&typeof item[0]==='string'&&Number.isFinite(item[1])&&item[1]>0)

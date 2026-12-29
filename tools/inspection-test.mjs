@@ -182,3 +182,26 @@ for(const kind of ['truck','apc']){
   assert.equal(events.at(-1),'refused');assert.equal(desk.snapshot().tracked,car.id)
  });
 }
+for(const reload of [false,true]){
+ test('an ordered carrier still owes papers after dismount, reload='+reload,()=>{
+  const {g,desk,step,events,car}=fixture(true);
+  car.id='seized-boulevard-apc';
+  step(27,5);step(9,0);
+  g.vehicles.mine=null;step(9,0,4);
+  assert.ok(!desk.inspection.active);
+  if(reload)desk.restore(desk.snapshot());
+  g.vehicles.mine=car;step(9,0,4);
+  assert.match(desk.inspection.message,/Manifest/);
+  step(-7,7);
+  assert.deepEqual(events,['ordered','cancelled','ordered','refused']);
+  assert.equal(desk.snapshot().tracked,car.id)
+ })
+}
+test('a new arrival beside the line and an unstaffed return owe no retrospective order',()=>{
+ const {g,desk,step,events,car,ai}=fixture(true);
+ step(9,4);assert.deepEqual(events,[]);
+ step(28,3);g.vehicles.mine=null;step(9,0);
+ for(const e of ai.enemies)e.disarmed=true;
+ g.vehicles.mine=car;step(9,4);step(-7,5,2);
+ assert.deepEqual(events,['ordered','cancelled']);assert.equal(desk.heat,0)
+});

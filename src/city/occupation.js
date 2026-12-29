@@ -242,9 +242,9 @@ export function installOccupation(g){
   show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):pursuit?'Spotted · Break sight':time-seen<3?'Spotted':'Reported')
  }
  return {update,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
-  snapshot:()=>({plateWatch:plateWatch.snapshot(),manifest:papers.snapshot(),passes:inspection.snapshot(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
+  snapshot:()=>({plateWatch:plateWatch.snapshot(),manifest:papers.snapshot(),passes:inspection.snapshot(),orders:inspection.pending(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
   restore(s){
-   papers.restore(s?.manifest);inspection.restore(s?.passes);inspectionText='';unloading=null;
+   papers.restore(s?.manifest);inspection.restore(s?.passes,s?.orders);inspectionText='';unloading=null;
    // Campaign checkpoints are only issued when a search has ended.
    points=time=check=previous=next=waves=0;last=seen=hit=readAt=reported=-60;challenged='';aimReport=false;
    for(const k of districts)pressure[k]=clamp(Number(s?.pressure?.[k])||0,0,3);
