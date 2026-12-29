@@ -34,6 +34,20 @@ test('the driver sees the road ahead',()=>{
   // -.12: down to the road about 20 m ahead
   for(const d of [[0,0,-1],[.15,0,-1],[-.1,0,-1],[0,-.12,-1]]){const h=new T.Raycaster(eye,V(...d).normalize(),0,12).intersectObject(m)[0];assert.ok(!h,k+' '+d+' '+h?.distance)}}
 });
+test('the carrier: dials in full view, road clear above the housing, nothing at eye level ahead of the driver',()=>{
+ const kit=variants.apc,m=solid(buildCar({},'apc')),eye=V(...kit.eye),ray=(d,far)=>new T.Raycaster(eye,d.clone().normalize(),0,far).intersectObject(m)[0];
+ const tilt=new T.Euler(-.62,0,0),cam=.08;
+ for(const x of [-.08,.08])for(let i=0;i<12;i++){
+  const p=V(x+.05*Math.cos(i*Math.PI/6),.05*Math.sin(i*Math.PI/6),0).applyEuler(tilt).add(V(...kit.dash)),d=p.sub(eye),n=d.length();
+  assert.ok(!ray(d,n-.002),'dial covered '+x+' '+i);const down=Math.atan2(-d.y,-d.z)-cam;assert.ok(Math.tan(down)<Math.tan(75*Math.PI/360),'dial out of the picture')
+ }
+ // the road from about 6 m ahead, across the lane; the barrel in its clamp stays to the right
+ for(let a=-.35;a<=.2;a+=.05)for(const y of [.05,0,-.1,-.2,-.3,-.38])assert.ok(!ray(V(a,y,-1),40),'view blocked '+a.toFixed(2)+' '+y)
+});
+test('the driver\'s fittings are not on the carriers in traffic',()=>{
+ const own=buildCar({},'apc').body.geometry.attributes.position.count,plain=fleetGeometry('apc','near',{tires:false,wheel:false}).attributes.position.count;
+ assert.ok(own>plain);assert.ok(own-plain<4500,'vertices '+(own-plain))
+});
 test('lamps on their lenses',()=>{
  for(const k of kinds){const m=solid(buildCar({},k));for(const l of militaryLamps(k)){const h=new T.Raycaster(V(l.x+l.w*.3,l.y+l.h*.3,l.z+2*l.dir),V(0,0,-l.dir)).intersectObject(m)[0],gap=h?.distance-2;assert.ok(gap>0&&gap<.08,k+l.role+gap)}}
 });

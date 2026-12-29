@@ -348,7 +348,9 @@ export function fleet(B,kind,detail='street',{tires=true,wheel=true,part=null}={
 // Cutscene and driving meshes use standard materials. Decode the static batch's
 // square-root RGB encoding and drop its atlas data for the dynamic renderer.
 export function fleetGeometry(kind,detail='far',options){
- const b=new Batch({chunk:0});fleet(b,kind,detail,options);
+ const b=new Batch({chunk:0});fleet(b,kind,detail,options);return dynamicGeometry(b)
+}
+export function dynamicGeometry(b){
  const g=b.geometry([...b.b.values()][0]);
  const a=g.attributes.color,c=new Float32Array(a.count*3);
  for(let i=0;i<a.count;i++)for(let j=0;j<3;j++)c[3*i+j]=(a.array[4*i+j]/255)**2;
