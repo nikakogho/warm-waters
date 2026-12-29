@@ -102,5 +102,9 @@
   "VEH-025": {
     "owner": "claude",
     "title": "Finish taxi cabin floor and rear bench for passenger trips"
+  },
+  "VEH-026": {
+    "owner": "claude",
+    "title": "Van and truck cabin visibility and wheel intrusion audit"
   }
 }
