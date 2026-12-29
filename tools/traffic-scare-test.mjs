@@ -68,3 +68,14 @@ test('an army truck behind a waiting civilian on the avenue passes him',()=>{
 });
 test('nothing is kept over a reset',()=>{const bus=new Bus(),s=trafficScare(bus);bus.emit('explosion',{pos:new Vector3()});assert.equal(s.zones.length,1);bus.emit('reset');assert.equal(s.zones.length,0);
  for(let i=0;i<9;i++)bus.emit('shot',{pos:new Vector3(i*50,0,0)});assert.ok(s.zones.length<=SCARE.max);s.update(20);assert.equal(s.zones.length,0)});
+
+test('civilian traffic avoids a fight between the escort and a lookout even when the player is quiet',()=>{
+ const {life,bus,run}=city(),a=life.traffic.find(b=>b.i>=2&&onStraight(b));
+ for(const b of life.traffic)if(b!==a)gone(b);
+ a.speed=9;run(.5);
+ const target=spot(a,65).clone(),pos=target.clone();pos.y+=9;target.y+=2.4;
+ run(12,k=>{if(k%60===0)bus.emit('resistance:shot',{pos,target})});
+ assert.ok(a.held&&a.speed<.05);
+ bus.emit('resistance:reply',{pos:target,target:pos});
+ run(4);assert.ok(a.held);run(6);assert.ok(a.speed>1)
+});

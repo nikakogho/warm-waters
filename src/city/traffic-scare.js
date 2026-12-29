@@ -18,6 +18,9 @@ export function trafficScare(bus){
   z.until=Math.max(z.until,now+(z.n>=SCARE.shots?Math.max(hold,SCARE.fight):hold))
  }
  bus.on('shot',e=>{if(e?.pos&&!e.suppressed&&e.weapon!=='crossbow')danger(e.pos,SCARE.shot,SCARE.single)});
+ // Brake for the road under fire, even if the muzzle is upstairs.
+ bus.on('resistance:shot',({target})=>danger(target,SCARE.shot,SCARE.fight));
+ bus.on('resistance:reply',({pos})=>danger(pos,SCARE.shot,SCARE.fight));
  bus.on('explosion',e=>{if(e?.pos)danger(e.pos,SCARE.blast,SCARE.fight)});
  const reset=()=>{zones.length=0};bus.on('reset',reset);
  // metres until he has to stand still, or Infinity
