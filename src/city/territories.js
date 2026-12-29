@@ -22,7 +22,9 @@ export function installTerritories(g){
  const war=()=>g.city.war?.active?g.city.war:null;
  function liberated(id){
   if(!Object.hasOwn(areas,id))return false;
-  if(war())return war().free(id);
+  // Baths has no district war sites. Its opening mission controls the
+  // quarter even though the roaming army never deploys here.
+  if(war()&&WAR[id])return war().free(id);
   const [,chapter,,station]=areas[id];
   return (claimed('mission:'+chapter)||captured(id))&&(station===undefined||claimed('relay:'+station))
  }
@@ -31,7 +33,7 @@ export function installTerritories(g){
   const [,chapter,title,station,task]=areas[id];
   const mission=claimed('mission:'+chapter),relay=station!==undefined&&claimed('relay:'+station);
   if(liberated(id))return {id,state:'liberated',objective:'No new local patrols'};
-  if(war()){
+  if(war()&&WAR[id]){
    const w=war().progress(id),k=w.kinds,todo=[k.outpost.done<k.outpost.all&&'Outposts '+k.outpost.done+' of '+k.outpost.all,!k.base.done&&'The base',!w.main&&'Main mission · '+missionOf(WAR[id].main).title].filter(Boolean);
    return {id,state:w.left<1||w.main?'contested':'occupied',objective:todo.join(' + '),war:w}
   }
@@ -54,6 +56,9 @@ export function installTerritories(g){
   }
  });
  g.bus.on('progress:change',({id:key})=>{
+  if(key==='mission:baths'||key?.startsWith('baths:rescue:')&&!liberated('baths')){
+   g.bus.emit('city:control',status('baths'));return
+  }
   if(war()&&/^(war|mission):/.test(key||'')){
    const id=key.startsWith('war:')?war().get(key.slice(4))?.district:Object.keys(WAR).find(d=>WAR[d].main===key.slice(8));
    if(!id)return;const entry=status(id);g.bus.emit('city:control',entry);

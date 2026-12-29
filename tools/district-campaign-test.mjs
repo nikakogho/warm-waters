@@ -69,3 +69,24 @@ for(const [district,plan] of Object.entries(DISTRICTS)){
   }
  })
 }
+
+test('Abanotubani starts occupied and follows the Baths story even with full-scale war enabled',()=>{
+ const bus=new Bus(),city={},g={bus,city,world:{uptown:u}},states=[];
+ bus.onError=msg=>assert.fail(msg);
+ city.progression=ledger(ev=>bus.emit('progress:change',ev));
+ city.war=installWar(g);
+ const control=installTerritories(g);
+ bus.on('city:control',({id,state})=>{if(id==='baths')states.push(state)});
+ assert.equal(control.liberated('baths'),false);
+ assert.deepEqual(control.status('baths'),{id:'baths',state:'occupied',objective:'Warm Water'});
+ city.progression.award('baths:rescue:c2');
+ assert.equal(control.status('baths').state,'contested');
+ const partial=city.progression.snapshot();
+ city.progression.award('mission:baths');
+ assert.ok(control.liberated('baths'));
+ city.progression.award('baths:rescue:c0');
+ assert.deepEqual(states,['contested','liberated']);
+ city.progression.restore(partial);control.restore();
+ assert.equal(control.status('baths').state,'contested');
+ assert.equal(city.war.density('baths'),0)
+});
