@@ -161,29 +161,32 @@ export function sedan(color,variant='saloon',{open:clearGlass=false}={}){
  const face=(x,k,y)=>{const u=Math.min(1,Math.abs(x)/skin(k*end,y));return k*(end+bow*(1-u*u)+belly(y,ridge(k*end))*(1-u**8))};
  // a panel that follows the curved nose
  const band=(X,y,h,o,c)=>sheet([-h/2,h/2].map(d=>[-1,-.75,-.5,0,.5,.75,1].map(u=>[u*X,y+d,face(u*X,1,y)+o])),c,[0,0,1]);
+ // where the lamps are, for src/vehicles/traffic-lamps.js. s>0 is the driver's left
+ const burn=[],lens=(role,x,y,z,w,h,dir=1)=>burn.push({role,x,y,z,w,h,dir}),side=s=>s>0?'left':'right';
  const amber=0xd5781d,red=0x8f1c16,clear=0xf1ead2;
  function lamp(x,y,r){const z=face(x,1,y);disc(x,y,z-.004,r*1.16,.07,chrome,16);disc(x,y,z+.02,r,.036,shade(clear,.8),16);disc(x,y,z+.04,r*.55,.006,clear,12)}
  const ny=S.nose-.125;
  if(S.lamps==='twin'){
   band(.72,ny,.185,.012,ink);
-  for(const s of both){lamp(s*.635,ny,.075);lamp(s*.465,ny,.062)}
+  for(const s of both){lamp(s*.635,ny,.075);lamp(s*.465,ny,.062);lens('head',s*.635,ny,face(.635,1,ny)+.048,.07,.07);lens('head',s*.465,ny,face(.465,1,ny)+.048,.058,.058);lens(side(s),s*.775,ny,face(.775,1,ny)+.018,.032,.055)}
   for(let i=0;i<6;i++)band(.37,ny-.066+i*.0265,.01,.02,chrome);
   for(const s of both)box(s*.775,ny,face(.775,1,ny)-.012,.07,.12,.05,amber);
  }else if(S.lamps==='square'){
   band(.735,ny,.2,.012,ink);
-  for(const s of both){const z=face(.6,1,ny);box(s*.585,ny,z+.02,.25,.165,.05,chrome);box(s*.585,ny,z+.042,.222,.138,.016,clear);box(s*.585,ny,z+.0515,.222,.008,.002,0xb9b6a6);box(s*.765,ny,face(.77,1,ny)+.0,.085,.165,.06,amber)}
+  for(const s of both){const z=face(.6,1,ny);box(s*.585,ny,z+.02,.25,.165,.05,chrome);box(s*.585,ny,z+.042,.222,.138,.016,clear);box(s*.585,ny,z+.0515,.222,.008,.002,0xb9b6a6);box(s*.765,ny,face(.77,1,ny)+.0,.085,.165,.06,amber);lens('head',s*.585,ny,z+.057,.105,.063);lens(side(s),s*.765,ny,face(.77,1,ny)+.036,.038,.075)}
   for(let i=0;i<9;i++)box(-.36+i*.09,ny,face(-.36+i*.09,1,ny)+.02,.018,.15,.014,chrome);
   band(.4,ny,.016,.03,chrome);
  }else{
-  for(const s of both){const z=face(.6,1,ny);disc(s*.6,ny+.01,z-.04,.124,.13,paint,18);lamp(s*.6,ny+.01,.092);box(s*.6,ny-.155,z+.01,.12,.045,.04,amber)}
+  for(const s of both){const z=face(.6,1,ny);disc(s*.6,ny+.01,z-.04,.124,.13,paint,18);lamp(s*.6,ny+.01,.092);box(s*.6,ny-.155,z+.01,.12,.045,.04,amber);lens('head',s*.6,ny+.01,face(.6,1,ny+.01)+.048,.085,.085);lens(side(s),s*.6,ny-.155,z+.035,.055,.02)}
   for(let i=0;i<4;i++)band(.25-.025*Math.abs(i-1.5),ny-.05+i*.026,.013,.005,ink);
   disc(0,ny+.055,face(0,1,ny)+.006,.032,.014,chrome,12);
  }
  const ty=S.deck-.15;
  for(const s of both){
-  if(variant==='compact'){for(const [i,c] of [amber,red,0xd8d3c6].entries())disc(s*.69,ty-.02-i*.092,face(.69,-1,ty-.09)-.008,.041,.04,c,14)}
+  if(variant==='compact'){const z=face(.69,-1,ty-.09)-.034;lens(side(s),s*.69,ty-.02,z,.038,.038,-1);lens('rear',s*.69,ty-.112,z,.038,.038,-1);for(const [i,c] of [amber,red,0xd8d3c6].entries())disc(s*.69,ty-.02-i*.092,face(.69,-1,ty-.09)-.008,.041,.04,c,14)}
   else{
    const wide=variant==='taxi'?.24:.34,x=.73-wide/2,z=face(x,-1,ty);
+   lens('rear',s*(x-wide*.16),ty,z-.03,wide*.32,.056,-1);lens(side(s),s*(x+wide*.35),ty,z-.028,wide*.14,.056,-1);
    box(s*x,ty,z+.008,wide+.03,.15,.05,chrome);
    box(s*(x-wide*.16),ty,z-.014,wide*.66,.122,.02,red);box(s*(x+wide*.35),ty,z-.012,wide*.29,.122,.02,amber);
    box(s*(x-wide*.36),ty-.036,z-.026,wide*.24,.04,.004,0xded9cc)
@@ -224,7 +227,8 @@ export function sedan(color,variant='saloon',{open:clearGlass=false}={}){
  }
  const merged=mergeGeometries(parts);parts.forEach(p=>p.dispose());
  merged.computeBoundingBox();merged.computeBoundingSphere();
- merged.userData={color,variant};
+ lens('pool',0,.10,end+3.5,1.75,3.3);
+ merged.userData={color,variant,lamps:burn};
  if(clearGlass)merged.userData.cabin={panes,low,high,belt,rail,cowl,tail,top:S.top,back:S.back,two:variant==='compact'};
  return merged
 }

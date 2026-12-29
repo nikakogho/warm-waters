@@ -20,3 +20,26 @@ test('every vehicle has lamps in front and behind, facing outwards',()=>{
 });
 test('two cars of a kind do not share their light',()=>{const s=carLamps('sand'),a=createLamps(s),b=createLamps(s);a.set({head:1});assert.equal(sum(b,'head',s),0);assert.equal(a.mesh.geometry.index,b.mesh.geometry.index)});
 test('dark enough: none by day, full at night, in between at dusk',()=>{assert.equal(dusk(1),0);assert.equal(dusk(),0);assert.equal(dusk(0),1);assert.ok(dusk(.3)>0&&dusk(.3)<1)});
+import * as T from 'three';
+import {sedan} from '../src/vehicles/sedan.js';
+import {trafficLamps,bend} from '../src/vehicles/traffic-lamps.js';
+const path=(...legs)=>{const pts=[];let x=0,z=0,a=0;for(const [len,turn] of legs){a+=turn;for(let i=0;i<len;i++){pts.push({x,z});x+=Math.sin(a);z+=Math.cos(a)}}return{pts,step:1,length:pts.length}};
+test('turns are announced on the right side, before they come',()=>{
+ const left=path([60,0],[60,Math.PI/2]),right=path([60,0],[60,-Math.PI/2]),soft=path([60,0],[60,.2]);
+ assert.equal(bend(left,20),0);assert.equal(bend(left,45),1);assert.equal(bend(right,45),-1);assert.equal(bend(soft,45),0);
+ for(const kind of ['saloon','taxi','compact']){
+  const m=new T.Mesh(sedan(1,kind)),l=trafficLamps(m),a={s:45,speed:8,shift:0};let seen=[0,0],flips=0,was=0;
+  // local +X is the driver's left
+  assert.ok(m.geometry.userData.lamps.filter(q=>q.role==='left').every(q=>q.x>0)&&m.geometry.userData.lamps.filter(q=>q.role==='head').length>=2,kind);
+  for(let i=0;i<120;i++){l.sync(1/60,a,{road:left});seen[0]+=l.level[2];seen[1]+=l.level[3];if(l.level[2]!==was){was=l.level[2];flips++}}
+  assert.ok(seen[0]>40&&seen[1]===0&&flips>=4,kind)
+ }
+});
+test('brake lamps follow the speed, night lamps the daylight, a wreck is dark',()=>{
+ const m=new T.Mesh(sedan(1,'taxi')),l=trafficLamps(m),road=path([400,0]),a={s:9,speed:9,shift:0},run=(n,dv=0,daylight=1)=>{for(let i=0;i<n;i++){a.speed=Math.max(0,a.speed+dv/60);l.sync(1/60,a,{road,daylight})}};
+ run(60);assert.equal(l.mesh.visible,false);run(20,-5);assert.equal(l.level[1],1);run(60,3);assert.equal(l.level[1],0);
+ a.speed=0;run(5);assert.equal(l.level[1],1);
+ a.speed=9;run(60,0,0);assert.equal(l.level[0],1);assert.ok(l.level[1]>.2&&l.level[1]<.4);assert.equal(l.level[4],1);
+ a.shift=0;for(let i=0;i<30;i++){a.shift+=.04;l.sync(1/60,a,{road})}assert.equal(l.turn,1);
+ a.wreck=true;run(1);assert.equal(l.mesh.visible,false);
+});
