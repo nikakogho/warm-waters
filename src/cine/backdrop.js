@@ -1,7 +1,7 @@
 // The real city beyond the playable quarter: DEM hills, river, 4,000 real footprints. Drawn in its own scene behind the world.
 import * as THREE from 'three';
 import {GRID,HEIGHTS,WATER,CITY} from './far-data.js';
-import {landmarks,DEDA,kartlisDeda} from './landmarks.js';
+import {landmarks,mastSkyline,DEDA,kartlisDeda} from './landmarks.js';
 import {FOGFN,SUNG,LOOK,v3} from './look.js';
 import {uniforms as GI} from './gi.js';
 import {FACADE} from '../world/facade.js';
@@ -220,5 +220,19 @@ export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]
  // pass as the actual hillside whenever that terrain is built.
  const nearDeda=!off&&ctx.world.geo?.inFine?.(DEDA.x,DEDA.z);
  if(nearDeda)ctx.scene.add(kartlisDeda(ctx.world.groundAt));
- const marks=landmarks(ground,ctx.mission.id==='mast'||ctx.world.MAP?.city&&!ctx.world.uptown?.survey,nearDeda);if(off){for(const m of flat)m.geometry.translate(...off);marks.position.add(new THREE.Vector3(...off))}grp.add(...flat,marks);grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
+ const site=ctx.world.uptown?.mast;
+ if(site?.group){
+  // The near camera clips at 1.5 km. Switch before any part of the park
+  // reaches it, even during stationary binocular and cutscene shots.
+  const proxy=mastSkyline(site.ground),centre=site.at(-138,20),eye=new THREE.Vector3();
+  grp.add(proxy);
+  const before=bg.onBeforeRender;
+  bg.onBeforeRender=function(renderer,scene,camera,...rest){
+   before?.call(this,renderer,scene,camera,...rest);
+   eye.setFromMatrixPosition(camera.matrixWorld);
+   proxy.visible=eye.distanceToSquared(centre)>850*850;
+   site.group.visible=!proxy.visible
+  }
+ }
+ const marks=landmarks(ground,!!site?.group||ctx.mission.id==='mast'||ctx.world.MAP?.city&&!ctx.world.uptown?.survey,nearDeda);if(off){for(const m of flat)m.geometry.translate(...off);marks.position.add(new THREE.Vector3(...off))}grp.add(...flat,marks);grp.traverse(o=>{o.matrixAutoUpdate=false;o.updateMatrix()});bg.add(grp);
  return{group:grp,height:off?(x,z)=>farHeight(x-off[0],z-off[2])+off[1]:farHeight}}

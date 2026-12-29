@@ -42,9 +42,9 @@ function deda(B,x,y,z,ry){ // Kartlis Deda, 20 m of aluminium: bowl of wine in t
  B.pop()}
 
 function tvTower(B,x,y,z,H){ // 274 m on Mtatsminda: a lattice mast steadied by two raking legs
- B.push(x,y,z,.75);
+ B.push(x,y,z,0);
  const color=c=>new THREE.Color(c).toArray(),radius=h=>h<157?4.3-.01*h:2.25-.014*(h-157);
- const leg=(s,h)=>[s*46*(152-h)/166,h,26*(152-h)/166];
+ const leg=(s,h)=>[s*41*(152-h)/152,h,-25*(152-h)/152];
  for(let i=1;i<bands.length;i++){
   const a=bands[i-1],b=bands[i];
   B.bar(color(coat(a)),[0,a,0],[0,b,0],radius(a),radius(b));
@@ -54,7 +54,7 @@ function tvTower(B,x,y,z,H){ // 274 m on Mtatsminda: a lattice mast steadied by 
  towerShape((y,h,r,t,c)=>B.cyl(color(c),0,y,0,r,t,h,14),(a,b,d,c)=>B.bar(color(c),a,b,d/2),leg);
  B.pop();
  // the big wheel on the park edge
- const X=x+330,Z=z-210,angle=.75,c=Math.cos(angle),s=Math.sin(angle);
+ const X=x-316.6,Z=z+26.3,angle=1.04,c=Math.cos(angle),s=Math.sin(angle);
  const ground=(u,v)=>H(X+u*c+v*s,Z-u*s+v*c);
  const hubBase=Math.max(...[-32,-16,0,16,32].map(u=>ground(u,0)));
  B.push(X,hubBase,Z,angle);B.add(new THREE.TorusGeometry(30,1.1,5,40),WHITE,0,38,0);for(let i=0;i<12;i++){const a=i*Math.PI/6;B.bar(STEEL,[0,38,0],[Math.cos(a)*30,38+Math.sin(a)*30,0],.45,.45,4);B.box(i%2?RED:WHITE,Math.cos(a)*32,36+Math.sin(a)*32,0,3,3,3)}
@@ -83,6 +83,15 @@ export function kartlisDeda(ground){
  const m=B.build(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
  m.name='Kartlis Deda';
  return m
+}
+// Separate sky proxy so a connected summit can switch both landmarks
+// together without hiding the rest of Tbilisi.
+export function mastSkyline(H){
+ const b=builder();
+ tvTower(b,-2152,331.4,-851.5,H);
+ const mesh=b.build(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide}));
+ mesh.name='survey-mast-skyline';
+ return mesh
 }
 export function landmarks(H,omitTower=false,omitDeda=false){const B=builder();sameba(B,473,41,-1043);if(!omitDeda)deda(B,DEDA.x,H(DEDA.x,DEDA.z),DEDA.z,Math.PI-.75);if(!omitTower)tvTower(B,-2152,H(-2152,-851.5)-4,-851.5,H);peaceBridge(B);churches(B,H);
  const m=B.build(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x0}));m.name='landmarks';return m}
