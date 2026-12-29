@@ -168,3 +168,11 @@ After Lamp Nine, enter the Rustaveli office passage in Full-scale streets. You k
 Even unarmed visitors can be spotted inside the dispatch cordons. Reinforcements can replace fallen guards if you leave long enough. Resistance lifts and switching layouts are unavailable until the operation ends. The original standalone version remains in Compact city and mission replay.
 
 Before quitting, break contact, get out of the vehicle and use **Save campaign** in the pause menu. Wait for confirmation. A search can block saving even if the guards are out of sight.
+
+## Getting to the yards in Full-scale streets
+
+Look for motorcycles near Betlemi and Vera Park. Press E to ride or dismount. In a green scout, E by the rear takes the mounted gun. C moves between seats. The scout brakes when you leave the wheel. Fire in bursts. The garage sells up to 40 rounds per purchase at ₾2 each, falling to ₾1 after you capture the depot.
+
+On M, watch for a hatched military perimeter even in liberated neighbourhoods. Scout from outside with B to identify the alarm, objective and blue phone. Capturing a yard earns a duty code. At another occupied yard, put your weapon away with 0 and hold E at the street phone for 1.5 seconds while things are quiet. Watch where the guards actually go. They still see and hear you and the sniper stays on post. Each yard accepts this trick once.
+
+After The Night Register and the withdrawal, rent a room and check the drawers left of the bed before checking out. The coat helps you pass ordinary distant sentries when walking quietly with your gun stowed. Firing or being spotted ruins it. A clean hand-in also earns one forged manifest. Use it with Y at a slow vehicle check or save it for a detained courier.

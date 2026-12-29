@@ -11,3 +11,7 @@ In src/weapons/models, grip and support use local metres centred on the object i
 After The Night Register and the guards' withdrawal, rent at reception. Before checking out, use the drawers to the left of the bed to find one abandoned army coat. Resting and travelling preserve the coat. The first confirmed enemy sighting or player shot burns the disguise for that save. It changes sleeve fabric in both first-person rigs. This is a first-person disguise only.
 
 Against a calm fort guard more than 10 m away, a quiet holstered walk in the coat reduces visual awareness gain to 55 percent. No benefit for running, crouching, binoculars, carrying a body, alert or wanted play, snipers, officers, recent sightings or close inspection. No alteration to line of sight, hearing or torch detection. Check tools/posts-test.mjs and tools/guestbook-test.mjs. The visual walkthrough tools/test-lodging.mjs starts at a staged completed hotel and uses normal walking and interact inputs from the kerb.
+
+## 29 December • support grips
+
+902187f reshapes the glove and exposed thumb. 4372dc6 places the pad lengthwise on each fore-end and cups the pistol grip. The CPU grip test samples three points per thumb on seven poses. Check shots/milestones/thumb-release.jpg locally for the reverse side. Static contact does not prove every frame of a reload clears the mesh.
