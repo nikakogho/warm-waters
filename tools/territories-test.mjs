@@ -8,6 +8,19 @@ import {installOccupation} from '../src/city/occupation.js';
 import {installTerritories,postDistrict} from '../src/city/territories.js';
 import {ledger} from '../src/city/progression.js';
 
+test('a fresh taxi gets neither the old plate report nor its checkpoint pass',()=>{
+ const {g,desk}=fixture();
+ const id='street-taxi';
+ desk.restore({tracked:id,plateTime:90,passes:[['park:'+id,31],['park:other',31]]});
+ g.bus.emit('vehicle:replaced',{id:'street-bus'});
+ assert.equal(desk.snapshot().tracked,id);
+ assert.ok(desk.inspection.hasPass('park',id));
+ g.bus.emit('vehicle:replaced',{id});
+ assert.equal(desk.snapshot().tracked,'');
+ assert.equal(desk.snapshot().plateTime,0);
+ assert.ok(!desk.inspection.hasPass('park',id));
+ assert.ok(desk.inspection.hasPass('park','other'))
+});
 function fixture(){
  const bus=new Bus(),g={bus,ui:{},state:'playing',mission:{id:'stairs'},stats:{},story:{roaming:true},
   difficulty:{enemyHealth:1,detection:1,comms:.5},

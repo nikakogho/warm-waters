@@ -97,6 +97,9 @@ export function installHijack(g){
   m.visible=false;m.position.copy(lane.pts[i]);m.material.color?.setScalar(1);
   const k=S.adopt({id,paint,color,label,taken:true,pos,yaw});
   k.health=HULL.health*part;
+  // The slot is recycled only after a successful adoption. A failed pull
+  // must leave the old car and its registration intact.
+  g.bus.emit('vehicle:replaced',{id});
   return k
  }
 

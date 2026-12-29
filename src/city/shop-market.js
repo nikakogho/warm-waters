@@ -1,6 +1,6 @@
 import {smokeCost,smokeLevel} from './smoke-bolt.js';
 import {DEFS,ATTACH} from '../weapons/defs.js';
-import {flats} from '../vehicles/tyres.js';
+import {flatTyres} from '../vehicles/tyres.js';
 import {CAR,HULL,MOUNT} from '../vehicles/tune.js';
 
 // Recompute offers after every transaction. A stale quote can never bill twice.
@@ -43,7 +43,7 @@ export function createMarket(g){
        '+'+n+' rounds · '+k.mount.belt+' / '+MOUNT.belt+(depot?' · Depot rate':''),n*(depot?1:2),
        ()=>{k.mount.belt+=n},idle?'':'Park first')
      }
-     const punctures=k.body.wheels?flats(k):0,missing=Math.max(0,HULL.health-k.health),cost=20+Math.ceil(220*missing/HULL.health);
+     const punctures=k.body.wheels?flatTyres(k):0,missing=Math.max(0,HULL.health-k.health),cost=20+Math.ceil(220*missing/HULL.health);
      const defects=[];
      if(punctures)defects.push(punctures+' flat');
      else if(k.body.wheels?.some(w=>w.air<1))defects.push('low air');

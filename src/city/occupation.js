@@ -105,7 +105,11 @@ export function installOccupation(g){
   // A silent takedown without a witness never generates a report.
   if(by==='player'&&!stealth&&time-seen<3)file(enemy?.pos,11)
  });
- bus.on('vehicle:destroyed',({id})=>{if(id===tracked){tracked='';plateTime=0}});
+ function forgetPlate({id}){
+  if(id===tracked){tracked='';plateTime=0;plateWatch.restore(null)}
+ }
+ bus.on('vehicle:destroyed',forgetPlate);
+ bus.on('vehicle:replaced',forgetPlate);
  bus.on('outpost:cleared',()=>{
   if(g.mission.id==='baths'&&districtAt(report,survey)==='baths')points=0
  });

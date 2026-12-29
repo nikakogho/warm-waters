@@ -116,6 +116,10 @@ export function installInspection(g,submit,papers,decision){
   }
   return ''
  }
+ bus.on('vehicle:replaced',({id})=>{
+  if(stop?.car.id===id)finish('cancelled');
+  for(const key of passes.keys())if(key.endsWith(':'+id))passes.delete(key)
+ });
  bus.on('reset',()=>{finish('cancelled');poll=0});
  return {update,hasPass,get active(){return !!stop},get message(){return text},
   snapshot:()=>[...passes].filter(([,until])=>until>t).map(([key,until])=>[key,until-t]),

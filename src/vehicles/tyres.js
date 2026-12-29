@@ -5,7 +5,13 @@ import {CAR,TYRE} from './tune.js';
 export const WHERE=['Front left','Front right','Rear left','Rear right'];
 // how the driver knows the wheel
 export const wheelName=(k,i)=>k.body.kit?.bike?(i<2?'Front':'Rear'):WHERE[i];
-export const flats=k=>k.body.wheels.reduce((n,w)=>n+(w.leak>0||w.air<.5),0);
+// Each motorcycle tyre uses paired suspension rays. Keep physical damage
+// per ray for the simulation, but quote the number of tyres at the shop.
+export const flatTyres=k=>k.body.kit?.bike
+ ?Number(damaged(k.body.wheels[0])||damaged(k.body.wheels[1]))+Number(damaged(k.body.wheels[2])||damaged(k.body.wheels[3]))
+ :flats(k);
+const damaged=w=>w.leak>0||w.air<.5;
+export const flats=k=>k.body.wheels.reduce((n,w)=>n+damaged(w),0);
 // Outer face of the wheel for bullets, just proud of the hull box beside it.
 export const face=kit=>kit?.face??Math.max(.9,(kit?.extents?.[0]||0)+.02);
 

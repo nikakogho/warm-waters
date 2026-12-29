@@ -7,7 +7,7 @@ import {CAR,BIKE} from '../src/vehicles/tune.js';
 import {variants} from '../src/vehicles/transport.js';
 import {lean} from '../src/vehicles/bike.js';
 import {fixWheel} from '../src/vehicles/engine.js';
-import {puncture,leak,flats} from '../src/vehicles/tyres.js';
+import {puncture,leak,flats,flatTyres} from '../src/vehicles/tyres.js';
 const V=(...a)=>new Vector3(...a);
 // a plane, sloping sideways by `k`
 const ground=(k=0)=>{const n=V(-k,1,0).normalize();return {bvh:{raycastFirst:r=>{const t=(k*r.origin.x-r.origin.y)/(r.direction.y-k*r.direction.x);return t>0?{distance:t,point:r.origin.clone().addScaledVector(r.direction,t),face:{normal:n},faceIndex:0}:null},shapecast(){}},surfaces:['stone'],surf:[0],groundAt:x=>({point:V(x,k*x,0),normal:n})}};
@@ -47,4 +47,4 @@ test('light in a collision; a car hardly notices it',()=>{
  const g=ground(),b=new Body(g,variants.bike),c=new Body(g,variants.sedan);b.place(V(0,CAR.ride,0),0);c.place(V(0,CAR.ride,3.6),0);c.vel.z=-8;for(let i=0;i<120;i++){b.step();c.step();collide(b,c)}
  assert.ok(b.vel.z<-4,b.vel.z);assert.ok(c.vel.z<-4.5,c.vel.z)
 });
-test('one tyre is two rays',()=>{const k={body:bike()};assert.ok(puncture(k,2,1));leak(k,2);assert.equal(flats(k),2);assert.deepEqual(k.body.wheels.map(w=>w.air),[1,1,0,0]);k.spare=1;assert.equal(fixWheel(k,2),'spare');assert.equal(flats(k),0)});
+test('one tyre is two rays',()=>{const k={body:bike()};assert.ok(puncture(k,2,1));leak(k,2);assert.equal(flats(k),2);assert.equal(flatTyres(k),1);assert.deepEqual(k.body.wheels.map(w=>w.air),[1,1,0,0]);k.spare=1;assert.equal(fixWheel(k,2),'spare');assert.equal(flats(k),0)});
