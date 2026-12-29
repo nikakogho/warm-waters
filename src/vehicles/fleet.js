@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
+import {person} from './figures.js';
 
 const paint=0x646c50,light=0x798264,dark=0x474d39,steel=0x565850,
  black=0x232624,tyre=0x292a28,glass=0x34484e,amber=0xd88b36,red=0x992d1a,cream=0xe0d8ae;
@@ -70,52 +71,14 @@ export function fleet(B,kind,detail='street'){
   for(const s of both)rod([s*.084,-1.332,-.016],[s*.084,-.045,-.016],.036,0x80795a);
   return
  }
- // Shared helmeted upper body. Its local origin sits at the seat pan.
- if(kind==='helm'){
-  const ring=(x,y,z,r,h,c)=>B.lathe(x,y,z,[[r*.73,0],[r,.03],[r,h-.04],[r*.72,h],[0,h]],10,L.cloth,c);
-  ring(0,0,0,.206,.48,0x4b573c);
-  box(0,.235,.161,.32,.345,.088,0x343d2c);
-  ring(0,.452,.021,.113,.228,0x97674a);
-  ring(0,.492,.022,.122,.093,0x32352d);
-  ring(0,.632,.004,.15,.143,0x5b6448);
-  box(0,.646,.128,.238,.027,.082,0x4d543f);
-  box(0,.581,.142,.045,.067,.034,0xa77a5b);
-  for(const s of both){
-   box(s*.055,.606,.129,.078,.024,.021,black);
-   box(s*.125,.583,.003,.039,.106,.085,0x252c26);
-   rod([s*.18,.427,0],[s*.249,.192,.127],.121,paint);
-   rod([s*.249,.192,.127],[s*.156,.258,.356],.105,dark);
-   box(s*.154,.257,.361,.092,.087,.099,0x33312a);
-   box(s*.078,.197,.216,.12,.166,.058,0x5a6042)
-  }
-  rod([.133,.555,.026],[.079,.533,.167],.012,black);
-  return
- }
+ // Seated crew, see figures.js. The local origin sits at the seat pan.
+ if(kind==='helm'){person(B,{goggles:true});return}
+ if(kind==='helm-passenger'){person(B,{arms:'rest'});return}
  // Two rigid passengers are seen only through the lifting rear curtain.
  // The transport owns their cover and ballistic damage until dismount.
  if(kind==='bench-rifleman'||kind==='bench-heavy'){
-  const heavy=kind==='bench-heavy',olive=heavy?0x475043:0x647050;
-  const ring=(x,y,z,r,h,c)=>B.lathe(x,y,z,[[r*.75,0],[r,.035],[r,h-.04],[r*.72,h],[0,h]],10,L.cloth,c);
-  ring(0,1.75,0,heavy?.231:.21,.506,olive);
-  ring(0,2.21,-.041,.115,.249,0x91634a);
-  ring(0,2.265,-.052,.119,.112,black);
-  ring(0,2.38,-.049,.148,.14,paint);
-  box(0,2.325,-.167,.192,.053,.032,0x413932);
-  box(0,2.373,-.163,.206,.043,.065,0x292c1e);
-  box(0,1.99,-.195,.318,.365,.105,dark);
-  for(const side of both){
-   const x=side*.125;
-   rod([x,1.8,0],[x*1.17,1.819,-.42],.149,olive);
-   rod([x*1.17,1.819,-.42],[x*1.25,1.461,-.45],.133,dark);
-   box(x*1.25,1.457,-.48,.14,.135,.26,black);
-   rod([x*1.72,2.175,-.036],[x*2,1.916,-.159],.127,olive);
-   rod([x*2,1.916,-.159],[x,1.949,-.349],.119,olive);
-   box(x,1.941,-.359,.094,.082,.112,black);
-   box(side*.087,1.951,-.26,.136,.158,.076,paint);
-   if(heavy)box(side*.245,2.11,-.065,.133,.19,.196,dark)
-  }
-  rod([-.282,1.846,-.344],[.294,2.052,-.364],.062,black);
-  rod([.235,2.032,-.363],[.472,2.111,-.363],.031,steel);
+  const heavy=kind==='bench-heavy';
+  B.at(0,1.75,0,Math.PI,()=>person(B,{arms:'rifle',legs:'bench',heavy,masked:heavy}));
   return
  }
  if(kind==='scout'){
@@ -141,21 +104,46 @@ export function fleet(B,kind,detail='street'){
   for(const s of both)tire(s,z,apc?1.22:1,apc?.55:.5,apc?.39:.34);
  }
  // Body from transverse sections, each plane rolled in from the belt line.
- function hull(prof){
+ // `hole`: [section, x0, x1, z0, z1] leaves a rectangular opening in a level roof.
+ function hull(prof,hole){
   const loop=([z,w,y,tw,ty])=>[[-w,y,z],[w,y,z],[tw,ty,z],[-tw,ty,z]];
   const sections=prof.map(loop);
   face([...sections[0]].reverse(),dark);
   for(let i=1;i<sections.length;i++)for(let k=0;k<4;k++){
    const a=sections[i-1],b=sections[i],n=(k+1)%4;
+   if(k===2&&hole?.[0]===i){
+    const [,x0,x1,z0,z1]=hole,y=a[2][1],[w,za,zb]=[a[2][0],a[2][2],b[2][2]];
+    for(const [l,h,f,t] of [[-w,w,za,z0],[-w,w,z1,zb],[-w,x0,z0,z1],[x1,w,z0,z1]])face([[h,y,f],[l,y,f],[l,y,t],[h,y,t]],light,L.metal);
+    continue
+   }
    face([a[k],a[n],b[n],b[k]],k===2?light:k===0?black:paint,L.metal);
   }
   face(sections.at(-1),paint,L.metalWorn);
  }
+ // The moving carrier has a man in each open hatch. src/city/life.js turns
+ // every triangle above 2.014 with the turret, so each triangle of the
+ // driver's hatch keeps one corner below that line.
+ const manned=apc&&detail==='near';
+ function hatches(){
+  const loop=(y,q)=>[[.37-q,y,.84-q],[.93+q,y,.84-q],[.93+q,y,1.4+q],[.37-q,y,1.4+q]];
+  const low=loop(2.012,.055),top=loop(2.06,0),deep=loop(1.42,-.02);
+  for(let k=0;k<4;k++){const n=(k+1)%4;face([low[n],low[k],top[k],top[n]],dark);face([top[n],top[k],deep[k],deep[n]],black)}
+  face([deep[3],deep[2],deep[1],deep[0]],black);
+  // lid folded outboard on its hinge, padded inside
+  box(1.21,2.045,1.12,.46,.045,.54,paint);box(1.21,2.078,1.12,.38,.026,.45,black,L.cloth);
+  for(const z of [.95,1.29])box(.975,2.05,z,.07,.06,.08,steel);
+  B.lathe(-.65,2.012,1.12,[[.33,0],[0,.056]],14,L.metal,dark,{smooth:false});
+  // commander's ring and the lid lying back on the turret
+  B.lathe(0,2.575,-.3,[[.385,0],[.385,.085],[.3,.095],[.285,.012],[0,.012]],18,L.metal,dark,{smooth:false});
+  B.at(0,2.585,-.86,0,()=>{B.lathe(0,0,0,[[.29,0],[.29,.045],[.25,.06],[0,.06]],16,L.metal,paint,{smooth:false});rod([-.1,.085,0],[.1,.085,0],.022)});
+  for(const s of both)rod([s*.13,2.61,-.8],[s*.13,2.61,-.62],.045,steel)
+ }
  if(apc){
-  hull([[-3.18,1.33,1.14,1.15,1.60],[-2.7,1.37,1.11,1.06,2.02],[1.57,1.37,1.11,1.06,2.02],[2.48,1.35,1.13,1.12,1.57],[3.19,1.19,1.12,1.14,1.24]]);
+  hull([[-3.18,1.33,1.14,1.15,1.60],[-2.7,1.37,1.11,1.06,2.02],[1.57,1.37,1.11,1.06,2.02],[2.48,1.35,1.13,1.12,1.57],[3.19,1.19,1.12,1.14,1.24]],manned&&[2,.37,.93,.84,1.4]);
+  if(manned)hatches();
   box(0,.99,0,2.02,.65,5.76,dark);
   B.lathe(0,2.02,-.3,[[.84,0],[.84,.11],[.71,.13],[.64,.43],[.41,.57],[0,.57]],16,L.metalWorn,paint,{smooth:false});
-  B.cyl(0,2.59,-.3,.382,.066,16,L.metal,dark);
+  if(!manned)B.cyl(0,2.59,-.3,.382,.066,16,L.metal,dark);
   box(0,2.37,.36,.37,.29,.39,dark);
   rod([0,2.39,.55],[0,2.52,2.48],.082,black);
   rod([0,2.376,.56],[0,2.433,1.23],.145,steel);
@@ -169,7 +157,7 @@ export function fleet(B,kind,detail='street'){
    lamp(s*.88,1.371,3.005,.1);
    box(s*.88,1.252,2.98,.32,.075,.25,dark);
    box(s*1.12,1.304,-3.2,.22,.116,.05,red);
-   B.cyl(s*.65,2.02,1.12,.317,.049,14,L.metal,dark);
+   if(!manned)B.cyl(s*.65,2.02,1.12,.317,.049,14,L.metal,dark);
    near(()=>{
     rod([s*.93,2.12,.71],[s*.93,2.12,-2.36],.028,steel);
     for(const z of [-2.36,-1.27,-.21,.71])rod([s*.93,2.017,z],[s*.93,2.12,z]);
@@ -192,6 +180,7 @@ export function fleet(B,kind,detail='street'){
   near(()=>{
    rod([.77,2.02,-1.35],[.77,3.5,-1.58],.013,black);
    box(.77,2.115,-1.35,.101,.19,.101,dark);
+   if(manned)return;
    for(const s of both)rod([s*.128,2.649,-.32],[s*.128,2.72,-.32]);
    rod([-.128,2.72,-.32],[.128,2.72,-.32]);
   });
@@ -211,17 +200,55 @@ export function fleet(B,kind,detail='street'){
   close(()=>{for(const s of both)for(let j=0;j<21;j++)box(s*1.49,1.17,-2.68+j*.26,.016,.031,.031,steel)});
   return;
  }
+ // Seats, dash and the small things two men leave in a cab. Everything stays
+ // below the window line or behind the crew, so no new cover is added.
+ function cabin(){
+  box(0,1.63,2.155,2.2,.56,.07,dark); // firewall
+  box(0,1.62,.914,2.09,.5,.1,dark);
+  const cushion=0x3f3a30,piping=0x5a5344,dial=0xc9c6ae;
+  for(const s of both){
+   const x=s*.51;
+   box(x,1.56,1.5,.54,.2,.56,black);box(x,1.715,1.5,.52,.13,.55,cushion,L.cloth);
+   B.quad([x-.25,1.76,1.405],[x+.25,1.76,1.405],[x+.22,2.3,1.345],[x-.22,2.3,1.345],L.cloth,cushion);
+   rod([x,1.72,1.34],[x,2.3,1.285],.49,black,.1);
+   for(const y of [1.86,1.99,2.12,2.25])box(x,y,1.407-(y-1.76)*.11,.43,.012,.012,piping,L.cloth);
+   box(s*1.05,1.62,1.49,.07,.66,1.1,dark);box(s*1.004,1.8,1.44,.03,.05,.42,black);
+   rod([s*1.0,1.68,1.72],[s*1.0,1.75,1.82],.022,steel);
+   box(s*.52,2.722,1.93,.56,.02,.17,cushion,L.cloth);
+   rod([s*.79,2.34,1.2],[s*.72,1.78,1.36],.035,0x4d4a3e,.008)
+  }
+  box(0,1.83,2.03,2.06,.24,.12,dark);
+  // instruments ahead of the driver, set into the face of the dash
+  box(.51,1.9,1.945,.5,.15,.05,black);
+  for(const [i,r] of [.05,.05,.032,.032].entries()){
+   const x=.37+[0,.13,.235,.31][i],y=1.905,z=1.918,at=(a,q)=>[x+Math.cos(a)*q,y+Math.sin(a)*q,z];
+   for(let j=0;j<12;j++){const a=j*tau/12,b=a+tau/12;B.tri([x,y,z],at(b,r),at(a,r),L.cloth,j>8?0x7d3a2b:dial)}
+   rod([x,y,z-.006],[x+r*.6*Math.cos(2.2-i),y+r*.6*Math.sin(2.2-i),z-.006],.006,black)
+  }
+  for(let i=0;i<6;i++)box(.02+i*.036,1.87,1.962,.014,.03,.016,i===2?red:steel);
+  box(-.55,1.86,1.962,.5,.14,.016,paint);box(-.55,1.9,1.95,.09,.018,.014,steel);
+  // radio with a handset, gear lever, a flask and a folded map
+  box(-.04,1.66,1.97,.3,.19,.2,0x30352c);box(-.09,1.68,1.865,.1,.05,.012,amber);
+  for(const x of [.03,.075])box(x,1.65,1.862,.026,.026,.02,cream);
+  rod([.16,1.64,1.88],[.2,1.5,1.8],.03,black);
+  rod([.08,1.36,1.62],[.12,1.78,1.68],.02,steel);B.lathe(.12,1.77,1.68,[[.012,0],[.032,.02],[.03,.05],[0,.062]],8,L.metal,black);
+  B.cyl(.02,1.38,1.36,.05,.22,10,L.metal,0x44604d);B.cyl(.02,1.6,1.36,.036,.05,10,L.metal,steel);
+  B.quad([-.78,1.998,1.96],[-.42,1.998,1.94],[-.4,1.998,2.12],[-.76,1.998,2.14],L.cloth,cream);
+  rod([-.6,1.999,1.95],[-.58,1.999,2.13],.008,0x9b9572,.004);
+  // a photograph clipped above the switches
+  box(.14,1.95,1.92,.075,.055,.004,cream,L.cloth);box(.14,1.952,1.917,.06,.038,.003,0x5f7480,L.cloth)
+ }
  // Long bonnet, split windscreen, rounded ribs under sagging canvas.
  if(kind==='shuttle'){
   // An open cab allows the same nearest-surface ray test on occupants,
   // bonnet, uprights and dash. Only the moving military truck uses this.
-  box(0,1.46,1.55,2.22,.92,1.39);
+  box(0,1.19,1.55,2.22,.38,1.39,dark);
+  cabin();
   box(0,2.307,.914,2.09,.91,.103,dark);
   box(0,1.936,2.078,2.115,.116,.303,black);
   for(const x of [-1.023,0,1.023])rod([x,1.965,2.235],[x,2.775,1.99],.068,paint);
   for(const s of both){
    box(s*1.054,2.31,1.035,.113,.862,.174);
-   box(s*.516,2.07,1.156,.496,.488,.13,black)
   }
   const rim=i=>[.51+.198*Math.cos(i*Math.PI/6),2.027+.115*Math.sin(i*Math.PI/6),1.859+.158*Math.sin(i*Math.PI/6)];
   for(let i=0;i<12;i++)rod(rim(i),rim(i+1),.027,black);
@@ -238,8 +265,17 @@ export function fleet(B,kind,detail='street'){
   if(kind!=='shuttle'){
   rod(pane(1.986,2.239),pane(2.697,2.027),.974,black,.055);
   rod(pane(2.028,2.239),pane(2.653,2.054),.883,glass,.061);
+  // depth painted on the pane: sky above, seat and wheel in the shade below
+  const on=(u,t,o=.036)=>[s*.503+u,2.028+.625*t+o*.28,2.239-.185*t+o];
+  for(const [t0,t1,c] of [[0,.3,0x1d282b],[.3,.55,0x26363b],[.55,.78,0x35494f],[.78,1,0x4c626a]])face([on(-.44,t0),on(.44,t0),on(.44,t1),on(-.44,t1)],c,L.metal);
+  face([on(-.2,0,.038),on(.2,0,.038),on(.17,.6,.038),on(-.17,.6,.038)],0x141b1d,L.cloth);
+  if(s>0)for(let i=0;i<9;i++){const p=j=>[.2*Math.cos(j*Math.PI/9),.02+.3*Math.sin(j*Math.PI/9)],[a,b]=[p(i),p(i+1)];face([on(a[0],a[1],.04),on(a[0]*.86,a[1]*.86,.04),on(b[0]*.86,b[1]*.86,.04),on(b[0],b[1],.04)].reverse(),black)}
+  for(const [u,w] of [[-.3,.1],[-.15,.035]])face([on(u-.06,0,.041),on(u+w-.06,0,.041),on(u+w+.12,1,.041),on(u+.12,1,.041)],0x3d5158,L.metal);
   box(s*1.103,2.322,1.54,.072,.732,.974,black);
   box(s*1.146,2.332,1.54,.027,.653,.881,glass);
+  const side=(z0,z1,y0,y1,c,x=1.1605)=>{const q=[[s*x,y0,z0],[s*x,y0,z1],[s*x,y1,z1],[s*x,y1,z0]];face(s>0?q.reverse():q,c)};
+  for(const [y0,y1,c] of [[2.006,2.2,0x1b2528],[2.2,2.36,0x26363b],[2.36,2.52,0x35494f],[2.52,2.658,0x4c626a]])side(1.1,1.98,y0,y1,c);
+  side(1.13,1.27,2.006,2.4,0x12181a,1.1615);
   }
   box(s*1.117,1.515,1.492,.075,.888,1.116,paint,L.metalWorn);
   box(s*1.135,.819,1.114,.26,.114,1.122,black);
