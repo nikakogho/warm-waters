@@ -124,3 +124,13 @@ test('witnessed executions upgrade a prior injury once, including after a reload
  bus.emit('enemy:prisonerHurt',{...incident,enemy:{id:'third'},lethal:true});
  assert.equal(book.rep,10)
 });
+
+test('district neighbours remember interrupted deliveries and car theft, without double billing',()=>{
+ const {bus,c,book}=city(),district='baths';
+ bus.emit('city:parcelSeized',{district});bus.emit('city:parcelRescued',{district});
+ bus.emit('vehicle:stolen',{district,driver:false,cost:0});
+ bus.emit('vehicle:stolen',{district,driver:true,cost:12});
+ const saved=c.snapshot();c.restore(saved);
+ assert.match(c.recall(baths),/batteries/);assert.match(c.recall(baths),/walked home/);
+ assert.equal(c.recall(baths),undefined);assert.equal(book.rep,22)
+});

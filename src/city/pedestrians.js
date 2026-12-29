@@ -129,6 +129,7 @@ export function streetCrowd(g,walkers){
  bus.on('city:convoyHit',e=>noise(e.pos,35));
  bus.on('city:resistance',e=>{if(e.kind==='snag')noise(e.pos,42)});
  bus.on('city:fortAlarm',e=>noise(e.pos,55));
+ bus.on('vehicle:stolen',e=>{if(e.driver)noise(e.pos,24)});
  bus.on('city:parcelSeized',e=>noise(e.pos,24));
  bus.on('city:parcelRescued',e=>{
   for(const w of active){

@@ -124,6 +124,13 @@ export function installRoadInspections(g){
   if(departing&&pos&&departing.a.mesh.position.distanceToSquared(pos)<48**2)departing=null;
   if(live&&pos&&live.a.mesh.position.distanceToSquared(pos)<48**2)release('cancelled')
  }
+ // A stolen slot may be reassigned on a distant road on the next tick.
+ // The replacement driver never inherits the parcel or the stop.
+ bus.on('vehicle:stolen',({id,driver})=>{
+  if(!driver)return;
+  if(departing&&id==='street-'+departing.a.id)departing=null;
+  if(live&&id==='street-'+live.a.id)release('cancelled')
+ });
  bus.on('shot',interrupt);bus.on('explosion',interrupt);
  bus.on('reset',()=>{live=departing=null;poll=0});
  function update(dt){

@@ -149,3 +149,11 @@ test('a rock near the car or a rock the wrong guard heard does not free the parc
   assert.equal(f.tools(),0)
  }
 });
+
+test('taking the courier car during or after a stop never delivers its batteries',()=>{
+ for(const moving of [false,true]){
+  const f=parcelFixture();if(moving)f.distract();
+  f.g.bus.emit('vehicle:stolen',{id:'street-taxi',driver:true});
+  assert.equal(f.a.active,null);f.depart();assert.equal(f.tools(),0)
+ }
+});

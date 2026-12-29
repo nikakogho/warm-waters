@@ -12,6 +12,10 @@ const news={
   vera:'He took the black pieces. His hands shook so much we had to throw the dice for him.',
   mast:'He bought a ticket down. The girl at the window gave him the children’s fare.'
  },
+ driver:'He walked home with the keys in his pocket. Said you never even asked him to get out.',
+ parked:'She went out for bread. By the time she came back the car was gone.',
+ parcel:'We heard the evening news on the kitchen radio. Those little batteries made it all the way through.',
+ seized:'They opened the parcel at the barrier. We had to save the last battery for the night watch.',
  question:'They keep changing the watch. What he told you was true when he told you.',
  confidence:'You let him go after he talked. Keep his name off the list by the door.',
  injury:'The patrol saw you shoot a man with his hands up. Now they won’t lay down their guns.',
@@ -33,8 +37,14 @@ export function installConsequences(g){
   }
   g.city.requestSave?.()
  }
+ g.bus.on('vehicle:stolen',({district,driver,cost})=>{
+  if(driver||cost>0)remember('car:'+district,district,driver?'driver':'parked')
+ });
+ for(const [event,kind] of [['parcelRescued','parcel'],['parcelSeized','seized']]){
+  g.bus.on('city:'+event,({district})=>remember('batteries:'+district,district,kind))
+ }
  function apply({kind,id,post},mission,district){
-  if(!Object.hasOwn(news,kind)&&kind!=='unseen'||kind==='confidence'||
+  if(!Object.hasOwn(news,kind)&&kind!=='unseen'||['confidence','driver','parked','parcel','seized'].includes(kind)||
      typeof id!=='string'||!id.length||id.length>96)return;
   const key=(post?'street':mission)+':'+id;
   const claimed=k=>book.claimed('conduct:'+k+':'+key);
