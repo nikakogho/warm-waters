@@ -13,14 +13,26 @@ function list(){
   try{return {...JSON.parse(fs.readFileSync(path.join(dir,f))),f}}catch{return null}
  }).filter(Boolean)
 }
-if(!task||task==='list'){
+// Record only probe basenames, wait and run times, and outcome. The lock
+// serializes history writes. Older worktrees can still use this queue.
+const recent=path.join(dir,'recent.json');
+const secs=ms=>Math.round(ms/1000)+'s';
+function history(){
+ try{const rows=JSON.parse(fs.readFileSync(recent,'utf8'));return Array.isArray(rows)?rows:[]}catch{return []}
+}
+if(task==='recent'){
+ for(const r of history().slice(-12))console.log(r.task,r.packaged?'packaged':'dev',r.ok?'pass':'failed','wait',secs(r.wait),'run',secs(r.run))
+}else if(!task||task==='list'){
  console.log('GPU lock:',fs.existsSync(lock)?'held':'free');
- for(const {pid,task,cwd} of list())console.log(pid,task,cwd)
+ for(const {pid,task,cwd,started,f,packaged} of list()){
+  const since=started||parseInt(f,10);
+  console.log(pid,task,cwd,packaged?'packaged':'',started?'running':'in queue',secs(Date.now()-since))
+ }
 }else{
  if(!task.endsWith('.mjs'))throw Error('Usage: node tools/gpu.mjs tools/check.mjs --only mission');
  if(/(?:test-fleet|geo[\\/](mast|rustaveli)[\\/]check)\.mjs$/.test(task))throw Error('This probe already takes the GPU lock. Run it directly.');
- const name=Date.now()+'-'+process.pid+'.json',file=path.join(dir,name);
- const entry={pid:process.pid,task,cwd:process.cwd()};
+ const queued=Date.now(),name=queued+'-'+process.pid+'.json',file=path.join(dir,name);
+ const entry={pid:process.pid,task,cwd:process.cwd(),packaged:process.env.WW_PACKAGED==='1'};
  fs.writeFileSync(file,JSON.stringify(entry),{flag:'wx'});
  let held=false,child,cancelled=false;
  const stop=()=>{cancelled=true;child?.kill()};
@@ -36,8 +48,12 @@ if(!task||task==='list'){
    await sleep(500);
   }
   if(held&&!cancelled){
+   const started=Date.now();
+   try{fs.writeFileSync(file,JSON.stringify({...entry,started}))}catch{}
    child=spawn(process.execPath,[task,...args],{stdio:'inherit',windowsHide:true});
    process.exitCode=await new Promise((ok,no)=>{child.once('error',no);child.once('exit',code=>ok(code??1))});
+   const row={task:path.basename(task),packaged:entry.packaged,ok:process.exitCode===0,wait:started-queued,run:Date.now()-started};
+   try{fs.writeFileSync(recent,JSON.stringify([...history().slice(-31),row]))}catch{}
   }else process.exitCode=130;
  }finally{
   fs.rmSync(file,{force:true});
