@@ -2,6 +2,7 @@
 // below `stall` it cuts out now and then, at 0 it is dead until somebody
 // opens the bonnet. body.power stays exactly 1 for a sound engine.
 import {ENGINE,TYRE} from './tune.js';
+import {saveGun,restoreGun} from './mounted.js';
 const clamp=v=>Math.min(1,Math.max(0,v));
 // Front of the body in local z; hits ahead of this line reach the engine.
 export const bay=kit=>-((kit?.extents[1]||1.9)-.95);
@@ -29,5 +30,6 @@ export function fixWheel(k,i){
  const w=k.body.wheels[i];if(k.wreck||!w||!(w.leak>0||w.air<.5))return false;
  const spare=k.spare>0;if(spare)k.spare--;w.leak=0;w.air=spare?1:TYRE.patched;k.body.wake();return spare?'spare':'patched'
 }
-export const saveEngine=k=>(k.engine??1)===1&&(k.spare??1)===1?null:{engine:+k.engine.toFixed(3),spare:k.spare};
-export function restoreEngine(k,v){fresh(k);if(Number.isFinite(v?.engine)&&v.engine>=0&&v.engine<=1)k.engine=v.engine;if(v?.spare===0)k.spare=0;run(k,0)}
+// the belt of a mounted gun travels with it, so that the garage needs one hook
+export const saveEngine=k=>(k.engine??1)===1&&(k.spare??1)===1&&saveGun(k)===undefined?null:{engine:+(k.engine??1).toFixed(3),spare:k.spare??1,belt:saveGun(k)};
+export function restoreEngine(k,v){fresh(k);if(Number.isFinite(v?.engine)&&v.engine>=0&&v.engine<=1)k.engine=v.engine;if(v?.spare===0)k.spare=0;restoreGun(k,v?.belt);run(k,0)}
