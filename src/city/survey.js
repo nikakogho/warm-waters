@@ -1,3 +1,4 @@
+import {buildSkyblocks} from './skyblocks.js';
 import {buildSkyridge} from './skyridge.js';
 import {buildForts} from './fort-geometry.js';
 import {installKitchen} from './kitchen.js';
@@ -51,5 +52,6 @@ export async function buildSurvey(G,B,C,mats,scene){
  u.installShelter=installShelter;
  u.shelter.areas=watches().map(s=>s.pos);
  installSurveyResume(u);
+ buildSkyblocks(u,mats,scene);
  return u
 }
