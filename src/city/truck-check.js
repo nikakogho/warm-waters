@@ -35,7 +35,7 @@ export function truckCheck(g,escort,truck,transport){
  }
  function update(dt){
   const c=g.city;
-  site??=c.posts?.approaches?.find(q=>q.post==='camera');
+  site??=c?.posts?.approaches?.find(q=>q.post==='camera');
   if(!site)return;
   if(g.scene&&typeof document!=='undefined'&&(refresh-=dt)<=0){
    refresh=.4;
