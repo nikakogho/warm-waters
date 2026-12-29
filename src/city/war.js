@@ -1,6 +1,7 @@
 // The state of each district's war: what the army still has there, how strong that makes it, and when the district is free.
 // Only receipts of the progression are kept ('war:<id>', 'fort:<id>', 'mission:<id>'), so nothing here can drift from a save.
 // Everything that puts soldiers into the street asks holds() and density(); the main missions ask force().
+import {picketRecon} from './picket-recon.js';
 import {DISTRICTS,KINDS,BASE_ROLE,INFORMANTS,warPlaces} from './war-plan.js';
 
 const REWARD={outpost:{xp:160,cash:45,rep:2,influence:8},supply:{xp:150,cash:80,rep:1,influence:6},tower:{xp:120,cash:30,rep:1,influence:6},
@@ -41,7 +42,7 @@ export function installWar(g){
  }
  const chapterOf=id=>Object.keys(DISTRICTS).find(d=>DISTRICTS[d].main===id);
  const api={
-  active:true,targets,free,left,done,main,get:id=>byId.get(id),list:d=>of[d]||[],
+  active:true,scan:picketRecon(g),targets,free,left,done,main,get:id=>byId.get(id),list:d=>of[d]||[],
   // soldiers in the street against the planned number
   density(d){if(!of[d])return 0;if(free(d))return 0;return (THIN+(DENSE-THIN)*left(d))*(main(d)?WON:1)},
   // The army still has a place of this kind here. Where it never had one, that service comes from the next district until this one is free
