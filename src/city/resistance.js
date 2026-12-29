@@ -18,7 +18,8 @@ for(const start of districts){
 }
 const valid=id=>Object.hasOwn(names,id);
 const clipped=(n,max,fallback=0)=>Number.isFinite(n)?Math.max(0,Math.min(max,n)):fallback;
-const units=(n,fallback=0)=>Math.floor(clipped(n,3,fallback));
+const STOCK_LIMIT=3;
+const units=(n,fallback=0)=>Math.floor(clipped(n,STOCK_LIMIT,fallback));
 const fresh=()=>[{at:'liberty',to:null,note:false,kit:true,rest:16},{at:'stairs',to:null,note:false,kit:true,rest:10}];
 const HOLD=25,JAM=45;
 export function installResistance(g){
@@ -81,6 +82,13 @@ export function installResistance(g){
   const a=blocks[id];
   return {district:id,tools:a.tools,intel:a.intel,pressure:a.pressure,crews:bags.filter(b=>!b.to&&b.at===id).length,jammed:a.jam>0}
  };
+ // A cache supplies the local stores. The normal crew still needs intel,
+ // a usable target and a lull in the search before spending anything.
+ const canSupply=id=>survey&&active()&&valid(id)&&blocks[id].tools<STOCK_LIMIT;
+ function supply(id){
+  if(!canSupply(id))return false;
+  blocks[id].tools++;return true
+ }
  function signal(id,intel=1,tools=0){
   if(!active()||!valid(id))return;
   const a=blocks[id];a.intel=units(a.intel+intel);a.tools=units(a.tools+tools)
@@ -138,7 +146,10 @@ export function installResistance(g){
     const id=local.district;
     signal(id,2);contactIn=90;
     local.wait=2;
-    const line=!target(id)?'I’ll pass this on at the next stop.':operative(id)?.kit?'I have the radio. Give me a minute.':'I need a battery. I’ll send word.';
+    const stocked=operative(id)?.kit||blocks[id].tools>0;
+    const lead=!stocked&&c.caches?.markSupply?.(id);
+    const line=lead?'I marked a cache on your map. Leave the kit for us at '+lead+'.':
+      !target(id)?'I’ll pass this on at the next stop.':stocked?'I have the radio. Give me a minute.':'I need a battery. I’ll send word.';
     g.ui?.subtitle?.('Courier',line,4);
     c.requestSave?.()
    }})
@@ -378,5 +389,5 @@ export function installResistance(g){
      (q.left?!trap.active:trap.active&&trap.snapshot().index===q.index))pickup={...q}
  }
  restore();
- return {update,report,jammed,request,canRequest,snapshot,restore,get locations(){return locations()}}
+ return {update,report,jammed,request,canRequest,canSupply,supply,snapshot,restore,get locations(){return locations()}}
 }

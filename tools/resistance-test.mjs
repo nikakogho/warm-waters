@@ -179,3 +179,34 @@ test('compact city keeps its existing single-lead radio diversion',()=>{
  assert.equal(truck.stop,25);
  assert.equal(local.report('liberty').intel,0)
 });
+
+test('Cache handoffs respect the live storage limit, layout and campaign stage',()=>{
+ const {a,g}=setup();
+ assert.ok(!setup(false).a.canSupply('liberty'));
+ assert.ok(!a.supply('toString'));
+ g.story.roaming=false;assert.ok(!a.supply('liberty'));g.story.roaming=true;
+ g.city.chapters.inside=true;assert.ok(!a.canSupply('liberty'));g.city.chapters.inside=false;
+ for(let i=0;i<3;i++){assert.ok(a.canSupply('liberty'));assert.ok(a.supply('liberty'))}
+ assert.ok(!a.canSupply('liberty'));assert.ok(!a.supply('liberty'));
+ a.restore(a.snapshot());assert.equal(a.report('liberty').tools,3);
+ assert.equal(a.report('liberty').intel,0);assert.ok(!a.jammed('liberty'))
+});
+
+test('A courier short of batteries marks a local cache, then the crew spends the donation through its existing radio rules',()=>{
+ for(const stocked of [false,true]){
+  const {g,a,c,p,run,news}=setup();
+  const state=a.snapshot();state.bags[0].kit=stocked;a.restore(state);
+  const tips=[],subs=[];
+  c.caches={markSupply:id=>{tips.push(id);return 'Besiki'}};
+  g.ui={subtitle:(name,line)=>subs.push(line)};
+  c.life.walkers.push({district:'liberty',actors:[{root:{visible:true,position:p.pos.clone()}}]});
+  run(1);assert.ok(p.offer.enabled());p.offer.onUse();
+  assert.deepEqual(tips,stocked?[]:['liberty']);
+  assert.equal(subs[0].includes('Besiki'),!stocked);
+  if(!stocked)assert.ok(a.supply('liberty'));
+  assert.equal(news.length,0);assert.ok(!a.jammed('liberty'));
+  run(16);
+  assert.equal(a.report('liberty').tools,0);
+  assert.equal(news.length,1);assert.equal(news[0].kind,'jam');assert.equal(news[0].seconds,45)
+ }
+});
