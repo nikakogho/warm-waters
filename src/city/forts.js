@@ -7,7 +7,7 @@ const sitespec={
  depot:['Supply depot','Spoil the waybills','heavy','rifleman'],
  radio:['Signals station','Cut the uplink','rifleman','sniper'],
  barracks:['Garrison','Burn the call-up lists','heavy','sniper'],
- prison:['Detention yard','Trip the cell locks','rifleman','rifleman'],
+ prison:['Detention yard','Seize the prison records','rifleman','rifleman'],
  fuel:['Fuel yard','Close the fuel main','heavy','rifleman']
 };
 const vector=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?new Vector3(...a):null;
@@ -43,7 +43,11 @@ export function installForts(g){
  const nearSite=(h,q,r)=>q.y>=0&&Math.abs(q.y-h.flag.y)<12&&(q.x-h.x)**2+(q.z-h.z)**2<r*r;
  function restricted(id,q){
   const f=data.get(id);
-  return !!f&&!f.site.captured&&nearSite(f.h,q,27)&&f.h.inside(q.x,q.z)
+  if(!f||f.site.captured||!nearSite(f.h,q,36))return false;
+  // Sight, facing, light and cover are evaluated by the normal perception
+  // tick. Only an exposed weapon or trespass makes a civilian suspicious.
+  const armed=g.weapons?.holstered===false&&!g.weapons.hidden&&p.mode==='walk'&&!p.binoculars&&!p.handsBusy;
+  return armed||f.h.inside(q.x,q.z)
  }
  function mark(m,e){
   m.hp=e.yielded?-1:e.alive?e.health:0;
@@ -74,7 +78,7 @@ export function installForts(g){
  function capture(f){
   const s=f.site;tally();
   if(s.captured||!s.sabotaged||s.remaining)return;
-  if(ai.alert==='combat'||g.city.occupation?.wanted){g.ui.toast('Break contact before raising the flag','warn');return}
+  if(ai.alert==='combat'||g.city.occupation?.wanted||g.city.life?.alerted){g.ui.toast('Break contact before raising the flag','warn');return}
   s.captured=s.muted=true;f.report=null;f.h.liberate(true);f.h.mute(true);
   g.city.progression.award('fort:'+s.id,{district:s.district,xp:s.quiet?450:300,cash:105,rep:3,influence:18});
   g.ui.toast(s.label+' secured'+(s.quiet?' · Undetected bonus':''),'good');
@@ -176,7 +180,13 @@ export function installForts(g){
    for(const f of data.values()){
     if(f.site.captured)continue;
     stream(f);
-    if(nearSite(f.h,p.pos,31))visit=f;
+    if(nearSite(f.h,p.pos,31)){
+     visit=f;
+     // A pin at the geometric centre would hide the actual objective and can
+     // lie on the other side of a fence. Hand over to the local bearing.
+     const pin=g.city.pin;
+     if(pin?.label===f.site.label&&pin.x===f.h.x&&pin.z===f.h.z){g.city.pin=null;g.city.footpath=null}
+    }
     else if(p.pos.distanceToSquared(f.h.flag)>100**2&&ai.alert==='calm')f.called=false
    }
    if(visit&&visit!==near)g.ui.toast(visit.site.label+' · Restricted · Cut or shoot the red alarm','warn');

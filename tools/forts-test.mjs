@@ -35,6 +35,15 @@ test('No combat before roaming, no underground trespass, no guard farming after 
  b.a.casualty(a1.id,90);b.g.player.pos.set(0,5,0);b.a.update(1);assert.equal(b.g.ai.enemies.length,4);
  assert.equal(b.g.ai.enemies[0].health,90)
 });
+test('Street passers-by can keep walking, visible weapons expose the player near an occupied site',()=>{
+ const {a,g,start}=trial();start();
+ const q=new V(2,5,23);g.weapons={holstered:true};
+ assert.ok(!a.restricted('depot',q));g.weapons.holstered=false;assert.ok(a.restricted('depot',q));
+ assert.ok(!a.restricted('depot',q.clone().setY(-15)));assert.ok(!a.restricted('depot',q.clone().setZ(50)));
+ g.player.binoculars=true;assert.ok(!a.restricted('depot',q));
+ g.city.pin={label:'Supply depot',x:0,z:0};a.update(.6);assert.equal(g.city.pin,null);
+ g.city.pin={label:'Fuel yard',x:0,z:0};a.update(.6);assert.equal(g.city.pin.label,'Fuel yard')
+});
 test('Sabotage survives retreat, capture requires loss of contact and guards, pays once',()=>{
  const {a,g,start,use,fort,calls,paid}=trial();start();
  assert.ok(!use('flag'));assert.ok(use('console'));assert.ok(a.offline('depot')&&!a.has('depot'));assert.ok(!use('flag'));
