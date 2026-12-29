@@ -24,7 +24,7 @@ export function buildOutposts(G,B,C,u){u.outposts=outpostSites(G,C,u)}
 export function installOutposts(g){
  const {player:p,ai,bus,physics}=g,sites=g.world?.uptown?.outposts;
  // a compact visit carries the ledger back unchanged
- if(!sites?.length||!g.city.war?.active){let archive;return {posts:[],restricted:()=>false,state:()=>null,snapshot:()=>archive,restore(s){archive=s}}}
+ if(!sites?.length||!g.city.war?.active){let archive;return {posts:[],restricted:()=>false,state:()=>null,donor:()=>null,snapshot:()=>archive,restore(s){archive=s}}}
  const war=g.city.war,day=g.city.armyDay,data=new Map(),men=new Map(),v=new T.Vector3(),from=new T.Vector3();
  for(const site of sites){
   const f={site,id:site.id,district:site.district,label:site.label,men:[],muted:false,broken:false,loot:false,ready:0,report:null,called:0,taken:undefined,raised:1,near:false,scene:null};
@@ -131,12 +131,15 @@ export function installOutposts(g){
  // ---- the telephone. The caller has to live and stay near it for as long as it rings; then up to two men come from the nearest available post
  function mute(f){if(f.muted||f.taken)return;f.muted=true;f.report=null;dirty=true;p.makeNoise?.(5,'metal');g.ui?.toast?.(f.label+' · Telephone dead','good');save()}
  function smash(f){if(f.taken||f.broken)return;f.broken=true;dirty=true;if(!f.muted)mute(f);else save()}
- const caller=f=>here(f).map(m=>m.e).find(e=>e?.alive&&!e.held&&!e.yielded&&!e.asleep&&e.state==='combat'&&e.sees>0&&d2(e.pos,f.site.phone)<REACH);
+ // Sight starts a report. Breaking sight alone cannot silence a witness.
+ const able=e=>e?.alive&&!e.held&&!e.tied&&!e.yielded&&!e.disarmed&&!(e.turnT>0);
+ const canCall=(f,e)=>able(e)&&!e.asleep&&d2(e.pos,f.site.phone)<REACH;
+ const caller=f=>here(f).map(m=>m.e).find(e=>canCall(f,e)&&e.state==='combat'&&e.sees>0);
  function telephone(f,dt){
   if(f.taken||f.muted)return;
   if(f.report){
    const e=f.report.e;
-   if(!e.alive||e.held||e.yielded||!ai.enemies.includes(e)){f.report=null;return}
+   if(!canCall(f,e)||!ai.enemies.includes(e)){f.report=null;return}
    if((f.report.t-=dt)>0)return;
    f.report=null;f.called=clock||1e-3;help(f);return
   }
@@ -149,11 +152,11 @@ export function installOutposts(g){
  function available(m){
   if(m.a.up)return false;
   const e=m.e;
-  return !e||e.alive&&!e.held&&!e.tied&&!e.yielded&&!e.disarmed&&!(e.turnT>0)&&
+  return !e||able(e)&&
    (e.state==='post'||e.state==='patrol'||e.state==='return')
  }
- function help(f){
-  if(!war.works('tower',f.district)||g.city.resistance?.jammed?.(f.district)){g.ui?.toast?.('No reply on the line','good');return 0}
+ const connected=f=>war.works('tower',f.district)&&!g.city.resistance?.jammed?.(f.district);
+ function findCrew(f){
   let next,candidates,far=Infinity;
   for(const o of posts){
    if(o===f||o.district!==f.district||o.taken||fallen(o))continue;
@@ -161,6 +164,16 @@ export function installOutposts(g){
    const ready=here(o).filter(available);if(!ready.length)continue;
    next=o;candidates=ready;far=d
   }
+  return {next,candidates,far}
+ }
+ function donor(id){
+  const f=S(id);
+  if(!f||f.taken||f.muted||f.called||fallen(f)||!connected(f))return null;
+  return findCrew(f).next??null
+ }
+ function help(f){
+  if(!connected(f)){g.ui?.toast?.('No reply on the line','good');return 0}
+  const {next,candidates,far}=findCrew(f);
   if(!next){g.ui?.toast?.('Nobody left to answer the call','good');return 0}
   const sent=candidates.sort((a,b)=>(a.type!=='rifleman')-(b.type!=='rifleman')||b.i-a.i).slice(0,2);
   sent.forEach((m,k)=>{
@@ -245,7 +258,7 @@ export function installOutposts(g){
  }
  start();show();
  return {
-  posts,size,garrison:id=>garrison(S(id)),
+  posts,size,donor,garrison:id=>garrison(S(id)),
   // for the map and other helpers
   state(id){const f=S(id);return f?{taken:!!f.taken,remaining:f.taken?0:here(f).length,muted:f.muted,called:!!f.called}:null},
   restricted(id,q){

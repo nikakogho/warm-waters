@@ -126,6 +126,37 @@ test('no call without a wire, without a caller, or without the district\'s mast'
  k=game({tower:false});men=k.go(id);sight(k,men[0]);k.run(9);assert.equal(far(k),5);assert.ok(k.said.includes('No reply on the line'));
  k=game();k.go(id);const box=k.w.posts.find(f=>f.id===id).site.box;k.g.bus.emit('impact',{point:box.clone(),surface:'metal',by:'player'});assert.ok(k.w.state(id).muted)
 });
+test('leaving the phone or losing control interrupts the call and a fresh caller needs all five seconds',()=>{
+ const id='rustaveli-outpost-4';
+ for(const mode of ['distance','held','tied','disarmed','yielded']){
+  const k=game(),[a,b]=k.go(id);sight(k,a);k.run(3);
+  assert.ok(k.said.some(t=>t.includes('calling for help')),mode);
+  if(mode==='distance')a.pos.x+=26;else a[mode]=true;
+  k.run(6);assert.equal(k.w.state(id).called,false,mode);
+  sight(k,b);k.run(4);assert.equal(k.w.state(id).called,false,mode);
+  k.run(2);assert.equal(k.w.state(id).called,true,mode);
+  assert.equal(k.w.garrison(id).length,7,mode)
+ }
+});
+test('a caller can finish a report after losing sight of the player',()=>{
+ const k=game(),id='rustaveli-outpost-4',[a]=k.go(id);
+ sight(k,a);k.run(2);a.sees=0;a.state='search';k.run(5);
+ assert.equal(k.w.state(id).called,true);assert.equal(k.w.garrison(id).length,7)
+});
+test('the binoculars can query the actual answering post without reserving or dispatching its crew',()=>{
+ const k=game(),id='rustaveli-outpost-4',[a]=k.go(id),before=k.w.snapshot();
+ const donor=k.w.donor(id);
+ assert.equal(donor.id,'rustaveli-outpost-2');
+ assert.deepEqual(k.w.snapshot(),before);
+ assert.equal(k.w.donor('missing'),null);
+ k.g.city.resistance={jammed:()=>true};assert.equal(k.w.donor(id),null);
+ delete k.g.city.resistance;
+ sight(k,a);k.run(1);assert.equal(k.w.donor(id),donor);
+ k.run(6);assert.equal(k.w.donor(id),null);
+ assert.ok(k.said.includes('Two men on the way · '+donor.label));
+ const other=game();other.items.get('outpost-'+id+'-phone').onUse();assert.equal(other.w.donor(id),null);
+ assert.equal(game({tower:false}).w.donor(id),null)
+});
 test('the flag changes when everybody is gone, and for good; the chest fills again',()=>{
  const k=game(),id='vera-outpost-1',men=k.go(id),flag=k.items.get('outpost-'+id+'-flag'),chest=k.items.get('outpost-'+id+'-chest');
  assert.ok(!flag.enabled());for(const e of men.slice(1))k.kill(e);men[0].alive=false;men[0].yielded=true;k.g.bus.emit('enemy:surrender',{enemy:men[0]});assert.ok(flag.enabled());
