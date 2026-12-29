@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {Group,Vector3} from 'three';
 import {Bus} from '../src/core/bus.js';
 import {ledger} from '../src/city/progression.js';
-import {switchboard,equipped,cabinet} from '../src/city/grid.js';
+import {switchboard,equipped,cabinet,breakerPrompt} from '../src/city/grid.js';
 import {installConvoy} from '../src/city/convoy.js';
 import {createMarket} from '../src/city/shop-market.js';
 test('overlapping power cuts, repair, cooldown and invalid saves',()=>{
@@ -40,4 +40,14 @@ test('breaker face and vents stay inside the metal housing',()=>{
  const size=m.geometry.boundingBox.getSize(new Vector3());
  assert.ok(size.x<.6&&size.z<.4&&size.y<.8);
  assert.ok(m.geometry.attributes.color.array.every(Number.isFinite))
+});
+
+test('darkness follows switched lamps around the post, not the upstream cabinet',()=>{
+ const row={id:'park',x:0,z:0,pos:{x:100,z:0},group:[]},s=switchboard([row]);
+ s.cut(row,21);
+ assert.ok(s.darkAt({x:-100,z:0},21));
+ assert.ok(!s.darkAt({x:130,z:0},21));
+ assert.ok(!s.darkAt({x:0,z:0},21.75));
+ assert.match(breakerPrompt('Vera Park',.16),/Vera Park.*Too bright/);
+ assert.doesNotMatch(breakerPrompt('Vera Park',.15),/Too bright/);
 });

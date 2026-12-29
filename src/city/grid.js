@@ -7,6 +7,10 @@ import {postDistrict} from './territories.js';
 const outage=.75,reset=3;
 const labels={square:'Freedom Square',parliament:'Parliament',camera:'Rustaveli',park:'Vera Park',hill:'Funicular'};
 export const equipped=wallet=>wallet.claimed('tools:utility')||wallet.has('wire');
+const within=(q,x,z)=>(x-q.x)**2+(z-q.z)**2<125**2;
+export function breakerPrompt(name,daylight){
+ return 'Cut '+name+' lights · 90 s'+(daylight<.16?'':' · Too bright to slip past')
+}
 export function circuits(roads,lamps){
  const used=new Set(),rows=[];
  for(const q of surveyPosts(roads).approaches){
@@ -25,8 +29,8 @@ export function circuits(roads,lamps){
   const [x,y,z]=chosen;
   const yaw=chosen.yaw??Math.atan2(q.x-x,q.z-z);
   const pos=new T.Vector3(x+.29*Math.sin(yaw),y-4.42,z+.29*Math.cos(yaw));
-  const group=lamps.filter(a=>(a[0]-q.x)**2+(a[2]-q.z)**2<125**2);
-  rows.push({id:q.post,name:labels[q.post],pos,yaw,group,until:0,ready:0})
+  const group=lamps.filter(a=>within(q,a[0],a[2]));
+  rows.push({x:q.x,z:q.z,id:q.post,name:labels[q.post],pos,yaw,group,until:0,ready:0})
  }
  return rows
 }
@@ -39,7 +43,7 @@ export function switchboard(rows){
   for(const r of rows)if(r.until>now)for(const a of r.group)a.off=true;
   dirty=false;return true
  };
- return {refresh,cut(r,now){
+ return {refresh,darkAt:(pos,now)=>rows.some(r=>r.until>now&&within(r,pos.x,pos.z)),cut(r,now){
   if(!rows.includes(r)||r.ready>now)return false;
   r.until=now+outage;r.ready=now+reset;dirty=true;refresh(now);return true
  },snapshot:()=>rows.map(({id,until,ready})=>({id,until,ready})),
@@ -94,13 +98,16 @@ export function installGrid(g){
  }
  g.bus.on('reset',()=>{
   for(const r of rows)p.addInteractable({id:'grid-'+r.id,kind:'breaker',pos:r.pos,once:false,
-   text:'Trip street lights · 90 s',
-   hold:1.7,radius:2.25,enabled:()=>p.grounded&&p.mode==='walk'&&!p.handsBusy&&now()>=r.ready&&g.city.weather.daylight<.55,
+   hold:1.7,radius:2.25,enabled(){
+    const light=g.city.weather.daylight;
+    if(!p.grounded||p.mode!=='walk'||p.handsBusy||now()<r.ready||light>=.55)return false;
+    this.text=breakerPrompt(r.name,light);return true
+   },
    onUse:()=>use(r)})
  });
  return {
   outAt(post){return rows.some(r=>r.id===post&&r.until>now())},
-  darkAt(pos){return rows.some(r=>r.until>now()&&(r.pos.x-pos.x)**2+(r.pos.z-pos.z)**2<125**2)},
+  darkAt(pos){return switches.darkAt(pos,now())},
   get locations(){return rows.map(r=>({x:r.pos.x,z:r.pos.z,label:r.name+(r.until>now()?' · Dark '+Math.ceil((r.until-now())*120)+'s':r.ready>now()?' · Resetting':' · Night switch')}))},
   snapshot:switches.snapshot,restore:s=>switches.restore(s,now()),
   update(dt){

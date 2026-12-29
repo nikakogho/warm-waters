@@ -34,6 +34,7 @@ const diagrams={
  smoke:[bolt,travel+dot(82,48,6,sea),cloud+path('M15 7L81 54',red,4)],
  phone:[phone+glass(),shape('M15 23H65L71 28H43L38 45H27L30 28H15Z',ink)+path('M18 11L74 51',red,5),phone+path('M73 20Q84 30 73 40M79 14Q96 30 79 46',red,3)],
  courier:[car+glass(),wall+person(21,.7,paper)+bag,bag+path('M66 39L73 46L90 22',sea,5)],
+ blackout:[town+path('M29 53V9H65V53Z',ink,3)+dot(47,30,8,sea)+path('M47 30L59 46',red,5),car+path('M84 30L94 25M84 36H95M84 42L94 47',sea,2)+path('M73 17L94 51',red,4),car+path('M17 11H70L63 5M70 11L63 17',ink,2)],
  scoutCar:[jeep+path('M8 9V26M2 20L8 26L14 20',red,3),jeep+dot(53,13,9,red)+dot(53,13,4,paper),jeep+path('M84 11H93M83 6L89 3M83 16L89 20',red,3)],
  glide:[rail+person(19,.45),shape('M12 15L45 23L67 12L54 31L76 45L47 39L36 51L34 34Z',sea)+dot(50,22,5),path('M17 22Q49-10 79 22L48 49ZM31 22L48 49L65 22',ink,1.5)+shape('M16 23Q48-12 80 23Q60 17 48 24Q36 17 16 23Z',red)+dot(48,47,6)],
 
@@ -59,6 +60,7 @@ const pages=[
  ['bleed','Steam in the yard','ორთქლი','Look in the grass west of the south alarm before liberating the Baths. Turn the red wheel once. The hiss draws attention. Cross before the steam clears. Guards can still hear you and fire through it.', ['Hold E','Open valve'],['W','Cross'],['C','Stay low']],
  ['smoke','Smoke bolt','კვამლი','At level 6, fit a smoke head from Vera to a loaded crossbow in Full-scale free roam. Press 9 again to remove it. Aim at the ground. The impact makes noise and obscures sight for five seconds. Old tags remain.', ['9','Fit head'],['Click','Fire'],['5 sec','Break sight']],
  ['courier','Seized batteries','ბატარეები','Watch a papers check in Full-scale streets. If a guard takes the yellow bag, recover it at the post, the stopped truck or the receiving yard. A burning wreck costs you the batteries.', ['B','Observe'],['M','Find bag'],['Hold E','Recover']],
+ ['blackout','Dark approach','ჩაბნელება','At night, trip the checkpoint’s street lights. Switch your van’s lights off and stay under 14 km/h through the outage. Once the guard orders a stop, going dark is too late.', ['Hold E','Trip power'],['L','Lights off'],['90 sec','Cross']],
  ['scoutCar','Mounted gun','ტყვიამფრქვევი','Approach a green scout from behind. Switching to the gun brakes the car. Fire short bursts to avoid overheating. Buy belts at the garage.', ['E','Board'],['C','Swap seats'],['Click','Fire']],
  ['glide','Wingsuit','ფრთები','On the tower, take the relay before using the striped rail. Steer for open ground. Open your parachute when the prompt appears. The cable is beside the launch point.', ['Find','Striped rail'],['Hold E','Launch'],['Space','Chute']],
  ['skis','On skis','თხილამურები','Steer with A and D. Hold S to slow down. Add A or D to brake hard. Stand still before taking off your skis.', ['W','Push'],['S','Brake'],['V','Skis off']]
@@ -98,6 +100,7 @@ export function createGuide(ctx,root){
   poll=.24;
   const p=ctx.player,w=ctx.weapons,armed=!p.unarmed;
   const hints=[
+   ['blackout',ctx.city?.weather?.daylight<.16&&ctx.city?.grid?.darkAt?.(p.pos)],
    ['bleed',ctx.city?.steam?.base&&ctx.mission.id==='baths'&&!ctx.story.roaming&&!ctx.city.steam.snapshot()&&p.pos.distanceToSquared(ctx.city.steam.base)<6**2],
    ['skis',p.mode==='ski'],['scout',p.binoculars],['trap',p.placing],['rock',p.rockAim],
    ['grenade',w.throwing],['aid',p.medkits>0&&p.health<p.maxHealth*.8],
