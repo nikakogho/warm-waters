@@ -27,6 +27,22 @@ export function assign(A){const S=A.squad,age=A.t-S.t,D=A.D,L=[];let guards=0,fl
   else if(!wantHunt&&flank<D.flankers&&L.length>1&&A.combatT>4&&e.role==='hold'&&e.flankCd<=0&&e!==L[0]){const d=d2(e.pos,S.pos);if(d>9&&d<55){sameRole(e,'flank');e.flankSide=flank%2?-A.flankSign:A.flankSign;flank++;A.bark(e,'flank')}}}
  // pull distant guards in one at a time as the fight drags on or thins out
  A.pullT-=1;if(guards&&(A.pullT<=0||L.length<3)){A.pullT=9;let g=null,gd=1e9;for(const e of A.enemies)if(e.alive&&e.state==='combat'&&e.role==='guard'){const d=d2(e.pos,S.pos);if(d<gd){gd=d;g=e}}if(g){sameRole(g,'hold')}}}
+// Use the existing retreat role. A pinned rifleman loses precious time,
+// and neither an unseen fuse nor a blocked exit gives away the attacker.
+function escapeFuel(A,e){
+ if(e.role==='retreat'||e.stagger>0||e.held||e.yielded||
+    (e.type!=='rifleman'&&e.type!=='officer'))return false;
+ const fire=A.ctx.city?.fuelDrums?.dangerAt?.(e.pos);
+ if(!fire||!A.los(e.eye,fire))return false;
+ const dx=e.pos.x-fire.x,dz=e.pos.z-fire.z,len=Math.hypot(dx,dz);
+ if(len<.01)return false;
+ a.set(fire.x+dx*7/len,e.pos.y,fire.z+dz*7/len);
+ const dest=A.paths.snap(a,new Vector3(),2);
+ if(!dest||Math.abs(dest.y-e.pos.y)>1.5||d2(dest,fire)<=len+.5)return false;
+ sameRole(e,'retreat');dropToken(e,1.4);e.burst=0;e.pt2=1.7;
+ go(A,e,dest,TYPES[e.type].run);
+ return true
+}
 export function thinkCombat(A,e,dt){if(A.ctx.world.takeAlive?.(A,e,dt))return;const S=A.squad,T=TYPES[e.type],age=A.t-S.t;e.flankCd-=dt;e.spotCd-=dt;e.pt2-=dt;
  if(S.known&&S.t>e.mem.t+.3){e.mem.pos.copy(S.pos);e.mem.vel.copy(S.vel);e.mem.t=S.t}
  if(e.busyT>0)return;if(!e.role)assign(A);
@@ -37,6 +53,7 @@ export function thinkCombat(A,e,dt){if(A.ctx.world.takeAlive?.(A,e,dt))return;co
   e.phase='';e.spot=null;e.crouch=false;e.canShoot=true;
   e.wait=0;e.spotCd=.9;e.flankCd=0
  }
+ if(escapeFuel(A,e))return;
  const d=d2(e.pos,e.mem.pos);
  if(e.health<e.maxHealth*.38&&!e.fled&&(e.type==='rifleman'||e.type==='officer')&&A.alive>1){e.fled=true;const p=retreatSpot(A,e);if(p){sameRole(e,'retreat');dropToken(e,3);go(A,e,p,T.run);e.pt2=rnd(5,8);A.bark(e,'hurt',true)}}
  switch(e.role){

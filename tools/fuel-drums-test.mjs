@@ -1,3 +1,4 @@
+import {thinkCombat} from '../src/ai/combat.js';
 import {Motor} from '../src/player/motor.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -84,4 +85,23 @@ test('On foot a drum has a solid side and lid until it blows',()=>{
  assert.equal(m.fits(side,1.75),true);
  assert.equal(m.support(lid,.28,.1).hit,false);
  assert.equal(m.fits(new V(10,0,.5),1.75),false);
+});
+
+test('A pinned guard cannot run from the fuse until released and able to see the fire',()=>{
+ const {g,drums,ball,pos,dir,tick}=fixture();
+ const e={type:'rifleman',role:'hold',phase:'duck',duckUntil:2,token:1,burst:2,
+  pos:new V(14,0,5),eye:new V(14,1.6,5),goal:new V(),mem:{pos:new V(14,0,-12)}};
+ const A={ctx:g,t:1,squad:{t:0},los:()=>true,paths:{snap:v=>v.clone(),request:()=>{}}};
+ ball.enemyFire(pos,dir);
+ tick(.15);assert.equal(drums.dangerAt(e.pos),null);
+ tick(.2);assert.ok(drums.dangerAt(e.pos));
+ thinkCombat(A,e,.05);assert.equal(e.phase,'duck');
+ A.t=2.1;
+ const hidden={...e,phase:'',role:'guard',pt2:1};
+ thinkCombat({...A,los:()=>false},hidden,.05);
+ assert.equal(hidden.role,'guard');
+ thinkCombat(A,e,.05);
+ assert.equal(e.role,'retreat');assert.equal(e.canShoot,false);assert.equal(e.token,0);
+ assert.ok(e.goal.z>8);assert.equal(e.waiting,true);
+ tick(3);assert.equal(drums.dangerAt(e.pos),null)
 });

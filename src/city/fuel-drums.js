@@ -48,7 +48,7 @@ export function installFuelDrums(g,art=drumArt){
     arm(by,source){
      if(!active()||d.state!=='ready')return;
      if(source&&source.distanceToSquared(d.mid)>1&&!g.physics.lineOfSight(raised(source,.14),d.mid))return;
-     d.state='lit';d.by=by==='enemy'?'enemy':'player';d.left=source?chain:fuse;d.puff=0;
+     d.state='lit';d.by=by==='enemy'?'enemy':'player';d.chained=!!source;d.left=source?chain:fuse;d.puff=0;
      g.audio?.playAt?.('impact_metal',d.mid,{volume:.8,pitch:.68});
      g.bus.emit('noise',{pos:d.mid.clone(),radius:12,kind:'fire'});
      draw(d);save()
@@ -120,7 +120,7 @@ export function installFuelDrums(g,art=drumArt){
   return {distance:match.distance,label:match.x.state==='lit'?'Fuel burning · Get clear':'Fuel drum · Delayed blast · Chains'}
  }
  function snapshot(){
-  return drums.filter(d=>d.state!=='ready').map(d=>d.state==='spent'?{id:d.id}:{id:d.id,left:d.left,by:d.by})
+  return drums.filter(d=>d.state!=='ready').map(d=>d.state==='spent'?{id:d.id}:{id:d.id,left:d.left,by:d.by,...(d.chained?{chained:true}:{})})
  }
  function restore(s){
   for(const d of drums){
@@ -128,10 +128,17 @@ export function installFuelDrums(g,art=drumArt){
    d.state=!row?'ready':Number.isFinite(row.left)&&row.left>0?'lit':'spent';
    d.smoke=d.puff=0;
    if(d.state==='lit'){
-    d.left=Math.min(fuse,row.left);d.by=row.by==='enemy'?'enemy':'player'
+    d.chained=row.chained===true;d.left=Math.min(d.chained?chain:fuse,row.left);d.by=row.by==='enemy'?'enemy':'player'
    }
   }
   sync()
  }
- return {scan,hit,snapshot,restore,update}
+ // Only a burning drum is a cue. Leave a reaction beat, even on a chain.
+ function dangerAt(pos){
+  if(!active())return null;
+  for(const d of solids)if(d.state==='lit'&&d.left<= (d.chained?chain:fuse)-.25&&
+    d.mid.distanceToSquared(pos)<radius*radius)return d.mid;
+  return null
+ }
+ return {scan,hit,snapshot,restore,update,dangerAt}
 }

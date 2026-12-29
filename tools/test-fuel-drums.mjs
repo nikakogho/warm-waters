@@ -35,6 +35,7 @@ try{
   const before=guards();await shot('aim');
   g.bus.on('explosion',({by,radius})=>events.push({by,radius,t:g.time}));
   i.set('fire',true);wait(.08);i.clear();wait(.55);
+  const fled=g.ai.enemies.filter(e=>e.id.startsWith('fort-depot')&&e.role==='retreat').map(e=>e.id);
   const lit=j.snapshot();await shot('lit');
   wait(1.1);const chain=j.snapshot();await shot('chain');
   wait(1.26);await shot('spent');
@@ -43,7 +44,7 @@ try{
   wait(3.3);
   const clear=!c.steam.blocks(a,b);
   const spent=j.snapshot();j.restore(spent);
-  return {cover,clear,before,after:guards(),scan,events,lit,chain,spent,settled:j.snapshot(),captured:site.captured,
+  return {cover,clear,fled,before,after:guards(),scan,events,lit,chain,spent,settled:j.snapshot(),captured:site.captured,
    sabotaged:site.sabotaged,hp:p.health,weapon:w.current.id,errors:g.errors}
  });
  console.log(JSON.stringify(r));
