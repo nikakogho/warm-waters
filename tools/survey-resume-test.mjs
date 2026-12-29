@@ -40,7 +40,7 @@ test('legacy metro approach guard catches deep interior saves and preserves near
  }
 });
 test('old town, transfer seam, all road vertices and active survey saves remain intact',()=>{
- assert.equal(u.layoutVersion,9);
+ assert.equal(u.layoutVersion,10);
  for(const pos of [[-405,8.75,-179],[0,4,0],...roads.flat().map(feet)]){
   assert.equal(u.resumePosition(pos),pos);
   assert.equal(u.resumePosition(pos,3),pos)

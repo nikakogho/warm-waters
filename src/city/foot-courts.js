@@ -8,7 +8,9 @@ import {along} from './survey-sites.js';
 const cuts=[
  ['besiki',0,1495,4,530,22,39,0x67adac,0xeec4a2],
  ['lermontovi',3,145,3,235,20,38,0x637d76,0xffda96],
- ['kiacheli',0,2475,7,160,20,24,0x517a9d,0xe6b7a1]
+ ['kiacheli',0,2475,7,160,20,24,0x517a9d,0xe6b7a1],
+ // Link the two sides of the last 192 m switchback below the station.
+ ['funicular',1,1024,1,1216,21,45,0x28767a,0xd8bf99]
 ];
 // Frontage scatters the Lermontovi garden before collision assembly.
 // Keep its full plant cards clear of the future paved walk and gate walls.
@@ -22,7 +24,7 @@ export function gardenReserve(lines){
  }
 }
 export function footCourts(B,C,u){
- const plots=[];
+ const plots=[],service=[];
  u.courtyards=cuts.map(([id,i,a,j,b,start,end,paint,plaster])=>{
   const [x,z]=along(u.lines[i],a),[X,Z]=along(u.lines[j],b);
   const length=Math.hypot(x-X,z-Z),yaw=Math.atan2(x-X,z-Z),c=Math.cos(yaw),s=Math.sin(yaw);
@@ -45,7 +47,12 @@ export function footCourts(B,C,u){
     const p=at(d,m);
     B.box(m,base,-d,w,h,l,mat,color,{skip:''});
     C.box('plaster',p.x,base,p.z,w,h,l,yaw);
-    if(base<p.y+1)plots.push({x:p.x,z:p.z,s,c,w:w*.5+.4,l:l*.5+.4,recover:at(d)})
+    if(id==='funicular')service.push({x:p.x,z:p.z,s,c,w:w/2,l:l/2,base,top:base+h,recover:at(d)});
+    else if(base<p.y+1)plots.push({x:p.x,z:p.z,s,c,w:w*.5+.4,l:l*.5+.4,recover:at(d)})
+   }
+   if(id==='funicular'){
+    serviceYard(B,site,from,to,wall);
+    return
    }
    site.gates=(slim?[start]:[start,end]).map(d=>{
     const y=at(d).y,w=slim?4.2:4.9;
@@ -67,6 +74,17 @@ export function footCourts(B,C,u){
  });
  const before=u.navWhere;
  u.navWhere=(x,z)=>before(x,z)||u.courtyards.some(t=>t.inside(x,z,2.2));
+ // Capsule against a vertical brick prism. Use the same gate solids for
+ // a parked car's individual hull spheres and a saved pedestrian.
+ u.serviceResume=(x,y,z,r,height)=>{
+  for(const q of service){
+   if(y>=q.top||y+height<=q.base)continue;
+   const A=x-q.x,D=z-q.z;
+   const dx=Math.max(0,Math.abs(A*q.c-D*q.s)-q.w),dz=Math.max(0,Math.abs(A*q.s+D*q.c)-q.l);
+   if(dx*dx+dz*dz<r*r)return [q.recover.x,q.recover.z]
+  }
+  return null
+ };
  u.courtResume=(x,z)=>{
   for(const q of plots){
    const A=x-q.x,D=z-q.z;
@@ -125,7 +143,8 @@ function decorate(B,t,from,to){
     for(let i=1;i<36;i++){
      if(i%6===0)continue;
      const x=(i/18-1)*(w-.06);
-     box(x,h+.17,rail,.055,.68,.065);
+     // The ends of these turned spindles sit entirely inside both rails.
+     B.box(x,h+.17,rail,.055,.68,.065,L.woodTrim,paint,{skip:'bt'});
      box(x,h+.38,rail,.11,.12,.103,cream)
     }
     for(const dir of [-1,1]){
@@ -218,4 +237,45 @@ function decorate(B,t,from,to){
    B.quad(a,hem(a),hem(b),b,L.cloth,col);B.quad(b,hem(b),hem(a),a,L.cloth,col)
   }
  })
+}
+
+// The lower station's service yard. The stone chokes exclude cars. Offset
+// returns shelter a runner on alternating sides but leave the centre exposed.
+function serviceYard(B,t,from,to,wall){
+ const {at,start,end,paint,plaster}=t;
+ const edge=(x,d)=>[x,at(d,x).y+.035,-d];
+ for(let a=from;a<to;a+=1.5){
+  const b=Math.min(a+1.5,to);
+  B.quad(edge(-1.53,a),edge(1.53,a),edge(1.53,b),edge(-1.53,b),L.cobble,0xd7c9b9)
+ }
+ const coping=(d,m,w,l,h,col)=>{
+  const y=at(d,m).y;
+  wall(d,m,w,l,h+.45,y-.45,L.brick,col);
+  B.box(m,y+h,-d,w+.12,.105,l+.12,L.ashlar,plaster,{skip:'b'})
+ };
+ t.gates=[start,end].map((d,i)=>{
+  for(const dir of [-1,1]){
+   coping(d,dir*1.92,2.26,.78,dir===(i?1:-1)?2.14:1.34,0xc59373);
+   const m=dir*1.14,y=at(d,dir*1.92).y;
+   for(const face of [-1,1]){
+    const z=-d+face*.413;
+    B.box(m,y+.68,z,.43,.48,.045,L.paint,paint,{skip:'b'});
+    // A cream chevron facing into the opening.
+    for(const s of [-1,1])B.beam([m+.096*dir,y+.92+.128*s,z+.037*face],
+     [m-.074*dir,y+.92,z+.037*face],.053,.041,L.paint,0xffe2a6)
+   }
+  }
+  return {d,y:at(d).y,w:3.05}
+ });
+ for(const side of [-1,1]){
+  const m=2.56*side;
+  for(let i=0;i<4;i++){
+   const d=start+3+i*6;
+   coping(d,m,.38,5.98,1.58+.18*((side*i+4)%3),i%2?0xc49673:0xb97960)
+  }
+  const d=side<0?start+7:end-7;
+  coping(d,side*1.68,1.42,.54,1.86,0xb97960);
+  // Enamel service panels inset just behind the sheltered returns.
+  B.box(side*2.31,at(d,m).y+.25,-d+side*1.58,.18,1.08,1.23,L.metalWorn,paint)
+ }
 }

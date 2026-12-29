@@ -52,15 +52,41 @@ for(const t of u.courtyards)test(t.id+' has two walkable mouths and a clear pede
  }
  for(const p of [points[0],points.at(-1)])assert.ok(Math.abs(u.distance(p.x,p.z)-11)<.15);
  for(let d=distance(points[0]);d<=distance(points.at(-1));d+=.15){
-  for(const a of [-1.1,0,1.1]){
+  for(const a of (t.id==='funicular'?[-.38,0,.38]:[-1.1,0,1.1])){
    const q=at(d,a);check(q);
    assert.ok(u.navWhere(q.x,q.z));
    assert.equal(u.courtResume(q.x,q.z),null)
   }
  }
  for(const {d} of t.gates){
-  const q=at(d,3),[x,z]=u.courtResume(q.x,q.z);
+  const q=at(d,3),[x,z]=t.id==='funicular'?u.serviceResume(q.x,q.y,q.z,.32,1.8):u.courtResume(q.x,q.z);
   check(new T.Vector3(x,u.ground(x,z),z))
+ }
+});
+
+test('the lower funicular switchback has two sheltered returns and an exposed centre',()=>{
+ const {at,points,start,end}=u.courtyards.find(t=>t.id==='funicular');
+ // A former dead zone for the navigation mesh, still inside the ribbon barriers.
+ const mid=at((start+end)/2);
+ assert.ok(u.distance(mid.x,mid.z)>23&&u.navWhere(mid.x,mid.z));
+ assert.ok(points[0].distanceTo(points.at(-1))<40);
+ for(const side of [-1,1]){
+  const d=side<0?start+7:end-7;
+  const from=at(d+side*3,side*1.53,1.6),behind=at(d-side*2,side*1.53,1.6);
+  check(at(d-side*2,side*1.53));
+  assert.equal(ph.lineOfSight(from,behind),false);
+  assert.equal(ph.lineOfSight(at(d+side*3,0,1.6),at(d-side*2,0,1.6)),true);
+  const blocked=at(d,side*1.53);
+  const [x,z]=u.serviceResume(...blocked.toArray(),.32,1.8);
+  const old=blocked.toArray(),safe=at(d).toArray();
+  assert.deepEqual(u.resumePosition(old,9),[x,u.ground(x,z)+.04,z]);
+  assert.equal(u.resumePosition(safe,9),safe);
+  assert.equal(u.resumePosition(old,10),old);
+  check(new T.Vector3(x,u.ground(x,z),z))
+ }
+ for(const d of [start,end]){
+  // A pedestrian fits the throat. Neither wheel track of a centred car does.
+  for(const x of [-.91,.91])assert.equal(ph.lineOfSight(at(d-2,x,.5),at(d+2,x,.5)),false)
  }
 });
 

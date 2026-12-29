@@ -94,3 +94,13 @@ test('pre-bypass parked hulls are checked at the saved rotation and keep their d
  v.layout=9;v.at[0]=-362;restoreCars(live,saved.slice(0,1),bounds,survey);
  assert.deepEqual(car.body.pos.toArray(),v.at)
 });
+
+test('a parked bumper overlapping a new service wall returns to its bay once',()=>{
+ const live=cars(),bay=live[0].body.pos.clone(),saved=saveCars(live,9).slice(0,1);
+ const v=saved[0];v.health=27;v.at=[-365,12,-231];v.rot=[0,Math.SQRT1_2,0,Math.SQRT1_2];
+ const survey={serviceResume:(x,y,z,r)=>x+r>-363.6?[0,0]:null};
+ restoreCars(live,saved,bounds,survey);
+ assert.ok(bay.equals(live[0].body.pos));assert.equal(live[0].health,27);
+ v.layout=10;restoreCars(live,saved,bounds,survey);
+ assert.deepEqual(live[0].body.pos.toArray(),v.at)
+});
