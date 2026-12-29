@@ -2,10 +2,11 @@
 
 ## Resume here
 
-**Paused at the owner's request, 2026-12-29.** No roadmap work has started. Wait for the owner to resume. A usage reset alone does not restart development.
+**Active again at the owner's request, 2026-12-30.** Integrate Claude's street and district changes, automate regression checks, enforce physical access to civilian side missions, and improve content and visuals in parallel. Continue the first-hour work below.
 
-- Last playable build at pause is `6a48246`, 971.21 MiB, 1,063 CPU tests passed. Claude's ART-036 and the Vera follow-up through `34dd708` are integrated. The owner requested this integration only. The roadmap remains paused.
-- See [LOG.md](LOG.md) for verification and [alarm notes](changes/art-036.md) for behaviour. Check Git, `dist/Warm Water/version.txt` and team status before relying on this snapshot. Include the new alarm models in the next performance comparison.
+- Starting build 6a48246. Main integrated Claude through a635a9d and a separate copy of his uncommitted depot/traffic work at 3025f95. Do not overwrite the sibling checkout or import its temporary studies. Coordinate before resuming work there.
+- Manager audits save switches and integration. Vision lead reviews decisions and pacing. Parallel groups cover access and spatial tests, raids, garrisons, depots, neighbourhood stories, characters, architecture, licensed props and visual comparisons. Lead owns releases and native test automation. Keep main infiltrations possible, and block civilian starts by actual hostile perimeter, not district colour.
+- Verify CPU suite, navigation bakes and native probes. Record any incomplete verification in LOG.md before handoff.
 - **First development milestone after integration** — record a baseline walk from Abanotubani to Freedom Square, a five-soldier courtyard fight and an exploratory detour. Pick the worst breaks in continuity and believability. Fix those, repeat the routes and compare before expanding the scope.
 
 ## The experience we want
