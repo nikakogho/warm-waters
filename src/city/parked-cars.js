@@ -14,6 +14,7 @@ export const SIZE=[1.8,1.36,4.3];    // its box
 export const RANGE=230,NEAR=55;
 // metres along the first avenue where a mission, a shop or a motorbike uses the kerb
 const BUSY=[88,98,1104,1360,1375,1488,1530,1574,1660,1905,2020,2045,2842];   // 2020: the convoy turns
+const OPEN=290;
 const part=id=>'metal#door-'+id;     // "#door": nobody sees through it, see physics.clear
 
 // uptown: roads, distance, ground, lanes; ids are the place along the road, so that a save still finds its car
@@ -24,13 +25,15 @@ export function parkedRow(u){
   let length=0;for(let i=1;i<road.length;i++)length+=Math.hypot(road[i][0]-road[i-1][0],road[i][1]-road[i-1][1]);
   for(const side of [-1,1]){
    const R=rng(4021+route*2+(side>0));
-   // runs of two to five cars, then a gap
+   // runs of two to five cars, then a gap. The road up from the baths has single cars only, so that they do not
+   // hide the people he is meant to see on the first drive (tools/commuters-test.mjs)
+   const quiet=s=>route===0&&s<OPEN;
    for(let s=16+R()*20,run=2;s<length-16;){
     const [x,z]=along(road,s,side*KERB),a=along(road,s-2.4,side*KERB),b=along(road,s+2.4,side*KERB),color=Math.floor(R()*COLORS.length),turn=R()<.12;
     const dx=(b[0]-a[0])/4.8,dz=(b[1]-a[1])/4.8,h=u.ground(x,z),rise=(u.ground(...b)-u.ground(...a))/4.8;
     const lost=Math.hypot(dx,dz)<.9||Math.hypot(dx,dz)>1.1            // a bend
      ||route===0&&BUSY.some(m=>Math.abs(m-s)<12)
-     ||z>-215||!Number.isFinite(h)||Math.abs(rise)>.16
+     ||z>-186||!Number.isFinite(h)||Math.abs(rise)>.16
      ||[a,b,[x,z]].some(([X,Z])=>u.distance(X,Z)<KERB-.35)           // another road comes in here
      ||cross.some(q=>Math.hypot(q.x-x,q.z-z)<Math.hypot(KERB,7))
      ||mouths.some(([X,Z])=>Math.hypot(X-x,Z-z)<17)
@@ -41,7 +44,8 @@ export function parkedRow(u){
      const flip=(side>0?0:Math.PI)+(turn?Math.PI:0);
      out.push({id:'parked-'+route+(side>0?'r':'l')+Math.round(s),x,y:h,z,yaw:Math.atan2(dx,dz)+flip,pitch:-Math.atan(rise)*(Math.cos(flip)>0?1:-1),color:COLORS[color]})
     }
-    if(--run>0)s+=5.4+R()*1.5;else{run=2+Math.floor(R()*4);s+=18+R()*44}
+    if(quiet(s)){run=1;s+=26+R()*26}
+    else if(--run>0)s+=5.4+R()*1.5;else{run=2+Math.floor(R()*4);s+=18+R()*44}
    }
   }
  }
@@ -68,6 +72,7 @@ export function installParked(g,row=g.world.uptown?.parked||[]){
   // the closest one within r metres
   near(pos,r){let best=null,d=r*r;for(const q of row)if(!gone.has(q.id)){const n=(q.x-pos.x)**2+(q.z-pos.z)**2+(q.y-pos.y)**2;if(n<d){d=n;best=q}}return best},
   update(){
+   if(!row.length)return;
    const p=g.camera.position,k=Math.tan(g.camera.fov*Math.PI/360)/.767;
    if(!dirty&&Math.hypot(p.x-lx,p.z-lz)<3&&Math.abs(k-lk)<.04)return;
    dirty=false;lx=p.x;lz=p.z;lk=k;

@@ -60,6 +60,21 @@ function sideBays(B,w,h,d,striped){
  })
 }
 
+// The long wall behind City Hall is the first thing seen of the square from the baths.
+function backBays(B,w,h,d){
+ const n=14,pitch=w/n;
+ B.at(0,0,-d,Math.PI,()=>{
+  for(const [y,tall] of [[0,3.3],[3.3,h-3.3]])for(let j=0;j<n;j++){
+   const x=(j+.5)*pitch-w/2;
+   archBay(B,(u,v,a)=>[u,v,a+.24],x-pitch/2,x+pitch/2,y,y+tall,{w:1.24,b:y+.62,spring:y+tall-1.18,k:1.08,d:.2,n:4,
+    lay:L.plaster,col:rose,back:L.window,backCol:0x647488,trim:L.ashlar,trimCol:cream,tw:.14});
+   B.with(1,()=>B.box(x,y+.48,.3,1.6,.14,.26,L.ashlar,cream))
+  }
+  for(const y of [0,3.2,h-.3])B.box(0,y,.27,w+.3,.24,.36,L.ashlar,cream);
+  for(const x of [-w/2+.2,-w/6,w/6,w/2-.2])B.box(x,0,.3,.4,h,.3,L.ashlar,cream)
+ })
+}
+
 function parliament(B){
  const warm=0xe5c4a0;
  B.box(0,0,-19,109,23,38,L.ashlar,warm,{top:L.tin,topColor:roof});
@@ -166,6 +181,7 @@ export function buildLandmarks(G,B,C,mats,scene,data,uptown){
    if(id==='station')station(B);
    if(id==='park')park(B);
    if(id==='cityHall'){
+    backBays(B,w,h,d);
     B.box(0,0,-d/2,w,h,d,L.plaster,rose,{top:L.tin,topColor:roof});
     for(const side of [-1,1]){
      B.at(side*17.25,0,0,0,()=>{
