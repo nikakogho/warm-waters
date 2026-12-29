@@ -23,13 +23,16 @@ export function orchard(B,t){
   const roll=forms()*Math.PI;
   for(let k=0;k<2;k++){
    const a=roll+k*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
+   // The flower layer fills its full base. Pair a narrower flower stem
+   // with a green spray so the foot of the hedge has a natural outline.
+   const bloom=layer===L.flowers&&k===1;
    const height=r*(1.09+.66*forms()),lean=(forms()-.5)*r*.84;
    const edge=(sign,top)=>{
-    const w=sign*r*(top?.86:1),sway=top?lean:0;
+    const w=sign*r*(bloom?(top?.73:.37):(top?.86:1)),sway=top?lean:0;
     return v(x+c*w-s*sway,d+s*w+c*sway,(top?height:0)-.055)
    };
    const nrm=[[-.8*c,.6,.8*s],[.8*c,.6,-.8*s],[.6*c,.8,-.6*s],[-.6*c,.8,.6*s]];
-   B.card(edge(-1,false),edge(1,false),edge(1,true),edge(-1,true),layer,
+   B.card(edge(-1,false),edge(1,false),edge(1,true),edge(-1,true),bloom?L.flowers:L.shrubLeaf,
     shade(leaf,.82+.39*forms()),{ln:true,nrm,ao:[.32,.32,1,1],wind:[0,0,.27,.27]})
   }
  }
