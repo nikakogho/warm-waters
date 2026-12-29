@@ -35,3 +35,22 @@ test('the old valve warns, vents once and never replays pressure or looping audi
  S.restore(undefined);assert.ok(action.enabled());
  g.story.roaming=true;assert.ok(!action.enabled())
 });
+
+test('a portable plume moves its one draw to the impact, expires independently, and clears on reset',async()=>{
+ const {installSteam}=await import('../src/city/steam.js');
+ const {Scene}=await import('three');
+ const g={scene:new Scene(),bus:new Bus(),player:{addInteractable(){}},mission:{id:'stairs'},
+  world:{uptown:{survey:true},groundAt:()=>4}};
+ const S=installSteam(g),n=g.scene.children.length;
+ const hit=new V(-889,48,-300),a=hit.clone().add(new V(-6,1,0)),b=hit.clone().add(new V(6,1,0));
+ assert.equal(S.screen(null),false);
+ assert.ok(S.screen(hit));S.update(.7);
+ assert.ok(S.blocks(a,b));assert.equal(S.snapshot(),false);
+ const puff=g.scene.children.at(-1);
+ assert.ok(puff.visible&&puff.position.equals(hit));
+ S.update(4.4);assert.ok(!S.blocks(a,b)&&!puff.visible);
+ hit.z+=25;S.screen(hit);S.update(.6);
+ assert.equal(g.scene.children.length,n+1);assert.ok(!S.blocks(a,b));
+ a.z+=25;b.z+=25;assert.ok(S.blocks(a,b));
+ g.bus.emit('reset');assert.ok(!S.blocks(a,b)&&!puff.visible)
+});

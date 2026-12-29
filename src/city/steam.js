@@ -1,6 +1,6 @@
 import {Vector3} from 'three';
 import {vapour} from '../cine/vapour.js';
-import {pressureBleed} from './pressure-bleed.js';
+import {pressureBleed,crossesCloud} from './pressure-bleed.js';
 import {steamHardware} from './steam-hardware.js';
 
 export function installSteam(g){
@@ -23,5 +23,43 @@ export function installSteam(g){
   }
   cloud.mesh.visible=true;cloud.u.amount.value=density;cloud.u.time.value=time
  });
- return {...api,base,vent}
+ const smoke=portableScreen(g);
+ return {base,vent,screen:smoke.start,snapshot:api.snapshot,
+  blocks:(a,b)=>api.blocks(a,b)||smoke.blocks(a,b),
+  update(dt){api.update(dt);smoke.update(dt)},
+  restore(value){smoke.end();api.restore(value)}
+ }
+}
+
+
+// The bolt and the valve share a sight test. Only one portable cloud can
+// exist. Reuse its geometry on later impacts and never put it in a save.
+export function portableScreen(g){
+ const origin=new Vector3();
+ let age=-1,density=0,cloud;
+ function end(){
+  age=-1;density=0;
+  if(cloud)cloud.mesh.visible=false
+ }
+ function start(pos){
+  if(!pos||!Number.isFinite(pos.x+pos.y+pos.z))return false;
+  if(!cloud){
+   cloud=vapour([{p:new Vector3(),n:38,rise:2.6,size:2.85,life:3.8,drift:[.18,.1],spread:3.8,alpha:.96}],
+    {near:.03,lit:.1,color:[.36,.37,.38]});
+   g.scene.add(cloud.mesh)
+  }
+  end();age=0;origin.copy(pos);
+  cloud.mesh.position.copy(origin);
+  return true
+ }
+ function update(dt){
+  if(age<0)return;
+  age+=dt;
+  if(age>=5){end();return}
+  density=Math.min(1,age/.38,(5-age)/1.2);
+  cloud.mesh.visible=true;cloud.u.amount.value=density;cloud.u.time.value=age
+ }
+ g.bus.on('reset',end);
+ g.bus.on('state',({state})=>{if(['dead','menu','complete'].includes(state))end()});
+ return {start,end,update,blocks:(a,b)=>density>0&&crossesCloud(a,b,origin,density)}
 }

@@ -16,7 +16,7 @@ export function vapour(sources,{color=[1,1,1],lit=1,near=1.5,amount=1}={}){tex??
  const U={map:{value:tex},time:{value:0},amount:{value:amount},tint:{value:new THREE.Vector3(...color)},lit:{value:lit},near:{value:near}};
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.CustomBlending,blendSrc:THREE.OneFactor,blendDst:THREE.OneMinusSrcAlphaFactor,toneMapped:false,vertexShader:`
  attribute vec4 iA,iB;attribute vec3 iC;uniform float time,amount,near;varying vec2 vU;varying float vA;varying vec3 vR;varying float vL;
- void main(){float k=fract(iA.w+time/iB.z),k2=k*k;vec3 c=iA.xyz;c.y+=iB.x*(k*1.35-.35*k2);c.xz+=iC.xy*(k*.4+k2*1.3);
+ void main(){float k=fract(iA.w+time/iB.z),k2=k*k;vec3 c=iA.xyz+modelMatrix[3].xyz;c.y+=iB.x*(k*1.35-.35*k2);c.xz+=iC.xy*(k*.4+k2*1.3);
   float w=iC.z*6.283;c.x+=sin(w+k*5.+time*.13)*iB.y*.35*k;c.z+=cos(w*1.7+k*4.+time*.11)*iB.y*.35*k;
   float sz=iB.y*(.35+1.5*k);vec4 mv=viewMatrix*vec4(c,1.);float a=w+(iC.z-.5)*time*.16;vec2 p=mat2(cos(a),sin(a),-sin(a),cos(a))*position.xy;mv.xy+=p*sz;
   vU=position.xy*.5+.5;vA=iB.w*amount*smoothstep(0.,.14,k)*(1.-smoothstep(.45,1.,k))*smoothstep(near,near*4.+sz*.6,-mv.z);
