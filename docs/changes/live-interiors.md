@@ -27,3 +27,17 @@ Build 86e7404. Later changes adjusted Vera lighting response, character facing a
 | Freedom 1080p | 3480 | 2544 | 2.62 | 32 | 9.58 | 19.9 |
 
 Compared with f34bd85 in avenue.md, p95 at 2160p increased from 27.6 to 33.9 ms while median GPU time changed by 0.2 ms. Repeat under matched load before assigning a cause. The smaller resolutions stayed within the previous p95 times. No graphics presets or difficulty levels changed.
+
+## Subsequent comparison with CITY-001 and VEH-001
+
+Packaged 68867fd, same hardware, High preset and fixed views. Working set includes Electron processes. Four utilisation samples per scene, rounded. Treat as snapshots rather than minimum requirements or an isolated change in cost.
+
+| View | RAM MiB | VRAM MiB | CPU cores | GPU 3D % | Median GPU ms | p95 frame ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Baths 720p | 4314 | 2316 | 2.19 | 42 | 8.81 | 11.5 |
+| Baths 1080p | 3571 | 2690 | 2.18 | 65 | 6.78 | 11.6 |
+| Baths 1440p | 3570 | 2714 | 2.64 | 100 | 11.81 | 14.6 |
+| Baths 2160p | 3550 | 3368 | 2.43 | 100 | 21.83 | 37.9 |
+| Freedom 1080p | 3585 | 2543 | 2.22 | 47 | 6.88 | 10.9 |
+
+At 2160p p95 rose from 33.9 ms. The first sample at 720p includes a larger working set than subsequent views. Do not attribute either change to one asset. Measure during a live encounter before increasing the default draw distance.

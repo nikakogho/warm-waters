@@ -12,7 +12,7 @@ Hold E at the amber control to sabotage a site. You can withdraw after sabotage 
 
 ## Persistence and cost
 
-Five fixed rosters use stable IDs. Active sites check guard activity every 450 ms. A nearby garrison materialises within 185 m. Beyond 235 m, only unseen, untagged guards who can safely withdraw may stream out. HP, armour, tag, a returning soldier's position, surrender, alarm damage and sabotage persist. A fallen member stays absent until replenished by the shared finite truck pool. Surrendered soldiers have a distinct protected vacancy. The transport's roadhead check excludes remote sites, including the prison and barracks in this layout. A live relief truck only changes roster health on actual arrival. Capture closes the roster permanently.
+Five fixed rosters use stable IDs. Active sites check guard activity every 450 ms. A nearby garrison materialises within 185 m. Beyond 235 m, only unseen, untagged guards who can safely withdraw may stream out. HP, armour, tag, a returning soldier's position, surrender, alarm damage and sabotage persist. A fallen member stays absent until replenished by the shared finite truck pool. Surrendered soldiers have a distinct protected vacancy. From 68867fd the prison and barracks use a nearby road stop and a longer walk. Run node tools/fort-routes.mjs and node tools/gpu.mjs tools/test-fort-relief.mjs. The latter stages casualties and truck arrival, advances AI and garrison time separately, and checks the two long approaches without simulating moving traffic. A live relief truck only changes roster health on actual arrival. Capture closes the roster permanently.
 
 ## Checks
 

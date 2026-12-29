@@ -22,3 +22,9 @@ We can independently process [Overture building data](https://docs.overturemaps.
 4. Compare matched frames and run the packaged survey budget, district clearance and fort routes. Track p95 frame time during approach, draw calls, triangles, working set, VRAM and package delta. Only extend coverage if the valley reads better at pedestrian height and the change preserves sight lines, clearance, map alignment and frame pacing. Extend traversable streets separately with real game geometry.
 
 The primary gain is the impression of a city continuing behind the first row of buildings. One audited patch will tell us more about that than porting the bicycle game's entire scene.
+
+## Local data audit
+
+Run python tools/geo/skyline_audit.py with the atlas.py cache. The current generator keeps 548 frontage parts. For the area north of the old-town seam, I filtered valid closed OSM ways of at least 24 square metres, beyond the 64 m main and 38 m side-street proximity thresholds in frontage.py. The 600 × 600 m square around (-780, -583) contains 259 additional candidates by centroid. Of those, 187 have a height or floor-count tag. A 250 m buffer around the surveyed roads has 1,397 candidates and a 500 m buffer has 2,566. These are overlapping alternatives.
+
+For the square, extruding simplified exterior rings with no bottom gives an estimate of 4,183 triangles. This excludes terrain, roof detail, interiors, landmarks, materials and streaming costs. It precedes duplicate checks against existing backdrop meshes, line-of-sight checks and exclusion of mission sites. These are candidate counts, not new playable buildings. No reference assets were imported.
