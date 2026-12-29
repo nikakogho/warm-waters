@@ -162,3 +162,33 @@ test('pistol extension reaches the retracted slide and the suppressor is centred
   assert.ok(hit&&Math.abs(.1-hit.distance-radius)<.0004,'missing or off-centre tube at '+z)
  }
 });
+
+// Distal pad centres at contact, in the moving object's own frame.
+test('thumb and index oppose one another on the object being inserted',()=>{
+ const holds=[
+  ['pistol','tac',.52,'mag',-.088,.053,.018],
+  ['carbine','round',.51,'round',.004,-.007,.014],
+  ['crossbow','tac',.72,'round',.004,-.007,.014],
+  ['revolver','round',.38,'round',-.004,-.003,.014],
+  ['shotgun','round',.38,'round',-.006,-.007,.018]
+ ];
+ for(const [id,kind,t,part,y,z,radius] of holds){
+  const m=vm.models[id],piece=m.parts[part];vm.reset();vm.select(id);
+  frame(m,{action:{kind,t,dur:1}});piece.updateMatrix();
+  const local=piece.matrix.clone().invert().multiply(m.root.parent.matrix.clone().invert());
+  for(const [bone,len,side] of [[5,.018,-1],[index,FINGERS[0].l[2]-.004,1]]){
+   const pad=V(0,-len,0).applyMatrix4(bones[left+bone].matrixWorld).applyMatrix4(local);
+   assert.ok(pad.distanceTo(V(side*radius,y,z))<.006,id+' pad missed '+part+' '+pad.toArray())
+  }
+ }
+});
+test('fingertips stay below the string or barrel and curl onto the far cheek',()=>{
+ for(const [id,limit] of [['crossbow',.030],['carbine',.042]]){
+  const m=vm.models[id];vm.reset();vm.select(id);frame(m);
+  const local=m.root.parent.matrix.clone().invert();
+  for(let i=0;i<4;i++){
+   const pad=V(0,.003-FINGERS[i].l[2],0).applyMatrix4(bones[left+index+i*3].matrixWorld).applyMatrix4(local);
+   assert.ok(pad.y<limit&&pad.x>.018&&pad.x<.032,id+' support '+i+' '+pad.toArray())
+  }
+ }
+});

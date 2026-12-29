@@ -1,5 +1,5 @@
 import {revolver} from './models/revolver.js';
-import {grips} from './grip-poses.js';
+import {grips,cartridge,shell,cylinderRound,rocketGrip} from './grip-poses.js';
 // First-person rig: weapon models, hands, procedural motion (sway, bob, inertia, recoil springs) and animation playback.
 import * as THREE from 'three';
 import {createMaterials,weaponReflections,viewShader,VM} from './mats.js';
@@ -16,12 +16,17 @@ export function createViewModel(ctx){
  // Shared character arms: same sleeve and gloves as the hero model
  const arms=createArms(ctx.THREE);{const m=arms.material,ob=m.onBeforeCompile,ck=m.customProgramCacheKey?.bind(m);m.onBeforeCompile=(s,r)=>{ob?.call(m,s,r);viewShader(s)};m.customProgramCacheKey=()=>'vmarms'+(ck?ck():'');arms.mesh.renderOrder=5;arms.mesh.frustumCulled=false;root.add(arms.group)}
  let one=0;
- const FP={grip:'trigger',stock:'trigger',support:'foregrip',cup:'grip',mag:'mag',pinch:'pinch',ball:'rock'},GR={grip:.013,stock:.018,support:.022,cup:.03,mag:.02,pinch:.006,ball:.026},fd=V(),td=V();
+ const FP={grip:'trigger',stock:'trigger',support:'foregrip',cup:'grip',mag:'mag',pinch:'pinch',ball:'rock'},GR={grip:.013,stock:.018,support:.022,cup:.03,mag:.02,rocket:.033,pinch:.006,ball:.026},fd=V(),td=V();
  // Model anchors specify the centre being held. Convert to the palm frame
  // before interpolating with the older reload and throw animation tracks.
  function centre(p,o,pose){p.add(fd.set(0,.012+GR[pose],.012).applyQuaternion(o))}
  function shared(h,A,dt){const p=h.poseName;fd.set(0,0,-1).applyQuaternion(h.quaternion);td.set(h.mir?1:-1,0,0).applyQuaternion(h.quaternion);A.orient(fd,td);A.radius=GR[p];A.pos.set(0,-(.012+GR[p]),-.012).applyQuaternion(h.quaternion).add(h.position);
-  const fingers=p==='grip'||p==='stock'?grips[id].main:p==='cup'||p==='support'?grips[id].off:FP[p];
+  let fingers=FP[p];
+  if(p==='grip'||p==='stock')fingers=grips[id].main;
+  if(p==='cup'||p==='support')fingers=grips[id].off;
+  if(p==='mag'&&h.mir&&id!=='launcher')fingers=id==='pistol'?shell:grips.smg.off;
+  if(p==='pinch')fingers=id==='shotgun'?shell:id==='revolver'?cylinderRound:cartridge;
+  if(p==='rocket')fingers=rocketGrip;
   A.fingers(fingers,dt>0?1-Math.exp(-dt*16):1)
  }
  // throwables
@@ -33,20 +38,29 @@ export function createViewModel(ctx){
  // state
  const kz=new Spring(420,30),kp=new Spring(380,26),kr=new Spring(300,20),kx=new Spring(260,22),ix=new Spring(120,15),iy=new Spring(120,15),land=new Spring(170,16),chX=new Spring(70,2.2),chZ=new Spring(70,2.2);
  let id='pistol',aim=0,sprint=0,bobP=0,bobA=0,crouch=0,yaw0=null,pitch0=0,air=0,kick=1,vy=0;const P=[0,0,0,0,0,0],mg=[0,0,0,0,0,0],hd={},q=new THREE.Quaternion(),q2=new THREE.Quaternion(),v=V(),w=V(),e=new THREE.Euler(0,0,0,'YXZ'),z3=V(0,0,1);
- const magEuler=new THREE.Euler(),MAG=E(-.55,-.15,Math.PI/2),PIN=E(-.55,-1.0,-.35),OUTQ=E(-.4,-.4,1),SHQ=E(.6,-.75,Math.PI/2+.55),BLQ=E(-.35,-1.25,.35);
+ const magEuler=new THREE.Euler(),BOX=E(1.67,0,0),CURVE=E(2.12,0,0),PIN=E(-.177,-1.511,-1.114),OUTQ=E(-.4,-.4,1),CYL=E(.527,-.654,2.1),SHQ=E(.372,-.753,1.885),BLQ=E(-.35,-1.25,.35);
  // Left-hand anchor -> position/orientation in weapon space
  function anchor(a,m,d,p,o){let pose=m.support.pose;if(a==='s'){p.fromArray(m.support.p);if(d.id==='shotgun')p.z+=bolt*m.travel;e.set(...m.support.r);o.setFromEuler(e);centre(p,o,pose)}
-  else if(a==='m'){p.fromArray(m.magHold.p);p.x-=.030;p.z+=.02;q2.setFromEuler(magEuler.set(mg[3],mg[4],mg[5]));p.applyQuaternion(q2).add(v.set(mg[0],mg[1],mg[2]));o.copy(MAG).premultiply(q2);pose='mag'}
+  else if(a==='m'){
+   pose='mag';
+   if(d.id==='pistol'){p.set(-.041,-.156,.045);o.copy(SHQ)}
+   else{
+    p.fromArray(m.magHold.p);p.y-=.030;p.x+=.003;p.z+=d.id==='ak'?-.008:.002;
+    o.setFromEuler(e.set(-.35,-1.14,3.2)).premultiply(d.id==='ak'?CURVE:BOX);centre(p,o,pose)
+   }
+   q2.setFromEuler(magEuler.set(mg[3],mg[4],mg[5]));p.applyQuaternion(q2).add(v.set(mg[0],mg[1],mg[2]));o.premultiply(q2)
+  }
   else if(a==='o'){p.set(-.16,-.42,.10);o.copy(OUTQ);pose='mag'}
   else if(a==='b'){pose='ball';if(d.id==='crossbow'){p.set(-.021,.065,-.232+str*.215+.018);o.copy(BLQ)}else if(d.id==='ak'){p.set(-.022,.094,-.060+bolt*.075);o.copy(BLQ)}else if(d.id==='smg'){p.set(-.062,.072,-.098+bolt*m.travel);o.copy(BLQ)}else{p.set(-.034,.066,.046+bolt*.022);o.copy(BLQ)}}
   else{
-   const r=m.parts.round,shot=d.id==='shotgun';
-   pose='pinch';o.copy(shot?SHQ:PIN);
+   const r=m.parts.round,shot=d.id==='shotgun'||d.id==='revolver';
+   pose='pinch';o.copy(d.id==='revolver'?CYL:shot?SHQ:PIN);
    if(a==='q'){if(shot)p.set(-.085,-.120,.010);else p.set(-.12,-.10,.06);return pose}
    // Carry the round in its own frame, including its tilt during pickup.
-   if(shot)p.set(-.040,-.046,.022);
-   else if(d.id==='launcher'){pose='mag';p.set(-.052,-.006,-.02);o.copy(MAG)}
-   else p.set(-.029,.044,.030);
+   if(d.id==='revolver')p.set(-.022,-.080,-.012);
+   else if(shot)p.set(-.041,-.071,-.015);
+   else if(d.id==='launcher'){pose='rocket';p.set(.002,.003,.006);o.setFromEuler(e.set(...m.support.r));centre(p,o,pose)}
+   else p.set(-.033,.065,.025);
    p.applyQuaternion(r.quaternion).add(r.position);o.premultiply(r.quaternion)
   }
   return pose}

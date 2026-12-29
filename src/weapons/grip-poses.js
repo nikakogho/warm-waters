@@ -42,3 +42,9 @@ export const grips={
 };
 grips.revolver={...grips.pistol,off:{...grips.pistol.off,thumb:[-.24,.34,.2,-.03]},main:{...grips.pistol.main,
  middle:[1.14,1.47,.54,0],ring:[1.19,1.33,.74,0],pinky:[1.08,.92,.7,-.02]}};
+
+// Opposing pads at the round base. The pump is fed from underneath.
+export const cartridge=pose([.585,.516,.494,.193],[.364,1.194,.577,.009],[.9,.9,.5,0],[1,1,.5,0],[1.1,1,.5,-.05]);
+export const shell=pose([.533,.388,.728,.25],[.649,.796,.667,-.126],cartridge.middle,cartridge.ring,cartridge.pinky);
+export const cylinderRound=pose([.321,.369,.285,.218],[.621,.996,.625,-.026],cartridge.middle,cartridge.ring,cartridge.pinky);
+export const rocketGrip=pose([.51,-.24,.62,.2],[.56,.8,.49,.08],[.65,.96,.64,.15],[.71,.99,.46,.05],[.76,.79,.39,-.02]);
