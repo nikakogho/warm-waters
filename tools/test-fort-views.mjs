@@ -12,8 +12,9 @@ try{
   const sites=g.world.uptown.forts;
   for(const [i,t] of [...sites,sites[2]].entries()){
    if(i===5){t.liberate(true);t.mute(true);t.sabotage(true)}
-   const v=t.at(i===5?5:-2,i===5?3:17,.05);
-   P.teleport(v,t.yaw+(i===5?.63:-.1));P.pitch=i===5?-.31:-.087;
+   const [x,z,look,pitch]=[[-5,11,-5,-.1],[14,13,-4,-.07],[12,21,-5,.21],
+    [-10,13,0,-.12],[14,10,-3,-.08],[8,6,0,.17]][i];
+   P.teleport(t.at(x,z,.05),t.yaw+Math.atan2(x-look,z+2));P.pitch=pitch;
    g.step(.43);render(1/30);render(1/30);
    ctx.drawImage(view,(i%2)*w,Math.floor(i/2)*h,w,h)
   }
