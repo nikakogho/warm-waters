@@ -1,6 +1,9 @@
 > See [LOG.md](LOG.md) first for current release status, ownership and tests. This file preserves the earlier plan and findings.
 
 # Handoff (updated 2026-12-27)
+
+Use [PLAN.md](PLAN.md) for current priorities and the next action. The rankings below are historical.
+
 **Next work, ranked: docs/NEXT.md. Newest playtest notes: docs/FEEDBACK-2026-12-28.md.**
 ## What the user wants
 A first-person stealth-action game in an alternate, occupied Tbilisi that looks like the ACTUAL city. Desktop only. RTX 5060 laptop. Title: Warm Water / თბილი წყალი. High-level, plain updates in chat; work split over helpers where it can run in parallel; pictures looked at before anything visual is called done.

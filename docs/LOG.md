@@ -4,6 +4,9 @@ Read this before HANDOFF.md and NEXT.md. Git and dist/Warm Water/version.txt det
 
 ## Where to start
 
+Read [PLAN.md](PLAN.md) for the current pause or resume point, priorities and mid-run changes. Earlier approvals do not override a later pause.
+
+
 Check the last dated entry below for what shipped and what needs follow-up. Read docs/WW.md for the development CLI, docs/STARTUP.md for caches and docs/changes for focused investigations. The earlier NEXT.md and FEEDBACK files preserve the original requests. Some entries are now implemented. Keep the executable at dist/Warm Water/Warm Water.exe. Confirm dist/Warm Water/version.txt matches the intended runtime and leave the baseline alone.
 
 For a large parallel batch, assign one coordination agent to keep ownership and interfaces clear, group related work, resolve overlap, and return a short verification report. The integrator owns the actual release. Before handing back, have the manager separate mechanical checks using teleports or invulnerability from player-feasibility trials, and record the remaining weaknesses. Flag changes to shared modules before starting dependent checks.
