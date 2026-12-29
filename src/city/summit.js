@@ -161,7 +161,7 @@ export function installSummit(g,{car,bogies,runningGear}){
    const t=r.t/27;
    place(r.down?1-travel(t):travel(t));
    r.sound?.tick(t);
-   g.ui.prompt((r.down?'Lower station':'Mtatsminda')+'  ·  '+Math.ceil(27-r.t)+' s    [Space] Skip ride');
+   g.ui.prompt((r.down?'Lower station':'Mtatsminda')+'  ·  '+Math.ceil(27-r.t)+' s'+(r.t>1.5?'    [Space] Skip ride':''));
    if(t<1)return;
    r.sound?.stop();r.sound=null;
    if(r.down)return leave(false);
