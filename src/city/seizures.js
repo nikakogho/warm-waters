@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 import {Vector3} from 'three';
 import {parcelTransit} from './parcel-transit.js';
 import {parcelDetail} from './parcel-detail.js';
@@ -61,7 +62,7 @@ export function installSeizures(g){
    const dx=p.pos.x-e.pos.x,dz=p.pos.z-e.pos.z;
    if(dx*Math.sin(e.yaw)+dz*Math.cos(e.yaw)>0&&dx*dx+dz*dz>4)continue;
    eye.copy(e.pos);eye.y+=1.55;
-   if(g.physics.lineOfSight(eye,p.eye())){ai.challengePost?.(e.id,ev.pos);break}
+   if(clearSight(g,eye,p.eye())){ai.challengePost?.(e.id,ev.pos);break}
   }
   save()
  }

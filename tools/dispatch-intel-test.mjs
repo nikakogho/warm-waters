@@ -30,3 +30,13 @@ test('binoculars require sustained unobstructed aim and tips expire',()=>{
  step();assert.equal(intel.marker.transport,1);assert.equal(intel.drop.x,120);
  intel.restore({tip:1});g.player.binoculars=false;intel.update(2);assert.equal(intel.marker,null)
 });
+
+test('a smoke screen breaks the binocular dwell but keeps interrogated intelligence',()=>{
+ const {g,intel,step}=setup();
+ g.player.binoculars=true;
+ for(let i=0;i<5;i++)step();
+ g.city.steam={blocks:()=>true};
+ for(let i=0;i<6;i++)step();
+ assert.equal(intel.marker,null);
+ g.bus.emit('enemy:questioned',{});step();assert.equal(intel.marker.transport,1)
+});

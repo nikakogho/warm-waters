@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 import {Vector3} from 'three';
 
 // A manifest, not the vehicle id, is the unit of intelligence. A new
@@ -15,7 +16,7 @@ export function installDispatchIntel(g){
   if(!truck||truck.distanceToSquared(eye)>150**2)return false;
   aim.copy(truck);aim.y+=1.65;
   if(g.camera.getWorldDirection(look).dot(aim.sub(eye).normalize())<.996)return false;
-  return g.physics.lineOfSight(eye,aim.copy(truck).setY(truck.y+1.65))
+  return clearSight(g,eye,aim.copy(truck).setY(truck.y+1.65))
  }
  function clear(){
   interrupt();hinted=null;

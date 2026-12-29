@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 
@@ -106,7 +107,7 @@ export function roadTrap(g,district,announce){
    // A sentry must face the case, or be searching for the contact.
    if((e.state==='combat'||e.state==='search'||
     (e.pos.x-pos.x)*Math.sin(e.yaw)+(e.pos.z-pos.z)*Math.cos(e.yaw)>0)&&
-     g.physics.lineOfSight(e.eye,v.copy(pos).setY(pos.y+.18)))return true
+     clearSight(g,e.eye,v.copy(pos).setY(pos.y+.18)))return true
   }
   return false
  }
@@ -126,7 +127,7 @@ export function roadTrap(g,district,announce){
    plan.scan=.3;
    const eye=escort.mesh.position,dx=pos.x-eye.x-dir.z*2.56,dz=pos.z-eye.z+dir.x*2.56;
    if(dx*escort.dir.x+dz*escort.dir.z>2&&Math.abs(dx*escort.dir.z-dz*escort.dir.x)<5&&
-      g.physics.lineOfSight(v.copy(eye).setY(eye.y+2.3),new T.Vector3(eye.x+dx,pos.y+.2,eye.z+dz)))
+      clearSight(g,v.copy(eye).setY(eye.y+2.3),new T.Vector3(eye.x+dx,pos.y+.2,eye.z+dz)))
     return close('The gunner spotted the case. We pulled back.')
   }
   if(ahead<=17){

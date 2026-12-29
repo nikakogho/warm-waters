@@ -243,3 +243,17 @@ test('Summit sentries need a working alarm even under sustained fire or visible 
  street.emit('ai:sighting',{enemyId:'patrol',target:gate.toArray()});
  assert.equal(street.desk.wanted,true)
 });
+
+import {crossesCloud} from '../src/city/pressure-bleed.js';
+test('a screen breaks identification, while a real hit still reports the struck vehicle',()=>{
+ const {g,car,desk,advance,alarms,emit}=street(),cloud=gate.clone();
+ cloud.z+=6;
+ g.city.steam={blocks:(a,b)=>crossesCloud(a,b,cloud,1)};
+ g.weapons.aiming=true;
+ advance(3);assert.equal(alarms.length,0);assert.equal(desk.heat,0);
+ g.vehicles.mine={id:'van'};
+ emit('city:convoyHit',{pos:car.mesh.position,id:'boulevard-apc'});
+ assert.ok(desk.heat>0);assert.equal(desk.snapshot().tracked,'');
+ g.vehicles.mine=null;cloud.x+=9;
+ advance(.45);assert.equal(alarms[0].observer,'boulevard-apc')
+});

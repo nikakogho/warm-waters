@@ -233,3 +233,11 @@ test('only the car being checked can turn its driver toward the inspector',()=>{
  a.restore(null);
  assert.equal(a.examiner(car),null)
 });
+
+test('smoke blinds a distant scope without silencing nearby conversation',()=>{
+ const f=fixture(),p=f.g.player;
+ p.pos.z=-82;p.binoculars=true;
+ f.g.city.steam={blocks:(a,b)=>a.z<-10};
+ f.run(20);assert.deepEqual(f.heard,[]);
+ p.pos.z=-12;p.binoculars=false;f.run(14);assert.deepEqual(f.heard,['rustaveli'])
+});

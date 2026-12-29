@@ -139,3 +139,12 @@ test('a different vehicle, malformed save or jam at the time of refusal cannot r
  f.step(6,true);f.g.vehicles.mine=f.car;f.step(3,true);
  assert.equal(f.count('plateWarning'),0)
 });
+
+test('smoke obscures an approaching plate and breaks an existing lock',()=>{
+ const f=fixture();f.refuse();f.face();
+ let hidden=true;f.g.city.steam={blocks:()=>hidden};
+ f.step(1,true);assert.equal(f.count('plateWarning'),0);
+ hidden=false;f.step(.8,true);assert.equal(f.count('plateWarning'),1);
+ hidden=true;f.step(.4,true);hidden=false;f.step(2,true);
+ assert.equal(f.count('plateMatched'),0);assert.equal(f.shots.length,0)
+});

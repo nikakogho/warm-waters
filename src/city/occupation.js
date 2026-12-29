@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 // The watch desk only receives confirmed reports. Heat lives through a district
 // crossing, while a cooling search stays centred on the last reported position.
 import {Vector3} from 'three';
@@ -80,7 +81,7 @@ export function installOccupation(g){
   hit=time;
   const observer=g.city?.life?.traffic?.find(a=>a.id===id);
   if(observer?.crew?.empty)return;
-  const identified=pos.distanceTo(p.pos)<95&&g.physics.lineOfSight(eye.copy(pos).setY(pos.y+1.65),p.eye());
+  const identified=pos.distanceTo(p.pos)<95&&clearSight(g,eye.copy(pos).setY(pos.y+1.65),p.eye());
   file(identified?p.pos:pos,25,identified);
   if(identified)seen=time;
   const life=g.city.life,truck=life?.traffic?.[1];
@@ -95,7 +96,7 @@ export function installOccupation(g){
   const target=pos.clone().setY(pos.y+1);
   // Destroying a civilian vehicle can be reported by a checkpoint or its
   // escort. The report names the wreck, even if the shooter has moved on.
-  const observed=(from,r)=>from.distanceToSquared(target)<r*r&&g.physics.lineOfSight(from,target);
+  const observed=(from,r)=>from.distanceToSquared(target)<r*r&&clearSight(g,from,target);
   const camera=!cameraOff&&observed(eye.set(-292.18,g.world.groundAt(-292,-349)+1.15,-349),35);
   const military=g.city?.life?.traffic?.some(a=>a.i<2&&!a.wreck&&!a.crew?.empty&&observed(eye.copy(a.mesh.position).setY(a.mesh.position.y+1.9),70));
   if(camera||military)file(pos,45)
@@ -122,7 +123,7 @@ export function installOccupation(g){
    const dx=chest.x-from.x,dz=chest.z-from.z,d2=dx*dx+dz*dz;
    if(from.distanceToSquared(chest)>(range*light)**2||Math.abs(chest.y-from.y)>1.5+.6*Math.sqrt(d2))return false;
    if(dx*x+dz*z<cos*Math.sqrt(d2))return false;
-   return g.physics.lineOfSight(from,chest)
+   return clearSight(g,from,chest)
   }
   for(const e of ai.enemies){
    if(e.fortGuard||e.mastGuard||e.hotelGuard||!e.streetPost||!e.alive||e.asleep||e.held)continue;
@@ -161,7 +162,7 @@ export function installOccupation(g){
   }
   if(!cameraOff&&tracked&&tracked===g.vehicles?.mine?.id&&time-readAt>9){
    eye.set(-292.18,g.world.groundAt(-292,-349)+1.15,-349);
-   if(eye.distanceToSquared(p.pos)<18**2&&g.physics.lineOfSight(eye,p.eye())){
+   if(eye.distanceToSquared(p.pos)<18**2&&clearSight(g,eye,p.eye())){
     readAt=time;file(p.pos,24,true);g.ui.toast?.('Traffic camera matched the vehicle','warn')
    }
   }

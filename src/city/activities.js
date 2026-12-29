@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 import * as T from 'three';
 import {printDesk,printRun} from './print-run.js';
 import {laundryLead,porterTip} from './laundry.js';
@@ -203,7 +204,7 @@ export function installActivities(g){
   }
   if(t.kind!=='watch')return;
   const aim=rays.copy(t.pos);aim.y+=2.45;
-  const eye=p.eye(),clear=p.binoculars&&d>6&&d<55&&g.physics.lineOfSight(eye,aim);
+  const eye=p.eye(),clear=p.binoculars&&d>6&&d<55&&clearSight(g,eye,aim);
   const on=clear&&g.camera.getWorldDirection(look).dot(aim.sub(eye).normalize())>.999;
   focus=on?focus+dt:0;
   prompt=d<=6?'Back up to read the plate · 6–55 m':d<55?(on?'Reading · '+Math.floor(focus*100/1.25)+'%':'[B] Centre the teal marker · '+t.verb):undefined;
