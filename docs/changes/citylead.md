@@ -19,3 +19,19 @@ node --no-warnings --test --test-concurrency=2 $tests.FullName
 ~~~
 
 Use the shared GPU queue for Electron probes. Road inspections exercise a staged approach with live braking and observation. The curbside and ambush probes inject events, and the latter freezes AI during contact. Measure the frequency of complete unscripted chains separately before tuning. Count eligible deliveries, first and second lead timing, false orders, aborts and physical stops over the same route. A single early lead can spend the delivery before the next witness reports.
+
+## Street pass after 8b8b7e9
+
+These updates supersede the earlier commissioning notes above. Board assignments are in d8171bf. Check the release log for the installed build and local HQ for vehicle work.
+
+- The survey now has three courtyard shortcuts with pedestrian navigation. Gate changes need a fresh survey navigation bake. Survey layout 6 relocates old checkpoints caught inside a gate and returns affected parked vehicles to their bay with damage preserved. The road graph stays separate. Court and street names appear above the minimap. Of 227 input steps on the survey routes and funicular branch, 216 produced labels. The rest fall on unnamed ways or the end of the route.
+- Shopfront art supplies anchors for 30 pedestrian browsing stops. Eighteen pairs of pavement segments now connect. Distant walkers can report the current transport, subject to their schedules, local disturbances and visibility. The same two sight checks per poll cover both live and distant walkers.
+- A single lead in the full survey buys time to observe the truck. The truck keeps moving. A physical intercept needs a sighting of this delivery, corroboration, a kit and room to deploy. The compact layout retains its original radio intervention. A courier battery reaches the cell only after the inspected vehicle clears the checkpoint. Preserve this vehicle identity, damage and driver check when integrating VEH-006. Engine and window saves, transfer, workshop repair and delivery are in 4ed658c.
+- The 300-second street probe reported a sighting in Rustaveli, a jam, another sighting in Vera, spikes and a delayed arrival with both soldiers alive. It stages the starting situation. The open and blocked sight runs in tools/courier-routes.mjs vary visibility artificially. Neither result estimates how frequently this occurs during ordinary play.
+
+At 528717a all 130 focused checks passed. Repeat from PowerShell.
+
+~~~powershell
+$tests = Get-ChildItem tools/*-test.mjs | Where-Object Name -Match 'frontage|street|foot-courts|errand|resistance|road-inspections|curb|pedestrian|ambush|survey-resume|transfer|garage|shop|survey-map|district-map|tyres|engine|windows'
+node --no-warnings --test --test-concurrency=2 $tests.FullName
+~~~
