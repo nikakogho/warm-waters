@@ -1,17 +1,42 @@
 # Warm Water / თბილი წყალი
-A first-person stealth-action game set in Abanotubani, Old Tbilisi, in an alternate reality under occupation. The level is built from real map data.
 
-## Run it
-You need [Node.js 22+](https://nodejs.org), [Python 3](https://python.org) and about 3 GB of free disk space.
-```
-npm install
+![The sulphur baths and the Tbilisi skyline, captured in the game](assets/cine/title.jpg)
+
+A first-person stealth and action game set in a fictional occupation of Tbilisi. Start in the sulphur baths of Abanotubani, follow a missing radio through the city and climb the TV tower above Mtatsminda Park. The streets follow real map data. The characters, military positions and operations are fictional.
+
+## Play on Windows
+
+Install [Node.js](https://nodejs.org) 22 or later and [Python 3](https://www.python.org/). Allow several GB for dependencies, downloaded scans and build files. From the repository root run
+
+```powershell
+npm ci
 npm run assets
 npm start
 ```
-`npm run assets` downloads the scanned materials (about 1 GB, once). F11 toggles full screen.
 
-## Continue development with Claude Code
-Open this folder in Claude Code and say: **"Read docs/HANDOFF.md and continue."**
+The asset step downloads Poly Haven materials and objects. Run it once before playing. Use `npm run windowed` for a window or F11 to toggle fullscreen.
+
+Choose **New campaign → Full-scale streets** for connected districts, the Metro, street patrols and the funicular. **Compact city** uses less memory and shorter routes. You can change layouts from Pause during free roam. Both share one campaign save. The mission menu lets you replay individual chapters.
+
+| Key | Action |
+| --- | --- |
+| M | Open the map and pin a destination |
+| I | Check equipment, skills and neighbourhood progress |
+| B | Scout and tag |
+| 0 | Stow or draw your weapon |
+| E | Interact or board a vehicle |
+| Esc | Pause, save or read the illustrated field guide |
+
+See the [city guide](docs/CITY.md) for stealth routes, district control and travel. The game is in active development.
+
+## Development
+
+- [Development log](docs/LOG.md) and [handoff](docs/HANDOFF.md)
+- [Testing and inspection](docs/WW.md)
+- [Optional startup caches](docs/STARTUP.md)
+
+On Windows, `node tools/release.mjs` packages the latest committed revision and local runtime assets into `dist/Warm Water/Warm Water.exe`. Close any running copy first.
 
 ## Credits
-Map data © OpenStreetMap contributors, Overture Maps Foundation. Scanned materials and objects: Poly Haven (CC0). Bodies and faces of soldiers and townspeople: Microsoft Rocketbox (MIT), repainted. Fonts: Noto (OFL).
+
+Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright) and [Overture Maps Foundation](https://overturemaps.org/). Terrain uses AWS terrain tiles and Copernicus GLO-30 for Gudauri. Scans by [Poly Haven](https://polyhaven.com/) (CC0). Characters adapted from [Microsoft Rocketbox](assets/people/LICENSE-Rocketbox.txt) (MIT). Noto fonts use the SIL Open Font License. See the in-game credits for the full list and [the recording notes](assets/music/README.md) for the bunker sequence.

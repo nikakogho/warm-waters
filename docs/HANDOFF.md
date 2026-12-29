@@ -17,9 +17,7 @@ Lore: docs/LORE.md, tone: docs/missions/captivity-lines.md (friendly and cruel g
 **Undecided, do not plant or hint at it:** the "unsigned treaty" idea.
 ## Voices
 Lines: src/story/voices/*.js, `{who,en,say,dir}` (`en` = subtitle and must equal the text in the story files, `say` = Georgian or Russian). Cast: voices/cast.js. Player: src/audio/voice.js (`ctx.voice.say`; dialogue that only knows its subtitle finds its recording by itself). Recorder: `node tools/voices.mjs [--only baths] [--dry|--check|--prune]`, key `ELEVENLABS_API_KEY` in the git-ignored .env of the main folder; it records only what is missing, `--check` listens back.
-The files made so far come from a FREE ElevenLabs plan: placeholders, to be recorded again on a paid plan before any release (delete assets/voice and run the tool). Only ready-made or designed voices, never a copy of a real person.
-## Before a public release
-Written permission for assets/music/anthem.mp3 (now only linked and credited); voices on a paid plan; credits complete (map attribution, scans, anthem, inspiration for the ski mission).
+The project owner confirmed permission on 29 December 2026 to publish the existing voice files and anthem recording with the repository history. The repository is public. Keep keys, personal files and unapproved third-party material out of Git. Check the credits and scope of permission before other distribution.
 ## Lighting
 After changing world geometry, the sun or the sky run `node tools/bake-gi.mjs` (2-4 minutes). Without the file the game falls back to open-sky ambient.
 ## Playable copy
