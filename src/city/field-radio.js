@@ -12,7 +12,7 @@ const reports={
  barracks:['One replacement per stop, please. There’s room on the form for two.',
   'One man a stop now. Listen for the truck coming round a second time.'],
  prison:['Check the visitors’ book, please. Someone has been copying it.',
-  'The detention yard is ours. Now we have people who know their routines.'],
+  'Prison transfers, dates, drivers. We’ve sent the lists to every district.'],
  fuel:['Gently on the accelerator, gentlemen. The fuel yard isn’t answering.',
   'The trucks are saving fuel. You can catch them on the bends.']
 };
