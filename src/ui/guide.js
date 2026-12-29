@@ -58,7 +58,7 @@ export function createGuide(ctx,root){
  try{seen=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
  function reset(){current='';life=elapsed=cool=poll=0;box.hidden=true}
  function update(dt,covered){
-  if(ctx.settings.guide===false||covered||ctx.ai?.alert==='combat'||!dt||ctx.player.mode==='lift'){
+  if(ctx.settings.guide===false||covered||ctx.ai?.alert==='combat'||!dt||ctx.player.mode==='lift'||ctx.player.mode==='drive'){
    box.hidden=true;return;
   }
   elapsed+=dt;cool-=dt;
