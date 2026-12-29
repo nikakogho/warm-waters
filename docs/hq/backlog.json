@@ -126,5 +126,9 @@
   "VEH-031": {
     "owner": "claude",
     "title": "Tracked tank art for military base"
+  },
+  "VEH-032": {
+    "owner": "claude",
+    "title": "Drive captured tank with tracks and real street collisions"
   }
 }
