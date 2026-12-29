@@ -6,7 +6,7 @@ import * as T from 'three';
 import {CAR} from './tune.js';
 
 export const ROLE=['head','rear','left','right','pool'];
-const TINT={head:[5.2,4.7,3.6],rear:[4.6,.16,.09],left:[4.2,1.65,.10],right:[4.2,1.65,.10],pool:[.17,.15,.11]};
+const TINT={head:[5.2,4.7,3.6],rear:[4.6,.16,.09],left:[4.2,1.65,.10],right:[4.2,1.65,.10],pool:[.034,.030,.021]};
 const N=12,shapes=new WeakMap();let material;
 export const TAIL=.28; // the rear lamp as a tail light; 1 is braking
 // how far the lamps are up, from the weather's daylight; the same ramp drives the real beam
@@ -25,7 +25,7 @@ function shape(spec){
   const o=p.length/3,flat=l.role==='pool',r=ROLE.indexOf(l.role);
   const at=(u,v,out)=>flat?p.push(l.x+u*l.w,l.y,l.z+v*l.h*l.dir):p.push(l.x+u*l.w,l.y+v*l.h,l.z+out*l.dir);
   at(0,0,0);who.push([r,1]);
-  for(const [size,power,out] of flat?[[.45,.62,0],[1,0,0]]:[[1,.8,0],[2.6,0,.004]])for(let i=0;i<N;i++){
+  for(const [size,power,out] of flat?[[.4,.55,0],[1,0,0]]:[[1,.8,0],[2.6,0,.004]])for(let i=0;i<N;i++){
    const a=i/N*Math.PI*2,c=Math.cos(a),q=Math.sin(a),k=size===1&&!flat?1/Math.max(Math.abs(c),Math.abs(q))**.7:1;
    at(c*k*size,q*k*size,out);who.push([r,power])
   }
