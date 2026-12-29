@@ -112,6 +112,13 @@ Hold **E** at the lower funicular call box. Look around on the way up or use **S
 - You can seize a slow crewed scout. Its soldiers can keep fighting on foot. Transport trucks and armoured carriers on the reinforcement route remain under convoy control.
 - At the garage you can buy a saloon at level 2, a taxi at level 3 or a minibus at level 5. Delivery costs 30 lari and keeps existing damage.
 
+## After dark
+
+- In Full-scale streets, find a **Night switch** on the map. Bring tools or learn Quick hands. Hold **E** at the cabinet to cut the street lights for 90 seconds. Check the name on the prompt. The box can be up the road from the checkpoint.
+- Use **L** at the wheel to kill the headlights, rear lights and brake lights. For an unlit crossing, wait for full night, trip the local breaker and keep your van under **14 km/h** before the guard sees you. Switching off after a stop order leaves the order in force. The carrier can still identify a reported plate up close.
+- **X** stops the engine. Hold **W** to start rolling downhill. You can steer and brake, and **Space** holds the handbrake. Tyres make noise as you gain speed. **X** starts the engine again, so allow a moment before accelerating. The starter can draw a guard’s attention.
+- Watch for double flashes from a departing civilian car. A courier carrying radio batteries gives that signal on getting clear of a search. Look for the same car accelerating away from the guard.
+
 ## Take a first walk
 
 1. Open **M**. Use the arrows to pick a destination and **Enter** to pin it. The dashed line is a walking route from where you set the pin, when the navigation grid finds one. Pin again to recalculate after a detour. **Backspace** removes it.

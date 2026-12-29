@@ -27,7 +27,7 @@ try{
   S.driver.leave({force:true});step(.2);o.parked=[S.lights(k).lit,k.lamps.mesh.visible];
   // Time the installed signal loop once per tick. Injecting a fallback
   // would hide a missing hookup, and used to report zero on a real build.
-  const civ=g.city.life.traffic.filter(a=>a.i>1);
+  const life=g.city.life,civ=life.traffic.filter(a=>a.i>1);
   if(!civ.length||civ.some(a=>!a.lamps))throw Error('Missing civilian lamps');
   o.wired=true;let ms=0,n=0,start=0;
   const first=civ[0].lamps,last=civ.at(-1).lamps,begin=first.sync,end=last.sync;

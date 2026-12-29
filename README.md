@@ -25,11 +25,15 @@ Choose **New campaign → Full-scale streets** for connected districts, the Metr
 | B | Scout and tag |
 | 0 | Stow or draw your weapon |
 | E | Interact or board a vehicle |
+| L | Switch vehicle lights between automatic and blackout |
+| X | Cut or restart the engine while driving |
 | Esc | Pause, save or read the illustrated field guide |
 
 See the [city guide](docs/CITY.md) for stealth routes, district control and travel. The game is in active development.
 
 ## Development
+
+Run `npm test` for the offline suite. For a live check of the van at Vera Park, run `node tools/gpu.mjs tools/test-night-checkpoint.mjs`. Desktop probes share a queue and use temporary profiles.
 
 - [Development log](docs/LOG.md) and [handoff](docs/HANDOFF.md)
 - [Testing and inspection](docs/WW.md)
