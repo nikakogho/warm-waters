@@ -48,14 +48,14 @@ export function installOccupation(g){
  const roaming=()=>g.mission.id==='stairs'&&!!g.story?.roaming;
  const occupied=id=>roaming()&&g.city.territories?.status?.(id).state==='occupied';
  const influence=id=>clamp(Number(g.city?.progression?.influence?.[id])||0,0,100);
- function file(pos,amount,identified=false){
+ function file(pos,amount,identified=false,vehicle=g.vehicles?.mine){
   if(!pos||g.state!=='playing'||!p.alive)return;
   const id=districtAt(pos,survey),newIncident=time-last>=6;
   if(newIncident)pressure[id]=Math.min(3,pressure[id]+1);
   points=clamp(points+(amount+(newIncident?(pressure[id]-1)*3:0))*(1-influence(id)*.002),0,100);
   report.copy(pos);last=time;
-  if(identified&&g.vehicles?.mine){
-   tracked=g.vehicles.mine.id;plateTime=120
+  if(identified&&vehicle){
+   tracked=vehicle.id;plateTime=120
   }
  }
  const papers=installPapers(g),plateWatch=installPlateWatch(g);
@@ -80,12 +80,12 @@ export function installOccupation(g){
   if(by!=='player'||!pos||time-hit<1.8)return;
   hit=time;
   const observer=g.city?.life?.traffic?.find(a=>a.id===id);
-  if(observer?.crew?.empty)return;
+  if(observer?.captured||observer?.crew?.empty)return;
   const identified=pos.distanceTo(p.pos)<95&&clearSight(g,eye.copy(pos).setY(pos.y+1.65),p.eye());
   file(identified?p.pos:pos,25,identified);
   if(identified)seen=time;
   const life=g.city.life,truck=life?.traffic?.[1];
-  if(!unloading&&truck&&!truck.wreck&&!life.sent&&life.markSent&&
+  if(!unloading&&truck&&!truck.captured&&!truck.wreck&&!life.sent&&life.markSent&&
     g.mission.id==='stairs'&&g.story.roaming&&truck.mesh.position.distanceToSquared(pos)<65**2){
    unloading={truck,at:time+1.6,expires:time+4,target:report.clone()}
   }
@@ -98,7 +98,7 @@ export function installOccupation(g){
   // escort. The report names the wreck, even if the shooter has moved on.
   const observed=(from,r)=>from.distanceToSquared(target)<r*r&&clearSight(g,from,target);
   const camera=!cameraOff&&observed(eye.set(-292.18,g.world.groundAt(-292,-349)+1.15,-349),35);
-  const military=g.city?.life?.traffic?.some(a=>a.i<2&&!a.wreck&&!a.crew?.empty&&observed(eye.copy(a.mesh.position).setY(a.mesh.position.y+1.9),70));
+  const military=g.city?.life?.traffic?.some(a=>a.i<2&&!a.captured&&!a.wreck&&!a.crew?.empty&&observed(eye.copy(a.mesh.position).setY(a.mesh.position.y+1.9),70));
   if(camera||military)file(pos,45)
  });
  bus.on('enemy:killed',({by,stealth,enemy})=>{
@@ -118,6 +118,9 @@ export function installOccupation(g){
   if(!w||w.holstered!==false||w.hidden||!p.alive||p.binoculars||p.handsBusy||p.hidden||
     p.mode!=='walk'||g.vehicles?.mine)return '';
   chest.copy(p.eye());chest.y-=.32;
+  return observerAtChest()
+ }
+ function observerAtChest(source){
   const light=.45+.55*clamp(p.visibility??1,0,1);
   function sees(x,z,range,cos){
    const dx=chest.x-from.x,dz=chest.z-from.z,d2=dx*dx+dz*dz;
@@ -126,17 +129,28 @@ export function installOccupation(g){
    return clearSight(g,from,chest)
   }
   for(const e of ai.enemies){
-   if(e.fortGuard||e.mastGuard||e.hotelGuard||!e.streetPost||!e.alive||e.asleep||e.held)continue;
+   if(e.fortGuard||e.mastGuard||e.hotelGuard||!e.streetPost||!e.alive||e.asleep||e.held||e.yielded||e.disarmed)continue;
    from.copy(e.pos);from.y+=e.crouch?1.15:1.6;
    if(sees(-Math.sin(e.yaw),-Math.cos(e.yaw),32,.35))return e.id
   }
   for(const a of g.city?.life?.traffic??[]){
-   if(a.i>1||a.wreck||a.crew?.empty||!a.dir)continue;
+   if(a.i>1||a.captured||source&&a.id===source||a.wreck||a.crew?.empty||!a.dir)continue;
    from.copy(a.mesh.position);from.y+=a.i?2:2.45;
    if(sees(a.dir.x,a.dir.z,a.i?28:42,a.i?.25:-.22))return a.i?'boulevard-truck':'boulevard-apc'
   }
   return ''
  }
+ // Apply the same range, facing and sight checks to a military takeover.
+ // An abandoned hull cannot report its own theft.
+ bus.on('vehicle:seized',({id,from:source,pos,car})=>{
+  // The convoy handover precedes driver entry. Scout hijacks use a
+  // different payload and already engage their surviving crew.
+  if(!source||!id||car?.id!==id||!pos)return;
+  chest.copy(pos);chest.y+=1;
+  if(!observerAtChest(source))return;
+  file(pos,45,true,car);seen=time;
+  g.ui?.toast?.('Military vehicle reported · Break sight','warn')
+ });
  function inspect(){
   const id=witness();
   if(!id){if(challenged)show(0);challenged='';return}
@@ -194,7 +208,7 @@ export function installOccupation(g){
    if(!n){waves=0;g.ui.toast?.('Search ended','good')}
    previous=n
   }
-  if(unloading&&(unloading.truck.wreck||time>unloading.expires||g.city.life?.sent||!n||dispatch>=3))unloading=null;
+  if(unloading&&(unloading.truck.captured||unloading.truck.wreck||time>unloading.expires||g.city.life?.sent||!n||dispatch>=3))unloading=null;
   if(unloading&&time>=unloading.at&&time>=next&&!waves&&unloading.truck.speed<=.3){
    const {truck,target}=unloading;unloading=null;
    if(ai.unloadTransport?.(truck,target,dispatch)){

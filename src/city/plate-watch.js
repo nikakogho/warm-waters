@@ -15,10 +15,12 @@ export function installPlateWatch(g){
  function clear(){
   notice=null;scan=exposure=0;tracking=engaged=false
  }
+ const gone=()=>g.city.life?.traffic?.[0]?.captured;
+ bus.on('vehicle:seized',e=>{if(e.from==='boulevard-apc')clear()});
  function decision(stage,check){
   const id=check.car.id;
   if(stage==='cleared'&&notice?.id===id){clear();return}
-  if(stage!=='refused'||!roaming()||!id||tracking&&notice.id===id)return;
+  if(stage!=='refused'||gone()||!roaming()||!id||tracking&&notice.id===id)return;
   const district=postDistrict(check.post);
   if(!districts.has(district)||silent(district))return;
   clear();notice={id,district,left:120}
@@ -29,7 +31,7 @@ export function installPlateWatch(g){
  }
  function visible(){
   const a=g.city.life.traffic[0],pos=g.vehicles.mine.body.pos;
-  if(!a?.crew||a.crew.empty||a.wreck||a.gunnerOut)return false;
+  if(!a?.crew||a.captured||a.crew.empty||a.wreck||a.gunnerOut)return false;
   from.copy(a.mesh.position);from.y+=2.45;
   to.copy(pos);to.y+=.65;
   const dx=to.x-from.x,dz=to.z-from.z,d=Math.hypot(dx,dz);
@@ -78,7 +80,7 @@ export function installPlateWatch(g){
   snapshot:()=>notice&&!tracking?{...notice}:undefined,
   restore(s,tracked,seconds){
    clear();
-   if(g.world.uptown?.survey&&tracked&&s?.id===tracked&&districts.has(s.district)&&
+   if(!gone()&&g.world.uptown?.survey&&tracked&&s?.id===tracked&&districts.has(s.district)&&
     Number.isFinite(s.left)&&s.left>0&&seconds>0){
     notice={id:tracked,district:s.district,left:Math.min(s.left,seconds,120)}
    }

@@ -163,3 +163,13 @@ test('a slow blackout approach needs both night and the local breaker, before an
   }
  }
 });
+
+test('capturing the carrier clears pending challenges, including a stale saved notice',()=>{
+ const f=fixture();f.refuse();const saved=f.desk.snapshot();
+ assert.ok(saved.plateWatch);
+ f.apc.captured=true;
+ f.g.bus.emit('vehicle:seized',{from:'boulevard-apc'});
+ assert.equal(f.desk.snapshot().plateWatch,undefined);
+ f.desk.restore(saved);assert.equal(f.desk.snapshot().plateWatch,undefined);
+ f.step(2);assert.equal(f.count('plateWarning'),0)
+});

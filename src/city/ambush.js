@@ -81,7 +81,7 @@ export function roadTrap(g,district,announce){
  }
  function start(load,id){
   const t=carrier(),truck=t?.truck,r=truck?.road;
-  if(plan||!r||!life().damageTraffic||!Number.isFinite(t.stop)||truck.wreck)return false;
+  if(plan||!r||!life().damageTraffic||!Number.isFinite(t.stop)||truck.captured||truck.wreck)return false;
   const runway=Math.min(220,gap(t.stop,truck.s,r.length)-38);
   // Scan only on a dispatch. No sites on blind bends, near a pedestrian
   // crossing or within arm's reach of the player at setup.
@@ -114,7 +114,7 @@ export function roadTrap(g,district,announce){
  function update(dt,pressure,enabled){
   if(!plan)return;
   const t=carrier(),truck=t?.truck;
-  if(!enabled||!t?.manifest.length||t.manifest!==plan.passengers||truck.wreck||truck.driverOut||t.arrived)return hide();
+  if(!enabled||!t?.manifest.length||t.manifest!==plan.passengers||truck.captured||truck.wreck||truck.driverOut||t.arrived)return hide();
   const {pos,dir,arc,id}=plan;
   const ahead=gap(arc,truck.s,truck.road.length);
   if((plan.seconds-=dt)<=0||ahead>235)return close('The relief truck slipped past.');
@@ -122,7 +122,7 @@ export function roadTrap(g,district,announce){
   const escort=life().traffic[0];
   // A watchful gunner can spot the folded case from a slowing carrier.
   // A dead gunner, a blind bend or a fast drive-by leaves the gap open.
-  if(escort?.dir&&!escort.wreck&&!escort.gunnerOut&&escort.speed<7&&
+  if(escort?.dir&&!escort.captured&&!escort.wreck&&!escort.gunnerOut&&escort.speed<7&&
      escort.mesh.position.distanceToSquared(pos)<16**2&&(plan.scan=(plan.scan||0)-dt)<=0){
    plan.scan=.3;
    const eye=escort.mesh.position,dx=pos.x-eye.x-dir.z*2.56,dz=pos.z-eye.z+dir.x*2.56;
@@ -132,7 +132,7 @@ export function roadTrap(g,district,announce){
   }
   if(ahead<=17){
    if(!plan.open&&threatened())return close('A sentry saw us. We pulled back.');
-   if(escort&&!escort.wreck&&crossing(escort.mesh.position,4)){
+   if(escort&&!escort.captured&&!escort.wreck&&crossing(escort.mesh.position,4)){
     if(!plan.open&&ahead>10)return; // wait for the escort to pass
     return close('The carrier swept the lane.')
    }

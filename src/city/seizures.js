@@ -17,7 +17,7 @@ export function installSeizures(g){
  if(!g.world.uptown?.survey){
   // The compact route has no such checkpoint. Archive its full-scale case.
   let archive;
-  return {snapshot:()=>archive,restore:s=>{archive=s}}
+  return {get truckBusy(){return archive?.item?.phase==='truck'},snapshot:()=>archive,restore:s=>{archive=s}}
  }
  const route=parcelTransit(g),{truck}=route,detail=parcelDetail(g),model=parcelModel(g,truck);
  const pos=new Vector3(),hand=new Vector3(),eye=new Vector3();
@@ -106,7 +106,7 @@ export function installSeizures(g){
    return
   }
   if(!job&&!loading&&!riding())return;
-  if(!job&&truck.wreck)return;
+  if(!job&&(truck.wreck||truck.captured))return;
   if(!job&&(delay-=dt)>0){if(riding())present();return}
   // A captured yard can no longer receive the case. Keep it on the
   // same truck when no other position has access to this road.
@@ -157,8 +157,10 @@ export function installSeizures(g){
   if(!q||!Number.isSafeInteger(q.id)||!Object.hasOwn(label,q.phase)||!q.district||
      !valid(q.site)&&!(q.phase==='truck'&&!q.site))return;
   item={...q,site:siteData(q.site)};
-  if(riding()&&truck.wreck){clear();return}
+  if(riding()&&(truck.wreck||truck.captured)){clear();return}
   present()
  }
- return {update,snapshot,restore,get marker(){return marker}}
+ return {update,snapshot,restore,get marker(){return marker},
+  get truckBusy(){return item?.phase==='truck'||!!job&&!job.fromWindow}
+ }
 }

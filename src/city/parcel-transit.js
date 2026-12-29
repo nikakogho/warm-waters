@@ -79,7 +79,7 @@ export function parcelTransit(g){
   if(!(dt>0))return false;
   time=Math.max(time+dt,g.time||0);
   if(live&&(site?.s!==live.s||time-live.last>.4||time>=live.end))release();
-  if(!site||!Number.isFinite(site.s)||truck.wreck||truck.driverOut||
+  if(!site||!Number.isFinite(site.s)||truck.captured||truck.wreck||truck.driverOut||
      transport.manifest.length||transport.stop!=null||transport.arrived)return release();
   if(time<cool)return false;
   const d=forward(site.s),gap=d>length/2?d-length:d;

@@ -85,7 +85,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    e.actor.dispose?.();return true
   },
   deployPost(s,truck){
-   if(!truck||truck.wreck||truck.speed>.3)return null;
+   if(!truck||truck.captured||truck.wreck||truck.speed>.3)return null;
    const base=truck.mesh.position,dir=truck.dir;
    for(const side of [-1,1]){
     const exit=base.clone().addScaledVector(dir,-3.45);
@@ -95,7 +95,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
     const at=A.paths.snap(q,new Vector3(),2);
     if(!at||at.distanceToSquared(q)>1.15||ctx.player.pos.distanceToSquared(at)<4||
        A.enemies.some(e=>e.alive&&e.pos.distanceToSquared(at)<1.3)||
-       ctx.city.life.traffic.some(b=>b!==truck&&at.distanceToSquared(b.mesh.position)<(b.half+.85)**2)||
+       ctx.city.life.traffic.some(b=>b!==truck&&!b.captured&&at.distanceToSquared(b.mesh.position)<(b.half+.85)**2)||
        ctx.vehicles?.cars?.some(c=>at.distanceToSquared(c.body.pos)<16)||
        !A.los(exit,at.clone().setY(at.y+1)))continue;
     const e=ai.placePost(s,at);

@@ -7,7 +7,7 @@ import {startSearch} from './calm.js';
 export function unload(A,truck,report,serial){
  const g=A.ctx;
  if(!A.running||!g.world.MAP?.city||!g.story.roaming||g.mission.id!=='stairs'||
-    serial>=3||truck?.i!==1||truck.wreck||truck.speed>.3)return 0;
+    serial>=3||truck?.i!==1||truck.captured||truck.wreck||truck.speed>.3)return 0;
  const x=truck.dir.z,z=-truck.dir.x,base=truck.mesh.position;
  const people=[];
  for(const i of [0,1]){
@@ -20,7 +20,7 @@ export function unload(A,truck,report,serial){
   const at=A.paths.snap(q,new Vector3(),2);
   if(!at||at.distanceToSquared(q)>1.15||g.player.pos.distanceToSquared(at)<9||
     A.enemies.some(e=>e.id===id||e.alive&&e.pos.distanceToSquared(at)<1.3)||
-    g.city.life.traffic.some(b=>b!==truck&&at.distanceToSquared(b.mesh.position)<(b.half+.85)**2)||
+    g.city.life.traffic.some(b=>b!==truck&&!b.captured&&at.distanceToSquared(b.mesh.position)<(b.half+.85)**2)||
     g.vehicles?.cars?.some(c=>at.distanceToSquared(c.body.pos)<4**2)||
     !A.los(exit,at.clone().setY(at.y+1)))return 0;
   people.push({id,exit,at})

@@ -65,3 +65,14 @@ test('a compact visit archives the full-scale case without spawning a second one
  compact.restore(before);assert.equal(compact.marker,undefined);
  system.restore(compact.snapshot());assert.deepEqual(save(),before)
 });
+
+test('truck takeover waits for carried batteries but the guard post remains recoverable',()=>{
+ const {system,truck,player,load,save,awards}=fixture();
+ const compact=installSeizures({world:{uptown:{survey:false}}});
+ load('truck');assert.equal(system.truckBusy,true);
+ compact.restore(save());assert.equal(compact.truckBusy,true);
+ truck.speed=0;player.action.onUse();assert.equal(system.truckBusy,false);
+ truck.captured=true;load('truck');assert.equal(system.marker,null);
+ load('post',{x:1,y:2,z:3});system.update(.2);
+ assert.equal(system.truckBusy,false);player.action.onUse();assert.equal(awards.length,2)
+});

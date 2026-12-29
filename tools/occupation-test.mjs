@@ -257,3 +257,31 @@ test('a screen breaks identification, while a real hit still reports the struck 
  g.vehicles.mine=null;cloud.x+=9;
  advance(.45);assert.equal(alarms[0].observer,'boulevard-apc')
 });
+
+test('only a witness with sight reports a military takeover and records the actual plate',()=>{
+ const {g,car,emit,desk}=street();car.id='boulevard-apc';
+ const taken={id:'taken-apc'};
+ const take=()=>emit('vehicle:seized',{id:taken.id,from:car.id,car:taken});
+ take();assert.equal(desk.wanted,false);
+ const guard={streetPost:true,alive:true,id:'post-q',pos:car.mesh.position.clone(),yaw:0};
+ g.ai.enemies.push(guard);g.physics.lineOfSight=()=>false;
+ take();assert.equal(desk.wanted,false);
+ g.physics.lineOfSight=()=>true;guard.yaw=Math.PI;
+ take();assert.equal(desk.wanted,false);
+ guard.yaw=0;emit('vehicle:seized',{id:'scout'});assert.equal(desk.wanted,false);
+ guard.yielded=true;
+ take();assert.equal(desk.wanted,false);
+ guard.yielded=false;take();assert.equal(desk.heat,3);
+ assert.equal(desk.snapshot().tracked,'taken-apc')
+});
+test('a captured escort cannot witness an armed passerby or a wreck, and its truck cannot unload',()=>{
+ const {g,car,advance,desk,emit}=street();
+ car.captured=true;g.weapons.aiming=true;emit('city:cameraOff');emit('city:trafficWreck');
+ advance(2);assert.equal(desk.wanted,false);
+ const truck={id:'boulevard-truck',i:1,speed:0,mesh:{position:gate.clone()}};
+ g.city.life.traffic.push(truck);g.story={roaming:true};g.city.life.markSent=()=>{};
+ let count=0;g.ai.unloadTransport=()=>++count;
+ g.weapons.holstered=true;
+ emit('city:convoyHit',{id:truck.id});truck.captured=true;advance(2);assert.equal(count,0);
+ truck.captured=false;emit('city:convoyHit',{id:truck.id});advance(2);assert.equal(count,1)
+});

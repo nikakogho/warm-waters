@@ -58,7 +58,7 @@ export function installPosts(g){
  const transport=()=>g.city.life?.transport;
  function delivery(){
   const t=transport(),s=entry(t?.manifest?.[0]?.id);
-  if(!s||t.destroyed)return null;
+  if(!s||t.truck.captured||t.destroyed)return null;
   const {x,z}=t.truck.mesh.position,drop=s.drop||s.pos;
   return {x,z,dropX:drop.x,dropZ:drop.z,label:(s.fort?g.city.forts.sites.find(q=>q.id===s.fort)?.label||s.fort:s.order?'Last Dispatch':labels[station(s)])+' · Replacement truck',district:s.district,count:t.manifest.length,id:serial}
  }
@@ -67,7 +67,7 @@ export function installPosts(g){
  }
  function supply(dt){
   const t=transport();
-  if(!t)return;
+  if(!t||t.truck.captured)return;
   if(t.destroyed){
    if(t.manifest.length){
     const lost=t.manifest.map(q=>({...q}));

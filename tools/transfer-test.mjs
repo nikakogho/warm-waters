@@ -42,3 +42,28 @@ test('layout transfer disbands the live load once without refunding landed troop
  const full=make(220);full.posts.stock=8;
  assert.equal(transferLayout(full).posts.stock,8)
 });
+
+test('a captured military slot stays absent while its parked vehicle is archived by layout',()=>{
+ const hijack={survey:true,cars:[{id:'seized-boulevard-truck',health:162,at:[-1045,5,-1732]}]};
+ const before={survey:true,hijack,checkpoint:{player:{},extra:{world:{vehicles:[]}}},
+  life:{traffic:[{id:'boulevard-truck',captured:true,health:162,fire:0,s:1979,crew:{driver:0,second:0}}]}};
+ const compact=transferLayout(before);
+ assert.ok(compact.life.traffic[0].captured);assert.equal(compact.hijack,undefined);
+ assert.equal(compact.life.traffic[0].s,undefined);
+ const back=transferLayout(JSON.parse(JSON.stringify(compact)));
+ assert.deepEqual(back.hijack,hijack);assert.deepEqual(back.life.traffic[0],before.life.traffic[0])
+});
+test('layout change returns a surviving attached investigator once, never casualties or released soldiers',()=>{
+ for(const [driver,hp,released,captured,expected] of [[2,1,false,false,[2,1]],[0,2,false,false,[2,0]],
+  [2,0,false,false,[2,0]],[0,2,true,false,[0,0]],[0,2,false,true,[0,0]]]){
+  const crew={driver,second:0,wait:0,away:{hp,released,blocker:'east-transport'}};
+  const before={checkpoint:{player:{},extra:{world:{vehicles:[]}}},
+   life:{traffic:[{id:'boulevard-truck',health:162,captured,crew}]}};
+  const trip=transferLayout(before);
+  for(const {life} of [trip,transferLayout(trip)]){
+   const c=life.traffic[0].crew;
+   assert.equal(c.away,undefined);assert.deepEqual([c.driver,c.second],expected)
+  }
+  assert.equal(crew.away.hp,hp)
+ }
+});

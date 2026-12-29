@@ -51,7 +51,8 @@ export function installResistance(g){
   if(pressure(q.id)||t.wreck||--q.left<=0)return finish(false,'Luka left the case. Too risky.');
   // Check once per crew tick, only for the brief roadside handoff.
   const close=pos=>pos&&point.distanceToSquared(pos)<18**2;
-  if(close(t.mesh.position)||close(c.life.traffic?.[0]?.mesh.position)||
+  const escort=c.life.traffic?.[0];
+  if(!t.captured&&close(t.mesh.position)||!escort?.captured&&close(escort?.mesh.position)||
      g.ai?.enemies?.some(e=>e.alive&&!e.held&&!e.yielded&&!e.asleep&&close(e.pos)))q.clear=0;
   else if(++q.clear===4)finish(true,'Luka got the frame back. One more use in it.')
  }
@@ -191,7 +192,7 @@ export function installResistance(g){
   return survey&&active()&&g.state==='playing'&&p.alive&&p.binoculars&&!p.tagTarget&&p.mode==='walk'&&
    !c.funicular?.active&&!c.chapters?.kitchen?.running&&Number.isSafeInteger(d?.id)&&
    serial!==d.id&&order?.id!==d.id&&d.count>0&&t?.eta>12&&!t.arrived&&!t.destroyed&&
-   !t.truck.driverOut&&!t.truck.wreck&&t.manifest?.length>0
+   !t.truck.captured&&!t.truck.driverOut&&!t.truck.wreck&&t.manifest?.length>0
  }
  function request(id){
   const d=delivery();
