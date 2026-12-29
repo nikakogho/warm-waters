@@ -23,3 +23,7 @@ Run node --no-warnings --test tools/resistance-test.mjs. One test runs the same 
 Local searches suppress some help in Freedom Square and divert couriers to other districts, including Vera. This is an isolated model with synthetic inputs, so those frequencies do not predict a playthrough. Other tests cover mid-journey reload, passing an interrogation lead to another cell, contact refusal, intervention against a loaded truck, a disabled driver and marker expiration.
 
 The simulation stores six small counters per district, two bags and relative timers. The examples serialized to under 1 KiB. No new rigs, pathfinding or artwork. The game scans pedestrian records only once a second while a contact is possible. The player interaction updates a single reused point. The map clears its incident pin on expiry through the resistance update.
+
+## Staged street check
+
+Run node tools/gpu.mjs tools/test-resistance.mjs. The probe teleports to occupied paths in Freedom Square, freezes AI decisions, holsters the weapon, clears the occupation search and sets calm alert. It waits at real pedestrian rigs and uses the normal hold-E interaction. One frightened pedestrian declined and the next calm one accepted. The cell gained two leads. Advancing just the network then emitted a 45-second depot jam and an incident at the supply yard with 42 seconds remaining. No runtime errors. This tests integration and is not a normal player's chance of meeting a contact.
