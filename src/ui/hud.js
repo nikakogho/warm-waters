@@ -23,7 +23,7 @@ export async function createHud(ctx,ui){
  const wn=h('span',{class:'wname'}),wk=ka('','wka'),mg=h('b',{class:'mag'}),rs=h('span',{class:'res'}),rel=h('span',{class:'rel'}),slots=h('div',{class:'slots'}),mk=(ic,k)=>{const n=h('b'),e=h('span',{class:'thr',html:icon(ic)});e.append(n,h('kbd',{},k));return{e,n}},rock=mk('rock','T'),gren=mk('grenade','G'),mine=mk('grenade','X');mine.e.querySelector('svg').innerHTML='<path d="M3 15a9 4 0 0 1 18 0v2a9 3.500 0 0 1-18 0z"/><path d="M8 9.500a4 1.800 0 0 1 8 0v1.200H8zM11.200 3h1.600v4h-1.600z"/>';const SL=[];
  const arms=h('div',{class:'arms'},h('div',{class:'throws'},rock.e,gren.e,mine.e),h('div',{class:'wline'},wk,wn),h('div',{class:'aline'},rel,mg,rs),slots);root.append(arms);
  // Objectives
- const olist=h('ul'),head=h('b',{},'Orders'),orders=h('div',{class:'orders-hud'},h('header',{},ka('დავალება'),head,h('kbd',{},'Tab')),olist);root.append(orders);const OB=[];let expand=false,oFresh=0,oSig='';
+ const pending=h('small',{class:'save-pending',hidden:true}),olist=h('ul'),head=h('b',{},'Orders'),orders=h('div',{class:'orders-hud'},h('header',{},ka('დავალება'),head,h('kbd',{},'Tab')),olist,pending);root.append(orders);const OB=[];let expand=false,oFresh=0,oSig='',saveWait=0;
  // Prompt
  const pk=h('kbd'),pt=h('span'),pb=h('i'),prompt=h('div',{class:'prompt'},pk,pt,h('div',{class:'hold'},pb));root.append(prompt);let want=null,wantP=0,wantHold=false,notice=false,pk0='',asked=null;
  const guide=createGuide(ctx,root);
@@ -51,7 +51,15 @@ export async function createHud(ctx,ui){
     row.pips.forEach((pip,j)=>pip.style.left='calc(50% + '+((j-(row.count-1)*.5)*.45-.125)+'rem)')
    }
    for(let j=0;j<row.pips.length;j++)op(row.pips[j],own.length<2||j>=own.length?0:j===k?1:.4)}}
- function objectives(dt){const L=ctx.story?.objectives||[];let sig='';for(const o of L)sig+=o.id+o.state+o.text+';';if(sig!==oSig){oSig=sig;oFresh=9;for(let i=0;i<L.length;i++){const o=L[i];let m=OB[i];if(!m){const t=h('span'),d=h('small');m=OB[i]={e:h('li',{},h('i',{html:icon('star')}),h('div',{},t,d)),t,d};olist.append(m.e)}text(m.t,o.text);text(m.d,o.optional?'Optional':'');cls(m.e,'done',o.state==='done');cls(m.e,'failed',o.state==='failed');cls(m.e,'opt',o.optional);cls(m.e,'off',o.state==='hidden');m.on=o.state==='active'}for(let i=L.length;i<OB.length;i++)cls(OB[i].e,'off',true)}
+ function objectives(dt){
+  // The campaign uses its own transfer save. Let short quiet saves
+  // finish without flashing a second notice in the corner.
+  saveWait=!ctx.city&&ctx.story?.checkpoint?.pending?saveWait+dt:0;
+  const waiting=saveWait>=2;
+  if(pending.hidden===waiting)pending.hidden=!waiting;
+  if(waiting)text(pending,ctx.ai?.alert!=='calm'?'Checkpoint pending · Break contact':
+   ctx.player.mode==='drive'?'Checkpoint pending · Get out safely':'Checkpoint pending · Find cover');
+  const L=ctx.story?.objectives||[];let sig='';for(const o of L)sig+=o.id+o.state+o.text+';';if(sig!==oSig){oSig=sig;oFresh=9;for(let i=0;i<L.length;i++){const o=L[i];let m=OB[i];if(!m){const t=h('span'),d=h('small');m=OB[i]={e:h('li',{},h('i',{html:icon('star')}),h('div',{},t,d)),t,d};olist.append(m.e)}text(m.t,o.text);text(m.d,o.optional?'Optional':'');cls(m.e,'done',o.state==='done');cls(m.e,'failed',o.state==='failed');cls(m.e,'opt',o.optional);cls(m.e,'off',o.state==='hidden');m.on=o.state==='active'}for(let i=L.length;i<OB.length;i++)cls(OB[i].e,'off',true)}
   oFresh-=dt;const main=L.findIndex(o=>o.state==='active'&&!o.optional),far=ctx.city&&main>=0&&L[main].pos&&Math.hypot(L[main].pos.x-ctx.player.pos.x,L[main].pos.z-ctx.player.pos.z)>140,show=expand||(!far&&oFresh>0);for(let i=0;i<L.length;i++)cls(OB[i].e,'fold',!(expand||i===main||(show&&L[i].state==='active')));cls(orders,'open',expand);cls(orders,'none',!L.length)}
  function alert(dt){const al=ctx.ai?.alert||'calm',list=ctx.world?.markers?.alarms||[];alarmOn-=dt;reinf-=dt;
   for(let i=0;i<list.length;i++){const a=list[i];let m=A[i];if(!m){m=A[i]={e:h('span',{class:'alarm'}),st:''};alarms.append(m.e)}const st=ctx.ai?.alarmDisabled?.(a.id)?'cut':ringing.has(a.id)?'ring':'live';if(m.st!==st){m.st=st;m.e.innerHTML=icon(st==='cut'?'bellcut':'bell');m.e.className='alarm '+st}}
@@ -60,7 +68,7 @@ export async function createHud(ctx,ui){
   if(b){rangeT-=dt;if(rangeT<=0){rangeT=.15;ctx.camera.getWorldPosition(eye);ctx.camera.getWorldDirection(dir);const wall=ctx.physics.raycast(eye,dir,600),hull=scan(ctx,eye,dir,wall?.distance??600),r=hull||wall;guide.observe(hull?.target);text(vehicleNote,hull?.label||'');text(range,r?Math.round(r.distance)+' m':'– m');text(mag,'×'+(+(P.binocZoom||P.zoom||4)).toFixed(1).replace('.0',''))}}return b?1:s?2:0}
  const o={root,map,ask(t){asked=t||null},prompt(t,p,opt){want=t||null;wantP=p;notice=!!opt?.notice;wantHold=!!opt?.hold||p!=null},
   fit(){u=rem();reticle.fit();markers.fit(u);map.fit(u)},
-  reset(){guide.reset();reticle.reset();ringing.clear();alarmOn=reinf=hurt=0;expand=false;oSig='';map.toggle(false);want=null;cls(orders,'notes',ctx.mission?.notes);text(head,ctx.mission?.notes?'Notes':'Orders')},
+  reset(){saveWait=0;pending.hidden=true;guide.reset();reticle.reset();ringing.clear();alarmOn=reinf=hurt=0;expand=false;oSig='';map.toggle(false);want=null;cls(orders,'notes',ctx.mission?.notes);text(head,ctx.mission?.notes?'Notes':'Orders')},
   update(dt,rawDt){const on=ctx.state==='playing';cls(root,'on',on);if(!on){want=null;return}
    const P=ctx.player,W=ctx.weapons||{},I=ctx.input;if(I.pressed('map'))map.toggle();if(I.pressed('objectives')){expand=!expand;ctx.audio?.play?.('ui_page')}
    const ov=optics(P,W,dt);cls(root,'optics',ov);cls(root,'mapped',map.open);cls(ui,'map-open',map.open);health(P);weapon(W,P,dt);objectives(dt);alert(dt);reticle.update(dt,ov);markers.update(expand,ov);map.update(rawDt);guide.update(dt,map.open||expand||W.aiming||ctx.ui?.coversGuide);

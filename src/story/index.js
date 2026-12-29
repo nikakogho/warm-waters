@@ -108,6 +108,9 @@ export function create(ctx){
   bus.emit('captive:freed',{id});if(S.roaming)return;tally('captives');cue((c?.who||'otar')+'Free',{channel:'talk'});if(S.freed.size>=n){complete('captives');cue('captivesAll')}cp.request('captive')}
  function paper(id){const i=world().intel?.findIndex(m=>m.id===id)??-1;if(i<0||S.papers.has(id))return;const note=noteAt(i);S.papers.add(id);S.quiet=0;optionals();o.collected.push(note);ctx.stats.intel=S.papers.size;
   bus.emit('intel:found',{id,note});if(ctx.ui.note)ctx.ui.note(note);else ctx.ui.toast?.(note.title,'intel');if(S.roaming)return;tally('intel');
+  // Request once for either first list. The usual quiet window must
+  // still pass, and the stage save supersedes this if both are taken.
+  if(S.papers.size===1&&stage().type==='intel'&&stage().firstSave)cp.request(stage().firstSave);
   if(note.remark)dlg.add({id:'remark',p:3,ttl:15,channel:'self',lines:[['Tako',note.remark]]});if(all('intel')){complete('intel');cue('intelAll')}}
 
  function radio(id){if(S.radios.has(id)||!world().radios?.some(r=>r.id===id))return;S.radios.add(id);S.quiet=0;optionals();tally('radios');const n=total('radios')-S.radios.size;if(n){cue('radio'+S.radios.size);cp.request('radio')}else{complete('radios');cue('radiosAll')}}
