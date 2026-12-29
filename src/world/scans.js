@@ -1,5 +1,5 @@
 // Scanned objects in the level. put() records an instance, finish() loads the scans, update() repacks instances by distance.
-// One InstancedMesh per piece, material and detail level. Everything in range is drawn (no view culling), so shadows from behind the camera stay.
+// One InstancedMesh per piece, material and detail level. Each shadow cascade tests its own volume, independent of the viewing camera.
 import * as THREE from 'three';
 const K={low:.45,medium:.7,high:1,ultra:1.35};
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),S=new THREE.Vector3(),C=new THREE.Color();
@@ -12,6 +12,8 @@ export class Scans{
   M.compose(P.set(x,y,z),Q.setFromEuler(E.set(o.rx||0,ry,o.rz||0,'YXZ')),S.set(s,s*(o.sy||1),s));const self=this,it={x,y,z,s,m:M.toArray(),c:o.tint===undefined?null:C.set(o.tint).toArray(),on:true};// Keep all tufts near the player. Stagger the scan cutoff per plant, leaving
   // the painted base in the world so vegetation used as cover never disappears.
   if(id==='grass_medium_02')it.density=.45+.55*((Math.abs(Math.sin(x*37+z*13))*43758.54)%1);
+  // Leaf sway in core/props.js displaces at most 0.165 local metres.
+  g.padding=Math.max(g.padding||1,.18*Math.abs(s));
   g.items.push(it);this.count++;
   const y0=y;return{lift(h){it.y=y0+h;it.m[13]=y0+h;self.dirty=true},get visible(){return it.on},set visible(v){if(it.on!==!!v){it.on=!!v;self.dirty=true}}}}
  async finish(scene){const ids=[...new Set([...this.groups.values()].map(g=>ALIAS[g.id]||g.id))],lib={};(await this.ctx.props.loadAll(ids)).forEach((p,i)=>lib[ids[i]]=p);
@@ -29,5 +31,10 @@ export class Scans{
    // Scanned crowns have a large bounding sphere. Use the lower triangle
    // counts earlier than for solid props, still respecting binocular zoom.
    const q=d/(s.r*i.s*k)*(s.g.id==='jacaranda_tree'?1.65:1),l=q<4?0:q<13?1:2,w=n[l]++;for(const m of a[l]){m.instanceMatrix.array.set(i.m,w*16);if(m.instanceColor)i.c?m.instanceColor.array.set(i.c,w*3):m.instanceColor.array.fill(1,w*3,w*3+3)}}
-   for(let l=0;l<3;l++)for(const m of a[l]){m.count=n[l];m.visible=n[l]>0;if(n[l]){m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,n[l]*16);m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}}}
+   for(let l=0;l<3;l++)for(const m of a[l]){m.count=n[l];m.visible=n[l]>0;if(n[l]){
+    // The compacted instance range changes with every LOD swap, visibility
+    // toggle and lift. Keep warm-up uncullable until the first true pack.
+    m.computeBoundingSphere();m.boundingSphere.radius+=s.g.padding;
+    m.frustumCulled=true;
+    m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,n[l]*16);m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}}}
  stats(){const o={instances:this.count,sets:this.sets.length,drawn:0,tris:0,calls:0};for(const s of this.sets)for(const l of s.meshes)for(const m of l)if(m.visible){o.calls++;o.drawn+=m.count;o.tris+=m.count*(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3}o.tris|=0;return o}}

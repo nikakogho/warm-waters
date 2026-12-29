@@ -8,6 +8,7 @@ export class StaticMapLayer extends Object3D{
  constructor(scene){
   super();
   this.name='resident-map';
+  this.isStaticMapLayer=true;
   this.matrixAutoUpdate=false;
   scene.add(this)
  }

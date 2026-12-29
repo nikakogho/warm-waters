@@ -3,8 +3,19 @@ import * as THREE from 'three';
 import {uniforms} from './gi.js';
 import {SUN} from './look.js';
 const LightShadow=Object.getPrototypeOf(new THREE.DirectionalLight().shadow.constructor); // three does not export LightShadow
+// Long, flat street cells can touch several cascade spheres while their
+// actual walls miss the light volume. Only refine the immutable, world-space
+// Batch geometry. Match the wind margin used by Batch.geometry.
+const box=new THREE.Box3(),identity=new THREE.Matrix4();
+class CasterFrustum extends THREE.Frustum{
+ intersectsObject(m){
+  if(!super.intersectsObject(m))return false;
+  if(!m.parent?.isStaticMapLayer||m.isInstancedMesh||!m.geometry.boundingBox||!m.matrixWorld.equals(identity))return true;
+  return this.intersectsBox(box.copy(m.geometry.boundingBox).expandByScalar(.4))
+ }
+}
 class CascadeShadow extends LightShadow{
- constructor(){super(new THREE.OrthographicCamera(-1,1,1,-1,.5,600));this.isDirectionalLightShadow=true;this._frameExtents.set(2,2);this._viewports=[0,1,2,3].map(i=>new THREE.Vector4(i&1,i>>1,1,1));this._viewportCount=4;this.c=[0,1,2,3].map(()=>({p:new THREE.Vector3(),e:10}))}
+ constructor(){super(new THREE.OrthographicCamera(-1,1,1,-1,.5,600));this._frustum=new CasterFrustum();this.isDirectionalLightShadow=true;this._frameExtents.set(2,2);this._viewports=[0,1,2,3].map(i=>new THREE.Vector4(i&1,i>>1,1,1));this._viewportCount=4;this.c=[0,1,2,3].map(()=>({p:new THREE.Vector3(),e:10}))}
  updateMatrices(light,vp=0){const q=this.c[vp],k=this.camera,M=uniforms.cineCSM.value[vp];k.left=k.bottom=-q.e;k.right=k.top=q.e;k.updateProjectionMatrix();k.position.copy(q.p).addScaledVector(SUN,300);k.up.set(0,1,0);k.lookAt(q.p);k.updateMatrixWorld();
   PV.multiplyMatrices(k.projectionMatrix,k.matrixWorldInverse);this._frustum.setFromProjectionMatrix(PV);M.set(.5,0,0,.5,0,.5,0,.5,0,0,.5,.5,0,0,0,1).multiply(PV);this.matrix.copy(M)}}
 const PV=new THREE.Matrix4(),F=new THREE.Vector3(),R=new THREE.Vector3().crossVectors(new THREE.Vector3(0,1,0),SUN).normalize(),Up=new THREE.Vector3().crossVectors(SUN,R),P=new THREE.Vector3();
