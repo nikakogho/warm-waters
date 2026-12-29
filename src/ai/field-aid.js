@@ -7,7 +7,7 @@ import {dropToken} from './fire.js';
 // Use squad memory for cover, not the player's hidden current position.
 export function fieldAid(A){
  const {bus}=A.ctx,threat=new Vector3(),low=new Vector3(),other=new Vector3();
- let pair=null,next=0;
+ let pair=null,next=0,clock=0;
  const ready=e=>e.alive&&e.health>0&&e.state==='combat'&&e.type==='rifleman'&&
   !e.held&&!e.asleep&&!e.script&&!e.egress&&!e.duty&&!e.yielded&&!e.disarmed&&!e.freeing&&
   !e.sees&&!e.giveT&&!(e.orderedUntil>A.t)&&!(e.urged>A.t)&&!(e.stagger>0)&&!(e.busyT>0)&&
@@ -54,7 +54,7 @@ export function fieldAid(A){
   if(!near){
    other.subVectors(helper.pos,patient.pos).setLength(.87).add(patient.pos);
    goal=A.paths.snap(other,new Vector3(),2);
-   if(!goal||goal.distanceToSquared(patient.pos)>1.1**2||!sheltered(goal))return
+   if(!goal||goal.distanceToSquared(patient.pos)>1.5**2||!sheltered(goal))return
   }
   pair={patient,helper,check:0,until:A.t+4,work:0};
   for(const e of [patient,helper]){
@@ -62,15 +62,22 @@ export function fieldAid(A){
    e.actor.aimAt?.(null);e.actor.play?.('lower')
   }
   patient.crouch=true;
+  helper.noPath=false;
   if(goal)go(A,helper,goal,3.25);
   emit('approach')
  }
- bus.on('reset',()=>{if(pair)pair.patient.aid=pair.helper.aid=false;pair=null;next=0});
+ function reset(){if(pair)pair.patient.aid=pair.helper.aid=false;pair=null;next=clock=0}
+ bus.on('reset',reset);
  bus.on('enemy:hit',({enemy})=>{if(enemy?.aid)end()});
+ bus.on('impact',({point})=>{
+  if(pair&&point&&Math.min(point.distanceToSquared(pair.patient.pos),point.distanceToSquared(pair.helper.pos))<2.5**2)end()
+ });
  bus.on('explosion',({pos,radius})=>{
   if(pair&&pos&&Math.min(pos.distanceToSquared(pair.patient.pos),pos.distanceToSquared(pair.helper.pos))<Math.max(7,radius||0)**2)end()
  });
  function update(dt){
+  if(A.t<clock)reset();
+  clock=A.t;
   if(!pair&&(A.level!=='combat'||A.t<next))return;
   if(!A.squad.known||A.level!=='combat'||!A.running)return end();
   threat.copy(A.squad.pos);threat.y+=1.55;
@@ -89,8 +96,16 @@ export function fieldAid(A){
    if(!sheltered(p.pos)||!sheltered(h.pos)||!together(p.pos,h.pos))return end();
    pair.check=A.t+.16
   }
-  if(h.pos.distanceToSquared(p.pos)>1.1**2){
-   if(pair.work||!h.waiting&&!h.path)return end();
+  if(h.pos.distanceToSquared(p.pos)>1.06**2){
+   if(pair.work)return end();
+   if(!h.waiting&&!h.path){
+    // Nav stops short of a cell centre. Close only the final fraction
+    // of a metre, on a clear, walkable strip, to bring hands in reach.
+    if(pair.closed||h.pos.distanceToSquared(p.pos)>1.6**2||!together(h.pos,p.pos))return end();
+    other.subVectors(h.pos,p.pos).setLength(.79).add(p.pos);
+    if(!A.paths.ok(other.x,other.y,other.z))return end();
+    pair.closed=true;go(A,h,other,1.3,{direct:true})
+   }
    return
   }
   if(h.path||h.waiting)halt(A,h);
