@@ -86,9 +86,33 @@ export function installOutposts(g){
   if(m.hp>0)e.health=Math.min(e.maxHealth,m.hp);if(Number.isFinite(m.armor))e.armor=Math.min(e.armor??0,m.armor);
   return e
  }
+ // A close checkpoint can cover every post in a small yard. During
+ // initial placement use a free patrol or relief point if the player
+ // occupies this guard's station. Keep his original duty and home so he
+ // can walk back to it. Once playing, the normal unseen rule still holds.
+ function onLoad(f,m,roster,q){
+  const crowded=point=>roster.some(o=>o!==m&&o.e?.alive&&o.e.pos.distanceToSquared(point)<.75**2);
+  // Patrol spawns use their nearest navigation node, other guards
+  // stand exactly on the authored point.
+  const snap=q=>ai.debug?.paths?.snap?.(q,new T.Vector3(),2)??q;
+  const spawn=m.a.walk.length?snap(q):q;
+  if(spawn.distanceToSquared(p.pos)>=2.5**2&&!crowded(spawn))return place(m);
+  const s=f.site,slots=[...s.men.flatMap(a=>a.walk),...s.front,...s.help.map(a=>a.pos),...s.keep.map(a=>a.pos)];
+  let best,score=-Infinity;
+  for(const slot of slots){
+   const pos=snap(slot);
+   const distance=pos.distanceTo(p.pos);
+   if(distance<2.5||crowded(pos))continue;
+   // Keep a spot free for the sentry who normally stands there.
+   const reserved=roster.some(o=>o!==m&&!o.e&&living(o)&&!o.due&&spot(o).pos.distanceToSquared(pos)<.75**2);
+   const value=distance-(reserved?20:0);
+   if(value>score){score=value;best=pos}
+  }
+  return place(m,best)
+ }
  function stream(f){
-  const d=away(f);
-  for(const m of garrison(f)){
+  const d=away(f),roster=garrison(f);
+  for(const m of roster){
    if(m.e&&!ai.enemies.includes(m.e)){m.e=null}
    const e=m.e;
    if(e){
@@ -99,8 +123,9 @@ export function installOutposts(g){
    }
    if(m.due){if(clock>=m.due)arrive(f,m);continue}
    if(!living(m)||f.taken||d>PLACE)continue;
-   const q=spot(m).pos;if(fresh?q.distanceTo(p.pos)<10:!day.unseen(q,3,165))continue;
-   place(m)
+   const q=spot(m).pos;
+   if(fresh&&d<14)onLoad(f,m,roster,q);
+   else if(fresh||day.unseen(q,3,165))place(m)
   }
  }
  // ---- the telephone. The caller has to live and stay near it for as long as it rings; then up to two men come from the nearest available post
