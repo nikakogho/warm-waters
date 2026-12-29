@@ -14,6 +14,7 @@ import {trafficLamps} from '../vehicles/traffic-lamps.js';
 import {trafficScare} from './traffic-scare.js';
 import {occupant} from '../vehicles/occupant.js';
 import {fleetGeometry} from '../vehicles/fleet.js';
+import {armyMaterial,bare,cabPanes,carrier,curtain as canvasCurtain,CURTAIN,detail,size,truck as armyTruck} from '../vehicles/army.js';
 import {strike,HARD,FAULT} from './traffic-crash.js';
 import {patrolRoad} from '../vehicles/patrol.js';
 
@@ -52,6 +53,10 @@ function turretOf(apc){
  }
  const gun=geo.clone();gun.setIndex(head);gun.translate(0,0,.3);geo.setIndex(hull);
  const turret=new T.Mesh(gun,apc.material);turret.position.z=-.3;
+ turret.name='Boulevard turret';apc.add(turret);return turret
+}
+function turretOn(apc,{near,pivot}){
+ const turret=new T.Mesh(near.turret,apc.material);turret.position.z=pivot;
  turret.name='Boulevard turret';apc.add(turret);return turret
 }
 function cameraPost(g,base){
@@ -98,10 +103,11 @@ export function installLife(g,survey=null){
  const road=survey?.road??patrolRoad([[-300,-325],[-300,-526]],W.groundAt);
  const base=survey?null:at(-292,-349),post=base&&cameraPost(g,base),panel=base&&base.clone().add(V(-.18,1.15,0));
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.74});
- const traffic=[fleetGeometry('apc','near'),fleetGeometry('shuttle','near'),sedan(0x596c75,'saloon'),sedan(0xded7bc,'taxi'),sedan(0x8b4341,'compact')].map((geo,i)=>{
-  const mesh=new T.Mesh(geo,geo.userData.material||mat);mesh.name='Boulevard '+['carrier','truck','saloon','taxi','compact'][i];
+ const btr=carrier(),ural=armyTruck();
+ const traffic=[btr?.near.hull??fleetGeometry('apc','near'),ural?.near??fleetGeometry('shuttle','near'),sedan(0x596c75,'saloon'),sedan(0xded7bc,'taxi'),sedan(0x8b4341,'compact')].map((geo,i)=>{
+  const mesh=new T.Mesh(geo,geo.userData.material||i<2&&armyMaterial(i?'shuttle':'apc')||mat),box=i<2&&size(i?'shuttle':'apc');mesh.name='Boulevard '+['carrier','truck','saloon','taxi','compact'][i];
   mesh.receiveShadow=true;g.scene.add(mesh);
-  return {mesh,offset:(survey?.offsets??[0,-18,-97,-224,-323])[i],half:i<2?3.5:2.2,width:i<2?1.45:.92,dir:V(),i}
+  return {mesh,offset:(survey?.offsets??[0,-18,-97,-224,-323])[i],half:box?box[1]:i<2?3.5:2.2,width:box?box[0]:i<2?1.45:.92,dir:V(),i}
  });
  const supply=survey&&W.uptown.roads?.length>=2?supplyRoad(W):null;
  if(supply)for(const a of traffic.slice(0,2)){
@@ -120,7 +126,10 @@ export function installLife(g,survey=null){
  const baths=survey&&bathsCircuit(W.uptown,W.groundAt),compact=traffic[4];
  if(baths){compact.road=baths;compact.offset=24-58}
  if(survey)appendSidecars(g,traffic);
- const apc=traffic[0].mesh,turret=turretOf(apc);
+ const apc=traffic[0].mesh,turret=btr?turretOn(apc,btr):turretOf(apc);
+ const mouth=btr?.muzzle??V(0,2.52,2.86);
+ if(btr){const a=detail(apc,btr.near.hull,btr.far.hull),b=detail(turret,btr.near.turret,btr.far.turret);traffic[0].lod=d2=>{a(d2);b(d2)}}
+ if(ural)traffic[1].lod=detail(traffic[1].mesh,ural.near,ural.far);
  const walkers=survey?.walkers??Array.from({length:12},(_,i)=>({x:-300+(i%2?9.33:-9.33),phase:(i*31)%380,actor:null}));
  let sent=false;
  const convoy=installConvoy(g,traffic,react);
@@ -137,9 +146,9 @@ export function installLife(g,survey=null){
  });
  convoy.restore(null,road.length,58);
  const seats=[],kits=new Map(),truck=traffic[1];
- truck.glass=cabGlass(truck.mesh);
- const flap=new T.Mesh(fleetGeometry('cargo-flap','near'),truck.mesh.material);
- flap.position.set(0,3.019,-3.227);flap.name='Rolled rear curtain';truck.mesh.add(flap);
+ truck.glass=cabGlass(truck.mesh,cabPanes()??undefined);
+ const flap=new T.Mesh(canvasCurtain()??fleetGeometry('cargo-flap','near'),truck.mesh.material);
+ flap.position.set(...(ural?CURTAIN:[0,3.019,-3.227]));flap.name='Rolled rear curtain';truck.mesh.add(flap);
  let tail=0;
  function curtain(dt){
   if(transport.manifest.length&&!truck.wreck&&transport.eta<=1)tail=1.4;
@@ -152,7 +161,7 @@ export function installLife(g,survey=null){
   if(truck.wreck)return;
   for(const [i,q] of list.entries()){
    const kind=q.type==='heavy'?'bench-heavy':'bench-rifleman';
-   if(!kits.has(kind))kits.set(kind,fleetGeometry(kind,'near'));
+   if(!kits.has(kind))kits.set(kind,bare(fleetGeometry(kind,'near')));
    const seat=seats[i]??=new T.Mesh(kits.get(kind),truck.mesh.material);
    seat.name='Replacement '+q.id;seat.geometry=kits.get(kind);
    seat.position.set(i?.52:-.52,0,-2.44);
@@ -243,6 +252,8 @@ export function installLife(g,survey=null){
    m.position.x+=a.dir.z*a.shift;m.position.z-=a.dir.x*a.shift;
    const d2=P.pos.distanceToSquared(m.position);
    m.visible=d2<185**2;m.castShadow=d2<65**2;
+   // through the glasses it is as close as it looks
+   if(a.lod&&m.visible)a.lod(d2*(g.camera?.fov?Math.tan(g.camera.fov*Math.PI/360)/.767:1)**2);
    if(a.cabin&&(a.cabin.near||m.castShadow)){
     a.look=g.city?.roadInspections?.examiner?.(a);
     a.cabin.sync(dt,d2,a)
@@ -455,7 +466,7 @@ export function installLife(g,survey=null){
   turret.rotation.y+=clamp(error,-2.5*dt,2.5*dt);
   if(counter){
    answeringFire=true;
-   if(Math.abs(error)<.12)support.reply(turret.localToWorld(V(0,2.52,2.86)));
+   if(Math.abs(error)<.12)support.reply(turret.localToWorld(mouth.clone()));
    return
   }
   if(!alert&&!plate?.engaged){
@@ -465,7 +476,7 @@ export function installLife(g,survey=null){
   if(!tracking||!optic.visible||P.hidden||Math.abs(error)>.22)return;
   fire-=dt;
   if(fire>0)return;
-  const muzzle=turret.localToWorld(V(0,2.52,2.86)),eye=P.eye().clone();
+  const muzzle=turret.localToWorld(mouth.clone()),eye=P.eye().clone();
   if(!g.physics.lineOfSight(muzzle,eye)){fire=.3;return}
   if(radio<=0&&g.story?.roaming&&g.mission.id==='stairs'){
    radio=2.5;

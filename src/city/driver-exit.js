@@ -1,5 +1,6 @@
 import {Vector3} from 'three';
 import {clearSight} from './street-sight.js';
+import {cabWindow} from '../vehicles/army.js';
 
 // Driveable cars use -Z forward. This military traffic mesh faces +Z,
 // so the driver, steering wheel and open side window are on local +X.
@@ -39,10 +40,13 @@ export function driverExit(g,a){
  return p
 }
 
-const head=new Vector3(.51,2.411,1.56),origin=new Vector3(),direction=new Vector3(),delta=new Vector3();
+// where the driver's head is, and his side window: plane x, heights, along z
+const built={head:[.51,2.411,1.56],x:1.11,y:[1.96,2.75],z:[1.12,2.08]};
+const head=new Vector3(),origin=new Vector3(),direction=new Vector3(),delta=new Vector3();
 export function aimedAtDriver(g,a,eye,ray){
  if(a.i!==1||!a.mesh.visible||eye.distanceToSquared(a.mesh.position)>13**2)return false;
- const m=a.mesh;
+ const m=a.mesh,cab=cabWindow()||built;
+ head.fromArray(cab.head);
  m.worldToLocal(origin.copy(eye));
  const distance=delta.subVectors(head,origin).length();
  if(distance<2.5||distance>9||origin.x<=1.16)return false;
@@ -50,13 +54,13 @@ export function aimedAtDriver(g,a,eye,ray){
  m.worldToLocal(delta.copy(eye).add(direction)).sub(origin);
  if(delta.x>=0)return false;
  // Reject shots through the front glass, side pillars and door panel.
- const t=(1.11-origin.x)/delta.x,y=origin.y+t*delta.y,z=origin.z+t*delta.z;
- if(y<1.96||y>2.75||z<1.12||z>2.08)return false;
+ const t=(cab.x-origin.x)/delta.x,y=origin.y+t*delta.y,z=origin.z+t*delta.z;
+ if(y<cab.y[0]||y>cab.y[1]||z<cab.z[0]||z>cab.z[1])return false;
  if(delta.multiplyScalar(distance).add(origin).distanceToSquared(head)>.18**2)return false;
  // Only query the fleet after the cheap tests. The convoy's nearest-hit
  // query includes the real driver's face, helmet, window frame and mirrors.
  const hit=g.vehicles?.raycast?.(eye,direction,distance+.2);
  if(!hit?.point||hit.car)return false;
  m.worldToLocal(delta.copy(hit.point));
- return delta.y>2.25&&delta.distanceToSquared(head)<.18**2&&clearSight(g,eye,hit.point)
+ return delta.y>head.y-.161&&delta.distanceToSquared(head)<.18**2&&clearSight(g,eye,hit.point)
 }

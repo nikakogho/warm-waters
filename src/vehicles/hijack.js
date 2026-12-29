@@ -12,7 +12,7 @@ const civilian=['sedan','compact','taxi','bus'];
 export const STREET={saloon:['sedan',0x596c75,'Saloon'],taxi:['taxi',0xded7bc,'Taxi'],compact:['compact',0x8b4341,'Hatchback']};
 const prefix='street-';
 // convoy vehicle -> what the player drives once its crew is gone, see military.js; where its door is, in its own axes (+Z ahead)
-export const CAPTURE={'boulevard-truck':['shuttle','Army truck',[1.65,0,1.35]],'boulevard-apc':['apc','Carrier',[1.9,0,1.1]]};
+export const CAPTURE={'boulevard-truck':['shuttle','Army truck',[1.85,0,1.35]],'boulevard-apc':['apc','Carrier',[1.9,0,1.1]]};
 const seizedPrefix='seized-';
 
 export function price({occupied,liberated}){return occupied?THEFT.driver:liberated?THEFT.empty:0}

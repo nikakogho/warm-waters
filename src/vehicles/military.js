@@ -7,7 +7,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {fleetGeometry,dynamicGeometry} from './fleet.js';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
-import {MILITARY} from './traffic-lamps.js';
+import {militarySpec} from './traffic-lamps.js';
+import {armyMaterial,drivenHull,size,tyre} from './army.js';
 
 const R=CAR.ride;
 // axles from the front, as drawn in fleet.js (z there is forward), track, tyre radius and width
@@ -93,29 +94,51 @@ export function militaryParts(kind){
  })()
 }
 export function militaryLamps(kind){
- return MILITARY[kind].filter(l=>l.role!=='pool').map(l=>({...l,x:-l.x,y:l.y-R,z:-l.z,dir:-l.dir}))
+ return militarySpec(kind).filter(l=>l.role!=='pool').map(l=>({...l,x:-l.x,y:l.y-R,z:-l.z,dir:-l.dir}))
 }
 // local height of a hub anywhere along one side, from the two rays on that side
 export const hub=(B,side,z)=>{const f=B.wheels[side],b=B.wheels[side+2];return f.y+(b.y-f.y)*(z-f.z)/(b.z-f.z)};
+// The downloaded models are larger: the outline that meets walls, people and shots along the hull grows to theirs.
+// Heights, axles, springs and speeds stay, and so does the driver's own view.
+const fitted=new Set();
+function fit(kind,k){
+ const s=size(kind);if(!s||fitted.has(kind))return;fitted.add(kind);
+ const [w,l]=s,[w0,l0]=k.extents,dw=w-w0,dl=l-l0;k.extents=[w,l];
+ const ends=Math.max(...k.hull.map(b=>b[2]));
+ k.hull=k.hull.map(([x,y,z,r])=>y<1?[x+Math.sign(x)*dw,y,Math.abs(z)===ends?z+Math.sign(z)*dl:z,r]:[x,y,z,r]);
+ k.cabin=k.cabin.map((v,i)=>i===0||i===3?v+Math.sign(v)*dw:i===2||i===5?v+Math.sign(v)*dl:v);
+ const [x0,y0,,x1,y1]=k.box[0];k.box=[[Math.min(x0,-w),y0,-l,Math.max(x1,w),y1,l],...k.box.slice(1)]
+}
+// What others see of it: hull and tyres of the downloaded model. From his seat the driver has the old body round him,
+// which was built to be looked out of; the two change places when he gets in or out.
+function outside(root,kind){
+ const g=drivenHull(kind,R),t=tyre(kind);if(!g)return null;
+ const m=armyMaterial(kind),burnt=m.clone();burnt.color.set(0x2a2521);const all=new T.Group();all.name='outside';root.add(all);
+ const mk=(g,to)=>{const q=new T.Mesh(g,m);q.castShadow=q.receiveShadow=true;to.add(q);return q},hull=mk(g,all);
+ const tyres=t.z.flatMap((z,i)=>[0,1].map(side=>{const g=new T.Group(),w=mk(t.geometry,g);if(!side)w.rotation.z=Math.PI;g.position.set((side?1:-1)*t.x,0,-z);all.add(g);return {g,m:w,side,z:-z,front:i<AXLES[kind].steer,part:i?.6:1}}));
+ return {all,r:t.r,tyres,burn(on){for(const q of [hull,...tyres.map(t=>t.m)])q.material=on?burnt:m}}
+}
 // same shape as the result of buildCar
 export function buildMilitary(S,kind){
- const p=militaryParts(kind),A=AXLES[kind],k=military[kind],root=new T.Group();root.name='vehicle';
+ const p=militaryParts(kind),A=AXLES[kind],k=military[kind],root=new T.Group();root.name='vehicle';fit(kind,k);
  const mk=(g,to=root)=>{const m=new T.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;to.add(m);return m};
  const body=mk(p.body),col=new T.Group();col.position.set(...k.wheelAt);col.rotation.x=-.62;root.add(col);const rim=mk(S.rim,col);rim.castShadow=false;
  const tyres=A.z.flatMap((z,i)=>[0,1].map(side=>{const g=new T.Group(),m=mk(p.tire,g);if(!side)m.rotation.z=Math.PI;g.position.set((side?1:-1)*A.x,0,-z);root.add(g);return {g,m,side,z:-z,front:i<A.steer,part:i?.6:1}}));
- return {root,windows:null,mount:null,recoil:0,body,rim,column:col,
+ const out=outside(root,kind),own=[body,col,...tyres.map(t=>t.g)];let burnt=false;
+ return {root,out,windows:null,mount:null,recoil:0,body,rim,column:col,
   // damage works on four wheels: the first and the last axle
   wheels:[tyres[0],tyres[1],tyres.at(-2),tyres.at(-1)].map(({g,m})=>({g,m})),
-  burn(on){for(const m of [body,rim,...tyres.map(t=>t.m)])m.material=on?S.burnt:S.m;rim.visible=!on},
+  burn(on){for(const m of [body,rim,...tyres.map(t=>t.m)])m.material=on?S.burnt:S.m;rim.visible=!on;burnt=on;out?.burn(on)},
   sync(B,t){
    B.pose(t,root.position,root.quaternion);
-   for(const y of tyres){
+   const seat=!out||!!B.ridden&&!burnt;if(out)out.all.visible=!seat;for(const m of own)m.visible=seat;
+   for(const [list,r] of out&&!seat?[[out.tyres,out.r]]:[[tyres,A.r]])for(const y of list){
     const w=B.wheels[y.side+(y.z<0?0:2)],low=1-w.air;
-    y.g.position.y=hub(B,y.side,y.z)+A.r-CAR.wheel.r;
-    y.g.scale.set(1+.1*low,1-TYRE.drop/A.r*low,1);
+    y.g.position.y=hub(B,y.side,y.z)+r-CAR.wheel.r;
+    y.g.scale.set(1+.1*low,1-TYRE.drop/r*low,1);
     y.g.rotation.y=y.front?B.steer*y.part:0;
     // the rays turn at the speed of a car's smaller wheel
-    y.m.rotation.x=-w.spin*CAR.wheel.r/A.r
+    y.m.rotation.x=-w.spin*CAR.wheel.r/r
    }
    rim.rotation.z=B.steer*3.4;root.updateMatrixWorld(true)
   }}
