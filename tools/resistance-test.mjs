@@ -4,14 +4,14 @@ import {EventEmitter} from 'node:events';
 import {Vector3} from 'three';
 import {installResistance} from '../src/city/resistance.js';
 
-function setup(){
+function setup(survey=true){
  const bus=new EventEmitter(),news=[],truck={driverOut:false,stop:0};
  const sites=[{id:'depot',district:'liberty',label:'Supply depot',x:-625,z:-600},
   {id:'barracks',district:'vera',label:'Garrison',x:-1550,z:-1900}];
  const p={pos:new Vector3(-625,1,-600),mode:'walk',addInteractable(q){this.offer=q}};
  const c={chapters:{},forts:{sites,has:id=>c.forts.sites.some(s=>s.id===id&&s.captured)},
   life:{transport:{truck,eta:62},walkers:[]},posts:{delivery:()=>c.load}};
- const g={world:{uptown:{survey:true}},mission:{id:'stairs'},story:{roaming:true},player:p,city:c,bus,weapons:{holstered:true},ai:{alert:'calm'}};
+ const g={world:{uptown:{survey}},mission:{id:'stairs'},story:{roaming:true},player:p,city:c,bus,weapons:{holstered:true},ai:{alert:'calm'}};
  bus.on('city:resistance',event=>news.push(event));
  const a=installResistance(g);
  bus.emit('reset');
@@ -152,4 +152,30 @@ test('24-hour courier simulation redirects support under local searches without 
  assert.ok(freed.liberty>baseline.liberty);
  assert.ok(sweeps.liberty<freed.liberty);
  assert.ok(sweeps.vera>freed.vera)
+});
+
+test('a rescued parcel gives an unequipped cell one kit, never manufactures a lead',()=>{
+ const {a,bus,run,news}=setup();
+ const state=a.snapshot();
+ state.bags[0].kit=false;
+ a.restore(state);
+ const e={district:'liberty'};
+ bus.emit('city:parcelRescued',e);
+ assert.equal(a.report('liberty').tools,1);
+ assert.equal(a.report('liberty').intel,0);
+ run(1);assert.ok(a.snapshot().bags[0].kit);
+ assert.equal(a.report('liberty').tools,0);
+ bus.emit('city:papersHeard',e);run(16);
+ assert.deepEqual(news.map(n=>n.kind),['jam']);
+ assert.equal(a.report('liberty').tools,0);
+ assert.equal(a.report('liberty').intel,0)
+});
+
+test('compact city keeps its existing single-lead radio diversion',()=>{
+ const {a:local,c,bus,truck}=setup(false);
+ c.load={...load,x:-300,z:-240};
+ bus.emit('city:reliefSent',{district:'liberty'});
+ local.update(1);
+ assert.equal(truck.stop,25);
+ assert.equal(local.report('liberty').intel,0)
 });

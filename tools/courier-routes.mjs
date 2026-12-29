@@ -29,7 +29,7 @@ function observe(site,visible){
  for(const name of ['reliefSent','truckWitness','resistance','reliefLanded']){
   bus.on('city:'+name,e=>{
    if(name==='reliefLanded')count++;
-   events.push([Math.round(t),e.kind||name,e.district])
+   events.push([Math.round(t),e.kind||name,e.district||e.id,e.text].filter(v=>v!==undefined))
   })
  }
  for(;t<850&&count<2;t+=.05){life.update(.05);posts.update(.05);a.update(.05)}
