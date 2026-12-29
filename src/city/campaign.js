@@ -1,3 +1,4 @@
+import {degree,neighbour} from '../core/nav-edges.js';
 import {driveGuide} from './drive-guide.js';
 import {reachPin} from './escape-routes.js';
 import {transferLayout} from './transfer.js';
@@ -44,7 +45,35 @@ export function installCity(g){
  const jobs=installJobs(g),life=survey?installSurveyLife(g):installLife(g);
  let otherLayout;
  const home=installHome(g);
- let contact=null;
+ let contact=null,stepTo=null;
+ // Stay on the connected pavement beside the meeting point. Project a
+ // short way ahead of a walker so the courier can step out of their path.
+ function makeRoom(dt){
+  const at=contact.root.position,dx=at.x-p.pos.x,dz=at.z-p.pos.z;
+  if(!stepTo&&dx*dx+dz*dz<16&&Math.abs(at.y-p.pos.y)<1.6){
+   const vx=p.vel?.x||0,vz=p.vel?.z||0;
+   const t=Math.max(0,Math.min(.5,(dx*vx+dz*vz)/(vx*vx+vz*vz||1)));
+   const gap=q=>(q.x-p.pos.x-t*vx)**2+(q.z-p.pos.z-t*vz)**2;
+   const cell=gap(at)<1&&g.nav.nearest(at,1);
+   if(cell){
+    let best=1.2;
+    for(let i=0;i<degree(cell);i++){
+     const q=neighbour(cell,i);
+     if(q.link||q.blocked||Math.abs(q.y-at.y)>.55||Math.hypot(q.x-meetup.x,q.z-meetup.z)>2.6)continue;
+     const score=gap(q)-Math.abs((q.x-at.x)*vx+(q.z-at.z)*vz)*.5;
+     if(score>best){stepTo=q;best=score}
+    }
+   }
+  }
+  if(stepTo){
+   const d=at.distanceTo(stepTo),u=Math.min(1,dt*2.1/(d||1));
+   const vx=(stepTo.x-at.x)*u/dt,vz=(stepTo.z-at.z)*u/dt;
+   const a=contact.root.rotation.y;
+   contact.setMove(-vx*Math.sin(a)-vz*Math.cos(a),vx*Math.cos(a)-vz*Math.sin(a));
+   at.lerp(stepTo,u);
+   if(u===1){stepTo=null;contact.setMove(0)}
+  }
+ }
  let prior=null,countdown=1,pending=false,started=false;
  const dist=t=>Math.hypot(p.pos.x-t.x,p.pos.z-t.z);
  function liberated(){
@@ -84,7 +113,7 @@ export function installCity(g){
   prior={freed:s.story.freed,cut:s.alarmsCut};
   // Leave the courier at the rendezvous until the player has walked away.
   // A mission handoff must never make the person in front of the player vanish.
-  contact?.play('talk');
+  if(contact){stepTo=null;contact.setMove(0);contact.play('talk')}
   g.startMission(g.difficultyId,{mission:'stairs',skipIntro:true});
   p.teleport(pos,s.player.yaw);p.pitch=s.player.pitch;cp.restoreGear(s);
   w.restore(s.extra.world);liberated();
@@ -130,7 +159,7 @@ export function installCity(g){
    jobs.update(dt);
    if(!jobs.target())home.update(dt)
   }
-  if(contact&&dist(meetup)>65){contact.dispose();contact=null}
+  if(contact&&dist(meetup)>65){contact.dispose();contact=null;stepTo=null}
   if(g.story.roaming&&g.mission.id==='baths'&&dist(meetup)<55){
    if(!contact){
     contact=g.actors.spawn('civilian',{id:'courier',variant:3});
@@ -141,7 +170,8 @@ export function installCity(g){
     contact.setWeaponVisible?.(false);contact.play('idle')
    }
    const at=contact.root.position;
-   contact.root.rotation.y=Math.atan2(at.x-p.pos.x,at.z-p.pos.z)
+   contact.root.rotation.y=Math.atan2(at.x-p.pos.x,at.z-p.pos.z);
+   makeRoom(dt)
   }
   if(g.input.pressed('interact')&&beginStairs())return;
   if((countdown-=dt)<=0&&!save())countdown=pending?1:5

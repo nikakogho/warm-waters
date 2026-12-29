@@ -115,7 +115,16 @@ try{
    expect(!A.summary()&&distance(c.pin,c.meetup)<.01&&path===c.footpath,'return removed unrelated story pin');
    await shot('route');
    hold();check(A.summary()?.id==='lists','cannot reaccept after returning');
-   stage(c.meetup);
+   const spawn=g.actors.spawn;
+   let courier;
+   g.actors.spawn=function(type,opts){
+    const actor=spawn.call(this,type,opts);
+    if(opts?.id==='courier')courier=actor;
+    return actor
+   };
+   try{stage(c.meetup);step(.6)}finally{g.actors.spawn=spawn}
+   audit.clearance=distance(courier.root.position,P.pos);
+   expect(audit.clearance>.85,'player camera inside the courier');
    audit.arrival=c.target();
    expect(!c.pin&&audit.arrival?.prompt?.includes('The Stairs'),'active request masked Betlemi');
    await shot('meetup');
