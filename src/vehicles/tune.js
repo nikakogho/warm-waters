@@ -17,7 +17,7 @@ export const CAR={mass:1150,inertia:[1500,1900,720],gravity:14,ride:.62,
  seats:{driver:[-.38,-.10,.20],gunner:[.10,-.02,1.10]},    // floor points
  eye:[-.38,.90,.20],wheelAt:[-.38,.56,-.32],flipTime:1.6};
 export const HULL={health:320,smoke:.55,fire:.26,burn:15,            // health points; fractions; points lost per second when burning (bullets then count `burnt` as much, so there is time to get out)
- bullet:{pistol:10,ak:9,carbine:42,crossbow:20,smg:10,shotgun:5,lmg:13,enemy:9},burnt:.3,cover:.32,crash:[7,6.5],         // crash: free speed, points per m/s above it
+ bullet:{pistol:10,ak:9,carbine:42,crossbow:20,smg:10,shotgun:5,lmg:13,enemy:9},burnt:.3,cover:.32,crash:[7,6.5],         // crash: free speed, points per m/s above it; how far one is heard: see crashNoise
  blast:{r:6.5,dmg:150},scale:250,rocket:1.7,push:7.5};                 // own explosion; points at the heart of somebody else's explosion; shove m/s
 // tyres: share of the air lost per second by weapon; drop of the hub on the rim; grip, rolling drag and drive left on a flat;
 // speed a crew still dares per flat; share of soldiers' hits that puncture; share of a tyre hit that reaches the hull
@@ -40,3 +40,6 @@ export const MOUNT={belt:120,rate:.105,heat:.029,cool:.24,rest:.35,ready:.35,spr
 export const BIKE={mass:.3,cover:.9,armor:.4,lean:.74,stand:.17,k:95,c:17,yaw:4,fall:26,thrown:6.5,soft:4,hurt:4.2,knock:3.5,drive:{accel:8.2,power:92,vmax:33,brake:10.5,revAccel:1.6,rev:1.4}};
 export const RAM={min:3,kill:6.5,per:22,player:7,lift:2.6};  // running people over: speeds m/s, damage per m/s
 export const CREW={cruise:11,chase:23,lat:7.5,look:[7,.55],spot:85,forget:14,gap:9,side:4.2,near:32,stop:17,bail:26,stuck:1.5};
+
+// metres at which soldiers hear a crash at v m/s: a knock turns heads nearby, a real accident a whole street
+export const crashNoise=v=>Math.min(75,18+v*2+Math.max(0,v-7)*2.5);
