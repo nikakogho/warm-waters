@@ -24,8 +24,12 @@ for(const survey of [false,true])test('paint matches occupation rules '+(survey?
 test('all survey streets lie inside painted blocks',()=>{
  const u=makeSurvey(JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
  const failures=[];
- for(const line of u.lines)for(const [x,z] of line){
-  if(!Object.values(surveyAreas).some(p=>inside(p,x,z)))failures.push([x,z])
+ for(const line of u.lines)for(const [i,[x,z]] of line.entries()){
+  const [a,b]=line[i+1]||line[i],steps=Math.max(1,Math.ceil(Math.hypot(a-x,b-z)));
+  for(let j=0;j<steps;j++){
+   const X=x+(a-x)*j/steps,Z=z+(b-z)*j/steps;
+   if(!Object.values(surveyAreas).some(p=>inside(p,X,Z)))failures.push([X,Z])
+  }
  }
  assert.deepEqual(failures,[])
 });
