@@ -13,11 +13,15 @@ const dir='shots/milestones',file=dir+'/street-art-'+label;
 const page='?city=1&survey=1&mission=baths&auto=1&hold=1';
 const {p,close}=await open({page,tag:'street-art',args:['--ww-hidden','--mute-audio']});
 try{
+ const light=label.startsWith('light-'),shaderLog=[];
+ p.on('console',m=>{
+  if(m.type()==='error'&&/shader|GLSL|VALIDATE_STATUS/i.test(m.text()))shaderLog.push(m.text().slice(0,2000))
+ });
  await Promise.race([
   p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:90000}),
   new Promise((_,reject)=>p.once('pageerror',reject))
  ]);
- const result=await p.evaluate(()=>{
+ const result=await p.evaluate(light=>{
   const g=window.__game;if(g.errors.length)return {errors:g.errors};
   const R=g.renderer,P=g.player,cam=g.camera,T=g.THREE;
   g.settings.quality='high';g.settings.renderScale=1;g.bus.emit('settings',g.settings);
@@ -37,9 +41,9 @@ try{
    ['lermontovi-in',[-874,-337],[-914,-388]],
    ['lermontovi-out',[-914,-388],[-874,-337]]
   ];
-  const fixed=views.length;
+  let fixed=views.length;
   // Extra inspections from just inside the arches. Their actual routes may change,
-  // so keep them after all fixed views and out of the packaged comparison.
+  // so only light comparisons require a match for these interior views.
   for(const {id,points} of g.world.uptown.courtyards??[]){
    for(const reverse of [false,true]){
     const [a,b]=reverse?[points.at(-1),points[0]]:[points[0],points.at(-1)];
@@ -47,14 +51,24 @@ try{
     views.push([id+(reverse?'-back':'-front'),[v.x,v.z],[b.x,b.z]])
    }
   }
+
+  if(light){
+   for(const i of [0,1,3,4]){
+    const [name,eye,aim]=views[i];
+    views.push([name+'-upper',eye,aim,7,7])
+   }
+   const u=g.world.uptown,road=(m,v)=>u.along(u.roads[0],m,v);
+   views.push(['avenue',road(1430,8),road(1480,0),5],['canopy',[-829,-521],[-826,-517],9]);
+   fixed=views.length
+  }
   canvas.width=w*2;canvas.height=h*Math.ceil(views.length/2);
   // Revisit the first view after streaming settles to identify startup outliers.
   const repeat=views.length;
   views.push(['west-repeat',...views[0].slice(1)]);
   const stats=[];
   g.step(1);
-  for(const [i,[name,[x,z],[ax,az],dy=1.7]] of views.entries()){
-   const y=g.world.groundAt(x,z),pos=new T.Vector3(x,y+1.65,z);
+  for(const [i,[name,[x,z],[ax,az],dy=1.7,eye=1.65]] of views.entries()){
+   const y=g.world.groundAt(x,z),pos=new T.Vector3(x,y+eye,z);
    const aim=new T.Vector3(ax,y+dy,az);
    P.teleport(new T.Vector3(x,y+.06,z),Math.atan2(x-aim.x,z-aim.z));P.pitch=0;
    g.city.weather.restore({time:14});g.step(.45,1/30);g.city.weather.restore({time:14});
@@ -69,17 +83,19 @@ try{
     ms:+times[7].toFixed(2),...R.info.memory});
    if(i!==repeat)ctx.drawImage(R.domElement,i%2*w,Math.floor(i/2)*h,w,h)
   }
-  return {errors:g.errors,stats,fixed,size:[gl.drawingBufferWidth,gl.drawingBufferHeight],image:canvas.toDataURL('image/jpeg',.95).split(',')[1]}
- });
+  const badPrograms=R.info.programs.filter(s=>s.diagnostics?.runnable===false).map(s=>s.name);
+  return {errors:g.errors,stats,fixed,badPrograms,size:[gl.drawingBufferWidth,gl.drawingBufferHeight],image:canvas.toDataURL('image/jpeg',.95).split(',')[1]}
+ },light);
  assert.deepEqual(result.errors,[]);assert.deepEqual(result.size,[1600,900]);
+ assert.deepEqual(shaderLog,[]);assert.deepEqual(result.badPrograms,[]);
  const {image,...data}=result;
  fs.mkdirSync(dir,{recursive:true});
  fs.writeFileSync(file+'.jpg',Buffer.from(image,'base64'));
  fs.writeFileSync(file+'.json',JSON.stringify({build,...data},null,2));
  console.log(build);
  console.table(data.stats.map(({name,calls,tris,ms,drift})=>({name,calls,tris,ms,drift})));
- const old=dir+'/street-art-before';
- if(label!=='before'&&fs.existsSync(old+'.json')){
+ const old=dir+'/street-art-'+(light?'light-before':'before');
+ if(file!==old&&fs.existsSync(old+'.json')){
   const baseline=JSON.parse(fs.readFileSync(old+'.json'));
   const pair=[];
   const preview=async(src,i)=>sharp(src+'.jpg').extract({left:i%2*1600,top:Math.floor(i/2)*900,width:1600,height:900})

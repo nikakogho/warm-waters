@@ -29,3 +29,11 @@ High, RTX 5060 Laptop, fixed camera survey on 528717a before the flower exclusio
 | Freedom 1080p | 3638 | 2627 | 2.18 | 47 | 7.23 | 10.6 | 105.9 |
 
 GPU utilisation rounded to whole percentages. The 1440p counter reported 100.15%. The 4K p95 rose from 28.0 ms to 38.3 ms even though mean FPS was similar. Recheck frame pacing with sustained driving and combat before spending more GPU time.
+
+## Lighting and canopy follow-up
+
+Use labels `light-before` and `light-after` for builds with matching courtyard routes. This compares all 16 original sites including the interiors, four upper-storey inspections at 7 m and two tree views. The west shop is timed again at the end. Failed Three.js programs and shader console errors fail the probe.
+
+Local `street-art-814b4d2-pairs.jpg` compares the first 16 views of the 814b4d2 package and the development tree at 9eea547. Scene passes added 0–4 calls and 10,096–41,256 triangles. The change in per-view median times ranged from −0.3 to +0.6 ms and averaged +0.16 ms. The initial sheet clipped the last six images, so a second packaged capture at 9eea547 supplies all 22 in `street-art-light-after-pairs.jpg`. In that comparison all medians were within 0.5 ms. The west shop measured 7.3 ms and 7.1 ms on its revisit. No shader errors surfaced. The run launched just before a final tweak behind the courtyard fences and may omit seven extra trees.
+
+The courtyard plantings connect both approaches to the pavement. The arches retain clear sight lines under darker lighting. Projecting sills and gutters give the upper floors stronger depth. The avenue trees have branching silhouettes, though grouped courtyard crowns still repeat. These held views cannot check flicker during traversal.
