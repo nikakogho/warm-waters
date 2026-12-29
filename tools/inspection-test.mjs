@@ -170,3 +170,15 @@ test('Only a rolling accepted manifest marks the clearance, and the pass is live
   inspection.update(121,null,true);assert.ok(!inspection.hasPass(post,car.id))
  }
 });
+
+for(const kind of ['truck','apc']){
+ test('a captured '+kind+' can withdraw but cannot wait out an army checkpoint',()=>{
+  const {g,desk,step,events,car}=fixture(true);
+  car.id='seized-boulevard-'+kind;g.city.progression.rep=100;
+  step(27,5);step(12,0,5);
+  assert.deepEqual(events,['ordered']);assert.match(desk.inspection.message,/Manifest/);
+  step(38,-3);assert.deepEqual(events,['ordered','withdrawn']);assert.equal(desk.heat,0);
+  step(27,5);step(-8,5,2);
+  assert.equal(events.at(-1),'refused');assert.equal(desk.snapshot().tracked,car.id)
+ });
+}

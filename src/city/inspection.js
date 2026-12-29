@@ -48,6 +48,14 @@ export function installInspection(g,submit,papers,decision){
    return
   }
   const offer=papers?.vehicle(stop,dt,ahead,speed);
+  // The civilian delivery list cannot clear a captured military hull.
+  // Waiting is safe. Only crossing against the order reports the plate.
+  if(stop.military&&offer!=='accepted'){
+   text=ahead<0?'Military vehicle · Back up':offer?
+    'Military vehicle · Roll at 2–15 km/h and hold Y, or turn back':
+    'Military vehicle · Manifest required · Turn back';
+   return
+  }
   const checking=ahead>=-5&&ahead<=19&&speed<.55;
   stop.wait=checking?stop.wait+dt:0;
   const left=stop.duration-stop.wait;
@@ -78,7 +86,8 @@ export function installInspection(g,submit,papers,decision){
   const elapsed=Math.min(.4,poll);poll=0;
   const pos=car.body.pos;
   if(stop){inspect(car,pos,elapsed);return text}
-  if(!pos||(car.id!=='east-transport'&&car.id!==tracked))return '';
+  const military=car.id==='seized-boulevard-truck'||car.id==='seized-boulevard-apc';
+  if(!pos||(!military&&car.id!=='east-transport'&&car.id!==tracked))return '';
   for(const {post,x,z,dx,dz} of g.city?.posts?.approaches||approaches){
    const along=(pos.x-x)*dx+(pos.z-z)*dz;
    if(Math.abs((pos.x-x)*dz-(pos.z-z)*dx)>8||Math.abs(along)>31)continue;
@@ -97,11 +106,11 @@ export function installInspection(g,submit,papers,decision){
    // no retroactive penalty for appearing next to the guard on load.
    if(Math.abs(along)<13)continue;
    const listed=(g.city?.progression?.rep||0)>=25&&car.id!==tracked;
-   stop={e,x,z,dx,dz,side,key,post,car,listed,started:t,wait:0,duration:listed?1.5:3};
+   stop={e,x,z,dx,dz,side,key,post,car,military,listed,started:t,wait:0,duration:listed?1.5:3};
    e.actor?.play?.('point');
    emit('ordered',stop);
    if(!announced.has(post)){
-    announced.add(post);g.ui?.toast?.('Checkpoint  ·  Stop beside the guard or turn back','warn')
+    announced.add(post);g.ui?.toast?.(military?'Checkpoint · Military manifest required':'Checkpoint  ·  Stop beside the guard or turn back','warn')
    }
    inspect(car,pos,0);return text
   }

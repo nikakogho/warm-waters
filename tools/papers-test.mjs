@@ -104,3 +104,13 @@ test('no auto-spend on entry with Y held, no erasure of a known plate',()=>{
  assert.equal(desk.snapshot().manifest,'spent');
  assert.deepEqual(desk.snapshot().passes.map(([id])=>id),['parliament:square-taxi'])
 });
+
+test('a captured carrier can pass on a forged sheet but only at the issuing post',()=>{
+ const {g,desk,step,finish,keys,events}=fixture();
+ const id=g.vehicles.mine.id='seized-boulevard-apc';
+ finish(true);step();assert.match(desk.inspection.message,/hold Y/);
+ keys.add('order');step();step();
+ assert.deepEqual(events,['ordered','cleared']);
+ assert.ok(desk.inspection.hasPass('parliament',id));
+ assert.ok(!desk.inspection.hasPass('park',id)&&!desk.papers.available())
+});
