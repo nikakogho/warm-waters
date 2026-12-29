@@ -51,11 +51,16 @@ export function restoreCars(cars,saved,bounds,survey){
  }
 }
 
+// Keep the two narrow bays separate from car-sized pedestrian exclusions.
+export function bikeBays(u){
+ const point=s=>u.along(u.roads[0],s,8.5);
+ return [['betlemi-bike',98],['vera-bike',2842]].map(([id,s])=>[id,'bike',...point(s),...point(s+2)])
+}
 export function installGarage(g){
  const w=g.world;
  if(g.vehicles||!g.player._||!g.weapons.fx||!g.ai.debug)return;
  g.cityRoute=CITY_ROAD;
- const parking=w.uptown?.survey?[...PARKING.slice(0,2),...w.uptown.parking]:PARKING;
+ const parking=w.uptown?.survey?[...PARKING.slice(0,2),...w.uptown.parking,...bikeBays(w.uptown)]:PARKING;
  w.markers.vehicles=parking.filter(([,,x,z])=>w.uptown||z>=-180).map(([id,paint,x,z,tx,tz])=>({
   id,paint,pos:new Vector3(x,w.groundAt(x,z),z),yaw:Math.atan2(x-tx,z-tz)
  }));

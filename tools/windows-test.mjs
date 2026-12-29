@@ -5,7 +5,7 @@ import {glazing} from '../src/vehicles/coachwork.js';
 import {variants} from '../src/vehicles/transport.js';
 import {createWindows,saveWindows,restoreWindows} from '../src/vehicles/windows.js';
 const V=(...a)=>new Vector3(...a);
-const kinds=Object.entries(variants).map(([key,kit])=>{const g=glazing(key,kit);return {key,kit,g,w:createWindows(g)}});
+const kinds=Object.entries(variants).filter(([,kit])=>!kit.bike).map(([key,kit])=>{const g=glazing(key,kit);return {key,kit,g,w:createWindows(g)}});
 const mid=v=>V(...[0,1,2].map(k=>v.q.reduce((s,q)=>s+q[k]/4,0)));
 test('each pane is found on its own from outside, and from the seat outwards',()=>{
  for(const {key,kit,w} of kinds){
