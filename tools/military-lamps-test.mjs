@@ -14,6 +14,7 @@ for(const [kind,make] of Object.entries(kinds))test(kind+': the glow is on the l
   assert.ok(h&&gap>0&&gap<.075,id+' gap '+gap);
   const [r,G,b]=[c.getX(h.face.a),c.getY(h.face.a),c.getZ(h.face.a)];
   if(l.role==='rear')assert.ok(r>3*G&&r>3*b,id+' not red '+[r,G,b]);
+  if(l.role==='back')assert.ok(Math.min(r,G,b)>.4,id+' not clear '+[r,G,b]);
   if(l.role==='head')assert.ok(r>.25&&b>.1,id+' not clear '+[r,G,b]);
   if(l.role==='left'||l.role==='right')assert.ok(r>2*b&&G>b,id+' not amber '+[r,G,b])
  }
