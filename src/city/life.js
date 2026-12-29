@@ -57,6 +57,29 @@ function cameraPost(g,base){
  for(let i=0;i<7;i++)box(0,.47,-1.68+i*.56,.56,.225,.55,i%2?0xe6e3d6:0xa12f1b);
  return lamp
 }
+// One honk can distract a sentry and warn approaching civilian drivers.
+// Repeating it can't keep the whole street pinned indefinitely.
+export function streetHorn(g,traffic){
+ let ready=0;
+ g.bus.on('reset',()=>{ready=0});
+ g.bus.on('vehicle:horn',({pos})=>{
+  const body=g.vehicles?.mine?.body;
+  if(!pos||!body||ready>0)return;
+  ready=6;
+  g.bus.emit('noise',{pos,radius:31,kind:'horn'});
+  for(const a of traffic){
+   if(a.i<2||a.wreck||a.driverOut)continue;
+   const q=a.mesh.position,x=pos.x-q.x,z=pos.z-q.z;
+   const ahead=x*a.dir.x+z*a.dir.z;
+   if(Math.abs(q.y-pos.y)>3||ahead<=0||ahead>28)continue;
+   // Only yield if our current paths would meet within two seconds.
+   const vx=body.vel.x-a.speed*a.dir.x,vz=body.vel.z-a.speed*a.dir.z;
+   const t=-(x*vx+z*vz)/(vx*vx+vz*vz||1);
+   if(t>0&&t<2&&(x+t*vx)**2+(z+t*vz)**2<3.5**2)a.stop=Math.max(a.stop||0,1.25)
+  }
+ });
+ return dt=>{if(ready>0)ready-=dt}
+}
 export function installLife(g,survey=null){
  const {player:P,world:W,bus}=g;
  if(!W.uptown)return {update(){},snapshot:()=>({}),restore(){}};
@@ -108,7 +131,7 @@ export function installLife(g,survey=null){
   }
  }
  const transport=troopCarrier(truck,supply||road,load);
- const optic=turretSight();let radio=0;
+ const optic=turretSight(),horn=streetHorn(g,traffic);let radio=0;
  let alert=0,cooldown=0,fire=0,burst=0,cameraOff=!!survey,turretOff=false,panic=0;
  const toast=(text,mood)=>g.ui?.toast?.(text,mood);
  const led=()=>{if(!post)return;post.material.emissive.setHex(cameraOff?0:0xff2104);post.material.color.setHex(cameraOff?0x292d2b:0xff340e)};
@@ -269,7 +292,7 @@ export function installLife(g,survey=null){
  }
  function update(dt){
   if(!(dt>0)||g.state!=='playing')return;
-  cooldown-=dt;panic-=dt;alert=Math.max(0,alert-dt);
+  horn(dt);cooldown-=dt;panic-=dt;alert=Math.max(0,alert-dt);
   const mine=g.vehicles?.mine,car=mine?.body;
   const close=survey?true:P.pos.z< -277&&Math.abs(P.pos.x+300)<56;
   convoy.update(dt);hitT-=dt;

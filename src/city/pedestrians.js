@@ -129,6 +129,20 @@ export function streetCrowd(g,walkers){
  bus.on('city:convoyHit',e=>noise(e.pos,35));
  bus.on('city:resistance',e=>{if(e.kind==='snag')noise(e.pos,42)});
  bus.on('city:fortAlarm',e=>noise(e.pos,55));
+ bus.on('vehicle:horn',({pos})=>{
+  if(!pos)return;
+  for(const w of active){
+   const root=w.actors[0]?.root;
+   if(!root||w.fear||w.shaken||w.watch||w.browsing||root.position.distanceToSquared(pos)>18**2)continue;
+   if(w.cross){
+    // No mid-lane U-turns. Clear the lane or wait at the kerb.
+    if(w.phase===0||w.phase===w.span)w.wait=Math.max(w.wait,2);
+    else w.hurryUntil=now+2;
+   }else if(w.cool<=0){
+    w.watch=pos.clone();w.signal=w.wave=w.chat=false;w.wait=1.25;w.cool=8
+   }
+  }
+ });
  bus.on('vehicle:stolen',e=>{if(e.driver)noise(e.pos,24)});
  bus.on('city:parcelSeized',e=>noise(e.pos,24));
  bus.on('city:parcelRescued',e=>{
@@ -157,7 +171,7 @@ export function streetCrowd(g,walkers){
    }
   }
   w.fear=Math.max(0,w.fear-dt);
-  const rush=w.fear||g.vehicles.mine?.body.speed>4;
+  const rush=w.fear||now<w.hurryUntil||g.vehicles.mine?.body.speed>4;
   const speed=w.wait?0:rush?3.9:1.9;
   if(speed){
    w.phase+=dt*speed;

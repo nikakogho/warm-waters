@@ -246,3 +246,13 @@ test('A shopper turns toward an open bakery, collects a tote and scatters on con
  g.bus.emit('city:parcelSeized',{pos:new Vector3(20,0,0)});run(.1);
  assert.equal(w.pose,'panic')
 });
+test('A horn makes nearby walkers look briefly without a panic or sustained freeze',()=>{
+ const {g,w,run}=scenario();
+ run(.4);const pos=g.player.pos.clone();
+ g.bus.emit('vehicle:horn',{pos});pos.x+=80;
+ run(.25);assert.equal(w.watch.x,6);assert.equal(w.fear,0);
+ assert.equal(w.actors[0].speed,0);
+ run(1.1);assert.equal(w.watch,null);
+ g.bus.emit('vehicle:horn',{pos:g.player.pos});assert.equal(w.watch,null);
+ assert.ok(w.actors[0].speed>0)
+});
