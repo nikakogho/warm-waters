@@ -125,6 +125,40 @@ export function installResistance(g){
   b.kit=false;b.rest=22;
   a.intel--;a.cool=180
  }
+ // A request raises the priority of one route. Couriers still finish
+ // their current edge and spend real kits, leads and district cooldowns.
+ let order,preferred;
+ function canRequest(d){
+  const t=c.life?.transport;
+  return survey&&active()&&g.state==='playing'&&p.alive&&p.binoculars&&!p.tagTarget&&p.mode==='walk'&&
+   !c.funicular?.active&&!c.chapters?.kitchen?.running&&Number.isSafeInteger(d?.id)&&
+   serial!==d.id&&order?.id!==d.id&&d.count>0&&t?.eta>12&&!t.arrived&&!t.destroyed&&
+   !t.truck.driverOut&&!t.truck.wreck&&t.manifest?.length>0
+ }
+ function request(id){
+  const d=delivery();
+  if(d?.id!==id||!canRequest(d))return;
+  order={id,left:60};
+  g.ui?.toast?.('Request sent · Couriers will watch the route for 60 s');
+  c.requestSave?.()
+ }
+ function direct(load){
+  preferred=null;
+  if(!survey||!order?.left||order.id!==load?.id||serial===load.id)return;
+  const t=c.life.transport,r=t.truck.road;
+  if(t.eta<=12||t.truck.driverOut)return;
+  // One district hop costs twenty seconds. Look at the actual route,
+  // stopping short of the last approach where an intercept is impossible.
+  const lead=Math.min(20,t.eta-12)*Math.max(0,t.truck.speed||0);
+  const ahead=r?.pts[Math.round((t.truck.s+lead)/r.step)%r.pts.length];
+  const id=district(ahead||load),q=blocks[id];
+  if(q.cool||q.pressure)return;
+  // Don't redirect a second runner just because the first one is travelling.
+  if(bags[order.bag]?.to)return;
+  const bag=bags.find(b=>!b.to&&b.kit&&b.at===id)||
+   bags.find(b=>!b.to&&b.kit&&!blocks[b.at].pressure);
+  if(bag){order.bag=bags.indexOf(bag);preferred={bag,id}}
+ }
  function work(b,load){
   const id=b.at,a=blocks[id];
   if(b.to){
@@ -166,13 +200,14 @@ export function installResistance(g){
      announce('halt',id,'False orders. Relief truck marked on M for '+HOLD+' s.');return
     }
    }
-   const fort=localSite;
+   const fort=preferred?.bag===b?null:localSite;
    if(fort&&(!load||load.district!==id)&&b.rest<=0){
     a.jam=JAM;use(b,a);
     announce('jam',id,fort.label+' radio jammed for '+JAM+' s.');return
    }
   }
   if(b.rest>0){b.rest--;return}
+  if(preferred?.bag===b&&preferred.id===id)return;
   // Each chooses for itself. A bag en route makes a second trip to the
   // same place less attractive. Search pressure costs both time and stock.
   let best=0,goal;
@@ -188,6 +223,7 @@ export function installResistance(g){
     if(!b.kit&&operative(dest)?.kit)value+=13;
     else if(b.kit)value+=4
    }
+   if(preferred?.bag===b&&preferred.id===dest)value+=16;
    value-=route.d*1.5+(busy?5:0)+(q.pressure?10:0)+(blocks[route.next].pressure?4:0);
    if(value>best){best=value;goal=dest}
   }
@@ -230,6 +266,7 @@ export function installResistance(g){
     a.refill=120;a.tools++
    }
   }
+  direct(load);
   for(const b of bags)work(b,load);
   meet()
  }
@@ -246,6 +283,7 @@ export function installResistance(g){
  }
  function update(dt){
   if(!(dt>0))return;
+  if(order?.left)order.left=Math.max(0,order.left-dt);
   if(trap.active)trap.update(dt,pressure,active());
   if(!active()){
    // The real truck is still moving upstairs. Never reissue an expired stop
@@ -269,7 +307,7 @@ export function installResistance(g){
   }
  }
  function snapshot(){
-  return {watch:watch?{...watch}:undefined,trap:trap.snapshot(),seen:{...seen},bags:bags.map(b=>({...b})),blocks:Object.fromEntries(districts.map(id=>[id,{...blocks[id]}])),serial,hold,second,contactIn,prisonIn}
+  return {order:order?{...order}:undefined,watch:watch?{...watch}:undefined,trap:trap.snapshot(),seen:{...seen},bags:bags.map(b=>({...b})),blocks:Object.fromEntries(districts.map(id=>[id,{...blocks[id]}])),serial,hold,second,contactIn,prisonIn}
  }
  function restore(s){
   local=null;serial=Number.isSafeInteger(s?.serial)?s.serial:null;
@@ -285,11 +323,14 @@ export function installResistance(g){
    blocks[id]={intel:units(a?.intel),tools:units(a?.tools,id==='stairs'?1:0),
     pressure:clipped(a?.pressure,120),cool:clipped(a?.cool,180),jam:clipped(a?.jam,JAM),refill:clipped(a?.refill,120,90)}
   }
+  preferred=null;
+  order=Number.isSafeInteger(s?.order?.id)?{id:s.order.id,left:clipped(s.order.left,60)}:null;
+  if(order&&[0,1].includes(s.order.bag))order.bag=s.order.bag;
   const w=s?.watch;
   watch=valid(w?.id)&&Number.isSafeInteger(w.serial)&&w.serial!==serial?
    {id:w.id,serial:w.serial,left:clipped(w.left,20)}:null;
   trap.restore(s?.trap,serial)
  }
  restore();
- return {update,report,jammed,snapshot,restore,get locations(){return locations()}}
+ return {update,report,jammed,request,canRequest,snapshot,restore,get locations(){return locations()}}
 }

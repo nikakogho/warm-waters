@@ -5,7 +5,20 @@ import {Vector3} from 'three';
 export function installDispatchIntel(g){
  const aim=new Vector3(),look=new Vector3(),c=g.city;
  let known=null,tip=0,focus=0,sample=0,last=null,marker=null,drop=null;
+ let dwell=0,elapsed=0,hinted=null;
+ function interrupt(){dwell=elapsed=focus=0}
+ g.bus.on('state',interrupt);
+ function centred(){
+  const p=g.player;
+  if(!p.binoculars)return false;
+  const eye=p.eye(),truck=c.life?.transport?.truck?.mesh?.position||c.life?.traffic?.[1]?.mesh?.position;
+  if(!truck||truck.distanceToSquared(eye)>150**2)return false;
+  aim.copy(truck);aim.y+=1.65;
+  if(g.camera.getWorldDirection(look).dot(aim.sub(eye).normalize())<.996)return false;
+  return g.physics.lineOfSight(eye,aim.copy(truck).setY(truck.y+1.65))
+ }
  function clear(){
+  interrupt();hinted=null;
   if(c.pin?.transport!=null){c.pin=null;c.footpath=null}
   marker=drop=null;known=null;focus=0
  }
@@ -24,31 +37,40 @@ export function installDispatchIntel(g){
  });
  function update(dt){
   if(!dt||dt<0)return;
+  if(!g.player.binoculars||dt>.25)interrupt();
+  elapsed+=dt;
   tip=Math.max(0,tip-dt);
   if((sample-=dt)>0)return;
   sample=.1;
+  const span=Math.min(elapsed,.2);elapsed=0;
   const d=c.posts.delivery?.();
   if(!d){
    if(known!=null||marker)clear();
    last=null;focus=0;return
   }
-  if(d.id!==last){last=d.id;focus=0}
+  if(d.id!==last){last=d.id;interrupt()}
+  let visible;
   if(known!==d.id){
    if(known!=null)clear();
    if(tip>0)identify(d);
    else{
-    const p=g.player;
-    if(!p.binoculars){focus=0;return}
-    const eye=p.eye(),truck=c.life?.traffic?.[1]?.mesh?.position;
-    if(!truck||truck.distanceToSquared(eye)>150**2){focus=0;return}
-    aim.copy(truck);aim.y+=1.65;
-    if(!g.physics.lineOfSight(eye,aim)||g.camera.getWorldDirection(look).dot(aim.sub(eye).normalize())<.996){
-     focus=0;return
-    }
+    visible=centred();
+    if(!visible){interrupt();return}
     if(++focus<6)return;
     identify(d)
    }
   }
+  // Continue the existing observation after identification. Interrogation
+  // and old map markers are never substitutes for a current line of sight.
+  if(g.player.binoculars&&c.resistance?.canRequest?.(d)&&
+     !globalThis.document?.querySelector('#ui.map-open')&&(visible??centred())){
+   if(hinted!==d.id){
+    hinted=d.id;
+    g.ui.toast('Keep the truck centred for 2 s · Request a diversion')
+   }
+   dwell+=span;
+   if(dwell>=2){c.resistance.request(d.id);dwell=0}
+  }else dwell=0;
   const station=d.label?.split(' · ')[0]||'Post';
   marker={x:d.x,z:d.z,transport:d.id,label:'Truck · '+d.count+' → '+station};
   drop=Number.isFinite(d.dropX)&&Number.isFinite(d.dropZ)?
