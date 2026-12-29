@@ -17,7 +17,7 @@ export const CAR={mass:1150,inertia:[1500,1900,720],gravity:14,ride:.62,
  seats:{driver:[-.38,-.10,.20],gunner:[.10,-.02,1.10]},    // floor points
  eye:[-.38,.90,.20],wheelAt:[-.38,.56,-.32],flipTime:1.6};
 export const HULL={health:320,smoke:.55,fire:.26,burn:15,            // health points; fractions; points lost per second when burning (bullets then count `burnt` as much, so there is time to get out)
- bullet:{pistol:10,ak:9,carbine:42,crossbow:20,smg:10,shotgun:5,enemy:9},burnt:.3,cover:.32,crash:[7,6.5],         // crash: free speed, points per m/s above it
+ bullet:{pistol:10,ak:9,carbine:42,crossbow:20,smg:10,shotgun:5,lmg:13,enemy:9},burnt:.3,cover:.32,crash:[7,6.5],         // crash: free speed, points per m/s above it
  blast:{r:6.5,dmg:150},scale:250,rocket:1.7,push:7.5};                 // own explosion; points at the heart of somebody else's explosion; shove m/s
 // tyres: share of the air lost per second by weapon; drop of the hub on the rim; grip, rolling drag and drive left on a flat;
 // speed a crew still dares per flat; share of soldiers' hits that puncture; share of a tyre hit that reaches the hull
@@ -30,5 +30,10 @@ export const GLASS={crash:8.5,blast:.75};
 // taking cars: reputation for an empty car in a liberated district, and for dragging a driver out anywhere; seconds of work, then until the player is in;
 // speed at which a door can be opened; how near he makes a driver wait; metres: noise, next car of that kind, driver out of sight, and refilling the traffic
 export const THEFT={empty:4,driver:12,pull:.8,board:.8,crew:.9,crewSpeed:3,stagger:2.6,slow:1.3,wait:2.7,noise:24,apart:60,daze:.7,run:3.9,gone:70,hidden:220,room:28};
+// mounted gun of the green scouts: pivot in body coordinates; rounds per car; seconds per shot; heat per shot, cooling per second after `rest`,
+// heat at which a jammed gun works again; spread in degrees free and aimed, added by a burst and by driving; kick in degrees; traverse and elevation in radians;
+// share of enemy damage that reaches him (at the wheel HULL.cover); grips and muzzle around the pivot; def: ballistics of one round
+export const MOUNT={belt:120,rate:.105,heat:.029,cool:.24,rest:.35,ready:.35,spread:[.75,.3],bloom:.6,shake:.7,kick:.2,yaw:2.2,pitch:[-.5,.75],cover:.65,loud:85,
+ pivot:[0,1.13,.72],eye:[.27,.182],back:.62,grip:[.085,0,.285],muzzle:[0,.065,-.87],def:{dmg:32,range:260,falloff:[45,140,.65]}};
 export const RAM={min:3,kill:6.5,per:22,player:7,lift:2.6};  // running people over: speeds m/s, damage per m/s
 export const CREW={cruise:11,chase:23,lat:7.5,look:[7,.55],spot:85,forget:14,gap:9,side:4.2,near:32,stop:17,bail:26,stuck:1.5};
