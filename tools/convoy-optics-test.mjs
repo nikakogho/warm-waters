@@ -8,7 +8,7 @@ test('range readout stops at a wall, smoke or intervening vehicle',()=>{
  const g={city:{life:{traffic:[a,taxi],turretReady:true}},vehicles:{cars:[]}};
  const scope=convoyScope(),scan=(depth=200)=>scope(g,new Vector3(),new Vector3(0,0,-1),depth);
  assert.equal(scan(),null);taxi.mesh.visible=false;
- assert.deepEqual(scan(),{distance:28,label:'Carrier · Crew aboard'});
+ assert.deepEqual(scan(),{distance:28,target:a,label:'Carrier · Crew aboard'});
  assert.equal(scan(24),null);
  g.city.steam={blocks:()=>true};assert.equal(scan(),null);delete g.city.steam;
  g.vehicles.cars.push({body:{pos:new Vector3(0,0,-12)},view:{root:mesh(-12)}});

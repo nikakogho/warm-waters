@@ -27,7 +27,7 @@ export function convoyScope(){
    hits.length=0;ray.intersectObject(k.view.root,true,hits);
    if(hits.some(h=>h.object.visible))return null
   }
-  return {distance:ray.far,label:readHull(target,life,g.city.seizures)}
+  return {distance:ray.far,target,label:readHull(target,life,g.city.seizures)}
  }
 }
 export function readHull(a,life,seizures){
@@ -36,6 +36,7 @@ export function readHull(a,life,seizures){
  if(a.wreck)note=a.fire>0?'Burning':'Wreck';
  else if(a.i&&life.transport?.manifest?.length)note='Troops aboard';
  else if(a.i&&seizures?.truckBusy)note='Cargo aboard';
+ else if(a.checkingIn)note='Checking in';
  else if(crew?.driverOutside)note='Secure the driver';
  else if(crew?.isolated)note='Aim at driver’s side · Y';
  else if(crew?.driverStatus)note=crew.driverStatus;

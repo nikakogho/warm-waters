@@ -6,6 +6,12 @@ The gunner leaves the APC turret empty. The transport's co-driver leaves the dri
 
 The co-driver steps into view at the passenger door and walks from there. The driver waits for the investigation and then queues again if the obstruction remains. No towing or automatic removal of the player's barricade.
 
+## Rustaveli paperwork
+
+Look for the portable red PAPERS board on the outbound kerb. While roaming after The Stairs, a close formation may split here. A free sentry checks the empty truck for three seconds and waves it on. His post, alert state, other jobs, civilian searches and cargo take precedence. An escort already more than 28 m ahead means no new check. The board goes away after liberation. The stop never pauses an active mission, attaches a passenger or spends a reserve.
+
+A native run at the original 18 m spacing measured 6.57 seconds between the rear of the carrier and front of the truck at avenue metre 1660, compared with about one second at cruising speed. Allow room for braking and getting out. Binoculars read “Checking in” at the stop. A free sentry is required, so a truck can pass without stopping.
+
 ## A quiet ambush
 
 Let the carrier get clear. Watch the passenger walk up to the obstruction. When he stops to inspect it, get behind him within four metres, aim at his back with a loaded weapon and tap Y. Keep him covered while he turns. The shout carries, so choose a place away from infantry. He cannot radio in your drawn weapon while you have him covered during this order. Other witnesses can still report you. Surprise only works during the brief inspection. An alert soldier follows the regular surrender rules. Taking your eyes off him during the order breaks the attempt.
@@ -28,3 +34,6 @@ The driver steps out from beside the wheel as his hands rise. Where the pavement
 - `node --test tools/driver-demand-test.mjs tools/driver-exit-test.mjs tools/driver-prisoner-test.mjs tools/surrender-orders-test.mjs` covers target priority, pressure, nearby support, custody and saved state. Use `node tools/driver-exit-test.mjs --survey` for the actual truck, street and navigation mesh.
 - `node tools/gpu.mjs tools/test-driver-surrender.mjs` follows an unsupported single driver from a staged approach through braking, the Y demand, custody and E takeover. Native Rustaveli capture measured his grounded step from 1.81 to 2.48 m off the centre line and ended at 100 HP with no alert.
 - `node tools/gpu.mjs tools/test-driver-surrender.mjs --crew` starts with both crew members alive, the escort already clear and the van already parked. From the curb, walk up to the investigating co-driver, challenge him, secure him, walk through the gap behind the truck, secure the driver and take the truck. The probe checks two distinct prisoners and one vehicle handover. It does not test parking between the moving escort and truck.
+
+- `node --test tools/truck-check-test.mjs tools/convoy-optics-test.mjs` checks formation spacing, alert, obstruction, jobs, cargo, relief, observer position, reload and invalidation.
+- `node tools/gpu.mjs tools/test-convoy-window.mjs` stages a healthy approach with an 18 m starting gap. Observe the sentry, the binocular readout and the gap at the downstream crossing.

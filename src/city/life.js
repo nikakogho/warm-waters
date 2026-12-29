@@ -1,3 +1,4 @@
+import {truckCheck} from './truck-check.js';
 import {installCapture,retire} from './capture.js';
 import {roadObstacle} from './roadblock-geometry.js';
 import {cabGlass} from '../vehicles/cab.js';
@@ -157,6 +158,7 @@ export function installLife(g,survey=null){
   }
  }
  const transport=troopCarrier(truck,supply||road,load);
+ const checkIn=supply?truckCheck(g,traffic[0],truck,transport):null;
  const optic=turretSight(),horn=streetHorn(g,traffic);let radio=0;
  let alert=0,cooldown=0,fire=0,burst=0,cameraOff=!!survey,turretOff=false,panic=0;
  function withdraw(a){
@@ -404,7 +406,7 @@ export function installLife(g,survey=null){
     if(car&&car.speed>30/3.6&&d<18**2&&g.physics.lineOfSight(panel,P.eye()))reportCar()
    }
   }
-  transport.update(dt);curtain(dt);drive(dt);crowd(dt);
+  transport.update(dt);checkIn?.update(dt);curtain(dt);drive(dt);crowd(dt);
   for(const a of traffic)a.lamps?.sync(dt,a,{road:a.road||road,daylight:g.city?.weather?.daylight});
   if(turretOff||traffic[0].gunnerOut)return;
   radio-=dt;
@@ -438,7 +440,7 @@ export function installLife(g,survey=null){
   update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({taxiRoute:supply&&taxi.road===supply?1:undefined,bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
-   optic.reset();radio=0;for(const a of traffic)a.lamps?.reset();
+   checkIn?.reset();optic.reset();radio=0;for(const a of traffic)a.lamps?.reset();
    sent=s.sent===true;cameraOff=!!survey||s.cameraOff===true;turretOff=s.turretOff===true;led();
    alert=!turretOff&&Number.isFinite(s.alert)?clamp(s.alert,0,35):0;fire=1.4;
    let saved=s.traffic,cargo=s.transport;
