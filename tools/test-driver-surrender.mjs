@@ -1,0 +1,138 @@
+// node tools/gpu.mjs tools/test-driver-surrender.mjs [--sim]
+// Stage a blocked supply lane and a truck with only a driver. Use loaded
+// ADS, Y, then the ordinary prisoner and military takeover controls.
+import {open} from './lib/open.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+
+async function probe(sim){
+ const g=window.__game,{city:c,input:i,player:p,world:w,vehicles:v}=g;
+ const {wait,walk}=(await import('/src/player/tests/ghost.js')).controls(g);
+ const {along}=await import('/src/city/survey-sites.js');
+ const {roadObstacle}=await import('/src/city/roadblock-geometry.js');
+ const line=w.uptown.roads[0],truck=c.life.traffic[1],road=truck.road;
+ const van=v.cars.find(k=>k.id==='east-transport'),b=van.body;
+ const draw=g.render,steps=[],check=(ok,msg)=>{if(!ok)throw Error(msg)};
+ const id='roadblock-driver-'+truck.id;
+ const driver=truck.mesh.getObjectByName('Driver · '+truck.id);
+ const soldier=()=>g.ai.enemies.find(e=>e.id===id);
+ const events=[],V=(x,y,z)=>new g.THREE.Vector3(x,y,z);
+ const point=(s,offset,h=.06)=>{
+  const [x,z]=along(line,s,offset);
+  return V(x,w.groundAt(x,z)+h,z)
+ };
+ const aim=q=>{
+  const d=q.clone().sub(p.eye());
+  p.yaw=Math.atan2(-d.x,-d.z);p.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))
+ };
+ const local=(x,y,z)=>truck.mesh.localToWorld(V(x,y,z));
+ const head=()=>local(.51,2.411,1.56);
+ const canTake=()=>c.life.capture.eligible(truck);
+ const state=()=>({t:+g.time.toFixed(2),prompt:p.promptText,aim:g.weapons.aiming,guard:soldier()?.state,
+   local:!truck.captured&&soldier()&&truck.mesh.worldToLocal(soldier().pos.clone()).toArray().map(n=>+n.toFixed(3)),
+   yielded:soldier()?.yielded,tied:soldier()?.tied,seat:driver.visible,isolated:truck.crew.isolated,
+   outside:truck.crew.driverOutside,take:canTake(),wanted:c.occupation.wanted,alert:g.ai.alert,
+   current:v.mine?.id,hp:p.health,who:g.ai.enemies.filter(e=>e.alive&&
+    e.pos.distanceToSquared(truck.mesh.position)<30**2).map(e=>e.id)});
+ async function shot(name){
+  steps.push({name,...state()});
+  if(sim)return;
+  for(let j=0;j<4;j++)draw(1/30);
+  await new Promise(resolve=>setTimeout(resolve,220));await window.driverShot(name)
+ }
+ const hold=t=>{i.set('interact',true);wait(t);i.clear();wait(.22)};
+ try{
+  wait(.5);g.render=()=>{};
+  // Weapons only leave prewarm once a renderer frame has elapsed.
+  if(sim){g.renderer.render(new g.THREE.Scene(),g.camera);wait(.1)}
+  for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
+  if(!g.weapons.holstered)i.tap('holster');wait(7);
+  check(g.story.roaming&&g.ai.isReal&&!p.godMode&&g.weapons.holstered,'Roaming required');
+  const lane=point(1660,5.4);
+  // Outbound. Positive shift in the convoy points toward the median.
+  // The van is crosswise, projecting 2.6m sideways into the passing line.
+  let best=Infinity,arc;
+  for(const [j,q] of road.pts.entries()){
+   const d=q.distanceToSquared(lane);
+   if(d<best){best=d;arc=j*road.step}
+  }
+  const parked=point(1660,4.3,.85),observer=point(1657,12.3);
+  b.place(parked,Math.atan2(parked.x-lane.x,parked.z-lane.z));
+  p.teleport(observer,Math.atan2(observer.x-lane.x,observer.z-lane.z));p.pitch=-.14;
+  const snap=c.life.snapshot();
+  Object.assign(snap.traffic[0],{s:arc+100,speed:9,stop:0,shift:0});
+  Object.assign(snap.traffic[1],{s:arc-36,speed:9,stop:0,shift:0,crew:{driver:2,second:0,wait:0}});
+  c.life.restore(snap);
+  wait(1.2);
+  check(truck.speed>4&&!truck.driverOut&&driver.visible&&!truck.crew.away,'No moving crew');
+  check(wait(10,()=>truck.speed<.5&&roadObstacle(truck,van)?.blocked),'No physical braking');
+  check(wait(2,()=>truck.speed<.25),'Not stopped');
+  const stopped=g.time;
+  check(wait(12,()=>truck.crew.isolated),'Not isolated');
+  check(g.time-stopped>=4.9&&roadObstacle(truck,van)?.blocked&&!truck.stop&&
+    !c.occupation.inspection.active&&!truck.crew.snapshot().second&&
+    c.life.traffic[0].mesh.position.distanceTo(truck.mesh.position)>42,'Invalid isolation');
+  check(!canTake()&&!state().who.length,'Witness or takeover before compliance');
+  for(const event of ['enemy:ordered','enemy:surrender','enemy:tied','vehicle:seized'])
+   g.bus.on(event,e=>events.push([event,e.enemy?.id||e.from]));
+  const from=local(6.6,0,1.56);
+  from.y=w.groundAt(from.x,from.z)+.06;
+  p.teleport(from);aim(head());wait(.5);
+  i.tap('holster');wait(.65);aim(head());i.set('aim',true);wait(.35);
+  check(g.weapons.aiming&&g.weapons.current.mag>0,'No loaded ADS');
+  await shot('window');
+  i.tap('order');wait(.18);
+  await shot('demand');
+  check(driver.visible&&!soldier()&&!canTake(),'Driver or vehicle available too early');
+  const yielded=wait(4,()=>soldier()?.yielded);
+  check(yielded&&truck.crew.driverOutside&&!driver.visible&&!canTake(),'Did not leave and surrender');
+  const e=soldier(),chest=e.pos.clone().add(V(0,1.2,0));
+  // Track the driver out of the cab over 0.4 seconds.
+  for(let j=1;j<=12;j++){
+   aim(head().lerp(chest,j/12));wait(1/30);
+   if(j===4)await shot('step')
+  }
+  wait(.2);await shot('outside');
+  i.clear();wait(.3);
+  i.tap('holster');wait(.45);
+  walk(e.pos.x,e.pos.z,1.48);aim(e.pos.clone().add(V(0,.98,0)));wait(.23);
+  await shot('prisoner');
+  check(!canTake()&&!e.tied&&/tie/i.test(p.promptText),'Unsecured driver');
+  hold(1.7);
+  check(e.tied&&canTake(),'Cannot take after securing driver');
+  check(!truck.crew.driverOutside&&c.hijack.seizable(truck),'Crew not cleared');
+  aim(c.hijack.door(truck).clone().add(V(0,1,0)));wait(.3);
+  await shot('door');
+  check(/take the/i.test(p.promptText),'No takeover prompt');
+  hold(1.25);
+  check(truck.captured&&v.mine&&v.mine===c.hijack.seized(truck.id),'No captured truck');
+  check(g.ai.enemies.filter(a=>a.id===id).length===1&&e.tied,'Duplicate or missing driver');
+  const order=['enemy:ordered','enemy:surrender','enemy:tied','vehicle:seized'];
+  check(events.length===order.length&&events.every(([key,actor],j)=>
+    key===order[j]&&actor===(j===3?truck.id:id)),'Unexpected order or duplicate event');
+  await shot('inside');
+  return {steps,events,errors:g.errors}
+ }catch(e){
+  await shot('failure');return {steps,events,error:e.stack,errors:g.errors}
+ }finally{i.clear();g.render=draw}
+}
+const sim=process.argv.includes('--sim');
+const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1'+(sim?'&sim=1':''),tag:'driver-surrender',args:['--ww-hidden','--mute-audio']});
+try{
+ const errors=[];
+ p.on('pageerror',e=>errors.push(e.message));
+ await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+ assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
+ mkdirSync('shots/milestones',{recursive:true});
+ await p.exposeFunction('driverShot',async name=>{
+  const data=await app.evaluate(async({BrowserWindow})=>{
+   const wc=BrowserWindow.getAllWindows()[0].webContents;
+   return (await wc.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(92).toString('base64')
+  });
+  writeFileSync('shots/milestones/driver-surrender-'+name+'.jpg',Buffer.from(data,'base64'))
+ });
+ const result=await p.evaluate(probe,sim);
+ console.log(JSON.stringify(result));
+ assert.deepEqual([...errors,...result.errors],[]);
+ assert.ok(!result.error,result.error)
+}finally{await close()}
