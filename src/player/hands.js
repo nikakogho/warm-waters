@@ -1,3 +1,4 @@
+import {cableHands} from './cable-rig.js';
 import {flightHands} from './flight-rig.js';
 // The player's own arms for things that are not guns: takedown, shove, rock, binoculars, bandage, climbing, cable.
 // Arm mesh and finger poses come from the actors team's createArms; here we only choreograph it.
@@ -29,7 +30,7 @@ export function createHands(ctx,P){const{THREE,camera}=ctx,root=new THREE.Group(
  pose('guard','left',[-.2,-.24,-.34],[.45,.7,-.55],[.8,-.3,.3],'relaxed');both('grab',[.17,-.2,-.5],[-.1,.85,-.5],[-1,.1,-.1],'grip');
  pose('aim','right',[.25,-.02,-.24],[-.2,1,.25],[-1,0,-.2],'rock');pose('aim','left',[-.2,-.19,-.42],[.15,.35,-1],[.6,1,0],'relaxed');pose('throw','right',[.06,-.03,-.55],[-.1,.1,-1],[-1,.2,0],'open');
  pose('heal','left',[-.06,-.2,-.38],[1,.1,-.25],[.1,1,.1],'fist');pose('heal','right',[.06,-.16,-.36],[-.7,.1,-.7],[-.1,1,0],'pinch');
- both('bino',[.08,-.035,-.2],[-.35,.35,-1],[-.7,-.2,.6],'mag');both('hang',[.17,.04,-.42],[-.1,1,-.25],[-1,0,0],'grip');both('zip',[.13,.33,-.52],[0,.35,-1],[-1,0,.1],'fist');pose('carry','left',[-.20,-.185,-.38],[-.75,-.2,-.65],[.65,.1,-.75],'relaxed');both('ledge',[.19,-.1,-.42],[0,.1,-1],[-1,.15,0],'flat');
+ both('bino',[.08,-.035,-.2],[-.35,.35,-1],[-.7,-.2,.6],'mag');both('hang',[.17,.04,-.42],[-.1,1,-.25],[-1,0,0],'grip');pose('carry','left',[-.20,-.185,-.38],[-.75,-.2,-.65],[.65,.1,-.75],'relaxed');both('ledge',[.19,-.1,-.42],[0,.1,-1],[-1,.15,0],'flat');
  const cur={left:null,right:null};for(const s of['left','right'])cur[s]={p:poses.get('hid'+s).p.clone(),q:poses.get('hid'+s).q.clone()};
  const go=(s,name,k,dx=0,dy=0,dz=0)=>{const w=poses.get(name+s),c=cur[s],a=arms[s];tmp.copy(w.p);tmp.x+=dx;tmp.y+=dy;tmp.z+=dz;c.p.lerp(tmp,k);c.q.slerp(w.q,k);a.pos.copy(c.p);a.quat.copy(c.q);a.fingers(w.g,Math.min(1,k*1.3))},tmp=V(0,0,0);
  // Solve in the ladder frame. The hands alternate every rung, one locked through
@@ -78,7 +79,8 @@ export function createHands(ctx,P){const{THREE,camera}=ctx,root=new THREE.Group(
  const put=(m,arm,x,y,z,rx,ry,rz)=>{m.visible=true;m.position.copy(arm.pos);m.quaternion.copy(arm.quat);tmp.set(x,y,z).applyQuaternion(arm.quat);m.position.add(tmp);if(rx||ry||rz){m.quaternion.multiply(tq.setFromEuler(eu.set(rx||0,ry||0,rz||0)))}},eu=new THREE.Euler(),ax=V(1,0,0);
  return{root,arms,poses,reset(){hidWant=null;binT=0;P.bigMantle=false;for(const s of['left','right']){const h=poses.get('hid'+s);cur[s].p.copy(h.p);cur[s].q.copy(h.q)}root.visible=false;ctx.weapons?.setHidden?.(false)},
   update(dt){frame.position.set(0,0,0);frame.quaternion.identity();arms.right.shoulder.set(.2,-.36,.16);arms.left.shoulder.set(-.2,-.36,.16);const t=P.tdT||0,br=Math.sin(ctx.time*1.7)*.004,E=k=>1-Math.exp(-k*dt);knife.visible=rock.visible=wrap.visible=false;let use=true,k=E(13);
-   if(flightHands(THREE,root,P.flight,arms,camera))use=true;
+   const riding=cableHands(THREE,root,P,arms,camera);
+   if(flightHands(THREE,root,P.flight,arms,camera)||riding)use=true;
    else if(P.mode==='climb'&&P._.move.activeClimb?.rungs)climbHands(P._.move.activeClimb);
    else if(P.mode==='takedown'){k=E(24);const n=t<.3?'td0':t<.45?'td1':t<.74?'td2':'hid';go('left',n,k);go('right',n,k);put(knife,arms.right,0,0,0)}
    // arm over his legs: fixed to the body, so undo the camera's pitch
@@ -92,7 +94,6 @@ export function createHands(ctx,P){const{THREE,camera}=ctx,root=new THREE.Group(
    else if(P.healing>0){const w=P.healing*22,out=P.healing>.86;go('left',out?'hid':'heal',k,0,br);go('right',out?'hid':'heal',E(22),out?0:Math.cos(w)*.055,out?0:Math.sin(w)*.055,out?0:Math.sin(w)*.02);if(!out)put(wrap,arms.right,0,0,-.02)}
    else if(P.binoculars){go('left','bino',k,0,-.3*(1-binT));go('right','bino',k,0,-.3*(1-binT))}
    else if(P.mode==='climb'){const s=Math.sin(P.pos.y*3.4)*.14;go('left','hang',k,0,s);go('right','hang',k,0,-s)}
-   else if(P.mode==='zip'){arms.right.shoulder.set(.5,-.2,.05);arms.left.shoulder.set(-.5,-.2,.05);go('left','zip',k,0,br);go('right','zip',k,0,br,-.05)}
    else if(P.mode==='mantle'&&P._.move.hold){if(P.mantleT<.64)plantHands(P._.move.hold);else use=false}
    else if(P.mode==='mantle'&&P.bigMantle&&P.mantleT<.82){go('left','ledge',E(22),0,-P.mantleT*.32);go('right','ledge',E(22),0,-P.mantleT*.32)}
    else if(P.ski?.posed)use=P.ski.hands({root,arms},dt);
