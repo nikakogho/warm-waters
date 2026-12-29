@@ -1,4 +1,4 @@
-// The tank from all sides, without the game. node tools/tank-preview.mjs   -> shots/veh-031/tank.jpg
+// The tank from all sides, without the game. node tools/tank-preview.mjs   -> shots/t90/tank.jpg
 import {chromium} from 'playwright';
 import fs from 'node:fs';
 const browser=await chromium.launch({channel:'msedge',headless:true,args:['--disable-gpu','--enable-unsafe-swiftshader','--use-angle=swiftshader']});
@@ -14,10 +14,10 @@ try{
   scene.background=new T.Color(0xaeb7bf);scene.add(new T.HemisphereLight(0xeef2f7,0x8d8676,1.9));const sun=new T.DirectionalLight(0xfff0d8,3);sun.position.set(6,9,6);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-7,right:7,top:7,bottom:-7});sun.shadow.bias=-.0005;scene.add(sun);
   const road=new T.Mesh(new T.PlaneGeometry(80,80),new T.MeshStandardMaterial({color:0x77776f}));road.rotation.x=-Math.PI/2;road.receiveShadow=true;scene.add(road);
   const t=buildTank();scene.add(t.root);const sheet=document.createElement('canvas'),c=sheet.getContext('2d');sheet.width=w*2;sheet.height=h*3;
-  const views=[[[7,3,8.5],[0,1.1,.8],0,0],[[11.5,1.5,.6],[0,1.2,.6],0,0],[[-6,3.6,-7.5],[0,1.1,-.4],0,0],[[1.5,8.5,5.5],[0,1,.3],.6,0],[[3.6,1.3,5.2],[.4,1.1,1.6],0,-.2],[[4.6,1.1,-2.2],[1,.8,-.6],-.5,0]];let calls=0,tris=0;
+  const views=[[[7,3,8.5],[0,1.1,.8],0,0],[[11.5,1.5,.6],[0,1.2,.6],0,0],[[-6,3.6,-7.5],[0,1.1,-.4],0,0],[[1.5,8.5,5.5],[0,1,.3],.6,0],[[3.6,1.3,5.2],[.4,1.1,1.6],0,-.2],[[1.6,1.5,-6.2],[0,.95,-2.6],0,0]];let calls=0,tris=0;
   views.forEach(([e,l,y,x],i)=>{t.turret.rotation.y=y;t.barrel.rotation.x=x;t.roll(.31,.17);cam.position.set(...e);cam.lookAt(...l);r.info.reset();r.render(scene,cam);c.drawImage(r.domElement,i%2*w,(i>>1)*h)});
   sun.castShadow=false;r.shadowMap.needsUpdate=true;r.render(scene,cam);calls=r.info.render.calls;tris=r.info.render.triangles;
   return {jpg:sheet.toDataURL('image/jpeg',.9).split(',')[1],info:{calls:calls-1,tris}}
  });
- fs.mkdirSync('shots/veh-031',{recursive:true});fs.writeFileSync('shots/veh-031/tank.jpg',Buffer.from(jpg,'base64'));console.log(JSON.stringify(info))
+ fs.mkdirSync('shots/t90',{recursive:true});fs.writeFileSync('shots/t90/tank.jpg',Buffer.from(jpg,'base64'));console.log(JSON.stringify(info))
 }finally{await browser.close()}
