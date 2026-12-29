@@ -51,6 +51,8 @@ export function destinations(g,field=true){
   add('Convoy','T','#ff9563',[truck]);
   if(city.dispatchIntel.drop)add('Drop','↓','#ffbc75',[city.dispatchIntel.drop])
  }
+ const parcel=city.seizures?.marker;
+ if(parcel)add('Seizure','▣','#ffda55',[parcel]);
  return out
 }
 
@@ -67,7 +69,15 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,incident,escape}){
+ function pin({x,z,label,transport,incident,escape,parcel}){
+  if(parcel!=null){
+   // The carrier may have moved or been intercepted since the last map draw.
+   const live=g.city.seizures?.marker;
+   if(live?.parcel!==parcel)return;
+   g.city.pin={x:live.x,z:live.z,label:live.label,parcel};
+   g.city.footpath=null;
+   g.ui.toast('Tracking · '+live.label,'good');return
+  }
   if(transport!=null){
    g.city.pin={x,z,label,transport};g.city.footpath=null;
    g.ui.toast('Tracking · '+label,'good');return

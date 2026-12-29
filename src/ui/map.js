@@ -156,6 +156,36 @@ function background(g,sheet,x,z,k,r){
  if(sheet.paint)sheet.paint(g,x,z,k,r);
  else g.drawImage(sheet.base,-(x-sheet.at[0]+sheet.half)*k,-(z-sheet.at[1]+sheet.half)*k,sheet.half*2*k,sheet.half*2*k)
 }
+// Keep the case and the truck separately readable, even when their world
+// positions coincide. The leader points to the true position, not a new pin.
+export function satchelSpot(q,u,edge,occupied){
+ const free=([x,y])=>occupied.every(p=>!p||Math.hypot(p[0]-x,p[1]-y)>1.48*u);
+ if(free(q))return q;
+ for(const radius of [1.8,2.8])for(let i=0;i<8;i++){
+  const t=i*Math.PI/4,p=[q[0]+u*radius*Math.sin(t),q[1]+u*radius*Math.cos(t)];
+  if(Math.hypot(...p)<=edge&&free(p))return p
+ }
+ return q
+}
+function satchel(g,q,u,edge,occupied,selected,color){
+ const at=satchelSpot(q,u,edge,occupied);
+ g.save();
+ if(at!==q){
+  const a=(at[0]-q[0])*.36,b=(at[1]-q[1])*.36;
+  g.beginPath();g.moveTo(q[0]+a,q[1]+b);g.lineTo(...at);
+  g.strokeStyle=C.ink;g.lineWidth=.2*u;g.stroke();
+  g.strokeStyle=color;g.lineWidth=.09*u;g.stroke()
+ }
+ g.translate(...at);g.scale(u,u);
+ if(selected){
+  g.strokeStyle='#fff';g.lineWidth=.1;g.beginPath();g.arc(0,0,.84,0,7);g.stroke()
+ }
+ g.strokeStyle=C.ink;g.lineWidth=.14;g.lineJoin='round';
+ g.strokeRect(-.21,-.51,.42,.32);
+ g.fillStyle=color;g.fillRect(-.54,-.3,1.08,.72);g.strokeRect(-.54,-.3,1.08,.72);
+ g.fillStyle=C.ink;g.fillRect(-.54,-.05,1.08,.09);g.fillRect(-.1,-.12,.2,.29);
+ g.restore()
+}
 export async function createMap(ctx,root){
  const survey=ctx.world?.uptown?.survey;
  const park=survey&&ctx.world.uptown.mast?parkChart(ctx):null;
@@ -230,9 +260,15 @@ export async function createMap(ctx,root){
  // rot: map rotation; k: screen px per metre; cx,cz: world centre
  function dots(g,k,u,rot,cx,cz,edge){const co=Math.cos(rot),si=Math.sin(rot),place=(p,cl)=>{const x=(p.x-cx)*k,y=(p.z-cz)*k;let a=x*co-y*si,b=x*si+y*co;const l=Math.hypot(a,b);if(l>edge){if(!cl)return null;a*=edge/l;b*=edge/l}return[a,b]};
   const destination=sheet.lower?ctx.city.chapters.shelter.target():ctx.city?.target?.();
+  let parcelPinned=false;
   if(ctx.city&&!sheet.lower){
+   const large=g===big.g,points=large?index.points:destinations(ctx,false);
+   const parcel=ctx.city.seizures&&points.find(p=>p.parcel!=null);
+   const occupied=parcel?[place(ctx.player.pos)]:null;
+   if(occupied&&destination&&destination.parcel==null)occupied.push(place(destination,true));
    const badge=(pos,metro,car)=>{
     const q=place(pos);if(!q)return;
+    occupied?.push(q);
     g.save();g.translate(...q);g.scale(u,u);g.lineWidth=.1;g.strokeStyle=C.ink;
     g.beginPath();g.arc(0,0,.54,0,7);g.fillStyle=metro?C.red:'#5fd0cd';g.fill();g.stroke();
     if(metro){
@@ -265,7 +301,6 @@ export async function createMap(ctx,root){
     badge(car.body.pos,false,car)
    }
    if(!survey||g!==big.g||index.focus)for(const stop of ctx.metro?.stops||[])badge(stop.pos,true);
-   const large=g===big.g;
    if(!survey)for(const gate of gates){
     const q=place(gate);if(!q)continue;
     g.save();g.translate(...q);g.scale(u,u);
@@ -274,10 +309,12 @@ export async function createMap(ctx,root){
     g.fillStyle='#fff1db';g.fillRect(-.35,-.08,.7,.16);g.restore()
    }
 
-   for(const p of large?index.points:destinations(ctx,false)){
-    const q=place(p);if(!q)continue;
+   for(const p of points){
+    if(p===parcel)continue;
     const selected=large&&index.selected===p;
+    const q=place(p);if(!q)continue;
     if(survey&&large&&!index.focus&&p.kind!=='Route'&&p.kind!=='Convoy'&&!index.field&&!selected)continue;
+    occupied?.push(q);
     if(survey&&large&&!index.field&&(selected||(p.kind==='Route'||p.kind==='Convoy')&&!index.focus)){
      const side=q[0]>big.w*.24?-1:1,label=p.label;
      g.save();g.font='bold '+u*.78+'px '+getFont();g.textBaseline='middle';
@@ -297,8 +334,17 @@ export async function createMap(ctx,root){
     }
     g.restore()
    }
+   if(parcel){
+    const selected=large&&index.selected===parcel;
+    parcelPinned=destination?.parcel===parcel.parcel;
+    if(selected||parcelPinned||ctx.player.mode==='walk'||large&&index.focus){
+     const q=place(parcel,parcelPinned);
+     if(q)satchel(g,q,u,edge,occupied,selected||parcelPinned,parcel.color)
+    }
+   }
   }
   for(const e of ctx.ai?.enemies||[]){if(!e.alive||!e.tagged||survey&&!!sheet.lower!==!!e.shelterGuard)continue;const q=place(e.pos);if(!q)continue;g.save();g.translate(q[0],q[1]);g.rotate(rot-(e.yaw||0));g.beginPath();g.moveTo(0,0);g.arc(0,0,u*.95,-Math.PI/2-.5,-Math.PI/2+.5);g.closePath();g.fillStyle='rgba(244,234,216,.38)';g.fill();g.beginPath();g.arc(0,0,u*.27,0,7);g.fillStyle=C.red;g.strokeStyle=C.paper;g.lineWidth=u*.09;g.fill();g.stroke();g.restore()}
+  if(parcelPinned)return;
   for(const o of destination?[{pos:destination,state:'active'}]:ctx.story?.objectives||[]){if(o.state!=='active'||typeof o.pos?.x!=='number')continue;const q=place(o.pos,true);g.save();g.translate(q[0],q[1]);const s=u*(o.optional?.38:.55);g.scale(s,s);g.fillStyle=o.optional?C.ice:C.saffron;g.strokeStyle=C.ink;g.lineWidth=.32;g.stroke(star);g.fill(star);g.restore()}}
  function drawMini(u){const{g,s,w}=mini,P=ctx.player,k=w/2/span,yaw=P.yaw;g.setTransform(s,0,0,s,w/2*s,w/2*s);g.clearRect(-w,-w,w*2,w*2);g.save();g.beginPath();for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,r=w/2*1.0823;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.clip();g.fillStyle='#2a211c';g.fillRect(-w,-w,w*2,w*2);
   g.rotate(yaw);background(g,sheet,P.pos.x,P.pos.z,k,span*1.1);if(survey&&!sheet.lower){perimeters(g,ctx,P.pos.x,P.pos.z,k,span*1.2);travelLine(g,P.pos.x,P.pos.z,k,u)}g.rotate(-yaw);dots(g,k,u,yaw,P.pos.x,P.pos.z,w/2-u*.75);
