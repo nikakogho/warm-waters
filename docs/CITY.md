@@ -51,9 +51,15 @@ In Full-scale free roam after The Stairs, pin **Garrison** under **M → O**. Ei
 
 Look for the service opening behind the bunkhouse. Crouch through the screens and hold **E** at the safe for the codes. Getting the codes unseen pays extra. To stop the tank intact, use the codes at the rear interlock. Alternatively use explosives. The rear armor is weaker. Raise the flag after burning the call-up lists, neutralizing the tank and clearing the defenders.
 
+### Stealing the tank
+
+Release **E** after shutdown and hold it again at the rear for 1.1 seconds. You can board during the raid. Guards who see the stolen tank can report it. If a guard starts calling for help, another eyewitness can start a fresh call after the first goes down.
+
+Drive with **W/S**, pivot with **A/D**, brake with **Space** and press **E** when slow to get out. Aim with the mouse, zoom with **RMB** and fire with **LMB**. Give the barrel time to catch up and check the sight for obstruction. Six rounds, 4.6 seconds between shots. The tank stays where you park it. Once the Garrison is liberated, park within 35 m of the flag, break contact, dismount and hold **E** at the flag to refill for ₾120.
+
 ### Street firefights
 
-One resistance fighter at a time can ambush a patrol on a suitable street. Watch for a firing position on the pavement and a route back into cover. A guard can answer without spotting you. Rebel fire earns no player kills or XP. The fighter can die and the encounter has a cooldown.
+Two or three resistance fighters can ambush a patrol from separate positions on a suitable street. They cover one another and can withdraw under fire or lose squadmates. Soldiers can engage them without spotting you. There is one squad encounter at a time with a cooldown. You earn no kills, money or XP for watching.
 
 A pair of soldiers may split so one covers the other's advance. When contact breaks, a rifleman can kneel for three seconds to give a severely wounded rifleman first aid. Nearby impacts or a renewed sighting can interrupt treatment. Dead soldiers stay dead.
 
