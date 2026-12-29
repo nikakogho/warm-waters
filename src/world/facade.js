@@ -39,7 +39,10 @@ void facade(vec2 q,vec2 w,vec2 m,int st,float nf,float sd,float shop,vec3 V,vec3
  if(st==3){c*=1.-.22*(1.-fbx(p.x,-hb+.03,hb-.03,w.x)*fbx(p.y,.03,m.y-.03,w.y));}
  vec2 sA=vec2(-hw-.2,y0-.18),sB=vec2(hw+.2,y0-.05),hA=vec2(-hw-.26,y1+tw),hB=vec2(hw+.26,y1+tw+.15);float hood=st<2&&b.y<.7&&!sh?1.:0.;vec2 q2=p+sl*.16;
  c*=1.-(.42*sun+.10)*fine*max(frc(q2,sA,sB,w),hood*frc(q2,hA,hB,w));
- c*=1.-.16*fine*frc(p,vec2(-hw,-.1),vec2(hw,y0-.2),w)*(.4+h.x);                                   // rain streaks below the sill
+ // Two soft runoff tails under the sill ends. Keep the bottom of each
+ // tail above the floor boundary so it never creates a rectangular patch.
+ float drop=abs(abs(p.x)-hw-.07);
+ c*=1.-.22*fine*(1.-smoothstep(.012,.17+w.x,drop))*smoothstep(.04,y0-.16,p.y)*(1.-smoothstep(y0-.23,y0-.12,p.y))*(.38+h.x);
  float O=frc(p,vec2(-hw,y0),vec2(hw,y1-ar),w),T=max(tw>0.?frc(p,vec2(-hw-tw,y0-.05),vec2(hw+tw,y1-ar*.8+tw),w):0.,max(frc(p,sA,sB,w),hood*frc(p,hA,hB,w)));c=mix(c,trim,T);
  // Only the close plaster bays need a profiled stone surround. Distances
  // are in bay metres, including the elliptical head of an arched opening.
@@ -65,7 +68,33 @@ void facade(vec2 q,vec2 w,vec2 m,int st,float nf,float sd,float shop,vec3 V,vec3
   c*=1.-bead*.37*fbx(abs(p.x),-.2,hw+.18,w.x)*fbx(p.y,y0-.24,y0-.18,w.y);
  }
  #endif
- vec3 slat=paint*1.5*(.85+.3*h.x);float sv=mix(.75,.55+.45*fract(p.y/.09),1.-smoothstep(.25,.7,w.y/.09));if(wing&&shut<.5)c=mix(c,slat*sv,max(frc(p,vec2(-hw*2.,y0),vec2(-hw-.03,y1),w),frc(p,vec2(hw+.03,y0),vec2(hw*2.,y1),w)));
+ vec3 slat=paint*1.5*(.85+.3*h.x);float sv=mix(.75,.55+.45*fract(p.y/.09),1.-smoothstep(.25,.7,w.y/.09));
+ if(wing&&shut<.5){
+  float x=abs(p.x)-hw;
+  float panel=fbx(x,.03,hw,w.x)*fbx(p.y,y0,y1,w.y);
+  vec3 wood=slat*sv;
+  #if QL>0
+  float nearWing=1.-smoothstep(.018,.071,max(w.x,w.y));
+  if(nearWing>0.&&x>-.025&&x<hw+.09&&p.y>y0-.11&&p.y<y1+.05){
+   // Stiles, rails around two louvred panels and oxidised iron straps.
+   // Distances measured in metres from the hinged edge of the shutter.
+   float v=p.y-y0,H=y1-y0,ends=min(v,H-v),edge=min(x-.03,hw-x);
+   float rail=min(ends,abs(v-H*.48)+.043);
+   float louvres=fbx(edge,.053,1.,w.x)*fbx(rail,.09,2.,w.y);
+   float joint=fbx(edge,.042,1.,w.x)*fbx(rail,.075,2.,w.y);
+   float strap=fbx(ends,.047,.077,w.y)*fbx(x,.03,.59*hw,w.x);
+   float barrel=fbx(x,.03,.067,w.x)*fbx(ends,.013,.114,w.y);
+   float facet=fbx(edge,.027,.047,w.x)+fbx(rail,.057,.083,w.y);
+   float rivet=fbx(abs(x-.48*hw),-.1,.009,w.x)*fbx(ends,.053,.071,w.y);
+   vec3 frame=slat*(.71+.17*facet-.43*joint);
+   vec3 relief=mix(frame,slat*(sv*.89-.13),louvres);
+   relief=mix(relief,vec3(.041,.033,.023)+rivet*.16,max(strap,barrel));
+   wood=mix(wood,relief,nearWing);
+   c*=1.-.39*nearWing*fbx(x,.012,hw+.04,w.x)*fbx(p.y,y0-.055,y1,w.y);
+  }
+  #endif
+  c=mix(c,wood,panel);
+ }
  vec2 pp=p+vl*ds;float In=frc(pp,vec2(-hw,y0),vec2(hw,y1),w);vec3 rev=pp.y<y0?wall*.95:wall*.5;
  float bar=1.-fbx(abs(pp.x),sh?.02:.035,hw-.07,w.x)*fbx(pp.y,y0+.08,y1-.07,w.y)*(1.-fbx(pp.y,mix(y0,y1,.7)-.03,mix(y0,y1,.7)+.03,w.y));
  vec3 fc=st==3?vec3(.52,.51,.48):mix(vec3(.55,.51,.44),paint*1.3,step(.55,b.x)),I=vec3(.028,.033,.038);float cx=abs(pp.x)/hw,cu=h.y>.3?1.-smoothstep(-.02,.02,1.-.6*h.x-cx):step(mix(y0,y1,1.-h.x*1.6),pp.y);cu=clamp(cu,0.,1.);
@@ -81,7 +110,27 @@ void facade(vec2 q,vec2 w,vec2 m,int st,float nf,float sd,float shop,vec3 V,vec3
   In=mix(In,smoothstep(-aa*.5,aa*.5,depth),bead);
   bar=max(bar,bead*fbx(depth,-.1,.063,aa));
   rev*=1.-bead*(.23+.4*step(.0,head*-1.));
-  fc*=1.-bead*.4*(1.-smoothstep(.0,.045,depth));
+  // Raised sash moulding with a thin lighter lip and a dark putty line.
+  float crossRail=abs(pp.y-mix(y0,y1,.7));
+  float moulding=max(.035-abs(pp.x),max(.03-crossRail,.068-depth));
+  float lip=fbx(moulding,.009,.018,aa);
+  float putty=fbx(moulding,-.005,.009,aa);
+  fc*=1.+bead*(.18*lip-.44*putty-.43*(1.-smoothstep(.0,.045,depth)));
+  // Folded cloth a handspan behind the glass. Offset with the eye
+  // rather than with the frame, so it slides behind the stationary bars.
+  if(In>0.&&shut<.5){
+   vec2 cloth=pp+vl*.115;
+   float sideGap=abs(cloth.x)-hw*(.16+.56*h.x);
+   float blind=cloth.y-mix(y0,y1,.19+.6*h.z);
+   float curtain=smoothstep(-aa,aa,h.y>.3?sideGap:blind);
+   float folds=.62+.26*cos(cloth.x*52.+h.z*15.)+.12*cos(cloth.x*103.+h.z*30.);
+   float coverage=1.-smoothstep(.016,.066,w.x);
+   vec3 linen=mix(cc,vec3(.24,.29,.27),.69*step(.75,h.x));
+   linen*=mix(.63,folds,coverage)*(.46+.54*dr);
+   vec3 room=mix(vec3(.011,.016,.021),vec3(.043,.032,.021),h.y);
+   I=mix(I,mix(room,linen,curtain),bead);
+   cu=mix(cu,curtain,bead);
+  }
   I*=1.-bead*.46*(1.-smoothstep(.05,.17,depth));
  }
  #endif
