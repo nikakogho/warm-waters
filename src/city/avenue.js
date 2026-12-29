@@ -53,6 +53,7 @@ export function dispatchChest(radio){
 }
 export function installAvenue(g,finish){
  const sites=fieldSites(g.world.uptown),p=g.player;
+ let resumePosts=false;
  let running=false,bits=0,roster={},clock=0,alerted=false,warned=false;
  const active=i=>running&&(i<2?!(bits&(1<<i)):i===2?bits===3:bits===7);
  const support=dispatchCover(g,sites,active);
@@ -88,6 +89,7 @@ export function installAvenue(g,finish){
   else g.ui.subtitle('Tako','Back to the Metro. Lose them before you hand over the names.',5)
  }
  g.bus.on('reset',()=>{
+  resumePosts=running;
   support.reset();phone.cancel();
   for(const [i,s] of sites.entries())p.addInteractable({id:'avenue-'+i,kind:'dispatch',once:false,pos:s.pos,
    text:i===3?'Hand over the list':s.label,radius:i===3?3:2.35,hold:i===2?2.2:1.1,
@@ -99,6 +101,7 @@ export function installAvenue(g,finish){
   if(enemy?.dispatchGuard){roster[enemy.id]=0;g.city.requestSave()}
  });
  function patrol(){
+  const loading=resumePosts;resumePosts=false;
   for(const s of detail){
    const e=g.ai.enemies.find(a=>a.id===s.id);
    if(e){
@@ -107,7 +110,9 @@ export function installAvenue(g,finish){
    }
    if(!running||roster[s.id]<=0)continue;
    const d=p.pos.distanceToSquared(s.pos);
-   if(d<26**2||d<95**2&&g.physics.lineOfSight(p.eye(),s.pos.clone().setY(s.pos.y+1.6)))continue;
+   // Restore saved survivors before the first playable frame, even across
+   // an open street. Keep the immediate safety radius and live pop-in check.
+   if(d<26**2||!(loading&&roster[s.id]>0)&&d<95**2&&g.physics.lineOfSight(p.eye(),s.pos.clone().setY(s.pos.y+1.6)))continue;
    const guard=g.ai.placePost(s);
    if(guard){guard.dispatchGuard=true;if(roster[s.id]>0)guard.health=Math.min(guard.health,roster[s.id])}
   }

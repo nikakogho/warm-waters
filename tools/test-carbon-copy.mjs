@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/test-carbon-copy.mjs [--sim] [--bypass]
+// node tools/gpu.mjs tools/test-carbon-copy.mjs [--sim] [--bypass] [--desk-resume]
 // Start a staged post-delivery shift at the taxi. All boarding, driving,
 // checkpoint decisions and alighting use live inputs and the ordinary AI.
 import {open} from './lib/open.mjs';
@@ -119,6 +119,59 @@ async function probe({sim,bypass}){
   await shot('failure');return {events,steps,error:e.stack,errors:g.errors}
  }finally{i.clear();g.render=draw}
 }
+
+// Keep the real taxi receipt. Stage only the three preceding chapters and
+// approach to the handset. Reload the city after the ride and after the call.
+async function deskResume(p,bypass){
+ const reload=async()=>{
+  await p.reload();
+  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+  assert.deepEqual(await p.evaluate(()=>window.__game.errors),[])
+ };
+ const saved=await p.evaluate(()=>{
+  const g=window.__game,c=g.city;
+  g.input.tap('interact');g.step(1);
+  c.chapters.restore({done:['winter','cups','vera']});
+  return {walk:g.player.mode==='walk',saved:c.save(),errors:g.errors}
+ });
+ assert.deepEqual(saved,{walk:true,saved:true,errors:[]});
+ await reload();
+ for(const phase of (bypass?['approach','dial','spent']:['approach','dial'])){
+  const spent=phase==='spent';
+  const result=await p.evaluate(phase=>{
+   const g=window.__game,{city:c,input:i,player:p,world:w}=g,a=c.chapters.avenue;
+   const step=t=>g.step(t,1/30),events=[];
+   g.bus.on('interact',e=>events.push(e.id));step(.6);
+   if(phase==='approach')a.start();
+   if(!g.weapons.holstered)i.tap('holster');
+   step(.6);
+   const {pos,guard,yaw}=a.phone;
+   const at=pos.clone().add(new g.THREE.Vector3(Math.sin(yaw),0,Math.cos(yaw)).multiplyScalar(1.55));
+   at.y=w.groundAt(at.x,at.z)+.06;
+   if(phase==='approach'){p.teleport(at,yaw);p.pitch=-.24;step(.7)}
+   else if(p.pos.distanceTo(at)>1)throw Error('Missed the saved approach');
+   if(!g.weapons.holstered){i.tap('holster');step(.65)}
+   const watchman=g.ai.enemies.find(e=>e.id===guard);
+   if(!watchman?.alive||g.ai.alert!=='calm'||!g.weapons.holstered||!p.grounded)throw Error(JSON.stringify({watch:watchman?.state,alive:watchman?.alive,alert:g.ai.alert,holstered:g.weapons.holstered,grounded:p.grounded,pose:p.pos}));
+   if(phase==='approach')return {saved:c.save(),errors:g.errors};
+   const lead=()=>c.chapters.locations.some(q=>q.label.includes('Blue Four'));
+   const before={unlisted:c.extraction.unlisted,recorded:c.extraction.recorded,receipt:c.progression.claimed('ride:carbon'),
+    running:a.running,bits:a.snapshot().bits,called:a.snapshot().called,lead:lead(),duty:!!watchman.duty};
+   const prompt=p.promptText;
+   i.set('interact',true);step(1.65);i.clear();step(1.1);
+   return {before,prompt,events,after:{calls:events.filter(id=>id==='wrong-desk').length,
+    called:a.snapshot().called,lead:lead(),duty:!!watchman.duty,errors:g.errors}}
+  },phase);
+  if(phase==='approach'){
+   assert.deepEqual(result,{saved:true,errors:[]});
+   await reload();continue
+  }
+  console.log('Natia and dispatch',result);
+  assert.deepEqual(result.before,{unlisted:bypass,recorded:!bypass,receipt:true,running:true,bits:0,called:spent,lead:bypass&&!spent,duty:false});
+  assert.deepEqual(result.after,{calls:+(bypass&&!spent),called:bypass,lead:false,duty:bypass&&!spent,errors:[]});
+  if(bypass&&!spent)await reload() // rely on the phone's own city autosave
+ }
+}
 const sim=process.argv.includes('--sim'),bypass=process.argv.includes('--bypass');
 const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1'+(sim?'&sim=1':''),tag:'carbon-copy',args:['--ww-hidden','--mute-audio']});
 try{
@@ -138,4 +191,6 @@ try{
  console.log(JSON.stringify(result));
  assert.deepEqual([...errors,...result.errors],[]);
  assert.ok(!result.error,result.error)
+ if(process.argv.includes('--desk-resume'))await deskResume(p,bypass);
+ assert.deepEqual(errors,[])
 }finally{await close()}

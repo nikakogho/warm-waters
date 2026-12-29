@@ -52,3 +52,19 @@ test('the latch is audible behind a sentry, but only a real witness reports the 
   assert.deepEqual(seen,expected?[e.id]:[]);assert.deepEqual(challenges,seen)
  }
 });
+test('resume restores visible survivors across the street once, preserving nearby safety and losses',()=>{
+ const {a,g}=setup();a.start();a.update(.5);
+ const [near,watch,dead]=a.sites[1].guards;
+ const saved=a.snapshot();saved.roster[watch.id]=31;saved.roster[dead.id]=0;
+ const b=setup(),ai=b.g.ai;
+ b.g.player.pos.copy(near.pos).add(new Vector3(0,0,16));
+ b.g.player.eye=()=>b.g.player.pos;b.g.physics={lineOfSight:()=>true};
+ b.a.restore(saved);b.g.bus.emit('reset');b.a.update(.5);
+ assert.equal(ai.enemies.find(e=>e.id===watch.id)?.health,31);
+ assert.equal(ai.enemies.some(e=>e.id===near.id||e.id===dead.id),false);
+ b.g.player.pos.copy(near.pos).add(new Vector3(0,0,42));b.a.update(.5);
+ assert.equal(ai.enemies.some(e=>e.id===near.id||e.id===dead.id),false);
+ b.g.physics.lineOfSight=()=>false;b.a.update(.5);
+ assert.equal(ai.enemies.some(e=>e.id===near.id),true);
+ assert.equal(ai.enemies.some(e=>e.id===dead.id),false)
+});
