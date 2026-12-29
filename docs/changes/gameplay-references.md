@@ -25,3 +25,7 @@ Reuse the binocular focus pattern in src/city/dispatch-intel.js. Check one nearb
 [Rockstar’s starter tips](https://www.rockstargames.com/newswire/article/o349k5525534k7/gta-online-starter-tips) suggest losing pursuers underground. Use an existing pedestrian passage in src/city/foot-courts.js instead. Let a previously rescued local reveal the nearer mouth on the map. Give the far end a recognisable visual landmark so the turn works in a chase without opening the map.
 
 Keep the existing last-seen report and plate timers in src/city/occupation.js. A witnessed exit should restart pursuit. An unseen exit should let the ordinary search expire. One saved discovery flag and an existing map pin suffice. Test both exits with active guards and a change of vehicle. No automatic heat cancellation. Fits NEXT item 11 and the freed-captive follow-up.
+
+## Outcome in 0be948d
+
+The first three experiments shipped. Nearby stationary sentries can make spatial sounds with a shared cooldown. A sustained observation of a live relief vehicle requests courier priority. Hotel reconnaissance records actual staff and lobby openings, the drop box and the street phone. The notes appear in the map directory and clear on hand-in. Each needs its own unobstructed sight line. Discovery is optional and does not modify sight, reward or guard state. See tools/test-scout-hotel.mjs and tools/hotel-recon-test.mjs. The fourth experiment remains a proposal.
