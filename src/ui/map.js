@@ -1,3 +1,4 @@
+import {warning,perimeters} from './yard-map.js';
 import {fieldLabels} from './operations-map.js';
 import {territoryPaint} from './sector-fill.js';
 import {districtAt} from '../city/occupation.js';
@@ -190,13 +191,15 @@ export async function createMap(ctx,root){
   const {x,z}=ctx.player.pos,u=ctx.world.uptown;
   const court=survey&&u.courtyards?.find(c=>c.inside(x,z,4));
   street=!survey||ctx.city.chapters?.inside?'':court?court.id[0].toUpperCase()+court.id.slice(1)+' yard':u.streetName?.(x,z,street)||'';
-  if(previousZone===id+state+street)return;
-  previousZone=id+state+street;
+  const yard=survey&&warning(ctx,x,z);
+  const key=id+state+street+(yard?yard.label+yard.inside:'');
+  if(previousZone===key)return;
+  previousZone=key;
   const row=sectorReports(ctx).find(r=>r.id===id);
   if(!row)return;
-  const status=h('div',{},state.toUpperCase());
-  status.style.cssText='letter-spacing:.1em;font-size:.71rem;color:'+row.color;
-  zone.replaceChildren(row.label,status);
+  const status=h('div',{},yard?(yard.inside?'RESTRICTED':'RESTRICTED NEARBY'):state.toUpperCase());
+  status.style.cssText='letter-spacing:.1em;font-size:.71rem;color:'+(yard?'#ffa28a':row.color);
+  zone.replaceChildren(yard?yard.label:row.label,status);
   if(street){
    const plate=h('div',{},street);
    plate.style.cssText='font:600 .75rem system-ui;color:#fbdfb2;line-height:1.45';
@@ -224,13 +227,19 @@ export async function createMap(ctx,root){
  function dots(g,k,u,rot,cx,cz,edge){const co=Math.cos(rot),si=Math.sin(rot),place=(p,cl)=>{const x=(p.x-cx)*k,y=(p.z-cz)*k;let a=x*co-y*si,b=x*si+y*co;const l=Math.hypot(a,b);if(l>edge){if(!cl)return null;a*=edge/l;b*=edge/l}return[a,b]};
   const destination=sheet.lower?ctx.city.chapters.shelter.target():ctx.city?.target?.();
   if(ctx.city&&!sheet.lower){
-   const badge=(pos,metro)=>{
+   const badge=(pos,metro,car)=>{
     const q=place(pos);if(!q)return;
     g.save();g.translate(...q);g.scale(u,u);g.lineWidth=.1;g.strokeStyle=C.ink;
     g.beginPath();g.arc(0,0,.54,0,7);g.fillStyle=metro?C.red:'#5fd0cd';g.fill();g.stroke();
     if(metro){
      g.fillStyle=C.paper;g.font='bold 0.75px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('M',0,.05)
+    }else if(car?.body.kit?.bike){
+     g.beginPath();
+     for(const x of [-.25,.25]){g.moveTo(x+.115,.11);g.arc(x,.11,.115,0,7)}
+     g.moveTo(-.25,.11);g.lineTo(-.16,-.08);g.lineTo(.12,-.08);g.lineTo(.25,.11);
+     g.moveTo(.12,-.08);g.lineTo(.06,-.25);g.lineTo(-.05,-.25);g.stroke()
     }else{
+     if(car?.mount){g.fillStyle=C.ink;g.fillRect(.12,-.24,.27,.1)}
      g.fillStyle=C.ink;g.fillRect(-.36,-.06,.72,.25);g.strokeRect(-.22,-.24,.44,.19);
      for(const x of [-.24,.12])g.fillRect(x,.16,.12,.12)
     }
@@ -238,7 +247,7 @@ export async function createMap(ctx,root){
    };
    for(const car of ctx.vehicles?.cars||[]){
     if(car===ctx.vehicles.mine||car.wreck||car.burning||car.crew?.driver?.ride||car.crew?.gunner?.ride)continue;
-    badge(car.body.pos,false)
+    badge(car.body.pos,false,car)
    }
    if(!survey||g!==big.g||index.focus)for(const stop of ctx.metro?.stops||[])badge(stop.pos,true);
    const large=g===big.g;
@@ -277,7 +286,7 @@ export async function createMap(ctx,root){
   for(const e of ctx.ai?.enemies||[]){if(!e.alive||!e.tagged||survey&&!!sheet.lower!==!!e.shelterGuard)continue;const q=place(e.pos);if(!q)continue;g.save();g.translate(q[0],q[1]);g.rotate(rot-(e.yaw||0));g.beginPath();g.moveTo(0,0);g.arc(0,0,u*.95,-Math.PI/2-.5,-Math.PI/2+.5);g.closePath();g.fillStyle='rgba(244,234,216,.38)';g.fill();g.beginPath();g.arc(0,0,u*.27,0,7);g.fillStyle=C.red;g.strokeStyle=C.paper;g.lineWidth=u*.09;g.fill();g.stroke();g.restore()}
   for(const o of destination?[{pos:destination,state:'active'}]:ctx.story?.objectives||[]){if(o.state!=='active'||typeof o.pos?.x!=='number')continue;const q=place(o.pos,true);g.save();g.translate(q[0],q[1]);const s=u*(o.optional?.38:.55);g.scale(s,s);g.fillStyle=o.optional?C.ice:C.saffron;g.strokeStyle=C.ink;g.lineWidth=.32;g.stroke(star);g.fill(star);g.restore()}}
  function drawMini(u){const{g,s,w}=mini,P=ctx.player,k=w/2/span,yaw=P.yaw;g.setTransform(s,0,0,s,w/2*s,w/2*s);g.clearRect(-w,-w,w*2,w*2);g.save();g.beginPath();for(let i=0;i<8;i++){const a=(i+.5)*Math.PI/4,r=w/2*1.0823;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.clip();g.fillStyle='#2a211c';g.fillRect(-w,-w,w*2,w*2);
-  g.rotate(yaw);background(g,sheet,P.pos.x,P.pos.z,k,span*1.1);if(survey&&!sheet.lower)travelLine(g,P.pos.x,P.pos.z,k,u);g.rotate(-yaw);dots(g,k,u,yaw,P.pos.x,P.pos.z,w/2-u*.75);
+  g.rotate(yaw);background(g,sheet,P.pos.x,P.pos.z,k,span*1.1);if(survey&&!sheet.lower){perimeters(g,ctx,P.pos.x,P.pos.z,k,span*1.2);travelLine(g,P.pos.x,P.pos.z,k,u)}g.rotate(-yaw);dots(g,k,u,yaw,P.pos.x,P.pos.z,w/2-u*.75);
   g.restore();arrow(g,u*.5);const nx=Math.sin(yaw)*(w/2-u*.62),ny=-Math.cos(yaw)*(w/2-u*.62);g.beginPath();g.arc(nx,ny,u*.52,0,7);g.fillStyle=C.ink;g.fill();g.fillStyle=C.paper;g.font=`700 ${u*.72}px ${getFont()}`;g.textAlign='center';g.textBaseline='middle';g.fillText('N',nx,ny+u*.04)}
  let font='';const getFont=()=>font||(font=getComputedStyle(root).fontFamily);
  const tint=MAP.city?territoryPaint(survey):null;
@@ -302,6 +311,7 @@ export async function createMap(ctx,root){
   if(control){
    controlLayer(g,index.report,w,hh,k,VIEW,u,getFont());
   }else{
+  if(streets&&center&&survey)perimeters(g,ctx,VIEW.x,VIEW.z,k,Math.max(w,hh)/k);
   if(streets)travelLine(g,VIEW.x,VIEW.z,k,u);
   g.font=`600 ${u*(MAP.city?.79:.86)}px ${getFont()}`;g.textAlign='center';g.lineJoin='round';for(const[t,x,z]of sheet.labels||[]){const X=(x-VIEW.x)*k,Y=(z-VIEW.z)*k;g.strokeStyle='rgba(15,10,8,.85)';g.lineWidth=u*.26;g.strokeText(t,X,Y);g.fillStyle=C.paper;g.fillText(t,X,Y)}
   dots(g,k,u*1.15,0,VIEW.x,VIEW.z,1e4);

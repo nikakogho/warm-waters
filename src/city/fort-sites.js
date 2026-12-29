@@ -18,10 +18,11 @@ export function fortSites(u){
   };
   const local=(X,Z)=>[(X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c];
   const near=(X,Z)=>Math.abs(X-x)<27&&Math.abs(Z-z)<27;
+  const halfWidth=22,halfDepth=12;
   function inside(X,Z){
    if(!near(X,Z))return false;
    const [m,n]=local(X,Z);
-   return Math.abs(m)<=22&&Math.abs(n)<=12
+   return Math.abs(m)<=halfWidth&&Math.abs(n)<=halfDepth
   }
   const guards=[at(1,3),at(-15,1),at(14,4),at(-4,-4.8),at(16,-4.7)];
   const patrol=[at(-14,4),at(-4,4),at(4,4),at(15,4)];
@@ -29,7 +30,7 @@ export function fortSites(u){
   // safe stop on its circuit and cover the last leg on foot.
   const stop=({prison:[-727.43,-375.49],barracks:[-1777.74,-1998.27]})[id];
   const drop=stop&&new Vector3(stop[0],u.ground(...stop),stop[1]);
-  return {id,district,x,z,yaw,at,inside,guards,patrol,drop,
+  return {id,district,x,z,yaw,at,inside,halfWidth,halfDepth,guards,patrol,drop,
    phone:at(-14,7.24,.87),flag:at(0,-1.86,1),console:at(11,-2.54,1),alarm:at(-12,.77,1.25)}
  })
 }
