@@ -25,6 +25,7 @@ export async function createHud(ctx,ui){
  // Prompt
  const pk=h('kbd'),pt=h('span'),pb=h('i'),prompt=h('div',{class:'prompt'},pk,pt,h('div',{class:'hold'},pb));root.append(prompt);let want=null,wantP=0,wantHold=false,notice=false,pk0='',asked=null;
  const guide=createGuide(ctx,root);
+ let fallbackSeconds=0;
  const hint=h('div',{class:'lockhint'});root.append(hint);
  let u=16,rangeT=0,hurt=0,alarmOn=0,reinf=0,emptyT=0;const {bus}=ctx,eye=new ctx.THREE.Vector3(),dir=new ctx.THREE.Vector3();
  bus.on('player:damaged',e=>{hurt=clamp(.35+(e.amount||8)/40,.35,.9)});bus.on('weapon:empty',()=>{emptyT=.35});
@@ -62,5 +63,9 @@ export async function createHud(ctx,ui){
    const hp=clamp(P.health/(P.maxHealth||100),0,1),lo=clamp((.4-hp)/.4,0,1);op(vig,lo*(.72+.2*Math.sin(ctx.time*5)));hurt=Math.max(0,hurt-dt*1.8);op(flash,hurt);
    if(!want&&asked){want=asked;wantP=null;wantHold=false}
    if(want){if(pk0!==want){pk0=want;const m=/^\[([^\]]+)\]\s*(.*)$/.exec(want);text(pk,m?m[1]:'E');text(pt,m?m[2]:want)}cls(prompt,'holds',wantHold);cls(prompt,'notice',notice);xf(pb,`scaleX(${clamp(wantP||0,0,1).toFixed(2)})`)}cls(prompt,'on',!!want&&!map.open);want=null;notice=false;
-   const need=!I.locked;cls(hint,'on',need);if(need)text(hint,I.fallback?'Move the mouse to look, or hold a button and drag. Push against a side to keep turning.':'Click to take control of the view')}};
+   // Fallback already supports looking. Teach it once, then clear the
+   // road and binoculars. Keep the click prompt when input is unavailable.
+   if(I.locked||!I.fallback)fallbackSeconds=0;
+   else if(!map.open)fallbackSeconds+=rawDt??dt;
+   const need=!I.locked&&(!I.fallback||fallbackSeconds<6&&!P.binoculars&&P.mode!=='drive');cls(hint,'on',need);if(need)text(hint,I.fallback?'Move the mouse to look, or hold a button and drag. Push against a side to keep turning.':'Click to take control of the view')}};
  return o}
