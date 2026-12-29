@@ -74,5 +74,9 @@
   "VEH-018": {
     "owner": "claude",
     "title": "Retain compact body when taking over the street hatchback"
+  },
+  "VEH-019": {
+    "owner": "claude",
+    "title": "Match the visible driver to the person who gets out"
   }
 }
