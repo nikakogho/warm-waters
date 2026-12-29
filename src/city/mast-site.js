@@ -45,6 +45,7 @@ function terrace(B,C,site){
  const edge=[[72,89],[68,89],[68,96],[64,96],[32,96],[-60,96],[-60,60],
   [-124,60],[-244,60],[-280,60],[-356,60],[-356,-20],[-280,-20],[-244,-20],
   [-124,-20],[-60,-20],[-60,-40],[32,-40],[64,-40],[80,-40],[80,36],[80,62],[80,89],[76,89]];
+ site.outline=edge.map(([x,z])=>site.at(x,z));
  for(let i=1;i<edge.length;i++){
   const [x,z]=edge[i-1],[u,v]=edge[i],n=Math.ceil(Math.hypot(u-x,v-z)/4);
   const a=point(x,z),b=point(u,v);

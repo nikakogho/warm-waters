@@ -14,7 +14,8 @@ export function installMastGuards(g){
  const {ai,player:p,bus}=g,mast=g.world.uptown.mast;
  const specs=mastPosts(mast),tower=mast.at(0,11),approach=mast.at(20,49),fair=mast.at(-289,22);
  const near=(v,c,r)=>(v.x-c.x)**2+(v.z-c.z)**2<r*r;
- const restricted=v=>near(v,tower,53)||near(v,approach,29)||near(v,fair,55);
+ const zones=[{pos:tower,r:53,label:'Tower yard'},{pos:approach,r:29,label:'Service yard'},{pos:fair,r:55,label:'Wheel enclosure'}];
+ const restricted=v=>near(v,tower,zones[0].r)||near(v,approach,zones[1].r)||near(v,fair,zones[2].r);
  let roster={},poll=0,nearby=false;
  function record(e){
   roster[e.id]={hp:e.yielded?-1:e.alive?e.health:0,armor:e.armor,tagged:e.alive&&e.tagged}
@@ -45,7 +46,7 @@ export function installMastGuards(g){
   if(m?.tagged){e.tagged=true;p.tagged.push(e);e.actor.highlight?.(true)}
  }
  return {
-  specs,restricted,signal,
+  specs,restricted,signal,zones,
   reset(){poll=0;nearby=false},
   snapshot(){
    for(const e of ai.enemies)if(e.mastGuard)record(e);

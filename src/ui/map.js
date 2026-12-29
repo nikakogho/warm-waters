@@ -1,3 +1,4 @@
+import {parkChart} from './park-chart.js';
 import {warning,perimeters} from './yard-map.js';
 import {fieldLabels} from './operations-map.js';
 import {territoryPaint} from './sector-fill.js';
@@ -80,7 +81,7 @@ function campaignSheet(geo,north){
 }
 // Project the geographic sheet directly, cropping to the canvas. Only
 // the existing Old Town footprint needs a separate detailed tile.
-function surveySheet(geo,north){
+function surveySheet(geo,north,park){
  const [x0,x1,z0,z1]=MAP.bounds,district=document.createElement('canvas');
  // Only allocate covered cells, not a second full canvas of the atlas.
  const tw=x1-x0,th=z1-z0;
@@ -145,10 +146,11 @@ function surveySheet(geo,north){
    g.setLineDash([]);g.lineWidth=4;g.strokeStyle='#342617';g.stroke(courtyards);
    g.setLineDash([2.3,1.4]);g.strokeStyle='#ffda86';g.lineWidth=1.8;g.stroke(courtyards)
   }
+  park?.paint(g,cx,cz,k,r,detail);
   g.restore()
  }
  return {title:['Tbilisi streets','\u10d7\u10d1\u10d8\u10da\u10d8\u10e1\u10d8'],span:83,
-  view:{x:-1050,z:-1070,w:2650,h:2720},keys:[],paint,base}
+  view:park?park.view:{x:-1050,z:-1070,w:2650,h:2720},keys:[],paint,base}
 }
 function background(g,sheet,x,z,k,r){
  if(sheet.paint)sheet.paint(g,x,z,k,r);
@@ -156,8 +158,9 @@ function background(g,sheet,x,z,k,r){
 }
 export async function createMap(ctx,root){
  const survey=ctx.world?.uptown?.survey;
+ const park=survey&&ctx.world.uptown.mast?parkChart(ctx):null;
  let sheets=ctx.world?.sheets;if(!sheets&&ctx.world?.MAP){let geo=ctx.world.geo?.geo;try{geo??=await(await fetch('src/world/geo-data.json')).json()}catch{geo={}}const at=MAP.mapAt||[0,0];
-  sheets=MAP.city?[(survey?surveySheet:campaignSheet)(geo,ctx.world.uptown)]:[{title:MAP.title,half:MAP.mapHalf,at,view:MAP.mapView,labels:MAP.labels,keys:MAP.id==='abanotubani'?['bath','holy','step']:['holy','step'],draw:town(geo,MAP.mapHalf,...at)}]}
+  sheets=MAP.city?[(survey?surveySheet:campaignSheet)(geo,ctx.world.uptown,park)]:[{title:MAP.title,half:MAP.mapHalf,at,view:MAP.mapView,labels:MAP.labels,keys:MAP.id==='abanotubani'?['bath','holy','step']:['holy','step'],draw:town(geo,MAP.mapHalf,...at)}]}
  if(survey&&ctx.world.uptown.shelter){
   const [{planSheet},{underground}]=await Promise.all([import('../world/bunkerplan.js'),import('../city/shelter-geometry.js')]);
   const origin=underground(0,0),below=()=>!!ctx.city?.chapters?.shelter?.inside;
@@ -191,6 +194,7 @@ export async function createMap(ctx,root){
   const {x,z}=ctx.player.pos,u=ctx.world.uptown;
   const court=survey&&u.courtyards?.find(c=>c.inside(x,z,4));
   street=!survey||ctx.city.chapters?.inside?'':court?court.id[0].toUpperCase()+court.id.slice(1)+' yard':u.streetName?.(x,z,street)||'';
+  if(park&&u.mast.inside(x,z))street='Mtatsminda Park';
   const yard=survey&&warning(ctx,x,z);
   const key=id+state+street+(yard?yard.label+yard.inside:'');
   if(previousZone===key)return;
@@ -289,7 +293,7 @@ export async function createMap(ctx,root){
   g.rotate(yaw);background(g,sheet,P.pos.x,P.pos.z,k,span*1.1);if(survey&&!sheet.lower){perimeters(g,ctx,P.pos.x,P.pos.z,k,span*1.2);travelLine(g,P.pos.x,P.pos.z,k,u)}g.rotate(-yaw);dots(g,k,u,yaw,P.pos.x,P.pos.z,w/2-u*.75);
   g.restore();arrow(g,u*.5);const nx=Math.sin(yaw)*(w/2-u*.62),ny=-Math.cos(yaw)*(w/2-u*.62);g.beginPath();g.arc(nx,ny,u*.52,0,7);g.fillStyle=C.ink;g.fill();g.fillStyle=C.paper;g.font=`700 ${u*.72}px ${getFont()}`;g.textAlign='center';g.textBaseline='middle';g.fillText('N',nx,ny+u*.04)}
  let font='';const getFont=()=>font||(font=getComputedStyle(root).fontFamily);
- const tint=MAP.city?territoryPaint(survey):null;
+ const tint=MAP.city?territoryPaint(survey,park?.area):null;
  function drawBig(u){
   const {g,s,w,h:hh}=big,P=ctx.player;
   const streets=index&&!sheet.lower;

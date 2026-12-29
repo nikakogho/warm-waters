@@ -16,11 +16,13 @@ export const surveyAreas={...old,
  mast:[[-1050,-940],[-1050,-275],[-1240,-384],[-1380,-532],[-1625,-605],[-1760,-825],[-1560,-940]]
 };
 const ink={occupied:'#ed403c',contested:'#ffb128',liberated:'#1acf9f'};
-export function territoryPaint(survey){
+export function territoryPaint(survey,park){
  const paths=Object.entries(survey?surveyAreas:compactAreas).map(([id,points])=>{
   const path=new Path2D();
   for(const p of points)path.lineTo(...p);
-  path.closePath();return {id,path}
+  path.closePath();
+  if(id==='mast'&&park)path.addPath(park);
+  return {id,path}
  });
  return (g,report,view,k,u,detail)=>{
   g.save();g.scale(k,k);g.translate(-view.x,-view.z);

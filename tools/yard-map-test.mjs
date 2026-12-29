@@ -22,3 +22,32 @@ test('all five yard warnings match rotated trespass areas and clear on capture',
   perimeters(g,ctx,t.x,t.z,1,55);assert.equal(stripes,1)
  }
 });
+import {parkChart} from '../src/ui/park-chart.js';
+import {buildMastSite} from '../src/city/mast-site.js';
+import {installMastGuards} from '../src/city/mast-guards.js';
+import {Bus} from '../src/core/bus.js';
+import {Scene} from 'three';
+import {Colliders} from '../src/world/batch.js';
+
+test('Park, wheel and service stair footprints fit the overview and warn on the same metre as sentries',()=>{
+ const u={forts:[],chapters:{mast:[-1615,-798]}};
+ const mast=buildMastSite({climbs:[],ziplines:[]},null,new Colliders(),{},new Scene(),u);
+ const ctx={bus:new Bus(),world:{uptown:u},mission:{id:'stairs'},story:{roaming:true},city:{forts:{},chapters:{}}};
+ const guards=installMastGuards(ctx);ctx.city.chapters.mast={guards};
+ for(let i=-351;i<=80;i+=3)for(let j=-38;j<=86;j+=3){
+  const p=mast.at(i,j);
+  assert.equal(!!warning(ctx,p.x,p.z)?.inside,guards.restricted(p))
+ }
+ const old=globalThis.Path2D;
+ globalThis.Path2D=class{moveTo(){}lineTo(){}closePath(){}rect(){}arc(){}};
+ try{
+  const {view,paint}=parkChart(ctx);
+  for(const q of mast.outline){
+   assert.ok(Math.abs(q.x-view.x)<view.w/2&&Math.abs(q.z-view.z)<view.h/2)
+  }
+  let circles=0;
+  const canvas=new Proxy({arc(){circles++}},{get:(o,k)=>o[k]||(()=>{})});
+  paint(canvas,0,0,1,55,true);assert.equal(circles,0);
+  paint(canvas,-2152,-851,1,55,true);assert.equal(circles,3)
+ }finally{if(old)globalThis.Path2D=old;else delete globalThis.Path2D}
+});

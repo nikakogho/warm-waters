@@ -7,6 +7,13 @@ export function yards(g){
 export function warning(g,x,z){
  const sites=yards(g);
  if(!sites)return;
+ let closest;
+ for(const q of g.city.chapters?.mast?.guards.zones||[]){
+  const d=(x-q.pos.x)**2+(z-q.pos.z)**2;
+  if(d<q.r*q.r)return {label:q.label,inside:true};
+  if(d<(q.r+18)**2)closest=q
+ }
+ if(closest)return {label:closest.label,inside:false};
  for(const t of sites){
   if(Math.abs(t.x-x)>50||Math.abs(t.z-z)>50||g.city.forts.has(t.id))continue;
   const c=Math.cos(t.yaw),s=Math.sin(t.yaw);
