@@ -117,8 +117,16 @@ export function fortProps(B,t){
   if(t.id==='barracks')for(const x of [-7,6]){
    const y=h(x,-2);
    box(x,y+3.65,-2,.145,.12,3.8,iron);
+   // A sleeved flue under a conical rain cap.
+   const pipe=x+(x<0?-.81:1.16),z=x<0?-2.82:-1.37,top=y+3.7-Math.abs(pipe-x)*1.22/2.95;
+   B.cyl(pipe,top-.16,z,.202,.245,8,L.metalWorn,oxide);
+   B.cyl(pipe,top+.08,z,.128,1.045,8,L.metalWorn,iron);
+   B.lathe(pipe,top+1.12,z,[[.221,0],[.221,.049],[0,.167]],8,L.metal,0x858477);
    for(const d of both){
-    box(x+d*2.42,y-.14,-.9,.125,2.68,.124,iron);
+    for(const offset of [-.51,-1.85,-3.47])
+     B.beam([x,y+3.713,offset],[x+2.946*d,y+2.495,offset],.092,.022,L.cloth,0x514932);
+    for(const edge of [-3.41,-.98])box(x+d*2.48,y-.14,edge,.125,2.68,.124,iron);
+    rod([x+d*2.515,y+.18,-3.39],[x+d*2.515,y+2.33,-.97],.07,steel);
     box(x+d*2.76,y+2.48,-2,.1,.12,3.67,0x676448,L.cloth);
     rod([x,y+3.67,-3.75],[x+2.89*d,y+2.49,-3.75],.111,0x65634c)
    }
