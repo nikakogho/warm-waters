@@ -1,3 +1,4 @@
+import {approachPath} from './approach-path.js';
 import {activeGoals,splitMini} from './objective-layout.js';
 import {parkChart} from './park-chart.js';
 import {warning,perimeters} from './yard-map.js';
@@ -243,9 +244,10 @@ export async function createMap(ctx,root){
   zone.hidden=false
  }
  let acc=1,open=false,span=55;
+ const approach=survey?approachPath(ctx):null;
  let lastPath=null,marked=null;
- function travelLine(g,x,z,k,u){
-  const path=ctx.city?.pin&&ctx.city.footpath;
+ function travelLine(g,x,z,k,u,hint){
+  const path=hint||(ctx.city?.pin&&ctx.city.footpath);
   if(!path?.length)return;
   if(path!==lastPath){
    lastPath=path;marked=new Path2D();
@@ -253,7 +255,8 @@ export async function createMap(ctx,root){
   }
   g.save();g.scale(k,k);g.translate(-x,-z);
   g.lineCap=g.lineJoin='round';g.strokeStyle='#112021';g.lineWidth=u*.32/k;g.stroke(marked);
-  g.strokeStyle=survey?'#ffd271':'#f6e8bc';g.setLineDash([u*.35/k,u*.36/k]);g.lineWidth=u*.17/k;g.stroke(marked);
+  g.strokeStyle=hint?'#f9e2a3':survey?'#ffd271':'#f6e8bc';
+  g.setLineDash(hint?[.01,u*.46/k]:[u*.35/k,u*.36/k]);g.lineWidth=u*.17/k;g.stroke(marked);
   g.restore()
  }
  function pick(){const s=sheets.find(q=>(!q.when||q.when(ctx.player.pos))&&(!q.known||q.known()))||null;if(s===sheet)return s;sheet=s;bm.classList.toggle('below',!!s?.lower);mm.style.display=s?'':'none';if(!s){if(open){open=false;cls(bm,'on',false)}return s}s.base||=bake(s);name.textContent=s.title[0];nameKa.textContent=s.title[1];for(const k of['bath','holy','step'])keys[k].style.display=(s.keys||[]).includes(k)?'':'none';span=s.span||55;return s}
@@ -265,6 +268,10 @@ export async function createMap(ctx,root){
   let parcelPinned=false;
   if(ctx.city&&!sheet.lower){
    const large=g===big.g,points=large?index.points:destinations(ctx,false);
+   if(isMini&&approach){
+    const hint=approach(destination,points);
+    if(hint){g.save();g.rotate(rot);travelLine(g,cx,cz,k,u,hint);g.restore()}
+   }
    const parcel=ctx.city.seizures&&points.find(p=>p.parcel!=null);
    const occupied=parcel?[place(ctx.player.pos)]:null;
    if(occupied&&destination&&destination.parcel==null)occupied.push(place(destination,true));
