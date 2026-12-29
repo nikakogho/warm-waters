@@ -15,7 +15,7 @@ export function createMarkers(ctx,root){
  const P={},pipAt=(pip,p,on,goal)=>{const pl=ctx.player,a=on?wrap(Math.atan2(p.x-pl.pos.x,-(p.z-pl.pos.z))+pl.yaw)*180/Math.PI:999,vis=on&&Math.abs(a)<SPAN;op(pip,vis?1:0);if(!vis)return;
   let offset=a*PXDEG*u;
   if(goal){
-   if(goal.optional)offset=freeSlot(offset,bearings,1.2*u,-14.4*u,14.4*u);
+   if(goal.optional)offset=freeSlot(offset,bearings,1.5*u,-14.4*u,14.4*u);
    bearings.push(offset);
   }
   xf(pip,`translateX(${offset.toFixed(1)}px)`)};
