@@ -11,7 +11,7 @@ try{
   const {saveTyres,restoreTyres}=await import('/src/vehicles/tyres.js');
   g.startMission('rebel',{skipIntro:true});P.godMode=true;for(let i=0;i<6;i++)g.step(.03,.03);
   for(const e of [...g.ai.enemies]){if(e.ride){delete e.actor.rig.update;e.ride=null}e.actor.dispose();e.alive=false}g.ai.enemies.length=0;S.crew.reset();
-  const events=[];
+  const events=[];g.bus.on('vehicle:tyre',e=>events.push([e.id,e.wheel,e.by]));
   const step=t=>{const q=g.render;g.render=()=>{};g.step((Math.max(1,Math.round(t*60))-.5)/60,1/60);g.render=q};
   const k=S.cars[0],put=(x,z,yaw)=>{k.body.place(V(x,g.physics.groundAt(x,z).point.y+.66,z),yaw)};
   put(-20,0,-Math.PI/2);step(1);
