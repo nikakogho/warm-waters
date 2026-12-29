@@ -17,7 +17,20 @@ const aid=shape('M24 19H72V51H24Z',sea)+path('M40 19V12H56V19',sea,4)+path('M48 
 const steps=shape('M0 50H19V40H38V30H57V20H76V10H96V60H0Z',sea);
 const slope=shape('M0 12L96 48V60H0Z',paper)+path('M0 12L96 48',sea,3);
 const arrow=path('M32 12l28 10-4-9m4 9-10 5',red,3);
+// Street operations live in the pause book so an illustration never hides
+// a moving vehicle or the chute cue.
+const car=shape('M10 44V31H26L31 20H57L63 30H81V44Z',sea)+path('M31 30L35 24H53L57 30Z',paper,2)+
+ dot(25,45,8)+dot(66,45,8)+dot(25,45,3,paper)+dot(66,45,3,paper);
+const jeep=car+path('M54 20V11H80',ink,4);
+const bag=shape('M32 26H64V50H32Z','#efba45')+path('M32 26H64V50H32ZM40 26V20H56V26M33 33H63M47 32V39',ink,2.5);
+const phone=shape('M30 15H65V53H30Z','#246597')+path('M36 21L41 21V30L38 33V38L41 41V48H36L34 44V25ZM49 24H60M49 30H60M49 36H60',paper,2.5);
+const rail=path('M3 55V27H33V55M10 26L17 17M24 26L31 17','#e57928',6)+path('M17 26L24 17',paper,6);
 const diagrams={
+ phone:[phone+glass(),shape('M15 23H65L71 28H43L38 45H27L30 28H15Z',ink)+path('M18 11L74 51',red,5),phone+path('M73 20Q84 30 73 40M79 14Q96 30 79 46',red,3)],
+ courier:[car+glass(),wall+person(21,.7,paper)+bag,bag+path('M66 39L73 46L90 22',sea,5)],
+ scoutCar:[jeep+path('M8 9V26M2 20L8 26L14 20',red,3),jeep+dot(53,13,9,red)+dot(53,13,4,paper),jeep+path('M84 11H93M83 6L89 3M83 16L89 20',red,3)],
+ glide:[rail+person(19,.45),shape('M12 15L45 23L67 12L54 31L76 45L47 39L36 51L34 34Z',sea)+dot(50,22,5),path('M17 22Q49-10 79 22L48 49ZM31 22L48 49L65 22',ink,1.5)+shape('M16 23Q48-12 80 23Q60 17 48 24Q36 17 16 23Z',red)+dot(48,47,6)],
+
  scout:[person(14,.45)+person(60,.55)+person(82,.45),person(48,.92)+glass(),person(48,1.1)+tag(48)],
  rock:[person(72)+dot(22,28,8,red),travel+dot(48,14,5),person(59)+dot(86,51,4,red)+path('M79 41q-8 8 0 14M72 35q-12 12 0 20',red)],
  sneak:[person(23,.7,sea)+person(78),person(48,.7,sea)+person(71),wall+person(18,.55,paper)+path('M36 51h43',ink,6)+dot(84,50,5)],
@@ -36,6 +49,10 @@ const pages=[
  ['trap','Remote mines','ნაღმები','Aim at the ground. Q switches between a mine and a tripwire. Release X to set it, or R to cancel. Z fires all remote mines at once.', ['Hold X','Preview'],['Release','Place'],['Z','Detonate']],
  ['aid','Bandages','დახმარება','Get behind cover before healing. Stay out of fire while you wrap the wound. Watch the kit count beside your health.', ['C','Duck'],['H','Bandage'],['Wait','Recover']],
  ['dark','In the dark','სიბნელე','Move slowly through shade. The torch helps you see but its light can draw a guard. Tap L again to switch it off.', ['C','Crouch'],['W','Move'],['L','Torch']],
+ ['phone','False orders','ცრუ ბრძანება','Capture a yard for a duty code. Scout another yard and call from the blue street phone while things are quiet. Watch the patrol move. The sniper stays put.', ['B','Find phone'],['0','Stow gun'],['Hold E','Call']],
+ ['courier','Seized batteries','ბატარეები','Watch a papers check in Full-scale streets. If a guard takes the yellow bag, recover it at the post, the stopped truck or the receiving yard. A burning wreck costs you the batteries.', ['B','Observe'],['M','Find bag'],['Hold E','Recover']],
+ ['scoutCar','Mounted gun','ტყვიამფრქვევი','Approach a green scout from behind. Switching to the gun brakes the car. Fire short bursts to avoid overheating. Buy belts at the garage.', ['E','Board'],['C','Swap seats'],['Click','Fire']],
+ ['glide','Wingsuit','ფრთები','On the tower, take the relay before using the striped rail. Steer for open ground. Open your parachute when the prompt appears. The cable is beside the launch point.', ['Find','Striped rail'],['Hold E','Launch'],['Space','Chute']],
  ['skis','On skis','თხილამურები','Steer with A and D. Hold S to slow down. Add A or D to brake hard. Stand still before taking off your skis.', ['W','Push'],['S','Brake'],['V','Skis off']]
 ];
 function sketch(id,i){
