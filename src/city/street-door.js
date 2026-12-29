@@ -33,7 +33,7 @@ export function doorPlaces(u,list=buildings){
     const along=(run+(Math.floor(bays/2)+.5)/bays)/runs,X=x+dx*along,Z=z+dz*along,y=u.ground(X,Z);
     if(!Number.isFinite(y))continue;
     const s=seed+i,dw=Math.min(1.55,bay*.76),kind=(s*5+(s>>3))%3,single=kind===2&&dw>1.4,shop=!!(flags&1);
-    const k=new T.Color(WOOD[s%8]);if(s%4)k.multiplyScalar(1.48);else k.set(0x8b5640);k.multiplyScalar(.36);   // the photograph of the door is that dark
+    const k=new T.Color(WOOD[s%8]);if(s%4)k.multiplyScalar(1.48);else k.set(0x8b5640);k.multiplyScalar(.24);   // the photograph of the door is that dark
     out.push({id:seed+'-'+i+'-'+run,x:X,y,z:Z,yaw:Math.atan2(-dz,dx),w:single?.92:dw,h:kind===1?2.06:2.46,leaves:single?1:2,color:k.getHex(),shop,seed:s,
      scanned:scans.some(q=>Math.hypot(q.x-X,q.z-Z)<1.6)})
    }
