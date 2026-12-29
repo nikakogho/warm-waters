@@ -53,6 +53,14 @@ export function installChapters(g){
   if(!onRequest())return false;
   g.ui.toast(requestCue,'warn');return true
  }
+ // Preview the same force that go() commits. A shelter revisit does not
+ // start a fresh chapter, even when the district outside has changed.
+ function pressure(t){
+  const war=g.city.war;
+  if(!war?.active||revisit(t))return '';
+  const force=war.force(t.id);
+  return force>=1.08?' · Locks in '+force.toFixed(1)+'× guards':''
+ }
  function go(t){
   if(g.city.deadLetter?.active){g.ui.toast('Warn Nino first','warn');return}
   if(revisit(t))return shelter.start();
@@ -63,7 +71,7 @@ export function installChapters(g){
    local[t.id].start();
    // The number of men is fixed now: a save or a way outside does not change who is in there
    const war=g.city.war;
-   if(war?.active&&running()){const f=war.lock(t.id);if(f>1.15)setTimeout(()=>g.ui.toast(f>1.6?'The whole district guards this · Nearly twice the men':'The district sent more men here','warn'),7000);g.city.requestSave?.()}
+   if(war?.active&&running()){war.lock(t.id);g.city.requestSave?.()}
    return
   }
   if(g.recorder?.busy){g.ui.toast('Stop recording before leaving the city','warn');return}
@@ -96,10 +104,16 @@ export function installChapters(g){
      }
     })
    }
+   const departure=(hill?'Ride to Mtatsminda':t.entry?'Enter':t.action)+' · '+tripName(t);
    g.player.addInteractable({
     kind:'departure',id:t.id,once:false,pos:door,radius:2.65,hold:1.2,
-    text:(hill?'Ride to Mtatsminda':t.entry?'Enter':t.action)+' · '+tripName(t),
-    enabled:()=>!g.city.deadLetter?.active&&(!running()&&current()===t&&!onRequest()||revisit(t))&&g.player.grounded&&g.player.mode==='walk',
+    text:departure,
+    enabled(){
+     if(g.city.deadLetter?.active||!g.player.grounded||g.player.mode!=='walk')return false;
+     if(!revisit(t)&&(running()||current()!==t||onRequest()))return false;
+     // The interaction system copies this record and checks it in range.
+     this.text=departure+pressure(t);return true
+    },
     onUse:()=>{if(!hill)return go(t);if(!blocked())g.city.funicular.board(()=>go(t))}
    });
    g.player.addInteractable({
@@ -125,7 +139,7 @@ export function installChapters(g){
   // Keep local side operations usable while a dispatch is waiting elsewhere.
   if(t.entry&&dist(t)<4&&g.player.mode==='walk'){
    const [a,b]=t.entry.local(g.player.pos);
-   if(Math.abs(a)<1.7&&b<3&&b>-.95)return {x:t.x,z:t.z,label:tripName(t),prompt:'Walk through the gate · '+tripName(t)}
+   if(Math.abs(a)<1.7&&b<3&&b>-.95)return {x:t.x,z:t.z,label:tripName(t),prompt:'Walk through the gate · '+tripName(t)+pressure(t)}
   }
   const side=g.city.jobs.target()||g.city.home.target();
   if(side&&dist(side)<10&&dist(t)>2.65)return null;

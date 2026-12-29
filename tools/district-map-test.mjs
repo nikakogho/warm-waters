@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {routeLines} from '../src/city/ribbon.js';
 import {lanes} from '../src/world/lanes-data.js';
-import {sectorReports,cordons} from '../src/ui/district-map.js';
+import {installWar} from '../src/city/war.js';
+import {sectorReports,cordons,warLines} from '../src/ui/district-map.js';
 import {installTerritories} from '../src/city/territories.js';
 import {layout} from '../src/city/survey.js';
 import {destinations,surveyRoute} from '../src/ui/directory.js';
@@ -56,4 +57,21 @@ test('survey grid and Metro markers never replace the five standard survey desti
  assert.equal(data.find(q=>q.kind==='Metro').label,'Liberty Square');
  assert.equal(data.find(q=>q.kind==='Street power').mark,'ϟ');
  assert.equal(data.findIndex(q=>q.label==='Vera Park'),3);
+});
+
+test('a committed main mission retains its force when street patrols thin out',()=>{
+ const {g,claimed}=game();
+ const w=installWar(g),report=()=>w.progress('stairs');
+ const label=()=>warLines({war:report()})[0][1].at(-1);
+ assert.match(label(),/about 2\.0×/);
+ w.lock('cups');
+ const save=w.snapshot();
+ for(const t of w.list('stairs'))claimed.add((t.kind==='base'?'fort:':'war:')+t.id);
+ assert.equal(report().left,0);
+ assert.match(label(),/2\.0× locked/);
+ w.restore(JSON.parse(JSON.stringify(save)));
+ assert.match(label(),/2\.0× locked/);
+ w.unlock('cups');assert.doesNotMatch(label(),/×|locked/);
+ w.lock('cups');assert.match(label(),/1\.0× locked/);
+ claimed.add('mission:cups');assert.equal(label(),'✓ Main mission')
 });

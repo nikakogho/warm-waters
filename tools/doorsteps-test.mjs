@@ -79,6 +79,16 @@ test('full campaign gate logic guards against accidental launches and an interru
   const count=urls.length;restore();assert.equal(notice.enabled(),false);
   player.mode='drive';walk();player.mode='walk';step(-2.25);
   const door=actions.find(q=>q.id===id&&q.kind==='departure');
+  // Like the interaction registry, score a copied record. Both ways
+  // through the gate should warn before the hold or crossing commits.
+  let pressure=2;
+  g.city.war={active:true,force:chapter=>{assert.equal(chapter,id);return pressure}};
+  const prompt={...door};step(0);assert.ok(prompt.enabled());
+  assert.match(prompt.text,/Locks in 2\.0× guards/);
+  assert.match(ch.target().prompt,/Locks in 2\.0× guards/);
+  pressure=1.35;assert.ok(prompt.enabled());assert.match(prompt.text,/Locks in 1\.4×/);
+  pressure=1;assert.ok(prompt.enabled());assert.doesNotMatch(prompt.text,/guards/);
+  delete g.city.war;
   active=true;walk();
   assert.equal(door.enabled(),false);
   assert.match(ch.target().prompt,/current request · M → R/);

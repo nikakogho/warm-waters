@@ -19,9 +19,11 @@ const WORDS={base:'Base',outpost:'Outposts',supply:'Supply dump',tower:'Signal m
 // the list under a district: what it takes, then what helps
 export function warLines(q){
  if(!q.war)return [];
- const {kinds,main,left}=q.war,row=([k,v])=>(v.done===v.all?'✓ ':'· ')+WORDS[k]+(v.all>1?' '+v.done+' / '+v.all:'');
+ const {kinds,main,left,lockedForce}=q.war,row=([k,v])=>(v.done===v.all?'✓ ':'· ')+WORDS[k]+(v.all>1?' '+v.done+' / '+v.all:'');
  const list=Object.entries(kinds),need=list.filter(([k])=>k==='base'||k==='outpost').map(row),extra=list.filter(([k])=>k!=='base'&&k!=='outpost').map(row);
- return [['To free it',[...need,(main?'✓ ':'· ')+'Main mission'+(main||left<.08?'':' · about '+(1+left).toFixed(1)+'× the men')]],['Weakens them',extra],[q.men,[]]]
+ const pressure=main?'':lockedForce!=null?' · '+lockedForce.toFixed(1)+'× locked':
+  left<.08?'':' · about '+(1+left).toFixed(1)+'× the men';
+ return [['To free it',[...need,(main?'✓ ':'· ')+'Main mission'+pressure]],['Weakens them',extra],[q.men,[]]]
 }
 export function sectorReports(g){
  const u=g.world.uptown,api=g.city.territories;
@@ -45,7 +47,7 @@ export function districtPanel(g,board){
  const guide=h('aside',{class:'street-index map-note control-guide'},
   h('strong',{},'District report'),
   ticket,couriers,
-  h('p',{},g.world?.uptown?.survey?'A district is free when its base, every outpost and its main mission are done, in any order. Everything else there thins the army out first, and the main mission with it.':'In occupied areas, break line of sight and stay hidden to stop reinforcements.'),
+  h('p',{},g.world?.uptown?.survey?'A district is free when its base, every outpost and its main mission are done, in any order. Weaken the army first for fewer guards. Their number locks when you start the mission.':'In occupied areas, break line of sight and stay hidden to stop reinforcements.'),
   h('p',{},'Liberation stops new local patrols. Remaining garrisons and passing troops are still hostile.'),
   h('small',{},'← →   Inspect districts\n↑ ↓   Street index\nJ   Geography'));
  guide.hidden=true;board.append(guide);
