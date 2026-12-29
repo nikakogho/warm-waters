@@ -73,6 +73,10 @@ If the driver carries radio batteries, use **T** to draw the sentry away from th
 
 With two leads, supplies and a local sighting of that truck, a crew on the surveyed streets can set a spike strip ahead of it. Look for the case on the verge. The escort gunner can spot the case, and the driver can miss the strip. A hit damages the truck and buys you up to 15 seconds to intercept it.
 
+If you're close enough to see the ambush, listen for covering fire. A resistance lookout with a clear shot from a nearby building can distract the carrier. Its gunner can turn and answer. Two street guards can also cover the same firing position. The first clear reply drives the lookout back inside. Moving under cover of that exchange still leaves you vulnerable to anyone watching your route.
+
+Gunfire can scatter pedestrians and stop approaching drivers. People already crossing try to finish crossing first. Traffic starts moving again after a lull. A military vehicle can pass a waiting car on a straight road.
+
 On Full-scale streets, find a loaded relief truck with **B**. Once it is marked, keep it centred for two more seconds to ask couriers to prioritise its route for one minute. Each load accepts one request. A crew must still get there with enough intelligence and equipment.
 
 Press **I** for the fieldbook. The second skill in each branch unlocks an action. Use **6** to place a ₾20 decoy and press it again to trigger the noise. Use **7** to unpack the reserve pouch bought at a workshop. Use **8** to pay ₾50 for sightings from nearby lookouts. Without a sighting you keep the money.
@@ -89,6 +93,7 @@ After The Stairs, a missing guard can be replaced once you leave the checkpoint 
 
 - Centre the **B** binoculars on a loaded truck for a moment within 150 m. Alternatively, question a tied soldier with **Y**. The tip identifies the current truck or listens for the next assignment for three minutes.
 - Open **M** and scroll to the end of the index. Pin **Truck** to follow its position or **Drop** to plan an ambush at the post. A moving target has a compass bearing instead of a fixed walking route.
+- Loud fire ahead can make a loaded truck brake once on its journey. Fire near the drop can send the first soldier to check the last sound while another waits inside. They can hear the resistance as well as you.
 - Destroying the truck kills everyone still aboard and cuts off further replacement deliveries. Soldiers who have already stepped down fight on foot. The ordinary pursuit system can still respond to new reports.
 - In Full-scale streets the 6.08 km circuit serves Freedom Square, Parliament, the camera post, Vera Park and the funicular road, plus the three Last Dispatch teams. A lap takes over ten minutes. A blocked road can hold up the truck.
 - Aim through the cab glass or at an exposed crew member. Taking out the driver buys six seconds before the surviving crew member takes the wheel. A gunner who moves to the driver’s seat leaves the gun unmanned.

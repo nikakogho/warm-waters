@@ -406,5 +406,5 @@ export function installResistance(g){
      (q.left?!trap.active:trap.active&&trap.snapshot().index===q.index))pickup={...q}
  }
  restore();
- return {support,update,report,jammed,request,canRequest,canSupply,supply,canPrint,snapshot,restore,get locations(){return locations()}}
+ return {support,get spikes(){return trap.active},update,report,jammed,request,canRequest,canSupply,supply,canPrint,snapshot,restore,get locations(){return locations()}}
 }

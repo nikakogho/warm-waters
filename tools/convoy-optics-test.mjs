@@ -24,3 +24,14 @@ test('cargo, driver safety and wrecks take priority over empty cab',()=>{
  life.transport={manifest:[{}]};assert.match(read(),/Troops/);
  a.wreck=true;assert.match(read(),/Wreck/)
 });
+
+test('live relief count and counterfire update the scope without hiding an offline gun',()=>{
+ const t={manifest:[{},{}]},life={transport:t,turretReady:true},a={i:1};
+ const read=()=>readHull(a,life,null,{spikes:true});
+ assert.match(read(),/2 riders/);
+ t.arrived=true;t.manifest.pop();assert.match(read(),/Unloading · 1 rider$/);
+ t.manifest.pop();assert.doesNotMatch(read(),/rider/);
+ a.i=0;assert.match(read(),/spikes/);
+ life.answeringFire=true;assert.match(read(),/engaging resistance/);
+ life.turretReady=false;assert.match(read(),/offline/)
+});

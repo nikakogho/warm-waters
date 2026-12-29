@@ -161,6 +161,7 @@ export function installLife(g,survey=null){
  }
  const transport=troopCarrier(truck,supply||road,load);
  const checkIn=supply?truckCheck(g,traffic[0],truck,transport):null;
+ let answeringFire=false;
  const optic=turretSight(),horn=streetHorn(g,traffic),scare=trafficScare(bus);let radio=0;
  let alert=0,cooldown=0,fire=0,burst=0,cameraOff=!!survey,turretOff=false,panic=0;
  function withdraw(a){
@@ -433,6 +434,7 @@ export function installLife(g,survey=null){
   }
   transport.update(dt);checkIn?.update(dt);curtain(dt);drive(dt);crowd(dt);
   for(const a of traffic)a.lamps?.sync(dt,a,{road:a.road||road,daylight:g.city?.weather?.daylight});
+  answeringFire=false;
   if(turretOff||traffic[0].gunnerOut)return;
   radio-=dt;
   // An APC may turn toward a reported plate during the warning. Only a
@@ -446,6 +448,7 @@ export function installLife(g,survey=null){
   const delta=yaw-turret.rotation.y,error=Math.atan2(Math.sin(delta),Math.cos(delta));
   turret.rotation.y+=clamp(error,-2.5*dt,2.5*dt);
   if(counter){
+   answeringFire=true;
    if(Math.abs(error)<.12)support.reply(turret.localToWorld(V(0,2.52,2.86)));
    return
   }
@@ -468,11 +471,11 @@ export function installLife(g,survey=null){
   burst=(burst+1)%4;fire=burst?.14:1.55
  }
  place();
- return {capture,get turretReady(){return !turretOff&&!traffic[0].gunnerOut&&!traffic[0].wreck},
+ return {capture,get answeringFire(){return answeringFire},get turretReady(){return !turretOff&&!traffic[0].gunnerOut&&!traffic[0].wreck},
   update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({taxiRoute:supply&&taxi.road===supply?1:undefined,bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
-   checkIn?.reset();optic.reset();scare.reset();radio=0;for(const a of traffic)a.lamps?.reset();
+   checkIn?.reset();optic.reset();answeringFire=false;scare.reset();radio=0;for(const a of traffic)a.lamps?.reset();
    sent=s.sent===true;cameraOff=!!survey||s.cameraOff===true;turretOff=s.turretOff===true;led();
    alert=!turretOff&&Number.isFinite(s.alert)?clamp(s.alert,0,35):0;fire=1.4;
    let saved=s.traffic,cargo=s.transport;

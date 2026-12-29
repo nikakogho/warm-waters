@@ -27,14 +27,17 @@ export function convoyScope(){
    hits.length=0;ray.intersectObject(k.view.root,true,hits);
    if(hits.some(h=>h.object.visible))return null
   }
-  return {distance:ray.far,target,label:readHull(target,life,g.city.seizures)}
+  return {distance:ray.far,target,label:readHull(target,life,g.city.seizures,g.city.resistance)}
  }
 }
-export function readHull(a,life,seizures){
+export function readHull(a,life,seizures,resistance){
  const title=a.i?'Army truck':'Carrier',crew=a.crew;
  let note;
  if(a.wreck)note=a.fire>0?'Burning':'Wreck';
- else if(a.i&&life.transport?.manifest?.length)note='Troops aboard';
+ else if(a.i&&life.transport?.manifest?.length){
+  const t=life.transport,n=t.manifest.length;
+  note=(t.arrived?'Unloading':'Troops aboard')+' · '+n+(n===1?' rider':' riders')
+ }
  else if(a.i&&seizures?.truckBusy)note='Cargo aboard';
  else if(a.checkingIn)note='Checking in';
  else if(crew?.driverOutside)note='Secure the driver';
@@ -45,6 +48,8 @@ export function readHull(a,life,seizures){
  }else if(a.driverOut)note='Changing seats';
  else if(crew?.away)note=a.i?'Co-driver outside':'Gunner outside';
  else if(!a.i&&!life.turretReady)note='Gun offline';
+ else if(!a.i&&life.answeringFire)note='Gunner engaging resistance';
+ else if(!a.i&&resistance?.spikes)note='Gunner can spot the spikes';
  else note='Crew aboard';
  return title+' · '+note
 }
