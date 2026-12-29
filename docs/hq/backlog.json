@@ -78,5 +78,17 @@
   "VEH-019": {
     "owner": "claude",
     "title": "Match the visible driver to the person who gets out"
+  },
+  "VEH-020": {
+    "owner": "claude",
+    "title": "Capture evacuated military truck and carrier, vehicle side"
+  },
+  "VEH-021": {
+    "owner": "claude",
+    "title": "Passenger seat in cars and on motorcycles"
+  },
+  "VEH-022": {
+    "owner": "claude",
+    "title": "Unassisted chapter review and usability report"
   }
 }
