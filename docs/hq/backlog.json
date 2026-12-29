@@ -114,5 +114,9 @@
   "VEH-028": {
     "owner": "claude",
     "title": "Readable vehicle braking and reversing at night and during pursuits"
+  },
+  "VEH-029": {
+    "owner": "claude",
+    "title": "Shoot out vehicle headlamps to create a dark approach"
   }
 }
