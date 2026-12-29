@@ -8,7 +8,7 @@ try{
  const {image,...r}=await p.evaluate(async()=>{
   const g=window.__game,T=g.THREE,V=(...a)=>new T.Vector3(...a),S=g.vehicles,P=g.player,I=g.input,o={events:[]},ground=(x,z)=>g.world.groundAt(x,z);if(g.errors.length)return{errors:g.errors};
   const step=t=>{const q=g.render;g.render=()=>{};g.step((Math.max(1,Math.round(t*60))-.5)/60,1/60);g.render=q};
-  const w=640,view=g.renderer.domElement,h=Math.round(w*view.height/view.width),cv=document.createElement('canvas');cv.width=w*3;cv.height=h*4;const c=cv.getContext('2d');let shot=0;
+  const w=640,view=g.renderer.domElement,h=Math.round(w*view.height/view.width),cv=document.createElement('canvas');cv.width=w*3;cv.height=h*5;const c=cv.getContext('2d');let shot=0;
   const pic=()=>{for(let i=0;i<8;i++)g.render(.016);c.drawImage(view,shot%3*w,(shot/3|0)*h,w,h);shot++};
   const look=q=>{const d=q.clone().sub(P.eye());P.yaw=Math.atan2(-d.x,-d.z);P.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))};
   const tap=a=>{I.set(a,true);step(.05);I.set(a,false);step(.1)};
@@ -37,6 +37,11 @@ try{
   for(let i=0;i<180;i++){step(.5);for(const a of civ){const q=o.turns[a.id];if(a.lamps.turn>0)q[0]++;if(a.lamps.turn<0)q[1]++;if(a.lamps.braking)q[2]++}}
   first.sync=begin;last.sync=end;o.ticks=n;o.cost=+(ms/n).toFixed(3);o.head=civ[0].lamps.level[0];
   for(const id of ['saloon','taxi','compact'])for(const [x,z] of [[2.2,7],[-2,-6]]){const a=civ.find(q=>q.id===id),m=a.mesh;for(let i=0;i<3;i++){a.stop=9;const e=m.localToWorld(V(x,0,z));P.teleport(e.setY(ground(e.x,e.z)+.04));look(m.localToWorld(V(0,.7,z>0?3:-1)));step(.4)}pic()}
+  o.column=life.traffic.slice(0,2).map(a=>a.lamps.level[0]);
+  for(const a of life.traffic.slice(0,2)){
+   a.stop=8;step(.3);const m=a.mesh,e=m.localToWorld(V(3.6,0,9));
+   P.teleport(e.setY(ground(e.x,e.z)+.04));look(m.localToWorld(V(0,1.2,2)));step(.4);pic()
+  }
   // ---- engine off: the steepest straight 60 m of any lane, downhill
   let best=null;for(const l of g.world.uptown.lanes)for(let i=1;i<l.points.length;i++){const [a,b]=l.points[i-1],[c2,d]=l.points[i],L=Math.hypot(c2-a,d-b);if(L<45)continue;const f=(ground(a,b)-ground(c2,d))/L;for(const s of [1,-1])if(!best||f*s>best.f)best={f:f*s,L,label:l.label,a:s>0?[a,b]:[c2,d],b:s>0?[c2,d]:[a,b]}}
   {const {a,b,L}=best,at=t=>[a[0]+(b[0]-a[0])*t/L,a[1]+(b[1]-a[1])*t/L],[x,z]=at(6);o.hill=[best.label,+(best.f*100).toFixed(1)];
@@ -50,6 +55,6 @@ try{
  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
  assert.equal(r.day[0].lit,0);assert.equal(r.day[1],0);assert.ok(r.auto[0].lit>.9&&r.auto[1]>100);
  assert.deepEqual(r.dark,[{mode:'blackout',lit:0,brake:0},0,false]);assert.equal(r.darkBrake,0);assert.equal(r.brake,1);assert.deepEqual(r.parked,[0,false]);
- assert.equal(r.head,1);assert.ok(r.ticks>=180&&r.cost<.3);const all=Object.values(r.turns);assert.ok(all.some(q=>q[0])&&all.some(q=>q[1]),'somebody turned both ways');assert.ok(all.every(q=>q[0]+q[1]<90),'nobody indicates half the time');
+ assert.equal(r.head,1);assert.deepEqual(r.column,[1,1]);assert.ok(r.ticks>=180&&r.cost<.3);const all=Object.values(r.turns);assert.ok(all.some(q=>q[0])&&all.some(q=>q[1]),'somebody turned both ways');assert.ok(all.every(q=>q[0]+q[1]<90),'nobody indicates half the time');
  assert.deepEqual(r.off,[true,false,0]);assert.ok(r.held<.3&&r.roll[1]>1.5&&r.roll[3]<9&&r.stopped<.4);assert.deepEqual(r.on,[false,true]);assert.ok(r.pull>2&&r.pull2>2);assert.deepEqual(r.left,[false,false]);assert.deepEqual(r.again,[true,true]);assert.deepEqual(r.wreck,[true,false,false]);
 }finally{await close()}

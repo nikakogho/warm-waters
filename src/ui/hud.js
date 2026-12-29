@@ -32,7 +32,11 @@ export async function createHud(ctx,ui){
  const ringing=new Set();
  function health(P){const v=clamp(P.health/(P.maxHealth||100),0,1)*SEG,low=P.lowHealth===true||v/SEG<=.3;for(let i=0;i<SEG;i++){const f=clamp(v-i,0,1);xf(segs[i].f,`scaleY(${f.toFixed(2)})`);cls(segs[i].e,'part',f>0&&f<1)}cls(vitals,'low',low&&P.alive);
   text(kit,String(P.medkits??0));cls(kitE,'none',!(P.medkits>0));cls(hid,'on',P.hidden);const hl=typeof P.healing==='number'?P.healing:0;cls(heal,'on',hl>0);if(hl>0)xf(healbar,`scaleX(${hl.toFixed(2)})`)}
- function weapon(W,P,dt){const c=W.current;emptyT-=dt;cls(arms,'gone',!c);if(!c)return;const smoke=c.id==='crossbow'&&ctx.city?.smokeBolt;text(wn,W.holstered?'[0] Draw weapon':smoke?.armed?'Smoke bolt':c.name||'');text(wk,W.holstered?'':smoke?.stocked&&smoke.available?(smoke.armed?'[9] Remove smoke':'[9] Fit smoke'):c.ka||'');text(mg,String(c.mag??0));text(rs,'/ '+(c.reserve??0));const low=!c.mag||(c.magSize>2&&c.mag<=c.magSize*.25);cls(mg,'low',low);cls(mg,'empty',emptyT>0);
+ function weapon(W,P,dt){const c=W.current;emptyT-=dt;
+  // The driver has a dashboard, and the mounted gun has its own belt counter.
+  const hidden=!c||P.mode==='drive'&&(W.holstered||!ctx.vehicles?.driver?.gunOut);
+  cls(arms,'gone',hidden);if(hidden)return;
+  const smoke=c.id==='crossbow'&&ctx.city?.smokeBolt;text(wn,W.holstered?'[0] Draw weapon':smoke?.armed?'Smoke bolt':c.name||'');text(wk,W.holstered?'':smoke?.stocked&&smoke.available?(smoke.armed?'[9] Remove smoke':'[9] Fit smoke'):c.ka||'');text(mg,String(c.mag??0));text(rs,'/ '+(c.reserve??0));const low=!c.mag||(c.magSize>2&&c.mag<=c.magSize*.25);cls(mg,'low',low);cls(mg,'empty',emptyT>0);
   text(rel,W.reloading?'Reloading':c.mag===0?(c.reserve>0?'Press R':'Empty'):'');text(rock.n,String(P.rocks??0));cls(rock.e,'none',!(P.rocks>0));const gn=W.grenades??0;text(gren.n,String(gn));cls(gren.e,'none',!(gn>0));cls(gren.e,'mol',W.throwable==='molotov');text(mine.n,String(P.mines??0));cls(mine.e,'none',!(P.mines>0));
   // one box per number key; pips show the weapons owned in each group
   const S=W.slots||[],G=W.groups||S.map(s=>[s.id]);let n=4;for(let i=4;i<G.length;i++)if(S.some(s=>G[i].includes(s.id)))n=i+1;for(let i=0;i<Math.max(n,SL.length);i++){if(!SL[i]){const e=SL[i]=h('i',{style:'position:relative'},String(i+1));e.pips=(G[i]||[]).map(()=>h('u',{style:`position:absolute;bottom:.1rem;width:.25rem;height:.25rem;border-radius:50%;background:currentColor;opacity:0`}));e.append(...e.pips);slots.append(e)}

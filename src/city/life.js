@@ -121,9 +121,9 @@ export function installLife(g,survey=null){
  const convoy=installConvoy(g,traffic,react);
  // Prepare shared shells once, after convoy assigns individual damage paint.
  // No geometry creation when the first car comes into view.
- for(const a of traffic)if(a.i>1){
-  a.cabin=occupant(a.mesh,{seed:a.i});
-  a.lamps=trafficLamps(a.mesh)
+ for(const a of traffic){
+  if(a.i>1)a.cabin=occupant(a.mesh,{seed:a.i});
+  a.lamps=trafficLamps(a.mesh,a.i===0?'apc':a.i===1?'shuttle':undefined)
  }
  bus.on('city:parcelRescued',({car,reason})=>{
   if(!car||reason==='recovered')return;
