@@ -106,5 +106,9 @@
   "VEH-026": {
     "owner": "claude",
     "title": "Van and truck cabin visibility and wheel intrusion audit"
+  },
+  "VEH-027": {
+    "owner": "claude",
+    "title": "Native seated van and light truck views, passenger clipping and mirrors"
   }
 }
