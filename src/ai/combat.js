@@ -18,7 +18,7 @@ const sameRole=(e,r)=>{if(e.role===r)return;e.role=r;e.phase='';e.spot=null;e.ca
 export function assign(A){const S=A.squad,age=A.t-S.t,D=A.D,L=[];let guards=0,flank=0,hunt=0;
  for(const e of A.enemies){if(!e.alive||e.state!=='combat')continue;if(e.type==='heavy'||e.type==='sniper'){e.role=e.type;continue}
   const d=d2(e.pos,e.mem.pos);if(!e.role)sameRole(e,d>58&&!e.reinf?'guard':'hold');
-  if(e.role==='retreat')continue;if(e.role==='guard'){if(e.sees>0&&d<55)sameRole(e,'hold');else{guards++;continue}}
+  if(e.role==='retreat'||e.phase==='duck')continue;if(e.role==='guard'){if(e.sees>0&&d<55)sameRole(e,'hold');else{guards++;continue}}
   if(e.type==='officer')continue;if(e.role==='flank')flank++;if(e.role==='hunt')hunt++;L.push(e)}
  L.sort((x,y)=>d2(x.pos,S.pos)-d2(y.pos,S.pos));
  const wantHunt=age>4.2?Math.min(1+D.flankers,Math.max(1,Math.ceil(L.length*.6))):0;
@@ -30,6 +30,13 @@ export function assign(A){const S=A.squad,age=A.t-S.t,D=A.D,L=[];let guards=0,fl
 export function thinkCombat(A,e,dt){if(A.ctx.world.takeAlive?.(A,e,dt))return;const S=A.squad,T=TYPES[e.type],age=A.t-S.t;e.flankCd-=dt;e.spotCd-=dt;e.pt2-=dt;
  if(S.known&&S.t>e.mem.t+.3){e.mem.pos.copy(S.pos);e.mem.vel.copy(S.vel);e.mem.t=S.t}
  if(e.busyT>0)return;if(!e.role)assign(A);
+ if(e.phase==='duck'){
+  if(A.t<e.duckUntil)return;
+  // Break the old sightline. Use normal hold movement and the existing
+  // squad flank cap, without creating a new attack slot or target memory.
+  e.phase='';e.spot=null;e.crouch=false;e.canShoot=true;
+  e.wait=0;e.spotCd=.9;e.flankCd=0
+ }
  const d=d2(e.pos,e.mem.pos);
  if(e.health<e.maxHealth*.38&&!e.fled&&(e.type==='rifleman'||e.type==='officer')&&A.alive>1){e.fled=true;const p=retreatSpot(A,e);if(p){sameRole(e,'retreat');dropToken(e,3);go(A,e,p,T.run);e.pt2=rnd(5,8);A.bark(e,'hurt',true)}}
  switch(e.role){
