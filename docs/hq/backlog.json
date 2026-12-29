@@ -89,6 +89,6 @@
   },
   "VEH-022": {
     "owner": "claude",
-    "title": "Unassisted chapter review and usability report"
+    "title": "Vehicle regression audit and isolated bug fixes"
   }
 }
