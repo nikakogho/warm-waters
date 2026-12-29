@@ -40,7 +40,7 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
    if(cur?.deny){hold=0;P.interactProgress=0;return show('[×] '+cur.deny)}
    if(cur){const press=input.pressed('interact'),down=input.down('interact');
     if(cur.hold){if(down&&!latch)hold+=dt;else if(hold>0)hold=Math.max(0,hold-dt*3);const p=Math.min(1,hold/cur.hold);P.interactProgress=p;if(cur.kind==='flag'&&(down||p>0))ctx.world.raiseFlag?.(p);
-     if(p>=1){const i=cur;latch=true;cur=null;hold=0;P.interactProgress=0;use(i);return show(null)}return show(k('E','Hold: '+cur.text.toLowerCase()),p,{action:'interact',hold:true,notice:cur.kind==='notice'})}
+     if(p>=1){const i=cur;latch=true;cur=null;hold=0;P.interactProgress=0;use(i);return show(null)}return show(k('E','Hold: '+cur.text.toLowerCase()),p,{action:'interact',hold:true,notice:cur.kind==='notice'||cur.kind==='errand'})}
     P.interactProgress=0;if(press){const i=cur;cur=null;latch=true;use(i);return show(null)}return show(k('E',cur.text),undefined,{action:'interact'})}
    hold=0;P.interactProgress=0;
    if(ladder){if(input.pressed('interact')||(ladder.end==='mid'&&input.down('forward')&&P.vel.y<2)){latch=true;move.startClimb(ladder);return show(null)}return show(k('E',ladder.end==='top'?'Climb down':'Climb'),undefined,{action:'interact'})}
