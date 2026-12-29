@@ -42,8 +42,8 @@ test('add one car per grounded lane with shared geometry and stable distinct IDs
  const g={world:{uptown:{},groundAt:roadHeight},scene:new Scene()};
  appendSidecars(g,base);assert.equal(base.length,5);
  assert.equal(localCircuit(u.lanes[0],()=>undefined),undefined);
- g.world.uptown=u;appendSidecars(g,base);assert.equal(base.length,11);
- assert.equal(new Set(base.slice(5).map(a=>a.id)).size,6);
+ g.world.uptown=u;appendSidecars(g,base);assert.equal(base.length,5+u.lanes.length);
+ assert.equal(new Set(base.slice(5).map(a=>a.id)).size,u.lanes.length);
  for(const [i,lane] of u.lanes.entries()){
   const a=base[i+5];
   assert.equal(a.mesh.geometry,base[2+i%3].mesh.geometry);
@@ -59,7 +59,7 @@ function trafficFixture(){
  const walkers=[];
  const life=installLife(g,{road:boulevardCircuit(world),walkers,crossing:[],crowd(){}});
  const locals=life.traffic.filter(a=>a.lane);
- assert.equal(locals.length,6);
+ assert.equal(locals.length,u.lanes.length);
  return {life,locals,walkers}
 }
 test('locals yield to pedestrians off the marked crossings and restart when clear',()=>{

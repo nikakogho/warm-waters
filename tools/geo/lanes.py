@@ -7,15 +7,18 @@ import argparse
 
 from route import ROOT, TARGET, network
 
-# Endpoint indices in the survey chain or funicular spur. Public surface
-# streets only. As on the primary route, gameplay permits both directions.
+# Endpoint indices in the survey chain, funicular spur ("sN") or a preceding
+# lane ("label:N"). Append new roads to keep existing line IDs and save order.
+# Public surface streets only. Gameplay permits both directions.
 LINKS = [
     ("Kote Abkhazi",30,45),
     ("Lermontovi",36,"s13"),
     ("Besiki","s29",92),
     ("Griboedov",96,118),
     ("Kostava",137,151),
-    ("Kiacheli",141,156)
+    ("Kiacheli",141,156),
+    ("Kirile Ukleba","Besiki:16","s36"),
+    ("Griboedov South","Besiki:17","Griboedov:6")
 ]
 OUT = ROOT / "src/world/lanes-data.js"
 
@@ -26,25 +29,31 @@ def side_streets():
     hill = next(r for r in routes if r["start"] == "liberty" and r["end"] == "funicular")["steps"]
     nodes = {i:q[0] for i,q in enumerate(main)}
     nodes.update({"s"+str(i):q[0] for i,q in enumerate(hill)})
-    main_nodes = set(nodes.values())
+    existing = set(nodes.values())
     cache = ROOT / "shots/atlas/osm.json"
     ways,pts,adj = network(json.loads(cache.read_text(encoding="utf8")))
     for label,a,b in LINKS:
         start, end = nodes[a], nodes[b]
         seen = set()
-        queue = [(0,start,[])]
+        queue = [(0,start,[],[])]
         while queue:
-            cost,u,path = heapq.heappop(queue)
+            cost,u,path,edges = heapq.heappop(queue)
             if u in seen: continue
             seen.add(u)
             if u == end:
-                yield {"label":label,"points":[pts[p] for p in path+[end]]}
+                chain = path+[end]
+                nodes.update({f"{label}:{i}":q for i,q in enumerate(chain)})
+                existing.update(chain)
+                # The lane label identifies its saved traffic circuit. A
+                # circuit can follow several streets with different names.
+                yield {"label":label,"points":[pts[p] for p in chain],
+                       "names":[ways[w].get("name:en","") for w in edges]}
                 break
-            if u in main_nodes and u != start: continue
+            if u in existing and u != start: continue
             for v,length,w,_ in adj[u]:
                 t = ways[w]
-                if v in seen or pts[v][1]>-193 or t.get("bridge") or t.get("tunnel") or t.get("highway")=="service" or (u in main_nodes and v in main_nodes): continue
-                heapq.heappush(queue,(cost+length,v,path+[u]))
+                if v in seen or pts[v][1]>-193 or t.get("bridge") or t.get("tunnel") or t.get("highway")=="service" or (u in existing and v in existing): continue
+                heapq.heappush(queue,(cost+length,v,path+[u],edges+[w]))
         else: raise ValueError(label)
 
 if __name__=="__main__":

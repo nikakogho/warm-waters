@@ -98,6 +98,13 @@ function barrier(B,C,a,b,low=false){
  panel(-.45,.94,L.ashlar,0xc7b8a7);
  if(!low)panel(.94,2.96,L.corrugated,0x697262);
 }
+// On straight stretches the two halves are the same wall. Drop the
+// diagonal seam only when the 3D profile and parapet height agree.
+function joinFence([a,b,low],[c,d,other]){
+ if(low!==other||b.some((v,k)=>Math.abs(v-c[k])>1e-6))return;
+ const t=Math.hypot(b[0]-a[0],b[2]-a[2])/Math.hypot(d[0]-a[0],d[2]-a[2]);
+ if(t<=1&&a.every((v,k)=>Math.abs(v+t*(d[k]-v)-b[k])<1e-5))return [a,d,low]
+}
 // Split a triangle along a constant-distance isoline. Preserve the common
 // height interpolation and UVs so shoulder and asphalt fit without z-fighting.
 function split(poly,r,distance){
@@ -162,7 +169,7 @@ function surface(B,C,poly,distance,shade){
    const u=points[j],v=points[(j+1)%points.length];
    if(u.d===EDGE&&v.d===EDGE){
     const [x,,z]=u.v;
-    barrier(B,C,u.v,v.v,vistas.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r))
+    return [u.v,v.v,vistas.some(([a,b,r])=>(x-a)**2+(z-b)**2<r*r)]
    }
   }
  }
@@ -171,7 +178,15 @@ function surface(B,C,poly,distance,shade){
  if(i<0)return;
  const [a,b,c,d]=poly;
  if(i<3)C.quad('stone',a.v,b.v,c.v,d.v);
- if(min<EDGE&&max>=EDGE){fence([a,b,c]);fence([a,c,d])}
+ if(min<EDGE&&max>=EDGE){
+  const first=fence([a,b,c]),last=fence([a,c,d]);
+  const whole=first&&last&&(joinFence(first,last)||joinFence(last,first));
+  if(whole)barrier(B,C,...whole);
+  else{
+   if(first)barrier(B,C,...first);
+   if(last)barrier(B,C,...last)
+  }
+ }
  if(max<decks[i][0]||i>=2){face(a.v,b.v,c.v,d.v,Math.min(i,2));return}
  for(let tri of [[a,b,c],[a,c,d]]){
   for(let k=i;k<2&&tri.length;k++){

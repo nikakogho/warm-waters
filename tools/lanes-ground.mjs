@@ -25,8 +25,13 @@ async function localSurvey(){
 }
 import {Body} from '../src/vehicles/body.js';
 import {roadTest} from './survey-driver.mjs';
+import {surveyRoute} from '../src/ui/directory.js';
 const {u,ph}=await localSurvey();
-for(const {label,points} of u.lanes){
+// Exercise both new turns as well as the individual street segments.
+const point=([x,z])=>({x,z});
+const route=surveyRoute(u.lines,point(u.lanes[3].points[6]),point(u.roads[1][36]));
+const bypass={label:'Griboedov to hill',points:route.map(({x,z})=>[x,z])};
+for(const {label,points} of [...u.lanes,bypass]){
  const expected=points.slice(1).reduce((a,[x,z],i)=>a+Math.hypot(x-points[i][0],z-points[i][1]),0);
  for(const direction of [1,-1]){
   const route=direction===1?points:points.slice().reverse();
