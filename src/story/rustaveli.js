@@ -4,7 +4,13 @@ import {vera} from './vera.js';
 export const text={
  mission:{name:'Last Dispatch',place:'Rustaveli Avenue, Tbilisi',time:'17:45',
   brief:'The brigade has begun tracing people who heard the broadcast from Vera. Two copies of the dispatch list are still on Rustaveli. Take both and the radio that sends the names. Return to the Metro before the next shift.',
-  routes:['Through the service lane behind the long house','Across Republic Square, under the book stalls','Along the avenue, between patrols']},
+  routeTitle:'Three ways in',
+  routes:[
+   'Bypass the patrol in the service lane behind the long house.',
+   'Cross Republic Square under cover of the book stalls.',
+   'Follow the avenue between patrols. Cross behind the second convoy vehicle.'
+  ]},
+ intelTargets:{carbon:'Take the list in Republic Square',dispatch:'Take the list at dispatch'},
  intro:[
   {id:'avenue',anchor:'at:road',seconds:8,card:'Rustaveli Avenue. An hour after the broadcast.',dolly:[8,-3,5],fov:[48,42],
    lines:[{at:1,seconds:5.8,speaker:'Tako',via:'vo',text:'All along the avenue, the same song came out of the windows. A bit late, some of them.'}]},

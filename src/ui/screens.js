@@ -127,12 +127,21 @@ export function createScreens(ctx,root,store,story){
   return h('div',{class:'row'},h('label',{for:id},label),i,out)};
  const ON=[[true,'On'],[false,'Off']];
  const choice=(label,key,opts=ON,val=ctx.settings[key],put=v=>store.set(key,v))=>h('div',{class:'row pick',role:'radiogroup','aria-label':label},h('span',{},label),h('div',{class:'seg'},opts.map(([v,t])=>{const i=h('input',{type:'radio',name:'set-'+key,value:String(v),checked:val===v,onchange:()=>{click();put(v)}});return h('label',{},i,h('span',{},t))})));
+ function briefing(){
+  const m=textOf(chosen()).mission;
+  if(campaign||!m.routeTitle)return h('aside',{class:'dateline brief'},h('p',{class:'tag'},m.brief||''));
+  return h('aside',{class:'dateline brief','aria-label':m.routeTitle},
+   h('h3',{},m.name,' · ',m.routeTitle),
+   h('ul',{style:'display:grid;gap:.5rem;margin-top:.6rem'},m.routes.map(route=>
+    h('li',{style:'display:flex;gap:.65rem'},h('b',{style:'color:var(--saffron)','aria-hidden':'true'},'◆'),route))))
+ }
  const S={
   loading:()=>{const bar=h('i'),msg=h('p',{class:'msg',role:'status'},'Loading'),tip=h('p',{class:'tip'});const q=new URLSearchParams(location.search);
    const arrival=q.get('city')==='1'&&q.get('cityNew')!=='1'&&citySave()?.chapters?.pending;
    const stop=trips.find(t=>t.id===(trip||arrival));
    const info=stop&&textOf(missionOf(stop.id)).mission;
-   const tips=stop?[trip?info.brief:tripLabel(stop,q.get('survey')==='1')]:story.loadingTips||[];let n=Math.floor(Math.random()*tips.length);const next=()=>{tip.textContent=tips[n++%tips.length]||''};next();timers.push(setInterval(next,7000));
+   const chapter=ctx.mission&&textOf(ctx.mission);
+   const tips=stop?[trip?info.brief:tripLabel(stop,q.get('survey')==='1')]:chapter?.loadingTips?.length?chapter.loadingTips:story.loadingTips||[];let n=Math.floor(Math.random()*tips.length);const next=()=>{tip.textContent=tips[n++%tips.length]||''};next();timers.push(setInterval(next,7000));
    const e=h('div',{class:'screen loading'},h('div',{class:'art',html:poster()}),h('div',{class:'plate'},stop?[
     ka(stop.ka),h('h2',{},trip?tripName(stop):'Back in Tbilisi'),
     h('p',{},trip?info.time+'  ·  '+info.place:tripName(stop)+' complete')
@@ -140,7 +149,7 @@ export function createScreens(ctx,root,store,story){
   menu:()=>{const s=CP()?.latest(),city=citySave(),many=visible().length>1;return h('div',{class:'screen left'},facade('',logo(),h('nav',{class:'items scroll','aria-label':'Main menu'},campaignButtons(city),
      !!s&&btn(['Continue mission',h('small',{},`${many?missionOf(s.mission).title+', ':''}${diffName(s.difficulty)}, ${mmss(s.story.time)}`)],'გაგრძელება',()=>load(s),'replay'),btn('Start the mission','მისიები',choose,s?'':'replay'),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),btn('Credits','ავტორები',()=>show('credits')),quitBtn('Quit')),h('div',{class:'domes',html:domesArt()})),
     h('aside',{class:'dateline'},h('p',{class:'when'},D().mission?.time||'05:40'),h('p',{class:'where'},D().mission?.place||'Abanotubani, Tbilisi'),h('p',{class:'tag'},D().tagline||'')))},
-  missions:()=>h('div',{class:'screen left'},facade('wide',heading('Which morning?','მისია'),h('div',{class:'cards scroll'},visible().map(m=>h('button',{type:'button',class:'card','data-focus':m===chosen(),onclick:()=>{click();picked=m.id;show('difficulty')}},h('span',{class:'en'},m.title),m.ka&&ka(m.ka),h('span',{class:'desc'},textOf(m).mission.brief||'')))),backBtn())),
+  missions:()=>h('div',{class:'screen left'},facade('wide',heading('Choose a mission','მისია'),h('div',{class:'cards scroll'},visible().map(m=>h('button',{type:'button',class:'card','data-focus':m===chosen(),onclick:()=>{click();picked=m.id;show('difficulty')}},h('span',{class:'en'},m.title),m.ka&&ka(m.ka),h('span',{class:'desc'},textOf(m).mission.brief||'')))),backBtn())),
   layout:()=>h('div',{class:'screen left'},facade('wide',heading('Choose your city','თბილისი'),
    h('div',{class:'cards'},[
     [true,'Full-scale streets','დიდი ქალაქი','Drive the avenue to Vera Park. Slip into the hotel, ride the funicular and climb the tower in one continuous city. Uses more memory.'],
@@ -148,9 +157,9 @@ export function createScreens(ctx,root,store,story){
    ].map(([full,title,ge,desc])=>h('button',{type:'button',class:'card','data-focus':full===fullCity,onclick:()=>{click();fullCity=full;show('difficulty')}},
     h('span',{class:'en'},title),ka(ge),h('span',{class:'desc'},desc)))),backBtn()),
    h('aside',{class:'orders'},h('h3',{},'One campaign'),h('p',{},'Both routes start at the baths. Switch layouts from Pause while free roaming. You keep your progress and return to Betlemi.'))),
-  difficulty:()=>{const last=store.lastDifficulty||'rebel';return h('div',{class:'screen left'},facade('wide',heading(campaign?(fullCity?'Full-scale streets':'Compact city'):'How hard a morning?','სირთულე'),h('div',{class:'cards'},DIFF.map(([id,en,ge,d])=>h('button',{type:'button',class:'card','data-focus':id===last,onclick:()=>{click();store.lastDifficulty=id;start(id)}},h('span',{class:'en'},DIFFICULTY[id]?.label||en),ka(ge),h('span',{class:'desc'},DIFFICULTY[id]?.blurb||d),!campaign&&bestLine(id)))),backBtn()),
+  difficulty:()=>{const last=store.lastDifficulty||'rebel';return h('div',{class:'screen left'},facade('wide',heading(campaign?(fullCity?'Full-scale streets':'Compact city'):'Choose difficulty','სირთულე'),h('div',{class:'cards'},DIFF.map(([id,en,ge,d])=>h('button',{type:'button',class:'card','data-focus':id===last,onclick:()=>{click();store.lastDifficulty=id;start(id)}},h('span',{class:'en'},DIFFICULTY[id]?.label||en),ka(ge),h('span',{class:'desc'},DIFFICULTY[id]?.blurb||d),!campaign&&bestLine(id)))),backBtn()),
     campaign?h('aside',{class:'orders'},h('h3',{},'Old Tbilisi'),h('p',{},'Start at the baths. Follow the contacts across town on foot, by car or by Metro. M opens the map. I opens your character sheet. Follow the gold star for the next story lead.')):h('aside',{class:'orders'},h('h3',{},'Replay goals'),goals()),
-    h('aside',{class:'dateline brief'},h('p',{class:'tag'},textOf(chosen()).mission.brief||'')))},
+    briefing())},
   settings:()=>{const pc=v=>Math.round(v*100)+'%';return h('div',{class:'screen left'},facade('ledger',heading('Settings','პარამეტრები'),h('div',{class:'form'},
     h('section',{},h('h3',{},'Picture'),choice('Graphics','quality',QUALITIES),slider('Render scale','renderScale',.5,1,.05,pc),slider('Field of view','fov',60,100,1,v=>v+'°'),
      choice('Full screen','fullscreen',ON,store.fullscreen,v=>store.setFullscreen(v)),choice('Show frame rate','showFps')),

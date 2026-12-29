@@ -31,7 +31,10 @@ export function create(ctx){
   for(const id in HAS){const[k,set]=HAS[id];if(!n(k)||!T().side?.[id]||id==='alarms'&&S.alarms)continue;add(id,'',true);tally(id);if(S[set].size>=n(k))mark(id,'done')}}
  // the running count of a countable objective, optional or not
  const main=id=>stages().some(x=>x.id===id),total=id=>world()[HAS[id][0]]?.length||0,all=id=>S[HAS[id][1]].size>=total(id);
- const tally=id=>count(id,(main(id)?stages().find(x=>x.id===id).text:T().side?.[id])||'',S[HAS[id][1]].size,total(id));
+ const tally=id=>{
+  if(id==='intel'&&text().intelTargets&&focusIntel())return;
+  count(id,(main(id)?stages().find(x=>x.id===id).text:T().side?.[id])||'',S[HAS[id][1]].size,total(id))
+ };
  const complete=id=>{mark(id,'done');if(S.phase===id)next()};
  const clearText=n=>n>0?`${clearing().text} (${n} left)`:clearing().text;
  // ---- stages
@@ -129,11 +132,22 @@ export function create(ctx){
  function refresh(n=alive().length){const x=clearing()&&obj(clearing().id);if(x?.state==='active')x.text=clearText(n)}
  const nearest=(list,skip)=>{let b=null,d=1e9;for(const m of list||[])if(!skip(m)){const l=flat(m.pos,ctx.player.pos);if(l<d){d=l;b=m.pos}}return b};
  const place=(id,p)=>{const x=obj(id);if(x?.state==='active')x.pos=p?(x.pos?x.pos.copy(p):p.clone()):null};
+ // Pick once so the words and the star always refer to the same paper.
+ function focusIntel(){
+  if(obj('intel')?.state!=='active')return false;
+  const list=world().intel,point=S.wiped||main('intel')?nearest(list,i=>S.papers.has(i.id)):null;
+  place('intel',point);
+  const labels=text().intelTargets;
+  if(!labels||!point)return false;
+  const label=labels[list.find(m=>m.pos===point)?.id];
+  if(label)count('intel',label,S.papers.size,total('intel'));
+  return !!label
+ }
  // Twice a second: positions, phases, places, nudges, loudspeaker.
  function slow(){const p=ctx.player.pos,m=world(),A=alive();refresh(A.length);
   if(stage().type==='tag'&&flat(p,at()&&spot(stages()[at()-1])||S.spawn)>stage().leave)next();
   const r=stage().type==='tag'?stages()[at()+1]:stage();if(r?.type==='reach'&&reached(r)){if(r!==stage())next(true);next();if(S.over||S.roaming)return}
-  const c=clearing();if(c)place(c.id,A.length&&A.length<=2?nearest(A,()=>false):spot(c));place('alarms',nearest(m.alarms,a=>S.cut.has(a.id)));place('captives',nearest(m.cages,c=>S.freed.has(c.id)));place('radios',nearest(m.radios,r=>S.radios.has(r.id)));place('intel',S.wiped||main('intel')?nearest(m.intel,i=>S.papers.has(i.id)):null);
+  const c=clearing();if(c)place(c.id,A.length&&A.length<=2?nearest(A,()=>false):spot(c));place('alarms',nearest(m.alarms,a=>S.cut.has(a.id)));place('captives',nearest(m.cages,c=>S.freed.has(c.id)));place('radios',nearest(m.radios,r=>S.radios.has(r.id)));focusIntel();
   if(S.level!=='combat'&&!dlg.busy)for(const q of T().places||[])if(!S.places.has(q.id)&&Math.hypot(p.x-q.x,p.z-q.z)<q.r){S.places.add(q.id);dlg.add({id:'place',p:2,ttl:6,lines:q.v});break}
   overhear();cage();
   if(S.level==='calm'){S.quiet+=.5;if(S.quiet>(S.wiped?35:80)&&!dlg.busy){S.quiet=0;cue(stage().nag)}
