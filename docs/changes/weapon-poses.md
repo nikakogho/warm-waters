@@ -15,3 +15,13 @@ Against a calm fort guard more than 10 m away, a quiet holstered walk in the coa
 ## 29 December • support grips
 
 902187f reshapes the glove and exposed thumb. 4372dc6 places the pad lengthwise on each fore-end and cups the pistol grip. The CPU grip test samples three points per thumb on seven poses. Check shots/milestones/thumb-release.jpg locally for the reverse side. Static contact does not prove every frame of a reload clears the mesh.
+
+## 29 December • all eight weapon grips and reloads
+
+The viewmodel selects finger angles in `src/weapons/grip-poses.js`. Fit contacts in weapon space for idle and firing, then in the moving part's frame for reloads. The static profiles add no render passes or per-frame mesh queries. Changes to grip anchors, trigger guards, cartridge origins or round tracks can invalidate these fits.
+
+- `node --test tools/weapon-grips-test.mjs tools/reload-contact-test.mjs` covers grip return, under-guard clearance, slide travel, opposing fingertips at insertion, magazine rotation and wrist continuity.
+- `node tools/inspect-grips.mjs contact-final --detail` gives six software studio angles per weapon.
+- `node tools/gpu.mjs tools/test-hand-contact.mjs hand-contact-final` equips eight weapons in the city and captures low ready, aim and 720 ms into an empty reload. The carbine scope hides the gun in the aimed column. The last column samples different reload phases. Use `tools/test-revolver.mjs` through the GPU queue for a cylinder close-up.
+
+These checks sample poses. Soft glove overlap, transitions between grips and the sling still need visual review if animation timing or attachments change.
