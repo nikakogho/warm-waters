@@ -3,6 +3,7 @@ import {K,KNIFE,gripKnife} from '../story/cups-pose.js';
 import {vakhoPhoto} from '../world/cups-photo.js';
 import {CUPS} from '../story/voices/cups.js';
 import {B} from '../actors/bones.js';
+import {companions} from './war-force.js';
 
 const smooth=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
 const yaw=(a,b)=>Math.atan2(a.x-b.x,a.z-b.z);
@@ -45,15 +46,17 @@ function service(h){
 export function installKitchen(g,finish){
  const p=g.player,h=g.world.uptown.kitchen,w=new T.Vector3(),reach=h.at(3.15,-16.5,3.2),lunge=h.at(2,-15.82,3.2);
  let running=false,done=false,stage='approach',t=0,nan,props,roster={},clock=0;
- let line,wait,dodge,cuts,round,bar,elapsed;
+ let more,line,wait,dodge,cuts,round,bar,elapsed;
  const phase=id=>{stage=id;t=0};
  const say=(id,o)=>g.voice.say(CUPS[id],o??(CUPS[id].who==='nanuli'?{pos:nan.root.position,follow:{pos:nan.root.position,actor:nan}}:{})).seconds;
  const homes=[h.door,h.lower,h.at(5,-8),h.at(0,-2)];
  function guards(){
-  for(const [i,pos] of homes.entries()){
-   const id='kitchen-'+i;
+  const men=homes.map((pos,i)=>({id:'kitchen-'+i,pos,yaw:h.yaw,type:i===2?'officer':'rifleman',patrol:[pos,h.lower],from:h.cellar[i]}));
+  more??=companions(g,men.map(m=>({...m,patrol:[]})));
+  for(const s of [...men,...more(g.city.war?.force?.('cups'))]){
+   const {id}=s;
    if(g.ai.enemies.some(e=>e.id===id)||roster[id]<=0)continue;
-   const e=g.ai.placePost({id,pos,yaw:h.yaw,type:i===2?'officer':'rifleman',patrol:[pos,h.lower]},h.cellar[i]);
+   const e=g.ai.placePost(s,s.from);
    if(e){e.kitchenGuard=true;if(roster[id]>0)e.health=Math.min(e.health,roster[id])}
   }
  }

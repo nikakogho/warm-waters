@@ -3,6 +3,7 @@ import {clearSight} from './street-sight.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {dispatchCover} from './dispatch-cover.js';
+import {companions} from './war-force.js';
 import {yawTo,wrap} from '../ai/types.js';
 import {text} from '../story/rustaveli.js';
 import {along} from './survey-sites.js';
@@ -96,13 +97,13 @@ export function installAvenue(g,finish){
    enabled:()=>active(i)&&p.grounded&&p.mode==='walk'&&!p.handsBusy,onUse:()=>collect(i)})
   phone.register()
  });
- const detail=sites.flatMap(s=>s.guards);
+ const detail=sites.flatMap(s=>s.guards),more=companions(g,detail);
  g.bus.on('enemy:killed',({enemy})=>{
   if(enemy?.dispatchGuard){roster[enemy.id]=0;g.city.requestSave()}
  });
  function patrol(){
   const loading=resumePosts;resumePosts=false;
-  for(const s of detail){
+  for(const s of [...detail,...more(running?g.city.war?.force?.('rustaveli'):2)]){
    const e=g.ai.enemies.find(a=>a.id===s.id);
    if(e){
     if(!running&&e.alive&&e.pos.distanceToSquared(p.pos)>110**2&&!g.physics.lineOfSight(p.eye(),e.eye))g.ai.withdrawPost(e);

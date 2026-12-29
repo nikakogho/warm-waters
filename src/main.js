@@ -72,6 +72,8 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
  }
  // Preserve transforms for ray tests on fixed steps without drawing a frame.
  if(ctx.simOnly)ctx.render=()=>scene.updateMatrixWorld();
+ // what the district still has stands in the way there too (city/war.js)
+ const force=(activation||launch)?.force;if(force>1)(await import('./city/war-force.js')).reinforce(ctx,force);
  resize();ctx.ready=true;boot.remove();bus.emit('ready');
  if(ctx.city)ctx.city.start(Q);
  else if(activation)ctx.startMission(activation.difficulty,activation);
