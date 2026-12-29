@@ -1,7 +1,9 @@
 /** WW_PACKAGED=1 node tools/gpu.mjs tools/budget.mjs
- * City spawn, fixed camera and a held simulation with the actual game draw path.
+ * By default a fixed camera with manual 60 Hz ticks. Add --drive 1080 to
+ * steer the scout in real traffic, one resolution per fresh launch.
  * Single profile to measure realistic render-target resize costs. No release changes.
  */
+import {roadTest} from './survey-driver.mjs';
 import {open} from './lib/open.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -9,9 +11,10 @@ import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 
 const child=promisify(execFile),sizes={720:1280,1080:1920,1440:2560,2160:3840};
-const args=process.argv.slice(2),survey=args.includes('--survey');
-const requested=args.filter(a=>a!=='--survey');
+const args=process.argv.slice(2),drive=args.includes('--drive'),survey=drive||args.includes('--survey');
+const requested=args.filter(a=>a!=='--survey'&&a!=='--drive');
 const res=requested.length?requested.map(Number):Object.keys(sizes).map(Number);
+if(drive)assert.equal(res.length,1,'Choose one height for a moving run');
 assert.ok(res.every(h=>sizes[h]),'Pass heights in {720,1080,1440,2160}');
 const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'dev';
 const {app,p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1'+(survey?'&survey=1':''),tag:survey?'survey-budget':'budget',args:['--mute-audio','--ww-hidden']});
@@ -28,9 +31,22 @@ try{
   return {quality:g.cine.post.quality,gpu:e?gl.getParameter(e.UNMASKED_RENDERER_WEBGL):null,logical:navigator.hardwareConcurrency,position:g.player.pos.toArray()}
  },survey);
  console.log({version,survey,...env});
- const trials=res.map(h=>({h,site:'spawn'}));
+ const trials=res.map(h=>({h,site:drive?'drive':'spawn'}));
+ if(drive)await p.evaluate('('+function setup(test){
+  const g=window.__game,k=g.vehicles.cars.find(c=>c.id==='survey-scout');
+  g.step(.4);g.vehicles.driver.enter(k);g.step(.5);
+  if(g.vehicles.mine!==k||g.vehicles.driver.post)throw Error('No driver');
+  const route=test(g.world.uptown.roads[0],[],{through:true});
+  window.driveCheck={
+   tick(){
+    const action=route.action(k.body);
+    for(const key in action)g.input.set(key,action[key])
+   },
+   report:()=>({...route.stats(),health:k.health,driver:g.vehicles.mine===k,alert:g.ai.alert})
+  }
+ }.toString()+')('+roadTest.toString()+')');
  // Finish the entire comparable overlook run before moving the player.
- if(survey&&res.includes(1080))trials.push({h:1080,site:'freedom'});
+ if(!drive&&survey&&res.includes(1080))trials.push({h:1080,site:'freedom'});
  for(const {h,site} of trials){
   const w=sizes[h];
   const setup=await p.evaluate(([w,h,site])=>{
@@ -61,7 +77,7 @@ try{
     const sample=ext&&!q;
     if(sample){q=gl.createQuery();gl.beginQuery(ext.TIME_ELAPSED_EXT,q)}
     const t=performance.now();
-    g.step(.016,1/60);
+    window.driveCheck?.tick();g.step(.016,1/60);
     const end=performance.now();
     if(sample)gl.endQuery(ext.TIME_ELAPSED_EXT);
     s.frames.push(end-s.last);s.last=end;s.js.push(end-t);
@@ -80,17 +96,18 @@ try{
   if(busy.length!==data.length)console.warn('Missing or invalid GPU utilisation samples:',data.length-busy.length);
   const stat=await p.evaluate(()=>{
    const g=window.__game,s=window.__budget;s.active=false;
-   return {...s,state:g.state,position:g.player.pos.toArray(),errors:g.errors,calls:g.cine.post.scenePass.calls,tris:g.cine.post.scenePass.tris}
+   return {...s,route:window.driveCheck?.report(),state:g.state,position:g.player.pos.toArray(),errors:g.errors,calls:g.cine.post.scenePass.calls,tris:g.cine.post.scenePass.tris}
   });
   assert.deepEqual(stat.errors,[]);assert.equal(stat.state,'playing');assert.ok(stat.frames.length>5);
   const pct=(a,p=.5)=>a.length?a.sort((x,y)=>x-y)[Math.floor((a.length-1)*p)]:null;
   const sum=k=>data.reduce((v,d)=>v+d[k],0);
   const peak=k=>data.every(d=>d[k]!=null)?round(Math.max(...data.map(d=>d[k]))/1048576):null;
-  const row={site,h,position:stat.position.map(round),frames:stat.frames.length,fps:round(stat.frames.length*1000/(stat.last-stat.start)),
+  const row={site,h,route:stat.route,position:stat.position.map(round),frames:stat.frames.length,fps:round(stat.frames.length*1000/(stat.last-stat.start)),
    p50:round(pct(stat.frames)),p95:round(pct(stat.frames,.95)),stepMs:round(pct(stat.js)),gpuMs:round(pct(stat.timers)),queries:stat.timers.length,
    cpuCores:round(1000*sum('cpuSeconds')/sum('ms')),gpuSamples:busy.length,gpu3d:busy.length>=3?round(busy.reduce((a,b)=>a+b,0)/busy.length):null,
    wsMiB:peak('ws'),commitMiB:peak('commit'),dedicatedMiB:peak('dedicated'),sharedMiB:peak('shared'),calls:stat.calls,triangles:stat.tris};
   rows.push(row);console.log(JSON.stringify(row));
+  if(drive)assert.ok(row.route.driver&&row.route.driven>10,'Traffic run did not move');
  }
  assert.deepEqual(errors,[]);
  console.log('PASS',rows.length)
