@@ -141,7 +141,20 @@ function decorate(B,t,from,to){
     box(k*.13,h-.54,face+side*.04,.12,.27,.145,0xfee9a4,L.paint)
    }
    for(const x of [-1.82,1.82])box(x,y-.54,face+side*.055,.23,3.72,.24,cream,L.ashlar);
-   box(0,h-.42,face+side*.067,3.93,.21,.22,cream,L.ashlar)
+   box(0,h-.42,face+side*.067,3.93,.21,.22,cream,L.ashlar);
+   // A rug over the balcony faces both the street and the approaching
+   // runner. The light stripes identify each passage even in deep shade.
+   const bars=garden?1:slim?3:2,ink=garden?0xa32a27:slim?0x186849:0x2354a1;
+   const front=rail+side*.09;
+   box(0,h-.55,front,1.52,1.46,.055,ink,L.cloth);
+   for(const x of [-.68,.68])box(x,h-.54,front+side*.034,.044,1.44,.012,cream,L.cloth);
+   for(let i=0;i<bars;i++)box(0,h-.39+i*.19,front+side*.034,1.31,.085,.012,cream,L.cloth);
+   for(const x of [-.42,0,.42]){
+    for(const [r,depth,tint] of [[.195,.039,cream],[.135,.049,ink],[.067,.059,0xe1a858]]){
+     const point=(dx,dy)=>[x+dx*side,h+.44+dy,front+side*depth];
+     B.quad(point(0,-1.27*r),point(r,0),point(0,1.27*r),point(-r,0),L.cloth,tint)
+    }
+   }
   }
   box(0,h+3.96,z,2*w+.8,.24,.24,0xb76442,L.terracotta)
  }

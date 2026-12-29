@@ -1,3 +1,4 @@
+import {escapeNotice} from './escape-routes.js';
 import {characterSheet} from './progression-sheet.js';
 
 export const DISTRICTS={baths:'Abanotubani',stairs:'Sololaki',liberty:'Liberty Square',rustaveli:'Rustaveli',vera:'Vera Park',mast:'Mtatsminda'};
@@ -113,7 +114,7 @@ export function installProgression(g){
   if(enemy?.id&&!enemy.reinf&&!enemy.script)local('guard:'+enemy.id,45,0,1)
  });
  B.on('alarm:disabled',({id})=>local('alarm:'+id,40,0,1));
- B.on('captive:freed',({id})=>local('rescue:'+id,100,40,3));
+ B.on('captive:freed',({id})=>{if(local('rescue:'+id,100,40,3))escapeNotice(g,id)});
  B.on('intel:found',({id})=>local('intel:'+id,50,15,1));
  B.on('power:cut',()=>award('generator',{xp:90,rep:1,district:'stairs'}));
  B.on('city:cameraOff',()=>award('camera',{xp:40,rep:1,district:'rustaveli'}));

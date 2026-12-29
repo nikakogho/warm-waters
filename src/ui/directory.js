@@ -1,3 +1,4 @@
+import {escapeRoutes} from '../city/escape-routes.js';
 import {operations} from './operations-map.js';
 import {districtPanel} from './district-map.js';
 import {landmarks,atlasPoint} from './atlas.js';
@@ -18,6 +19,7 @@ export function destinations(g,field=true){
  };
  add('Story','★','#ffcb68',city.chapters?.locations);
  add('Infiltration','★','#a0e6dc',city.guestbook?.locations);
+ add('Foot escape','↗','#ffd271',escapeRoutes(g));
  add('Scouted','◇','#a0e6dc',city.hotelRecon?.locations);
  if(g.story.roaming&&g.mission.id==='baths'&&city.meetup)
   add('Story','★','#ffcb68',[city.meetup]);
@@ -28,6 +30,7 @@ export function destinations(g,field=true){
   if(side)add('Resistance','R','#ffcb68',[side])
  }
  add('Service','₾','#9adab1',city.shops?.locations);
+ add('Service','₾','#9adab1',city.guestbook?.lodging);
  add('Notice board','!','#6bd7e6',city.activities?.locations);
  if(city.residents?.table)add('Vera Park','N','#f6ce87',[city.residents.table]);
  add('Street power','ϟ','#ffcb68',city.grid?.locations);
@@ -64,7 +67,7 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,incident}){
+ function pin({x,z,label,transport,incident,escape}){
   if(transport!=null){
    g.city.pin={x,z,label,transport};g.city.footpath=null;
    g.ui.toast('Tracking · '+label,'good');return
@@ -75,6 +78,11 @@ export function directory(g,board){
   else{
    const dest=new g.THREE.Vector3(x,g.world.groundAt(x,z),z);
    g.city.footpath=g.nav.path(g.player.pos,dest,{maxNodes:180000,weight:1.4})
+  }
+  if(escape){
+   g.city.pin.escape=escape;
+   g.city.footpath=[...(g.city.footpath||[]),...escape];
+   g.ui.toast('On foot · Entrance first, then the far exit','good');return
   }
   g.ui.toast('Pinned · '+label,'good')
  }

@@ -1,3 +1,4 @@
+import {reachPin} from './escape-routes.js';
 import {transferLayout} from './transfer.js';
 import {upgradeCity} from './migration.js';
 import {installSystems} from './systems.js';
@@ -92,8 +93,8 @@ export function installCity(g){
   const atHome=g.story.roaming&&g.mission.id==='stairs'&&!jobs.target()&&home.target();
   if(atHome?.prompt)return atHome;
   const pin=g.city.pin;
-  if(pin&&pin.transport==null&&dist(pin)<3)g.city.pin=null;
-  if(g.city.pin)return pin;
+  if(pin&&pin.transport==null&&dist(pin)<3)reachPin(g.city);
+  if(g.city.pin)return g.city.pin;
   if(side)return side;
   const hotel=g.city.guestbook?.target?.();
   if(hotel&&!g.city.chapters?.running)return hotel;
