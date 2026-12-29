@@ -1,0 +1,31 @@
+import {Vector3} from 'three';
+import {along} from './survey-sites.js';
+
+// Heading of local +Z points out towards the street. These strips fit the
+// actual gaps between the mapped frontage and the ribbon's street trees.
+const strips=[
+ ['prison','stairs',0,310,1],['depot','liberty',0,870,1],
+ ['radio','rustaveli',0,1445,1],['barracks','vera',6,140,1],
+ ['fuel','mast',1,570,1]
+];
+export function fortSites(u){
+ return strips.map(([id,district,line,metres,side])=>{
+  const road=u.lines[line],[x,z]=along(road,metres,side*(line<2?24:18.5));
+  const [a,b]=along(road,metres),yaw=Math.atan2(a-x,b-z),c=Math.cos(yaw),s=Math.sin(yaw);
+  const at=(m,n,h=0)=>{
+   const X=x+m*c+n*s,Z=z-m*s+n*c;
+   return new Vector3(X,u.ground(X,Z)+h,Z)
+  };
+  const local=(X,Z)=>[(X-x)*c-(Z-z)*s,(X-x)*s+(Z-z)*c];
+  const near=(X,Z)=>Math.abs(X-x)<27&&Math.abs(Z-z)<27;
+  function inside(X,Z){
+   if(!near(X,Z))return false;
+   const [m,n]=local(X,Z);
+   return Math.abs(m)<=22&&Math.abs(n)<=12
+  }
+  const guards=[at(1,3),at(-15,1),at(14,4),at(-4,-4.8),at(16,-4.7)];
+  const patrol=[at(-14,4),at(-4,4),at(4,4),at(15,4)];
+  return {id,district,x,z,yaw,at,inside,guards,patrol,
+   flag:at(0,-1.86,1),console:at(11,-2.54,1),alarm:at(-12,.77,1.25)}
+ })
+}
