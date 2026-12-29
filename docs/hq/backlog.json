@@ -50,5 +50,9 @@
   "VEH-012": {
     "owner": "claude",
     "title": "Vehicle horn for traffic and diversion"
+  },
+  "VEH-013": {
+    "owner": "claude",
+    "title": "Visible civilian drivers at checkpoint windows"
   }
 }
