@@ -64,7 +64,7 @@ export function installCaches(g){
  const street=s=>u.streetName?.(s.x,s.z)||s.label;
  const lid=hatch(),panel=document.createElement('aside');
  panel.id='cache-panel';
- panel.style.cssText='position:fixed;top:22%;left:50%;transform:translateX(-50%);color:#ffefcf;background:#0c2629ef;padding:14px 20px;width:min(420px,75vw);font:600 16px/1.5 system-ui;white-space:pre-line;z-index:5;pointer-events:none';
+ panel.style.cssText='position:fixed;top:26%;left:50%;transform:translateX(-50%);color:#ffefcf;background:#0c2629ef;padding:14px 20px;width:min(420px,75vw);font:600 16px/1.5 system-ui;white-space:pre-line;z-index:5;pointer-events:none';
  panel.innerHTML='<b></b><div style="height:14px;background:#526365;position:relative;margin-top:10px"><span style="position:absolute;height:100%;background:#eda949"></span><i style="position:absolute;height:155%;top:-27%;background:white;width:4px"></i></div>';
  panel.hidden=true;document.body.append(panel);
  const [text,zone,cursor]=panel.querySelectorAll('b,span,i');
