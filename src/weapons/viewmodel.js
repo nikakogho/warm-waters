@@ -2,7 +2,7 @@ import {revolver} from './models/revolver.js';
 import {grips,cartridge,shell,cylinderRound,rocketGrip} from './grip-poses.js';
 // First-person rig: weapon models, hands, procedural motion (sway, bob, inertia, recoil springs) and animation playback.
 import * as THREE from 'three';
-import {createMaterials,weaponReflections,viewShader,VM} from './mats.js';
+import {createMaterials,weaponReflections,armViewShader,VM} from './mats.js';
 import {DEFS as BASE,ANIM,sample} from './defs.js';
 import {pistol} from './models/pistol.js';import {ak} from './models/ak.js';import {carbine} from './models/carbine.js';import {crossbow,boltModel} from './models/crossbow.js';import {launcher} from './models/launcher.js';import {shotgun} from './models/shotgun.js';import {smg} from './models/smg.js';import {grenade,molotov} from './models/throwables.js';
 import {createArms} from '../actors/arms.js';
@@ -14,7 +14,7 @@ export function createViewModel(ctx){
  // Hand targets (palm frame: fingers -z, palm faces -y); shared() maps them onto the character arms
  const hand=m=>{const h=new THREE.Object3D();h.mir=m;h.pose=p=>{h.poseName=p};return h},RH=hand(false),LH=hand(true);
  // Shared character arms: same sleeve and gloves as the hero model
- const arms=createArms(ctx.THREE);{const m=arms.material,ob=m.onBeforeCompile,ck=m.customProgramCacheKey?.bind(m);m.onBeforeCompile=(s,r)=>{ob?.call(m,s,r);viewShader(s)};m.customProgramCacheKey=()=>'vmarms'+(ck?ck():'');arms.mesh.renderOrder=5;arms.mesh.frustumCulled=false;root.add(arms.group)}
+ const arms=createArms(ctx.THREE);{const m=arms.material,ob=m.onBeforeCompile,ck=m.customProgramCacheKey?.bind(m);m.onBeforeCompile=(s,r)=>{ob?.call(m,s,r);armViewShader(s)};m.customProgramCacheKey=()=>'vmarms'+(ck?ck():'');arms.mesh.renderOrder=5;arms.mesh.frustumCulled=false;root.add(arms.group)}
  let one=0;
  const FP={grip:'trigger',stock:'trigger',support:'foregrip',cup:'grip',mag:'mag',pinch:'pinch',ball:'rock'},GR={grip:.013,stock:.018,support:.022,cup:.03,mag:.02,rocket:.033,pinch:.006,ball:.026},fd=V(),td=V();
  // Model anchors specify the centre being held. Convert to the palm frame

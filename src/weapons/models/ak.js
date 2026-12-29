@@ -5,14 +5,27 @@ export function ak(M){const G=new THREE.Group(),b=new Part(),B=.052;
  // receiver, trunnion, top cover
  b.add(ext([[.118,.004],[.118,.056],[-.128,.056],[-.128,.012],[-.112,.004]],.034,.0018),'steel',C.gun);
  const cov=new THREE.Shape();cov.moveTo(-.0155,0);cov.lineTo(-.0155,.012);cov.quadraticCurveTo(-.0145,.0235,0,.0245);cov.quadraticCurveTo(.0145,.0235,.0155,.012);cov.lineTo(.0155,0);
- const cg=new THREE.ExtrudeGeometry(cov,{depth:.208,bevelEnabled:true,bevelSize:.001,bevelThickness:.0015,bevelSegments:1,curveSegments:8});b.add(cg,'steel',C.gun,{p:[0,.0535,-.0935]});
- for(const z of[-.055,-.02,.015,.05,.085])b.add(box(.0322,.0205,.0045,.002),'steel',C.gun,{p:[0,.0663,z],wear:0});
+ const cg=new THREE.ExtrudeGeometry(cov,{depth:.208,bevelEnabled:true,bevelSize:.001,bevelThickness:.0015,bevelSegments:1,curveSegments:8});b.add(cg,'steel',0x595e65,{p:[0,.0535,-.0935]});
+ // Rolled cover lip. A thin dark reveal separates it from the lower receiver.
+ for(const side of [-1,1]){
+  b.add(box(.0025,.0022,.206,.00025),'steel',0x26262a,{p:[side*.0165,.055,.010],wear:0});
+  b.add(box(.002,.0013,.206,.00038),'steel',0xa1a09a,{p:[side*.01655,.0566,.010],wear:0});
+ }
  b.add(box(.012,.012,.012,.003),'steel',C.dark,{p:[0,.068,.119]});
  // Stamped cover ribs wrap around the crown, worn where the sling brushes.
  for(const z of[-.055,-.02,.015,.05,.085]){
-  const arc=Array.from({length:15},(_,i)=>{const angle=i*Math.PI/14;return [.01535*Math.cos(angle),.065+.0125*Math.sin(angle),z]});
-  b.add(tube(arc,.0017,16,6),'steel',0x777976,{wear:0});
+  // Follow the crown instead of poking a square through its shoulders.
+  const arc=[[.0157,.057,z],[.0157,.062,z]];
+  for(let i=0;i<=14;i++){
+   const angle=i*Math.PI/14;
+   arc.push([.01555*Math.cos(angle),.065+.013*Math.sin(angle),z])
+  }
+  arc.push([-.0157,.062,z],[-.0157,.057,z]);
+  b.add(tube(arc,.00215,20,6),'steel',0x434447,{wear:0});
+  b.add(tube(arc.map(([x,y,z])=>[x*1.055,y+.00095,z-.00045]),.0016,20,6),'steel',0xacaba5,{wear:0});
  }
+ // Worn shoulder around the rear catch and fine release grooves.
+ b.add(box(.016,.014,.002,.0008),'steel',0x27272b,{p:[0,.067,.1165],wear:.35});
  for(const x of[-.003,0,.003])b.add(box(.001,.007,.0008,.0003),'steel',C.worn,{p:[x,.068,.125],wear:0});
  // magazine well dimple, rivets, selector
  for(const s of[-1,1]){b.add(box(.002,.018,.05,.0008),'steel',C.gun,{p:[s*.0172,.020,-.066]});for(const[z,y]of[[-.115,.02],[-.104,.042],[.098,.018],[.104,.042],[.035,.013],[-.03,.012]])b.add(lathe([[.0029,0],[.002,-.0012],[0,-.0014]],10),'steel',C.worn,{p:[s*.0172,y,z],r:[0,s*-Math.PI/2,0],wear:0})}

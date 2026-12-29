@@ -7,7 +7,7 @@ export const DEFS={
   hipSpread:1.5,adsSpread:.18,bloom:.55,moveSpread:1.4,zoom:1.18,adsT:.16,adsZ:.44,hip:[.115,-.135,-.40],hipR:[.015,.045,-.02],vmFov:58,adsFov:36,
   recoil:[[.75,.05],[.8,-.12],[.85,.14],[.8,-.1]],kick:{z:.022,p:.085,r:.03},drawT:.32,reload:{tac:1.45,empty:1.8},casing:.72},
  ak:{id:'ak',name:'Folding-Stock Rifle',ka:'ძმა',mag:30,reserve:90,maxReserve:210,crate:60,dmg:34,rate:.1,auto:true,loud:70,range:220,falloff:[35,110,.62],
-  hipSpread:2.1,adsSpread:.14,bloom:.32,moveSpread:1.9,zoom:1.35,adsT:.23,adsZ:.40,hip:[.150,-.205,-.40],hipR:[.012,.04,-.035],vmFov:68,adsFov:36,
+  hipSpread:2.1,adsSpread:.14,bloom:.32,moveSpread:1.9,zoom:1.35,adsT:.23,adsZ:.40,hip:[.162,-.185,-.416],hipR:[-.003,.075,-.067],vmFov:68,adsFov:36,
   recoil:[[.62,.02],[.58,.08],[.55,.14],[.5,.2],[.46,.18],[.42,.05],[.4,-.12],[.38,-.24],[.36,-.28],[.36,-.2],[.35,-.05],[.35,.14],[.35,.26],[.34,.24],[.34,.08],[.34,-.14]],kick:{z:.026,p:.03,r:.022},drawT:.5,reload:{tac:2.15,empty:2.85},casing:1},
  carbine:{id:'carbine',name:'Hunting Carbine',ka:'ბაბუა',mag:5,reserve:20,maxReserve:40,crate:10,dmg:105,rate:1.15,auto:false,loud:75,range:420,falloff:[150,350,.8],
   hipSpread:3.4,adsSpread:.02,bloom:1.5,moveSpread:2.4,zoom:4.2,scope:true,adsT:.30,adsZ:.175,hip:[.135,-.180,-.31],hipR:[.012,.04,-.03],vmFov:60,adsFov:50,
