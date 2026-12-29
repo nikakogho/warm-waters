@@ -5,11 +5,11 @@ const lag=(v,to,k,dt)=>to+(v-to)*Math.exp(-k*dt);
 // never acquire a chute. Flight uses the same solid capsule as locomotion.
 export function createFlight(g,p){
  const m=p._.move.motor,input=g.input;
- let phase='',time=0,heading=0,speed=0,sink=0,bank=0,opening=0,altitude=0,wind,deployY,signal=false;
+ let phase='',time=0,heading=0,speed=0,sink=0,bank=0,opening=0,altitude=0,wind,bound,deployY,signal=false;
  const send=phase=>g.bus.emit('player:flight',{phase,pos:p.pos});
  function stop(){
   if(!phase)return;
-  phase='';opening=altitude=bank=0;wind?.stop?.(.18);wind=null;
+  phase='';bound=null;opening=altitude=bank=0;wind?.stop?.(.18);wind=null;
   if(p.mode==='flight')p.mode='walk'
  }
  const api={
@@ -25,15 +25,16 @@ export function createFlight(g,p){
    if(api.chute)return (opening<1?'Opening…':'A/D turn · W glide · S brake')+h;
    return (signal?'[Space] OPEN PARACHUTE':'A/D turn · W dive · Wait for the signal')+h
   },
-  reset:stop,
+  reset:stop,mastRoute:null,
   launch(yaw,route={}){
    const mast=g.mission?.id==='mast'&&g.story.stage?.id==='out'&&p.pos.y>68&&p.pos.x< -4;
+   const balcony=route===api.mastRoute&&route.enabled();
    const roam=p.pos.y>300&&g.world.uptown?.survey&&g.story?.roaming&&!g.city?.chapters?.running&&!g.city?.chapters?.inside&&!g.metro?.active;
-   if(!Number.isFinite(yaw)||!(mast||roam)||g.state!=='playing'||!p.alive||p.handsBusy||!p.grounded||p.mode!=='walk'||p.sliding||!m.fits(p.pos,3.34))return false;
+   if(!Number.isFinite(yaw)||!(mast||roam||balcony)||g.state!=='playing'||!p.alive||p.handsBusy||!p.grounded||p.mode!=='walk'||p.sliding||!m.fits(p.pos,3.34))return false;
    g.input.clear?.();p._.move.setCrouch(false);p.sprinting=p.grounded=m.grounded=m.over=false;
    p.mode='flight';p.yaw=heading=yaw;p.pitch=-.3;p.stepOffset=p.speed=0;
    p.vel.set(0,8,0);p.setHands();
-   signal=false;deployY=route.deployY;phase='launch';time=opening=speed=bank=altitude=0;sink=-8;
+   bound=balcony?route.bound:null;signal=false;deployY=route.deployY;phase='launch';time=opening=speed=bank=altitude=0;sink=-8;
    wind=g.audio?.play?.('wind',{volume:.64,fade:.5});send('launch');return true
   },
   update(dt){
@@ -80,6 +81,7 @@ export function createFlight(g,p){
   }
   p.speed=speed;
   p.vel.set(-Math.sin(heading)*speed,-sink,-Math.cos(heading)*speed);
+  bound?.(p.pos,p.vel);
   m.move(p.pos,p.vel,p.height,dt,true);
   const edge=p.pos.x<b.min.x+1.2||p.pos.x>b.max.x-1.2||p.pos.z<b.min.z+1.2||p.pos.z>b.max.z-1.2;
   if(edge){
