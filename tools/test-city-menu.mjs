@@ -79,7 +79,21 @@ try{
  await ready('paused');
  assert.equal(await p.evaluate(()=>window.__game.settings.fov),76);
  assert.equal(await p.evaluate(()=>!!window.__game.city),true);
- await click('Resume');
+ assert.equal(await p.locator('[aria-label="Campaign opening"]').count(),1);
+ await p.waitForTimeout(550);
+ assert.ok(await p.evaluate(()=>{
+  const brief=document.querySelector('.campaign-brief').getBoundingClientRect();
+  const nav=document.querySelector('[aria-label="Campaign opening"]').getBoundingClientRect();
+  return brief.bottom<=nav.top+1&&nav.height>0&&nav.bottom<=innerHeight+1
+ }),'Opening buttons must sit below the briefing');
+ const opening=await app.evaluate(async({BrowserWindow})=>
+  (await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:960}).toJPEG(90).toString('base64'));
+ writeFileSync('shots/milestones/opening.jpg',Buffer.from(opening,'base64'));
+ await click('Begin story');
+ await ready('intro');
+ await p.waitForFunction(()=>window.__game.time>1.2);
+ await p.keyboard.press('Enter');
+ await ready('playing');
  await p.waitForFunction(()=>!!localStorage.getItem('ww.city.v1'),null,{timeout:20000});
  await p.evaluate(()=>window.__game.setState('paused'));
  await click('Save campaign');
@@ -89,6 +103,7 @@ try{
  await ready('menu');
  await click('Continue campaign');
  await ready('paused');
+ assert.equal(await p.locator('[aria-label="Campaign opening"]').count(),0);
  const r=await p.evaluate(()=>{
   const g=window.__game;
   return {errors:g.errors,mission:g.mission.id,phase:g.story.phase,pos:g.player.pos.toArray(),cars:g.vehicles.cars.length,held:!!g.story.checkpoint.memory}

@@ -108,7 +108,12 @@ export function installCity(g){
   if(resume){otherLayout=data.otherLayout;prior=data.prior;home.restore(data.home);jobs.restore(data.jobs);life.restore(data.life);systems.restore(upgradeCity(data))}
   g.startMission(q.get('diff')||'rebel',{skipIntro:true,from:resume?s:null});
   liberated();
-  if(!q.has('hold'))g.setState('paused');
+  // A cross-page launch needs a gesture for pointer lock and audio.
+  // Offer the Baths film here only on deliberate new games.
+  if(!q.has('hold')){
+   g.city.opening=fresh&&g.mission.id==='baths';
+   g.setState('paused')
+  }
   if(s&&!resume)g.ui.toast?.('Campaign save unavailable. Restarting chapter.','warn')
  }
  const atMeeting=()=>g.mission.id==='baths'&&g.story.roaming&&dist(meetup)<=3.5;

@@ -121,7 +121,16 @@ export function createScreens(ctx,root,store,story){
   confirmBtn('New campaign','დაწყება','Replace save? Press again',newCity)
  ]:btn(['New campaign',h('small',{},'Old Tbilisi to Mtatsminda')],'დაწყება',newCity,'primary');
  const quitBtn=label=>!!window.desktop?.quit&&confirmBtn(label,'გასვლა','Quit? Press again',()=>window.desktop.quit());
- const resume=()=>{ctx.input.clear?.();ctx.setState('playing')};
+ function beginCampaign(film){
+  ctx.city.opening=false;
+  ctx.input.clear?.();
+  if(film)ctx.input.lock();
+  ctx.setState(film?'intro':'playing')
+ }
+ const resume=()=>{
+  if(ctx.city?.opening)return beginCampaign(true);
+  ctx.input.clear?.();ctx.setState('playing')
+ };
  const slider=(label,key,min,max,step,fmt)=>{const out=h('output',{},fmt(ctx.settings[key])),id='set-'+key;
   const i=h('input',{type:'range',id,min,max,step,value:ctx.settings[key]});const fill=()=>i.style.setProperty('--f',(i.value-min)/(max-min));
   i.addEventListener('input',()=>{store.set(key,+i.value);out.textContent=fmt(+i.value);fill()});fill();
@@ -204,7 +213,17 @@ export function createScreens(ctx,root,store,story){
      h('nav',{'aria-label':'City districts'},routes),status),backBtn()))
   },
   guide:()=>h('div',{class:'screen left'},facade('ledger',heading('Field guide','გზამკვლევი'),choice('Show tips in play','guide'),fieldGuide(),backBtn())),
-  pause:()=>{const papers=ctx.story?.collected?.length||0;return h('div',{class:'screen left'},facade('',heading('Paused','პაუზა'),h('nav',{class:'items scroll','aria-label':'Pause menu'},
+  pause:()=>{
+   if(ctx.city?.opening)return h('div',{class:'screen left'},facade('',
+    heading('Abanotubani','აბანოთუბანი'),
+    h('aside',{class:'campaign-brief'},h('h3',{},'Tbilisi  ·  First light'),
+     h('p',{},'You’re Tako Gelashvili, the pipe fitter at the sulfur baths. Russian troops have shut off the hot water and locked your father and two neighbours in cages by the square.'),
+     h('p',{},'From the church, look for the steam. Find the cages before you go down.')),
+    h('nav',{class:'items scroll','aria-label':'Campaign opening'},
+     btn(['Begin story',h('small',{},'Press Enter during the opening to skip')],'დაწყება',resume,'primary'),
+     btn('Skip opening','გამოტოვება',()=>beginCampaign(false)),
+     btn('Controls','მართვა',()=>show('controls')))));
+   const papers=ctx.story?.collected?.length||0;return h('div',{class:'screen left'},facade('',heading('Paused','პაუზა'),h('nav',{class:'items scroll','aria-label':'Pause menu'},
     btn('Resume','გაგრძელება',resume,'primary'),trip?confirmBtn('Return to city','ქალაქში დაბრუნება','Leave operation? Press again',backToCity):inCity()?[saveBtn(),layoutBtn()]:DISTRICTS[ctx.mission.id]&&ctx.travel&&btn('Districts','უბნები',()=>show('districts')),btn('Field guide','გზამკვლევი',()=>show('guide')),ctx.ui?.recent?.length>0&&btn('Recent messages','\u10e8\u10d4\u10e2\u10e7\u10dd\u10d1\u10d8\u10dc\u10d4\u10d1\u10d4\u10d1\u10d8',()=>show('recent')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
     ctx.recorder&&[btn(ctx.recorder.recording?'Stop recording':ctx.recorder.busy?'Saving…':'Record game','F8',()=>ctx.recorder.toggle()),btn('Open recordings','ვიდეოები',()=>ctx.recorder.openFolder())],
     inCity()?confirmBtn('Reload campaign','ჩატვირთვა','Reload? Press again',retryCity):confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),!trip&&confirmBtn('Quit to menu','მენიუ','Quit? Press again',toMenu),quitBtn('Quit to desktop')),h('div',{class:'domes',html:domesArt()})),
