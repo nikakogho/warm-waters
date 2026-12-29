@@ -18,7 +18,7 @@ for(const start of districts){
 const valid=id=>Object.hasOwn(names,id);
 const clipped=(n,max,fallback=0)=>Number.isFinite(n)?Math.max(0,Math.min(max,n)):fallback;
 const units=(n,fallback=0)=>Math.floor(clipped(n,3,fallback));
-const fresh=()=>[{at:'liberty',to:null,kit:true,rest:16},{at:'stairs',to:null,kit:true,rest:10}];
+const fresh=()=>[{at:'liberty',to:null,note:false,kit:true,rest:16},{at:'stairs',to:null,note:false,kit:true,rest:10}];
 const HOLD=25,JAM=45;
 export function installResistance(g){
  const {city:c,bus,player:p}=g;
@@ -93,7 +93,8 @@ export function installResistance(g){
     const id=local.district;
     signal(id,2);contactIn=90;
     local.wait=2;
-    g.ui?.subtitle?.('Courier',operative(id)?.kit?'I have the radio. Give me a minute.':'I need a battery. I’ll send word.',4);
+    const line=!target(id)?'I’ll pass this on at the next stop.':operative(id)?.kit?'I have the radio. Give me a minute.':'I need a battery. I’ll send word.';
+    g.ui?.subtitle?.('Courier',line,4);
     c.requestSave?.()
    }})
  }
@@ -123,6 +124,17 @@ export function installResistance(g){
    return
   }
   if(!a.pressure&&!b.kit&&a.tools){a.tools--;b.kit=true}
+  // A street contact can be useful even after the local installation falls.
+  // Move a spare lead in the bag, one copy only. A different cell with the
+  // equipment can act on it after delivery.
+  const localLoad=load&&serial!==load.id&&(load.district===id||district(load)===id);
+  const localSite=target(id);
+  if(!a.pressure){
+   if(b.note&&!a.intel&&!a.cool&&(localSite||localLoad)){b.note=false;a.intel++}
+   else if(!b.note&&a.intel&&!localLoad&&(!localSite||a.intel>1)){
+    b.note=true;a.intel--
+   }
+  }
   const truck=c.life?.transport?.truck;
   if(!a.pressure&&!a.cool&&b.kit&&a.intel){
    // A forged radio order buys a window. It cannot create a load, kill
@@ -132,7 +144,7 @@ export function installResistance(g){
     truck.stop=Math.max(truck.stop||0,hold);
     announce('halt',id,'False orders. Relief truck marked on M for '+HOLD+' s.');return
    }
-   const fort=target(id);
+   const fort=localSite;
    if(fort&&(!load||load.district!==id)&&b.rest<=0){
     a.jam=JAM;use(b,a);
     announce('jam',id,fort.label+' radio jammed for '+JAM+' s.');return
@@ -149,6 +161,11 @@ export function installResistance(g){
    const opportunity=load&&serial!==load.id&&(load.district===dest||district(load)===dest);
    const live=target(dest);
    let value=b.kit?(q.cool?0:opportunity?12:live?3+q.intel*3:0):q.tools?8+q.tools:0;
+   if(b.note&&!q.intel&&!q.cool&&(opportunity||live)){
+    // A runner without a radio seeks a partner who has one.
+    if(!b.kit&&operative(dest)?.kit)value+=13;
+    else if(b.kit)value+=4
+   }
    value-=route.d*1.5+(busy?5:0)+(q.pressure?10:0)+(blocks[route.next].pressure?4:0);
    if(value>best){best=value;goal=dest}
   }
@@ -232,7 +249,7 @@ export function installResistance(g){
   bags=fresh().map((init,i)=>{
    const b=s?.bags?.[i];
    if(!valid(b?.at))return init;
-   return {at:b.at,to:roads[b.at].includes(b.to)?b.to:null,kit:b.kit===true,rest:clipped(b.rest,40)}
+   return {at:b.at,to:roads[b.at].includes(b.to)?b.to:null,kit:b.kit===true,note:b.note===true,rest:clipped(b.rest,40)}
   });
   for(const id of districts){
    const a=s?.blocks?.[id];

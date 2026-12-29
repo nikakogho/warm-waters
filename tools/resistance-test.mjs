@@ -99,3 +99,25 @@ test('save size stays bounded through repeated shifts, shifts are ignored underg
  assert.equal(k.a.report('liberty').intel,0);
  assert.equal(k.a.report('liberty').tools,3)
 });
+
+test('a courier without a kit can bring a local lead to another cell that has one',()=>{
+ const {a,bus,p,news,run}=setup();
+ const state=a.snapshot();
+ state.bags[0].rest=30;state.bags[1].rest=0;
+ state.bags[1].kit=false;state.blocks.stairs.tools=0;
+ a.restore(state);
+ p.pos.set(-395,12,-250);
+ bus.emit('enemy:questioned',{});
+ run(1);
+ const sent=a.snapshot();
+ assert.equal(sent.bags[1].to,'liberty');
+ assert.equal(sent.bags[1].note,true);
+ assert.equal(a.report('stairs').intel,1);
+ a.restore(sent);run(21);
+ assert.equal(a.report('liberty').intel,1);
+ assert.equal(a.snapshot().bags[1].note,false);
+ run(10);
+ assert.equal(a.jammed('liberty'),true);
+ assert.equal(news.length,1);
+ assert.equal(a.report('liberty').intel,0)
+});
