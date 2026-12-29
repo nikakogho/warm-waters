@@ -70,3 +70,16 @@ test('local tip skips recovered caches and reuses the same receipts as questioni
  go(spots[6]);g.bus.emit('enemy:questioned');assert.ok(c.caches.known(spots[6]));
  assert.equal(w.xp,0)
 });
+test('route receipts survive the street name displayed at a cache on a bend',async()=>{
+ const {streetNames}=await import('../src/city/street-names.js');
+ const {g,c,w,spots,go,press,messages}=setup(),s=spots[6];
+ const u=g.world.uptown;
+ u.streetName=streetNames(JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))),u.lanes);
+ go(s);
+ const street=u.streetName(s.x,s.z);
+ assert.ok(street&&street!==s.label);
+ assert.equal(c.caches.markSupply(s.district),street);
+ assert.ok(w.claimed('tip:'+s.label));
+ press(s);press(s);assert.ok(w.claimed(s.key));
+ assert.ok(messages.at(-1).startsWith(street))
+});

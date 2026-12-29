@@ -60,9 +60,11 @@ export function installCaches(g){
  const u=g.world.uptown,spots=recesses(u);
  if(!spots.length)return {};
  const w=g.city.progression,p=g.player,cleared=s=>g.city.territories.liberated(s.district);
+ // A route can cross several streets. Keep route IDs stable for receipts.
+ const street=s=>u.streetName?.(s.x,s.z)||s.label;
  const lid=hatch(),panel=document.createElement('aside');
  panel.id='cache-panel';
- panel.style.cssText='position:fixed;bottom:22%;left:50%;transform:translateX(-50%);color:#ffefcf;background:#0c2629ef;padding:14px 20px;width:min(420px,75vw);font:600 16px/1.5 system-ui;white-space:pre-line;z-index:5;pointer-events:none';
+ panel.style.cssText='position:fixed;top:22%;left:50%;transform:translateX(-50%);color:#ffefcf;background:#0c2629ef;padding:14px 20px;width:min(420px,75vw);font:600 16px/1.5 system-ui;white-space:pre-line;z-index:5;pointer-events:none';
  panel.innerHTML='<b></b><div style="height:14px;background:#526365;position:relative;margin-top:10px"><span style="position:absolute;height:100%;background:#eda949"></span><i style="position:absolute;height:155%;top:-27%;background:white;width:4px"></i></div>';
  panel.hidden=true;document.body.append(panel);
  const [text,zone,cursor]=panel.querySelectorAll('b,span,i');
@@ -83,7 +85,7 @@ export function installCaches(g){
   if(!w.award(s.key,{xp:55,cash:send?0:45,district:s.district,influence:4}))return;
   const can=!send&&p.medkits<p.maxMedkits;
   if(can)p.medkits++;
-  g.ui.toast(s.label+(send?' · Crew received 1 tool':' · Cache recovered'+(can?' · +1 dressing':'')),'good');
+  g.ui.toast(street(s)+(send?' · Crew received 1 tool':' · Cache recovered'+(can?' · +1 dressing':'')),'good');
   g.audio.play?.('ui_confirm');g.city.requestSave()
  }
  function opened(s){
@@ -137,7 +139,7 @@ export function installCaches(g){
  function markSupply(id){
   const s=spots.filter(q=>(id===undefined||q.district===id)&&!w.claimed(q.key)&&!w.claimed('tip:'+q.label))
    .sort((a,b)=>p.pos.distanceToSquared(a.mesh.position)-p.pos.distanceToSquared(b.mesh.position))[0];
-  if(s&&w.award('tip:'+s.label,{}))return s.label
+  if(s&&w.award('tip:'+s.label,{}))return street(s)
  }
  g.bus.on('enemy:questioned',()=>{
   const label=markSupply();
