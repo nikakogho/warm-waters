@@ -10,11 +10,25 @@ const DENSE=1.5,THIN=.35,WON=.75;          // soldiers in the street: untouched,
 
 export function installWar(g){
  const u=g.world.uptown;
- if(!u?.survey)return {active:false};
+ const claimed=k=>!!g.city.progression?.claimed?.(k);
+ function legacyVictories(){
+  const ids=[];
+  for(const [d,[mission,relay]] of Object.entries(OLD)){
+   if((claimed('mission:'+mission)||claimed('fort:'+DISTRICTS[d].base))&&(relay===undefined||claimed('relay:'+relay)))ids.push(d)
+  }
+  return ids
+ }
+ if(!u?.survey){
+  // Compact has no war sites, but still writes a complete campaign save.
+  // Convert legacy victories once, before new progress can look grandfathered.
+  let archive={v:1,kept:[],locks:{},seen:[]};
+  return {active:false,snapshot:()=>archive,restore(s){
+   archive=s?.v?s:{v:1,kept:legacyVictories(),locks:{},seen:[]}
+  }}
+ }
  const places=u.war||(u.along&&u.lines?warPlaces(u):[]);
  const targets=[...Object.entries(DISTRICTS).map(([district,d])=>{const f=u.forts?.find(f=>f.id===d.base);return {id:d.base,kind:'base',district,x:f?.x,z:f?.z,label:'Base'}}),...places,...INFORMANTS.map(q=>({...q}))];
  const byId=new Map(targets.map(t=>[t.id,t])),of=Object.fromEntries(Object.keys(DISTRICTS).map(d=>[d,targets.filter(t=>t.district===d)]));
- const claimed=k=>!!g.city.progression?.claimed?.(k);
  let kept=new Set(),locks={},seen=new Set(),look=0;              // districts freed under the earlier rule stay free; a mission under way keeps its force
  const done=id=>{const t=byId.get(id);return !!t&&claimed((t.kind==='base'?'fort:':'war:')+id)};
  const main=d=>claimed('mission:'+DISTRICTS[d].main);
@@ -64,7 +78,9 @@ export function installWar(g){
   },
   progress(d){
    const list=of[d]||[],n=k=>{const a=list.filter(t=>t.kind===k);return {all:a.length,done:a.filter(t=>done(t.id)).length}};
-   return {free:free(d),main:main(d),left:left(d),kinds:Object.fromEntries(Object.keys(KINDS).map(k=>[k,n(k)]).filter(([,v])=>v.all))}
+   // Keep changing street strength separate from the force committed to a chapter.
+   const remaining=left(d),lockedForce=locks[DISTRICTS[d].main];
+   return {free:free(d),main:main(d),left:remaining,lockedForce,kinds:Object.fromEntries(Object.keys(KINDS).map(k=>[k,n(k)]).filter(([,v])=>v.all))}
   },
   // tests: the whole war of a district at once
   win(d){for(const t of of[d])g.city.progression.award((t.kind==='base'?'fort:':'war:')+t.id,{});g.city.progression.award('mission:'+DISTRICTS[d].main,{})},
@@ -73,7 +89,7 @@ export function installWar(g){
    locks={};kept=new Set();seen=new Set((s?.seen||[]).filter(id=>byId.has(id)));
    if(s?.v){for(const d of s.kept||[])if(of[d])kept.add(d);for(const [k,v] of Object.entries(s.locks||{}))if(chapterOf(k)&&v>=1&&v<=2)locks[k]=v;return}
    // a save from before this rule: what was won stays won
-   for(const [d,[mission,relay]] of Object.entries(OLD))if((claimed('mission:'+mission)||claimed('fort:'+DISTRICTS[d].base))&&(relay===undefined||claimed('relay:'+relay)))kept.add(d)
+   kept=new Set(legacyVictories())
   }
  };
  return api

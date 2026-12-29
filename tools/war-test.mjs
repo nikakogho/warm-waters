@@ -68,3 +68,26 @@ test('the map lists the base and outposts from the start, the rest once known, h
 test('every informant has a place in his district, off the road',async()=>{
  const {informantSpots}=await import('../src/city/war-informants.js');for(const q of informantSpots(u)){assert.ok(q.spots.length>=2,q.id);for(const k of q.spots)assert.ok(u.distance(k.x,k.z)>5.5,q.id)}
 });
+
+test('Compact save round trip preserves full-scale progress without granting pre-war liberation',()=>{
+ const {g,w,all,win}=city();
+ g.city.progression.award('mission:stairs',{});
+ const supply=all('vera').find(t=>t.kind==='supply');
+ w.know(supply.id);w.lock('vera');win(all('vera').find(t=>t.kind==='outpost'));
+ const compact=installWar({...g,world:{uptown:{}}});
+ assert.equal(compact.active,false);
+ const serial=s=>JSON.parse(JSON.stringify(s));
+ compact.restore(serial(w.snapshot()));
+ const back=installWar(g);back.restore(serial(compact.snapshot()));
+ assert.ok(!back.free('stairs'));assert.ok(back.known(supply.id));assert.equal(back.force('vera'),2);assert.equal(back.progress('vera').lockedForce,2);
+ back.unlock('vera');assert.ok(back.force('vera')<2)
+});
+test('Fresh Compact saves are versioned, legacy Compact saves retain only existing victories',()=>{
+ const {g}=city(),compact=installWar({...g,world:{}});
+ g.city.progression.award('mission:stairs',{});
+ const fresh=installWar(g);fresh.restore(compact.snapshot());assert.ok(!fresh.free('stairs'));
+ compact.restore(undefined);
+ g.city.progression.award('fort:depot',{});g.city.progression.award('relay:0',{});
+ const back=installWar(g);back.restore(compact.snapshot());
+ assert.ok(back.free('stairs'));assert.ok(!back.free('liberty'))
+});
