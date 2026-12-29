@@ -1,3 +1,4 @@
+import {resistanceReply} from './resistance-reply.js';
 import {queueBurst,reactToBurst} from './burst-pressure.js';
 import {streetStep} from './street-step.js';
 import {unload,dismount} from './transport-response.js';
@@ -26,6 +27,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   los:(a,b)=>physics.lineOfSight(a,b),
   apart:(a,b)=>{const f=ctx.world.sector;return f?f(a)!==f(b):false}, // places that know nothing of each other (the park and the bunker below it)
   wake(e){if(!e.asleep)return;e.asleep=false;e.duty=null;e.actor.play?.('idle')}};
+ const reply=resistanceReply(A);
  const barks=barker(A);A.bark=barks.say;const yields=A.yields=surrender(A);let grenades=null;
  A.enter=(e,s)=>{if(e.state===s)return;const was=RANK[e.state]??0,now=RANK[s];if(e.state==='combat'){e.token=0;e.crouch=false;e.spot=null;e.charge=0;e.busyT=0}e.state=s;e.st=0;e.moving=false;if(now>was)bus.emit('enemy:alert',{enemy:e,level:LEVEL[now]})};
  // ---- squad knowledge
@@ -251,7 +253,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    bus.on('impact',i=>{if(A.level!=='combat'&&i.point)hear(A,i.point,4.5,'impact')});
    bus.on('conversation',({enemies:L,on})=>{if(!L||L.length<2)return;const[a,b]=L;for(const[e,q]of[[a,b],[b,a]]){if(!e?.alive)continue;if(!on){if(e.chat===q)e.chatT=Math.min(e.chatT,rnd(.5,3));continue}if((RANK[e.state]??1)>0)continue;halt(A,e);e.chat=q;e.chatT=40;e.talkT=e===a?0:3;e.speaks=e===a;e.lookT=99;e.glanceT=0;e.barkT=A.t+30}});
    bus.on('player:died',()=>{for(const e of A.enemies)if(e.alive&&e.state==='combat'){e.token=0;e.burst=0;e.canShoot=false}})},
-  reset(){A.running=false;A.incoming=A.previousRay=null;yields.reset();for(const e of A.enemies)e.actor.dispose?.();A.glint?.reset();A.enemies.length=0;A.alive=0;A.paths?.clear();Object.assign(A,{t:0,nextSentrySound:0,frame:0,level:'calm',raised:false,raisedAt:null,combatT:0,lastFight:-99,pullT:9,bodyAlarm:false});ai.alert='calm';A.bodies.length=A.pending.length=A.joins.length=0;A.off.clear();A.badAlarm.clear();A.squad.known=false;A.squad.t=-99;A.search.on=false;A.search.center.set(0,0,0);barks.reset();clearedSent=false;levelT=0;runnerCd=0;serial=0;Object.assign(A.stats,{stuck:0,shots:0,hits:0,ms:0,worst:0});msSum=msN=0;
+  reset(){A.running=false;reply.reset();A.incoming=A.previousRay=null;yields.reset();for(const e of A.enemies)e.actor.dispose?.();A.glint?.reset();A.enemies.length=0;A.alive=0;A.paths?.clear();Object.assign(A,{t:0,nextSentrySound:0,frame:0,level:'calm',raised:false,raisedAt:null,combatT:0,lastFight:-99,pullT:9,bodyAlarm:false});ai.alert='calm';A.bodies.length=A.pending.length=A.joins.length=0;A.off.clear();A.badAlarm.clear();A.squad.known=false;A.squad.t=-99;A.search.on=false;A.search.center.set(0,0,0);barks.reset();clearedSent=false;levelT=0;runnerCd=0;serial=0;Object.assign(A.stats,{stuck:0,shots:0,hits:0,ms:0,worst:0});msSum=msN=0;
    if(!A.paths)return;const M=ctx.world.markers;A.boxes=M.hideZones||[];A.hides=A.boxes.map(b=>b.getCenter(new Vector3()).setY(b.min.y+.3));A.cover=(M.cover||[]).map(c=>A.paths.snap(c.pos,new Vector3(),2)).filter(Boolean);grenades.reset();
    for(const s of M.enemySpawns||[]){const p=A.paths.snap(s.pos,new Vector3());if(p)make(s,p);else console.warn('ai: spawn off the nav mesh',s.id)}A.running=true},
   update(dt){if(!A.running||!(dt>0))return;const t0=performance.now();A.t+=dt;A.frame++;A.spotBudget=1;syncPlayer();
@@ -269,6 +271,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
     e.pt-=hdt;if(e.pt<=0){const h=e.state==='combat'?.11:.14,step=h-e.pt;e.pt=h;e.busy=!!e.chat;look(A,e,Math.min(step,.3));if(e.freeing&&e.state==='search')yields.free(e,Math.min(step,.3));else if(e.alive)THINK[e.state](A,e,Math.min(step,.3));if(e.state==='combat'||e.disarmed&&e.state==='alarm')yields.consider(e,Math.min(step,.3));if(!e.alive)continue;if(e.type==='officer')radio(e,step)}
     if(e.state==='combat'){fighting=true;const run=e.path&&e.speedWant>3.2&&!e.canShoot;e.faceYaw=run?null:yawTo(e.pos,e.mem.pos);if(run)e.actor.aimAt?.(null);else e.actor.aimAt?.(e.sees>0?A.P.chest:v.copy(e.mem.pos).setY(e.mem.pos.y+1.2));fireControl(A,e,dt,e.canShoot&&e.busyT<=0)}
     move(A,e,hdt);let r=RANK[e.state];if(r===2&&e.shoutT>0&&A.level!=='combat')r=1;if(r>top)top=r}   // until he has shouted, only he knows: drop him now and nobody was alerted
+   if(reply.active)reply.update();
    A.paths.update(.6);yields.update();runnerCd-=dt;
    if(fighting){A.combatT+=dt;assignT-=dt;if(assignT<=0){assignT=1;assign(A);if(A.t-A.squad.t>17){const e=A.enemies.find(q=>q.alive&&q.state==='combat');if(e)A.lost(e)}}}
    if(A.P.active)runner();grenades.update(dt);A.glint.update();

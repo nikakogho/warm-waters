@@ -18,7 +18,7 @@ export function shoot(A,e,{hit,suppress=false,damage}){const P=A.P,T=TYPES[e.typ
  dir.subVectors(t,m).normalize();e.shots++;A.stats.shots++;if(hit)A.stats.hits++;
  A.ctx.weapons.enemyFire?.(m.clone(),dir.clone(),{damage:hit?(damage??T.dmg)*A.D.enemyDamage:(damage??T.dmg)*A.D.enemyDamage*.5,type:T.weapon,enemy:e});
  if(!e.fireAnim){e.fireAnim=true;}e.actor.play?.('fire');A.lastFight=A.t}
-function friendInWay(A,e,to){aim.subVectors(to,e.eye);const L=aim.length();aim.divideScalar(L||1);for(const q of A.enemies){if(q===e||!q.alive)continue;t.subVectors(q.eye,e.eye);const s=t.dot(aim);if(s<.4||s>L-1)continue;if(t.lengthSq()-s*s<.3)return true}return false}
+export function friendInWay(A,e,to){aim.subVectors(to,e.eye);const L=aim.length();aim.divideScalar(L||1);for(const q of A.enemies){if(q===e||!q.alive)continue;t.subVectors(q.eye,e.eye);const s=t.dot(aim);if(s<.4||s>L-1)continue;if(t.lengthSq()-s*s<.3)return true}return false}
 // Runs every frame for enemies in combat. canShoot is decided by the behaviour (standing at the peek spot, not running...).
 export function fireControl(A,e,dt,canShoot){const T=TYPES[e.type],P=A.P,D=A.D;
  if(e.token>0&&(e.token-=dt)<=0){e.token=0;e.tokenCd=rnd(.8,1.8)}e.tokenCd-=dt;e.burstCd-=dt;
