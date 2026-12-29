@@ -65,6 +65,15 @@ export class Rig{
   if(this.umbrella){
    D[I.lx]=-.194;D[I.ly]=.035-.01*g;D[I.lz]=-.294;
    D[I.lroll]=-.14;D[I.lflex]=-.04;D[I.lcurl]=.99;D[I.lel]=.15
+  }else if(this.parcelGrip){
+   // Right hand stays on the rifle. Free the support hand for the
+   // satchel and blend it back onto the foregrip when interrupted.
+   const low=this.parcelGrip==='ground',lift=this.parcelGrip==='tailgate';
+   D[I.wl]=0;D[I.lx]=low||lift?-.20:-.355;
+   D[I.ly]=lift?.085:low?-.49:-.30+.025*g;
+   D[I.lz]=lift?-.50:low?-.32:-.075-.05*g*sin(ph);
+   D[I.lroll]=.04;D[I.lflex]=-.04;D[I.lcurl]=.97;D[I.lel]=.07;
+   if(low)D[I.sx]-=.25
   }else if(this.shopping){
    D[I.lx]=-.345;D[I.ly]=m==='panic'?-.088:-.305+.025*g;
    D[I.lz]=-.065-.058*g*sin(ph);D[I.lroll]=.04;D[I.lflex]=-.04;
