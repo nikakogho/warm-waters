@@ -8,7 +8,7 @@ const tyre=a=>{const G=CAR.grip;return a<G.peak?a/G.peak*(2-a/G.peak):1-(1-G.sli
 export class Body{
  constructor(ph,kit){this.ph=ph;this.kit=kit;
   const axle=kit?.axle,hubs=kit?HUBS.map(([x,z])=>[x,Math.sign(z)*axle]):HUBS;this.pos=V();this.q=new THREE.Quaternion();this.vel=V();this.w=V();this.p0=V();this.q0=new THREE.Quaternion();this.R=V();this.U=V();this.B=V(); // right, up, back
-  this.in={throttle:0,steer:0,hand:false};this.wheels=hubs.map(([x,z])=>({x,z,front:z<0,y:-.3,spin:0,rate:0,load:0,slip:0,ground:false,surface:'',air:1,leak:0,p:V()}));this.steer=0;this.hitV=0;this.hitN=V();this.dead=false;this.still=0;this.asleep=false;this.flipT=0;this.flips=0;this.spheres=(kit?.hull||CAR.hull).map(h=>({l:new THREE.Vector3(h[0],h[1],h[2]),c:V(),r:h[3],d:0,n:V()}));this.place(this.pos,0)}
+  this.in={throttle:0,steer:0,hand:false};this.wheels=hubs.map(([x,z])=>({x,z,front:z<0,y:-.3,spin:0,rate:0,load:0,slip:0,ground:false,surface:'',air:1,leak:0,p:V()}));this.steer=0;this.hitV=0;this.hitN=V();this.dead=false;this.power=1;this.still=0;this.asleep=false;this.flipT=0;this.flips=0;this.spheres=(kit?.hull||CAR.hull).map(h=>({l:new THREE.Vector3(h[0],h[1],h[2]),c:V(),r:h[3],d:0,n:V()}));this.place(this.pos,0)}
  place(p,yaw){this.pos.copy(p);this.q.setFromAxisAngle(UP,yaw);this.vel.set(0,0,0);this.w.set(0,0,0);this.steer=this.hitV=this.flipT=this.still=0;this.asleep=false;this.in.throttle=this.in.steer=0;this.in.hand=false;for(const k of this.wheels){k.spin=k.rate=0}this.p0.copy(this.pos);this.q0.copy(this.q);this.axes()}
  axes(){this.R.set(1,0,0).applyQuaternion(this.q);this.U.set(0,1,0).applyQuaternion(this.q);this.B.set(0,0,1).applyQuaternion(this.q)}
  get yaw(){return atan2(this.B.x,this.B.z)}
@@ -28,7 +28,7 @@ export class Body{
   // steering: narrower with speed, turns into a slide by itself a little
   const Z=CAR.steer,mx=min(Z.max,(this.kit?2*this.kit.axle:2.32)*Z.lat/max(1,vf*vf)+Z.slack);let want=I.steer*mx;if(vf>5&&!this.dead)want-=Z.assist*cl(atan2(vr,vf),-.6,.6);want=cl(want,-Z.max,Z.max);this.steer+=cl(want-this.steer,-(I.steer?Z.rate:Z.back)*h,(I.steer?Z.rate:Z.back)*h);
   let push=0,brake=0;const th=this.dead?0:I.throttle;
-  if(th>0){if(vf<-.6)brake=D.brake;else push=min(D.accel,D.power/max(vf,1))*th*(vf>D.vmax?0:1)}else if(th<0){if(vf>.6)brake=D.brake;else push=vf<-D.rev?0:D.revAccel*th}else brake=this.dead?2.5:sp<1.6?D.park:D.coast;
+  if(th>0){if(vf<-.6)brake=D.brake;else push=min(D.accel,D.power/max(vf,1))*th*(vf>D.vmax?0:1)*this.power}else if(th<0){if(vf>.6)brake=D.brake;else push=vf<-D.rev?0:D.revAccel*th*this.power}else brake=this.dead?2.5:sp<1.6?D.park:D.coast;
   F.set(0,-CAR.gravity*M,0).addScaledVector(this.vel,-D.drag*M*sp);T.set(0,0,0);let grounded=0;const cs=cos(this.steer),sn=sin(this.steer);
   for(const k of this.wheels){r.set(k.x,W.top,k.z).applyQuaternion(this.q);O.copy(this.pos).add(r).addScaledVector(this.U,.35);ray.origin.copy(O);ray.direction.copy(this.U).negate();const g=this.ph.bvh.raycastFirst(ray,THREE.DoubleSide,0,S.len+.35);k.ground=false;k.load=k.slip=0;
    if(g){n.copy(g.face.normal);if(n.dot(ray.direction)>0)n.negate();if(n.dot(this.U)<.35){k.y+=(W.top-S.len+W.r-k.y)*.1;continue}

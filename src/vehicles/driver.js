@@ -1,6 +1,6 @@
 // The player at the wheel: getting in and out, controls, first-person view, hands, pistol, small dashboard.
 import * as THREE from 'three';
-import {CAR,HULL} from './tune.js';
+import {CAR,HULL,ENGINE} from './tune.js';import {WHERE,face} from './tyres.js';
 const TAU=Math.PI*2,cl=(v,a,b)=>v<a?a:v>b?b:v,wrap=x=>{x%=TAU;return x>Math.PI?x-TAU:x<-Math.PI?x+TAU:x},damp=(k,dt)=>1-Math.exp(-k*dt);
 const ONE=['pistol','smg']; // guns for one hand
 export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=()=>new THREE.Vector3(),a=V(),b=V(),q=new THREE.Quaternion(),q1=new THREE.Quaternion(),tilt=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ'),UP=new THREE.Vector3(0,1,0),ID=new THREE.Quaternion(),m4=new THREE.Matrix4();
@@ -16,7 +16,11 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
  function push(){if(P.mode!=='walk')return;for(const k of S.cars){const l=S.inside(P.pos,k,.32);if(!l||P.pos.y>k.body.pos.y+.9)continue;const [w,h]=k.body.kit?.extents||[.9,2],dx=w+.32-Math.abs(l.x),dz=h+.32-Math.abs(l.z);if(dx<dz)a.copy(k.body.R).multiplyScalar(Math.sign(l.x)*dx);else a.copy(k.body.B).multiplyScalar(Math.sign(l.z)*dz);P.pos.x+=a.x;P.pos.z+=a.z;P._.move.motor.resolve(P.pos,P.height,false)}}
  const free=k=>!k.wreck&&!k.burning&&!(k.crew?.driver?.alive&&k.crew.driver.ride)&&!(k.crew?.gunner?.alive&&k.crew.gunner.ride)&&k.body.U.y>.5&&k.body.speed<4;
  // after the mission reset, which drops every added interactable. The point follows the vehicle.
- function offer(){for(const k of S.cars){k.door=k.door||V();P.addInteractable?.({kind:'vehicle',id:k.id,pos:k.door,radius:2.5,once:false,text:k.body.kit?'Drive '+k.body.kit.label:'Drive',enabled:()=>!car&&!P.carrying&&free(k),onUse:()=>enter(k)})}}
+ function offer(){for(const k of S.cars){k.door=k.door||V();P.addInteractable?.({kind:'vehicle',id:k.id,pos:k.door,radius:2.5,once:false,text:k.body.kit?'Drive '+k.body.kit.label:'Drive',enabled:()=>!car&&!P.carrying&&free(k),onUse:()=>enter(k)});
+   // roadside repairs: at the bonnet, and beside each wheel that has gone down
+   const still=()=>!car&&!P.carrying&&free(k)&&k.body.speed<.6;k.nose=k.nose||V();k.sides=k.sides||k.body.wheels.map(V);
+   P.addInteractable?.({kind:'engine',id:k.id,pos:k.nose,radius:1.9,once:false,hold:ENGINE.work,text:'Patch the engine',enabled:()=>k.engine<ENGINE.rough&&still(),onUse:()=>S.fixEngine(k)});
+   k.body.wheels.forEach((w,i)=>P.addInteractable?.({kind:'wheel',id:k.id+i,pos:k.sides[i],radius:1.5,once:false,hold:ENGINE.work,text:'Fix the '+WHERE[i].toLowerCase()+' tyre',enabled:()=>(w.leak>0||w.air<.5)&&still(),onUse:()=>S.fixWheel(k,i)}))}}
  function enter(k){if(car||!free(k)||P.mode!=='walk'||P.carrying)return false;car=k;k.running=true;k.by='player';k.body.wake();P.mode='drive';P.sliding=P.sprinting=false;P.vel.copy(k.body.vel);P.stepOffset=0;yaw0=viewYaw();const rel=wrap(P.yaw-yaw0);if(Math.abs(rel)>1.2)P.yaw=yaw0+Math.sign(rel)*1.2;before=ctx.weapons.current?.id||'pistol';out=false;gun=0;idle=0;exitCd=.35;tipT=7;settle=.9;seat.x=seat.y=seat.z=0;ctx.weapons.setHidden(true);P._.hands.root.visible=true;bus.emit('vehicle:enter',{id:k.id});return true}
  const free1=p=>{for(const k of S.cars)if(S.inside(p,k,.3))return false;return true};
  // nearest standable place with nothing between it and the seat: driver's side first
@@ -46,7 +50,7 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
   A.update()}
  function wheelPrompt(dt){exitCd-=dt;P.promptText=null;if(input.pressed('interact')&&exitCd<=0){leave();return}if(car.burning)ctx.ui?.prompt?.('[E] Get out, it is burning');else if((tipT-=dt)>0)ctx.ui?.prompt?.(tipT>3.5?'[E] Get out · [Space] handbrake':'[Mouse] Hold right to lean out with the pistol')}
  return S.driver={offer,enter,leave,spot,get car(){return car},get gunOut(){return out},
-  control(dt){for(const k of S.cars)if(k.door)k.body.world(a.set(-.55,-.55,k.body.kit?.eye[2]??.1),k.door);if(!car)return;const I=car.body.in,on=ctx.state==='playing'&&P.alive;if(ctx.state==='dead'&&car){const k=car;car=null;k.running=false;el.style.display='none';I.throttle=I.steer=0;return}
+  control(dt){for(const k of S.cars)if(k.door){k.body.world(a.set(-.55,-.55,k.body.kit?.eye[2]??.1),k.door);k.body.world(a.set(0,-.55,-(k.body.kit?.extents[1]||1.95)-.25),k.nose);k.body.wheels.forEach((w,i)=>k.body.world(a.set(Math.sign(w.x)*(face(k.body.kit)+.3),-.55,w.z),k.sides[i]))}if(!car)return;const I=car.body.in,on=ctx.state==='playing'&&P.alive;if(ctx.state==='dead'&&car){const k=car;car=null;k.running=false;el.style.display='none';I.throttle=I.steer=0;return}
    I.throttle=on?input.down('forward')-input.down('back'):0;I.steer=on?input.down('left')-input.down('right'):0;I.hand=on&&input.down('jump');if(car.burning)P.damage(3.5*dt,{type:'fire',from:car.body.pos.clone()})},
   crash(k,v){if(k===car&&v>10)P.damage((v-10)*2.6,{type:'fall',from:k.body.pos.clone().addScaledVector(k.body.hitN,-3)})},
   // the vehicle exploded under him: thrown clear, and the explosion does the rest
