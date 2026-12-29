@@ -17,7 +17,7 @@ export function installChapters(g){
   const at={...t,x,z,label:tripLabel(t,g.world.uptown?.survey)};return {...at,...board(at)}
  });
  const dist=t=>Math.hypot(g.player.pos.x-t.x,g.player.pos.z-t.z);
- let done=[],pending=null,away=null,saveTimer=0,conduct=[];
+ let done=[],pending=null,away=null,saveTimer=0,conduct=[],storedMast;
  const returnView=()=>{
   const entry=away&&boards.find(t=>t.id===away)?.entry;
   return entry?{exitYaw:entry.yaw+Math.PI}:{}
@@ -117,7 +117,7 @@ export function installChapters(g){
   avenue,kitchen,shelter,mast,get running(){return !!running()},get inside(){return !!shelter?.inside},
   get locations(){if(running())return running().locations();const t=current();return t?[{x:t.x,z:t.z,label:tripName(t)}]:[]},
   stage,target,snapshot:()=>({done:[...done],pending,away,...(avenue?{avenue:avenue.snapshot()}:{}),
-   kitchen:kitchen?.snapshot(),shelter:shelter?.snapshot(),...(mast?{mast:mast.snapshot()}:{}),...returnView(),...(conduct.length?{conduct}:{})}),
+   kitchen:kitchen?.snapshot(),shelter:shelter?.snapshot(),...(mast||storedMast?{mast:mast?.snapshot()??storedMast}:{}),...returnView(),...(conduct.length?{conduct}:{})}),
   restore(s){
    for(const t of boards)t.previous=null;
    done=trips.filter(t=>s?.done?.includes(t.id)).map(t=>t.id);
@@ -129,6 +129,9 @@ export function installChapters(g){
    avenue?.restore(next==='rustaveli'?s?.avenue:null);
    kitchen?.restore(next==='cups'||done.includes('cups')?s?.kitchen:null,done.includes('cups'));
    shelter?.restore(next==='vera'||done.includes('vera')?s?.shelter:null,done.includes('vera'));
+   // A compact-layout visit must not resurrect a guard or restock the
+   // summit. Only the survey can actually run this local operation.
+   storedMast=!mast&&s?.mast?{...s.mast,running:false}:null;
    mast?.restore(next==='mast'?s?.mast:{...s?.mast,running:false},done.includes('mast'))
   },
   update(dt){
