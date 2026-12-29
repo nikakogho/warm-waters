@@ -10,10 +10,11 @@ import {districtAt} from './occupation.js';
 
 const NEAR=240,LEAVE=255;                   // metres
 const AGAIN=900,LOST=85;                    // seconds and metres round a place where they lost a man
+const GAP=[150,35];                         // seconds: a round of scenes, and the pause at its end
 const SQUAD=210;                            // seconds from one squad to the next at the earliest
 
-// Their share of the soldiers round the player: two thirds, and a raid (four men) finds room beside it. Only a squad
-// may exceed that, for the two minutes it takes to pass
+// Their share of the soldiers round the player: two thirds, and a raid (four men) finds room beside it. On the
+// mildest level a squad alone exceeds it, for the two minutes it takes to pass
 export const share=men=>Math.min(Math.round(men*2/3),men-4);
 // How likely each is at this hour. Rain leaves the walking ones. often: army-day.js, by difficulty; a hard occupation checks and
 // marches, a mild one sits on its crates
@@ -30,7 +31,7 @@ export function installArmyRoutine(g){
  if(!u?.survey||!day||!g.ai?.placePost||!g.ai.debug)return {};
  const places=routinePlaces(g),kit=routineKit(g),men=routineMen(g,kit,places),stage=routineScenes(g,{places,men,kit,day});
  const p=g.player,list=stage.list,dead=[],was=p.pos.clone(),eye=p.pos.clone();
- let losses=[],clock=0,slow=0,cool=2,last='',squadAt=-60,due=0,off=false,only=null;
+ let losses=[],clock=0,began=0,slow=0,cool=2,last='',squadAt=-60,due=0,off=false,only=null;
  const away=q=>Math.hypot(q.x-p.pos.x,q.z-p.pos.z);
  stage.lost=q=>losses.some(l=>clock-l.at<AGAIN&&(l.x-q.x)**2+(l.z-q.z)**2<LOST*LOST);
  const thin=d=>losses.filter(l=>l.district===d&&clock-l.at<AGAIN).length;
@@ -39,23 +40,26 @@ export function installArmyRoutine(g){
  function close(s,force){
   for(let i=s.men.length;i--;){
    const e=s.men[i];
-   if(!g.ai.enemies.includes(e)){s.men.splice(i,1);continue}
-   if(!e.alive||e.yielded){lose(e);kit.hold(e.actor,null);dead.push(e);s.men.splice(i,1);continue}
+   if(!g.ai.enemies.includes(e)){stage.wind(s);s.men.splice(i,1);continue}
+   if(!e.alive||e.yielded){stage.wind(s);lose(e);kit.hold(e.actor,null);dead.push(e);s.men.splice(i,1);continue}
    if(!force&&!stage.hidden(e.pos,.5))continue;
-   const duty=e.duty;e.duty=null;if(g.ai.withdrawPost(e)){kit.hold(e.actor,null);s.men.splice(i,1)}else e.duty=duty
+   const duty=e.duty;e.duty=null;if(g.ai.withdrawPost(e)){stage.wind(s);kit.hold(e.actor,null);s.men.splice(i,1)}else e.duty=duty
   }
   if(s.men.length||!force&&s.props.some(m=>m.parent===g.scene&&!day.unseen(m.position,.5,stage.far(),.4)))return false;
   stage.clear(s);list.splice(list.indexOf(s),1);return true
  }
+ const pause=()=>(clock-began)%day.wait(GAP[0])>day.wait(GAP[0])-GAP[1];
  function choose(){
   const w=wants(stage.hour(),g.city.weather?.rainfall??0,day.often),here=list.filter(s=>away(s)<NEAR+15),heads=here.reduce((n,s)=>n+s.men.length,0),live=new Set(list.map(s=>s.kind));
   const night=stage.hour()<6||stage.hour()>=23,hard=day.often,scenes=(hard<.9?2:hard>1.2?4:3)-(night?1:0),most=share(day.limit.men),d=districtAt(p.pos,true),short=thin(d);
   if(short>=8||here.length>=(short>=4?1:scenes))return;
   // a squad needs almost the whole share: now and then the street is kept free for it
   const squad=clock-squadAt>day.wait(SQUAD)&&!live.has('squad');
-  const room=!heads||heads+6<=Math.min(day.limit.men-2,Math.max(most,8));
-  if(squad&&!room&&!due)due=clock+80;
+  const room=!heads||heads+6<=most;
+  if(squad&&!room&&!due)due=clock+150;
   if(due&&clock>due){due=0;squadAt=clock-day.wait(SQUAD-60)}
+  // now and then the street belongs to nobody for a while: a raid needs a place as well as men
+  if(!only&&!due&&pause())return;
   let l=only?[only]:[];
   if(!only)for(let a=Object.entries(w).filter(([k,v])=>v>0&&k!==last&&!live.has(k)&&(k!=='squad'||squad&&room)).map(([k,v])=>[k,Math.random()**(1/v)]).sort((a,b)=>b[1]-a[1]),i=0;i<a.length&&i<4;i++)l.push(a[i][0]);
   if(due&&!only){if(!room)return;l=['squad']}
@@ -63,14 +67,14 @@ export function installArmyRoutine(g){
    if(!only&&heads+stage.kinds[k].men>most&&!(k==='squad'&&room))continue;
    const s=stage.kinds[k].start();if(!s)continue;
    s.kind=k;list.push(s);
-   if(s.men.length<stage.kinds[k].men){close(s,true);continue}
+   if(s.men.length<stage.kinds[k].men){stage.wind(s);s.over=true;close(s,true);continue}
    last=k;cool=stage.trend.length()>6?1.2:day.wait(5);if(k==='squad'){squadAt=clock;due=0}return s
   }
   cool=1.5
  }
  function reset(){
   for(const s of list){stage.stop(s);stage.clear(s,true)}
-  list.length=dead.length=0;stage.reset();stage.trend.set(0,0,0);cool=2;last='';due=0;squadAt=clock-day.wait(SQUAD-25)
+  list.length=dead.length=0;stage.reset();stage.trend.set(0,0,0);cool=2;last='';due=0;began=clock;squadAt=clock-day.wait(SQUAD-25)
  }
  g.bus.on('reset',reset);
  g.bus.on('enemy:killed',({enemy})=>{if(enemy&&list.some(s=>s.men.includes(enemy)))lose(enemy)});
@@ -86,7 +90,7 @@ export function installArmyRoutine(g){
     slow=.4;const x=(p.pos.x-was.x)/.4,z=(p.pos.z-was.z)/.4;was.copy(p.pos);if(Math.hypot(x,z)<60)stage.trend.lerp(eye.set(x,0,z),.12);
     for(const s of [...list]){
      const d=away(s),free=!day.occupied(s);if(free&&!s.broken){stage.stop(s);s.t=1e9}
-     if(s.over||s.broken||s.t>s.life||d>LEAVE||d>75&&s.t>25&&stage.hidden(s,2)&&!s.held.length&&behind(s)||due&&d>50&&stage.hidden(s,2)&&!s.held.length||!roam)close(s)
+     if(s.over||s.broken||s.t>s.life||d>LEAVE||d>75&&s.t>25&&stage.hidden(s,2)&&!s.held.length&&behind(s)||(due&&!s.held.length||pause()&&!s.file)&&d>40&&stage.hidden(s,2)||!roam)if(d>LEAVE||!roam||s.broken||!s.host&&!s.men.some(e=>e.script))close(s)
     }
     for(let i=dead.length;i--;){const e=dead[i];if(!g.ai.enemies.includes(e)||!e.yielded&&away(e.pos)>LEAVE&&g.ai.retirePost(e))dead.splice(i,1)}
     if((cool-=.4)<=0&&!off&&day.calm()&&day.occupied(p.pos))choose()

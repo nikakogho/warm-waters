@@ -13,12 +13,12 @@ shops, soldiers going about their day; and more of it on higher difficulty.
 - `smoke`, `eat`, `board` (backgammon), `phone`, `sleep`, `watch`, `relief`, `truck`, `boxes`: standing about, by hour and rain.
 
 They are ordinary soldiers with a duty: seeing, hearing, takedown, surrender as everywhere. Whoever notices something drops what he
-holds. A shot ends the scene for good. For fifteen minutes nothing begins near a place where they lost a man.
+holds. A scene that loses a man, or could not place one, ends and gives everything back. A shot ends the scene for good. For fifteen minutes nothing begins near a place where they lost a man.
 Scenes come and go only out of the player's sight. A save keeps the losses, not the scenes.
 
 **Difficulty** (`presence` in `core/difficulty.js`, read through `armyDay.often`): pauses are divided by it, checks and marches weigh
 more and idle scenes less as it rises. Scenes at once 2, 3, 4; their men at most 4, 6, 9 (a lone squad has 6 on every level), so that a
-raid finds room. No health, damage, accuracy or detection number changed.
+raid finds room; about every two and a half minutes there is a pause of 35 seconds with nothing new. No health, damage, accuracy or detection number changed.
 
 | File | What |
 | --- | --- |
@@ -29,5 +29,5 @@ raid finds room. No health, damage, accuracy or detection number changed.
 | `src/city/routine-places.js` | flat walls and clear stretches of paving, measured a little per frame |
 | `src/city/pedestrians.js` | `crowdOf(g)`: hold a walker, let him go, make way for a squad |
 
-Checks: `tools/army-routine-test.mjs` (in `npm test`); live `node tools/gpu.mjs tools/test-army-routine.mjs [kinds | walk] [story|rebel|partisan]`,
+Checks: `tools/army-routine-test.mjs` (in `npm test`); live `node tools/gpu.mjs tools/test-army-routine.mjs [kinds | break | walk] [story|rebel|partisan]`,
 pictures in `shots/routine/`.

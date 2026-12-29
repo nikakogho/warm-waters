@@ -195,6 +195,7 @@ export function routineScenes(g,{places,men,kit,day}){
  }
  function walk(s,dt){
   const f=s.file,on=s.men.filter(e=>e.alive);if(!on.length)return;
+  if(s.done&&(end(f)||barred(s)))f.moving=false;
   const inFile=on.filter(e=>e.act?.file),lag=Math.max(0,...inFile.map(e=>(e.act.file.slot()-e.ms)*f.dir));
   if(f.moving&&!s.disturbed&&lag<1.5)f.s+=f.dir*f.speed*dt*(lag>.8?.6:1);
   const lead=on[0];s.lease.move(lead.pos);s.x=lead.pos.x;s.z=lead.pos.z;
@@ -286,7 +287,8 @@ export function routineScenes(g,{places,men,kit,day}){
    const edge=q.room?4.5:1.5,stand=out(edge),smoke=out(q.room?3.7:.85,q.room?1.9:1.75);
    if([stand,smoke].some(c=>places.floor(c.x,c.z,H(c.x,c.z),.4)===null))continue;
    // they come from round a corner, or from far down the same pavement
-   const from=places.list.filter(m=>m.wall&&d2(m,q)<78&&d2(m,q)>14).sort((a,b)=>d2(a,q)-d2(b,q)).find(m=>hidden(m.wall,2))?.wall;if(!from)continue;
+   // on this side: nobody goes for bread across the traffic
+   const door=places.list.reduce((b,m)=>!b||d2(m,q)<d2(b,q)?m:b,null),from=places.list.filter(m=>m.wall&&m.st===door.st&&m.side===door.side&&d2(m,q)<100&&d2(m,q)>14).sort((a,b)=>d2(a,q)-d2(b,q)).find(m=>hidden(m.wall,2))?.wall;if(!from)continue;
    const s=begin('shop',{x:q.x,z:q.z},7,2);if(!s)continue;
    s.shop=q;s.out=()=>[out(.35),stand];const a=man(s,'rifleman',spot(from,-.55,.9),from.yaw,{clip:'rtTalk'}),b=man(s,'rifleman',spot(from,.55,.9),from.yaw,{clip:'rtSmoke',hold:{R:'smoke'}});if(!a||!b)return s;
    s.from=from;s.life=330;s.gen=()=>errand(s,{a,b,q,out,stand,smoke,edge});return s
@@ -357,14 +359,16 @@ export function routineScenes(g,{places,men,kit,day}){
  function step(s,dt){
   s.t+=dt;s.dt=dt;if(s.broken)return;
   for(const e of s.men)men.tick(e);
-  if(s.men.some(e=>!e.alive||e.yielded||!g.ai.enemies.includes(e)||e.state==='combat'||e.state==='search'||e.state==='alarm')||g.ai.alert==='combat')return stop(s);
+  // a fight at the other end of the district is not theirs: only what these men know counts
+  const out=s.men.find(e=>!e.alive||e.yielded||!g.ai.enemies.includes(e)||e.state==='combat'||e.state==='search'||e.state==='alarm');
+  if(out){s.why=out.alive?out.state:'dead';return stop(s)}
   s.disturbed=s.men.some(e=>!calm(e)&&!e.script);
   if(s.disturbed){
    // he turned his head: whoever stood before him with his papers is not there any more
    if(s.held.length){for(const h of [...s.held])release(s,h,'slip');s.slipped=(s.slipped||0)+1;s.run=null}
    if(s.file)s.file.moving=false;s.wasOff=true;s.frame?.(dt);return
   }
-  if(s.wasOff){s.wasOff=false;if(s.file){resume(s);s.file.moving=true;s.run=null}}
+  if(s.wasOff){s.wasOff=false;if(s.file){resume(s);s.file.moving=!s.done||!end(s.file);s.run=null}}
   s.frame?.(dt);s.each?.();
   if(!s.gen)return;
   s.run??=s.gen();
@@ -372,6 +376,11 @@ export function routineScenes(g,{places,men,kit,day}){
   for(const h of [...s.held])if(h.broken)s.held.splice(s.held.indexOf(h),1);
   const r=s.run.next();if(r.done){s.gen=null;return}
   s.wait=r.value;s.until=75
+ }
+ // Somebody of them is gone already, or never came: the script needs all of them, so it ends here. Whoever is left stays at what he does
+ function wind(s){
+  if(s.done)return;s.done=true;s.gen=s.run=s.each=null;for(const h of [...s.held])release(s,h);
+  if(s.host){s.host.root.visible=false;s.host=null}
  }
  // something happened: no more theatre
  function stop(s){
@@ -386,7 +395,7 @@ export function routineScenes(g,{places,men,kit,day}){
   for(const m of s.props)kit.back(m);s.props.length=0;if(s.host){s.host.root.visible=false;s.host=null}
   if(s.door){s.door.end();s.door=null}for(const e of s.men){e.litter=null;kit.hold(e.actor,null)}s.lease.end()
  }
- const scenes={trend:V(),kinds,list:[],step,stop,clear,hidden,tick(dt){clock+=dt},far:()=>g.player.binoculars||g.weapons?.aiming||(g.camera.zoom||1)>1.3?420:165,
+ const scenes={trend:V(),kinds,list:[],step,stop,wind,clear,hidden,tick(dt){clock+=dt},far:()=>g.player.binoculars||g.weapons?.aiming||(g.camera.zoom||1)>1.3?420:165,
   lost:()=>false,files:()=>scenes.list.filter(s=>s.file).map(s=>s.file),hour:()=>g.city.weather?.hour??12,busy:()=>quiet>clock,
   reset(){quiet=clock=0;said.clear();if(host){host.dispose?.();host=null}}};
  return scenes

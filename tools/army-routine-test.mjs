@@ -21,8 +21,8 @@ function city({free=false,often=1}={}){
  g.weapons={holstered:true};g.vehicles={cars:[]};g.mission={id:'stairs'};g.story={roaming:true};
  // the part of the garrison's AI a calm soldier goes through
  const A={ctx:g,enemies:[],t:0,frame:0,stats:{stuck:0},paths:{cancel(){},ok:()=>true,snap:(q,o=V())=>o.copy(q),request:(e,a,b,cb)=>cb([b.clone()])}};let n=0;
- g.ai={enemies:A.enemies,alert:'calm',debug:A,
-  placePost(s){const e={id:s.id,n:n++,type:s.type,alive:true,streetPost:true,state:'post',actor:actor(),yaw:s.yaw,postYaw:s.yaw,home:s.pos.clone(),eye:V(),goal:V(),gy:0,speed:0,speedWant:0,stagger:0,path:null,pi:0,awareness:0,health:100,maxHealth:100,faceYaw:null,lookT:0,turnT:0,arrived:true,chatCd:0};e.pos=e.actor.root.position;e.pos.copy(s.pos);A.enemies.push(e);return e},
+ g.ai={asked:0,fail:0,enemies:A.enemies,alert:'calm',debug:A,
+  placePost(s){if(g.ai.fail===++g.ai.asked)return null;const e={id:s.id,n:n++,type:s.type,alive:true,streetPost:true,state:'post',actor:actor(),yaw:s.yaw,postYaw:s.yaw,home:s.pos.clone(),eye:V(),goal:V(),gy:0,speed:0,speedWant:0,stagger:0,path:null,pi:0,awareness:0,health:100,maxHealth:100,faceYaw:null,lookT:0,turnT:0,arrived:true,chatCd:0};e.pos=e.actor.root.position;e.pos.copy(s.pos);A.enemies.push(e);return e},
   withdrawPost(e){if(!e.alive||e.state!=='post'||e.yielded)return false;A.enemies.splice(A.enemies.indexOf(e),1);e.actor.dispose();return true},
   retirePost(e){if(e.alive)return false;A.enemies.splice(A.enemies.indexOf(e),1);return true},
   update(dt){A.t+=dt;A.frame++;for(const e of A.enemies){if(!e.alive)continue;if(e.script&&e.script(e,dt))continue;e.pt=(e.pt||0)-dt;if(e.pt<=0){e.pt=.14;if(e.state==='post'){e.asleep=false;e.duty?.(A,e,.14)}}move(A,e,dt)}}};
@@ -53,6 +53,25 @@ for(const kind of kinds)test(kind+': restart and liberation clear it away',()=>{
  let c=play(kind);c.p.pos.z=c.s.z+15;c.step(9);c.g.ai.enemies.length=0;c.g.bus.emit('reset');assert.equal(c.r.kit.out,0);assert.equal(c.r.list.length,0);assert.equal(c.g.city.armyDay.leases.size,0);assert.ok(c.walks.every(w=>!w.held));
  c=play(kind);c.p.pos.z=c.s.z+15;c.step(5);c.g.freed=true;c.step(1);assert.ok(c.s.broken);c.g.clear=false;c.p.pos.z+=90;c.step(4);clean(c)
 });
+for(const kind of kinds)test(kind+': a man who could not be placed, and one who is gone in the middle',()=>{
+ const n=play(kind).s.men.length;
+ for(let k=1;k<=n;k++){
+  const c=city();c.r.quiet=true;c.step(3);
+  for(let i=0;i<6;i++){c.g.ai.asked=0;c.g.ai.fail=k;assert.equal(c.r.play(kind),undefined)}
+  c.step(20);clean(c)
+ }
+ for(let k=0;k<n;k++)for(const t of [.5,6,14,25,40]){
+  // the AI took him away, then: he was out of sight and left before the others
+  for(const way of ['lost','left']){
+   const c=play(kind),{s,g,p,r}=c;p.pos.z=s.z+20;c.look(c.X+12,s.z);c.step(t);if(!r.list.includes(s)||!s.men[k])continue;
+   const e=s.men[k];
+   if(way==='lost'){g.ai.enemies.splice(g.ai.enemies.indexOf(e),1);e.actor.dispose()}
+   else{const h=r.stage.hidden;r.stage.hidden=q=>q===e.pos;s.over=true;r.close(s);r.stage.hidden=h}
+   c.step(30);assert.ok(c.walks.every(w=>!w.held),'walker');
+   g.clear=false;p.pos.z+=420;c.step(12);clean(c)
+  }
+ }
+});
 test('a passer-by shows his papers and walks on; a noise lets him slip away',()=>{
  let done=0,slipped=0,held=0;
  for(let k=0;k<4;k++){
@@ -75,7 +94,7 @@ test('harder: more checks, squads and men about; a raid still finds room',t=>{
  for(const often of levels){
   const c=city({often});let began=0,hard=0,sum=0,ticks=0;
   for(let k=0;k<8;k++){c.g.bus.emit('reset');c.p.pos.z=-1050-k*60;
-   c.step(400,()=>{c.p.pos.z-=.05*1.4;const men=c.r.list.reduce((a,s)=>a+s.men.length,0);sum+=men;ticks++;assert.ok(men<=Math.max(share(c.g.city.armyDay.limit.men),c.r.list.some(s=>s.kind==='squad')?Math.min(8,c.g.city.armyDay.limit.men-2):0),often+': '+men);for(const s of c.r.list)if(!s.noted){s.noted=true;began++;(kinds[s.kind]??=[0,0,0])[levels.indexOf(often)]++;if(s.kind==='squad'||s.kind==='check')hard++}})}
+   c.step(400,()=>{c.p.pos.z-=.05*2.5;const men=c.r.list.reduce((a,s)=>a+s.men.length,0);sum+=men;ticks++;assert.ok(men<=Math.max(share(c.g.city.armyDay.limit.men),c.r.list.some(s=>s.kind==='squad')?6:0),often+': '+men);for(const s of c.r.list)if(!s.noted){s.noted=true;began++;(kinds[s.kind]??=[0,0,0])[levels.indexOf(often)]++;if(s.kind==='squad'||s.kind==='check')hard++}})}
   n[often]={began,hard,men:sum/ticks}
  }
  const [a,b,c]=levels.map(k=>n[k]);console.log(JSON.stringify(n),JSON.stringify(kinds));
