@@ -162,3 +162,13 @@ test('close checkpoint restores its garrison and reserve records never alias a l
  const a=town();a.w.restore(saved);a.w.state(id).trucks[1]=1;assert.deepEqual(saved.at[id].trucks,[1,0]);
  a.w.restore({at:{[id]:{trucks:null}}});assert.deepEqual(a.w.state(id).trucks,[0,0])
 });
+
+test('a rearmed guard and a guard below one HP both survive a save',()=>{
+ const id='stairs-tower',t=town();t.go(id,22);
+ const [a,b]=t.men(id);
+ a.yielded=true;a.alive=false;t.step(.6);assert.equal(t.w.snapshot().men[a.id],0);
+ a.yielded=false;a.alive=true;b.health=.35;
+ const again=t.again();again.go(id,22);
+ assert.equal(again.men(id).find(e=>e.id===a.id).health,a.maxHealth);
+ assert.equal(again.men(id).find(e=>e.id===b.id).health,1)
+});
