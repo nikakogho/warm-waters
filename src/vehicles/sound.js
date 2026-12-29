@@ -1,6 +1,6 @@
 // Engine, tyres and crashes, synthesised here and fed into the game's own mixer (so volume, pause and slow motion apply).
 import {CAR} from './tune.js';import {ENGINES,engineOf,loop,blend,Gearbox} from './engine-voice.js';
-export function createSound(ctx){const all=new Set();let noise=null,curve=null;
+export function createSound(ctx){const all=new Set(),horns=[],HORN={petrol:.24,diesel:.22,single:.30};let noise=null,curve=null;
  const mixer=()=>ctx.audio?.mixer?.ac?.state==='running'?ctx.audio.mixer:null;
  const buf=ac=>{if(noise)return noise;noise=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate);const d=noise.getChannelData(0);let b=0;for(let i=0;i<d.length;i++){b=b*.6+(Math.random()*2-1)*.4;d[i]=b*1.6}return noise};
  // engine loops, rendered one per frame the first time a kind of vehicle is near
@@ -14,7 +14,7 @@ export function createSound(ctx){const all=new Set();let noise=null,curve=null;
   const skid=ns(1150,3.5),wind=ns(420,.6),flap=ns(150,1.1),road=ns(240,.7);out.connect(pan).connect(m.bus('sfx'));
   // short sounds that belong to this vehicle: [Hz, Q, level, delay, length]
   const hit=(list,at)=>{for(const [f,q,g0,d,l] of list){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=G(0);s.buffer=buf(ac);b.type='bandpass';b.frequency.value=f;b.Q.value=q;g.gain.setValueAtTime(0,at);g.gain.setValueAtTime(g0,at+d);g.gain.exponentialRampToValueAtTime(.0008,at+d+l);s.connect(b).connect(g).connect(out);s.start(at+d,Math.random());s.stop(at+d+l+.02)}};
-  const v={box,get rpm(){return box.rpm},get gear(){return box.gear},set(car,dist,p,inside,dt){const B=car.body,sp=Math.abs(B.fwd),t=ac.currentTime,on=car.running&&B.power>0,miss=car.engine<.6&&Math.random()<(.6-car.engine)*.45?.25:1;
+  const v={box,out,get rpm(){return box.rpm},get gear(){return box.gear},set(car,dist,p,inside,dt){const B=car.body,sp=Math.abs(B.fwd),t=ac.currentTime,on=car.running&&B.power>0,miss=car.engine<.6&&Math.random()<(.6-car.engine)*.45?.25:1;
     box.update(dt,sp,B.in.throttle,on,!B.grounded);const rpm=Math.max(120,box.rpm),load=box.load;blend(name,Math.max(E.anchors[0],rpm),mix);run.forEach((x,i)=>{x.o.playbackRate.setTargetAtTime(rpm*tune/E.anchors[i],t,.025);x.g.gain.setTargetAtTime(mix[i],t,.03)});
     sum.gain.setTargetAtTime(1.1+.9*load,t,.05);lp.frequency.setTargetAtTime(380+rpm/E.red*1500+load*(heavy?1700:2600),t,.05);const alive=Math.min(1,box.rpm/(E.idle*.7));eg.gain.setTargetAtTime(alive*alive*miss*E.level*(.37+.13*load+.05*rpm/E.red),t,miss<1?.012:.05);
     for(const e of box.events)if(e==='start'){hit([0,.11,.22,.33].map((d,i)=>[heavy?300:430,2.2,.55-.06*i,d,.10]),t)}else if(e==='shift')hit([[heavy?210:520,2,heavy?.4:.16,.02,.07]],t);else hit([[190,1.2,1.1,0,.09],[1300,.8,.5,0,.03]],t);
@@ -25,7 +25,12 @@ export function createSound(ctx){const all=new Set();let noise=null,curve=null;
     const far=inside?1:1/(1+(dist/9)**1.5);out.gain.setTargetAtTime(.42*far*(dist>140?0:1),t,.05);pan.pan.setTargetAtTime(inside?0:p,t,.05)},
    stop(){try{out.gain.setTargetAtTime(0,ac.currentTime,.05);const e=ac.currentTime+.4;for(const x of run)x.o.stop(e);for(const x of [skid,wind,flap,road])x.s.stop(e)}catch{}setTimeout(()=>out.disconnect(),700)}};all.add(v);return v}
  return{update(cars,me,dt){if(!mixer()||!(dt>0))return;const e=ctx.camera.matrixWorld.elements;for(const c of cars){const dx=c.body.pos.x-e[12],dy=c.body.pos.y-e[13],dz=c.body.pos.z-e[14],d=Math.hypot(dx,dy,dz)||1;if(!c.voice&&(c.running||c.body.speed>1)&&d<140)c.voice=voice(c);c.voice?.set(c,d,(dx*e[0]+dy*e[1]+dz*e[2])/d*.8,c===me,dt)}},
-  hush(cars){for(const c of cars){c.voice?.stop();all.delete(c.voice);c.voice=null}},
+  hush(cars){for(const h of horns.splice(0))h();for(const c of cars){c.voice?.stop();all.delete(c.voice);c.voice=null}},
+  // two discs of a car, the air horn of a heavy one, the small buzzer of a motorcycle. Sounds while held
+  horn(car,on){if(!on){for(const h of horns.splice(0))h();return}const m=mixer(),v=car.voice;if(!m||!v)return;const ac=m.ac,t=ac.currentTime,name=v.box.name,g=ac.createGain(),lp=ac.createBiquadFilter(),hp=ac.createBiquadFilter();
+   const tones={petrol:[415,523],diesel:[185,233,277],single:[392]}[name],q=HORN[name];lp.type='lowpass';lp.frequency.value=name==='diesel'?2100:3300;hp.type='highpass';hp.frequency.value=name==='single'?500:170;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(q,t+(name==='diesel'?.05:.012));
+   const os=tones.map((f,i)=>{const o=ac.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(f*.96,t);o.frequency.linearRampToValueAtTime(f*(1+i*.003),t+.05);o.connect(lp);o.start(t);return o});lp.connect(hp).connect(g).connect(v.out);
+   horns.push(()=>{const e=Math.max(ac.currentTime,t+.09);g.gain.cancelScheduledValues(e);g.gain.setTargetAtTime(0,e,.025);for(const o of os)o.stop(e+.25)})},
   // toughened glass: a dull knock, then a shower of bright grains
   glass(pos){const m=mixer();if(!m)return;const ac=m.ac,e=ctx.camera.matrixWorld.elements,q=1/(1+Math.hypot(pos.x-e[12],pos.y-e[13],pos.z-e[14])/9),t=ac.currentTime;for(const [f,Q,v,d,l] of[[1900,.7,.9,0,.09],[6200,1.4,.55,.02,.5],[8800,3,.3,.09,.8]]){const s=ac.createBufferSource(),b=ac.createBiquadFilter(),g=ac.createGain();s.buffer=buf(ac);b.type='bandpass';b.frequency.value=f;b.Q.value=Q;g.gain.setValueAtTime(0,t);g.gain.setValueAtTime(v*q,t+d);for(let i=1;i<9;i++)g.gain.linearRampToValueAtTime(v*q*(1-i/9)**2*(.35+Math.random()*.65),t+d+l*i/9);g.gain.linearRampToValueAtTime(0,t+d+l);s.connect(b).connect(g).connect(m.bus('sfx'));s.start(t,Math.random());s.stop(t+d+l+.05)}},
   // a tyre letting go: a crack, then the air

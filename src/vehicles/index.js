@@ -32,6 +32,7 @@ export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3
   fixWheel(k,i){const how=fixWheel(k,i);if(!how)return false;ctx.ui?.toast?.(how==='spare'?'Spare wheel fitted':'Tyre patched · it will hold','good');bus.emit('vehicle:fixed',{id:k.id,part:'wheel',wheel:i,how});return true},
   // run weapon code that is not part of the weapon system, with the vehicles in the way of its bullets
   fire(f){const was=rays;rays='lateUpdate';try{return f()}finally{rays=was}},
+  horn(k,on){sound.horn(k,on)},
   shove(k,j,at){k.body.impulse(j,at||a.set(0,0,0))},
   // ray against the tubs of the vehicles, for bullets
   raycast(o,dir,max){const l=dir.length()||1;let best=null,bt=max;for(const k of cars){if(o.distanceToSquared(k.body.pos)>(max+4)**2)continue;const q=k.view.root;iq.copy(q.quaternion).invert();c.copy(o).sub(q.position).applyQuaternion(iq);const B=k.body.kit?.cabin||CAR.cabin;if(c.x>B[0]&&c.x<B[3]&&c.y>B[1]&&c.y<B[4]&&c.z>B[2]&&c.z<B[5])continue;d.copy(dir).divideScalar(l).applyQuaternion(iq);

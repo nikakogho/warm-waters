@@ -1,4 +1,4 @@
-// Records the engines without the game: start, idle, away through the gears, cruise, lift, brake over a kerb, stop.
+// Records the engines without the game: start, idle, away through the gears, cruise, lift, brake over a kerb, horn, stop.
 // node tools/engine-listen.mjs outdir [other sound module]  -> <kind>.wav and spectrum.png
 import {chromium} from 'playwright';
 import fs from 'node:fs';
@@ -18,7 +18,7 @@ try{
    let kerb=1e9;const ph={bvh:{raycastFirst:r=>{const y=r.origin.z<kerb-.5&&r.origin.z>kerb-6?.12:0,t=(r.origin.y-y)/-r.direction.y;return {distance:t,point:r.origin.clone().addScaledVector(r.direction,t),face:{normal:n},faceIndex:0}},shapecast(){}},surfaces:['stone'],surf:[0]};
    const body=new Body(ph,kit);body.place(new T.Vector3(0,CAR.ride,0),0);body.ridden=true;const car={id:name,body,running:false,engine:1,voice:null},ac=new OfflineAudioContext(1,LEN*SR,SR),fake=new Proxy(ac,{get:(t,k)=>k==='state'?'running':typeof t[k]==='function'?t[k].bind(t):t[k]});
    const cam={matrixWorld:new T.Matrix4()},snd=createSound({audio:{mixer:{ac:fake,bus:()=>ac.destination}},camera:cam}),dt=1/50,log=[];
-   const frame=t=>{const I=body.in;car.running=t>.6&&t<18.6;I.throttle=t<3?0:t<11?1:t<12.5?.35:t<14.5?0:t<17?-1:0;if(t>12.6&&kerb>1e8)kerb=body.pos.z-3;for(let i=0;i<2;i++)body.step(1/100);cam.matrixWorld.setPosition(body.pos);snd.update([car],car,dt);log.push([car.voice?.rpm|0,car.voice?.gear||0,+(body.fwd*3.6).toFixed(0)])};
+   const frame=t=>{const I=body.in;car.running=t>.6&&t<18.6;I.throttle=t<3?0:t<11?1:t<12.5?.35:t<14.5?0:t<17?-1:0;if(t>12.6&&kerb>1e8)kerb=body.pos.z-3;for(let i=0;i<2;i++)body.step(1/100);const h=t>17.4&&t<18.1;if(h!==!!car.h){car.h=h;snd.horn?.(car,h)}cam.matrixWorld.setPosition(body.pos);snd.update([car],car,dt);log.push([car.voice?.rpm|0,car.voice?.gear||0,+(body.fwd*3.6).toFixed(0)])};
    for(let t=dt;t<LEN-.1;t+=dt)ac.suspend(t).then(()=>{frame(t);ac.resume()});frame(0);
    const y=(await ac.startRendering()).getChannelData(0);
    // spectrum: time to the right, 40 Hz to 6 kHz upwards on a log scale
