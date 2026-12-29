@@ -4,9 +4,8 @@
 
 **Paused at the owner's request, 2026-12-29.** No roadmap work has started. Wait for the owner to resume. A usage reset alone does not restart development.
 
-- Last playable build at pause is `b2c9a6d`, 971.20 MiB, 1,059 CPU tests passed. See [LOG.md](LOG.md) for playthroughs and performance measurements. Verify Git, `dist/Warm Water/version.txt` and team status before relying on this snapshot.
-- Claude submitted ART-036 at `c42b8c9`. It is awaiting review and is absent from this build. It includes the working, dark and wrecked alarms, knife and gun interactions and save changes. Claude reports tests passed on that branch. Frame time is unmeasured.
-- **First action when resumed** — check the team inbox for newer instructions, review ART-036 against main, then integrate if sound. Check the alarm states, reloads, north-box rescue route and performance in the packaged game. Keep the separate Vera issue out of this merge. Claude reports a comment in `vera.js` disables reinforcements, two alarms and cover. Restoring them would affect difficulty. Check for the owner's decision first.
+- Last playable build at pause is `6a48246`, 971.21 MiB, 1,063 CPU tests passed. Claude's ART-036 and the Vera follow-up through `34dd708` are integrated. The owner requested this integration only. The roadmap remains paused.
+- See [LOG.md](LOG.md) for verification and [alarm notes](changes/art-036.md) for behaviour. Check Git, `dist/Warm Water/version.txt` and team status before relying on this snapshot. Include the new alarm models in the next performance comparison.
 - **First development milestone after integration** — record a baseline walk from Abanotubani to Freedom Square, a five-soldier courtyard fight and an exploratory detour. Pick the worst breaks in continuity and believability. Fix those, repeat the routes and compare before expanding the scope.
 
 ## The experience we want
@@ -62,4 +61,4 @@ The lead maintains this file. Use the [shared log](LOG.md) for shipped results a
 
 ### Changes and interruptions
 
-- 2026-12-29 · Owner paused development to conserve usage. Roadmap recorded. ART-036 review is first on return. No new assignment sent.
+- 2026-12-29 · Owner paused development to conserve usage. Roadmap recorded. The subsequent alarm integration request is complete. No new assignment sent.

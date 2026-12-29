@@ -368,3 +368,9 @@ The old 92.7 FPS at 720p was not reproducible this session. Same-session dev com
 
 - Build 971.20 MiB. npm test 1,059 passed. WW_PACKAGED=1 node tools/gpu.mjs tools/test-play-session.mjs --explore follows the notice board, linen basket and drop box on a fresh Full-scale Rebel campaign, using nav for walking directions and real inputs including holster. Packaged outcome at 36.4 s, all three interactions, no reported problems. The washhouse is dangerous even unarmed. A guard spotted the player just after delivery. No difficulty changes. See shots/session/explore-linen.jpg and explore-washhouse.jpg. Prompt moved left after review.
 - One lazy merged mesh per prop, only the current one visible within 100 m. No external assets. The review HTML covers the two rescue approaches only. For the errand read explore.json. Claude owns ART-036 including cut and broken state, lighting, knife and projectile interaction, checkpoints and saves. Check team inbox for submission before integrating, then run packaged alarm and rescue probes.
+
+## 2026-12-29 · Alarm integration only · 6a48246
+
+- Integrated Claude ART-036 through 34dd708, including restored Vera cover and two underground alarm and reinforcement locations. See [alarm notes](changes/art-036.md). This makes Vera harder without a preset change.
+- 971.21 MiB, npm test 1,063 passed. Packaged test-bunker-alarms confirmed both cuttable boxes, a guard raising the alarm and five underground arrivals. test-alarm-art passed gun, knife, dark cut panels and saved wreck checks. Both test-play-session routes freed Zaira and cut the north alarm. The south box rang during the rush. Frame cost not measured in this integration.
+- Roadmap remains paused. See [PLAN.md](PLAN.md) when the owner resumes.
