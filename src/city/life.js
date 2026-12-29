@@ -7,6 +7,7 @@ import {troopCarrier} from './troop-carrier.js';
 import {installConvoy} from './convoy.js';
 import * as T from 'three';
 import {sedan} from '../vehicles/sedan.js';
+import {trafficLamps} from '../vehicles/traffic-lamps.js';
 import {occupant} from '../vehicles/occupant.js';
 import {fleetGeometry} from '../vehicles/fleet.js';
 import {patrolRoad} from '../vehicles/patrol.js';
@@ -120,7 +121,15 @@ export function installLife(g,survey=null){
  const convoy=installConvoy(g,traffic,react);
  // Prepare shared shells once, after convoy assigns individual damage paint.
  // No geometry creation when the first car comes into view.
- for(const a of traffic)if(a.i>1)a.cabin=occupant(a.mesh,{seed:a.i});
+ for(const a of traffic)if(a.i>1){
+  a.cabin=occupant(a.mesh,{seed:a.i});
+  a.lamps=trafficLamps(a.mesh)
+ }
+ bus.on('city:parcelRescued',({car,reason})=>{
+  if(!car||reason==='recovered')return;
+  const a=traffic.find(v=>v.id===car);
+  if(a&&!a.wreck&&!a.driverOut)a.lamps?.thanks()
+ });
  convoy.restore(null,road.length,58);
  const seats=[],kits=new Map(),truck=traffic[1];
  truck.glass=cabGlass(truck.mesh);
@@ -376,6 +385,7 @@ export function installLife(g,survey=null){
    }
   }
   transport.update(dt);curtain(dt);drive(dt);crowd(dt);
+  for(const a of traffic)a.lamps?.sync(dt,a,{road:a.road||road,daylight:g.city?.weather?.daylight});
   if(turretOff||traffic[0].gunnerOut)return;
   radio-=dt;
   // An APC may turn toward a reported plate during the warning. Only a
@@ -408,7 +418,7 @@ export function installLife(g,survey=null){
   update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({taxiRoute:supply&&taxi.road===supply?1:undefined,bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
-   optic.reset();radio=0;
+   optic.reset();radio=0;for(const a of traffic)a.lamps?.reset();
    sent=s.sent===true;cameraOff=!!survey||s.cameraOff===true;turretOff=s.turretOff===true;led();
    alert=!turretOff&&Number.isFinite(s.alert)?clamp(s.alert,0,35):0;fire=1.4;
    let saved=s.traffic,cargo=s.transport;

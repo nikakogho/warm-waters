@@ -18,10 +18,12 @@ export function trafficLamps(mesh){
  const {variant,lamps}=mesh.geometry.userData;if(!lamps)throw Error('trafficLamps() needs a car made by sedan()');
  if(!specs.has(variant))specs.set(variant,lamps);
  const l=createLamps(specs.get(variant));mesh.add(l.mesh);
- let v0=0,shift0=0,brake=0,turn=0,hold=0,look=0,t=0;
+ let v0=0,shift0=0,brake=0,turn=0,hold=0,look=0,t=0,thanks=0;
  return {mesh:l.mesh,level:l.level,get turn(){return turn},get braking(){return brake>0},
+  thanks(){thanks=1.14},
+  reset(){v0=shift0=brake=turn=hold=look=t=thanks=0;l.set({})},
   sync(dt,a,{road=a.road,daylight=1}={}){
-   if(a.wreck){l.set({});return}
+   if(a.wreck||a.driverOut){this.reset();return}
    if(!(dt>0))return;
    t+=dt;
    // on the brakes: slowing down, or standing with the engine running
@@ -34,6 +36,9 @@ export function trafficLamps(mesh){
    }
    if((hold-=dt)<=0)turn=0;
    const on=turn&&t%.7<.38?1:0,lit=dusk(daylight);
-   l.set({head:lit,rear:brake>0?1:lit*TAIL,left:turn>0?on:0,right:turn<0?on:0})
+   // Two hazard flashes acknowledge the actual departure, even on a bend.
+   thanks=Math.max(0,thanks-dt);
+   const flash=(1.14-thanks)%.57<.32?1:0;
+   l.set({head:lit,rear:brake>0?1:lit*TAIL,left:thanks?flash:turn>0?on:0,right:thanks?flash:turn<0?on:0})
   }}
 }

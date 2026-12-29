@@ -43,3 +43,16 @@ test('brake lamps follow the speed, night lamps the daylight, a wreck is dark',(
  a.shift=0;for(let i=0;i<30;i++){a.shift+=.04;l.sync(1/60,a,{road})}assert.equal(l.turn,1);
  a.wreck=true;run(1);assert.equal(l.mesh.visible,false);
 });
+
+test('courier thanks override a turn twice and do not survive a wreck, exit or reload',()=>{
+ const l=trafficLamps(new T.Mesh(sedan(1,'taxi'))),a={speed:8,s:4,shift:2};
+ const at=dt=>{l.sync(dt,a);return [l.level[2],l.level[3]]};
+ l.thanks();
+ for(const [dt,want] of [[.16,1],[.29,0],[.25,1],[.29,0]])assert.deepEqual(at(dt),[want,want]);
+ assert.ok(at(.23).reduce((a,b)=>a+b)<=1);
+ for(const key of ['driverOut','wreck']){
+  l.thanks();a[key]=true;assert.deepEqual(at(.1),[0,0]);a[key]=false;
+  assert.ok(at(.05).reduce((a,b)=>a+b)<=1)
+ }
+ l.thanks();l.reset();assert.ok(at(.15).reduce((a,b)=>a+b)<=1)
+});
