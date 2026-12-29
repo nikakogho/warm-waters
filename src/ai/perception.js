@@ -17,6 +17,7 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
  // carrying a body and a live search still use ordinary sight and cover.
  const ops=A.ctx.city?.chapters;
  const restricted=e.hotelGuard&&A.ctx.city?.guestbook?.restricted(P.pos)||
+  e.pressGuard&&A.ctx.city?.press?.restricted(P.pos)||
   e.fortGuard&&A.ctx.city?.forts?.restricted(e.fortGuard,P.pos)||
   e.dispatchGuard&&ops?.avenue?.running&&d3(e.pos,P.pos)<22||
   e.mastGuard&&ops?.mast?.guards.restricted(P.pos)||
@@ -64,6 +65,7 @@ export function hear(A,pos,radius,kind='noise',src=null){if(!(radius>0)||!A.runn
  for(const e of A.enemies){if(!e.alive||e===src||A.apart(e.pos,pos))continue;
   if(e.streetPost&&(step||kind==='engine')&&e.state!=='combat'&&!A.ctx.city?.occupation?.wanted){
    const intrusion=e.mastGuard&&A.ctx.city?.chapters?.mast?.guards.restricted(pos)||
+    step&&e.pressGuard&&A.ctx.city?.press?.restricted(pos)||
     step&&e.hotelGuard&&A.ctx.city?.guestbook?.restricted(pos);
    if(!intrusion)continue
   }
