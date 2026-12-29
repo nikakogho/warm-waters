@@ -1,13 +1,13 @@
 // First-person rig: weapon models, hands, procedural motion (sway, bob, inertia, recoil springs) and animation playback.
 import * as THREE from 'three';
-import {createMaterials,VM} from './mats.js';
+import {createMaterials,weaponReflections,VM} from './mats.js';
 import {DEFS as BASE,ANIM,sample} from './defs.js';
 import {pistol} from './models/pistol.js';import {ak} from './models/ak.js';import {carbine} from './models/carbine.js';import {crossbow,boltModel} from './models/crossbow.js';import {launcher} from './models/launcher.js';import {shotgun} from './models/shotgun.js';import {smg} from './models/smg.js';import {grenade,molotov} from './models/throwables.js';
 import {createArms} from '../actors/arms.js';
 const damp=(k,dt)=>1-Math.exp(-k*dt),mix=(a,b,k)=>a+(b-a)*k,ss=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
 class Spring{constructor(k,d){this.k=k;this.d=d;this.x=0;this.v=0}step(dt){const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){this.v+=(-this.k*this.x-this.d*this.v)*h;this.x+=this.v*h}return this.x}zero(){this.x=this.v=0}}
 export function createViewModel(ctx){
- const M=createMaterials(ctx),root=new THREE.Group(),gun=new THREE.Group(),camera=ctx.camera;root.name='viewmodel';root.add(gun);camera.add(root);const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),E=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
+ const M=createMaterials(ctx),reflections=weaponReflections(ctx,M),root=new THREE.Group(),gun=new THREE.Group(),camera=ctx.camera;root.name='viewmodel';root.add(gun);camera.add(root);const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),E=(x,y,z)=>new THREE.Quaternion().setFromEuler(new THREE.Euler(x,y,z,'YXZ'));
  const models={pistol:pistol(M),ak:ak(M),carbine:carbine(M),crossbow:crossbow(M),launcher:launcher(M),shotgun:shotgun(M),smg:smg(M)},DEFS={...BASE};for(const k in models){for(const a in models[k].att)models[k].att[a].visible=false;models[k].base={muzzle:models[k].muzzle,sight:models[k].sight};models[k].root.visible=false;gun.add(models[k].root)}
  // Hand targets (palm frame: fingers -z, palm faces -y); shared() maps them onto the character arms
  const hand=m=>{const h=new THREE.Object3D();h.mir=m;h.pose=p=>{h.poseName=p};return h},RH=hand(false),LH=hand(true);
@@ -70,6 +70,7 @@ export function createViewModel(ctx){
   // where the sight line projects (NDC); used by tests to prove sights == shot
   sightNdc(){const m=models[id],r=[];for(const k of['rear','front']){const p=V(...m.sight[k]);root.updateMatrixWorld(true);m.root.localToWorld(p);camera.worldToLocal(p);p.applyMatrix4(camera.projectionMatrix);r.push([p.x*VM.vmK.value,p.y*VM.vmK.value])}return r},
   update(dt,S){ // S:{aiming,sprinting,speed,crouched,grounded,vy,bobPhase,draw 0..1,action:{kind,t,dur}|null,empty,loaded,throw:{k,kind,released}|null,yaw,pitch,scoped}
+   reflections(dt);
    const d=DEFS[id],m=models[id],pl=ctx.player;
    aim+=Math.max(-dt/(d.adsT*.85),Math.min(dt/d.adsT,(S.aiming?1:0)-aim));const a=ss(aim),ia=1-a;sprint+=((S.sprinting?1:0)-sprint)*damp(S.sprinting?9:14,dt);crouch+=((S.crouched?1:0)-crouch)*damp(8,dt);air+=((S.grounded===false?1:0)-air)*damp(7,dt);
    const bobT=S.grounded===false?0:Math.min(1.25,S.speed/4.2);bobA+=(bobT-bobA)*damp(8,dt);bobP+=dt*(2.2+S.speed*1.55);const ph=S.bobPhase??bobP;

@@ -15,6 +15,23 @@ function dawnEnv(renderer){const s=new THREE.Scene(),g=new THREE.SphereGeometry(
  s.add(new THREE.Mesh(g,new THREE.MeshBasicMaterial({vertexColors:true,side:THREE.BackSide})));const sun=new THREE.Mesh(new THREE.SphereGeometry(1.3),new THREE.MeshBasicMaterial({color:new THREE.Color(9,6.5,4)}));sun.position.set(-7,3.5,2.5);s.add(sun);
  const w=new THREE.Mesh(new THREE.BoxGeometry(3,3,.1),new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,1.7,1.9)}));w.position.set(3,7,-3);w.lookAt(0,0,0);s.add(w);
  const pm=new THREE.PMREMGenerator(renderer),t=pm.fromScene(s,.03).texture;pm.dispose();return t}
+// The explicit reflection map does not inherit scene.environmentIntensity.
+// Attenuate that map only, leaving direct sunlight, local lights and the
+// torch on the same material path as the hands.
+export function weaponReflections(ctx,M){
+ const materials=[M.steel,M.poly,M.wood,M.brass,M.cloth,M.skin,M.glass];
+ const intensity=materials.map(m=>m.envMapIntensity);
+ let gain;
+ return dt=>{
+  const interior=ctx.city?.chapters?.shelter?.inside||ctx.world?.under?.()>.5;
+  const ambient=ctx.scene.environmentIntensity??1;
+  const local=interior?Math.max(0,ctx.world.lightAt?.(ctx.player.pos)??0):0;
+  const target=interior?.045+.20*local+(ctx.torch?.on?.05:0):.06+.84*Math.min(1,ambient);
+  if(gain===target)return;
+  gain=gain===undefined||Math.abs(gain-target)<.001?target:gain+(target-gain)*(1-Math.exp(-16*dt));
+  for(let i=0;i<materials.length;i++)materials[i].envMapIntensity=intensity[i]*gain
+ }
+}
 export function createMaterials(ctx){
  const N=noise(7),N2=noise(21),r=rng(5),n=512,scr=new Float32Array(n*n);
  for(let k=0;k<150;k++){let x=r()*n,y=r()*n;const a=r()*6.28,l=10+r()*r()*120,s=.25+r()*.6;for(let i=0;i<l;i++){x+=Math.cos(a);y+=Math.sin(a)*.6;scr[(((y|0)%n+n)%n)*n+(((x|0)%n+n)%n)]=s*Math.sin(i/l*3.14)}}
@@ -25,10 +42,10 @@ export function createMaterials(ctx){
  const woodR=tex(256,(u,v)=>.5+(N2(u,v,8,90,2)-.5)*.5);
  const cloth=(u,v)=>{const a=Math.sin(u*Math.PI*2*32),b=Math.sin(v*Math.PI*2*32),k=(a*b>0?a*a:b*b);return .55+k*.3+(N(u,v,6,6,3)-.5)*.5};const clothMap=tex(256,cloth,true),clothB=tex(256,cloth);
  const env=ctx.scene.environment||dawnEnv(ctx.renderer),M={},std=(k,o)=>M[k]=patch(new THREE.MeshStandardMaterial({vertexColors:true,envMap:env,envMapIntensity:.75,...o}));
- std('steel',{map:steelMap,roughnessMap:steelR,roughness:.85,metalness:.72,bumpMap:steelR,bumpScale:.25});
+ std('steel',{map:steelMap,roughnessMap:steelR,roughness:.96,metalness:.72,bumpMap:steelR,bumpScale:.25});
  std('brass',{map:steelMap,roughnessMap:steelR,roughness:.55,metalness:.9});
  std('wood',{map:woodMap,roughnessMap:woodR,roughness:.85,metalness:0,bumpMap:woodR,bumpScale:.6});
- std('poly',{roughnessMap:steelR,roughness:.9,metalness:.05,bumpMap:steelR,bumpScale:.5});
+ std('poly',{roughnessMap:steelR,roughness:1,metalness:.05,bumpMap:steelR,bumpScale:.5});
  std('cloth',{map:clothMap,roughness:.95,metalness:0,bumpMap:clothB,bumpScale:1.2,envMapIntensity:.4});
  std('skin',{roughness:.62,metalness:0,roughnessMap:clothB,bumpMap:clothB,bumpScale:.35,envMapIntensity:.45});
  std('glass',{roughness:.05,metalness:.6,envMapIntensity:.9});
