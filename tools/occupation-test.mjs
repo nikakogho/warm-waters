@@ -334,3 +334,12 @@ test('scouting only reports tagged guards facing the desk and cannot raise heat'
  guard.yaw=0;g.city.steam={blocks:()=>true};assert.equal(desk.taggedWatch(gate),'');
  assert.equal(desk.wanted,false)
 });
+
+test('A visible captured tank prompts an immediate report despite the stowed rifle',()=>{
+ const {g,advance,alarms}=street();
+ g.weapons.holstered=true;g.weapons.hidden=true;
+ g.player.tankSeat=true;g.player.mode='drive';
+ g.physics.lineOfSight=()=>false;advance(3);assert.equal(alarms.length,0);
+ g.physics.lineOfSight=()=>true;advance(.6);
+ assert.equal(alarms.length,1);assert.equal(alarms[0].aimed,true)
+});

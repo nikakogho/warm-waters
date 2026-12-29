@@ -118,6 +118,10 @@ export function installOccupation(g){
  const chest=new Vector3(),from=new Vector3();
  let challenged='',since=0,reported=-60,aimReport=false;
  function witness(){
+  if(p.tankSeat&&p.alive){
+   chest.copy(p.pos);chest.y+=1.65;
+   return observerAtChest()
+  }
   const w=g.weapons;
   if(!w||w.holstered!==false||w.hidden||!p.alive||p.binoculars||p.handsBusy||p.hidden||
     p.mode!=='walk'||g.vehicles?.mine)return '';
@@ -180,7 +184,7 @@ export function installOccupation(g){
  function inspect(){
   const id=witness();
   if(!id){if(challenged)show(0);challenged='';return}
-  const aimed=g.weapons.aiming;
+  const aimed=p.tankSeat||g.weapons.aiming;
   if(!challenged)since=time;
   challenged=id;
   if(!aimed&&time-since<2&&time-reported>6)return;
