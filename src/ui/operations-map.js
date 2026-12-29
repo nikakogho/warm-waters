@@ -15,9 +15,12 @@ export function operations(city,active=true){
    id==='prison'&&captured?'Couriers shared intelligence from the prison records across the city.':
    ((id!=='prison'&&!sabotaged&&!captured)?'Sabotage · ':'')+effects[id];
   const status=captured?'Captured':sabotaged?'Disabled':'Occupied';
+  const count=city.forts.codes;
+  const order=active&&!captured&&s.remaining>0&&!s.musterUsed&&count>0?
+   ' · '+count+' duty code'+(count>1?'s':'')+' · Scout blue phone with B':'';
   out.push({x,z,label,district,site:id,kind:'Outpost',status,
    color:captured?'#7ee5bf':sabotaged?'#ffcd73':'#ff9583',
-   mark:captured?'✓':sabotaged?'×':'⚑',summary})
+   mark:captured?'✓':sabotaged?'×':'⚑',summary:summary+order})
  }
  for(const p of city.resistance?.locations||[]){
   const {x,z,label,district,id,summary}=p;

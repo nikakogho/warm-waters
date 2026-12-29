@@ -1,5 +1,6 @@
 import {Vector3} from 'three';
 import {yawTo} from '../ai/types.js';
+import {beginMuster} from './muster.js';
 
 // The road transport owns replacements. Missing soldiers stay missing, even
 // if a whole district streams out. Surrender is a separate, protected state.
@@ -17,7 +18,7 @@ export function installForts(g){
  // A compact visit must carry the full-scale ledger back unchanged.
  if(!layout?.length){
   let archive;
-  return {sites:[],assignments:[],has:()=>false,offline:()=>false,restricted:()=>false,target:()=>null,
+  return {codes:0,sites:[],assignments:[],has:()=>false,offline:()=>false,restricted:()=>false,target:()=>null,
    snapshot:()=>archive,restore(s){archive=s}}
  }
  const data=new Map(),members=new Map(),assignments=[],sites=[];
@@ -26,7 +27,7 @@ export function installForts(g){
  let timer=0,near=null;
  for(const h of layout){
   const {id,district,x,z}=h,[label,action,front,rear]=sitespec[id];
-  const site={id,district,x,z,label,sabotaged:false,captured:false,remaining:h.guards.length,total:h.guards.length,muted:false,quiet:true};
+  const site={id,district,x,z,label,sabotaged:false,captured:false,remaining:h.guards.length,total:h.guards.length,muted:false,quiet:true,musterUsed:false};
   const f={h,site,action,detail:[],ring:0,report:null,called:false};
   sites.push(site);data.set(id,f);
   const drop=h.drop||h.at(0,14);
@@ -116,6 +117,27 @@ export function installForts(g){
   g.ui.toast(s.label+' · Sabotaged','good');
   bus.emit('city:fortSabotaged',{...s});save()
  }
+ // Each captured ledger contains one usable order. The phones are on
+ // their own local lines, independent of the alarm circuit and uplink.
+ const codes=()=>Math.max(0,sites.reduce((n,s)=>n+Number(s.captured)-Number(s.musterUsed),0));
+ function order(f){
+  const s=f.site;
+  if(s.captured||s.musterUsed||!codes())return;
+  if(ai.alert!=='calm'||g.city.occupation?.wanted||g.city.life?.alerted||f.report){
+   g.ui.toast('They know you’re here · Lose the search first','warn');return
+  }
+  const candidates=[];
+  for(const e of ai.enemies){
+   const m=members.get(e.id);
+   if(m?.spec.fort===s.id&&f.fix?.id!==e.id)candidates.push({e,spec:m.spec})
+  }
+  const job=beginMuster(g,f.h,candidates);
+  if(!job){g.ui.toast('No sentry answered · Code kept','warn');return}
+  f.muster=job;s.musterUsed=true;
+  g.audio?.playAt?.('ui_confirm',f.h.phone,{volume:.55});
+  g.ui.toast(job.count===2?'Two sentries ordered to the far barrier':'One sentry ordered to the far barrier','good');
+  save()
+ }
  function capture(f){
   const s=f.site;tally();
   if(s.captured||!s.sabotaged||s.remaining)return;
@@ -123,7 +145,9 @@ export function installForts(g){
   s.captured=s.muted=true;f.report=null;f.h.liberate(true);f.h.mute(true);
   g.city.progression.award('fort:'+s.id,{district:s.district,xp:s.quiet?450:300,cash:105,rep:3,influence:18});
   g.ui.toast(s.label+' secured'+(s.quiet?' · Undetected bonus':''),'good');
-  bus.emit('city:fortCaptured',{...s});save()
+  bus.emit('city:fortCaptured',{...s});
+  if(sites.some(q=>!q.captured&&!q.musterUsed))g.ui.toast('Duty code recovered · Use a blue phone at another yard','good');
+  save()
  }
  bus.on('reset',()=>{
   near=null;timer=0;
@@ -134,6 +158,15 @@ export function installForts(g){
     p.addInteractable({id:'fort-'+s.id+'-'+key,kind:'fort',once:false,pos,radius:2.35,text,hold,
      enabled:()=>active()&&!s.captured&&enabled()&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&nearSite(h,p.pos,32),onUse:()=>use(f)})
    };
+   if(h.phone){
+    const pos=h.phone.clone();pos.y-=1;
+    const c=Math.cos(h.yaw),v=Math.sin(h.yaw);
+    p.addInteractable({id:'fort-'+s.id+'-phone',kind:'fort',once:false,pos,radius:1.9,
+     text:'Call sentries away · Spend one duty code',hold:1.5,
+     enabled:()=>active()&&!s.captured&&!s.musterUsed&&s.remaining>0&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&
+      (p.pos.x-pos.x)*v+(p.pos.z-pos.z)*c>0&&nearSite(h,p.pos,32)&&codes()>0,
+     onUse:()=>order(f)})
+   }
    add('alarm','Cut the alarm wire',1.25,()=>!s.muted,mute);
    add('console',f.action,1.8,()=>!s.sabotaged,sabotage);
    add('flag','Raise the flag',2.5,()=>s.sabotaged&&!s.remaining,capture)
@@ -208,6 +241,7 @@ export function installForts(g){
  }
  return {
   sites,assignments,has,offline,restricted,target,unload,
+  get codes(){return codes()},
   health:id=>members.get(id)?.hp,
   casualty(id,hp){
    const m=members.get(id);if(!m)return;
@@ -215,7 +249,10 @@ export function installForts(g){
   },
   update(dt){
    if(dt<=0||!active())return;
-   for(const f of data.values())if(f.report)alarm(f,dt);
+   for(const f of data.values()){
+    if(f.report)alarm(f,dt);
+    if(f.muster&&!f.muster.update(dt))f.muster=null
+   }
    if((timer-=dt)>0)return;
    timer=.45;
    let visit=null;
@@ -231,13 +268,16 @@ export function installForts(g){
     }
     else if(p.pos.distanceToSquared(f.h.flag)>100**2&&ai.alert==='calm')f.called=false
    }
-   if(visit&&visit!==near)g.ui.toast(visit.site.label+' · Restricted · Cut or shoot the red alarm','warn');
+   if(visit&&visit!==near){
+    const hint=codes()&&!visit.site.musterUsed?'Blue phone · Draw sentries away':'Scout the red alarm with binoculars';
+    g.ui.toast(visit.site.label+' · Restricted · '+hint,'warn')
+   }
    near=visit
   },
   snapshot(){
    tally();
    const out={};
-   for(const {site:s,detail,fix} of data.values())out[s.id]={broken:!!s.broken,fix:fix?{id:fix.id,left:fix.left}:undefined,captured:s.captured,sabotaged:s.sabotaged,muted:s.muted,quiet:s.quiet,
+   for(const {site:s,detail,fix} of data.values())out[s.id]={musterUsed:s.musterUsed,broken:!!s.broken,fix:fix?{id:fix.id,left:fix.left}:undefined,captured:s.captured,sabotaged:s.sabotaged,muted:s.muted,quiet:s.quiet,
     guards:detail.map(({hp,tagged,armor,at})=>({hp,tagged,armor,at}))};
    return out
   },
@@ -246,6 +286,8 @@ export function installForts(g){
    for(const f of data.values()){
     const {site:s,h,detail}=f,q=state?.[s.id];
     s.captured=!!q?.captured||!!g.city.progression?.claimed?.('fort:'+s.id);
+    f.muster?.cancel();f.muster=null;
+    s.musterUsed=!!q?.musterUsed;
     s.broken=!!q?.broken;
     s.muted=s.captured||s.broken||!!q?.muted;s.sabotaged=s.captured||!!q?.sabotaged;s.quiet=q?.quiet!==false;
     f.report=null;f.called=false;

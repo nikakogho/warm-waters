@@ -27,3 +27,13 @@ test('missing systems and invalid destinations are omitted',()=>{
  assert.deepEqual(operations({}),[]);
  assert.deepEqual(operations({forts:{sites:[{...site,x:NaN}]}}),[])
 });
+
+test('a captured code points to eligible yards only',()=>{
+ const s={...site,remaining:3},city={forts:{sites:[s],codes:1}};
+ assert.match(operations(city)[0].summary,/1 duty code/);
+ assert.doesNotMatch(operations(city,false)[0].summary,/duty code/);
+ for(const k of ['musterUsed','captured']){
+  s[k]=true;assert.doesNotMatch(operations(city)[0].summary,/duty code/);s[k]=false
+ }
+ s.remaining=0;assert.doesNotMatch(operations(city)[0].summary,/duty code/)
+});

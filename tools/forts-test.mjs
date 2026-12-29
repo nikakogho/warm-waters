@@ -3,13 +3,15 @@ import assert from 'node:assert/strict';
 import {Vector3 as V} from 'three';
 import {installForts} from '../src/city/forts.js';
 
-function trial(){
+function trial(next=false){
  const rows=[],events={},calls=[],paid=[],radio=[];
  const at=(x,z,h=0)=>new V(x,5+h,z);
  const fort={id:'depot',district:'liberty',x:0,z:0,at,inside:(x,z)=>Math.abs(x)<20&&Math.abs(z)<12,
   flag:at(0,0,1),alarm:at(5,0,1),console:at(-5,0,1),guards:[-4,-2,0,2,4].map(x=>at(x,5)),patrol:[at(4,1),at(-4,1)],
   liberate(on){this.taken=on},sabotage(on){this.off=on},mute(on){this.muted=on}};
- const g={world:{uptown:{forts:[fort]}},ai:{
+ const layout=[fort];
+ if(next)layout.push({...fort,id:'prison',district:'stairs',yaw:0,phone:at(-14,7.24,.87)});
+ const g={world:{uptown:{forts:layout}},ai:{
   enemies:[],alert:'calm',placePost(s){const e={id:s.id,type:s.type,pos:s.pos.clone(),health:100,maxHealth:100,alive:true};this.enemies.push(e);return e},
   withdrawPost(e){this.enemies.splice(this.enemies.indexOf(e),1)},challengePost(){}},
   city:{progression:{award:(...a)=>paid.push(a)},occupation:{},resistance:{jammed:()=>false}},
@@ -120,4 +122,37 @@ test('losing the repair detail leaves the cut wire alone',()=>{
   if(lost==='dead')worker.alive=false;else worker.yielded=true;
   advance();assert.equal(fort.muted,true);assert.equal(a.snapshot().depot.fix,undefined)
  }
+});
+
+test('a captured yard funds exactly one convincing order on another local line',()=>{
+ const {a,g,start,use,paid}=trial(true);start();
+ const [depot,prison]=a.sites;
+ g.player.pos.set(-14,5,8);
+ assert.equal(a.codes,0);assert.equal(use('phone'),false);
+ // Seizing or breaking a control alone cannot manufacture a valid code.
+ use('console');assert.ok(depot.sabotaged);assert.equal(a.codes,0);
+ for(const e of g.ai.enemies.filter(e=>e.id.startsWith('fort-depot'))){
+  e.alive=false;e.yielded=true;g.bus.emit('enemy:surrender',{enemy:e})
+ }
+ use('flag');assert.equal(a.codes,1);assert.equal(paid.length,1);
+ assert.ok(depot.captured&&!prison.captured);
+ const guards=g.ai.enemies.filter(e=>e.alive);
+ for(const e of guards)Object.assign(e,{state:'post',streetPost:true,awareness:0});
+ g.player.pos.z=6;assert.equal(use('phone'),false); // no use through concrete
+ g.player.pos.z=8;
+ g.city.occupation.wanted=true;use('phone');assert.equal(a.codes,1);
+ g.city.occupation.wanted=false;g.ai.alert='combat';use('phone');assert.equal(a.codes,1);
+ g.ai.alert='calm';guards.forEach(e=>e.held=true);use('phone');assert.equal(a.codes,1);
+ guards.forEach(e=>e.held=false);
+ assert.ok(use('phone'));assert.ok(!use('phone'));assert.equal(a.codes,0);
+ assert.equal(guards.filter(e=>e.duty).length,2);assert.ok(prison.musterUsed);
+ assert.equal(prison.remaining,5);assert.ok(!prison.sabotaged&&!prison.muted&&prison.quiet);
+ const saved=JSON.parse(JSON.stringify(a.snapshot()));
+ const compact=installForts({world:{}});compact.restore(saved);
+ const b=trial(true);b.a.restore(compact.snapshot());b.start();b.g.player.pos.set(-14,5,8);
+ assert.equal(b.a.codes,0);assert.ok(!b.use('phone'));
+ assert.equal(b.g.ai.enemies.filter(e=>e.duty).length,0);assert.equal(paid.length,1);
+ // Legacy save has a captured yard and no spend receipt.
+ delete saved.prison.musterUsed;
+ const old=trial(true);old.a.restore(saved);assert.equal(old.a.codes,1)
 });
