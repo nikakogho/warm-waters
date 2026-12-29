@@ -35,7 +35,8 @@ test('One sighting per district per load, no empty trucks or through-wall inform
 test('Rain and darkness limit sight, then a companion points out a passing truck',()=>{
  const {w,pos,reports,weather,run}=stage();
  pos.z=24;weather.daylight=0;run(1);assert.equal(reports.length,0);
- weather.daylight=1;run(1.3);assert.equal(reports.length,1);assert.equal(w.watch,pos);
+ weather.daylight=1;pos.z=29;weather.rainfall=1;run(1);assert.equal(reports.length,0);
+ weather.rainfall=0;run(1.3);assert.equal(reports.length,1);assert.equal(w.watch,pos);
  assert.equal(w.actors[1].pose,'point');assert.equal(w.actors[0].speed,0);
  run(3);assert.equal(w.watch,null);assert.ok(w.actors[0].speed>0)
 });
@@ -68,4 +69,21 @@ test('Canopy is a single pooled draw attached to the left grip',()=>{
  a.afterPose(a,61);assert.equal(m.visible,false);
  a.putAway();assert.equal(a.root.children.length,0);assert.equal(a.rig.umbrella,false);
  fit(a,1);assert.equal(a.root.children[0],m)
+});
+
+test('Simultaneous inspection and transport share a bounded sight budget, even behind a wall',()=>{
+ const {g,pos,reports,run}=stage(5);
+ const stop=new Vector3(12,0,10),checked=[];
+ g.physics.lineOfSight=(_,b)=>{checked.push(b.z);return b.z===pos.z};
+ g.bus.emit('city:roadInspection',{pos:stop,stage:'checking'});
+ run(1.5);
+ assert.ok(checked.length<=6&&checked.includes(pos.z)&&checked.includes(stop.z));
+ assert.equal(reports.length,1)
+});
+
+test('Shocked witnesses and people on crossings never report an approaching carrier',()=>{
+ const {g,w,reports,run}=stage();
+ w.cross=true;run(1);assert.equal(reports.length,0);
+ w.cross=false;g.bus.emit('city:fortAlarm',{pos:new Vector3(22,0,0)});
+ run(6);assert.ok(w.shaken);assert.equal(w.fear,0);assert.equal(reports.length,0)
 });
