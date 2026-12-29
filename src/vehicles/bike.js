@@ -29,9 +29,9 @@ function parts({G,slab,cyl,tube}){
  const X=[0,0,Math.PI/2],Z=[Math.PI/2,0,0],frame=[],fork=[],wheel=[],stand=[];
  const ball=(p,s,c)=>G(new THREE.SphereGeometry(1,20,14).scale(...s),c,p);
  // tank, seat, side covers
- frame.push(ball([0,.87,-.17],[.135,.125,.275],PAINT),ball([0,.835,-.12],[.142,.075,.25],PAINT),cyl([0,.995,-.2],.035,.022,ST));
+ frame.push(ball([0,.87,-.17],[.135,.125,.275],PAINT),ball([0,.835,-.12],[.142,.075,.25],PAINT),cyl([0,.995,-.2],.035,.022,ST),ball([0,.87,-.17],[.1385,.011,.2795],0xd9c9a2));
  frame.push(slab(0,.845,.35,.24,.095,.60,SEAT,.04),slab(0,.80,.36,.19,.05,.60,DK,.015));
- for(const s of [-1,1])frame.push(slab(s*.105,.655,.23,.03,.20,.25,PAINT,.012,[0,0,s*.06]),slab(s*.143,.87,-.17,.006,.03,.30,0xd9c9a2,.002));
+ for(const s of [-1,1])frame.push(slab(s*.105,.655,.23,.03,.20,.25,PAINT,.012,[0,0,s*.06]));
  // cradle frame
  for(const s of [-1,1])frame.push(
   tube([[s*.03,.90,-.42],[s*.085,.55,-.34],[s*.09,.30,-.22],[s*.09,.27,.16],[s*.10,.42,.30],[s*.095,.77,.40]],.017,DK),
@@ -54,26 +54,55 @@ function parts({G,slab,cyl,tube}){
  const at=(x,y,z)=>[x-HEAD[0],y-HEAD[1],z-HEAD[2]];
  for(const s of [-1,1])fork.push(tube([at(s*.085,1.0,-.40),at(s*.085,.66,-.555),at(s*.085,.35,-.70)],.019,ST),tube([at(s*.085,.60,-.583),at(s*.085,.34,-.704)],.026,DK),
   tube([at(s*.03,1.02,-.40),at(s*.13,1.10,-.40),at(s*.23,1.11,-.355),at(s*.40,1.09,-.265)],.0125,ST),cyl(at(s*.345,1.097,-.294),.0185,.13,RUB,[0,-s*.49,Math.PI/2]),
-  tube([at(s*.22,1.105,-.375),at(s*.29,1.09,-.385),at(s*.42,1.075,-.325)],.006,ST),tube([at(s*.17,1.10,-.375),at(s*.24,1.22,-.40)],.005,DK),slab(...at(s*.26,1.25,-.40),.11,.07,.018,DK,.012),slab(...at(s*.26,1.25,-.389),.098,.058,.004,0xb9c6cf,.001));
+  tube([at(s*.22,1.105,-.375),at(s*.29,1.09,-.385),at(s*.42,1.075,-.325)],.006,ST),tube([at(s*.17,1.10,-.375),at(s*.24,1.22,-.40)],.005,DK),slab(...at(s*.26,1.25,-.40),.11,.07,.018,DK,.012),
+  // what a mirror shows behind him: sky, the houses, the road
+  slab(...at(s*.26,1.2695,-.389),.098,.019,.004,0x6f8391,.001),slab(...at(s*.26,1.2505,-.389),.098,.020,.004,0x4b4a42,.001),slab(...at(s*.26,1.231,-.389),.098,.020,.004,0x2d2f31,.001));
  fork.push(slab(...at(0,.985,-.405),.23,.03,.07,DK,.01),slab(...at(0,.78,-.50),.23,.035,.07,DK,.01),cyl(at(0,.93,-.55),.092,.13,DK,Z,24),cyl(at(0,.93,-.622),.082,.02,0xf2e9cb,Z,24));
- fork.push(cyl(at(0,1.03,-.475),.062,.05,DK,[.7,0,0],24));
+ // instrument cups with a bright rim, switch and key between them
+ for(const s of [-1,1])fork.push(cyl([s*.08,.175-.017,-.045-.024],.061,.052,DK,[.951,0,0],24),cyl([s*.08,.175-.0060,-.045-.0084],.0635,.006,ST,[.951,0,0],24));
+ fork.push(cyl([0,.14,-.045],.020,.04,DK,[.951,0,0],14),cyl([0,.158,-.020],.012,.006,ST,[.951,0,0],12),slab(0,.172,-.004,.003,.022,.014,ST,.001),slab(0,.125,-.055,.19,.012,.05,DK,.004));
  {const g=new THREE.CylinderGeometry(R+.045,R+.045,.115,16,1,true,-.9,1.5);g.rotateZ(Math.PI/2);g.rotateX(-Math.PI/2-.1);fork.push(G(g,PAINT,at(0,.34,-.70)))}
  // wheel: tyre, rim, hub, spokes
  wheel.push(G(new THREE.TorusGeometry(R-.048,.048,12,36).rotateY(Math.PI/2),RUB),G(new THREE.TorusGeometry(R-.092,.013,8,36).rotateY(Math.PI/2),ST),cyl([0,0,0],.05,.13,ST,X,16),cyl([.05,0,0],.085,.02,0x6b6d6e,X,20));
  for(let i=0;i<18;i++){const a=i/18*Math.PI*2,b=a+(i%2?.5:-.5),s=i%3-1;wheel.push(tube([[s*.045,Math.cos(b)*.05,Math.sin(b)*.05],[0,Math.cos(a)*(R-.095),Math.sin(a)*(R-.095)]],.0024,ST))}
  return {frame:mergeGeometries(frame).translate(0,-CAR.ride,0),fork:mergeGeometries(fork),wheel:mergeGeometries(wheel),stand:mergeGeometries(stand)}
 }
+ // the rider's own legs, seen when he looks down: thigh, shin and boot, joined at the knee by two-bone reach
+const LEG=[.45,.44],HIP=[.115,.90,.40],PEG=[.205,.425,.135],DOWN=[.375,.105,.20],TROUSER=0x39423f,BOOT=0x2b2119;
+let limbs=null,cloth=null;
+function legs({G,slab},root){
+ const m=cloth??=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0});
+ limbs??=(()=>{
+  // cloth with folds; along -Y from the joint
+  const tube=(r0,r1,l,seed)=>{const g=new THREE.CylinderGeometry(r0,r1,l,16,9,true).translate(0,-l/2,0),p=g.attributes.position;for(let i=0;i<p.count;i++){const y=p.getY(i),a=Math.atan2(p.getZ(i),p.getX(i)),k=1+.035*Math.sin(y*38+a*2+seed)+.025*Math.sin(a*3+y*17);p.setX(i,p.getX(i)*k);p.setZ(i,p.getZ(i)*k)}g.computeVertexNormals();return G(g,TROUSER)};
+  const ball=(r,y)=>G(new THREE.SphereGeometry(r,14,10),TROUSER,[0,y,0]);
+  return {thigh:mergeGeometries([tube(.092,.074,LEG[0],0),ball(.0745,-LEG[0]),ball(.0925,0)]),shin:mergeGeometries([tube(.072,.058,LEG[1]-.05,2),G(new THREE.CylinderGeometry(.056,.054,.13,14).translate(0,-LEG[1]+.03,0),BOOT)]),
+   boot:mergeGeometries([slab(0,-.045,-.065,.094,.085,.27,BOOT,.036),slab(0,-.088,-.065,.098,.022,.285,0x141210,.008)])}
+ })();
+ const Y=new THREE.Vector3(0,-1,0),hip=new THREE.Vector3(),foot=new THREE.Vector3(),knee=new THREE.Vector3(),d=new THREE.Vector3(),pole=new THREE.Vector3(),mk=g=>{const x=new THREE.Mesh(g,m);x.receiveShadow=true;x.visible=false;root.add(x);return x};
+ const L=[-1,1].map(s=>({s,thigh:mk(limbs.thigh),shin:mk(limbs.shin),boot:mk(limbs.boot)}));let down=0;
+ return (B,on)=>{
+  for(const l of L)l.thigh.visible=l.shin.visible=l.boot.visible=on;if(!on){down=0;return}
+  // left foot on the ground while he stands
+  down+=((Math.abs(B.fwd)<1.1&&B.grounded&&!(B.lift>0)?1:0)-down)*.14;
+  for(const {s,thigh,shin,boot} of L){const k=s<0?down:0;
+   hip.set(s*HIP[0],HIP[1]-CAR.ride,HIP[2]);foot.set(...PEG).lerp(d.set(...DOWN),k);foot.x*=s;foot.y+=-CAR.ride+.10*Math.sin(k*Math.PI)*.6;
+   d.subVectors(foot,hip);const D=Math.min(d.length(),LEG[0]+LEG[1]-.004);d.normalize();const c=(LEG[0]**2+D*D-LEG[1]**2)/(2*D),h=Math.sqrt(Math.max(0,LEG[0]**2-c*c));
+   pole.set(s*(.20+.25*k),.35,-1);pole.addScaledVector(d,-pole.dot(d)).normalize();knee.copy(hip).addScaledVector(d,c).addScaledVector(pole,h);
+   thigh.position.copy(hip);thigh.quaternion.setFromUnitVectors(Y,pole.subVectors(knee,hip).normalize());shin.position.copy(knee);shin.quaternion.setFromUnitVectors(Y,pole.subVectors(foot,knee).normalize());boot.position.copy(foot);boot.rotation.set(k?0:.06,-s*(.10+.12*k),0)}
+ }
+}
 // same shape as the result of buildCar
 export function buildBike(S,tools){
  shared??=parts(tools);
  const root=new THREE.Group(),mk=(g,p=root)=>{const m=new THREE.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;p.add(m);return m};root.name='vehicle';
  const body=mk(shared.frame),bars=new THREE.Group();bars.position.set(HEAD[0],HEAD[1]-CAR.ride,HEAD[2]);root.add(bars);
- const fork=mk(shared.fork,bars),rear=mk(shared.wheel),front=mk(shared.wheel,bars),axis=new THREE.Vector3(0,Math.cos(RAKE),Math.sin(RAKE)),stand=mk(shared.stand),all=[body,fork,rear,front,stand];stand.position.set(-.10,.30-CAR.ride,.05);
+ const fork=mk(shared.fork,bars),rear=mk(shared.wheel),front=mk(shared.wheel,bars),axis=new THREE.Vector3(0,Math.cos(RAKE),Math.sin(RAKE)),stand=mk(shared.stand),all=[body,fork,rear,front,stand];stand.position.set(-.10,.30-CAR.ride,.05);const ride=legs(tools,root);
  return {root,windows:null,mount:null,recoil:0,body,bars,rim:bars,column:bars,dash:bars,wheels:[{g:front,m:front},{g:rear,m:rear}],
   burn(on){for(const m of all)m.material=on?S.burnt:S.m},
   sync(B,k){B.pose(k,root.position,root.quaternion);const [f,,r]=B.wheels,drop=CAR.wheel.r-R;
    bars.quaternion.setFromAxisAngle(axis,B.steer*.85);
    front.position.set(0,f.y-drop-bars.position.y,-kit.axle-HEAD[2]);rear.position.set(0,r.y-drop,kit.axle);
    for(const [m,w] of [[front,f],[rear,r]]){m.rotation.x=-w.spin;m.scale.set(1+.35*(1-w.air),1-.09*(1-w.air),1-.09*(1-w.air))}
-   stand.rotation.set(B.ridden||B.down?-1.35:0,0,B.ridden||B.down?-.5:0);root.updateMatrixWorld(true)}}
+   ride(B,B.ridden&&!B.dead);stand.rotation.set(B.ridden||B.down?-1.35:0,0,B.ridden||B.down?-.5:0);root.updateMatrixWorld(true)}}
 }
