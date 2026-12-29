@@ -157,3 +157,19 @@ test('taking the courier car during or after a stop never delivers its batteries
   assert.equal(f.a.active,null);f.depart();assert.equal(f.tools(),0)
  }
 });
+
+test('A driver can pull the inspector away with the horn only if that guard heard it and the courier gets clear',()=>{
+ for(const mode of ['matched','wrong guard','point blank','wreck','different noise']){
+  const f=parcelFixture(),{guard,car,g}=f;
+  g.player.mode='drive';
+  const pos=car.mesh.position.clone();pos.z-=mode==='point blank'?3:14;
+  guard.stim=mode==='wrong guard'?guard.pos.clone():pos.clone();
+  guard.heard='horn';
+  g.bus.emit('noise',{kind:'horn',pos});
+  guard.state='suspicious';
+  if(mode==='different noise')guard.heard='impact';
+  f.run(1);assert.equal(f.tools(),0);
+  if(mode==='wreck')car.wreck=true;
+  f.depart();assert.equal(f.tools(),mode==='matched'?1:0,mode)
+ }
+});

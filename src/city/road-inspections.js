@@ -69,11 +69,11 @@ export function installRoadInspections(g){
   if(!ai.enemies.includes(e)||!c.life.traffic.includes(a)||a.wreck||a.driverOut||a.health!==live.health||control(q)==='liberated'||
      !clearView(e,pos)||(live.left-=dt)<=0){release('cancelled');return}
   if(!ready(e)){
-   const distracted=live.rock>0&&e.alive&&!e.held&&!e.yielded&&!e.asleep&&!e.disarmed&&
-    e.heard==='rock'&&(e.state==='suspicious'||e.state==='investigate');
+   const distracted=live.diversion>0&&e.heard===live.sound&&e.alive&&!e.held&&!e.yielded&&!e.asleep&&!e.disarmed&&
+    (e.state==='suspicious'||e.state==='investigate');
    release('cancelled',distracted?'distraction':null);return
   }
-  live.rock=Math.max(0,live.rock-dt);
+  live.diversion=Math.max(0,live.diversion-dt);
   a.stop=Math.max(a.stop,.32);
   e.turnYaw=Math.atan2(e.pos.x-pos.x,e.pos.z-pos.z);e.turnT=.38;
   if(a.speed>.25)return;
@@ -114,7 +114,7 @@ export function installRoadInspections(g){
     // Local information gives a driver a route, scarce kits give them a reason.
     const cell=a.i<=3&&c.resistance?.report?.(q.district);
     const parcel=!!cell&&cell.intel>0&&cell.tools<2&&!c.seizures?.marker;
-    live={q,e,a,parcel,rock:0,health:a.health,wait:occupied?11:7,left:14,checking:false,heard:false,focus:0};
+    live={q,e,a,parcel,diversion:0,health:a.health,wait:occupied?11:7,left:14,checking:false,heard:false,focus:0};
     a.stop=Math.max(a.stop,.32);
     e.actor?.play?.('point');
     bus.emit('city:roadInspection',event('ordered'));return
@@ -126,7 +126,16 @@ export function installRoadInspections(g){
   // Gadgets emit impact after hearing runs. A miss outside earshot cannot
   // distract this guard, even if a different soldier heard the same rock.
   const {e,a}=live;
-  if(e.heard==='rock'&&e.stim?.distanceToSquared(point)<.25&&a.mesh.position.distanceToSquared(point)>4**2)live.rock=.7
+  if(e.heard==='rock'&&e.stim?.distanceToSquared(point)<.25&&a.mesh.position.distanceToSquared(point)>4**2){live.sound='rock';live.diversion=.7}
+ });
+ // The horn has to draw this examiner away from a witnessed stop. Listen
+ // for the street noise event, not the button, so the horn cooldown applies.
+ bus.on('noise',({kind,pos})=>{
+  if(kind!=='horn'||!live?.parcel||!live.checking||!live.seen||p.mode!=='drive'||!pos)return;
+  const {e,a}=live;
+  if(e.heard==='horn'&&e.stim?.distanceToSquared(pos)<.25&&a.mesh.position.distanceToSquared(pos)>7**2){
+   live.sound='horn';live.diversion=.7
+  }
  });
  function interrupt({pos}){
   if(departing&&pos&&departing.a.mesh.position.distanceToSquared(pos)<48**2)departing=null;
