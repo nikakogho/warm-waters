@@ -35,3 +35,10 @@ At 528717a all 130 focused checks passed. Repeat from PowerShell.
 $tests = Get-ChildItem tools/*-test.mjs | Where-Object Name -Match 'frontage|street|foot-courts|errand|resistance|road-inspections|curb|pedestrian|ambush|survey-resume|transfer|garage|shop|survey-map|district-map|tyres|engine|windows'
 node --no-warnings --test --test-concurrency=2 $tests.FullName
 ~~~
+
+## Daylight, Hotel Lile and flight review
+
+- See streetqa.md for the 22 matched daylight views. The repeat used packaged 9eea547. It may predate the last courtyard trees. The combined façade and sign buffers measured 7,748,016 bytes. The avenue tree batch has a separate budget.
+- Hotel Lile is a fictional survey location on Rustaveli. Layout 7 relocates old checkpoints and parked cars. Keep both guestbook and hotelRecon in the campaign snapshot. The quiet staff route and an exposed lobby entry were both tested from staged curb positions. A failed ghost attempt can still finish at the street phone after the search ends.
+- The radio unlocks the optional flight at the west rail. The cable remains available. The city summit launch is separate and checks its landing against a reachable road, with a return to the lower station for inaccessible landings. Checkpoint eligibility excludes flight. The tower trial isolates movement with AI paused. See flight.md for deployment and crash checks.
+- At f9a1714 the focused Node suite passed 87 checks. The static clearance sweep covered 80,333 samples and all 95 fort routes passed with nav-b5ea9e. This does not substitute for a full playthrough. See local HQ before importing later Claude changes. VEH-007 is already integrated.
