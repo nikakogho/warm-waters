@@ -1,4 +1,5 @@
 // Every number that decides how skiing, the lift and the ski camera feel. Metres, seconds, radians unless a name says otherwise.
+import {ONE_HAND} from '../weapons/defs.js';
 export const STEP=1/120;                                  // longest physics step; a frame is cut into equal parts no longer than this
 export const SKI={
  gravity:11.5,                                            // a little more than life: jumps stay readable, slopes pull well
@@ -28,7 +29,7 @@ export const SKI={
 // The man on the back: how much each kind of roughness hurts (his state runs 0 fine .. 1), what heals it, and the steps he goes through
 export const MAN={land:{from:4.2,per:.085,most:.36},fall:.38,hit:.10,skid:.055,skidFrom:.62,fast:16,shake:.045,mend:.030,rest:.016,calm:2.2, // per m/s over `from`; per second of hard skidding; per second of shaking faster than `fast` m/s; per second of smooth skiing, of standing; seconds after a knock before it heals
  steps:[.25,.55,.85],cap:[.50,.80,.95,1],settle:4,gap:1.3,again:9,rough:.10,strikes:2};                                      // one knock never costs more than one step. Silent for `settle` seconds, he can take `strikes`-1 more knocks above `rough`; `again` calm seconds forgive one                                               // walking speed in deep snow
-export const AIM={away:2.6,oneHand:['pistol','smg'],      // seconds before the poles come back; guns for one hand
+export const AIM={away:2.6,oneHand:ONE_HAND,      // seconds before the poles come back; guns for one hand
  // sway in radians: glide = straight and calm, carve = at full lean, bump = per m/s of chatter
  sway:{one:{glide:.0035,carve:.020},two:{glide:.0050,carve:.062}},steady:.18,  // `steady`: lean below this counts as a straight glide
  spread:{one:[.12,.75],two:[.10,2.3]}};                   // share of a gun's moving spread: [straight, full carve]

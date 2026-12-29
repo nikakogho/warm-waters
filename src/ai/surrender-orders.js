@@ -41,7 +41,7 @@ export function pressure({hurt,robbed,alone,aimed,ordered,spent,urged,leader}){
 export function inBurstGrace(A,e,i){
  if(!e.yielded||A.t>=e.graceUntil||!e.graceUntil||(i.by??'player')!=='player')return false;
  const key=i.weapon?.id??i.weapon;
- return /^(ak|smg|shotgun|pistol|carbine|lmg|rifle)$/.test(key)&&!A.ctx.input.pressed('fire')
+ return /^(ak|smg|shotgun|pistol|revolver|carbine|lmg|rifle)$/.test(key)&&!A.ctx.input.pressed('fire')
 }
 
 // Orders and prisoner interaction run in the ordinary simulation. No new

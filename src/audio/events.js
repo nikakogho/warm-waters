@@ -20,7 +20,10 @@ export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o
  on('outpost:cleared',()=>{A.cleared=true;S.manual=false;play('sting_cleared',{delay:.5});A.mixer.duck(.6,2);for(const id of [...S.alarms.keys()])alarm(id,null);mood()});
  // --- gunfire: near layer, far layer by distance, and the speed of sound
  on('shot',d=>{const g=gunName(d.weapon||(d.enemy?.type==='heavy'?'lmg':d.enemy?.type==='sniper'?'sniper':d.enemy?.type==='officer'?'pistol':'')),mine=d.by==='player',quiet=d.suppressed||g==='crossbow',near=g==='crossbow'?'shot_crossbow':`shot_${g}${quiet?'_sup':''}`;
-  if(mine){cancel();if(/carb/.test(String(d.weapon))){play('bolt',{delay:.42,volume:.9})}play(near,{send:quiet?.6:1});if(g!=='crossbow'&&g!=='launcher')at('casing',{x:E().ear.x+rnd(-.7,.9),y:E().ear.y-1.4,z:E().ear.z+rnd(-.7,.9)},{delay:rnd(.4,.6)+(g==='sniper'||g==='shotgun'?.35:0),occlude:false});if(!quiet){A.mixer.duck(.3,.12);A.ambience.startle()}return}
+  // A heavier report using the existing unsuppressed bank. Spent cases
+  // stay in the cylinder, so no loose brass sound after each shot.
+  const revolver=(d.weapon?.id??d.weapon)==='revolver';
+  if(mine){cancel();if(/carb/.test(String(d.weapon))){play('bolt',{delay:.42,volume:.9})}play(near,revolver?{pitch:.8,volume:1.2,send:1.12}:{send:quiet?.6:1});if(!revolver&&g!=='crossbow'&&g!=='launcher')at('casing',{x:E().ear.x+rnd(-.7,.9),y:E().ear.y-1.4,z:E().ear.z+rnd(-.7,.9)},{delay:rnd(.4,.6)+(g==='sniper'||g==='shotgun'?.35:0),occlude:false});if(!quiet){A.mixer.duck(.3,.12);A.ambience.startle()}return}
   if(!d.pos)return;const r=E().ear.distanceTo(d.pos),delay=r>25?r/343:0,k=Math.max(0,Math.min(1,(r-40)/70));if(k<1)at(near,d.pos,{volume:Math.cos(k*Math.PI/2),delay});if(k>0&&!quiet)at(`shot_${g}_far`,d.pos,{volume:Math.sin(k*Math.PI/2),delay,occlude:false});if(!quiet)A.ambience.startle();});
  on('nearmiss',({pos,distance=1,from})=>{if(pos)at('whiz',pos,{delay:from?E().ear.distanceTo(from)/750:0,pitch:rnd(.85,1.2),volume:1/(1+distance*.3),occlude:false})});
  on('explosion',({pos,radius=6})=>{if(!pos)return;const r=E().ear.distanceTo(pos),delay=r/343,k=Math.max(0,Math.min(1,(r-35)/90)),v=Math.min(1.3,.75+radius/20);if(k<1)at('explosion',pos,{volume:v*Math.cos(k*Math.PI/2),delay});if(k>0)at('explosion_far',pos,{volume:v*Math.sin(k*Math.PI/2),delay,occlude:false});A.mixer.duck(.65,.9);A.ambience.startle();if(r<radius*1.6+3){play('ear_ring',{delay:delay+.12});A.deafen(1-r/(radius*1.6+3))}});
@@ -33,10 +36,12 @@ export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o
  on('weapon:reload',d=>{cancel();const id=d.id||ctx.weapons?.current?.id||'',g=gunName(id),L=+(d.duration||d.time)||2.2,q=(n,t,o)=>S.reload.push(play(n,{delay:t,...o}));q('cloth',.02);
   if(g==='crossbow'){q('crossbow_draw',L*.14);q('shell_in',L*.76)}
   else if(/carb/.test(id)){q('bolt',.28);const n=Math.max(1,Math.round((L-1.15)/.52));for(let i=0;i<Math.min(n,8);i++)q('shell_in',.55+i*.52+.26);q('bolt',L-.55,{pitch:1.06})}
+  else if(id==='revolver')q('dry',.16,{pitch:.83}); // closure and rounds follow real events so early fire can interrupt.
   else if(g==='shotgun'){} // shell by shell, see weapon:shell and weapon:pump: the player may break off at any time
   else if(g==='launcher'){q('rocket_in',L*.52);q('mag_in',L*.7,{pitch:.7})}
   else{const e=d.empty;q('mag_out',L*(e?.14:.19));q('cloth',L*.36);q('mag_in',L*(e?.47:.62));if(e)q('bolt',L*.7,{pitch:g==='pistol'?1.25:1})}});
- on('weapon:shell',({id})=>{if(gunName(id)==='shotgun')play('shell_in')});on('weapon:pump',()=>play('pump'));on('weapon:attach',()=>play('mag_in',{pitch:1.25,delay:.1}));
+ on('weapon:cylinder',({id,open})=>{if(id==='revolver'&&open===false)play('dry',{pitch:1.17,volume:1.2})});
+ on('weapon:shell',({id})=>{if(id==='revolver')play('shell_in',{pitch:1.32,volume:.8});else if(gunName(id)==='shotgun')play('shell_in')});on('weapon:pump',()=>play('pump'));on('weapon:attach',()=>play('mag_in',{pitch:1.25,delay:.1}));
  on('weapon:empty',()=>play('dry'));on('weapon:switch',()=>{cancel();play('weapon_switch')});
  on('weapon:hit',({part,killed})=>play(killed?'hit_kill':part==='head'?'hit_head':'hit'));
  on('grenade:thrown',({pos,by})=>{if(pos&&by!=='player')at('grenade_pin',pos);else play('throw')});

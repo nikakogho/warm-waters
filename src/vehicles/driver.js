@@ -1,8 +1,8 @@
 // The player at the wheel: getting in and out, controls, first-person view, hands, pistol, small dashboard.
 import * as THREE from 'three';
+import {ONE_HAND} from '../weapons/defs.js';
 import {CAR,HULL,ENGINE,THEFT,MOUNT,BIKE} from './tune.js';import {createGunner,gauge,cycle} from './mounted.js';import {wheelName,face} from './tyres.js';
 const TAU=Math.PI*2,cl=(v,a,b)=>v<a?a:v>b?b:v,wrap=x=>{x%=TAU;return x>Math.PI?x-TAU:x<-Math.PI?x+TAU:x},damp=(k,dt)=>1-Math.exp(-k*dt);
-const ONE=['pistol','smg']; // guns for one hand
 export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=()=>new THREE.Vector3(),a=V(),b=V(),q=new THREE.Quaternion(),q1=new THREE.Quaternion(),tilt=new THREE.Quaternion(),e=new THREE.Euler(0,0,0,'YXZ'),UP=new THREE.Vector3(0,1,0),ID=new THREE.Quaternion(),m4=new THREE.Matrix4();
  const gunner=createGunner(ctx,S),rounds=gauge();
  let post=false,car=null,yaw0=0,gun=0,out=false,seat={x:0,y:0,z:0},before='pistol',tipT=0,settle=0,idle=0,exitCd=0,kph=-1,hp=-1;
@@ -41,7 +41,7 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
  let crane=0,bobY=0,bobV=0,lastY=0;function bob(k,dt){const vy=k.body.vel.y;if(dt>0){const d=Math.min(dt,.033);bobV-=cl(vy-lastY,-1.2,1.2)*.22;bobV+=(-150*bobY-15*bobV)*d;bobY=cl(bobY+bobV*d,-.04,.04)}lastY=vy}
  // follow the seat: look direction turns with the vehicle, most of its pitch and roll reaches the eyes
  function ride(dt){const k=car,R=k.view.root;if(k.body.U.y<-.2&&k.body.speed<3&&!k.body.flipT)k.body.wake();const y=viewYaw();P.yaw+=wrap(y-yaw0);yaw0=y;if(post)return man(dt,k,R,y);let rel=cl(wrap(P.yaw-y),-2.7,2.7);
-  gun=input.pressed('fire')||input.down('fire')||input.down('aim')?1.6:gun-dt;const w=ctx.weapons,want=gun>0&&!P.blocked;if(want!==out){out=want;w.setHidden(!want)}if(!ONE.includes(w.current?.id)&&!w.throwing)w.select('pistol');if(w.reloading)gun=Math.max(gun,.3);
+  gun=input.pressed('fire')||input.down('fire')||input.down('aim')?1.6:gun-dt;const w=ctx.weapons,want=gun>0&&!P.blocked;if(want!==out){out=want;w.setHidden(!want)}if(!ONE_HAND.includes(w.current?.id)&&!w.throwing)w.select('pistol');if(w.reloading)gun=Math.max(gun,.3);
   // eyes drift back to the road when the mouse rests
   idle=input.dx||input.dy||out?0:idle+dt;if(idle>1.6&&k.body.fwd>4){rel*=Math.exp(-1.8*dt);P.pitch+=(-.06-P.pitch)*damp(1.2,dt)}if((settle-=dt)>0&&!out){const f=Math.exp(-5*dt);rel*=f;P.pitch+=(-.08-P.pitch)*(1-f)}P.yaw=y+rel;
   // lean: out over the door to shoot sideways, up over the hood to shoot forward
