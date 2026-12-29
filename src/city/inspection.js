@@ -11,7 +11,7 @@ const approaches=[
  ['park',-300,-517],
  ['hill',-405,-309]
 ].map(([post,x,z])=>({post,x,z,dx:0,dz:1}));
-export function installInspection(g,submit){
+export function installInspection(g,submit,papers){
  const {player:p,bus,ai,physics}=g;
  const from=new Vector3(),to=new Vector3();
  const passes=new Map();
@@ -44,19 +44,21 @@ export function installInspection(g,submit){
    g.ui?.toast?.('Checkpoint reported your plate','warn');
    return
   }
-  if(ahead>=-5&&ahead<=19&&speed<.55){
-   stop.wait+=dt;
-   const left=stop.duration-stop.wait;
-   if(left<=0){
-    passes.set(key,t+120);
-    e.actor?.play?.('salute');
-    g.ui?.toast?.(stop.listed?'Your name is on the delivery list. Go.':'Transit permit checked. Move on.','good');
-    finish('cleared');return
-   }
+  const offer=papers?.vehicle(stop,dt,ahead,speed);
+  const checking=ahead>=-5&&ahead<=19&&speed<.55;
+  stop.wait=checking?stop.wait+dt:0;
+  const left=stop.duration-stop.wait;
+  if(offer==='accepted'||left<=0){
+   passes.set(key,t+120);
+   e.actor?.play?.('salute');
+   g.ui?.toast?.(offer==='accepted'?'Manifest retained · Proceed through this checkpoint':
+    stop.listed?'Your name is on the delivery list. Go.':'Transit permit checked. Move on.','good');
+   finish('cleared');return
+  }
+  if(checking){
    text='Checking papers  ·  Hold still  '+Math.ceil(left)+' s'
   }else{
-   stop.wait=0;
-   text=ahead>19?'Inspection ahead  ·  Slow down':ahead< -5?'Checkpoint  ·  Back up':'Stop for inspection  ·  Space'
+   text=offer||(ahead>19?'Inspection ahead  ·  Slow down':ahead< -5?'Checkpoint  ·  Back up':'Stop for inspection  ·  Space')
   }
  }
  function update(dt,tracked,wanted){

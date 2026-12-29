@@ -59,7 +59,8 @@ export function installRoadInspections(g){
   live.heard=true;
   bus.emit('city:papersHeard',event('checking'));
   if(live.parcel){
-   g.ui.toast(c.resistance.jammed(live.q.district)?'Courier batteries · A radio jam can cover the driver':'Courier batteries · Toss a rock past the guard (T)');
+   g.ui.toast(c.resistance.jammed(live.q.district)?'Courier batteries · A radio jam can cover the driver':
+    c.occupation.papers?.available()?'Courier batteries · Holster and approach the guard with your manifest':'Courier batteries · Toss a rock past the guard (T)');
   }else g.ui.toast('Patrol schedule passed to the couriers','good');
   c.requestSave?.()
  }
@@ -85,6 +86,10 @@ export function installRoadInspections(g){
    }
   }
   observe(dt);
+  if(live.heard&&live.parcel&&!c.resistance.jammed(q.district)&&c.occupation.papers?.courier(live,dt)){
+   g.ui.toast('Manifest retained · Let the courier drive clear','good');
+   release('cleared','manifest');return
+  }
   if((live.wait-=dt)<=0)release('cleared',live.parcel&&c.resistance.jammed(q.district)?'jam':null)
  }
  function begin(){
