@@ -99,3 +99,25 @@ test('a shot through a cut alarm prevents field repair, even on reload',()=>{
  const b=trial();b.a.restore(a.snapshot());
  assert.equal(b.a.snapshot().depot.broken,true);assert.equal(b.a.snapshot().depot.fix,undefined)
 });
+test('a half-finished alarm job survives a checkpoint and combat pauses the clock',()=>{
+ const {worker,g,a}=wireDetail();worker.state='post';
+ for(let i=0;i<9;i++)a.update(.5);
+ const progress=a.snapshot().depot.fix.left;
+ assert.ok(progress>3&&progress<5);
+ g.ai.alert='combat';a.update(.5);
+ assert.equal(a.snapshot().depot.fix.left,progress);
+ const b=trial();b.fort.at=()=>new V(5,5,1);
+ b.a.restore(JSON.parse(JSON.stringify(a.snapshot())));b.start();
+ const e=b.g.ai.enemies.find(q=>q.id===worker.id);
+ assert.ok(e.pos.distanceTo(b.fort.alarm)<2);
+ b.g.ai.rotatePost=()=>true;e.home=e.pos.clone();e.state='post';
+ for(let i=0;i<10;i++)b.a.update(.5);
+ assert.equal(b.fort.muted,false);assert.ok(e.home.equals(b.a.assignments[0].pos))
+});
+test('losing the repair detail leaves the cut wire alone',()=>{
+ for(const lost of ['dead','yielded']){
+  const {worker,advance,fort,a}=wireDetail();worker.state='post';
+  if(lost==='dead')worker.alive=false;else worker.yielded=true;
+  advance();assert.equal(fort.muted,true);assert.equal(a.snapshot().depot.fix,undefined)
+ }
+});
