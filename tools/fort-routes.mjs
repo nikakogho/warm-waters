@@ -16,7 +16,8 @@ const mats={opaque:material,cutout:material,farWall:material};
 globalThis.fetch=async url=>new Response(await fs.readFile(url));
 const u=await buildSurvey({heightAt:()=>8.52},new Batch(),C,mats,scene);
 ph.build(C.build());
-const [x,z]=u.limits,n=new Nav(ph); n.b={min:{x,z}};n.nx=Math.floor(120-x);n.nz=Math.floor(165-z);n.cols=new Array(n.nx*n.nz);
+// The CPU geometry omits summit art. Use the full city navigation bounds.
+const x=Math.min(u.limits[0],-2520),z=u.limits[1],n=new Nav(ph); n.b={min:{x,z}};n.nx=Math.floor(120-x);n.nz=Math.floor(165-z);n.cols=new Array(n.nx*n.nz);
 const key=JSON.parse(await fs.readFile('./assets/baked/nav-index.json')).survey;
 console.log(key,u.limits);
 restoreNav(n,(await fs.readFile('./assets/baked/'+key+'.bin')).subarray(32));
@@ -45,5 +46,5 @@ for(const t of u.forts){
   console.log(t.id,districtAt(t,true),arc,count,max,failed);
   assert.equal(t.district,districtAt(t,true));
   assert.deepEqual(failed,[]);
-  assert.equal(count,19);
+  assert.equal(count,9+2*t.guards.length);
 }

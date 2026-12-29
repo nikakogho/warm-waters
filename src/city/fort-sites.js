@@ -25,12 +25,17 @@ export function fortSites(u){
    return Math.abs(m)<=halfWidth&&Math.abs(n)<=halfDepth
   }
   const guards=[at(1,3),at(-15,1),at(14,4),at(-4,-4.8),at(16,-4.7)];
+  // Append to the five persistent guard ids. Preserve the order of the
+  // existing relief roster and the authored alley between the bunkhouses.
+  const base=id==='barracks';
+  if(base)guards.push(at(-16.3,-4.2),at(12.6,2.35),at(-3.25,1.2));
   const patrol=[at(-14,4),at(-4,4),at(4,4),at(15,4)];
   // The shuttle cannot fit on these side streets. Dismount at the nearest
   // safe stop on its circuit and cover the last leg on foot.
   const stop=({prison:[-727.43,-375.49],barracks:[-1777.74,-1998.27]})[id];
   const drop=stop&&new Vector3(stop[0],u.ground(...stop),stop[1]);
   return {id,district,x,z,yaw,at,inside,halfWidth,halfDepth,guards,patrol,drop,
+   safe:base?at(-7,-3.92,1):undefined,
    phone:at(-14,7.24,.87),flag:at(0,-1.86,1),console:at(11,-2.54,1),alarm:at(-12,.77,1.25)}
  })
 }

@@ -80,3 +80,14 @@ test('both surrendered crew remain archived across layouts without creating a sp
  assert.deepEqual(back.life.traffic[0].crew,crew);
  assert.equal(back.life.traffic[0].captured,true)
 });
+
+test('A Vera heavy in transit refunds one reinforcement, keeping the tank and locker across a transfer',()=>{
+ const before={survey:true,checkpoint:{player:{},extra:{world:{vehicles:[]}}},
+  posts:{stock:4},forts:{barracks:{armorCodes:true,guards:Array.from({length:8},()=>({hp:0}))}},
+  tank:{disabled:true},fighters:{health:42},
+  life:{traffic:[{id:'boulevard-truck',health:100}],
+   transport:{manifest:[{id:'fort-barracks-6',type:'heavy'}]}}};
+ const after=transferLayout(transferLayout(before));
+ assert.equal(after.posts.stock,5);assert.deepEqual(after.tank,before.tank);
+ assert.deepEqual(after.fighters,before.fighters);assert.equal(after.forts.barracks.armorCodes,true)
+});

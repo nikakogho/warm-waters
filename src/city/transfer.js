@@ -23,7 +23,7 @@ export function transferLayout(s){
  if(Number.isInteger(posts?.stock)&&Array.isArray(passengers)&&passengers.length<=2&&
     life.traffic?.some(a=>a.id==='boulevard-truck'&&!a.captured&&a.health>0)){
   const ids=new Set(passengers.filter(q=>typeof q?.id==='string'&&(q.id.startsWith('post-')&&posts.men?.[q.id]?.hp===0||
-    /^fort-[a-z]+-[0-4]$/.test(q.id)&&s.forts?.[q.id.split('-')[1]]?.guards?.[q.id.slice(-1)]?.hp===0)).map(q=>q.id));
+    /^fort-(?:[a-z]+-[0-4]|barracks-[5-7])$/.test(q.id)&&s.forts?.[q.id.split('-')[1]]?.guards?.[q.id.slice(-1)]?.hp===0)).map(q=>q.id));
   posts.stock=Math.min(8,posts.stock+ids.size)
  }
  const prior=old.life?.traffic||[];

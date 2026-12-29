@@ -12,6 +12,7 @@ const sitespec={
  fuel:['Fuel yard','Close the fuel main','heavy','rifleman']
 };
 const vector=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?new Vector3(...a):null;
+const armorReceipt='barracks-orders';
 const alive=hp=>hp!==0&&hp!==-1;
 export function installForts(g){
  const {world,player:p,ai,bus}=g,layout=world.uptown?.forts;
@@ -24,6 +25,9 @@ export function installForts(g){
  const data=new Map(),members=new Map(),assignments=[],sites=[];
  const active=()=>g.mission.id==='stairs'&&g.story.roaming;
  const save=()=>g.city.requestSave?.();
+ let armorCodes=false;
+ const tank=s=>s.id==='barracks'&&g.city.tank?.active;
+ const tankHint=()=>armorCodes?'Use codes at the tank’s rear interlock':'Copy tank codes · Rear bunkhouse safe';
  let timer=0,near=null;
  for(const h of layout){
   const {id,district,x,z}=h,[label,action,front,rear]=sitespec[id];
@@ -31,9 +35,14 @@ export function installForts(g){
   const f={h,site,action,detail:[],ring:0,report:null,called:false};
   sites.push(site);data.set(id,f);
   const drop=h.drop||h.at(0,14);
-  const roles=[front,'rifleman','officer','rifleman',rear];
+  const roles=[front,'rifleman','officer','rifleman',rear,'rifleman','heavy','rifleman'];
+  // Forward security at the main drive, a flanking watch on either gate,
+  // and a walking sentry on the inner line. No shared perception changes.
+  const posts=h.safe?[h.at(0,10),null,h.at(19,1.6),h.at(6,-5),h.at(18,6),
+   h.at(-18,1.6),h.at(6,7),h.at(-10,6)]:[];
+  if(h.safe)Object.defineProperty(site,'alarmRaised',{enumerable:true,get:()=>f.called});
   h.guards.forEach((pos,i)=>{
-   const route=i===1?h.patrol:[],to=route[0]||drop;
+   const route=i===1?h.patrol:h.safe&&i===3?[h.at(6,-5),pos]:[],to=route[0]||posts[i]||drop;
    const spec={id:'fort-'+id+'-'+i,type:roles[i],pos,patrol:route,yaw:yawTo(pos,to),district,fort:id,order:'fort-'+id,drop};
    const member={spec,hp:undefined};
    assignments.push(spec);members.set(spec.id,member);f.detail.push(member)
@@ -147,9 +156,21 @@ export function installForts(g){
   g.ui.toast(bluff?'Coat spent · One rifleman sent to the far barrier':job.count===2?'Two sentries ordered to the far barrier':'One sentry ordered to the far barrier','good');
   save()
  }
+ function copyCodes(f){
+  if(armorCodes||f.site.captured)return;
+  const unseen=f.site.quiet&&ai.alert==='calm'&&f.site.remaining===f.site.total;
+  armorCodes=true;
+  const xp=unseen?220:110;
+  g.city.progression.award(armorReceipt,{district:'vera',xp,cash:unseen?70:25});
+  g.audio?.play?.('ui_page');
+  g.ui.toast('Tank codes copied · '+xp+' XP'+(unseen?' · Unseen':'') ,'good');
+  if(tank(f.site))g.ui.subtitle?.('Tako','Rear interlock. I can order the crew out.',4);
+  save()
+ }
  function capture(f){
   const s=f.site;tally();
   if(s.captured||!s.sabotaged||s.remaining)return;
+  if(tank(s)){g.ui.toast(tankHint(),'warn');return}
   if(ai.alert==='combat'||g.city.occupation?.wanted||g.city.life?.alerted){g.ui.toast('Break contact before raising the flag','warn');return}
   s.captured=s.muted=true;f.report=null;f.h.liberate(true);f.h.mute(true);
   g.city.progression.award('fort:'+s.id,{district:s.district,xp:s.quiet?450:300,cash:105,rep:3,influence:18});
@@ -181,9 +202,17 @@ export function installForts(g){
       enabled,onUse(){if(enabled())order(f,bluff)}})
     }
    }
+   if(h.safe){
+    const pos=h.safe.clone();pos.y-=1;
+    const enabled=()=>active()&&!armorCodes&&!s.captured&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&
+     p.pos.distanceToSquared(pos)<=1.65**2&&
+     (p.pos.x-pos.x)*Math.sin(h.yaw)+(p.pos.z-pos.z)*Math.cos(h.yaw)<-.08;
+    p.addInteractable({id:'fort-barracks-safe',kind:'fort',pos,once:false,radius:1.65,hold:2.1,
+     text:'Copy tank codes · Disable at rear interlock',enabled,onUse:()=>{if(enabled())copyCodes(f)}})
+   }
    add('alarm','Cut the alarm wire',1.25,()=>!s.muted,mute);
    add('console',f.action,1.8,()=>!s.sabotaged,sabotage);
-   add('flag','Raise the flag',2.5,()=>s.sabotaged&&!s.remaining,capture)
+   add('flag','Raise the flag',2.5,()=>s.sabotaged&&!s.remaining&&!tank(s),capture)
   }
  });
  for(const key of ['enemy:killed','enemy:surrender'])bus.on(key,({enemy:e})=>{
@@ -249,13 +278,19 @@ export function installForts(g){
  function target(){
   if(!near||near.site.captured)return null;
   const {h,site:s,action}=near;
+  if(h.safe&&!armorCodes&&p.pos.distanceToSquared(h.safe)<8**2)
+   return {x:h.safe.x,z:h.safe.z,label:'Optional · Copy the tank codes'};
+  if(tank(s)&&s.sabotaged&&!s.remaining){
+   const q=armorCodes?h.at(9,10.45):h.safe;
+   return {x:q.x,z:q.z,label:tankHint()}
+  }
   const {x,z}=!s.sabotaged?h.console:h.flag;
   const label=!s.sabotaged?action:s.remaining?'Clear the yard · '+s.remaining+' left':'Raise the flag';
   return {x,z,label}
  }
  return {
   sites,assignments,has,offline,restricted,target,unload,
-  get codes(){return codes()},
+  get codes(){return codes()},get armorCodes(){return armorCodes},
   health:id=>members.get(id)?.hp,
   casualty(id,hp){
    const m=members.get(id);if(!m)return;
@@ -285,7 +320,8 @@ export function installForts(g){
    if(visit&&visit!==near){
     const hint=!visit.site.musterUsed&&codes()?'Blue phone · Draw sentries away':
      !visit.site.musterUsed&&canBluff()?'Blue phone · Spend the coat to bluff one sentry':'Scout the red alarm with binoculars';
-    g.ui.toast(visit.site.label+' · Restricted · '+hint,'warn')
+    if(visit.h.safe)g.ui.toast('Garrison · '+(!armorCodes?'Rear fence gap leads to tank codes':tank(visit.site)?tankHint():hint),'warn');
+    else g.ui.toast(visit.site.label+' · Restricted · '+hint,'warn')
    }
    near=visit
   },
@@ -294,9 +330,11 @@ export function installForts(g){
    const out={};
    for(const {site:s,detail,fix} of data.values())out[s.id]={musterUsed:s.musterUsed,broken:!!s.broken,fix:fix?{id:fix.id,left:fix.left}:undefined,captured:s.captured,sabotaged:s.sabotaged,muted:s.muted,quiet:s.quiet,
     guards:detail.map(({hp,tagged,armor,at})=>({hp,tagged,armor,at}))};
+   if(out.barracks)out.barracks.armorCodes=armorCodes;
    return out
   },
   restore(state){
+   armorCodes=!!state?.barracks?.armorCodes||!!g.city.progression?.claimed?.(armorReceipt);
    near=null;timer=0;
    for(const f of data.values()){
     const {site:s,h,detail}=f,q=state?.[s.id];

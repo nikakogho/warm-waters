@@ -11,6 +11,9 @@ try{
   const render=g.render;g.step(.3);g.render=()=>{};
   if(!g.weapons.holstered)I.tap('holster');g.step(.5);
   for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
+  // This probe stages the armor objective just as it stages guard deaths.
+  // Live rear entry and combat are checked by the garrison probes.
+  g.city.tank?.restore({disabled:true});
   const a=g.city.forts,rows=[],events=[];
   g.bus.on('city:fortCaptured',e=>events.push(e.id));
   g.ai.update=()=>{};
@@ -46,6 +49,6 @@ try{
  });
  console.log(JSON.stringify(result));assert.deepEqual(result.errors,[]);
  assert.equal(result.rows.length,5);
- for(const r of result.rows){assert.equal(r.guards,5);assert.ok(r.muted&&r.sabotaged&&r.captured&&r.paid)}
+ for(const r of result.rows){assert.equal(r.guards,r.id==='barracks'?8:5);assert.ok(r.muted&&r.sabotaged&&r.captured&&r.paid)}
  assert.equal(new Set(result.events).size,5);assert.equal(result.kept,5)
 }finally{await close()}

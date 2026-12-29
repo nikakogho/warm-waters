@@ -64,3 +64,17 @@ for(const [key,b] of batch.b){
 }
 console.log({total,near,bytes});
 assert.ok(total<20000&&bytes<1440000);
+
+// The forward wall still protects the motor pool while the gap and
+// crouch-height blast screens give the document run a physical route.
+const garrison=u.forts.find(t=>t.id==='barracks');
+assert.equal(garrison.guards.length,8);
+for(let x=-10.5;x<=-7;x+=.125)clear(garrison.at(x,-4.45));
+for(let x=-22;x<=-10.5;x+=.25)clear(garrison.at(x,-8.5));
+for(let z=-5;z<=-4.45;z+=.125)clear(garrison.at(-7,z));
+assert.ok(ph.lineOfSight(garrison.at(-7,-4.45,.95),garrison.safe));
+for(const x of [-16.3,-4]){
+ const eye=garrison.at(x,x===-4?-4.8:-4.2,1.64);
+ assert.equal(ph.lineOfSight(eye,garrison.at(-7,-4.45,.97)),false)
+}
+for(let x=1.2;x<16.8;x+=.4)for(let z=8.55;z<12.35;z+=.4)clear(garrison.at(x,z));

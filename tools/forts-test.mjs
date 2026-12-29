@@ -3,12 +3,16 @@ import assert from 'node:assert/strict';
 import {Vector3 as V} from 'three';
 import {installForts} from '../src/city/forts.js';
 
-function trial(next=false){
+function trial(next=false,barracks=false){
  const rows=[],events={},calls=[],paid=[],radio=[];
  const at=(x,z,h=0)=>new V(x,5+h,z);
  const fort={id:'depot',district:'liberty',x:0,z:0,at,inside:(x,z)=>Math.abs(x)<20&&Math.abs(z)<12,
   flag:at(0,0,1),alarm:at(5,0,1),console:at(-5,0,1),guards:[-4,-2,0,2,4].map(x=>at(x,5)),patrol:[at(4,1),at(-4,1)],
   liberate(on){this.taken=on},sabotage(on){this.off=on},mute(on){this.muted=on}};
+ if(barracks){
+  fort.id='barracks';fort.district='vera';fort.safe=at(-7,-3.92,1);fort.yaw=0;
+  fort.guards.push(at(-16.3,-4.2),at(12.6,2.35),at(-3.25,1.2))
+ }
  const layout=[fort];
  if(next)layout.push({...fort,id:'prison',district:'stairs',yaw:0,phone:at(-14,7.24,.87)});
  const g={world:{uptown:{forts:layout}},ai:{
@@ -155,4 +159,35 @@ test('a captured yard funds exactly one convincing order on another local line',
  // Legacy save has a captured yard and no spend receipt.
  delete saved.prison.musterUsed;
  const old=trial(true);old.a.restore(saved);assert.equal(old.a.codes,1)
+});
+
+test('Garrison adds two posts and an extra heavy without changing any legacy casualty',()=>{
+ const {a,start,g}=trial(false,true);
+ a.restore({barracks:{guards:[{hp:0},{hp:-1},{hp:30},{hp:0},{}]}});
+ start();
+ assert.equal(a.sites[0].total,8);assert.equal(a.sites[0].remaining,5);
+ assert.equal(g.ai.enemies.length,5);assert.equal(a.assignments.filter(e=>e.type==='heavy').length,2);
+ assert.equal(a.assignments.filter(e=>e.patrol.length).length,2);
+ assert.equal(a.assignments[6].id,'fort-barracks-6');
+ const old=trial(false,true);old.a.restore({barracks:{captured:true}});old.start();
+ assert.ok(old.a.has('barracks'));assert.equal(old.g.ai.enemies.length,0);
+ assert.equal(old.a.sites[0].remaining,0)
+});
+test('Rear code safe rejects the wrong side, spends no papers, grants one persistent reward and leaves the yard intact',()=>{
+ const {a,start,g,use,paid}=trial(false,true);start();
+ g.player.pos.set(-7,5,-3.2);assert.equal(use('safe'),false);
+ g.player.pos.set(-7,5,-4.6);assert.equal(use('safe'),true);assert.equal(use('safe'),false);
+ assert.equal(paid.length,1);assert.equal(paid[0][1].xp,220);assert.ok(a.armorCodes);
+ assert.equal(a.sites[0].remaining,8);assert.equal(a.sites[0].sabotaged,false);
+ const b=trial(false,true);b.a.restore(JSON.parse(JSON.stringify(a.snapshot())));b.start();
+ b.g.player.pos.set(-7,5,-4.6);assert.equal(b.use('safe'),false);assert.ok(b.a.armorCodes)
+});
+test('Sightings lose the stealth bonus. An operational tank still guards an empty yard',()=>{
+ const {a,start,g,use,paid}=trial(false,true);start();
+ g.city.tank={active:true};g.bus.emit('ai:sighting',{enemyId:'fort-barracks-6'});a.update(4);
+ assert.equal(a.sites[0].alarmRaised,true);
+ g.player.pos.set(-7,5,-4.6);assert.ok(use('safe'));assert.equal(paid[0][1].xp,110);
+ for(const e of g.ai.enemies){e.alive=false;g.bus.emit('enemy:killed',{enemy:e})}
+ use('console');assert.equal(use('flag'),false);assert.match(a.target().label,/rear interlock/);
+ g.city.tank.active=false;assert.equal(use('flag'),true);assert.equal(a.has('barracks'),true)
 });
