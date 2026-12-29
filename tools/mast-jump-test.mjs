@@ -1,7 +1,14 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from 'three';
-import {installJump} from '../src/world/mast-jump.js';
+import {installJump,markFlight} from '../src/world/mast-jump.js';
+
+test('the launch markings stay on the tower, leaving the hillside clear',()=>{
+ const boxes=[];
+ markFlight({}, {box:(...args)=>boxes.push(args)});
+ assert.ok(boxes.length>0);
+ for(const [x,y,z] of boxes)assert.ok(x>=-7.1&&x<=-6&&y>=70&&Math.abs(z)<2)
+});
 
 test('flight unlocks only on the west stripe after pickup, persists after a refused launch and resets cleanly',()=>{
  const hooks={},offers=[],attempts=[],notes=[];
@@ -22,6 +29,6 @@ test('flight unlocks only on the west stripe after pickup, persists after a refu
  assert.ok(restore().enabled());hooks['player:flight']({phase:'land',pos:g.player.pos});
  assert.equal(notes.length,1);
  offers[0].onUse();hooks['player:flight']({phase:'land',pos:new Vector3(-195,-4,12)});
- assert.match(notes.at(-1),/On target/);
+ assert.match(notes.at(-1),/Follow the path west/);
  g.player.grounded=false;assert.ok(!offers[0].enabled())
 });
