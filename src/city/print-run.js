@@ -45,8 +45,8 @@ export function printRun(g,save){
   g.ui.subtitle('Printer',(passed&&quiet?'The yard stayed quiet.':'You made the early edition.')+
    (label?' We marked a cache on your map. '+label+'.':' Both streets have their copies.'),5)
  }
- return {update,pay,delivered,shot(){quiet=false},
-  brief:(limit>70?'Free press · 25 extra seconds. ':'Two drops. ')+'Drive it in '+limit+' seconds, or take the blue-rug yard on foot without firing. Either earns a bonus.',
+ return {update,pay,delivered,get needsPassage(){return quiet&&!passed},get quiet(){return quiet},shot(){quiet=false},
+  brief:(limit>70?'Free press · 25 extra seconds. ':'Two drops. ')+'Drive it in '+limit+' seconds, or take the blue-rug yard on foot without firing. M then R shows both routes.',
   status:()=>quiet&&passed?'Quiet · On foot':left>0?'Express '+Math.ceil(left)+' s':quiet?'Blue rug · On foot':'Standard pay',
   snapshot:()=>({left,quiet,court:passed})
  }

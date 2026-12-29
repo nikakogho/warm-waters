@@ -20,12 +20,14 @@ export function destinations(g,field=true){
  add('Story','★','#ffcb68',city.chapters?.locations);
  add('Infiltration','★','#a0e6dc',city.guestbook?.locations);
  add('Free press','P',city.press?.liberated?'#7ee5bf':'#ffad80',city.press?.locations);
- add('Foot escape','↗','#ffd271',escapeRoutes(g));
+ const paths=escapeRoutes(g);
+ add('Foot escape','↗','#ffd271',paths.filter(q=>!q.passage));
  add('Scouted','◇','#a0e6dc',city.hotelRecon?.locations);
  if(g.story.roaming&&g.mission.id==='baths'&&city.meetup)
   add('Story','★','#ffcb68',[city.meetup]);
  const task=city.activities?.target?.();
  if(task)add('Current request','!','#6bd7e6',[task]);
+ add('Bonus route','↗','#ffd271',paths.filter(q=>q.passage));
  const waiting=city.lastCall?.locations;
  if(waiting?.length)add('Captive','+','#ffe4a6',waiting);
  else{
@@ -84,7 +86,7 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,incident,escape,parcel,request,crewTip,detained}){
+ function pin({x,z,label,transport,incident,escape,parcel,request,crewTip,detained,passage}){
   if(parcel!=null){
    // The carrier may have moved or been intercepted since the last map draw.
    const live=g.city.seizures?.marker;
@@ -99,6 +101,7 @@ export function directory(g,board){
   }
   g.city.pin={x,z,label};
   if(request)g.city.pin.request=request;
+  if(passage)g.city.pin.passage=true;
   if(crewTip)g.city.pin.crewTip=crewTip;
   if(detained)g.city.pin.detained=detained;
   if(incident!=null)g.city.pin.incident=incident;
@@ -181,7 +184,8 @@ export function directory(g,board){
   if(job){
    status.textContent=returning?'Return request?':'Optional · Step '+job.step+' / '+job.total;
    status.style.color=returning?'#ffc778':selected.color;
-   brief.lastChild.textContent=returning?'Progress will reset. Take it again at a board.':'₾'+job.cash+' · '+job.xp+' XP'
+   brief.lastChild.textContent=returning?'Progress will reset. Take it again at a board.':
+    selected.passage?'Pass under the blue rug. Stay on foot and hold fire for ₾125 and 220 XP.':'₾'+job.cash+' · '+job.xp+' XP'
   }else if(selected.status){
    status.textContent=selected.status;status.style.color=selected.color;
    brief.lastChild.textContent=selected.summary

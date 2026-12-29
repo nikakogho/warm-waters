@@ -193,6 +193,7 @@ export function installActivities(g){
   for(const b of sites)b.root.visible=distance(b)<60;
   if(!job)return;
   print?.update(dt);
+  if(print&&!print.quiet&&g.city.pin?.passage)clearRequestPin();
   if(job.seconds&&(remaining-=dt)<=0){stop('Time ran out');return}
   const t=current(),d=distance(t);
   props[t.kind].visible=d<100;
@@ -218,7 +219,7 @@ export function installActivities(g){
   register()
  });
  g.bus.on('shot',e=>{if(e.by!=='player')return;print?.shot();if(quietIds.has(job?.id))stop('The shot gave you away')});
- return {locations,update,returnJob,
+ return {locations,update,returnJob,get needsPassage(){return !!print?.needsPassage},
   summary:()=>job?{id:job.id,title:job.title,step:index+1,total:job.stages.length,cash:job.cash,xp:job.xp}:null,
   lead:()=>laundryLead(g,done),
   target(){

@@ -47,3 +47,16 @@ for(const reverse of [false,true])test('approach '+(reverse?'south':'north')+' Â
  assert.equal(desk.snapshot().tracked,'taxi');
  assert.ok(desk.snapshot().plateTime>0)
 });
+
+test('a desk lends just the blue-rug route and the far exit retains its job for cancellation',()=>{
+ const {g}=fixture(),c=g.city;
+ c.activities={needsPassage:true};
+ const [tip]=escapeRoutes(g);assert.equal(escapeRoutes(g).length,1);
+ assert.equal(tip.request,'edition');assert.ok(tip.passage);
+ c.pin=tip;reachPin(c);assert.equal(c.pin.request,'edition');assert.ok(c.pin.passage);
+ c.activities.needsPassage=false;assert.deepEqual(escapeRoutes(g),[]);
+ g.bus.emit('captive:freed',{id:'c1'});c.activities.needsPassage=true;
+ assert.equal(escapeRoutes(g).length,1);
+ c.activities.needsPassage=false;
+ assert.match(escapeRoutes(g)[0].status,/Luka/)
+});

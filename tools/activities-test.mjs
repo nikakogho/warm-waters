@@ -227,3 +227,14 @@ test('a running street chapter keeps its route and refuses new jobs but permits 
  actions.get('stairs').onUse();
  assert.ok(A.summary())
 });
+
+test('driving cancels only a borrowed courtyard pin, never the actual delivery',()=>{
+ for(const passage of [true,false]){
+  const {g,A,actions,p}=pressFixture();
+  actions.get('besiki').onUse();
+  assert.equal(A.needsPassage,true);
+  g.city.pin={passage,request:'edition'};p.mode='drive';A.update(.1);
+  assert.equal(A.needsPassage,false);assert.equal(!g.city.pin,passage);
+  assert.equal(A.summary().id,'edition')
+ }
+});

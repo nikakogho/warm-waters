@@ -75,3 +75,20 @@ test('a completed press changes colour and taking an active request leaves no st
  assert.equal(row('Free press'),undefined);
  assert.equal(g.city.pin.request,'laundry')
 });
+
+test('M then R leaves the optional blue rug immediately below the delivery without duplicating Luka',t=>{
+ const {g,screen,key}=fixture(t);
+ const points=[1,2,3].map(x=>new Vector3(x,0,0));
+ g.world.uptown={survey:true,courtyards:[{id:'besiki',points}]};
+ g.city.progression={claimed:k=>k==='baths:rescue:c1'};
+ g.city.activities.target=()=>({x:15,z:20,label:'Deliver',request:'edition'});
+ g.city.activities.needsPassage=true;
+ screen.draw();key('KeyR');assert.equal(screen.selected.label,'Deliver');
+ key('ArrowDown');assert.ok(screen.selected.passage);key('Enter');
+ assert.equal(g.city.pin.request,'edition');
+ assert.equal(g.city.pin.escape.length,3);
+ assert.equal(screen.points.filter(p=>p.escape).length,1);
+ g.city.activities.needsPassage=false;screen.draw();
+ assert.ok(screen.points.some(p=>p.status?.includes('Luka')));
+ assert.ok(!screen.points.some(p=>p.passage))
+});
