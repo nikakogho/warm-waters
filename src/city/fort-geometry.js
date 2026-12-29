@@ -1,4 +1,5 @@
 import {fortSites} from './fort-sites.js';
+import {sign} from '../world/arch.js';
 import {L} from '../world/textures.js';
 import * as T from 'three';
 export function buildForts(B,C,u,scene){
@@ -82,6 +83,24 @@ function trim(B,t,y){
  const {id}=t,iron=0x414844,yellow=0xffbd2c;
  const box=(x,Y,z,w,h,d,col=iron,l=L.metal)=>B.box(x,Y,z,w,h,d,l,col,{skip:''});
  B.with(1,()=>{
+  // Tyre tracks across the grass and hardstand at the two service points.
+  // Sample the sloping street surface so the tracks stay on the embankment.
+  const surf=(a,b)=>[a,y(a,b)+.032,b];
+  for(const side of [-1,1])for(let z=-3;z<9;z++){
+   const l=side*.94-.21,r=l+.42;
+   B.quad(surf(l,z+1),surf(r,z+1),surf(r,z),surf(l,z),L.dirt,0xb9a488)
+  }
+  for(const [x,z] of [[-12,.5],[11,-3]]){
+   for(let n=-1;n<2;n++)for(let m=-1;m<1;m++){
+    const a=x+m,b=z+n;
+    B.quad(surf(a,b+1),surf(a+1,b+1),surf(a+1,b),surf(a,b),L.concrete,0xbfb5a2)
+   }
+  }
+  sign(B,(a,h,d)=>[a,h,7.12+d],4,y(4,7)+.12,.82,.82,19,.04);
+  sign(B,(a,h,d)=>[a,h,-6.86+d],-2.5,y(-2.5,-7)+.63,1.23,1.22,22,.04);
+  const cord=u=>[16.8*u-8.4,y(-8.4,-7)*(1-u)+y(8.4,-7)*u+3.74-Math.sin(u*Math.PI)*.85,-7];
+  for(let i=0;i<10;i++)B.beam(cord(i/10),cord((i+1)/10),.026,.026,L.metal,0x221e19);
+
   for(const side of [-1,1]){
    for(const x of [4,8,12,16]){
     const base=y(x*side,7);
