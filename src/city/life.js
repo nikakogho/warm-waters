@@ -11,6 +11,7 @@ import {installConvoy} from './convoy.js';
 import * as T from 'three';
 import {sedan} from '../vehicles/sedan.js';
 import {trafficLamps} from '../vehicles/traffic-lamps.js';
+import {trafficScare} from './traffic-scare.js';
 import {occupant} from '../vehicles/occupant.js';
 import {fleetGeometry} from '../vehicles/fleet.js';
 import {strike,HARD,FAULT} from './traffic-crash.js';
@@ -160,7 +161,7 @@ export function installLife(g,survey=null){
  }
  const transport=troopCarrier(truck,supply||road,load);
  const checkIn=supply?truckCheck(g,traffic[0],truck,transport):null;
- const optic=turretSight(),horn=streetHorn(g,traffic);let radio=0;
+ const optic=turretSight(),horn=streetHorn(g,traffic),scare=trafficScare(bus);let radio=0;
  let alert=0,cooldown=0,fire=0,burst=0,cameraOff=!!survey,turretOff=false,panic=0;
  function withdraw(a){
   if(a.i===0){turretOff=true;alert=0;optic.reset();radio=0}
@@ -333,7 +334,7 @@ export function installLife(g,survey=null){
     if(ahead>0&&Math.abs(side-a.shift)<a.width+width+.15)
      limit=Math.min(limit,Math.max(0,(ahead-a.half-half-1.2)*1.7))
    };
-   for(const b of traffic)if(b!==a)avoid(b.mesh.position,b.width,b.half,b.wreck||b.driverOut);
+   for(const b of traffic)if(b!==a)avoid(b.mesh.position,b.width,b.half,b.wreck||b.driverOut||a.i<2&&b.held);
    let blocker=null;
    for(const k of g.vehicles?.cars||[])if(k!==g.vehicles.mine){
     const obstacle=roadObstacle(a,k);
@@ -384,7 +385,7 @@ export function installLife(g,survey=null){
   horn(dt);cooldown-=dt;panic-=dt;alert=Math.max(0,alert-dt);
   const mine=g.vehicles?.mine,car=mine?.body;
   const close=survey?true:P.pos.z< -277&&Math.abs(P.pos.x+300)<56;
-  convoy.update(dt);hitT-=dt;
+  convoy.update(dt);hitT-=dt;scare.update(dt);
   for(const a of traffic){
    if(a.captured)continue;
    const path=a.road||road;
@@ -407,6 +408,7 @@ export function installLife(g,survey=null){
     if(turn.v<9&&car.pos.distanceToSquared(turn)<48**2&&
        (turn.x-car.pos.x)*car.vel.x+(turn.z-car.pos.z)*car.vel.z>0)a.limit=0
    }
+   a.limit=scare.limit(a,path,traffic)
   }
   if(close){
    for(const a of traffic){
@@ -463,7 +465,7 @@ export function installLife(g,survey=null){
   update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({taxiRoute:supply&&taxi.road===supply?1:undefined,bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
-   checkIn?.reset();optic.reset();radio=0;for(const a of traffic)a.lamps?.reset();
+   checkIn?.reset();optic.reset();scare.reset();radio=0;for(const a of traffic)a.lamps?.reset();
    sent=s.sent===true;cameraOff=!!survey||s.cameraOff===true;turretOff=s.turretOff===true;led();
    alert=!turretOff&&Number.isFinite(s.alert)?clamp(s.alert,0,35):0;fire=1.4;
    let saved=s.traffic,cargo=s.transport;
