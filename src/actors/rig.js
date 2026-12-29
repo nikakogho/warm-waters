@@ -62,7 +62,10 @@ export class Rig{
    if(o<=0)this.clip=null;else{C.set(D);c.fn(C,min(this.clipT,end),this);const mk=c.mask;for(let i=0;i<mk.length;i++){const q=mk[i];D[q]+=(C[q]-D[q])*w}this.clipW=w}}
   // A loaded left arm swings less than a free one. Keep the right arm
   // available for greetings, conversation and shielding the face.
-  if(this.shopping){
+  if(this.umbrella){
+   D[I.lx]=-.194;D[I.ly]=.035-.01*g;D[I.lz]=-.294;
+   D[I.lroll]=-.14;D[I.lflex]=-.04;D[I.lcurl]=.99;D[I.lel]=.15
+  }else if(this.shopping){
    D[I.lx]=-.345;D[I.ly]=m==='panic'?-.088:-.305+.025*g;
    D[I.lz]=-.065-.058*g*sin(ph);D[I.lroll]=.04;D[I.lflex]=-.04;
    D[I.lcurl]=.97;D[I.lel]=.07
