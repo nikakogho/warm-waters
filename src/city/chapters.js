@@ -45,11 +45,19 @@ export function installChapters(g){
   if(Number.isFinite(pose.pitch))g.player.pitch=pose.pitch;
   g.city.requestSave()
  });
+ // A request is optional. Show the way back to it before anyone holds E
+ // on a departure that cannot start, including walk-through entrances.
+ const requestCue='Finish or return the current request · M → R';
+ const onRequest=()=>!!g.city.activities?.snapshot().active;
+ function blocked(){
+  if(!onRequest())return false;
+  g.ui.toast(requestCue,'warn');return true
+ }
  function go(t){
   if(revisit(t))return shelter.start();
   if(running())return;
   if(t!==current())return;
-  if(g.city.activities?.snapshot().active){g.ui.toast('Finish the current request before leaving','warn');return}
+  if(blocked())return;
   if(local[t.id])return local[t.id].start();
   if(g.recorder?.busy){g.ui.toast('Stop recording before leaving the city','warn');return}
   away=t.id;
@@ -67,7 +75,7 @@ export function installChapters(g){
    if(hill)g.player.addInteractable({
     kind:'funicular',id:'summit',once:false,pos:door,radius:2.65,hold:.8,
     text:'Ride the funicular to Mtatsminda',enabled:()=>(current()!==t||mast?.running)&&g.player.grounded&&g.player.mode==='walk',
-    onUse:()=>g.city.funicular.board(null)
+    onUse:()=>{if(!blocked())g.city.funicular.board(null)}
    });
    if(t.entry){
     const [x,z]=t.entry.at(0,-3.07);
@@ -83,8 +91,9 @@ export function installChapters(g){
    }
    g.player.addInteractable({
     kind:'departure',id:t.id,once:false,pos:door,radius:2.65,hold:1.2,
-    text:(hill?'Ride to Mtatsminda':t.entry?'Enter':t.action)+' · '+tripName(t),enabled:()=>(!running()&&current()===t||revisit(t))&&g.player.grounded&&g.player.mode==='walk',
-    onUse:()=>hill?g.city.funicular.board(()=>go(t)):go(t)
+    text:(hill?'Ride to Mtatsminda':t.entry?'Enter':t.action)+' · '+tripName(t),
+    enabled:()=>(!running()&&current()===t&&!onRequest()||revisit(t))&&g.player.grounded&&g.player.mode==='walk',
+    onUse:()=>{if(!hill)return go(t);if(!blocked())g.city.funicular.board(()=>go(t))}
    });
    g.player.addInteractable({
     kind:'directions',id:t.id,once:false,pos:t.pos,radius:2.35,hold:.5,
@@ -104,6 +113,8 @@ export function installChapters(g){
  function target(){
   const t=current();if(!t)return null;
   if(running())return running().target();
+  if(g.player.mode==='walk'&&dist(t)<4&&onRequest())
+   return {x:t.x,z:t.z,label:tripName(t),prompt:requestCue};
   // Keep local side operations usable while a dispatch is waiting elsewhere.
   if(t.entry&&dist(t)<4&&g.player.mode==='walk'){
    const [a,b]=t.entry.local(g.player.pos);
