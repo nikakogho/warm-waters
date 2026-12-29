@@ -18,7 +18,13 @@ async function encounter(sim){
  const trace=[],events=[];
  const log=(stage,a)=>trace.push({stage,id:a?.id,vehicle:S.mine?.id,prompt:P.promptText,
   guard:g.ai.alert,hot:C.occupation.wanted,mode:P.mode,ground:P.grounded,health:P.health,at:P.pos.toArray().map(round)});
- const shot=async name=>{if(!sim){for(let j=0;j<5;j++)draw(.016);await window.captureShot(name)}};
+ const shot=async name=>{
+  if(sim)return;
+  // Yield for presentation or Electron's capturePage returns the previous pose.
+  for(let j=0;j<5;j++){draw(.016);await new Promise(requestAnimationFrame)}
+  await new Promise(requestAnimationFrame);
+  await window.captureShot(name)
+ };
  const look=q=>{const d=q.clone().sub(P.eye());P.yaw=Math.atan2(-d.x,-d.z);P.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))};
  const beside=a=>{
   const q=a.mesh.localToWorld(new g.THREE.Vector3(2.58,0,a.i?1.55:1.12));
