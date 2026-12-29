@@ -125,7 +125,7 @@ function avenue(B,C,geo,height){
         ||placed.some(([a,b])=>(X-a)**2+(Z-b)**2<115))continue;
      const y=height(X,Z),h=7+R()*5;
      placed.push([X,Z]);
-     planeTree(B,C,X,y,Z,h,i)
+     planeTree(B,C,X,y,Z,h,i);(geo.crowns??=[]).push([X,y,Z,h])   // leaf-cover.js
     }
    }
    at-=d;travel+=d
@@ -229,7 +229,8 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  }
  const resident=G.MAP?.city?new StaticMapLayer(scene):scene;
  for(const m of walls.build(resident,mats))m.material=mats.farWall;
- const trees=avenue(shell,C,geo,height),garden=gardens(shell,geo,height);
+ const trees=avenue(shell,C,geo,height);uptown.crowns=[...uptown.crowns||[],...geo.crowns||[]];
+ const garden=gardens(shell,geo,height);
  garden.verges=verges(shell,geo,height);
  const suspended=spanLights(shell,height,uptown.streetLamps??[]);
  shell.build(resident,mats);

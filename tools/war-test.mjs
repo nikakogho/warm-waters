@@ -1,0 +1,59 @@
+// A district is free when its base, all its outposts and its main mission are done; everything else only thins the army out.
+import test from 'node:test';import assert from 'node:assert/strict';import {readFileSync} from 'node:fs';
+globalThis.location={search:'?city=1'};
+const {Bus}=await import('../src/core/bus.js'),{ledger}=await import('../src/city/progression.js'),{installWar}=await import('../src/city/war.js'),{installTerritories}=await import('../src/city/territories.js');
+const {DISTRICTS,KINDS,PLACES,INFORMANTS,warPlaces}=await import('../src/city/war-plan.js'),{fortSites}=await import('../src/city/fort-sites.js');
+const {makeSurvey,roadHeight}=await import('../src/city/ribbon.js'),{along}=await import('../src/city/survey-sites.js'),{districtAt}=await import('../src/city/occupation.js'),{armySites}=await import('../src/city/army-sites.js'),{BUSY}=await import('../src/city/parked-cars.js'),{layout}=await import('../src/city/survey.js');
+const geo=makeSurvey(JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
+const u=Object.assign({},geo,layout(geo.roads),{ground:roadHeight,survey:true,along});u.forts=fortSites(u);u.war=warPlaces(u);u.army=armySites(u,BUSY);
+function city(){const bus=new Bus(),said=[];bus.onError=e=>{throw e};const g={bus,world:{uptown:u},ui:{toast:t=>said.push(t)},city:{requestSave(){}}};
+ g.city.progression=ledger(c=>bus.emit('progress:change',c));g.city.war=installWar(g);g.city.territories=installTerritories(g);
+ const all=d=>g.city.war.list(d),win=t=>t.kind==='base'?g.city.progression.award('fort:'+t.id,{}):g.city.war.take(t.id);
+ return {g,said,w:g.city.war,t:g.city.territories,all,win,main:d=>g.city.progression.award('mission:'+DISTRICTS[d].main,{})}}
+const required=l=>l.filter(t=>KINDS[t.kind].required);
+test('neither the base, nor all required places, nor the mission alone frees a district; together they do, in any order',()=>{
+ for(const d of Object.keys(DISTRICTS)){
+  const a=city();for(const t of required(a.all(d))){assert.ok(!a.w.free(d));assert.ok(a.win(t))}
+  assert.ok(!a.w.free(d),d);assert.equal(a.t.status(d).state,'contested');a.main(d);assert.ok(a.w.free(d));assert.equal(a.t.status(d).state,'liberated');
+  const b=city();b.main(d);assert.ok(!b.w.free(d));for(const t of required(b.all(d)))b.win(t);assert.ok(b.t.liberated(d));
+  for(const other of Object.keys(DISTRICTS))if(other!==d)assert.equal(b.w.left(other),1,'every district is its own war')
+ }
+});
+test('the army thins out with every place, and the main mission shrinks from twice its men to the authored number',()=>{
+ for(const d of Object.keys(DISTRICTS)){
+  const {w,all,win,g}=city(),chapter=DISTRICTS[d].main;let last=w.density(d),f=w.force(chapter);assert.equal(f,2);assert.equal(last,1.5);
+  for(const t of all(d)){win(t);assert.ok(w.density(d)<last&&w.force(chapter)<f);last=w.density(d);f=w.force(chapter)}
+  assert.equal(f,1);assert.ok(last<.4&&last>0);assert.equal(w.take(all(d).at(-1).id),false,'only once');assert.equal(g.city.war.density('baths'),0)
+ }
+});
+test('a mission under way keeps its force, also across a save',()=>{
+ const {w,all,win}=city();w.lock('vera');for(const t of all('vera'))win(t);assert.equal(w.force('vera'),2);
+ const s=JSON.parse(JSON.stringify(w.snapshot())),b=city();b.w.restore(s);assert.equal(b.w.force('vera'),2);b.w.unlock('vera');b.w.restore({v:1,locks:{vera:9,nothing:2}});assert.equal(b.w.force('vera'),2)
+});
+test('districts freed in an old save stay free, a new save never frees one by the old rule',()=>{
+ const a=city();for(const k of ['mission:stairs','fort:depot','relay:0','mission:rustaveli'])a.g.city.progression.award(k,{});
+ a.w.restore(undefined);assert.ok(a.w.free('stairs')&&a.w.free('liberty')&&!a.w.free('rustaveli'));
+ const b=city();for(const k of ['mission:stairs','fort:depot','relay:0'])b.g.city.progression.award(k,{});b.w.restore({v:1,kept:[],locks:{}});assert.ok(!b.w.free('stairs')&&!b.w.free('liberty'))
+});
+test('an outpost takes the street around it along, the rest of the district stays held',()=>{
+ for(const d of Object.keys(DISTRICTS)){
+  const {w,all,win}=city(),first=all(d).find(t=>t.kind==='outpost');assert.ok(w.holds(first,d));win(first);assert.ok(!w.holds(first,d));
+  for(const t of all(d))if(t.kind==='outpost'&&t!==first)assert.ok(w.holds(t,d));
+  const beats=u.army.beats.filter(q=>q.district===d);if(beats.length>3)assert.ok(beats.some(q=>w.holds(q,d)),d)
+ }
+});
+test('supply, tower, lockup and reserve stop working when their places are gone, or with the base that does the same',()=>{
+ const {w,win}=city();
+ assert.ok(w.works('supply','liberty'));win(w.get('depot'));assert.ok(!w.works('supply','liberty'));
+ assert.ok(w.works('lockup','liberty'));win(w.get('liberty-lockup'));assert.ok(!w.works('lockup','liberty'));assert.ok(w.works('lockup','vera'));
+ assert.ok(w.works('reserve','stairs'),'comes from next door')
+});
+test('every place lies in its district, apart from the others and off the road',()=>{
+ const list=[...u.war,...u.forts];
+ for(const q of u.war){
+  assert.equal(districtAt(q,true),q.district,q.id);assert.ok(u.distance(q.x,q.z)>10,q.id+' '+u.distance(q.x,q.z));
+  for(const o of list)if(o!==q)assert.ok(Math.hypot(o.x-q.x,o.z-q.z)>80,q.id+' '+o.id)
+  const [m,n]=q.local(...Object.values(q.at(3,2)).filter((_,i)=>i!==1));assert.ok(Math.abs(m-3)<.01&&Math.abs(n-2)<.01)
+ }
+ assert.equal(new Set([...PLACES,...INFORMANTS].map(q=>q.id)).size,PLACES.length+INFORMANTS.length)
+});

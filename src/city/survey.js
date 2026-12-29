@@ -25,6 +25,9 @@ import {along} from './survey-sites.js';
 import {dressStreet} from './street-dressing.js';
 import {sideRoutes} from './side-routes.js';
 import {roofPosts} from './roof-posts.js';
+import {warPlaces} from './war-plan.js';
+import {buildOutposts} from './war-outposts.js';
+import {buildDepots} from './war-depots.js';
 import {avenueChurch} from './avenue-church.js';
 import {parkedRow,parkedSolids,BUSY} from './parked-cars.js';
 import {armySites,buildArmy} from './army-sites.js';
@@ -91,6 +94,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  avenueChurch(B,C,u);
  u.army=armySites(u,BUSY);buildArmy(G,C,u);
  roofPosts(G,B,C,u);
+ u.war=warPlaces(u);buildOutposts(G,B,C,u);buildDepots(G,B,C,u);
  u.parked=parkedRow(u);parkedSolids(C,u.parked);
  buildSkyblocks(u,mats,scene);
  return u

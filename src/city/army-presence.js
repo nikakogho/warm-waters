@@ -35,7 +35,8 @@ export function installArmyPresence(g){
    a.y=H(a.x,a.z);c.y=H(c.x,c.z);roster.push({id:b.id+'-'+i,type:'rifleman',district:b.district,beat:b,pos:a,yaw:Math.atan2(-dx,-dz),patrol:[c,a]})
   }
  }
- const free=d=>!!g.city.territories?.liberated(d);
+ // a place goes with its district, or already with the outpost next to it (war.js)
+ const free=q=>g.city.war?.active?!g.city.war.holds(q.pos||q,q.district):!!g.city.territories?.liberated(q.district);
  const roam=()=>g.mission.id==='stairs'&&!!g.story?.roaming;
  const see=(x,y,z)=>physics.lineOfSight(eye.copy(p.eye()),to.set(x,y,z));
  // not in his picture: too far, behind him, or behind a house
@@ -63,7 +64,7 @@ export function installArmyPresence(g){
  function settle(all){
   let looks=14;
   for(const q of things){
-   const on=free(q.district);if(q.free===on)continue;
+   const on=free(q);if(q.free===on)continue;
    if(!all&&q.free!==undefined){if(looks--<=0)return;if(!unseen(q,q.guards?12:q.shown?6:1,q.guards||q.shown?DRAW:q.flag?192:82))continue}
    turn(q,on)
   }
@@ -91,13 +92,13 @@ export function installArmyPresence(g){
    let e=placed.get(s.id);
    if(e&&!ai.enemies.includes(e)){placed.delete(s.id);e=null}
    if(e){
-    const d=e.pos.distanceTo(p.pos),off=free(s.district),near=d<=LEAVE;
+    const d=e.pos.distanceTo(p.pos),off=free(s),near=d<=LEAVE;
     // one who may not leave yet, because of an alarm far behind, does not keep the next checkpoint empty
     record(s,e);if(near)here++;if(!e.alive||e.yielded)continue;
     if((off?d>25&&unseen(e.pos,2):d>LEAVE)&&(off||d>PLACE+60||!see(e.pos.x,e.pos.y+1.6,e.pos.z))&&ai.withdrawPost(e)){placed.delete(s.id);if(near)here--}
     continue
    }
-   if(free(s.district))continue;
+   if(free(s))continue;
    const m=men.get(s.id);if(m?.hp===0){if(clock-m.at<AGAIN||s.pos.distanceToSquared(p.pos)<LEAVE**2)continue;men.delete(s.id)}
    const d=s.pos.distanceTo(p.pos);if(d<PLACE)wait.push({s,d:d-(s.gate?90:0),at:d})
   }
@@ -179,9 +180,9 @@ export function installArmyPresence(g){
     scene={q,cast:out.map(([type,v,m,o,at,k])=>{const s=spot(m,o);return person(type,v,s.x,s.z,facing(s.x,s.z,at.x,at.z),k)})}
    }
   }
-  if(walk&&(!free(walk.b.district)||dist(walk.b)>150))walk=drop(walk);
+  if(walk&&(!free(walk.b)||dist(walk.b)>150))walk=drop(walk);
   if(!walk){
-   const b=plan.beats.filter(b=>free(b.district)&&dist(b)<130).sort((a,b)=>dist(a)-dist(b)).find(b=>fresh?dist(b)>12:dist(b)>85||unseen({...b,y:H(b.x,b.z)},22));
+   const b=plan.beats.filter(b=>free(b)&&dist(b)<130).sort((a,b)=>dist(a)-dist(b)).find(b=>fresh?dist(b)>12:dist(b)>85||unseen({...b,y:H(b.x,b.z)},22));
    if(b)walk={b,s:0,dir:1,cast:[person('rebel',2,b.a.x,b.a.z,0,'idle'),person('rebel',1,b.a.x,b.a.z,0,'idle')]}
   }
  }

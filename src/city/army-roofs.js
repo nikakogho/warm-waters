@@ -9,12 +9,13 @@ import {dynamicGeometry} from '../vehicles/fleet.js';
 import {go,halt} from '../ai/move.js';
 import {wrap,yawTo,d2,rnd} from '../ai/types.js';
 
-export const ROUND=840,AGAIN=1200;          // seconds from one relief to the next; until a dead man is replaced. Both by day.wait()
+export const ROUND=840,AGAIN=1200;          // seconds from one relief to the next; until a dead man is replaced. Both shorter on a higher difficulty
 const PLACE=240,LEAVE=255,FAR=185,DRAW=330; // metres; from FAR on a man is a speck and may come and go
 const LEASH=14,PATIENCE=4;           // metres on the roof, seconds in his sight until it is trespass
 const hash=(i,n)=>Math.abs(Math.sin(i*12.9898+n*78.233)*43758.5453)%1;
 // The part of every round a post is manned: a third on story, half on rebel, three quarters on partisan.
-export const share=often=>often<.9?1/3:often>1.2?.75:.5;
+// In between by the state of the war in the district (war.js)
+export const share=often=>often<=1?Math.max(.12,often*.5128-.0128*often*often):Math.min(.85,.5+(often-1)*.4167);
 // Neighbours are half a round apart, each with its own hour of relief: always about that part of them, wherever one is.
 const turn=(i,clock,round)=>clock/round+(i%2)/2+i*.0415;
 export const manned=(i,clock,often=1,round=ROUND/often)=>turn(i,clock,round)%1<share(often);
@@ -25,10 +26,12 @@ export function installArmyRoofs(g){
  const all=posts.map((q,i)=>({...q,i,free:undefined,e:null,mate:null,spot:q.mate,men:[{id:'roof-'+q.id},{id:'roof-'+q.id+'-2'}]}));
  const things=typeof document==='undefined'?null:gear(g.scene),men=new Map(),to=new T.Vector3();
  let clock=rnd(0,ROUND),tick=0,dirty=true,fresh=true,lx=1e9,lz=1e9,told=-99;
- const on=i=>manned(i,clock,day.often,day.wait(ROUND)),round=i=>Math.floor(turn(i,clock,day.wait(ROUND)));
+ // the share of manned posts follows the war in the district of the post, not in the player's
+ const held=q=>g.city.war?.active?Math.max(.2,g.city.war.density(q.district)):1;
+ const on=i=>manned(i,clock,day.level*held(posts[i]),ROUND/day.level),round=i=>Math.floor(turn(i,clock,ROUND/day.level));
  const away=q=>Math.hypot(q.pos.x-p.pos.x,q.pos.z-p.pos.z);
  const record=e=>men.set(e.id,{hp:e.alive&&!e.yielded?e.health:0,at:men.get(e.id)?.hp===0?men.get(e.id).at:clock});
- const dead=id=>{const m=men.get(id);if(m?.hp!==0)return false;if(clock-m.at<day.wait(AGAIN))return true;men.delete(id);return false};
+ const dead=id=>{const m=men.get(id);if(m?.hp!==0)return false;if(clock-m.at<AGAIN/day.level)return true;men.delete(id);return false};
 
  function man(q,k,type,at){
   const {id}=q.men[k],old=ai.enemies.find(e=>e.id===id);if(old&&!ai.retirePost(old))return null;
@@ -93,7 +96,7 @@ export function installArmyRoofs(g){
    else e.glimpse=Math.min(1.2,(e.glimpse||0)+dt*(hears||d<3?2:(a<.5?1.4:.7)*(p.crouched?.5:1)*(d>8?.7:1)*(e.chat?.6:1)));
    if(e.glimpse>=1&&(sees||hears)){
     e.stim.copy(p.pos);e.calmT=0;e.awareness=Math.max(e.awareness,.42);   // stops, turns and stares (ai/calm.js)
-    if(sees&&(e.intruder=(e.intruder||0)+dt*(g.weapons&&!g.weapons.holstered?2:1))>.5&&clock-told>20){told=clock;g.ui?.toast?.('Army roof · Get down, or he will shoot','warn')}
+    if(sees&&(e.intruder=(e.intruder||0)+dt*(g.weapons&&!g.weapons.holstered?2:1))>.5&&clock-told>20){told=clock;g.ui?.toast?.('Army roof Â· Get down, or he will shoot','warn')}
    }else e.intruder=Math.max(0,(e.intruder||0)-dt*.25);
    if(e.intruder>PATIENCE){e.intruder=e.glimpse=0;const A=ai.debug;e.mem.pos.copy(p.pos);e.mem.t=A.t;e.mem.known=true;A.report(e)}
   }

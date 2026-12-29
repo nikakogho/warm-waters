@@ -1,3 +1,5 @@
+import {DISTRICTS as WAR} from './war-plan.js';
+import {missionOf} from '../missions/index.js';
 // Control is a projection of existing campaign receipts. There is deliberately
 // no parallel flag to drift when restoring a save or changing the city layout.
 const areas={
@@ -16,8 +18,11 @@ export function installTerritories(g){
  const yards={stairs:'prison',liberty:'depot',rustaveli:'radio',vera:'barracks',mast:'fuel'};
  const captured=id=>!!yards[id]&&claimed('fort:'+yards[id]);
  const claimed=key=>!!g.city.progression?.claimed?.(key);
+ // The full-scale city: base, outposts and the main mission (war.js). The compact one keeps the short rule below
+ const war=()=>g.city.war?.active?g.city.war:null;
  function liberated(id){
   if(!Object.hasOwn(areas,id))return false;
+  if(war())return war().free(id);
   const [,chapter,,station]=areas[id];
   return (claimed('mission:'+chapter)||captured(id))&&(station===undefined||claimed('relay:'+station))
  }
@@ -26,6 +31,10 @@ export function installTerritories(g){
   const [,chapter,title,station,task]=areas[id];
   const mission=claimed('mission:'+chapter),relay=station!==undefined&&claimed('relay:'+station);
   if(liberated(id))return {id,state:'liberated',objective:'No new local patrols'};
+  if(war()){
+   const w=war().progress(id),k=w.kinds,todo=[k.outpost.done<k.outpost.all&&'Outposts '+k.outpost.done+' of '+k.outpost.all,!k.base.done&&'The base',!w.main&&'Main mission · '+missionOf(WAR[id].main).title].filter(Boolean);
+   return {id,state:w.left<1||w.main?'contested':'occupied',objective:todo.join(' + '),war:w}
+  }
   const underway=captured(id)||mission||relay||id==='stairs'&&claimed('generator')||
    id==='baths'&&['c0','c1','c2'].some(key=>claimed('baths:rescue:'+key));
   const objective=[!mission&&!captured(id)&&title,station!==undefined&&!relay&&task].filter(Boolean).join(' + ');
@@ -45,7 +54,13 @@ export function installTerritories(g){
   }
  });
  g.bus.on('progress:change',({id:key})=>{
-  if(!key?.startsWith('mission:')&&!key?.startsWith('relay:'))return;
+  if(war()&&/^(war|mission):/.test(key||'')){
+   const id=key.startsWith('war:')?war().get(key.slice(4))?.district:Object.keys(WAR).find(d=>WAR[d].main===key.slice(8));
+   if(!id)return;const entry=status(id);g.bus.emit('city:control',entry);
+   if(entry.state==='liberated'){notice=areas[id][0]+' liberated · The army is leaving';delay=4}
+   return
+  }
+  if(!key?.startsWith('mission:')&&!key?.startsWith('relay:')||war())return;
   for(const id in areas){
    const [name,chapter,,station]=areas[id];
    if(key!=='mission:'+chapter&&key!=='relay:'+station)continue;

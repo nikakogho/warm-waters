@@ -8,6 +8,8 @@ export const NEAR=240;                        // metres: what counts as around h
 export const LIMIT={men:10,people:6,snipers:3};   // soldiers and civilians in scenes, men on roofs, all within NEAR
 // The same by difficulty (`presence` in core/difficulty.js). A squad of six and a raid's four men fit on every level
 const limits=k=>k<.9?{men:8,people:6,snipers:2}:k>1.2?{men:13,people:6,snipers:4}:LIMIT;
+// and by what the army still has in the district around the player: 1.5 untouched, .35 nearly won (density in war.js)
+const thin=(l,d)=>({men:Math.max(6,Math.round(l.men*(.4+.6*d))),people:l.people,snipers:Math.max(1,Math.round(l.snipers*(.5+.5*d)))});
 const APART=38;                               // metres between the edges of two scenes
 
 export function installArmyDay(g){
@@ -16,12 +18,15 @@ export function installArmyDay(g){
  const used=(kind,skip)=>{let n=0;for(const l of leases)if(l!==skip&&away(l)<NEAR+l.r)n+=l[kind];return n};
  const day={
   leases,used,
-  // how often things happen: .65 story, 1 rebel, 1.6 partisan. Ask every time, a load can change the level
-  get often(){return g.difficulty?.presence??1},
+  // How often things happen: .65 story, 1 rebel, 1.6 partisan, times the state of the war in his district. Ask every time
+  get density(){const w=g.city.war;return w?.active&&p.pos?w.density(districtAt(p.pos,true)):1},
+  get level(){return g.difficulty?.presence??1},      // the difficulty alone, the same wherever he goes
+  get often(){return (g.difficulty?.presence??1)*Math.max(.2,day.density)},
   wait:s=>s/day.often,                        // a pause between two scenes
-  get limit(){return limits(day.often)},
+  get limit(){return thin(limits(g.difficulty?.presence??1),day.density)},
   roam:()=>g.mission?.id==='stairs'&&!!g.story?.roaming&&!g.metro?.active,
-  occupied:q=>!g.city.territories?.liberated(districtAt(q,true)),
+  // the army still holds this piece of street: its district is not free and the outpost next to it stands
+  occupied(q){const d=districtAt(q,true);return g.city.war?.active?g.city.war.holds(q,d):!g.city.territories?.liberated(d)},
   // a new scene may begin: no chapter or job has the street, nobody is looking for him
   calm:()=>day.roam()&&g.ai.alert==='calm'&&!g.city.occupation?.wanted&&!g.city.chapters?.running&&!g.city.activities?.summary?.(),
   // Not in his picture: too far, behind him, or behind a house. h: height of what appears

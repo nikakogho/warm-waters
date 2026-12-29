@@ -2,6 +2,8 @@ import {Vector3} from 'three';
 import {vapour} from '../cine/vapour.js';
 import {pressureBleed,crossesCloud} from './pressure-bleed.js';
 import {steamHardware} from './steam-hardware.js';
+import {leafCover} from './leaf-cover.js';
+import {BOARD} from './army-kit.js';
 
 export function installSteam(g){
  if(!g.world?.uptown?.survey||!g.scene)return {};
@@ -23,9 +25,10 @@ export function installSteam(g){
   }
   cloud.mesh.visible=true;cloud.u.amount.value=density;cloud.u.time.value=time
  });
- const smoke=portableScreen(g),burn=blastSmoke(g);
+ const smoke=portableScreen(g),burn=blastSmoke(g),u=g.world.uptown;
+ const leaves=leafCover(u.crowns,u.army?.gates.map(q=>({x:q.x,y:Math.max(q.at(0,9.9).y,q.at(0,-9.9).y)+BOARD[2],z:q.z,dx:q.dx,dz:q.dz,w:BOARD[0],h:BOARD[1]})));
  return {base,vent,screen:smoke.start,burn:burn.start,snapshot:api.snapshot,
-  blocks:(a,b)=>api.blocks(a,b)||smoke.blocks(a,b)||burn.blocks(a,b),
+  blocks:(a,b)=>api.blocks(a,b)||smoke.blocks(a,b)||burn.blocks(a,b)||leaves.blocks(a,b),leaves,
   update(dt){api.update(dt);smoke.update(dt);burn.update(dt)},
   restore(value){smoke.end();burn.end();api.restore(value)}
  }

@@ -58,7 +58,9 @@ export function installPosts(g){
  const labels={square:'Freedom Square',camera:'Rustaveli',parliament:'Parliament',park:'Vera Park',hill:'Mtatsminda'};
  const entry=id=>id&&assignments().find(s=>s.id===id);
  const label=s=>s.fort?g.city.forts.sites.find(q=>q.id===s.fort)?.label||s.fort:s.order?'Last Dispatch':labels[station(s)];
- const relieved=s=>s.fort?g.city.forts.has(s.fort):!s.order&&g.city.territories?.liberated(s.district);
+ const relieved=s=>s.fort?g.city.forts.has(s.fort):!s.order&&(g.city.war?.active?!g.city.war.holds(s.pos,s.district):g.city.territories?.liberated(s.district));
+ // new men come as long as the army has a reserve in that district (war.js)
+ const cutOff=s=>!!g.city.war?.active&&!g.city.war.works('reserve',s.district);
  const watch=doubleWatch(g,{entry,assignments,station,soldier,absent,relieved,label});
  const transport=()=>g.city.life?.transport;
  const contact=reliefContact(g);
@@ -106,7 +108,7 @@ export function installPosts(g){
   const list=assignments();
   for(const s of list){
    const e=soldier(s);
-   if((e?e.alive||e.yielded:!absent(s))||relieved(s))continue;
+   if((e?e.alive||e.yielded:!absent(s))||relieved(s)||cutOff(s))continue;
    // Road and station geometry are immutable through this city's lifetime.
    // All guards on one mission site use the same roadhead, including
    // the two assignments just beyond the avenue's northern turnaround.

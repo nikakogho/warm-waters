@@ -257,13 +257,15 @@ export function installOccupation(g){
   // rotating response. Teams already en route keep their old search target.
   const secured=g.city?.territories?.liberated(district);
   const local=!roaming()||districtAt(p.pos,survey)===district;
-  const pursuit=local&&n>=3&&time-seen<3&&!p.hidden&&occupied(district);
-  const ordinary=waves<(!secured&&n===5?2:1);
+  // Without a signal tower the call takes longer to arrive, without a reserve nobody is left for a second team (war.js)
+  const war=!secured&&g.city?.war?.active?g.city.war:null,deaf=!!war&&!war.works('tower',district),alone=!!war&&!war.works('reserve',district);
+  const ordinary=waves<(!secured&&n===5&&!alone?2:1);
+  const pursuit=local&&!alone&&n>=3&&time-seen<3&&!p.hidden&&occupied(district);
   if(!unloading&&local&&n>=(secured?5:3)&&!cold&&time>=next&&(ordinary||pursuit)&&!g.city.resistance?.jammed?.(district)){
    next=time+8;
    const count=ai.respondToReport?.(report,dispatch,n,pursuit);
    if(count){
-    waves++;next=time+(pursuit?25:22)+(g.city.forts?.offline?.('radio')?10:0);
+    waves++;next=time+(pursuit?25:22)+(g.city.forts?.offline?.('radio')||deaf?10:0);
     if(count>0){
      dispatch=Math.min(3,dispatch+1);
      g.ui.toast?.(pursuit?'Backup called · Break sight or leave the district':
