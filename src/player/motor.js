@@ -33,11 +33,11 @@ export class Motor{
  fits(pos,h,margin=.03){const lo=pos.y+STEP+R,hi=Math.max(lo+.01,pos.y+h-R);seg.start.set(pos.x,lo,pos.z);seg.end.set(pos.x,hi,pos.z);box.min.set(pos.x-R,lo-R,pos.z-R);box.max.set(pos.x+R,hi+R,pos.z+R);
   return !this.ph.bvh.shapecast({intersectsBounds:b=>b.intersectsBox(box),intersectsTriangle:t=>t.closestPointToSegment(seg,tp,sp)<R-margin})}
  // Integrate one frame. Returns landing speed (>0) on the frame we touch down.
- move(pos,vel,h,dt){let landed=0;this.vel=vel;this.hitWall=false;this.stairDy=0;const n=Math.min(24,Math.max(1,Math.ceil(vel.length()*dt/.14))),k=dt/n;
+ move(pos,vel,h,dt,flying=false){let landed=0;this.vel=vel;this.hitWall=false;this.stairDy=0;const n=Math.min(24,Math.max(1,Math.ceil(vel.length()*dt/.14))),k=dt/n;
   for(let i=0;i<n;i++){const px=pos.x,pz=pos.z,py=pos.y;pos.x+=vel.x*k;pos.z+=vel.z*k;if(!this.grounded)pos.y+=vel.y*k;
    const c=this.resolve(pos,h,!this.grounded);
    // columns with nothing underneath (map edge, hollow footprints) act as walls
-   if(this.down(pos.x,pos.y+STEP,pos.z,90))this.over=true;else if(this.over){pos.x=px;pos.z=pz;vel.x=vel.z=0;this.hitWall=true}
+   if(!flying){if(this.down(pos.x,pos.y+STEP,pos.z,90))this.over=true;else if(this.over){pos.x=px;pos.z=pz;vel.x=vel.z=0;this.hitWall=true}}
    if(c.ceil&&vel.y>0)vel.y=0;
    if(c.wall){this.hitWall=true;const d=vel.x*c.normal.x+vel.z*c.normal.z;if(d<0){vel.x-=c.normal.x*d;vel.z-=c.normal.z*d}}
    if(this.grounded){const s=this.support(pos,STEP,STEP+.04);

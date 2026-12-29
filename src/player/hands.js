@@ -1,3 +1,4 @@
+import {flightHands} from './flight-rig.js';
 // The player's own arms for things that are not guns: takedown, shove, rock, binoculars, bandage, climbing, cable.
 // Arm mesh and finger poses come from the actors team's createArms; here we only choreograph it.
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -73,11 +74,12 @@ export function createHands(ctx,P){const{THREE,camera}=ctx,root=new THREE.Group(
  }
  let hidWant=null,binT=0;
  // Weapons are hidden exactly while our hands are busy.
- P.setHands=()=>{const w=P.binoculars||P.unarmed||P.mode==='scene'||P.mode==='takedown'||P.mode==='struggle'||P.mode==='climb'||P.mode==='zip'||(P.mode==='mantle'&&P.bigMantle)||!!P.carrying||P.rockAim||P.throwT>0||P.shoveT>0||P.healing>0||(P.ski?.active&&!P.ski.gunOut);if(w!==hidWant){hidWant=w;ctx.weapons?.setHidden?.(!!w)}};
+ P.setHands=()=>{const w=P.mode==='flight'||P.binoculars||P.unarmed||P.mode==='scene'||P.mode==='takedown'||P.mode==='struggle'||P.mode==='climb'||P.mode==='zip'||(P.mode==='mantle'&&P.bigMantle)||!!P.carrying||P.rockAim||P.throwT>0||P.shoveT>0||P.healing>0||(P.ski?.active&&!P.ski.gunOut);if(w!==hidWant){hidWant=w;ctx.weapons?.setHidden?.(!!w)}};
  const put=(m,arm,x,y,z,rx,ry,rz)=>{m.visible=true;m.position.copy(arm.pos);m.quaternion.copy(arm.quat);tmp.set(x,y,z).applyQuaternion(arm.quat);m.position.add(tmp);if(rx||ry||rz){m.quaternion.multiply(tq.setFromEuler(eu.set(rx||0,ry||0,rz||0)))}},eu=new THREE.Euler(),ax=V(1,0,0);
  return{root,arms,poses,reset(){hidWant=null;binT=0;P.bigMantle=false;for(const s of['left','right']){const h=poses.get('hid'+s);cur[s].p.copy(h.p);cur[s].q.copy(h.q)}root.visible=false;ctx.weapons?.setHidden?.(false)},
   update(dt){frame.position.set(0,0,0);frame.quaternion.identity();arms.right.shoulder.set(.2,-.36,.16);arms.left.shoulder.set(-.2,-.36,.16);const t=P.tdT||0,br=Math.sin(ctx.time*1.7)*.004,E=k=>1-Math.exp(-k*dt);knife.visible=rock.visible=wrap.visible=false;let use=true,k=E(13);
-   if(P.mode==='climb'&&P._.move.activeClimb?.rungs)climbHands(P._.move.activeClimb);
+   if(flightHands(THREE,root,P.flight,arms,camera))use=true;
+   else if(P.mode==='climb'&&P._.move.activeClimb?.rungs)climbHands(P._.move.activeClimb);
    else if(P.mode==='takedown'){k=E(24);const n=t<.3?'td0':t<.45?'td1':t<.74?'td2':'hid';go('left',n,k);go('right',n,k);put(knife,arms.right,0,0,0)}
    // arm over his legs: fixed to the body, so undo the camera's pitch
    else if(P.carrying){const w=poses.get('carryleft'),c=cur.left,A=arms.left,on=P._.carry.phase==='carry';if(on){tq.setFromAxisAngle(ax,-P.pitch);tmp.copy(w.p);tmp.y+=br*.6;c.p.lerp(tmp.applyQuaternion(tq),E(22));c.q.slerp(tq.multiply(w.q),E(22));A.pos.copy(c.p);A.quat.copy(c.q);A.fingers(w.g,k);A.shoulder.applyAxisAngle(ax,-P.pitch)}else go('left','hid',k);go('right','hid',k)}
