@@ -96,6 +96,7 @@ function city(inner,extension,ground){
   // This backdrop is rendered with separate depth. Keep raw building
   // footprints outside the playable extension even at the north edge.
   if(extension?.survey?extension.distance(x,z)<75:extension&&x>-550&&x<155&&z<-300&&z>-600)continue;
+  if(extension?.skyblocks?.replaces(x,z,a,b))continue;
   if(Math.max(Math.abs(x-AT[0]),Math.abs(z-AT[1]))<inner||CLEAR.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]))continue;const s=rnd(x,z);if(h>9)h*=.9+s*.2;
   // Seat the coarse buildings on the same rendered triangles. Extend
   // foundations down to the lowest corner on steep or newly cut slopes.
@@ -138,6 +139,8 @@ export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]
    :(u+v-1)*pos.getY(k+N+1)+(1-u)*pos.getY(k+N)+(1-v)*pos.getY(k+1);
  };
  flat.push(city(inner,ctx.world.uptown,ground));
+ const blocks=ctx.world.uptown?.skyblocks;
+ if(blocks?.group){blocks.bind(flat.at(-1));grp.add(blocks.group)}
  // The near pass clears backdrop depth. Put the monument in the same
  // pass as the actual hillside whenever that terrain is built.
  const nearDeda=!off&&ctx.world.geo?.inFine?.(DEDA.x,DEDA.z);
