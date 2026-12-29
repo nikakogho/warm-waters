@@ -13,14 +13,18 @@ export const candidates=[
  'stone_01','tree_stump_01','water_manhole_cover','weed_plant_02','wooden_ladder'
 ];
 
+// Prepared scans are tracked. Both archive extraction and local copying
+// must agree on which pilots are actually referenced by this game revision.
+export const pilots=['vehicles/uaz.glb','vehicles/btr.glb','vehicles/ural.glb','nature/linden.glb'];
 export function propFilter(src){
- const unused=new Set(candidates);
+ const unused=new Set([...candidates,...pilots]);
  for(const name of readdirSync(src,{recursive:true})){
   if(!/\.(?:js|mjs|json)$/i.test(name))continue;
   const data=readFileSync(join(src,name),'utf8').toLowerCase();
   for(const id of unused)if(data.includes(id))unused.delete(id)
  }
  return rel=>{
+  if(unused.has(rel.replaceAll('\\','/')))return false;
   const match=/^props[\\/]([^./\\]+)\.(?:json|(?:lod[12]\.)?glb)$/.exec(rel);
   return !match||!unused.has(match[1])
  }

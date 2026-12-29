@@ -1,7 +1,7 @@
 import './lib/manual-only.mjs';
 // node tools/release.mjs [--out folder]   builds a separate copy of the game that plays without this folder: "<main folder>/dist/Warm Water/Warm Water.exe".
 // It takes the COMMITTED state of this branch plus the assets; work in progress never gets in. Close the game first: a running copy is left alone.
-import {propFilter} from './lib/package-props.mjs';
+import {propFilter,pilots} from './lib/package-props.mjs';
 import {footprint,sizeReport} from './lib/footprint.mjs';
 import {packBanks} from './lib/pack-banks.mjs';
 import {graphFilter} from './lib/nav-index.mjs';
@@ -19,6 +19,7 @@ const {includeMaterialPath}=await import('data:text/javascript;base64,'+fs.readF
 const tileKey='tiles-'+await hashParts(...['textures','foliage-tex','bunker-tex','geo'].map(n=>fs.readFileSync(path.join(app,'src/world',n+'.js'),'utf8').replaceAll('\r\n','\n')))+'.bin';
 const as=fs.realpathSync(path.join(root,'assets')),baked=path.join(as,'baked');
 const keepBake=graphFilter(baked),keepProp=propFilter(path.join(app,'src'));
+for(const rel of pilots)if(!keepProp(rel))fs.rmSync(path.join(app,'assets',rel),{force:true});
 fs.cpSync(as,path.join(app,'assets'),{recursive:true,dereference:true,filter:f=>{
  const rel=path.relative(as,f),name=path.basename(f);
  if(path.dirname(f)===baked&&!keepBake(name))return false;

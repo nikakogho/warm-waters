@@ -15,7 +15,9 @@ test('a new explicit use brings the full scan back into the next package',()=>{
   const files=['props/shrub_01.glb','props/shrub_01.lod1.glb','props\\shrub_01.lod2.glb','props/shrub_01.json'];
   const keep=propFilter(dir);
   assert.ok(files.every(n=>!keep(n)));
-  writeFileSync(join(dir,'plants.js'),"scan.put('shrub_01',1,2,3)");
-  assert.ok(files.every(propFilter(dir)))
+  assert.ok(!keep('vehicles/btr.glb')&&!keep('nature\\linden.glb'));
+  assert.ok(keep('vehicles/lada.glb')&&keep('doors/tbilisi-doors.glb'));
+  writeFileSync(join(dir,'plants.js'),"scan.put('shrub_01',1,2,3);load('assets/vehicles/btr.glb')");
+  assert.ok(files.every(propFilter(dir)));assert.ok(propFilter(dir)('vehicles/btr.glb'))
  }finally{rmSync(join(dir,'plants.js'),{force:true});rmdirSync(dir)}
 });
