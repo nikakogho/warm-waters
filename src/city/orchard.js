@@ -44,12 +44,14 @@ export function orchard(B,t){
     for(let j=0;j<15;j++){
      const a=j*2.4+spin,c=Math.cos(a),s=Math.sin(a);
      const f=(j+.5)/15,v=f*2-1,r=Math.sqrt(1-v*v);
-     const span=r*(.81+.56*cover()),w=.74+.35*cover();
+     const span=r*(.86+.72*cover()),w=.88+.29*cover();
      const X=tip[0]+c*span,Y=tip[1]+v*1.29,Z=tip[2]+s*span;
-     const pitch=v*1.35+.52*(cover()-.5),out=Math.cos(pitch),rise=Math.sin(pitch);
+     // Bend along the surface of the crown so the cards overlap
+     // instead of pointing outwards like the spokes of a wheel.
+     const pitch=Math.acos(-v)+.67*(cover()-.5),out=Math.cos(pitch),rise=Math.sin(pitch);
      const point=(b,t)=>[X+w*(c*out*t-s*b),Y+w*rise*t,Z+w*(s*out*t+c*b)];
      const normal=(b,t)=>{
-      const nx=c*(r+t*out*.42)-s*b*.62,ny=v+.32+t*rise*.62,nz=s*(r+t*out*.42)+c*b*.62;
+      const nx=c*(r+t*out*.42)-s*b*.62,ny=v*.68+.54+t*rise*.45,nz=s*(r+t*out*.42)+c*b*.62;
       const l=Math.hypot(nx,ny,nz);
       return [nx/l,ny/l,nz/l]
      };
