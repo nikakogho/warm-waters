@@ -1,3 +1,4 @@
+import {wrongDesk} from '../story/wrong-desk.js';
 import {clearSight} from './street-sight.js';
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -55,6 +56,7 @@ export function installAvenue(g,finish){
  let running=false,bits=0,roster={},clock=0,alerted=false,warned=false;
  const active=i=>running&&(i<2?!(bits&(1<<i)):i===2?bits===3:bits===7);
  const support=dispatchCover(g,sites,active);
+ const phone=wrongDesk(g,true,()=>running&&bits===1,()=>running);
  const models=[];
  const next=()=>sites.findIndex((_,i)=>active(i));
  const point=i=>({label:sites[i].label,x:sites[i].pos.x,z:sites[i].pos.z});
@@ -64,7 +66,7 @@ export function installAvenue(g,finish){
   const c=g.city;
   if(i===3){
    if(c.occupation.wanted||g.ai.alert!=='calm'||c.life.alerted){g.ui.toast('Break contact before leaving the list','warn');return}
-   support.reset();running=false;hide();finish();c.requestSave();return
+   support.reset();phone.cancel();running=false;hide();finish();c.requestSave();return
   }
   bits|=1<<i;if(models[i])models[i].visible=false;
   if(c.pin?.label===sites[i].label){c.pin=null;c.footpath=null}
@@ -83,10 +85,11 @@ export function installAvenue(g,finish){
   else g.ui.subtitle('Tako','Back to the Metro. Lose them before you hand over the names.',5)
  }
  g.bus.on('reset',()=>{
-  support.reset();
+  support.reset();phone.cancel();
   for(const [i,s] of sites.entries())p.addInteractable({id:'avenue-'+i,kind:'dispatch',once:false,pos:s.pos,
    text:i===3?'Hand over the list':s.label,radius:i===3?3:2.35,hold:i===2?2.2:1.1,
    enabled:()=>active(i)&&p.grounded&&p.mode==='walk'&&!p.handsBusy,onUse:()=>collect(i)})
+  phone.register()
  });
  const detail=sites.flatMap(s=>s.guards);
  g.bus.on('enemy:killed',({enemy})=>{
@@ -107,7 +110,7 @@ export function installAvenue(g,finish){
   }
  }
  return {
-  sites,casualty(id,hp){roster[id]=hp},health:id=>roster[id],get running(){return running},
+  sites,phone:phone.site,casualty(id,hp){roster[id]=hp},health:id=>roster[id],get running(){return running},
   start(){
    if(running)return;
    running=true;clock=0;
@@ -119,11 +122,11 @@ export function installAvenue(g,finish){
   locations:()=>sites.flatMap((s,i)=>active(i)?[point(i)]:[]),
   snapshot(){
    for(const e of g.ai.enemies)if(e.dispatchGuard)roster[e.id]=e.yielded?-1:e.alive?e.health:0;
-   return {running,bits,roster:{...roster}}
+   return {running,bits,roster:{...roster},called:phone.snapshot()}
   },
-  restore(s){support.reset();running=!!s?.running;bits=[0,1,2,3,7].includes(s?.bits)?s.bits:0;roster={...s?.roster};clock=0;hide()},
+  restore(s){support.reset();phone.restore(s?.called);running=!!s?.running;bits=[0,1,2,3,7].includes(s?.bits)?s.bits:0;roster={...s?.roster};clock=0;hide()},
   update(dt){
-   support.update(dt);
+   support.update(dt);phone.update(dt);
    if((clock-=dt)>0)return;
    clock=.4;
    if(!running&&!alerted)return;

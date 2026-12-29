@@ -6,7 +6,7 @@ export const text={
   brief:'The brigade has begun tracing people who heard the broadcast from Vera. Two copies of the dispatch list are still on Rustaveli. Take both and the radio that sends the names. Return to the Metro before the next shift.',
   routeTitle:'Three ways in',
   routes:[
-   'Bypass the patrol in the service lane behind the long house.',
+   'Take the service lane behind the long house. Look for a blue phone.',
    'Cross Republic Square under cover of the book stalls.',
    'Follow the avenue between patrols. Cross behind the second convoy vehicle.'
   ]},
@@ -24,7 +24,7 @@ export const text={
  barks:{...vera.barks,idle:['There used to be a bookstall here.','How many flats can there be in one house?','They changed the route. Ask the driver.']},
  notes:[
   {id:'carbon',title:'Blue carbon, upper sheet',author:'Duty clerk, First Republic Square',
-   body:'Unit 4, singers or radio in the kitchen. Unit 6, possible. Unit 8, man in undershirt, saw observer and shut window.\n\nUnit 10, see reverse.\n\nOn the reverse, a child has drawn a tram with eleven wheels.',remark:'Unit ten is the stairwell. Even that was singing.'},
+   body:'Ref. BLUE FOUR. For a countersignature, call the runner from a blue field phone.\n\nUnit 4, singers or radio in the kitchen. Unit 6, possible. Unit 8, man in undershirt, saw observer and shut window.\n\nUnit 10, see reverse.\n\nOn the reverse, a child has drawn a tram with eleven wheels.',remark:'Unit ten is the stairwell. Even that was singing.'},
   {id:'dispatch',title:'Duplicate dispatch',author:'Transport office, 4th "Granit" Brigade',
    body:'Take the names by radio at the turn of the shift. In case of interference send the second copy by road.\n\nDriver, please sign here.\n\nAcross the bottom, in block letters: I DRIVE THE CAR. I WILL NOT SIGN FOR THE PEOPLE.',remark:'Somebody crossed out his name so hard the paper tore.'}
  ],
