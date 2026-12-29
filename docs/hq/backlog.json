@@ -142,5 +142,9 @@
   "VEH-035": {
     "owner": "claude",
     "title": "UAZ, BTR and Ural pilots with scaled geometry"
+  },
+  "ART-036": {
+    "owner": "claude",
+    "title": "Alarm panel and siren models, same gameplay"
   }
 }
