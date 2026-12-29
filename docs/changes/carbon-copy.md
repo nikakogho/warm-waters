@@ -19,3 +19,12 @@ Use these commands in the main checkout. The probes stage a successful delivery 
 - `node tools/gpu.mjs tools/test-carbon-copy.mjs --sim --bypass` for the longer surveyed streets with real steering and no image capture.
 
 Both routes ended calm with 100 HP. The direct route recorded one checkpoint clearance. The detour avoided the post entirely. VEH-025 closed the exposed wheel well. The right-facing taxi view now shows the rear bench in build 8cfc5eb.
+
+## Rustaveli street dressing
+
+A green newspaper shelter marks Natia’s waiting place on the shop side of the avenue. The same small Tbilisi print turns up on a tailor’s delivery crate beside the payphone. These are fictional props, present with or without the courier and phone. They have no interaction or collision and do not change the road, walking routes, passenger approach or save data.
+
+Each site builds once on first approach within 130 m, culls outside that radius, and costs two draws when visible. The sites share a 768 × 512 canvas atlas and a small soft contact shadow. Together they use 3,164 triangles. No external assets or rebake.
+
+- Run `node --test tools/kerbside-print-test.mjs tools/carbon-copy-test.mjs tools/father-ride-test.mjs` for clearance, geometry budget and passenger regressions.
+- Run `node tools/gpu.mjs tools/test-kerbside-print.mjs` for native views at the pickup and phone. Compare `shots/milestones/print-after-*.jpg` with `print-before-*.jpg` captured on the previous code.

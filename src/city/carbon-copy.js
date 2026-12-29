@@ -1,4 +1,5 @@
 import {Vector3} from 'three';
+import {installKerbside} from './kerbside-print.js';
 import {along} from './survey-sites.js';
 import {passengerApproach,passengerDoor,stepPassenger,leaveKerb} from './ride-walk.js';
 
@@ -16,6 +17,7 @@ export function installExtraction(g){
   return {snapshot:()=>archive,restore:s=>{archive=s},
    get unlisted(){return !!archive?.ready&&!archive.recorded&&!archive.reported&&done()}}
  }
+ const street=installKerbside(g);
  const point=(s,d)=>{
   const [x,z]=along(u.roads[0],s,d);return new Vector3(x,w.groundAt(x,z),z)
  };
@@ -102,6 +104,7 @@ export function installExtraction(g){
   car=k;stop.copy(q);spawn()
  }
  function update(dt){
+  street?.(dt);
   if(dt<=0||!p.alive)return;
   if(c.smuggling?.phase==='delivered')unlock();
   if(pending){resume(pending);pending=null}
