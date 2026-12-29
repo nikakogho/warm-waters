@@ -1,0 +1,36 @@
+// Lights, traffic lamps and coasting in the real city at night. node tools/gpu.mjs tools/test-night-drive.mjs
+import {open} from './lib/open.mjs';
+import fs from 'node:fs';
+import assert from 'node:assert/strict';
+const {p,close}=await open({page:'?city=1&survey=1&mission=baths&auto=1&hold=1',tag:'night',args:['--ww-hidden','--mute-audio']});
+try{
+ await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+ const {image,...r}=await p.evaluate(async()=>{
+  const g=window.__game,T=g.THREE,V=(...a)=>new T.Vector3(...a),S=g.vehicles,P=g.player,I=g.input,o={events:[]},ground=(x,z)=>g.world.groundAt(x,z);if(g.errors.length)return{errors:g.errors};
+  const step=t=>{const q=g.render;g.render=()=>{};g.step((Math.max(1,Math.round(t*60))-.5)/60,1/60);g.render=q};
+  const w=640,view=g.renderer.domElement,h=Math.round(w*view.height/view.width),cv=document.createElement('canvas');cv.width=w*3;cv.height=h*4;const c=cv.getContext('2d');let shot=0;
+  const pic=()=>{for(let i=0;i<8;i++)g.render(.016);c.drawImage(view,shot%3*w,(shot/3|0)*h,w,h);shot++};
+  const look=q=>{const d=q.clone().sub(P.eye());P.yaw=Math.atan2(-d.x,-d.z);P.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))};
+  const tap=a=>{I.set(a,true);step(.05);I.set(a,false);step(.1)};
+  const hour=v=>{const q=g.city.weather;q.advance((v-q.hour+24)%24);step(2);return +g.city.weather.daylight.toFixed(2)};
+  for(const n of ['lights','ignition'])g.bus.on('vehicle:'+n,e=>o.events.push([n,e.mode??e.on,e.lit??null]));
+  P.godMode=true;step(.2);for(const e of [...g.ai.enemies])e.actor?.root&&(e.actor.root.visible=false);g.ai.enemies.length=0;
+  const beam=()=>g.scene.getObjectByName('Campaign dipped headlights').intensity;
+  // ---- his own lights
+  const lane=g.world.uptown.lanes[0],[ax,az]=lane.points[1],[bx,bz]=lane.points[2],k=S.adopt({id:'night',paint:'sedan',pos:V(ax,ground(ax,az)+.7,az),yaw:Math.atan2(ax-bx,az-bz)});
+  o.noon=hour(12);P.teleport(k.body.world(V(-1.6,0,.3),V()));step(.3);S.driver.enter(k);step(.3);o.day=[S.lights(k),beam()];
+  o.night=hour(23);o.auto=[S.lights(k),+beam().toFixed(0)];pic();
+  tap('torch');o.dark=[S.lights(k),beam(),k.lamps.mesh.visible];pic();I.set('back',true);k.body.vel.addScaledVector(k.body.B,-6);step(.1);o.darkBrake=S.lights(k).brake;I.set('back',false);
+  tap('torch');k.body.vel.addScaledVector(k.body.B,-7);I.set('back',true);step(.1);o.brake=S.lights(k).brake;I.set('back',false);step(1);
+  const cam=new T.PerspectiveCamera(40,view.width/view.height,.05,300),from=(e,t)=>{const a=k.view.root.localToWorld(V(...e)),b=k.view.root.localToWorld(V(...t));const s=P.cam;S.driver.leave({force:true});k.running=true;step(.1);P.teleport(a.setY(a.y-1));look(b);step(.05);pic();k.running=false;(o.back??=[]).push(S.driver.enter(k));step(.2)};
+  from([2.6,1,-6.5],[0,.2,-1]);from([-2.4,1,6.5],[0,.2,1]);
+  S.driver.leave({force:true});step(.2);o.parked=[S.lights(k).lit,k.lamps.mesh.visible];
+  //015
+  //016
+  o.errors=g.errors;return{image:cv.toDataURL('image/jpeg',.92).split(',')[1],...o}
+ });
+ if(image){fs.mkdirSync('shots/night',{recursive:true});fs.writeFileSync('shots/night/sheet.jpg',Buffer.from(image,'base64'))}
+ console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
+ assert.equal(r.day[0].lit,0);assert.equal(r.day[1],0);assert.ok(r.auto[0].lit>.9&&r.auto[1]>100);
+ assert.deepEqual(r.dark,[{mode:'blackout',lit:0,brake:0},0,false]);assert.equal(r.darkBrake,0);assert.equal(r.brake,1);assert.deepEqual(r.parked,[0,false]);
+}finally{await close()}
