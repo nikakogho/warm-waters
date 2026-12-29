@@ -53,7 +53,7 @@ test('support follows the sliding pump and charging handles, right wrist follows
 });
 
 test('showing a fresh round cannot teleport the hand reaching for it',()=>{
- for(const [id,kind] of [['launcher','empty'],['launcher','tac'],['crossbow','tac']]){
+ for(const [id,kind] of [['launcher','empty'],['launcher','tac'],['crossbow','tac'],['revolver','round']]){
   const m=start(id),t=ANIM[id][kind].round[0][0];
   const before=pose(m,kind,t-.000001);
   assert.equal(m.parts.round.visible,false);
@@ -66,7 +66,7 @@ test('showing a fresh round cannot teleport the hand reaching for it',()=>{
 });
 
 test('a repeated round and both ends of a reload meet continuously',()=>{
- for(const id of ['carbine','shotgun']){
+ for(const id of ['carbine','shotgun','revolver']){
   const m=start(id);
   for(const [from,to] of [['open','round'],['round','round'],['round','close']]){
    const end=pose(m,from,1),startPose=pose(m,to,0);
@@ -74,4 +74,23 @@ test('a repeated round and both ends of a reload meet continuously',()=>{
    assert.ok(end.rotation.angleTo(startPose.rotation)<.01,id+' wrist snaps from '+from+' to '+to)
   }
  }
+});
+
+test('round insertion retains the wrist in cartridge space',()=>{
+ locked('carbine','round',[.46,.55,.65],'round');
+ locked('shotgun','round',[.17,.41,.57],'round');
+ locked('crossbow','tac',[.67,.75,.81],'round');
+ locked('launcher','empty',[.39,.53,.69],'round');
+ locked('revolver','round',[.19,.34,.6],'round')
+});
+
+test('the revolver hands the visible cartridge off to its cylinder without a wrist jump',()=>{
+ const m=start('revolver');
+ const seat=ANIM.revolver.round.round.at(-1)[0];
+ const before=pose(m,'round',seat-.000001);
+ assert.equal(m.parts.round.visible,true);
+ const after=pose(m,'round',seat+.000001);
+ assert.equal(m.parts.round.visible,false);
+ assert.ok(before.position.distanceTo(after.position)<.001);
+ assert.ok(before.rotation.angleTo(after.rotation)<.01)
 });
