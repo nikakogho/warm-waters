@@ -148,7 +148,11 @@ function decorate(B,h,box){
     metal(x,.21+i*.39,-6.26,.28,.04,.06)
    }
   }
-  for(const x of [-7.85,-11.85,11.85])for(const y of [.04,1.04,3.58])wood(x,y,0,.095,.12,13.8);
+  // The linen partition ends at z = -3.2. Keep its moulding out of the records doorway.
+  for(const y of [.04,1.04,3.58]){
+   wood(-7.85,y,1.85,.095,.12,10.1);
+   for(const x of [-11.85,11.85])wood(x,y,0,.095,.12,13.8)
+  }
   for(const [x,z,w,d] of [[0,4,3.4,5.5],[-4,-3.5,4,2.7],[-10,.5,2,11]]){
    box(x,.005,z,w,.012,d,L.carpet,0xb96353);
    for(const i of [-1,1])box(x+i*(w/2-.11),.018,z,.04,.004,d,L.cloth,brass)
