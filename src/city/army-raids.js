@@ -311,9 +311,9 @@ export function installArmyRaids(g){
    for(const m of men){
     if(m.inside&&!m.leaving&&!m.glide){m.leaving=true;glide(m,[S.door.out(1.15)],1.4,()=>{release(m);m.leaving=false});continue}
     if(m.inside||m.glide||m.home)continue;
-    m.home=true;order(m,tailPoint(t,V(),(m.i%2?-.6:.6)),{speed:1.7,direct:flat(m.e.pos,S.p.tail)<9})
+    m.home=true;order(m,tailPoint(t,V(),(m.i%2?-.6:.6)),{speed:1.7,direct:flat(m.e.pos,tailPoint(t,tmp))<9})
    }
-   const m=men.find(m=>m.home&&!m.glide&&(m.there||flat(m.e.pos,S.p.tail)<1.3));
+   const m=men.find(m=>m.home&&!m.glide&&(m.there||flat(m.e.pos,tailPoint(t,tmp))<1.3));
    if(m&&!men.some(m=>m.glide)&&HOT.has(m.e.state)===false){
     const x=m.i%2?-.45:.45,a=t.mesh.localToWorld(V(m.i%2?.4:-.4,1,-3.95));m.to=null;glide(m,[a,t.mesh.localToWorld(V(m.i%2?-.5:.5,1.35,-2.5))],1.35,()=>board(m))
    }
@@ -332,15 +332,15 @@ export function installArmyRaids(g){
    }
   },
   // stopped on the road, by a bullet, a car across the lane or a dead driver: the men in the back get out
-  halted(){
+  halted(dt){
    const t=S.truck,m=S.men.find(m=>m.in);t.stop=Math.max(t.stop,1.5);
    if(m&&S.t>S.k){
     S.k=S.t+.5;const at=tailPoint(t,V(),m.i%2?2.4:-2.4);
     if(step(m,at,P.pos)){order(m,at,{speed:2.4,face:P.pos.clone()});ai.challengePost(m.e.id,P.pos.clone())}
     else if(S.t>20){m.in=false;m.lost=true;seats()}
    }
-   if(!m&&guards().length){if((S.quiet=(S.quiet||0)+.1)>14){S.quiet=0;for(const m of S.men)m.home=false;phase(dead(t)?'wait':'board')}}
-   else if(!m&&!held().length)phase('over')
+   if(!m&&guards().length){if((S.quiet=(S.quiet||0)+dt)>14){S.quiet=0;for(const m of S.men)m.home=false;phase(dead(t)?'wait':'board')}}
+   else if(!m)phase(held().length?'open':'over')
   },
   // no truck to leave with: they stand guard over the people until somebody comes, or nobody looks any more
   wait(){
@@ -370,7 +370,16 @@ export function installArmyRaids(g){
  const PARKED=new Set(['out','stop','knock','enter','inside','lead','board','wait','halted']);
  const CREW=new Set(['drive','away','over','open','thanks','halted']);
 
- function halted(){S.stopNow=false;S.fight=false;S.still=0;S.quiet=0;for(const m of S.men){m.home=m.post=m.leads=false}phase('halted');S.k=.4;if(!S.men.some(m=>m.in))phase('open')}
+ function halted(){
+  // A pursuit moves the encounter to the truck. Keep traffic recycling
+  // from taking the vehicle away while the escort is fighting on foot.
+  if(S.phase==='away')S.onRoad=true;
+  raid().hold();
+  S.stopNow=false;S.fight=false;S.still=0;S.quiet=0;
+  for(const m of S.men)m.home=m.post=m.leads=false;
+  if(!S.men.some(m=>m.in))return phase(guards().length?'board':'open');
+  phase('halted');S.k=.4
+ }
  // A fight: orders are off, the men in the house come out, prisoners duck where they are
  function fight(){
   S.fight=true;S.calm=0;
@@ -378,7 +387,7 @@ export function installArmyRaids(g){
   for(const m of S.men){m.leads=m.home=m.post=false;m.to=null;
    if(!active(m))continue;
    if(m.inside){m.leaving=true;const e=m.e;glide(m,[S.door.out(1.1,m.role==='ram'?.2:-.2)],m.role==='ram'?.8:1.6,()=>{release(m);m.leaving=false;e.home.copy(S.p.front)})}
-   else if(m.glide){release(m);const q=A.paths.snap(S.p.tail,V(),2);if(q)m.e.pos.copy(q)}}
+   else if(m.glide){release(m);const q=A.paths.snap(tailPoint(S.truck,tmp),V(),2);if(q)m.e.pos.copy(q)}}
   for(const c of S.crowd){pose(c,'panic');c.path=null}
  }
  function settle(){                                  // calm again, some of them are still on their feet
@@ -386,19 +395,22 @@ export function installArmyRaids(g){
   for(const c of S.crowd)pose(c,'idle');
   const t=S.truck;
   if(t.wreck||dead(t))return phase('wait');
-  if(!t.held&&(!t.berth||t.berth.out))return halted();
+  if(S.onRoad)return halted();
   if(loose().length){for(const c of loose()){if(c.state!=='led'){c.state='led';c.wait=0}c.sent=false;c.path=null}phase('lead');for(const c of S.people)if(c.state==='led'){c.sent=true;send(c,[tailPoint(t,V())],1.12)}}
   else phase('board')
  }
  function lone(){                                    // the last guard is out of it
   S.fight=false;for(const c of S.crowd)pose(c,'idle');
+  // The escort clock can start before either actor exits the doorway.
+  // A person still hidden in the house needs no interaction in the street.
+  for(const c of S.people)if(c.state==='led'&&c.vis===false)c.state='inside';
   if(S.men.some(m=>m.in)&&S.phase!=='away')return halted();
   if(held().length)phase('open');else if(S.byHim&&!S.people.some(c=>c.state!=='inside')&&!S.street&&S.phase!=='drive')phase('thanks');else phase('over')
  }
 
  // ---- freeing
  const reach=c=>c.state==='aboard'?S.truck.speed<.3&&flat(P.pos,tailPoint(S.truck,tmp))<3.1:['led','down','waits'].includes(c.state)&&flat(P.pos,c.pos)<2.8;
- const clear=()=>!!S&&!S.men.some(m=>active(m)&&flat(m.e.pos,P.pos)<60);
+ const clear=()=>!!S&&!S.men.some(m=>m.in&&!m.skip||active(m)&&flat(m.e.pos,P.pos)<60);
  function pay(c){
   say(c.name,THANKS[S.n%THANKS.length],P.pos,99,4.4);
   if(S.paid)return;S.paid=true;freed++;
@@ -465,10 +477,10 @@ export function installArmyRaids(g){
    if(done)litter.splice(i,1)
   }
  }
- // The world was built anew: whoever was in the scene is gone with it. The soldiers belong to the AI, which has thrown them out already
+ // A standalone restore can precede AI reset. Retire any guards still on its roster, including those from a finished scene.
  function wipe(){
   if(S){for(const c of [...S.people,...S.crowd]){A.paths?.cancel?.(c);drop(c)}for(const m of S.men)if(m.e&&ai.enemies.includes(m.e))lift(m.e);if(S.truck){S.truck.prisoners=0;S.truck.berth=null}S.door.end();S.lease.end();S=null}
-  for(const q of litter){if(q.door)q.door.end();else if(q.variant!==undefined&&q.path!==undefined)drop(q)}
+  for(const q of litter){if(q.door)q.door.end();else if(q.variant!==undefined&&q.path!==undefined)drop(q);else if(ai.enemies.includes(q))lift(q)}
   litter=[];for(const b of benches)if(b){b.visible=false;b.userData.inactive=true}
   keep?.lease.end();keep=null;if(raid()?.out)raid().dismiss();next=FIRST
  }
@@ -486,7 +498,8 @@ export function installArmyRaids(g){
    if(!(dt>0)||g.state!=='playing')return;
    clock+=dt;kit?.update(dt);
    if((slow-=dt)<=0){slow=2;if(litter.length)sweep();
-    if(S&&(!day.roam()||g.city.chapters?.running||!['away'].includes(S.phase)&&flat(P.pos,S.q)>GONE&&day.unseen(S.q,8,GONE))){
+    const location=S?.onRoad?S.truck.mesh.position:S?.q;
+    if(S&&(!day.roam()||g.city.chapters?.running||S.phase!=='away'&&flat(P.pos,location)>GONE&&day.unseen(location,8,GONE))){
      // nobody is there to see it: what stands in the street is put away behind his back
      if(S.phase!=='drive'||!day.roam())raid()?.dismiss();if(!S.seen&&!S.paid)next=20;const s=S;finish();if(!s.seen&&!s.paid)next=30}
     else if(S)watching()}

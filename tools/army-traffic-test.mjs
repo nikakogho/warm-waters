@@ -115,7 +115,8 @@ test('a district that is freed loses its patrols as soon as they are out of sigh
 test('a save holds the regular traffic only, and loading puts new patrols on the road',()=>{
  const {life,out}=town(new Set(['baths','stairs']),1300);for(let i=0;i<200;i++)life.update(1/20);
  const s=JSON.parse(JSON.stringify(life.snapshot()));assert.ok(s.traffic.length&&!s.traffic.some(a=>/^(patrol|town)-/.test(a.id)));
- life.restore(s);assert.equal(out().length,0);life.update(1/20);assert.ok(out().some(a=>a.army))
+ const patrol=out().find(a=>a.army);patrol.ghost=1;patrol.jam=3;
+ life.restore(s);assert.equal(out().length,0);assert.equal(patrol.ghost,0);assert.equal(patrol.jam,0);life.update(1/20);assert.ok(out().some(a=>a.army))
 });
 
 test('patrols stay smoothly on their own side in the sharp bends',()=>{
@@ -130,4 +131,20 @@ test('patrols stay smoothly on their own side in the sharp bends',()=>{
   }
   assert.ok(least>1.4,name+' '+least)
  }
+});
+
+test('a returning supply pair waits for clear road under both vehicles',async()=>{
+ const {bypass}=await import('../src/city/army-traffic.js');
+ const {g,life}=town(new Set(),1300);
+ const pair=life.traffic.slice(0,2),road=pair[0].road;
+ const lead=road.pts[Math.floor(pair[0].s/road.step)];
+ g.player.pos.copy(lead).add(new Vector3(600,0,0));
+ for(const a of pair)a.away=true;
+ const update=bypass(g,pair,()=>true);
+ g.vehicles.cars.push({body:{pos:lead.clone()}});
+ update(3);assert.ok(pair.every(a=>a.away));
+ g.vehicles.cars.length=0;
+ const block={mesh:{position:lead.clone()}};
+ life.traffic.push(block);update(2);assert.ok(pair.every(a=>a.away));
+ life.traffic.pop();update(2);assert.ok(pair.every(a=>!a.away))
 });

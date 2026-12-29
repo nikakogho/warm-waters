@@ -84,7 +84,7 @@ export function groupTraffic(g,traffic,groups){
  // nobody sees the place: behind a house. Which way he looks does not matter, he can turn round
  const hidden=p=>!g.physics.lineOfSight(eye.copy(P.eye()),q.copy(p).setY(p.y+1.8))&&!g.physics.lineOfSight(eye,q.setY(p.y+3));
  const gone=(p,r)=>{const d=p.distanceToSquared(P.pos);return d>r*r||d>75*75&&hidden(p)};
- function retire(a){a.away=true;a.speed=0;a.stop=0;a.detonate=null;a.fire=0;a.berth=null;a.held=false;a.veer=0;a.prisoners=0;a.mesh.visible=false;a.mesh.position.set(1e6+a.i*50,-1e4,1e6);a.lamps?.reset()}
+ function retire(a){a.away=true;a.jam=a.ghost=0;a.speed=0;a.stop=0;a.detonate=null;a.fire=0;a.berth=null;a.held=false;a.veer=0;a.prisoners=0;a.mesh.visible=false;a.mesh.position.set(1e6+a.i*50,-1e4,1e6);a.lamps?.reset()}
  function leave(o){for(const a of o.members)retire(a);o.state='away';o.busy=false;o.wait=(2+Math.random()*(o.army?7:4))/(o.army?Math.max(.35,level(o.district)):1)}
  // Best place to put a group in: a straight piece, room for all of it, out of sight, and coming his way
  function place(o){
@@ -168,21 +168,24 @@ export function bypass(g,pair,busy){
  // free, or without a supply dump: nothing to bring there
  const free=s=>{const d=districtAt(at(s),true),war=g.city.war;return !!g.city.territories?.liberated(d)||!!war?.active&&!war.works('supply',d)};
  const unseen=p=>{const d=p.distanceToSquared(g.player.pos);return d>240*240||d>90*90&&!g.physics.lineOfSight(eye.copy(g.player.eye()),q.copy(p).setY(p.y+2))};
+ // The road can fill while this pair is in barracks. Apply the same
+ // clearance checks on re-entry as when skipping a liberated district.
+ const clear=to=>to.every(unseen)&&!g.vehicles.cars.some(k=>to.some(p=>k.body.pos.distanceToSquared(p)<15*15))&&
+  !g.city.life.traffic.some(b=>!pair.includes(b)&&!b.away&&to.some(p=>b.mesh.position.distanceToSquared(p)<18*18));
  function home(){for(const a of pair){a.away=true;a.speed=0;a.mesh.visible=false;a.mesh.position.set(1e6+a.i*50,-1e4,1e6);a.lamps?.reset()}}
  return dt=>{
   if((poll-=dt)>0)return;poll=1;
   if(!g.city?.territories||g.mission?.id!=='stairs'||!g.story?.roaming||pair.some(a=>a.wreck||a.captured||a.driverOut||a.fire||a.crew?.away))return;
   const [lead,truck]=pair,gap=(lead.s-truck.s+road.length)%road.length;
   if(lead.away){
-   if((busy()||!free(lead.s)||!free(truck.s))&&unseen(at(lead.s))&&unseen(at(truck.s)))for(const a of pair)a.away=false;
+   if((busy()||!free(lead.s)||!free(truck.s))&&clear([at(lead.s),at(truck.s)]))for(const a of pair)a.away=false;
    return
   }
   if(busy()||gap>60||!free(lead.s)||!free(truck.s)||!pair.every(a=>unseen(a.mesh.position)))return;
   for(let d=10;d<road.length;d+=10){
    if(free(lead.s+d)||free(lead.s+d-gap)||at(lead.s+d).v<9)continue;
    const to=[at(lead.s+d),at(lead.s+d-gap)];
-   if(!to.every(unseen)||g.vehicles.cars.some(k=>to.some(p=>k.body.pos.distanceToSquared(p)<15*15))||
-      g.city.life.traffic.some(b=>!pair.includes(b)&&!b.away&&to.some(p=>b.mesh.position.distanceToSquared(p)<18*18)))return;
+   if(!clear(to))return;
    lead.s=(lead.s+d)%road.length;truck.s=(truck.s+d)%road.length;return
   }
   home()
