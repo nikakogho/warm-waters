@@ -75,9 +75,9 @@ export function surrenderOrders(A,will,unlist){
  function order(e){
   if(A.t-lastOrder<2)return;
   lastOrder=A.t;
-  e.orderedUntil=A.t+1.6;
+  if(e)e.orderedUntil=A.t+1.6;
   ctx.bus.emit('noise',{pos:A.P.pos.clone(),kind:'voice',radius:16});
-  ctx.bus.emit('enemy:ordered',{enemy:e,pos:e.pos.clone()});
+  if(e)ctx.bus.emit('enemy:ordered',{enemy:e,pos:e.pos.clone()});
   ctx.ui?.subtitle?.('Tako','Drop it. Hands up!',1.5)
  }
  function update(){
@@ -101,7 +101,11 @@ export function surrenderOrders(A,will,unlist){
    target=e;best=d
   }
   if(target!==chosen){chosen=target;releaseAt=0}
-  if(!target)return;
+  if(!target){
+   if(demand&&!p.promptText&&!I.down('fire')&&
+      ctx.city?.life?.traffic?.[1]?.crew?.demand?.(A.P.eye,ray,A.t,A.t-lastOrder>=2&&I.pressed('order')))order(null);
+   return
+  }
   if(target.tied){
    if(I.pressed('order'))question(target);
    if(!I.down('releasePrisoner'))releaseAt=0;

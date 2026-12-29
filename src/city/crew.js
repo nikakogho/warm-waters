@@ -1,3 +1,4 @@
+import {driverDemand} from './driver-demand.js';
 import {installRoadblock} from './roadblock.js';
 import {Mesh} from 'three';
 
@@ -50,8 +51,14 @@ export function installCrew(g,a,geo,passenger=geo){
    if(takeover)g.bus.emit('city:driverChanged',{id:a.id})
   }
  });
+ const driver=carrier?null:driverDemand(g,a,{
+  available:()=>!wait&&!hp[1]&&!patrol.away&&hp[0],
+  leave(){hp[0]=0;slump[0]=0;refresh()}
+ });
  return {
-  roadblock:patrol.roadblock,get away(){return patrol.away},
+  get away(){return patrol.away},
+  roadblock(dt,blocker){driver?.update(dt,blocker);return patrol.roadblock(dt,blocker)},
+  demand:driver?.demand,get isolated(){return !!driver?.isolated},get driverOutside(){return !!driver?.outside},
   get empty(){return !hp[0]&&!hp[1]},
   hit(i,damage,by){
    if(!hp[i]||a.wreck)return;
@@ -77,13 +84,13 @@ export function installCrew(g,a,geo,passenger=geo){
    refresh()
   },
   snapshot(){
-   const away=patrol.snapshot();
-   return {driver:hp[0],second:hp[1],wait,...(away&&{away})}
+   const away=patrol.snapshot(),prisoner=driver?.snapshot();
+   return {driver:hp[0],second:hp[1],wait,...(away&&{away}),...(prisoner&&{prisoner})}
   },
   restore(s){
    slump.fill(0);
    const life=n=>a.wreck?0:Number.isInteger(n)&&n>=0&&n<=2?n:2;
-   hp[0]=life(s?.driver);hp[1]=patrol.restore(s?.away)?0:life(s?.second);
+   hp[0]=driver?.restore(s?.prisoner)?0:life(s?.driver);hp[1]=patrol.restore(s?.away)?0:life(s?.second);
    wait=hp[0]||!hp[1]?0:s?.wait>0&&s.wait<=delay?Number(s.wait):delay;
    refresh()
   }
