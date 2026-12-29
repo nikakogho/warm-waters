@@ -93,17 +93,21 @@ export function installCity(g){
  }
  function complete(){
   pending=true;countdown=.25;
-  g.ui.toast?.(g.mission.id==='baths'?'Quarter liberated · Meet the resistance in Betlemi':'The lines are open · Sololaki','good')
+  g.ui.toast?.(g.mission.id==='baths'?'Quarter liberated · Meet in Betlemi · M then S to pin':'The lines are open · M then S to pin the next lead','good')
  }
  function target(){
   if(g.city.chapters?.inside)return g.city.chapters.shelter.target();
+  const pin=g.city.pin;
+  if(pin&&pin.transport==null&&pin.parcel==null&&dist(pin)<3)reachPin(g.city);
+  // Arriving consumes a pin. Keep the actual meeting prompt until departure,
+  // even with an optional job still running on the other side of town.
+  if(g.story.roaming&&g.mission.id==='baths'&&dist(meetup)<=3.5)
+   return {...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':busy()||g.ai.alert!=='calm'?'Lose your pursuers':'[E]  Meet the resistance · The Stairs'};
   const side=g.city.activities?.target(),story=g.city.chapters?.target();
-  const extra=side?.prompt?side:story?.prompt?story:null;
+  const extra=side?.prompt&&(!g.city.pin||g.city.pin.request===side.request)?side:story?.prompt?story:null;
   if(extra)return extra;
   const atHome=g.story.roaming&&g.mission.id==='stairs'&&!jobs.target()&&home.target();
   if(atHome?.prompt)return atHome;
-  const pin=g.city.pin;
-  if(pin&&pin.transport==null&&pin.parcel==null&&dist(pin)<3)reachPin(g.city);
   if(g.city.pin)return g.city.funicular?.nextStop?.(g.city.pin)??g.city.pin;
   if(side)return side;
   const hotel=g.city.guestbook?.target?.();
@@ -111,7 +115,7 @@ export function installCity(g){
   const fort=g.city.forts?.target?.();
   if(fort&&!g.city.chapters?.running)return fort;
   if(!g.story.roaming)return null;
-  if(g.mission.id==='baths')return dist(meetup)<=3.5?{...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':busy()||g.ai.alert!=='calm'?'Lose your pursuers':'[E]  Meet the resistance · The Stairs'}:meetup;
+  if(g.mission.id==='baths')return meetup;
   const local=jobs.target()||home.target();
   return local?.prompt?local:story||local
  }

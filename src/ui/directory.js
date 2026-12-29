@@ -25,6 +25,8 @@ export function destinations(g,field=true){
   add('Story','★','#ffcb68',[city.meetup]);
  const task=city.activities?.target?.();
  if(task)add('Current request','!','#6bd7e6',[task]);
+ const lead=city.activities?.lead?.();
+ if(lead)add('Neighbour tip','?','#e4cfa3',[lead]);
  if(g.story.roaming&&g.mission.id==='stairs'){
   const side=city.jobs.target()||city.home.target();
   if(side)add('Resistance','R','#ffcb68',[side])
@@ -76,7 +78,7 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,incident,escape,parcel}){
+ function pin({x,z,label,transport,incident,escape,parcel,request,crewTip}){
   if(parcel!=null){
    // The carrier may have moved or been intercepted since the last map draw.
    const live=g.city.seizures?.marker;
@@ -90,6 +92,8 @@ export function directory(g,board){
    g.ui.toast('Tracking · '+label,'good');return
   }
   g.city.pin={x,z,label};
+  if(request)g.city.pin.request=request;
+  if(crewTip)g.city.pin.crewTip=crewTip;
   if(incident!=null)g.city.pin.incident=incident;
   if(survey)g.city.footpath=routeToStop(g,g.city.pin);
   else{
@@ -114,6 +118,8 @@ export function directory(g,board){
   g.bus.on('funicular:arrive',resume);
   g.bus.on('summit:land',resume)
  }
+ let returning=null;
+ const lookup=kind=>points.findIndex(q=>q.kind===kind);
  let index=0,points=[],last='',focus=0,atlas=false,field=false,street=0;
  const title=h('strong',{},'Street index'),list=h('div'),tip=h('small',{},'↑ ↓  Browse   ·   Enter  Pin');
  const status=h('b'),brief=h('p',{class:'field-brief'},status,h('span'));
@@ -152,15 +158,23 @@ export function directory(g,board){
   const tools='K   '+['Zoom to stop','Zoom to player','Overview'][focus]+'   ·   J   Geography'+(ops.length?'\nO   '+(field?'Street index':'Operations')+(field?'':ops.some(q=>q.incident)?'  ·  LIVE':''):'');
   if(help.textContent!==tools)help.textContent=tools;
   index=Math.max(0,Math.min(index,points.length-1));
-  const count=field?7:9,first=Math.max(0,Math.min(index-4,points.length-count));
+  const active=points[index]?.request;
+  const job=active&&g.city.activities?.summary?.();
+  if(returning!==active)returning=null;
+  const count=job?5:field?7:lookup('Current request')>=0?7:9;
+  const first=Math.max(0,Math.min(index-Math.floor(count/2),points.length-count));
   const rows=points.slice(first,first+count),p=g.player.pos,selected=points[index];
   if(!selected)return;
   const distance=q=>Math.round(Math.hypot(q.x-p.x,q.z-p.z));
-  const sig=JSON.stringify([field,index,points.length,rows.map(q=>[q.label,distance(q),q.status]),selected.summary,g.city.pin?.label]);
+  const sig=JSON.stringify([field,index,returning,job,points.length,rows.map(q=>[q.label,distance(q),q.status]),selected.summary,g.city.pin?.label]);
   if(sig===last)return;last=sig;
-  brief.hidden=!selected.status;
-  legend.hidden=field||!!selected.status;
-  if(selected.status){
+  brief.hidden=!selected.status&&!job;
+  legend.hidden=field||!brief.hidden;
+  if(job){
+   status.textContent=returning?'Return request?':'Optional · Step '+job.step+' / '+job.total;
+   status.style.color=returning?'#ffc778':selected.color;
+   brief.lastChild.textContent=returning?'Progress will reset. Take it again at a board.':'₾'+job.cash+' · '+job.xp+' XP'
+  }else if(selected.status){
    status.textContent=selected.status;status.style.color=selected.color;
    brief.lastChild.textContent=selected.summary
   }
@@ -169,10 +183,36 @@ export function directory(g,board){
    const tag=h('b',{},q.mark);tag.style.color=q.color;
    return h('div',{class:q===selected?'chosen':''},tag,h('span',{},q.label),h('small',{},distance(q)+' m'))
   }));
-  tip.textContent='↑ ↓  Browse   ·   Enter  Pin'+(g.city.pin?'\nBackspace  Clear pin':'')
+  const shortcuts=[];
+  if(lookup('Story')>=0)shortcuts.push('S  Pin story');
+  if(!job&&lookup('Current request')>=0)shortcuts.push('R  Request');
+  tip.textContent=returning?'Enter  Return    ·    Delete  Keep':
+   ['↑ ↓  Browse   ·   Enter  Pin',job&&'Delete  Return request',shortcuts.join('  ·  '),
+    g.city.pin&&'Backspace  Clear pin'].filter(Boolean).join('\n')
  };
  addEventListener('keydown',e=>{
   if(board.classList.contains('below')||!board.classList.contains('on')||g.state!=='playing'||!points.length)return;
+  if(returning&&!['Enter','Delete'].includes(e.code)){returning=null;last=''}
+  if(!atlas&&!field&&!report.active){
+   const story=e.code==='KeyS',jump=story||e.code==='KeyR';
+   const next=jump?lookup(story?'Story':'Current request'):-1;
+   if(next>=0){
+    e.preventDefault();e.stopImmediatePropagation();
+    if(!e.repeat){index=next;if(story)pin(points[index]);draw()}
+    return
+   }
+   const request=points[index]?.request;
+   if(request&&(e.code==='Delete'||returning&&e.code==='Enter')){
+    e.preventDefault();e.stopImmediatePropagation();
+    if(e.repeat)return;
+    if(e.code==='Delete')returning=returning?null:request;
+    else{
+     if(request===returning)g.city.activities.returnJob(request);
+     returning=null;focus=0
+    }
+    draw();return
+   }
+  }
   if(!atlas&&survey&&e.code==='KeyO'&&points.some(p=>p.site||p.incident)){
    e.preventDefault();e.stopImmediatePropagation();
    if(!e.repeat){
@@ -218,7 +258,7 @@ export function directory(g,board){
   draw()
  },true);
  return {draw,report,get region(){return region},get field(){return field},get points(){return points},get atlas(){return atlas},get focus(){return focus},
-  reset(){report.reset();if(field)index=street;field=false;region=-1;focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
+  reset(){returning=null;report.reset();if(field)index=street;field=false;region=-1;focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
   get selected(){return points[index]}}
 }
 
