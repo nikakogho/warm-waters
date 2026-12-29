@@ -5,9 +5,12 @@ export const checks={
  capture:['test-war-outposts','play'],telephone:['test-war-outposts','call'],
  depots:['test-war-depots'],district:['test-district-war','rustaveli'],
  raids:['test-army-raids'],presence:['test-army-presence'],
+ courtyards:['test-picture-show','--keys'],street:['test-street-props','review'],
  alarms:['test-alarm-art'],bunker:['test-bunker-alarms']
 };
 const triggers=[
+ [/spare-key|picture-show|foot-courts|city\/systems/,['courtyards']],
+ [/street-dressing|hydrant|survey-landmarks|core\/props/,['street']],
  [/war-outposts|outpost-|war-plan|fort-sites|survey-sites/,['routes','capture','telephone']],
  [/war-depots|depot-|war-plan|weapons\/|player\/combat/,['depots']],
  [/war[.-]|territories|chapters|district-map|campaign|progression|systems/,['district']],
