@@ -14,3 +14,7 @@ The caches go in ignored `assets/baked/`. `tools/release.mjs` includes them when
 For debugging use `?mission=vera&uncached=1` to bypass all three caches. Inspect `(await import('/src/core/baked.js')).timings` from the live game to see hits and elapsed times. Verify navigation after changing collision generation. The verification compares grid heights, blockage, neighbour ordering, link node coordinates and connectivity against the fresh build in the same session.
 
 A complete bake adds around 220 MiB locally. Old keyed files may remain after source changes. Include only the latest keys returned by the game when preparing a size-sensitive distribution.
+
+## Packed navigation and texture banks
+
+Release packaging compresses only copies of the selected nav and tile banks. A WWZ1 prefix and little-endian uncompressed length precede a gzip stream. The reader bounds the output and verifies the same payload digest as a development load. Sound effect banks remain raw because the space savings there were small. Use node tools/release.mjs --raw-banks for comparison or fallback. Changes to the collision grid still require node tools/gpu.mjs tools/bake-start.mjs --nav-only --verify survey before publishing a fast survey build.
