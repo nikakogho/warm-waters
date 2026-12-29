@@ -31,6 +31,10 @@ After The Stairs in Full-scale streets, press **M**, then **O** for Operations. 
 
 A guard needs 3.5 seconds to radio for help. Cut the red alarm with **E** for a quiet entry. A replacement guard can walk over and reconnect it in eight seconds once the fighting stops. Jamming interrupts repairs. Shoot or blast the panel to put it out of service permanently. Use the site control, clear the garrison and break contact before raising the flag. Undetected captures award 450 XP instead of 300. Sabotage takes effect immediately.
 
+At the **Supply depot** and **Fuel yard**, scan the drums with binoculars. One round starts a short fuse. Get clear of both drums, since the first blast can set off its neighbour. Use the smoke to cross a sightline. Bullets still travel through it. Enemy rounds can ignite fuel too.
+
+A rifleman holding a position can duck briefly when an automatic burst passes close. His squad can still fire. If a rifleman or officer sees fuel burning nearby during a firefight, he may try to run once he can move. Watch the exit from cover.
+
 | Site | Consequence |
 | --- | --- |
 | Sololaki detention yard | Seized records reveal patrol information. Capture keeps intelligence flowing. |
@@ -74,6 +78,8 @@ On Full-scale streets, find a loaded relief truck with **B**. Once it is marked,
 Press **I** for the fieldbook. The second skill in each branch unlocks an action. Use **6** to place a ₾20 decoy and press it again to trigger the noise. Use **7** to unpack the reserve pouch bought at a workshop. Use **8** to pay ₾50 for sightings from nearby lookouts. Without a sighting you keep the money.
 
 ## Lose a pursuit
+
+Shoot a headlight from the front to break it. The beam shifts to the surviving side. Lose both lamps and the vehicle counts as driving dark for night plate checks and blackout inspections. Damage stays with a stolen vehicle. Garage repairs restore the lights.
 
 In free roam after The Stairs, you can pass through an occupied district quietly. Once a soldier spots you doing something hostile, staying in sight can bring another pair of guards about every 25 seconds. Break sight for at least three seconds to interrupt the calls. Move away from the last place you were seen. The armoured carrier can watch the corner you just ducked behind. If you cross a boundary unseen, the old district stops sending teams. Troops already searching keep going, and a new sighting can start another pursuit. Contested districts have a limited response.
 

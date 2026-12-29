@@ -44,13 +44,35 @@ try{
   wait(3.3);
   const clear=!c.steam.blocks(a,b);
   const spent=j.snapshot();j.restore(spent);
-  return {cover,clear,fled,before,after:guards(),scan,events,lit,chain,spent,settled:j.snapshot(),captured:site.captured,
+  const result={cover,clear,fled,before,after:guards(),scan,events:events.slice(),lit,chain,spent,settled:j.snapshot(),captured:site.captured,
    sabotaged:site.sabotaged,hp:p.health,weapon:w.current.id,errors:g.errors}
+  // Independent staging. Put a combatant alongside a fresh fuse on an open nav lane.
+  const A=g.ai.debug,e=A.enemies.find(e=>e.id.startsWith('fort-depot')&&e.type==='rifleman'&&e.alive&&e.health>90);
+  const v=marker.pos.clone(),eye=v.clone();
+  for(let k=0;k<16;k++){
+   const angle=k*Math.PI/8;
+   v.copy(marker.pos);v.x+=Math.cos(angle)*3;v.z+=Math.sin(angle)*3;
+   const point=A.paths.snap(v,v.clone(),1);
+   if(!point||Math.abs(point.y-marker.pos.y)>1)continue;
+   eye.copy(point);eye.y+=1.64;
+   if(!A.los(eye,marker.mid))continue;
+   v.copy(point).sub(marker.pos).setY(0).normalize().multiplyScalar(7).add(marker.pos);
+   if(!A.paths.snap(v,v.clone(),1))continue;
+   e.pos.copy(point);e.eye.copy(eye);e.gy=point.y;e.mem.pos.copy(p.pos);e.mem.t=A.t;
+   A.raised=true;A.engage(e,{quiet:true});A.report(e);
+   Object.assign(e,{role:'hold',phase:'',wait:3,spotCd:4,react:1,token:2,busyT:0,stagger:0,surrender:0});
+   j.restore([{id:marker.id,left:1.45,by:'player'}]);
+   wait(.65);
+   result.escape={role:e.role,start:point.distanceTo(marker.pos),end:e.pos.distanceTo(marker.pos),goal:e.goal.distanceTo(marker.pos)};
+   break
+  }
+  return result
  });
  console.log(JSON.stringify(r));
  assert.ok(r.cover&&r.clear);assert.deepEqual(r.errors,[]);assert.ok(r.scan);assert.equal(r.lit.length,1);assert.ok(r.lit[0].left>0);
  assert.equal(r.chain.length,2);assert.equal(r.chain.filter(x=>x.left>0).length,1);
  assert.deepEqual(r.events.filter(e=>e.radius===5.55).map(e=>e.by),['player','player']);
  assert.equal(r.spent.length,2);assert.deepEqual(r.spent,r.settled);
+ assert.equal(r.escape?.role,'retreat');assert.ok(r.escape.goal>r.escape.start);
  assert.equal(r.captured,false);assert.equal(r.sabotaged,false)
 }finally{await close()}
