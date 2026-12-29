@@ -31,7 +31,10 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
     // A calm guard watches his street. A noise or recent contact makes him check the roofs too.
     // Snipers scan a wider arc. Preserve downhill sight from balconies and towers.
     if(warm||recent||touch||elev<=(e.type==='sniper'?.9:.62)){
-    if(A.los(e.eye,P.chest))seen=A.los(e.eye,P.eye)?1:.6;else if(A.los(e.eye,P.eye))seen=.4;
+    const cloud=A.ctx.city?.steam;
+    const chest=!cloud?.blocks?.(e.eye,P.chest)&&A.los(e.eye,P.chest);
+    const head=!cloud?.blocks?.(e.eye,P.eye)&&A.los(e.eye,P.eye);
+    seen=chest?(head?1:.6):(head?.4:0);
     if(seen){const x=1-d/range,focus=ang<inner?1:.42*(1-(ang-inner)/(outer-inner))+.08;
      rate=(.05+1.35*Math.pow(x,2.2))*(.12+.88*vis)*focus*(.5+.5*seen)*(hot?1.7:keen?1.4:1)*(e.wary?1.25:1)*(Math.abs(elev)>.45&&!warm?.55:1)*(e.busy?.75:1)*D.detection;
      if(e.fortGuard&&!warm&&!recent&&d>10&&e.type!=='officer'&&e.type!=='sniper'&&

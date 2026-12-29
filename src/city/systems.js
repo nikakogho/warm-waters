@@ -1,3 +1,4 @@
+import {installSteam} from './steam.js';
 import {installSeizures} from './seizures.js';
 import {installRoadInspections} from './road-inspections.js';
 import {installForts} from './forts.js';
@@ -26,6 +27,7 @@ import {installChapters} from './chapters.js';
 const factories=[
  ['progression',installProgression],
  ['territories',installTerritories],
+ ['steam',installSteam],
  ['consequences',installConsequences],
  ['weather',installWeather],
  ['grid',installGrid],
