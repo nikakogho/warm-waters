@@ -35,6 +35,9 @@ test('park cover clears patrols, gear, landing strip and relay access on the sum
  globalThis.document={createElement:()=>({getContext:()=>({fillText(){},fillRect(){}})})};
  try{buildMastProps(G,B,C,{},scene,{mast})}
  finally{delete globalThis.document}
+ const [exitX,exitZ]=mission.exit;
+ const phone=solids.find(s=>Math.abs(s.x-exitX+1.3)<.001&&s.z===exitZ);
+ assert.ok(phone&&phone.distance(exitX,exitZ)>1,'operator call station beside the exit');
  const clips=new Set();
  function clear(name,x,z,r=.6){
   for(const s of solids)if(s.distance(x,z)<r)clips.add(name+' blocked by '+s.x+','+s.z)

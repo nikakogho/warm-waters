@@ -1,10 +1,51 @@
 // Translate east/south chapter coordinates once before submitting batches.
 import {fair} from '../world/mast-fair.js';
 import {kit} from '../world/kit.js';
+import {L} from '../world/textures.js';
+import mission from '../missions/mast.js';
+
+// A weatherproof call station facing the path. Leave the wheel centre
+// and the existing objective point clear, even with a cabin overhead.
+function intercom(B,C,{x,y,z}){
+ const blue=0x157ac1,navy=0x183954,cream=0xfff5cf,metal=0x99acac;
+ C.box('metal',x,y,z,.25,1.82,.44);
+ B.at(x,y,z,Math.PI/2,()=>{
+  const box=(a,h,b,w,d,t,c,l=L.paint)=>B.box(a,h,b,w,d,t,l,c,{skip:''});
+  box(0,-.04,0,.46,.14,.43,0x887e71,L.concrete);
+  B.cyl(0,.1,0,.125,.11,10,L.metalWorn,navy);
+  B.cyl(0,.21,0,.071,.87,10,L.metal,blue);
+  for(const h of [.35,.84,.92])B.cyl(0,h,0,.074,.043,10,L.paint,cream);
+  box(0,1.03,0,.43,.76,.24,blue);
+  box(0,1.085,.126,.35,.58,.024,navy);
+  box(0,1.115,.142,.31,.52,.01,metal,L.metal);
+  // Slotted grille and fasteners set into the brushed faceplate.
+  for(let i=-3;i<=3;i++)box(0,1.483+.021*i,.15,.21-i*i*.009,.011,.007,0x222c32);
+  for(const a of [-.134,.134])for(const h of [1.139,1.607])box(a,h,.152,.012,.012,.009,navy,L.metal);
+  // Raised push button in a steel bezel. The status light is emissive only.
+  const ring=(r,t,R,T,col)=>{
+   const p=(i,r,t)=>[r*Math.cos(Math.PI*i/7),1.268+r*Math.sin(Math.PI*i/7),t];
+   for(let i=0;i<14;i++)B.quad(p(i,r,t),p(i+1,r,t),p(i+1,R,T),p(i,R,T),L.paint,col)
+  };
+  ring(.086,.147,.073,.166,navy);
+  ring(.073,.166,.059,.166,cream);
+  ring(.059,.166,.05,.185,0xd76a12);
+  ring(.05,.185,0,.19,0xffbf32);
+  B.box(0,1.388,.15,.055,.012,.009,L.cloth,0x43f593,{em:.84});
+  // White telephone pictogram on the folded rain hood.
+  box(0,1.79,.05,.5,.04,.41,navy);
+  box(0,1.69,.244,.49,.11,.021,blue);
+  box(0,1.753,.259,.15,.019,.01,cream);
+  for(const s of [-1,1]){
+   box(.08*s,1.734,.259,.055,.025,.01,cream);
+   box(.09*s,1.718,.259,.048,.017,.01,cream)
+  }
+ })
+}
 
 export function buildMastProps(G,B,C,mats,scene,u){
  if(!u.mast)return;
  const {at,ground}=u.mast;
+ intercom(B,C,at(mission.exit[0]-1.3,mission.exit[1]));
  const pos=(x,z)=>{const p=at(x,z);return [p.x,p.z]};
  const span=([x,z,u,v])=>[...pos(x,z),...pos(u,v)];
  const sea=0x218c8b,ruby=0xe04530,gold=0xffb330;
