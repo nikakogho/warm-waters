@@ -37,3 +37,16 @@ test('a captured code points to eligible yards only',()=>{
  }
  s.remaining=0;assert.doesNotMatch(operations(city)[0].summary,/duty code/)
 });
+
+test('the blue phone names the actual payment before the player travels',()=>{
+ const s={...site,remaining:5},city={forts:{sites:[s],codes:0},guestbook:{coat:'worn'}};
+ assert.match(operations(city)[0].summary,/Spend coat to divert one sentry/);
+ assert.doesNotMatch(operations(city,false)[0].summary,/coat/);
+ city.forts.codes=1;
+ const order=operations(city)[0].summary;
+ assert.match(order,/1 duty code/);assert.doesNotMatch(order,/coat/);
+ city.forts.codes=0;s.musterUsed=true;
+ assert.doesNotMatch(operations(city)[0].summary,/coat/);
+ s.musterUsed=false;city.guestbook.coat='spent';
+ assert.doesNotMatch(operations(city)[0].summary,/coat/)
+});

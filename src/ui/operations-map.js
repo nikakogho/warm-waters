@@ -16,8 +16,11 @@ export function operations(city,active=true){
    ((id!=='prison'&&!sabotaged&&!captured)?'Sabotage · ':'')+effects[id];
   const status=captured?'Captured':sabotaged?'Disabled':'Occupied';
   const count=city.forts.codes;
-  const order=active&&!captured&&s.remaining>0&&!s.musterUsed&&count>0?
-   ' · '+count+' duty code'+(count>1?'s':'')+' · Scout blue phone with B':'';
+  let order='';
+  if(active&&!captured&&s.remaining>0&&!s.musterUsed){
+   if(count>0)order=' · '+count+' duty code'+(count>1?'s':'')+' · Scout blue phone with B';
+   else if(city.guestbook?.coat==='worn')order=' · Blue phone · Spend coat to divert one sentry';
+  }
   out.push({x,z,label,district,site:id,kind:'Outpost',status,
    color:captured?'#7ee5bf':sabotaged?'#ffcd73':'#ff9583',
    mark:captured?'✓':sabotaged?'×':'⚑',summary:summary+order})
