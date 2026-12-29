@@ -6,7 +6,7 @@ import {fighters} from './boxing-gloves.js';
 
 const style=`
 #ui{visibility:hidden}
-#chala{position:fixed;inset:0;z-index:91;color:#fff0d3;font:clamp(13px,min(2vh,1.17vw),23px) "Warm Sans",system-ui;letter-spacing:.02em;background:linear-gradient(#070f18b0,transparent 19%,transparent 70%,#050e13ea);display:grid;grid-template-rows:auto 1fr auto;pointer-events:none;text-shadow:0 2px 5px #000}
+#chala{position:fixed;inset:0;z-index:91;color:#fff0d3;font:clamp(13px,min(2vh,1.17vw),23px) "Warm Sans",system-ui;letter-spacing:.02em;background:linear-gradient(#070f18b0,transparent 19%,transparent 70%,#050e13ea);display:grid;grid-template-rows:auto 1fr auto;pointer-events:auto;text-shadow:0 2px 5px #000}
 #chala header,#chala footer{padding:1.7em 4vw;display:flex;align-items:center;justify-content:space-between;gap:1.2em}
 #chala header{font-weight:bold;letter-spacing:.08em}
 #chala strong{font:bold 1.8em Georgia;color:#ffd694}

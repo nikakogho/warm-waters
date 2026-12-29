@@ -8,9 +8,10 @@ export function firstPurse(book){
 }
 export function canSpar(g){
  const p=g.player,c=g.city;
+ const job=c.activities?.snapshot?.();
  return g.state==='playing'&&g.story.roaming&&p.mode==='walk'&&p.grounded&&p.alive&&!p.handsBusy&&
   !c.chapters?.running&&!c.occupation?.wanted&&!c.life?.alerted&&g.ai.alert==='calm'&&
-  !(c.activities?.snapshot()?.remaining>0)&&g.canTravel()
+  !(job?.remaining>0||job?.print?.left>0)&&g.canTravel()
 }
 
 // Match bath 600's door jambs in landmarks.js, including the original bay count.

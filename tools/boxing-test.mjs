@@ -19,7 +19,7 @@ test('no entrance under pursuit or during active jobs and chapters',()=>{
  const g={state:'playing',story:{roaming:true},ai:{alert:'calm'},canTravel:()=>true,
   player:{grounded:true,mode:'walk',alive:true},city:{occupation:{},life:{},chapters:{},activities:{snapshot:()=>({remaining:0})}}};
  assert.ok(canSpar(g));
- for(const [target,key,blocked] of [[g,'state','paused'],[g.story,'roaming',false],[g.ai,'alert','combat'],[g,'canTravel',()=>false],[g.player,'mode','drive'],[g.player,'handsBusy',true],[g.city.occupation,'wanted',true],[g.city.life,'alerted',true],[g.city.chapters,'running',true],[g.city.activities,'snapshot',()=>({remaining:3})]]){
+ for(const [target,key,blocked] of [[g,'state','paused'],[g.story,'roaming',false],[g.ai,'alert','combat'],[g,'canTravel',()=>false],[g.player,'mode','drive'],[g.player,'handsBusy',true],[g.city.occupation,'wanted',true],[g.city.life,'alerted',true],[g.city.chapters,'running',true],[g.city.activities,'snapshot',()=>({remaining:3})],[g.city.activities,'snapshot',()=>({print:{left:5}})]]){
   const save=target[key];target[key]=blocked;assert.ok(!canSpar(g),key);target[key]=save
  }
 });
