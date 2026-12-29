@@ -35,7 +35,12 @@ class ScenePass extends Pass{constructor(bg,scene,cam,far,P){super();Object.assi
 
 class CinePass extends Pass{constructor(P,ctx){super();this.P=P;this.ctx=ctx;this.needsSwap=false}
  render(R,w,read,dt){const P=this.P,o=P.o,c=this.ctx.camera,T=P.T,depth=P.depth;
-  if(P.ao)P.ao.render(R,depth,c,P.frameU);if(P.vol)P.vol.render(R,depth,c,P.ivp,P.time);
+  if(P.ao)P.ao.render(R,depth,c,P.frameU);
+  // Match COMP's sampling branch. A cold, dark start has no shaft texture
+  // yet. Bind the fallback until the first positive frame fills the target.
+  const shafts=P.vol&&T.comp.u.vK.value>0;
+  if(shafts)P.vol.render(R,depth,c,P.ivp,P.time);
+  T.comp.u.tV.value=shafts?P.vol.texture:null;
   // back to the unjittered projection for everything else
   if(o.taa){c.projectionMatrix.elements[8]=P.scenePass.e8;c.projectionMatrix.elements[9]=P.scenePass.e9}
   let u=T.comp.u;u.tC.value=read.texture;u.tD.value=depth;u.nf.value.set(c.near,c.far);T.comp.render(R,T.a);let src=T.a;
