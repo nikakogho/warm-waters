@@ -111,6 +111,8 @@ test('map follows the case after pickup and clears only the smuggling pin',()=>{
  g.weapons.holstered=false;assert.ok(load.enabled());assert.match(load.deny,/Holster/);
  g.weapons.holstered=true;assert.ok(load.enabled());assert.equal(load.deny,null);load.onUse();
  assert.equal(city.pin,null);assert.equal(job.locations[0].x,1508);
+ assert.ok(job.searchable('east-transport','camera'));
+ assert.ok(!job.searchable('east-transport','park')&&!job.searchable('survey-scout','camera'));
  city.pin={label:'Service'};drive();assert.equal(city.pin.label,'Service');
  assert.equal(job.locations[0].x,1600)
 })

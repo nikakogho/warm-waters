@@ -146,5 +146,13 @@ export function installSmuggling(g,makeModel=smugglingProp){
   return {x:point.x,z:point.z,label}
  }
  return {...save,update,rear,target,get available(){return available()},get phase(){return phase},
-  get locations(){const point=target(true);return point?[{...point,cargo:true}]:[]}}
+  searchable:(car,station)=>live()&&car===id&&station===post,
+  get locations(){
+   const point=target(true);
+   if(!point)return [];
+   const summary=phase==='ready'?'Hide the yellow case in the transport van. A search costs you the load.':
+    phase==='loaded'?'Slip through the checkpoint or show a forged manifest while rolling.':
+    'Park at the orange relay. Unload at the rear when the street is calm.';
+   return [{...point,cargo:true,status:'Rustaveli · 1 crew tool',summary}]
+  }}
 }

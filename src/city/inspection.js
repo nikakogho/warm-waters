@@ -54,8 +54,9 @@ export function installInspection(g,submit,papers,decision){
   if(offer==='accepted'||left<=0){
    if(offer==='accepted')stop.manifest=true;
    passes.set(key,t+120);
-   e.actor?.play?.('salute');
-   g.ui?.toast?.(offer==='accepted'?'Manifest retained · Proceed through this checkpoint':
+   const seize=!stop.manifest&&g.city.smuggling?.searchable(car.id,stop.post);
+   e.actor?.play?.(seize?'point':'salute');
+   if(!seize)g.ui?.toast?.(offer==='accepted'?'Manifest retained · Proceed through this checkpoint':
     stop.listed?'Your name is on the delivery list. Go.':'Transit permit checked. Move on.','good');
    finish('cleared');return
   }

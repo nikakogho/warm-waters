@@ -18,6 +18,7 @@ export function destinations(g,field=true){
    out.push({...p,kind,mark,color})
  };
  add('Story','★','#ffcb68',city.chapters?.locations);
+ add('Courier','▣','#ffda55',city.smuggling?.locations);
  add('Infiltration','★','#a0e6dc',city.guestbook?.locations);
  add('Free press','P',city.press?.liberated?'#7ee5bf':'#ffad80',city.press?.locations);
  const paths=escapeRoutes(g);
@@ -43,7 +44,6 @@ export function destinations(g,field=true){
  add('Sparring','G','#efa364',city.boxing?.locations);
  add('Notice board','!','#6bd7e6',city.activities?.locations);
  if(city.residents?.table)add('Vera Park','N','#f6ce87',[city.residents.table]);
- add('Courier','▣','#ffda55',city.smuggling?.locations);
  add('Street power','ϟ','#ffcb68',city.grid?.locations);
  if(survey){
   const caches=city.caches;
@@ -174,7 +174,7 @@ export function directory(g,board){
   const job=active&&g.city.activities?.summary?.();
   if(returning!==active)returning=null;
   const rescue=lookup('Captive')>=0;
-  const count=job?5:field?7:rescue||lookup('Current request')>=0?7:9;
+  const count=job||points[index]?.cargo?5:field?7:rescue||lookup('Current request')>=0?7:9;
   const first=Math.max(0,Math.min(index-Math.floor(count/2),points.length-count));
   const rows=points.slice(first,first+count),p=g.player.pos,selected=points[index];
   if(!selected)return;
