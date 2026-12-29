@@ -57,6 +57,22 @@ test('street detail streams with bounded cost and collision stays off the road',
  assert.ok(summary.garden.minimumDistance>=36);
  assert.equal(doorCount,summary.fronts);
  assert.equal(uptown.footprintsSurvey.length,summary.blocks);
+ assert.ok(summary.plinths>0&&summary.garden.verges>0);
+ let shrubs=0;
+ for(const mesh of scene.children){
+  if(!mesh.name.startsWith('w:avenue-cutout'))continue;
+  const {position:p,fx}=mesh.geometry.attributes;
+  for(let i=0;i<p.count;i+=4){
+   if(fx.array[i*4]!==L.shrubLeaf)continue;
+   shrubs++;
+   for(const j of [i,i+1]){
+    const x=p.getX(j),z=p.getZ(j),y=p.getY(j);
+    assert.ok(geo.distance(x,z)>15,'verge bush on pavement');
+    assert.ok(Math.abs(roadHeight(x,z)-y-.085)<.01,'floating downhill bush');
+   }
+  }
+ }
+ assert.ok(shrubs>20);
  let tagged=0,untagged=0;
  for(const mesh of scene.children){
   if(mesh.material!==mats.farWall||!mesh.name.startsWith('w:frontage-'))continue;

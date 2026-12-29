@@ -9,7 +9,8 @@ import {buildings,reserves} from '../world/frontage-data.js';
 import {gardenReserve} from './foot-courts.js';
 import {makeSurvey,roadHeight} from './ribbon.js';
 import {Batch,shade} from '../world/batch.js';
-import {rng} from '../world/geo.js';
+import {rng,inside} from '../world/geo.js';
+import {along} from './survey-sites.js';
 import {L,sizeOf} from '../world/textures.js';
 import {pitchedRoof} from './skyblocks.js';
 
@@ -49,6 +50,59 @@ function gardens(B,geo,height){
  }
  return {trees,beds,minimumDistance}
 }
+// Follow the grass on either side of the two steep links. No trunks or
+// obstacles in the playable area. Each card follows the grade under its
+// own two ends, including the downhill edge of an open corner lot.
+function verges(B,geo,height){
+ const R=rng(15404),U=[0,1,0],nrm=[U,U,U,U],lots=[];
+ const links=geo.lanes.filter(l=>l.label==='Kirile Ukleba'||l.label==='Griboedov South');
+ const points=links.flatMap(l=>l.points),xs=points.map(q=>q[0]),zs=points.map(q=>q[1]);
+ const west=Math.min(...xs)-24,east=Math.max(...xs)+24,north=Math.min(...zs)-24,south=Math.max(...zs)+24;
+ for(const [,,,poly] of buildings){
+  const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]);
+  const l=Math.min(...xs)-1,r=Math.max(...xs)+1,t=Math.min(...zs)-1,b=Math.max(...zs)+1;
+  if(r>=west&&l<=east&&t<=south&&b>=north)lots.push([l,r,t,b,poly])
+ }
+ function occupied(x,z){
+  for(const [l,r,t,b,p] of lots){
+   if(x<l||x>r||z<t||z>b)continue;
+   if(inside(p,x,z))return true;
+   for(let i=0;i<p.length;i++){
+    const [a,b]=p[i],[c,d]=p[(i+1)%p.length],dx=c-a,dz=d-b;
+    const u=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
+    if((x-a-u*dx)**2+(z-b-u*dz)**2<1)return true
+   }
+  }
+  return false
+ }
+ let plants=0;
+ const previous=B.kind;
+ B.kind='cutout';
+ for(const {points} of links){
+  const length=points.slice(1).reduce((s,[x,z],i)=>s+Math.hypot(x-points[i][0],z-points[i][1]),0);
+  for(const side of [-1,1])for(let at=2;at<length;at+=2+R()*2.3){
+   const strip=10.9+R()*1.7;
+   for(let i=0;i<7;i++){
+    const [x,z]=along(points,Math.min(length,at+2.8*R()),side*(strip+R()*(i<4?1:9)));
+    if(geo.distance(x,z)<16.25||occupied(x,z))continue;
+    const shrub=i>=4,w=shrub?.91:.68,h=shrub?.82+.61*R():.29+.33*R();
+    const layer=shrub?L.shrubLeaf:R()<.24?L.flowers:R()<.37?L.weeds:L.blades;
+    const color=shade(shrub?0xdde7ba:0xe2dfad,.74+.32*R());
+    const start=R()*Math.PI,count=shrub?4:2;
+    for(let j=0;j<count;j++){
+     const angle=start+j*Math.PI/count,dx=w*Math.cos(angle),dz=w*Math.sin(angle);
+     const a=[x-dx,height(x-dx,z-dz)-.085,z-dz],b=[x+dx,height(x+dx,z+dz)-.085,z+dz];
+     B.card(a,b,[b[0],b[1]+h,b[2]],[a[0],a[1]+h,a[2]],layer,color,
+      {nrm,ao:[.55,.55,1,1],wind:[0,0,.36,.36]})
+    }
+    plants++
+   }
+  }
+ }
+ B.kind=previous;
+ return plants
+}
+
 function avenue(B,C,geo,height){
  // Rows follow the actual avenue. Skip junctions, adjacent streets,
  // protected views and other trees, and never plant on the driving line.
@@ -81,7 +135,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  const geo=makeSurvey(data),height=(x,z)=>uptown.ground(x,z)??roadHeight(x,z);
  const walls=new Batch({chunk:155,name:'frontage-'}),shell=new Batch({chunk:155,name:'avenue-'});
  const stores=shopfronts(uptown,scene);
- let solid=0,fronts=0,planters=0;
+ let solid=0,fronts=0,planters=0,plinths=0;
  for(const [seed,n,flags,poly] of buildings){
   const ys=poly.map(([x,z])=>height(x,z)),low=Math.min(...ys)-1;
   const y=Math.max(...ys),top=y+3.2*n,color=paint[seed%paint.length],style=n>6?3:seed%3;
@@ -109,10 +163,19 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     const a=x+dx*run/runs,b=z+dz*run/runs,f=x+dx*(run+1)/runs,g=z+dz*(run+1)/runs;
     const w=width/runs,mx=(a+f)/2,mz=(b+g)/2;
     const bays=Math.max(1,Math.round(w/3.16)),door=((Math.floor(bays/2)+.5)/bays-.5)/runs;
-    const floor=street?height(mx+dx*door,mz+dz*door):rear;
-    const h=top-floor,floors=Math.max(1,Math.round(h/3.2)),bottom=(foot-floor)*floors/h;
-    walls.quad([a,foot,b],[f,foot,g],[f,top,g],[a,top,b],(w<1.9?4:style)+8*floors,color,{
-     ao:street?undefined:[.58,.58,1,1],uv:[0,bottom,bays,bottom,bays,floors,0,floors],em:(seed%255)/255,wind:w/bays/10,streak:(flags|(street?8:0))/255
+    // Keep the service wall's lowest windows above the uphill corner.
+    // Split the existing wall at the stone base, avoiding overlapping faces.
+    const grade=street?0:Math.max(ys[i],ys[(i+1)%poly.length],height(mx,mz));
+    const stepped=!street&&w>1.9&&geo.local(mx,mz)<26&&(grade>rear+.22||!!(flags&1));
+    const floor=street?height(mx+dx*door,mz+dz*door):stepped?Math.min(grade,top-2.5):rear;
+    const base=stepped?floor+.32:foot;
+    if(stepped){
+     shell.quad([a,foot,b],[f,foot,g],[f,base,g],[a,base,b],L.ashlar,0xb39d82,{ao:[.62,.62,.9,.9]});
+     plinths++
+    }
+    const h=top-floor,floors=Math.max(1,Math.round(h/3.2)),bottom=(base-floor)*floors/h;
+    walls.quad([a,base,b],[f,base,g],[f,top,g],[a,top,b],(w<1.9?4:style)+8*floors,color,{
+     ao:street?undefined:[.58,.58,1,1],uv:[0,bottom,bays,bottom,bays,floors,0,floors],em:(seed%255)/255,wind:w/bays/10,streak:(street?flags|8:stepped?flags&~1:flags)/255
     });
     if(street){
      fronts++;
@@ -148,9 +211,10 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  const resident=G.MAP?.city?new StaticMapLayer(scene):scene;
  for(const m of walls.build(resident,mats))m.material=mats.farWall;
  const trees=avenue(shell,C,geo,height),garden=gardens(shell,geo,height);
+ garden.verges=verges(shell,geo,height);
  const suspended=spanLights(shell,height,uptown.streetLamps??[]);
  shell.build(resident,mats);
  uptown.footprintsSurvey=buildings;
- uptown.frontage={blocks:buildings.length,solid,fronts,trees,garden,suspended,planters,shops:stores.shops};
+ uptown.frontage={blocks:buildings.length,solid,fronts,trees,garden,suspended,planters,plinths,shops:stores.shops};
  return uptown.frontage
 }
