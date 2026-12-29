@@ -1,3 +1,4 @@
+import {roadObstacle} from './roadblock-geometry.js';
 import {cabGlass} from '../vehicles/cab.js';
 // The boulevard has its own traffic circuit and radio net. These are deliberately
 // separate from the current mission's garrison, alarm tally and clear condition.
@@ -275,6 +276,7 @@ export function installLife(g,survey=null){
   }
   for(const a of traffic){
    if(a.wreck){
+    a.crew?.roadblock?.(dt,null);
     if(a.cabin?.near)a.cabin.sync(0,Infinity,a);
     continue
    }
@@ -297,13 +299,23 @@ export function installLife(g,survey=null){
      limit=Math.min(limit,Math.max(0,(ahead-a.half-half-1.2)*1.7))
    };
    for(const b of traffic)if(b!==a)avoid(b.mesh.position,b.width,b.half,b.wreck||b.driverOut);
-   for(const k of g.vehicles?.cars||[])if(k!==g.vehicles.mine)avoid(k.body.pos,...(k.body.kit?.extents??[1.1,2.25]),true);
+   let blocker=null;
+   for(const k of g.vehicles?.cars||[])if(k!==g.vehicles.mine){
+    const obstacle=roadObstacle(a,k);
+    if(!obstacle)continue;
+    avoid(k.body.pos,obstacle.width,obstacle.brakeHalf,obstacle.stationary);
+    if(obstacle.blocked)blocker=k
+   }
    if(survey)for(const w of survey.crossing){
     const walker=w.actors[0];
     if(walker)avoid(walker.root.position,.48,.4,false)
    }
    if(a.road)for(const pos of footTraffic)avoid(pos,.48,.4,false);
    if((a.stop-=dt)>0)limit=0;else a.stop=0;
+   if(a.crew?.roadblock?.(dt,blocker)){
+    // Hold the cab still until the investigating passenger returns.
+    a.speed=0;limit=0;shift=a.shift
+   }
    if(a.driverOut)limit=0;
    const oldS=a.s,oldShift=a.shift,oldDepth=obstruction(a);
    a.speed=clamp(limit,a.speed-17*dt,a.speed+3.4*dt);
