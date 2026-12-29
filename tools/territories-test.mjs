@@ -73,3 +73,12 @@ test('a captured site with its relay wins local control without granting story c
  award('relay:0');assert.equal(control.status('liberty').state,'liberated');
  assert.ok(!g.city.progression.claimed('mission:winter'))
 });
+test('a fort sighting stays local until a call gets through, then dispatch searches the alarm',()=>{
+ const {g,desk,ai}=fixture(),pos=g.player.pos.set(-300,10,-332);
+ const alarm=pos.clone().add(new Vector3(5,0,0)),reports=[];
+ ai.respondToReport=v=>{reports.push(v.clone());return 1};
+ g.bus.emit('ai:sighting',{enemyId:'fort-radio-1',target:pos.toArray()});
+ desk.update(.25);assert.ok(!desk.wanted);assert.equal(reports.length,0);
+ g.bus.emit('city:fortAlarm',{pos:alarm});desk.update(.25);
+ assert.deepEqual(reports,[alarm])
+});

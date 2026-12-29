@@ -64,7 +64,11 @@ export function installOccupation(g){
   if(!Array.isArray(target))return;
   file(eye.fromArray(target),time-seen>3?18:4,true);seen=time
  });
- bus.on('city:fortAlarm',({pos})=>file(pos,32));
+ bus.on('city:fortAlarm',({pos})=>{
+  // A completed call can summon one response even under maximum local
+  // influence. Search the reported alarm box, not the unseen player.
+  file(pos,55)
+ });
  bus.on('alarm:triggered',({pos})=>file(pos,32));
  bus.on('city:cameraOff',()=>{cameraOff=true});
  bus.on('city:patrol',()=>{file(p.pos,26,true);next=time+25});
