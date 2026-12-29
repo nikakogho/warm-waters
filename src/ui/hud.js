@@ -57,7 +57,7 @@ export async function createHud(ctx,ui){
   for(let i=0;i<list.length;i++){const a=list[i];let m=A[i];if(!m){m=A[i]={e:h('span',{class:'alarm'}),st:''};alarms.append(m.e)}const st=ctx.ai?.alarmDisabled?.(a.id)?'cut':ringing.has(a.id)?'ring':'live';if(m.st!==st){m.st=st;m.e.innerHTML=icon(st==='cut'?'bellcut':'bell');m.e.className='alarm '+st}}
   let t='',k='';const eta=ctx.ai?.reinforcementsIn;if(typeof eta==='number'&&eta>0){t='Reinforcements in '+Math.ceil(eta)+' s';k='bad'}else if(reinf>0){t='Reinforcements arriving';k='bad'}else if(alarmOn>0){t='Alarm sounding';k='bad'}else if(al==='combat'){t='Spotted';k='bad'}else if(ctx.ai?.alarmRaised&&al!=='calm'){t='They are hunting you';k='bad'}else if(al==='suspicious'){t='Soldiers suspicious';k='warn'}if(t)text(word,t);cls(status,'on',t);cls(status,'bad',k==='bad');cls(status,'warn',k==='warn')}
  function optics(P,W,dt){const b=!!P.binoculars,s=!!(W.scope&&W.aiming)&&!b;cls(bino,'on',b);cls(scope,'on',s);cls(read,'on',b);const tp=P.tagProgress||0;cls(ring,'on',b&&tp>0&&tp<1);if(tp>0)ringP.style.strokeDashoffset=(100-tp*100).toFixed(0);
-  if(b){rangeT-=dt;if(rangeT<=0){rangeT=.15;ctx.camera.getWorldPosition(eye);ctx.camera.getWorldDirection(dir);const wall=ctx.physics.raycast(eye,dir,600),hull=scan(ctx,eye,dir,wall?.distance??600),r=hull||wall;text(vehicleNote,hull?.label||'');text(range,r?Math.round(r.distance)+' m':'– m');text(mag,'×'+(+(P.binocZoom||P.zoom||4)).toFixed(1).replace('.0',''))}}return b?1:s?2:0}
+  if(b){rangeT-=dt;if(rangeT<=0){rangeT=.15;ctx.camera.getWorldPosition(eye);ctx.camera.getWorldDirection(dir);const wall=ctx.physics.raycast(eye,dir,600),hull=scan(ctx,eye,dir,wall?.distance??600),r=hull||wall;guide.observe(hull?.target);text(vehicleNote,hull?.label||'');text(range,r?Math.round(r.distance)+' m':'– m');text(mag,'×'+(+(P.binocZoom||P.zoom||4)).toFixed(1).replace('.0',''))}}return b?1:s?2:0}
  const o={root,map,ask(t){asked=t||null},prompt(t,p,opt){want=t||null;wantP=p;notice=!!opt?.notice;wantHold=!!opt?.hold||p!=null},
   fit(){u=rem();reticle.fit();markers.fit(u);map.fit(u)},
   reset(){guide.reset();reticle.reset();ringing.clear();alarmOn=reinf=hurt=0;expand=false;oSig='';map.toggle(false);want=null;cls(orders,'notes',ctx.mission?.notes);text(head,ctx.mission?.notes?'Notes':'Orders')},
@@ -71,5 +71,5 @@ export async function createHud(ctx,ui){
    // road and binoculars. Keep the click prompt when input is unavailable.
    if(I.locked||!I.fallback)fallbackSeconds=0;
    else if(!map.open)fallbackSeconds+=rawDt??dt;
-   const need=!I.locked&&(!I.fallback||fallbackSeconds<6&&!P.binoculars&&P.mode!=='drive');cls(hint,'on',need);if(need)text(hint,I.fallback?'Move the mouse to look, or hold a button and drag. Push against a side to keep turning.':'Click to take control of the view')}};
+   const need=!I.locked&&(!I.fallback||fallbackSeconds<6&&!P.binoculars&&P.mode!=='drive');cls(hint,'on',need);if(need)text(hint,I.fallback?'Move or drag to look. Hold at the edge to keep turning.':'Click to take control of the view')}};
  return o}

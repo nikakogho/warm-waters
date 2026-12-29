@@ -17,7 +17,7 @@ try{
     const {x,y,width,height}=el.getBoundingClientRect();
     return {x,y,width,height,label:el.textContent}
    });
-   return {size:[innerWidth,innerHeight],pips:bounds('.pip.goal .i'),labels:bounds('.mk.obj .lbl'),stars:bounds('.mk.obj .chip .i'),errors:g.errors}
+   return {size:[innerWidth,innerHeight],pips:bounds('.pip.goal .i'),labels:bounds('.mk.obj .lbl'),stars:bounds('.mk.obj .chip .i'),hint:bounds('.lockhint.on'),guide:bounds('.field-hint:not([hidden])'),errors:g.errors}
   });
   console.log(data);
   await p.waitForTimeout(400);
@@ -27,6 +27,7 @@ try{
   assert.deepEqual(data.size,[w,h]);
   const {pips,labels,stars}=data;
   const apart=(a,b)=>a.x+a.width<=b.x||b.x+b.width<=a.x||a.y+a.height<=b.y||b.y+b.height<=a.y;
+  for(const hint of data.hint)for(const field of data.guide)assert.ok(apart(hint,field),'mouse hint obscures guide');
   assert.equal(pips.length,2);
   assert.ok(apart(...pips)&&apart(...labels)&&apart(...stars));
   assert.ok(apart(labels[0],stars[1])&&apart(labels[1],stars[0]));

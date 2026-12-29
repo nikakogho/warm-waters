@@ -63,7 +63,7 @@ const pages=[
  ['bleed','Steam in the yard','ორთქლი','Look in the grass west of the south alarm before liberating the Baths. Turn the red wheel once. The hiss draws attention. Cross before the steam clears. Guards can still hear you and fire through it.', ['Hold E','Open valve'],['W','Cross'],['C','Stay low']],
  ['smoke','Smoke bolt','კვამლი','At level 6, fit a smoke head from Vera to a loaded crossbow in Full-scale free roam. Press 9 again to remove it. Aim at the ground. The impact makes noise and obscures sight for five seconds. Old tags remain.', ['9','Fit head'],['Click','Fire'],['5 sec','Break sight']],
  ['courier','Seized batteries','ბატარეები','Watch a papers check in Full-scale streets. If a guard takes the yellow bag, recover it at the post, the stopped truck or the receiving yard. A burning wreck costs you the batteries.', ['B','Observe'],['M','Find bag'],['Hold E','Recover']],
- ['roadblock','Block the convoy','გზის გადაკეტვა','After The Stairs, park across the lane and step away. A stopped crew may send someone out to check. An isolated truck driver can surrender. Aim through the driver’s window and keep him covered.', ['E','Leave vehicle'],['B','Watch crew'],['Y','Demand surrender']],
+ ['roadblock','Block the convoy','გზის გადაკეტვა','Let the escort pass, park across the lane and get out. Approach the inspecting co-driver from behind. Aim close with a loaded weapon and press Y. Tie him, then cover the isolated driver through his side window.', ['E','Leave vehicle'],['B','Watch crew'],['Y','Demand surrender']],
  ['capture','Take the wheel','საჭესთან','Secure a surrendered driver. Check that every seat is empty and the hull has at least 30% left. Hold E at the driver’s door. The carrier gun stays locked. At occupied posts use forged papers on the move or slip by unseen.', ['Hold E','Tie driver'],['Hold E','Take vehicle'],['Hold Y','Show papers']],
  ['coast','Quiet arrival','ჩუმი სვლა','Cut the engine before a guarded yard and coast in. Tyres still make noise at speed. Hold W to roll downhill. Brake to stop. Restarting takes a moment and can draw attention.', ['X','Engine off'],['Space','Brake'],['X','Restart']],
  ['blackout','Dark approach','ჩაბნელება','At night, trip the checkpoint’s street lights. Switch your van’s lights off and stay under 14 km/h through the outage. Once the guard orders a stop, going dark is too late.', ['Hold E','Trip power'],['L','Lights off'],['90 sec','Cross']],
@@ -89,8 +89,21 @@ export function createGuide(ctx,root){
  const box=h('aside',{class:'field-hint',hidden:true});root.append(box);
  let seen=new Set(),current='',life=0,elapsed=0,cool=0,poll=0;
  try{seen=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
- function reset(){current='';life=elapsed=cool=poll=0;box.hidden=true}
+ // Use the binoculars' existing sight test. Wait for a deliberate look
+ // and lowering the glasses before drawing anything over the street.
+ let subject,samples=0,tip='',remaining=0;
+ function observe(a){
+  if(subject!==a){subject=a;samples=0}
+  if(!a||a.wreck||a.captured||!ctx.story?.roaming||!ctx.world?.uptown?.survey||
+    ctx.mission?.id!=='stairs'||ctx.city?.chapters?.running)return;
+  if(++samples<5)return;
+  const topic=a.crew?.driverOutside||ctx.city?.life?.capture?.canTake(a)?'capture':'roadblock';
+  if(!seen.has(topic)){tip=topic;remaining=10}
+ }
+ function reset(){subject=null;tip=current='';remaining=samples=life=elapsed=cool=poll=0;box.hidden=true}
  function update(dt,covered){
+  if(!ctx.player.binoculars&&subject){subject=null;samples=0}
+  if(tip&&((remaining-=dt)<=0||ctx.ai?.alert==='combat'))tip='';
   if(ctx.settings.guide===false||covered||ctx.ai?.alert==='combat'||!dt||ctx.player.mode==='lift'||ctx.player.mode==='drive'){
    box.hidden=true;return;
   }
@@ -106,6 +119,7 @@ export function createGuide(ctx,root){
   poll=.24;
   const p=ctx.player,w=ctx.weapons,armed=!p.unarmed;
   const hints=[
+   [tip,tip&&!p.binoculars&&ctx.story?.roaming&&!ctx.city?.chapters?.running],
    ['blackout',ctx.city?.weather?.daylight<.16&&ctx.city?.grid?.darkAt?.(p.pos)],
    ['bleed',ctx.city?.steam?.base&&ctx.mission.id==='baths'&&!ctx.story.roaming&&!ctx.city.steam.snapshot()&&p.pos.distanceToSquared(ctx.city.steam.base)<6**2],
    ['skis',p.mode==='ski'],['scout',p.binoculars],['trap',p.placing],['rock',p.rockAim],
@@ -121,5 +135,5 @@ export function createGuide(ctx,root){
   if(!next)return;
   current=next[0];life=8;box.replaceChildren(sheet(pages.find(p=>p[0]===current),true));box.hidden=false;
  }
- return {reset,update};
+ return {reset,update,observe};
 }
