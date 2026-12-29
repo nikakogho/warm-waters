@@ -1,4 +1,5 @@
 import {clearSight} from './street-sight.js';
+import {unlit} from '../vehicles/headlights.js';
 // A refusal puts one registration on the carrier's radio. This is separate
 // from the watch desk's general plate record, which also includes sightings.
 // No live coordinates travel over the radio and the match itself adds no heat.
@@ -40,7 +41,7 @@ export function installPlateWatch(g){
   // Blackout helps with initial recognition only. A crew already reading
   // the plate must actually lose sight to drop the challenge.
   let range=65;
-  if(!tracking&&g.vehicles.mine.dark&&g.city.weather?.daylight<.16)
+  if(!tracking&&unlit(g.vehicles.mine)&&g.city.weather?.daylight<.16)
    range=g.city.grid?.darkAt?.(pos)?22:38;
   if(!engaged&&(d>range||dx*a.dir.x+dz*a.dir.z<-.22*d))return false;
   return from.distanceToSquared(to)<85**2&&Math.abs(to.y-from.y)<3+.45*d&&clearSight(g,from,to)

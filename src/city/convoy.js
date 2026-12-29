@@ -5,11 +5,12 @@ import * as T from 'three';
 import {installCrew} from './crew.js';
 import {fleetGeometry} from '../vehicles/fleet.js';
 import {HULL} from '../vehicles/tune.js';
+import {breakHead,readHeads} from '../vehicles/headlights.js';
 const ids=['boulevard-apc','boulevard-truck','saloon','taxi','compact'];
 const health=[390,225,130,130,130];
 const clamp=T.MathUtils.clamp;
 export function installConvoy(g,traffic,react){
- const {vehicles:S,bus,weapons:W}=g,impacts=new WeakMap(),caster=new T.Raycaster();
+ const {vehicles:S,bus,weapons:W}=g,impacts=new WeakMap(),local=new T.Vector3(),back=new T.Matrix4(),caster=new T.Raycaster();
  const d=new T.Vector3(),fx=W.fx;
  const paint=a=>{
   a.mesh.material.color.setScalar(a.wreck?.04:.45+.55*a.health/a.max);
@@ -73,6 +74,11 @@ export function installConvoy(g,traffic,react){
  bus.on('impact',({point})=>{
   const h=impacts.get(point);if(!h||h.a.captured)return;
   impacts.delete(point);
+  // A headlight shot out stays out. The hull takes the bullet as before.
+  if(h.seat===undefined&&!h.turret&&!h.a.wreck){
+   const lost=breakHead(h.a,h.a.lamps?.at?.(local.copy(point).applyMatrix4(back.copy(h.a.mesh.matrixWorld).invert()))||0);
+   if(lost)g.ai?.noise?.(point.clone(),10,'glass')
+  }
   const damage=foe?HULL.bullet.enemy:(HULL.bullet[weapon]||9);
   if(h.seat!==undefined){
    const by=foe?'enemy':'player';
@@ -138,13 +144,13 @@ export function installConvoy(g,traffic,react){
    if(a.fire)fx.flame?.(engine,1.2,1)
   }
  }
- const snapshot=()=>traffic.map(({id,health,fire,speed,s,shift,stop,crew,captured})=>({id,...(captured?{captured:true}:{}),health,fire,speed,s,shift,stop,...(crew?{crew:crew.snapshot()}:{})}));
+ const snapshot=()=>traffic.map(({id,health,fire,speed,s,shift,stop,crew,captured,blind})=>({id,...(blind?{lamps:blind}:{}),...(captured?{captured:true}:{}),health,fire,speed,s,shift,stop,...(crew?{crew:crew.snapshot()}:{})}));
  function restore(saved,primaryLength,distance){
   for(const a of traffic){
    const length=a.road?.length??primaryLength;
    const q=Array.isArray(saved)?saved.find(v=>v?.id===a.id):null;
    const value=(field,min,max,def=0)=>Number.isFinite(q?.[field])?clamp(q[field],min,max):def;
-   a.health=value('health',0,a.max,a.max);a.wreck=!a.health;
+   a.health=value('health',0,a.max,a.max);a.wreck=!a.health;a.blind=readHeads(q?.lamps);
    a.captured=a.i<2&&!a.wreck&&q?.captured===true;
    paint(a);a.crew?.restore(a.captured?{...q?.crew,driver:0,second:0,wait:0}:q?.crew);
    a.fire=value('fire',0,9);a.detonate=null;

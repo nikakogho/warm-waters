@@ -4,6 +4,7 @@
 // Brakes and turns are read from how the car moves and where its road goes, so the
 // traffic code has nothing to announce.
 import {createLamps,dusk,TAIL} from './lamps.js';
+import {lensAt,sideOf} from './headlights.js';
 
 // Places on the fleet models in fleet.js, facing +Z, y from the road. The carrier
 // has no turn lamps, as built.
@@ -29,9 +30,11 @@ export function trafficLamps(mesh,kind){
  let v0=0,shift0=0,brake=0,turn=0,hold=0,look=0,t=0,thanks=0;
  return {mesh:l.mesh,level:l.level,get turn(){return turn},get braking(){return brake>0},
   thanks(){thanks=1.14},
-  reset(){v0=shift0=brake=turn=hold=look=t=thanks=0;l.set({})},
+  // the headlight a bullet met, from a point in the axes of the mesh: 0 or its mask
+  at(p){const q=lensAt(specs.get(variant),p);return q?sideOf(q):0},
+  reset(blind=0){v0=shift0=brake=turn=hold=look=t=thanks=0;l.set({blind})},
   sync(dt,a,{road=a.road,daylight=1}={}){
-   if(a.wreck||a.driverOut){this.reset();return}
+   if(a.wreck||a.driverOut){this.reset(a.blind);return}
    if(!(dt>0))return;
    t+=dt;
    // on the brakes: slowing down, or standing with the engine running
@@ -47,6 +50,6 @@ export function trafficLamps(mesh,kind){
    // Two hazard flashes acknowledge the actual departure, even on a bend.
    thanks=Math.max(0,thanks-dt);
    const flash=(1.14-thanks)%.57<.32?1:0;
-   l.set({head:lit,rear:brake>0?1:lit*TAIL,left:thanks?flash:turn>0?on:0,right:thanks?flash:turn<0?on:0})
+   l.set({blind:a.blind,head:lit,rear:brake>0?1:lit*TAIL,left:thanks?flash:turn>0?on:0,right:thanks?flash:turn<0?on:0})
   }}
 }

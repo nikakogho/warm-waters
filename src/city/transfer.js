@@ -14,7 +14,7 @@ export function transferLayout(s){
  for(const v of cars){
   if(world.vehicles.some(c=>c.id===v.id))continue;
   if(v.at?.[2]>-170)world.vehicles.push(v);
-  else world.vehicles.push({id:v.id,health:v.health,fire:v.fire,by:v.by,tyres:v.tyres,motor:v.motor,glass:v.glass,repark:true})
+  else world.vehicles.push({id:v.id,health:v.health,fire:v.fire,by:v.by,tyres:v.tyres,motor:v.motor,glass:v.glass,...(v.lamps?{lamps:v.lamps}:{}),repark:true})
  }
  const nextLife={...old.life,sent:life.sent,turretOff:life.turretOff,alert:0};
  // The same cargo cannot arrive a second time at a stale layout-specific stop.
@@ -31,6 +31,7 @@ export function transferLayout(s){
   const car=prior.find(v=>v.id===a.id);
   // Ownership is shared. Only the road position belongs to this layout.
   const next={...car,id:a.id,health:a.health,fire:a.fire};
+  if(a.lamps)next.lamps=a.lamps;else delete next.lamps;
   delete next.captured;delete next.crew;
   if(a.captured===true)next.captured=true;
   if(a.crew){

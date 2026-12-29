@@ -93,10 +93,10 @@ export function installHijack(g){
   const others=[...city().life.traffic.filter(o=>o!==t).map(o=>o.mesh.position),...S.cars.map(k=>k.body.pos)];
   const i=refill(lane.pts,P.pos,others);
   if(i<0)return null;
-  t.s=i*lane.step;t.shift=0;t.stop=0;t.speed=0;t.health=t.max;t.fire=0;
+  t.s=i*lane.step;t.shift=0;t.stop=0;t.speed=0;t.health=t.max;t.fire=0;const blind=t.blind||0;t.blind=0;
   m.visible=false;m.position.copy(lane.pts[i]);m.material.color?.setScalar(1);
   const k=S.adopt({id,paint,color,label,taken:true,pos,yaw});
-  k.health=HULL.health*part;
+  k.health=HULL.health*part;k.blind=blind;
   // The slot is recycled only after a successful adoption. A failed pull
   // must leave the old car and its registration intact.
   g.bus.emit('vehicle:replaced',{id});
@@ -113,7 +113,7 @@ export function installHijack(g){
   const [kind,label]=CAPTURE[t.id],m=t.mesh,pos=m.position.clone();m.updateWorldMatrix(true,false);
   const ahead=a.set(0,0,1).transformDirection(m.matrixWorld);
   const k=S.adopt({id:seizedPrefix+t.id,paint:kind,label,taken:true,pos,yaw:Math.atan2(-ahead.x,-ahead.z)});
-  k.health=HULL.health*Math.min(1,t.health/t.max);
+  k.health=HULL.health*Math.min(1,t.health/t.max);k.blind=t.blind||0;
   g.bus.emit('vehicle:seized',{id:k.id,from:t.id,kind,pos,car:k});
   city().requestSave?.();
   return k
