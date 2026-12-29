@@ -1,5 +1,6 @@
 import {postDistrict} from './territories.js';
 import {surveyPosts} from './survey-posts.js';
+import {reliefContact} from './relief-contact.js';
 import {Vector3} from 'three';
 
 // Posts stay on the shoulders. A patrol visits the second point, then comes
@@ -56,6 +57,7 @@ export function installPosts(g){
  const labels={square:'Freedom Square',camera:'Rustaveli',parliament:'Parliament',park:'Vera Park',hill:'Mtatsminda'};
  const entry=id=>id&&assignments().find(s=>s.id===id);
  const transport=()=>g.city.life?.transport;
+ const contact=reliefContact(g);
  function delivery(){
   const t=transport(),s=entry(t?.manifest?.[0]?.id);
   if(!s||t.truck.captured||t.destroyed)return null;
@@ -78,6 +80,7 @@ export function installPosts(g){
    return
   }
   if(t.manifest.length){
+   contact.update(dt);
    const q=t.manifest[0],s=entry(q.id);
    if(!s||relieved(s)||s.type!==q.type||soldier(s)){
     stock=Math.min(8,stock+t.manifest.length);t.cancel();turnaround=30;g.city.requestSave?.();return
@@ -87,9 +90,10 @@ export function installPosts(g){
    if(!e)return;
    if(s.order){if(s.fort)e.fortGuard=s.fort;else e.dispatchGuard=true;owner(s).casualty(s.id,e.health)}
    else placed.set(s.id,e);
-   t.release(q.id);interval=1.2;
+   const scout=contact.scout(e);
+   t.release(q.id);interval=scout?3.4:1.2;
    if(!t.manifest.length)turnaround=30;
-   notify('reliefLanded',{serial,id:s.id,type:s.type,pos:e.pos.clone()});
+   notify('reliefLanded',{serial,id:s.id,type:s.type,pos:e.pos.clone(),scout});
    return
   }
   if(turnaround>0){turnaround=Math.max(0,turnaround-dt);return}
@@ -118,7 +122,7 @@ export function installPosts(g){
     party.push({id:seat.id,type:seat.type})
    }
    if(!party.length||!t.dispatch(s.drop||s.pos,party))continue;
-   serial++;stock-=party.length;
+   serial++;stock-=party.length;interval=0;
    for(const q of party)waits[q.id]=0;
    notify('reliefSent',{serial,manifest:party.map(q=>({...q})),district:s.district});
    break
@@ -128,7 +132,8 @@ export function installPosts(g){
   const men={...saved};
   for(const [id,e] of placed)men[id]={hp:e.alive?e.health:0,tagged:e.alive&&e.tagged,
    armor:e.armor,at:e.alive&&e.state==='return'?(e.egress?.at||e.pos).toArray():undefined};
-  return {men,serial,stock,losses,turnaround,waits:{...waits},survey:!!survey}
+  return {men,serial,stock,losses,turnaround,waits:{...waits},survey:!!survey,
+   ...(transport()?.manifest.length?{contact:contact.snapshot(),interval:Math.max(0,interval)}:{})}
  }
  function reset(){
   saved=snapshot().men;placed.clear();timer=0;
@@ -192,7 +197,9 @@ export function installPosts(g){
  }
  return {update,snapshot,delivery,approaches:survey?.approaches,restore(s){
   placed.clear();saved={...s?.men};
-  turnaround=Math.max(0,Math.min(30,Number(s?.turnaround)||0));interval=0;
+  turnaround=Math.max(0,Math.min(30,Number(s?.turnaround)||0));
+  interval=Math.min(3.4,Math.max(0,Number(s?.interval)||0));
+  contact.restore(s?.survey===!!survey?s.contact:null);
   serial=Number.isSafeInteger(s?.serial)?s.serial:0;
   losses=Number.isSafeInteger(s?.losses)?s.losses:0;
   stock=Number.isInteger(s?.stock)?Math.max(0,Math.min(8,s.stock)):8;

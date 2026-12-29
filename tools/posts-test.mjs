@@ -123,6 +123,50 @@ test('dead street guards need a quiet, distant vacancy and physical delivery',()
  assert.equal(posts.snapshot().losses,1);assert.equal(posts.snapshot().stock,6);
  advance(120);assert.equal(posts.snapshot().losses,1);assert.equal(party().length,1)
 });
+test('loud fire ahead brakes a loaded truck once, never extends a trap or reads a hidden shooter',()=>{
+ const {g,t,advance,posts}=replacementDesk(),truck=t.truck;
+ truck.speed=10;
+ const shot=(z,opts={})=>g.bus.emit('shot',{by:'player',pos:truck.mesh.position.clone().add(new Vector3(0,1,z)),loudness:70,...opts});
+ shot(-17);assert.equal(truck.stop,0);advance(43);
+ shot(-15,{suppressed:true});shot(-55);shot(15);shot(-14,{loudness:8});
+ assert.equal(truck.stop,0);
+ truck.stop=15;shot(-18);assert.equal(truck.stop,15);
+ truck.stop=0;shot(-18);assert.equal(truck.stop,3);
+ truck.stop=0;shot(-18);assert.equal(truck.stop,0);
+ assert.equal(posts.snapshot().contact.braked,true);
+ advance(10);truck.speed=0;t.arrived=true;g.physics.lineOfSight=()=>true;
+ advance(3);assert.equal(t.manifest.length,0);
+ assert.equal(posts.snapshot().stock,6)
+});
+test('both sides of roadside crossfire count as local sound without shortening a spike stop',()=>{
+ for(const event of ['resistance:shot','resistance:reply']){
+  const {g,t,advance,posts}=replacementDesk();
+  advance(43);const {truck}=t;
+  truck.speed=7;truck.stop=15;
+  const pos=truck.mesh.position.clone().addScaledVector(truck.dir,22);
+  g.bus.emit(event,{pos,target:g.player.pos});
+  assert.equal(truck.stop,15);assert.deepEqual(posts.snapshot().contact.at,pos.toArray());
+  truck.stop=0;g.bus.emit(event,{pos:g.player.pos,target:pos});assert.equal(truck.stop,0);
+  g.bus.emit(event,{pos,target:g.player.pos});assert.equal(truck.stop,3)
+ }
+});
+test('the scout follows the last blast, the other seat remains vulnerable through the longer pause',()=>{
+ const {g,t,posts,party,advance}=replacementDesk();
+ advance(43);
+ const pos=t.truck.mesh.position.clone().add(new Vector3(2,0,-9)),heard=pos.clone();
+ g.bus.emit('explosion',{pos});pos.copy(g.player.pos);
+ g.physics.lineOfSight=()=>true;t.arrived=true;advance(3);
+ assert.equal(party().length,1);
+ const [e]=party();
+ assert.equal(e.type,'heavy');assert.equal(e.heard,'fight');assert.equal(e.curious,true);
+ assert.deepEqual(e.stim,heard);assert.ok(e.awareness<1&&e.egress);
+ assert.deepEqual(t.manifest,[{id:'post-parliament-foot',type:'rifleman'}]);
+ const save=posts.snapshot();
+ assert.ok(save.interval>1&&save.contact.scouted);
+ t.destroyed=true;advance(3);
+ assert.equal(posts.snapshot().losses,1);assert.equal(party().length,1);
+ assert.equal(posts.snapshot().stock,6)
+});
 test('a lost load stays lost on restore, liberation recalls a live truck',()=>{
  const {g,t,posts,advance}=replacementDesk();
  advance(45);assert.equal(t.manifest.length,2);
