@@ -1,0 +1,209 @@
+import {Vector3} from 'three';
+import {yawTo} from '../ai/types.js';
+
+// The road transport owns replacements. Missing soldiers stay missing, even
+// if a whole district streams out. Surrender is a separate, protected state.
+const sitespec={
+ depot:['Supply depot','Spoil the waybills','heavy','rifleman'],
+ radio:['Signals station','Cut the uplink','rifleman','sniper'],
+ barracks:['Garrison','Burn the call-up lists','heavy','sniper'],
+ prison:['Detention yard','Trip the cell locks','rifleman','rifleman'],
+ fuel:['Fuel yard','Close the fuel main','heavy','rifleman']
+};
+const vector=a=>Array.isArray(a)&&a.length===3&&a.every(Number.isFinite)?new Vector3(...a):null;
+const alive=hp=>hp!==0&&hp!==-1;
+export function installForts(g){
+ const {world,player:p,ai,bus}=g,layout=world.uptown?.forts;
+ // A compact visit must carry the full-scale ledger back unchanged.
+ if(!layout?.length){
+  let archive;
+  return {sites:[],assignments:[],has:()=>false,offline:()=>false,restricted:()=>false,target:()=>null,
+   snapshot:()=>archive,restore(s){archive=s}}
+ }
+ const data=new Map(),members=new Map(),assignments=[],sites=[];
+ const active=()=>g.mission.id==='stairs'&&g.story.roaming;
+ const save=()=>g.city.requestSave?.();
+ let timer=0,near=null;
+ for(const h of layout){
+  const {id,district,x,z}=h,[label,action,front,rear]=sitespec[id];
+  const site={id,district,x,z,label,sabotaged:false,captured:false,remaining:h.guards.length,total:h.guards.length,muted:false,quiet:true};
+  const f={h,site,action,detail:[],ring:0,report:null,called:false};
+  sites.push(site);data.set(id,f);
+  const drop=h.drop||h.at(0,14);
+  const roles=[front,'rifleman','officer','rifleman',rear];
+  h.guards.forEach((pos,i)=>{
+   const route=i===1?h.patrol:[],to=route[0]||drop;
+   const spec={id:'fort-'+id+'-'+i,type:roles[i],pos,patrol:route,yaw:yawTo(pos,to),district,fort:id,order:'fort-'+id,drop};
+   const member={spec,hp:undefined};
+   assignments.push(spec);members.set(spec.id,member);f.detail.push(member)
+  })
+ }
+ const has=id=>!!data.get(id)?.site.captured;
+ const offline=id=>!!data.get(id)?.site.sabotaged||has(id);
+ const nearSite=(h,q,r)=>q.y>=0&&Math.abs(q.y-h.flag.y)<12&&(q.x-h.x)**2+(q.z-h.z)**2<r*r;
+ function restricted(id,q){
+  const f=data.get(id);
+  return !!f&&!f.site.captured&&nearSite(f.h,q,27)&&f.h.inside(q.x,q.z)
+ }
+ function mark(m,e){
+  m.hp=e.yielded?-1:e.alive?e.health:0;
+  m.tagged=e.alive&&e.tagged;m.armor=e.armor;
+  m.at=e.alive&&e.state==='return'?(e.egress?.at||e.pos).toArray():undefined
+ }
+ function recount(f){
+  f.site.remaining=f.site.captured?0:f.detail.reduce((n,m)=>n+Number(alive(m.hp)),0)
+ }
+ function tally(){
+  for(const e of ai.enemies){
+   const m=members.get(e.id);
+   if(m)mark(m,e)
+  }
+  for(const f of data.values())recount(f)
+ }
+ function mute(f){
+  if(f.site.muted||f.site.captured)return;
+  f.site.muted=true;f.h.mute(true);f.report=null;
+  g.ui.toast(f.site.label+' · Alarm disabled','good');save()
+ }
+ function sabotage(f){
+  const s=f.site;if(s.sabotaged||s.captured)return;
+  s.sabotaged=true;f.h.sabotage(true);p.makeNoise(8,'metal');
+  g.ui.toast(s.label+' · Sabotaged','good');
+  bus.emit('city:fortSabotaged',{...s});save()
+ }
+ function capture(f){
+  const s=f.site;tally();
+  if(s.captured||!s.sabotaged||s.remaining)return;
+  if(ai.alert==='combat'||g.city.occupation?.wanted){g.ui.toast('Break contact before raising the flag','warn');return}
+  s.captured=s.muted=true;f.report=null;f.h.liberate(true);f.h.mute(true);
+  g.city.progression.award('fort:'+s.id,{district:s.district,xp:s.quiet?450:300,cash:105,rep:3,influence:18});
+  g.ui.toast(s.label+' secured'+(s.quiet?' · Undetected bonus':''),'good');
+  bus.emit('city:fortCaptured',{...s});save()
+ }
+ bus.on('reset',()=>{
+  near=null;timer=0;
+  for(const f of data.values()){
+   const {site:s,h}=f;
+   const add=(key,text,hold,enabled,use)=>{
+    const pos=h[key].clone();pos.y-=1;
+    p.addInteractable({id:'fort-'+s.id+'-'+key,kind:'fort',once:false,pos,radius:2.35,text,hold,
+     enabled:()=>active()&&!s.captured&&enabled()&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&nearSite(h,p.pos,32),onUse:()=>use(f)})
+   };
+   add('alarm','Cut the alarm wire',1.25,()=>!s.muted,mute);
+   add('console',f.action,1.8,()=>!s.sabotaged,sabotage);
+   add('flag','Raise the flag',2.5,()=>s.sabotaged&&!s.remaining,capture)
+  }
+ });
+ for(const key of ['enemy:killed','enemy:surrender'])bus.on(key,({enemy:e})=>{
+  const m=members.get(e?.id);if(!m)return;
+  mark(m,e);recount(data.get(m.spec.fort));save()
+ });
+ // The observer has to stay up for the length of the call. A cut wire,
+ // a jammed frequency or the loss of the operator can interrupt a report.
+ bus.on('ai:sighting',({enemyId,id})=>{
+  const m=members.get(enemyId||id);if(!m)return;
+  const f=data.get(m.spec.fort);f.site.quiet=false;
+  if(f.site.muted||f.called||f.report||f.site.captured)return;
+  f.report=m;f.ring=3.5;
+  g.ui.toast(f.site.label+' · Guard calling for help','warn')
+ });
+ function alarm(f,dt){
+  if(!f.report)return;
+  const e=ai.enemies.find(e=>e.id===f.report.spec.id);
+  if(!e?.alive||e.held||e.yielded){f.report=null;return}
+  if((f.ring-=dt)>0)return;
+  f.report=null;
+  if(offline('radio')||g.city.resistance?.jammed?.(f.site.district)){
+   g.ui.toast('No reply on the guard channel','good');return
+  }
+  f.called=true;
+  ai.challengePost(e.id,f.h.alarm);
+  bus.emit('city:fortAlarm',{id:f.site.id,district:f.site.district,pos:f.h.alarm.clone()});
+  g.ui.toast('Alarm sent · '+f.site.label,'warn')
+ }
+ // Real impact points only. Ground and walls elsewhere cannot trip the box.
+ bus.on('impact',({point,surface,by})=>{
+  if(point&&active()&&by!=='rock'&&surface==='metal')for(const f of data.values())if(point.distanceToSquared(f.h.alarm)<.42**2)mute(f)
+ });
+ bus.on('explosion',({pos,radius})=>{
+  if(!pos||!active())return;
+  for(const f of data.values()){
+   const a=f.h.alarm,d=pos.distanceTo(a);
+   if(d<Math.min(4,radius)&&(d<.7||g.physics.lineOfSight(pos,a.clone().lerp(pos,.65/d))))mute(f)
+  }
+ });
+ function stream(f){
+  const d=p.pos.distanceToSquared(f.h.flag);
+  for(const m of f.detail){
+   const {spec:s}=m;
+   const e=ai.enemies.find(e=>e.id===s.id);
+   if(e){
+    mark(m,e);
+    if(e.alive&&d>235**2&&e.pos.distanceToSquared(p.pos)>200**2&&!e.tagged&&!g.physics.lineOfSight(p.eye(),e.eye))ai.withdrawPost(e);
+    continue
+   }
+   if(d>185**2||!alive(m.hp))continue;
+   const at=vector(m.at);
+   const a=ai.placePost(s,at&&at.distanceToSquared(s.pos)<110**2?at:null);
+   if(!a)continue;
+   a.fortGuard=s.fort;
+   if(m.hp>0)a.health=Math.min(a.maxHealth,m.hp);
+   if(Number.isFinite(m.armor))a.armor=Math.max(0,Math.min(a.armor,m.armor));
+   if(m.tagged){a.tagged=true;p.tagged.push(a);a.actor.highlight?.(true)}
+  }
+  recount(f)
+ }
+ function target(){
+  if(!near||near.site.captured)return null;
+  const {h,site:s,action}=near;
+  const {x,z}=!s.sabotaged?h.console:h.flag;
+  const label=!s.sabotaged?action:s.remaining?'Clear the yard · '+s.remaining+' left':'Raise the flag';
+  return {x,z,label}
+ }
+ return {
+  sites,assignments,has,offline,restricted,target,
+  health:id=>members.get(id)?.hp,
+  casualty(id,hp){
+   const m=members.get(id);if(!m)return;
+   m.hp=hp;m.at=m.armor=undefined;m.tagged=false;recount(data.get(m.spec.fort))
+  },
+  update(dt){
+   if(dt<=0||!active())return;
+   for(const f of data.values())if(f.report)alarm(f,dt);
+   if((timer-=dt)>0)return;
+   timer=.45;
+   let visit=null;
+   for(const f of data.values()){
+    if(f.site.captured)continue;
+    stream(f);
+    if(nearSite(f.h,p.pos,31))visit=f;
+    else if(p.pos.distanceToSquared(f.h.flag)>100**2&&ai.alert==='calm')f.called=false
+   }
+   if(visit&&visit!==near)g.ui.toast(visit.site.label+' · Restricted · Cut or shoot the red alarm','warn');
+   near=visit
+  },
+  snapshot(){
+   tally();
+   const out={};
+   for(const {site:s,detail} of data.values())out[s.id]={captured:s.captured,sabotaged:s.sabotaged,muted:s.muted,quiet:s.quiet,
+    guards:detail.map(({hp,tagged,armor,at})=>({hp,tagged,armor,at}))};
+   return out
+  },
+  restore(state){
+   near=null;timer=0;
+   for(const f of data.values()){
+    const {site:s,h,detail}=f,q=state?.[s.id];
+    s.captured=!!q?.captured||!!g.city.progression?.claimed?.('fort:'+s.id);
+    s.muted=s.captured||!!q?.muted;s.sabotaged=s.captured||!!q?.sabotaged;s.quiet=q?.quiet!==false;
+    f.report=null;f.called=false;
+    h.liberate(s.captured);h.sabotage(s.sabotaged);h.mute(s.muted);
+    detail.forEach((m,i)=>{
+     const a=q?.guards?.[i];
+     m.hp=s.captured?-1:Number.isFinite(a?.hp)&&a.hp>=-1?a.hp:undefined;
+     m.armor=a?.armor;m.tagged=!!a?.tagged;m.at=a?.at
+    });
+    recount(f)
+   }
+  }
+ }
+}

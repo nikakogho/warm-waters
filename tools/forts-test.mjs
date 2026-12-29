@@ -1,0 +1,61 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {Vector3 as V} from 'three';
+import {installForts} from '../src/city/forts.js';
+
+function trial(){
+ const rows=[],events={},calls=[],paid=[],radio=[];
+ const at=(x,z,h=0)=>new V(x,5+h,z);
+ const fort={id:'depot',district:'liberty',x:0,z:0,at,inside:(x,z)=>Math.abs(x)<20&&Math.abs(z)<12,
+  flag:at(0,0,1),alarm:at(5,0,1),console:at(-5,0,1),guards:[-4,-2,0,2,4].map(x=>at(x,5)),patrol:[at(4,1),at(-4,1)],
+  liberate(on){this.taken=on},sabotage(on){this.off=on},mute(on){this.muted=on}};
+ const g={world:{uptown:{forts:[fort]}},ai:{
+  enemies:[],alert:'calm',placePost(s){const e={id:s.id,type:s.type,pos:s.pos.clone(),health:100,maxHealth:100,alive:true};this.enemies.push(e);return e},
+  withdrawPost(e){this.enemies.splice(this.enemies.indexOf(e),1)},challengePost(){}},
+  city:{progression:{award:(...a)=>paid.push(a)},occupation:{},resistance:{jammed:()=>false}},
+  player:{mode:'walk',grounded:true,pos:at(0,0),makeNoise(){},addInteractable:i=>rows.push(i),eye:()=>at(0,0,1.5)},
+  mission:{id:'stairs'},story:{roaming:true},ui:{toast(){}},physics:{lineOfSight:()=>false},
+  bus:{on:(name,fn)=>{events[name]=fn},emit(name,d){calls.push(name);events[name]?.(d);if(name==='city:fortAlarm')radio.push(d)}}};
+ const a=installForts(g);
+ const start=()=>{g.bus.emit('reset');a.update(1)};
+ const use=key=>{const row=rows.find(i=>i.id.endsWith(key));if(!row.enabled())return false;row.onUse();return true};
+ return {a,g,start,use,fort,calls,paid,radio}
+}
+test('No combat before roaming, no underground trespass, no guard farming after a compact visit',()=>{
+ const {a,g,start}=trial();
+ g.story.roaming=false;start();assert.equal(g.ai.enemies.length,0);
+ g.story.roaming=true;g.player.pos.set(900,0,0);a.update(1);assert.equal(g.ai.enemies.length,0);
+ g.player.pos.set(0,5,0);a.update(1);assert.equal(g.ai.enemies.length,5);
+ assert.equal(a.restricted('depot',g.player.pos),true);assert.equal(a.restricted('depot',new V(2,-14,0)),false);
+ const [a1,a2,a3]=g.ai.enemies;a1.alive=false;a2.alive=false;a2.yielded=true;a3.health=40;
+ const compact=installForts({world:{}});compact.restore(JSON.parse(JSON.stringify(a.snapshot())));
+ const b=trial();b.a.restore(compact.snapshot());b.start();assert.equal(b.g.ai.enemies.length,3);
+ assert.equal(b.g.ai.enemies[0].health,40);assert.equal(b.a.health(a1.id),0);assert.equal(b.a.health(a2.id),-1);
+ b.g.player.pos.set(600,0,0);b.a.update(1);assert.equal(b.g.ai.enemies.length,0);
+ b.a.casualty(a1.id,90);b.g.player.pos.set(0,5,0);b.a.update(1);assert.equal(b.g.ai.enemies.length,4);
+ assert.equal(b.g.ai.enemies[0].health,90)
+});
+test('Sabotage survives retreat, capture requires loss of contact and guards, pays once',()=>{
+ const {a,g,start,use,fort,calls,paid}=trial();start();
+ assert.ok(!use('flag'));assert.ok(use('console'));assert.ok(a.offline('depot')&&!a.has('depot'));assert.ok(!use('flag'));
+ for(const e of g.ai.enemies){e.alive=false;g.bus.emit('enemy:killed',{enemy:e})}
+ g.city.occupation.wanted=true;use('flag');assert.equal(paid.length,0);
+ g.city.occupation.wanted=false;use('flag');use('flag');assert.equal(paid.length,1);
+ assert.equal(paid[0][0],'fort:depot');assert.equal(paid[0][1].xp,450);assert.ok(fort.taken&&fort.off&&fort.muted);
+ assert.equal(calls.filter(k=>k==='city:fortCaptured').length,1);
+ const b=trial();b.a.restore(a.snapshot());b.start();assert.equal(b.g.ai.enemies.length,0);assert.ok(b.a.has('depot'));assert.ok(!b.use('flag'))
+});
+test('Cut, strike, surrender and resistance jamming interrupt a call without alerting the story',()=>{
+ for(const mode of ['cut','hit','surrender','jam','none']){
+  const {a,g,start,use,fort,calls,radio}=trial();start();
+  const e=g.ai.enemies[0];g.bus.emit('ai:sighting',{enemyId:e.id});a.update(1);
+  assert.equal(radio.length,0);
+  if(mode==='cut')use('alarm');
+  if(mode==='hit')g.bus.emit('impact',{point:fort.alarm,surface:'metal'});
+  if(mode==='surrender')e.alive=false;
+  if(mode==='jam')g.city.resistance.jammed=()=>true;
+  a.update(3);
+  assert.equal(radio.length,mode==='none'?1:0);assert.ok(!calls.includes('alarm:triggered'));
+  assert.equal(a.sites[0].quiet,false)
+ }
+});
