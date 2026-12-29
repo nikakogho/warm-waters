@@ -7,7 +7,7 @@ const {Batch,Colliders}=await import('../src/world/batch.js');
 const {buildGeo}=await import('../src/world/geo.js');
 const {Physics}=await import('../src/core/physics.js');
 const {buildRibbon,routeLines,makeSurvey}=await import('../src/city/ribbon.js');
-const {streetRepairs,asphaltLight}=await import('../src/city/road-surface.js');
+const {streetRepairs,asphaltLight,vergeLight}=await import('../src/city/road-surface.js');
 const load=f=>JSON.parse(fs.readFileSync(new URL('../src/world/'+f,import.meta.url)));
 const data=load('tbilisi-route.json');
 const G=buildGeo(load('geo-data.json')),B=new Batch(),C=new Colliders();
@@ -99,5 +99,17 @@ test('the survey leaves Betlemi open, while old campaign colliders stay closed',
   const hit=world.raycast(new T.Vector3(-405,11,-177),new T.Vector3(0,0,-1),6);
   assert.equal(!!hit,!open);
   assert.ok(world.raycast(new T.Vector3(-493,11,-177),new T.Vector3(-1,0,0),6))
+ }
+});
+
+test('survey gutters and lawn edges weather continuously across shared vertices',()=>{
+ for(let x=-1500;x<0;x+=7){
+  const v=[x,15,x/3],sample=(d,lawn=false)=>vergeLight({v,d},lawn);
+  assert.ok(sample(10)<sample(12));
+  for(const lawn of [false,true]){
+   const edge=sample(15,lawn);
+   assert.ok(edge>0&&edge<sample(17,lawn));
+   assert.equal(edge,vergeLight({v:[...v],d:15},lawn))
+  }
  }
 });

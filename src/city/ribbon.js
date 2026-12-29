@@ -21,7 +21,7 @@ export function roadHeight(x,z){
 }
 
 import {pavementShade} from './pavement-shade.js';
-import {streetRepairs,asphaltLight} from './road-surface.js';
+import {streetRepairs,asphaltLight,vergeLight} from './road-surface.js';
 import {buildings} from '../world/frontage-data.js';
 import {streetNames} from './street-names.js';
 import {lanes} from '../world/lanes-data.js';
@@ -145,7 +145,7 @@ function surface(B,C,poly,distance,shade){
  function face(p,q,r,s,i){
   const [,layer,color]=decks[i],m=sizeOf(layer);
   const a=p.v,b=q.v,c=r.v,d=s.v;
-  const ao=i===0?[p,q,r,s].map(v=>shade(v.v)*asphaltLight(v)):[shade(a),shade(b),shade(c),shade(d)];
+  const ao=[p,q,r,s].map(v=>shade(v.v)*(i===0?asphaltLight(v):vergeLight(v,i===2)));
   B.quad(a,b,c,d,layer,color,{ao,uv:[a[0]/m,-a[2]/m,b[0]/m,-b[2]/m,c[0]/m,-c[2]/m,d[0]/m,-d[2]/m]})
  }
  function piece(points,i){
@@ -160,8 +160,8 @@ function surface(B,C,poly,distance,shade){
    const dx=v.v[0]-u.v[0],dz=v.v[2]-u.v[2],l=Math.hypot(dx,dz);
    if(l<.04)continue;
    const k=([x,y,z],w)=>[x-dz*w/l,y+.023,z+dx*w/l];
-   const left=shade(u.v),right=shade(v.v);
-   B.quad(k(u.v,-.19),k(u.v,.18),k(v.v,.18),k(v.v,-.19),L.ashlar,0xf4e6ce,
+   const left=shade(u.v)*vergeLight(u,false),right=shade(v.v)*vergeLight(v,false);
+   B.quad(k(u.v,-.19),k(u.v,.18),k(v.v,.18),k(v.v,-.19),L.ashlar,0xddd1bf,
     {ao:[left*.44,left*.93,right*.93,right*.44]})
   }
  }
@@ -249,7 +249,9 @@ export function buildRibbon(G,B,C,mats,scene,data){
   const h=edge[i]+((edge[i+1]??edge[i])-edge[i])*k;
   return y+(h-y)*smooth((z-SEAM+30)/30)
  };
- const inside=new Set(),shade=pavementShade(buildings);
+ const inside=new Set(),sky=pavementShade(buildings);
+ // Broaden the contact shadow under masonry without requiring decals.
+ const shade=p=>{const light=sky(p);return light*(.45+.55*light)};
  const vertex=(x,z)=>{
   // Sample the first seam at old town's 1 m resolution. The next row
   // interpolates onto the coarse mesh, keeping every shared edge planar.

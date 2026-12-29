@@ -4,8 +4,18 @@ import {rng,vnoise} from '../world/geo.js';
 // Shade shared vertices by position, so a clipped road triangle meets its
 // neighbour without a change of tone. Runoff darkens the last metre.
 export function asphaltLight({v:[x,,z],d}){
- const tone=.82+.29*vnoise(x*.087,z*.087,71);
+ const tone=.70+.42*vnoise(x*.087,z*.087,71)+.09*vnoise(x*.41,z*.41,83);
  return tone*(1-.43*Math.max(0,d-9)**2)
+}
+
+// Clipped pavement and lawn share the same position hash, so damp patches
+// follow the verge through corners instead of restarting on every triangle.
+export function vergeLight({v:[x,,z],d},lawn){
+ const wet=vnoise(x*.23,z*.23,32);
+ const tone=lawn?.57+.58*wet:.77+.32*wet;
+ const edge=Math.max(0,1-Math.abs(d-15)/2);
+ const gutter=Math.max(0,1-Math.abs(d-10)/1.3);
+ return tone*(1-edge*(.17+.32*wet)-gutter*.24)
 }
 
 // Near detail only. All corners follow the same ground interpolant as the
