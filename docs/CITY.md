@@ -1,10 +1,10 @@
 # Warm Water · City guide
 
-Choose **Continue campaign** to keep your city progress. **New campaign** starts in Abanotubani. The separate mission menu is for replays. You can finish the first two chapters in the same city, with a resistance contact in Betlemi between them.
+Choose **Continue campaign** to keep your city progress. **New campaign** offers Full-scale streets for a continuous city or Compact city for lower memory use. Both start in Abanotubani. The separate mission menu is for replays. You can finish the first two chapters in the same city, with a resistance contact in Betlemi between them.
 
 ## Take the long road to Vera
 
-Resume the campaign and get somewhere quiet on foot, outside a job. Pause, choose **Full-scale streets** and confirm the trip to Betlemi. You can return the same way with **Compact city**. Both layouts use the same campaign save. Switching reloads the city and puts you at Betlemi. It keeps your equipment, progress and car damage.
+If you started in Compact city, get somewhere quiet on foot outside a job. Pause, choose **Full-scale streets** and confirm the trip to Betlemi. You can return the same way with **Compact city**. Both layouts use the same campaign save. Switching reloads the city and puts you at Betlemi. It keeps your equipment, progress and car damage.
 
 Press **M** to pick Vera. Follow the road through Freedom Square and along Rustaveli, about 2.93 km each way. Six side streets add about 2.77 km of alternative routes. The streets use OpenStreetMap geometry with approximate slopes, widths and buildings. Each side street has a local driver who brakes for pedestrians and turns back before the main junction. A side street can take you around a post, but military traffic can still cross your route when you rejoin the avenue.
 

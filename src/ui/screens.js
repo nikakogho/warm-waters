@@ -11,7 +11,7 @@ const DIFF=[
  ['partisan','Partisan','პარტიზანი','Sharp eyes, hard hits, slow recovery, and twice the reinforcements. Go quietly.']];
 const SKI_KEYS=[['Skis: on, off','V'],['Skis: pole, tuck','W'],['Skis: carve','A D'],['Skis: plough','S'],['Skis: hard stop','S with A or D'],['Skis: jump (hold: higher)','Space'],['In the air: tricks (hold)','Space again'],['Flip forwards, back','Space with W or S'],['Spin','Space with A or D'],['Grab','Space with a mouse button'],['Skis: skate','Left Shift with W']];
 const KEYS=[['Move','W A S D'],['Look','Mouse'],['Fire','Left mouse'],['Aim','Right mouse (hold)'],['Reload','R'],['Sprint','Left Shift'],['Crouch','C or Ctrl'],['Jump, climb','Space'],
- ['Interact, enter or exit vehicle','E'],['Drive, steer and reverse','W A S D'],['Handbrake','Space'],['Carry a body (hold)','E'],['Take down, slash, fight for his rifle','F'],['Binoculars','B'],['Heal','H'],['Throw rock (hold to aim)','T'],['Grenade (hold to aim)','G'],['Place a trap (hold)','X'],['Set off mines','Z'],['Torch, where you carry one','L'],['Weapons','1 2 3 4 5'],['Stow or draw in the city','0'],['Demand surrender or question','Y'],['Release a prisoner','U'],['Next weapon','Q or wheel'],['Map','M'],['Campaign character sheet','I'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
+ ['Interact, enter or exit vehicle','E'],['Drive, steer and reverse','W A S D'],['Handbrake','Space'],['Scout gun or driver seat','C'],['Wingsuit at striped rail (hold)','E'],['Open parachute','Space'],['Carry a body (hold)','E'],['Take down, slash, fight for his rifle','F'],['Binoculars','B'],['Heal','H'],['Throw rock (hold to aim)','T'],['Grenade (hold to aim)','G'],['Place a trap (hold)','X'],['Set off mines','Z'],['Torch, where you carry one','L'],['Weapons','1 2 3 4 5'],['Stow or draw in the city','0'],['Demand surrender or question','Y'],['Release a prisoner','U'],['Next weapon','Q or wheel'],['Map','M'],['Campaign character sheet','I'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
 const DISTRICTS={
  baths:['Abanotubani','აბანოთუბანი'],
  stairs:['Sololaki','სოლოლაკი'],
@@ -32,10 +32,10 @@ export function createScreens(ctx,root,store,story){
   h('span',{class:'ge',html:lettering(titleGe,{ascent:50,descent:42,lang:'ka'})||titleGe}),h('span',{class:'lat',html:lettering(title)||title}));
  const kbd=t=>h('span',{class:'keys'},t.split(/( or |, | \(hold\))/).map(p=>!p||/^( or |, | \(hold\))$/.test(p)?p:/mouse|wheel/i.test(p)?h('kbd',{},p):p.includes(' ')&&p!=='Left Shift'?p.split(' ').map(k=>h('kbd',{},k)):h('kbd',{},p)));
  // the mission chosen on the way to the difficulty screen; null = the current one
- let campaign=false,picked=null;const chosen=()=>missionOf(picked)||ctx.mission,choose=()=>visible().length>1?show('missions'):show('difficulty');
- const back=()=>show(base);
+ let campaign=false,fullCity=true,picked=null;const chosen=()=>missionOf(picked)||ctx.mission,choose=()=>visible().length>1?show('missions'):show('difficulty');
+ const back=()=>show(campaign&&name==='difficulty'?'layout':base);
  const backBtn=()=>btn('Back','უკან',back,'back');
- const start=(id,skip)=>{store.save({lastDifficulty:id});ctx.input.clear?.();if(campaign)return openCampaign({mission:'baths',difficulty:id},true);ctx.startMission(id,skip?{skipIntro:true}:{mission:picked})};
+ const start=(id,skip)=>{store.save({lastDifficulty:id});ctx.input.clear?.();if(campaign)return openCampaign({mission:'baths',difficulty:id,survey:fullCity},true);ctx.startMission(id,skip?{skipIntro:true}:{mission:picked})};
  // Second press confirms, so nobody loses a run to a stray click.
  const confirmBtn=(en,ge,ask,fn)=>{let armed=0;const b=btn(en,ge,()=>{if(armed){clearTimeout(armed);armed=0;return fn()}b.firstChild.textContent=ask;b.classList.add('armed');armed=setTimeout(()=>{armed=0;b.firstChild.textContent=en;b.classList.remove('armed')},3000)});return b};
  const CP=()=>ctx.story?.checkpoint,R=()=>ctx.story?.results,diffName=id=>DIFF.find(d=>d[0]===id)?.[1]||'Rebel';
@@ -108,11 +108,11 @@ export function createScreens(ctx,root,store,story){
    h('p',{},'M   Street index   ·   ↑ ↓ Browse'),
    h('p',{},'Enter to pin a stop. Backspace clears it.'))
  }
- const newCity=()=>{picked='baths';campaign=true;show('difficulty')};
+ const newCity=()=>{picked='baths';campaign=true;fullCity=true;show('layout')};
  const chapter=s=>!s.checkpoint?.story?.roaming?missionOf(s.mission).title:
   s.mission==='baths'?'Betlemi rendezvous':nextTrip(s.chapters)?tripName(nextTrip(s.chapters)):s.jobs?.bits!==15?'Roll call':s.home?.phase===5?'Free roam':'Homecoming';
  const campaignButtons=s=>s?[
-  btn(['Continue campaign',h('small',{},chapter(s)+' · '+diffName(s.difficulty))],'გაგრძელება',()=>{
+  btn(['Continue campaign',h('small',{},chapter(s)+' · '+diffName(s.difficulty)+(s.survey?' · Full-scale':' · Compact'))],'გაგრძელება',()=>{
    const t=fieldTrip(s);
    if(t)return location.replace(departureURL(location.href,t.id,s.difficulty));
    openCampaign(s)
@@ -141,8 +141,15 @@ export function createScreens(ctx,root,store,story){
      !!s&&btn(['Continue mission',h('small',{},`${many?missionOf(s.mission).title+', ':''}${diffName(s.difficulty)}, ${mmss(s.story.time)}`)],'გაგრძელება',()=>load(s),'replay'),btn('Start the mission','მისიები',choose,s?'':'replay'),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),btn('Credits','ავტორები',()=>show('credits')),quitBtn('Quit')),h('div',{class:'domes',html:domesArt()})),
     h('aside',{class:'dateline'},h('p',{class:'when'},D().mission?.time||'05:40'),h('p',{class:'where'},D().mission?.place||'Abanotubani, Tbilisi'),h('p',{class:'tag'},D().tagline||'')))},
   missions:()=>h('div',{class:'screen left'},facade('wide',heading('Which morning?','მისია'),h('div',{class:'cards scroll'},visible().map(m=>h('button',{type:'button',class:'card','data-focus':m===chosen(),onclick:()=>{click();picked=m.id;show('difficulty')}},h('span',{class:'en'},m.title),m.ka&&ka(m.ka),h('span',{class:'desc'},textOf(m).mission.brief||'')))),backBtn())),
-  difficulty:()=>{const last=store.lastDifficulty||'rebel';return h('div',{class:'screen left'},facade('wide',heading(campaign?'New campaign':'How hard a morning?','სირთულე'),h('div',{class:'cards'},DIFF.map(([id,en,ge,d])=>h('button',{type:'button',class:'card','data-focus':id===last,onclick:()=>{click();store.lastDifficulty=id;start(id)}},h('span',{class:'en'},DIFFICULTY[id]?.label||en),ka(ge),h('span',{class:'desc'},DIFFICULTY[id]?.blurb||d),!campaign&&bestLine(id)))),backBtn()),
-    campaign?h('aside',{class:'orders'},h('h3',{},'Old Tbilisi'),h('p',{},'Start at the baths. Follow the contacts across town on foot, by car or by Metro. M opens the map. I opens your character sheet. Blue signs lead to field operations with their own equipment. Return to your city gear afterward.')):h('aside',{class:'orders'},h('h3',{},'Replay goals'),goals()),
+  layout:()=>h('div',{class:'screen left'},facade('wide',heading('Choose your city','თბილისი'),
+   h('div',{class:'cards'},[
+    [true,'Full-scale streets','დიდი ქალაქი','Drive the avenue to Vera Park. Slip into the hotel, ride the funicular and climb the tower in one continuous city. Uses more memory.'],
+    [false,'Compact city','პატარა ქალაქი','Shorter trips between story stops. Several missions open in separate areas. Lower memory use.']
+   ].map(([full,title,ge,desc])=>h('button',{type:'button',class:'card','data-focus':full===fullCity,onclick:()=>{click();fullCity=full;show('difficulty')}},
+    h('span',{class:'en'},title),ka(ge),h('span',{class:'desc'},desc)))),backBtn()),
+   h('aside',{class:'orders'},h('h3',{},'One campaign'),h('p',{},'Both routes start at the baths. Switch layouts from Pause while free roaming. You keep your progress and return to Betlemi.'))),
+  difficulty:()=>{const last=store.lastDifficulty||'rebel';return h('div',{class:'screen left'},facade('wide',heading(campaign?(fullCity?'Full-scale streets':'Compact city'):'How hard a morning?','სირთულე'),h('div',{class:'cards'},DIFF.map(([id,en,ge,d])=>h('button',{type:'button',class:'card','data-focus':id===last,onclick:()=>{click();store.lastDifficulty=id;start(id)}},h('span',{class:'en'},DIFFICULTY[id]?.label||en),ka(ge),h('span',{class:'desc'},DIFFICULTY[id]?.blurb||d),!campaign&&bestLine(id)))),backBtn()),
+    campaign?h('aside',{class:'orders'},h('h3',{},'Old Tbilisi'),h('p',{},'Start at the baths. Follow the contacts across town on foot, by car or by Metro. M opens the map. I opens your character sheet. Follow the gold star for the next story lead.')):h('aside',{class:'orders'},h('h3',{},'Replay goals'),goals()),
     h('aside',{class:'dateline brief'},h('p',{class:'tag'},textOf(chosen()).mission.brief||'')))},
   settings:()=>{const pc=v=>Math.round(v*100)+'%';return h('div',{class:'screen left'},facade('ledger',heading('Settings','პარამეტრები'),h('div',{class:'form'},
     h('section',{},h('h3',{},'Picture'),choice('Graphics','quality',QUALITIES),slider('Render scale','renderScale',.5,1,.05,pc),slider('Field of view','fov',60,100,1,v=>v+'°'),
