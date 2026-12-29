@@ -38,6 +38,18 @@ try{
   try{
    for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
    wait(6);if(!g.weapons.holstered)i.tap('holster');wait(.6);
+   // Stage the post-raid flag and approach it on foot before starting a separate hostile-yard trial.
+   c.forts.restore({barracks:{captured:true,armorCodes:true}});
+   t.restore({disabled:true,hp:300,x:9,ride:{pos:f.at(9,10.45).toArray(),yaw:f.yaw+Math.PI/2,shells:3,reload:0}});
+   const flag=f.flag,near=f.at(0,-.55,.05);
+   P.teleport(near,Math.atan2(near.x-flag.x,near.z-flag.z));
+   P.pitch=0;wait(.7);
+   evidence.check={flag:flag.toArray(),alert:g.ai.alert,wanted:c.occupation.wanted,captured:c.forts.has('barracks'),ground:P.grounded,handsBusy:P.handsBusy,at:near.toArray(),yaw:P.yaw,pitch:P.pitch};
+   const before=c.progression.cash;
+   record('supply');
+   hold('interact',2);wait(.3);
+   evidence.cost=before-c.progression.cash;
+   record('rearmed');
    c.forts.restore({barracks:{armorCodes:true,guards:f.guards.map(()=>({hp:0}))}});
    t.restore({disabled:true,hp:300,x:9});
    const start=f.at(4.1,10.45,.08),rear=f.at(5.4,10.45,.74);
@@ -63,7 +75,7 @@ try{
    record('exit');
    if(!t.seated){
     t.restore(JSON.parse(JSON.stringify(t.snapshot())));wait(.4);
-    record('restored')
+    record('restored');
    }
    return evidence
   }finally{i.clear();g.render=draw}
@@ -73,7 +85,7 @@ try{
  console.log(JSON.stringify(r));
  assert.deepEqual(r.errors,[]);assert.equal(r.flag,false);assert.equal(r.ready.active,false);
  assert.equal(r.ready.id,'tank-board');assert.equal(r.short.seated,false);
- assert.deepEqual(r.uses,['tank-board']);assert.equal(r.aboard.seated,true);
+ assert.deepEqual(r.uses,['tank-rearm','tank-board']);assert.equal(r.aboard.seated,true);
  const shift=(a,b)=>Math.hypot(...a.at.map((v,j)=>v-b.at[j]));
  assert.ok(shift(r.moving,r.aboard)>2);
  assert.ok(Math.abs(Math.sin(r.moving.ride.yaw-r.aboard.ride.yaw))>.08);
@@ -87,5 +99,6 @@ try{
  assert.ok(r.exit.health>0&&r.exit.distance>1.8);
  assert.ok(shift(r.restored,r.exit)<.25);
  assert.equal(r.restored.ride.shells,r.fired.ride.shells);
+ assert.equal(r.cost,120);assert.equal(r.rearmed.ride.shells,6);
  assert.equal(r.restored.active,false);assert.equal(r.restored.seated,false)
 }finally{await close()}
