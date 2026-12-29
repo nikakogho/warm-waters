@@ -1,0 +1,33 @@
+// Engine wear, separate from the hull. 1 is sound. Below `rough` it loses pull,
+// below `stall` it cuts out now and then, at 0 it is dead until somebody
+// opens the bonnet. body.power stays exactly 1 for a sound engine.
+import {ENGINE,TYRE} from './tune.js';
+const clamp=v=>Math.min(1,Math.max(0,v));
+// Front of the body in local z; hits ahead of this line reach the engine.
+export const bay=kit=>-((kit?.extents[1]||1.9)-.95);
+export function fresh(k){k.engine=1;k.spare=1;k.cut=0;k.nextCut=ENGINE.every[0];k.body.power=1}
+export function strain(k,n){
+ if(k.wreck||!(n>0)||k.engine<=0)return false;
+ const was=k.engine;k.engine=clamp(k.engine-n);if(k.engine<.02)k.engine=0;
+ return was>ENGINE.rough&&k.engine<=ENGINE.rough?'rough':was>ENGINE.stall&&k.engine<=ENGINE.stall&&k.engine>0?'stall':k.engine===0?'dead':false
+}
+// Returns 'cut' on the frame the engine drops out.
+export function run(k,dt,random=Math.random){
+ const e=k.engine??1,B=k.body;let event=false;
+ if(e>=ENGINE.rough){B.power=1;k.cut=0;return false}
+ if(e<=0){B.power=0;return false}
+ if(e<ENGINE.stall&&k.running){
+  if(k.cut>0)k.cut-=dt;
+  else if((k.nextCut-=dt)<=0){k.cut=ENGINE.out[0]+random()*(ENGINE.out[1]-ENGINE.out[0]);k.nextCut=ENGINE.every[0]+random()*(ENGINE.every[1]-ENGINE.every[0]);event='cut'}
+ }else k.cut=0;
+ B.power=k.cut>0?0:ENGINE.pull+(1-ENGINE.pull)*e/ENGINE.rough;
+ return event
+}
+// Work done by hand beside the road. A full repair belongs to the garage.
+export function patch(k){if(k.wreck||k.engine>=ENGINE.patched)return false;k.engine=ENGINE.patched;k.cut=0;k.body.power=1;return true}
+export function fixWheel(k,i){
+ const w=k.body.wheels[i];if(k.wreck||!w||!(w.leak>0||w.air<.5))return false;
+ const spare=k.spare>0;if(spare)k.spare--;w.leak=0;w.air=spare?1:TYRE.patched;k.body.wake();return spare?'spare':'patched'
+}
+export const saveEngine=k=>(k.engine??1)===1&&(k.spare??1)===1?null:{engine:+k.engine.toFixed(3),spare:k.spare};
+export function restoreEngine(k,v){fresh(k);if(Number.isFinite(v?.engine)&&v.engine>=0&&v.engine<=1)k.engine=v.engine;if(v?.spare===0)k.spare=0;run(k,0)}

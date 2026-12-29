@@ -80,6 +80,7 @@ export function createCrew(ctx,S){const{physics}=ctx,V=()=>new THREE.Vector3(),a
    const age=ctx.time-T.seen,hot=age<CREW.forget;T.mode=hot?'hunt':'road';if(hot)hunt(T,dt);else if(ctx.world.road?.city){T.dir=1;convoy(T,dt)}else{if(T.dir<0){b.copy(road()[(T.i+4)%road().length]).sub(B.pos);if(b.dot(B.B)<0)T.dir=1}follow(T,CREW.cruise,dt)}
    if(k.burning){B.in.throttle=0;B.in.hand=true;if(B.speed<5)all(T)}
    else if(B.U.y<.3&&B.speed<2)all(T);
+   else if(k.engine===0&&B.speed<1.5)all(T); // broken down: carry on on foot
    else if(hot&&!S.mine&&T.stopT>.5&&B.speed<1.5&&ctx.time-T.seen<4)all(T);           // he is on foot and close: get out and fight
    else if(hot&&S.mine&&T.stopT>5&&B.speed<1.5)all(T)}}
  const all=T=>{for(const s of['gunner','driver'])if(T[s]?.ride&&T[s].alive)out(T,T[s])};
