@@ -190,13 +190,27 @@ function city(inner,extension,ground){
   if(uRefl>.5){if(vI.y>0.){vec2 f=fract(vQ),w=fwidth(vQ);diffuseColor.rgb*=1.-.75*step(0.,vQ.y)*mix(.2,frc(f,vec2(.32,.28),vec2(.68,.80),w),1.-smoothstep(.4,1.,max(w.x,w.y)));}} // rippled reflection in the river
   else if(vI.y>0.){int pk=int(vI.x+.5);vec3 T=normalize(vec3(N.z,0.,-N.x)+1e-5),c=diffuseColor.rgb*(.84+.32*vno(vec2(vP.x+vP.z,vP.y*.6)*.11));vec2 m=vec2(vI.y,3.2);float gl,lit;vec2 tl;int sn=pk/256;float sd=float(pk-sn*256);
    if(d<800.)c*=1.-.14*smoothstep(.5,.9,vno(vec2((vP.x+vP.z)*.7,vP.y*.06)))*(1.-smoothstep(500.,800.,d));
-   facade(vQ,fwidth(vQ)*m,m,sn-sn/8*8,float(sn/8),sd,fract(sd*.37)<.3?1.:0.,vec3(dot(v,T),v.y,dot(v,N)),vec3(dot(${SUNG},T),${SUNG}.y,dot(${SUNG},N)),c,gl,lit,tl);diffuseColor.rgb=c;
+   facade(vQ,fwidth(vQ)*m,m,sn-sn/8*8,float(sn/8),sd,fract(sd*.37)<.3?1.:0.,vec3(dot(v,T),v.y,dot(v,N)),vec3(dot(${SUNG},T),${SUNG}.y,dot(${SUNG},N)),c,gl,lit,tl);
+   // Contact shade immediately below the eaves and over exposed foundations.
+   float storey=float(sn/8),edge=max(fwidth(vQ.y),.01);
+   float soffit=1.-smoothstep(.025,.15+edge,storey-vQ.y);
+   c*=mix(.62,1.,smoothstep(-.32,.56,vQ.y))*(1.-.32*soffit);
+   diffuseColor.rgb=c;
    vec3 n=normalize(N+T*tl.x*.05+vec3(0.,tl.y*.03,0.)),R=reflect(v,n);float f=.05+.95*pow(1.-clamp(-dot(v,n),0.,1.),5.);
 #ifdef USE_FOG
    totalEmissiveRadiance+=mix(cineHaze(vec3(R.x,0.,R.z)),${v3(LOOK.refl)},smoothstep(.02,.5,R.y))*gl*f*.8*smoothstep(-.12,.02,R.y);
 #endif
    totalEmissiveRadiance+=vec3(1.9,.95,.36)*lit*.8;}
-  else if(vI.y>-1.5){float k=1.-smoothstep(300.,900.,d);diffuseColor.rgb*=.80+.42*vno(vP.xz*.09)+(k>0.?(vno(vP.xz*.7)-.5)*.30*k:0.);}}`)};
+  else if(vI.y>-1.5){float k=1.-smoothstep(300.,900.,d);
+   // Weathering and standing seams aligned to each pitched roof plane.
+   float patchTone=vno(vP.xz*.13);
+   diffuseColor.rgb*=.68+.46*patchTone;
+   if(k>0.){
+    vec2 axis=abs(N.y)>.998?vec2(1.,0.):normalize(vec2(-N.z,N.x));
+    float u=dot(vP.xz,axis)*.88,px=fwidth(u);
+    float seam=(1.-smoothstep(.025,.075+px*.5,abs(fract(u)-.5)))*(1.-smoothstep(.1,.85,px));
+    diffuseColor.rgb*=1.+k*(.29*(vno(vP.xz*.7)-.5)-.36*seam);
+   }}}`)};
  const mesh=new THREE.Mesh(g,m);mesh.name='far-city';mesh.onBeforeRender=(R,sc,cam)=>{const v=cam.matrixWorld.determinant()<0?1:0;if(v!==uRefl.value){uRefl.value=v;m.uniformsNeedUpdate=true}};return mesh}
 
 // off: a map elsewhere in the city, with its own origin: [x,y,z] to add to city coordinates to get that map's
