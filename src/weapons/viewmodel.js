@@ -18,8 +18,9 @@ export function createViewModel(ctx){
  // Model anchors specify the centre being held. Convert to the palm frame
  // before interpolating with the older reload and throw animation tracks.
  function centre(p,o,pose){p.add(fd.set(0,.012+GR[pose],.012).applyQuaternion(o))}
- const wrap=(bend,thumb)=>({thumb,index:[bend,.98,.57,.025],middle:[bend+.03,1.07,.62,0],ring:[bend+.06,1.06,.6,-.02],pinky:[bend+.09,1,.55,-.04]});
- const narrow=wrap(.93,[.84,.13,.91,.72]),wide=wrap(.76,[.92,.03,.89,.74]),tube=wrap(.42,[1.16,-.33,.62,.7]);
+ // Palm under the furniture, thumb runs forward along the near face.
+ const wrap=(bend,k,thumb)=>({thumb,index:[bend-.1,k+.07,.5,.025],middle:[bend,k+.09,.54,0],ring:[bend+.08,k+.1,.58,-.02],pinky:[bend+.12,k+.1,.6,-.04]});
+ const narrow=wrap(1.02,.68,[.16,-.08,.21,.18]),wide=wrap(.91,.68,[.33,-.187,.37,.16]),tube=wrap(.49,.56,[.86,-.44,.82,.32]);
  const stock={thumb:[1.12,.49,.69,.38],index:[.11,.28,.17,.41],middle:[.92,1.2,.76,0],ring:[.97,1.24,.75,0],pinky:[1,1.21,.7,0]};
  // The guard opening and trigger depth differ even among wooden stocks.
  const pull={
@@ -27,14 +28,15 @@ export function createViewModel(ctx){
   carbine:{index:[.21,.52,.86,.21]},crossbow:{index:[.14,.63,.42,.1]},shotgun:{index:[.25,.47,.32,.19]},
   launcher:{index:[.01,1.1,1.04,.36]}
  };
- const cup={...arms.FINGER_POSES.grip,thumb:[.12,.5,.18,.32],index:[.84,1.07,.72,0]};
+ const cup={...arms.FINGER_POSES.grip,thumb:[-.44,.27,-.04,-.07],index:[.69,1.06,.58,-.06]};
  // Keep both thumbs beside the tiller, clear of the bolt and string.
  const bowStock={...stock,thumb:[-.04,.25,.14,.18]};
- const tiller=wrap(.83,[1,.15,.89,.75]);
- const ready={...arms.FINGER_POSES.trigger,thumb:[.96,.39,.76,.8],index:[.08,.14,.06,.29]};
+ const tiller=wrap(1,.66,[.14,-.07,.22,.18]);
+ const ready={...arms.FINGER_POSES.trigger,thumb:[.96,.39,.76,.8],index:[.08,.21,.13,.31]};
+ const pistolReady={...ready,index:[.04,1.18,.92,.15]};
  function shared(h,A,dt){const p=h.poseName;fd.set(0,0,-1).applyQuaternion(h.quaternion);td.set(h.mir?1:-1,0,0).applyQuaternion(h.quaternion);A.orient(fd,td);A.radius=GR[p];A.pos.set(0,-(.012+GR[p]),-.012).applyQuaternion(h.quaternion).add(h.position);
   const support=id==='crossbow'?tiller:GR.support>.04?tube:GR.support>.02?wide:narrow;
-  const fingers=p==='grip'?ready:p==='stock'?(id==='crossbow'?bowStock:stock):p==='cup'?cup:p==='support'?support:FP[p];
+  const fingers=p==='grip'?(id==='pistol'?pistolReady:ready):p==='stock'?(id==='crossbow'?bowStock:stock):p==='cup'?cup:p==='support'?support:FP[p];
   A.fingers(fingers,dt>0?1-Math.exp(-dt*16):1)
  }
  // throwables

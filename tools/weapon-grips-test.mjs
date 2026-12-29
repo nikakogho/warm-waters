@@ -53,6 +53,26 @@ for(const id of weapons)test(id+' grip follows aim, firing and reload',()=>{
  const m=vm.models[id];vm.reset();vm.select(id);
  const idle=frame(m);
  checkAnchor(m,m.grip);checkAnchor(m,m.support);
+ // Check the support thumb itself, not just the grip anchor. Across the
+ // last joint the bone should be one glove thickness from the near face.
+ const thumb=idle[left+5],base=idle[left+4];
+ const tip=V(0,-.022,0).applyMatrix4(bones[left+5].matrixWorld).applyMatrix4(m.root.parent.matrix.clone().invert());
+ assert.ok(thumb.z<base.z&&tip.z<thumb.z,'thumb folds back on itself');
+ if(id==='pistol'){
+  assert.ok(tip.x<-.018&&tip.y>-.01,'off-hand thumb trapped inside grip');
+  assert.ok(idle.at(-1).z>-.04,'index pokes beyond guard')
+ }else{
+  assert.ok(Math.abs(tip.y-base.y)<.018,'hooked thumb');
+  const gun=m.root.parent,axis=V(1,0,0).transformDirection(gun.matrixWorld);
+  for(const fraction of [.27,.55,.82]){
+   const q=thumb.clone().lerp(tip,fraction);
+   const from=V(-.15,q.y,q.z).applyMatrix4(gun.matrixWorld);
+   const hit=new THREE.Raycaster(from,axis,0,.15).intersectObject(m.root)[0];
+   assert.ok(hit,'no fore-end beside thumb');
+   const gap=hit.distance-.15-q.x;
+   assert.ok(gap>.002&&gap<.016,'thumb clearance in m '+gap)
+  }
+ }
  const aimed=frame(m,{aiming:true,speed:3,yaw:.2,pitch:-.1});
  for(let i=0;i<bones.length;i++)if(i%left>=wrist)
   assert.ok(idle[i].distanceTo(aimed[i])<.001,'bone '+i+' moved while aiming');
