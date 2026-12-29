@@ -17,7 +17,7 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
  const free=k=>!k.wreck&&!k.burning&&!(k.crew?.driver?.alive&&k.crew.driver.ride)&&!(k.crew?.gunner?.alive&&k.crew.gunner.ride)&&k.body.U.y>.5&&k.body.speed<4;
  // after the mission reset, which drops every added interactable. The point follows the vehicle.
  const name=k=>k.m.label||k.body.kit?.label;
- function offer(one){for(const k of one?[one]:S.cars){k.door=k.door||V();P.addInteractable?.({kind:'vehicle',id:k.id,pos:k.door,radius:2.5,once:false,text:'Drive',enabled(){if(car||P.carrying||!free(k))return false;const t=S.theft?.(k);this.text=(t?'Steal ':'Drive ')+(name(k)||'')+(t?.cost?' · reputation -'+t.cost:'');this.text=this.text.trim();return true},onUse:()=>enter(k)});
+ function offer(one){for(const k of one?[one]:S.cars){k.door=k.door||V();P.addInteractable?.({kind:'vehicle',id:k.id,pos:k.door,radius:2.5,once:false,text:'Drive',enabled(){if(car||P.carrying||!free(k))return false;const t=S.theft?.(k);this.text=(t?'Steal ':'Drive ')+(name(k)||'')+(t?.cost?' \u00b7 reputation -'+t.cost:'');this.text=this.text.trim();return true},onUse:()=>enter(k)});
    // a soldier at the wheel of a slow or standing car: out he comes
    const crewed=()=>k.crew?.driver?.alive&&k.crew.driver.ride;
    P.addInteractable?.({kind:'vehicle',id:'pull:'+k.id,pos:k.door,radius:2.4,once:false,hold:THEFT.crew,text:'Pull the driver out',enabled:()=>!!crewed()&&!car&&!P.carrying&&P.mode==='walk'&&!k.wreck&&k.body.speed<THEFT.crewSpeed,onUse:()=>S.crew.pulled(k)});
