@@ -6,3 +6,4 @@ First-person stealth-action game (Far Cry 4 outpost style) set in Abanotubani, O
 - Tests: see HANDOFF.md. Look at screenshots before calling visual work done.
 - Rules that hold: the occupation is openly Russian (Russian signs, state flag, speech; owner's decision 2026-12-26), but the unit (4th "Granit" Brigade, mercenaries) is invented: no real units, real unit insignia, leaders or living people, and soldiers are people, no contempt for a nation; civilians are never targets; no objectives in the mosque or churches; map attribution (© OpenStreetMap contributors, Overture Maps Foundation) stays in Credits.
 
+Concurrent development uses docs/hq/README.md. Check node tools/team.mjs status and inbox at startup, before integration, on status questions and before handoff. Use only your lane.

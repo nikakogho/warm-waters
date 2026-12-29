@@ -1,0 +1,46 @@
+{
+  "CITY-001": {
+    "owner": "codex",
+    "title": "Outposts, resistance, traversal and progression"
+  },
+  "VEH-001": {
+    "owner": "claude",
+    "title": "Civilian saloon, taxi and compact art"
+  },
+  "VEH-002": {
+    "owner": "claude",
+    "title": "Military cab glass, interiors and crew detail"
+  },
+  "VEH-003": {
+    "owner": "claude",
+    "title": "Individual tyre damage and handling"
+  },
+  "VEH-004": {
+    "owner": "claude",
+    "title": "Engine damage, breakdowns and repair"
+  },
+  "VEH-005": {
+    "owner": "claude",
+    "title": "Breakable windows"
+  },
+  "VEH-006": {
+    "owner": "claude",
+    "title": "Vehicle theft and hijacking"
+  },
+  "VEH-007": {
+    "owner": "claude",
+    "title": "Shooting while driving"
+  },
+  "VEH-008": {
+    "owner": "claude",
+    "title": "Mounted guns"
+  },
+  "VEH-009": {
+    "owner": "claude",
+    "title": "Motorcycles"
+  },
+  "VEH-010": {
+    "owner": "claude",
+    "title": "Suspension and engine sound"
+  }
+}
