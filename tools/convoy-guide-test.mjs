@@ -1,11 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createGuide} from '../src/ui/guide.js';
+import {createGuide,fieldGuide} from '../src/ui/guide.js';
 
 class El{
  attrs={};
  setAttribute(k,v){this.attrs[k]=v;if(k==='hidden')this.hidden=true}
- append(){}
+ kids=[];
+ append(...kids){this.kids.push(...kids)}
  replaceChildren(e){this.topic=e.attrs['data-topic']}
 }
 globalThis.document={createElement:()=>new El()};
@@ -32,5 +33,13 @@ test('an interrupted look, wreck, or story encounter never prompts',()=>{
   f.look({wreck:scenario==='wreck'},7);
   if(scenario==='combat')f.g.ai.alert='combat';
   f.lower();f.g.ai.alert='calm';f.lower();assert.ok(f.box.hidden)
+ }
+});
+
+test('the field guide illustrates both courier options without an extra HUD popup',()=>{
+ const pages=fieldGuide().kids;
+ for(const id of ['rattle','lift']){
+  const page=pages.find(el=>el.attrs?.['data-topic']===id);
+  assert.equal(page.kids[1].kids.length,3)
  }
 });
