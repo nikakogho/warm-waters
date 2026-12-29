@@ -17,7 +17,7 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
  const free=k=>!k.wreck&&!k.burning&&!(k.crew?.driver?.alive&&k.crew.driver.ride)&&!(k.crew?.gunner?.alive&&k.crew.gunner.ride)&&k.body.U.y>.5&&k.body.speed<4;
  // after the mission reset, which drops every added interactable. The point follows the vehicle.
  const name=k=>k.m.label||k.body.kit?.label;
- function offer(one){for(const k of one?[one]:S.cars){k.door=k.door||V();P.addInteractable?.({kind:'vehicle',id:k.id,pos:k.door,radius:2.5,once:false,text:'Drive',enabled(){if(car||P.carrying||!free(k))return false;const t=S.theft?.(k);this.text=(t?'Steal ':'Drive ')+(name(k)||'')+(t?.cost?' \u00b7 reputation -'+t.cost:'');this.text=this.text.trim();return true},onUse:()=>enter(k)});
+ function offer(one){for(const k of one?[one]:S.cars){k.door=k.door||V();P.addInteractable?.({kind:'vehicle',id:k.id,pos:k.door,radius:2.5,once:false,text:'Drive',enabled(){if(car||P.carrying||!free(k))return false;const t=S.theft?.(k);this.text=(t?'Steal ':'Drive ')+(name(k)||'')+(t?.cost?' · reputation -'+t.cost:'');this.text=this.text.trim();return true},onUse:()=>enter(k)});
    // a soldier at the wheel of a slow or standing car: out he comes
    const crewed=()=>k.crew?.driver?.alive&&k.crew.driver.ride;
    P.addInteractable?.({kind:'vehicle',id:'pull:'+k.id,pos:k.door,radius:2.4,once:false,hold:THEFT.crew,text:'Pull the driver out',enabled:()=>!!crewed()&&!car&&!P.carrying&&P.mode==='walk'&&!k.wreck&&k.body.speed<THEFT.crewSpeed,onUse:()=>S.crew.pulled(k)});
@@ -31,7 +31,7 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
  function spot(k){const B=k.body,M=P._.move.motor;const offset=B.kit?.eye[2]??.2;k.body.world(a.set(0,1.0,offset),a);const from=a.clone();for(const s of[1.35,1.8,2.4,3.2])for(const[x,z]of[[-s,offset],[s,offset],[-s,1.4],[s,1.4],[-s,-1.2],[s,-1.2],[0,1.7+s],[0,-1.7-s]]){b.copy(B.R).multiplyScalar(x).addScaledVector(B.B,z).add(B.pos);b.y=B.pos.y;const g=M.down(b.x,b.y+1.3,b.z,4.5);if(!g||Math.abs(g.face.normal.y)<.75)continue;const p=new THREE.Vector3(b.x,g.point.y+.02,b.z);if(!M.fits(p,1.78,.04)||!M.headroom(p,1.78)||!free1(p))continue;if(!ctx.physics.lineOfSight(from,a.set(p.x,p.y+1.1,p.z)))continue;return p}return null}
  function leave({force=false}={}){if(!car)return true;const k=car,v=k.body.speed,p=spot(k);if(!p&&!force){ctx.ui?.toast?.('No room to get out','warn');return false}
   const vel=k.body.vel.clone(),yaw=P.yaw;end();if(p)P._.move.teleport(p);else P._.move.teleport(k.body.pos.clone().setY(k.body.pos.y+1.2));P.yaw=yaw;P.vel.copy(vel).multiplyScalar(.5).setY(0);if(v>7)P.damage((v-7)*3.2,{type:'fall',from:P.pos.clone()});bus.emit('vehicle:leave',{id:k.id,speed:v});return true}
- function end(){const k=car;car=null;k.running=false;k.body.in.throttle=k.body.in.steer=0;k.body.in.hand=false;P.mode='walk';P.cam=null;P.crouched=false;P.height=1.78;P._.hands.reset();if(before!==ctx.weapons.current?.id)ctx.weapons.select(before);el.style.display='none'}
+ function end(){const k=car;car=null;k.running=false;k.body.in.throttle=k.body.in.steer=0;k.body.in.hand=false;P.mode='walk';P.cam=null;P.crouched=false;P.height=1.78;P._.hands.arms.left.visible=P._.hands.arms.right.visible=true;P._.hands.reset();if(before!==ctx.weapons.current?.id)ctx.weapons.select(before);el.style.display='none'}
  const viewYaw=()=>{b.set(0,0,1).applyQuaternion(car.view.root.quaternion);return Math.atan2(b.x,b.z)};
  // follow the seat: look direction turns with the vehicle, most of its pitch and roll reaches the eyes
  function ride(dt){const k=car,R=k.view.root;if(k.body.U.y<-.2&&k.body.speed<3&&!k.body.flipT)k.body.wake();const y=viewYaw();P.yaw+=wrap(y-yaw0);yaw0=y;let rel=cl(wrap(P.yaw-y),-2.7,2.7);
@@ -43,12 +43,16 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
   const eye=k.body.kit?.eye||CAR.eye;a.set(eye[0]+seat.x,eye[1]+seat.y,eye[2]+seat.z).applyQuaternion(R.quaternion).add(R.position);
   q1.setFromAxisAngle(UP,-y);tilt.copy(R.quaternion).multiply(q1);q.copy(ID).slerp(tilt,.8);q1.setFromEuler(e.set(cl(P.pitch,-1.3,1.2),P.yaw,0));q.multiply(q1);e.setFromQuaternion(q);const c=P.cam||(P.cam={pos:V(),pitch:0,yaw:0,roll:0});c.pos.copy(a);c.pitch=e.x;c.yaw=e.y;c.roll=e.z;
   P.crouched=true;P.height=1.12;P.grounded=true;P.sprinting=P.sliding=false;P.speed=k.body.speed;P.vel.copy(k.body.vel);P.pos.set(a.x,a.y-1,a.z);P.surface='metal';P.inWater=false}
- // hands at ten and two, turning with the wheel; away while the pistol is up
+ // hands at ten and two, turning with the wheel; with the pistol up the left one stays there, unless he reloads, throws or looks away
+ // weapons read P.oneHand and then show the gun in the right hand alone
+ const one=()=>!!car&&out&&P.alive&&!ctx.weapons.reloading&&!ctx.weapons.throwing;
+ Object.defineProperty(P,'oneHand',{configurable:true,get:one});
  const grip=[V(),V()],fd=V(),td=V();
- function hands(dt){const H=P._.hands,A=H.arms;H.root.visible=P.alive&&!out;if(!H.root.visible)return;camera.updateMatrixWorld();m4.copy(camera.matrixWorld).invert();const M=car.view.rim.matrixWorld;const base=car.body.steer*3.4;
-  for(const i of[0,1]){const s=i?1:-1,arm=i?A.right:A.left;
+ function hands(dt){const H=P._.hands,A=H.arms;const single=one();H.root.visible=P.alive&&(!out||single);A.right.visible=!out;A.left.visible=true;if(!H.root.visible)return;camera.updateMatrixWorld();m4.copy(camera.matrixWorld).invert();const M=car.view.rim.matrixWorld;const base=car.body.steer*3.4;
+  for(const i of out?[0]:[0,1]){const s=i?1:-1,arm=i?A.right:A.left;
    // hands let go and regrip past a quarter turn, so they stay on their own side
    const an=cl(base,-.75,.75),t=(i?.35:Math.PI-.35)+an-base;const g=grip[i].set(Math.cos(t)*.185,Math.sin(t)*.185,.004).applyMatrix4(M).applyMatrix4(m4);
+   if(out&&(g.z>-.16||g.length()>.95)){arm.visible=false;continue}
    fd.set(-Math.cos(t)*.25,.15,-1).transformDirection(M).transformDirection(m4);td.set(-Math.sin(t)*s*-1,Math.cos(t)*s*-1,0);if(td.y<0)td.negate();td.set(-Math.cos(t)*.35+td.x*.8,Math.max(.4,td.y),.15).transformDirection(M).transformDirection(m4);
    arm.shoulder.set(.21*s,-.34,.10);arm.pos.copy(g);arm.orient(fd,td);arm.radius=.012;arm.fingers('fist',.9)}
   A.update()}
