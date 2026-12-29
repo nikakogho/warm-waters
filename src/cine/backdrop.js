@@ -61,8 +61,9 @@ function foothillBrush(ground){
  const shape=new THREE.IcosahedronGeometry(1),unit=shape.attributes.position,c=[];
  for(let k=0;k<unit.count;k++){
   const a=.60+.42*unit.getY(k);
-  c.push(.084*a,.113*a,.037*a);
+  c.push(.109*a,.145*a,.063*a);
  }
+ shape.setAttribute('normal',unit.clone()); // smooth lighting over the unit sphere
  shape.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
  const m=new THREE.InstancedMesh(shape,new THREE.MeshLambertMaterial({vertexColors:true}),140*4);
  const transform=new THREE.Matrix4(),color=new THREE.Color();m.count=0;
@@ -71,7 +72,7 @@ function foothillBrush(ground){
   if(fbm(cx*.025,cz*.022)<.46||Math.hypot(cx+515,cz-14)<68)continue;
   for(let j=0;j<4;j++){
    const id=i*4+j,x=cx+rnd(id,8)*16-8,z=cz+rnd(id,9)*11-5;
-   const r=2+rnd(id,5)*3,h=r*(.85+.85*rnd(id,3)),y=ground(x,z)-.45;
+   const r=2+rnd(id,5)*3,h=r*(.68+.55*rnd(id,3)),y=ground(x,z)-.45;
    const tint=.74+.54*rnd(id,4);
    m.setMatrixAt(m.count,transform.makeScale(r,h,r).setPosition(x,y,z));
    m.setColorAt(m.count++,color.setScalar(tint));
