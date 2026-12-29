@@ -145,6 +145,8 @@ export function installCity(g){
   if(atHome?.prompt)return atHome;
   if(g.city.pin)return g.city.funicular?.nextStop?.(g.city.pin)??g.city.pin;
   if(side)return side;
+  const cargo=g.city.smuggling?.target?.();
+  if(cargo)return cargo;
   const press=g.city.press?.target?.();
   if(press&&!g.city.chapters?.running)return press;
   const hotel=g.city.guestbook?.target?.();

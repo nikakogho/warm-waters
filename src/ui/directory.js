@@ -43,6 +43,7 @@ export function destinations(g,field=true){
  add('Sparring','G','#efa364',city.boxing?.locations);
  add('Notice board','!','#6bd7e6',city.activities?.locations);
  if(city.residents?.table)add('Vera Park','N','#f6ce87',[city.residents.table]);
+ add('Courier','▣','#ffda55',city.smuggling?.locations);
  add('Street power','ϟ','#ffcb68',city.grid?.locations);
  if(survey){
   const caches=city.caches;
@@ -86,7 +87,7 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,incident,escape,parcel,request,crewTip,detained,passage}){
+ function pin({x,z,label,transport,incident,escape,parcel,request,crewTip,detained,passage,cargo}){
   if(parcel!=null){
    // The carrier may have moved or been intercepted since the last map draw.
    const live=g.city.seizures?.marker;
@@ -101,6 +102,7 @@ export function directory(g,board){
   }
   g.city.pin={x,z,label};
   if(request)g.city.pin.request=request;
+  if(cargo)g.city.pin.cargo=true;
   if(passage)g.city.pin.passage=true;
   if(crewTip)g.city.pin.crewTip=crewTip;
   if(detained)g.city.pin.detained=detained;

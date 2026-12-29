@@ -1,3 +1,4 @@
+import {installSmuggling} from './smuggling.js';
 import {installPrinter} from './printer.js';
 import {installSmokeBolt} from './smoke-bolt.js';
 import {installSteam} from './steam.js';
@@ -50,6 +51,7 @@ const factories=[
  ['resistance',installResistance],
  ['roadInspections',installRoadInspections],
  ['seizures',installSeizures],
+ ['smuggling',installSmuggling],
  ['fieldRadio',installFieldRadio],
  ['skills',installSkills],
  ['guestbook',installGuestbook],
