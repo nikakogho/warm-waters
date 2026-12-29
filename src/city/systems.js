@@ -16,6 +16,8 @@ import {installFunicular} from './funicular.js';
 import {installShops} from './shops.js';
 import {installResidents} from './residents.js';
 import {installActivities} from './activities.js';
+import {hotelRecon} from './recon.js';
+import {installGuestbook} from './guestbook.js';
 import {installHijack} from '../vehicles/hijack.js';
 import {installChapters} from './chapters.js';
 // Ordered campaign extensions. Install before first reset. Returning chapters
@@ -40,6 +42,8 @@ const factories=[
  ['roadInspections',installRoadInspections],
  ['fieldRadio',installFieldRadio],
  ['skills',installSkills],
+ ['guestbook',installGuestbook],
+ ['hotelRecon',hotelRecon],
  ['hijack',installHijack],
 ];
 export function installSystems(g){

@@ -12,7 +12,7 @@ export function createStealth(ctx,P,move){const{THREE,bus,physics}=ctx,p=new THR
    shade=1;const sun=(ctx.world.map==='sololaki'||ctx.world.MAP?.city)&&ctx.cine?.lights?.sun||ctx.world.sun;if(sun?.isDirectionalLight){s.copy(sun.position);if(sun.target)s.sub(sun.target.position);p.copy(P.pos);p.y+=1;if(s.lengthSq()>.1&&physics.raycast(p,s,120))shade=.82}
    glow=ctx.world.lightAt?ctx.world.lightAt(P.pos):-1;
    // On the open hillside the moon silhouettes the player. Streetlights and searchlights override the moon.
-   if((ctx.world.map==='sololaki'||ctx.world.MAP?.city)&&glow>=0){
+   if((ctx.world.map==='sololaki'||ctx.world.MAP?.city)&&glow>=0&&!ctx.city?.chapters?.inside&&!ctx.city?.guestbook?.blackoutAt?.(P.pos)){
     const day=ctx.world.MAP?.city?(ctx.city?.weather?.daylight??1):0;
     glow=Math.max(glow,shade<1?.04+.23*day:.20+.4*day)
    }

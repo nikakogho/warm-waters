@@ -95,6 +95,8 @@ export function installCity(g){
   if(pin&&pin.transport==null&&dist(pin)<3)g.city.pin=null;
   if(g.city.pin)return pin;
   if(side)return side;
+  const hotel=g.city.guestbook?.target?.();
+  if(hotel&&!g.city.chapters?.running)return hotel;
   const fort=g.city.forts?.target?.();
   if(fort&&!g.city.chapters?.running)return fort;
   if(!g.story.roaming)return null;

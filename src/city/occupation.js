@@ -122,7 +122,7 @@ export function installOccupation(g){
    return g.physics.lineOfSight(from,chest)
   }
   for(const e of ai.enemies){
-   if(e.fortGuard||!e.streetPost||!e.alive||e.asleep||e.held)continue;
+   if(e.fortGuard||e.hotelGuard||!e.streetPost||!e.alive||e.asleep||e.held)continue;
    from.copy(e.pos);from.y+=e.crouch?1.15:1.6;
    if(sees(-Math.sin(e.yaw),-Math.cos(e.yaw),32,.35))return e.id
   }
@@ -149,7 +149,7 @@ export function installOccupation(g){
  function watch(){
   inspect();
   // A soldier in contact can refresh a report. An alerted but blinded soldier cannot.
-  const observer=ai.enemies.find(e=>!e.fortGuard&&e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known);
+  const observer=ai.enemies.find(e=>!e.fortGuard&&!e.hotelGuard&&e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known);
   if(observer&&time-seen>=2.5){
    // A maintained visual fix confirms a pursuit after one radio interval.
    const sustained=time-seen<3.1&&occupied(districtAt(observer.mem.pos,survey));

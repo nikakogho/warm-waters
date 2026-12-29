@@ -31,7 +31,9 @@ export function restoreCars(cars,saved,bounds,survey){
   let v=saved.find(v=>v?.id===k.id);
   // Check only obsolete survey coordinates. A car embedded in a new gate
   // returns to its bay with its existing damage, never to a foot landing.
-  const oldGate=survey?.courtResume&&!(v?.layout>=6)&&valid(v?.at,3)&&survey.courtResume(v.at[0],v.at[2]);
+  const oldGate=survey&&valid(v?.at,3)&&(
+   !(v.layout>=7)&&survey.hotelResume?.(v.at[0],v.at[2])||
+   !(v.layout>=6)&&survey.courtResume?.(v.at[0],v.at[2]));
   if(v?.repark||oldGate)v={...v,at:k.body.pos.toArray(),rot:k.body.q.toArray()};
   if(!v||!valid(v.at,3)||!valid(v.rot,4)||Math.abs(Math.hypot(...v.rot)-1)>.01||!Number.isFinite(v.health))continue;
   const p=new Vector3(...v.at);

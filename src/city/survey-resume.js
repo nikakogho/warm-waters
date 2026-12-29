@@ -15,11 +15,14 @@ function inRotunda(x,z,r,n){
   Math.max(0,len*Math.abs(Math.sin(a))-r*Math.sin(half))**2<R*R
 }
 export function installSurveyResume(u){
- u.layoutVersion=6;
+ u.layoutVersion=7;
  u.resumePosition=(pos,version)=>{
   const [x,y,z]=pos;
-  if(version>=6||z>=-180)return pos;
+  if(version>=7||z>=-180)return pos;
   const pavement=([a,b])=>[a,u.ground(a,b)+.04,b];
+  const hotel=u.hotelResume?.(x,z);
+  if(hotel)return pavement(hotel);
+  if(version>=6)return pos;
   const court=u.courtResume?.(x,z);
   if(court)return pavement(court);
   if(version>=5)return pos;

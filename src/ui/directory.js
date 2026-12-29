@@ -17,6 +17,8 @@ export function destinations(g,field=true){
    out.push({...p,kind,mark,color})
  };
  add('Story','★','#ffcb68',city.chapters?.locations);
+ add('Infiltration','★','#a0e6dc',city.guestbook?.locations);
+ add('Scouted','◇','#a0e6dc',city.hotelRecon?.locations);
  if(g.story.roaming&&g.mission.id==='baths'&&city.meetup)
   add('Story','★','#ffcb68',[city.meetup]);
  const task=city.activities?.target?.();
