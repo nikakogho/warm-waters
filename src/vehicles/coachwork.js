@@ -35,7 +35,7 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
   pillar((rear+back)/2,Math.hypot(rear-back,roof-belt),Math.atan2(back-rear,roof-belt));
   if(!truck)pillar(tall?-.48:.53,roof-belt);
   if(bus)for(const z of [.38,1.43])pillar(z,roof-belt);
-  for(const z of [eye[2]+.31,...(truck?[]:[tall?1.29:1.26])]){
+  for(const z of [eye[2]+.31,...(truck?[]:[tall?1.29:.66])]){
    box(s*w,belt-.18,z,.055,.036,.19,chrome);
    box(s*w,.7,z+.1,.012,.43,.018,dark);
   }
@@ -64,9 +64,10 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
   }
   box(x,belt+.045,dash+.2,.006,.075,.005,0xe45333,[0,0,.55+i*.3]);
  }
+ if(!tall)add(...rearCabin(kit,{G,slab,seat}));
  for(const s of [-1,1]){
   const x=s*.38;
-  for(const z of [eye[2],...(bus?[.18,1.03,1.89]:truck?[]:[.99])]){
+  for(const z of [eye[2],...(bus?[.18,1.03,1.89]:[])]){
    const y=tall?.94:.56;
    add(slab(x,y,z,.56,.13,.49,seat,.044),slab(x,y+.32,z+.26,.55,.61,.1,seat,.03,[.1,0,0]),slab(x,y+.69,z+.3,.26,.16,.12,seat,.035));
   }
@@ -115,6 +116,27 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
   }
  }
  return mergeGeometries(out).translate(0,-CAR.ride,0)
+}
+
+// Saloon and taxi behind the front seats: housings over the rear tyres and one bench between them.
+// ARCH in metres above the road: centre height, reach along the car, height, inner face. The tyre
+// takes x .62 to .86 and rises to about .87 on a hard bump.
+export const ARCH={y:.42,z:.47,h:.53,x:.585};
+function rearCabin(kit,{G,slab,seat}){
+ const out=[],w=kit.extents[0]-.055,z=kit.axle,deep=w-ARCH.x,carpet=0x2a2b2d,piping=0x55565c;
+ for(const s of [-1,1]){
+  const tunnel=new T.CylinderGeometry(1,1,deep,14,1,true,0,Math.PI).rotateZ(Math.PI/2).scale(1,ARCH.h,ARCH.z);
+  const face=new T.CircleGeometry(1,14,0,Math.PI).rotateY(-s*Math.PI/2).scale(1,ARCH.h,ARCH.z);
+  out.push(G(tunnel,carpet,[s*(ARCH.x+deep/2),ARCH.y,z]),G(face,carpet,[s*ARCH.x,ARCH.y,z]));
+  // shoulder of the backrest above the housing, armrest pad on the door, belt buckle
+  out.push(slab(s*.70,1.075,z+.075,.25,.27,.11,seat,.03,[.1,0,0]),slab(s*(w-.075),.80,.62,.06,.05,.42,seat,.015),slab(s*.10,.655,1.06,.035,.05,.025,0x9b3323,.006));
+  out.push(slab(s*.30,1.275,z+.115,.26,.15,.10,seat,.035));
+ }
+ out.push(slab(0,.60,.98,1.15,.17,.52,seat,.045),slab(0,.94,z+.06,1.15,.58,.13,seat,.04,[.1,0,0]));
+ for(const x of [-.19,.19])out.push(slab(x,.688,.98,.012,.008,.44,piping,.002),slab(x,.95,z-.008,.012,.48,.012,piping,.002,[.1,0,0]));
+ // step under the cushion, and the shelf below the rear window joined to the backrest
+ out.push(G(new T.BoxGeometry(1.15,.10,.06),carpet,[0,.62,.74]),G(new T.BoxGeometry(1.62,.02,.17),carpet,[0,1.035,z+.20]));
+ return out
 }
 
 function cabin(key,{tall}){
