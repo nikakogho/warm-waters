@@ -63,7 +63,7 @@ test('the map lists the base and outposts from the start, the rest once known, h
  w.reveal('vera');list=n();assert.ok(list.some(q=>q.site==='vera-supply'));assert.equal(list.filter(q=>q.district==='mast').length,3);
  win(w.get('vera-supply'));assert.match(n().find(q=>q.site==='vera-supply').status,/Dealt/);
  const s=JSON.parse(JSON.stringify(w.snapshot())),b=city();b.w.restore(s);assert.ok(b.w.known('vera-tower')&&!b.w.known('mast-tower'));
- const lines=warLines(sectorReports(g).find(q=>q.id==='vera'));assert.ok(lines[0][1].some(t=>/Outposts 0 \/ 3/.test(t))&&lines[0][1].some(t=>/Main mission · about 1\.\d× the men/.test(t))&&lines[1][1].includes('✓ Supply dump'))
+ const lines=warLines(sectorReports(g).find(q=>q.id==='vera'));assert.ok(lines[0][1].some(t=>/Outposts 0 \/ 3/.test(t))&&lines[0][1].some(t=>/Lamp Nine · about 1\.\d× the men/.test(t))&&lines[1][1].includes('✓ Supply dump'))
 });
 test('every informant has a place in his district, off the road',async()=>{
  const {informantSpots}=await import('../src/city/war-informants.js');for(const q of informantSpots(u)){assert.ok(q.spots.length>=2,q.id);for(const k of q.spots)assert.ok(u.distance(k.x,k.z)>5.5,q.id)}
@@ -90,4 +90,20 @@ test('Fresh Compact saves are versioned, legacy Compact saves retain only existi
  g.city.progression.award('fort:depot',{});g.city.progression.award('relay:0',{});
  const back=installWar(g);back.restore(compact.snapshot());
  assert.ok(back.free('stairs'));assert.ok(!back.free('liberty'))
+});
+
+test('Sololaki lists Two Cups and its next required trip after the military sites fall',async()=>{
+ const {warLines,sectorReports}=await import('../src/ui/district-map.js'),{g,all,win,w,main}=city();
+ const report=id=>sectorReports(g).find(q=>q.id===id);
+ for(const site of required(all('stairs')))win(site);
+ g.city.chapters={nextId:'winter'};
+ const q=report('stairs');
+ assert.equal(q.state,'contested');
+ assert.match(warLines(q)[0][1].at(-1),/Two Cups/);
+ assert.match(q.chapter.hint,/Finish The Second Winter to unlock Two Cups.*Freedom Square · Gudauri bus/s);
+ assert.match(report('mast').chapter.hint,/Last Dispatch.*The Second Winter/s);
+ g.city.chapters.nextId='cups';
+ assert.match(report('stairs').chapter.hint,/Two Cups · Sololaki · Kitchen courtyard/);
+ w.lock('cups');assert.equal(report('stairs').chapter.hint,undefined);
+ main('stairs');assert.equal(report('stairs').state,'liberated')
 });

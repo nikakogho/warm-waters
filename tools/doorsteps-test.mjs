@@ -83,7 +83,13 @@ test('full campaign gate logic guards against accidental launches and an interru
   // through the gate should warn before the hold or crossing commits.
   let pressure=2;
   g.city.war={active:true,force:chapter=>{assert.equal(chapter,id);return pressure}};
-  const prompt={...door};step(0);assert.ok(prompt.enabled());
+  const prompt={...door};assert.equal(ch.nextId,id);
+  for(const b of [6,4,0,-1.90]){
+   step(b,1.8);
+   assert.match(ch.target().prompt,/Locks in 2\.0× guards/);
+   assert.equal(ch.snapshot().away,null)
+  }
+  step(0);assert.ok(prompt.enabled());
   assert.match(prompt.text,/Locks in 2\.0× guards/);
   assert.match(ch.target().prompt,/Locks in 2\.0× guards/);
   pressure=1.35;assert.ok(prompt.enabled());assert.match(prompt.text,/Locks in 1\.4×/);

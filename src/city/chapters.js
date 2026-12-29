@@ -134,19 +134,21 @@ export function installChapters(g){
  function target(){
   const t=current();if(!t)return null;
   if(running())return running().target();
-  if(g.player.mode==='walk'&&dist(t)<4&&onRequest())
-   return {x:t.x,z:t.z,label:tripName(t),prompt:requestCue};
-  // Keep local side operations usable while a dispatch is waiting elsewhere.
-  if(t.entry&&dist(t)<4&&g.player.mode==='walk'){
-   const [a,b]=t.entry.local(g.player.pos);
-   if(Math.abs(a)<1.7&&b<3&&b>-.95)return {x:t.x,z:t.z,label:tripName(t),prompt:'Walk through the gate · '+tripName(t)+pressure(t)}
+  const distance=dist(t);
+  if(g.player.mode==='walk'&&distance<(t.entry?8:4)){
+   // Show the warning along the approach, through the edge of the 1.89 m
+   // crossing lane and right up to the door. Interact range is unchanged.
+   const [a,b]=t.entry?t.entry.local(g.player.pos):[0,0];
+   const approach=t.entry&&Math.abs(a)<1.95&&b>-2.16;
+   if((distance<4||approach)&&onRequest())return {x:t.x,z:t.z,label:tripName(t),prompt:requestCue};
+   if(approach)return {x:t.x,z:t.z,label:tripName(t),prompt:'Walk through the gate · '+tripName(t)+pressure(t)}
   }
   const side=g.city.jobs.target()||g.city.home.target();
   if(side&&dist(side)<10&&dist(t)>2.65)return null;
   return {x:t.x,z:t.z,label:tripName(t)+' · '+t.label}
  }
  return {
-  avenue,kitchen,shelter,mast,get running(){return !!running()},get inside(){return !!shelter?.inside},
+  avenue,kitchen,shelter,mast,get nextId(){return current()?.id},get running(){return !!running()},get inside(){return !!shelter?.inside},
   get locations(){if(running())return running().locations();const t=current();return t?[{x:t.x,z:t.z,label:tripName(t)}]:[]},
   stage,target,snapshot:()=>({done:[...done],pending,away,...(avenue?{avenue:avenue.snapshot()}:{}),
    kitchen:kitchen?.snapshot(),shelter:shelter?.snapshot(),...(mast||storedMast?{mast:mast?.snapshot()??storedMast}:{}),...returnView(),...(conduct.length?{conduct}:{})}),

@@ -1,5 +1,7 @@
 import {refusal,travel} from '../city/passage.js';
 import {h} from './dom.js';
+import {DISTRICTS} from '../city/war-plan.js';
+import {trips,tripName,tripLabel} from '../city/trips.js';
 
 // These are report pins for resistance sectors, not surveyed ward boundaries.
 // Repeater approaches follow the actual play space in each layout.
@@ -16,6 +18,26 @@ export const cordons=['Vake','Saburtalo','Avlabari'];
 // how many soldiers are in the streets there, in words
 const manning=n=>n>1.15?'Streets full of soldiers':n>.8?'Heavily guarded':n>.5?'Thinned out':'Few soldiers left';
 const WORDS={base:'Base',outpost:'Outposts',supply:'Supply dump',tower:'Signal mast',lockup:'Lockup',reserve:'Reserve',informant:'Informants'};
+// Use the campaign's actual next departure. A district can be cleared
+// militarily several chapters before its story becomes available.
+function chapterReport(g,id,war){
+ const index=trips.findIndex(t=>t.id===DISTRICTS[id]?.main),trip=trips[index];
+ if(!trip)return {};
+ const title=tripName(trip),nextId=g.city.chapters?.nextId;
+ if(war.main||war.lockedForce!=null)return {title};
+ const next=trips.findIndex(t=>t.id===nextId);
+ if(next<0){
+  if(g.mission?.id==='stairs'&&!g.story?.roaming)
+   return {title,hint:'First finish '+tripName(g.mission)+' in Sololaki'};
+  return {title}
+ }
+ const where=tripLabel(trips[next],true);
+ if(next===index)return {title,hint:title+' · '+where};
+ if(next>index)return {title};
+ const first=tripName(trips[next]);
+ const hint=next===index-1?'Finish '+first+' to unlock '+title+'.':title+' opens after '+tripName(trips[index-1])+'. Next up · '+first;
+ return {title,hint:hint+'\n'+where}
+}
 // the list under a district: what it takes, then what helps
 export function warLines(q){
  if(!q.war)return [];
@@ -23,7 +45,7 @@ export function warLines(q){
  const list=Object.entries(kinds),need=list.filter(([k])=>k==='base'||k==='outpost').map(row),extra=list.filter(([k])=>k!=='base'&&k!=='outpost').map(row);
  const pressure=main?'':lockedForce!=null?' · '+lockedForce.toFixed(1)+'× locked':
   left<.08?'':' · about '+(1+left).toFixed(1)+'× the men';
- return [['To free it',[...need,(main?'✓ ':'· ')+'Main mission'+pressure]],['Weakens them',extra],[q.men,[]]]
+ return [['To free it',[...need,(main?'✓ ':'· ')+(q.chapter?.title||'Main mission')+pressure]],['Weakens them',extra],[q.men,[]]]
 }
 export function sectorReports(g){
  const u=g.world.uptown,api=g.city.territories;
@@ -31,7 +53,7 @@ export function sectorReports(g){
  return areas.map(([id,label,compact,old],i)=>{
   const {state,objective,war}=api.status(id);
   const [x,z]=u.survey?(old||u.relays[i-2]):compact;
-  return {id,label,x,z,state,objective,color:colors[state],...(war&&{war,men:manning(g.city.war.density(id))})}
+  return {id,label,x,z,state,objective,color:colors[state],...(war&&{war,chapter:chapterReport(g,id,war),men:manning(g.city.war.density(id))})}
  })
 }
 export function districtPanel(g,board){
@@ -43,10 +65,11 @@ export function districtPanel(g,board){
   h('div',{class:'blocked'},cordons.join('  ·  ')),
   h('small',{},'Routes sealed by the occupation. No civilian passage.')
  );
+ const chapter=h('p',{class:'crew-report'});chapter.hidden=true;
  const couriers=h('p',{class:'crew-report'});couriers.hidden=true;
  const guide=h('aside',{class:'street-index map-note control-guide'},
   h('strong',{},'District report'),
-  ticket,couriers,
+  ticket,chapter,couriers,
   h('p',{},g.world?.uptown?.survey?'A district is free when its base, every outpost and its main mission are done, in any order. Weaken the army first for fewer guards. Their number locks when you start the mission.':'In occupied areas, break line of sight and stay hidden to stop reinforcements.'),
   h('p',{},'Liberation stops new local patrols. Remaining garrisons and passing troops are still hostile.'),
   h('small',{},'← →   Inspect districts\n↑ ↓   Street index\nJ   Geography'));
@@ -59,6 +82,8 @@ export function districtPanel(g,board){
   if(panel.hidden)return;
   const next=sectorReports(g);
   if(selected>=0){
+   const hint=next[selected].chapter?.hint||'';
+   chapter.hidden=!hint;if(chapter.textContent!==hint)chapter.textContent=hint;
    const field=g.mission?.id==='stairs'&&g.story?.roaming&&g.city.resistance?.report?.(next[selected].id);
    couriers.hidden=!field;
    if(field){
@@ -70,7 +95,7 @@ export function districtPanel(g,board){
   if(deny)confirm=false;
   const message='Fast travel · '+(deny||error||(confirm?'Enter again to confirm':'Enter to request a lift'));
   if(ticket.textContent!==message)ticket.textContent=message;
-  const sig=selected+'|'+next.map(q=>q.state+q.objective+JSON.stringify(q.war||'')).join('|');
+  const sig=selected+'|'+next.map(q=>q.state+q.objective+JSON.stringify(q.war||'')+(q.chapter?.hint||'')).join('|');
   if(sig===last)return;
   rows=next;last=sig;
   list.replaceChildren(...rows.map(({label,color,state},i)=>{
