@@ -48,6 +48,8 @@ test('interrupted orders never override unrelated brakes, and no soldier means n
 });
 test('a distant observer needs a sustained, clear binocular fix',()=>{
  const f=fixture(),p=f.g.player;
+ // The real player includes binoculars in handsBusy.
+ Object.defineProperty(p,'handsBusy',{get:()=>!!p.binoculars||!!p.healing});
  p.pos.z=-82;f.run(20);assert.deepEqual(f.heard,[]);
  p.binoculars=true;f.g.camera.getWorldDirection=v=>v.set(1,0,0);f.run(10);
  assert.deepEqual(f.heard,[]);
@@ -55,6 +57,11 @@ test('a distant observer needs a sustained, clear binocular fix',()=>{
  p.pos.z=-140;f.run(3);p.pos.z=-82;f.run(4);
  assert.deepEqual(f.heard,[]);f.run(4);
  assert.deepEqual(f.heard,['rustaveli'])
+});
+test('other occupied hands still prevent listening to papers at close range',()=>{
+ const f=fixture();f.g.player.handsBusy=true;f.run(30);
+ assert.deepEqual(f.heard,[]);
+ f.g.player.handsBusy=false;f.run(15);assert.deepEqual(f.heard,['rustaveli'])
 });
 test('wrong direction, an empty site, a blocked observer, and story play yield no traffic stop',()=>{
  for(const change of [f=>f.car.dir.z=-1,f=>f.g.ai.enemies=[],f=>f.g.physics.lineOfSight=()=>false,
@@ -205,4 +212,14 @@ test('Prefer the near-side sentry on the other carriageway',()=>{
  const guard={...f.guard,id:'post-parliament-foot',pos:new Vector3(11,0,0)};
  f.g.ai.enemies.push(guard);f.run(12);
  assert.equal(f.a.active.observer,guard.id)
+});
+
+test('only Last Dispatch shares its sidewalk with witnessed checks and courier distractions',()=>{
+ for(const running of [false,true]){
+  const {g,a,run,heard}=fixture();
+  g.city.chapters={running:true,avenue:{running}};
+  run(22);
+  assert.equal(!!a.active.seen,running);
+  assert.deepEqual(heard,running?['rustaveli']:[])
+ }
 });

@@ -52,9 +52,12 @@ export function installRoadInspections(g){
   if(heard||ev.seen)g.ui.toast('Courier through · Radio batteries delivered','good');
   c.requestSave?.()
  }
+ // Last Dispatch plays on the same sidewalks as the checks. Other chapters
+ // retain exclusive prompts and controls. Forged papers stay a free-roam action.
+ const watching=()=>!c.chapters?.running||c.chapters.avenue?.running;
  function observe(dt){
   if(live.heard)return;
-  if(p.mode!=='walk'||p.handsBusy||c.chapters?.running){live.focus=0;return}
+  if(p.mode!=='walk'||(p.handsBusy&&!p.binoculars)||!watching()){live.focus=0;return}
   const eye=p.eye(),distance=eye.distanceToSquared(to);
   if(distance>125**2){live.focus=0;return}
   const hear=distance<=13**2;
@@ -65,7 +68,7 @@ export function installRoadInspections(g){
   bus.emit('city:papersHeard',event('checking'));
   if(live.parcel){
    g.ui.toast(c.resistance.jammed(live.q.district)?'Courier batteries · A radio jam can cover the driver':
-    c.occupation.papers?.available()?'Courier batteries · Holster and approach the guard with your manifest':'Courier batteries · Toss a rock past the guard (T)');
+    !c.chapters?.running&&c.occupation.papers?.available()?'Courier batteries · Holster and approach the guard with your manifest':'Courier batteries · Toss a rock past the guard (T)');
   }else g.ui.toast('Patrol schedule passed to the couriers','good');
   c.requestSave?.()
  }
@@ -88,9 +91,9 @@ export function installRoadInspections(g){
    live.job=e.actor&&inspector.start(e,a);
    if(live.job)live.left+=6;
    bus.emit('city:roadInspection',event('checking'));
-   live.seen=p.pos.distanceToSquared(pos)<70**2&&!c.chapters?.running&&g.physics.lineOfSight(p.eye(),to);
+   live.seen=p.pos.distanceToSquared(pos)<70**2&&watching()&&g.physics.lineOfSight(p.eye(),to);
   }
-  if(!live.seen&&p.mode==='drive'&&!c.chapters?.running&&p.pos.distanceToSquared(pos)<58**2)
+  if(!live.seen&&p.mode==='drive'&&watching()&&p.pos.distanceToSquared(pos)<58**2)
    live.seen=g.physics.lineOfSight(p.eye(),to);
   if(live.seen&&!hint&&!live.hinted){
    g.ui.toast(p.mode==='drive'?'Papers check · Pull over to listen or honk [H] to draw attention':'Papers check · Listen nearby or watch through binoculars');
@@ -106,7 +109,7 @@ export function installRoadInspections(g){
    e.turnYaw=Math.atan2(e.pos.x-pos.x,e.pos.z-pos.z);e.turnT=.38
   }
   observe(dt);
-  if(live.heard&&live.parcel&&!c.resistance.jammed(q.district)&&c.occupation.papers?.courier(live,dt)){
+  if(live.heard&&live.parcel&&!c.chapters?.running&&!c.resistance.jammed(q.district)&&c.occupation.papers?.courier(live,dt)){
    g.ui.toast('Manifest retained · Let the courier drive clear','good');
    release('cleared','manifest');return
   }
