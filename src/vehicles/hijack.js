@@ -6,6 +6,7 @@ import {HULL,THEFT} from './tune.js';
 import {districtAt} from '../city/occupation.js';
 import {boulevardCircuit} from '../city/survey-life.js';
 import {saveCars,restoreCars} from '../city/garage.js';
+import {installParked} from '../city/parked-cars.js';
 
 const civilian=['sedan','compact','taxi','bus'];
 // traffic car -> what the player drives; colours as in src/city/life.js
@@ -175,19 +176,45 @@ export function installHijack(g){
   if(gone>THEFT.gone**2||r.t>40&&gone>20**2)root.visible=false
  }
 
+ // ---- the row at the kerb, see src/city/parked-cars.js: one door that follows him along it
+ const kerb=survey?installParked(g):null,handle=V();let beside=null;
+ const fromRow=id=>typeof id==='string'?kerb?.row.find(q=>q.id===id):null;
+ const free=()=>price({liberated:liberated(beside)});
+ function offerRow(){
+  if(kerb?.row.length)P.addInteractable?.({kind:'vehicle',id:'kerb',pos:handle,radius:2.3,once:false,text:'Steal Saloon',onUse:()=>borrow(beside),
+   enabled(){if(!beside||pull||P.mode!=='walk'||P.carrying||P.handsBusy)return false;const cost=free();this.text='Steal Saloon'+(cost?' · reputation -'+cost:'');return true}})
+ }
+ const adoptRow=(q,pos=V().set(q.x,q.y,q.z))=>{kerb.visible(q.id,false);return S.adopt({id:q.id,paint:'sedan',color:q.color,label:'Saloon',taken:true,pos,yaw:q.yaw+Math.PI})};
+ function borrow(q){
+  if(!q||kerb.gone.has(q.id))return false;
+  // three of them at most: the one he left furthest behind is parked again
+  const old=S.cars.filter(k=>fromRow(k.id)&&k!==S.mine&&k.body.pos.distanceToSquared(P.pos)>THEFT.apart**2).sort((c,d)=>d.body.pos.distanceToSquared(P.pos)-c.body.pos.distanceToSquared(P.pos));
+  if(S.cars.filter(k=>fromRow(k.id)).length>=3&&old[0])scrap(old[0]);
+  const cost=free(),pos=V().set(q.x,q.y,q.z),district=districtAt(pos,survey);
+  const lost=charge('theft:'+q.id,cost,'Stolen from a free district'),k=adoptRow(q);
+  g.bus.emit('vehicle:stolen',{id:q.id,driver:false,district,cost,lost,pos});city()?.requestSave?.();
+  S.driver.enter(k);return true
+ }
+ function scrap(k){
+  if(S.driver.car===k)S.driver.leave?.({force:true});
+  k.wreck=true; // its door no longer answers
+  k.view.root.removeFromParent();S.cars.splice(S.cars.indexOf(k),1);
+  if(fromRow(k.id))kerb.visible(k.id,true)
+ }
+ // nothing stands inside a car of his that was saved, or left, at the kerb
+ function makeRoom(){for(const q of kerb?.row||[])kerb.visible(q.id,!S.cars.some(k=>k.id===q.id||Math.hypot(k.body.pos.x-q.x,k.body.pos.z-q.z)<4.4&&Math.abs(k.body.pos.y-q.y)<4))}
+
  // ---- saved with the other city systems, because the garage only knows its own list
  const taken=()=>S.cars.filter(k=>k.m.taken);
  function forget(s){
   const keep=new Set(s?.survey===survey&&Array.isArray(s.cars)?s.cars.map(v=>v?.id):[]);
-  for(const k of taken())if(!keep.has(k.id)){
-   if(S.driver.car===k)S.driver.leave?.({force:true});
-   k.wreck=true; // its door no longer answers
-   k.view.root.removeFromParent();S.cars.splice(S.cars.indexOf(k),1)
-  }
+  for(const k of taken())if(!keep.has(k.id))scrap(k)
  }
  function recall(s){
   if(!s||s.survey!==survey||!Array.isArray(s.cars))return;
   for(const v of s.cars){
+   const q=fromRow(v?.id);
+   if(q){if(Array.isArray(v.at)&&v.at.length===3&&v.at.every(Number.isFinite))adoptRow(q);continue}
    const army=typeof v?.id==='string'&&v.id.startsWith(seizedPrefix),id=typeof v?.id==='string'?v.id.slice(v.id.startsWith(prefix)?prefix.length:army?seizedPrefix.length:1e9):'';
    if(!Object.hasOwn(army?CAPTURE:STREET,id)||!Array.isArray(v.at)||v.at.length!==3||!v.at.every(Number.isFinite))continue;
    if(!g.world.bounds?.containsPoint(a.fromArray(v.at))&&g.world.bounds)continue;
@@ -200,16 +227,22 @@ export function installHijack(g){
   if(pull?.t.cabin)pull.t.cabin.out=false;pull=null;if(runner)runner.actor.root.visible=false;
   // a loaded game replaces what was taken; an ordinary reset keeps it
   if(saved!==undefined){const s=saved;saved=undefined;forget(s);if(s)recall(s)}
-  offer();offerConvoy()
+  offer();offerConvoy();offerRow();makeRoom()
  });
  const H={
   // set by the city: (traffic record) => may this one be taken now
   eligible:()=>false,seizable,seize,seized,
   // a point on the ground outside the driver's door, for a record of the convoy
   door(t,out=V()){const [x,y,z]=CAPTURE[t.id][2];t.mesh.updateWorldMatrix(true,false);return t.mesh.localToWorld(out.set(x,y,z))},
-  drag,ready,offer,get runner(){return runner},
+  drag,ready,offer,kerb,borrow,get runner(){return runner},
   update(dt){
+   kerb?.update();
    if(!(dt>0)||g.state!=='playing')return;
+   if(kerb){
+    beside=P.mode==='walk'?kerb.near(P.pos,3.4):null;
+    // the driver's door is on its left; from the pavement he reaches in on the other side
+    if(beside){const c=Math.cos(beside.yaw),n=Math.sin(beside.yaw),s=(P.pos.x-beside.x)*c-(P.pos.z-beside.z)*n>0?1:-1;handle.set(beside.x+c*s*1.15,beside.y,beside.z-n*s*1.15)}
+   }
    for(const t of convoy())if(t.driverOut&&doors.has(t))H.door(t,doors.get(t));
    for(const t of traffic()){
     const p=door(t);

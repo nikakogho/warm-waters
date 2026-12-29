@@ -53,6 +53,14 @@ export function ladaCar(color,variant='saloon',{open=false,wheels:on=true}={}){
  if(open)g.userData.cabin=measures();
  return g
 }
+// parked in a row, for src/city/parked-cars.js: paint (coloured by instance) and glass, near and far. Without the file the car built in code.
+export function ladaStreet(){
+ const s=scan('lada'),fit=g=>{g=mergeGeometries(g).scale(SIZE,SIZE,SIZE);g.computeBoundingSphere();return g};
+ if(!s)return null;
+ const {axle:a}=s.extras,discs=both.flatMap(x=>[a.front,a.rear].map(z=>swatched(colored(new T.CylinderGeometry(a.y,a.y,.17,10).rotateZ(Math.PI/2).translate(x*a.x,a.y,z),0x17181a),s.extras.swatch)));
+ const body=()=>painted(s.parts.far,0xffffff),far={paint:fit([body()]),trim:fit([shut(s),...discs])};
+ return {material:s.material,near:{paint:fit([body()]),trim:fit([shut(s),...wheels(s,'wheel-far')])},far}
+}
 // seats of the model with the dash, door cards and lining of occupant.js; `made` is what interior() built
 export function ladaCabin(made){const s=scan('lada');return mergeGeometries([scaled([SIZE,SIZE,SIZE],painted(s.parts.inside,0xffffff)),swatched(made,s.extras.swatch)]).translate(0,0,SHIFT)}
 export const onSwatch=(g,up=0,ahead=0)=>swatched(g,scan('lada').extras.swatch).translate(0,up,ahead);
