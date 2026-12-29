@@ -67,7 +67,24 @@ for(const [why,block] of Object.entries({
  assert.deepEqual(q.hits,[])
 });
 test('no phantom hits when delivery vanished or player leaves roam',()=>{
- for(const cancel of [q=>q.t.manifest.length=0,q=>q.g.story.roaming=false,q=>q.truck.driverOut=true]){
+ for(const cancel of [q=>q.t.manifest.length=0,q=>q.g.story.roaming=false,q=>q.truck.driverOut=true,q=>q.t.manifest=[...q.t.manifest]]){
   const q=setup();cancel(q);q.approach();assert.deepEqual(q.hits,[]);assert.equal(q.a.snapshot().trap,undefined)
  }
+});
+
+test('restoring mid-deployment resumes once and ignores stale load tickets',()=>{
+ const {a,truck,t,pts,hits,events}=setup();
+ truck.s=205;truck.mesh.position.copy(pts[205]);
+ a.update(.2);
+ const saved=JSON.parse(JSON.stringify(a.snapshot()));
+ assert.equal(saved.trap.open,.2);
+ a.restore({...saved,serial:8});
+ assert.equal(a.snapshot().trap,undefined);
+ // The campaign rebuilds the manifest before restoring resistance state.
+ t.manifest=[...t.manifest];
+ a.restore(saved);
+ truck.s=218;truck.mesh.position.copy(pts[218]);
+ a.update(.34);a.update(.1);
+ assert.deepEqual(hits,[[218,48,'resistance']]);
+ assert.deepEqual(events,['ambush','snag'])
 });

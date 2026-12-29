@@ -5,9 +5,10 @@ const station='park';
 
 const {p,close}=await open({page:'?city=1&mission=stairs&auto=1&hold=1&survey=1',tag:'ambush',args:['--ww-hidden','--mute-audio']});
 try{
- await p.waitForFunction(()=>window.__game?.ready,null,{timeout:210000});
+ await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:85000});
  const result=await p.evaluate(station=>{
   const g=window.__game,c=g.city,t=c.life.transport,events=[],V=g.THREE.Vector3;
+  if(g.errors.length)throw Error(JSON.stringify(g.errors));
   g.step(.2);g.step(.1);if(!g.weapons.holstered)g.input.tap('holster');
   for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
   g.step(2);
