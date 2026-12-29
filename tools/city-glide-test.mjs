@@ -7,11 +7,21 @@ import {Colliders} from '../src/world/batch.js';
 import {Motor} from '../src/player/motor.js';
 import {createFlight} from '../src/player/flight.js';
 import {buildMastSite} from '../src/city/mast-site.js';
+import {buildMastProps} from '../src/city/mast-props.js';
 import {installMastGlide} from '../src/city/mast-glide.js';
 
 // Use the actual city deck, railing, ring of trees, slope and west path.
 const ph=new Physics(),C=new Colliders(),u={survey:true};
 const mast=buildMastSite({climbs:[],ziplines:[]},null,C,null,new Scene(),u);
+// The fair paints sign lettering on canvas. Keep all its real colliders.
+const original=globalThis.document;
+globalThis.document??={createElement:()=>({getContext:()=>({fillText(){},fillRect(){}})})};
+try{
+ buildMastProps({scan:{put(){}},coverPts:[]},mast.batch,C,{},mast.group,u)
+}finally{
+ if(original===undefined)delete globalThis.document;
+ else globalThis.document=original
+}
 ph.build(C.build());
 function trial(){
  const m=new Motor(ph),events=[],notes=[],axis={x:0,y:0};
@@ -60,6 +70,16 @@ test('open at the translated prompt to reach the wheel path on foot without reco
   assert.ok(p.grounded&&!p.damageTaken);
   assert.ok(p.pos.distanceTo(mast.at(-195,12))<16,p.pos.toArray().join());
   assert.match(notes.at(-1),/path west/)
+ }
+});
+test('the decorated park still offers room for a late reaction from either end of the stripe',()=>{
+ for(const [x,z] of [[-6.5,-.33],[-5.35,1.1]]){
+  const {run,p,events}=trial();
+  p.pos.copy(mast.at(x,z,70));
+  let frames=0;
+  run(1/30,f=>f.hint.includes('OPEN PARACHUTE')&&++frames>21);
+  assert.equal(events.at(-1),'land');assert.ok(p.grounded&&!p.damageTaken);
+  assert.ok(p.pos.distanceTo(mast.at(-195,12))<16)
  }
 });
 test('steering off line retains park collision, even with an early canopy',()=>{
