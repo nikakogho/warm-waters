@@ -1,6 +1,7 @@
 /** WW_PACKAGED=1 node tools/gpu.mjs tools/budget.mjs
  * By default a fixed camera with manual 60 Hz ticks. Add --drive 1080 to
  * steer the scout in real traffic, one resolution per fresh launch.
+ * --reference replays 7a604bd source with the current dev runtime and shared assets.
  * --legacy-hill disables the linked summit for earlier survey comparisons.
  * --fixed with --drive: 700 draw ticks in seven sections. GPU timers and
  * frame pacing only. No external counter sampler, same route length every run.
@@ -8,6 +9,7 @@
  * Single profile to measure realistic render-target resize costs. No release changes.
  */
 import {roadTest} from './survey-driver.mjs';
+import {openReference,reference} from './lib/budget-reference.mjs';
 import {open} from './lib/open.mjs';
 import {execFile} from 'node:child_process';
 import {promisify} from 'node:util';
@@ -15,7 +17,8 @@ import {strict as assert} from 'node:assert';
 import {readFileSync} from 'node:fs';
 
 const child=promisify(execFile),sizes={720:1280,1080:1920,1440:2560,2160:3840};
-const args=process.argv.slice(2),drive=args.includes('--drive'),survey=drive||args.includes('--survey');
+const ref=process.argv.includes('--reference');
+const args=process.argv.slice(2).filter(a=>a!=='--reference'),drive=args.includes('--drive'),survey=drive||args.includes('--survey');
 const cpu=args.includes('--cpu'),legacyHill=args.includes('--legacy-hill');
 const fixed=args.includes('--fixed');
 if(fixed)assert.ok(drive&&!cpu,'--fixed requires --drive without --cpu');
@@ -23,8 +26,8 @@ const requested=args.filter(a=>a!=='--fixed'&&a!=='--survey'&&a!=='--drive'&&a!=
 const res=requested.length?requested.map(Number):Object.keys(sizes).map(Number);
 if(drive)assert.equal(res.length,1,'Choose one height for a moving run');
 assert.ok(res.every(h=>sizes[h]),'Pass heights in {720,1080,1440,2160}');
-const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'dev';
-const {app,p,close}=await open({page:'?city=1&mission=baths&auto=1&hold=1'+(survey?'&survey=1':'')+(legacyHill?'&cityMast=0':''),tag:survey?'survey-budget':'budget',args:['--mute-audio','--ww-hidden']});
+const version=ref?reference:process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'dev';
+const {app,p,close}=await (ref?openReference:open)({page:'?city=1&mission=baths&auto=1&hold=1'+(survey?'&survey=1':'')+(legacyHill?'&cityMast=0':''),tag:survey?'survey-budget':'budget',args:['--mute-audio','--ww-hidden']});
 const rows=[],errors=[],round=x=>x==null?null:Math.round(x*100)/100;
 try{
  p.on('pageerror',e=>errors.push(e.message));

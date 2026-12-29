@@ -10,14 +10,14 @@ function discard(dir){
  try{fs.rmSync(dir,{recursive:true,force:true,maxRetries:4,retryDelay:120})}
  catch(e){console.warn('Test profile retained',dir,e.code)}
 }
-export async function open({page='',vsync=false,play=false,windowed=true,tag='t',args=[]}={}){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ww-'+tag+'-'));
+export async function open({sourceRoot=root,page='',vsync=false,play=false,windowed=true,tag='t',args=[]}={}){const dir=fs.mkdtempSync(path.join(os.tmpdir(),'ww-'+tag+'-'));
  if(process.env.WW_COLD!=='1')for(const c of CACHES)try{fs.cpSync(path.join(store,c),path.join(dir,c),{recursive:true})}catch{/* none yet */}
  let app;
  try{
  const packaged=process.env.WW_PACKAGED==='1';
  const folder=path.join(root,'dist','Warm Water');
  if(packaged)console.log('Testing packaged build',fs.readFileSync(path.join(folder,'version.txt'),'utf8').trim());
- app=await _electron.launch({cwd:root,...(packaged?{executablePath:path.join(folder,'Warm Water.exe')}:{}),args:[...(packaged?[]:['.']),'--user-data-dir='+dir,...(windowed?['--windowed']:[]),...(page?['--page='+page]:[]),...(vsync||play?[]:['--disable-gpu-vsync','--disable-frame-rate-limit']),...args]});
+ app=await _electron.launch({cwd:root,...(packaged?{executablePath:path.join(folder,'Warm Water.exe')}:{}),args:[...(packaged?[]:[sourceRoot===root?'.':sourceRoot]),'--user-data-dir='+dir,...(windowed?['--windowed']:[]),...(page?['--page='+page]:[]),...(vsync||play?[]:['--disable-gpu-vsync','--disable-frame-rate-limit']),...args]});
  }catch(e){discard(dir);throw e}
  let done=false;
  const close=async()=>{if(done)return;done=true;let timeout;
