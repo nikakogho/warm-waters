@@ -93,7 +93,42 @@ const furCollar=(k,c)=>k.loft([{y:1.415,rx:.158,rf:.108,rb:.146,z:0,ao:.7},{y:1.
 const furHat=(k,c)=>k.bone(B.head,()=>k.at(K(0,1.692,.010,-.10,0,0),()=>k.loft([{y:.012,rx:.090,rf:.106,rb:.108,ao:.5},{y:0,rx:.098,rf:.113,rb:.116,ao:.8},{y:.012,rx:.106,rf:.121,rb:.124},{y:.07,rx:.108,rf:.121,rb:.125},{y:.135,rx:.106,rf:.117,rb:.122},{y:.158,rx:.096,rf:.106,rb:.110},{y:.164,rx:.070,rf:.078,rb:.082}],{seg:44,dy:.012,c,s:S.wool,cap0:false,round1:.006,f:fleece})));
 const officer=(head,parts,{neck,hair,skin,bare=true,c=COAT,cap=0x6b7161,more}={})=>()=>({body:[P('officer',['body','legs',bare?'hands':'gloves'],{top:c,legs:0x494d41}),P(head,parts,{hair,skin})],extras(k){coat(k,c,{cap});armband(k);boards(k);more?.(k);k.dirt=0;if(neck)nape(k,neck);gun(k,'pistol')}});
 const BELSKY=officer('belsky',['head'],{hair:0x7d746a,more:k=>{onHead(k,()=>G.glasses(k),1.04);G.towel(k)}});
+// The street group shares a wine-red neckerchief, not uniforms. Use only
+// bodies already loaded for the city. Keep the coded fallback and carbine rig.
+// A bias-cut strip tucked into the collar. Its low edge falls to one
+// side in front. Keep the small folds shallow under the cheek and stock.
+const neckerchief=k=>k.loft([
+ [1.452,.094,.092,.087,.62],[1.459,.097,.099,.091,1],
+ [1.474,.094,.097,.087,.90],[1.479,.096,.098,.085,1],
+ [1.497,.090,.090,.081,.85],[1.510,.088,.089,.079,1],
+ [1.524,.079,.075,.072,.94],[1.520,.059,.059,.058,.55]
+].map(([y,rx,rf,rb,ao])=>({y,rx,rf,rb,z:.006,ao})),{
+ seg:30,c:0x93373b,s:S.cloth,cap0:false,cap1:false,
+ wf:()=>[[B.chest,.55],[B.neck,.45]],
+ f:([x,y,z],t)=>{
+  const drop=Math.max(0,-z-.012)*Math.max(0,1.53-y)*4;
+  const ripple=.002*Math.sin(5*t+93*y)+.0015*Math.sin(9*t-38*y);
+  return [x+ripple,y-drop+.012*Math.sin(t+.52)+.004*Math.sin(3*t+60*y),z+ripple-drop*.68]
+ }
+});
+const resistance=(body,gear,neck=1.13)=>()=>({body,fore:[0,.052,-.205],foreCurl:.82,extras(k){
+ gear(k);
+ onNeck(k,()=>neckerchief(k),neck);
+ gun(k,'carbine',{wood:0x7a4524})
+}});
 const LOOK={
+ rebel0:resistance([P('gela',['body'],{top:0x805337,legs:0x38475c}),P('man',['head'])],k=>{
+  onHead(k,()=>G.beanie(k,0x353c42),1.10);
+  G.pack(k,{c:0x574b35,w:.24,h:.27,d:.09,z:.175})
+ }),
+ rebel1:resistance([P('tako',['body'],{top:0x246655,legs:0x675740}),P('maro',['head','hair'],{hair:0x543021})],k=>{
+  G.strapBag(k,FEM,{c:0x8f714a,strap:0x593e2a,big:.85})
+ },1.06),
+ rebel2:resistance(P('gia',['trunk','rolled','forearm','worn','wornStache'],{top:0x486077,legs:0x403b35,hair:0x766860}),k=>{
+  cuffs(k,0x435b73);
+  onHead(k,()=>G.flatCap(k,0x43382d))
+ }),
+
  // the Major's adjutant on the bath square is officer8: the towel, his own face
  officer0:officer('lieutenant',['head'],{neck:0xa27856,bare:false}),
  officer8:officer('lieutenant',['head'],{neck:0xa27856,more:k=>G.towel(k)}),named_belsky:BELSKY,

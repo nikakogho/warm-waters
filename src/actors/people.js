@@ -17,14 +17,32 @@ function portraitShade(L){
  const spot=(x,y)=>Math.max(0,1-x*x-y*y)**2;
  for(let i=0;i<L.n;i++){
   const x=Math.abs(L.position[3*i]),y=L.position[3*i+1],z=L.position[3*i+2];
-  if(y<1.46||y>1.79||x>.105)continue;
+  if(y<1.29||y>1.82||x>.245)continue;
+  const j=i*4;
+  // Soft contact beneath the collar and around the inset sleeve seams.
+  if(y<1.46){
+   const collar=spot(x/.125,(y-1.455)/.113);
+   const sleeve=spot((x-.154)/.048,(y-1.32)/.138);
+   const shade=1-.20*collar-.18*sleeve;
+   for(let c=0;c<3;c++)L.color[j+c]=Math.round(L.color[j+c]*shade);
+   continue
+  }
+  if(x>.105)continue;
+  // Rocketbox eyes occupy their own atlas island. Attenuate the exposed
+  // upper globe under the eyelid, preserving the photographed catchlight.
+  const u=L.uv[2*i],v=L.uv[2*i+1];
+  if(u>.60&&u<.664&&v<.13&&z<-.05&&x<.053&&Math.abs(y-1.668)<.023){
+   const shade=.69-.42*THREE.MathUtils.smoothstep(y,1.66,1.674);
+   for(let c=0;c<3;c++)L.color[j+c]=Math.round(L.color[j+c]*shade);
+   continue
+  }
   const front=THREE.MathUtils.smoothstep(-z,.022,.064);
   const brow=spot((x-.033)/.037,(y-1.678)/.025);
   const cheek=spot((x-.060)/.032,(y-1.609)/.034);
   const chin=spot(x/.078,(y-1.543)/.048);
   const hairline=spot(x/.097,(y-1.773)/.044);
-  const shade=1-front*(.28*brow+.17*cheek+.18*hairline)-.29*chin;
-  const j=i*4;
+  const temple=spot((x-.079)/.036,(y-1.691)/.066);
+  const shade=1-front*(.36*brow+.14*cheek+.24*hairline)-.33*chin-.13*temple;
   L.color[j]=Math.round(L.color[j]*shade);
   L.color[j+1]=Math.round(L.color[j+1]*shade);
   L.color[j+2]=Math.round(L.color[j+2]*(shade+.035*front*cheek));
@@ -40,13 +58,19 @@ export const hasBody=b=>{const L=list(b);return L.length>0&&L.every(p=>bodies.ha
 export const shoulders=b=>{for(const p of list(b)){const s=bodies.get(p.set);if(s?.shX&&(!p.parts||p.parts.some(n=>/sleeve|rolled|arm|body/.test(n))))return s.shX}};
 const cards=p=>{const s=bodies.get(p.set);return s.opacity.filter(n=>!p.parts||p.parts.includes(n))};
 function material(p,skin,hair){const s=bodies.get(p.set),t=p.tint||{},u=META[p.set]||{},key=[p.set,skin%s.maps.length,hair?1:0,t.top,t.legs,t.hair,t.skin].join();let m=mats.get(key);if(m)return m;
- m=hair?new THREE.MeshStandardMaterial({map:s.hair,alphaTest:.42,side:THREE.DoubleSide,roughness:.62,metalness:0}):new THREE.MeshStandardMaterial({vertexColors:!!s.lods[0].color,map:s.maps[skin%s.maps.length],normalMap:s.normalMap,roughnessMap:s.roughnessMap||null,roughness:1,metalness:0});
+ m=hair?new THREE.MeshStandardMaterial({map:s.hair,alphaTest:.42,side:THREE.DoubleSide,roughness:.76,metalness:0}):new THREE.MeshStandardMaterial({vertexColors:!!s.lods[0].color,map:s.maps[skin%s.maps.length],normalMap:s.normalMap,roughnessMap:s.roughnessMap||null,roughness:1,metalness:0});
  const off=new THREE.Vector4(1,1,1,0),on=(v,a=1)=>new THREE.Vector4(v.x,v.y,v.z,a);
  // uHair.a = mean brightness of the hair, so that skin showing at the hairline does not light up in a pale tint
- if(hair){const H=t.hair!=null?on(lin(t.hair,u.cards||.03),u.cards||.03):off;m.onBeforeCompile=q=>{q.uniforms.uHair={value:H};q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uHair;').replace('#include <map_fragment>','#include <map_fragment>\nif(uHair.a>0.)diffuseColor.rgb=min(dot(diffuseColor.rgb,vec3(.3,.59,.11)),uHair.a*2.)*uHair.rgb;').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal),nonPerturbedNormal=normal;')};m.customProgramCacheKey=()=>'peopleHair'}
+ if(hair){const H=t.hair!=null?on(lin(t.hair,u.cards||.03),u.cards||.03):off;m.onBeforeCompile=q=>{q.uniforms.uHair={value:H};q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uHair;').replace('#include <map_fragment>','#include <map_fragment>\nif(uHair.a>0.)diffuseColor.rgb=min(dot(diffuseColor.rgb,vec3(.3,.59,.11)),uHair.a*1.7)*uHair.rgb*.80;').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal),nonPerturbedNormal=normal;')};m.customProgramCacheKey=()=>'peopleHair'}
  else if(s.mask){const U={uMask:{value:s.mask},uTop:{value:t.top!=null?on(dye(t.top,u.top||.1)):off},uLegs:{value:t.legs!=null?on(dye(t.legs,u.legs||.1)):off},uHair:{value:t.hair!=null?on(lin(t.hair,u.hair||.03),u.hair||.03):off},uSkin:{value:lin(t.skin??0xffffff)}};
   m.onBeforeCompile=q=>{Object.assign(q.uniforms,U);q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nuniform sampler2D uMask;uniform vec4 uTop,uLegs,uHair;uniform vec3 uSkin;').replace('#include <map_fragment>',`#include <map_fragment>
-{vec3 k=texture2D(uMask,vMapUv).rgb;float s=max(0.,1.-k.r-k.g-k.b);vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.3,.59,.11));diffuseColor.rgb=mix(c,l*uTop.rgb,uTop.a)*k.r+mix(c,l*uLegs.rgb,uLegs.a)*k.g+(uHair.a>0.?min(l,uHair.a*1.9)*uHair.rgb:c)*k.b+c*uSkin*s;}`).replace('#include <roughnessmap_fragment>','vec3 kr=texture2D(uMask,vMapUv).rgb;float roughnessFactor=mix(.56,.93,min(1.,kr.r+kr.g))+kr.b*.10;')};m.customProgramCacheKey=()=>'peopleTint'}
+{vec3 k=texture2D(uMask,vMapUv).rgb;float s=max(0.,1.-k.r-k.g-k.b);vec3 c=diffuseColor.rgb;float l=dot(c,vec3(.3,.59,.11));
+ // Retain cool reflected light in the skin under a warm key and bring
+ // down the brightest fabric highlights without clipping their weave.
+ vec3 skin=c*uSkin*vec3(.91,.98,1.025);
+ vec3 top=l*uTop.rgb;
+ top*=1.-.13*smoothstep(.24,.89,dot(top,vec3(.3,.59,.11)));
+ diffuseColor.rgb=mix(c,top,uTop.a)*k.r+mix(c,l*uLegs.rgb,uLegs.a)*k.g+(uHair.a>0.?min(l,uHair.a*1.7)*uHair.rgb*.80:c)*k.b+skin*s;}`).replace('#include <roughnessmap_fragment>','vec3 kr=texture2D(uMask,vMapUv).rgb;float roughnessFactor=mix(.64,.93,min(1.,kr.r+kr.g))+kr.b*.10;')};m.customProgramCacheKey=()=>'peopleTint'}
  mats.set(key,m);return m}
 export const bodyMaterials=(b,skin=0)=>{const L=list(b);return[...L.map(p=>material(p,p.skin??skin,false)),...L.filter(p=>cards(p).length).map(p=>material(p,p.skin??skin,true))]};
 // The rolled sleeves on Gia's mesh repurpose a suit sleeve and neck skin.

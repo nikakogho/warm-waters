@@ -1,7 +1,9 @@
+import {L} from '../world/textures.js';
 // Survey foreground only (bit 3). Reuse the far-wall noise samples and
 // filtered masks. Architectural sizes are in the facade shader's bay frame.
 export const SURVEY_PLASTER=`
 #if QL>0
+float paintWear=0.;
 if((fl&8)!=0 && vU.y>=1. && max(abs(dX.x)+abs(dY.x),abs(dX.y)+abs(dY.y))<.28){
  vec2 fw=max(abs(dX)+abs(dY),vec2(.002));
  float detail=1.-smoothstep(.045,.28,max(fw.x,fw.y));
@@ -12,7 +14,17 @@ if((fl&8)!=0 && vU.y>=1. && max(abs(dX.x)+abs(dY.x),abs(dX.y)+abs(dY.y))<.28){
  float jamb=abs(edge-(m.x*.5-mix(.42,.60,house.x)));
  float damp=smoothstep(.32,.83,st*.7+n1.b*.3);
  float run=(1.-smoothstep(0.,.33,jamb))*(1.-smoothstep(.08,.92,pos.y));
- c.rgb*=1.-detail*(.14*damp+.37*run*(.24+damp));
+ // Vary the lime wash with existing close and coarse noise. Damp is
+ // concentrated by sills and at the foot of the wall, away from the glass.
+ float wear=n1.a*.35+n1.r*.40+n2.g*.25;
+ float stain=smoothstep(.48,.75,st*.4+wear*.6);
+ float lipDirt=(1.-smoothstep(.0,.52,pos.y))*stain;
+ c.rgb*=1.-detail*(.13*damp+.44*run*(.12+damp)+.23*lipDirt);
+ if(li==${L.plaster}){
+  float flake=smoothstep(.61,.68,wear+.11*run+.05*damp);
+  vec3 undercoat=mix(c.rgb,vec3(.29,.19,.135),.43)*(.42+.62*n1.a);
+  c.rgb=mix(c.rgb,undercoat,flake*detail);
+ }
  if((sn&7)<2){
   vec3 limestone=mix(vec3(.64,.53,.39),vec3(.74,.70,.59),house.z)*(.86+.23*n1.r);
   // Timber casements and shutters are smooth. Do not light them with
@@ -26,6 +38,8 @@ if((fl&8)!=0 && vU.y>=1. && max(abs(dX.x)+abs(dY.x),abs(dX.y)+abs(dY.y))<.28){
   if(house.x<.42&&m.x*.5>halfWindow*2.)
    casing=max(casing,fbx(x,halfWindow,halfWindow*2.,fw.x)*fbx(pos.y,y0,y1,fw.y));
   d.xy=mix(d.xy,vec2(.5),detail*casing*.97);
+  // Reuse the already sampled wall grain on timber without displacing it.
+  paintWear=detail*casing*(.49-n1.a)*.55;
   // Recessed joints in alternating rusticated piers.
   float joint=abs(fract(pos.y*2.5)-.5)*.4;
   float pier=house.x>.48?fbx(edge,-.4,.12+.035*step(.5,fract(pos.y*1.25)),fw.x):0.;
@@ -46,6 +60,7 @@ if((fl&8)!=0 && vU.y>=1. && max(abs(dX.x)+abs(dY.x),abs(dX.y)+abs(dY.y))<.28){
 // colour so the existing sunlight and night exposure still control it.
 export const SURVEY_PANES=`
 #if QL>0
+c.rgb*=1.-paintWear*(1.-gl);
 if((fl&8)!=0 && vU.y>=1. && gl>.001){
  float closePane=1.-smoothstep(.055,.29,max(w.x,w.y));
  float grazing=1.-clamp(-dot(vd,Nw),0.,1.);
@@ -54,10 +69,8 @@ if((fl&8)!=0 && vU.y>=1. && gl>.001){
  float roof=.16+.15*fract(floor(across)*.731);
  float sky=smoothstep(roof-.04,roof+.02,elevation);
  vec3 reflection=mix(vec3(.12,.10,.085),vec3(.22,.34,.46),sky);
- float drape=.5+.5*cos(vU.x*71.+sd);
- float rib=mix(.92,1.08,drape)*(1.-smoothstep(.03,.09,w.x));
- c.rgb*=1.+gl*closePane*(rib-.98)*(1.-smoothstep(.025,.045,w.x));
- c.rgb=mix(c.rgb,reflection,gl*closePane*min(.76,.18+.32*sky+.3*grazing));
+ // Keep the transmitted light visible at low angles of incidence.
+ c.rgb=mix(c.rgb,reflection,gl*closePane*min(.63,.10+.19*sky+.40*grazing));
 }
 #endif
 `;

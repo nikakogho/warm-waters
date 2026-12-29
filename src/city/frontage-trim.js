@@ -10,33 +10,52 @@ const relief=(B,x,y,w,h,d,l,c)=>B.box(x,y,d/2,w,h,d,l,c,{skip:'k'});
 const repeat=n=>[0,0,n,0,n,1,0,1];
 function gallery(B,x,y,width,k,style,seed){
  const left=x-width/2,right=x+width/2,tall=style===2||seed%3===0;
- const z=tall?1.17:.88;
+ const z=tall?1.17:.88,glazed=tall&&(seed*7%13)<4;
+ const glass=0xdcd6bd;
+ const posts=Math.ceil(width/2.45),top=y+(tall?2.92:1.1);
+ const cream=seed%5===2||seed%7===3;
+ const trim=cream?0xe7d7ad:shade(k,1.52),dark=shade(k,.51);
  relief(B,x,y,width+.09,.18,z+.08,L.woodTrim,k);
- B.box(x,y+.99,z,width+.09,.09,.1,L.woodTrim,k);
- const posts=Math.ceil(width/2.45);
- const top=y+(tall?2.92:1.1);
+ B.box(x,y+.99,z,width+.1,.095,.124,L.woodTrim,trim,{skip:'ks'});
+ face(B,x,y+.068,z+.086,width+.09,.053,L.woodTrim,trim);
  for(let i=0;i<=posts;i++){
   const u=left+i*width/posts;
-  B.box(u,y+.15,z,.097,top-y-.15,.097,L.woodTrim,k,{skip:'bt'});
-  B.quad([u-.055,y-.42,0],[u+.055,y-.42,0],[u+.055,y,z-.04],[u-.055,y,z-.04],L.woodTrim,k);
+  // Leave out the inward face. Spend those vertices on the two exposed
+  // cheeks of each timber knee, formerly paper-thin from the pavement.
+  B.box(u,y+.15,z,.108,top-y-.15,.108,L.woodTrim,k,{skip:'btk',ao:.6});
+  if(i>0&&i<posts&&i%2)continue;
+  const a=u-.063,b=u+.063,r=z-.04,h=y-(tall?.57:.45),w=L.woodTrim;
+  B.quad([a,h,0],[b,h,0],[b,y,r],[a,y,r],w,dark,{ao:[.4,.4,1,1]});
+  B.quad([a,h,0],[a,y,r],[a,y,r-.29],[a,h+.17,0],w,k,{ao:[.6,1,.8,.45]});
+  B.quad([b,h+.17,0],[b,y,r-.29],[b,y,r],[b,h,0],w,k,{ao:[.45,.8,1,.6]});
  }
  if(tall){
-  relief(B,x,top,width+.28,.14,z+.25,L.woodTrim,k);
-  B.kind='cutout';
-  face(B,x,top-.87,z,width,.87,L.fret,shade(k,1.45),{uv:repeat(posts)});
-  B.kind='opaque';
+  B.box(x,top,(z+.25)/2,width+.28,.14,z+.25,L.woodTrim,dark,{skip:'k',top:L.tin});
+  face(B,x,top+.055,z+.257,width+.28,.063,L.woodTrim,trim);
+  if(glazed){
+   // Enclosed shushabandi. Recess the stained glass behind the uprights.
+   face(B,x,y+.18,z-.032,width,top-y-.18,L.galleryWin,glass,{uv:repeat(posts),ao:[.65,.65,.85,.85]});
+  }else{
+   B.kind='cutout';
+   face(B,x,top-.87,z,width,.87,L.fret,trim,{uv:repeat(posts),ao:[1,1,.6,.6]});
+  }
  }
  B.kind='cutout';
- face(B,x,y+.15,z,width,.86,L.lattice,shade(k,1.42),{uv:repeat(Math.ceil(width/1.45))});
+ face(B,x,y+.15,z,width,.86,L.lattice,trim,{uv:repeat(posts*(seed%2?2:1)),ao:[.6,.6,1,1]});
+ if(glazed)B.kind='opaque';
  for(const u of [left,right]){
-  B.quad([u,y+.15,.01],[u,y+.15,z],[u,y+1,z],[u,y+1,.01],L.lattice,k,{uv:repeat(1)});
+  const h=glazed?top:y+1;
+  const q=[[u,y+.15,.01],[u,y+.15,z],[u,h,z],[u,h,.01]];
+  if(u===right)q.reverse();
+  B.quad(...q,glazed?L.galleryWin:L.lattice,glazed?glass:k,{uv:u===left?repeat(1):[0,1,1,1,1,0,0,0]});
  }
+ B.kind='cutout';
  // Cutout planter foliage casts onto the painted parapet.
  if(seed%4!==0){
-  const u=left+width*.32;
+  const u=left+width*(seed%3===0?.72:.29);
   face(B,u,y+1,z+.04,.85,.53,seed%2?L.flowers:L.ivy,0xffffff);
   B.kind='opaque';
-  B.box(u,y+.85,z+.07,.74,.2,.23,L.terracotta,0xc97b56);
+  B.box(u,y+.85,z+.07,.74,.2,.23,L.terracotta,0xc97b56,{skip:'k',ao:.55});
  }
  B.kind='opaque';
 }

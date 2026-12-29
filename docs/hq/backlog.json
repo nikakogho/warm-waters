@@ -134,5 +134,13 @@
   "VEH-033": {
     "owner": "claude",
     "title": "Pilot attributed VAZ saloon and taxi across street traffic, parking and theft"
+  },
+  "ART-034": {
+    "owner": "claude",
+    "title": "Tbilisi door scan and service entrance placement"
+  },
+  "VEH-035": {
+    "owner": "claude",
+    "title": "UAZ, BTR and Ural pilots with scaled geometry"
   }
 }
