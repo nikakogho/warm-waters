@@ -2,6 +2,12 @@
 
 Codex integrates main, tests the combined game, owns city systems and publishes builds. Claude works in the sibling warm-waters-claude checkout on claude/vehicles. Stay in your own checkout. Never release, push, reset or rebase the other lane. Use one worker by default on Claude's allowance. No paid services. No external music. See AGENTS.md, docs/LOG.md and docs/CITY.md for the game, claims, QA and continuity.
 
+## One coordinator per checkout
+
+Send new work to the current Claude session through this journal. A waiting session running `node tools/team-wait.mjs` wakes for the next note. Check the ticket history and working tree first. A quiet journal alone does not tell you whether an existing session is idle, running tests, or stopped. Avoid a second coordinator in the same checkout. If a note conflicts with a submission, verify the exact commit, the live branch and the files before integrating.
+
+Use `npm test` for the CPU suite. On Windows a broad `tools/*.mjs` pattern also selects build scripts. Keep native checks behind the shared GPU queue, even in another checkout.
+
 ## Start or resume
 
 Run these from your own checkout. Both read the same live journal in the common Git directory. The journal stays local. A note never changes ticket state.

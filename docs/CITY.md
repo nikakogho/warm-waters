@@ -119,6 +119,14 @@ Hold **E** at the lower funicular call box. Look around on the way up or use **S
 - **X** stops the engine. Hold **W** to start rolling downhill. You can steer and brake, and **Space** holds the handbrake. Tyres make noise as you gain speed. **X** starts the engine again, so allow a moment before accelerating. The starter can draw a guard’s attention.
 - Watch for double flashes from a departing civilian car. A courier carrying radio batteries gives that signal on getting clear of a search. Look for the same car accelerating away from the guard.
 
+### Smuggle batteries
+
+After **The Stairs**, the Rustaveli crew needs a local intel report and room for a tool. You can publish a patrol schedule at Free Press to get intel. Look for **Smuggle batteries** while the checkpoint is occupied and the transport van is still parked south of Besiki.
+
+Holster your weapon and hold **E** by the yellow tie behind the van. Take that van through the Camera checkpoint toward the orange relay. A forged manifest can clear you on the move. You can also draw the guard away before he challenges you, or cut the lights and cross at night.
+
+A routine search costs you the case. Watch for a yellow recovery marker. If you get through, lose any pursuit, park by the relay and unload at the rear on foot. The crew receives one tool and may spend it right away.
+
 ## Take a first walk
 
 1. Open **M**. Use the arrows to pick a destination and **Enter** to pin it. The dashed line is a walking route from where you set the pin, when the navigation grid finds one. Pin again to recalculate after a detour. **Backspace** removes it.
