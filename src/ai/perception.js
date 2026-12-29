@@ -19,6 +19,7 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
  const restricted=e.hotelGuard&&A.ctx.city?.guestbook?.restricted(P.pos)||
   e.fortGuard&&A.ctx.city?.forts?.restricted(e.fortGuard,P.pos)||
   e.dispatchGuard&&ops?.avenue?.running&&d3(e.pos,P.pos)<22||
+  e.mastGuard&&ops?.mast?.guards.restricted(P.pos)||
   e.kitchenGuard&&ops?.kitchen?.running||e.shelterGuard&&ops?.shelter?.running;
  const neutral=e.streetPost&&!restricted&&!hot&&!P.carry&&!A.ctx.city?.occupation?.wanted;
  if(P.active&&!e.asleep&&!neutral){const d=d3(e.eye,P.eye),recent=A.t-e.lastSeen<1.5,vis=recent?Math.max(P.vis,.35):P.vis;
@@ -61,7 +62,11 @@ export function hear(A,pos,radius,kind='noise',src=null){if(!(radius>0)||!A.runn
  last.kind=kind;last.t=A.t;last.x=pos.x;last.z=pos.z;
  const loud=LOUD.test(kind),step=STEP.test(kind);let near=null,nd=1e9;
  for(const e of A.enemies){if(!e.alive||e===src||A.apart(e.pos,pos))continue;
-  if(e.streetPost&&!(step&&e.hotelGuard&&A.ctx.city?.guestbook?.restricted(pos))&&(step||kind==='engine')&&e.state!=='combat'&&!A.ctx.city?.occupation?.wanted)continue;
+  if(e.streetPost&&(step||kind==='engine')&&e.state!=='combat'&&!A.ctx.city?.occupation?.wanted){
+   const intrusion=e.mastGuard&&A.ctx.city?.chapters?.mast?.guards.restricted(pos)||
+    step&&e.hotelGuard&&A.ctx.city?.guestbook?.restricted(pos);
+   if(!intrusion)continue
+  }
   let d=d3(e.eye,pos)*(e.asleep?2:1);if(d>radius)continue;
   a.copy(pos);a.y+=.5;const eff=radius*(d<2||A.los(e.eye,a)?1:loud?.75:.55);if(d>eff)continue;
   if(e.asleep)A.wake(e);const s=1-d/eff;                                                  // 0 barely audible .. 1 on top of it
