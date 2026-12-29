@@ -55,6 +55,12 @@ export function destinations(g,field=true){
    else add('Side street','↳','#aad8f3',[stop])
   }
  }
+ if(survey&&field)for(const k of g.vehicles?.cars||[]){
+  const name=k.id==='seized-boulevard-apc'?'Captured carrier':k.id==='seized-boulevard-truck'?'Captured army truck':'';
+  if(!name||k===g.vehicles.mine||k.wreck||k.burning||k.body.speed>.55)continue;
+  const {x,z}=k.body.pos;
+  add('Parked','P','#83dcde',[{x,z,label:name,parked:k.id}])
+ }
  add('Funicular','F','#f7c7ae',city.funicular?.locations);
  add('Metro','M','#f38b7c',g.metro?.stops?.map(s=>({x:s.pos.x,z:s.pos.z,label:s.en})));
  if(survey&&field)out.push(...operations(city,g.mission?.id==='stairs'&&!!g.story?.roaming));
@@ -88,7 +94,7 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide}){
+ function pin({x,z,label,transport,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide,parked}){
   if(parcel!=null){
    // The carrier may have moved or been intercepted since the last map draw.
    const live=g.city.seizures?.marker;
@@ -102,6 +108,7 @@ export function directory(g,board){
    g.ui.toast('Tracking · '+label,'good');return
   }
   g.city.pin={x,z,label};
+  if(parked)g.city.pin.parked=parked;
   if(request)g.city.pin.request=request;
   if(cargo)g.city.pin.cargo=true;
   if(fatherRide)g.city.pin.fatherRide=true;
@@ -122,6 +129,11 @@ export function directory(g,board){
   g.ui.toast('Pinned · '+label,'good')
  }
  g.bus.on('city:directions',pin);
+ const clearParking=({id})=>{
+  if(id&&g.city?.pin?.parked===id){g.city.pin=null;g.city.footpath=null}
+ };
+ g.bus.on('vehicle:enter',clearParking);
+ g.bus.on('vehicle:destroyed',clearParking);
  if(survey){
   const resume=()=>{
    const goal=g.city.pin;
