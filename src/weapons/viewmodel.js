@@ -28,10 +28,13 @@ export function createViewModel(ctx){
   launcher:{index:[.01,1.1,1.04,.36]}
  };
  const cup={...arms.FINGER_POSES.grip,thumb:[.12,.5,.18,.32],index:[.84,1.07,.72,0]};
+ // Keep both thumbs beside the tiller, clear of the bolt and string.
+ const bowStock={...stock,thumb:[-.04,.25,.14,.18]};
+ const tiller=wrap(.83,[1,.15,.89,.75]);
  const ready={...arms.FINGER_POSES.trigger,thumb:[.96,.39,.76,.8],index:[.08,.14,.06,.29]};
  function shared(h,A,dt){const p=h.poseName;fd.set(0,0,-1).applyQuaternion(h.quaternion);td.set(h.mir?1:-1,0,0).applyQuaternion(h.quaternion);A.orient(fd,td);A.radius=GR[p];A.pos.set(0,-(.012+GR[p]),-.012).applyQuaternion(h.quaternion).add(h.position);
-  const support=GR.support>.04?tube:GR.support>.02?wide:narrow;
-  const fingers=p==='grip'?ready:p==='stock'?stock:p==='cup'?cup:p==='support'?support:FP[p];
+  const support=id==='crossbow'?tiller:GR.support>.04?tube:GR.support>.02?wide:narrow;
+  const fingers=p==='grip'?ready:p==='stock'?(id==='crossbow'?bowStock:stock):p==='cup'?cup:p==='support'?support:FP[p];
   A.fingers(fingers,dt>0?1-Math.exp(-dt*16):1)
  }
  // throwables
