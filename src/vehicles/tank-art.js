@@ -12,7 +12,7 @@ import {L} from '../world/textures.js';
 import {dynamicGeometry} from './fleet.js';
 import {T90} from './t90-data.js';
 
-export const TANK={length:7,width:3.6,deck:1.27,top:2.54,ring:[0,1.185,.205],trunnion:[0,.311,1.208],barrel:4.43,pitch:[-.24,.09],
+export const TANK={length:7,width:3.6,deck:1.27,roof:1.9,top:2.54,ring:[0,1.185,.205],trunnion:[0,.311,1.208],barrel:4.43,pitch:[-.24,.09],
  track:{x:1.336,width:.586,wheel:.368,axle:.402},keypad:[0,.74,-3.36]};
 export const lowest=yaw=>Math.abs(Math.atan2(Math.sin(yaw),Math.cos(yaw)))<1.9?TANK.pitch[1]:-.07;
 const steel=0x565850,black=0x232624,rubber=0x2b2c2a,bare=0x6f7069,yellow=0xc79a2c;

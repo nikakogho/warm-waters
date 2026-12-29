@@ -26,7 +26,7 @@ export function installTank(g){
  root.visible=false;root.rotation.y=heading;g.scene.add(root);
  const save=()=>city.requestSave?.();
  function place(next){
-  root.position.copy(next);rear.copy(f.at(x-3.65,10.45,.55));solid.update()
+  root.position.copy(next);rear.copy(f.at(x+TANK.keypad[2]-.25,10.45,TANK.keypad[1]));solid.update()
  }
  function restore(s){
   hp=Number.isFinite(s?.hp)?clamp(s.hp,0,300):300;
@@ -45,7 +45,7 @@ export function installTank(g){
   if(g.mission.id!=='stairs')return;
   p.addInteractable({id:'tank-interlock',kind:'fort',pos:rear,once:false,radius:2.1,hold:2.4,
    text:'Use armor codes · Shut down tank',enabled:()=>root.visible&&active()&&forts.armorCodes&&p.mode==='walk'&&p.grounded&&!p.handsBusy,
-   onUse:()=>{if(!active()||!forts.armorCodes)return;disabled=true;barrel.rotation.x=.075;
+   onUse:()=>{if(!active()||!forts.armorCodes)return;disabled=true;barrel.rotation.x=Math.min(.075,lowest(turret.rotation.y));
     g.ui.toast('Tank shut down · Interlock sealed','good');save()}})
  });
  function hit(o,d,max){
@@ -112,7 +112,7 @@ export function installTank(g){
   const turn=wrap((seen?Math.atan2(dx,dz)-heading:-Math.PI/2)-turret.rotation.y);
   turret.rotation.y+=clamp(turn,-1.22*dt,1.22*dt);
   const pitch=seen?Math.atan2(root.position.y+axis-aim.y,r):-.025;
-  barrel.rotation.x=clamp(pitch,-.30,lowest(turret.rotation.y));
+  barrel.rotation.x=clamp(pitch,TANK.pitch[0],lowest(turret.rotation.y));
   if(!seen||Math.abs(turn)>.06||reload>0||r<16||Math.abs(pitch-barrel.rotation.x)>.018){lock=0;return}
   if(lock===0)g.ui.toast('Tank taking aim · Break sight','warn');
   if((lock+=dt)<1.18)return;

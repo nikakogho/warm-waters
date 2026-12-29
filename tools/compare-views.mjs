@@ -29,7 +29,7 @@ const panels=views.map(([id,name,note],i)=>{
  <section><img src="${after}" alt="Updated ${name}"><img class="old" src="${before}" alt="Earlier ${name}"><i></i>
  <input aria-label="Reveal earlier view" type="range" min="0" max="100" value="50" oninput="this.parentNode.style.setProperty('--split',this.value+'%')">
  <b>Earlier</b><b>Updated</b></section>
- <footer>${stat('Draw calls',s=>s.calls)}${stat('Triangles',s=>s.triangles)}${stat('Dedicated GPU MiB',s=>s.processMiB?.dedicated)}${stat('Commit MiB',s=>s.processMiB?.commit)}${stat('CPU submit ms',s=>s.submitMs.median)}</footer>
+ <footer>${stat('Draw calls',s=>s.calls)}${stat('Triangles',s=>s.triangles)}${stat('Dedicated GPU MiB',s=>s.processMiB?.dedicated)}${stat('Commit MiB',s=>s.processMiB?.commit)}${stat('CPU submit ms',s=>s.submitMs.median)}${stat('GPU batch ms/frame',s=>s.gpuBatchMsPerFrame)}</footer>
  <p><a href="${before}">Earlier PNG</a> &nbsp; <a href="${after}">Updated PNG</a></p></article>`
 });
 writeFileSync(dir+'compare.html',`<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">

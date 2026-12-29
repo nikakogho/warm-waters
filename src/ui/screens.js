@@ -176,7 +176,7 @@ export function createScreens(ctx,root,store,story){
     h('h3',{},'Winter'),h('p',{},'Snow light, mission card and settings ideas after ',h('i',{},'Half Breath'),', https://half-breath.kviskr.workers.dev/, used with permission.'),
     credited.length>0&&[h('h3',{},'Photo-scanned materials and sky'),h('ul',{class:'credits'},credited.map(c=>h('li',{},c)))],
     h('h3',{},'Software and type'),h('p',{},'three.js and three-mesh-bvh, MIT License.',window.desktop?' Electron, MIT License.':'',' Noto Sans and Noto Sans Georgian by the Noto Project Authors, SIL Open Font License 1.1.'),
-    h('h3',{},'Made here'),h('p',{},(credited.length?'Other models, sound effects, score, lettering, tilework and all other textures':'All other models, textures, sound effects, score, lettering and tilework')+' are generated in code. Written, built and tested by a team of Claude agents.'),
+    h('h3',{},'Made here'),h('p',{},(credited.length?'Other models, sound effects, score, lettering, tilework and all other textures':'All other models, textures, sound effects, score, lettering and tilework')+' are generated in code. Developed with Claude and Codex.'),
     h('p',{class:'thanks'},ka('გაიხარეთ'),' Thank you for playing.')),backBtn()))},
   districts:()=>{
    const stop=ctx.metro?.active?'Finish your Metro ride first.':ctx.recorder?.busy?'Stop recording and wait for the clip to save.':

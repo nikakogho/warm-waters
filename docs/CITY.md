@@ -45,6 +45,18 @@ A rifleman holding a position can duck briefly when an automatic burst passes cl
 
 A capture can substitute for the district's story mission in the control table. You still need the listed relay. The story stays available. A garrison can hold out after the surrounding checkpoints stand down.
 
+### Garrison in Vera
+
+In Full-scale free roam after The Stairs, pin **Garrison** under **M → O**. Eight sentries and a tank defend this installation. The road outside is public. Walking past holstered is a good way to look around. Once fighting starts, break sight when the tank aims. A wall can stop its cannon. Smoke hides movement and bullets still pass through it.
+
+Look for the service opening behind the bunkhouse. Crouch through the screens and hold **E** at the safe for the codes. Getting the codes unseen pays extra. To stop the tank intact, use the codes at the rear interlock. Alternatively use explosives. The rear armor is weaker. Raise the flag after burning the call-up lists, neutralizing the tank and clearing the defenders.
+
+### Street firefights
+
+One resistance fighter at a time can ambush a patrol on a suitable street. Watch for a firing position on the pavement and a route back into cover. A guard can answer without spotting you. Rebel fire earns no player kills or XP. The fighter can die and the encounter has a cooldown.
+
+A pair of soldiers may split so one covers the other's advance. When contact breaks, a rifleman can kneel for three seconds to give a severely wounded rifleman first aid. Nearby impacts or a renewed sighting can interrupt treatment. Dead soldiers stay dead.
+
 ### Find a way through the block
 
 On the surveyed streets, the minimap names the road below the district and its control status. Look for dashed gold paths on the close map. Follow the cobbles under the wooden balconies at Besiki, Lermontovi and Kiacheli. The gates are for people on foot. Kiacheli cuts a 155 m road detour down to about 34 m. The courtyards are invented passages between surveyed streets.

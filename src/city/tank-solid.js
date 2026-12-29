@@ -6,7 +6,7 @@ const width=1.8,half=3.5,turret=1.35;
 const empty=[],carSize=[1,2.2];
 const clamp=(x,r)=>Math.max(-r,Math.min(r,x));
 export function tankSolid(g,root,kit){
- const deck=kit?.deck??1.5,roof=kit?kit.top-.30:2.35;
+ const deck=kit?.deck??1.5,roof=kit?.roof??2.35;
  const pos=root.position,dir=new Vector3(),normal=new Vector3();
  function update(){dir.set(Math.sin(root.rotation.y),0,Math.cos(root.rotation.y))}
  update();
