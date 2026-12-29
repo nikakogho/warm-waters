@@ -21,7 +21,7 @@ export const HULL={health:320,smoke:.55,fire:.26,burn:15,            // health p
  blast:{r:6.5,dmg:150},scale:250,rocket:1.7,push:7.5};                 // own explosion; points at the heart of somebody else's explosion; shove m/s
 // tyres: share of the air lost per second by weapon; drop of the hub on the rim; grip, rolling drag and drive left on a flat;
 // speed a crew still dares per flat; share of soldiers' hits that puncture; share of a tyre hit that reaches the hull
-export const TYRE={leak:.8,rate:{pistol:.5,smg:.5,ak:.8,carbine:1.4,crossbow:.6,shotgun:1.2},drop:.09,grip:.56,drag:.085,drive:.5,crew:.8,enemy:.34,hull:.3,blast:.72,patched:.6};
+export const TYRE={leak:.8,rate:{pistol:.5,smg:.5,ak:.8,carbine:1.4,crossbow:.6,shotgun:1.2},drop:.09,grip:.56,drag:.085,drive:.5,crew:.8,enemy:.34,hull:.3,blast:.72,patched:.6,knock:.03};                    // knock: step in metres that is heard and felt
 // engine: points of bullet damage it takes; thresholds; pull left just before it dies; seconds between and during cut-outs;
 // share of soldiers' hits that reach it; crash: share lost per m/s above the free crash speed; condition after a roadside fix; seconds of work
 export const ENGINE={hp:150,rough:.6,stall:.28,pull:.45,every:[5,10],out:[.9,1.9],enemy:.5,crash:.035,patched:.6,work:4};
