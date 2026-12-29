@@ -29,17 +29,31 @@ try{
    Object.assign(e,{role:'hold',surrender:0,wait:3,spotCd:4,react:.2,flankCd:3});
   }
   g.step(.25);
-  const before=runner.pos.clone(),at=before.clone().lerp(P.pos,.09);
-  at.y=before.y+.55;
-  const grenade=g.weapons.ball.throw('grenade',at,new g.THREE.Vector3(0,-3,0),null);
+  // Start at rest on the actual floor. The nav node need not be level
+  // with the spot between it and the player (steps, street furniture).
+  const before=runner.pos.clone();
+  let at;
+  for(const d of [.07,.04,.1,.02]){
+   const q=before.clone().lerp(P.pos,d);
+   const floor=g.physics.groundAt(q.x,q.z,before.y+.8);
+   if(!floor||Math.abs(floor.point.y-before.y)>.5)continue;
+   const pos=floor.point.addScaledVector(floor.normal,.055);
+   if(A.los(runner.eye,pos)&&!A.apart(runner.pos,pos)){at=pos;break}
+  }
+  if(!at)throw Error('no visible floor');
+  const grenade=g.weapons.ball.throw('grenade',at,new g.THREE.Vector3(),null);
+  grenade.rest=1;
   g.step(.24);
   const initial=runner.role;
   g.step(.56);
   const role=runner.role,goal=runner.goal.distanceTo(grenade.p);
+  const status={floor:at.toArray(),feet:before.toArray(),state:runner.state,
+   seen:runner.noticedGrenade===grenade,clear:A.los(runner.eye,grenade.p),
+   attempted:runner.grenadeCooldown>A.t,live:A.ctx.weapons.ball.live.includes(grenade)};
   g.step(.75);
-  return {initial,role,goal,bounces:grenade.n,travel:runner.pos.distanceTo(before),errors:g.errors}
+  return {initial,role,goal,status,elapsed:grenade.t,travel:runner.pos.distanceTo(before),errors:g.errors}
  });
  console.log(result);
  assert.deepEqual(result.errors,[]);assert.equal(result.initial,'hold');
- assert.equal(result.role,'retreat');assert.ok(result.bounces>0&&result.travel>1&&result.goal>4)
+ assert.equal(result.role,'retreat');assert.ok(result.travel>1&&result.goal>4)
 }finally{await close()}
