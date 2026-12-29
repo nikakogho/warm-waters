@@ -3,7 +3,7 @@
 import {h} from '../ui/dom.js';
 
 const MAJOR='Granit  /  Major Belsky', NET='Resistance  /  Lela';
-const interrupt=new Set(['jam','halt']);
+const interrupt=new Set(['jam','halt','ambush','snag','abort']);
 const reports={
  depot:['Leave the lorry on its run. I can’t put another man aboard at the depot.',
   'Our people have the depot. A truck already on the road can still unload.'],
@@ -79,7 +79,8 @@ export function installFieldRadio(g,view=receiver()){
  bus.on('city:resistance',({kind,district,text,urgent})=>{
   if(urgent)return;
   const fast=interrupt.has(kind);
-  send(kind==='halt'?'halt':'cell-'+district,NET,text,fast?4:2,fast?1:16)
+  if(kind==='snag'||kind==='abort')cancel('halt');
+  send(kind==='halt'||kind==='ambush'?'halt':'cell-'+district,NET,text,fast?4:2,fast?1:16)
  });
  bus.on('city:reliefSent',({manifest})=>{
   if(manifest?.length)send('lorry',MAJOR,manifest.length===1?
