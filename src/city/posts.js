@@ -37,18 +37,21 @@ export function installPosts(g){
  // Mission guards stay owned by Last Dispatch. Only transport and supply
  // are shared, so completing the operation never creates a permanent post.
  const avenue=()=>g.city.chapters?.avenue;
- let source,combined;
+ const owner=s=>s.fort?g.city.forts:avenue();
+ let source,combined,field,local;
  function assignments(){
   const a=avenue();
-  if(!a?.running)return roster;
+  const extra=g.city.forts?.assignments;
+  if(extra!==field){field=extra;source=null;local=extra?.length?roster.concat(extra):roster}
+  if(!a?.running)return local||roster;
   if(source!==a.sites){
    source=a.sites;
-   combined=source.flatMap((site,i)=>site.guards.map(s=>({...s,order:'dispatch-'+i,district:'rustaveli',drop:site.guards[0].pos}))).concat(roster)
+   combined=source.flatMap((site,i)=>site.guards.map(s=>({...s,order:'dispatch-'+i,district:'rustaveli',drop:site.guards[0].pos}))).concat(local||roster)
   }
   return combined
  }
  const soldier=s=>s.order?ai.enemies.find(e=>e.id===s.id):placed.get(s.id);
- const absent=s=>(s.order?avenue().health(s.id):saved[s.id]?.hp)===0;
+ const absent=s=>(s.order?owner(s).health(s.id):saved[s.id]?.hp)===0;
  const station=s=>s.order||s.id.slice(5).replace(/-foot$/,'');
  const labels={square:'Freedom Square',camera:'Rustaveli',parliament:'Parliament',park:'Vera Park',hill:'Mtatsminda'};
  const entry=id=>id&&assignments().find(s=>s.id===id);
@@ -57,7 +60,7 @@ export function installPosts(g){
   const t=transport(),s=entry(t?.manifest?.[0]?.id);
   if(!s||t.destroyed)return null;
   const {x,z}=t.truck.mesh.position,drop=s.drop||s.pos;
-  return {x,z,dropX:drop.x,dropZ:drop.z,label:(s.order?'Last Dispatch':labels[station(s)])+' · Replacement truck',district:s.district,count:t.manifest.length,id:serial}
+  return {x,z,dropX:drop.x,dropZ:drop.z,label:(s.fort?g.city.forts.sites.find(q=>q.id===s.fort)?.label||s.fort:s.order?'Last Dispatch':labels[station(s)])+' · Replacement truck',district:s.district,count:t.manifest.length,id:serial}
  }
  function notify(event,info){
   bus.emit('city:'+event,info);g.city.requestSave?.()
@@ -82,7 +85,7 @@ export function installPosts(g){
    if(!t.arrived||(interval-=dt)>0)return;
    const e=ai.deployPost(s,t.truck);
    if(!e)return;
-   if(s.order){e.dispatchGuard=true;avenue().casualty(s.id,e.health)}
+   if(s.order){if(s.fort)e.fortGuard=s.fort;else e.dispatchGuard=true;owner(s).casualty(s.id,e.health)}
    else placed.set(s.id,e);
    t.release(q.id);interval=1.2;
    if(!t.manifest.length)turnaround=30;
@@ -90,7 +93,7 @@ export function installPosts(g){
    return
   }
   if(turnaround>0){turnaround=Math.max(0,turnaround-dt);return}
-  if(t.truck.driverOut||!stock||g.mission.id!=='stairs'||!g.story?.roaming||g.city.occupation?.wanted)return;
+  if(g.city.forts?.offline?.('depot')||t.truck.driverOut||!stock||g.mission.id!=='stairs'||!g.story?.roaming||g.city.occupation?.wanted)return;
   const list=assignments();
   for(const s of list){
    const e=soldier(s);
@@ -105,12 +108,12 @@ export function installPosts(g){
    if(waits[s.id]<40||player.pos.distanceToSquared(t.truck.mesh.position)<85**2)continue;
    const party=[];
    for(const seat of list){
-    if(party.length>=2||party.length>=stock)break;
+    if(party.length>=(g.city.forts?.offline?.('barracks')?1:2)||party.length>=stock)break;
     if(station(seat)!==station(s))continue;
     const prior=soldier(seat);
     if(player.pos.distanceToSquared(seat.pos)<125**2||
        (prior?!ai.retirePost(prior):!absent(seat)))continue;
-    if(seat.order)avenue().casualty(seat.id,0);
+    if(seat.order)owner(seat).casualty(seat.id,0);
     else{placed.delete(seat.id);saved[seat.id]={hp:0}}
     party.push({id:seat.id,type:seat.type})
    }
@@ -134,7 +137,7 @@ export function installPosts(g){
  bus.on('reset',reset);
  bus.on('city:brandish',({observer,pos})=>ai.challengePost(observer,pos));
  bus.on('enemy:killed',({enemy})=>{if(enemy?.streetPost)g.city.requestSave?.()});
- const relieved=s=>g.city.territories?.liberated(s.district);
+ const relieved=s=>s.fort?g.city.forts.has(s.fort):!s.order&&g.city.territories?.liberated(s.district);
  const sight=new Vector3();
  function rotate(){
   const hour=g.city.weather?.hour;

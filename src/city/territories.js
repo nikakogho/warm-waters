@@ -13,23 +13,32 @@ export function postDistrict(post){
  return postAreas[post.replace(/^post-/,'').replace(/-foot$/,'')]
 }
 export function installTerritories(g){
+ const yards={stairs:'prison',liberty:'depot',rustaveli:'radio',vera:'barracks',mast:'fuel'};
+ const captured=id=>!!yards[id]&&claimed('fort:'+yards[id]);
  const claimed=key=>!!g.city.progression?.claimed?.(key);
  function liberated(id){
   if(!Object.hasOwn(areas,id))return false;
   const [,chapter,,station]=areas[id];
-  return claimed('mission:'+chapter)&&(station===undefined||claimed('relay:'+station))
+  return (claimed('mission:'+chapter)||captured(id))&&(station===undefined||claimed('relay:'+station))
  }
  function status(id){
   if(!Object.hasOwn(areas,id))return {id,state:'restricted',objective:'Military cordon'};
   const [,chapter,title,station,task]=areas[id];
   const mission=claimed('mission:'+chapter),relay=station!==undefined&&claimed('relay:'+station);
   if(liberated(id))return {id,state:'liberated',objective:'No new local patrols'};
-  const underway=mission||relay||id==='stairs'&&claimed('generator')||
+  const underway=captured(id)||mission||relay||id==='stairs'&&claimed('generator')||
    id==='baths'&&['c0','c1','c2'].some(key=>claimed('baths:rescue:'+key));
-  const objective=[!mission&&title,station!==undefined&&!relay&&task].filter(Boolean).join(' + ');
+  const objective=[!mission&&!captured(id)&&title,station!==undefined&&!relay&&task].filter(Boolean).join(' + ');
   return {id,state:underway?'contested':'occupied',objective}
  }
  let notice,delay=0;
+ g.bus.on('city:fortCaptured',({district})=>{
+  const entry=status(district);
+  g.bus.emit('city:control',entry);
+  if(entry.state==='liberated'&&areas[district]){
+   notice=areas[district][0]+' liberated · Checkpoints standing down';delay=4
+  }
+ });
  g.bus.on('progress:change',({id:key})=>{
   if(!key?.startsWith('mission:')&&!key?.startsWith('relay:'))return;
   for(const id in areas){

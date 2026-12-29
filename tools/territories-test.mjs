@@ -67,3 +67,9 @@ test('a vehicle already stopped is released, but the same criminal report still 
  offence();offence();assert.equal(desk.heat,5);assert.deepEqual(calls,[5]);
 
 });
+test('a captured site with its relay wins local control without granting story credit',()=>{
+ const {control,award,g}=fixture();
+ award('fort:depot');assert.equal(control.status('liberty').state,'contested');
+ award('relay:0');assert.equal(control.status('liberty').state,'liberated');
+ assert.ok(!g.city.progression.claimed('mission:winter'))
+});

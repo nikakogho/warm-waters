@@ -191,3 +191,23 @@ test('ten city days cannot refill an exhausted garrison or multiply relief slots
  assert.equal(party().filter(e=>e.alive).length,0);
  assert.equal(t.manifest.length,0)
 });
+test('a disabled depot blocks fresh loads but spares a truck already on the road',()=>{
+ const {g,t,advance,posts}=replacementDesk(),disabled=new Set(['depot']);
+ g.city.forts={offline:id=>disabled.has(id)};
+ advance(90);assert.equal(posts.delivery(),null);assert.equal(posts.snapshot().stock,8);
+ disabled.clear();disabled.add('barracks');advance(43);
+ assert.equal(t.manifest.length,1);assert.equal(posts.snapshot().stock,7);
+ disabled.add('depot');advance(50);assert.equal(t.manifest.length,1);
+ g.physics.lineOfSight=()=>true;t.arrived=true;advance(2);
+ assert.equal(t.manifest.length,0);advance(120);assert.equal(posts.snapshot().stock,7)
+});
+test('yard replacements use the same truck and arrive under their own command',()=>{
+ const {g,t,advance,posts,ai}=replacementDesk();
+ const s={id:'fort-radio-0',fort:'radio',order:'fort-radio',type:'rifleman',district:'rustaveli',pos:new Vector3(-301,10,-410),yaw:0,patrol:[]};
+ let hp=0;
+ g.city.territories={liberated:()=>true};
+ g.city.forts={sites:[{id:'radio',label:'Signals'}],assignments:[s],has:()=>false,health:()=>hp,casualty:(_,h)=>hp=h};
+ advance(43);assert.equal(t.manifest[0].id,s.id);assert.match(posts.delivery().label,/Signals/);
+ g.physics.lineOfSight=()=>true;t.arrived=true;advance(2);
+ assert.ok(hp>0);assert.equal(ai.enemies.find(e=>e.id===s.id).fortGuard,'radio')
+});

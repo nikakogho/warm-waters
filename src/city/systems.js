@@ -1,3 +1,7 @@
+import {installForts} from './forts.js';
+import {installResistance} from './resistance.js';
+import {installFieldRadio} from './field-radio.js';
+import {installSkills} from './skills.js';
 import {installDispatchIntel} from './dispatch-intel.js';
 import {installCaches} from './caches.js';
 import {installGrid} from './grid.js';
@@ -29,6 +33,10 @@ const factories=[
  ['residents',installResidents],
  ['activities',installActivities],
  ['chapters',installChapters],
+ ['forts',installForts],
+ ['resistance',installResistance],
+ ['fieldRadio',installFieldRadio],
+ ['skills',installSkills],
 ];
 export function installSystems(g){
  const live=[];

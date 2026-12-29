@@ -1,3 +1,4 @@
+import {buildForts} from './fort-geometry.js';
 import {installKitchen} from './kitchen.js';
 import {installShelter,watches} from './shelter.js';
 import {cookhouse} from './cookhouse.js';
@@ -41,6 +42,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  chapterEntries(C,u);
  streetEntries(B,u);
  cookhouse(B,C,u);
+ buildForts(B,C,u,scene);
  u.installKitchen=installKitchen;
  summitPark(C,u);
  buildShelter(B,C,u,mats,scene);

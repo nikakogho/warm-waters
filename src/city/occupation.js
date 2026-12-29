@@ -58,10 +58,13 @@ export function installOccupation(g){
  const inspection=installInspection(g,file);
  let inspectionText='';
  bus.on('state',({state})=>{if(state!=='playing')show(0)});
- bus.on('ai:sighting',({target})=>{
+ bus.on('ai:sighting',({target,enemyId})=>{
+  // A yard witness must get a call through the local alarm first.
+  if(enemyId?.startsWith?.('fort-'))return;
   if(!Array.isArray(target))return;
   file(eye.fromArray(target),time-seen>3?18:4,true);seen=time
  });
+ bus.on('city:fortAlarm',({pos})=>file(pos,32));
  bus.on('alarm:triggered',({pos})=>file(pos,32));
  bus.on('city:cameraOff',()=>{cameraOff=true});
  bus.on('city:patrol',()=>{file(p.pos,26,true);next=time+25});
@@ -115,7 +118,7 @@ export function installOccupation(g){
    return g.physics.lineOfSight(from,chest)
   }
   for(const e of ai.enemies){
-   if(!e.streetPost||!e.alive||e.asleep||e.held)continue;
+   if(e.fortGuard||!e.streetPost||!e.alive||e.asleep||e.held)continue;
    from.copy(e.pos);from.y+=e.crouch?1.15:1.6;
    if(sees(-Math.sin(e.yaw),-Math.cos(e.yaw),32,.35))return e.id
   }
@@ -142,7 +145,7 @@ export function installOccupation(g){
  function watch(){
   inspect();
   // A soldier in contact can refresh a report. An alerted but blinded soldier cannot.
-  const observer=ai.enemies.find(e=>e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known);
+  const observer=ai.enemies.find(e=>!e.fortGuard&&e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known);
   if(observer&&time-seen>=2.5){
    // A maintained visual fix confirms a pursuit after one radio interval.
    const sustained=time-seen<3.1&&occupied(districtAt(observer.mem.pos,survey));
@@ -176,6 +179,7 @@ export function installOccupation(g){
    points=Math.max(0,points-dt*rate*(1+influence(district)*.003)*(tracked&&car!==tracked?1.25:1))
   }
   const n=level();
+  if(previous<3&&n>=3&&g.city.forts?.offline?.('radio'))next=Math.max(next,time+10);
   if(n!==previous){
    g.journal?.mark('city:heat',{level:n,district});bus.emit('city:heat',{level:n,district});
    if(!n){waves=0;g.ui.toast?.('Search ended','good')}
@@ -195,11 +199,11 @@ export function installOccupation(g){
   const local=!roaming()||districtAt(p.pos,survey)===district;
   const pursuit=local&&n>=3&&time-seen<3&&!p.hidden&&occupied(district);
   const ordinary=waves<(!secured&&n===5?2:1);
-  if(!unloading&&local&&n>=(secured?5:3)&&!cold&&time>=next&&(ordinary||pursuit)){
+  if(!unloading&&local&&n>=(secured?5:3)&&!cold&&time>=next&&(ordinary||pursuit)&&!g.city.resistance?.jammed?.(district)){
    next=time+8;
    const count=ai.respondToReport?.(report,dispatch,n,pursuit);
    if(count){
-    waves++;next=time+(pursuit?25:22);
+    waves++;next=time+(pursuit?25:22)+(g.city.forts?.offline?.('radio')?10:0);
     if(count>0){
      dispatch=Math.min(3,dispatch+1);
      g.ui.toast?.(pursuit?'Backup called · Break sight or leave the district':

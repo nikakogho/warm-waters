@@ -40,7 +40,7 @@ test('legacy metro approach guard catches deep interior saves and preserves near
  }
 });
 test('old town, transfer seam, all road vertices and active survey saves remain intact',()=>{
- assert.equal(u.layoutVersion,4);
+ assert.equal(u.layoutVersion,5);
  for(const pos of [[-405,8.75,-179],[0,4,0],...roads.flat().map(feet)]){
   assert.equal(u.resumePosition(pos),pos);
   assert.equal(u.resumePosition(pos,3),pos)
@@ -53,4 +53,10 @@ test('former lawn saves move out of the kitchen, current interior saves stay put
  assert.deepEqual(world.resumePosition(site,3),feet(gate.at(0,1.15)).map((n,i)=>i===1?n+.04:n));
  assert.equal(world.resumePosition(site,4),site);
  const path=feet(gate.at(0,-2));assert.equal(world.resumePosition(path,3),path)
+});
+test('pre-fort saves relocate once, current infiltration saves stay inside',()=>{
+ const world={...u,fortResume:()=>[-880,-711]};installSurveyResume(world);
+ const pos=feet([-872,-722]);
+ assert.deepEqual(world.resumePosition(pos,4),[-880,world.ground(-880,-711)+.04,-711]);
+ assert.equal(world.resumePosition(pos,5),pos)
 });

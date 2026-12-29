@@ -16,7 +16,8 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
  // system handles visible weapons and its warning period. Actual fighting,
  // carrying a body and a live search still use ordinary sight and cover.
  const ops=A.ctx.city?.chapters;
- const restricted=e.dispatchGuard&&ops?.avenue?.running&&d3(e.pos,P.pos)<22||
+ const restricted=e.fortGuard&&A.ctx.city?.forts?.restricted(e.fortGuard,P.pos)||
+  e.dispatchGuard&&ops?.avenue?.running&&d3(e.pos,P.pos)<22||
   e.kitchenGuard&&ops?.kitchen?.running||e.shelterGuard&&ops?.shelter?.running;
  const neutral=e.streetPost&&!restricted&&!hot&&!P.carry&&!A.ctx.city?.occupation?.wanted;
  if(P.active&&!e.asleep&&!neutral){const d=d3(e.eye,P.eye),recent=A.t-e.lastSeen<1.5,vis=recent?Math.max(P.vis,.35):P.vis;

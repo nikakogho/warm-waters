@@ -63,7 +63,7 @@ export function installLife(g,survey=null){
  const road=survey?.road??patrolRoad([[-300,-325],[-300,-526]],W.groundAt);
  const base=survey?null:at(-292,-349),post=base&&cameraPost(g,base),panel=base&&base.clone().add(V(-.18,1.15,0));
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.74});
- const traffic=[fleetGeometry('apc','near'),fleetGeometry('shuttle','near'),sedan(0x596c75),sedan(0xded7bc),sedan(0x8b4341)].map((geo,i)=>{
+ const traffic=[fleetGeometry('apc','near'),fleetGeometry('shuttle','near'),sedan(0x596c75,0),sedan(0xded7bc,1),sedan(0x8b4341,2)].map((geo,i)=>{
   const mesh=new T.Mesh(geo,mat);mesh.name='Boulevard '+['carrier','truck','saloon','taxi','compact'][i];
   mesh.receiveShadow=true;g.scene.add(mesh);
   return {mesh,offset:(survey?.offsets??[0,-18,-97,-224,-323])[i],half:i<2?3.5:2.2,width:i<2?1.45:.92,dir:V(),i}
@@ -211,6 +211,7 @@ export function installLife(g,survey=null){
    if(a.wreck)continue;
    const p=a.mesh.position;
    let limit=a.limit,shift=0;
+   if(a.i<2&&g.city?.forts?.offline('fuel'))limit*=.65;
    const avoid=(other,width,half,stationary)=>{
     const dx=other.x-p.x,dz=other.z-p.z;
     const ahead=dx*a.dir.x+dz*a.dir.z;

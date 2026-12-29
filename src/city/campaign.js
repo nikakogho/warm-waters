@@ -95,6 +95,8 @@ export function installCity(g){
   if(pin&&pin.transport==null&&dist(pin)<3)g.city.pin=null;
   if(g.city.pin)return pin;
   if(side)return side;
+  const fort=g.city.forts?.target?.();
+  if(fort&&!g.city.chapters?.running)return fort;
   if(!g.story.roaming)return null;
   if(g.mission.id==='baths')return dist(meetup)<=3.5?{...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':busy()||g.ai.alert!=='calm'?'Lose your pursuers':'[E]  Meet the resistance · The Stairs'}:meetup;
   const local=jobs.target()||home.target();
