@@ -15,13 +15,16 @@ export function lodging(g,h,active,finished,ghost){
  g.bus.on('shot',e=>{if(e.by==='player')burn()});
  // At a distance the sentry hesitates. Suspicion, restricted access and
  // hearing are unchanged. Only a calm sentry can be fooled.
- function blends(){
+ // The low handset is usable behind the barrier. Staying low never
+ // grants the visual cover of walking normally in uniform.
+ function blends(){return !p.crouched&&canCall()}
+ function canCall(){
   return coat==='worn'&&active()&&p.mode==='walk'&&p.grounded&&g.weapons?.holstered&&
-   !p.sprinting&&!p.crouched&&!p.binoculars&&!p.handsBusy&&!p.carrying&&
+   !p.sprinting&&!p.binoculars&&!p.handsBusy&&!p.carrying&&
    !city.occupation?.wanted&&g.ai.alert==='calm'
  }
  function spendCoat(){
-  if(!blends())return false;
+  if(!canCall())return false;
   dress('spent');city.requestSave?.();
   return true
  }
@@ -75,7 +78,7 @@ export function lodging(g,h,active,finished,ghost){
    ()=>paid&&coat==='stored',()=>{
     if(!paid||coat!=='stored'||!allowed())return;
     dress('worn');city.requestSave?.();
-    g.ui.subtitle('Lela','Walk with your gun away. Keep clear of officers. No code? Bluff one sentry on a blue phone, then ditch the coat.',8)
+    g.ui.subtitle('Lela','Walk with your gun away. Keep clear of officers. No code? Crouch at a blue phone, bluff one sentry, then ditch the coat.',8)
    });
   for(const [x,hour,when] of [[-4.9,6,'dawn'],[-3.1,21,'nightfall']])
    add('lile-rest-'+hour,h.at(x,-5.53),'Rest until '+when+' · Return key',()=>paid,()=>sleep(hour))
@@ -85,7 +88,7 @@ export function lodging(g,h,active,finished,ghost){
   open=v;h.room?.(v)
  }
  return {
-  register,blends,burn,spendCoat,get coat(){return coat},get open(){return open},
+  register,blends,canCall,burn,spendCoat,get coat(){return coat},get open(){return open},
   snapshot:()=>paid,
   restore(s,state){dress(finished()&&['worn','spent'].includes(state)?state:'stored');paid=finished()&&s===true;setOpen(finished())},
   update(){

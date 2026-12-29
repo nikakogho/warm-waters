@@ -139,7 +139,7 @@ export function installGuestbook(g){
   cleanReport=done?(typeof s?.cleanReport==='boolean'?s.cleanReport:!seen&&!kills()):undefined
  }
  return {
-  blends:room.blends,spendCoat:room.spendCoat,get coat(){return room.coat},
+  blends:room.blends,canCall:room.canCall,spendCoat:room.spendCoat,get coat(){return room.coat},
   get lodging(){return room.locations},
   get locations(){
    if(done||!active())return [];

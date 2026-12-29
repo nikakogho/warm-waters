@@ -123,7 +123,7 @@ export function installForts(g){
  // A borrowed coat can fool one ordinary guard on a quiet line. Separate
  // prompts keep a changing balance from spending a different resource.
  function canBluff(){
-  if(codes()||!g.city.guestbook?.blends?.())return false;
+  if(codes()||!g.city.guestbook?.canCall?.())return false;
   for(const f of data.values())if(f.muster)return false;
   return true
  }

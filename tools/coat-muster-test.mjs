@@ -70,7 +70,7 @@ test('a code wins, never spends the coat, and keeps the other bluff offline duri
 });
 test('stale interaction, alarm, combat or failed coat exchange leaves the coat and roster intact',()=>{
  const {g,ai,p,f,room,bluff,code,duties}=trial();
- for(const [who,key,value] of [[g.weapons,'holstered',false],[p,'sprinting',true],[p,'crouched',true],
+ for(const [who,key,value] of [[g.weapons,'holstered',false],[p,'sprinting',true],
   [p,'grounded',false],[p,'handsBusy',true],[p.pos,'z',6],[p.pos,'z',11],[g.city.occupation,'wanted',true],
   [g.city.life,'alerted',true],[ai,'alert','combat'],[f.sites[0],'musterUsed',true],[f.sites[1],'captured',true]]){
   const was=who[key];assert.ok(bluff.enabled());who[key]=value;bluff.onUse();who[key]=was;
@@ -98,4 +98,13 @@ test('newly earned code cannot stack on the same yard until duty is interrupted'
  e.state='combat';ai.alert='combat';f.update(.1);
  assert.equal(e.state,'combat');assert.equal(duties().length,0);
  ai.alert='calm';assert.ok(code.enabled())
+});
+
+test('stay below the barrier to dial without gaining visual cover from the coat',()=>{
+ const {p,room,bluff,duties}=trial();
+ p.crouched=true;
+ assert.ok(!room.blends()&&room.canCall()&&bluff.enabled());
+ bluff.onUse();
+ assert.equal(room.coat,'spent');assert.equal(duties().length,1);
+ assert.equal(room.canCall(),false)
 });
