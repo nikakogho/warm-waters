@@ -49,3 +49,7 @@ n=16 unless noted. The spread is wide (rebel 25 m still: 3.2 to 18.7), so a 16-r
 
 ## Cost
 AI update averages 0.05-0.13 ms in the bot runs, and 0.26-0.47 ms with all real systems and up to 22 soldiers fighting. Single-frame peaks of 13-45 ms were measured in the latter while other jobs saturated the CPU. In one profile, single line-of-sight calls took up to 16 ms, which points to preemption or garbage collection, but it was not re-measured on an idle machine.
+
+## Occupation in the street (`presence`, 2026-12-29, owner's decision)
+
+Story .65, Rebel 1, Partisan 1.6. Pauses between raids, checks, squads and patrols are divided by it; limits near the player are 8/10/13 men and 2/3/4 roof snipers (`src/city/army-day.js`), and convoys and patrol groups follow it (`src/city/army-traffic.js`). It changes how many soldiers one meets, never how one of them sees, hits or falls.

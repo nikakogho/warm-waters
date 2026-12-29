@@ -9,6 +9,12 @@ test('never more heads around the player than the limit, and room again when a s
  assert.ok(day.take('far',{x:0,z:NEAR+90,men:4}),'one far off does not count');
  a.end();assert.ok(day.take('b',{x:0,z:-90,men:1}))
 });
+test('a higher difficulty has more of it and sooner, a squad and a raid fit on each',async()=>{
+ const {DIFFICULTY}=await import('../src/core/difficulty.js'),{g,day}=make(),seen=[];
+ for(const id of ['story','rebel','partisan']){g.difficulty=DIFFICULTY[id];seen.push({...day.limit,wait:day.wait(300)});assert.ok(day.limit.men>=6)}
+ assert.deepEqual({...seen[1],wait:0},{...LIMIT,wait:0});
+ for(const i of [0,1]){assert.ok(seen[i].men<seen[i+1].men&&seen[i].snipers<seen[i+1].snipers);assert.ok(seen[i].wait>seen[i+1].wait)}
+});
 test('two scenes never share a pavement, a sniper may stand above one',()=>{
  const {day}=make();assert.ok(day.take('a',{x:0,z:60,men:2}));
  assert.equal(day.take('b',{x:20,z:60,men:2}),null);assert.ok(day.take('roof',{x:5,z:60,snipers:1}))
