@@ -42,3 +42,20 @@ test('one bench across the car, below the rear window sill, wheel openings open 
   const eye=V(0,kit.eye[1],.5);assert.ok(!new T.Raycaster(eye,V(0,-.02,1).normalize(),0,12).intersectObject(m)[0],'view back');
  }
 });
+
+test('tapered city cars keep a full tint on shards and share their road wheels',()=>{
+ const taxi=buildCar({},'taxi'),saloon=buildCar({},'sedan');
+ assert.equal(taxi.wheels[0].m.geometry,saloon.wheels[0].m.geometry);
+ for(const car of [taxi,saloon]){
+  const nodes=[];
+  car.root.traverse(o=>{if(o.isMesh)nodes.push(o)});
+  const glass=nodes.find(m=>m.material.transparent),a=glass.geometry.attributes;
+  assert.equal(nodes.length,7);
+  assert.equal(a.position.count,a.color.count);
+  assert.ok(a.position.getX(1)>a.position.getX(5)&&a.color.getY(1)<a.color.getY(5));
+  for(let i=0;i<4;i++)car.windows.break(i);
+  assert.ok(glass.geometry.index.count>24);
+  for(const i of glass.geometry.index.array)assert.ok(Number.isFinite(a.color.getX(i)));
+  car.windows.mend();assert.equal(glass.geometry.index.count,24)
+ }
+});

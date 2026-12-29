@@ -12,6 +12,7 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
  const paint=color??{sedan:0x40637b,taxi:0xf1bd30,truck:0x58603d,bus:0xf3c145}[key];
  const {tall,roof,eye}=kit,[w,len]=kit.extents,dark=0x202321,chrome=0xbac0ba,seat=truck?0x493e2e:0x393a40;
  const {front,rear,beam,back,belt}=cabin(key,kit);
+ const ink=0x16191b;
  const paintTrim=truck?0x303627:0x353839;
  // Wheels sit in open arches. The engine, floor and lower doors are
  // recessed to leave room for the tyres to steer and the springs to move.
@@ -30,7 +31,16 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
    .096,x,paint));
   box(x,.68,0,.10,.5,2*a-.95,paint);
   box(x,.425,0,.114,.08,2*a-.94,paintTrim);
-  box(x,belt,0,.12,.055,2*len-.16,chrome);
+  if(tall)box(x,belt,0,.12,.055,2*len-.16,chrome);
+  else{
+   box(x,belt-.022,0,.122,.018,2*len-.17,chrome);
+   box(x,belt-.049,0,.119,.032,2*len-.18,paint);
+   box(s*(w+.001),.605,0,.022,.034,2*a-.96,paintTrim);
+   box(s*(w-.071),belt+.006,.16,.071,.035,2.62,ink);
+   // B-pillar and shut lines meet the sill, with the pull above its shadow.
+   box(s*(w-.002),.67,-.72,.013,.45,.013,ink);
+   box(s*(w-.002),.71,.51,.013,.55,.013,ink)
+  }
   const pillar=(z,h,tilt=0)=>box(s*(w-.094),belt+(roof-belt)/2,z,.086,h,.078,paintTrim,[tilt,0,0]);
   pillar((front+beam)/2,Math.hypot(beam-front,roof-belt),Math.atan2(beam-front,roof-belt));
   pillar((rear+back)/2,Math.hypot(rear-back,roof-belt),Math.atan2(back-rear,roof-belt));
@@ -72,7 +82,7 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
    const y=tall?.94:.56;
    add(slab(x,y,z,.56,.13,.49,seat,.044),slab(x,y+.32,z+.26,.55,.61,.1,seat,.03,[.1,0,0]),slab(x,y+.69,z+.3,.26,.16,.12,seat,.035));
   }
-  for(const end of [-1,1]){
+  if(tall)for(const end of [-1,1]){
    const z=end*(len-.09);
    const color=end===1?0xba1d18:0xfff3cd;
    if(s===1)box(0,.62,z,w*2-.12,.53,.115,paint);
@@ -82,9 +92,10 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
    if(s===1)box(0,.564,z+end*.074,.39,.087,.04,0xe9e2cb);
   }
  }
+ if(!tall)fascia({G,add,box,slab,cyl,ink,chrome,len,paint});
  const nose=-len+.014;
- box(0,.775,nose,.88,.21,.05,dark);
- for(let i=-3;i<=3;i++)box(i*.11,.775,nose-.027,.047,.185,.013,truck?paintTrim:chrome);
+ if(tall)box(0,.775,nose,.88,.21,.05,dark);
+ if(tall)for(let i=-3;i<=3;i++)box(i*.11,.775,nose-.027,.047,.185,.013,truck?paintTrim:chrome);
  if(tall){
   box(0,1.105,(front-len)/2,1.86,.31,front+len-.12,paint);
   if(bus){
@@ -109,14 +120,82 @@ export function coachwork(key,kit,{G,plate,slab,cyl,color}){
    add(slab(0,2.544,1.32,2,.164,2.38,0x74725a,.08));
   }
  }else{
-  box(0,.955,-1.54,1.6,.086,1,paint);
+  add(slab(0,.961,-1.566,1.57,.085,1.056,paint,.025));
+  for(const sign of [-1,1]){
+   box(.57*sign,1.007,-1.596,.019,.009,.931,paint);
+   box(.368*sign,1.052,-1.106,.56,.018,.022,ink,[0,0,.064]);
+   box(.368*sign+.085,1.038,-1.127,.24,.015,.022,paintTrim,[0,0,-.124])
+  }
   box(0,.977,1.695,1.64,.093,.77,paint);
   if(taxi){
    add(slab(0,1.875,.24,.65,.19,.25,0xffc33a,.04));
    for(const side of [-1,1])for(let i=0;i<6;i++)box(-.24+i*.096,1.843+(i%2)*.071,.24+side*.126,.096,.073,.009,dark);
   }
  }
- return mergeGeometries(out).translate(0,-CAR.ride,0)
+ const shell=mergeGeometries(out);
+ if(!tall)press(shell);
+ return shell.translate(0,-CAR.ride,0)
+}
+
+// Roll the shoulders in towards the roof. Use the same linear inset on
+// breakable glazing so the glass and pillars keep meeting at both ends.
+function inset(y){return Math.min(.115,Math.max(0,(y-.99)*.1643))}
+function press(geometry){
+ const {position:p,color:c}=geometry.attributes;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i),y=p.getY(i),z=p.getZ(i),a=Math.abs(x);
+  const end=Math.max(0,(Math.abs(z)-1.53)/.62),edge=Math.max(0,(a-.57)/.33);
+  const belt=Math.max(0,Math.min(1,(y-.4)/.56));
+  p.setXYZ(i,x-Math.sign(x)*(inset(y)*Math.min(1,Math.max(0,(a-.5)*4))+
+   .049*end*end*edge+.024*(1-belt)*edge),y-.074*end*Math.max(0,y-.83)*4,
+   z-Math.sign(z)*end*edge*.065);
+  // Sky above, road below. The broad fades survive at traffic distance.
+  const f=y<1?.48+.58*belt:y<1.57?.72:1;
+  c.setXYZ(i,c.getX(i)*f,c.getY(i)*f,c.getZ(i)*f)
+ }
+ geometry.computeVertexNormals()
+}
+function fascia({G,add,box,slab,cyl,ink,chrome,len,paint}){
+ const rubber=0x282d30,alloy=0xcbd1cf;
+ for(const end of [-1,1]){
+  const at=d=>end*(len+d);
+  add(slab(0,.685,at(-.105),1.776,.49,.165,paint,.049));
+  add(slab(0,.445,at(-.028),1.81,.156,.23,rubber,.044));
+  box(0,.475,at(.09),1.72,.026,.013,alloy);
+  box(0,.367,at(-.074),1.56,.077,.155,ink);
+  box(0,.587,at(.002),.474,.129,.055,ink);
+  box(0,.587,at(.032),.451,.11,.008,0xf1ebce);
+  box(-.206,.587,at(.038),.033,.106,.006,0x244b79);
+  // Stamped registration marks, visible even without a texture.
+  for(let i=0;i<9;i++)if(i!==2&&i!==6){
+   const x=(i-4)*.042;
+   box(x,.587,at(.039),.022,.071,.006,ink);
+   if(i%3)box(x,.6,at(.043),.009,.022,.004,0xf1ebce)
+  }
+  for(const side of [-1,1]){
+   const x=side*.567;
+   add(slab(x,.775,at(-.012),.371,.195,.066,ink,.019));
+   box(x,.775,at(.022),.335,.156,.008,alloy);
+   box(side*.791,.775,at(.013),.087,.151,.037,0xf3821c);
+   if(end<0){
+    for(const dx of [-.082,.082]){
+     const lamp=(z,r,color)=>add(G(new T.CircleGeometry(r,16),color,[x+dx,.777,at(z)]));
+     lamp(.027,.076,0x24292f);lamp(.029,.067,0xfcf2dc);
+     box(x+dx,.79,at(.032),.112,.021,.005,0xb9c7c8);
+     box(x+dx,.765,at(.035),.055,.023,.004,0xffffff)
+    }
+   }else{
+    box(x,.775,at(.031),.322,.138,.01,0xa42721);
+    box(x,.762,at(.039),.31,.013,.007,0xe55234)
+   }
+   box(side*.713,.441,at(.096),.144,.071,.018,ink)
+  }
+ }
+ box(0,.777,-len-.006,.796,.198,.067,ink);
+ for(let i=-3;i<=3;i++)box(i*.11,.775,-len-.04,.012,.161,.009,0x535b60);
+ for(let i=-2;i<=2;i++)box(0,.778+i*.037,-len-.048,.78,.011,.013,i===0?chrome:0x899295);
+ add(cyl([0,.779,-len-.061],.055,.022,chrome,[Math.PI/2,0,0],12));
+ add(cyl([0,.779,-len-.076],.04,.011,0x313f4b,[Math.PI/2,0,0],12));
 }
 
 // Saloon and taxi behind the front seats: housings over the rear tyres and one bench between them.
@@ -182,6 +261,7 @@ export function glazing(key,kit){
  const w=kit.extents[0]-.094,y=kit.roof-.03;
  const corners=[[-w,belt,front],[w,belt,front],[w,belt,rear],[-w,belt,rear],
   [-w,y,beam],[w,y,beam],[w,y,back],[-w,y,back]];
+ if(!kit.tall)for(const p of corners)p[0]-=Math.sign(p[0])*inset(p[1]);
  const geometry=new T.BufferGeometry();
  geometry.setAttribute('position',new T.Float32BufferAttribute(corners.flat(),3));
  geometry.setIndex([0,4,1,1,4,5,1,5,2,2,5,6,2,6,3,3,6,7,3,7,0,0,7,4]);

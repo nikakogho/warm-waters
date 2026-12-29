@@ -60,9 +60,17 @@ function body(paint){const o=[],add=(...g)=>o.push(...g),dark=new THREE.Color(pa
  add(slab(-.42,.72,1.12,.30,.10,.90,SEAT,.03),slab(.42,.72,1.12,.30,.10,.90,SEAT,.03));
  add(cyl([.12,.92,1.90],.35,.20,RUB,[Math.PI/2,0,0],26),cyl([.12,.92,1.93],.19,.18,dark,[Math.PI/2,0,0]),slab(-.56,.88,1.86,.18,.44,.17,0x59603f,.03),tube([[.55,.40,-.2],[.60,.36,.9],[.62,.38,1.78]],.03,STEEL));
  const g=mergeGeometries(o);g.translate(0,Y,0);g.computeBoundingSphere();return g}
-function wheel(){const r=CAR.wheel.r,w=CAR.wheel.w/2,o=[],prof=[[.21,-w*.8],[r*.86,-w],[r*.97,-w*.86],[r*.985,-w*.4],[r*.985,w*.4],[r*.97,w*.86],[r*.86,w],[.21,w*.8]].map(q=>new THREE.Vector2(...q)),R=[0,0,Math.PI/2];
- o.push(G(new THREE.LatheGeometry(prof,28),RUB,null,R));for(let i=0;i<22;i++)for(const s of[-1,1]){const g=new THREE.BoxGeometry(.05,.022,w*.95);g.translate(0,r*.985,0).rotateY(0);g.applyMatrix4(new THREE.Matrix4().makeRotationZ((i+(s>0?.5:0))/22*Math.PI*2).multiply(new THREE.Matrix4().makeTranslation(0,0,s*w*.48)));o.push(G(g.rotateY(Math.PI/2),0x232220))}
- o.push(G(new THREE.LatheGeometry([[.05,.05],[.12,.055],[.17,.02],[.215,.075],[.222,.08]].map(q=>new THREE.Vector2(...q)),24),0x8a7f62,null,[0,0,-Math.PI/2]),G(new THREE.LatheGeometry([[.222,-.08],[.12,-.05],[.0,-.05]].map(q=>new THREE.Vector2(...q)),24),0x3a382f,null,[0,0,-Math.PI/2]),cyl([.055,0,0],.052,.05,0x55503f,R,14));
+function wheel(street=false){const r=CAR.wheel.r,w=CAR.wheel.w/2,o=[],prof=[[.21,-w*.8],[r*.86,-w],[r*.97,-w*.86],[r*.985,-w*.4],[r*.985,w*.4],[r*.97,w*.86],[r*.86,w],[.21,w*.8]].map(q=>new THREE.Vector2(...q)),R=[0,0,Math.PI/2];
+ o.push(G(new THREE.LatheGeometry(prof,28),RUB,null,R));if(!street)for(let i=0;i<22;i++)for(const s of[-1,1]){const g=new THREE.BoxGeometry(.05,.022,w*.95);g.translate(0,r*.985,0).rotateY(0);g.applyMatrix4(new THREE.Matrix4().makeRotationZ((i+(s>0?.5:0))/22*Math.PI*2).multiply(new THREE.Matrix4().makeTranslation(0,0,s*w*.48)));o.push(G(g.rotateY(Math.PI/2),0x232220))}
+ o.push(G(new THREE.LatheGeometry([[.05,.05],[.12,.055],[.17,.02],[.215,.075],[.222,.08]].map(q=>new THREE.Vector2(...q)),24),street?0x8f999d:0x8a7f62,null,[0,0,-Math.PI/2]),G(new THREE.LatheGeometry([[.222,-.08],[.12,-.05],[.0,-.05]].map(q=>new THREE.Vector2(...q)),24),0x3a382f,null,[0,0,-Math.PI/2]),cyl([.055,0,0],.052,.05,0x55503f,R,14));
+ if(street){
+  // A pressed steel road rim replaces the scout's projecting tread blocks.
+  o.push(G(new THREE.LatheGeometry([[.195,.071],[.204,.09],[.218,.089],[.223,.077]].map(q=>new THREE.Vector2(...q)),24),0xd2d4cd,null,[0,0,-Math.PI/2]));
+  for(let i=0;i<10;i++){
+   const a=i/10*2*Math.PI;
+   o.push(G(new THREE.CircleGeometry(.025,8),0x252827,[.05,Math.sin(a)*.151,Math.cos(a)*.151],[0,Math.PI/2,0]))
+  }
+ }
  for(let i=0;i<5;i++){const a=i/5*6.283;o.push(cyl([.058,Math.cos(a)*.085,Math.sin(a)*.085],.011,.02,STEEL,R,6))}return mergeGeometries(o)}
 function rim(){const o=[G(new THREE.TorusGeometry(.185,.0145,12,64),0x282420),cyl([0,0,-.012],.036,.03,0x16140f,[Math.PI/2,0,0])];o.push(G(new THREE.TorusGeometry(.038,.003,6,28),0x9f9a85,[0,0,.004]));
  for(let i=0;i<56;i++){
@@ -75,10 +83,18 @@ import {armed,gunParts} from './mounted.js';import {MOUNT} from './tune.js';
 export function buildCar(ctx,paint='sand',color){
  if(!shared){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15,side:THREE.DoubleSide});if(ctx.mats?.apply(m,'metal_painted',{normalScale:.5})){m.map=null;m.metalness=.25}m.name='vehicle';const burnt=new THREE.MeshStandardMaterial({color:0x2a2521,vertexColors:true,roughness:.95,metalness:.1,side:THREE.DoubleSide});shared={m,burnt,wheel:wheel(),rim:rim(),body:{}}}
  const S=shared;if(variants[paint]?.bike)return buildBike(S,{G,slab,cyl,tube});if(variants[paint]?.military)return buildMilitary(S,paint);const root=new THREE.Group(),mk=(g,p=root)=>{const m=new THREE.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;p.add(m);return m};root.name='vehicle';
- const kit=variants[paint];
- const b=mk(S.body[paint+(color??'')]||=(kit?.hatch?hatch(kit,{G,color}):kit?coachwork(paint,kit,{G,plate,slab,cyl,color}):body(PAINT[paint]))),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...(kit?.wheelAt||CAR.wheelAt));col.rotation.x=-.62;root.add(col);const sw=mk(S.rim,col);sw.castShadow=false;
+ const kit=variants[paint],street=paint==='sedan'||paint==='taxi';
+ const b=mk(S.body[paint+(color??'')]||=(kit?.hatch?hatch(kit,{G,color}):kit?coachwork(paint,kit,{G,plate,slab,cyl,color}):body(PAINT[paint]))),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(street?(S.streetWheel??=wheel(true)):S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...(kit?.wheelAt||CAR.wheelAt));col.rotation.x=-.62;root.add(col);const sw=mk(S.rim,col);sw.castShadow=false;
  const glass=kit?new THREE.Mesh(kit.hatch?hatchGlass():glazing(paint,kit),S.glass??=daylit(new THREE.MeshBasicMaterial({color:0x3f6076,transparent:true,opacity:.53,depthWrite:false}))):null;
  const windows=glass?createWindows(glass.geometry):null;if(glass)root.add(glass);
+ if(street){
+  // Tint after the shatter geometry has appended its edge shards.
+  const p=glass.geometry.attributes.position,tints=new Float32Array(p.count*3);
+  const dark=new THREE.Color(0x17292e),sky=new THREE.Color(0x73898c);
+  for(let i=0;i<p.count;i++)C.copy(dark).lerp(sky,Math.min(1,Math.max(0,(p.getY(i)+CAR.ride-.99)/.70))).toArray(tints,3*i);
+  glass.geometry.setAttribute('color',new THREE.BufferAttribute(tints,3));
+  glass.material=S.streetGlass??=daylit(new THREE.MeshBasicMaterial({vertexColors:true,transparent:true,opacity:.62,depthWrite:false}))
+ }
  let mount=null,post=null,barrel=null;if(armed(paint)){const p=S.gun??=(q=>({post:mergeGeometries(q.post).translate(0,Y,0),gun:mergeGeometries(q.gun)}))(gunParts({G,slab,cyl,tube}));post=mk(p.post);mount=new THREE.Group();mount.position.set(...MOUNT.pivot);mount.rotation.order='YXZ';mount.name='mounted gun';root.add(mount);barrel=mk(p.gun,mount)}
  const armor=paint==='green'?mk(S.armor??=fleetGeometry('scout','street').rotateY(Math.PI).translate(0,Y,0)):null;
  return{root,windows,mount,recoil:0,body:b,wheels,rim:sw,column:col,burn(on){if(glass)glass.visible=!on;if(armor)armor.material=on?S.burnt:S.m;for(const m of[b,sw,...wheels.map(w=>w.m),...(mount?[post,barrel]:[])])m.material=on?S.burnt:S.m;sw.visible=!on},
