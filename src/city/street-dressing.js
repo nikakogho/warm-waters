@@ -67,11 +67,7 @@ export function dressStreet(G,B,C,u){
  for(const q of plan.hedges){
   const c=Math.cos(q.yaw)*1.22,s=Math.sin(q.yaw)*1.22,ends=[H(q.x-c,q.z+s),H(q.x+c,q.z-s)],y=Math.min(...ends)-.1,h=Math.max(...ends)-y+.62;
   B.with(1,()=>{
-   B.box(q.x,y,q.z,2.36,h,.5,L.leaves,0x7f9c5c,{ry:q.yaw,ao:.6});
-   // loose shoots, or it is a green brick
-   const kind=B.kind;B.kind='cutout';
-   B.at(q.x,y,q.z,q.yaw,()=>{for(let i=0;i<7;i++){const a=(i-3)*.36,t=i%2?.5:-.45,w=.5,cx=Math.cos(t)*w,cz=Math.sin(t)*w;B.card([a-cx,.02,-cz],[a+cx,.02,cz],[a+cx,h+.3,cz],[a-cx,h+.3,-cz],L.shrubLeaf,[0xbccb98,0xa9bd86,0xc9d2a4][i%3],{nrm:[[0,1,0],[0,1,0],[0,1,0],[0,1,0]],ao:[.5,.5,1,1],wind:[0,0,.2,.2]})}});
-   B.kind=kind
+   B.at(q.x,y,q.z,q.yaw,()=>hedge(B,h,q))
   });C.box('grass',q.x,y,q.z,2.44,h,.62,q.yaw)
  }
  for(const q of plan.kiosks){
@@ -95,4 +91,28 @@ function kiosk(B){
  B.box(0,.92,1.14,2.3,.07,.36,L.woodTrim,0xb37642);
  for(let i=0;i<8;i++){const a=-1.3+i*.325,b=a+.325,k=i%2?cream:0x9c3f36;B.quad([a,2.12,1.95],[b,2.12,1.95],[b,2.42,1.03],[a,2.42,1.03],L.cloth,k);B.quad([b,2.12,1.95],[a,2.12,1.95],[a,2.42,1.03],[b,2.42,1.03],L.cloth,k);B.quad([a,1.96,1.95],[b,1.96,1.95],[b,2.12,1.95],[a,2.12,1.95],L.cloth,k)}
  for(const s of [-1,1])B.at(s*1.31,1.2,0,s*Math.PI/2,()=>B.quad([-.6,0,0],[.6,0,0],[.6,.85,0],[-.6,.85,0],L.window,0x5f6d70,{uv:[0,0,1,0,1,1,0,1]}))
+}
+
+// Keep the solid at waist height. A narrow base, full shoulders and an
+// uneven crown give the clipped rows a softer profile without new materials.
+function hedge(B,h,q){
+ const R=rng((Math.round(q.x*10)*137+Math.round(q.z*10))>>>0);
+ const ring=(x,y,z)=>[[-x,y,z],[x,y,z],[x,y,-z],[-x,y,-z]];
+ const base=ring(1.03,0,.18),mid=ring(1.18,h*.67,.305),top=ring(1.07,h,.20);
+ for(const p of top)p[1]+=(R()-.5)*.13;
+ const tone=R()<.5?0x96ad6d:0x859f69;
+ for(let i=0;i<4;i++){
+  const j=(i+1)%4;
+  B.quad(base[i],base[j],mid[j],mid[i],L.leaves,tone,{ao:[.32,.32,.86,.86]});
+  B.quad(mid[i],mid[j],top[j],top[i],L.leaves,tone,{ao:[.86,.86,1,1]})
+ }
+ B.quad(...top,L.leaves,tone);
+ const kind=B.kind;B.kind='cutout';
+ const up=[0,1,0],leaf={nrm:[up,up,up,up],ao:[.52,.52,1,1],wind:[0,0,.22,.22]};
+ for(let i=0;i<6;i++){
+  const x=(i-2.5)*.395,z=i%2?.14:-.14,w=.37+R()*.12,y=h+.15+R()*.19;
+  B.card([x-w,h*.22,-z],[x+w,h*.22,z],[x+w,y,z*2.4],[x-w,y,-z*2.4],
+   L.shrubLeaf,[0xbccb98,0xa9bd86,0xc9d2a4][i%3],leaf)
+ }
+ B.kind=kind
 }
