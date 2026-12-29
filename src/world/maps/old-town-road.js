@@ -63,3 +63,15 @@ export function gradeRoad({H,x0,z0,ix,smooth,lerp}){
   }
  }
 }
+
+// Houses centred outside the play area that reach into it: world/index.js makes them solid, world/far.js draws them.
+// Past the old northern edge the city has streets and houses of its own, and far.js leaves the surveyed footprints there out
+// (`extended`, the same rule). They must not be solid either: they stood unseen across the road from Betlemi to Freedom Square.
+export const replaced=(map,[x,z],survey)=>!!map.city&&z<map.fx.z0&&(survey||x>=map.fx.x0&&x<=map.fx.x1);
+export function edgeHouses(blds,map,play,survey){
+ const [x0,x1,z0,z1]=map.lid,inside=(x,z)=>x>x0&&x<x1&&z>z0&&z<z1;
+ return blds.filter(b=>!play(b)&&!replaced(map,b.c,survey)&&b.poly.some((p,i)=>{
+  const q=b.poly[(i+1)%b.poly.length];
+  return [0,.25,.5,.75].some(t=>inside(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t))
+ }))
+}

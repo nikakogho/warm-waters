@@ -4,7 +4,7 @@ import {DetailStream} from './detail-stream.js';
 import * as THREE from 'three';
 import {buildGeo} from './geo.js';import {buildTextures} from './textures.js';import {makeMaterials} from './material.js';
 import {waterMaterial} from './water.js';import {Lod} from './lod.js';import {Batch,Colliders} from './batch.js';import {terrain,streamAndBridges,steps} from './terrain.js';import {house} from './buildings.js';
-import {level} from './level.js';import {panes} from './glass.js';import {breakables} from './breakables.js';import {MAP} from './maps/index.js';
+import {level} from './level.js';import {panes} from './glass.js';import {breakables} from './breakables.js';import {MAP} from './maps/index.js';import {edgeHouses} from './maps/old-town-road.js';
 import {far,riverPoly} from './far.js';import {nature} from './nature.js';import {dressing} from './props.js';import {climbs,cable} from './climbs.js';import {interactive} from './interact.js';import {createPower} from './power.js';import {missions} from '../missions/index.js';import {Scans} from './scans.js';import {leafTime} from '../core/props.js';
 const box=([x0,x1,z0,z1],x,z)=>x>x0&&x<x1&&z>z0&&z<z1;
 // The survey is a lower-city grid plus disconnected shelter and hill areas.
@@ -51,7 +51,7 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  const play=b=>box(MAP.play,...b.c)&&!(MAP.plain&&b.id>=0)||CUSTOM.has(b.id);G.play=play;
  let k=0;for(const b of G.blds)if(play(b)&&!CUSTOM.has(b.id)){house(G,B,C,b,G.houseOpts?.[b.id]);if(++k%25===0)await pause()}
  // buildings centred beyond the edge that reach into the play area still need walls and a lid
- for(const b of G.blds)if(!play(b)&&b.poly.some((p,i)=>{const q=b.poly[(i+1)%b.poly.length];return[0,.25,.5,.75].some(t=>{const x=p[0]+(q[0]-p[0])*t,z=p[1]+(q[1]-p[1])*t;return box(MAP.lid,x,z)})})){const ys=b.poly.map(p=>G.heightAt(...p)),y1=Math.max(...ys)+3.2*(b.floors||2);C.walls('plaster',b.poly,Math.min(...ys)-2,y1);C.poly('plaster',b.poly,y1)}
+ for(const b of edgeHouses(G.blds,MAP,play,new URLSearchParams(location.search).get('survey')==='1')){const ys=b.poly.map(p=>G.heightAt(...p)),y1=Math.max(...ys)+3.2*(b.floors||2);C.walls('plaster',b.poly,Math.min(...ys)-2,y1);C.poly('plaster',b.poly,y1)}
  for(const f of parts.build||[]){f(G,B,C,mats,scene);await pause()}
  far(G,mats,scene);await pause();dressing(G,B,C);nature(G,B,C,mats,scene);await pause();
  let uptown;
