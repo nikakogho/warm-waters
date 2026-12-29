@@ -8,6 +8,7 @@ import {installKitchen} from './kitchen.js';
 import {installShelter,watches} from './shelter.js';
 import {cookhouse} from './cookhouse.js';
 import {buildShelter} from './shelter-geometry.js';
+import {buildVeraPark} from './vera-park.js';
 import {summitPark} from './summit-park.js';
 import {installSurveyResume} from './survey-resume.js';
 import {streetEntries} from './street-entries.js';
@@ -72,6 +73,7 @@ export async function buildSurvey(G,B,C,mats,scene){
   u.installMastStory=installMastStory
  }
  summitPark(C,u);
+ buildVeraPark(B,C,u,scene);
  buildShelter(B,C,u,mats,scene);
  u.installShelter=installShelter;
  u.shelter.areas=watches().map(s=>s.pos);
