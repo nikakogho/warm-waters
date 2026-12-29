@@ -50,7 +50,7 @@ export function gardenPlan(u){
  return {trees,tufts,benches,kiosks,hedges:hedges.filter(q=>!q.gap)}
 }
 export function dressStreet(G,B,C,u){
- const H=u.ground,plan=u.gardens=gardenPlan(u),scan=G.scan;
+ const H=u.ground,plan=u.gardens=gardenPlan(u),scan=G.scan||{put(){}};   // headless probes have no scans
  for(const q of plan.trees){const y=H(q.x,q.z)-.04;scan.put('linden',q.x,y,q.z,q.yaw,q.s,{range:260});C.cyl('wood',q.x,y-.2,q.z,.24*q.s+.05,3,6)}
  for(const q of plan.tufts)scan.put('grass_medium_02',q.x,H(q.x,q.z)-.02,q.z,q.yaw,q.s,{piece:'02_'+'cde'[Math.floor(q.yaw*7)%3],range:60,shadow:false});
  for(const q of plan.benches){

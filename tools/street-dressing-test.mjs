@@ -21,5 +21,5 @@ test('the gardens stay small in memory and one can walk into each',()=>{
 test('road repairs face up, lie on the asphalt and are not two alike in a row',()=>{
  const B=new Batch();avenueWear(B,geo.roads,roadHeight,geo.distance);let bytes=0,n=0;
  for(const b of B.b.values()){bytes+=b.v*31;for(let i=0;i<b.v;i++){n++;assert.ok(b.n[i*3+1]>100,'a repair faces down');const x=b.p[i*3],z=b.p[i*3+2];assert.ok(geo.distance(x,z)<9.8);assert.ok(b.p[i*3+1]-roadHeight(x,z)>.01)}}
- console.log({bytes,quads:n/4});assert.ok(n>1000&&bytes<500e3)
+ console.log({bytes,quads:n/4});assert.ok(n>400&&bytes<40e3)
 });

@@ -44,7 +44,7 @@ export function streetRepairs(B,lanes,ground,kerb){
       L.metalWorn,color,{ao:[.62,.86,1,.79]});
      strip(-.45,.45,-.28,-.185,0x756254);
      strip(-.45,.45,.185,.28,0x756254);
-     for(let j=0;j<9;j++)strip(j*.1-.45,(j+1)*.1-.45,-.185,.185,j%2?0x211f1d:0xa59682)
+     for(let j=0;j<5;j++)strip(j*.18-.45,(j+1)*.18-.45,-.185,.185,j%2?0x211f1d:0xa59682)
     }
     // A utility trench and a torn lip. Vary the length, direction and age
     // independently of the asphalt tile. Keep the seam on a shared edge.
@@ -61,21 +61,22 @@ export function streetRepairs(B,lanes,ground,kerb){
 
 // The wide avenues: long filled trenches, square repairs, sealed cracks, covers and oil under the parked row.
 // Each place on the road gets its own, where the asphalt tile alone repeats every six metres.
-export function avenueWear(B,roads,ground,kerb){
- for(const road of roads){
+// `reach`: only the walk to Freedom Square so far, the street has no more triangles to give (tools/ribbon-test.mjs).
+export function avenueWear(B,roads,ground,kerb,reach=820){
+ for(const road of roads.slice(0,1)){
   const R=rng(Math.round(road[0][0]*53)),L0=[0];for(let i=1;i<road.length;i++)L0.push(L0[i-1]+Math.hypot(road[i][0]-road[i-1][0],road[i][1]-road[i-1][1]));
   const total=L0.at(-1);let k=1;
   const at=(s,r)=>{while(k<road.length-1&&L0[k]<s)k++;while(k>1&&L0[k-1]>s)k--;const [x,z]=road[k-1],[a,b]=road[k],l=L0[k]-L0[k-1]||1,t=(s-L0[k-1])/l,dx=(a-x)/l,dz=(b-z)/l;return [x+(a-x)*t-dz*r,z+(b-z)*t+dx*r]};
   const p=(s,r,lift)=>{const [x,z]=at(s,r);return [x,(ground(x,z)??NaN)+lift,z]};
   const patch=(s,S,r,Q,layer,color,lift,o)=>{const c=[p(s,r,lift),p(s,Q,lift),p(S,Q,lift),p(S,r,lift)];if(c.every(v=>Number.isFinite(v[1])&&kerb(v[0],v[2])<9.7))B.quad(...c,layer,color,o)};
-  for(let s=14;s<total-24;s+=8+R()*9){
+  for(let s=14;s<Math.min(reach,total-24);s+=13+R()*11){
    const kind=R(),r=-7+R()*13;
    // straight pieces only: a trench would break its back in a bend
    const [a0,b0]=at(s-1,0),[a1,b1]=at(s,0),[a2,b2]=at(s+19,0),[a3,b3]=at(s+20,0),turn=Math.abs((a1-a0)*(b3-b2)-(b1-b0)*(a3-a2));
    if(turn>.09&&kind<.86)continue;
    if(kind<.30){ // trench along the road, laid in lengths that follow the grade
     const w=.7+R()*.7,n=2+Math.floor(R()*5),tone=R()<.5?0x7d7670:0xcfc6ba;
-    for(let i=0;i<n;i++){patch(s+i*3,s+i*3+3,r,r+w,L.asphalt,tone,.014);for(const q of [r-.05,r+w])patch(s+i*3,s+i*3+3,q,q+.06,L.asphalt,0x3a3532,.017)}
+    for(let i=0;i<n;i++){patch(s+i*3,s+i*3+3,r-.05,r+w+.05,L.asphalt,0x3a3532,.0125);patch(s+i*3,s+i*3+3,r,r+w,L.asphalt,tone,.0185)}
    }else if(kind<.46){ // and across it
     const w=.8+R()*.6,tone=R()<.6?0x857d76:0xc6bdb0;for(let i=-3;i<3;i++)patch(s,s+w,i*3,i*3+3,L.asphalt,tone,.0155)
    }else if(kind<.68){ // a square repair in a tar frame
@@ -83,8 +84,8 @@ export function avenueWear(B,roads,ground,kerb){
    }else if(kind<.86){ // a crack that has been sealed
     let a=r;for(let i=0;i<9;i++){const b=a+(R()-.5)*.8,c=[p(s+i*.9,a,.016),p(s+i*.9,a+.07,.016),p(s+i*.9+.9,b+.07,.016),p(s+i*.9+.9,b,.016)];if(c.every(v=>Number.isFinite(v[1])&&kerb(v[0],v[2])<9.7))B.quad(...c,L.asphalt,0x37322f);a=b}
    }else{ // a cover in the lane
-    const n=10,c=p(s,r,.02),q=i=>{const v=p(s+.36*Math.cos(i*Math.PI*2/n),r+.36*Math.sin(i*Math.PI*2/n),.02);return v};
-    if(Number.isFinite(c[1])&&kerb(c[0],c[2])<9)for(let i=0;i<n;i++)B.tri(c,q(i+1),q(i),L.metalWorn,0x6a625a)
+    const n=8,c=p(s,r,.02),q=i=>{const v=p(s+.36*Math.cos(i*Math.PI*2/n),r+.36*Math.sin(i*Math.PI*2/n),.02);return v};
+    if(Number.isFinite(c[1])&&kerb(c[0],c[2])<9)for(const [a,b,d,e] of [[3,2,1,0],[4,3,0,7],[7,6,5,4]])B.quad(q(a),q(b),q(d),q(e),L.metalWorn,0x6a625a)
    }
   }
  }
