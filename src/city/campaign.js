@@ -104,7 +104,7 @@ export function installCity(g){
   if(atHome?.prompt)return atHome;
   const pin=g.city.pin;
   if(pin&&pin.transport==null&&pin.parcel==null&&dist(pin)<3)reachPin(g.city);
-  if(g.city.pin)return g.city.pin;
+  if(g.city.pin)return g.city.funicular?.nextStop?.(g.city.pin)??g.city.pin;
   if(side)return side;
   const hotel=g.city.guestbook?.target?.();
   if(hotel&&!g.city.chapters?.running)return hotel;

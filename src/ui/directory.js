@@ -98,12 +98,22 @@ export function directory(g,board){
   }
   if(escape){
    g.city.pin.escape=escape;
-   g.city.footpath=[...(g.city.footpath||[]),...escape];
+   if(!survey||!onSummit(g))g.city.footpath=[...(g.city.footpath||[]),...escape];
    g.ui.toast('On foot · Entrance first, then the far exit','good');return
   }
   g.ui.toast('Pinned · '+label,'good')
  }
  g.bus.on('city:directions',pin);
+ if(survey){
+  const resume=()=>{
+   const goal=g.city.pin;
+   if(!goal||goal.transport!=null||goal.parcel!=null)return;
+   g.city.footpath=routeToStop(g,goal);
+   if(goal.escape&&!onSummit(g))g.city.footpath.push(...goal.escape)
+  };
+  g.bus.on('funicular:arrive',resume);
+  g.bus.on('summit:land',resume)
+ }
  let index=0,points=[],last='',focus=0,atlas=false,field=false,street=0;
  const title=h('strong',{},'Street index'),list=h('div'),tip=h('small',{},'↑ ↓  Browse   ·   Enter  Pin');
  const status=h('b'),brief=h('p',{class:'field-brief'},status,h('span'));
@@ -251,11 +261,14 @@ export function surveyRoute(roads,from,to){
 
 // The original districts south of the seam still use the layered walking
 // graph. A northern pin can combine a short walk with a long road trip.
-function routeToStop(g,goal){
+function onSummit(g){return g.world.uptown.cityMast&&g.player.pos.y>=290}
+export function routeToStop(g,goal){
+ goal=g.city.funicular?.nextStop?.(goal)??goal;
  const u=g.world.uptown,roads=[...u.roads,...(u.lanes||[]).map(l=>l.points)];
  const [x,z]=roads[0][0],start=g.player.pos;
  const point=q=>new g.THREE.Vector3(q.x,g.world.groundAt(q.x,q.z),q.z);
  const path=(a,b)=>g.nav?.path(a,b,{maxNodes:180000,weight:1.4})||[];
+ if(onSummit(g))return path(start,point(goal));
  if(start.z>=z&&goal.z>=z)return path(start,point(goal));
  if(start.z<z&&goal.z<z)return surveyRoute(roads,start,goal);
  const seam=point({x,z});

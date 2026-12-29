@@ -76,6 +76,16 @@ function track(g,car,bogies){
 export function installSummit(g,{car,bogies,runningGear}){
  const p=g.player,u=g.world.uptown,site=u.chapters.mast,linked=!!u.cityMast;
  const locations=[{x:site[0],z:site[1],label:'Mtatsminda · Funicular'}];
+ const upper=parkPoint(0,7);
+ const up={...locations[0],label:'Ride up · Lower station'};
+ const down={x:upper.x,z:upper.z,label:'Ride down · Upper station'};
+ if(linked)locations.push({...down,label:'Funicular · Upper station'});
+ // The pin stays on its final destination. Only the current leg changes.
+ function nextStop(goal){
+  if(!linked)return goal;
+  const high=u.mast.inside(goal.x,goal.z)||(goal.x===upper.x&&goal.z===upper.z);
+  return p.pos.y>=290?(high?goal:down):(high?up:goal)
+ }
  let ride=null,model=null,platform=false,descent=null,returnPose=null;
  // The terrace has a five-metre invisible retaining wall. Step onto the
  // outside of its rail only when committing to a launch. Preserve the
@@ -100,6 +110,7 @@ export function installSummit(g,{car,bogies,runningGear}){
    curtain();p.teleport(safe,yaw);
    g.ui.toast('Outside the perimeter · Returned to the lower station','warn')
   }else g.ui.toast('Back on the streets','good');
+  g.bus.emit('summit:land');
   g.city.requestSave()
  });
  function clear(){
@@ -207,7 +218,7 @@ export function installSummit(g,{car,bogies,runningGear}){
  }
  g.bus.on('reset',()=>{descent=null;if(ride)clear()});
  g.bus.on('state',({state})=>{if(['dead','menu','complete'].includes(state)){descent=null;if(ride)clear()}});
- return {board,locations,get active(){return !!ride&&(!linked||ride.t<27)},update,
+ return {board,locations,nextStop,get active(){return !!ride&&(!linked||ride.t<27)},update,
   snapshot:()=>({swapped:platform,...(linked&&returnPose?{returnPose}:{})}),
   restore(s){
    platform=!!s?.swapped;
