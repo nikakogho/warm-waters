@@ -22,7 +22,7 @@ function fixture(){
 }
 test('Baths compact passes both parking bays and completes both turns on asphalt',()=>{
  const {life,g,a}=fixture(),{pts,step,length}=a.road;
- assert.equal(life.traffic.length,11);
+ assert.equal(life.traffic.length,5+uptown.lanes.length);
  assert.ok(a.mesh.position.distanceTo(g.vehicles.cars[0].body.pos)<50);
  for(const [i,p] of pts.entries()){
   const q=pts[(i+1)%pts.length],r=pts[(i+2)%pts.length],d=q.clone().sub(p).normalize();

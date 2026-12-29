@@ -38,6 +38,9 @@ function near(w,x,z){
 export function pavementWalks(uptown){
  const {roads,distance}=uptown,fixtures=obstacles(uptown);
  const walks=[];
+ // Shorten a walk where a branch opens through an existing pavement. Only
+ // the terminating side is clipped, preserving the old routes and save order.
+ const branches=new Set((uptown.lanes||[]).flatMap(({points})=>[String(points[0]),String(points.at(-1))]));
  // Append the side streets after the avenues to preserve old save phases.
  // The survey field adds 5.5 m on these narrower streets. Even walking
  // abreast, stay off the asphalt and away from facade furniture.
@@ -48,8 +51,10 @@ export function pavementWalks(uptown){
    const dx=(u-x)/length,dz=(v-z)/length;
    const offset=lane?(walks.length%2?5.87:-5.87):-10.9;
    for(const side of [offset,-offset]){
-    const sx=x+dz*side+2*dx,sz=z-dx*side+2*dz,span=length-4;
-    const k=walks.length,pair=k%3===1,margin=pair?.52:0;
+    const start=lane&&i>1&&branches.has(String(route[i-1]))?8:2;
+    const end=lane&&i<route.length-1&&branches.has(String(route[i]))?8:2;
+    const sx=x+dz*side+start*dx,sz=z-dx*side+start*dz,span=length-start-end;
+    const k=walks.length,pair=lane==='Griboedov South'?k%2===0:k%3===1,margin=pair?.52:0;
     const walk={lane,x:sx,z:sz,dx,dz,span,phase:(k*17)%(2*span),pair,seed:k,side:Math.sign(side)};
     if(lane&&walks.some(w=>w.lane&&Math.hypot(
      w.x+w.dx*w.span/2-sx-dx*span/2,w.z+w.dz*w.span/2-sz-dz*span/2)<36))continue;
@@ -120,7 +125,8 @@ export function installSurveyLife(g){
  const u=g.world.uptown;
  joinWalks(u,walkers,crossing,obstacles(u));
  // Append after automatic joins to preserve saved phase indices.
- walkers.push(...bathsWalks(u));
+ const branch=walkers.findIndex(w=>w.lane==='Kirile Ukleba'||w.lane==='Griboedov South');
+ walkers.splice(branch<0?walkers.length:branch,0,...bathsWalks(u));
  shopStops(walkers,u.frontage?.shops);
  const crowd=streetCrowd(g,[...walkers,...crossing]);
  return installLife(g,{road,walkers,crowd,crossing,offsets:[0,-18,-n*.27,-n*.55,-n*.8]})

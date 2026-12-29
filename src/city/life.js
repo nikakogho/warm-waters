@@ -242,7 +242,14 @@ export function installLife(g,survey=null){
  // Local steering on the parallel straightaways. Deflect toward the
  // median past a wreck and merge once the rear has cleared. On a bend
  // or when room runs out, queue behind the obstacle instead.
+ // Every driver sees the same ten pooled pedestrians. Collect the visible
+ // walkers once instead of scanning every street for each passing vehicle.
+ const footTraffic=[];
  function drive(dt){
+  footTraffic.length=0;
+  if(survey)for(const w of walkers)if(w.actors?.length){
+   for(const actor of w.actors)if(actor?.root.visible)footTraffic.push(actor.root.position)
+  }
   for(const a of traffic){
    if(a.wreck)continue;
    const p=a.mesh.position;
@@ -269,9 +276,7 @@ export function installLife(g,survey=null){
     const walker=w.actors[0];
     if(walker)avoid(walker.root.position,.48,.4,false)
    }
-   if(a.road)for(const w of walkers)for(const actor of w.actors||[]){
-    if(actor?.root.visible)avoid(actor.root.position,.48,.4,false)
-   }
+   if(a.road)for(const pos of footTraffic)avoid(pos,.48,.4,false);
    if((a.stop-=dt)>0)limit=0;else a.stop=0;
    if(a.driverOut)limit=0;
    const oldS=a.s,oldShift=a.shift,oldDepth=obstruction(a);

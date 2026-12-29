@@ -53,7 +53,7 @@ export function localCircuit(lane,ground,avenue=false){
   raw.push(...list);
   const p=path[i],right=list.at(-1).clone().sub(p);
   const dir=new Vector3(right.z,0,-right.x);
-  if(avenue)turns.push({entry:list.at(-1),dir:dir.clone().normalize()});
+  turns.push({entry:list.at(-1),dir:dir.clone().normalize()});
   const segments=avenue?24:16;
   for(let j=1;j<segments;j++){
    const a=j*Math.PI/segments;
@@ -63,7 +63,7 @@ export function localCircuit(lane,ground,avenue=false){
  half(smooth(side,avenue?8:3),end);half(smooth(other.reverse(),avenue?8:3),start);
  raw.push(raw[0]);
  const road=sample(raw,true),{pts,step}=road,n=pts.length;
- if(avenue)road.turns=turns;
+ road.turns=turns;
  for(let i=0;i<n;i++){
   const p=pts[i],before=pts[(i+n-2)%n],after=pts[(i+2)%n];
   const a=Math.atan2(p.x-before.x,p.z-before.z),b=Math.atan2(after.x-p.x,after.z-p.z);
