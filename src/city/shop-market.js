@@ -77,6 +77,10 @@ export function createMarket(g){
    case 'arms':{
     const id=w.current.id,def=DEFS[id],count=Math.min(w.room(id),def.crate||def.mag);
     line('ammo','Resupply · '+def.name,count+' reserve rounds for the equipped weapon',id==='launcher'?180:45,()=>w.take(id,count),!count?'Full reserve':'');
+    const skills=g.city.skills;
+    if(skills&&account.has('brace'))line('pouch','Reserve pouch · [7]',
+     'Spare magazine for '+def.name+' and one dressing',75,()=>skills.pack(id),
+     skills.packed?'Already packed':id==='launcher'?'Choose a smaller weapon':'');
     for(const [key,a] of Object.entries(ATTACH)){
      const weapon=a.fits[id]?id:Object.keys(a.fits).find(x=>w.owns(x)&&!w.has(x,key));
      if(weapon)line(key,a.name,'Fit to '+DEFS[weapon].name,{reddot:180,bigmag:270,suppressor:350}[key],()=>w.attach(weapon,key),w.has(weapon,key)?'Installed':'')

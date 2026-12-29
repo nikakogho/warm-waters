@@ -1,15 +1,16 @@
+import {actions} from './skills.js';
 // Standalone DOM layer to keep the profile keyboard-operable with pointer lock off.
 export function characterSheet(g,data,{DISTRICTS,TREES,SKILLS,threshold}){
  const panel=document.createElement('div'),tip=document.createElement('div'),style=document.createElement('style');
  panel.id='ww-skills';tip.id='ww-pay';panel.hidden=tip.hidden=true;
  panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Resistance fieldbook');
  style.textContent=`
- #ww-skills,#ww-pay{position:fixed;z-index:100;font:500 clamp(10px,min(1.3vw,2vh),25px)/1.32 "Warm Sans",sans-serif;color:#fff1d5}
+ #ww-skills,#ww-pay{position:fixed;z-index:100;font:500 clamp(10px,min(1.3vw,1.86vh),25px)/1.32 "Warm Sans",sans-serif;color:#fff1d5}
  .map-open>#ww-pay{visibility:hidden}
  #ww-pay{left:1.5rem;bottom:17.5rem;pointer-events:none;background:linear-gradient(95deg,#0a252def,#0a252d80);padding:.5em 1em;border-left:3px solid #e7b55a}
  #ww-skills{inset:0;background:radial-gradient(circle at 30% 0,#17464ad4,#08151df5 85%);overflow:auto;pointer-events:auto;cursor:default;user-select:none}
  #ww-skills *{box-sizing:border-box}
- #ww-skills section{width:min(93%,65em);margin:3vh auto;padding-bottom:1em}
+ #ww-skills section{width:min(93%,65em);margin:2vh auto;padding-bottom:1em}
  #ww-skills header,#ww-skills footer,#ww-skills  .fb-row{display:flex;align-items:center;justify-content:space-between;gap:.72em}
  #ww-skills h1,#ww-skills h2{margin:0;font:600 2.22em/1.12 Georgia,serif}
  #ww-skills h2{font-size:1.55em;color:var(--tone)}
@@ -20,7 +21,11 @@ export function characterSheet(g,data,{DISTRICTS,TREES,SKILLS,threshold}){
  #ww-skills .fb-progress{background:#436165;height:.3em;margin-top:.32em}
  #ww-skills .fb-progress i{display:block;height:100%;background:var(--tone,#eab455)}
  #ww-skills .fb-branches{display:grid;grid-template-columns:repeat(3,1fr);gap:1em}
- #ww-skills article{border-top:3px solid var(--tone);background:#061b2288;padding:.72em;display:grid;grid-template-rows:auto repeat(4,1fr);gap:.38em}
+ #ww-skills article{border-top:3px solid var(--tone);background:#061b2288;padding:.72em;display:grid;grid-template-rows:auto repeat(4,1fr) auto;gap:.38em}
+ #ww-skills aside{border-top:1px solid var(--tone);padding:.58em .3em .12em;color:#d0dedb;font-size:.84em}
+ #ww-skills aside b{font-size:1.09em;color:var(--tone)}
+ #ww-skills aside .fb-row{margin-bottom:.28em}
+ #ww-skills aside kbd{padding:.03em .4em;color:#14292b;background:var(--tone)}
  #ww-skills article small{color:var(--tone);font-size:.66em}
  #ww-skills button{font:inherit;cursor:pointer;display:block;background:#153138;color:inherit;border:1px solid transparent;padding:.55em .72em;text-align:left;outline:none}
  #ww-skills button span{display:block;color:#c8d7d6;font-size:.79em;margin-top:.25em}
@@ -51,7 +56,9 @@ export function characterSheet(g,data,{DISTRICTS,TREES,SKILLS,threshold}){
     const idx=i*4+j,k=SKILLS[idx],learned=data.has(k.id);
     html+='<button type="button" data-id="'+idx+'" class="'+(idx===selection?'fb-chosen ':'')+(learned?'fb-owned':data.canLearn(k.id)?'fb-ready':'fb-locked')+'"><div class="fb-row"><b>'+k.name+'</b><small>'+(learned?'✓ Learned':k.cost+' PT')+'</small></div><span>'+k.description+'</span></button>'
    }
-   return html+'</article>'
+   const technique=actions[i],ready=data.has(technique.rank);
+   const state=ready?g.city.skills?.status(i)||'Ready':'Learn '+SKILLS[i*4+1].name;
+   return html+'<aside><div class="fb-row"><b><kbd>'+technique.key+'</kbd> &nbsp;'+technique.name+'</b><small>'+state+'</small></div>'+technique.how+'</aside></article>'
   }).join('');
   const influence=data.influence;
   const control=id=>{
