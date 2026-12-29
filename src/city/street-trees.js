@@ -47,14 +47,18 @@ export function planeTree(B,C,X,y,Z,h,i){
  for(const [tip,axis,count=7] of tips){
   for(let j=0;j<count;j++){
    const a=axis+j*2.4+R()*.58,dx=Math.cos(a),dz=Math.sin(a);
-   const pitch=j===0?-.42-R()*.3:.165+j*.2+R()*.32;
+   // Wrap each fan around the fork. The low and high sheets lean
+   // inward so a branch viewed edge-on still has a volume of leaves.
+   const v=2*(j+.5)/count-1;
+   const pitch=Math.acos(-v)+.68*(R()-.5);
    const rise=Math.sin(pitch),out=Math.cos(pitch),w=h*(.091+.036*R());
-   const cx=tip[0]+dx*w*out*.57,cz=tip[2]+dz*w*out*.57,cy=tip[1]+w*(rise*.52-.05);
+   const radial=w*.85*Math.sqrt(1-v*v);
+   const cx=tip[0]+dx*radial,cz=tip[2]+dz*radial,cy=tip[1]+w*(v*.7+.19);
    const point=(b,v)=>[cx+w*(dx*v*out+dz*b),cy+w*v*rise,cz+w*(dz*v*out-dx*b)];
-   const normal=(b,v)=>unit((cx-X)/h+dx*.17+dz*b*.21,(cy-y)/h-.56+.23*v,(cz-Z)/h+dz*.17-dx*b*.21);
+   const normal=(b,v)=>unit((cx-X)/h+dx*.17+dz*b*.21,(cy-y)/h-.46+.19*v,(cz-Z)/h+dz*.17-dx*b*.21);
    const tint=shade(foliage,(.81+R()*.27)*(.45+.55*(cy-y)/h));
    B.card(point(-1,-1),point(1,-1),point(1,1),point(-1,1),L.plane,tint,
-    {wind:[.08,.08,.54,.54],ao:[.63,.63,1,1],nrm:[normal(-1,-1),normal(1,-1),normal(1,1),normal(-1,1)]});
+    {wind:[.08,.08,.54,.54],ao:[.59,.59,1,1],ln:true,nrm:[normal(-1,-1),normal(1,-1),normal(1,1),normal(-1,1)]});
   }
  }
  B.kind=prev;

@@ -17,9 +17,42 @@ export function foliageArray(renderer,size=N){const n=FOLIAGE.length,D=new Uint8
   const twig=(x,y,a,l,w,fn,d=0)=>{let px=x,py=y;const n=Math.max(4,l/26|0);for(let i=1;i<=n;i++){a+=(r()-.5)*.22;const qx=px+Math.sin(a)*l/n,qy=py-Math.cos(a)*l/n;g.strokeStyle=hsl(28,24,17+r()*8);g.lineWidth=Math.max(1.4,w*(1-i/n*.75));g.beginPath();g.moveTo(px,py);g.lineTo(qx,qy);g.stroke();fn(qx,qy,a,i/n,d);px=qx;py=qy}};
   // broadleaf spray: main twig with side twigs, back leaves dark, front leaves lit
   const spray=(sh,len,h,s,l,dens,spread=1)=>{for(const pass of[0,1,2]){const li=l*(.5+.3*pass);twig(512,1000,(r()-.5)*.2,820,11-pass*2,(x,y,a,t)=>{if(t<.12)return;for(const e of[-1,1]){if(r()<.78*dens)twig(x,y,a+e*(.7+r()*.55)*spread,(330-t*190)*(.7+r()*.5),4,(u,v,b)=>{for(let k=0;k<2;k++)leaf(u+(r()-.5)*14,v+(r()-.5)*14,len*(.62+r()*.62),b+(r()-.5)*2.6+(r()<.5?-.7:.7),sh,h+(r()-.5)*16,s+(r()-.5)*12,li*(.8+r()*.4),(r()-.5)*1.4)})}leaf(x,y,len*(.7+r()*.5),a+(r()-.5)*2.4,sh,h+(r()-.5)*14,s,li,(r()-.5))})}};
-  if(kind==='plane')spray('plane',78,82,36,31,1);
+  // One stem with open forks. Keep the same gaps in every light pass:
+  // independent dense silhouettes fill the negative space at lower mips.
+  function forked(plane){
+   const shape=plane?'plane':'small',len=plane?63:47;
+   for(let pass=0;pass<3;pass++){
+    const base=(plane?27:25)*[.59,.94,1.28][pass];
+    // Stagger the two banks so that an opposing pair never looks mirrored.
+    const start=plane?1003:993;
+    let last=-1;
+    twig(512,start,-.07+.055*pass,795+pass*24,11-pass*2,(x,y,a,t)=>{
+     const level=Math.floor(t*9);
+     if(level<1||level===last)return;
+     last=level;
+     for(const side of [-1,1]){
+      if((level===3&&side<0)||(level===6&&side>0))continue;
+      const angle=side*(.59+.58*Math.abs(Math.sin(level*8+side)))+a*.31;
+      const length=(478-t*253)*(.76+.24*Math.cos(level*4.2+side))*(.94+r()*.11);
+      twig(x,y+side*16,angle,length,5,(u,v,b,f)=>{
+       if(f<.14)return;
+       const blade=(theta,scale)=>{
+        const size=len*scale*(.78+r()*.49);
+        if(Math.min(u,v,N-u,N-v)<size) return;
+        leaf(u,v,size,theta,shape,(plane?82:94)+r()*17-8,
+         (plane?35:29)+r()*13-6,base*(.78+.32*f+.15*r()),r()*1.36-.68)
+       };
+       blade(b+(r()-.5)*2.5,1);
+       if(f>.37)blade(b+side*(.5+r()),.95);
+       if(f>.76||!plane)blade(b-side*(.4+r()),.83)
+      })
+     }
+    })
+   }
+  }
+  if(kind==='plane')forked(true);
   else if(kind==='fig')spray('fig',112,92,32,29,.8);
-  else if(kind==='shrubLeaf')spray('small',40,88,26,27,1.2,1.1);
+  else if(kind==='shrubLeaf')forked(false);
   else if(kind==='dry')spray('oval',44,38,36,34,.7);
   else if(kind==='cypressSpray'){for(const pass of[0,1,2])for(let i=0;i<70;i++){const y0=1010-r()*620,x0=512+(r()-.5)*200*(1-(1010-y0)/900),a0=(r()-.5)*1.5+(x0-512)/420;twig(x0,y0,a0*.7,240+r()*260,3,(x,y,a)=>{for(let k=0;k<5;k++){const q=a+(r()-.5)*1.7,ll=20+r()*26;g.strokeStyle=hsl(100+r()*26,20+r()*12,(9+pass*6)*(.8+r()*.5));g.lineWidth=3.4+r()*2.4;g.beginPath();g.moveTo(x,y);g.lineTo(x+Math.sin(q)*ll,y-Math.cos(q)*ll);g.stroke()}})}}
   else if(kind==='grape'||kind==='ivy'){const gr=kind==='grape';for(const pass of[0,1,2]){if(pass===0)for(let i=0;i<7;i++)twig(r()*N,N+10,(r()-.5)*.5,1100,gr?9:5,()=>{});for(let i=0;i<(gr?210:560);i++){const x=r()*N,y=r()*N,w=.5+.5*Math.sin(x*.0123*Math.PI+Math.sin(y*.0061*Math.PI*2)*1.4);if(r()>w*1.1+.12+(pass===0?.1:0))continue;const ll=(gr?96:46)*(.6+r()*.6);for(const[ox,oy]of[[0,0],[N,0],[-N,0],[0,N],[0,-N]])if(x+ox>-120&&x+ox<N+120&&y+oy>-120&&y+oy<N+120){const st=r;leaf(x+ox,y+oy,ll,Math.PI+(r()-.5)*1.5,'grape',(gr?84:108)+(r()-.5)*22,(gr?38:26)+(r()-.5)*10,(gr?31:23)*(.48+pass*.28)*(.8+r()*.4),(r()-.5)*1.3)}}}}

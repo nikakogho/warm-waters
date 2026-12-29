@@ -8,21 +8,29 @@ import {shade} from '../world/batch.js';
 export function orchard(B,t){
  const {at,gates,slim,kerb}=t;
  const R=rng(t.id==='besiki'?51:slim?97:411);
- const cover=rng(314+t.start);
+ const cover=rng(314+t.start),forms=rng(5527+t.start);
  const garden=t.id==='lermontovi',leaf=garden?0xc2db94:slim?0xb8c88c:0xbfd9a7;
  const v=(x,d,lift=.029)=>[x,at(d,x).y+lift,-d];
  const distance=(x,d)=>{const p=at(d,x);return kerb(p.x,p.z)};
- const n=[0,1,0],nrm=[n,n,n,n];
  const cards=(fn)=>{B.kind='cutout';fn();B.kind='opaque'};
  const patch=(x,d,w,h,color,layer)=>{
   const a=v(x,d),b=v(x,d+h),c=v(x+w,d+h),e=v(x+w,d);
   B.quad(a,e,c,b,layer,color,{uv:[0,0,w*.6,0,w*.6,h*.6,0,h*.6]})
  };
  function plant(x,d,r,layer){
-  const H=at(d,x).y-.045;
+  // Open the pair into uneven sprays. An upturned normal on the tips
+  // lets sun catch the top growth while the roots remain shaded.
+  const roll=forms()*Math.PI;
   for(let k=0;k<2;k++){
-   const a=k*1.571+x,z=r*Math.cos(a),u=r*Math.sin(a),h=H+1.24*r;
-   B.card([x-z,H,-d-u],[x+z,H,-d+u],[x+z,h,-d+u],[x-z,h,-d-u],layer,shade(leaf,.74+.25*cover()),{nrm,ao:[.35,.35,1,1],wind:[0,0,.27,.27]})
+   const a=roll+k*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
+   const height=r*(1.09+.66*forms()),lean=(forms()-.5)*r*.84;
+   const edge=(sign,top)=>{
+    const w=sign*r*(top?.86:1),sway=top?lean:0;
+    return v(x+c*w-s*sway,d+s*w+c*sway,(top?height:0)-.055)
+   };
+   const nrm=[[-.8*c,.6,.8*s],[.8*c,.6,-.8*s],[.6*c,.8,-.6*s],[-.6*c,.8,.6*s]];
+   B.card(edge(-1,false),edge(1,false),edge(1,true),edge(-1,true),layer,
+    shade(leaf,.82+.39*forms()),{ln:true,nrm,ao:[.32,.32,1,1],wind:[0,0,.27,.27]})
   }
  }
  // Pollarded plane trees growing alongside the masonry. Their bases are
@@ -35,8 +43,8 @@ export function orchard(B,t){
   // Build three overlapping fans around the actual branch tips. Pitch
   // the outer sprays away from each fork, with narrower hanging skirts.
   for(let i=0;i<3;i++){
-   const p=[x+side*(1.38+i*.54),y+h*(.56+i*.052),-d+(i-1)*1.74];
-   const tip=[p[0]+side*.89,p[1]+1.25,p[2]+.32];
+   const p=[x+side*(1.29+i*.53),y+h*(i===1?.72:.53+.057*i),-d+(i-1)*1.68];
+   const tip=[p[0]+side*(i===1?.37:1.03),p[1]+1.1,p[2]+.32];
    limb(crotch,p,.16);
    limb(p,tip,.075);
    cards(()=>{
@@ -44,7 +52,7 @@ export function orchard(B,t){
     for(let j=0;j<15;j++){
      const a=j*2.4+spin,c=Math.cos(a),s=Math.sin(a);
      const f=(j+.5)/15,v=f*2-1,r=Math.sqrt(1-v*v);
-     const span=r*(.86+.72*cover()),w=.88+.29*cover();
+     const span=r*(.77+.73*cover()),w=.94+.26*cover();
      const X=tip[0]+c*span,Y=tip[1]+v*1.29,Z=tip[2]+s*span;
      // Bend along the surface of the crown so the cards overlap
      // instead of pointing outwards like the spokes of a wheel.
@@ -79,7 +87,7 @@ export function orchard(B,t){
      const x=sign*(2.9+cover()*9.2),d0=d-approach*(2.1+cover()*9.6);
      const r=distance(x,d0);
      if(r<15.44||r>32)continue;
-     plant(x,d0,.27+cover()*.24,cover()<.16?L.flowers:L.shrubLeaf)
+     plant(x,d0,.37+cover()*.35,cover()<.16?L.flowers:L.shrubLeaf)
     }
    });
    // Gravel apron at the threshold, with an inlaid stone border.
