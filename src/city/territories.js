@@ -31,6 +31,11 @@ export function installTerritories(g){
   const objective=[!mission&&!captured(id)&&title,station!==undefined&&!relay&&task].filter(Boolean).join(' + ');
   return {id,state:underway?'contested':'occupied',objective}
  }
+ const flags=new Map();
+ for(const site of g.world?.uptown?.standards||[])flags.set(site.district,g.world.districtFlag(site));
+ function refresh(){for(const [id,set] of flags)set(liberated(id))}
+ refresh();
+ if(flags.size)g.bus.on('city:control',({id})=>flags.get(id)?.(liberated(id)));
  let notice,delay=0;
  g.bus.on('city:fortCaptured',({district})=>{
   const entry=status(district);
@@ -52,7 +57,7 @@ export function installTerritories(g){
    }
   }
  });
- return {status,liberated,restore(){notice=null},update(dt){
+ return {status,liberated,restore(){notice=null;refresh()},update(dt){
   if(notice&&(delay-=dt)<=0){
    g.ui?.toast?.(notice,'good');notice=null
   }

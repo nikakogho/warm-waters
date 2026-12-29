@@ -136,7 +136,7 @@ function park(B){
 }
 
 export function buildLandmarks(G,B,C,mats,scene,data,uptown){
- if(uptown?.survey)buildStations(B,C,uptown);
+ if(uptown?.survey){buildStations(B,C,uptown);uptown.standards=[]}
  const [x,z]=sites.freedom,y=roadHeight(x,z);
  liberty(B,C,y,x,z);
  B.cyl(x,y-.3,z,5.32,.3,32,L.grass,0xa1b661);
@@ -152,6 +152,14 @@ export function buildLandmarks(G,B,C,mats,scene,data,uptown){
    else {
     B.box(0,-6,-d/2,w+.3,6,d+.6,L.ashlar,stone);
     if(id==='opera')B.box(0,-3,.41,w,3,1.42,L.pavers,stone)
+   }
+   // Tie each cloth anchor to its roof in exactly the same coordinate frame.
+   if(uptown?.survey&&(id==='parliament'||id==='cityHall')){
+    const [district,x,y,z,h,scale]=id==='parliament'?['rustaveli',0,23,-1,7.4,1.65]:['liberty',-7,7,-1,5.4,1.14];
+    B.box(x,y,z,.8,.45,.8,L.ashlar,cream);
+    B.cyl(x,y,z,.074,h,8,L.metal,cream,{r1:.047});
+    B.cyl(x,y+h,z,.14,.28,8,L.metal,0xe7b34d,{r1:.02});
+    uptown.standards.push({district,x:a+cs*x+sn*z,y:base+y+h-scale,z:b-sn*x+cs*z,yaw:angle+.22,scale})
    }
    if(h)sideBays(B,w,h,d,id==='opera');
    if(id==='parliament')parliament(B);

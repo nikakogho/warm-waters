@@ -37,6 +37,14 @@ export function interactive(ctx,G,B,C,F,layouts){const{scene,bus}=ctx,done=[];le
  const off=new Set(),api={flagPole:pole,raiseFlag:setFlag,removeExplosive(id){const g=set?.ex[id];if(g)g.visible=false},setAlarmDisabled(id,v=true){v===false?off.delete(id):off.add(id)},openCage(id,v=true){if(doors[id])doors[id].open=v}};
  let T=0,alarm=false;bus.on?.('alarm:triggered',()=>{alarm=true});
  bus.on?.('pickup',e=>{const i=e.index??parseInt(String(e.id).replace(/\D/g,''));if(!set)return;const g=e.kind==='ammo'?set.ammo[i]:e.kind==='medkit'?set.med[i]:e.kind==='intel'?set.intel[M.intel.findIndex(q=>q.id===e.id)]??set.intel[i]:e.kind==='radio'?set.radio[M.radios.findIndex(q=>q.id===e.id)]:null;if(g)g.visible=false});
+ // Landmark standards share the fort cloth shader and both existing textures.
+ api.districtFlag=({district,x,y,z,yaw,scale})=>{
+  const cloth=flag(occT);
+  cloth.name='District flag '+district;cloth.castShadow=false;
+  cloth.position.set(x,y,z);cloth.rotation.y=yaw;cloth.scale.setScalar(scale);
+  scene.add(cloth);
+  return free=>{cloth.material.map=free?geoT:occT}
+ };
  function dressForts(sites){
   for(const t of sites||[]){
    const standard=flag(occT);

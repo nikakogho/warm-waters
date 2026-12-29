@@ -82,3 +82,22 @@ test('a fort sighting stays local until a call gets through, then dispatch searc
  g.bus.emit('city:fortAlarm',{pos:alarm});desk.update(.25);
  assert.deepEqual(reports,[alarm])
 });
+
+test('City Hall and Parliament fly the current district colours after capture and save restore',()=>{
+ const bus=new Bus(),colours={},standards=['liberty','rustaveli'].map(district=>({district}));
+ const world={uptown:{standards},districtFlag:({district})=>free=>{colours[district]=free}};
+ const progression=ledger(change=>bus.emit('progress:change',change));
+ const t=installTerritories({bus,world,city:{progression}});
+ assert.deepEqual(colours,{liberty:false,rustaveli:false});
+ const saved=progression.snapshot();
+ progression.award('relay:1',{xp:5});
+ assert.equal(colours.rustaveli,false);
+ progression.award('fort:radio',{xp:5});
+ bus.emit('city:fortCaptured',{district:'rustaveli'});
+ assert.deepEqual(colours,{liberty:false,rustaveli:true});
+ progression.award('mission:winter',{xp:5});
+ progression.award('relay:0',{xp:5});
+ assert.deepEqual(colours,{liberty:true,rustaveli:true});
+ progression.restore(saved);t.restore();
+ assert.deepEqual(colours,{liberty:false,rustaveli:false})
+});
