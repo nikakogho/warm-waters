@@ -6,6 +6,7 @@ import {cabGlass} from '../vehicles/cab.js';
 // separate from the current mission's garrison, alarm tally and clear condition.
 import {appendSidecars,bathsCircuit} from './sidecars.js';
 import {supplyRoad,projectDistance} from './supply-road.js';
+import {appendGroups,groupTraffic,bypass,sightOf} from './army-traffic.js';
 import {troopCarrier} from './troop-carrier.js';
 import {installConvoy} from './convoy.js';
 import * as T from 'three';
@@ -84,7 +85,7 @@ export function streetHorn(g,traffic){
   ready=6;
   g.bus.emit('noise',{pos,radius:31,kind:'horn'});
   for(const a of traffic){
-   if(a.i<2||a.wreck||a.driverOut)continue;
+   if(a.i<2||a.army||a.away||a.wreck||a.driverOut)continue;
    const q=a.mesh.position,x=pos.x-q.x,z=pos.z-q.z;
    const ahead=x*a.dir.x+z*a.dir.z;
    if(Math.abs(q.y-pos.y)>3||ahead<=0||ahead>28)continue;
@@ -130,14 +131,20 @@ export function installLife(g,survey=null){
  const mouth=btr?.muzzle??V(0,2.52,2.86);
  if(btr){const a=detail(apc,btr.near.hull,btr.far.hull),b=detail(turret,btr.near.turret,btr.far.turret);traffic[0].lod=d2=>{a(d2);b(d2)}}
  if(ural)traffic[1].lod=detail(traffic[1].mesh,ural.near,ural.far);
+ const groups=survey?appendGroups(g,traffic,{carrier:btr,truck:ural}):[];
+ for(const a of traffic)if(a.army&&a.models){
+  if(a.army==='truck')a.lod=detail(a.mesh,ural.near,ural.far);
+  else{const x=detail(a.mesh,btr.near.hull,btr.far.hull),y=detail(a.head,btr.near.turret,btr.far.turret);a.lod=d2=>{x(d2);y(d2)}}
+ }
  const walkers=survey?.walkers??Array.from({length:12},(_,i)=>({x:-300+(i%2?9.33:-9.33),phase:(i*31)%380,actor:null}));
  let sent=false;
  const convoy=installConvoy(g,traffic,react);
  // Prepare shared shells once, after convoy assigns individual damage paint.
  // No geometry creation when the first car comes into view.
  for(const a of traffic){
-  if(a.i>1)a.cabin=occupant(a.mesh,{seed:a.i});
-  a.lamps=trafficLamps(a.mesh,a.i===0?'apc':a.i===1?'shuttle':undefined)
+  if(a.i>1&&!a.army)a.cabin=occupant(a.mesh,{seed:a.i});
+  const kind=a.i===0?'apc':a.i===1?'shuttle':a.army;
+  a.lamps=trafficLamps(a.mesh,kind==='truck'?'shuttle':kind)
  }
  bus.on('city:parcelRescued',({car,reason})=>{
   if(!car||reason==='recovered')return;
@@ -145,6 +152,8 @@ export function installLife(g,survey=null){
   if(a&&!a.wreck&&!a.driverOut)a.lamps?.thanks()
  });
  convoy.restore(null,road.length,58);
+ const patrols=groups.length?groupTraffic(g,traffic,groups):null;patrols?.reset();
+ if(patrols)bus.on('reset',()=>{for(const a of traffic.slice(0,2))a.away=false;patrols.reset()});
  const seats=[],kits=new Map(),truck=traffic[1];
  truck.glass=cabGlass(truck.mesh,cabPanes()??undefined);
  const flap=new T.Mesh(canvasCurtain()??fleetGeometry('cargo-flap','near'),truck.mesh.material);
@@ -170,6 +179,7 @@ export function installLife(g,survey=null){
  }
  const transport=troopCarrier(truck,supply||road,load);
  const checkIn=supply?truckCheck(g,traffic[0],truck,transport):null;
+ const skip=supply&&groups.length?bypass(g,traffic.slice(0,2),()=>transport.manifest.length>0||!!g.city.seizures?.truckBusy||!!truck.checkingIn||!!g.city.resistance?.spikes||alert>0):null;
  let answeringFire=false;
  const optic=turretSight(),horn=streetHorn(g,traffic),scare=trafficScare(bus);let radio=0;
  let alert=0,cooldown=0,fire=0,burst=0,cameraOff=!!survey,turretOff=false,panic=0;
@@ -184,7 +194,13 @@ export function installLife(g,survey=null){
  let hitT=0;
  function react(a,turret,by,crewHit=false){
   panic=8;
-  if(a.i<2){
+  if(a.army){
+   for(const k of patrols.partners(a))k.stop=Math.max(6,k.stop||0);
+   if(!crewHit&&by==='player'&&(a.wreck||hitT<=0)){
+    toast((a.army==='apc'?'Carrier':'Transport')+(a.wreck?' destroyed':'  ·  '+Math.ceil(100*a.health/a.max)+'% hull'),a.wreck?'good':'warn');hitT=.8
+   }
+  }
+  else if(a.i<2){
    // The escort takes up a firing position. Once released, each driver
    // accelerates separately, so one roadblock does not freeze the city.
    for(const k of traffic.slice(0,2))k.stop=Math.max(6,k.stop||0);
@@ -251,7 +267,7 @@ export function installLife(g,survey=null){
    if(survey){m.rotation.order='YXZ';m.rotation.x=-Math.asin(clamp(a.dir.y,-1,1))}
    m.position.x+=a.dir.z*a.shift;m.position.z-=a.dir.x*a.shift;
    const d2=P.pos.distanceToSquared(m.position);
-   m.visible=d2<185**2;m.castShadow=d2<65**2;
+   m.visible=d2<sightOf(a)**2;m.castShadow=d2<65**2;
    // through the glasses it is as close as it looks
    if(a.lod&&m.visible)a.lod(d2*(g.camera?.fov?Math.tan(g.camera.fov*Math.PI/360)/.767:1)**2);
    if(a.cabin&&(a.cabin.near||m.castShadow)){
@@ -259,7 +275,7 @@ export function installLife(g,survey=null){
     a.cabin.sync(dt,d2,a)
    }
  }
- function place(){for(const a of traffic)if(!a.captured)position(a)}
+ function place(){for(const a of traffic)if(!a.captured&&!a.away)position(a)}
  // Project oriented chassis onto the other driver's forward/right axes.
  function project(dir,axis,w,h){
   if(!axis)return [w,h];
@@ -284,7 +300,7 @@ export function installLife(g,survey=null){
  function crash(a,car,normal){
   const e=strike(a,car,normal);
   if(!e||e.v<=HARD)return;
-  const army=a.i<2,attack=e.own>FAULT&&(army||!survey);
+  const army=a.i<2||!!a.army,attack=e.own>FAULT&&(army||!survey);
   let harm=(e.v-5)*5;
   // a civilian car is left standing by an accident, however fast: its driver must not blow up
   if(!army)harm=Math.min(harm,a.health-a.max*.15);
@@ -307,10 +323,18 @@ export function installLife(g,survey=null){
   }
   const hull=g.physics?.tankHull;
   let depth=hull?.root.visible?Math.max(0,penetration(hull.root.position,hull.dir,hull.width,hull.half)):0;
-  for(const b of traffic)if(b!==a)depth=Math.max(depth,penetration(b.mesh.position,b.dir,b.width,b.half));
+  if(!(a.ghost>0))for(const b of traffic)if(b!==a&&!b.away)depth=Math.max(depth,penetration(b.mesh.position,b.dir,b.width,b.half));
   for(const car of g.vehicles?.cars||[])depth=Math.max(depth,penetration(car.body.pos,car.body.B,...(car.body.kit?.extents??[1,2.2])));
   if(P.mode==='walk')depth=Math.max(depth,penetration(P.pos,null,.34,.34));
   return depth
+ }
+ // Where two rounds cross at a turnaround, two drivers can end up nose to flank, each waiting for the other. After some
+ // seconds the one who is only held by the other squeezes past. Never when the player, his car or somebody on foot is in the way.
+ function unjam(a,dt,front,shoved,open){
+  a.ghost=Math.max(0,(a.ghost||0)-dt);
+  const turned=front&&front.dir.dot(a.dir)<.85&&!front.stop&&!front.held&&!front.wreck&&!front.driverOut&&!front.checkingIn;
+  a.jam=open&&a.speed<.25&&!a.stop&&!a.driverOut&&!a.held&&(shoved||turned)?(a.jam||0)+dt:Math.max(0,(a.jam||0)-dt*2);
+  if(a.jam>3&&!traffic.some(b=>b.ghost>0&&b.mesh.position.distanceToSquared(a.mesh.position)<40**2)){a.jam=0;a.ghost=2.6}
  }
  // Local steering on the parallel straightaways. Deflect toward the
  // median past a wreck and merge once the rear has cleared. On a bend
@@ -324,14 +348,15 @@ export function installLife(g,survey=null){
    for(const actor of w.actors)if(actor?.root.visible)footTraffic.push(actor.root.position)
   }
   for(const a of traffic){
+   if(a.away)continue;
    if(a.captured||a.wreck){
     a.crew?.roadblock?.(dt,null);
     if(a.cabin?.near)a.cabin.sync(0,Infinity,a);
     continue
    }
    const p=a.mesh.position;
-   let limit=a.limit,shift=0;
-   if(a.i<2&&g.city?.forts?.offline('fuel'))limit*=.65;
+   let limit=a.limit,shift=0,front=null;
+   if((a.i<2||a.army)&&g.city?.forts?.offline('fuel'))limit*=.65;
    const avoid=(other,width,half,stationary)=>{
     const dx=other.x-p.x,dz=other.z-p.z;
     const ahead=dx*a.dir.x+dz*a.dir.z;
@@ -347,7 +372,11 @@ export function installLife(g,survey=null){
     if(ahead>0&&Math.abs(side-a.shift)<a.width+width+.15)
      limit=Math.min(limit,Math.max(0,(ahead-a.half-half-1.2)*1.7))
    };
-   for(const b of traffic)if(b!==a)avoid(b.mesh.position,b.width,b.half,b.wreck||b.driverOut||a.i<2&&b.held);
+   if(!(a.ghost>0))for(const b of traffic)if(b!==a&&!b.away){
+    const was=limit;avoid(b.mesh.position,b.width,b.half,b.wreck||b.driverOut||(a.i<2||a.army)&&b.held);
+    if(limit<was&&limit<.3)front=b
+   }
+   const roadOnly=limit;
    const hull=g.physics?.tankHull;
    if(hull?.root.visible&&hull.root.position.distanceToSquared(p)<32**2&&Math.abs(hull.root.position.y-p.y)<2.8){
     const [w,h]=project(a.dir,hull.dir,hull.width,hull.half);
@@ -371,6 +400,7 @@ export function installLife(g,survey=null){
     a.speed=0;limit=0;shift=a.shift
    }
    if(a.driverOut)limit=0;
+   const open=limit>=roadOnly;let shoved=false;
    const oldS=a.s,oldShift=a.shift,oldDepth=obstruction(a);
    // shoved backwards in a crash: it skids to a halt first
    a.speed=a.speed<0?Math.min(0,a.speed+9*dt):clamp(limit,a.speed-17*dt,a.speed+3.4*dt);
@@ -381,8 +411,10 @@ export function installLife(g,survey=null){
     // it drove into the player's vehicle: that counts, before it is put back
     const car=g.vehicles?.mine?.body,c=car&&a.speed>1.5&&contact(a,car);
     if(c?.normal)crash(a,car,c.normal);
+    shoved=!c&&!(P.mode==='walk'&&P.pos.distanceToSquared(p)<6**2)&&!(g.vehicles?.cars||[]).some(k=>k.body.pos.distanceToSquared(p)<7**2);
     a.s=oldS;a.shift=oldShift;a.speed=0;position(a)
    }
+   if(groups.length)unjam(a,dt,front,shoved,open)
   }
  }
  function crowd(dt){
@@ -403,9 +435,9 @@ export function installLife(g,survey=null){
   horn(dt);cooldown-=dt;panic-=dt;alert=Math.max(0,alert-dt);
   const mine=g.vehicles?.mine,car=mine?.body;
   const close=survey?true:P.pos.z< -277&&Math.abs(P.pos.x+300)<56;
-  convoy.update(dt);hitT-=dt;scare.update(dt);
+  convoy.update(dt);hitT-=dt;scare.update(dt);patrols?.update(dt);skip?.(dt);
   for(const a of traffic){
-   if(a.captured)continue;
+   if(a.captured||a.away)continue;
    const path=a.road||road;
    a.limit=path.pts[Math.floor(a.s/path.step)%path.pts.length].v;
    // On a broad two-way avenue a vehicle crossing the centre line to
@@ -426,11 +458,11 @@ export function installLife(g,survey=null){
     if(turn.v<9&&car.pos.distanceToSquared(turn)<48**2&&
        (turn.x-car.pos.x)*car.vel.x+(turn.z-car.pos.z)*car.vel.z>0)a.limit=0
    }
-   a.limit=scare.limit(a,path,traffic)
+   if(!a.army)a.limit=scare.limit(a,path,traffic)
   }
   if(close){
    for(const a of traffic){
-    if(a.captured)continue;
+    if(a.captured||a.away)continue;
     const c=contact(a,car);
     if(!c)continue;
     if(c.forward>=0)a.limit=Math.min(a.limit,Math.max(0,(c.forward-c.length-.65)*2.5));
@@ -450,7 +482,7 @@ export function installLife(g,survey=null){
    }
   }
   transport.update(dt);checkIn?.update(dt);curtain(dt);drive(dt);crowd(dt);
-  for(const a of traffic)a.lamps?.sync(dt,a,{road:a.road||road,daylight:g.city?.weather?.daylight});
+  for(const a of traffic)if(!a.away)a.lamps?.sync(dt,a,{road:a.road||road,daylight:g.city?.weather?.daylight});
   answeringFire=false;
   if(turretOff||traffic[0].gunnerOut)return;
   radio-=dt;
@@ -520,7 +552,8 @@ export function installLife(g,survey=null){
     if(Number.isFinite(cargo?.stop))cargo={...cargo,stop:migrate(cargo.stop)}
    }
    convoy.restore(saved,road.length,Number.isFinite(s.distance)?clamp(s.distance,0,road.length):58);
-   transport.restore(cargo);tail=0;flap.scale.y=1;
+   for(const a of traffic.slice(0,2))a.away=false;
+   patrols?.reset();transport.restore(cargo);tail=0;flap.scale.y=1;
    for(const a of traffic)if(a.captured){retire(a);withdraw(a)}
    if(traffic[0].wreck){turretOff=true;alert=0}
    walkers.forEach((w,i)=>{if(Number.isFinite(s.phases?.[i]))w.phase=clamp(s.phases[i],0,survey?2*w.span:380)});

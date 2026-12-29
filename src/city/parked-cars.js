@@ -13,7 +13,7 @@ export const KERB=8.8;               // middle of the car from the centre line: 
 export const SIZE=[1.8,1.36,4.3];    // its box
 export const RANGE=230,NEAR=55;
 // metres along the first avenue where a mission, a shop or a motorbike uses the kerb
-const BUSY=[88,98,1104,1360,1375,1488,1530,1574,1660,1905,2020,2045,2842];   // 2020: the convoy turns
+export const BUSY=[88,98,1104,1360,1375,1488,1530,1574,1660,1905,2020,2045,2842];   // 2020: the convoy turns
 const OPEN=290;
 const part=id=>'metal#door-'+id;     // "#door": nobody sees through it, see physics.clear
 
@@ -38,6 +38,7 @@ export function parkedRow(u){
      ||cross.some(q=>Math.hypot(q.x-x,q.z-z)<Math.hypot(KERB,7))
      ||mouths.some(([X,Z])=>Math.hypot(X-x,Z-z)<17)
      ||keep.some(q=>Math.hypot(q.x-x,q.z-z)<(q.r??2.7)+4.2)
+     ||(u.army?.gates||[]).some(q=>Math.hypot(q.x-x,q.z-z)<14.5)||(u.army?.vehicles||[]).some(q=>Math.hypot(q.x-x,q.z-z)<7.4)
      ||(u.forts||[]).some(f=>Math.hypot(f.x-x,f.z-z)<30)
      ||out.some(q=>Math.hypot(q.x-x,q.z-z)<5.1);
     if(!lost){

@@ -19,6 +19,7 @@ import {installGrid} from './grid.js';
 import {installTerritories} from './territories.js';
 import {installConsequences} from './consequences.js';
 import {installPosts} from './posts.js';
+import {installArmyPresence} from './army-presence.js';
 import {installProgression} from './progression.js';
 import {installWeather} from './weather.js';
 import {installOccupation} from './occupation.js';
@@ -54,6 +55,7 @@ const factories=[
  ['activities',installActivities],
  ['chapters',installChapters],
  ['forts',installForts],
+ ['army',installArmyPresence],
  ['tank',installTank],
  ['fuelDrums',installFuelDrums],
  ['resistance',installResistance],

@@ -10,7 +10,7 @@ const cl=(v,a,b)=>v<a?a:v>b?b:v;
 export function strike(a,body,n){
  const along=a.dir.dot(n),own=0-body.vel.dot(n),v=own+a.speed*along;
  if(v<=0)return null;
- const still=a.wreck||a.driverOut,m=MASS[a.i]||1,mk=body.mk||1,share=still?1:m/(m+mk),push=(1+BOUNCE)*v;
+ const still=a.wreck||a.driverOut,m=MASS[a.i]||a.mass||1,mk=body.mk||1,share=still?1:m/(m+mk),push=(1+BOUNCE)*v;
  // it can only be shoved along its lane: slowed or shoved back by a head-on, sent forward from behind
  if(!still)a.speed=cl(a.speed-push*(1-share)*along,-8,Math.max(a.speed,14));
  body.vel.addScaledVector(n,push*share);

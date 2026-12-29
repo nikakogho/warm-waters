@@ -31,8 +31,11 @@ export function supplyRoad(world){
  push(avenue.slice(join),1873);
  push(hill,949);
  push(avenue.slice(0,join+1).reverse(),270);
- // Smooth in arc-length space. Near a tight bend the inside controls
- // bunch up and could otherwise make the cab double back within a metre.
+ return ring(world,controls)
+}
+// Smooth in arc-length space. Near a tight bend the inside controls
+// bunch up and could otherwise make the cab double back within a metre.
+function ring(world,controls){
  const seed=new CatmullRomCurve3(controls,true,'centripetal');
  seed.arcLengthDivisions=controls.length*10;
  const span=seed.getLength(),count=Math.round(span);
@@ -57,6 +60,29 @@ export function supplyRoad(world){
    for(let j=-4;j<=2;j++)pts[(i+n+j)%n].v=5.4
  }
  return {length,step,pts}
+}
+
+// A round for patrols that stay in one district: out between two places on a road and back on the other side.
+export function patrolLoop(world,line,from,to,r=5.2){
+ const controls=[],n=Math.round((to-from)/6);
+ const lane=(d,side)=>{
+  const a=along(line,d-10),b=along(line,d+10),c=along(line,d),dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);
+  const k=Math.max(3.6,r-(20-l)*.95)*side/l;
+  return [(a[0]+b[0]+2*c[0])*.25-dz*k,(a[1]+b[1]+2*c[1])*.25+dx*k]
+ };
+ const add=([x,z])=>controls.push(new Vector3(x,0,z));
+ const turn=(d,side)=>{
+  const a=lane(d,side),b=lane(d,-side);
+  for(let i=1;i<6;i++){
+   const c=Math.cos(i*Math.PI/6),s=Math.sin(i*Math.PI/6);
+   add([(a[0]+b[0]+(a[0]-b[0])*c+(a[1]-b[1])*s)/2,(a[1]+b[1]+(a[1]-b[1])*c-(a[0]-b[0])*s)/2])
+  }
+ };
+ for(let i=0;i<=n;i++)add(lane(from+i*(to-from)/n,1));
+ turn(to,1);
+ for(let i=n;i>=0;i--)add(lane(from+i*(to-from)/n,-1));
+ turn(from,-1);
+ return ring(world,controls)
 }
 
 // Migrate a distance on the old Rustaveli-only ring to the matching lane.

@@ -7,6 +7,7 @@ import {fleetGeometry} from '../vehicles/fleet.js';
 import {bare} from '../vehicles/army.js';
 import {HULL} from '../vehicles/tune.js';
 import {breakHead,readHeads} from '../vehicles/headlights.js';
+import {patrolCrew} from './army-traffic.js';
 const ids=['boulevard-apc','boulevard-truck','saloon','taxi','compact'];
 const health=[390,225,130,130,130];
 const clamp=T.MathUtils.clamp;
@@ -18,12 +19,13 @@ export function installConvoy(g,traffic,react){
   if(a.glass)a.glass.visible=!a.wreck
  };
  const helm=bare(fleetGeometry('helm','near'));
- let weapon='',foe=false;
+ let weapon='',foe=false,riding;
  for(const a of traffic){
-  a.id=a.id||ids[a.i];a.health=a.max=health[a.i]??130;a.fire=a.smoke=a.stop=a.shift=0;
+  a.id=a.id||ids[a.i];a.health=a.max=a.army?health[a.army==='apc'?0:1]:health[a.i]??130;a.fire=a.smoke=a.stop=a.shift=0;
   a.speed=8;a.wreck=false;
   const m=a.mesh.material=a.mesh.material.clone();
   for(const child of a.mesh.children)child.material=m;
+  if(a.army)a.crew=patrolCrew(g,a,helm,a.army==='truck'?riding??=bare(fleetGeometry('helm-passenger','near')):helm);
   if(a.i<2)a.crew=installCrew(g,a,helm,a.i===1?bare(fleetGeometry('helm-passenger','near')):helm);
  }
  if(S?.raycast){
@@ -56,17 +58,19 @@ export function installConvoy(g,traffic,react){
   }
  }
  function hit(a,amount,by,turret=false){
-  if(a.captured||a.wreck||amount<=0)return;
+  if(a.captured||a.away||a.wreck||amount<=0)return;
   a.health=Math.max(0,a.health-amount);
   a.wreck=a.health===0;paint(a);
   const pos=a.mesh.position.clone(),id=a.id;
-  if(a.i<2)bus.emit('city:convoyHit',{id,pos,by,health:a.health});
+  const army=a.i<2||!!a.army;
+  if(army)bus.emit('city:convoyHit',{id,pos,by,health:a.health});
   if(a.wreck){
    a.speed=0;a.fire=9;a.crew?.destroy(by);
    // Defer blast until after the projectile loop. A rocket and a burning
    // neighbour must not recursively explode the same hull twice.
    a.detonate=by;
-   if(a.i<2)bus.emit('city:convoyDown',{id,pos,by});
+   // the reward for the supply convoy is paid for its own two vehicles only
+   if(army)bus.emit('city:convoyDown',{id:a.army?undefined:id,pos,by});
    else bus.emit('city:trafficWreck',{id,pos,by})
   }
   react(a,turret,by);
@@ -87,13 +91,13 @@ export function installConvoy(g,traffic,react){
    bus.emit('city:convoyHit',{id:h.a.id,pos:h.a.mesh.position.clone(),by,health:h.a.health});
    react(h.a,false,by,true);return
   }
-  hit(h.a,damage*(h.turret?1.6:h.a.i===0?.82:1),foe?'enemy':'player',h.turret)
+  hit(h.a,damage*(h.turret?1.6:h.a.i===0||h.a.army==='apc'?.82:1),foe?'enemy':'player',h.turret)
  });
  bus.on('explosion',({pos,radius=6,by='player'})=>{
   for(const a of traffic){
-   if(a.captured||a.wreck)continue;
+   if(a.captured||a.away||a.wreck)continue;
    const m=a.mesh,p=m.worldToLocal(pos.clone());
-   const dist=Math.hypot(Math.max(0,Math.abs(p.x)-a.width),Math.max(0,Math.abs(p.z)-a.half),Math.max(0,p.y-(a.i===1?3:2),-p.y));
+   const dist=Math.hypot(Math.max(0,Math.abs(p.x)-a.width),Math.max(0,Math.abs(p.z)-a.half),Math.max(0,p.y-(a.i===1||a.army==='truck'?3:2),-p.y));
    if(dist>=radius)continue;
    if(dist>1&&!g.physics.lineOfSight(pos,m.position.clone().setY(m.position.y+1)))continue;
    hit(a,(radius>7.5?460:255)*(1-dist/radius),by)
@@ -127,27 +131,30 @@ export function installConvoy(g,traffic,react){
  function update(dt){
   weapon='';
   for(const a of traffic){
-   if(a.captured)continue;
+   if(a.captured||a.away)continue;
    const m=a.mesh,p=m.position;
    a.crew?.update(dt);
    if(a.detonate){
     const by=a.detonate;a.detonate=null;
-    W.explode?.(p.clone().setY(p.y+.9),a.i<2?5.5:3.5,105,by)
+    W.explode?.(p.clone().setY(p.y+.9),a.i<2||a.army?5.5:3.5,105,by)
    }
    if(a.health>=a.max*.62)continue;
    a.fire=Math.max(0,a.fire-dt);
    if(!m.visible||a.wreck&&!a.fire)continue;
    if((a.smoke-=dt)>0)continue;
    a.smoke=a.fire?.06:.08+.35*a.health/a.max;
-   const engine=p.clone().addScaledVector(a.dir,a.i===0?-1.8:a.i===1?2.8:1.5);
-   engine.y+=a.i===0?1.95:a.i===1?1.86:1;
+   const apc=a.i===0||a.army==='apc',lorry=a.i===1||a.army==='truck';
+   const engine=p.clone().addScaledVector(a.dir,apc?-1.8:lorry?2.8:1.5);
+   engine.y+=apc?1.95:lorry?1.86:1;
    fx.smoke?.(engine,.8,a.fire?.09:.32);
    if(a.fire)fx.flame?.(engine,1.2,1)
   }
  }
- const snapshot=()=>traffic.map(({id,health,fire,speed,s,shift,stop,crew,captured,blind})=>({id,...(blind?{lamps:blind}:{}),...(captured?{captured:true}:{}),health,fire,speed,s,shift,stop,...(crew?{crew:crew.snapshot()}:{})}));
+ // Patrols are not saved: after loading new ones are on the road wherever the district is still occupied.
+ const snapshot=()=>traffic.filter(a=>!a.extra).map(({id,health,fire,speed,s,shift,stop,crew,captured,blind})=>({id,...(blind?{lamps:blind}:{}),...(captured?{captured:true}:{}),health,fire,speed,s,shift,stop,...(crew?{crew:crew.snapshot()}:{})}));
  function restore(saved,primaryLength,distance){
   for(const a of traffic){
+   if(a.extra)continue;
    const length=a.road?.length??primaryLength;
    const q=Array.isArray(saved)?saved.find(v=>v?.id===a.id):null;
    const value=(field,min,max,def=0)=>Number.isFinite(q?.[field])?clamp(q[field],min,max):def;

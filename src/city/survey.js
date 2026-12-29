@@ -25,7 +25,8 @@ import {along} from './survey-sites.js';
 import {dressStreet} from './street-dressing.js';
 import {sideRoutes} from './side-routes.js';
 import {avenueChurch} from './avenue-church.js';
-import {parkedRow,parkedSolids} from './parked-cars.js';
+import {parkedRow,parkedSolids,BUSY} from './parked-cars.js';
+import {armySites,buildArmy} from './army-sites.js';
 export {along};
 export function layout(roads){
  const [main,spur]=roads;
@@ -87,6 +88,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  dressStreet(G,B,C,u);
  sideRoutes(G,B,C,u);
  avenueChurch(B,C,u);
+ u.army=armySites(u,BUSY);buildArmy(G,C,u);
  u.parked=parkedRow(u);parkedSolids(C,u.parked);
  buildSkyblocks(u,mats,scene);
  return u
