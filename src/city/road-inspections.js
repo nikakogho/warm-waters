@@ -81,13 +81,14 @@ export function installRoadInspections(g){
    live.checking=true;
    bus.emit('city:roadInspection',event('checking'));
    live.seen=p.pos.distanceToSquared(pos)<70**2&&!c.chapters?.running&&g.physics.lineOfSight(p.eye(),to);
-   if(!hint&&live.seen){
-    g.ui.toast('Papers check · Listen nearby or watch through binoculars');
-    hint=90
-   }
+
   }
-  if(live.parcel&&!live.seen&&p.mode==='drive'&&!c.chapters?.running&&p.pos.distanceToSquared(pos)<58**2)
+  if(!live.seen&&p.mode==='drive'&&!c.chapters?.running&&p.pos.distanceToSquared(pos)<58**2)
    live.seen=g.physics.lineOfSight(p.eye(),to);
+  if(live.seen&&!hint&&!live.hinted){
+   g.ui.toast(p.mode==='drive'?'Papers check ahead · Pull over to listen on foot':'Papers check · Listen nearby or watch through binoculars');
+   live.hinted=true;hint=90
+  }
   observe(dt);
   if(live.heard&&live.parcel&&!c.resistance.jammed(q.district)&&c.occupation.papers?.courier(live,dt)){
    g.ui.toast('Manifest retained · Let the courier drive clear','good');

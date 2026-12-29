@@ -173,3 +173,11 @@ test('A driver can pull the inspector away with the horn only if that guard hear
   f.depart();assert.equal(f.tools(),mode==='matched'?1:0,mode)
  }
 });
+
+test('A passing driver notices a visible stop already underway without free intelligence',()=>{
+ const f=fixture(),toasts=[];
+ f.g.player.mode='drive';f.g.player.pos.z=-160;f.g.ui.toast=t=>toasts.push(t);
+ f.run(22);assert.equal(toasts.length,0);
+ f.g.player.pos.z=-30;f.run(12);
+ assert.equal(toasts.length,1);assert.match(toasts[0],/Pull over/);assert.deepEqual(f.heard,[])
+});
