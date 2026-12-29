@@ -33,6 +33,8 @@ test('tall and short people keep hips, hands and soles in the same places, under
    for(const [i,b] of [B.handR,B.handL].entries())assert.ok(joint(a,b).distanceTo(V(...seat.hands[i]))<.03,p+s+' hand '+joint(a,b).toArray());
    for(const [i,b] of [B.footR,B.footL].entries()){const f=joint(a,b),q=seat.feet[i];assert.ok(Math.hypot(f.x-q[0],f.z-q[2])<.13&&f.y>q[1]&&f.y<q[1]+.2,p+s+' foot '+f.toArray())}
    const top=joint(a,B.head).y+.22*s;if(kit&&!kit.bike)assert.ok(top<kit.roof-.06,p+s+' roof '+top);
+   // the headrest and the backrest of the saloon and taxi, coachwork.js; shoulders are about .13 thick behind the joint
+   if(p==='sedan'||p==='taxi'){assert.ok(top<kit.roof-.12,p+s+' hair '+top);const b=joint(a,B.armR);assert.ok(b.z+.13*s<kit.eye[2]+.26,p+s+' shoulder '+b.z)}
    if(!seat.behind)for(let b=0;b<NB;b++)if(b!==B.weapon&&b!==B.mag){const x=joint(a,b).x;assert.ok(x>.02&&x<(kit?.extents[0]??.9)-.05,p+s+' joint '+b+' at '+x)}
   }}
 });
