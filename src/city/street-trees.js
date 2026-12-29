@@ -1,21 +1,61 @@
 import {shade} from '../world/batch.js';
+import {rng} from '../world/geo.js';
 import {L} from '../world/textures.js';
 
+const tau=Math.PI*2;
+const unit=(x,y,z)=>{const n=Math.hypot(x,y,z);return [x/n,y/n,z/n]};
+
+// A tapered crook. Both sections use the same ring at the elbow, so even
+// from directly beneath a fork there is no gap between the two pieces.
+function bough(B,base,knee,tip,r){
+ const a=unit(tip[0]-base[0],tip[1]-base[1],tip[2]-base[2]);
+ const t=unit(a[2],0,-a[0]),s=[a[1]*t[2],a[2]*t[0]-a[0]*t[2],-a[1]*t[0]];
+ const pts=[base,knee,tip],radii=[r,r*.64,r*.19];
+ const ring=j=>{
+  const c=Math.cos(j*tau/3),d=Math.sin(j*tau/3),n=t.map((v,i)=>v*c+s[i]*d);
+  return {n,p:pts.map((p,k)=>p.map((v,i)=>v+n[i]*radii[k]))};
+ };
+ let left=ring(0);
+ for(let j=1;j<=3;j++){
+  const right=ring(j);
+  for(let k=0;k<2;k++)B.quad(left.p[k],right.p[k],right.p[k+1],left.p[k+1],L.bark,0xb8ac98,
+   {nrm:[left.n,right.n,right.n,left.n],uv:[(j-1)/6,k,j/6,k,j/6,k+1,(j-1)/6,k+1]});
+  left=right;
+ }
+}
+
+// Each branch carries its own fan of sprays. Vary pitch and azimuth so
+// leaves overhead still read edge-on, breaking the old upright egg shape.
 export function planeTree(B,C,X,y,Z,h,i){
- B.lathe(X,y-.2,Z,[[.28,0],[.16,h*.35],[.09,h*.65]],6,L.bark,0xd5ceb7);
+ const R=rng((Math.round(X*10)*4099^Math.round(Z*10)*257^i)>>>0);
+ const angle=tau*R(),wide=.94+R()*.23;
+ const bark=0xd1c7ae,foliage=[0xc4dab4,0xdce4b6,0xcaddbd,0xe4e3b7][Math.floor(R()*4)];
+ B.lathe(X,y-.2,Z,[[.342,0],[.23,.46],[.17,h*.34],[.034,h*.82+.2]],7,L.bark,bark,{ao:[.48,.86,1,.86]});
  C?.cyl('wood',X,y-.2,Z,.22,h*.55,6);
- for(let j=0;j<3;j++){
-  const angle=j*2.1+i;
-  B.beam([X,y+h*.29,Z],[X+Math.cos(angle)*1.62,y+h*.66,Z+Math.sin(angle)*1.62],.14,.14,L.bark,0xc1b7a4)
+ const tips=[];
+ for(let j=0;j<5;j++){
+  const axis=angle+j*2.4+R()*.34,r=h*wide*(.145+.039*R()-.010*j);
+  const base=[X,y+h*(.315+.045*j),Z],a=axis+.68*(R()-.5);
+  const knee=[X+Math.cos(a)*r*.63,base[1]+h*(.08+R()*.055),Z+Math.sin(a)*r*.63];
+  const tip=[X+Math.cos(axis)*r,y+h*(.52+.055*j+R()*.07),Z+Math.sin(axis)*r];
+  bough(B,base,knee,tip,.125-.012*j);
+  tips.push([tip,axis]);
  }
+ tips.push([[X,y+h*.77,Z],angle],[[X,y+h*.565,Z],angle+1.7,4]);
+ const prev=B.kind;
  B.kind='cutout';
- for(let j=0;j<32;j++){
-  const a=j*2.4,q=Math.sin(a),r=Math.cos(a),t=(j+.5)/32,spread=Math.sin(t*Math.PI)*h*.21;
-  const X0=X+q*spread,Y=y+h*(.4+t*.54),Z0=Z+r*spread,w=h*.135;
-  const up=1.1*t-.15,scale=1/Math.hypot(1,up),n=[q*scale,up*scale,r*scale];
-  B.card([X0-r*w,Y-w,Z0+q*w],[X0+r*w,Y-w,Z0-q*w],
-    [X0+(r+q*.6)*w,Y+w,Z0+(r*.6-q)*w],[X0+(q*.6-r)*w,Y+w,Z0+(r*.6+q)*w],
-    L.plane,shade(0xdceac5,.68+.38*t),{wind:[.1,.1,.55,.55],nrm:[n,n,n,n]})
+ for(const [tip,axis,count=7] of tips){
+  for(let j=0;j<count;j++){
+   const a=axis+j*2.4+R()*.58,dx=Math.cos(a),dz=Math.sin(a);
+   const pitch=j===0?-.42-R()*.3:.165+j*.2+R()*.32;
+   const rise=Math.sin(pitch),out=Math.cos(pitch),w=h*(.091+.036*R());
+   const cx=tip[0]+dx*w*out*.57,cz=tip[2]+dz*w*out*.57,cy=tip[1]+w*(rise*.52-.05);
+   const point=(b,v)=>[cx+w*(dx*v*out+dz*b),cy+w*v*rise,cz+w*(dz*v*out-dx*b)];
+   const normal=(b,v)=>unit((cx-X)/h+dx*.17+dz*b*.21,(cy-y)/h-.56+.23*v,(cz-Z)/h+dz*.17-dx*b*.21);
+   const tint=shade(foliage,(.81+R()*.27)*(.45+.55*(cy-y)/h));
+   B.card(point(-1,-1),point(1,-1),point(1,1),point(-1,1),L.plane,tint,
+    {wind:[.08,.08,.54,.54],ao:[.63,.63,1,1],nrm:[normal(-1,-1),normal(1,-1),normal(1,1),normal(-1,1)]});
+  }
  }
- B.kind='opaque'
+ B.kind=prev;
 }
