@@ -97,6 +97,13 @@ export function installLife(g,survey=null){
   a.road=supply;
   a.offset=projectDistance(road,supply,58+a.offset)-58
  }
+ // Give the taxi a cross-town fare. The existing supply route reaches
+ // Vera, whereas the boulevard loop turns back before Rustaveli Metro.
+ const taxi=traffic[3];
+ if(supply){
+  traffic[2].offset=-road.length*.18;
+  taxi.road=supply;taxi.offset=775-58
+ }
  // Move one existing driver from the boulevard to the Baths approach.
  // 58 is the convoy phase on a new game. Start 24 m into the outbound leg.
  const baths=survey&&bathsCircuit(W.uptown,W.groundAt),compact=traffic[4];
@@ -368,7 +375,7 @@ export function installLife(g,survey=null){
   burst=(burst+1)%4;fire=burst?.14:1.55
  }
  place();
- return {update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
+ return {update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({taxiRoute:supply&&taxi.road===supply?1:undefined,bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
    optic.reset();radio=0;
@@ -382,6 +389,15 @@ export function installLife(g,survey=null){
     const keep=old&&Number.isFinite(old.s)&&(old.health<compact.max||old.fire||old.stop||old.crew);
     compact.road=keep?undefined:baths;
     if(old&&!keep)saved=saved.map(a=>a===old?{...a,s:24,shift:0}:a)
+   }
+   if(supply){
+    // Keep old wrecks and stopped taxis in place. Project live passengers
+    // onto the corresponding lane rather than restarting the whole trip.
+    const old=!s.taxiRoute&&Array.isArray(saved)&&saved.find(a=>a?.id===taxi.id&&Number.isFinite(a.s));
+    const turn=old&&road.pts[Math.floor(clamp(old.s,0,road.length)/road.step)%road.pts.length].v<9;
+    const keep=old&&(turn||old.health<taxi.max||old.fire||old.stop||old.crew);
+    taxi.road=keep?undefined:supply;
+    if(old&&!keep)saved=saved.map(a=>a===old?{...a,s:projectDistance(road,supply,clamp(a.s,0,road.length))}:a)
    }
    if(supply&&!s.supplyRoute){
     const migrate=d=>projectDistance(road,supply,clamp(d,0,road.length));
