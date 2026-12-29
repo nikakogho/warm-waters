@@ -1,3 +1,4 @@
+import {barracks} from './fort-barracks.js';
 import {fortSurfaces} from './fort-surfaces.js';
 import {fortProps} from './fort-props.js';
 import {fortSites} from './fort-sites.js';
@@ -74,6 +75,7 @@ function buildSite(B,C,t,scene){
     solid(x,-2,5.5,2.65,3.4,L.camo,0x979768,'metal',2.45)
    }
   }
+  if(id==='barracks')barracks(B,t,solid);
   fortSurfaces(B,t);
   trim(B,t,y);
   fortProps(B,t);
