@@ -18,7 +18,9 @@ export function createView(ctx,P,move){
    if(P.mode==='climb'){const d=angDiff(P.yaw,P.faceYaw);if(Math.abs(d)>1.9)P.yaw=P.faceYaw+Math.sign(d)*1.9}},
   update(dt){
    if(P.landDip>0){dipV-=P.landDip*3.1;P.landDip=0}dipV+=(-dip*150-dipV*17)*dt;dip=clamp(dip+dipV*dt,-.42,.1);
-   const sk=P.ski?.active?P.ski.cam:null,th=sk?sk.eye:P.sliding?.72:P.mode==='mantle'?1.25:(P.crouched?1.0:1.62)-(sk?0:P.stoop||0)*(P.crouched?.25:.6),wade=P.inWater&&P.grounded?-.32:0;eyeH+=(th+wade-eyeH)*damp(P.sliding?16:11,dt);
+   // Tuck knees over the lip so the eyes follow a shallower arc than the feet.
+   const tuck=move.hold?1.21-(move.hold.vault?.45:.29)*Math.sin(P.mantleT*Math.PI):1.25;
+   const sk=P.ski?.active?P.ski.cam:null,th=sk?sk.eye:P.sliding?.72:P.mode==='mantle'?tuck:(P.crouched?1.0:1.62)-(sk?0:P.stoop||0)*(P.crouched?.25:.6),wade=P.inWater&&P.grounded?-.32:0;eyeH+=(th+wade-eyeH)*damp(P.sliding?16:11,dt);
    P.stepOffset*=Math.exp(-13*dt);if(Math.abs(P.stepOffset)<.0005)P.stepOffset=0;
    f.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));right.set(-f.z,0,f.x);
    // cover lean / pop-up while aiming next to something solid

@@ -1,3 +1,4 @@
+import {streetLedge,streetStep} from './street-ledge.js';
 // Locomotion: walk / sprint / crouch / slide / jump, mantle, climbs, ziplines, recovery.
 import {Motor,STEP} from './motor.js';
 export const STAND=1.78,CROUCH=1.12;
@@ -5,6 +6,7 @@ const WALK=4.3,SPRINT=7.3,CREEP=2.2,AIM=2.7,ACC=46,DEC=34,AIR=11,G=19,JUMP=5.9,C
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,smooth=t=>t*t*(3-2*t);
 export function createMovement(ctx,P){
  const{THREE,input,physics,bus}=ctx,V=()=>new THREE.Vector3(),motor=new Motor(physics),a=V(),b=V(),c=V(),d=V(),wish=V();
+ const street=streetLedge(ctx,P,motor,STAND);
  const NEED_SPRINT=.35;let sinceGround=0,sinceJump=9,crouchHeld=0,crouchToggledAt=0,slideT=0,airTop=0,stuckT=0,deepT=0,wedgeT=0,safeT=0,oobT=0,noSprint=0,man=null,climb=null,zip=null,ledge=null,ledgeT=0,climbCd=0;
  const safe=[],last=V(),seal=new THREE.Ray();let sealT=0,sealed=0;
  const M={motor,
@@ -12,7 +14,7 @@ export function createMovement(ctx,P){
    const s=motor.support(P.pos,1.2,3);if(s.hit){P.pos.y=s.y;motor.grounded=P.grounded=true}motor.resolve(P.pos,STAND,false);safe.push(P.pos.clone());last.copy(P.pos)},
   stopSprint(){noSprint=.25},
   setCrouch(on){if(on===P.crouched)return true;if(!on&&!canStand())return false;P.crouched=on;P.height=on?CROUCH:STAND;return true},
-  get ledge(){return ledge},get activeClimb(){return climb?.k},get climbTarget(){return nearClimb()},get zipTarget(){return nearZip()},
+  get ledge(){return ledge},get hold(){return man?.hold},get activeClimb(){return climb?.k},get climbTarget(){return nearClimb()},get zipTarget(){return nearZip()},
   startClimb,startZip,teleport(p){P.pos.copy(p);P.vel.set(0,0,0);motor.grounded=motor.over=false;P.mode='walk';man=climb=zip=null;const s=motor.support(P.pos,1.5,4);if(s.hit){P.pos.y=s.y;motor.grounded=true}motor.resolve(P.pos,P.height,false);airTop=P.pos.y},
   update(dt){climbCd-=dt;if(P.ski?.active)return P.ski.update(dt); // skis, chairlift (src/player/ski.js); only a world with snow has them
    if(P.mode==='mantle')return mantleStep(dt);if(P.mode==='climb')return climbStep(dt);if(P.mode==='zip')return zipStep(dt);if(P.mode==='takedown'||P.mode==='struggle'||P.mode==='scene')return;
@@ -33,7 +35,10 @@ export function createMovement(ctx,P){
   else if(input.down('crouch'))crouchHeld+=dt;
   if(input.released('crouch')&&crouchHeld>.4&&P.crouched&&!P.sliding&&crouchToggledAt===0)M.setCrouch(false);
   // ledge probe (cheap: a few rays, 12 Hz)
-  ledgeT-=dt;if(ledgeT<=0||sinceJump<dt*1.5||!grounded){ledgeT=.08;ledge=P.carrying?null:findLedge()}
+  const free=ctx.world.uptown?.survey&&ctx.story?.roaming&&!ctx.city?.chapters?.running&&!ctx.city?.chapters?.inside&&!ctx.metro?.active;
+  ledgeT-=dt;if(ledgeT<=0||sinceJump<dt*1.5||!grounded&&(!free||ax.y>.2&&input.down('jump'))){
+   ledgeT=.08;ledge=P.carrying?null:free?street():findLedge()
+  }
   if(ledge&&climbCd<=0&&(sinceJump<BUFFER&&(grounded||sinceGround<COYOTE)&&ledge.h>.62||(!grounded&&ax.y>.2&&(input.down('jump')||sinceJump<.5)&&P.vel.y<3.2&&ledge.h>.35)))return startMantle(ledge);
   const water=grounded&&motor.s.surface==='water';P.inWater=water;
   const run=P.sprinting?SPRINT:P.crouched?CREEP:aiming||P.rockAim?AIM:P.healing>0?2.4:WALK,load=(P.carrying?P.loadK:1)*(P.wade??1);
@@ -74,9 +79,22 @@ export function createMovement(ctx,P){
    if(lh<1.45&&f&&py-f.point.y>.3&&py-f.point.y<2.4){c.y=py+.02;b.y=py+.6;a.set(c.x,py+.6,c.z);if(physics.lineOfSight(b,a)&&motor.fits(c,CROUCH))return{h:lh,to:c.clone(),vault:true,low:!motor.fits(c,STAND)}}
    c.copy(P.pos).addScaledVector(d,wall.distance+.38);c.y=py;const s=motor.support(c,.4,.4);if(!s.hit||s.steep)continue;c.y=s.y+.01;motor.resolve(c,CROUCH,false);if(!motor.fits(c,CROUCH))continue;return{h:lh,to:c.clone(),vault:false,low:!motor.fits(c,STAND)}}
   return null}
- function startMantle(l){man={t:0,dur:l.vault?.34+l.h*.1:.3+l.h*.2,from:P.pos.clone(),to:l.to,l,sp:Math.max(l.vault?3.6:1.2,Math.min(P.speed,l.vault?6:3))};P.mode='mantle';P.sliding=P.sprinting=false;P.vel.set(0,0,0);sinceJump=9;ledge=null;P.stepOffset=0;P.bigMantle=l.h>1.2;P.setHands();bus.emit('player:mantle',{pos:P.pos,height:l.h})}
- function mantleStep(dt){const m=man;m.t+=dt/m.dur;const t=Math.min(1,m.t),up=smooth(Math.min(1,t/.68)),fw=smooth(clamp((t-.3)/.7,0,1));P.pos.set(m.from.x+(m.to.x-m.from.x)*fw,m.from.y+(m.to.y-m.from.y)*up+(m.l.vault?Math.sin(t*3.14)*.08:0),m.from.z+(m.to.z-m.from.z)*fw);P.mantleT=t;P.speed=0;
-  if(m.t>=1){P.pos.copy(m.to);P.mode='walk';P.mantleT=0;if(m.l.low){P.crouched=true;P.height=CROUCH}fwd(d);P.vel.set(d.x*m.sp,0,d.z*m.sp);motor.grounded=!m.l.vault;airTop=P.pos.y;climbCd=.2;man=null;P.setHands();P.makeNoise(4,'land')}}
+ function startMantle(l){man={t:0,dur:l.street?(l.vault?.45+l.h*.13:.34+l.h*.21):l.vault?.34+l.h*.1:.3+l.h*.2,from:P.pos.clone(),to:l.to,l,sp:Math.max(l.vault?3.6:1.2,Math.min(P.speed,l.vault?6:3))};P.mode='mantle';P.sliding=P.sprinting=false;P.vel.set(0,0,0);sinceJump=9;ledge=null;P.stepOffset=0;P.bigMantle=l.h>1.2||!!l.street;if(l.street){
+    motor.grounded=P.grounded=false;
+    const at=P.pos.clone().addScaledVector(fwd(d),l.edge+.03);
+    at.y+=l.h+.025;
+    man.hold={at,yaw:P.yaw,vault:l.vault}
+   }
+   P.setHands();bus.emit('player:mantle',{pos:P.pos,height:l.h})}
+ function mantleStep(dt){const m=man;m.t+=dt/m.dur;const t=Math.min(1,m.t),up=smooth(Math.min(1,t/.68)),fw=smooth(clamp((t-.3)/.7,0,1));if(m.l.street)streetStep(P,m,t);else P.pos.set(m.from.x+(m.to.x-m.from.x)*fw,m.from.y+(m.to.y-m.from.y)*up+(m.l.vault?Math.sin(t*3.14)*.08:0),m.from.z+(m.to.z-m.from.z)*fw);P.mantleT=t;P.speed=0;
+  if(m.t>=1){P.pos.copy(m.to);P.mode='walk';P.mantleT=0;if(m.l.low){P.crouched=true;P.height=CROUCH}fwd(d);P.vel.set(d.x*m.sp,0,d.z*m.sp);motor.grounded=!m.l.vault;
+    if(m.l.street){
+     P.grounded=motor.grounded=true;P.surface=motor.support(P.pos,.24,.28).surface;
+     P.landDip=m.l.vault?.36:.12;
+     if(!input.down('forward'))P.vel.set(0,0,0);
+     bus.emit('player:step',{surface:P.surface,speed:m.sp,crouched:P.crouched,pos:P.pos})
+    }
+    airTop=P.pos.y;climbCd=.2;man=null;P.setHands();P.makeNoise(4,'land')}}
 
  // ---- ladders / vines
  function nearClimb(){if(P.carrying||P.mode!=='walk'||climbCd>0)return null;let best=null,bs=-9;for(const k of ctx.world.markers.climbs||[]){for(const end of['bottom','top']){const e=k[end];if(Math.abs(P.pos.y-e.y)<1.4&&Math.hypot(P.pos.x-e.x,P.pos.z-e.z)<1.35){if(!k.look)return{k,end}; // on a small landing two ladders are in reach: the one looked at counts

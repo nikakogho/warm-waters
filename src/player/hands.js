@@ -54,6 +54,23 @@ export function createHands(ctx,P){const{THREE,camera}=ctx,root=new THREE.Group(
   }
   ax.set(1,0,0)
  }
+ // The palms plant on the edge in world space even if the player looks away.
+ function plantHands(hold){
+  const reach=Math.min(1,P.mantleT/(hold.vault?.09:.16));
+  const press=Math.min(1,(hold.vault?.46:.61)-P.mantleT);
+  tq.copy(camera.quaternion).invert();
+  frame.quaternion.copy(tq).multiply(turn.setFromAxisAngle(up,hold.yaw));
+  tmp.copy(hold.at).sub(camera.position).applyAxisAngle(up,-hold.yaw);
+  for(const side of ['left','right']){
+   const hand=arms[side],sign=side==='left'?-1:1;
+   const weight=Math.min(reach,Math.max(0,press*6+(side==='right'?.16:0)));
+   hand.pos.set(sign*.22,-.63,-.17).lerp(ax.set(tmp.x+sign*.21,tmp.y,tmp.z),weight);
+   hand.pos.y+=.11*Math.sin(reach*Math.PI);
+   hand.orient(ax.set(0,0,-1),up.set(-sign,.07,0));
+   up.set(0,1,0);hand.fingers('flat');
+  }
+  ax.set(1,0,0)
+ }
  let hidWant=null,binT=0;
  // Weapons are hidden exactly while our hands are busy.
  P.setHands=()=>{const w=P.binoculars||P.unarmed||P.mode==='scene'||P.mode==='takedown'||P.mode==='struggle'||P.mode==='climb'||P.mode==='zip'||(P.mode==='mantle'&&P.bigMantle)||!!P.carrying||P.rockAim||P.throwT>0||P.shoveT>0||P.healing>0||(P.ski?.active&&!P.ski.gunOut);if(w!==hidWant){hidWant=w;ctx.weapons?.setHidden?.(!!w)}};
@@ -74,6 +91,7 @@ export function createHands(ctx,P){const{THREE,camera}=ctx,root=new THREE.Group(
    else if(P.binoculars){go('left','bino',k,0,-.3*(1-binT));go('right','bino',k,0,-.3*(1-binT))}
    else if(P.mode==='climb'){const s=Math.sin(P.pos.y*3.4)*.14;go('left','hang',k,0,s);go('right','hang',k,0,-s)}
    else if(P.mode==='zip'){arms.right.shoulder.set(.5,-.2,.05);arms.left.shoulder.set(-.5,-.2,.05);go('left','zip',k,0,br);go('right','zip',k,0,br,-.05)}
+   else if(P.mode==='mantle'&&P._.move.hold){if(P.mantleT<.64)plantHands(P._.move.hold);else use=false}
    else if(P.mode==='mantle'&&P.bigMantle&&P.mantleT<.82){go('left','ledge',E(22),0,-P.mantleT*.32);go('right','ledge',E(22),0,-P.mantleT*.32)}
    else if(P.ski?.posed)use=P.ski.hands({root,arms},dt);
    else{use=false;go('left','hid',k);go('right','hid',k)}
