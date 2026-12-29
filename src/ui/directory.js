@@ -1,10 +1,11 @@
+import {operations} from './operations-map.js';
 import {districtPanel} from './district-map.js';
 import {landmarks,atlasPoint} from './atlas.js';
 import {h} from './dom.js';
 
 // One list for the paper map, compass and developer tools. Do not freeze a
 // chapter marker at boot because new trips appear as the player returns.
-export function destinations(g){
+export function destinations(g,field=true){
  const city=g.city,out=[];
  if(!city)return out;
  const survey=g.world?.uptown?.survey;
@@ -39,6 +40,7 @@ export function destinations(g){
  }
  add('Funicular','F','#f7c7ae',city.funicular?.locations);
  add('Metro','M','#f38b7c',g.metro?.stops?.map(s=>({x:s.pos.x,z:s.pos.z,label:s.en})));
+ if(survey&&field)out.push(...operations(city,g.mission.id==='stairs'&&g.story.roaming));
  const truck=city.dispatchIntel?.marker;
  if(truck){
   add('Convoy','T','#ff9563',[truck]);
@@ -60,12 +62,13 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport}){
+ function pin({x,z,label,transport,incident}){
   if(transport!=null){
    g.city.pin={x,z,label,transport};g.city.footpath=null;
    g.ui.toast('Tracking · '+label,'good');return
   }
   g.city.pin={x,z,label};
+  if(incident!=null)g.city.pin.incident=incident;
   if(survey)g.city.footpath=routeToStop(g,g.city.pin);
   else{
    const dest=new g.THREE.Vector3(x,g.world.groundAt(x,z),z);
@@ -74,9 +77,11 @@ export function directory(g,board){
   g.ui.toast('Pinned · '+label,'good')
  }
  g.bus.on('city:directions',pin);
- let index=0,points=[],last='',focus=0,atlas=false;
+ let index=0,points=[],last='',focus=0,atlas=false,field=false,street=0;
  const title=h('strong',{},'Street index'),list=h('div'),tip=h('small',{},'↑ ↓  Browse   ·   Enter  Pin');
- const pane=h('aside',{class:'street-index'},title,list,tip);
+ const status=h('b'),brief=h('p',{class:'field-brief'},status,h('span'));
+ brief.hidden=true;
+ const pane=h('aside',{class:'street-index'},title,list,brief,tip);
  const legend=h('small',{class:'map-key'},'₾  Shops    !  Jobs    F  Funicular\n⛔  Military closure');
  const help=h('small',{class:'map-tools'},'K   Zoom   ·   J   Geography');
  const note=h('aside',{class:'street-index map-note'},h('strong',{},'Tbilisi'),h('p',{},'Real street locations and distances. The campaign shortens the route between districts.'),h('small',{},'J   Return to street map'));
@@ -104,16 +109,25 @@ export function directory(g,board){
    }
    return
   }
-  points=destinations(g);pane.hidden=!points.length||report.active;
-  help.textContent='K   '+['Zoom to stop','Zoom to player','Overview'][focus]+'   ·   J   Geography';
+  const all=destinations(g),ops=all.filter(q=>q.site||q.incident);
+  if(!ops.length)field=false;
+  points=field?ops:all;pane.hidden=!points.length||report.active;
+  const tools='K   '+['Zoom to stop','Zoom to player','Overview'][focus]+'   ·   J   Geography'+(ops.length?'\nO   '+(field?'Street index':'Operations')+(field?'':ops.some(q=>q.incident)?'  ·  LIVE':''):'');
+  if(help.textContent!==tools)help.textContent=tools;
   index=Math.max(0,Math.min(index,points.length-1));
-  const first=Math.max(0,Math.min(index-4,points.length-9));
-  const rows=points.slice(first,first+9),p=g.player.pos,selected=points[index];
+  const count=field?7:9,first=Math.max(0,Math.min(index-4,points.length-count));
+  const rows=points.slice(first,first+count),p=g.player.pos,selected=points[index];
   if(!selected)return;
   const distance=q=>Math.round(Math.hypot(q.x-p.x,q.z-p.z));
-  const sig=JSON.stringify([index,points.length,rows.map(q=>[q.label,distance(q)]),g.city.pin?.label]);
+  const sig=JSON.stringify([field,index,points.length,rows.map(q=>[q.label,distance(q),q.status]),selected.summary,g.city.pin?.label]);
   if(sig===last)return;last=sig;
-  title.textContent='Street index   '+(index+1)+' / '+points.length;
+  brief.hidden=!selected.status;
+  legend.hidden=field||!!selected.status;
+  if(selected.status){
+   status.textContent=selected.status;status.style.color=selected.color;
+   brief.lastChild.textContent=selected.summary
+  }
+  title.textContent=(field?'Operations   ':'Street index   ')+(index+1)+' / '+points.length;
   list.replaceChildren(...rows.map(q=>{
    const tag=h('b',{},q.mark);tag.style.color=q.color;
    return h('div',{class:q===selected?'chosen':''},tag,h('span',{},q.label),h('small',{},distance(q)+' m'))
@@ -122,6 +136,19 @@ export function directory(g,board){
  };
  addEventListener('keydown',e=>{
   if(board.classList.contains('below')||!board.classList.contains('on')||g.state!=='playing'||!points.length)return;
+  if(!atlas&&survey&&e.code==='KeyO'&&points.some(p=>p.site||p.incident)){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!e.repeat){
+    report.reset();focus=0;field=!field;
+    if(field){
+     street=index;
+     const ops=points.filter(p=>p.site||p.incident);
+     index=ops.includes(points[index])?ops.indexOf(points[index]):Math.max(0,ops.findIndex(p=>p.incident))
+    }else index=street;
+    draw()
+   }
+   return
+  }
   if(!atlas&&['ArrowLeft','ArrowRight'].includes(e.code)){
    e.preventDefault();e.stopImmediatePropagation();
    report.step(e.code==='ArrowLeft'?-1:1);draw();return
@@ -153,8 +180,8 @@ export function directory(g,board){
   }
   draw()
  },true);
- return {draw,report,get region(){return region},get atlas(){return atlas},get focus(){return focus},
-  reset(){report.reset();region=-1;focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
+ return {draw,report,get region(){return region},get field(){return field},get points(){return points},get atlas(){return atlas},get focus(){return focus},
+  reset(){report.reset();if(field)index=street;field=false;region=-1;focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
   get selected(){return points[index]}}
 }
 

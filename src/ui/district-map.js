@@ -31,9 +31,10 @@ export function districtPanel(g,board){
   h('div',{class:'blocked'},cordons.join('  ·  ')),
   h('small',{},'Routes sealed by the occupation. No civilian passage.')
  );
+ const couriers=h('p',{class:'crew-report'});couriers.hidden=true;
  const guide=h('aside',{class:'street-index map-note control-guide'},
   h('strong',{},'District report'),
-  ticket,
+  ticket,couriers,
   h('p',{},'In occupied areas, break line of sight and stay hidden to stop reinforcements.'),
   h('p',{},'Liberation stops fresh local patrols. Troops in transit can still spot you.'),
   h('small',{},'← →   Inspect districts\n↑ ↓   Street index\nJ   Geography'));
@@ -45,6 +46,14 @@ export function districtPanel(g,board){
   guide.hidden=panel.hidden||selected<0;
   if(panel.hidden)return;
   const next=sectorReports(g);
+  if(selected>=0){
+   const field=g.mission?.id==='stairs'&&g.story?.roaming&&g.city.resistance?.report?.(next[selected].id);
+   couriers.hidden=!field;
+   if(field){
+    const info='Local resistance\nCrews '+field.crews+' · Tools '+field.tools+' · Intel '+field.intel+(field.jammed?'\nEnemy radio jammed':'');
+    if(couriers.textContent!==info)couriers.textContent=info
+   }
+  }
   const deny=selected>=0?refusal(g,next[selected].id):'';
   if(deny)confirm=false;
   const message='Fast travel · '+(deny||error||(confirm?'Enter again to confirm':'Enter to request a lift'));

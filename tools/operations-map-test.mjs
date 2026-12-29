@@ -1,0 +1,29 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {operations} from '../src/ui/operations-map.js';
+
+const site={x:50,z:50,id:'prison',label:'Detention yard',district:'stairs'};
+test('local sabotage and final capture have different intelligence effects',()=>{
+ const city={forts:{sites:[{...site}]}};
+ const first=operations(city,false)[0];
+ assert.match(first.summary,/The Stairs/);
+ city.forts.sites[0].sabotaged=true;
+ const disabled=operations(city)[0];
+ assert.equal(disabled.status,'Disabled');assert.match(disabled.summary,/Capture to share/);
+ city.forts.sites[0].captured=true;
+ const free=operations(city)[0];
+ assert.equal(free.status,'Captured');assert.match(free.summary,/shared intelligence/);
+ assert.equal(first.status,'Occupied')
+});
+test('temporary report and permanent destination at the same point remain individually pinnable',()=>{
+ const city={forts:{sites:[site]},resistance:{locations:[{...site,id:'jam-prison',summary:'Radio jammed · 5 s left'}]}};
+ const [post,jam]=operations(city);
+ assert.notEqual(post.label,jam.label);
+ assert.equal(post.incident,undefined);assert.equal(jam.incident,'jam-prison');
+ city.resistance.locations=[];
+ assert.deepEqual(operations(city),[post])
+});
+test('missing systems and invalid destinations are omitted',()=>{
+ assert.deepEqual(operations({}),[]);
+ assert.deepEqual(operations({forts:{sites:[{...site,x:NaN}]}}),[])
+});

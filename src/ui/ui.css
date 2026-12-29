@@ -259,6 +259,10 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 
 .campaign-map.atlas footer{visibility:hidden}
 .campaign-map.atlas footer::before{visibility:visible;content:'J  Street map    /    Geographic reference only';white-space:pre}
+.campaign-map .crew-report{color:#92ddd1;white-space:pre-line;font-size:.88rem}
+.street-index .map-key[hidden]{display:none}
+.field-brief{border-top:1px solid #ffffff40;padding:.55rem .35rem .15rem;font-size:.84rem;line-height:1.45}
+.field-brief b{display:block;text-align:left;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;margin-bottom:.2rem}
 .campaign-map .map-tools{border-top:1px solid #ffffff40;margin-top:.35rem;color:#92ddd1;font-weight:bold}
 .campaign-map .map-note p{line-height:1.5;font-size:.95rem;padding:.3rem}
 .campaign-map .map-note small{color:#92ddd1}

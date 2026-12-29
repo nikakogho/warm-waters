@@ -1,3 +1,4 @@
+import {fieldLabels} from './operations-map.js';
 import {territoryPaint} from './sector-fill.js';
 import {districtAt} from '../city/occupation.js';
 import {controlLayer,sectorReports} from './district-map.js';
@@ -233,11 +234,11 @@ export async function createMap(ctx,root){
     g.fillStyle='#fff1db';g.fillRect(-.35,-.08,.7,.16);g.restore()
    }
 
-   for(const p of destinations(ctx)){
+   for(const p of large?index.points:destinations(ctx,false)){
     const q=place(p);if(!q)continue;
-    const selected=large&&index?.selected?.label===p.label&&index.selected.x===p.x;
-    if(survey&&large&&!index.focus&&p.kind!=='Route'&&p.kind!=='Convoy'&&!selected)continue;
-    if(survey&&large&&(selected||(p.kind==='Route'||p.kind==='Convoy')&&!index.focus)){
+    const selected=large&&index.selected===p;
+    if(survey&&large&&!index.focus&&p.kind!=='Route'&&p.kind!=='Convoy'&&!index.field&&!selected)continue;
+    if(survey&&large&&!index.field&&(selected||(p.kind==='Route'||p.kind==='Convoy')&&!index.focus)){
      const side=q[0]>big.w*.24?-1:1,label=p.label;
      g.save();g.font='bold '+u*.78+'px '+getFont();g.textBaseline='middle';
      const ww=g.measureText(label).width+u;
@@ -269,7 +270,7 @@ export async function createMap(ctx,root){
   const streets=index&&!sheet.lower;
   if(streets){
    index.draw();
-   name.textContent=index.atlas?'Geographic reference':index.report.active?'District control':sheet.title[0];
+   name.textContent=index.atlas?'Geographic reference':index.report.active?'District control':index.field?'Operations':sheet.title[0];
    if(index.atlas){
     g.setTransform(s,0,0,s,0,0);g.fillStyle='#222c2a';g.fillRect(0,0,w,hh);
     bm.dataset.painted=String(drawAtlas(g,w,hh,index.region));
@@ -288,6 +289,7 @@ export async function createMap(ctx,root){
   if(streets)travelLine(g,VIEW.x,VIEW.z,k,u);
   g.font=`600 ${u*(MAP.city?.79:.86)}px ${getFont()}`;g.textAlign='center';g.lineJoin='round';for(const[t,x,z]of sheet.labels||[]){const X=(x-VIEW.x)*k,Y=(z-VIEW.z)*k;g.strokeStyle='rgba(15,10,8,.85)';g.lineWidth=u*.26;g.strokeText(t,X,Y);g.fillStyle=C.paper;g.fillText(t,X,Y)}
   dots(g,k,u*1.15,0,VIEW.x,VIEW.z,1e4);
+  if(streets&&index.field)fieldLabels(g,index.points,index.selected,VIEW,k,u,w,hh,getFont());
   }
   g.save();g.translate((P.pos.x-VIEW.x)*k,(P.pos.z-VIEW.z)*k);g.rotate(-P.yaw);arrow(g,u*.75);g.restore();
   if(index){
