@@ -1,3 +1,4 @@
+import {installSmokeBolt} from './smoke-bolt.js';
 import {installSteam} from './steam.js';
 import {installSeizures} from './seizures.js';
 import {installRoadInspections} from './road-inspections.js';
@@ -31,6 +32,7 @@ const factories=[
  ['progression',installProgression],
  ['territories',installTerritories],
  ['steam',installSteam],
+ ['smokeBolt',installSmokeBolt],
  ['consequences',installConsequences],
  ['weather',installWeather],
  ['grid',installGrid],
