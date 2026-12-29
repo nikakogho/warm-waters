@@ -1,3 +1,4 @@
+import {installTank} from './tank.js';
 import {installFighters} from './fighters.js';
 import {installDeadLetter} from './dead-letter.js';
 import {installExtraction} from './carbon-copy.js';
@@ -53,6 +54,7 @@ const factories=[
  ['activities',installActivities],
  ['chapters',installChapters],
  ['forts',installForts],
+ ['tank',installTank],
  ['fuelDrums',installFuelDrums],
  ['resistance',installResistance],
  ['fighters',installFighters],
