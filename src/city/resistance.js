@@ -1,0 +1,245 @@
+import {Vector3} from 'three';
+import {districtAt} from './occupation.js';
+import {postDistrict} from './territories.js';
+
+// Two dispatch bags, six neighbourhoods. A bag has to cross one edge at a
+// time. It never needs a character rig or an AI path request on that trip.
+const names={baths:'Abanotubani',stairs:'Sololaki',liberty:'Freedom Square',rustaveli:'Rustaveli',vera:'Vera Park',mast:'Mtatsminda'};
+const districts=Object.keys(names);
+const roads={baths:['stairs'],stairs:['baths','liberty'],liberty:['stairs','rustaveli','mast'],rustaveli:['liberty','vera'],vera:['rustaveli'],mast:['liberty']};
+const paths={};
+for(const start of districts){
+ const queue=[start],at=paths[start]={[start]:{next:start,d:0}};
+ for(const id of queue)for(const dest of roads[id])if(!at[dest]){
+  at[dest]={next:id===start?dest:at[id].next,d:at[id].d+1};
+  queue.push(dest)
+ }
+}
+const valid=id=>Object.hasOwn(names,id);
+const clipped=(n,max,fallback=0)=>Number.isFinite(n)?Math.max(0,Math.min(max,n)):fallback;
+const units=(n,fallback=0)=>Math.floor(clipped(n,3,fallback));
+const fresh=()=>[{at:'liberty',to:null,kit:true,rest:16},{at:'stairs',to:null,kit:true,rest:10}];
+const HOLD=25,JAM=45;
+export function installResistance(g){
+ const {city:c,bus,player:p}=g;
+ const survey=!!g.world.uptown?.survey;
+ const active=()=>g.mission.id==='stairs'&&g.story?.roaming&&!c.chapters?.inside&&!g.metro?.active;
+ const district=pos=>districtAt(pos,survey);
+ const blocks={};
+ let bags,serial,hold,second,contactIn,local,prisonIn;
+ const announce=(kind,id,line)=>{
+  bus.emit('city:resistance',{kind,district:id,text:names[id]+' · '+line,seconds:kind==='jam'?JAM:kind==='halt'?HOLD:undefined});
+  c.requestSave?.()
+ };
+ const delivery=()=>c.posts?.delivery?.();
+ const sites=()=>c.forts?.sites||[];
+ const jammed=id=>valid(id)&&blocks[id].jam>0;
+ const target=id=>!c.forts?.offline?.('radio')&&sites().find(s=>s.district===id&&!s.captured&&!s.sabotaged&&!s.muted);
+ const safe=id=>c.territories?.liberated?.(id)||sites().some(s=>s.district===id&&s.captured);
+ const operative=id=>bags.find(b=>b.at===id&&!b.to);
+ const report=id=>{
+  if(!valid(id))return null;
+  const a=blocks[id];
+  return {district:id,tools:a.tools,intel:a.intel,pressure:a.pressure,crews:bags.filter(b=>!b.to&&b.at===id).length,jammed:a.jam>0}
+ };
+ function signal(id,intel=1,tools=0){
+  if(!active()||!valid(id))return;
+  const a=blocks[id];a.intel=units(a.intel+intel);a.tools=units(a.tools+tools)
+ }
+ bus.on('city:fortSabotaged',e=>signal(e.district,1,1));
+ bus.on('city:fortCaptured',e=>{
+  signal(e.district,1,2);
+  if(e.id==='prison')for(const id of districts)signal(id)
+ });
+ bus.on('city:control',e=>{if(e.state==='liberated')signal(e.id,0,2)});
+ bus.on('city:relay',e=>signal(['liberty','rustaveli','vera','mast'][e.station],2));
+ bus.on('enemy:questioned',()=>signal(district(p.pos),2));
+ bus.on('enemy:killed',({enemy})=>{
+  if(enemy?.id?.startsWith('post-'))signal(postDistrict(enemy.id))
+ });
+ bus.on('city:shift',e=>{
+  // A changing watch reveals the timetable to neighbours. Only a single
+  // report per post, irrespective of the number of men on that beat.
+  if(e.id?.startsWith('post-')&&!e.id.endsWith('-foot'))signal(postDistrict(e.id))
+ });
+ bus.on('city:postWithdrawn',e=>signal(e.district,0,1));
+ bus.on('city:reliefSent',e=>signal(e.district));
+ bus.on('city:reliefLanded',e=>{
+  if(!active())return;
+  const id=postDistrict(e.id)||district(e.pos);
+  blocks[id].pressure=Math.max(blocks[id].pressure,35)
+ });
+ bus.on('city:convoyDown',({pos})=>{if(pos)signal(district(pos),1,2)});
+ bus.on('city:heat',({level,district:id})=>{
+  if(!active()||!valid(id)||level<3)return;
+  const a=blocks[id],raided=level>=4&&a.pressure<80;
+  a.pressure=Math.max(a.pressure,level*24);
+  if(raided&&(a.tools||a.jam)){
+   a.tools=Math.max(0,a.tools-1);a.jam=0;
+   announce('search',id,'House searches. Our radio team went quiet.')
+  }
+ });
+ // Contacts reuse a visible local from the pedestrian pool. No new actor or
+ // path. A search, frightened contact or departing courier cancels the offer.
+ const point=new Vector3();
+ function available(){
+  return local&&!local.fear&&local.actors[0]?.root.visible&&p.mode==='walk'&&g.weapons?.holstered&&
+   g.ai?.alert==='calm'&&!c.occupation?.wanted&&active()&&contactIn<=0&&!!operative(local.district)
+ }
+ function offers(){
+  p.addInteractable?.({kind:'talk',id:'street-contact',text:'Pass patrol sightings to a courier',once:false,
+   radius:2.2,hold:.45,low:true,pos:point,enabled:available,onUse(){
+    if(!available())return;
+    const id=local.district;
+    signal(id,2);contactIn=90;
+    local.wait=2;
+    g.ui?.subtitle?.('Courier',operative(id)?.kit?'I have the radio. Give me a minute.':'I need a battery. I’ll send word.',4);
+    c.requestSave?.()
+   }})
+ }
+ bus.on('reset',offers);
+ function meet(){
+  local=null;
+  if(contactIn>0||!survey||!g.weapons?.holstered||!c.life?.walkers)return;
+  const id=district(p.pos);
+  if(!operative(id)||blocks[id].pressure||blocks[id].intel>=3)return;
+  let best=3**2;
+  for(const w of c.life.walkers){
+   if(w.district!==id||w.fear||!w.actors?.length)continue;
+   const root=w.actors[0].root,d=root.position.distanceToSquared(p.pos);
+   if(d<best&&root.visible){best=d;local=w;point.copy(root.position)}
+  }
+ }
+ function use(b,a){
+  b.kit=false;b.rest=22;
+  a.intel--;a.cool=180
+ }
+ function work(b,load){
+  const id=b.at,a=blocks[id];
+  if(b.to){
+   if(--b.rest<=0){
+    b.at=b.to;b.to=null;b.rest=12
+   }
+   return
+  }
+  if(!a.pressure&&!b.kit&&a.tools){a.tools--;b.kit=true}
+  const truck=c.life?.transport?.truck;
+  if(!a.pressure&&!a.cool&&b.kit&&a.intel){
+   // A forged radio order buys a window. It cannot create a load, kill
+   // passengers, release a seat or permanently stop a second assignment.
+   if(load&&load.id!==serial&&district(load)===id&&truck&&!truck.driverOut&&c.life.transport.eta>12){
+    serial=load.id;hold=HOLD;use(b,a);
+    truck.stop=Math.max(truck.stop||0,hold);
+    announce('halt',id,'False orders. Relief truck marked on M for '+HOLD+' s.');return
+   }
+   const fort=target(id);
+   if(fort&&(!load||load.district!==id)&&b.rest<=0){
+    a.jam=JAM;use(b,a);
+    announce('jam',id,fort.label+' radio jammed for '+JAM+' s.');return
+   }
+  }
+  if(b.rest>0){b.rest--;return}
+  // Each chooses for itself. A bag en route makes a second trip to the
+  // same place less attractive. Search pressure costs both time and stock.
+  let best=0,goal;
+  for(const dest of districts){
+   if(dest===id)continue;
+   const q=blocks[dest],route=paths[id][dest];
+   const busy=bags.some(other=>other!==b&&(other.to||other.at)===dest);
+   const opportunity=load&&serial!==load.id&&(load.district===dest||district(load)===dest);
+   const live=target(dest);
+   let value=b.kit?(q.cool?0:opportunity?12:live?3+q.intel*3:0):q.tools?8+q.tools:0;
+   value-=route.d*1.5+(busy?5:0)+(q.pressure?10:0)+(blocks[route.next].pressure?4:0);
+   if(value>best){best=value;goal=dest}
+  }
+  if(goal){
+   b.to=paths[id][goal].next;b.rest=20+(a.pressure?18:0)
+  }else b.rest=8
+ }
+ function tick(){
+  const load=delivery();
+  // Freed clerks pass along a fresh schedule. Send to the most poorly
+  // informed crew with a live target, one district per delivery.
+  if(c.forts?.has?.('prison')&&--prisonIn<=0){
+   prisonIn=105;
+   let best=-1,choice;
+   for(const id of districts){
+    const a=blocks[id];
+    if(a.pressure||a.intel>=3||!target(id)&&load?.district!==id)continue;
+    const score=(load?.district===id?8:0)+(operative(id)?.kit?2:0)+3-a.intel;
+    if(score>best){best=score;choice=id}
+   }
+   if(choice)signal(choice)
+  }
+  if(hold>0){
+   if(load?.id!==serial)hold=0;
+   else if(--hold>0){
+    const truck=c.life?.transport?.truck;
+    if(truck)truck.stop=Math.max(truck.stop||0,hold)
+   }
+  }
+  contactIn=Math.max(0,contactIn-1);
+  for(const id of districts){
+   const a=blocks[id];
+   for(const key of ['pressure','jam','cool'])if(a[key]>0)a[key]--;
+   if(!a.pressure&&a.tools<2&&safe(id)&&--a.refill<=0){
+    a.refill=120;a.tools++
+   }
+  }
+  for(const b of bags)work(b,load);
+  meet()
+ }
+ function locations(){
+  const out=[];
+  if(hold>0){
+   const q=delivery();
+   if(q?.id===serial)out.push({x:q.x,z:q.z,id:'halt-'+serial,district:district(q),label:'Relief truck',summary:'False stop order · '+hold+' s left · '+q.count+' aboard'})
+  }
+  for(const s of sites())if(!s.captured&&!s.sabotaged&&jammed(s.district)){
+   out.push({id:'jam-'+s.id,district:s.district,x:s.x,z:s.z,label:s.label,summary:'Radio jammed · '+blocks[s.district].jam+' s left'})
+  }
+  return out
+ }
+ function update(dt){
+  if(!(dt>0))return;
+  if(!active()){
+   // The real truck is still moving upstairs. Never reissue an expired stop
+   // when the player leaves the shelter or a train.
+   local=null;hold=Math.max(0,hold-dt);return
+  }
+  if(local){
+   if(!available())local=null;
+   else point.copy(local.actors[0].root.position)
+  }
+  second+=dt;
+  if(second<1)return;
+  // Fixed-step budget. The renderer normally supplies < 1/30 s.
+  let budget=5;
+  while(second>=1&&budget--){second--;tick()}
+  second%=1;
+  if(c.pin?.incident!==undefined){
+   const q=locations().find(l=>l.id===c.pin.incident);
+   if(!q){c.pin=null;c.footpath=null}
+   else{c.pin.x=q.x;c.pin.z=q.z}
+  }
+ }
+ function snapshot(){
+  return {bags:bags.map(b=>({...b})),blocks:Object.fromEntries(districts.map(id=>[id,{...blocks[id]}])),serial,hold,second,contactIn,prisonIn}
+ }
+ function restore(s){
+  local=null;serial=Number.isSafeInteger(s?.serial)?s.serial:null;
+  hold=clipped(s?.hold,HOLD);second=clipped(s?.second,1);contactIn=clipped(s?.contactIn,90);prisonIn=clipped(s?.prisonIn,105,105);
+  bags=fresh().map((init,i)=>{
+   const b=s?.bags?.[i];
+   if(!valid(b?.at))return init;
+   return {at:b.at,to:roads[b.at].includes(b.to)?b.to:null,kit:b.kit===true,rest:clipped(b.rest,40)}
+  });
+  for(const id of districts){
+   const a=s?.blocks?.[id];
+   blocks[id]={intel:units(a?.intel),tools:units(a?.tools,id==='stairs'?1:0),
+    pressure:clipped(a?.pressure,120),cool:clipped(a?.cool,180),jam:clipped(a?.jam,JAM),refill:clipped(a?.refill,120,90)}
+  }
+ }
+ restore();
+ return {update,report,jammed,snapshot,restore,get locations(){return locations()}}
+}

@@ -1,0 +1,101 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {EventEmitter} from 'node:events';
+import {Vector3} from 'three';
+import {installResistance} from '../src/city/resistance.js';
+
+function setup(){
+ const bus=new EventEmitter(),news=[],truck={driverOut:false,stop:0};
+ const sites=[{id:'depot',district:'liberty',label:'Supply depot',x:-625,z:-600},
+  {id:'barracks',district:'vera',label:'Garrison',x:-1550,z:-1900}];
+ const p={pos:new Vector3(-625,1,-600),mode:'walk',addInteractable(q){this.offer=q}};
+ const c={chapters:{},forts:{sites,has:id=>sites.some(s=>s.id===id&&s.captured)},
+  life:{transport:{truck,eta:62},walkers:[]},posts:{delivery:()=>c.load}};
+ const g={world:{uptown:{survey:true}},mission:{id:'stairs'},story:{roaming:true},player:p,city:c,bus,weapons:{holstered:true},ai:{alert:'calm'}};
+ bus.on('city:resistance',event=>news.push(event));
+ const a=installResistance(g);
+ bus.emit('reset');
+ function run(n){for(let i=0;i<n;i++)a.update(1)}
+ return {g,c,bus,news,truck,a,run,p}
+}
+const load={id:13,count:2,x:-625,z:-600,district:'liberty'};
+
+test('a local sighting and dispatched truck create a single temporary halt, including after a reload',()=>{
+ const {c,bus,news,truck,a,run}=setup();
+ c.load={...load};
+ run(1);assert.equal(truck.stop,0);
+ bus.emit('city:reliefSent',{district:'liberty'});
+ run(1);
+ assert.equal(truck.stop,25);assert.equal(news[0].seconds,25);
+ assert.equal(a.report('liberty').intel,0);
+ const [marker]=a.locations;
+ assert.equal(marker.id,'halt-13');
+ c.pin={incident:marker.id};c.footpath={};
+ run(2);const copy=structuredClone(a.snapshot());truck.stop=15;
+ a.restore(copy);run(1);
+ assert.equal(truck.stop,22);
+ assert.equal(c.load.count,2);
+ run(22);assert.equal(c.pin,null);assert.equal(c.footpath,null);
+ bus.emit('city:reliefSent',{district:'liberty'});run(220);
+ assert.equal(news.filter(q=>q.kind==='halt').length,1);
+ assert.deepEqual(a.locations,[])
+});
+
+test('interception cannot act on passengers already arriving, a disabled driver or a cancelled load',()=>{
+ const {c,bus,a,truck,run}=setup();
+ c.load={...load};bus.emit('city:reliefSent',{district:'liberty'});
+ c.life.transport.eta=8;run(1);assert.equal(truck.stop,0);
+ c.life.transport.eta=40;truck.driverOut=true;run(1);assert.equal(truck.stop,0);
+ truck.driverOut=false;run(1);assert.equal(a.locations.length,1);
+ c.load=null;run(1);assert.equal(a.locations.length,0);
+ assert.equal(a.snapshot().hold,0)
+});
+
+test('a civilian contact triggers a fort window and a manhunt can close it',()=>{
+ const {g,p,c,a,bus,news,run}=setup();
+ const w={district:'liberty',actors:[{root:{position:p.pos.clone(),visible:true}}]};
+ c.life.walkers.push(w);run(1);
+ assert.ok(p.offer.enabled());
+ w.fear=4;assert.ok(!p.offer.enabled());w.fear=0;
+ g.weapons.holstered=false;assert.ok(!p.offer.enabled());g.weapons.holstered=true;
+ p.offer.onUse();assert.ok(!p.offer.enabled());
+ assert.equal(a.report('liberty').intel,2);
+ run(16);assert.equal(a.jammed('liberty'),true);
+ assert.equal(news[0].kind,'jam');
+ assert.equal(a.locations[0].label,'Supply depot');
+ const snapshot=a.snapshot();
+ bus.emit('city:heat',{district:'liberty',level:5});run(1);
+ assert.equal(a.jammed('liberty'),false);assert.equal(a.locations.length,0);
+ assert.ok(a.report('liberty').pressure>0);
+ a.restore(snapshot);run(45);assert.equal(a.jammed('liberty'),false)
+});
+
+test('a captured prison and a courier in a different district cooperate without player input',()=>{
+ const {c,news,a,run}=setup();
+ c.forts.sites[0].captured=true;
+ c.forts.sites.push({district:'stairs',id:'prison',captured:true});
+ run(12);assert.equal(a.jammed('vera'),false);
+ run(230);
+ assert.ok(news.some(q=>q.kind==='jam'&&q.district==='vera'));
+ assert.ok(a.snapshot().bags.some(b=>!b.kit||b.at!=='stairs'))
+});
+
+test('save size stays bounded through repeated shifts, shifts are ignored underground and continuing is deterministic',()=>{
+ const f=setup(),k=setup();
+ f.c.chapters.inside=true;
+ f.bus.emit('city:shift',{id:'post-square'});f.run(90);
+ assert.deepEqual(f.a.snapshot(),k.a.snapshot());
+ f.c.chapters.inside=false;
+ for(let i=0;i<200;i++){
+  f.bus.emit('city:shift',{id:'post-square'});
+  f.bus.emit('city:postWithdrawn',{district:'liberty'});f.run(1)
+ }
+ const s=f.a.snapshot();
+ assert.ok(JSON.stringify(s).length<1024);
+ k.a.restore(JSON.parse(JSON.stringify(s)));
+ f.run(400);k.run(400);
+ assert.deepEqual(f.a.snapshot(),k.a.snapshot());
+ k.a.restore({bags:[{at:'toString'}],blocks:{liberty:{intel:Infinity,tools:999}}});
+ assert.equal(k.a.report('liberty').intel,0);
+ assert.equal(k.a.report('liberty').tools,3)
+});
