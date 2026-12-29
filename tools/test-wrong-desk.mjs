@@ -61,7 +61,7 @@ try{
     if(e.pos.distanceTo(goal)<2.5)watch+=.1;
     jump=Math.max(jump,prev.distanceTo(e.pos));prev.copy(e.pos)
    }
-   info.walk={gap,jump,gain,watch,returned:!e.duty};
+   info.walk={gap,jump,gain,watch,returned:!e.duty,at:e.pos.toArray(),state:e.state,awareness:e.awareness,holstered:g.weapons.holstered};
    assert(gap<2.5&&watch>10&&jump<1&&gain>6&&!e.duty,'interrupted walk');
    if(city)c.chapters.avenue.restore(c.chapters.avenue.snapshot());
    else S.script.restore(S.snapshot().script);

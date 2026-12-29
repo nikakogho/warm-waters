@@ -52,7 +52,7 @@ export function deskSite(g,city){
  const at=(m,o)=>point(along(g.world.uptown.roads[0],m,o));
  const pos=at(1574,-13),toward=at(1574,0);
  return {pos,yaw:Math.atan2(toward.x-pos.x,toward.z-pos.z),guard:'dispatch-1-0',
-  goal:at(1562,11),face:at(1586,11)}
+  goal:at(1556,10.8),face:at(1586,11)}
 }
 export function wrongDesk(g,city,open,present=open){
  const site=deskSite(g,city),{pos,goal,face}=site,p=g.player;
