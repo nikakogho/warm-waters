@@ -36,7 +36,7 @@ export function damage(A,e,i={}){if(!e.alive&&!e.yielded||inBurstGrace(A,e,i))re
 export function kill(A,e,i={}){if(!e.alive&&!e.yielded)return;const gave=!!e.yielded;if(gave){A.yields.shot(e,{...i,lethal:true});A.yields.gone(e)}const stealth=!gave&&e.state!=='combat'&&e.state!=='alarm'&&e.awareness<1&&(i.by??'player')==='player'&&(!!i.takedown||QUIET.test(i.weapon?.id??i.weapon??'')||!!A.ctx.weapons?.slots?.find(s=>s.id===(i.weapon?.id??i.weapon))?.suppressed); // unaware victim AND a quiet weapon
  e.alive=false;e.health=0;e.awareness=0;e.sees=0;e.token=0;e.state='dead';e.spot=null;e.claim=null;e.chat=null;A.paths.cancel(e);e.path=null;if(!gave)A.alive--;
  A.glint?.off(e);e.actor.highlight?.(false);e.actor.aimAt?.(null);e.actor.die?.({dir:i.dir,part:i.part,drop:i.drop,takedown:i.takedown,weapon:i.weapon});
- const s=A.ctx.stats;s.kills=(s.kills||0)+1;if(stealth)s.stealthKills=(s.stealthKills||0)+1;if(i.part==='head')s.headshots=(s.headshots||0)+1;
+ const s=A.ctx.stats;if(i.by!=='resistance')s.kills=(s.kills||0)+1;if(stealth)s.stealthKills=(s.stealthKills||0)+1;if(i.part==='head')s.headshots=(s.headshots||0)+1;
  A.bodies.push({pos:e.pos.clone(),found:A.level==='combat'&&!stealth,enemy:e,carried:false,where:concealed(A,e.pos),get hidden(){return!!this.where}});
  A.ctx.bus.emit('enemy:killed',{enemy:e,by:'player',...i,stealth,...gave&&{surrendered:true}});if(!stealth){let m=null,md=30;for(const q of A.enemies)if(q.alive&&q.state==='combat'){const d=d3(q.pos,e.pos);if(d<md){md=d;m=q}}if(m)A.bark(m,'mandown')}
  hear(A,e.pos,i.takedown?3:e.type==='heavy'?10:7,'bodyfall',e);A.checkCleared()}

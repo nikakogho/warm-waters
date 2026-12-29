@@ -66,3 +66,24 @@ test('no evidence through a wall or across sectors, no turns during a firefight'
   assert.ok(!lane.active);assert.ok(A.enemies.every(e=>!e.calls.length))
  }
 });
+
+test('the targeted soldier answers a street fighter, the partner widens the angle on connected ground',()=>{
+ const {A,a,b,step,pos,bus,answers}=setup();
+ Object.assign(a,{type:'rifleman',goal:new Vector3(),id:'helper'});b.id='target';
+ A.D={flankers:1};A.paths={snap:v=>v.clone(),cancel(){}};
+ A.ctx.nav={walkable:()=>true};
+ const fire=()=>bus.emit('resistance:shot',{fighter:'street-rebel',foe:b.id,pos,target:b.eye});
+ fire();assert.ok(a.path[0].x<0);
+ bus.emit('resistance:withdraw',{pos});
+ step(1.2);assert.equal(b.mag,29);assert.equal(answers[0].fighter,'street-rebel');
+ step(.35);fire();step(.3);assert.equal(answers.length,1);
+ fire();step(1.2);assert.equal(answers.length,2);
+});
+test('a wall vetoes the second angle, matching withdrawal cancels the lane',()=>{
+ const {A,a,b,step,pos,bus,answers}=setup();
+ b.type='rifleman';A.D={flankers:1};A.paths={snap:v=>v.clone()};
+ A.ctx.nav={walkable:()=>false};
+ bus.emit('resistance:shot',{fighter:'street-rebel',pos,target:a.eye});
+ assert.ok(!b.path);bus.emit('resistance:withdraw',{fighter:'street-rebel',pos});
+ step(2);assert.deepEqual(answers,[])
+});

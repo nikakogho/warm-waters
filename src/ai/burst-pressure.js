@@ -16,7 +16,7 @@ export function reactToBurst(A){
  const {pos:p,dir:d}=shot;
  let soldier=null,best=1.1**2;
  for(const e of A.enemies){
-  if(!e.alive||e===ray.enemy||e.state!=='combat'||e.type!=='rifleman'||e.role!=='hold'||
+  if(!e.alive||e.aid||e===ray.enemy||e.state!=='combat'||e.type!=='rifleman'||e.role!=='hold'||
      !e.canShoot||e.crouch||e.held||e.egress||e.script||e.disarmed||e.phase==='move'||
      e.busyT>0||e.stagger>0||e.reload>0||e.duckReady>A.t)continue;
   const x=e.pos.x-p.x,y=e.pos.y+1.4-p.y,z=e.pos.z-p.z;
