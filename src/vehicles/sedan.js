@@ -183,10 +183,11 @@ export function sedan(color,variant='saloon',{open:clearGlass=false,wheels=true}
  }
  const ty=S.deck-.15;
  for(const s of both){
-  if(variant==='compact'){const z=face(.69,-1,ty-.09)-.034;lens(side(s),s*.69,ty-.02,z,.038,.038,-1);lens('rear',s*.69,ty-.112,z,.038,.038,-1);for(const [i,c] of [amber,red,0xd8d3c6].entries())disc(s*.69,ty-.02-i*.092,face(.69,-1,ty-.09)-.008,.041,.04,c,14)}
+  if(variant==='compact'){const z=face(.69,-1,ty-.09)-.034;lens(side(s),s*.69,ty+.03,z,.038,.038,-1);lens('rear',s*.69,ty-.055,z,.038,.038,-1);lens('back',s*.69,ty-.14,z,.036,.036,-1);for(const [i,c] of [amber,red,0xd8d3c6].entries())disc(s*.69,ty+.03-i*.085,face(.69,-1,ty-.09)-.008,.041,.04,c,14)}
   else{
    const wide=variant==='taxi'?.24:.34,x=.73-wide/2,z=face(x,-1,ty);
    lens('rear',s*(x-wide*.16),ty,z-.03,wide*.32,.056,-1);lens(side(s),s*(x+wide*.35),ty,z-.028,wide*.14,.056,-1);
+   lens('back',s*(x-wide*.36),ty-.036,z-.034,wide*.12,.02,-1);
    box(s*x,ty,z+.008,wide+.03,.15,.05,chrome);
    box(s*(x-wide*.16),ty,z-.014,wide*.66,.122,.02,red);box(s*(x+wide*.35),ty,z-.012,wide*.29,.122,.02,amber);
    box(s*(x-wide*.36),ty-.036,z-.026,wide*.24,.04,.004,0xded9cc)

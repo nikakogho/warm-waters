@@ -37,8 +37,8 @@ export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3
   horn(k,on){sound.horn(k,on)},
   // the key: engine off and on. hum: how far the vehicle is heard, in metres
   hum,ignition(k,on=!!k?.off){if(!k||!ignition(k,on))return false;bus.emit('vehicle:ignition',{id:k.id,on,pos:k.body.pos.clone(),speed:k.body.speed});return true},
-  // the lamps of one car: automatic after dark, or a blackout he chose. lit and brake are 0..1, what can be seen from outside
-  lights(k){const m=!!k&&!k.wreck&&(k===driver.car||k.running);return{mode:k?.dark?'blackout':'auto',lit:m&&!k.dark?dusk(ctx.city?.weather?.daylight):0,brake:m&&!k.dark&&braking(k)?1:0}},
+  // the lamps of one car: automatic after dark, or a blackout he chose. lit, brake and back (reverse gear) are 0..1, what can be seen from outside
+  lights(k){const m=!!k&&!k.wreck&&(k===driver.car||k.running);return{mode:k?.dark?'blackout':'auto',lit:m&&!k.dark?dusk(ctx.city?.weather?.daylight):0,brake:m&&!k.dark&&braking(k)?1:0,back:m&&!k.dark&&reversing(k)?1:0}},
   blackout(k,on=!k.dark){if(!k||k.wreck||!!k.dark===on)return false;k.dark=on;bus.emit('vehicle:lights',{id:k.id,pos:k.body.pos.clone(),...S.lights(k)});return true},
   shove(k,j,at){k.body.impulse(j,at||a.set(0,0,0))},
   // ray against the tubs of the vehicles, for bullets
@@ -51,8 +51,10 @@ export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3
     if(pane&&!pane.broken&&pane.t<bt){bt=pane.t;best={point:o.clone().addScaledVector(dir,bt/l),normal:V().set(...pane.n).applyQuaternion(q.quaternion),distance:bt,surface:'car',car:k,pane:pane.i}}}return best},
   inside(p,k,m=0){a.copy(p);k.body.local(a,b);const kit=k.body.kit,[x,z]=kit?.extents||[.9,2];return Math.abs(b.x)<x+m&&b.z>-(kit?z:1.95)-m&&b.z<z+m&&b.y>-1.2&&b.y<(kit?kit.roof-CAR.ride:1.6)?b:null}};
  const braking=k=>{const B=k.body;return B.in.hand&&k===driver.car&&!driver.post||B.in.throttle<0&&B.fwd>.6||B.in.throttle>0&&B.fwd<-.6};
- function shine(k){const l=S.lights(k);k.lamps.set({head:l.lit,rear:Math.max(l.brake,l.lit*TAIL)})}
- function build(m){const view=buildCar(ctx,m.paint,m.color);scene.add(view.root);const k={id:m.id,m,view,body:new Body(physics,variants[m.paint]),health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0,ram:new Map(),spin:0,by:'player',mount:armed(m.paint)?freshGun():null,dark:false,lamps:createLamps(variants[m.paint]?.military?militaryLamps(m.paint):variants[m.paint]?.hatch?hatchLamps():carLamps(m.paint,variants[m.paint]))};view.root.add(k.lamps.mesh);cars.push(k);return k}
+ // in reverse: pulling back, or still rolling that way with the engine on and nothing pressed
+ const reversing=k=>{const B=k.body,I=B.in;return !B.kit?.bike&&!k.off&&!B.dead&&!I.hand&&(I.throttle<0&&B.fwd<=.6||!I.throttle&&B.fwd<-.6)};
+ function shine(k){const l=S.lights(k);k.lamps.set({head:l.lit,rear:Math.max(l.brake,l.lit*TAIL),back:l.back})}
+ function build(m){const view=buildCar(ctx,m.paint,m.color);scene.add(view.root);const k={id:m.id,m,view,body:new Body(physics,variants[m.paint]),health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0,ram:new Map(),spin:0,by:'player',mount:armed(m.paint)?freshGun():null,dark:false,lamps:createLamps(variants[m.paint]?.military?militaryLamps(m.paint):variants[m.paint]?.hatch?hatchLamps():carLamps(m.paint,variants[m.paint]),-CAR.ride)};view.root.add(k.lamps.mesh);cars.push(k);return k}
  function place(k){mend(k);fresh(k);if(k.mount){Object.assign(k.mount,freshGun());k.view.mount.rotation.set(0,0,0)}k.view.windows?.mend();const g=physics.groundAt(k.m.pos.x,k.m.pos.z,k.m.pos.y+2);a.copy(k.m.pos).setY((g?g.point.y:k.m.pos.y)+CAR.ride);k.body.dead=false;k.body.place(a,k.m.yaw);k.body.flips=0;Object.assign(k,{dark:false,health:HULL.health,running:false,wreck:false,burning:false,smokeT:0,crashT:0});k.ram.clear();k.view.burn(false);k.view.sync(k.body,1)}
  // ---- weapons see vehicles: only while weapon code runs, so that nobody walks on, or takes cover behind, a wall that drives away
  function hook(){if(hooked)return;hooked=true;const rc=physics.raycast,W=ctx.weapons;

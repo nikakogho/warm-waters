@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createLamps,carLamps,dusk,TAIL} from '../src/vehicles/lamps.js';
+import {createLamps,carLamps,dusk,TAIL,ROLE} from '../src/vehicles/lamps.js';
 import {variants} from '../src/vehicles/transport.js';
 const sum=(l,role,spec)=>{const c=l.mesh.geometry.attributes.color.array,n=25;let i=0,s=0;for(const q of spec){const k=n;if(q.role===role)for(let j=i;j<i+k;j++)s+=c[j*3];i+=k}return s};
 test('nothing is drawn until something is lit',()=>{
@@ -55,4 +55,18 @@ test('courier thanks override a turn twice and do not survive a wreck, exit or r
   assert.ok(at(.05).reduce((a,b)=>a+b)<=1)
  }
  l.thanks();l.reset();assert.ok(at(.15).reduce((a,b)=>a+b)<=1)
+});
+
+test('braking adds a red glow, reversing a white lamp, and neither needs more than the rear lamps',()=>{
+ const at=(l,r)=>l.level[ROLE.indexOf(r)];
+ for(const k of ['sand',...Object.keys(variants)]){
+  const l=createLamps(carLamps(k,variants[k]),-.62);
+  l.set({head:1,rear:TAIL});assert.equal(at(l,'brake'),0,k);assert.equal(at(l,'redroad'),0);
+  l.set({head:1,rear:1});assert.equal(at(l,'brake'),1);assert.equal(at(l,'redroad'),1);
+  l.set({rear:1});assert.equal(at(l,'brake'),1);assert.equal(at(l,'redroad'),0,'nothing on the road by day');
+  // the glow stays red after the tone curve: green and blue under a twentieth of the red
+  const c=l.mesh.geometry.attributes.color;for(let i=0;i<c.count;i++)assert.ok(c.getY(i)<=c.getX(i)*.05&&c.getZ(i)<=c.getX(i)*.05,k);
+  l.set({back:1});let white=0;for(let i=0;i<c.count;i++)white=Math.max(white,c.getZ(i));assert.equal(white>1,!variants[k]?.bike,k+' white lamp');
+  l.set({});assert.equal(l.mesh.visible,false)
+ }
 });
