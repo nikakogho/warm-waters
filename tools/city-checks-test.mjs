@@ -1,0 +1,24 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {affected,verifySession,checks} from './lib/city-checks.mjs';
+import {existsSync} from 'node:fs';
+test('city selection runs the coupled systems and never treats docs as gameplay',()=>{
+ assert.deepEqual(affected(['docs/war.md']),[]);
+ const jobs=affected(['src/city/war-plan.js','src/city/war-depots.js','src/city/activities.js']);
+ for(const name of ['district','routes','telephone','capture','depots','explore','rescue'])assert.ok(jobs.includes(name),name);
+ assert.equal(jobs.length,new Set(jobs).size);
+ for(const [name] of Object.values(checks))assert.ok(existsSync('tools/'+name+'.mjs'),name)
+});
+test('a surviving player and green process alone do not prove the actual rescue',()=>{
+ const r={errors:[],problems:[],style:'cautious',events:[[1,'captive:freed','c2'],[2,'alarm:disabled','alarmNorth']],clips:[{label:'outcome'}],end:{hp:100}};
+ assert.deepEqual(verifySession('rescue',r),[]);
+ for(const change of [{events:[...r.events].reverse()},{clips:[]},{problems:['No prompt']},{end:{hp:0}},
+  {events:[...r.events,[3,'ai:sighting','roof']]},{events:[r.events[0],[2,'alarm:disabled','alarmSouth']]}])
+  assert.ok(verifySession('rescue',{...r,...change}).length)
+});
+test('street errand needs acceptance, pickup and drop, including when it comes under fire',()=>{
+ const r={style:'explore',problems:[],errors:[],clips:[{label:'outcome'}],end:{hp:40},events:['baths','laundry0','laundry1'].map((id,i)=>[i,'interact',id])};
+ r.events.push([4,'ai:sighting','east']);
+ assert.deepEqual(verifySession('explore',r),[]);
+ r.events.shift();assert.ok(verifySession('explore',r).length)
+})

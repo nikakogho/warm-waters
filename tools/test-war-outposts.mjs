@@ -1,3 +1,4 @@
+import {PLACES} from '../src/city/war-plan.js';
 // The mini outposts in the running game: pictures of every layout, a walk into all fourteen, one taken without a sound, one loudly,
 // with a save between them, and what they cost per frame.
 // node --no-warnings tools/gpu.mjs tools/test-war-outposts.mjs [look|enter|play|call|cost] [outpost,outpost] [story|rebel|partisan]     pictures: shots/outposts/
@@ -50,6 +51,8 @@ try{await start();const pick=names?names.split(','):null;
     P.pitch=0;out.push(row)}
    return {out,errors:g.errors}},pick);
   for(const q of r.out)console.log(JSON.stringify(q));assert.deepEqual(r.errors,[]);
+  const requested=pick||PLACES.filter(t=>t.kind==='outpost').map(t=>t.id);
+  assert.deepEqual(r.out.map(q=>q.id).sort(),[...requested].sort(),'All requested outposts must actually load');
   for(const q of r.out){assert.ok(q.front&&q.round&&q.quiet,q.id);if('up' in q)assert.ok(Math.abs(q.up)<.1,q.id+' ladder')}
  }
  if(part==='play'){
