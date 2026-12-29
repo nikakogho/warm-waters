@@ -89,13 +89,40 @@ function shop(B,x,bay,i,seed,k,entry,type){
  relief(B,x-w/2,.03,.13,2.59,.14,L.woodTrim,k);
 }
 
+// Fascia with a shaded soffit. Three exposed faces rather than a box
+// for each projection. Upper sills match the facade's packed bay width.
+function upper(B,w,n,bays,seed,h,style,sd){
+ const projection=(x,y,width,rise,z,layer,color)=>{
+  const l=x-width/2,r=x+width/2;
+  B.quad([l,y,.01],[r,y,.01],[r,y,z],[l,y,z],layer,shade(color,.69));
+  B.quad([l,y,z],[r,y,z],[r,y+rise,z],[l,y+rise,z],layer,color);
+  B.quad([l,y+rise,z],[r,y+rise,z],[r,y+rise,0],[l,y+rise,0],layer,color)
+ };
+ const slate=style===3?0x969991:seed%2?0x71675b:0x676d6b;
+ projection(0,h-.16,w,.18,.39,L.tin,slate);
+ B.quad([-w/2,h-.37,.06],[w/2,h-.37,.06],[w/2,h-.16,.06],[-w/2,h-.16,.06],L.ashlar,shade(stone,.79));
+ // Seams sit at the outside of a bay so downpipes avoid glazing.
+ if(seed%3===1&&w>5){
+  const x=(w*.5-.16)*(seed%2?1:-1);
+  B.box(x,3.24,.2,.105,h-3.38,.12,L.metal,slate,{skip:'bkt'})
+ }
+ if(style===2)return;
+ const bay=w/bays,p=front(sd,Math.floor(25.5*bay)/25.5,style);
+ for(let j=1;j<Math.min(seed%3===0?3:2,n);j++)for(let i=0;i<bays;i++){
+  if(p.blank(i,j)||p.gallery(i,j))continue;
+  const x=(i+.5)*bay-w/2,y=(j+p.y0/3.2)*h/n;
+  projection(x,y-.13,2*p.hw+.39,.116,.21,L.ashlar,stone);
+ }
+}
 export function trim(B,w,n,bays,seed,shops,h,style,sd,drawShop){
  const store=shops?drawShop(B,w,bays,seed):null;
  const bay=w/bays,k=store?.tint??paint[seed%paint.length],a=w*.5,idx=Math.floor(bays*.5);
  const door=(idx+.5)*bay-a,dw=Math.min(1.55,bay*.76);
  const step=h/n;
- relief(B,0,3.07,w,.19,.28,L.ashlar,stone);
- face(B,0,h-.2,.075,w,.23,L.plaster,stone);
+ // Continuous street course, the neighbouring walls close its ends.
+ B.box(0,3.07,.14,w,.19,.28,L.ashlar,stone,{skip:'ks'});
+ if(n>1)upper(B,w,n,bays,seed,h,style,sd);
+ else face(B,0,h-.2,.075,w,.23,L.plaster,stone);
  const color=seed%4?shade(k,1.48):0x8b5640;
  B.box(door,.02,.1,dw,2.47,.18,L.door,color,{uvw:true,skip:'bkt'});
  const trim=shops?k:stone;
@@ -132,6 +159,6 @@ export function trim(B,w,n,bays,seed,shops,h,style,sd,drawShop){
  }
  if(style===2&&shops&&n>1)gallery(B,0,Math.max(3.15,step),Math.min(8,w-.45),k,style,seed);
  if(n>1&&seed%4===0)for(const s of [-1,1]){
-  relief(B,s*(a-.2),.02,.32,h-.26,.15,L.ashlar,stone)
+  B.box(s*(a-.2),.02,.075,.32,h-.26,.15,L.ashlar,stone,{skip:'bkt'})
  }
 }

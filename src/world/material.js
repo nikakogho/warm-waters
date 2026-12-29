@@ -1,3 +1,4 @@
+import {SURVEY_PLASTER,SURVEY_PANES} from '../city/frontage-surface.js';
 // World materials. Attributes: uv (tiles), color (sqrt tint*AO, a = age), fx = [layer, emissive, wind, streak].
 import {MAP} from './maps/index.js';
 import * as THREE from 'three';
@@ -117,7 +118,9 @@ vec4 n1=texture(uN,vec2(vW.x+vW.z,vW.y)*.19),n2=texture(uN,(vW.xz+vW.yy*vec2(.7,
 c.rgb*=mix(vec3(.82,.83,.86),vec3(1.12,1.09,1.03),smoothstep(.25,.75,n2.b));c.rgb*=1.-.30*vColor.a*smoothstep(.45,.75,st);
 if(li==${L.plaster}){float t=smoothstep(.72,.75,n2.r*.5+n1.g*.36+vColor.a*.24);c.rgb=mix(c.rgb,vec3(.30,.185,.125)*(.7+.6*n1.a),t*.8);c.rgb*=.92+.16*n1.r;}
 #endif
+${SURVEY_PLASTER}
 float gl,lit;vec2 tl,w=abs(dX)+abs(dY);facade(vU,w,m,sn&7,float(sn>>3),sd,float(fl&1),vec3(dot(vd,T),vd.y,dot(vd,Nw)),vec3(dot(${SUNG},T),${SUNG}.y,dot(${SUNG},Nw)),c.rgb,gl,lit,tl);
+${SURVEY_PANES}
 float ff=smoothstep(.05,.6,max(w.x,w.y));gE=vec3(1.,.60,.27)*lit*.55;gD=vec4(mix(d.xy,vec2(.5)+tl*.035,gl),mix(d.z,mix(.07,.32,ff),gl),1.);gAO=1.;diffuseColor.rgb=c.rgb;diffuseColor.a=1.;`).replace('#include <color_fragment>','')
    .replace('#include <roughnessmap_fragment>','float roughnessFactor=clamp(gD.z,.05,1.);').replace('#include <normal_fragment_maps>',BUMP).replace('#include <emissivemap_fragment>','totalEmissiveRadiance+=gE;').replace('#include <aomap_fragment>',aoMap)});
  // leaves and cut-out panels; leaves let the sun through

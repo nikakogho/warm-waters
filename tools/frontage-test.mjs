@@ -41,6 +41,18 @@ test('street detail streams with bounded cost and collision stays off the road',
  assert.ok(summary.garden.minimumDistance>=36);
  assert.equal(doorCount,summary.fronts);
  assert.equal(uptown.footprintsSurvey.length,summary.blocks);
+ let tagged=0,untagged=0;
+ for(const mesh of scene.children){
+  if(mesh.material!==mats.farWall||!mesh.name.startsWith('w:frontage-'))continue;
+  const fx=mesh.geometry.attributes.fx;
+  for(let i=0;i<fx.count;i+=4){
+   const flags=fx.array[i*4+3];
+   if(flags&8)tagged++;else untagged++;
+   assert.ok(flags<16,'reserved facade bits');
+  }
+ }
+ assert.equal(tagged,summary.fronts);
+ assert.ok(untagged>0,'rear and party walls retain the cheaper path');
  let bytes=0,triangles=0;
  for(const m of scene.children){
   const g=m.geometry;triangles+=g.index.count/3;

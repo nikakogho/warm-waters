@@ -101,7 +101,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     const floor=street?height(mx+dx*door,mz+dz*door):y;
     const h=top-floor,floors=Math.max(1,Math.round(h/3.2)),bottom=(low-floor)*floors/h;
     walls.quad([a,low,b],[f,low,g],[f,top,g],[a,top,b],(w<1.9?4:style)+8*floors,color,{
-     uv:[0,bottom,bays,bottom,bays,floors,0,floors],em:(seed%255)/255,wind:w/bays/10,streak:flags/255
+     uv:[0,bottom,bays,bottom,bays,floors,0,floors],em:(seed%255)/255,wind:w/bays/10,streak:(flags|(street?8:0))/255
     });
     if(street){
      fronts++;
