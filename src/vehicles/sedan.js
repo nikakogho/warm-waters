@@ -5,6 +5,7 @@
 // in src/city/life.js, which also owns collision.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {lada,ladaCar} from './lada.js';
 
 export const WHEEL={x:.827,z:1.37,r:.326};
 const ink=0x1b1c1d,rubber=0x232324,chrome=0xb4b9b8,seam=0x17181a,both=[-1,1];
@@ -27,6 +28,8 @@ export const SHAPES={
 export function sedan(color,variant='saloon',{open:clearGlass=false,wheels=true}={}){
  const S=SHAPES[variant];
  if(!S)throw Error('Unknown car: '+variant);
+ // the real model, when its file is there; the lines below are the saloon and taxi without it
+ if(lada(variant))return ladaCar(color,variant,{open:clearGlass,wheels});
  const parts=[],panes=[],paint=new T.Color(color),rgb=c=>c instanceof T.Color?c:new T.Color(c);
  const shade=(c,k)=>rgb(c).clone().multiplyScalar(k);
  function keep(geo,tint){
