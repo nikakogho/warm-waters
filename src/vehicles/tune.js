@@ -25,5 +25,7 @@ export const TYRE={leak:.8,rate:{pistol:.5,smg:.5,ak:.8,carbine:1.4,crossbow:.6,
 // engine: points of bullet damage it takes; thresholds; pull left just before it dies; seconds between and during cut-outs;
 // share of soldiers' hits that reach it; crash: share lost per m/s above the free crash speed; condition after a roadside fix; seconds of work
 export const ENGINE={hp:150,rough:.6,stall:.28,pull:.45,every:[5,10],out:[.9,1.9],enemy:.5,crash:.035,patched:.6,work:4};
+// windows: free crash speed before the glass on that side goes; reach of a blast as a share of its radius
+export const GLASS={crash:8.5,blast:.75};
 export const RAM={min:3,kill:6.5,per:22,player:7,lift:2.6};  // running people over: speeds m/s, damage per m/s
 export const CREW={cruise:11,chase:23,lat:7.5,look:[7,.55],spot:85,forget:14,gap:9,side:4.2,near:32,stop:17,bail:26,stuck:1.5};
