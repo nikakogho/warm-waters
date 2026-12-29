@@ -18,7 +18,7 @@ function build(player={}){
 }
 const vm=build(),bones=vm.root.getObjectByName('fpArms').children[0].skeleton.bones;
 const V=(...args)=>new THREE.Vector3(...args);
-const weapons=['ak','carbine','crossbow','launcher','pistol','shotgun','smg'];
+const weapons=['ak','carbine','crossbow','launcher','pistol','revolver','shotgun','smg'];
 const wrist=2,left=18,index=8;
 function frame(m,state={}){
  // Let pose interpolation settle before comparing bones in weapon space.
@@ -58,7 +58,7 @@ for(const id of weapons)test(id+' grip follows aim, firing and reload',()=>{
  const thumb=idle[left+5],base=idle[left+4];
  const tip=V(0,-.022,0).applyMatrix4(bones[left+5].matrixWorld).applyMatrix4(m.root.parent.matrix.clone().invert());
  assert.ok(thumb.z<base.z&&tip.z<thumb.z,'thumb folds back on itself');
- if(id==='pistol'){
+ if(id==='pistol'||id==='revolver'){
   assert.ok(tip.x<-.018&&tip.y>-.01,'off-hand thumb trapped inside grip');
   assert.ok(idle.at(-1).z>-.04,'index pokes beyond guard')
  }else{
@@ -81,10 +81,10 @@ for(const id of weapons)test(id+' grip follows aim, firing and reload',()=>{
  // Midpoints of the trigger curves in the model files, relative to the
  // receiver origin. Compare the whole distal phalanx to the trigger pad.
  const pad=V(0,id==='crossbow'?-.020:id==='carbine'?-.018:-.008,
-  id==='crossbow'?-.010:id==='pistol'?-.009:-.006);
+  id==='crossbow'?-.010:(id==='pistol'||id==='revolver')?-.009:-.006);
  const nearest=new THREE.Line3(pull[index],pull.at(-1)).closestPointToPoint(pad,true,V());
  assert.ok(nearest.distanceTo(pad)<.019,'firing finger far from trigger '+nearest.toArray());
- const kind=['shotgun','carbine'].includes(id)?'round':id==='crossbow'?'tac':'empty';
+ const kind=['shotgun','carbine','revolver'].includes(id)?'round':id==='crossbow'?'tac':'empty';
  const reloading=frame(m,{action:{kind,t:.38,dur:1}});
  assert.ok(reloading[left+wrist].distanceTo(idle[left+wrist])>.025,'off hand did not release');
  const returned=frame(m);

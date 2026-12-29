@@ -39,7 +39,16 @@ export function createViewModel(ctx){
   else if(a==='m'){p.fromArray(m.magHold.p);p.x-=.030;p.z+=.02;q2.setFromEuler(magEuler.set(mg[3],mg[4],mg[5]));p.applyQuaternion(q2).add(v.set(mg[0],mg[1],mg[2]));o.copy(MAG).premultiply(q2);pose='mag'}
   else if(a==='o'){p.set(-.16,-.42,.10);o.copy(OUTQ);pose='mag'}
   else if(a==='b'){pose='ball';if(d.id==='crossbow'){p.set(-.021,.065,-.232+str*.215+.018);o.copy(BLQ)}else if(d.id==='ak'){p.set(-.022,.094,-.060+bolt*.075);o.copy(BLQ)}else if(d.id==='smg'){p.set(-.062,.072,-.098+bolt*m.travel);o.copy(BLQ)}else{p.set(-.034,.066,.046+bolt*.022);o.copy(BLQ)}}
-  else{pose='pinch';const r=m.parts.round;p.copy(r.position);if(d.id==='shotgun'){if(a==='q')p.set(-.085,-.120,.010);else p.add(v.set(-.048,-.046,.032));o.copy(SHQ);return pose}if(d.id==='launcher'){pose='mag';p.add(v.set(-.052,-.006,-.02));o.copy(MAG);return pose}if(d.id==='carbine')p.add(v.set(-.034,.044,.030));else p.add(v.set(-.034,.044,.03));o.copy(PIN);if(a==='q'){p.set(-.12,-.10,.06)}}
+  else{
+   const r=m.parts.round,shot=d.id==='shotgun';
+   pose='pinch';o.copy(shot?SHQ:PIN);
+   if(a==='q'){if(shot)p.set(-.085,-.120,.010);else p.set(-.12,-.10,.06);return pose}
+   // Carry the round in its own frame, including its tilt during pickup.
+   if(shot)p.set(-.040,-.046,.022);
+   else if(d.id==='launcher'){pose='mag';p.set(-.052,-.006,-.02);o.copy(MAG)}
+   else p.set(-.029,.044,.030);
+   p.applyQuaternion(r.quaternion).add(r.position);o.premultiply(r.quaternion)
+  }
   return pose}
  const roundTrack=[0,0,0,0,0,0],im=new THREE.Matrix4();let bolt=0,str=1,lift=0;const pa=V(),pb=V(),qa=new THREE.Quaternion(),qb=new THREE.Quaternion();
  const api={root,M,models,thr,VM,flash,setCoat:arms.setCoat,
