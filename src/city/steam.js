@@ -23,18 +23,18 @@ export function installSteam(g){
   }
   cloud.mesh.visible=true;cloud.u.amount.value=density;cloud.u.time.value=time
  });
- const smoke=portableScreen(g);
- return {base,vent,screen:smoke.start,snapshot:api.snapshot,
-  blocks:(a,b)=>api.blocks(a,b)||smoke.blocks(a,b),
-  update(dt){api.update(dt);smoke.update(dt)},
-  restore(value){smoke.end();api.restore(value)}
+ const smoke=portableScreen(g),burn=blastSmoke(g);
+ return {base,vent,screen:smoke.start,burn:burn.start,snapshot:api.snapshot,
+  blocks:(a,b)=>api.blocks(a,b)||smoke.blocks(a,b)||burn.blocks(a,b),
+  update(dt){api.update(dt);smoke.update(dt);burn.update(dt)},
+  restore(value){smoke.end();burn.end();api.restore(value)}
  }
 }
 
 
 // The bolt and the valve share a sight test. Only one portable cloud can
 // exist. Reuse its geometry on later impacts and never put it in a save.
-export function portableScreen(g){
+export function portableScreen(g,duration=5,color=[.36,.37,.38]){
  const origin=new Vector3();
  let age=-1,density=0,cloud;
  function end(){
@@ -45,7 +45,7 @@ export function portableScreen(g){
   if(!pos||!Number.isFinite(pos.x+pos.y+pos.z))return false;
   if(!cloud){
    cloud=vapour([{p:new Vector3(),n:38,rise:2.6,size:2.85,life:3.8,drift:[.18,.1],spread:3.8,alpha:.96}],
-    {near:.03,lit:.1,color:[.36,.37,.38]});
+    {near:.03,lit:.1,color});
    g.scene.add(cloud.mesh)
   }
   end();age=0;origin.copy(pos);
@@ -55,11 +55,27 @@ export function portableScreen(g){
  function update(dt){
   if(age<0)return;
   age+=dt;
-  if(age>=5){end();return}
-  density=Math.min(1,age/.38,(5-age)/1.2);
+  if(age>=duration){end();return}
+  density=Math.min(1,age/.38,(duration-age)/1.2);
   cloud.mesh.visible=true;cloud.u.amount.value=density;cloud.u.time.value=age
  }
  g.bus.on('reset',end);
  g.bus.on('state',({state})=>{if(['dead','menu','complete'].includes(state))end()});
  return {start,end,update,blocks:(a,b)=>density>0&&crossesCloud(a,b,origin,density)}
+}
+
+// A burning pair gets its own two plumes. Never move a player's bolt cloud.
+// Avoid any mesh construction or line tests until the first fuel detonation.
+export function blastSmoke(g,create=portableScreen){
+ const plumes=[];
+ let next=0;
+ return {
+  start(pos){
+   const plume=plumes[next]??=create(g,3.6,[.19,.17,.15]);
+   next=1-next;plume.start(pos)
+  },
+  update(dt){for(let i=0;i<plumes.length;i++)plumes[i].update(dt)},
+  blocks(a,b){return !!(plumes[0]?.blocks(a,b)||plumes[1]?.blocks(a,b))},
+  end(){for(const plume of plumes)plume.end();next=0}
+ }
 }

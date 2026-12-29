@@ -28,18 +28,22 @@ export function installFuelDrums(g,art=drumArt){
  if(!u?.survey||!u.forts?.length){
   let archive;return {snapshot:()=>archive,restore(s){archive=s},scan:()=>null}
  }
- const drums=[];
+ const drums=[],solids=[];
+ g.physics.walkCylinders=()=>active()?solids:null;
  const ball=()=>g.weapons.ball;
  const save=()=>g.city.requestSave?.();
  const active=()=>g.mission.id==='stairs'&&g.story.roaming;
  function draw(d){
+  const n=solids.indexOf(d);
+  if(d.state==='spent'){if(n>=0)solids.splice(n,1)}
+  else if(n<0)solids.push(d);
   d.paint(d.state,active()?p.pos.distanceToSquared(d.pos):Infinity)
  }
  for(const fort of u.forts){
   if(!Object.hasOwn(pairs,fort.id))continue;
   for(const [i,coords] of pairs[fort.id].entries()){
    const pos=fort.at(...coords),id='drum-'+fort.id+'-'+i;
-   const d={id,pos,mid:raised(pos,.64),top:raised(pos,1.02),paint:art(g,pos),state:'ready',smoke:0,
+   const d={id,pos,height:1.1,radius:.4,mid:raised(pos,.64),top:raised(pos,1.02),paint:art(g,pos),state:'ready',smoke:0,
     intersect:(o,dir,max)=>active()&&d.state!=='spent'&&p.pos.distanceToSquared(pos)<=110**2?drumRange(pos,o,dir,max):Infinity,
     arm(by,source){
      if(!active()||d.state!=='ready')return;
@@ -67,6 +71,7 @@ export function installFuelDrums(g,art=drumArt){
  });
  function explode(d){
   d.state='spent';d.smoke=5;d.puff=0;
+  if(p.pos.distanceToSquared(d.pos)<115**2)g.city.steam?.burn?.(d.pos);
   ball().gone.add(d.id);draw(d);
   // A delayed chain still belongs to the shooter. AI uses this flag for
   // damage credit only during the synchronous explosion call.

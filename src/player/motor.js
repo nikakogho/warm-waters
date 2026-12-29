@@ -2,6 +2,7 @@
 // slopes never touch it; feet follow rays cast straight down. No step-up special cases, no stair jitter.
 import * as THREE from 'three';
 export const R=.32,STEP=.46,WALKABLE=.62;
+const EMPTY=[];
 const RING=.2,RING_DROP=R-Math.sqrt(R*R-RING*RING),N=6;
 const ray=new THREE.Ray(),seg=new THREE.Line3(),box=new THREE.Box3(),tp=new THREE.Vector3(),sp=new THREE.Vector3();
 const DOWN=new THREE.Vector3(0,-1,0),tmp=new THREE.Vector3(),wn=new THREE.Vector3(),fit=new THREE.Vector3();
@@ -16,6 +17,13 @@ export class Motor{
   for(let i=0;i<N;i++){h=this.down(pos.x+off[i][0],oy,pos.z+off[i][1],max+RING_DROP);if(!h||Math.abs(h.face.normal.y)<WALKABLE)continue;const y=h.point.y-RING_DROP;if(y<pos.y-dn)continue;
    if(!s.hit||Math.abs(y-cy)<.3)flat=true;
    if(y>best){best=y;if(!s.hit){s.normal.copy(h.face.normal);if(s.normal.y<0)s.normal.negate();s.surface=this.ph.surfaces[this.ph.surf[h.faceIndex]]}s.hit=true}}
+  // Short-lived cylinders share the movement substeps but never enter the terrain bake.
+  for(const o of this.ph.walkCylinders?.()??EMPTY){
+   const top=o.pos.y+o.height;
+   if(top>best&&top<=oy&&top>=pos.y-dn&&(pos.x-o.pos.x)**2+(pos.z-o.pos.z)**2<=o.radius**2){
+    best=top;s.hit=true;s.steep=false;s.normal.set(0,1,0);s.surface='metal'
+   }
+  }
   if(s.steep&&flat)s.steep=false;s.y=best;return s}
  // Push the body out of walls horizontally (exact distance), report ceilings.
  resolve(pos,h,air){const c=this.contact,bottom=air?.26:STEP;c.wall=c.ceil=false;c.normal.set(0,0,0);c.deep=0;
@@ -27,10 +35,21 @@ export class Motor{
     if(l<1e-4){t.getNormal(tmp);nx=tmp.x;nz=tmp.z;l=Math.hypot(nx,nz);if(l<.05)return false;if(this.vel&&nx*this.vel.x+nz*this.vel.z>0){nx=-nx;nz=-nz}nx/=l;nz/=l;l=0}else{nx/=l;nz/=l}
     const need=Math.sqrt(Math.max(0,R*R-dy*dy))-l+1e-4;if(need<=1e-4)return false;const k=Math.min(need,R);any=true;c.wall=true;c.deep=Math.max(c.deep,k);c.normal.x+=nx*k;c.normal.z+=nz*k;
     pos.x+=nx*k;pos.z+=nz*k;seg.start.x=seg.end.x=pos.x;seg.start.z=seg.end.z=pos.z;return false}});
+   for(const o of this.ph.walkCylinders?.()??EMPTY){
+    if(pos.y+bottom>=o.pos.y+o.height||pos.y+h<=o.pos.y)continue;
+    const x=pos.x-o.pos.x,z=pos.z-o.pos.z,rr=R+o.radius;
+    if(x*x+z*z>=rr*rr)continue;
+    const l=Math.hypot(x,z),k=rr-l+.0001,nx=l?x/l:1,nz=l?z/l:0;
+    any=c.wall=true;c.deep=Math.max(c.deep,k);c.normal.x+=nx*k;c.normal.z+=nz*k;
+    pos.x+=nx*k;pos.z+=nz*k
+   }
    if(!any)break;if(it===4)c.deep=Math.max(c.deep,.02);}
   if(c.wall){const l=c.normal.length();if(l>1e-5)c.normal.divideScalar(l);else c.wall=false}return c}
  // Would a body of height h stand here without touching anything?
  fits(pos,h,margin=.03){const lo=pos.y+STEP+R,hi=Math.max(lo+.01,pos.y+h-R);seg.start.set(pos.x,lo,pos.z);seg.end.set(pos.x,hi,pos.z);box.min.set(pos.x-R,lo-R,pos.z-R);box.max.set(pos.x+R,hi+R,pos.z+R);
+  for(const o of this.ph.walkCylinders?.()??EMPTY){
+   if(pos.y+STEP<o.pos.y+o.height&&pos.y+h>o.pos.y&&(pos.x-o.pos.x)**2+(pos.z-o.pos.z)**2<(R+o.radius-margin)**2)return false
+  }
   return !this.ph.bvh.shapecast({intersectsBounds:b=>b.intersectsBox(box),intersectsTriangle:t=>t.closestPointToSegment(seg,tp,sp)<R-margin})}
  // Integrate one frame. Returns landing speed (>0) on the frame we touch down.
  move(pos,vel,h,dt,flying=false){let landed=0;this.vel=vel;this.hitWall=false;this.stairDy=0;const n=Math.min(24,Math.max(1,Math.ceil(vel.length()*dt/.14))),k=dt/n;

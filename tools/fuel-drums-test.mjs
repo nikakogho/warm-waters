@@ -1,3 +1,4 @@
+import {Motor} from '../src/player/motor.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Scene,Vector3 as V} from 'three';
@@ -65,4 +66,22 @@ test('Old layouts keep the spent ledger. Other chapters cannot set it off',()=>{
  const legacy=installFuelDrums({world:{}});legacy.restore(drums.snapshot());
  drums.restore(legacy.snapshot());assert.equal(ball.gone.size,2);
  drums.restore();assert.equal(ball.gone.size,0)
+});
+
+test('On foot a drum has a solid side and lid until it blows',()=>{
+ const {g,drums}=fixture();
+ g.physics.bvh={shapecast:()=>false,raycastFirst:()=>null};
+ const m=new Motor(g.physics),side=new V(14.3,0,2.35),lid=new V(14,1.1,2.35);
+ assert.equal(m.fits(side,1.75),false);
+ const pushed=side.clone();
+ m.resolve(pushed,1.75,false);
+ assert.ok(pushed.x>=14.7199);
+ assert.equal(m.support(lid,.28,.1).surface,'metal');
+ g.story.roaming=false;
+ assert.equal(m.fits(side,1.75),true);
+ g.story.roaming=true;
+ drums.restore([{id:'drum-depot-1'}]);
+ assert.equal(m.fits(side,1.75),true);
+ assert.equal(m.support(lid,.28,.1).hit,false);
+ assert.equal(m.fits(new V(10,0,.5),1.75),false);
 });

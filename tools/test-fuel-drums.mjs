@@ -38,12 +38,16 @@ try{
   const lit=j.snapshot();await shot('lit');
   wait(1.1);const chain=j.snapshot();await shot('chain');
   wait(1.26);await shot('spent');
+  const a=marker.pos.clone(),b=marker.pos.clone();a.y+=1.25;b.y+=1.25;a.x-=4;b.x+=4;
+  const cover=c.steam.blocks(a,b);
+  wait(3.3);
+  const clear=!c.steam.blocks(a,b);
   const spent=j.snapshot();j.restore(spent);
-  return {before,after:guards(),scan,events,lit,chain,spent,settled:j.snapshot(),captured:site.captured,
+  return {cover,clear,before,after:guards(),scan,events,lit,chain,spent,settled:j.snapshot(),captured:site.captured,
    sabotaged:site.sabotaged,hp:p.health,weapon:w.current.id,errors:g.errors}
  });
  console.log(JSON.stringify(r));
- assert.deepEqual(r.errors,[]);assert.ok(r.scan);assert.equal(r.lit.length,1);assert.ok(r.lit[0].left>0);
+ assert.ok(r.cover&&r.clear);assert.deepEqual(r.errors,[]);assert.ok(r.scan);assert.equal(r.lit.length,1);assert.ok(r.lit[0].left>0);
  assert.equal(r.chain.length,2);assert.equal(r.chain.filter(x=>x.left>0).length,1);
  assert.deepEqual(r.events.filter(e=>e.radius===5.55).map(e=>e.by),['player','player']);
  assert.equal(r.spent.length,2);assert.deepEqual(r.spent,r.settled);
