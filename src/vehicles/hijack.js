@@ -74,7 +74,7 @@ export function installHijack(g){
   if(!ready(t))return false;
   const at=t.mesh.position.clone(),district=districtAt(at,survey);
   pull={t,left:THEFT.board};t.stop=Math.max(t.stop,THEFT.board+.3);
-  eject(t);
+  eject(t);if(t.cabin)t.cabin.out=true; // the seat is empty, see occupant.js
   let n=1;while(book()?.claimed('carjack:'+t.id+':'+n))n++;
   const lost=charge('carjack:'+t.id+':'+n,THEFT.driver,'You dragged a driver out of the car');
   g.ai.noise?.(at.clone(),THEFT.noise,'shout');
@@ -82,15 +82,15 @@ export function installHijack(g){
   return true
  }
  function take(t){
-  road??=boulevardCircuit(g.world);
+  road??=boulevardCircuit(g.world);const lane=t.road||road; // some cars have a route of their own
   const m=t.mesh,[paint,color,label]=STREET[t.id],id=prefix+t.id;
   const pos=m.position.clone(),yaw=Math.atan2(-t.dir.x,-t.dir.z),part=t.health/t.max;
   // The same slot of the traffic comes back as another car, out of sight.
   const others=[...city().life.traffic.filter(o=>o!==t).map(o=>o.mesh.position),...S.cars.map(k=>k.body.pos)];
-  const i=refill(road.pts,P.pos,others);
+  const i=refill(lane.pts,P.pos,others);
   if(i<0)return null;
-  t.s=i*road.step;t.shift=0;t.stop=0;t.speed=0;t.health=t.max;t.fire=0;
-  m.visible=false;m.position.copy(road.pts[i]);m.material.color?.setScalar(1);
+  t.s=i*lane.step;t.shift=0;t.stop=0;t.speed=0;t.health=t.max;t.fire=0;
+  m.visible=false;m.position.copy(lane.pts[i]);m.material.color?.setScalar(1);
   const k=S.adopt({id,paint,color,label,taken:true,pos,yaw});
   k.health=HULL.health*part;
   return k
@@ -155,7 +155,7 @@ export function installHijack(g){
   restoreCars(taken(),s.cars,g.world.bounds)
  }
  g.bus.on('reset',()=>{
-  pull=null;if(runner)runner.actor.root.visible=false;
+  if(pull?.t.cabin)pull.t.cabin.out=false;pull=null;if(runner)runner.actor.root.visible=false;
   const s=saved;saved=null;if(s)recall(s);
   offer()
  });
@@ -170,7 +170,7 @@ export function installHijack(g){
    }
    if(pull&&(pull.left-=dt)<=0){
     const {t}=pull,near=P.alive&&P.pos.distanceToSquared(door(t))<4.5**2;pull=null;
-    const k=t.wreck?null:take(t);
+    const k=t.wreck?null:take(t);if(t.cabin)t.cabin.out=false;
     if(k&&near)S.driver.enter(k)
    }
    flee(dt)
