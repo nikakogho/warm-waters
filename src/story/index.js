@@ -93,8 +93,10 @@ export function create(ctx){
  for(const t of['enemy:hit','civilian:hurt'])on(t,({enemy,by})=>{if(t==='civilian:hurt'?by!=='enemy':by==='player'&&/civilian|captive/.test(enemy?.type||''))fail('civilian')},playing);
  on('player:damaged',({health})=>{if(health>0&&health<(ctx.player.maxHealth||100)*.3)cue('lowHealth')});
  on('alarm:disabled',({id})=>{if(S.cut.has(id))return;S.cut.add(id);S.quiet=0;optionals();tally('alarms');
-  if(all('alarms')){dlg.drop('alarmCutFirst');if(!S.alarms||main('alarms'))complete('alarms');cue('alarmCutAll')}else cue('alarmCutFirst');cp.request('alarm')});
- on('alarm:triggered',()=>{S.alarms++;ctx.stats.alarms=S.alarms;optionals();if(!all('alarms')&&!main('alarms'))mark('alarms','failed');cue('alarm');
+  if(all('alarms')){dlg.drop('alarmCutFirst');if(!S.alarms||main('alarms'))complete('alarms');if(!S.alarms)cue('alarmCutAll');else cue('alarmLate')}else if(!S.alarms)cue('alarmCutFirst');cp.request('alarm')});
+ on('alarm:triggered',({id})=>{S.alarms++;ctx.stats.alarms=S.alarms;optionals();if(!all('alarms')&&!main('alarms'))mark('alarms','failed');
+  drops('alarmCutFirst','arrive');
+  cue((id==='alarmNorth'||id==='alarmSouth')&&T().radio?.[id]?id:'alarm');
   const pa=T().pa;if(pa?.alarm&&!S.officerDown&&!S.dark)dlg.add({id:'paAlarm',p:4,ttl:14,channel:'pa',lines:[loud(pa,pa.alarm)]})});
  on('reinforcements',()=>{cue('reinforcements');const c=clearing();if(S.wiped){S.wiped=false;if(c&&at()>stages().indexOf(c)){for(const x of stages().slice(stages().indexOf(c)+1)){const k=o.objectives.indexOf(obj(x.id));if(k>=0)o.objectives.splice(k,1)}S.phase=c.id;o.canRaiseFlag=false;mark(c.id,'active')}}S.total=Math.max(S.total,alive().length);refresh()});
  on('outpost:cleared',()=>{if(S.wiped)return;while(clearing()&&/tag|reach/.test(stage().type)&&at()<stages().indexOf(clearing()))next(true);S.wiped=true;S.quiet=0;endTalk();drops('lastOne','lastTwo','half','officerDown','alarm','reinforcements','detected','manyKills','paAlarm');if(stage().type==='clear')next()});

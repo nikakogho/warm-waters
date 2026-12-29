@@ -35,7 +35,10 @@ export const RADIO={
  // optional work
  alarmCutFirst:{p:4,v:[[[T,'One box cut.'],[N,'Good. The other one has the same wire. They have a budget.']]]},
  alarmCutAll:{p:4,v:[[[T,'That\'s the last alarm box.'],[N,'Now they can shout all they like. It\'s a good city for shouting.']]]},
- alarm:{p:5,v:[[[N,'That\'s the alarm. Trucks on the embankment, Tako. You have a minute, maybe.']]]},
+ alarmNorth:{p:5,v:[[[N,'The north box, Tako! Trucks coming down the embankment.']]]},
+ alarmSouth:{p:5,v:[[[N,'South alarm! Get off the road, Tako. I can see their trucks.']]]},
+ alarmLate:{p:4,v:[[[N,'The wire’s dead, but the call got through. Stay under cover.']]]},
+ alarm:{p:5,v:[[[N,'That\'s the alarm. Trucks on the embankment. Get off the road, Tako.']]]},
  reinforcements:{p:5,cool:20,v:[[[N,'They\'re here. I can see headlights and a lot of boots.']],[[N,'More of them. Put a wall between you.']]]},
  otarFree:{p:4,v:[[[O,'You\'re thin.'],[T,'Papa. Your eye.'],[O,'I fell on a sergeant. Did you see my mitt? They took my mitt.']]]},
  lukaFree:{p:4,v:[[[L,'Is he gone? The one in grey?'],[T,'Go. Stay low.'],[L,'I signed something. Tell them I signed it. Is my bassoon...'],[T,'Later, Luka. Go.']]]},

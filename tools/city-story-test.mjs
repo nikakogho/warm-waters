@@ -50,3 +50,16 @@ test('Standalone remains a different checkpoint and plays its outro',()=>{
  assert.equal(g.story.checkpoint.key,'warm-water-checkpoint:baths');
  assert.equal(g.city.wins,0);assert.equal(g.state,'outro')
 });
+
+test('a successful cut followed by the other wire sounding names the live alarm and cancels stale advice',()=>{
+ for(const [cut,live] of [['alarmNorth','alarmSouth'],['alarmSouth','alarmNorth']]){
+  const g=setup(),heard=[];
+  g.world.markers.alarms=[{id:cut,pos:new THREE.Vector3()},{id:live,pos:new THREE.Vector3()}];
+  g.bus.on('dialogue',e=>heard.push(e));
+  g.bus.emit('alarm:disabled',{id:cut});
+  g.bus.emit('alarm:triggered',{id:live});
+  for(let i=0;i<40;i++)g.story.update(.1);
+  assert.ok(heard.some(e=>e.id===live&&!e.text.includes('minute')),JSON.stringify(heard));
+  assert.ok(!heard.some(e=>e.id==='alarmCutFirst'))
+ }
+});
