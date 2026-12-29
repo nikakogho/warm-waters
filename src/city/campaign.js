@@ -1,3 +1,4 @@
+import {driveGuide} from './drive-guide.js';
 import {reachPin} from './escape-routes.js';
 import {transferLayout} from './transfer.js';
 import {upgradeCity} from './migration.js';
@@ -14,17 +15,20 @@ function read(){
  try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}
 }
 function compass(g){
- const hud=document.createElement('div');
+ const guide=driveGuide(g),hud=document.createElement('div');
+ hud.dataset.cityCompass='';
  hud.style.cssText='position:fixed;top:10%;left:50%;transform:translateX(-50%);font:600 14px system-ui;letter-spacing:.04em;color:#ffe1a2;text-shadow:0 1px 3px #000;padding:7px 14px;background:linear-gradient(90deg,transparent,#141616bd 14%,#141616bd 86%,transparent);pointer-events:none;z-index:4;white-space:nowrap';
  const root=document.getElementById('ui')||document.body;
  hud.hidden=true;root.append(hud);
  return t=>{
   hud.hidden=!t||g.state!=='playing'||!!g.metro?.active||root.classList.contains('map-open');
   if(hud.hidden)return;
-  const p=g.player,dx=t.x-p.pos.x,dz=t.z-p.pos.z;
+  const p=g.player,road=guide(t),aim=road||t,dx=aim.x-p.pos.x,dz=aim.z-p.pos.z;
   const angle=Math.atan2(dx,-dz)+p.yaw;
   const arrow='↑↗→↘↓↙←↖'[(Math.round(angle*4/Math.PI)%8+8)%8];
-  hud.textContent=t.prompt||[arrow,t.label,Math.round(Math.hypot(dx,dz))+' m'].join('   ');
+  const range=road?Math.round(road.metres)+' m by road':Math.round(Math.hypot(dx,dz))+' m';
+  const line=t.prompt||[arrow,t.label,range].join('   ');
+  if(hud.textContent!==line)hud.textContent=line;
  }
 }
 export function installCity(g){
