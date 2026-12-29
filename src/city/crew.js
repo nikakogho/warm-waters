@@ -1,3 +1,4 @@
+import {installRoadblock} from './roadblock.js';
 import {Mesh} from 'three';
 
 // The seats own the visible silhouettes and the only per-person hit meshes.
@@ -40,7 +41,17 @@ export function installCrew(g,a,geo,passenger=geo){
   if(by==='player')g.ui?.toast?.((carrier?'Carrier':'Truck')+' · '+role+' down'+(wait?' · Crew changing seats':''),'warn');
   g.city?.requestSave?.()
  }
+ const patrol=installRoadblock(g,a,{
+  available:()=>!wait&&hp[0]&&hp[1],
+  leave(){hp[1]=0;refresh()},
+  board(h){
+   const takeover=!hp[0];
+   hp[takeover?0:1]=h;wait=0;refresh();
+   if(takeover)g.bus.emit('city:driverChanged',{id:a.id})
+  }
+ });
  return {
+  roadblock:patrol.roadblock,get away(){return patrol.away},
   get empty(){return !hp[0]&&!hp[1]},
   hit(i,damage,by){
    if(!hp[i]||a.wreck)return;
@@ -65,11 +76,14 @@ export function installCrew(g,a,geo,passenger=geo){
    }
    refresh()
   },
-  snapshot:()=>({driver:hp[0],second:hp[1],wait}),
+  snapshot(){
+   const away=patrol.snapshot();
+   return {driver:hp[0],second:hp[1],wait,...(away&&{away})}
+  },
   restore(s){
    slump.fill(0);
    const life=n=>a.wreck?0:Number.isInteger(n)&&n>=0&&n<=2?n:2;
-   hp[0]=life(s?.driver);hp[1]=life(s?.second);
+   hp[0]=life(s?.driver);hp[1]=patrol.restore(s?.away)?0:life(s?.second);
    wait=hp[0]||!hp[1]?0:s?.wait>0&&s.wait<=delay?Number(s.wait):delay;
    refresh()
   }
