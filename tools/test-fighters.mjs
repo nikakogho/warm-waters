@@ -10,12 +10,12 @@ try{
   const g=window.__game,P=g.player,c=g.city,I=g.input,draw=g.render,F=c.fighters;
   const step=s=>g.step(s,1/60),events=[],attempts=[],shots=[];
   g.settings.guide=false;step(.3);g.render=()=>{};
-  function portrait(a,b,x,z,scale){
+  function portrait(a,b,x,z,scale,height=1.05){
    const cam=g.camera,old=cam.clone(false),vm=g.weapons.viewRoot;
    const visible=vm.visible;vm.visible=false;
    cam.fov=48;cam.updateProjectionMatrix();
    cam.position.copy(a).add(new g.THREE.Vector3(x,1.7,z));
-   cam.lookAt(a.clone().lerp(b,scale).add(new g.THREE.Vector3(0,1.05,0)));
+   cam.lookAt(a.clone().lerp(b,scale).add(new g.THREE.Vector3(0,height,0)));
    cam.updateMatrixWorld();g.actors.update(.016);g.cine.post.cut=true;draw(.03);
    shots.push(g.renderer.domElement.toDataURL('image/jpeg',.91).split(',')[1]);
    cam.copy(old,false);cam.updateMatrixWorld();vm.visible=visible;g.cine.post.cut=true
@@ -42,11 +42,17 @@ try{
     const spread=rear.distanceTo(lead);
     portrait(rear,lead,dx*3.4-dz*2.4,dz*3.4+dx*2.4,.32);
     portrait(lead,rear,-dx*3.8-dz*3.9,-dz*3.8+dx*3.9,.25);
+    const outfits=squad.map(({actor,e})=>{
+     const at=actor.root.position,dir=e.pos.clone().sub(at).setY(0).normalize();
+     portrait(at,e.pos,dir.x*1.05-dir.z*.85,dir.z*1.05+dir.x*.85,0,1.36);
+     const m=actor.mesh.geometry;
+     return {key:actor.key,draws:m.groups.length,tris:m.index.count/3,muzzle:actor.muzzle().distanceTo(at)}
+    });
     step(9);
     const saved=F.snapshot(),dead=squad.filter(q=>q.actor.dead).length,after=health();
     const moved=squad.some(q=>!q.fallen&&q.actor.root.position.distanceTo(q.path[0])>1);
     F.restore(saved);step(1);
-    return {events,attempts,before,after,score,end:[g.stats.kills,c.progression.xp,c.progression.cash],
+    return {events,attempts,outfits,before,after,score,end:[g.stats.kills,c.progression.xp,c.progression.cash],
      safe:!c.occupation.wanted&&P.health===hp,dead,moved,spread,size:squad.length,
      disposed:squad.every(q=>q.actor.gone)&&!F.current,saved,shots,errors:g.errors}
    }
@@ -56,6 +62,7 @@ try{
  console.log(JSON.stringify(result));
  shots.forEach((s,i)=>writeFileSync('shots/milestones/fighter-'+i+'.jpg',Buffer.from(s,'base64')));
  assert.deepEqual(result.errors,[]);
+ assert.ok(result.outfits.every(q=>q.draws>=2&&q.draws<=4&&q.muzzle>1&&q.muzzle<2.3));
  assert.ok(result.size>=2&&result.size<=3&&result.spread>5);
  assert.ok(new Set(result.events.filter(([k])=>k==='shot').map(e=>e[1])).size>=2);
  assert.ok(result.before>result.after&&result.events.some(([k])=>k==='reply'));

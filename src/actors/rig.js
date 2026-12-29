@@ -150,7 +150,7 @@ export class Rig{
   // arms
   for(let i=0;i<2;i++){const sd=i?-1:1,a=i?B.armL:B.armR,F=a+1,H=a+2,o=i?I.lx:I.rx,roll=P[o+3],flex=P[o+4],curl=P[o+5],el=P[o+6];let w=this.gun&&this.weaponVis&&!this.freeGun?(i?P[I.wl]:P[I.wr]):0;if(this.gun&&this.weaponVis&&!this.freeGun&&!(i&&this.clip===CLIPS.reload)&&!this.clip?.fnFree)w=max(w,aw);w=ss(w,0,1);
    rot(t3,12,Q,cq,P[o]+sd*ck*(P[o+1]<0?1:.6),P[o+1],P[o+2]);let x=t3[12]+X[cx],y=t3[13]+X[cx+1],z=t3[14]+X[cx+2];
-   if(w>.001){const G=this.gun,s=i?G.fore:ZERO,hqi=i?(pistol?2:1):0,rad=i?(pistol?.040:.026):.014;qMul(tq,16,Q,Wq,HANDQ,hqi*4);const slide=i&&pistol?-.03:0;rot(t3,15,Q,Wq,s[0],s[1]+(i&&!pistol?-.006:0),s[2]);rot(t3,18,tq,16,sd*(.018+rad),.078,-.002);
+   if(w>.001){const G=this.gun,s=i?(this.spec.fore??G.fore):ZERO,hqi=i?(pistol?2:1):0,rad=i?(pistol?.040:.026):.014;qMul(tq,16,Q,Wq,HANDQ,hqi*4);const slide=i&&pistol?-.03:0;rot(t3,15,Q,Wq,s[0],s[1]+(i&&!pistol?-.006:0),s[2]);rot(t3,18,tq,16,sd*(.018+rad),.078,-.002);
     const gx=X[Wx]+t3[15]+t3[18],gy=X[Wx+1]+t3[16]+t3[19],gz=X[Wx+2]+t3[17]+t3[20];x+=(gx-x)*w;y+=(gy-y)*w;z+=(gz-z)*w}
    // elbow pole in the chest frame, swung by `el`
    const e0=i&&this.gun?w*(.5-.85*aw):0,ce=cos(el*sd+e0*sd),se=sin(el*sd+e0*sd),kx0=sd*(.42+(i?0:.22*aw*(mg||pistol?0:1))),ky0=-.75,kz0=.55;rot(t3,21,Q,cq,kx0*ce-ky0*se,kx0*se+ky0*ce,kz0);this.ik(a,F,LEN.upper,LEN.fore,x,y,z,t3[21],t3[22],t3[23],-1);
@@ -158,7 +158,7 @@ export class Rig{
    qEuler(tq,20,flex,0,0);qEuler(tq,24,0,-roll*1,0);qMul(tq,28,tq,24,tq,20);qMul(tq,20,Q,F*4,tq,28);if(w>.001)qSlerp(Q,H*4,tq,20,tq,16,w);else{Q[H*4]=tq[20];Q[H*4+1]=tq[21];Q[H*4+2]=tq[22];Q[H*4+3]=tq[23]}
    // share half of the wrist twist with the forearm
    {const q=F*4,h=H*4,ax=-Q[q],ay2=-Q[q+1],az=-Q[q+2],aw2=Q[q+3];const ry=ay2*Q[h+3]+aw2*Q[h+1]+az*Q[h]-ax*Q[h+2],rw=aw2*Q[h+3]-ax*Q[h]-ay2*Q[h+1]-az*Q[h+2];let tw=2*atan2(ry,rw);tw=wrap(tw)*.45;tq[32]=0;tq[33]=sin(tw/2);tq[34]=0;tq[35]=cos(tw/2);qMul(tq,36,Q,q,tq,32);Q[q]=tq[36];Q[q+1]=tq[37];Q[q+2]=tq[38];Q[q+3]=tq[39]}
-   const g=w>.5?(i?(pistol?.75:.62):1):curl,fa=H+1,pt=curl<-.5&&w<.5;const c1=pt?1.3:g*1.35+.04,c2=pt?1.6:g*1.75+.08;this.set(fa,0,0,-sd*c1);this.set(H+2,0,0,-sd*c2);this.set(H+3,pt?.2:-.15*g,0,-sd*(.25+.25*g))}
+   const g=w>.5?(i?(pistol?.75:(this.spec.foreCurl??.62)):1):curl,fa=H+1,pt=curl<-.5&&w<.5;const c1=pt?1.3:g*1.35+.04,c2=pt?1.6:g*1.75+.08;this.set(fa,0,0,-sd*c1);this.set(H+2,0,0,-sd*c2);this.set(H+3,pt?.2:-.15*g,0,-sd*(.25+.25*g))}
   // legs
   const yawH=hy;for(let i=0;i<2;i++){const f=i?f1:f0,sd=i?-1:1,T=i?B.thighL:B.thighR,Sn=T+1,Ft=T+2,Te=T+3,dw=i?fl:fr,o=i?I.flx:I.frx;this.at(T);let x=f.x+(P[o]-f.x)*dw,y=f.y+(P[o+1]-f.y)*dw,z=f.z+(P[o+2]-f.z)*dw,p=f.p+(P[o+3]-f.p)*dw,yw=f.yaw*(1-dw)-sd*.22*dw;
    // pitch pivots on the ball (toe-off) or the heel (strike)
