@@ -1,13 +1,14 @@
 import {Vector3,Raycaster,MathUtils} from 'three';
-import {buildTank,lowest} from '../vehicles/tank-art.js';
+import {buildTank,lowest,TANK} from '../vehicles/tank-art.js';
 import {tankSolid} from './tank-solid.js';
 import {clearSight} from './street-sight.js';
 
+const axis=TANK.ring[1]+TANK.trunnion[1];
 const clamp=MathUtils.clamp,wrap=a=>Math.atan2(Math.sin(a),Math.cos(a));
 export function blastLoss(local,radius){
  if(!(radius>0))return 0;
  const side=Math.max(0,Math.abs(local.x)-1.8),end=Math.max(0,Math.abs(local.z)-3.5);
- const d=Math.hypot(side,end,Math.max(0,local.y-2.6,-local.y));
+ const d=Math.hypot(side,end,Math.max(0,local.y-TANK.top,-local.y));
  const power=radius>=7.5?165:72;
  return Math.ceil(power*(local.z< -2?1.45:local.z>2?.62:1)*Math.max(0,1-d/radius))
 }
@@ -17,7 +18,7 @@ export function installTank(g){
   let archive;return {snapshot:()=>archive,restore:s=>{archive=s}}
  }
  const {player:p,city,bus,weapons:w}=g,{root,turret,muzzle,barrel,roll}=buildTank();
- const forts=city.forts,solid=tankSolid(g,root),ray=new Raycaster(),rear=new Vector3(),eye=new Vector3(),aim=new Vector3(),tip=new Vector3();
+ const forts=city.forts,solid=tankSolid(g,root,TANK),ray=new Raycaster(),rear=new Vector3(),eye=new Vector3(),aim=new Vector3(),tip=new Vector3();
  const heading=f.yaw+Math.PI/2,site=forts.sites.find(q=>q.id==='barracks');
  const live=()=>g.story.roaming&&g.mission.id==='stairs'&&!city.chapters?.inside&&!g.metro?.active;
  const active=()=>hp>0&&!disabled&&!site.captured;
@@ -90,7 +91,7 @@ export function installTank(g){
   const distance=p.pos.distanceToSquared(root.position);
   root.visible=distance<175**2&&live();
   if(!root.visible){seen=false;lock=alert=0;return}
-  if(hp<120&&(smoke-=dt)<=0){smoke=.32;eye.copy(root.position);eye.y+=1.55;w.fx.smoke(eye,1.2,.6)}
+  if(hp<120&&(smoke-=dt)<=0){smoke=.32;eye.copy(root.position);eye.y+=TANK.deck+.1;w.fx.smoke(eye,1.2,.6)}
   if(!active())return;
   if(distance>105**2){seen=false;lock=0;alert=Math.max(0,alert-dt);return}
   alert-=dt;warn-=dt;reload-=dt;
@@ -101,7 +102,7 @@ export function installTank(g){
    if(x===5||x===13)sign=x===5?1:-1
   }
   if((scan-=dt)<=0){
-   scan=.12;eye.copy(root.position);eye.y+=2.25;
+   scan=.12;eye.copy(root.position);eye.y+=TANK.top-.4;
    const target=p.eye(),bearing=Math.atan2(target.x-eye.x,target.z-eye.z);
    seen=enemy&&!p.hidden&&p.alive!==false&&distance<82**2&&
     (alert>0||site.alarmRaised||Math.abs(wrap(bearing-heading-turret.rotation.y))<.86)&&clearSight(g,eye,target);
@@ -110,13 +111,13 @@ export function installTank(g){
   const dx=aim.x-root.position.x,dz=aim.z-root.position.z,r=Math.hypot(dx,dz);
   const turn=wrap((seen?Math.atan2(dx,dz)-heading:-Math.PI/2)-turret.rotation.y);
   turret.rotation.y+=clamp(turn,-1.22*dt,1.22*dt);
-  const pitch=seen?Math.atan2(root.position.y+1.89-aim.y,r):-.025;
+  const pitch=seen?Math.atan2(root.position.y+axis-aim.y,r):-.025;
   barrel.rotation.x=clamp(pitch,-.30,lowest(turret.rotation.y));
   if(!seen||Math.abs(turn)>.06||reload>0||r<16||Math.abs(pitch-barrel.rotation.x)>.018){lock=0;return}
   if(lock===0)g.ui.toast('Tank taking aim · Break sight','warn');
   if((lock+=dt)<1.18)return;
   muzzle.getWorldPosition(tip);
-  eye.copy(root.position);eye.y+=1.89;
+  eye.copy(root.position);eye.y+=axis;
   if(!g.physics.lineOfSight(eye,tip)||!clearSight(g,tip,aim)||g.ai.enemies.some(e=>e.alive&&e.pos.distanceToSquared(aim)<7**2)){
    lock=0;reload=.6;return
   }

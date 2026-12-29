@@ -2,10 +2,11 @@ import {Vector3} from 'three';
 
 // A kinematic obstacle. Never bake it into the street mesh or push a car with
 // the moving hull. The lane controller yields *before* committing each step.
-const width=1.8,half=3.5,deck=1.5,turret=1.35,roof=2.35;
+const width=1.8,half=3.5,turret=1.35;
 const empty=[],carSize=[1,2.2];
 const clamp=(x,r)=>Math.max(-r,Math.min(r,x));
-export function tankSolid(g,root){
+export function tankSolid(g,root,kit){
+ const deck=kit?.deck??1.5,roof=kit?kit.top-.30:2.35;
  const pos=root.position,dir=new Vector3(),normal=new Vector3();
  function update(){dir.set(Math.sin(root.rotation.y),0,Math.cos(root.rotation.y))}
  update();
