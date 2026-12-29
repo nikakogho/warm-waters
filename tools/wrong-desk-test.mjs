@@ -58,3 +58,16 @@ test('The handset remains on the stand when the light goes out. Two meshes at cl
  action.onUse();op.update(.1);assert.ok(!bulb.visible&&phone.visible);
  g.player.pos.x+=60;op.update(.1);assert.ok(!phone.visible)
 });
+
+test('An unlisted courier supplies the reference before either list, once only',()=>{
+ const {op,g,action}=setup(true);
+ g.city.extraction={unlisted:false};op.restore({running:true,bits:0});
+ const reference=()=>op.locations().find(p=>p.label.includes('Blue Four'));
+ assert.ok(!reference()&&!action.enabled());
+ g.city.extraction.unlisted=true;
+ assert.ok(reference()&&action.enabled());
+ g.city.pin=reference();action.onUse();op.update(.1);
+ assert.equal(g.city.pin,null);assert.ok(!reference());
+ op.restore({...op.snapshot(),bits:1});assert.ok(!action.enabled());
+ op.restore({running:true,bits:2});assert.ok(!reference()&&!action.enabled())
+});

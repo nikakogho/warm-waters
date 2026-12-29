@@ -56,7 +56,10 @@ export function installAvenue(g,finish){
  let running=false,bits=0,roster={},clock=0,alerted=false,warned=false;
  const active=i=>running&&(i<2?!(bits&(1<<i)):i===2?bits===3:bits===7);
  const support=dispatchCover(g,sites,active);
- const phone=wrongDesk(g,true,()=>running&&bits===1,()=>running);
+ const knowsDesk=()=>active(1)&&(bits===1||!!g.city?.extraction?.unlisted);
+ const phone=wrongDesk(g,true,knowsDesk,()=>running);
+ const deskLabel='Blue Four · Optional call';
+ const canCall=()=>knowsDesk()&&!phone.snapshot();
  const models=[];
  const next=()=>sites.findIndex((_,i)=>active(i));
  const point=i=>({label:sites[i].label,x:sites[i].pos.x,z:sites[i].pos.z});
@@ -119,7 +122,14 @@ export function installAvenue(g,finish){
    g.ui.subtitle('Tako','Two copies of the list. Get both, then take the radio. Their cordons are closed to everyone.',7)
   },
   target:()=>running?point(next()):null,
-  locations:()=>sites.flatMap((s,i)=>active(i)?[point(i)]:[]),
+  locations(){
+   const list=sites.flatMap((s,i)=>active(i)?[point(i)]:[]);
+   if(canCall()){
+    const {x,z}=phone.site.pos;
+    list.push({x,z,label:deskLabel,summary:'Ask the dispatch watchman to countersign at the crossing. One call.'})
+   }
+   return list
+  },
   snapshot(){
    for(const e of g.ai.enemies)if(e.dispatchGuard)roster[e.id]=e.yielded?-1:e.alive?e.health:0;
    return {running,bits,roster:{...roster},called:phone.snapshot()}
@@ -127,6 +137,7 @@ export function installAvenue(g,finish){
   restore(s){support.reset();phone.restore(s?.called);running=!!s?.running;bits=[0,1,2,3,7].includes(s?.bits)?s.bits:0;roster={...s?.roster};clock=0;hide()},
   update(dt){
    support.update(dt);phone.update(dt);
+   if(g.city.pin?.label===deskLabel&&!canCall()){g.city.pin=null;g.city.footpath=null}
    if((clock-=dt)>0)return;
    clock=.4;
    if(!running&&!alerted)return;
