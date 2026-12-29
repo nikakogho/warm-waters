@@ -1,0 +1,26 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {BoxGeometry,Mesh,Vector3} from 'three';
+import {convoyScope,readHull} from '../src/city/convoy-optics.js';
+const mesh=z=>{const m=new Mesh(new BoxGeometry(2,2,4));m.position.z=z;return m};
+test('range readout stops at a wall, smoke or intervening vehicle',()=>{
+ const a={i:0,mesh:mesh(-30),crew:{}},taxi={i:2,mesh:mesh(-20)};
+ const g={city:{life:{traffic:[a,taxi],turretReady:true}},vehicles:{cars:[]}};
+ const scope=convoyScope(),scan=(depth=200)=>scope(g,new Vector3(),new Vector3(0,0,-1),depth);
+ assert.equal(scan(),null);taxi.mesh.visible=false;
+ assert.deepEqual(scan(),{distance:28,label:'Carrier · Crew aboard'});
+ assert.equal(scan(24),null);
+ g.city.steam={blocks:()=>true};assert.equal(scan(),null);delete g.city.steam;
+ g.vehicles.cars.push({body:{pos:new Vector3(0,0,-12)},view:{root:mesh(-12)}});
+ assert.equal(scan(),null);g.vehicles.cars=[];
+ a.captured=true;assert.equal(scan(),null);a.captured=false;
+ a.mesh.position.z=-140;assert.equal(scan(),null)
+});
+test('cargo, driver safety and wrecks take priority over empty cab',()=>{
+ const life={capture:{canTake:()=>true}},a={i:1,crew:{empty:true},health:100,max:200};
+ const read=()=>readHull(a,life,{});
+ assert.match(read(),/Take at/);
+ a.crew.driverOutside=true;assert.match(read(),/Secure/);
+ life.transport={manifest:[{}]};assert.match(read(),/Troops/);
+ a.wreck=true;assert.match(read(),/Wreck/)
+});

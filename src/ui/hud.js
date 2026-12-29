@@ -1,3 +1,4 @@
+import {convoyScope} from '../city/convoy-optics.js';
 // In-mission HUD. Every setter is cached (see dom.js) so an unchanged frame touches no DOM.
 import{h,ka,text,cls,xf,op,clamp,rem}from'./dom.js';import{icon,ARCH}from'./ornament.js';
 import {createGuide} from './guide.js';
@@ -7,8 +8,9 @@ export async function createHud(ctx,ui){
  const root=h('div',{class:'hud','aria-hidden':'true'});ui.append(root);
  const vig=h('div',{class:'vig'}),flash=h('div',{class:'hurt'});root.append(vig,flash);
  // Optics overlays sit under the readouts
+ const scan=convoyScope(),vehicleNote=h('small',{class:'convoy-readout'});
  const range=h('b'),mag=h('span'),bino=h('div',{class:'optic bino',html:`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet"><path fill="#0b0807" fill-rule="evenodd" d="M-2000-1000H3600V1900H-2000ZM800 170A372 372 0 1 0 800 730A372 372 0 1 0 800 170Z"/><path d="M800 170A372 372 0 1 0 800 730A372 372 0 1 0 800 170Z" fill="none" stroke="#0b0807" stroke-width="26" opacity=".45"/><g stroke="#f4ead8" stroke-width="2" opacity=".85"><path d="M640 450h120M840 450h120M800 370v50M800 480v110"/><path d="M680 440v20M720 443v14M880 443v14M920 440v20M790 510h20M785 540h30M790 570h20"/></g></svg>`}),
-  read=h('div',{class:'range'},range,mag),ring=h('div',{class:'tagring',html:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="p" cx="20" cy="20" r="17" pathLength="100"/></svg>'}),ringP=ring.querySelector('.p'),
+  read=h('div',{class:'range'},range,mag,vehicleNote),ring=h('div',{class:'tagring',html:'<svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle class="p" cx="20" cy="20" r="17" pathLength="100"/></svg>'}),ringP=ring.querySelector('.p'),
   scope=h('div',{class:'optic scope',html:`<svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid meet"><path fill="#0b0807" fill-rule="evenodd" d="M-2000-1000H3600V1900H-2000ZM800 60A390 390 0 1 0 800 840A390 390 0 1 0 800 60Z"/><circle cx="800" cy="450" r="380" fill="none" stroke="#0b0807" stroke-width="26" opacity=".5"/><g stroke="#120c0a" stroke-width="7"><path d="M420 450H620M980 450H1180M800 640V830"/></g><g stroke="#120c0a" stroke-width="2"><path d="M620 450H784M816 450H980M800 270V434M800 466V640"/><path d="M788 500h24M784 540h32M788 580h24M784 620h32M700 440v20M900 440v20"/></g><path d="M792 460L800 446L808 460" fill="none" stroke="#d1402b" stroke-width="3"/></svg>`});
  root.append(bino,scope,ring,read);
  const reticle=createReticle(ctx,root),markers=createMarkers(ctx,root),map=await createMap(ctx,root);
@@ -53,7 +55,7 @@ export async function createHud(ctx,ui){
   for(let i=0;i<list.length;i++){const a=list[i];let m=A[i];if(!m){m=A[i]={e:h('span',{class:'alarm'}),st:''};alarms.append(m.e)}const st=ctx.ai?.alarmDisabled?.(a.id)?'cut':ringing.has(a.id)?'ring':'live';if(m.st!==st){m.st=st;m.e.innerHTML=icon(st==='cut'?'bellcut':'bell');m.e.className='alarm '+st}}
   let t='',k='';const eta=ctx.ai?.reinforcementsIn;if(typeof eta==='number'&&eta>0){t='Reinforcements in '+Math.ceil(eta)+' s';k='bad'}else if(reinf>0){t='Reinforcements arriving';k='bad'}else if(alarmOn>0){t='Alarm sounding';k='bad'}else if(al==='combat'){t='Spotted';k='bad'}else if(ctx.ai?.alarmRaised&&al!=='calm'){t='They are hunting you';k='bad'}else if(al==='suspicious'){t='Soldiers suspicious';k='warn'}if(t)text(word,t);cls(status,'on',t);cls(status,'bad',k==='bad');cls(status,'warn',k==='warn')}
  function optics(P,W,dt){const b=!!P.binoculars,s=!!(W.scope&&W.aiming)&&!b;cls(bino,'on',b);cls(scope,'on',s);cls(read,'on',b);const tp=P.tagProgress||0;cls(ring,'on',b&&tp>0&&tp<1);if(tp>0)ringP.style.strokeDashoffset=(100-tp*100).toFixed(0);
-  if(b){rangeT-=dt;if(rangeT<=0){rangeT=.15;ctx.camera.getWorldPosition(eye);ctx.camera.getWorldDirection(dir);const r=ctx.physics.raycast(eye,dir,600);text(range,r?Math.round(r.distance)+' m':'– m');text(mag,'×'+(+(P.binocZoom||P.zoom||4)).toFixed(1).replace('.0',''))}}return b?1:s?2:0}
+  if(b){rangeT-=dt;if(rangeT<=0){rangeT=.15;ctx.camera.getWorldPosition(eye);ctx.camera.getWorldDirection(dir);const wall=ctx.physics.raycast(eye,dir,600),hull=scan(ctx,eye,dir,wall?.distance??600),r=hull||wall;text(vehicleNote,hull?.label||'');text(range,r?Math.round(r.distance)+' m':'– m');text(mag,'×'+(+(P.binocZoom||P.zoom||4)).toFixed(1).replace('.0',''))}}return b?1:s?2:0}
  const o={root,map,ask(t){asked=t||null},prompt(t,p,opt){want=t||null;wantP=p;notice=!!opt?.notice;wantHold=!!opt?.hold||p!=null},
   fit(){u=rem();reticle.fit();markers.fit(u);map.fit(u)},
   reset(){guide.reset();reticle.reset();ringing.clear();alarmOn=reinf=hurt=0;expand=false;oSig='';map.toggle(false);want=null;cls(orders,'notes',ctx.mission?.notes);text(head,ctx.mission?.notes?'Notes':'Orders')},

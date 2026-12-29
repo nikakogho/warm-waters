@@ -70,6 +70,15 @@ async function probe(sim){
   wait(1.15);await shot('investigating');
   check(truck.mesh.position.distanceTo(origin)<.4&&soldier()?.alive&&truck.crew.away,'Truck left guard behind');
   check(!c.occupation.wanted&&g.ai.alert==='calm'&&p.health===100,'Unprovoked combat');
+  if(!sim){
+   const target=truck.mesh.position.clone(),eye=p.eye();
+   target.y+=1.45;
+   look(target.x,target.z,Math.atan2(target.y-eye.y,Math.hypot(target.x-eye.x,target.z-eye.z)));
+   i.tap('binoculars');wait(.6);await shot('optics');
+   const label=document.querySelector('.convoy-readout')?.textContent;
+   check(label?.includes('Co-driver outside'),'Missing binocular crew status: '+label);
+   i.tap('binoculars');wait(.2)
+  }
   // Clear only the player-owned obstruction. The real soldier must board.
   b.place(bay,yaw);
   let drift=0;

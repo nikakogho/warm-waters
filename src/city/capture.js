@@ -12,7 +12,7 @@ export function retire(a){
 export function installCapture(g,traffic,transport,withdraw){
  const pair=traffic.slice(0,2);
  const eligible=a=>{
-  if(!pair.includes(a)||a.captured||a.wreck||a.detonate||a.fire>0||!a.crew?.empty)return false;
+  if(!pair.includes(a)||a.captured||a.wreck||a.detonate||a.fire>0||a.crew?.driverOutside||!a.crew?.empty)return false;
   if(a.i===1&&(transport.manifest.length||g.city.seizures?.truckBusy))return false;
   return !!g.world.uptown?.survey&&!!g.story.roaming&&!g.city.chapters?.running&&
    !g.city.boxing?.active&&!g.metro?.active
