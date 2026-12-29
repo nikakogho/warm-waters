@@ -19,6 +19,7 @@ import {installShops} from './shops.js';
 import {installResidents} from './residents.js';
 import {installActivities} from './activities.js';
 import {hotelRecon} from './recon.js';
+import {installCourtSupper} from './court-supper.js';
 import {installPress} from './free-press.js';
 import {installBoxing} from './boxing.js';
 import {installGuestbook} from './guestbook.js';
@@ -49,6 +50,7 @@ const factories=[
  ['fieldRadio',installFieldRadio],
  ['skills',installSkills],
  ['guestbook',installGuestbook],
+ ['supper',installCourtSupper],
  ['press',installPress],
  ['boxing',installBoxing],
  ['hotelRecon',hotelRecon],
