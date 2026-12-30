@@ -229,3 +229,15 @@ test('a close live reassignment keeps the same actors and relief stations across
  assert.ok(after[0].e.pos.distanceTo(after[1].e.pos)>.75);
  assert.equal(b.w.state(donor).remaining,2)
 });
+
+test('a neighbouring rifleman covering the chest prevents an all-clear message',()=>{
+ for(const [state,blocked] of [['combat',true],['search',true],['post',false]]){
+  const k=game(),id='vera-outpost-1',men=k.go(id);
+  const pos=k.w.posts.find(o=>o.id===id).site.pole.clone();pos.x+=37;
+  k.ai.enemies.push({id:'neighbour',alive:true,state,pos});
+  for(const e of men)k.kill(e);
+  assert.match(k.said.at(-1),blocked?/Break contact/:/Change the flag/);
+  k.items.get('outpost-'+id+'-flag').onUse();
+  assert.equal(k.g.city.war.done(id),!blocked)
+ }
+});

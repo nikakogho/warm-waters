@@ -200,6 +200,10 @@ export function installOutposts(g){
 
  // ---- the flag
  const fight=f=>ai.enemies.some(e=>e.alive&&!e.yielded&&/combat|alarm|search/.test(e.state)&&d2(e.pos,f.site.pole)<70);
+ function flagHint(f){
+  const blocked=fight(f);
+  g.ui?.toast?.(f.label+(blocked?' · Break contact before changing the flag':' · Change the flag'),blocked?'warn':'good')
+ }
  function capture(f){
   if(f.taken)return false;
   for(const m of garrison(f))mark(m);
@@ -237,7 +241,7 @@ export function installOutposts(g){
  });
  for(const key of ['enemy:killed','enemy:surrender','enemy:tied'])bus.on(key,({enemy:e})=>{
   const m=men.get(e?.id);if(!m)return;m.e=e;mark(m);if(key==='enemy:killed')m.hp=0;
-  const f=S(m.now);if(!f.taken&&!here(f).length&&!f.told&&away(f)<60){f.told=true;g.ui?.toast?.('Nobody left here · Change the flag','good')}
+  const f=S(m.now);if(!f.taken&&!here(f).length&&!f.told&&away(f)<60){f.told=true;flagHint(f)}
   save()
  });
  // his shout wakes the others
@@ -285,7 +289,7 @@ export function installOutposts(g){
      stream(f);people(f);if(d<120)telephone(f,Math.min(step,.8));
      if(f.quiet&&(f.quiet-=step)<=0){f.quiet=0;f.scene?.forEach((a,i)=>a.play?.(i?'talk':'idle'))}
      if(f.taken)continue;
-     if(d<34&&!f.near){f.near=true;const n=here(f).length;g.ui?.toast?.(f.label+' · '+(n?'Army post · '+n+(n===1?' man':' men'):'Empty · Change the flag'),n?'warn':'good')}
+     if(d<34&&!f.near){f.near=true;const n=here(f).length;if(n)g.ui?.toast?.(f.label+' · Army post · '+n+(n===1?' man':' men'),'warn');else flagHint(f)}
     }
     fresh=false
    }
