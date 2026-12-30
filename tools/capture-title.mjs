@@ -7,7 +7,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 
 const preview=process.argv.includes('--preview');
-const {p,close}=await open({page:'?mission=baths&hold=1',tag:'title',args:['--ww-hidden','--mute-audio']});
+const {p,close}=await open({page:'?legacy=1&mission=baths&hold=1',tag:'title',args:['--ww-hidden','--mute-audio']});
 try{
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:180000});
  const {images,errors}=await p.evaluate(preview=>{

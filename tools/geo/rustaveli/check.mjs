@@ -8,7 +8,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const start=Date.now();
 for(;;)try{fs.mkdirSync(lock);break}catch(e){if(e.code!=='EEXIST'||Date.now()-start>360000)throw e;await wait(1500)}
 try{
- const {app,p,close}=await open({page:'?mission=rustaveli&hold=1',args:['--mute-audio'],tag:'rust'});
+ const {app,p,close}=await open({page:'?legacy=1&mission=rustaveli&hold=1',args:['--mute-audio'],tag:'rust'});
  try{
   await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];w.hide();w.setContentSize(900,540)});
   p.on('console',m=>{if(m.type()==='error')console.log('error',m.text().slice(0,600))});

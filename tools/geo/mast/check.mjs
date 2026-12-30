@@ -3,7 +3,7 @@ import fs from 'node:fs';import os from 'node:os';import path from 'node:path';
 const lock=path.join(os.tmpdir(),'ww-gpu-lock'),start=Date.now();
 for(;;)try{fs.mkdirSync(lock);break}catch(e){if(e.code!=='EEXIST'||Date.now()-start>600000)throw e;await new Promise(r=>setTimeout(r,1400))}
 try{
- const {app,p,close}=await open({page:'?mission=mast&hold=1',args:['--ww-hidden','--mute-audio'],tag:'mast'});
+ const {app,p,close}=await open({page:'?legacy=1&mission=mast&hold=1',args:['--ww-hidden','--mute-audio'],tag:'mast'});
  try{
   await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];w.hide();w.setContentSize(720,410)});
   p.on('console',m=>{if(m.type()==='error')console.log('error',m.text().slice(0,500))});

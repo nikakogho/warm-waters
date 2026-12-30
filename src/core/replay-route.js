@@ -12,7 +12,7 @@ export function replayRoute(url,id,difficulty='rebel',{survey=true,skipIntro=fal
  const out=new URL(url),q=out.searchParams;
  for(const key of ['city','cityNew','survey','legacy','entrance','trip','stage','replayFresh','replayContinue','skipIntro'])q.delete(key);
  if(isCityReplay(id,survey))q.set('city','1');
- if(survey)q.set('survey','1');
+ q.set('survey',survey?'1':'0');
  q.set('mission',isHostedReplay(id,survey)?'stairs':id);
  q.set('replay',id);
  q.set(continueRun?'replayContinue':'replayFresh','1');
@@ -26,11 +26,22 @@ export function replayExit(url){
  return out
 }
 export function directReplay(url){
- const q=new URL(url).searchParams,id=q.get('mission');
- // A canonical replay may already have consumed its fresh-start flag.
- // Never recreate that flag on reload, or hijack a campaign transfer.
+ const original=new URL(url),q=original.searchParams,id=q.get('mission');
+ // The replay slot determines the map, even for pasted links with a stale
+ // mission, city or trip. Never clear an existing save unless explicitly fresh.
+ if(q.has('replay')){
+  if(q.getAll('replay').length!==1||!replayIds.includes(q.get('replay')))return replayExit(url);
+  const route=replayRoute(url,q.get('replay'),q.get('diff'),{
+   survey:q.get('survey')!=='0',skipIntro:q.get('skipIntro')==='1',
+   continueRun:q.get('replayFresh')!=='1'||q.get('replayContinue')==='1'
+  });
+  // The runtime replaces replayFresh with replayContinue in place.
+  q.sort();route.searchParams.sort();
+  return route.href===original.href?null:route
+ }
+ // Exempt normal campaign transfers and explicit single-map tooling.
  if(!replayIds.includes(id)||q.get('legacy')==='1'||q.get('city')==='1'||
-    ['replay','trip','stage','gym','real','stub','bake','entrance'].some(k=>q.has(k)))return null;
+    ['trip','stage','gym','real','stub','bake','entrance'].some(k=>q.has(k)))return null;
  return replayRoute(url,id,q.get('diff'),{
   survey:q.get('survey')!=='0',skipIntro:q.get('skipIntro')==='1'||q.get('auto')==='1',
   continueRun:q.get('replayContinue')==='1'

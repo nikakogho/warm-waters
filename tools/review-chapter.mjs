@@ -9,7 +9,7 @@ import fs from 'node:fs';import path from 'node:path';
 const style=process.argv[2]==='careful'?'careful':'direct',limit=+(process.argv[3]||375),out='shots/veh-022/'+style;
 fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(out,{recursive:true});
 const log=[],t0=Date.now(),say=(k,d={})=>{const r={at:+((Date.now()-t0)/1000).toFixed(1),k,...d};log.push(r);console.log(JSON.stringify(r))};
-const {p,close}=await open({page:'?mission=rustaveli',tag:'review',args:['--ww-hidden','--mute-audio']});
+const {p,close}=await open({page:'?legacy=1&mission=rustaveli',tag:'review',args:['--ww-hidden','--mute-audio']});
 let n=0;const shot=async name=>{const f=path.join(out,String(++n).padStart(2,'0')+'-'+name+'.png');try{await p.screenshot({path:f,timeout:15000});say('shot',{f})}catch(e){say('noshot',{f,why:e.message.slice(0,80)})}};
 p.on('console',m=>{if(m.type()==='error')say('console',{text:m.text().slice(0,300)})});
 const press=async re=>{const b=p.locator('.screens button').filter({hasText:re}).first();await b.click({timeout:8000})};
