@@ -1,3 +1,4 @@
+import {RAM} from '../vehicles/tune.js';
 import {clearSight} from './street-sight.js';
 // The watch desk only receives confirmed reports. Heat lives through a district
 // crossing, while a cooling search stays centred on the last reported position.
@@ -144,19 +145,21 @@ export function installOccupation(g){
  // A seat alone isn't evidence. The same witness needs a view of both
  // the occupied vehicle and the strike/muzzle at the instant it happens.
  let lastViolence=-60,reportedCar='';
- function violence(point,victim,mounted){
-  const car=g.vehicles?.mine,tank=p.tankSeat&&!victim;
+ function violence(point,impact,mounted){
+  const car=g.vehicles?.mine,tank=p.tankSeat&&!impact;
   if(!point||!p.alive||g.state!=='playing'||p.mode!=='drive'||(!tank&&(!car||car.wreck)))return;
   if(mounted&&mounted!==car?.id)return;
   const source=tank?'tank':car.id;
   if(tank)chest.copy(p.pos).setY(p.pos.y+1.65);
-  else if(victim)chest.copy(car.body.pos).setY(car.body.pos.y+.75);
+  else if(impact)chest.copy(car.body.pos).setY(car.body.pos.y+.75);
   else chest.copy(p.eye());
-  if(point.distanceToSquared(chest)>(tank?10:victim||mounted?5:2)**2)return;
-  const observer=observerAtChest(source,false,point,victim);
+  // The tank barrel projects farther from its hull than a passenger gun.
+  const reach=tank?10:(impact||mounted)?5:2;
+  if(point.distanceToSquared(chest)>reach*reach)return;
+  const observer=observerAtChest(source,false,point,impact?.enemy);
   if(!observer)return;
   const pos=chest.clone();
-  pos.y=tank?p.pos.y:victim?car.body.pos.y:p.pos.y;
+  pos.y=impact?car.body.pos.y:p.pos.y;
   // Automatic fire grants no more heat per burst than aimed open carry.
   if(time-lastViolence>=3||source!==reportedCar){
    file(pos,55,!tank,car);
@@ -169,8 +172,12 @@ export function installOccupation(g){
  bus.on('shot',({by,pos,mounted})=>{
   if(by==='player')violence(pos,null,mounted)
  });
- bus.on('enemy:hit',({by,weapon,point,enemy,amount})=>{
-  if(by==='player'&&weapon==='vehicle'&&amount>0&&enemy)violence(point,enemy)
+ bus.on('enemy:hit',event=>{
+  if(event.by==='player'&&event.weapon==='vehicle'&&event.amount>0&&event.enemy)violence(event.point,event)
+ });
+ // The crowd reports actual contact, never the larger avoidance radius.
+ bus.on('city:pedestrianImpact',event=>{
+  if(event.by==='player'&&event.car===g.vehicles?.mine&&event.car?.body?.speed>=RAM.kill)violence(event.point,event)
  });
  function observerAtChest(source,taggedOnly=false,point=null,victim=null){
   const light=taggedOnly||point?1:.45+.55*clamp(p.visibility??1,0,1);

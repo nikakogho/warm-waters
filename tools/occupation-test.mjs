@@ -460,3 +460,18 @@ test('a crew can identify mounted fire, but an abandoned hull cannot report it',
  desk.restore(null);g.vehicles.mine=null;g.player.tankSeat=true;
  fire({pos:gate.clone().setZ(gate.z+6)});assert.equal(desk.heat,3);assert.equal(desk.trackedPlate,'')
 });
+
+test('bystander contact needs speed, a matching driven hull and an actual witness',()=>{
+ const {g,desk,emit,ram,e}=driving();
+ const car=g.vehicles.mine,point=ram.point;
+ const impact=d=>emit('city:pedestrianImpact',{car,point,...d});
+ car.body.speed=5;impact();
+ car.body.speed=12;impact({car:{...car}});impact({by:'enemy'});
+ g.player.mode='walk';impact();g.player.mode='drive';
+ g.physics.lineOfSight=(a,b)=>b!==point;
+ impact();g.physics.lineOfSight=()=>true;
+ e.yaw=Math.PI;impact();e.yaw=0;
+ emit('vehicle:horn',{car});
+ assert.equal(desk.heat,0);
+ impact();assert.equal(desk.heat,3);assert.equal(desk.trackedPlate,'cab')
+});
