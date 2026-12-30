@@ -6,6 +6,7 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
 async function probe({sim,crew,patrol}){
+ const roll=Math.random;
  const g=window.__game,{city:c,input:i,player:p,world:w,vehicles:v}=g;
  const {wait,walk}=(await import('/src/player/tests/ghost.js')).controls(g);
  const {along}=await import('/src/city/survey-sites.js');
@@ -58,6 +59,9 @@ async function probe({sim,crew,patrol}){
  }
  const hold=t=>{i.set('interact',true);wait(t);i.clear();wait(.22)};
  try{
+  // Give the same neighbouring routines a chance to spawn on each patrol
+  // test. An unseeded foot patrol can arrive during the order, as it should.
+  if(patrol){let seed=7;Math.random=()=>(seed=seed*16807%2147483647)/2147483647}
   wait(.5);g.render=()=>{};
   // Weapons only leave prewarm once a renderer frame has elapsed.
   if(sim){g.renderer.render(new g.THREE.Scene(),g.camera);wait(.1)}
@@ -164,6 +168,8 @@ async function probe({sim,crew,patrol}){
    check(!truck.crew.driverOutside&&!canTake()&&!c.hijack.seizable(truck),'Patrol garage duplication');
    check(reservation?.id===truck.id&&reservation.members[0].crew.prisoner.tied,'Lost driver custody');
    if(crew)check(inspector().tied&&reservation.members[0].crew.away.custody.tied,'Lost inspector custody');
+   const expected=(crew?[inspectorId,id]:[id]).flatMap(actor=>actions.map(key=>[key,actor]));
+   check(JSON.stringify(events)===JSON.stringify(expected),'Unexpected patrol order or duplicate event');
    await shot('secure');
    return {steps,events,errors:g.errors}
   }
@@ -183,7 +189,7 @@ async function probe({sim,crew,patrol}){
   return {steps,events,errors:g.errors}
  }catch(e){
   await shot('failure');return {steps,events,error:e.stack,errors:g.errors}
- }finally{i.clear();g.render=draw}
+ }finally{Math.random=roll;i.clear();g.render=draw}
 }
 const sim=process.argv.includes('--sim'),crew=process.argv.includes('--crew'),patrol=process.argv.includes('--patrol');
 const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1'+(sim?'&sim=1':''),tag:'driver-surrender',args:['--ww-hidden','--mute-audio']});
