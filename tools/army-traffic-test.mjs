@@ -9,6 +9,12 @@ const {districtAt}=await import('../src/city/occupation.js'),{along}=await impor
 const geo=makeSurvey(JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
 const u=Object.assign({},geo,layout(geo.roads),{ground:roadHeight,survey:true});u.forts=fortSites(u);u.army=armySites(u,BUSY);
 const near=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+// Traffic rolls dice. Here the dice are the same every time, so that a failure can be repeated: SEED=17 node --test tools/army-traffic-test.mjs
+const SEEDS=process.env.SEED?[+process.env.SEED]:[1,2,3];let dice=1;
+const seed=s=>{dice=s*7919+1};
+Math.random=()=>{dice=dice+0x6D2B79F5|0;let t=Math.imul(dice^dice>>>15,1|dice);t=t+Math.imul(t^t>>>7,61|t)^t;return ((t^t>>>14)>>>0)/4294967296};
+// The player stands on the asphalt, and drivers wait for somebody who does. `aloft` puts him out of their way, but not out of sight
+const aloft=P=>{P.pos.y+=30};
 function town(freed,s0=1000,presence){
  const world={uptown:u,groundAt:roadHeight},[x,z]=along(u.roads[0],s0,5);
  const P={pos:new Vector3(x,roadHeight(x,z),z),yaw:0,mode:'walk',addInteractable(){},eye(){return this.pos.clone().setY(this.pos.y+1.7)}};
@@ -27,6 +33,7 @@ test('checkpoints stand in every district that starts occupied, parked army vehi
  for(const {district,pts} of u.army.loops)for(const p of pts)assert.equal(districtAt(p,true),district)
 });
 test('an occupied avenue has patrols within a minute, none of them appears or goes in sight, none drives into a free district',()=>{
+ for(const s of SEEDS){seed(s);
  const freed=new Set(['baths','stairs']),{g,life,P,out}=town(freed),was=new Map();let most=0,seen=new Set();
  life.update(1/30);for(const a of out())was.set(a.id,1);assert.ok(out().some(a=>a.army),'there on loading');
  for(let i=0;i<30*150;i++){
@@ -40,35 +47,70 @@ test('an occupied avenue has patrols within a minute, none of them appears or go
   }
   most=Math.max(most,out().filter(a=>a.army).length)
  }
- assert.ok(most>=5&&most<=7,most);assert.ok(seen.size>=4,[...seen].join())
+ assert.ok(most>=5&&most<=7,'seed '+s+' '+most);assert.ok(seen.size>=4,'seed '+s+' '+[...seen].join())
+ }
 });
 test('the harder the level, the more of the army is on the road; a change of level takes a group away out of sight only',()=>{
+ for(const s of SEEDS){seed(s);
  const seen={};
  for(const k of [.65,1,1.6]){
-  const {life,P,out}=town(new Set(['baths','stairs']),1300,k);P.pos.y+=30;let sum=0,n=0;const ids=new Set();
+  const {life,P,out}=town(new Set(['baths','stairs']),1300,k);aloft(P);let sum=0,n=0;const ids=new Set();
   for(let i=0;i<20*400;i++){life.update(1/20);if(i%20)continue;const l=out().filter(a=>a.army);sum+=l.length;n++;for(const a of l)ids.add(a.id.replace(/-\d$/,''))}
   seen[k]={mean:sum/n,ids}
  }
- console.log(Object.entries(seen).map(([k,s])=>k+': '+s.mean.toFixed(1)+' of '+[...s.ids].join(' ')).join(' | '));
+ console.log('seed',s,Object.entries(seen).map(([k,s])=>k+': '+s.mean.toFixed(1)+' of '+[...s.ids].join(' ')).join(' | '));
  assert.ok(seen[.65].mean<seen[1].mean-1&&seen[1].mean<seen[1.6].mean-1);
  assert.ok(!seen[.65].ids.has('patrol-supply')&&!seen[1].ids.has('patrol-convoy-b')&&seen[1.6].ids.has('patrol-convoy-b')&&seen[1.6].ids.has('patrol-patrol-b'));
  for(const k in seen)assert.ok(!seen[k].ids.has('patrol-raid'),'nobody sent for that truck');
- const {g,life,P,out}=town(new Set(['baths','stairs']),1300,1.6),extra=()=>out().filter(a=>/-b-/.test(a.id));
+ const {g,life,P,out}=town(new Set(['baths','stairs']),1300,1.6),extra=()=>out().filter(a=>/-b-/.test(a.id));aloft(P);
  for(let i=0;i<20*60;i++)life.update(1/20);assert.ok(extra().length);g.difficulty={presence:1};let was=extra().map(a=>[a,a.mesh.position.clone()]);
  for(let i=0;i<20*400;i++){life.update(1/20);for(const [a,p] of was)if(a.away)assert.ok(near(p,P.pos)>185,'went at '+near(p,P.pos));was=extra().map(a=>[a,a.mesh.position.clone()])}
- assert.equal(extra().length,0)
+ assert.equal(extra().length,0,'seed '+s+' '+extra().map(a=>a.id+' '+Math.round(near(a.mesh.position,P.pos))))
+ }
+});
+test('every district has the traffic its garrison can still pay for, and no lorries without a supply dump',()=>{
+ for(const s of SEEDS){
+  const mean=(k,density,supply=true)=>{seed(s);const {g,life,P,out}=town(new Set(['baths','stairs']),1500,k),ids=new Set();aloft(P);let sum=0,n=0;
+   g.city.war={active:true,density:d=>['baths','stairs'].includes(d)?0:density,works:(kind,d)=>kind!=='supply'||supply};
+   for(let i=0;i<20*260;i++){life.update(1/20);if(i%20)continue;const l=out().filter(a=>a.army);sum+=l.length;n++;for(const a of l)ids.add(a.id)}return {n:sum/n,ids:[...ids]}};
+  const full=mean(1,1.5),half=mean(1,.9),low=mean(1,.35),dry=mean(1,1.5,false),hard=mean(1.6,1.5);
+  console.log('seed',s,...[full,half,low,dry,hard].map(q=>q.n.toFixed(1)));
+  assert.ok(full.n>half.n+1&&half.n>low.n+1&&low.n>0,'seed '+s);assert.ok(hard.ids.some(a=>/patrol-patrol-c/.test(a))&&!full.ids.some(a=>/patrol-patrol-c/.test(a)));
+  assert.ok(dry.n>0&&dry.ids.every(a=>/patrol-patrol/.test(a)),'seed '+s+' '+dry.ids)
+ }
+});
+test('the supply dump falls while its lorries are out: they go on, none starts after them',()=>{
+ for(const s of SEEDS){seed(s);const {g,life,P,out}=town(new Set(['baths','stairs']),1300);aloft(P);let supply=true;g.city.war={active:true,density:()=>1,works:k=>k!=='supply'||supply};
+  for(let i=0;i<20*30;i++)life.update(1/20);const lorry=()=>out().filter(a=>a.army==='truck').map(a=>a.id);const was=new Set(lorry());assert.ok(was.size,'seed '+s);supply=false;
+  for(let i=0;i<20*400;i++){life.update(1/20);const now=lorry();for(const id of now)assert.ok(was.has(id),'seed '+s+' '+id+' started');for(const id of was)if(!now.includes(id))was.delete(id)}}
+});
+test('the regular supply convoy stays in barracks when no dump is left, and comes back with one',()=>{
+ seed(1);const {g,life,P}=town(new Set(['baths','stairs']),300);aloft(P);g.physics.lineOfSight=()=>false;let supply=false;g.city.war={active:true,density:()=>1,works:k=>k!=='supply'||supply};
+ const pair=life.traffic.slice(0,2);for(let i=0;i<20*400&&!pair.every(a=>a.away);i++)life.update(1/20);assert.ok(pair.every(a=>a.away));supply=true;for(let i=0;i<20*60;i++)life.update(1/20);assert.ok(pair.every(a=>!a.away))
+});
+test('no group is put on top of another one, and none drives into another',()=>{
+ for(const s of SEEDS)for(const [s0,level] of [[700,1.6],[1300,1],[1300,1.6],[2500,1.6]]){
+  seed(s);const {life,P,out}=town(new Set(['baths','stairs']),s0,level);aloft(P);
+  for(let i=0;i<20*240;i++){life.update(1/20);if(i%10)continue;const l=out();
+   for(const a of l)for(const b of l)if(a.id<b.id&&!(a.ghost>0)&&!(b.ghost>0))assert.ok(near(a.mesh.position,b.mesh.position)>2.9,'seed '+s+' at '+s0+': '+a.id+' in '+b.id+' after '+i/20+' s')}
+ }
 });
 test('nobody stands still for good in twenty minutes of traffic',()=>{
  for(const [freed,s0,level] of [[['baths','stairs'],1300,1.6],[['baths','stairs'],700,1.6],[['baths','stairs'],2500,1.6],[['baths','stairs'],1300],[['baths','stairs'],700],[['baths','stairs','liberty','rustaveli','vera','mast'],1300],[['baths','stairs'],2500]]){
-  const {life,P}=town(new Set(freed),s0,level),still=new Map();P.pos.y+=30;let worst=0,who='';
+  seed(SEEDS[0]);const {life,P}=town(new Set(freed),s0,level),still=new Map();aloft(P);let worst=0,who='';
   for(let i=0;i<20*1200;i++){life.update(1/20);if(i%20)continue;for(const a of life.traffic){const n=a.away||a.speed>.4?0:(still.get(a.id)||0)+1;still.set(a.id,n);if(n>worst){worst=n;who=a.id}}}
   console.log(s0,freed.length,'level',level||1,'longest stop',worst,'s',who);assert.ok(worst<45,who+' '+worst)
  }
 });
 test('a district that is freed loses its patrols as soon as they are out of sight, and ordinary cars take their place',()=>{
- const freed=new Set(['baths','stairs']),{g,life,P,out}=town(freed,1300);for(let i=0;i<60*20;i++)life.update(1/20);assert.ok(out().some(a=>a.army));
- freed.add('rustaveli');g.physics.lineOfSight=()=>false;P.pos.y+=0;for(let i=0;i<40*20;i++)life.update(1/20);
- assert.ok(!out().some(a=>a.army&&districtAt(a.mesh.position,true)==='rustaveli'&&near(a.mesh.position,P.pos)>75));assert.ok(out().filter(a=>!a.army).length>=3)
+ for(const s of SEEDS){
+  seed(s);const freed=new Set(['baths','stairs']),{g,life,P,out}=town(freed,1300);aloft(P);for(let i=0;i<60*20;i++)life.update(1/20);assert.ok(out().some(a=>a.army),'seed '+s);
+  freed.add('rustaveli');g.physics.lineOfSight=()=>false;for(let i=0;i<20*20;i++)life.update(1/20);
+  // cars come and go all the time: count them over a minute, not at one moment
+  let sum=0,most=0;for(let i=0;i<60*20;i++){life.update(1/20);if(i%20)continue;const n=out().filter(a=>!a.army).length;sum+=n;most=Math.max(most,n);
+   assert.ok(!out().some(a=>a.army&&districtAt(a.mesh.position,true)==='rustaveli'&&near(a.mesh.position,P.pos)>75),'seed '+s+': a patrol stays')}
+  assert.ok(most>=4&&sum/60>=2.5,'seed '+s+': cars '+most+', mean '+sum/60)
+ }
 });
 test('a save holds the regular traffic only, and loading puts new patrols on the road',()=>{
  const {life,out}=town(new Set(['baths','stairs']),1300);for(let i=0;i<200;i++)life.update(1/20);

@@ -59,7 +59,7 @@ export function installArmyRaids(g){
  const u=g.world?.uptown,life=()=>g.city.life,A=g.ai?.debug;
  if(!u?.survey||!u.army||!A||!g.ai.deployPost||!g.city?.armyDay)return {};
  const {player:P,bus,ai}=g,day=g.city.armyDay,H=g.world.groundAt,tmp=V(),tmp2=V(),hand=V(0,-900,0);
- let S=null,next=FIRST,serial=0,recent=[],kit=null,litter=[],why='',slow=0,told=0,freed=0;
+ let S=null,next=FIRST,serial=0,recent=[],kit=null,litter=[],why='',tried={},keep=null,slow=0,told=0,freed=0;
  const benches=[];raidSites(u);
  const raid=()=>life()?.raid,say=(who,line,at,r=26,sec=3.4)=>{if(flat(P.pos,at)<r)g.ui?.subtitle?.(who,line,sec)};
  const voice=(name,at,volume=1,pitch=1)=>g.audio?.playAt?.(name,tmp.set(at.x,at.y+1.6,at.z).clone(),{volume,pitch});
@@ -173,23 +173,38 @@ export function installArmyRaids(g){
   const tail=(o,m=0)=>{const x=q.truck.x-q.dx*(TAIL+m)+q.dz*o,z=q.truck.z-q.dz*(TAIL+m)-q.dx*o;return V(x,H(x,z),z)};
   return {at,front:at(1.15,0),ram:at(1.1,.12),second:at(1.35,-1.05),wall:at(1.9,-3.7),kerb:at(3.4,2.9),via:at(2.3,.35),tail:tail(0),left:tail(1.5,.3),right:tail(-1.5,.3),near:[at(1.5,-6.6),at(1.35,-8.3)]}
  }
- function fits(q,p){
-  if(!Number.isFinite(p.front.y+p.tail.y+p.via.y+p.kerb.y)||![p.ram,p.second,p.wall,p.kerb,p.tail,p.left,p.right].every(firm))return false;
-  if(!strip(p.front,p.via)||!strip(p.via,p.tail))return false;
-  if(g.vehicles?.cars?.some(k=>{const x=k.body.pos.x-q.truck.x,z=k.body.pos.z-q.truck.z;return Math.abs(x*q.dz-z*q.dx)<4.5&&Math.abs(x*q.dx+z*q.dz)<17}))return false;
-  return !ai.enemies.some(e=>e.alive&&Math.abs(e.pos.y-p.front.y)<3&&(flat(e.pos,p.front)<4||flat(e.pos,p.tail)<3))
+ // null when it can happen here now, otherwise what is in the way
+ function bar(q,p){
+  if(!Number.isFinite(p.front.y+p.tail.y+p.via.y+p.kerb.y))return 'no ground';
+  const soft=['ram','second','wall','kerb','tail','left','right'].find(k=>!firm(p[k]));if(soft)return 'no room at '+soft;
+  if(!strip(p.front,p.via)||!strip(p.via,p.tail))return 'something on the way to the truck';
+  if(g.vehicles?.cars?.some(k=>{const x=k.body.pos.x-q.truck.x,z=k.body.pos.z-q.truck.z;return Math.abs(x*q.dz-z*q.dx)<4.5&&Math.abs(x*q.dx+z*q.dz)<17}))return 'a car in the berth';
+  const e=ai.enemies.find(e=>e.alive&&Math.abs(e.pos.y-p.front.y)<3&&(flat(e.pos,p.front)<4||flat(e.pos,p.tail)<3));
+  return e?'soldier '+e.id:null
  }
- function begin(only){
+ const fits=(q,p)=>!(why=bar(q,p)||'');
+ // a district whose lockup is gone has nowhere to take anybody
+ const jail=q=>{const war=g.city.war;return !war?.active||war.works('lockup',q.district)};
+ const choices=only=>raidSites(u).filter(q=>only?q.id===only&&jail(q):!recent.slice(-3).includes(q.id)&&day.occupied(q)&&jail(q)).map(q=>{
+  const x=q.x-P.pos.x,z=q.z-P.pos.z,d=Math.hypot(x,z),front=-(x*Math.sin(P.yaw)+z*Math.cos(P.yaw))/(d||1);
+  return {q,d,score:Math.abs(d-75)-front*28+(recent.includes(q.id)?60:0)+rnd(0,45)}}).filter(k=>only||k.d>CLOSE&&k.d<REACH).sort((a,b)=>a.score-b.score);
+ // Checks and squads fill every gap in a street where he stays, and then no raid would ever come. So one door near him is always
+ // kept free. The place held is a point inside the house: squads march past it, only other scenes settle a little further on
+ const hold=(q,owner,o)=>day.take(owner,{x:q.x-Math.sin(q.door.yaw)*2,z:q.z-Math.cos(q.door.yaw)*2,r:0,...o});
+ function reserve(){
+  if(keep){const d=flat(keep.q,P.pos);if(d>CLOSE-10&&d<REACH+15&&day.occupied(keep.q)&&jail(keep.q))return;keep.lease.end();keep=null}
+  for(const {q} of choices().slice(0,6)){if(!fits(q,spots(q)))continue;const lease=hold(q,'raid-soon',{people:1});if(lease){keep={q,lease};return}}
+ }
+ function begin(only,street=!only&&Math.random()<.25){
   const r=raid();why=r?.out?'truck is out':'no place near';if(!r||r.out)return false;
-  const list=raidSites(u).filter(q=>only?q.id===only:!recent.slice(-3).includes(q.id)&&day.occupied(q)).map(q=>{
-   const x=q.x-P.pos.x,z=q.z-P.pos.z,d=Math.hypot(x,z),front=-(x*Math.sin(P.yaw)+z*Math.cos(P.yaw))/(d||1);
-   return {q,d,score:Math.abs(d-75)-front*28+(recent.includes(q.id)?60:0)+rnd(0,45)}}).filter(k=>only||k.d>CLOSE&&k.d<REACH).sort((a,b)=>a.score-b.score);
-  for(const {q} of list.slice(0,9)){
-   const p=spots(q);if(!fits(q,p)){why='blocked';continue}
-   const size=Math.random()<.4?3:4,two=Math.random()<.45,street=!only&&Math.random()<.25;
-   const lease=day.take('raid',{x:q.x+q.dx*3,z:q.z+q.dz*3,r:8,men:size,people:(two?2:1)+2});if(!lease){why='no room';continue}
+  const list=choices(only);if(keep){keep.lease.end();if(!only)list.unshift(...list.splice(list.findIndex(k=>k.q===keep.q)>>>0,1));keep=null}
+  tried={};for(const {q} of list.slice(0,9)){
+   const p=spots(q);if(!fits(q,p)){tried[q.id]=why;continue}
+   const size=Math.random()<.4?3:4,two=Math.random()<.45;
+   const lease=hold(q,'raid',{men:size,people:(two?2:1)+2});if(!lease){tried[q.id]=why='no room';continue}
    kit??=streetDoors(g);const door=kit.take(q.door);if(!door){lease.end();why='doors';return false}
-   if(!r.send(q.road,q.s,q.shift)){door.end();lease.end();why='nowhere to come from';continue}
+   if(!r.send(q.road,q.s,q.shift)){door.end();lease.end();tried[q.id]=why='nowhere to come from';continue}
+   lease.r=8;lease.move({x:q.x+q.dx*3,z:q.z+q.dz*3});
    serial++;recent.push(q.id);if(recent.length>14)recent.shift();
    const cast=WHO.slice().sort(()=>Math.random()-.5);
    S={n:serial,q,p,door,lease,truck:r.truck,phase:'drive',t:0,fight:false,calm:0,seen:false,byHim:false,paid:false,people:[],crowd:[],cast,street,two,
@@ -214,7 +229,7 @@ export function installArmyRaids(g){
  function captive(i){const [v,name]=S.cast[i],c={...person(v,S.door.out(-1.1),S.q.door.yaw+Math.PI,'surrender'),name,state:'inside'};c.actor.root.visible=c.vis=false;S.people.push(c);return c}
  function noticed(){                                // once in a scene, and only if it is near
   if(S.said||flat(P.pos,S.q)>105)return;S.said=true;
-  if(told++<6||Math.random()<.4)g.ui?.toast?.('Shouting nearby  ·  Soldiers at a door','warn')
+  if(told++<6||Math.random()<.4)g.ui?.toast?.(S.street?'Shouting nearby  ·  Soldiers are holding somebody':'Shouting nearby  ·  Soldiers at a door','warn')
  }
  function watching(){if(!S.seen&&flat(P.pos,S.q)<95&&g.physics.lineOfSight(P.eye(),tmp.set(S.p.front.x,S.p.front.y+1.5,S.p.front.z)))S.seen=true}
  function called(){                                 // nothing comes of it: they get in and leave
@@ -225,8 +240,8 @@ export function installArmyRaids(g){
  const steps={
   drive(){
    const t=S.truck;
-   if(!raid().out||S.t>100||!t.berth){if(t.berth)t.berth=null;raid().drive();return phase('over')}
-   if(t.held&&t.speed<.05){if(!day.calm()){raid().drive();return phase('over')}phase('out')}
+   if(!raid().out||S.t>100||!t.berth){why='the truck did not get there';if(t.berth)t.berth=null;raid().drive();return phase('over')}
+   if(t.held&&t.speed<.05){if(!day.calm()){why='alarm on arrival: '+(g.ai.alert!=='calm'?g.ai.alert:g.city.occupation?.wanted?'wanted':'a job or chapter');raid().drive();return phase('over')}phase('out')}
   },
   out(){
    const to={ram:S.p.ram,second:S.p.second,kind:S.p.kerb,wall:S.p.wall},m=S.men.find(m=>m.in&&!m.skip);
@@ -352,6 +367,7 @@ export function installArmyRaids(g){
   },
   over(){if(!S.left){S.left=true;raid()?.drive()}if(S.t>4&&!S.people.some(c=>c.state==='free'||c.state==='jump')&&(S.door.shut||day.unseen(S.q,2,170)))finish()}
  };
+ const PARKED=new Set(['out','stop','knock','enter','inside','lead','board','wait','halted']);
  const CREW=new Set(['drive','away','over','open','thanks','halted']);
 
  function halted(){S.stopNow=false;S.fight=false;S.still=0;S.quiet=0;for(const m of S.men){m.home=m.post=m.leads=false}phase('halted');S.k=.4;if(!S.men.some(m=>m.in))phase('open')}
@@ -370,7 +386,7 @@ export function installArmyRaids(g){
   for(const c of S.crowd)pose(c,'idle');
   const t=S.truck;
   if(t.wreck||dead(t))return phase('wait');
-  if(!t.held&&t.berth===null)return halted();
+  if(!t.held&&(!t.berth||t.berth.out))return halted();
   if(loose().length){for(const c of loose()){if(c.state!=='led'){c.state='led';c.wait=0}c.sent=false;c.path=null}phase('lead');for(const c of S.people)if(c.state==='led'){c.sent=true;send(c,[tailPoint(t,V())],1.12)}}
   else phase('board')
  }
@@ -454,17 +470,18 @@ export function installArmyRaids(g){
   if(S){for(const c of [...S.people,...S.crowd]){A.paths?.cancel?.(c);drop(c)}for(const m of S.men)if(m.e&&ai.enemies.includes(m.e))lift(m.e);if(S.truck){S.truck.prisoners=0;S.truck.berth=null}S.door.end();S.lease.end();S=null}
   for(const q of litter){if(q.door)q.door.end();else if(q.variant!==undefined&&q.path!==undefined)drop(q)}
   litter=[];for(const b of benches)if(b){b.visible=false;b.userData.inactive=true}
-  next=FIRST
+  keep?.lease.end();keep=null;if(raid()?.out)raid().dismiss();next=FIRST
  }
- const offer=()=>P.addInteractable?.({kind:'raid',id:'raid-free',pos:hand,radius:3,hold:1,once:false,low:true,text:'Cut them loose',enabled:()=>P.mode==='walk'&&!P.handsBusy&&clear()&&S.people.some(reach),onUse:untie});
+ // not `low`: the weapons and the bodies of the guards lie at the same tailboard, and people come before loot
+ const offer=()=>P.addInteractable?.({kind:'raid',id:'raid-free',pos:hand,radius:3,hold:1,once:false,text:'Cut them loose',enabled:()=>P.mode==='walk'&&!P.handsBusy&&clear()&&S.people.some(reach),onUse:untie});
  bus.on('reset',()=>{wipe();offer()});
  for(const name of ['enemy:killed','enemy:surrender','enemy:tied'])bus.on(name,({enemy,by}={})=>{const m=S&&enemy&&S.men.find(m=>m.e===enemy);if(m){if(by!=='resistance'&&by!=='enemy')S.byHim=true;if(name==='enemy:killed')release(m)}});
  bus.on('city:convoyHit',({id,by}={})=>{if(!S||id!==S.truck.id||by!=='player')return;S.byHim=true;if(S.phase==='away')S.stopNow=true});
 
- let clock=0;
+ let clock=0,ahead=0;
  return {
-  get scene(){return S},get why(){return why},get count(){return serial},sites:()=>raidSites(u),
-  begin:id=>!S&&begin(id),finish,wipe,fits:q=>fits(q,spots(q)),spots,
+  get scene(){return S},get why(){return why},get tried(){return tried},get reserved(){return keep?.q.id},get count(){return serial},sites:()=>raidSites(u),
+  begin:(id,street)=>!S&&begin(id,street),finish,wipe,fits:q=>fits(q,spots(q)),spots,
   update(dt){
    if(!(dt>0)||g.state!=='playing')return;
    clock+=dt;kit?.update(dt);
@@ -473,7 +490,11 @@ export function installArmyRaids(g){
      // nobody is there to see it: what stands in the street is put away behind his back
      if(S.phase!=='drive'||!day.roam())raid()?.dismiss();if(!S.seen&&!S.paid)next=20;const s=S;finish();if(!s.seen&&!s.paid)next=30}
     else if(S)watching()}
-   if(!S){if((next-=dt)<=0){next=4;if(day.calm()&&day.occupied(P.pos)&&P.alive!==false)begin()}return}
+   if(!S){
+    const calm=()=>day.calm()&&day.occupied(P.pos)&&P.alive!==false;
+    if((next-=dt)<=0){next=4;if(calm()&&!begin())reserve()}
+    else if((ahead-=dt)<=0){ahead=1;if(calm())reserve()}
+    return}
    S.t+=dt;
    if(S.shutAt&&clock>S.shutAt&&!S.shutDone){S.shutDone=true;S.door.close(1.1)}
    const men=guards();
@@ -487,7 +508,8 @@ export function installArmyRaids(g){
    }else if(!men.length&&!CREW.has(S.phase)&&S.phase!=='out'&&!(S.phase==='board'&&S.men.some(m=>m.in)))lone();
    if(!S)return;
    // on the road it stands as long as they fight for it. When nobody is left in the back, the driver takes a while to make up his mind
-   if(!S.truck.berth&&(S.fight||S.phase==='halted'||S.phase==='open'&&S.t<15)&&S.phase!=='drive')S.truck.stop=Math.max(S.truck.stop,1);
+   // (on the way out of its berth as well: there it used to roll on, with the guards still on the bench)
+   if(S.fight||PARKED.has(S.phase)||S.phase==='open'&&S.t<15&&S.people.some(c=>c.state==='aboard'))S.truck.stop=Math.max(S.truck.stop,1);
    if(dead(S.truck)&&S.truck.prisoners>0)S.truck.stop=Math.max(S.truck.stop,2);
    people(dt);
    if(!S.fight)steps[S.phase]?.(dt);
