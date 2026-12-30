@@ -1,7 +1,8 @@
 // The Stairs in the city: by day nobody speaks of stars, and the alarm that rang is still red, with its place kept, after a reload.
-// node tools/gpu.mjs tools/test-stairs-faults.mjs
+// node tools/gpu.mjs tools/test-stairs-faults.mjs [--picture]
 import {open} from './lib/open.mjs';import assert from 'node:assert/strict';
-const {p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1&diff=rebel',tag:'stairs-faults',args:['--ww-hidden','--mute-audio']});
+import fs from 'node:fs';
+const {app,p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1&diff=rebel',tag:'stairs-faults',args:['--ww-hidden','--mute-audio']});
 const ready=()=>p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:120000});
 const bells=()=>p.evaluate(()=>{const g=__game;if(g.state!=='playing')g.setState('playing');g.step(.5);return {bells:[...document.querySelectorAll('.alarm')].map(e=>e.className),rang:g.ai.alarmRang,raised:g.ai.alarmRaised,at:g.ai.debug.raisedAt?.toArray().map(Math.round)??null,mission:g.mission.id,errors:g.errors}});
 try{
@@ -15,6 +16,20 @@ try{
  await p.reload();await ready();
  const after=await p.evaluate(()=>{const g=__game,s=g.story.checkpoint.read('stairs');return g.ai.alarmRang?'loaded by itself':'resume '+g.story.checkpoint.resume(s)});console.log(after);
  const b=await bells();console.log('after',JSON.stringify(b));assert.equal(b.rang,box);assert.deepEqual(b.at,before.at);assert.deepEqual(b.bells,before.bells);assert.equal(b.bells.filter(c=>/ring/.test(c)).length,1);assert.deepEqual(b.errors,[]);
+ if(process.argv.includes('--picture')){
+  // In held mode a restored HUD can already have its bell state while the
+  // compositor still shows the loading curtain. Draw the scene before capture.
+  await p.evaluate(async()=>{
+   const g=__game;
+   for(let k=0;k<35;k++){g.step(1/30,1/60);g.render(1/30)}
+   await new Promise(resolve=>setTimeout(resolve,250));
+  });
+  const frame=await app.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(90).toString('base64'));
+  const jpg=Buffer.from(frame,'base64');
+  assert.ok(jpg.length>12000,'Missing game frame');
+  fs.mkdirSync('shots/district-play',{recursive:true});
+  fs.writeFileSync('shots/district-play/bell-after-reload.jpg',jpg);
+ }
  const none=await p.evaluate(()=>{const g=__game;g.startMission('rebel',{skipIntro:true});g.step(.5);return [g.ai.alarmRang,document.querySelectorAll('.alarm.ring').length]});assert.deepEqual(none,[null,0]);
  console.log('STAIRS FAULTS OK')
 }finally{await close()}
