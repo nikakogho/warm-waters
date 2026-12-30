@@ -36,7 +36,12 @@ export function buildPrisonSites(B,C,u){
   // retaining stonework below the visible slope, including at the corners.
   const depth=s.district==='mast'?18:14;
   B.box(x,y-depth,z,64,depth,64,L.ashlar,0x968a7c,{ry:yaw,top:L.concrete,topColor:0xa39c8c,ao:.48});
-  C.box('stone',x,y-depth,z,64,depth,64,yaw);
+  // Preserve the solid base but mark its underside as non-walkable so
+  // layered navigation does not build a second yard inside the stone.
+  const corners=[[-32,32],[32,32],[32,-32],[-32,-32]].map(([m,n])=>s.at(m,n));
+  C.walls('stone',corners.map(p=>[p.x,p.z]),y-depth,y);
+  C.quad('stone',...corners.map(p=>p.toArray()));
+  C.quad('ceiling',...corners.reverse().map(p=>[p.x,y-depth,p.z]));
   // Leave a narrow return walk outside the wall for rooftop landings.
   // An uninterrupted route around the perimeter leads back to the apron.
   for(const [m,n,w,d] of [[-31.86,0,.28,64],[31.86,0,.28,64],[0,-31.86,63.44,.28]]){
