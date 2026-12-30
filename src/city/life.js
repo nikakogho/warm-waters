@@ -153,7 +153,13 @@ export function installLife(g,survey=null){
  });
  convoy.restore(null,road.length,58);
  const patrols=groups.length?groupTraffic(g,traffic,groups):null;patrols?.reset();
- if(patrols)bus.on('reset',()=>{for(const a of traffic.slice(0,2))a.away=false;patrols.reset()});
+ // Campaign restore precedes startMission's reset. Preserve this one restored
+ // cooldown without carrying a previous session's schedule into a fresh game.
+ let restoredSchedule;
+ if(patrols)bus.on('reset',()=>{
+  for(const a of traffic.slice(0,2))a.away=false;
+  patrols.reset(restoredSchedule);restoredSchedule=undefined
+ });
  const seats=[],kits=new Map(),truck=traffic[1];
  truck.glass=cabGlass(truck.mesh,cabPanes()??undefined);
  const flap=new T.Mesh(canvasCurtain()??fleetGeometry('cargo-flap','near'),truck.mesh.material);
@@ -540,7 +546,7 @@ export function installLife(g,survey=null){
  }
  place();
  return {capture,raid:patrols?.raid,get answeringFire(){return answeringFire},get turretReady(){return !turretOff&&!traffic[0].gunnerOut&&!traffic[0].wreck},
-  update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({taxiRoute:supply&&taxi.road===supply?1:undefined,bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
+  update,walkers,crossings:survey?.crossing,traffic,transport,damageTraffic:convoy.hit,get sent(){return sent||transport.manifest.length>0},markSent(){sent=true},get alerted(){return alert>0},snapshot:()=>({patrolSchedule:patrols?.snapshot?.(),taxiRoute:supply&&taxi.road===supply?1:undefined,bathsRoute:baths&&compact.road===baths?1:undefined,supplyRoute:supply?1:undefined,transport:transport.snapshot(),cameraOff,turretOff,sent,alert,distance:traffic[0].s,traffic:convoy.snapshot(),phases:walkers.map(w=>w.phase)}),
   restore(s){
    if(!s)return;
    checkIn?.reset();optic.reset();answeringFire=false;scare.reset();radio=0;for(const a of traffic)a.lamps?.reset();
@@ -572,7 +578,7 @@ export function installLife(g,survey=null){
    }
    convoy.restore(saved,road.length,Number.isFinite(s.distance)?clamp(s.distance,0,road.length):58);
    for(const a of traffic.slice(0,2))a.away=false;
-   patrols?.reset();transport.restore(cargo);tail=0;flap.scale.y=1;
+   restoredSchedule=s.patrolSchedule;patrols?.reset(restoredSchedule);transport.restore(cargo);tail=0;flap.scale.y=1;
    for(const a of traffic)if(a.captured){retire(a);withdraw(a)}
    if(traffic[0].wreck){turretOff=true;alert=0}
    walkers.forEach((w,i)=>{if(Number.isFinite(s.phases?.[i]))w.phase=clamp(s.phases[i],0,survey?2*w.span:380)});
