@@ -9,6 +9,13 @@ import {installSteam} from './steam.js';
 import {installSeizures} from './seizures.js';
 import {installRoadInspections} from './road-inspections.js';
 import {installFuelDrums} from './fuel-drums.js';
+import {installBaseSterilizer} from './base-sterilizer.js';
+import {installBaseWalker} from './base-walker.js';
+import {installBaseDecoy} from './base-decoy.js';
+import {installBaseWinch} from './base-winch.js';
+import {installBases} from './bases.js';
+import {installPrototypes} from './prototypes.js';
+import {installBaseOptics} from './base-optics.js';
 import {installPrisons} from './prisons.js';
 import {installForts} from './forts.js';
 import {installResistance} from './resistance.js';
@@ -75,9 +82,16 @@ const factories=[
  ['warOutposts',installOutposts],
  ['warDepots',installDepots],
  ['prisons',installPrisons],
+ ['bases',installBases],
+ ['prototypes',installPrototypes],
+ ['sterilizer',installBaseSterilizer],
+ ['thermal',installBaseOptics],
  ['warInformants',installInformants],
  ['tank',installTank],
  ['fuelDrums',installFuelDrums],
+ ['walker',installBaseWalker],
+ ['decoy',installBaseDecoy],
+ ['winch',installBaseWinch],
  ['resistance',installResistance],
  ['fighters',installFighters],
  ['roadInspections',installRoadInspections],

@@ -113,7 +113,7 @@ function surveySheet(geo,north,park){
  const base=atlasImage(),streets=new Path2D(),tiles=new Map(),connector=new Path2D();
  for(const [x,z] of [...CITY_ROAD,...WEST_APPROACH])connector.lineTo(x,z);
  const compounds=new Path2D(),halls=new Path2D(),approaches=new Path2D();
- for(const s of north.prisons||[]){
+ for(const s of [...north.prisons||[],...north.bases||[]]){
   const rect=(p,m,n,w,d)=>{
    const q=s.at(m,n);p.moveTo(q.x,q.z);
    for(const [x,z] of [[w,n],[w,d],[m,d]]){
@@ -121,9 +121,11 @@ function surveySheet(geo,north,park){
    }
    p.closePath()
   };
-  rect(compounds,-30,-30,30,30);rect(halls,-16,-21,16,-3);
+  const base=s.half===56,w=base?54:30,side=base?-40:-23,walk=base?61:36;
+  rect(compounds,-w,-w,w,w);
+  if(base)rect(halls,-23,-49,23,-15);else rect(halls,-16,-21,16,-3);
   approaches.moveTo(s.approach.x,s.approach.z);
-  for(const q of [s.at(0,30),s.at(0,36),s.at(-23,36),s.at(-23,30)])approaches.lineTo(q.x,q.z)
+  for(const q of [s.at(0,w),s.at(0,walk),s.at(side,walk),s.at(side,w)])approaches.lineTo(q.x,q.z)
  }
  const courtyards=new Path2D();
  for(const {points} of north.courtyards||[]){
@@ -180,7 +182,7 @@ function surveySheet(geo,north,park){
    g.setLineDash([2.3,1.4]);g.strokeStyle='#ffda86';g.lineWidth=1.8;g.stroke(courtyards)
   }
   park?.paint(g,cx,cz,k,r,detail);
-  if(north.prisons?.length){
+  if(north.prisons?.length||north.bases?.length){
    g.setLineDash([]);g.strokeStyle='#bfa984';g.lineWidth=detail?6:1.4/k;g.stroke(approaches);
    g.fillStyle='#513d37';g.lineWidth=detail?1.4:1/k;g.fill(compounds);g.stroke(compounds);
    if(detail){g.fillStyle='#97654c';g.fill(halls);g.stroke(halls)}

@@ -140,3 +140,17 @@ test('I cycles prison addresses in the street index, pins both ends via the ramp
  key('KeyO');assert.ok(screen.field);key('KeyI');
  assert.ok(screen.field);assert.equal(screen.selected.prison,undefined)
 });
+
+test('B on the open map cycles army bases separately from I and connects via the ramp',t=>{
+ const {city,key,g,screen}=fixture(t);
+ const s={id:'liberty',half:56,inside:(x,z)=>Math.abs(x-100)<=56&&Math.abs(z-100)<=56,
+  local:(x,z)=>[x-100,z-100],approach:new Vector3(100,0,200)};
+ g.world.uptown.bases=[s];
+ g.world.uptown.baseAccess={ground:(x,z)=>z===160?30:undefined};
+ city.bases={locations:[{id:s.id,x:100,z:160,label:'Recovery Works',status:'Army base',summary:'Winch'}]};
+ city.prisons={locations:[{id:'stairs',x:0,z:10,label:'Shoe Factory'}]};
+ screen.draw();key('KeyB');assert.equal(screen.selected.base,s.id);
+ key('Enter');assert.equal(city.pin.base,s.id);
+ assert.deepEqual(city.footpath.at(-2),s.approach);assert.equal(city.footpath.at(-1).y,30);
+ key('KeyI');assert.equal(screen.selected.prison,'stairs')
+});
