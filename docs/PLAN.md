@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build afc68fe.** Street contacts and single difficulty focus. Blind run2 discovered the cable, missed the prompt, returned to ride, fell off the roof, cut the alarm, freed Zaira, fought and fled uphill. Preserved live combat across one pause. Confirm next GPU window before staging terrace changes.
+**Latest Windows build 9557007.** Confirmed two staged live captive crossings, matched terrace views, visual stair checks, and 1,541 CPU tests. Previous afc68fe remains in the candidate slot. Fresh observer report in docs/changes/blind-player.md part 3. Next priorities are learning crossbow drop and optics availability, then checking the apparent passage at frame 0090. No change to alarm pressure, weapon power or step tolerances. Keep fresh-player captures separate from the staged checks.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 

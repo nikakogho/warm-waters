@@ -108,11 +108,11 @@ New agent, same neutral instructions, not told that a fight would come. Known be
 
 ### Limits of the setup, not faults of the game
 - No sound: no direction of fire, no hit sounds. Mouse movement is sent blind and seen a moment later, so moving men are hard to hit. Do not read hit rate or difficulty out of this run.
-- A fight may span two turns only. Fights 1, 2 and 3 were each cut off at the end of the second turn; after 1 and 2 it went back to the last quiet save (223 and 268 s old by the clock) and lost the kill, the ammunition and the red dot. The game did not do that.
+- A fight may span two turns only. Fights 1, 2 and 3 were each cut off at the end of the second turn; after 1 and 2 it went back to the last quiet save (223 and 268 s old by the clock) and lost the kill, the ammunition and the red dot. That rollback came from the test slot boundary. The game correctly refused to save during combat.
 - Holding worked in all three fights: position, heading, health and phase identical.
 
 ### Findings, most important first
-1. **Crossbow: a shot that looks right does not kill, and nothing says why** (0080, 0109: 25 and 22 m, soldier behind the ring, bead on him). Checked: the bolt starts along the line of sight and falls 0.57 m at 25 m and 0.44 m at 22 m (62 m/s, gravity 7); no text mentions it; a leg hit does 78 of 120 damage; there is no visible hit sign. Not known: whether these two bolts hit a leg or missed. Also, the bead and the red fletching inside the ring look like a small head and body (0108 shows them with nobody there).
+1. **Crossbow: a shot that looks right does not kill, and nothing says why** (0080, 0109: 25 and 22 m, soldier behind the ring, bead on him). Checked: the bolt starts along the line of sight and falls 0.57 m at 25 m and 0.44 m at 22 m (62 m/s, gravity 7); no text mentions it; a leg hit does 78 damage from a base 120. No hit sign is visible in the sampled shots. A confirmed bolt impact does emit weapon:hit in src/weapons/ballistics.js, with a 0.2 s hit cue or 0.34 s kill cue in src/ui/reticle.js. A still taken after the cue cannot distinguish a miss from a nonfatal hit. Not known: whether these two bolts hit a leg or missed. Also, the bead and the red fletching inside the ring look like a small head and body (0108 shows them with nobody there).
 2. **Raised pistol and rifle cover the target at 18 to 25 m** (checked in 0083, 0092). The red dot and the carbine's scope solve it, but the player met the red dot by luck and tried the carbine only at the very end, where it killed with one shot (0119, 0120).
 3. **Every open fight brought the south alarm** (0055, 0091, 0120), and the player never saw who rang it or found a way there. Evidence only, no change suggested: difficulty is the owner's decision.
 4. **Falls beside the flat roof and the wooden stair:** 100 to 58 health (0034, checked), 100 to 48 (0070, checked). Partly long key presses. No rail or edge warning at the open landing.
@@ -125,3 +125,10 @@ New agent, same neutral instructions, not told that a fight would come. Known be
 11. Nanuli names three ways down, not the cable. The cable's prompt appears on one side of its frame only. "1 X" beside the grenades is never explained.
 
 **Liked:** the cable ride, binocular card, tagging, "They always blame the cat", hiding until the guard gave up, the scoped shot, the city view.
+
+
+### Follow-up in 9557007
+
+The player saw the earlier build. Separate packaged checks now cover a single active difficulty card and real E rescue with aimed fire discipline at the position of frame 0046. CPU tests cover the revised message explaining the new footpath. The stripe on the terrace is fixed. The lower stair and upper lip have different wear now. The lip remains 36 cm high and can still be stepped over accidentally. No sight, alarm or damage changes.
+
+For the next play session, compare how quickly a player learns bolt drop and where to find optics, then check whether the gap at 0090 still looks passable at human walking speed. Bring sound and continuous movement to any conclusions about combat difficulty. For frame references on the development machine use the sibling Claude checkout at shots/blind/run2/frames. Recordings and the sealed trace are local only.
