@@ -39,8 +39,11 @@ try{
   Object.assign(g.settings,{quality,renderScale,guide:false});g.bus.emit('settings',g.settings);
   g.step(.5);
   for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
-  if(!g.weapons.holstered)i.tap('holster');
-  g.step(.7);
+  // Wait for the chapter handoff and weapon prewarm before sending the
+  // stow input. Otherwise an open-carry response can kill a later pass.
+  g.step(.5);
+  for(let n=0;n<3&&!g.weapons.holstered;n++){i.tap('holster');g.step(.3)}
+  if(!g.weapons.holstered)throw Error('Could not stow weapon before the walk');
   const {service,tags}=w.uptown.frontage;
   const doors=service.slice().sort((a,b)=>Math.hypot(a.x,a.z+340)-Math.hypot(b.x,b.z+340));
   // Walk parallel to a surveyed wall, looking diagonally toward the door.
@@ -82,7 +85,7 @@ try{
     const after=await window.sampleCpu();
     const cpuCores=before.ids===after.ids&&before.seconds!=null&&after.seconds!=null?
      +((after.seconds-before.seconds)*1000/(after.t-before.t)).toFixed(2):null;
-    if(g.state!=='playing'||g.errors.length||g.cine.post.quality!==quality)throw Error([g.state,g.errors,g.cine.post.quality]);
+    if(g.state!=='playing'||g.errors.length||g.cine.post.quality!==quality)throw Error(JSON.stringify({state:g.state,errors:g.errors,quality:g.cine.post.quality,hp:P.health,weaponStowed:g.weapons.holstered,alert:g.ai.alert,reason:g.story.failReason}));
     return {cpuCores,viewport:[innerWidth,innerHeight],size:[gl.drawingBufferWidth,gl.drawingBufferHeight],from,to:pos(),metres:+along().toFixed(2),
      drift:+drift().toFixed(2),doorDraws:seen,samples}
    };
