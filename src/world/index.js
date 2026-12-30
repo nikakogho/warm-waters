@@ -135,6 +135,7 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
    brk.prep();
    // As with all working doors, bake a route through the open gate.
    for(const site of uptown?.prisons||[])uptown.prepGates(ctx.physics,site)
+   uptown?.subsurface?.prepNav(ctx.physics);
    for(const site of uptown?.bases||[])uptown.prepBase(ctx.physics,site)
   },
   // for checkpoints

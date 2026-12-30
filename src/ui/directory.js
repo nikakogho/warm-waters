@@ -30,6 +30,18 @@ export function destinations(g,field=true){
  if(survey)for(const q of city.prisons?.locations||[])
   add('Prison','▥',q.status==='Rescued'?'#96dfb9':'#ffd185',[{...q,prison:q.id}]);
  const paths=escapeRoutes(g);
+ if(survey&&!g.replayId&&g.mission.id==='stairs'&&g.story.roaming){
+  const open=['collector-card','collector-oneway'].some(id=>city.tunnels?.isOpen(id));
+  for(const {district,pos} of g.world.uptown.subsurface?.mouths||[]){
+   const north=district==='liberty';
+   add('Foot escape','↘','#9ae9d7',[{x:pos.x,z:pos.z+(north?-1:1),
+    label:(north?'Freedom Square':'Sololaki')+' · Service stairs',
+    status:open?'Tunnel open':'Underground',
+    summary:open?'Cross on foot to '+(north?'Sololaki':'Freedom Square')+'.':
+     north?'Unbolt the north passage from this side, or use a Recovery Works pass to the south.':
+     'South passage needs a Recovery Works pass. The north bolt opens from Freedom Square.'}])
+  }
+ }
  add('Foot escape','↗','#ffd271',paths.filter(q=>!q.passage));
  add('Scouted','◇','#a0e6dc',city.hotelRecon?.locations);
  if(g.story.roaming&&g.mission.id==='baths'&&city.meetup)

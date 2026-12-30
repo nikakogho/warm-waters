@@ -155,3 +155,13 @@ test('B on the open map cycles army bases separately from I and connects via the
  assert.deepEqual(city.footpath.at(-2),s.approach);assert.equal(city.footpath.at(-1).y,30);
  key('KeyI');assert.equal(screen.selected.prison,'stairs')
 });
+
+test('F cycles both tunnel street entrances after The Stairs, with the lock state and direction',t=>{
+ const {g,city,screen,key}=fixture(t);
+ g.world.uptown.subsurface={mouths:[{district:'stairs',pos:new Vector3(10,3,-330)},{district:'liberty',pos:new Vector3(12,4,-516)}]};
+ city.tunnels={isOpen:()=>false};
+ screen.draw();key('KeyF');assert.match(screen.selected.summary,/north bolt/);
+ key('KeyF');assert.match(screen.selected.summary,/Unbolt/);
+ key('Enter');assert.equal(city.pin.z,-517);
+ city.tunnels.isOpen=()=>true;screen.draw();key('KeyF');assert.equal(screen.selected.status,'Tunnel open')
+});

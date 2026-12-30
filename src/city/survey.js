@@ -24,7 +24,9 @@ import {summitPark} from './summit-park.js';
 import {installSurveyResume} from './survey-resume.js';
 import {streetEntries} from './street-entries.js';
 import {chapterEntries} from './doorsteps.js';
+import {buildSubsurface} from './subsurface.js';
 import {buildRibbon} from './ribbon.js';
+import {buildWalkups} from './sadarbazo.js';
 import {buildFrontage} from './frontage.js';
 import {loadStreetArt} from './street-art.js';
 import {buildLandmarks} from './survey-landmarks.js';
@@ -62,10 +64,12 @@ export function layout(roads){
 export async function buildSurvey(G,B,C,mats,scene){
  const data=await (await fetch(new URL('../world/tbilisi-route.json',import.meta.url))).json();
  const u=buildRibbon(G,B,C,mats,scene,data);
+ u.subsurface=buildSubsurface(B,C,u);
  Object.assign(u,layout(u.roads),{along});
  await buildSkyridge(u,scene);
  await loadStreetArt();
  buildFrontage(G,B,C,mats,scene,data,u);
+ buildWalkups(B,C,u);
  buildLandmarks(G,B,C,mats,scene,data,u);
  shopCounters(C,u.ground,u);
  chapterEntries(C,u);

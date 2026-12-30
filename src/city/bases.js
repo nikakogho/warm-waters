@@ -169,7 +169,7 @@ export function installBases(g){
   for(const tier of [1,2,3]){
    if(q.open[tier])continue;
    const officer=guards.man(s.officers[tier-1]);
-   if(!q.cards[tier]&&officer.at){
+   if(!q.cards[tier]&&officer.at&&foot()&&g.ai.alert!=='combat'){
     const cue=officer.fallen?'Recover pass ':g.weapons.holstered?'Steal from behind · pass ':'Holster to steal pass ';
     return point(officer.at,cue+tier)
    }

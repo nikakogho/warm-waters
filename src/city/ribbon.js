@@ -251,6 +251,7 @@ function roadPaint(B,roads,ground,distance){
   }
  }
 }
+import {subsurfaceCut} from "./subsurface.js";
 export function buildRibbon(G,B,C,mats,scene,data){
  const {roads,lanes,lines,distance}=makeSurvey(data);
  const prisons=prisonSites({roads,lanes,lines,distance,ground:roadHeight,oldGround:G.heightAt});
@@ -292,6 +293,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
   const i=Math.round(id/4096),x=i*STEP,z=(id-i*4096)*STEP;
   if(distance(x+STEP/2,z+STEP/2)>50)continue;
   inside.add(id);
+  if(subsurfaceCut(x,z))continue;
   const w=z===SEAM-STEP?1:STEP;
   for(let j=x;j<x+STEP;j+=w){
    const a=vertex(j,z+STEP),b=vertex(j+w,z+STEP),c=vertex(j+w,z),d=vertex(j,z);
