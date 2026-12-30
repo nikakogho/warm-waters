@@ -2,11 +2,11 @@
 
 ## Resume here
 
-**06:49 release hold** — integrated Claude through 0a7b83b. The 8.3 s stall was hidden mission preloading, now removed. CPU suite 1,298 passed. Two Cups passes, await Claude's Winter survey transition result before updating the executable. Then run the packaged default `tools/test-first-arrival.mjs` with a fresh label under the GPU queue and validate its JSON using `tools/arrival-check.mjs` (86/86 twice without recovery). Recheck 720p map on package. No speculative shader warm-up.
+**06:58 verified delivery 8c219be.** Release hold lifted. Winter transition, full packaged walks and 720p map passed, see LOG. Next measure the actual garden hotspots with timed renderer views before visual changes. New mission preload work must pass both full walks and a Winter return. No further cache regeneration needed unless geometry changes.
 
 **Overnight cycle · 2026-12-30 · owner requested ongoing work.** Stop the overnight loop when the owner returns. No difficulty changes. Recheck team notes before touching a shared module.
 
-1. **Opening and integration** — Integrated Claude through 25c4571. Verified and shipped updated survey navigation in 9ebeadc. Claude through a54fb75 including the performance and lockup studies. Claude's 88 attempts include same-page restarts. No proven stealth regression. Codex keeps the strict check and adds independent fresh starts with uncertainty, first sighting, objective and survival reporting.
+1. **Opening and integration** — Integrated Claude through 0a7b83b. Verified and shipped updated survey navigation in 9ebeadc. Claude's 88 attempts include same-page restarts. No proven stealth regression. Codex keeps the strict check and adds independent fresh starts with uncertainty, first sighting, objective and survival reporting.
 2. **First hour** — manager coordinates the map lead, picket phone QA and garden visuals. Verify the map-to-operation transition, backup diversion and persistence, and review matched garden shots. Claude owns raids, lockups, district performance and the live district bot in the sibling tree.
 3. **Feedback pass** — let Maia recover off screen. Reflect cut lines, completed calls and known posts that dispatched help on Operations, using existing campaign data only. No live positions, enemy counts or undiscovered donors. Verify phone and map states before and after restore.
 4. **Critique and repeat** — use the evidence from the previous builds below. Do not mistake one exposed run for a balance issue. Keep docs/LOG.md current and check outstanding native QA before adding work.

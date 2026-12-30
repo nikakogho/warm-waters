@@ -405,3 +405,9 @@ The old 92.7 FPS at 720p was not reproducible this session. Same-session dev com
 - 9ebeadc packaged 720p map clipped the lower left controls. Fixed CSS and heading case in c8c834c. Dev retest on real keyboard passed, Lower Avenue 93 points, The Second Winter 71 points. Screens shots/milestones/district-survey-720-*.jpg.
 - Three packaged rescue checks (fresh profiles). Direct passed unseen. First stone passed but landed too far away at x=-5.49. Re-aimed at the lane, landed x=-25.34. north1 spotted the player at 25.7 seconds, player died. One trial each, no effectiveness claim or AI changes. See shots/rescue-rate/*9ebeadc.
 - See [first arrival](changes/first-arrival.md). Before walk missed 7 waypoints twice. The patched development run eliminated the freeze, but the second pass needed a recovery teleport. Added a normal jump input before a fallback and telemetry, preserving the strict check. Full CPU suite passed 1,298 tests with the runtime changes.
+
+## 2026-12-30 · 06:58 · 8c219be released, 975.14 MiB
+
+- Removed mission preloading on approach. Walking through Freedom Square no longer triggers a hidden mission load. The trade-off is that Winter loads on accepting the trip. Two Cups continuity and Winter survey test passed in development. No shader warm-up or difficulty adjustments.
+- Packaged High 1280×720 real-time sprint with staged start, god mode, route 560–1240. Both passes reached 86/86 with **no** jump assistance or recovery teleport. Worst 58 / 31 ms, p99 13 / 12.5 ms, none over 100 ms. Verified via tools/arrival-check.mjs shots/arrival/release-8c219be.json. This checks one corridor and setup, not universal FPS. Compare the 8322 / 8348 ms pre-fix development stalls.
+- Packaged keyboard retest at 720p passed with no panel clipping, 93-point detour and 71-point story route. Last complete CPU run 1,298 green. Visual timings on current source requested under squareA.
