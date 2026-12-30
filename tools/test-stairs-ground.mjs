@@ -2,7 +2,7 @@
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const out='shots/benchmark/stairs-fixed';
+const out='shots/benchmark/stairs-fixed'+(process.env.WW_PACKAGED==='1'?'-packaged':'');
 mkdirSync(out,{recursive:true});
 for(const mode of ['campaign','replay']){
  const {app,p,close}=await open({page:'?mission=stairs&hold=1&auto=1'+(mode==='campaign'?'&city=1&survey=1':''),tag:'stairs-ground',args:['--ww-hidden','--mute-audio']});
@@ -21,7 +21,7 @@ for(const mode of ['campaign','replay']){
   assert.deepEqual(info.errors,[]);
   assert.equal(info.mission,'stairs');
   assert.equal(info.replay,mode==='campaign'?null:'stairs');
-  for(const [name,x,z,yaw,pitch] of [['north',null,null,-.42,-.48],['approach',-455,-172,-Math.PI/2,-.45]]){
+  for(const [name,x,z,yaw,pitch] of [['north',null,null,-.42,-.48],['below',-452,-177,Math.PI,-.15],['wall',-446,-173,Math.PI,-.10],['approach',-455,-172,-Math.PI/2,-.45]]){
    const {data,...result}=await p.evaluate(({x,z,yaw,pitch})=>{
     const g=__game,{player:P,physics:ph,world:w,THREE:T}=g;
     if(x!=null)P.teleport(new T.Vector3(x,w.groundAt(x,z)+.12,z),yaw);
@@ -51,7 +51,17 @@ for(const mode of ['campaign','replay']){
     trace.push({x:P.pos.x,z:P.pos.z,y:P.pos.y,ground:g.world.groundAt(P.pos.x,P.pos.z),floor:cast(P.pos.x,P.pos.z,0,-1,0),alive:P.alive})
    }
    g.input.clear();
-   return {west,south,trace,errors:g.errors}
+   // Move uphill through the old foundation, then meet the real house.
+   P.teleport(new g.THREE.Vector3(-446,g.world.groundAt(-446,-177)+.1,-177),Math.PI);
+   g.step(.3);
+   const uphill=[];
+   g.input.set('forward',true);
+   for(let i=0;i<16;i++){
+    g.step(.2);
+    uphill.push([P.pos.x,P.pos.y,P.pos.z,P.pos.y-g.world.groundAt(P.pos.x,P.pos.z)])
+   }
+   g.input.clear();
+   return {west,south,trace,uphill,errors:g.errors}
   });
   console.log(mode,JSON.stringify(road));assert.deepEqual(road.errors,[]);
   assert.ok(road.trace.at(-1).x>-448,'walk into replaced footprint 1063');
@@ -59,6 +69,9 @@ for(const mode of ['campaign','replay']){
    assert.ok(q.alive&&q.floor&&Math.abs(q.y-q.ground)<.25);
    assert.ok(Math.abs(q.floor[2]-q.ground)<.05)
   }
+  const end=road.uphill.at(-1);
+  assert.ok(road.uphill.every(q=>Math.abs(q[3])<.22),'solid uphill footing');
+  assert.ok(end[2]>-165.4&&end[2]<road.south[3],'only the visible house stops the uphill walk');
   assert.ok(road.west&&Math.abs(road.west[1]+457.4)<1.2,'apartment 1054 still solid');
   assert.ok(road.south&&Math.abs(road.south[3]+164)<1.2,'detached house 1059 still solid');
  }finally{await close()}
