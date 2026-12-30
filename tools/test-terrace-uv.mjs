@@ -35,10 +35,20 @@ try{
   }
  });
  // Independent of the UV A/B control. Blind-run pitches are estimated.
- async function kerbShots(){
-  const out='shots/benchmark/bath-kerb';
+ const passage=process.argv.includes('--passage');
+ async function streetShots(){
+  const build=process.env.WW_PACKAGED!=='1'?'dev':process.env.WW_CANDIDATE==='1'?'candidate':'live';
+  const out=passage?'shots/benchmark/bath-passage/'+build:'shots/benchmark/bath-kerb';
   mkdirSync(out,{recursive:true});
-  for(const [name,x,y,z,yaw,pitch,crouch] of [
+  for(const [name,x,y,z,yaw,pitch,crouch] of passage?[
+   ['blind89',-34.9,2.7,-7,4.28,.18,false],
+   ['turn',-34.9,2.7,-7,3.53,-.06,false],
+   ['mid',-33.8,3,-3.55,3.44,-.13,false],
+   ['blind90',-31.3,3.3,.3,3.68,.12,false],
+   ['foot',-31.6,3.25,-.55,2.45,-.58,false],
+   ['street',-37.2,5.3,2.1,4.38,-.35,false],
+   ['day',-34.9,2.7,-7,3.53,-.06,false]
+  ]:[
    ['blind33',-34.3,7.011,-34.2,.60,-.56,true],
    ['landing',-33.4,7.011,-31.1,1.50,-.55,false],
    ['foot',-38,2.08,-19,-.08,-.23,false],
@@ -46,6 +56,7 @@ try{
    ['blind57',-38.8,1.7,-24.1,-2.27,-.25,false],
    ['blind59',-38.2,1.5,-27.1,-3.04,-.37,false]
   ]){
+   if(name==='day')await p.evaluate(()=>window.__game.city?.weather?.advance(4));
    const {data,pose,runtime}=await p.evaluate(([x,y,z,yaw,pitch,crouch])=>{
     const g=window.__game,P=g.player;
     P.teleport(new g.THREE.Vector3(x,y,z),yaw);
@@ -64,7 +75,7 @@ try{
   }
  }
  const both=process.argv.includes('--both'),kerbOnly=process.argv.includes('--kerb-only');
- if(both||!kerbOnly)for(const [name,yaw] of [['terrace',-1.57],['slope',-1.44]]){
+ if(!passage&&(both||!kerbOnly))for(const [name,yaw] of [['terrace',-1.57],['slope',-1.44]]){
   await p.evaluate(yaw=>{const g=window.__game;g.player.yaw=yaw;g.step(.2)},yaw);
   let prev;
   for(const pass of ['before','after']){
@@ -97,5 +108,5 @@ try{
   }
  }
  if(both)await p.evaluate(()=>{window.uvControl(false);window.__game.input.clear()});
- if(both||kerbOnly)await kerbShots();
+ if(passage||both||kerbOnly)await streetShots();
 }finally{await close()}

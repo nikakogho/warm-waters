@@ -31,7 +31,13 @@ test('Botanikuri passage follows the metre grid and clears the blind approach an
    if(layer===L.signs)faces++;
    for(let j=0;j<12;j+=3){
     const [x,y,z]=p.subarray(j,j+3);
-    if(x< -40)assert.ok(y-G.heightAt(x,z)>2.1,'hanging sign too low');
+    if(z<3){
+     // Ground decals follow the triangulated yard. All other new detail
+     // hugs the wall, well within the player body radius above the ground.
+     const d=((x+28.3)*-1-(z-.9)*8.1)/Math.hypot(8.1,1);
+     assert.ok(x>-36.45&&x<-30.95&&d>-.015&&d<.642);
+     if(y>G.heightAt(x,z)+.29)assert.ok(d<.19);
+    }else if(x< -40)assert.ok(y-G.heightAt(x,z)>2.1,'hanging sign too low');
     else assert.ok(z>16.75&&x> -38.6,'obstruction in the pinch')
    }
   }

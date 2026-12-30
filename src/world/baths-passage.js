@@ -1,7 +1,7 @@
 // Walk from Botanikuri around the barrier into the narrow gap between
 // houses 628 and 629. Finish on the mapped footway at the stair junction.
 import {L,SIGN} from './textures.js';
-import {sign} from './arch.js';
+import {sign,face} from './arch.js';
 import {pavement} from './baths-junction.js';
 
 const path=[
@@ -11,6 +11,7 @@ const path=[
 ];
 
 export function bathsPassage(G,B){
+ yardRunoff(G,B);
  const iron=0x594638,brass=0xd5ad66;
  for(let i=1;i<path.length;i++){
   const p=path[i-1],q=path[i],at=([x,z,r],edge)=>[x,z+r*edge];
@@ -42,4 +43,35 @@ export function bathsPassage(G,B){
   B.cyl(0,2.44,.199,.19,.102,8,L.metal,brass,{r1:.083});
   B.cyl(0,2.28,.199,.105,.024,8,L.metal,iron)
  })
+}
+
+// Back of #628. The slope into the closed corner is grass, not a route
+// behind #652. Carry the foot of the wall right up the slope and end its
+// drainage channel under a rainwater shoe at the lowest point.
+export function yardRunoff(G,B){
+ const f=face([-28.3,.9],[-36.4,1.9]),s=3.02;
+ const toe=(u,d)=>G.heightAt(...f.at(u,d));
+ const strip=(a,b,l,r,lay,col,h=.011)=>
+  pavement(G,B,[f.at(a,r),f.at(b,r),f.at(b,l),f.at(a,l)],lay,col,h,.53);
+ const a=2.72,b=f.len-.03;
+ strip(a,b,.005,.19,L.cobble,0x685b4d);
+ strip(a,b,.19,.51,L.rubble,0x928474);
+ strip(a,b,.51,.64,L.concrete,0xbaa689);
+ for(let j=0;j<8;j++){
+  const l=a+(b-a)*j/8,r=a+(b-a)*(j+1)/8;
+  const p=(u,h,d)=>f.F(u,toe(u,.025)+h,d);
+  B.quad(p(l,-.15,.036),p(r,-.15,.036),p(r,.24,.036),p(l,.24,.036),
+   L.ashlar,j%3?0xb7a898:0xa69988,{ao:[.33,.33,.96,.97]});
+  B.quad(p(l,.24,.036),p(r,.24,.036),p(r,.24,0),p(l,.24,0),L.concrete,0xbca98f)
+ }
+ const y=toe(s,.08),m=0x67716c;
+ B.at(...f.F(s,y,.097),f.ry,B=>{
+  B.cyl(0,.29,0,.068,12.35-y-.29,8,L.metalWorn,m,{cap:false});
+  B.beam([0,.32,0],[0,.083,.21],.12,.12,L.metalWorn,m);
+  for(const h of [.31,1.45,3.9,6.55]){
+   B.cyl(0,h,0,.084,.056,8,L.metalWorn,0x604335);
+   B.box(0,h,-.078,.19,.05,.055,L.metal,0x564c41)
+  }
+ });
+ strip(s-.245,s+.245,.162,.47,L.grating,0x5f554c,.019)
 }
