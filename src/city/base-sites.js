@@ -23,11 +23,11 @@ export function baseSites(u){
  };
  return [
   bathsBase(u),
-  road('stairs',3,110,-1,14,94),
+  road('stairs',3,110,-1,14,99),
   road('liberty',2,190,1,23),
-  road('rustaveli',0,1690,1,38),
-  road('vera',7,250,1,22),
-  road('mast',1,1150,-1,88)
+  road('rustaveli',0,980,1,26),
+  road('vera',7,220,1,25),
+  road('mast',1,1157,-1,88)
  ]
 }
 export function buildBaseSites(B,C,u){
