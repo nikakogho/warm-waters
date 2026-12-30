@@ -7,7 +7,7 @@ import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-async function play(style){
+async function play({style,delay}){
  const g=window.__game,{player:p,input:i}=g,draw=g.render;
  const {look,wait}=(await import('/src/player/tests/ghost.js')).controls(g);
  const rush=style==='aggressive',start=g.time;
@@ -82,7 +82,7 @@ async function play(style){
    if(p.binoculars)i.tap('binoculars');wait(.45)
   }
   go(-120.6,17.6,.85);
-  look(-36,18,-.2);wait(.2);await frame('cable');
+  look(-36,18,-.2);wait(.2);if(delay)wait(delay);await frame('cable');
   i.tap('interact');wait(.3);check(p.mode==='zip','Cable did not catch');
   wait(1.5);await frame('descent');
   wait(1.4);await frame('crossing');
@@ -112,7 +112,9 @@ async function play(style){
  if(style!=='explore')for(const key of ['captive:freed','alarm:disabled'])if(!events.some(e=>e[1]===key))problems.push('Missing '+key);
  return {style,clips,events,problems,shots,end:state(),errors:g.errors}
 }
-const out='shots/session';
+const sample=process.env.WW_SAMPLE;
+if(sample&&!/^shots\/rescue-rate\/[a-z0-9][a-z0-9_-]{0,55}\/[1-9]\d*$/i.test(sample))throw Error('Invalid sample path');
+const out=sample||'shots/session';
 mkdirSync(out,{recursive:true});
 const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'Development';
 for(const style of process.argv.includes('--explore')?['explore']:['cautious','aggressive']){
@@ -123,6 +125,7 @@ for(const style of process.argv.includes('--explore')?['explore']:['cautious','a
   await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
   assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
   await p.exposeFunction('frameSession',async(label,data)=>{
+   if(sample&&!['stop','lane','outcome'].includes(label))return;
    const jpg=await app.evaluate(async({BrowserWindow})=>{
     const w=BrowserWindow.getAllWindows()[0];
     return (await w.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(91).toString('base64')
@@ -130,8 +133,10 @@ for(const style of process.argv.includes('--explore')?['explore']:['cautious','a
    writeFileSync(out+'/'+style+'-'+label+'.jpg',Buffer.from(jpg,'base64'));
    console.log(style,JSON.stringify(data))
   });
-  const report=await p.evaluate(play,style);
-  writeFileSync(out+'/'+style+'.json',JSON.stringify({...report,version,token:process.env.WW_SESSION_TOKEN},null,2));
+  const delay=Number(process.env.WW_CABLE_WAIT??0);
+  assert.ok(Number.isFinite(delay)&&delay>=0&&delay<=60);
+  const report=await p.evaluate(play,{style,delay});
+  writeFileSync(out+'/'+style+'.json',JSON.stringify({...report,version,delay,token:process.env.WW_SESSION_TOKEN},null,2));
   console.log(JSON.stringify({style,events:report.events,problems:report.problems}));
   assert.deepEqual([...errors,...report.errors],[])
  }finally{await close()}

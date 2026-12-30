@@ -9,3 +9,9 @@ Run the CPU suite with `npm test`. Use the native checks for changes that requir
 - routes checks both entrances at every outpost. capture and telephone exercise taking and reinforcing one. depots covers four kinds of sabotage and a reload. district samples occupied through liberated Rustaveli. presence and raids exercise ordinary soldiers and arrests. alarms and bunker cover damage, restore and response. These are staged scenarios and can teleport or set receipts. They do not prove an entire campaign is finishable.
 
 - courtyards stages two liberated neighbourhoods, then uses the projector and Maia's key hook. street captures four street-prop views. Inspect the pictures under shots/picture-show and shots/visual/street-props-review. A successful render alone does not grade art quality. See [visual comparisons](../visual-loop.md).
+
+## Fresh-start rescue trials
+
+Run `node tools/rescue-rate.mjs 5 night-a --packaged` from the repo root, outside the GPU queue. Each attempt takes its own turn through gpu.mjs, with an independent app and temporary profile. Optional `--wait=4` waits four simulation seconds at the cable before riding. Never combine different delays, builds, or restart types. Use a new label each time. The package must stay unchanged until the series ends.
+
+Read shots/rescue-rate/night-a/summary.json after each attempt. The report counts exposure, alarm, objective completion, survival failure and strict quiet success separately. Wilson intervals describe sampling uncertainty only. A few trials test the automation and cannot establish a change in game balance. Preserve the strict rescue check for individual trajectories. A completed series exits nonzero on broken prompts, invalid reports or tool errors. Exposure and death are measured outcomes. Invalid attempts are excluded and reported separately. Each attempt keeps its own JSON and only lane, outcome or stopped frames, leaving the standard session untouched.
