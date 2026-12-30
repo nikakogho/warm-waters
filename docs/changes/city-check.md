@@ -34,4 +34,4 @@ Run `node tools/city-check.mjs --packaged tip` on a new campaign profile. The wa
 
 Use `node tools/city-check.mjs --packaged bearing` to turn west at the first plotted point where the search instruction is visible. This is a separate route. It does not replace the full landing test. Check shots/session-bearing for evidence. Both tests require a quiet finish.
 
-After freeing Zaira, bearing checks M then F, the transition from the porter tip to the earned Kiacheli shortcut, pin and clear. Inspect explore-shortcut.jpg for caption collisions. Run node tools/gpu.mjs tools/test-escape-routes.mjs separately for staged unlocks and both ends of Lermontovi. This stages positions and does not prove walkability.
+After freeing Zaira, bearing checks M then F, the transition from the porter tip to the earned Kiacheli shortcut, pin and clear. Inspect explore-shortcut.jpg for caption collisions. Run node tools/gpu.mjs tools/test-escape-routes.mjs separately for 720p previews and actual walks through all three courtyards. This stages cage events and entrance positions, then uses normal movement. It does not test reaching each entrance across the city.
