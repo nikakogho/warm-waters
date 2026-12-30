@@ -1,7 +1,7 @@
 // Place a live player grenade at the feet of a combat rifleman on an open lane.
 import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
-const {p,close}=await open({page:'?mission=rustaveli&hold=1&sim=1',tag:'grenade-dodge',args:['--mute-audio','--ww-hidden']});
+const {p,close}=await open({page:'?legacy=1&mission=rustaveli&hold=1&sim=1',tag:'grenade-dodge',args:['--mute-audio','--ww-hidden']});
 try{
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:180000});
  const result=await p.evaluate(async()=>{

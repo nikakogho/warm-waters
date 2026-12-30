@@ -1,7 +1,7 @@
 // Vera Park's bunker: its two alarms are lit, can be cut with the key and shot; a guard who rings one brings help in below ground.
 // node tools/gpu.mjs tools/test-bunker-alarms.mjs
 import {open} from './lib/open.mjs';import assert from 'node:assert/strict';
-const {p,close}=await open({page:'?mission=vera&auto=1&hold=1',tag:'bunker-alarms',args:['--ww-hidden','--mute-audio']});
+const {p,close}=await open({page:'?legacy=1&mission=vera&auto=1&hold=1',tag:'bunker-alarms',args:['--ww-hidden','--mute-audio']});
 try{await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
 const r=await p.evaluate(()=>{const g=__game,P=g.player,W=g.world,ai=g.ai,V=g.THREE.Vector3,info={},step=s=>{for(let t=0;t<s;t+=1/60)g.step(1/60,1/60)};
  const begin=()=>{g.startMission('rebel',{skipIntro:true,mission:'vera'});P.godMode=true;step(.3)},by=id=>W.markers.alarms.find(a=>a.id===id);

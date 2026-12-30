@@ -2,7 +2,7 @@
 // gate, disk checkpoint, resume, duplicate rejection and remaining star.
 import assert from 'node:assert/strict';
 import {open} from './lib/open.mjs';
-const {p,close}=await open({page:'?mission=rustaveli&hold=1',tag:'first-list',args:['--ww-hidden','--mute-audio']});
+const {p,close}=await open({page:'?legacy=1&mission=rustaveli&hold=1',tag:'first-list',args:['--ww-hidden','--mute-audio']});
 try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000});
  const report=await p.evaluate(()=>{

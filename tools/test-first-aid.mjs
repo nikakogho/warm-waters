@@ -6,7 +6,7 @@ import {join} from 'node:path';
 import {tmpdir} from 'node:os';
 import {open} from './lib/open.mjs';
 
-const {app,p,close}=await open({page:'?mission=vera&auto=1&hold=1',tag:'first-aid',args:['--ww-hidden','--mute-audio']});
+const {app,p,close}=await open({page:'?legacy=1&mission=vera&auto=1&hold=1',tag:'first-aid',args:['--ww-hidden','--mute-audio']});
 try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000,polling:150});
  const result=await p.evaluate(async()=>{

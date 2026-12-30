@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {open} from './lib/open.mjs';
-const {app,p,close}=await open({page:'?mission=rustaveli&hold=1',tag:'dispatch-markers',args:['--ww-hidden','--mute-audio']});
+const {app,p,close}=await open({page:'?legacy=1&mission=rustaveli&hold=1',tag:'dispatch-markers',args:['--ww-hidden','--mute-audio']});
 try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000});
  await p.evaluate(()=>{const g=window.__game;g.startMission('rebel',{skipIntro:true});g.hold=true;g.step(2,1/60)});

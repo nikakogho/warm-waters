@@ -4,7 +4,7 @@ import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 const natia=process.argv.includes('--natia'),city=natia||process.argv.includes('--city');
-const {app,p,close}=await open({page:city?'?mission=stairs&survey=1&city=1&hold=1':'?mission=rustaveli&hold=1&auto=1',tag:'wrong-desk',args:['--ww-hidden','--mute-audio']});
+const {app,p,close}=await open({page:city?'?mission=stairs&survey=1&city=1&hold=1':'?legacy=1&mission=rustaveli&hold=1&auto=1',tag:'wrong-desk',args:['--ww-hidden','--mute-audio']});
 try{
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:190000});
  mkdirSync('shots/milestones',{recursive:true});

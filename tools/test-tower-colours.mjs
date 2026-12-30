@@ -4,7 +4,7 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const dir='shots/visual/tower-colours-'+(process.env.WW_PACKAGED?'package':'dev');
 mkdirSync(dir,{recursive:true});
-const {p,app,close}=await open({page:'?mission=mast&auto=1&hold=1',tag:'tower-colours',args:['--ww-hidden','--mute-audio']});
+const {p,app,close}=await open({page:'?legacy=1&mission=mast&auto=1&hold=1',tag:'tower-colours',args:['--ww-hidden','--mute-audio']});
 try{
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(1280,720));
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:190000});

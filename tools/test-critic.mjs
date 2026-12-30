@@ -7,7 +7,7 @@ import {join} from 'node:path';
 import {writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-const {app,p,close}=await open({page:'?mission=vera&auto=1&hold=1',tag:'critic',args:['--ww-hidden','--mute-audio']});
+const {app,p,close}=await open({page:'?legacy=1&mission=vera&auto=1&hold=1',tag:'critic',args:['--ww-hidden','--mute-audio']});
 const baseline=process.argv.includes('--observe');
 try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:180000,polling:150});

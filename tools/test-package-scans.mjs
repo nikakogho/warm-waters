@@ -22,7 +22,7 @@ try{
  });
  for(const id of layouts){
   files.clear();
-  const m=id==='city'?'baths&city=1':id==='survey'?'baths&city=1&survey=1':id;
+  const m=id==='city'?'baths&city=1':id==='survey'?'baths&city=1&survey=1':id+'&legacy=1';
   await p.goto('app://game/index.html?mission='+m+'&hold=1');
   await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:200000});
   const data=await p.evaluate(()=>{
