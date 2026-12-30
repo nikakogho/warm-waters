@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build beb85b7.** Rollback 052def2. Hotel Lile transfer, patrol surrender, seated soldier tagging and Sololaki footway correction verified. Next useful check is a natural occupied district patrol without a staged blockade. Use tools/gpu.mjs and never replace an open owner build.
+**Latest Windows build f3326b9.** Rollback beb85b7. Temporary patrol ride, raid cargo identity and informant exits verified. Six major detention compounds under development in Full-scale separately from existing lockups. Never replace an open owner build.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 
