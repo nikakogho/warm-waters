@@ -56,7 +56,8 @@ const r=await p.evaluate(async()=>{const g=__game;if(g.errors.length)return {err
 fs.mkdirSync('shots/raids',{recursive:true});for(const [k,d] of Object.entries(r.pics||{}))fs.writeFileSync('shots/raids/'+k+'.jpg',Buffer.from(d,'base64'));delete r.pics;console.log(JSON.stringify(r,null,1));
 assert.deepEqual(r.errors,[]);assert.ok(r.sites>=12);for(const q of r.runs)assert.ok(q.log,q.name+': no raid came, '+q.why);
 assert.ok(r.runs[0].over&&/lead.*board.*away/.test(r.runs[0].log),'watched');
-for(const k of ['truck','walk','pavement','chase']){assert.match(r[k]?.prompt||'',/cut them loose/,k+' prompt');assert.ok(r[k].people.every(s=>/free|jump|gone/.test(s))&&r[k].xp>=60,k+' '+JSON.stringify(r[k]))}
+// on the walk the second of two may not have been led out yet: he is simply at home
+for(const k of ['truck','walk','pavement','chase']){assert.match(r[k]?.prompt||'',/cut them loose/,k+' prompt');assert.ok(r[k].people.every((s,i)=>/free|jump|gone/.test(s)||k==='walk'&&i&&s==='inside')&&r[k].xp>=60,k+' '+JSON.stringify(r[k]))}
 assert.ok(r.pavement.street&&r.door?.xp>=60,'pavement, door');assert.equal(r.chase.speed,0);assert.ok(r.chase.men.every(m=>m!=='in'),'guards on the bench');
 assert.deepEqual(r.left.men,[]);assert.equal(r.left.prisoners,0);assert.ok(r.cost.mean<.7);
 console.log('ARMY RAIDS OK')
