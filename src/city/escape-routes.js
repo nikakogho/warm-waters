@@ -14,7 +14,7 @@ export function escapeNotice(g,id){
  const p=g.player.pos,dist=q=>Math.hypot(p.x-q.x,p.z-q.z);
  const d=Math.min(dist(points[0]),dist(points.at(-1)));
  const range=d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km';
- g.ui?.toast?.(tip[1]+' marked a shortcut · '+tip[3]+' · '+range+' [M → F]','good')
+ g.ui?.toast?.(tip[1]+' added a footpath to your map · '+tip[3]+', '+range+' away','good')
 }
 export function escapeRoutes(g){
  const u=g.world?.uptown,p=g.player?.pos,book=g.city?.progression;

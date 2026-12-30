@@ -18,7 +18,7 @@ test('rescue once, retain route in existing save, never transfer spatial pins to
  const {g,messages}=fixture();
  assert.deepEqual(escapeRoutes(g),[]);
  for(const id of ['c0','c0','c1','c2'])g.bus.emit('captive:freed',{id});
- assert.equal(messages.filter(t=>t.includes('marked a shortcut')).length,3);
+ assert.equal(messages.filter(t=>t.includes('added a footpath to your map')).length,3);
  assert.deepEqual(escapeRoutes(g).map(q=>q.status.split(' ')[0]),['Otar','Luka','Zaira']);
  const state=g.city.progression.snapshot();g.city.progression=ledger();
  assert.equal(escapeRoutes(g).length,0);
@@ -65,6 +65,9 @@ test('a rescue names the remote shortcut and distance to its nearer entrance',()
  const {g,messages}=fixture();
  g.player.pos.copy(points.at(-1));g.player.pos.z-=2465;
  g.bus.emit('captive:freed',{id:'c2'});
- assert.ok(messages.includes('Zaira marked a shortcut · Kiacheli · 2.5 km [M → F]'));
+ assert.ok(messages.includes('Zaira added a footpath to your map · Kiacheli, 2.5 km away'));
+ g.player.pos.z=points[0].z+245;
+ g.bus.emit('captive:freed',{id:'c0'});
+ assert.ok(messages.includes('Otar added a footpath to your map · Lermontovi, 245 m away'));
  assert.equal(g.city.pin,undefined)
 });
