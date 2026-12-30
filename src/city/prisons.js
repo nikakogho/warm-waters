@@ -3,6 +3,7 @@
 import {prisonGuards} from './prison-guards.js';
 import {createPrisonPeople} from './prison-people.js';
 import {installGates,CELLS} from './prison-hall.js';
+import {installShutters} from './prison-shutters.js';
 import {PRISON_STORIES} from './prison-stories.js';
 
 const flags=['keys','fuse','riot','alarm','forced','done','briefed','clean'];
@@ -11,12 +12,28 @@ const finished=s=>s.state.done&&s.state.riot;
 export function installPrisons(g){
  const {player:p,city:c,bus}=g,u=g.world?.uptown;
  const nearby=s=>(p.pos.x-s.x)**2+(p.pos.z-s.z)**2;
+ const closure=()=>g.replayId?'No transfers in mission replay.':
+  g.mission.id==='stairs'&&g.story?.roaming?'Transfers paused. Return in free roam.':
+  'Transfers begin after The Stairs. Return in free roam.';
+ const closed=s=>({id:s.id,district:s.district,...point(s.at(0,30),PRISON_STORIES[s.district].title),
+  status:'Closed',summary:closure()});
+ function checkGate(s,on){
+  const shut=s.shutters(on);
+  if(!shut||nearby(s)>45**2){s.notified=false;return}
+  if(s.notified||g.ai.alert!=='calm'||g.state!=='playing')return;
+  const [x,z]=s.local(p.pos.x,p.pos.z);
+  if(Math.abs(z-30)<5&&Math.min(Math.abs(x),Math.abs(x+23))<4&&Math.abs(p.pos.y-s.y)<4){
+   s.notified=true;g.ui?.toast?.(closure())
+  }
+ }
  if(!u?.survey||!u.prisons?.length||g.replayId){
   const scenery=g.replayId&&u?.survey?u.prisons?.map(s=>({s,gates:installGates(g,s)})):null;
-  for(const entry of scenery||[])entry.s.showYardKeys?.(false);
+  for(const {s} of scenery||[]){
+   s.showYardKeys?.(false);s.shutters=installShutters(g,s)
+  }
   let archive;
-  return {sites:[],locations:[],target:()=>null,active:false,restricted:()=>false,
-   update(){if(scenery)for(const {s,gates} of scenery)gates.setVisible(nearby(s)<210**2)},
+  return {sites:[],locations:scenery?.map(({s})=>closed(s))||[],target:()=>null,active:false,restricted:()=>false,
+   update(){if(scenery)for(const {s,gates} of scenery){checkGate(s,false);gates.setVisible(nearby(s)<210**2)}},
    snapshot:()=>archive,restore(q){archive=q}}
  }
  const sites=u.prisons,lookup=new Map(),save=()=>c.requestSave?.();
@@ -38,6 +55,7 @@ export function installPrisons(g){
    state:{},controls:[],near:false});
   s.people=createPrisonPeople(g,s);
   s.gates=installGates(g,s);
+  s.shutters=installShutters(g,s);
   lookup.set(s.id,s)
  }
  const guards=prisonGuards(g,sites,finished,report,s=>s.state.fuse);
@@ -48,7 +66,7 @@ export function installPrisons(g){
   toast('Prison alarm · Patrols called to the yard','warn');save()
  }
  function sync(s){
-  s.showYardKeys?.(!s.state.keys&&nearby(s)<75**2);
+  s.showYardKeys?.(!!roaming()&&!s.state.keys&&nearby(s)<75**2);
   for(const q of s.people.prisoners)s.gates.setOpen(q.index,q.state!=='locked')
  }
  function distract(s,pos){
@@ -124,8 +142,9 @@ export function installPrisons(g){
   for(const s of sites){
    const d=nearby(s);
    s.gates.setVisible(d<210**2);
-   s.showYardKeys?.(!s.state.keys&&d<75**2);
+   s.showYardKeys?.(on&&!s.state.keys&&d<75**2);
    const escort=s.people.escort;
+   checkGate(s,on||!!escort);
    if(escort&&!escort.held&&escort.pos.distanceToSquared(p.pos)>140**2){
     s.people.hold();toast(s.name+' is waiting · Marked on the map')
    }
@@ -159,7 +178,7 @@ export function installPrisons(g){
  return {sites,guards,restricted:guards.restricted,canResume,update,restore,snapshot,target,
   get active(){return !!walking()},
   get locations(){
-   if(!roaming())return [];
+   if(!roaming())return sites.map(closed);
    return sites.map(s=>{
     const {id,district,name,story,state:q}=s,e=s.people.escort;
     return {id,district,name,...point(e?.pos||s.exit,story.title),

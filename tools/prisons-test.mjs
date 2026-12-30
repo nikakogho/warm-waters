@@ -12,7 +12,7 @@ import {ledger} from '../src/city/progression.js';
 
 function fixture(data,replayId){
  const at=(x,z,y=0)=>new THREE.Vector3(x,y,z);
- const site={id:'vera',district:'vera',x:0,y:0,z:0,yaw:0,at,inside:(x,z)=>Math.max(Math.abs(x),Math.abs(z))<=32};
+ const site={id:'vera',district:'vera',x:0,y:0,z:0,yaw:0,at,local:(x,z)=>[x,z],showYardKeys:q=>site.keysShown=q,inside:(x,z)=>Math.max(Math.abs(x),Math.abs(z))<=32};
  const b=new Batch(),C=new Colliders();
  b.at(0,0,0,0,()=>{yard(b,C,site);buildWing(b,C,site)});
  const physics=new Physics();physics.build(C.build());
@@ -21,7 +21,7 @@ function fixture(data,replayId){
  const city={progression:ledger(),war:{list:()=>[{id:'radio',label:'Radio'}],known:()=>false,know:id=>intel.push(id)}};
  const player={mode:'walk',pos:at(0,40),alive:true,pitch:0,yaw:0};
  let down=false;
- const g={THREE,physics,city,bus,player,replayId,story:{roaming:true},mission:{id:'stairs'},
+ const g={THREE,physics,city,bus,player,replayId,state:"playing",story:{roaming:true},mission:{id:'stairs'},
   input:{down:()=>down,pressed:()=>false},settings:{},
   ai:{alert:'calm',enemies,placePost(m){
    const e={...m,home:m.pos.clone(),eye:m.pos.clone(),alive:true,health:100,maxHealth:100};
@@ -85,10 +85,11 @@ test('riot frees only other cells, holds and resumes, loud entry and alarm persi
 test('inactive story, replay, conflicting job and compact archive',()=>{
  const a=fixture();
  a.g.story.roaming=false;a.api.update(.1);
- a.use('bell',8,11.3,0);assert.deepEqual(a.api.locations,[]);
+ a.use('bell',8,11.3,0);assert.equal(a.api.locations[0].status,'Closed');assert.equal(a.site.keysShown,false);
  a.g.story.roaming=true;a.g.city.smuggling={phase:'loaded'};a.api.update(.1);
  a.use('bell',8,11.3,0);
- const r=fixture(null,'stairs');assert.equal(r.g.ai.enemies.length,0);assert.equal(r.g.scene.children.length,1);
+ const r=fixture(null,'stairs');assert.equal(r.g.ai.enemies.length,0);assert.ok(r.g.scene.children.length>=1);
+ assert.match(r.api.locations[0].summary,/mission replay/);assert.equal(r.site.keysShown,false);
  const compact=installPrisons({world:{}}),snap=a.api.snapshot();
  compact.restore(snap);assert.deepEqual(compact.snapshot(),snap)
 });
@@ -108,5 +109,23 @@ test('a raid can open the cells under fire. A fallen guard voids clean intel, a 
   b.player.pos.copy(b.site.covert);b.site.people.escort.pos.copy(b.site.covert);b.api.update(.1);
   assert.equal(b.state().clean,!fatal);
   assert.equal(b.g.city.progression.xp,fatal?300:400)
+ }
+});
+
+test('before The Stairs and in replay both entrances close, early arrivals can get out',()=>{
+ const open=(a,x)=>a.g.physics.lineOfSight(a.site.at(x,29,1),a.site.at(x,31,1));
+ for(const x of [0,-23]){
+  const a=fixture(),notices=[];
+  a.g.ui={toast:text=>notices.push(text)};
+  assert.ok(open(a,x));
+  a.player.pos.copy(a.site.at(x,12));a.g.story.roaming=false;a.api.update(.1);
+  assert.ok(open(a,x),'player inside must be able to leave');
+  a.player.pos.copy(a.site.at(x,42));a.api.update(.5);
+  assert.equal(open(a,x),false);
+  a.player.pos.copy(a.site.at(x,33));a.api.update(.1);a.api.update(.1);
+  assert.equal(notices.length,1);assert.match(notices[0],/The Stairs/);
+  a.g.story.roaming=true;a.api.update(.1);assert.ok(open(a,x));
+  assert.equal(a.site.keysShown,true);
+  assert.equal(open(fixture(null,'stairs'),x),false)
  }
 });
