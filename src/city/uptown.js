@@ -1,3 +1,5 @@
+import {buildSadarbazo,entryRuns,walkupRoof,resumeWalkup} from './sadarbazo.js';
+import {terraceWalkup} from './sadarbazo-sites.js';
 import {buildCordon} from './cordon.js';
 import {buildFunicular} from './funicular.js';
 import {shopCounters} from './shop-sites.js';
@@ -87,7 +89,7 @@ function landscape(G,B,C){
 
 // The same shader-generated window bays used on Old Town's skyline. Solid walls,
 // cornices, lintels and shop canopies are batched separately from the facade shader.
-function terraces(B,C,mats,scene,Y,footprints){
+function terraces(B,C,mats,scene,Y,footprints,walkups){
  const W=new Batch({chunk:132,name:'boulevard-'}),R=rng(153),paint=[0xdfba95,0xf4dfb8,0xb7b9aa,0xcc9e89,0xd2cbb8,0xb3c1c4];
  function block(x,z,w,d,n,solid=true){
   const color=paint[Math.floor(R()*paint.length)],h=n*3.28,style=Math.floor(R()*4);
@@ -96,15 +98,34 @@ function terraces(B,C,mats,scene,Y,footprints){
   const corners=solid?[-1,1].flatMap(i=>[-1,1].map(j=>Y(x+i*w/2,z+j*d/2))):[9];
   const y=Math.max(...corners),low=Math.min(...corners)-.5;
   if(solid)footprints.push([x,z,w,d]);
-  if(solid)C.box('plaster',x,low,z,w,h+y-low,d);
-  B.box(x,low,z,w+.02,y-low+.18,d+.02,L.ashlar,0xb9a895);
-  B.box(x,y+h-.25,z,w+.65,.42,d+.65,L.plaster,0xe6d7bc);
-  B.box(x,y+h+.15,z,w,.22,d,L.tin,0x8c7e73);
-  B.box(x+w*.26,y+h+.37,z-d*.15,1.4,1.5,1.2,L.brick,0xca9b78);
+  const core=solid&&terraceWalkup(x,z,y,w,d,y+h);
+  if(core){
+   walkups.push(core);
+   buildSadarbazo(B,C,core);
+   const poly=[[-1,-1],[-1,1],[1,1],[1,-1]].map(([a,b])=>[x+a*w/2,z+b*d/2]);
+   walkupRoof(B,C,core,poly,L.tin,0x8c7e73);
+  }else{
+   if(solid)C.box('plaster',x,low,z,w,h+y-low,d);
+   B.box(x,low,z,w+.02,y-low+.18,d+.02,L.ashlar,0xb9a895);
+   B.box(x,y+h-.25,z,w+.65,.42,d+.65,L.plaster,0xe6d7bc);
+   B.box(x,y+h+.15,z,w,.22,d,L.tin,0x8c7e73);
+  }
+  B.box(x+w*.26,y+h+(core?0:.37),z-d*.15,1.4,1.5,1.2,L.brick,0xca9b78);
   for(let k=0;k<4;k++){
    const width=k%2?d:w,depth=k%2?w:d,nb=Math.max(2,Math.round(width/3.2)),a=width/2,f=depth/2;
-   W.at(x,y,z,k*Math.PI/2,()=>W.quad([-a,0,f],[a,0,f],[a,h,f],[-a,h,f],style+8*n,color,
-     {uv:[0,0,nb,0,nb,n,0,n],em:R(),wind:width/nb/10,streak:1.5/255}));
+   const yaw=k*Math.PI/2,em=R();
+   const panels=core&&k===core.edge?entryRuns(width,core.centre,y,core):[[0,1,y]];
+   W.at(x,y,z,yaw,()=>{
+    for(const [u,v,lo] of panels){
+     const l=u*width-a,r=v*width-a;
+     W.quad([l,lo-y,f],[r,lo-y,f],[r,h,f],[l,h,f],style+8*n,color,
+      {uv:[u*nb,(lo-y)/3.28,v*nb,(lo-y)/3.28,v*nb,n,u*nb,n],em,wind:width/nb/10,streak:1.5/255});
+     if(core){
+      const world=m=>[x+m*Math.cos(yaw)+f*Math.sin(yaw),z-m*Math.sin(yaw)+f*Math.cos(yaw)];
+      C.walls('plaster',[world(l),world(r)],lo===y?low:lo,y+h,false)
+     }
+    }
+   });
    if(solid)B.with(1,()=>B.at(x,y,z,k*Math.PI/2,()=>{
     B.box(0,3.2,f,width+.24,.18,.34,L.plaster,0xefe0c8);
     if(x===-383||z===-213){
@@ -345,7 +366,8 @@ function resumePosition(pos,version=1){
 export function buildUptown(G,B,C,mats,scene){
  const ground=landscape(G,B,C);
  const footprints=[[-352,-214,15,9],[-337,-258,22,35],[-261,-258,25,35],[-340,-330,29,53],[-264,-330,21,53],[-334,-415,31,72],[-268,-399,28,39],[-269,-437,26,31]];
- terraces(B,C,mats,scene,ground,footprints);
+ const walkups=[];
+ terraces(B,C,mats,scene,ground,footprints,walkups);
  const streetLamps=[];
  streets(G,B,C,scene,ground,streetLamps);
  courtyard(B,C,ground);
@@ -354,5 +376,7 @@ export function buildUptown(G,B,C,mats,scene){
  buildBoulevard(G,B,C,mats,scene,ground);
  const fair=buildHill(G,B,C,mats,scene,ground);
  buildFunicular(B,C,ground);
- return {layoutVersion:2,resumePosition,ground,streetLamps,colliders:[],locations,roads,footprints,update(dt){fair?.spin?.(dt)}};
+ return {layoutVersion:3,walkups,
+  resumePosition:(pos,version)=>resumePosition(version>=3?pos:resumeWalkup(walkups,pos),version),
+  ground,streetLamps,colliders:[],locations,roads,footprints,update(dt){fair?.spin?.(dt)}};
 }

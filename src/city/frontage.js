@@ -1,3 +1,5 @@
+import {entryRuns,walkupRoof} from './sadarbazo.js';
+import {surveyWalkup} from './sadarbazo-sites.js';
 import {StaticMapLayer} from '../world/static-scene.js';
 import {planeTree} from './street-trees.js';
 import {shopfronts} from './shopfronts.js';
@@ -154,6 +156,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
   }
   const rear=y-3.2*Math.min(31-n,Math.round((y-foot-1)/3.2));
   let near=false;
+  const core=surveyWalkup(seed,poly,top,height);
   const holes=wallOpenings(seed,poly);   // a covered passage leaves part of the ground floor open
   for(let i=0;i<poly.length;i++){
    const [x,z]=poly[i],[u,v]=poly[(i+1)%poly.length],dx=u-x,dz=v-z,width=Math.hypot(dx,dz);
@@ -189,13 +192,15 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     }
     const h=top-floor,floors=Math.max(1,Math.round(h/3.2)),bottom=(base-floor)*floors/h;
     const hole=holes?.[i],over=hole&&lintel(top,height(x+dx*(hole[0]+hole[1])/2,z+dz*(hole[0]+hole[1])/2));
-    for(const [s,e,lo] of hole?[[0,hole[0],base],[hole[0],hole[1],over],[hole[1],1,base]]:[[0,1,base]]){
+    const entrance=core&&i===core.edge;
+    const panels=entrance?entryRuns(w,core.centre,base,core):hole?[[0,hole[0],base],[hole[0],hole[1],over],[hole[1],1,base]]:[[0,1,base]];
+    for(const [s,e,lo] of panels){
      if(e-s<.001)continue;
      const A=[a+(f-a)*s,b+(g-b)*s],D=[a+(f-a)*e,b+(g-b)*e],v=bottom+(lo-base)*floors/h;
      walls.quad([A[0],lo,A[1]],[D[0],lo,D[1]],[D[0],top,D[1]],[A[0],top,A[1]],(w<1.9?4:style)+8*floors,color,{
-      ao:street?undefined:[.58,.58,1,1],uv:[bays*s,v,bays*e,v,bays*e,floors,bays*s,floors],em:(seed%255)/255,wind:w/bays/10,streak:(street?flags|8:stepped?flags&~1:flags)/255
+      ao:street?undefined:[.58,.58,1,1],uv:[bays*s,v,bays*e,v,bays*e,floors,bays*s,floors],em:(seed%255)/255,wind:w/bays/10,streak:(street&&!entrance?flags|8:stepped?flags&~1:flags)/255
      });
-     if(near&&hole)C.walls('plaster',[A,D],lo===base?low:lo,top,false)
+     if(near&&(hole||entrance))C.walls('plaster',[A,D],lo===base?low:lo,top,false)
     }
     if(setback&&w>=24&&style!==3){
      // Align stone pilasters with existing bay divisions, preserving
@@ -218,7 +223,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
      const bare=front(seed%255,w/bays,style);
      B.at(mx,grade,mz,-Math.atan2(dz,dx),()=>{for(let k=0;k<bays;k++)if(bare.blank(k,0))art.tag(B,((k+.5)/bays-.5)*w,seed+i*5+k*7,Math.min(2.7,w/bays))})
     }
-    if(street){
+    if(street&&!entrance){
      fronts++;
      if(w>5&&seed%3===1&&geo.local(mx,mz)<14){
       const t=.93/w,px=a+t*(f-a)-.55*dz/width,pz=b+t*(g-b)+.55*dx/width;
@@ -242,12 +247,23 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
    }
   }
   const layer=n<4?L.terracotta:L.tin,tint=n<4?0xbb775a:0x8a857d;
+  if(core){
+   walkupRoof(shell,C,core,poly,layer,tint);
+   poly.forEach((p,i)=>{if(i!==core.edge)C.walls('plaster',[p,poly[(i+1)%poly.length]],low,top,false)});
+
+   (uptown.walkups??=[]).push(core);solid++;
+   continue
+  }
   // Leave every playable roof flat. Pitch only the scenic second row.
   if(near||n>5||!pitchedRoof(poly.map(([x,z])=>[x,top,z]),(a,b,c)=>{
    const m=sizeOf(layer);
    shell.tri(a,b,c,layer,tint,{uv:[a,b,c,c].flatMap(([x,,z])=>[x/m,-z/m])});
   }))shell.poly(poly,top,layer,tint);
   if(near){if(!holes)C.walls('plaster',poly,low,top);else poly.forEach((p,i)=>holes[i]||C.walls('plaster',[p,poly[(i+1)%poly.length]],low,top,false));C.poly('plaster',poly,top);solid++}
+ }
+ if(uptown.walkups?.length){
+  const prior=uptown.navWhere,sites=uptown.walkups;
+  uptown.navWhere=(x,z)=>prior?.(x,z)||sites.some(q=>q.contains(x,z))
  }
  const resident=G.MAP?.city?new StaticMapLayer(scene):scene;
  for(const m of walls.build(resident,mats))m.material=mats.farWall;
