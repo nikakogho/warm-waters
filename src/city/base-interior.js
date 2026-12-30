@@ -25,7 +25,7 @@ function vaultDoor(g,t){
    for(const h of [.12,.72,2.26,2.83])b.box(0,h,-31+s*.17,2.38,.11,.1,L.metal,iron);
    for(let i=-3;i<=3;i++)b.box(i*.31,.73,-31+s*.225,.16,.089,.012,L.cloth,warning);
    b.box(0,1.01,-31+s*.215,1.21,.98,.06,L.paint,iron);
-   sign(b,(x,y,d)=>[x*s,y,-31+s*d],0,1.08,1.07,.84,SIGN.ruClosed,.256,{board:false})
+   sign(b,(x,y,d)=>[x*s,y,-31+s*d],0,1.08,1.07,.84,SIGN.ruStop,.256,{board:false})
   }
  });
  return b.build(g.scene,g.world.materials)[0]
