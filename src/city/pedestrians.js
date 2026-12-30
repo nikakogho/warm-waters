@@ -1,3 +1,4 @@
+import {dispatchClosed} from './civilian-curfew.js';
 import {clearSight} from './street-sight.js';
 import {courierLook,endCourier} from './courier-look.js';
 import {streetPaper} from './street-paper.js';
@@ -91,6 +92,15 @@ export function streetCrowd(g,walkers){
   const open=new Map();
   for(const w of walkers){
    if(w.joined)continue;
+   // This kerb is on the radio patrol line during Last Dispatch.
+   if(w.cross&&w.seed===1116&&dispatchClosed(g,2)){
+    if(w.actors.length)release(w);
+    w.awake=false;w.cordon=(p.pos.x-w.x)**2+(p.pos.z-w.z)**2<88**2;continue
+   }
+   if(w.cordon){
+    if((p.pos.x-w.x)**2+(p.pos.z-w.z)**2<88**2)continue;
+    w.cordon=false
+   }
    if(linen(w)&&!g.story?.roaming){
     if(w.actors.length)release(w);
     w.awake=false;continue
@@ -293,7 +303,16 @@ export function streetCrowd(g,walkers){
  function hold(w){
   if(!w||w.held||w.cross||w.joined||!w.actors.length||w.fear||w.shaken||now<w.quietAt)return null;
   const h={w,broken:'',aside:0,yaw:null,clip:'idle',moving:false,
-   set(q){Object.assign(h,q)},
+   set(q){
+    Object.assign(h,q);
+    // Patrols may order a walker aside. Keep both feet and any companion
+    // on the public side of the wall even at the gate.
+    if(q.aside&&world.uptown?.forts){
+     const d=distanceAlong(w),x=w.x+d*w.dx,z=w.z+d*w.dz;
+     const off=q.aside+Math.sign(q.aside)*(w.pair?.82:.30);
+     if(world.uptown.forts.some(f=>f.inside(x+w.dz*off,z-w.dx*off)))h.aside=0
+    }
+   },
    // away: he hurries off for a while, turning his back on that place
    end(away=null){
     const w=h.w;if(!w)return;free(w,'');

@@ -49,3 +49,32 @@ test('Vano can still talk when only the player stands inside a hostile gate',()=
  assert.ok(offers.find(o=>o.text==='Talk to Vano').enabled());
  g.player.pos.x=x;assert.ok(table.enabled());assert.equal(table.deny,null)
 });
+test('Only active compound residents shelter. A survivor closes their own lane after a stealth finish.',()=>{
+ const {g,r,offers,awards}=create(),person=id=>r.people.find(q=>q.id===id);
+ const visit=id=>{g.player.pos.copy(person(id).pos);r.update(.1)};
+ const gate=offers.find(o=>o.text.startsWith('Give Ketevan'));
+ g.city.weather.hour=16;
+ g.mission.id='stairs';g.ai.enemies=[{id:'stairs1',alive:true}];
+ const old=r.snapshot();
+ for(const id of ['n1','w7','w8','n2','w11']){
+  visit(id);assert.equal(r.people.some(q=>q.actor&&q.lane),false);
+ }
+ g.bus.emit('shot',{pos:person('n1').pos});r.restore(old);visit('n1');
+ assert.equal(gate.enabled(),false);gate.onUse();assert.equal(awards.length,0);
+ assert.equal(person('n1').fear,0);
+ assert.deepEqual(r.snapshot().paths.filter(([id])=>/^w(6|7|8|9|10|11)$/.test(id)),old.paths.filter(([id])=>/^w(6|7|8|9|10|11)$/.test(id)));
+ g.story.roaming=true;visit('n2');assert.ok(person('n2').actor);
+ visit('n1');assert.ok(!person('n1').actor);
+ g.ai.enemies[0].alive=false;r.update(.1);assert.ok(!person('n1').actor,'no visible pop on patrol removal');
+ visit('n2');visit('n1');assert.ok(gate.enabled());gate.onUse();assert.equal(awards.length,1);
+});
+test('Park and cage roads stay quiet at the Baths, not the western approach',()=>{
+ const {g,r}=create();
+ g.city.weather.hour=16;const at=id=>r.people.find(q=>q.id===id);
+ for(const id of ['w3','w4','w5']){
+  g.player.pos.copy(at(id).pos);r.update(.1);assert.ok(!at(id).actor);
+ }
+ g.player.pos.copy(at('n0').pos);r.update(.1);assert.ok(at('n0').actor);
+ g.story.roaming=true;g.ai.enemies=[{id:'stairs1',alive:true}];r.update(.1);
+ g.player.pos.copy(at('w5').pos);r.update(.1);assert.ok(at('w5').actor);
+});

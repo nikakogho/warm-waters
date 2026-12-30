@@ -1,3 +1,4 @@
+import {residentLane,closedLanes,deskLane} from './civilian-curfew.js';
 import {civilianStart} from './civilian-start.js';
 import {districtAt} from './occupation.js';
 import {sitDown} from './nardi-ui.js';
@@ -104,9 +105,10 @@ export function installResidents(g){
   const pos=i===5||i===6?wanted:V().copy(spot);
   people.push({id:'n'+i,variant,name,line,pos,open:i<3?5:6,close:22,wait:0,fear:0})
  }
+ for(const q of people)q.lane=q.id==='n4'&&w.uptown?.survey?deskLane:residentLane[q.id]||0;
  function scare(at,r){
   if(!at)return;
-  for(const q of people)if(q.pos.distanceToSquared(at)<r*r){
+  for(const q of people)if(!q.indoors&&q.pos.distanceToSquared(at)<r*r){
    q.fear=7+(+q.id.slice(1)%5);q.wait=0;
    if(q.track){
     q.track.point(Math.min(q.track.length,q.d+.2),forward);
@@ -148,10 +150,11 @@ export function installResidents(g){
    enabled:()=>p.mode==='walk'&&p.grounded&&chat<=0&&g.ai.alert==='calm'&&people.some(q=>q.id==='n5'&&q.actor&&!q.fear),
    onUse:()=>sitDown(g,board)}));
   for(const q of people)if(q.name){
+   const available=()=>!!q.actor&&!(q.lane&closedLanes(g));
    const add=(give,text)=>p.addInteractable({id:'neighbour-'+q.id,once:false,text,pos:q.pos,
-    enabled:()=>!!q.actor&&!q.fear&&chat<=0&&p.mode==='walk'&&g.ai.alert==='calm'&&
+    enabled:()=>available()&&!q.fear&&chat<=0&&p.mode==='walk'&&g.ai.alert==='calm'&&
      (q.id==='n1'&&p.medkits>0&&!helped.has(q.id))===give,
-    onUse:()=>talk(q)});
+    onUse:()=>{if(available())talk(q)}});
    add(false,'Talk to '+q.name);
    if(q.id==='n1')add(true,'Give Ketevan a bandage (1)')
   }
@@ -164,8 +167,17 @@ export function installResidents(g){
   const hour=g.city.weather?.hour??7;
   board.visible=p.pos.distanceToSquared(board.position)<38*38;
   if(g.renderer&&board.visible)board.populate();
+  const closed=closedLanes(g);
   for(const q of people){
    const d2=p.pos.distanceToSquared(q.pos),awake=hour>=q.open&&hour<q.close;
+   if(q.lane&closed){
+    if(q.actor){q.actor.dispose();q.actor=null}
+    q.indoors=d2<58**2;q.fear=0;continue
+   }
+   // Reopen on the next visit, not in front of the player on the very
+   // frame a sentry falls. Preserve saved track positions until then.
+   if(q.indoors&&d2<58**2)continue;
+   q.indoors=false;
    if(q.fear>0)q.fear=Math.max(0,q.fear-dt);
    // Do not pop in or despawn as a shift changes within touching distance.
    const show=d2<=(q.actor?68:58)**2&&(awake||q.actor&&d2<16**2);
