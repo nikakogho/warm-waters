@@ -81,13 +81,14 @@ try{
   }
   async function rescue(id,n){
    const {pos,yaw}=g.world.markers.cages.find(q=>q.id===id);
-   // Stage on the open side of the real door. Require a real lock prompt.
+   const cagePrompt=new RegExp('\\b(?:free '+g.mission.captives[id]+'|break the lock)$','i');
+   // Stage on the open side of the real door. Match this neighbour only.
    for(const d of [1.95,1.65,2.15,1.25]){
     const at=V(pos.x-d*Math.sin(yaw),pos.y+.1,pos.z-d*Math.cos(yaw));
     P.teleport(at,Math.atan2(at.x-pos.x,at.z-pos.z));P.pitch=-.25;step(.4);
-    if(/lock/i.test(P.promptText))break
+    if(cagePrompt.test(P.promptText))break
    }
-   check(/lock/i.test(P.promptText),'no cage interaction '+id);
+   check(cagePrompt.test(P.promptText),'no cage interaction '+id+': '+P.promptText);
    I.set('interact',true);step(.64);
    expect(!g.story.rescued.includes(id),'short hold opened cage');
    if(n===3)await shot('lock');
