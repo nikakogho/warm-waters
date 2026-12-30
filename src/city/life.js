@@ -7,6 +7,7 @@ import {cabGlass} from '../vehicles/cab.js';
 import {appendSidecars,bathsCircuit} from './sidecars.js';
 import {supplyRoad,projectDistance} from './supply-road.js';
 import {appendGroups,berth,groupTraffic,bypass,sightOf} from './army-traffic.js';
+import {militaryBench} from '../actors/vehicle-seats.js';
 import {troopCarrier} from './troop-carrier.js';
 import {installConvoy} from './convoy.js';
 import * as T from 'three';
@@ -177,9 +178,10 @@ export function installLife(g,survey=null){
   for(const [i,q] of list.entries()){
    const kind=q.type==='heavy'?'bench-heavy':'bench-rifleman';
    if(!kits.has(kind))kits.set(kind,bare(fleetGeometry(kind,'near')));
-   const seat=seats[i]??=new T.Mesh(kits.get(kind),truck.mesh.material);
-   seat.name='Replacement '+q.id;seat.geometry=kits.get(kind);
-   seat.position.set(i?.52:-.52,0,-2.44);
+   const side=q.side??i,seat=seats[side]??=militaryBench(g,truck,side);
+   seat.name='Replacement '+q.id;seat.userData.rider=q.id;
+   seat.load(kind,kits.get(kind));
+   seat.position.set(side?.52:-.52,0,-2.44);
    truck.mesh.add(seat)
   }
  }
@@ -507,6 +509,7 @@ export function installLife(g,survey=null){
    }
   }
   transport.update(dt);checkIn?.update(dt);curtain(dt);drive(dt);crowd(dt);
+  for(const seat of seats)if(seat?.parent)seat.tick(dt,alert>0);
   for(const a of traffic)if(!a.away)a.lamps?.sync(dt,a,{road:a.road||road,daylight:g.city?.weather?.daylight});
   answeringFire=false;
   if(turretOff||traffic[0].gunnerOut)return;
