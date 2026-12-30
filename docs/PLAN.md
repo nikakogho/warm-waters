@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build aca80e4.** Separate staged candidate 608beb5 in `dist/Warm Water.candidate` is CPU tested. The owner is playing, so leave the live folder untouched and keep all native probes off until the session ends normally. See the latest LOG entry for pending checks on the optics cases, Botanikuri corner and passing APC.
+**Latest Windows build 608beb5.** Previous aca80e4 retained in the second slot. Packaged optics, Botanikuri wall, pedestrian crossing and post-swap startup verified. See the latest LOG entry for evidence.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 
