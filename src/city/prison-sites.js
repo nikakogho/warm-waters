@@ -21,11 +21,12 @@ export function prisonSites(u){
  };
  return [
   bathsPrison(u),
-  site('stairs',-272,10,-264,0,new Vector3(-272,u.oldGround?.(-272,-171)??10.5,-171)),
+  // The alley pinches between #903 and #884. Enter east of the centreline.
+  site('stairs',-272,10,-264,0,new Vector3(-270.3,u.oldGround?.(-270.3,-171)??10.5,-171)),
   road('liberty',0,836,1,23),
   road('rustaveli',0,1870,1,38),
   road('vera',0,2830,1,11),
-  road('mast',1,592,1,41)
+  road('mast',1,600,1,42)
  ]
 }
 export function buildPrisonSites(B,C,u){

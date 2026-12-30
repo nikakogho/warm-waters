@@ -22,7 +22,7 @@ test('One reachable street address per district, including the Baths outside the
   assert.equal(districtAt(s.approach,true),s.district);
   assert.equal(districtAt(s.gate,true),s.district);
   const [m,n]=s.local(s.approach.x,s.approach.z);
-  assert.ok(Math.abs(m)<1e-5&&n>40);
+  assert.ok(Math.abs(m-(s.id==='stairs'?1.7:0))<1e-5&&n>40);
   for(let x=-32;x<=32;x+=2)for(let z=-32;z<=32;z+=2){
    const p=s.at(x,z);
    if(Math.max(Math.abs(x),Math.abs(z))<=28)assert.equal(districtAt(p,true),s.district);
