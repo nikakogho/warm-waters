@@ -26,4 +26,30 @@ export const surveyLots=[
  // Mast
  {id:21502,corner:[-1354.6,-845],edge:2,side:-1,offset:-0.875,sill:0.16719405574673202,spine:3.35},
  {id:21507,corner:[-1407.7,-844.7],edge:1,side:1,offset:0,sill:0.46,spine:3.35},
+ // Layout 13. A stepped address still measures offset from the whole face.
+ // One-piece frontage
+ {id:8704,corner:[-1221.1,-876.2],edge:23,side:1,offset:-0.75,sill:0.368,spine:3.35,v:13},
+ {id:18019,corner:[-1455.2,-686.4],edge:20,side:-1,offset:0,sill:0.07,spine:3.35,v:13},
+ {id:32437,corner:[-1176.7,-808.8],edge:18,side:-1,offset:0.5,sill:0.219,spine:3.8,v:13},
+ {id:33314,corner:[-1396.6,-795.2],edge:0,side:1,offset:-1,sill:0.281,spine:3.35,v:13},
+ {id:47911,corner:[-598.3,-194.6],edge:3,side:-1,offset:-2.5,sill:0.073,spine:3.35,v:13},
+ // Stepped frontage
+ {id:9144,corner:[-1854.6,-2082.3],edge:8,side:-1,offset:-7.5,sill:0.26,spine:3.35,v:13},
+ {id:9500,corner:[-1635.1,-1880],edge:15,side:-1,offset:0,sill:0.234,spine:3.35,v:13},
+ {id:13094,corner:[-1351.8,-798.7],edge:2,side:-1,offset:12,sill:0.314,spine:3.35,v:13},
+ {id:19584,corner:[-1934.8,-1960],edge:8,side:-1,offset:0,sill:0.319,spine:3.35,v:13},
+ {id:22763,corner:[-1216.7,-770],edge:18,side:-1,offset:1.5,sill:0.494,spine:3.35,v:13},
+ {id:27387,corner:[-1890.1,-1941.5],edge:3,side:-1,offset:1.5,sill:0.318,spine:3.35,v:13},
+ {id:40684,corner:[-1695.2,-2020.7],edge:0,side:-1,offset:0,sill:0.2,spine:3.35,v:13},
+ {id:54635,corner:[-1024.5,-564.6],edge:4,side:-1,offset:1.5,sill:0.182,spine:3.35,v:13},
+ {id:57541,corner:[-1301.1,-1118.4],edge:0,side:-1,offset:0,sill:0.3,spine:3.35,v:13},
+ {id:58997,corner:[-1170.5,-1114.8],edge:10,side:-1,offset:0,sill:0.211,spine:3.35,v:13},
+ {id:62450,corner:[-1204.9,-749.8],edge:9,side:-1,offset:0,sill:0.485,spine:3.35,v:13},
+ // Narrow core
+ {id:19074,corner:[-1484.1,-823.3],edge:8,side:0,offset:3.75,sill:0.316,spine:3.51,small:true,v:13},
+ {id:28790,corner:[-1835.4,-2131.8],edge:3,side:-1,offset:0.25,sill:0.07,spine:3.08,small:true,v:13},
+ {id:36198,corner:[-566.7,-182.8],edge:1,side:-1,offset:-1,sill:0.07,spine:3.51,small:true,v:13},
+ {id:40699,corner:[-1720,-2077.2],edge:2,side:-1,offset:-0.25,sill:0.16106969234375162,spine:3.51,small:true,v:13},
+ // Kostava, across the court
+ {id:19161,corner:[-1978.9,-1997.1],edge:6,side:-1,offset:4,sill:0.309,spine:3.35,v:13},
 ];

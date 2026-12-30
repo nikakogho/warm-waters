@@ -1,8 +1,31 @@
 # Common stairs and roof access
 
-CPU/source baseline after the research compounds, before opening any stairways. From the repository root run `node tools/roof-census.mjs` for a short inventory or append `--json` for every assessed lot. No renderer, packaged files, saved games or nav bakes are needed. The tool builds the actual graded ribbon, uses the revised approach polygons, calls the seeded Old Town house builder and captures Compact terrace colliders. Custom shells are reviewed separately below.
+The source census captures the initial geometry screen. The fitted addresses below use the actual layout registrations and a broader search. From the repository root run `node tools/roof-census.mjs` for a short inventory or append `--json` for every assessed lot. No renderer, packaged files, saved games or nav bakes are needed. The tool builds the actual graded ribbon, uses the revised approach polygons, calls the seeded Old Town house builder and captures Compact terrace colliders. Custom shells are reviewed separately below.
 
-## Residential stock
+## Fitted addresses
+
+Full layout 12 opened 19 five-storey-or-taller survey buildings. Layout 13 adds 21, bringing the total to **40 of 77** physical survey lots in that height class. The remaining 37 are outside this retrofit. The two shared Old Town districts and the Compact alternative are separate from that denominator.
+
+| Full district | Physical 5+ | Layout 12 | Added in 13 | Now | New addresses |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Liberty | 7 | 4 | 0 | 4 | — |
+| Rustaveli | 25 | 11 | 2 | 13 | 57541, 58997 |
+| Vera | 21 | 2 | 8 | 10 | 9144, 9500, 19161, 19584, 27387, 28790, 40684, 40699 |
+| Mast | 22 | 2 | 9 | 11 | 8704, 13094, 18019, 19074, 22763, 32437, 33314, 54635, 62450 |
+| Stairs extension | 2 | 0 | 2 | 2 | 36198, 47911 |
+| Total | 77 | 19 | 21 | 40 | |
+
+District follows occupation at the working entrance, otherwise the initial candidate or first corner. Building 54635 spans a district boundary. Its first corner was counted in Liberty, while its entrance opens in Mast. Both the initial and current classifications total 77. Each numbered address is keyed by seed and first corner in `src/city/sadarbazo-lots.js`.
+
+The 40 addresses comprise 15 five-storey, 12 six-storey, 6 seven-storey, 4 eight-storey, and one each with 10, 11 and 12 storeys. These are exact generator counts. The survey roof sits **3.2 m per storey above the highest corner**, so 8704 has 38.4 m of generated wall there. Sloping ground can expose more height at an entrance. The stair builder fits integer flights to actual roof and sill elevations. No claim is made about real-world storeys, habitable floor space or the number of ordinary buildings outside these generators.
+
+The 21 additions include 11 stairwells on stepped facades, 5 shifted entries on single runs, 4 narrower cores and one entrance across a court. At 19161 on Kostava, a 4 m shift clears the metal obstruction. The door is about 20.1 m from the street centre, about 13 m back from the tested pavement point. The ribbon reports 25.6 m because it adds 5.5 m to local lane distances. At 23406 the physical route still failed. At 32327, a 14-storey block, a returning soldier failed to regain the street. Both remain closed.
+
+Compact keeps **four of five** eligible five-storey terraces and one four-storey Vera pilot. The preliminary isolated fixture passed all five taller lots. The western neighbour overlaps the block at (−228, −513.25), so this particular address remains excluded. The two market alleys approach from cross streets rather than the avenue.
+
+Run `node tools/sadarbazo-world-test.mjs` for integrated Motor, public approach and pursuit checks. The temporary 60 Hz trial exercised all 19 existing Full addresses and 22 proposed additions, with 40 passing and 32327 failing. These are CPU checks. The packaged city, final nav bake and individual visual door clearance need separate review.
+
+## Initial residential stock screen
 
 | Generator | In scope | 3+ storeys | 4+ | 5+ | At least 16 m on downhill side | Preliminary 3+ fits | Of those, 5+ |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -19,23 +42,11 @@ Excluded from the ordinary stock are 154 distant survey lots without collision, 
 
 The geometry pass samples a 5.2 × 8.7 m dogleg core plus side clearance, a two metre apron, local slope under the vestibule and first ascending run, and a plausible integer number of 2.85–3.55 m rises. Survey entries use existing centre door bays on unsplit street faces. Old and Compact entries use face midpoints. Results are provisional and include no movement, prop, combat or pathfinding guarantee. `entry.sign` is one workable side, `entry.h` is pavement height, and `entry.sill` a trial rise above pavement. Actual tuned doors can shift to fit the one metre navigation grid. Always identify survey lots by seed **and** first vertex. Seeds 35914 and 18019 recur among physical city lots.
 
-| Full district | Solid 5+ | First test | Other 5+ trials |
-| --- | ---: | --- | --- |
-| Liberty | 8 | 34786 edge 0, seven floors, gentle pavement | 12807, 55805, 28011 |
-| Rustaveli | 25 | 61234 edge 8, seven floors | 24361, 32951, 39374, 33662, 13978, 62617, 45395, 37117, 19222, 19360 |
-| Vera | 21 | 21264 edge 6, five floors | 9148, 40699, 21943 |
-| Mast | 21 | 21507 edge 1, six nominal floors, seven rises on uphill site | 21502 |
-| Stairs extension | 2 | 36198 and 47911 require a bespoke solution | — |
-
-District follows occupation at the proposed door or first corner. Run the 11-storey 45395 as a vertical stress case. 12807 is about 33 m from the proposed Liberty underground entrance. Reserve the covered route and existing paired escapes, rooftop sentries and the side-route chain. Survey 23745, 22643 and 22645 have fewer than five floors but a downhill wall at least 16 m high.
-
-Compact first trials are the four-storey Vera terrace at (−273, −506) and five-storey pairs along the −210 street. The five tall centres are (−180, −415.5), (−180, −391.8333), (−228, −513.25), (−228, −391.8333), (−228, −252). Prefer street-facing over rear-facing doors after checking prop clearance.
+Reserve the covered route and existing paired escapes, rooftop sentries and the side-route chain. Survey 23745, 22643 and 22645 have fewer than five floors but a downhill wall at least 16 m high. The geometry pass was conservative. It did not search for shifted entrances, split wall runs or compact stairs.
 
 Old Town 613 (east-facing Baths apartment) and 869 (Stairs, by the seam) are initial geometry candidates. Also check 599, 614 and 827. A road distance of 99 means a street approach has not been established. Keep named properties, occupied interiors, authored house options, boundary crossings and nearby alarm, climbing and zipline endpoints out of automatic retrofits. Addresses 611 and 628 carry 5+ source tags but render lower. Tall downhill faces occur at Stairs 1061, 1062, 1182, 1183, 1197, 1200, 1265, 1267 and 1272, and Baths 596, 842 and 1350. These need slope-specific solutions. Keep 1200's existing roof route intact.
 
-## Local movement checks
-
-A separate temporary sweep used the sadarbazo fixture on the preliminary tall shortlist. The first pass sampled the road profile and the retry used nearby ribbon collision triangles, recalculated the offset doorway grade, and set the exterior path endpoint to the pavement height. Together the passes found at least one offset with a successful isolated player and soldier round trip on 19 of the 21 Full candidates and all five Compact candidates. Two Vera addresses, 40699 and 21943, remained unresolved. The final attempts required excess soldier capsule correction. Hold those back. These are isolated fixture results. The census itself does no movement simulation. Retest integrated addresses against the actual nav mask, surrounding props and street entrances.
+The initial isolated movement sweep found 19 of 21 Full candidates. Both 40699 and 21943 showed guard clipping. The narrow variant and revised steering subsequently opened 40699. Keep 21943 closed until the AI path can be demonstrated. The census itself performs no movement simulation.
 
 ## Bespoke buildings and protected routes
 
