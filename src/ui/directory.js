@@ -30,7 +30,7 @@ export function destinations(g,field=true){
  if(survey)for(const q of city.prisons?.locations||[])
   add('Prison','▥',q.status==='Rescued'?'#96dfb9':'#ffd185',[{...q,prison:q.id}]);
  const paths=escapeRoutes(g);
- if(survey&&!g.replayId&&g.mission.id==='stairs'&&g.story.roaming){
+ if(survey&&!g.replayId&&g.story.roaming&&g.mission?.id==='stairs'){
   const open=['collector-card','collector-oneway'].some(id=>city.tunnels?.isOpen(id));
   for(const {district,pos} of g.world.uptown.subsurface?.mouths||[]){
    const north=district==='liberty';
