@@ -83,10 +83,10 @@ test('a dump: ammunition once, a charge that waits, drums that chain; ashes stay
 
 test('a tower: the cable, the transmitter, the generator',()=>{
  for(const [id,how] of [['stairs-tower','cable'],['liberty-tower','radio'],['vera-tower','gen']]){
-  const t=town(),s=t.go(id,20);assert.equal(t.men(id).length,3);let heard=0;t.g.bus.on('noise',e=>heard=Math.max(heard,e.radius));
+  const t=town(),s=t.go(id,20);assert.equal(t.men(id).length,3);assert.ok(s.light&&!s.light.off,'lit while it works');let heard=0;t.g.bus.on('noise',e=>heard=Math.max(heard,e.radius));
   if(how==='gen'){t.g.world.markers.explosives.find(f=>f.id==='depot-'+id+'-0').arm('player');t.step(2)}else t.use(id,how);
-  assert.ok(t.g.city.war.done(id));t.step(1);assert.ok(s.bulb.every(b=>!b.visible));assert.equal(heard>10,how!=='radio');
-  assert.ok(lit(s,{cable:'cut',radio:'noradio',gen:'genash'}[how]));const r=t.again();r.go(id,20);assert.ok(lit(s,{cable:'cut',radio:'noradio',gen:'genash'}[how]),'after loading')
+  assert.ok(t.g.city.war.done(id));t.step(1);assert.ok(s.bulb.every(b=>!b.visible));assert.ok(s.light.off,'dark once it is down');assert.equal(heard>10,how!=='radio');
+  assert.ok(lit(s,{cable:'cut',radio:'noradio',gen:'genash'}[how]));const r=t.again(),z=r.go(id,20);assert.ok(lit(z,{cable:'cut',radio:'noradio',gen:'genash'}[how])&&z.light.off,'after loading')
  }
 });
 
