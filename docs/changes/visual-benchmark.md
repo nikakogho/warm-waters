@@ -1,0 +1,29 @@
+# Native visual benchmark
+
+Use a fresh directory for each run on the same machine. One hidden native launch, new player profile, High at 1280 × 720 and full render scale. No lighting changes. Allow about 75 MiB per run. Run from the game repository.
+
+```powershell
+node tools/gpu.mjs tools/test-visual-benchmark.mjs gardenA
+node tools/gpu.mjs tools/test-visual-benchmark.mjs gardenB gardenA
+node tools/test-visual-benchmark.mjs gardenB gardenA --verify-only
+```
+
+Open `shots/benchmark/gardenA` and the candidate side by side. The optional second label checks resolution, quality, simulation rate and every reference camera's coordinates, orientation and FOV, rounded to four decimals. This allows extra shots at the end. The script stages the roaming chapter and rescue receipt. It moves the observer and lens on a fixed rail to keep the streaming and actor detail systems active. This cannot test collision or walking feasibility.
+
+| Evidence | Inspect |
+| --- | --- |
+| `vista.png` | Skyline across the Mtkvari, uninterrupted green land below Avlabari |
+| `neighbour.png`, `garden.png` | Otar's rolled sleeves and wrists. Tree silhouettes against sky and wall |
+| `patrol.png`, `avenue.png` | First-person rifle and checkpoint. Repeating window bays from road level |
+| `track-000.jpg` through `track-216.jpg` | Parliament approach, 2 m sideways glance and return. Inspect at 24 fps, especially 080–136 for armour, foot contact and pavement joins |
+| `path-000.jpg` through `path-072.jpg` | Additional pavement approach and stationary hold, first available in the second run |
+
+**Limits.** The rail passes through traffic around frames 054–076 and 140–162. Ignore those for visual comparisons including `guard-18.png`. The numbered guard stills denote longitudinal distance, not optical range. Traffic, idle poses and combatants may vary. A planted sentry cannot substantiate gait quality. These captures hide the interface. Use `test-visual-baseline.mjs` for HUD comparison.
+
+`stats.json` contains scene draws, triangles, the Parliament guard's LOD and position, and one CPU draw submission per camera. Capture readback stalls the pipeline. These are geometry comparisons, not FPS or GPU time. Use `perf-route.mjs` for moving performance. Check actual picture changes and count increases at the same camera before accepting a change.
+
+Set `$env:WW_PACKAGED='1'` before launching to check the executable. Remove it afterwards. The test reads the route from the checkout, so use the corresponding source revision. The final command only reads saved statistics and never launches the game. A mismatched camera fails at the first unequal sample. Compare guard LOD differences separately since a changed threshold may be intentional.
+
+## First paired check
+
+`before` (0ba98f9 plus local rug edits) versus `after` (e7d3db7 plus the five art files listed in stats). The original check flagged a negative zero in the quaternion at frame 040. Comparing both serialized reports confirms zero camera delta across 225 shared frames at the recorded precision. LOD went 2 → 1 at frame 006, 1 → 0 at 079 and 0 → 1 at 144 in both. The 217 shared tracking frames had median calls 839 → 844 and median triangles 2,043,424 → 2,052,000. Several changes and moving vehicles share the scene, so these differences do not isolate any individual asset.
