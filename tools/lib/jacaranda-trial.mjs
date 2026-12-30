@@ -1,11 +1,11 @@
-// Offline trial on the existing CC0 Poly Haven Jacaranda. Write only to shots/.
+// Offline LOD2 for the CC0 Poly Haven Jacaranda.
 // Branches and trunk are opaque. Keep the alpha-tested leaf cards exactly intact.
 import assert from 'node:assert/strict';
 import {NodeIO} from '@gltf-transform/core';
 import {ALL_EXTENSIONS} from '@gltf-transform/extensions';
 import {MeshoptSimplifier as MS} from 'meshoptimizer';
 
-export async function reduceWood(doc){
+async function reduceWood(doc){
  await MS.ready;
  const parts=doc.getRoot().listMeshes()[0].listPrimitives();
  assert.deepEqual(parts.map(p=>p.getMaterial().getName()),['jacaranda_tree_branches','jacaranda_tree_trunk','jacaranda_tree_leaves']);
@@ -28,21 +28,22 @@ export async function reduceWood(doc){
  return result
 }
 
-export async function candidate(){
+// Operate on the serialized far mesh so an existing asset directory can be
+// migrated without rebuilding the input scan, other props or nearer levels.
+export async function refineJacaranda(input){
  const io=new NodeIO().registerExtensions(ALL_EXTENSIONS);
- const src='assets/props/jacaranda_tree.lod2.glb',doc=await io.read(src);
+ const doc=await io.readBinary(input);
  const parts=d=>d.getRoot().listMeshes()[0].listPrimitives();
  const tris=d=>parts(d).map(p=>p.getIndices().getCount()/3);
  const before=tris(doc);
- assert.deepEqual(before,[13212,12880,1740],'This pilot expects the original Jacaranda LOD2');
+ if(before[0]+before[1]<=9000)return {bytes:input,counts:before};
  const arrays=p=>[p.getIndices(),...p.listAttributes()].map(a=>a.getArray());
  const original=arrays(parts(doc)[2]).map(a=>a.slice());
  const wood=await reduceWood(doc),bytes=await io.writeBinary(doc);
  const check=await io.readBinary(bytes);
  assert.deepEqual(arrays(parts(check)[2]),original);
- const after=tris(check);
- assert(after[0]+after[1]<9000);
- console.log({before,after,wood,bytes:bytes.length});
- return bytes
+ const counts=tris(check);
+ assert(counts[0]+counts[1]<9000);
+ console.log({before,counts,wood,bytes:bytes.length});
+ return {bytes,counts}
 }
-

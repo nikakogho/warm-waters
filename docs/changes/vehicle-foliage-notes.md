@@ -33,3 +33,12 @@ Source and local GLBs checked at `9ac40bc`. These are geometry counts and textur
 ## How to repeat the asset count
 
 Read each GLB JSON chunk and sum the index accessor counts divided by three across the primitives of each mesh. Count wheel copies explicitly and keep alternate detail levels separate. For props use the adjoining `.lod1.glb` and `.lod2.glb`; the linden stores all three levels in one file. Read each embedded image header for width and height. The estimate sums width × height × 4 bytes × 4/3 per image. It excludes CPU copies, geometry, auxiliary buffers, driver overhead and render targets. A matched native capture should check actual visibility, texture residency, shadow costs and frame time before treating any of these estimates as savings.
+
+## Jacaranda follow-up
+
+After the audit, the far model dropped to **8,400 triangles**, comprising 4,172 branch triangles, 2,488 trunk triangles and all 1,740 original leaf triangles. The new far GLB is 423,308 bytes, saving 776,664 bytes. The nearest two GLBs have the same SHA-256 digests as before. The migration checks the far leaf indices and every leaf vertex attribute after serialization. Image costs are unchanged.
+
+In the native full-scale Baths opening, all seven trees used the far level. The scene counter fell from 5,653,618 to 5,109,522 submitted triangles with 1,422 calls in both views. The difference includes repeated passes. At the exit, no tree used the far model. With the camera zoomed in, all seven used the near level and both counters reported 7,400,198 triangles. A 16-position rooftop sweep crossed the detail boundaries. Temporal jitter and moving effects also change the image between original frames. These samples support the geometry saving, with no frame-time claim.
+
+- For an existing pre-change asset cache run `node tools/build-models.mjs --jacaranda-only`. Fresh model generation includes this step automatically.
+- Check geometry with `node tools/test-jacaranda.mjs --cpu`. To repeat the native comparison after migration, keep the original 1,199,972-byte LOD2 and run `node tools/gpu.mjs tools/test-jacaranda.mjs --baseline=path/to/original.lod2.glb`. Local results are under `shots/milestones/jacaranda-preview.jpg`, `jacaranda-sweep/` and `jacaranda-trial.json`.

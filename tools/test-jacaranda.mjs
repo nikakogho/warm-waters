@@ -1,17 +1,26 @@
-// node tools/gpu.mjs tools/test-jacaranda.mjs
+// node tools/gpu.mjs tools/test-jacaranda.mjs --baseline=path/to/original.lod2.glb
 // node tools/test-jacaranda.mjs --cpu
 import './lib/manual-only.mjs';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {candidate} from './lib/jacaranda-trial.mjs';
-const bytes=await candidate();
+import {refineJacaranda} from './lib/jacaranda-trial.mjs';
+const path='assets/props/jacaranda_tree.lod2.glb';
+const input=fs.readFileSync(path),{bytes,counts}=await refineJacaranda(input);
+assert.deepEqual(counts,[4172,2488,1740]);
+assert(bytes.length<450000);
+const installed=bytes===input;
+console.log({installed,counts,bytes:bytes.length});
+const baseline=process.argv.find(arg=>arg.startsWith('--baseline='))?.slice(11);
+const original=baseline?fs.readFileSync(baseline):null;
+if(original)assert.deepEqual(Buffer.from((await refineJacaranda(original)).bytes),Buffer.from(bytes));
 if(!process.argv.includes('--cpu')){
+ if(installed)assert(original,'Supply the pre-migration Jacaranda LOD2 via --baseline=... for comparison');
  const {open}=await import('./lib/open.mjs');
  const {p,close}=await open({page:'?city=1&survey=1&mission=baths&auto=1&hold=1',
   tag:'far-jacaranda',args:['--ww-hidden','--mute-audio']});
  try{
   await p.waitForFunction(()=>window.__game?.ready,null,{timeout:240000});
-  const result=await p.evaluate(async encoded=>{
+  const result=await p.evaluate(async ({encoded,installed})=>{
    const g=window.__game,T=g.THREE,cam=g.camera,world=g.world,screen=g.renderer.domElement;
    const set=world.scans.sets.find(s=>s.g.id==='jacaranda_tree');
    const {GLTFLoader}=await import('/lib/addons/loaders/GLTFLoader.js');
@@ -19,7 +28,8 @@ if(!process.argv.includes('--cpu')){
    const parts=[];
    trial.scene.updateMatrixWorld(true);
    trial.scene.traverse(o=>{if(o.isMesh)parts.push(o.geometry.applyMatrix4(o.matrixWorld))});
-   const meshes=set.meshes[2].slice(0,2),old=meshes.map(m=>m.geometry);
+   const meshes=set.meshes[2].slice(0,2),current=meshes.map(m=>m.geometry);
+   const old=installed?parts:current,reduced=installed?current:parts;
    if(old[0].index.count!==13212*3||old[1].index.count!==12880*3)throw Error('Unexpected far parts');
    const photos=document.createElement('canvas'),ctx=photos.getContext('2d');
    const w=660,h=370;
@@ -40,7 +50,7 @@ if(!process.argv.includes('--cpu')){
     const log={name,xyz:cam.position.toArray(),fov:cam.fov};
     cam.updateMatrixWorld();
     let ref;
-    for(const [label,geos] of [['control',old],['base',old],['trial',parts]]){
+    for(const [label,geos] of [['control',old],['base',old],['trial',reduced]]){
      meshes.forEach((m,i)=>m.geometry=geos[i]);
      g.cine.post.cut=true;
      for(let i=0;i<3;i++)g.render(.016);
@@ -74,10 +84,10 @@ if(!process.argv.includes('--cpu')){
     move(-34+i*3,39,21,62);sample('roof-'+i,i===0?3:i===14?4:-1)
    }
    move(-9,14,1.65,16);sample('zoom');
-   meshes.forEach((m,i)=>m.geometry=old[i]);
+   meshes.forEach((m,i)=>m.geometry=current[i]);
    return {frames,image:photos.toDataURL('image/jpeg',.96).split(',')[1],rows,errors:g.errors,
     placements:set.g.items.map(a=>[a.x,a.y,a.z,a.s]),range:set.range}
-  },Buffer.from(bytes).toString('base64'));
+  },{installed,encoded:Buffer.from(installed?original:bytes).toString('base64')});
   fs.mkdirSync('shots/milestones',{recursive:true});
   fs.writeFileSync('shots/milestones/jacaranda-preview.jpg',Buffer.from(result.image,'base64'));
   delete result.image;
@@ -91,4 +101,3 @@ if(!process.argv.includes('--cpu')){
   assert(result.rows.some(r=>r.delta>=19432),'No far LOD cost observed');
  }finally{await close()}
 }
-
