@@ -72,4 +72,23 @@ test('Baths terrain stays below deck, unchanged at fine seam and outside hillsid
  const blocked=new Set(G.blds.filter(b=>prisonOverlap([s],b.poly)).map(b=>b.id));
  for(const id of [1287,1288,1289,1290])assert.ok(blocked.has(id));
  for(const id of [583,1352])assert.ok(!blocked.has(id));
+
+ // The Botanical Institute keeps its mapped roof. Windowed lower floors
+ // must step up both exposed faces as the bank rises beyond the cut.
+ const {instituteFloors}=await import('../src/world/far.js');
+ const {face}=await import('../src/world/arch.js');
+ const p=G.blds.find(b=>b.id===1352).poly,ys=p.map(([x,z])=>G.heightAt(x,z));
+ const ref=.3*Math.min(...ys)+.7*Math.max(...ys);
+ for(const end of [p[0],p[2]]){
+  const f=face(p[1],end),n=Math.round(f.len/3.2);
+  const rows=instituteFloors(s,G.coarse,f,n,ref);
+  assert.equal(rows[0].count,5);
+  assert.equal(rows[0].start,0);
+  assert.equal(rows.at(-1).end,n);
+  assert.ok(rows.at(-1).count<=1);
+  for(let i=1;i<rows.length;i++){
+   assert.equal(rows[i-1].end,rows[i].start);
+   assert.ok(rows[i-1].count>rows[i].count);
+  }
+ }
 });
