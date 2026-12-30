@@ -60,6 +60,31 @@ test('escape down the central hall on foot at a jog with the wing geometry intac
  p.crouched=false;r.follow(0);run(.6);go(-13,-12,4);go(0,-12,4);go(0,30,4);run(.2);
  assert.equal(calls.length,1)
 });
+test('individual cells work before and after escort, and cannot release or re-credit the named prisoner',()=>{
+ const {people:r,p,go,calls,run}=fixture();
+ for(const i of [0,-1,12,2.5,'1',undefined])assert.equal(r.releaseOne(i),false);
+ assert.ok(r.releaseOne(11));run(.5);
+ assert.ok(r.prisoners[11].pos.z<-6);assert.equal(r.releaseOne(11),false);
+ assert.ok(r.prisoners.slice(0,11).every(q=>q.state==='locked'));
+ p.crouched=false;r.follow(0);run(.6);go(-13,-12,4);go(0,-12,4);go(0,30,4);run(7);
+ assert.ok(r.releaseOne(6));r.restore(JSON.parse(JSON.stringify(r.snapshot())));
+ assert.equal(r.releaseOne(6),false);run(20);
+ assert.deepEqual(calls.map(e=>e.index),[0,11,6]);
+ assert.equal(r.releaseOne(11),false);assert.equal(r.release(),9)
+});
+test('opposing cells merge without overlap even across checkpoint and riot release',()=>{
+ const {people:r,run,calls}=fixture();
+ for(const i of [1,7,3,9,6])assert.ok(r.releaseOne(i));
+ run(1.2);r.restore(JSON.parse(JSON.stringify(r.snapshot())));
+ assert.equal(r.release(),6);assert.equal(r.releaseOne(4),false);
+ for(let i=0;i<1320;i++){
+  run(1/30);
+  if(i===32)r.restore(JSON.parse(JSON.stringify(r.snapshot())));
+  for(const a of r.prisoners)if(a.index)for(const b of r.prisoners)
+   if(a!==b)assert.ok(a.pos.distanceTo(b.pos)>.65,'merged cells '+a.index+' and '+b.index)
+ }
+ assert.equal(new Set(calls.map(e=>e.index)).size,11);assert.equal(calls.length,11)
+});
 test('eleven other occupants leave through their actual gates, stream and restore mid-run without duplicate rescues',()=>{
  const {people:r,calls,run,actors,physics}=fixture();
  run(.1);assert.equal(r.release(),11);assert.equal(r.release(),0);

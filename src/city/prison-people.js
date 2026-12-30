@@ -5,6 +5,7 @@ import {CELLS} from './prison-hall.js';
 
 const near=(a,b,d)=>a.distanceToSquared(b)<d*d;
 const following=q=>q.state==='following'||q.state==='held';
+const RUN=3.6;
 
 export function createPrisonPeople(g,site){
  const {player:p}=g,{id,at}=site,variant=site.variant??0;
@@ -55,13 +56,31 @@ export function createPrisonPeople(g,site){
   if(index!==0||target.state!=='locked')return false;
   target.state='following';timer=0;trail=[];prompt();return true
  }
+ // Same-lane runners share their path after turning into the hall. Reserve
+ // space at the merge from live positions, including a partially saved run.
+ function remaining(q){
+  let d=q.pos.distanceTo(q.route[q.leg]);
+  for(let i=q.leg+1;i<q.route.length;i++)d+=q.route[i-1].distanceTo(q.route[i]);
+  return d/RUN+Math.max(0,q.wait)
+ }
+ function start(q,delay){
+  if(!q?.index||q.state!=='locked')return false;
+  q.wait=delay;q.leg=0;
+  const sign=Math.sign(CELLS[q.index].x);
+  const times=prisoners.filter(r=>r.state==='running'&&Math.sign(CELLS[r.index].x)===sign)
+   .map(remaining).sort((a,b)=>a-b);
+  for(const t of times){
+   const gap=t-remaining(q);
+   if(Math.abs(gap)<.46)q.wait+=gap+.46
+  }
+  q.state='running';return true
+ }
  function release(){
   let n=0;
-  for(const q of prisoners)if(q.index&&q.state==='locked'){
-   q.state='running';q.wait=.15+q.index*.75;q.leg=0;n++
-  }
+  for(const q of prisoners)if(start(q,.15+q.index*.75))n++;
   return n
  }
+ const releaseOne=i=>Number.isInteger(i)&&start(prisoners[i],.15);
  function escape(q,gate=site.exit){
   q.state='escaped';q.held=false;q.time=0;q.gate=gate;
   if(!q.index)prompt();
@@ -109,7 +128,9 @@ export function createPrisonPeople(g,site){
  function home(q,dt){
   if(!q.actor)return;
   if(!q.time){
-   const x=q.gate===site.covert?-23:0,lane=(CELLS[q.index].x<0?-1:1)*(.8+q.index%3*.65);
+   const x=q.gate===site.covert?-23:0;
+   // Leave each a distinct strip even if the player follows them all the way to the road.
+   const lane=(CELLS[q.index].x<0?-1:1)*(.36+(q.index%3+(q.index>=6?3:0))*.72);
    q.away=q.index?[]:[q.gate,at(x,34)];
    q.away.push(at(lane,36),at(lane,40));
    const end=site.approach?site.approach.distanceTo(at(0,0).setY(site.approach.y)):40;
@@ -134,7 +155,7 @@ export function createPrisonPeople(g,site){
    if(live&&!q.actor&&q.state!=='escaped')spawn(q);
    if(q.state==='running'){
     if((q.wait-=dt)>0)continue;
-    if(step(q,q.route[q.leg],3.6,dt)&&++q.leg===q.route.length)escape(q)
+    if(step(q,q.route[q.leg],RUN,dt)&&++q.leg===q.route.length)escape(q)
    }else if(q.state==='escaped')home(q,dt);
    else if(following(q))guide(dt)
   }
@@ -153,7 +174,7 @@ export function createPrisonPeople(g,site){
    if(!Array.isArray(r.at)||r.at.length!==3||!r.at.every(Number.isFinite))continue;
    if(q.index){
     if(r.state!=='running'||!Number.isInteger(r.leg)||!q.route[r.leg])continue;
-    q.leg=r.leg;q.wait=Number.isFinite(r.wait)?Math.min(9,Math.max(0,r.wait)):0
+    q.leg=r.leg;q.wait=Number.isFinite(r.wait)?Math.min(12,Math.max(0,r.wait)):0
    }else if(!following(r))continue;
    const pos=a.fromArray(r.at);if(q.index&&!near(pos,q.home,130))continue;
    q.state=r.state;q.held=q.state==='held';q.pos.copy(pos)
@@ -161,6 +182,6 @@ export function createPrisonPeople(g,site){
   prompt()
  }
  g.bus.on('reset',()=>{prisoners.forEach(dispose);live=false;prompt()});
- return {prisoners,update,release,follow,hold:()=>toggle(true),resume:()=>toggle(false),
+ return {prisoners,update,release,releaseOne,follow,hold:()=>toggle(true),resume:()=>toggle(false),
   get escort(){return following(target)?target:null},snapshot,restore}
 }
