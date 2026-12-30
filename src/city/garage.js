@@ -22,7 +22,7 @@ export const PARKING=[
 // Save parked state, including tilt on steep streets. A mission handover never
 // repairs, rights or respawns a stolen vehicle. Checkpoints are taken on foot.
 export function saveCars(cars,layout){
- return cars.map(k=>({id:k.id,layout,at:k.body.pos.toArray(),rot:k.body.q.toArray(),
+ return cars.filter(k=>!k.m?.temporary).map(k=>({id:k.id,layout,at:k.body.pos.toArray(),rot:k.body.q.toArray(),
   health:k.health,fire:k.fire||0,by:k.by,tyres:saveTyres(k)||undefined,
   motor:saveEngine(k)||undefined,glass:saveWindows(k)||undefined,lamps:saveHeads(k)}))
 }
@@ -47,6 +47,7 @@ function surveyOverlap(survey,v,body){
 export function restoreCars(cars,saved,bounds,survey){
  if(!Array.isArray(saved))return;
  for(const k of cars){
+  if(k.m?.temporary)continue;
   let v=saved.find(v=>v?.id===k.id);
   // Check only obsolete survey coordinates. A car embedded in a new gate
   // returns to its bay with its existing damage, never to a foot landing.

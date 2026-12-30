@@ -12,7 +12,20 @@ export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3
    for(const m of ctx.world.markers.vehicles||[])build(m)},
   // one more car while the game runs, or the same one again at another place
   adopt(m){let k=cars.find(c=>c.id===m.id);const add=!k;if(add)k=build(m);else{riders.clear(k,'reset');Object.assign(k.m,m)}place(k);if(add)driver.offer(k);return k},
-  reset(){acc=0;riders?.reset();driver?.reset();crew?.reset();sound.hush(cars);for(const k of cars)place(k)},
+  reset(){
+   acc=0;riders?.reset();driver?.reset();crew?.reset();sound.hush(cars);
+   // A live handoff resets the other cars from their saved states. The
+   // patrol ride has no save record, so leave its pose and wear alone.
+   for(const k of cars){
+    if(!k.m.temporary){place(k);continue}
+    k.running=k.body.ridden=k.body.in.hand=false;k.body.in.throttle=k.body.in.steer=0
+   }
+  },
+  releaseTemporary(k){
+   if(!k.m.temporary)return;
+   if(driver?.car===k)driver.reset();
+   riders?.clear(k,'reset');sound.hush([k])
+  },
   // a companion in the other seat, see passenger.js
   canBoard:(k,actor,o)=>riders.canBoard(k,actor,o),board:(k,actor,o)=>riders.board(k,actor,o),alight:(k,o)=>riders.alight(k,o),passenger:k=>riders?.passenger(k)||null,riding:actor=>riders?.riding(actor)||null,
   // before the player and the soldiers of this frame
