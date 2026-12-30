@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {BoxGeometry,Group,MeshBasicMaterial,Vector3} from 'three';
 import {Bus} from '../src/core/bus.js';
 import {create} from '../src/ai/index.js';
+import {seatedTags} from '../src/city/seated-tags.js';
 import {installCrew} from '../src/city/crew.js';
 import {troopCarrier} from '../src/city/troop-carrier.js';
 
@@ -50,6 +51,18 @@ test('The co-driver leaves a real vacant seat while the replacements keep their 
  assert.ok(!crew.away&&second.visible&&!second.userData.inactive);
  assert.equal(ai.enemies.length,0);assert.deepEqual(crew.snapshot(),{driver:2,second:1,wait:0});
  assert.deepEqual(transport.manifest,load);assert.deepEqual(events,[])
+});
+test('An investigator marked on foot stays marked through withdrawal and reboarding',()=>{
+ const {g,a,ai,tick}=seat();
+ g.player.tagged=[];
+ const tags=g.player.seatedTags=seatedTags(g,g.player);
+ tick(5.1);
+ const e=ai.enemies[0];
+ e.tagged=true;g.player.tagged.push(e);
+ tick(.1,null);
+ assert.equal(ai.enemies.length,0);
+ assert.ok(!g.player.tagged.includes(e));
+ assert.ok(tags.has(a,1))
 });
 test('Gunner dismount disables APC optics and restores one injured survivor through a save',()=>{
  const s=seat(true);s.tick(6);assert.ok(s.a.gunnerOut&&s.crew.away);
