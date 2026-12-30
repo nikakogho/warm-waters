@@ -8,9 +8,10 @@ mkdirSync(dir,{recursive:true});
 const page='?city=1&survey=1&mission=stairs&auto=1&hold=1',difficulty=process.argv.includes('--difficulty');
 const {p,app,close}=await open({page:difficulty?'':page,tag:'courier-look',args:['--ww-hidden','--mute-audio']});
 try{
+ let titleFailure;
  if(difficulty){
   const {checkDifficulty}=await import('./lib/check-difficulty.mjs');
-  await checkDifficulty(p,app);
+  try{await checkDifficulty(p,app)}catch(e){titleFailure=e;console.error('Difficulty focus',e)}
   await p.goto(new URL(page,p.url()).href)
  }
  await p.exposeFunction('saveFrame',async id=>{
@@ -72,4 +73,5 @@ try{
  assert.equal(listen.pose,'listen');assert.ok(listen.facing>.95);
  assert.equal(glance.phase,listen.phase);assert.ok(glance.guard!=null&&glance.guard<1);
  assert.ok(resume.guard===null&&resume.speed>0&&resume.phase!==listen.phase)
+ if(titleFailure)throw titleFailure
 }finally{await close()}
