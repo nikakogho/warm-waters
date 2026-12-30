@@ -24,7 +24,8 @@ try{
   }
   throw Error('No quiet save at Stairs, state '+g.state+' / '+g.ai.alert)
  });
- assert.ok(save.delay>0&&save.delay<30,JSON.stringify(save));
+ assert.ok(save.delay>0&&save.delay<35,JSON.stringify(save));
+ assert.ok(save.soloDelay>0&&Number.isInteger(save.soloNext),JSON.stringify(save));
  await p.reload();await ready();
  const loaded=await p.evaluate(()=>window.__game.city.life.snapshot().patrolSchedule);
  assert.deepEqual(loaded,save);
@@ -35,19 +36,20 @@ try{
   const [x,z]=u.along(road,1300,5.4),[a,b]=u.along(road,1306,5.4);
   P.teleport(new g.THREE.Vector3(x,g.world.groundAt(x,z)+.05,z));
   P.yaw=Math.atan2(x-a,z-b);P.pitch=.03;
-  const seen=new Map(),sightings=[],departures=[];
-  let active=new Set(),peak=0;
+  const seen=new Map(),sightings=[],departures=[],solo=[];
+  let active=new Set(),peak=0,current='';
   const draw=g.render,start=g.time;
   try{
    g.render=()=>{};
    for(let i=0;i<seconds*2;i++){
     g.step(.5,1/16);
     if(g.state!=='playing')throw Error('Observation interrupted at '+i/2+'s: '+g.state);
-    const t=+(g.time-start).toFixed(2),groups=new Set();
+    const t=+(g.time-start).toFixed(2),groups=new Set(),singles=new Set();
     for(const v of life.traffic){
      if(v.away||v.captured||v.i>=2&&!v.army)continue;
      const key=v.i<2?'cross-town':v.id.replace(/-\d+$/,'');
      if(/^patrol-(convoy|supply|escort)/.test(key))groups.add(key);
+     if(key.startsWith('patrol-patrol'))singles.add(key);
      if(!v.mesh.visible||t-(seen.get(key)??-Infinity)<.5)continue;
      const eye=P.eye(),target=v.mesh.position.clone();target.y+=1.8;
      const dx=target.x-eye.x,dz=target.z-eye.z,d=Math.hypot(dx,dz);
@@ -55,6 +57,10 @@ try{
      if(t-(seen.get(key)??-Infinity)>10)sightings.push({t,key,metres:Math.round(d)});
      seen.set(key,t)
     }
+    if(singles.size>1)throw Error('Concurrent solo APCs '+[...singles].join());
+    const one=[...singles][0];
+    if(one&&one!==current)solo.push({t,key:one});
+    current=one;
     peak=Math.max(peak,groups.size);
     for(const key of groups)if(!active.has(key))departures.push({t,key});
     active=groups;
@@ -62,12 +68,13 @@ try{
    }
   }finally{g.render=draw}
   g.render(0);
-  return {departures,peak,sightings,errors:g.errors,holstered:g.weapons.holstered,elapsed:g.time-start}
+  return {departures,solo,peak,sightings,errors:g.errors,holstered:g.weapons.holstered,elapsed:g.time-start}
  },seconds);
  console.log({save,loaded,...result});
  assert.deepEqual(result.errors,[]);
  assert.equal(result.peak,1);
  assert.ok(result.holstered);
+ for(const [i,s] of result.solo.entries())assert.ok(i?s.t-result.solo[i-1].t>=109.5:s.t>=save.soloDelay-.5);
  assert.ok(result.departures[0].t>=save.delay-.5);
  for(let i=1;i<result.departures.length;i++)assert.ok(result.departures[i].t-result.departures[i-1].t>=79.5);
 }finally{await close()}

@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build 591fc8e.** Rollback 608beb5. Repaired missing Stairs ground in both campaign layouts, restricted civilian routes, marked the 0 key, and slowed freight traffic. Second wave still needs integrated civilian inspections, sight and contact attribution, actual infantry seats, public passage and staggered solo patrol checks. GPU queue ownership through tools/gpu.mjs.
+**Latest Windows build f068fad.** Rollback 591fc8e. First two occupation waves live. Pending separate work on Lile transfer order at Besiki and custody for transient patrols. Guard the shipping paths with tools/gpu.mjs and never replace an open owner build.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 
