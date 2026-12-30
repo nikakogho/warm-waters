@@ -251,7 +251,9 @@ export function installOutposts(g){
  const panic=({pos,suppressed})=>{if(pos&&!suppressed)for(const f of posts)if(f.scene&&f.site.pole.distanceToSquared(pos)<50**2){f.quiet=9;f.scene.forEach((a,i)=>a.play?.(i?'panic':'aim'))}};
  bus.on('shot',panic);bus.on('explosion',panic);
 
- function start(){for(const m of all){m.e=null;if(m.due)m.due=0}for(const f of posts){f.report=null;f.called=0;f.near=f.told=false;f.raised=1;f.taken=fallen(f);drop(f)}fresh=dirty=true;tick=0}
+ // The campaign restores before the mission reset. Clear transient actors
+ // and incomplete reports, without cancelling a transfer already dispatched.
+ function start(){for(const m of all)m.e=null;for(const f of posts){f.report=null;f.near=f.told=false;f.raised=1;f.taken=fallen(f);drop(f)}fresh=dirty=true;tick=0}
  function show(){
   if(!art||!dirty&&Math.hypot(p.pos.x-lx,p.pos.z-lz)<8)return;
   dirty=false;lx=p.pos.x;lz=p.pos.z;for(const f of posts)art.set(f,away(f))
@@ -278,12 +280,12 @@ export function installOutposts(g){
     for(const f of posts){
      const d=away(f),t=fallen(f);
      if(t!==f.taken){f.taken=t;dirty=true}
+     if(d>110&&ai.alert==='calm'){f.near=false;f.called=0}
      if(d>LEAVE+90&&!garrison(f).some(m=>m.e||m.due)&&!f.scene)continue;
      stream(f);people(f);if(d<120)telephone(f,Math.min(step,.8));
      if(f.quiet&&(f.quiet-=step)<=0){f.quiet=0;f.scene?.forEach((a,i)=>a.play?.(i?'talk':'idle'))}
      if(f.taken)continue;
      if(d<34&&!f.near){f.near=true;const n=here(f).length;g.ui?.toast?.(f.label+' · '+(n?'Army post · '+n+(n===1?' man':' men'):'Empty · Change the flag'),n?'warn':'good')}
-     if(d>110&&ai.alert==='calm'){f.near=false;f.called=0}
     }
     fresh=false
    }
@@ -295,6 +297,11 @@ export function installOutposts(g){
     for(const m of f.men)mark(m);
     const o={},h=f.men.map(m=>m.hp??null),a=f.men.map(m=>m.armor??null),n=f.men.map(m=>m.now===m.own?null:m.now);
     if(h.some(x=>x!==null))o.h=h;if(a.some(x=>x!==null&&x>0))o.a=a;if(n.some(Boolean))o.n=n;
+    // Store offsets, never the running clock. Prior saves without these
+    // optional fields keep their existing posted defenders.
+    if(f.called&&!f.taken)o.c=1;
+    if(o.n)o.s=f.men.map(m=>m.now===m.own?null:m.slot);
+    if(f.men.some(m=>m.due))o.d=f.men.map(m=>m.due?Math.max(.1,Math.ceil((m.due-clock)*10)/10):null);
     if(f.muted)o.m=1;if(f.broken)o.b=1;if(f.loot)o.l=1;if(f.ready>clock)o.r=Math.round(f.ready-clock);
     if(Object.keys(o).length)out[f.id]=o
    }
@@ -305,7 +312,14 @@ export function installOutposts(g){
    for(const f of posts){
     const o=s?.posts?.[f.id]||{};
     f.muted=!!o.m||!!o.b;f.broken=!!o.b;f.loot=!!o.l;f.ready=clock+Math.max(0,Math.min(REFILL,Number(o.r)||0));
-    f.men.forEach((m,i)=>{m.hp=ok(o.h?.[i])?o.h[i]:undefined;m.armor=ok(o.a?.[i])?o.a[i]:undefined;const n=S(o.n?.[i]);m.now=n&&n.district===f.district&&n!==f?n.id:f.id;m.slot=i%2;m.due=0})
+    f.called=o.c===1?1:0;
+    f.men.forEach((m,i)=>{
+     m.hp=ok(o.h?.[i])?o.h[i]:undefined;m.armor=ok(o.a?.[i])?o.a[i]:undefined;
+     const n=S(o.n?.[i]),slot=o.s?.[i],delay=o.d?.[i];
+     m.now=n&&n.district===f.district&&n!==f?n.id:f.id;
+     m.slot=slot===0||slot===1?slot:i%2;
+     m.due=living(m)&&Number.isFinite(delay)&&delay>0&&delay<=42&&(!o.n?.[i]||m.now!==m.own)?clock+delay:0
+    })
    }
    start()
   }

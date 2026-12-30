@@ -174,3 +174,50 @@ test('the dead, the wounded and the lent stay so over a save',()=>{
  assert.equal(b.go(near).length,3);assert.deepEqual(b.w.snapshot().posts[id].n,s.posts[id]?.n);
  b.w.restore(undefined);b.g.bus.emit('reset');b.ai.enemies.length=0;assert.equal(b.go(id).length,5)
 });
+
+test('Betlemi diversion survives a checkpoint in transit without answering twice',()=>{
+ const id='stairs-outpost-1',donor='stairs-outpost-2',k=game();
+ k.g.city.weather.hour=23;
+ const home=k.w.garrison(donor).map(m=>m.id),[caller]=k.go(id);
+ sight(k,caller);k.run(7);
+ const sent=k.w.garrison(id).filter(m=>m.own===donor);
+ assert.equal(sent.length,2);assert.ok(sent.every(m=>m.due&&!m.e));
+ const ids=sent.map(m=>m.id),saved=JSON.parse(JSON.stringify(k.w.snapshot()));
+ const b=game();b.w.restore(saved);b.g.bus.emit('reset');
+ const again=b.go(id);
+ assert.equal(again.length,5,'scheduled arrivals must not materialize on reload');
+ assert.equal(b.w.state(id).called,true);
+ assert.equal(b.w.donor(id),null);
+ sight(b,again[0]);b.run(10);
+ assert.deepEqual(b.w.garrison(id).filter(m=>m.own===donor).map(m=>m.id),ids);
+ assert.equal(b.w.state(donor).remaining,3);
+ assert.deepEqual([...b.w.garrison(donor).map(m=>m.id),...ids].sort(),home.sort());
+ b.ai.debug.paths.snap=(v,to)=>to.copy(v);b.g.nav={path:()=>[1]};
+ b.run(26);assert.equal(b.w.state(id).remaining,5,'keep the original travel time');
+ b.run(5);assert.equal(b.w.state(id).remaining,7);
+ const arrived=b.ai.enemies.filter(e=>ids.includes(e.id));
+ assert.deepEqual(arrived.map(e=>e.id).sort(),ids.sort());
+ assert.ok(arrived.every(e=>e.outpostGuard===id&&e.state==='search'));
+ arrived[0].health=46;arrived[1].yielded=true;arrived[1].alive=false;
+ b.g.bus.emit('enemy:surrender',{enemy:arrived[1]});
+ const c=game();c.w.restore(JSON.parse(JSON.stringify(b.w.snapshot())));c.g.bus.emit('reset');
+ const live=c.go(id);
+ assert.equal(live.length,6);assert.equal(live.find(e=>e.id===arrived[0].id).health,46);
+ assert.ok(!live.some(e=>e.id===arrived[1].id));
+ assert.equal(c.w.state(donor).remaining,3);
+ assert.ok(c.go(donor).every(e=>!ids.includes(e.id)));
+ assert.equal(c.w.state(id).called,false,'leaving the district ends the visit')
+});
+test('a close live reassignment keeps the same actors and relief stations across reload',()=>{
+ const id='rustaveli-outpost-4',donor='rustaveli-outpost-2',k=game();
+ const [caller]=k.go(id),before=k.ai.enemies.filter(e=>e.outpostGuard===donor);
+ k.kill(before[2]);sight(k,caller);k.run(7);
+ const moved=k.w.garrison(id).filter(m=>m.own===donor);
+ assert.equal(moved.length,2);assert.ok(moved.every(m=>before.includes(m.e)));
+ assert.equal(new Set(k.ai.enemies.map(e=>e.id)).size,k.ai.enemies.length);
+ const b=game();b.w.restore(JSON.parse(JSON.stringify(k.w.snapshot())));b.g.bus.emit('reset');b.go(id);
+ const after=b.w.garrison(id).filter(m=>m.own===donor);
+ assert.deepEqual(after.map(m=>[m.id,m.slot]),moved.map(m=>[m.id,m.slot]));
+ assert.ok(after[0].e.pos.distanceTo(after[1].e.pos)>.75);
+ assert.equal(b.w.state(donor).remaining,2)
+});
