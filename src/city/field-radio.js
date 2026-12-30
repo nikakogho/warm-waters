@@ -67,6 +67,9 @@ export function installFieldRadio(g,view=receiver()){
  function fort(id,taken){
   const closed=city.forts?.offline?.('depot');
   let text=reports[id]?.[Number(taken)];
+  // Check at capture. A later conversation already lets him read the ledger.
+  if(id==='prison'&&taken&&city.war?.done?.('stairs-informant'))
+   text='Gigo signed for his coat before the transfer. I’ll tell his brother.';
   // Do not promise a second trip if the other installation is down.
   if(id==='barracks'&&closed)text=taken?
    'We have the garrison. With the depot out, they can’t send fresh replacements at all.':

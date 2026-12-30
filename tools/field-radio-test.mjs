@@ -22,6 +22,22 @@ test('five sites report real events once and a capture replaces pending sabotage
   assert.match(rows[1].speaker,/Belsky/);
  }
 });
+test('Lela passes on Gigo’s signature only if his brother spoke before the records were taken',()=>{
+ const {emit,tick,rows,g,reset,view}=rig();
+ const done=new Set(['liberty-informant']);
+ g.city.war={done:id=>done.has(id)};
+ view.covered=true;
+ emit('fortCaptured',{id:'prison'});
+ done.add('stairs-informant');
+ view.covered=false;tick(.25);
+ assert.match(rows[0].text,/Prison transfers/);
+ reset();emit('fortSabotaged',{id:'prison'});tick(.25);
+ assert.doesNotMatch(rows[1].text,/Gigo/);
+ reset();emit('fortCaptured',{id:'prison'});tick(.25);
+ assert.match(rows[2].speaker,/Lela/);
+ assert.match(rows[2].text,/Gigo signed for his coat before the transfer.*tell his brother/);
+ reset();tick(60);assert.equal(rows.length,3)
+});
 test('a false order preempts chatter, expires during dialogue and never marks a truck itself',()=>{
  const {emit,tick,rows,view,g}=rig();
  emit('reliefSent',{serial:1,manifest:[{},{}]});tick(.1);

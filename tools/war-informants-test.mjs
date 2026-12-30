@@ -8,7 +8,7 @@ const {PLACES}=await import('../src/city/war-plan.js');
 const {installInformants}=await import('../src/city/war-informants.js');
 
 // Exercise a conversation and the real receipt ledger without a renderer.
-function visit({id='stairs-informant',receipts=[],money=60}={}){
+function visit({id='stairs-informant',receipts=[],money=60,interrupt=false}={}){
  const progress=ledger(),lines=[],pos=new Vector3(),prompts=[];
  for(const key of receipts)progress.award(key,{});
  const progression=ledger();progression.restore({...progress.snapshot(),cash:money});
@@ -22,21 +22,32 @@ function visit({id='stairs-informant',receipts=[],money=60}={}){
  q.actor={root:{position:pos.clone(),rotation:{y:0}}};q.place={s:0};
  const prompt=()=>prompts.find(k=>k.id.startsWith('war-'+id)&&k.enabled());
  const offer=prompt();offer?.onUse();
- if(offer)for(let i=0;i<83;i++)api.update(.1);
+ if(offer)for(let i=0;i<83;i++){
+  if(interrupt&&i===20)g.story.roaming=false;
+  api.update(.1)
+ }
  return {lines,paid:money-progression.cash,done:w.done(id),known:w.list(q.district).every(t=>w.known(t.id)),offer,prompt}
 }
 
-test('the Sololaki neighbour asks after his brother only when the yard records were seized',()=>{
+test('the Sololaki neighbour names Gigo but can read his signature only after seizing the records',()=>{
  const before=visit({receipts:['raid:1','fort:radio']});
- assert.match(before.lines[0],/brother in the yard/);
+ assert.match(before.lines[0],/brother Gigo.*yard.*soup/);
+ assert.doesNotMatch(before.lines.join(' '),/signed|records/);
  const after=visit({receipts:['fort:prison']});
  assert.equal(after.paid,60);
  assert.match(after.lines[0],/Gigo Maisuradze.*records/);
- assert.match(after.lines[1],/map/);
+ assert.match(after.lines[1],/signed for his coat.*No more calls.*map/);
  assert.ok(after.done&&after.known);
  assert.equal(after.prompt(),undefined);
  const poor=visit({receipts:['fort:prison'],money:0});
  assert.equal(poor.done,false);assert.deepEqual(poor.lines,[])
+});
+
+test('losing the speaker before he reads the page grants no report or district reveal',()=>{
+ const stop=visit({receipts:['fort:prison'],interrupt:true});
+ assert.equal(stop.lines.length,1);
+ assert.equal(stop.done,false);
+ assert.equal(stop.known,false)
 });
 
 test('a local picket still waives the fee and completed conversations stay closed',()=>{

@@ -11,11 +11,11 @@ const NEAR=70,GONE=95,SEES=34,CALL=4.5,AGAIN=75,PRICE=60;
 // The yard receipt confirms the records were seized. It says nothing about
 // the prisoners' fate, or whether he can afford to stop taking money.
 const YARD_RECORDS=[
- 'My brother, Gigo Maisuradze. Was his name in the records you took?',
- 'No more calls. Give me your map. I know where they stand.'
+ 'Gigo Maisuradze. My brother. Let me see the transfer records.',
+ 'He signed for his coat. No more calls. Show me your map.'
 ];
 const LINES=[
- ['They have my brother in the yard. I give them street names, they give him soup.','Nobody asks me again. If they do, I have seen nothing.'],
+ ['My brother Gigo’s in the yard. I give them street names. They give him soup.','Nobody asks me again. If they do, I have seen nothing.'],
  ['Flour. They pay in flour. You think I am proud of it?','All right. From today my eyes are bad.'],
  ['I only say who comes and goes. I never said a name. Never a name.','Then I will say less. I will say nothing.'],
  ['My shop is open because I talk. The others are closed.','So be it. I will close early, like everybody.'],
