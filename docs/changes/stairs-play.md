@@ -24,3 +24,8 @@ The chapter was opened directly. The Baths and the meeting in Betlemi that hand 
 ## Limits of the bot
 
 Four "soldier not reached" lines are its own 60 s limit during the fight at the radios; it dealt with all four men afterwards. It did not look for the papers or cut alarm boxes, so those two optional orders were not tried.
+
+## Fixed after this run
+- By day (`weather.daylight` over .2 in the city) cutting the generator plays `powerCutDay`: the transformer has stopped, no stars. Subtitle only, no recording.
+- The box that rang is kept: `ai.alarmRang`, saved as `rang` by the checkpoint. After a load its bell is red again and reinforcements choose their way in by the same place. Saves without `rang` load as before.
+- `node tools/gpu.mjs tools/test-stairs-faults.mjs` checks both, with a real page reload.

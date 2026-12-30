@@ -361,3 +361,12 @@ test('a reserve team leaves only when calm, whole and nobody\'s prisoner, and le
  assert.equal(ai.withdrawReserve(a),true);assert.deepEqual(ai.enemies,[b]);assert.equal(A.alive,alive-1);assert.equal(A.bodies.length,0);
  assert.deepEqual([gone,retired],[1,1])
 });
+test('the box that rang is remembered until the next start',async()=>{
+ const {create}=await import('../src/ai/index.js');
+ const {g}=pursued();g.world.MAP={city:true};g.difficulty={enemyHealth:1};
+ const ai=create(g),A=ai.debug;A.bark=()=>{};
+ assert.equal(ai.alarmRang,null);
+ A.raise({id:'bell',pos:gate.clone()},null);
+ assert.equal(ai.alarmRaised,true);assert.equal(ai.alarmRang,'bell');
+ A.raise({id:'other',pos:gate.clone()},null);assert.equal(ai.alarmRang,'bell')
+});
