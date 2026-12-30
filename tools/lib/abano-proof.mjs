@@ -23,7 +23,8 @@ export async function checkLinen(app,p){
   const mark=id=>{
    const a=actor();
    const q={id,t:+(g.time-start).toFixed(2),at:a?.root.position.toArray(),fear:w.fear,
-    wait:w.wait,phase:w.phase,browsing:!!w.browsing,carrying:!!a?.rig?.shopping&&!!bag(),visible:!!bag()?.visible};
+    wait:w.wait,phase:w.phase,browsing:!!w.browsing,reaching:!!a?.rig?.linenReach,
+    onSill:g.scene.getObjectByName('Laundry tote')?.parent===g.scene,carrying:!!a?.rig?.shopping&&!!bag(),visible:!!bag()?.visible};
    marks.push(q);return q
   };
   const photo=async id=>{
@@ -35,15 +36,26 @@ export async function checkLinen(app,p){
   };
   try{
    g.render=()=>{};
-   C.weather.restore({time:14});
+   // Route 1101 is not on shift at 14:00 in an occupied district.
+   // If the camera tour caught the errand in progress, leave streaming
+   // range and return for the next visit. Never reset its route phase.
+   if(actor()?.rig?.shopping||w.browsing){
+    P.teleport(new g.THREE.Vector3(-878.357,g.world.groundAt(-878.357,-340.376)+.07,-340.376));wait(1)
+   }
+   C.weather.restore({time:16.5});
    P.teleport(new g.THREE.Vector3(16,g.world.groundAt(16,-52)+.07,-52));
    W.select('pistol');wait(.8);
    if(!W.holstered){I.tap('holster');wait(.5)}
    mark('arrive');
    for(let k=0;k<650&&!w.browsing;k++)wait(.1);
    if(!w.browsing)return {marks,last:mark('no-stop'),hour:C.weather.hour,errors:g.errors};
-   wait(.6);
+   const parcel=g.scene.getObjectByName('Laundry tote');
    await photo('choose');
+   for(let k=0;k<60&&w.browsing&&w.wait>2.55;k++)wait(1/30);
+   await photo('touch');
+   for(let k=0;k<60&&w.browsing&&!bag();k++)wait(1/30);
+   const transferred=!!parcel&&bag()===parcel;
+   await photo('lift');
    for(let k=0;k<60&&w.browsing;k++)wait(.1);
    wait(.8);
    const paid=await photo('carry');
@@ -60,13 +72,15 @@ export async function checkLinen(app,p){
    const report=watch();
    for(let k=0;k<300&&C.occupation.wanted;k++)wait(.1);
    wait(.15);
-   return {marks,paid,before,react,escape,fired,report,settled:watch(),errors:g.errors};
+   return {marks,transferred,paid,before,react,escape,fired,report,settled:watch(),errors:g.errors};
   }finally{off?.();I.clear();g.render=draw}
  });
  console.log('Linen proof',JSON.stringify(r));
  fs.writeFileSync(out+'/proof.json',JSON.stringify(r,null,2));
  assert.deepEqual(r.errors,[]);
  assert.ok(r.marks.some(q=>q.id==='choose'&&q.browsing&&!q.carrying),'local did not pause empty-handed');
+ assert.ok(r.marks.some(q=>q.id==='touch'&&q.reaching&&q.onSill&&!q.carrying),'no reach before transfer');
+ assert.ok(r.transferred&&r.marks.some(q=>q.id==='lift'&&q.carrying&&q.visible),'same tote did not change hands');
  assert.ok(r.paid.carrying&&r.paid.visible&&!r.paid.fear,'laundry not collected');
  assert.ok(r.fired&&!r.before.fear&&r.react.fear>0,'shot did not cause a reaction');
  const d=Math.hypot(...r.escape.at.map((x,i)=>x-r.react.at[i]));
