@@ -112,7 +112,17 @@ New agent, same neutral instructions, not told that a fight would come. Known be
 - Holding worked in all three fights: position, heading, health and phase identical.
 
 ### Findings, most important first
-1. **Crossbow: a shot that looks right does not kill, and nothing says why** (0080, 0109: 25 and 22 m, soldier behind the ring, bead on him). Checked: the bolt starts along the line of sight and falls 0.57 m at 25 m and 0.44 m at 22 m (62 m/s, gravity 7); no text mentions it; a leg hit does 78 damage from a base 120. No hit sign is visible in the sampled shots. A confirmed bolt impact does emit weapon:hit in src/weapons/ballistics.js, with a 0.2 s hit cue or 0.34 s kill cue in src/ui/reticle.js. A still taken after the cue cannot distinguish a miss from a nonfatal hit. Not known: whether these two bolts hit a leg or missed. Also, the bead and the red fletching inside the ring look like a small head and body (0108 shows them with nobody there).
+1. **Crossbow holdover.** Shots 0080 and 0109 did not drop a moving rifleman. A separate controlled check in `tools/test-bolt-aim.mjs` used a stationary soldier on the Full-scale map. All 16 sight rays intersected the target before firing. The test recorded impact locations instead of applying damage. At each distance, one shot with the bead at 1.62 m hit the torso. These are the other twelve shots.
+
+   | Distance | Bead on chest (1.30 m) | Bead on belly (1.05 m) | Bead on hips (0.90 m) |
+   |---|---|---|---|
+   | 10 m | body | body | body |
+   | 16 m | body | body | leg |
+   | 22 m | body, at 0.81 m | **leg**, at 0.57 m | **miss** |
+   | 25 m | **leg**, at 0.69 m | **miss** | **miss** |
+
+   At 25 m a bolt aimed at the chest struck about 60 cm lower. A leg hit would take 78 of a rifleman's 100 HP. The brief hit mark was absent from sampled frames. A real bolt hit emits `weapon:hit` in src/weapons/ballistics.js and src/ui/reticle.js displays it for 0.2 s or 0.34 s on a kill. We cannot tell whether those two original bolts missed or hit a leg. The player also found that the bead and red fletching resembled a distant figure (0108).
+
 2. **Raised pistol and rifle cover the target at 18 to 25 m** (checked in 0083, 0092). The red dot and the carbine's scope solve it, but the player met the red dot by luck and tried the carbine only at the very end, where it killed with one shot (0119, 0120).
 3. **Every open fight brought the south alarm** (0055, 0091, 0120), and the player never saw who rang it or found a way there. Evidence only, no change suggested: difficulty is the owner's decision.
 4. **Falls beside the flat roof and the wooden stair:** 100 to 58 health (0034, checked), 100 to 48 (0070, checked). Partly long key presses. No rail or edge warning at the open landing.
