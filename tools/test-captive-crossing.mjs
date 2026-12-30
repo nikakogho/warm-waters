@@ -13,7 +13,12 @@ try{
   const g=window.__game,{player:p,ai,input,story,THREE:T}=g;
   if(g.state==='paused')g.setState('playing');
   ai.update=()=>{};input.fallback=true;g.settings.guide=false;
-  for(let i=0;i<8;i++)g.step(1/30,1/30);
+  // Sim only updates scene matrices. Weapon prewarm waits for a distinct
+  // renderer frame, so tick that counter for the two missing warmup draws.
+  for(let i=0;i<8;i++){
+   if(g.simOnly&&i<2)g.renderer.info.render.frame++;
+   g.step(1/30,1/30);
+  }
   g.render=()=>g.camera.updateWorldMatrix(true,false);
   story.advance('scout');story.advance('descend');
   const c=story.civilians.find(c=>c.id==='c2');
@@ -30,7 +35,9 @@ try{
    }
   };
   const mark=label=>{
-   path.push({label,frames,t:c.t,state:c.state,pos:c.pos.toArray(),player:p.pos.toArray(),ads:g.weapons.aiming,alert:ai.alert});
+   path.push({label,frames,t:c.t,state:c.state,pos:c.pos.toArray(),player:p.pos.toArray(),ads:g.weapons.aiming,alert:ai.alert,
+    weapon:g.weapons.current.id,held:input.down('aim'),busy:p.handsBusy,hidden:g.weapons.hidden,
+    holstered:g.weapons.holstered,mode:p.mode,frame:g.renderer.info.render.frame,sim:g.simOnly});
   };
   const verify=(ok,msg)=>{if(!ok)throw Error(msg+' '+JSON.stringify({path,events,phase:story.phase,errors:g.errors}))};
   const door=c.pos.clone();door.x+=1.85;door.y+=.1;
@@ -44,7 +51,9 @@ try{
   while(c.t<8.8&&frames<420)step();
   mark('approach');
   verify(c.path?.length&&c.pos.z>-25&&c.pos.z<-18,'Expected actual approach');
-  input.set('aim',true);step(100);mark('hold');
+  input.set('aim',true);
+  for(let i=1;i<=3;i++){step(30);mark('ADS '+i+'s')}
+  step(10);mark('hold');
   const lane=()=>{
    const eye=p.eye(),q=c.pos.clone();q.y+=1.2;
    const dir=g.camera.getWorldDirection(new T.Vector3()),x=q.x-eye.x,z=q.z-eye.z;
