@@ -5,7 +5,8 @@ import {FX,hash} from './geo.js';
 
 // Cut each decal on terrain.js's metre grid AND its low-low to high-high
 // diagonal. Sampling just the corners floats badly on the banked turn.
-function paint(G,B,P,layer,colour,lift=.013){
+export {paint as pavement};
+function paint(G,B,P,layer,colour,lift=.013,scale=.73){
  const h=(x,z)=>G.H[G.ix(x-FX.x0,z-FX.z0)];
  function vertex([x,z]){
   const i=Math.floor(x),j=Math.floor(z),a=x-i,b=z-j;
@@ -32,7 +33,7 @@ function paint(G,B,P,layer,colour,lift=.013){
   const v=p.map(vertex);
   for(let i=1;i<v.length-1;i+=2){
    const q=[v[0],v[i],v[i+1],v[i+2]||v[i+1]];
-   B.quad(...q,layer,colour,{uv:q.flatMap(([x,,z])=>[x*.73,z*.73]),age:.6})
+   B.quad(...q,layer,colour,{uv:q.flatMap(([x,,z])=>[x*scale,z*scale]),age:.6})
   }
  }
  cut(P,0)

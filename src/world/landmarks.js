@@ -1,4 +1,5 @@
 // Named buildings: the sulphur baths with their domes, Chreli Abano, Juma Mosque.
+import {bathsPassage} from './baths-passage.js';
 import {linenHatch} from './baths-linen.js';
 import {L,SIGN} from './textures.js';
 import {shade} from './batch.js';
@@ -74,7 +75,7 @@ export function landmarks(G,B,C){const R=ccw(G.by(621).poly),E=ccw(G.by(623).pol
  const we=edge(E,10,23.2),fe=face(E[we],E[(we+1)%E.length]);bath(G,B,C,E,G.yErekle,{seed:6,sizes:[2.9,1.9,1.2],keep:[[...G.spots.sniper,1.6],[4.8,24,2.2],[4.6,33,1.2]],door:[edge(E,3.5,35),4],gaps:[{i:edge(E,3.5,35),a:.05,b:1.75}].map(g=>{const i=g.i,f=face(E[i],E[(i+1)%E.length]);const near=f.at(0)[1]<30;return near?g:{i,a:f.len-1.75,b:f.len-.05}}),sig:{i:edge(E,3.5,35),u:9,cell:SIGN.erekle,w:1.9,dy:-.5}});
  {const i=edge(E,3.5,35),f=face(E[i],E[(i+1)%E.length]),rev=f.at(0)[1]>30,U=v=>rev?f.len-v:v,p=f.at(U(8.2),.75),q=f.at(U(1.8),.75),r=f.at(U(.9),.75);flight(B,C,[p[0],G.heightAt(...p),p[1]],[q[0],G.yErekle,q[1]],1.4,L.brick,0xf0dccb,{rail:rev?'r':'r',treadLay:L.pavers});B.box(r[0],G.yErekle-3,r[1],1.4,3,1.9,L.brick,0xf0dccb,{ry:0});C.box('brick',r[0]-.02,G.yErekle-3,r[1],1.46,3,1.9)}
  {const P=BATH5,[lo,hi]=extent(G,P.slice(0,10));bath(G,B,C,P.slice(0,10),Math.max(hi+1.1,G.heightAt(15,-16)+2.6),{seed:2,sizes:[3.3,2.4,1.4],keep:[[4.7,-29.3,1.5]],door:[edge(ccw(P.slice(0,10)),18,-18.6),3],sig:{i:edge(ccw(P.slice(0,10)),18,-18.6),u:6,cell:SIGN.no5,w:2.1,dy:-.4}});
-  if(G.quay)linenHatch(G,B,P[9],P[0]);
+  if(G.quay){linenHatch(G,B,P[9],P[0]);bathsPassage(G,B)}
   house(G,B,C,{...G.by(620),poly:[[36.8,-91.7],[33.3,-67.6],[27.1,-68.5],[25.1,-60.2],[22.1,-44.7],[33.7,-46.4],[35.7,-56.1],[47.3,-54.2],[46.8,-50.9],[53,-49.9],[54.9,-67],[56.9,-66.9],[57.6,-74.7],[60.7,-74.4],[61.7,-88.8]],id:9620,A:900,r:40},{floors:1,brick:true,flat:true,noBal:true})}
  for(const[id,s]of[[603,5],[605,8]]){const P=G.by(id).poly,[lo,hi]=extent(G,P);bath(G,B,C,P,Math.max(hi+.4,lo+2.6),{seed:s,sizes:[2.7,1.8,1.2]})}
  {const b=G.by(600),P=b.poly,[lo,hi]=extent(G,P);bath(G,B,C,P,hi+2.7,{seed:1,sizes:[2.6,1.4],door:[edge(ccw(P),42,-1),1],sig:{i:edge(ccw(P),42,-1),u:9,cell:SIGN.sulfur,w:2,dy:-.5}})}
