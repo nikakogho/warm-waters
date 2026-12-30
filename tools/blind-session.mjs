@@ -3,7 +3,7 @@
 // In a fight the game cannot save it may instead wait once, frozen, for the next turn (rules and limits: lib/blind-park.mjs).
 // Goes to the player: end frame, strip of the frames in between, seconds left. Goes to the sealed log only: position, state, alert, errors.
 // Aids, all declared: the world stands still between commands (g.hold); no sound; storage is carried from slot to slot unchanged.
-import {open} from './lib/open.mjs';import fs from 'node:fs';import path from 'node:path';import {parks,closes,memory,waiting,foreign,bounded,fresh,WRAP,HARD,WAIT,ONCARD} from './lib/blind-park.mjs';
+import {open} from './lib/open.mjs';import fs from 'node:fs';import path from 'node:path';import {execFileSync} from 'node:child_process';import {parks,closes,memory,waiting,foreign,bounded,fresh,WRAP,HARD,WAIT,ONCARD} from './lib/blind-park.mjs';
 if(process.env.WW_PACKAGED==='1')throw Error('The blind player uses the development build only');
 let t0=Date.now();const run=process.env.WW_BLIND_RUN||'run1',dir=path.resolve('shots/blind',run),box=dir+'/box',frames=dir+'/frames',sealed=dir+'/sealed',store=sealed+'/storage.json',KEY='ww.city.v1';
 if(!/^[a-zA-Z0-9_-]+$/.test(run))throw Error('Choose a simple local blind run name');
@@ -19,7 +19,11 @@ const {app,p,close}=await open({tag:'blind',vsync:false,args:['--ww-hidden','--m
 // Always on. Out of time, waiting for longer than allowed, or the turn's owner is gone (its heartbeat stopped, for instance because the queue place was cancelled): close.
 let closing=false;const guard=setInterval(async()=>{fs.writeFileSync(dir+'/host-beat','');if(closing)return;const why=parkedAt?(Date.now()-parkedAt>WAIT+15e3?'waited too long':null):Date.now()-t0>=HARD?'out of time':!fresh(dir+'/lease-beat')?'the owner of this turn is gone':null;if(!why)return;
  closing=true;seal({watchdog:why});await quit(why,1)},500);
-async function quit(how,code){setTimeout(()=>{release(how,code);process.exit(code)},5000);await close().catch(()=>{});release(how,code);process.exit(code)}
+// A close that hangs: end the game through the handle this process holds, never by a number from a file. WW_BLIND_HANG=1 plays such a hang for the trial.
+async function quit(how,code){setTimeout(async()=>{let killed=false;const c=app.process();
+ // the launcher this process started and still holds, with everything below it: the launcher alone leaves the game running (seen in the trial)
+ if(c.exitCode===null&&!c.signalCode)try{execFileSync('taskkill',['/PID',String(c.pid),'/T','/F'],{windowsHide:true,stdio:'ignore',timeout:4000});killed=true}catch{/* gone */}seal({closeHung:how,killed});await sleep(700);release(how,code||1);process.exit(code||1)},5000);
+ if(process.env.WW_BLIND_HANG==='1')await new Promise(()=>{});await close().catch(()=>{});release(how,code);process.exit(code)}
 p.on('pageerror',e=>seal({pageError:e.message}));p.on('console',m=>m.type()==='error'&&seal({consoleError:m.text().slice(0,300)}));
 const has=()=>p.evaluate(()=>!!window.__game).catch(()=>false);
 // the game page counts as there once it is ready; the main menu has no game or an idle one
