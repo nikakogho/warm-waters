@@ -63,7 +63,7 @@ No difficulty change is suggested. Not covered in this part: open combat, cable,
 
 ## The run
 
-Nine slots. No page error. Quiet play saved at every pause; pausing in combat did not save, as the code intends, so slots 7 to 9 began again at the last quiet save, 24 to 26 seconds of game time lost each. The player understood this only as a guess.
+Nine slots. No page error. Quiet play saved at every pause; pausing in combat did not save, as the code intends, so slots 7 to 9 began again at the last quiet save, about 20 seconds of game time lost each. The player understood this only as a guess.
 
 | Slot | What happened |
 | --- | --- |
