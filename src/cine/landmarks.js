@@ -65,10 +65,44 @@ function tvTower(B,x,y,z,H){ // 274 m on Mtatsminda: a lattice mast steadied by 
  }
  B.bar(STEEL,[0,38,-3],[0,38,3],2.4);B.pop()}
 
-function peaceBridge(B){ // Bridge of Peace: glass bow over the river, 150 m
+function compactBridge(B){ // Bridge of Peace: glass bow over the river, 150 m
  const x0=-307,x1=-158,z=-535,y=3;for(let i=0;i<30;i++){const t=(i+.5)/30,x=x0+(x1-x0)*t,h=4+8*Math.sin(Math.PI*t);B.box([.6,.6,.6],x,y+4*Math.sin(Math.PI*t),z,5.2,.7,7);
   B.add(new THREE.CylinderGeometry(9,9,5.05,10,1,true,-1.15,2.3),i%2?[.42,.60,.62]:[.55,.72,.72],x,y+h-5+3*Math.sin(Math.PI*t),z,0,0,Math.PI/2)}}
 
+export function peaceBridge(B){
+ // The traced pedestrian way turns at the east bank. Keep a continuous
+ // deck beneath an airy saddle of blue glazing and separate steel ribs.
+ const n=24,span=t=>-308.4+161*t,z=x=>x<-193.2?-532.1-(x+308.4)*5.6/115.2:-537.7-(x+193.2)*1.4/45.8;
+ const wave=t=>Math.sin(Math.PI*t);
+ const foot=(t,d=0,h=0)=>[span(t),.35+4.6*wave(t)+h,z(span(t))+d];
+ const roof=(t,v)=>foot(t,v*(5.8+4.3*wave(t)),4.4+6.3*wave(t)-v*v*(1.85+2.65*wave(t)));
+ const pos=[],edge=[.76,.77,.70],dark=[.13,.19,.19];
+ function quad(a,b,c,d){pos.push(...a,...b,...c,...a,...c,...d)}
+ for(let i=0;i<n;i++){
+  const a=i/n,b=(i+1)/n;
+  for(let j=-4;j<4;j++)quad(roof(a,j/4),roof(a,(j+1)/4),roof(b,(j+1)/4),roof(b,j/4));
+  for(const s of [-1,1]){
+   const p=roof(a,s),q=roof(b,s);
+   B.bar(edge,p,q,.18,.18,3);
+   if(i%2===0){
+    const r=roof(a,0),m=roof(a,s*.5);
+    B.bar(edge,p,m,.11,.11,3);B.bar(edge,m,r,.11,.11,3)
+   }
+   // Leave open air between the walkway and canopy.
+   B.bar(dark,foot(a,3*s),foot(b,3*s),.44,.44,4);
+   if(i%4===0||i===n-1)B.bar(edge,foot(a,2.85*s),roof(a,s*.86),.13,.13,4)
+  }
+  const p=foot(a),q=foot(b);
+  B.add(new THREE.BoxGeometry(6.79,.55,6),STONE,(p[0]+q[0])/2,(p[1]+q[1])/2,(p[2]+q[2])/2,0,.04,Math.atan2(q[1]-p[1],q[0]-p[0]))
+ }
+ for(const t of [.31,.84])for(const s of [-1,1]){
+  const [x,h,d]=foot(t,2.6*s);
+  B.bar(STONE2,[x,-8,d],[x,h,d],.9,.56,5)
+ }
+ const glass=new THREE.BufferGeometry();
+ glass.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));glass.computeVertexNormals();
+ B.add(glass,[.19,.39,.44])
+}
 // Skyline stand-ins only. One beside a street fills the view and has no walls to stop you.
 function churches(B,H,road){ // conical domes that stud the old town
  const ch=(x,z,s,roof=[.42,.40,.36],c=STONE)=>{if(road?.(x,z)<60)return;const y=H(x,z);B.push(x,y-2,z,.0,s);B.box(c,0,0,0,20,13,13);B.gable(roof,0,13,0,14,4,21,Math.PI/2);B.box(c,0,0,0,9,17,18);B.gable(roof,0,17,0,9.6,4,19);B.cyl(c,0,17,0,4.2,4.2,11,12);B.add(new THREE.ConeGeometry(5,8,12),roof,0,32,0);B.box(GOLD,0,36,0,.3,2.4,.3);B.box(GOLD,0,37.2,0,1.3,.3,.3);for(let i=0;i<8;i++){const a=i*Math.PI/4;B.add(new THREE.BoxGeometry(.8,6,.3),DARK,Math.sin(a)*4.2,23,Math.cos(a)*4.2,0,a)}B.pop()};
@@ -94,5 +128,5 @@ export function mastSkyline(H){
  mesh.name='survey-mast-skyline';
  return mesh
 }
-export function landmarks(H,omitTower=false,omitDeda=false,road=null){const B=builder();sameba(B,473,41,-1043);if(!omitDeda)deda(B,DEDA.x,H(DEDA.x,DEDA.z),DEDA.z,Math.PI-.75);if(!omitTower)tvTower(B,-2152,H(-2152,-851.5)-4,-851.5,H);peaceBridge(B);churches(B,H,road);
+export function landmarks(H,omitTower=false,omitDeda=false,road=null){const B=builder();sameba(B,473,41,-1043);if(!omitDeda)deda(B,DEDA.x,H(DEDA.x,DEDA.z),DEDA.z,Math.PI-.75);if(!omitTower)tvTower(B,-2152,H(-2152,-851.5)-4,-851.5,H);if(road)peaceBridge(B);else compactBridge(B);churches(B,H,road);
  const m=B.build(new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,emissive:0x0}));m.name='landmarks';return m}
