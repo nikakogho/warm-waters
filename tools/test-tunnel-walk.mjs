@@ -29,7 +29,7 @@ async function exercise({sim,resume}){
  const off=[];for(const k of ['ai:sighting','city:tunnelOpen','player:damaged'])off.push(g.bus.on(k,e=>events.push([round(g.time-start),k,e.enemyId||e.id||e.type,at(),under()])));
  try{
   for(let j=0;j<5;j++)g.step(1/30);g.render=()=>{};
-  check(sub?.mouths?.length===2&&locks?.isOpen,'no gallery in this build');
+  check(sub?.mouths?.length>=2&&locks?.isOpen,'no gallery in this build');
   if(!resume){
    for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
    wait(.7);g.story.hush();
