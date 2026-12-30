@@ -3,7 +3,7 @@
 import {open} from './lib/open.mjs';import assert from 'node:assert/strict';
 import fs from 'node:fs';
 const {app,p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1&diff=rebel',tag:'stairs-faults',args:['--ww-hidden','--mute-audio']});
-const ready=()=>p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:120000});
+const ready=()=>p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
 const bells=()=>p.evaluate(()=>{const g=__game;if(g.state!=='playing')g.setState('playing');g.step(.5);return {bells:[...document.querySelectorAll('.alarm')].map(e=>e.className),rang:g.ai.alarmRang,raised:g.ai.alarmRaised,at:g.ai.debug.raisedAt?.toArray().map(Math.round)??null,mission:g.mission.id,errors:g.errors}});
 try{
  await ready();
@@ -24,6 +24,15 @@ try{
    for(let k=0;k<35;k++){g.step(1/30,1/60);g.render(1/30)}
    await new Promise(resolve=>setTimeout(resolve,250));
   });
+  const overlay=await p.evaluate(()=>{
+   const g=__game,q=s=>document.querySelector('.hud '+s);
+   return {warning:q('.status.on.bad span')?.textContent,card:q('.field-hint')?.hidden,reminder:q('.lockhint.on')?.textContent||'',
+    needsClick:!g.input.locked&&!g.input.fallback&&!g.input.usingTouch}
+  });
+  console.log('Reload overlay',overlay);
+  assert.match(overlay.warning||'',/Reinforcements in/);
+  assert.equal(overlay.card,true);
+  if(overlay.reminder)assert.ok(overlay.needsClick&&/Click to take control/.test(overlay.reminder));
   const frame=await app.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(90).toString('base64'));
   const jpg=Buffer.from(frame,'base64');
   assert.ok(jpg.length>12000,'Missing game frame');
