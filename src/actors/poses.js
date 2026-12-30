@@ -28,6 +28,12 @@ export function carry(P,a){relaxed(P,a);const t=a.t+a.seed*10,b=sin(t*1.75),s=si
  wp(P,.125,-.115+.004*b,-.215,-.50+.03*s,.62,.10)}                                 // low ready across the body
 export function sit(P,a){const t=a.t+a.seed*10,b=sin(t*1.6),h=(a.seat??.44)/a.scale;P.fill(0);P[I.hy]=h+.125-.97;P[I.hz]=.06;P[I.hrx]=.10;P[I.sx]=-.16+.012*b+(a.armed?-.12:0);P[I.fr]=P[I.fl]=1;P[I.frx]=.15;P[I.frz]=-.40;P[I.flx]=-.16;P[I.flz]=-.36;P[I.hdy]=.18*sin(t*.4)*max(0,sin(t*.17));P[I.hdx]=.05;P[I.shrug]=.01*b;if(a.spec.lap){P[I.frx]=.09;P[I.flx]=-.09;P[I.flz]=-.40} // knees together in a skirt
  if(a.broken){P[I.frz]=-.80;P[I.frx]=.10;P[I.hrx]=.16;P[I.sx]=.06+.02*b;P[I.hdx]=-.06}
+ // The seated apron rides up over the thighs. Rest both palms on top,
+ // with the knuckles forward and the thumbs facing each other.
+ if(a.spec.apronLap&&!a.armed){
+  rh(P,.157,-.094,-.32,-1.04,0,.36,.08);
+  lh(P,-.157,-.094,-.32,1.04,0,.36,-.08);return
+ }
  rh(P,.17,-.235,-.27,.9,-.15,.3,.2);lh(P,-.17,-.235,-.27,-.9,-.15,.3,-.2);if(a.armed){P[I.wr]=P[I.wl]=1;wp(P,.13,-.20,-.24,-.12,.95,.1)}}
 export function surrender(P,a){
  // Release the grip, flinch and open the empty hands before straightening.
