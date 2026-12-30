@@ -93,7 +93,18 @@ async function exercise({site,riot,street,single,crowdShot}){
   record('start',{street,local:local(p.pos)});
   if(street){
    aim(at(-23,28));wait(.1);await shot('wicket');
-   go(-23,26);go(-22.2,23.8);go(-15,22.4);go(-9,22.25)
+   go(-23,26);
+   if(id==='stairs'){
+    // From the wicket the whole service lane is visible. Tag the post
+    // with binoculars so its marker remains visible behind the screen.
+    const e=guard('service');
+    aim(at(-22,12),1.4);i.tap('binoculars');
+    const seen=wait(2,()=>{if(g.physics.lineOfSight(p.eye(),e.eye))aim(e.pos,1.3);return e.tagged});
+    check(seen,'Service tag failed');
+    record('tag',{guard:local(e.pos)});await shot('tag');
+    i.tap('binoculars');wait(.24)
+   }
+   go(-22.2,23.8);go(-15,22.4);go(-9,22.25)
   }
   check(p.crouched&&guards().length===s.men.length,'No live infiltration');
   await action('keys');check(snapshot().keys,'Keys missing');
@@ -113,18 +124,59 @@ async function exercise({site,riot,street,single,crowdShot}){
    record(role,{guard:local(e.pos)})
   }
   go(-15,22.4);
-  check(wait(56,()=>returning('service',-22,19)),'No guard turn');
+  if(street&&id==='stairs'){
+   // Watch the crossing from the key side of the screen. The rifleman
+   // now comes right up to the gap at the fuse. Let him cross back east.
+   // Sense direction only from consecutive visible positions or the tag.
+   function watch(role,x,z,turn,seconds){
+    aim(at(x,z),1.4);
+    let last=null;
+    const e=guard(role);
+    const seen=wait(seconds,()=>{
+     const eye=p.eye(),dir=e.eye.clone().sub(eye).normalize();
+     if(-dir.x*Math.sin(p.yaw)-dir.z*Math.cos(p.yaw)<.85||!e.tagged&&!g.physics.lineOfSight(eye,e.eye)){
+      last=null;return false
+     }
+     const prev=last;last=local(e.pos);
+     return prev&&turn(last,prev)
+    });
+    record('watch-'+role,{last});
+    check(seen,'Missed turn for '+role)
+   }
+   watch('yard',-15,6,([x],[prev])=>x< -11&&x>prev,100);
+   go(-17,22.6);
+   watch('service',-22,21,([,z],[,prev])=>z>18&&z<prev,56)
+  }else check(wait(56,()=>returning('service',-22,19)),'No guard turn');
   go(-21,23.8);takeDown('service');
   go(-22,4);go(-20.15,4);await action('fuse');check(snapshot().fuse,'Live alarm box');
   go(-22,4);go(-22,-10);go(-17.1,-10);
-  check(wait(54,()=>returning('hall',-13,-12)),'No hall opening');
-  go(-17,-12);go(-13,-12);go(-13,-14.5);
+  if(street&&id==='stairs'){
+   // Peek through the side door. Leave as the heavy starts his short
+   // eastbound leg, rather than entering halfway through his round.
+   go(-18,-11.5,.08);
+   const e=guard('hall');
+   aim(at(-12,-11.5),1.25);i.tap('binoculars');
+   check(wait(1,()=>{
+    if(g.physics.lineOfSight(p.eye(),e.eye))aim(e.pos,1.25);
+    if(p.binoculars&&p.tagTarget===e)i.tap('fire');
+    return e.tagged
+   }),'Hall tag failed');
+   i.tap('binoculars');wait(.08);
+   go(-17.1,-10);aim(at(-13,-12),1.4);
+   let last=null;
+   check(wait(70,()=>{
+    if(!e.tagged&&!g.physics.lineOfSight(p.eye(),e.eye)){last=null;return false}
+    const prev=last;last=local(e.pos);
+    return prev&&last[0]<-11&&last[0]>prev[0]
+   }),'No visible hall opening');
+   record('watch-hall',{last})
+  }else check(wait(54,()=>returning('hall',-13,-12)),'No hall opening');
+  go(-17,-12);go(-13,-12);
   if(single){
-   go(-13,-9.5);await use('individual',s.locks[6],id+'-lock-6');
+   go(-13,-9.85);await use('individual',s.locks[6],id+'-lock-6');
    check(people.prisoners.every(q=>q.state===(q.index===6?'running':'locked')),'Wrong cell released');
-   go(-13,-14.5)
   }
-  await action('lock');
+  go(-13,-14.3);await action('lock');
   check(people.escort===target&&target.state==='following','Escort missing');
   check(wait(3,()=>target.pos.distanceTo(p.pos)<1.8),'Blocked at the bars');
   await use('hold',target.pos,'escort-'+id);check(target.held,'Escort will not wait');
