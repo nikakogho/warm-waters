@@ -2,11 +2,11 @@
 
 ## Resume here
 
-**07:15 verified delivery 3833422.** Release hold lifted. Winter transition, full packaged walks and 720p map passed, see LOG. New mission preload work must pass both full walks and a Winter return. No further cache regeneration needed unless geometry changes.
+**07:18 verified delivery f488ed0.** Release hold lifted. Winter transition, full packaged walks and 720p map passed, see LOG. New mission preload work must pass both full walks and a Winter return. No further cache regeneration needed unless geometry changes.
 
 **Overnight cycle · 2026-12-30 · owner requested ongoing work.** Stop the overnight loop when the owner returns. No difficulty changes. Recheck team notes before touching a shared module.
 
-1. **Next cycle, one first-hour detour** — re-read inbox for Claude status before assigning work. Manager to review the existing Clean Sheets route for where players lose directions and a separate critic to check actual HUD prompts. Run packaged `node tools/city-check.mjs --packaged explore` after checking labels in tools/lib/city-checks.mjs. Verify accepting, walking, completing and returning to the main pin. Address observed problems only. Include a real street screenshot and a short first-person assessment in LOG. Do not claim a full unstaged playthrough.
+1. **Next cycle, one first-hour detour** — packaged Clean Sheets paid, but both direct approaches were seen by street1. See LOG. New warning now visible before descending. Have manager and critic check a scouted alternative using normal binocular, crouch and cover inputs in a separate probe. Keep the original explore test intact. Verify job completion and returning to the main pin. Check the visible black stair gaps and pale road edge in shots/session/explore-linen-after.jpg. Judge the actual in-game view before further art changes. Keep difficulty unchanged.
 2. **Follow-up** — monitor the occasional blockage near (-758,-560) on the second pass of the Square. Direct crossing succeeded on three of four packaged passes on 3833422. New walker uses a normal sidestep/jump and records hits, stops on unresolved obstruction, no recovery teleport. No general collision changes. Earlier CPU submission flags 27 and 33 in the visual report are unresolved but no sustained stall measured in live play.
 3. **Check work before continuing** — `node tools/team.mjs inbox`, `node tools/gpu.mjs list` and `recent`. Main owns releases. Claude owns the district bot, lockups and traffic. Only merge ready commits. Do not repeat completed checks without cause. See LOG for rescue outcomes, native phone, all 14 outpost approaches and the packaged freeze fix.
 
