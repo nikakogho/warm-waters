@@ -1,3 +1,4 @@
+import {courierLook,endCourier} from './courier-look.js';
 import {streetPaper} from './street-paper.js';
 import {districtAt} from './occupation.js';
 import {followLeg} from './errands.js';
@@ -46,6 +47,7 @@ export function streetCrowd(g,walkers){
   w.held=null;h.w=null;h.broken=broken;w.pose='';w.wait=0;w.chat=false;w.chatIn=12;w.cool=12
  }
  function release(w){
+  endCourier(w);
   w.paper?.clear();
   if(w.hatch){w.hatch.hide(w.actors[0]);w.wait=0;w.resting=false}
   free(w,'gone');w.aside=0;w.brisk=0;
@@ -135,6 +137,7 @@ export function streetCrowd(g,walkers){
   }
  }
  function scatter(w,dx,dz,time){
+  endCourier(w);
   // A car bearing down on the refuge takes precedence over staying put.
   if(w.hatch){w.hatch.stop(w.actors[0]);w.resting=false}
   free(w,'fear');w.shelter=false;w.threatY=undefined;
@@ -271,6 +274,7 @@ export function streetCrowd(g,walkers){
    },
    run(at){if(h.w)scatter(h.w,at.x-h.w.actors[0].root.position.x,at.z-h.w.actors[0].root.position.z,6)}};
   if(w.browsing){w.hatch?.stop(w.actors[0]);w.browsing=false;w.wait=0}
+  endCourier(w);
   w.held=h;w.watch=null;w.wave=w.signal=w.chat=false;return h
  }
  function stand(w,dt){
@@ -341,13 +345,15 @@ export function streetCrowd(g,walkers){
   }
   const sign=w.phase>w.span?-1:1;
   let speed=w.fear?3.85:1.14+(w.seed%5)*.09+rain*.42+(w.brisk?.75:w.hurry ? .38 : w.stroll&&rain<.4 ? -.21 : 0);
+  const facing=w.courier&&courierLook(g,w,dt),listening=facing!=null;
   let pose=w.fear?'panic':'idle';
   if(w.browsing){speed=0;pose='look'}
   else if(w.watch){
    speed=0;
    if(w.wave)pose='wave';
    else if(w.signal&&w.wait<1.96)pose='signal'
-  }else if(!w.fear&&close){
+  }else if(listening){speed=0;pose='listen'}
+  else if(!w.fear&&close){
    speed=0;
    if(!armed&&!w.pair&&nextGreeting<=0&&w.cool<=0){
     pose='wave';nextGreeting=22;w.cool=12
@@ -373,6 +379,7 @@ export function streetCrowd(g,walkers){
    if(!w.fear&&now<w.quietAt)angle=Math.atan2(ax-w.threatX,az-w.threatZ);
    else if(w.browsing)angle=Math.atan2(ax-w.shop.x,az-w.shop.z);
    else if(w.watch)angle=Math.atan2(ax-w.watch.x,az-w.watch.z);
+   else if(listening&&!i)angle=facing;
    else if(close&&!w.fear)angle=Math.atan2(ax-p.pos.x,az-p.pos.z);
    else if(w.wait>0)angle=Math.atan2(w.dz,-w.dx)+((w.pair?offset-w.aside:w.side)<0?Math.PI:0);
    if(!root.visible||!w.pose)root.rotation.y=angle;
@@ -383,9 +390,9 @@ export function streetCrowd(g,walkers){
     const talk=i?pose==='second':pose==='first';
     // A greeting is a one-shot clip. Let it finish when the player passes.
     const point=pose==='signal'&&(!w.pair||i===1)&&!a.rig?.shopping&&!a.rig?.umbrella;
-    const clip=pose==='read'?(i?'readPaper':'readAlong'):pose==='tuck'?(i?'tuckPaper':'idle'):
+    const clip=pose==='listen'?'idle':pose==='read'?(i?'readPaper':'readAlong'):pose==='tuck'?(i?'tuckPaper':'idle'):
      pose==='wave'&&i?'idle':pose==='look'?'idle':point?'point':pose==='signal'?'idle':talk?'talk':pose==='first'||pose==='second'?'idle':pose;
-    if(w.pose!=='wave'||clip!=='idle')a.play?.(clip)
+    if(w.pose!=='wave'||clip!=='idle'||listening)a.play?.(clip)
    }
    if(w.hatch&&w.browsing)w.hatch.reach(a,w.wait,w.seed);
    a.setMove(speed)

@@ -1,3 +1,4 @@
+import {hearCourier} from './courier-look.js';
 import {crossfire} from './crossfire.js';
 import {roadTrap} from './ambush.js';
 import {Vector3} from 'three';
@@ -171,7 +172,7 @@ export function installResistance(g){
     if(!available())return;
     const id=local.district;
     signal(id,2);contactIn=90;
-    local.wait=2;
+    hearCourier(local);
     const stocked=operative(id)?.kit||blocks[id].tools>0;
     const lead=!stocked&&c.caches?.markSupply?.(id);
     const line=lead?'I marked a cache on your map. Leave the kit for us at '+lead+'.':
