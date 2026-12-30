@@ -2,11 +2,11 @@
 
 ## Resume here
 
-**07:45 verified delivery 21dea68.** Release hold lifted. Winter transition, full packaged walks and 720p map passed, see LOG. New mission preload work must pass both full walks and a Winter return. No further cache regeneration needed unless geometry changes.
+**08:04 verified delivery c1c34d1.** Release hold lifted. Winter transition, full packaged walks and 720p map passed, see LOG. New mission preload work must pass both full walks and a Winter return. No further cache regeneration needed unless geometry changes.
 
 **Overnight cycle · 2026-12-30 · owner requested ongoing work.** Stop the overnight loop when the owner returns. No difficulty changes. Recheck team notes before touching a shared module.
 
-1. **Next cycle, first-hour tutorial relevance** — inspect shots/session-bearing/explore-bearing.jpg. A grenade field guide appears when a crouched holstered player is silently following a captive clue. Review scheduling and trigger conditions. Use a critic and a focused implementation if justified. Preserve manual field guide access, existing save compatibility, mechanics and difficulty. Verify packaged bearing and the delayed/relevant grenade tutorial. Recheck Claude inbox before work.
+1. **Next cycle, finish the rescue scene** — inspect shots/session-bearing/explore-cage.jpg and explore-cage-after.jpg. Check apparent steps or stripes across the cage floor, seated contact and the generic “break the lock” prompt. Verify geometry before edits. Improve identification at close range (e.g. named rescue prompts only at an existing usable lock, no distant reveals), test all three original Baths captives and any shared use in other missions. No changes to detection, difficulty, interaction radii, rewards or timing. Use manager/critic and check Claude inbox before assigning.
 2. **Follow-up** — monitor the occasional blockage near (-758,-560) on the second pass of the Square. Direct crossing succeeded on three of four packaged passes on 3833422. New walker uses a normal sidestep/jump and records hits, stops on unresolved obstruction, no recovery teleport. No general collision changes. Earlier CPU submission flags 27 and 33 in the visual report are unresolved but no sustained stall measured in live play.
 3. **Check work before continuing** — `node tools/team.mjs inbox`, `node tools/gpu.mjs list` and `recent`. Main owns releases. Claude owns the district bot, lockups and traffic. Only merge ready commits. Do not repeat completed checks without cause. See LOG for rescue outcomes, native phone, all 14 outpost approaches and the packaged freeze fix.
 
