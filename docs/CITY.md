@@ -282,3 +282,7 @@ On the Full-scale map after The Stairs, find **D** at the Parliament post. Hold 
 A clean rescue earns 205 XP and a tool for the Rustaveli crew, or 45 lari if their stores are full. Nino also lends you her picks. After talking to Gia in the city version of Lamp Nine, stay calm and hold **E** at the broadcast desk for 3.5 seconds to open it without Vetrov's key. The tape still needs power. A witnessed but successful warning earns 105 XP and leaves the original key route available.
 
 Scan the stamped desk with **B** before taking the order. A tagged sentry looking at the desk can trigger a warning. An empty readout never guarantees safety. The theft checks sight again using your actual position, nearby soldiers and passing military vehicles.
+
+### Following the night porter's tip
+
+After Clean Sheets, open the map with M and press C in the street index to pin the cable landing. The clue says where to look for Zaira without marking her cage. An outstanding captive rescue takes priority. The tip disappears when she is free. Completing the errand alone never replaces your pin.

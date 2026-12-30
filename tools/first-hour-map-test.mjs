@@ -92,3 +92,14 @@ test('an answered call can explain the diversion without revealing unscouted pos
  assert.match(note,/Sent backup/);
  assert.doesNotMatch(note,/liberty-outpost-2/)
 });
+
+test('C pins only the cable landmark on request and a waiting captive has priority',t=>{
+ const {city,g,screen,key}=fixture(t);
+ g.mission.id='baths';g.story.roaming=false;
+ city.activities={lead:()=>({x:37,z:0,label:'Cable landing',crewTip:'c2'})};
+ screen.draw();assert.equal(city.pin,undefined);key('KeyC');
+ assert.equal(city.pin.crewTip,'c2');assert.equal(city.pin.label,'Cable landing');
+ city.lastCall={locations:[{x:41,z:0,label:'Courtyard'}]};
+ screen.draw();key('KeyC');assert.equal(city.pin.label,'Courtyard');
+ assert.equal(city.pin.crewTip,undefined)
+});

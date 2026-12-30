@@ -23,3 +23,7 @@ Run `node tools/rescue-rate.mjs 3 direct-a --packaged` and then `node tools/resc
 ### Freedom Square stall
 
 Use the full default route in `tools/test-first-arrival.mjs` once integrated, with a new label, without profiling. Check that label via `node tools/arrival-check.mjs shots/arrival/LABEL.json`. Both passes must visit all 86 waypoints, with no recovery teleport and no frame of 250 ms or more. This is a gross stall check, not an FPS target. Review the reported frame distribution separately. Keep the development and packaged results distinct. A successful capture process alone is insufficient. The original 79/86 reports ended at the time limit despite a zero exit code.
+
+### Washhouse approach
+
+Keep the ordinary explore test. Run `node tools/gpu.mjs tools/test-play-session.mjs --explore --scout` separately. It takes the same request, crouches at the linen basket, sweeps the street through binoculars, walks down, and presses M then C to check the porter's landmark. Route following uses the navigation graph. The final pin uses the map itself. Check shots/session-scout/explore.json for detection, tags and health, as a completed errand can still end in combat.

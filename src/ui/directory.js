@@ -199,8 +199,8 @@ export function directory(g,board){
   const active=points[index]?.request;
   const job=active&&g.city.activities?.summary?.();
   if(returning!==active)returning=null;
-  const rescue=lookup('Captive')>=0;
-  const count=job||points[index]?.cargo?5:field?7:rescue||lookup('Current request')>=0?7:9;
+  const rescue=lookup('Captive')>=0,lead=lookup('Neighbour tip')>=0;
+  const count=job||points[index]?.cargo?5:field?7:rescue||lead||lookup('Current request')>=0?7:9;
   const first=Math.max(0,Math.min(index-Math.floor(count/2),points.length-count));
   const rows=points.slice(first,first+count),p=g.player.pos,selected=points[index];
   if(!selected)return;
@@ -226,6 +226,7 @@ export function directory(g,board){
   const shortcuts=[];
   if(hasStory)shortcuts.push('S  Pin story');
   if(rescue)shortcuts.push('C  Rescue');
+  else if(lead)shortcuts.push('C  Pin porter’s tip');
   tip.textContent=returning?'Enter  Return    ·    Delete  Keep':
    ['↑ ↓  Browse   ·   Enter  Pin',job?'Delete  Return request':lookup('Current request')>=0&&'R  Current request',shortcuts.join('  ·  '),
     g.city.pin&&'Backspace  Clear pin'].filter(Boolean).join('\n')
@@ -243,7 +244,7 @@ export function directory(g,board){
    return
   }
   if(!atlas&&!field&&!report.active){
-   const next=e.code==='KeyC'?lookup('Captive'):e.code==='KeyR'?lookup('Current request'):-1;
+   const next=e.code==='KeyC'?lookup(lookup('Captive')>=0?'Captive':'Neighbour tip'):e.code==='KeyR'?lookup('Current request'):-1;
    if(next>=0){
     e.preventDefault();e.stopImmediatePropagation();
     if(!e.repeat){index=next;if(e.code!=='KeyR')pin(points[index]);draw()}

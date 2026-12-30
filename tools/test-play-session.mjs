@@ -1,13 +1,14 @@
 // node tools/gpu.mjs tools/test-play-session.mjs [--cautious | --aggressive | --explore]
 // Two fresh Full-scale campaigns on Rebel. Follow the cable and the lane
 // to the north cage. No actor reads, repositioning, inventory or state edits.
+// --explore --scout follows the porter cue and tests the voluntary map shortcut.
 // --explore takes the street request instead and uses the walk graph to follow the pins.
 // A death, missed prompt or bad turn is evidence, not a renderer crash.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-async function play({style,delay,stone}){
+async function play({style,delay,stone,scout}){
  const g=window.__game,{player:p,input:i}=g,draw=g.render;
  const {look,wait}=(await import('/src/player/tests/ghost.js')).controls(g);
  const rush=style==='aggressive',start=g.time;
@@ -57,10 +58,22 @@ async function play({style,delay,stone}){
    for(const stage of ['linen','washhouse']){
     const goal=A.target();
     check(goal?.request==='laundry','Lost request at '+stage);
+    if(scout&&stage==='washhouse'){
+     if(!p.crouched)i.tap('crouch');wait(.45);
+     i.tap('binoculars');wait(.6);check(p.binoculars,'Binoculars blocked');
+     for(let z=6;z<=40;z+=2){
+      look(-43,z,-Math.atan2(p.pos.y-g.world.groundAt(-43,z),Math.hypot(-43-p.pos.x,z-p.pos.z)));
+      wait(.25);if(p.tagProgress>0)wait(.75);
+      if(z===18)await frame('survey')
+     }
+     i.tap('binoculars');wait(.55);
+    }
     const pos=new g.THREE.Vector3(goal.x,g.world.groundAt(goal.x,goal.z),goal.z);
     const route=g.nav.path(p.pos,pos,{maxNodes:16000});
     check(route?.length,'No walk to '+stage+' at '+pos.toArray());
+    if(scout&&stage==='washhouse')console.log('Washhouse path',JSON.stringify(route.map(v=>[v.x,v.z])));
     for(const v of route.slice(1)){
+     if(scout&&stage==='washhouse'&&p.pos.x>-65&&!clips.some(c=>c.label==='descent'))await frame('descent');
      if(Math.hypot(p.pos.x-goal.x,p.pos.z-goal.z)<1.65)break;
      if(Math.hypot(v.x-goal.x,v.z-goal.z)<1.3){go(goal.x,goal.z,1.52);break}
      if(Math.hypot(p.pos.x-v.x,p.pos.z-v.z)>.6)go(v.x,v.z,.53)
@@ -68,6 +81,10 @@ async function play({style,delay,stone}){
     await use(goal,stage)
    }
    check(A.snapshot().done.includes('laundry'),'No laundry completion');
+   if(scout){
+    check(!A.target(),'Completed request still tracked');
+    check(g.streetIndex().some(q=>q.crewTip==='c2'||q.label===A.lead()?.label),'No porter directions on map')
+   }
    wait(1);await frame('outcome')
  }
  async function rescue(){
@@ -120,13 +137,16 @@ async function play({style,delay,stone}){
 }
 const sample=process.env.WW_SAMPLE;
 if(sample&&!/^shots\/rescue-rate\/[a-z0-9][a-z0-9_-]{0,55}\/[1-9]\d*$/i.test(sample))throw Error('Invalid sample path');
-const out=sample||'shots/session';
+const scout=process.argv.includes('--scout');
+if(scout&&(!process.argv.includes('--explore')||sample))throw Error('Use --explore --scout alone');
+const out=sample||(scout?'shots/session-scout':'shots/session');
 mkdirSync(out,{recursive:true});
 const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'Development';
 for(const style of process.argv.includes('--explore')?['explore']:['cautious','aggressive']){
  if(process.argv.includes(style==='cautious'?'--aggressive':'--cautious'))continue;
  const {app,p,close}=await open({page:'?city=1&survey=1&cityNew=1&mission=baths&diff=rebel&auto=1&hold=1',tag:'session',args:['--ww-hidden','--mute-audio']});
  try{
+  if(scout)p.on('console',m=>{if(m.text().startsWith('Washhouse path'))console.log(m.text())});
   const errors=[];p.on('pageerror',e=>errors.push(e.message));
   await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
   assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
@@ -141,9 +161,18 @@ for(const style of process.argv.includes('--explore')?['explore']:['cautious','a
   });
   const delay=Number(process.env.WW_CABLE_WAIT??0);
   assert.ok(Number.isFinite(delay)&&delay>=0&&delay<=60);
-  const report=await p.evaluate(play,{style,delay,stone:style==='cautious'&&process.env.WW_CABLE_STONE==='1'});
+  const report=await p.evaluate(play,{style,delay,scout,stone:style==='cautious'&&process.env.WW_CABLE_STONE==='1'});
+  if(scout&&!report.problems.length){
+   if(await p.evaluate(()=>!!window.__game.city.pin?.crewTip))report.problems.push('Unrequested porter pin');
+   await p.keyboard.press('KeyM');await p.evaluate(()=>window.__game.step(.2));
+   await p.keyboard.press('KeyC');
+   report.tip=await p.evaluate(()=>{const c=window.__game.city;return {id:c.pin?.crewTip,label:c.pin?.label,route:c.footpath?.length}});
+   if(report.tip.id!=='c2'||!(report.tip.route>1))report.problems.push('No map route to the cable landing');
+   await p.evaluate(()=>window.frameSession('tip',{}))
+  }
   writeFileSync(out+'/'+style+'.json',JSON.stringify({...report,version,delay,token:process.env.WW_SESSION_TOKEN},null,2));
   console.log(JSON.stringify({style,events:report.events,problems:report.problems}));
-  assert.deepEqual([...errors,...report.errors],[])
+  assert.deepEqual([...errors,...report.errors],[]);
+  if(scout)assert.deepEqual(report.problems,[])
  }finally{await close()}
 }
