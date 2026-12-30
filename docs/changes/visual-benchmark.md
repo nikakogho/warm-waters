@@ -27,3 +27,9 @@ Set `$env:WW_PACKAGED='1'` before launching to check the executable. Remove it a
 ## First paired check
 
 `before` (0ba98f9 plus local rug edits) versus `after` (e7d3db7 plus the five art files listed in stats). The original check flagged a negative zero in the quaternion at frame 040. Comparing both serialized reports confirms zero camera delta across 225 shared frames at the recorded precision. LOD went 2 → 1 at frame 006, 1 → 0 at 079 and 0 → 1 at 144 in both. The 217 shared tracking frames had median calls 839 → 844 and median triangles 2,043,424 → 2,052,000. Several changes and moving vehicles share the scene, so these differences do not isolate any individual asset.
+
+## Comparing the released build
+
+The first Windows comparison used `WW_PACKAGED=1` and labels `release after`. The game executable was built at fc4dec3. Keep source and package aligned when repeating the test because the route coordinates are read from the checkout. A dirty working tree listed in a packaged report describes local source, not the code inside that executable.
+
+On this machine, `shots/benchmark/comparison.png` is a still overview. The ignored local directories `before`, `after` and `release` keep their stills, cited frames, transition samples and complete telemetry. The remaining frame sequences were archived as `track.mp4` and `path.mp4` where applicable, at 24 frames per second. Use the clips to locate a problem and the original stills or a fresh run to check fine texture. The 217-frame rail and the 73-frame pavement test have different camera paths. Compare like with like. Only the rail was captured in the original baseline.
