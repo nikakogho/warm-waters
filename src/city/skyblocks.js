@@ -1,4 +1,4 @@
-import {prisonOverlap} from './prison-clearance.js';
+import {prisonOverlap,scenicSites} from './prison-clearance.js';
 // Visual second row only. Share the backdrop's facade shader, lighting & depth.
 // No world actors, nav, shadows, physics, textures, distance scans or tick.
 import * as THREE from 'three';
@@ -124,9 +124,9 @@ export function buildSkyblocks(u){
  // terrain is created. Build foundations only once that surface is final.
  function bind(m){
   if(!group.children.length){
-   const height=u.skyGround??u.ground??roadHeight;
+   const sites=scenicSites(u),height=u.skyGround??u.ground??roadHeight;
    for(const [id,rows] of tiles){
-    const mesh=tile(rows,height,u.prisons),g=mesh.geometry;
+    const mesh=tile(rows,height,sites),g=mesh.geometry;
     mesh.name='skyblocks '+id;
     state.triangles+=g.index.count/3;
     state.bytes+=g.index.array.byteLength+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0);

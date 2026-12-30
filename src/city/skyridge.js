@@ -1,4 +1,5 @@
-import {prisonOverlap} from './prison-clearance.js';
+import {seatBases} from "./base-grade.js";
+import {prisonOverlap,scenicSites} from './prison-clearance.js';
 // Terrain and land use baked by tools/geo/skyridge.py. Background pass only.
 import * as THREE from 'three';
 import {roadHeight} from './ribbon.js';
@@ -220,6 +221,7 @@ export async function buildSkyridge(u){
    const x=pos[3*k],z=pos[3*k+2],f=edge(x,z);
    if(f<1)pos[3*k+1]=mix(coarse(x,z),Y(k),f);
   }
+  seatBases(pos,u.bases);
   const plateauGap=u.cityMast&&u.mast?seatPlateau(u.mast,pos):null;
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));
@@ -230,7 +232,7 @@ export async function buildSkyridge(u){
   if(map){map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=2}
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map}));
   if(plateauGap)plateauGrass(m.material);
-  m.name='survey-relief';m.add(canopy(data,pos,distances2,height,plateauGap,u.prisons));return m;
+  m.name='survey-relief';m.add(canopy(data,pos,distances2,height,plateauGap,scenicSites(u)));return m;
  }
  u.skyGround=(x,z)=>height(x,z)??u.ground(x,z)??roadHeight(x,z);
  u.ridge={inside,height,mesh,water:(x,z,y)=>mix(y,level(z),edge(x,z))};

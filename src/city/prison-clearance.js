@@ -15,6 +15,7 @@ function crosses(poly,left,right,back,front){
  }
  return inside;
 }
+export const scenicSites=u=>u?.bases?.length?(u.prisons||[]).concat(u.bases):u?.prisons;
 export function prisonOverlap(sites,ring,zIndex=1){
  if(!sites?.length)return false;
  let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity;
@@ -23,11 +24,18 @@ export function prisonOverlap(sites,ring,zIndex=1){
   z0=Math.min(z0,p[zIndex]);z1=Math.max(z1,p[zIndex]);
  }
  for(const s of sites){
-  if(x0>Math.max(s.x+51,s.approach.x+7)||x1<Math.min(s.x-51,s.approach.x-7)||
-     z0>Math.max(s.z+51,s.approach.z+7)||z1<Math.min(s.z-51,s.approach.z-7))continue;
+  const base=s.half===56,r=base?84:51;
+  if(x0>Math.max(s.x+r,s.approach.x+10)||x1<Math.min(s.x-r,s.approach.x-10)||
+     z0>Math.max(s.z+r,s.approach.z+10)||z1<Math.min(s.z-r,s.approach.z-10))continue;
   const poly=ring.map(p=>s.local(p[0],p[zIndex]));
   // Allow projecting eaves, raised parapets and the connector rail.
-  if(crosses(poly,-34,34,-34,34)||crosses(poly,-30,10,32,42)||
+  if(base){
+   const end=s.local(s.approach.x,s.approach.z)[1];
+   // Baths narrows between two solid street houses before the old wall.
+   const road=s.z>164?crosses(poly,-8,8,66,95)||crosses(poly,-5,5,95,105)||
+    crosses(poly,-2.8,2.8,105,end):crosses(poly,-8,8,66,end);
+   if(crosses(poly,-58,58,-58,58)||crosses(poly,-44,12,56,68)||road)return true;
+  }else if(crosses(poly,-34,34,-34,34)||crosses(poly,-30,10,32,42)||
      crosses(poly,-6,6,40,s.local(s.approach.x,s.approach.z)[1]))return true;
  }
  return false;

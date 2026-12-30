@@ -1,4 +1,5 @@
-import {prisonOverlap} from '../city/prison-clearance.js';
+import {seatBases} from "../city/base-grade.js";
+import {prisonOverlap,scenicSites} from '../city/prison-clearance.js';
 // The real city beyond the playable quarter: DEM hills, river, 4,000 real footprints. Drawn in its own scene behind the world.
 import * as THREE from 'three';
 import {RIVER_Y,eastBank} from '../world/far.js';
@@ -232,6 +233,7 @@ function terrain(inner,extension){
   C.copy(town).lerp(dry,Math.min(1,high*.8+n*.3)).lerp(scrub,Math.min(1,woods*1.5)).lerp(forest,THREE.MathUtils.clamp(woods*1.5-.45+(n-.5),0,1));
   pos.set([x,y,z],k*3);C.toArray(col,k*3);uv.set([x/120,z/120],k*2)}
  if(extension?.survey)seatSurveyTerrain(pos,extension);
+ if(extension?.bases)seatBases(pos,extension.bases);
  const ix=[];for(let j=0;j<N-1;j++)for(let i=0;i<N-1;i++){if(extension?.ridge?.inside(GRID[i],GRID[j]))continue;const a=j*N+i;ix.push(a,a+N,a+1,a+1,a+N,a+N+1)}
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
  const m=new THREE.Mesh(g,hillsideMaterial());m.name='far-terrain';return m}
@@ -270,6 +272,7 @@ export function besideRoad(distance,x,z,a,b,deg,room=42){
  return false
 }
 function city(inner,extension,ground){
+ const sites=scenicSites(extension);
  const P=[],C=[],W=[];const quad=(a,b,c,d,col,u0,u1,v0,v1,s=0,w=-1,base=col)=>{for(const[p,u,v]of[[a,u0,v0],[b,u1,v0],[c,u1,v1],[a,u0,v0],[c,u1,v1],[d,u0,v1]]){P.push(...p);C.push(...(v===v0?base:col));W.push(u,v,s,w)}}; // aW: bays, floors, seed+256*(style+8*floors), bay width (-1 roof, -2 plain)
  const tri=(a,b,c,col)=>{if((b[2]-a[2])*(c[0]-a[0])<(b[0]-a[0])*(c[2]-a[2]))[b,c]=[c,b];for(const p of[a,b,c]){P.push(...p);C.push(...col);W.push(0,0,0,-1)}};
  const block=(x,y,z,t,w,h,d,col)=>{const c=Math.cos(t),s=Math.sin(t),q=(i,j,Y)=>[x+i*w/2*c-j*d/2*s,Y,z+i*w/2*s+j*d/2*c],K=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let n=0;n<4;n++){const a=K[(n+1)%4],b=K[n];quad(q(...a,y),q(...b,y),q(...b,y+h),q(...a,y+h),col,0,0,0,0,0,-2)}quad(q(-1,1,y+h),q(1,1,y+h),q(1,-1,y+h),q(-1,-1,y+h),col,0,0,0,0,0,-2)};
@@ -293,7 +296,7 @@ function city(inner,extension,ground){
   if(extension?.survey&&besideRoad(extension.distance,x,z,a,b,deg))continue;
   const t=deg*Math.PI/180,ux=Math.cos(t)*a/2,uz=Math.sin(t)*a/2,vx=-Math.sin(t)*b/2,vz=Math.cos(t)*b/2,top=y+h;
   const k=[[x-ux-vx,z-uz-vz],[x+ux-vx,z+uz-vz],[x+ux+vx,z+uz+vz],[x-ux+vx,z-uz+vz]],cw=WALLS[s*7|0].map(c=>c*(.66+.38*rnd(z,x))),q=(n,Y)=>[k[n][0],Y,k[n][1]];
-  if(prisonOverlap(extension?.prisons,k))continue;
+  if(prisonOverlap(sites,k))continue;
   const grade=extension?.survey||east?Math.min(y,...k.map(([a,b])=>ground(a,b))):y;
   const lo=Math.min(y-6,grade-3);
   const big=h>12&&a*b>380||h>19,z0=rnd(x+3,z),st=big?(z0<.8?3:0):z0<.2?2:z0<.42?1:0,nf=Math.min(31,Math.max(1,Math.round(h/3.2))),sd=1+Math.floor(rnd(z,x+9)*254),want=st===3?3.2:2.4+s*.8;
