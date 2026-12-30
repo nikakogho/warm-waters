@@ -389,3 +389,74 @@ test('the badge does not say Hidden while soldiers are fighting him',()=>{
   g.ai.alert='suspicious';advance(.2);assert.match(root.panel.textContent,/Hidden$/)
  }finally{globalThis.document=old}
 });
+
+function driving(){
+ const f=fixture(),{g}=f;
+ g.player.mode='drive';g.player.visibility=0;
+ g.vehicles.mine={id:'cab',body:{pos:gate.clone()}};
+ const e={id:'post-test',streetPost:true,alive:true,pos:gate.clone().setZ(gate.z+24),yaw:0};
+ g.ai.enemies.push(e);
+ const victim={...e,id:'casualty',pos:gate.clone()};
+ const ram={weapon:'vehicle',enemy:victim,amount:60,point:gate.clone().setY(10.9)};
+ return {...f,e,ram,fire:(opts={})=>f.emit('shot',{pos:g.player.eye(),suppressed:true,...opts})}
+}
+
+test('a witnessed drive-by enters combat even at night, without inventing a firing solution',async()=>{
+ const {create}=await import('../src/ai/index.js');
+ for(const visibility of [0,1]){
+  const {g,e,desk,fire}=driving();
+  g.player.visibility=visibility;
+  g.world.MAP={city:true};g.difficulty={enemyHealth:1};
+  g.actors={spawn:()=>({root:{position:new Vector3(),rotation:{y:0}}})};
+  const ai=create(g);ai.debug.running=true;ai.debug.paths={snap:v=>v.clone(),cancel(){}};
+  ai.debug.bark=()=>{};
+  Object.assign(g.ai,{enemies:ai.enemies,witnessVehicle:ai.witnessVehicle});
+  const witness=ai.placePost({...e,type:'rifleman',patrol:[]});
+  assert.ok(!desk.wanted);
+  fire();assert.equal(witness.state,'combat');assert.ok(witness.mem.known);
+  assert.equal(witness.sees,0);
+  assert.deepEqual(witness.mem.pos,gate);
+  assert.equal(desk.trackedPlate,'cab');
+  for(let i=0;i<10;i++)fire();
+  assert.equal(desk.heat,3);
+  g.player.pos.x+=5;g.physics.lineOfSight=()=>false;fire();
+  assert.deepEqual(witness.mem.pos,gate)
+ }
+});
+
+test('driving, aiming, unrelated shots, occluded and unwitnessed impacts do not identify the car',()=>{
+ const {g,desk,e,ram,fire,advance,emit}=driving();
+ g.weapons={holstered:false,aiming:true};advance(2.5);
+ fire({by:'enemy'});fire({mounted:'other'});fire({pos:gate.clone().setX(-500)});
+ emit('enemy:hit',{...ram,by:'enemy'});emit('enemy:hit',{...ram,amount:0});
+ g.physics.lineOfSight=(a,b)=>b!==ram.point;
+ emit('enemy:hit',ram);
+ g.physics.lineOfSight=()=>true;
+ g.city.steam={blocks:()=>true};fire();emit('enemy:hit',ram);g.city.steam=null;
+ e.yaw=Math.PI;fire();emit('enemy:hit',ram);
+ e.yaw=0;e.asleep=true;fire();e.asleep=false;
+ g.ai.enemies=[ram.enemy];emit('enemy:hit',{...ram,killed:true});emit('enemy:killed',ram);
+ g.vehicles.mine=null;g.ai.enemies=[e];fire();emit('enemy:hit',ram);
+ assert.equal(desk.heat,0);assert.equal(desk.trackedPlate,'')
+});
+
+test('a visible ram counts once, including a fatal strike, with no need for a prior sighting',()=>{
+ for(const killed of [false,true]){
+  const {g,desk,ram,emit}=driving();
+  emit('enemy:hit',{...ram,killed});if(killed)emit('enemy:killed',ram);
+  assert.equal(desk.heat,3);assert.equal(desk.trackedPlate,'cab');
+  desk.restore(null);assert.equal(desk.heat,0);
+  emit('enemy:hit',ram);assert.equal(desk.heat,3)
+ }
+});
+
+test('a crew can identify mounted fire, but an abandoned hull cannot report it',()=>{
+ const {g,e,desk,fire}=driving();
+ g.ai.enemies=[];
+ const truck={i:1,mesh:{position:e.pos},dir:new Vector3(0,0,-1),crew:{empty:true}};
+ g.city.life={traffic:[truck]};
+ fire({mounted:'cab'});assert.equal(desk.heat,0);
+ truck.crew.empty=false;fire({mounted:'cab'});assert.equal(desk.trackedPlate,'cab');
+ desk.restore(null);g.vehicles.mine=null;g.player.tankSeat=true;
+ fire({pos:gate.clone().setZ(gate.z+6)});assert.equal(desk.heat,3);assert.equal(desk.trackedPlate,'')
+});

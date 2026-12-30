@@ -101,7 +101,8 @@ export function installOccupation(g){
   const military=g.city?.life?.traffic?.some(a=>(a.i<2||a.army)&&!a.away&&!a.captured&&!a.wreck&&!a.crew?.empty&&observed(eye.copy(a.mesh.position).setY(a.mesh.position.y+1.9),70));
   if(camera||military)file(pos,45)
  });
- bus.on('enemy:killed',({by,stealth,enemy})=>{
+ bus.on('enemy:killed',({by,stealth,enemy,weapon})=>{
+  if(weapon==='vehicle')return; // handled once at impact, before the casualty is removed
   // A silent takedown without a witness never generates a report.
   if(by==='player'&&!stealth&&time-seen<3)file(enemy?.pos,11)
  });
@@ -140,16 +141,51 @@ export function installOccupation(g){
   chest.copy(point);
   return observerAtChest('slip',true)
  }
- function observerAtChest(source,taggedOnly=false){
-  const light=taggedOnly?1:.45+.55*clamp(p.visibility??1,0,1);
-  function sees(x,z,range,cos){
-   const dx=chest.x-from.x,dz=chest.z-from.z,d2=dx*dx+dz*dz;
-   if(from.distanceToSquared(chest)>(range*light)**2||Math.abs(chest.y-from.y)>1.5+.6*Math.sqrt(d2))return false;
+ // A seat alone isn't evidence. The same witness needs a view of both
+ // the occupied vehicle and the strike/muzzle at the instant it happens.
+ let lastViolence=-60,reportedCar='';
+ function violence(point,victim,mounted){
+  const car=g.vehicles?.mine,tank=p.tankSeat&&!victim;
+  if(!point||!p.alive||g.state!=='playing'||p.mode!=='drive'||(!tank&&(!car||car.wreck)))return;
+  if(mounted&&mounted!==car?.id)return;
+  const source=tank?'tank':car.id;
+  if(tank)chest.copy(p.pos).setY(p.pos.y+1.65);
+  else if(victim)chest.copy(car.body.pos).setY(car.body.pos.y+.75);
+  else chest.copy(p.eye());
+  if(point.distanceToSquared(chest)>(tank?10:victim||mounted?5:2)**2)return;
+  const observer=observerAtChest(source,false,point,victim);
+  if(!observer)return;
+  const pos=chest.clone();
+  pos.y=tank?p.pos.y:victim?car.body.pos.y:p.pos.y;
+  // Automatic fire grants no more heat per burst than aimed open carry.
+  if(time-lastViolence>=3||source!==reportedCar){
+   file(pos,55,!tank,car);
+   lastViolence=time;reportedCar=source;
+   bus.emit('city:brandish',{pos,observer,aimed:true})
+  }
+  seen=time;
+  ai.witnessVehicle?.(observer,pos)
+ }
+ bus.on('shot',({by,pos,mounted})=>{
+  if(by==='player')violence(pos,null,mounted)
+ });
+ bus.on('enemy:hit',({by,weapon,point,enemy,amount})=>{
+  if(by==='player'&&weapon==='vehicle'&&amount>0&&enemy)violence(point,enemy)
+ });
+ function observerAtChest(source,taggedOnly=false,point=null,victim=null){
+  const light=taggedOnly||point?1:.45+.55*clamp(p.visibility??1,0,1);
+  function visible(at,x,z,range,cos){
+   const dx=at.x-from.x,dz=at.z-from.z,d2=dx*dx+dz*dz;
+   if(from.distanceToSquared(at)>(range*light)**2||Math.abs(at.y-from.y)>1.5+.6*Math.sqrt(d2))return false;
    if(dx*x+dz*z<cos*Math.sqrt(d2))return false;
-   return clearSight(g,from,chest)
+   return clearSight(g,from,at)
+  }
+  function sees(x,z,range,cos){
+   return visible(chest,x,z,range,cos)&&(!point||visible(point,x,z,range,cos))
   }
   for(const e of ai.enemies){
    if(taggedOnly&&!e.tagged)continue;
+   if(point&&(e===victim||e.ride||e.egress||e.script||e.ghost))continue;
    if(e.fortGuard||e.mastGuard||e.hotelGuard||!e.streetPost||!e.alive||e.asleep||e.held||e.yielded||e.disarmed)continue;
    // The surprised co-driver turns toward the shout. Defer his automatic
    // open-carry report only while he resolves that order. Other eyes count.
@@ -285,6 +321,7 @@ export function installOccupation(g){
   restore(s){
    papers.restore(s?.manifest);inspection.restore(s?.passes,s?.orders);inspectionText='';unloading=null;
    // Campaign checkpoints are only issued when a search has ended.
+   lastViolence=-60;reportedCar='';
    points=time=check=previous=next=waves=0;last=seen=hit=readAt=reported=-60;challenged='';aimReport=false;
    for(const k of districts)pressure[k]=clamp(Number(s?.pressure?.[k])||0,0,3);
    tracked=typeof s?.tracked==='string'?s.tracked:'';

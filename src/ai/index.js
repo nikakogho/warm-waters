@@ -151,6 +151,15 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    goHome(A,e);
    return true
   },
+  // Occupation verified this observer's view of the incident. The normal
+  // perception tick must still reacquire the driver before shooting.
+  witnessVehicle(id,pos){
+   const e=A.enemies.find(e=>e.id===id&&e.streetPost);
+   if(!A.running||!e?.alive||e.asleep||e.held||e.yielded||e.disarmed||e.script||e.egress)return;
+   remember(A,e,pos);e.lastSeen=A.t;
+   if(e.state!=='combat')e.pt=0;
+   A.report(e)
+  },
   challengePost(id,pos){
    const witness=A.enemies.find(e=>e.id===id&&e.alive&&e.streetPost);
    if(!witness||!pos)return;
