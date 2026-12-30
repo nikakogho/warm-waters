@@ -34,6 +34,7 @@ try{
    verify(g.difficultyId==='rebel'&&g.ai.isReal&&!P.godMode&&P.alive&&P.grounded&&g.weapons.holstered,'Invalid spawn');
    verify(g.story.roaming&&ch.nextId===id&&!ch.running,'Missing approach');
    const start=P.pos.toArray(),prompt=P.promptText,done=ch.snapshot().done;
+   verify(c.war.force(id)===1&&c.war.progress(id).lockedForce===1&&!prompt?.includes('× guards'),'Replay guard multiplier');
    const events=[];
    for(const key of ['funicular:board','funicular:arrive'])g.bus.on(key,e=>events.push([key,e.station]));
    I.set('interact',true);g.step(1.5);I.clear();g.step(2);
@@ -47,10 +48,12 @@ try{
     verify(/carbon copy/.test(ch.target().label),'Missing dispatch route');
    }
    verify(window.__game===g&&ch.running&&ch.nextId===id,'Unexpected map transition');
+   verify(!g.ai.enemies.some(e=>(e.mastGuard||e.dispatchGuard)&&e.id.endsWith('-b')),'Unexpected companion guard');
    g.setState('paused');
    window.dispatchEvent(new Event('pagehide'));
    const key=replayKey('ww.city.v1'),saved=JSON.parse(localStorage.getItem(key));
    verify(replaySave(id)?.mission===id&&saved?.chapters?.[id==='mast'?'mast':'avenue']?.running,'Missing local replay checkpoint');
+   verify(saved.war?.locks?.[id]===1,'Replay guard lock changed on save');
    return {start,prompt,events,target:ch.target(),key,value:localStorage.getItem(key),done,after:saved.chapters.done,errors:g.errors}
   },id);
   const {key,value,...summary}=result;
