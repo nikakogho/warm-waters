@@ -1,11 +1,11 @@
-// node tools/gpu.mjs tools/test-driver-surrender.mjs [--sim] [--crew] [--patrol]
+// node tools/gpu.mjs tools/test-driver-surrender.mjs [--sim] [--crew] [--patrol [--reload]]
 // Stage a blocked supply lane and a truck, with --crew for two occupants. Use loaded
 // ADS, Y, then the ordinary prisoner and military takeover controls.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-async function probe({sim,crew,patrol}){
+async function probe({sim,crew,patrol,reload}){
  const roll=Math.random;
  const g=window.__game,{city:c,input:i,player:p,world:w,vehicles:v}=g;
  const {wait,walk}=(await import('/src/player/tests/ghost.js')).controls(g);
@@ -191,6 +191,11 @@ async function probe({sim,crew,patrol}){
    const record=life.patrolSchedule.reservation?.custody?.find(q=>q.id===truck.id);
    check(record?.prisoner?.tied&&(!crew||record.away.custody.tied),'Dismounted actors not saved');
    check(!JSON.stringify(garage).includes(k.id)&&!life.patrolSchedule.reservation.id,'Temporary ride saved');
+   if(reload){
+    check(c.save()||wait(3,()=>c.save()),'No quiet campaign save after exit');
+    return {steps,events,errors:g.errors,afterExit:{pos:p.pos.toArray(),source:truck.id,
+     actors:crew?[id,inspectorId]:[id],temporary:k.id}}
+   }
    c.hijack.restore(garage);c.life.restore(life);wait(.8);
    check(!temporary().length&&!v.cars.includes(k)&&truck.away&&!truck.mesh.visible,'Duplicate after restore');
    for(const actor of crew?[id,inspectorId]:[id]){
@@ -217,6 +222,8 @@ async function probe({sim,crew,patrol}){
   await shot('failure');return {steps,events,error:e.stack,errors:g.errors}
  }finally{Math.random=roll;i.clear();g.render=draw}
 }
+const reload=process.argv.includes('--reload');
+if(reload&&!process.argv.includes('--patrol'))throw Error('--reload requires --patrol');
 const sim=process.argv.includes('--sim'),crew=process.argv.includes('--crew'),patrol=process.argv.includes('--patrol');
 const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1'+(sim?'&sim=1':''),tag:'driver-surrender',args:['--ww-hidden','--mute-audio']});
 try{
@@ -232,8 +239,27 @@ try{
   });
   writeFileSync('shots/milestones/driver-surrender-'+(patrol?'patrol-':'')+(crew?'crew-':'')+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(probe,{sim,crew,patrol});
+ const result=await p.evaluate(probe,{sim,crew,patrol,reload});
  console.log(JSON.stringify(result));
  assert.deepEqual([...errors,...result.errors],[]);
- assert.ok(!result.error,result.error)
+ assert.ok(!result.error,result.error);
+ if(reload){
+  await p.reload();
+  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+  const restored=await p.evaluate(({pos,source,actors,temporary})=>{
+   const g=window.__game,p=g.player,v=g.vehicles;
+   g.step(.9,1/30);
+   const truck=g.city.life.traffic.find(m=>m.id===source);
+   return {errors:g.errors,roaming:g.story.roaming,active:g.state,mode:p.mode,alive:p.alive,
+    grounded:p.grounded,health:p.health,distance:p.pos.distanceTo(new g.THREE.Vector3(...pos)),
+    sourceAway:truck?.away&&!truck.mesh.visible,temporary:v.cars.some(k=>k.m.temporary||k.id===temporary),
+    driving:!!v.mine,actors:actors.map(id=>g.ai.enemies.filter(e=>e.id===id).map(e=>e.tied))}
+  },result.afterExit);
+  console.log('Reload',JSON.stringify(restored));
+  assert.deepEqual([...errors,...restored.errors],[]);
+  assert.ok(restored.roaming&&restored.active==='playing'&&restored.mode==='walk'&&restored.alive&&
+   restored.grounded&&restored.health>0&&restored.distance<3&&!restored.driving,'Invalid restored player');
+  assert.ok(restored.sourceAway&&!restored.temporary,'Temporary ride persisted');
+  assert.deepEqual(restored.actors,result.afterExit.actors.map(()=>[true]))
+ }
 }finally{await close()}
