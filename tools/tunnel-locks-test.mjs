@@ -27,7 +27,7 @@ function setup(method='card',extra={}){
  return {g,p,base,locks,step,use,boom,calls,toasts,events,door,it,shut:()=>shut,saves:()=>saves,look:yaw=>{p.yaw=yaw}}
 }
 test('a card door asks for the right clearance and opens for good',()=>{
- const t=setup();t.step();assert.match(t.p.promptText,/Needs clearance 2/);t.use();assert.ok(t.shut());
+ const t=setup();t.step();assert.match(t.p.promptText,/Needs clearance 2 from the Freedom Square base/);t.use();assert.ok(t.shut());
  t.base.state.cards[1]=t.base.state.cards[3]=true;t.use();assert.ok(t.shut(),'other clearances do not count');
  t.base.state.cards[2]=true;t.step();assert.match(t.p.promptText,/clearance 2/);t.use();
  assert.ok(!t.shut());assert.ok(t.locks.isOpen('d1'));assert.equal(t.saves(),1);assert.deepEqual(t.calls,[false,true]);

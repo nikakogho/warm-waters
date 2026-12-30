@@ -5,6 +5,7 @@
 // pos: middle of the doorway at floor level. normal: across the doorway, level; for 'oneway' it points to the side with the bolt.
 // setOpen(true|false) switches the collider and the picture, and is called only on a change, from update().
 import {Vector3} from 'three';
+import {DISTRICTS} from './war-plan.js';
 
 const NEAR=30,FAR=40,USE=2,THICK=.9,BLAST=3;
 const METHODS=['card','blast','oneway'];
@@ -62,7 +63,7 @@ export function tunnelLocks(g,doors=[]){
     if(!free()||r.shown!==false||open.has(r.id)||blown.has(r))return false;
     if(r.method==='card'){
      this.text='Scan clearance '+r.tier;this.hold=.7;
-     if(!cleared(r))this.deny='Needs clearance '+r.tier+' from this district’s base'
+     if(!cleared(r))this.deny='Needs clearance '+r.tier+' from the '+(DISTRICTS[r.district]?.name||'Abanotubani')+' base'
     }else if(r.method==='blast')this.deny='Sealed · Set an explosive against it';
     else{
      this.text='Draw the bolt';this.hold=1.1;
