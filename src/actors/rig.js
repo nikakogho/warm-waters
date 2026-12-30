@@ -14,7 +14,7 @@ hq(2,[.42,-.1,-.9],[.1,.98,0]);
 const PALM=new Float32Array(3);
 rot(PALM,0,HANDQ,4,-.044,.078,-.002);
 export class Rig{
- constructor(spec,skinOut){this.spec=spec;this.out=skinOut;this.P=new Float32Array(N);this.Q=new Float32Array(NB*4);this.X=new Float32Array(NB*3);for(let i=0;i<NB;i++)this.Q[i*4+3]=1;
+ constructor(spec,skinOut,civilian=false){this.civilian=civilian;this.spec=spec;this.out=skinOut;this.P=new Float32Array(N);this.Q=new Float32Array(NB*4);this.X=new Float32Array(NB*3);for(let i=0;i<NB;i++)this.Q[i*4+3]=1;
   this.gun=spec.gun?GUN[spec.gun]:null;this.armed=!!spec.gun;this.hold=this.gun?.hold;this.sniper=spec.gun==='long';this.scale=spec.scale||1;this.officer=spec.officer;this.shX=spec.shX??0;
   this.seed=Math.random();this.style=this.seed>.62?1:0;this.t=this.seed*50;this.mode='normal';this.modeT=0;this.base=0;
   this.vf=0;this.vs=0;this.vx=0;this.vz=0;this.crouch=0;this.crouchW=0;this.gait=0;this.phase=this.seed;this.aimW=0;this.aimOn=false;this.look=0;this.yaw=0;this.pitch=0;this.ly=0;this.lp=0;this.dirL={x:0,y:0,z:-1};
@@ -56,9 +56,17 @@ export class Rig{
   const P=this.P,D=A,m=this.mode;this.sitting=m==='sit';
   if(m==='sit')sit(D,this);else if(m==='surrender')surrender(D,this);else if(m==='panic')panic(D,this);else if(m==='takedown')grabbed(D,this);else if(m==='struggle')struggle(D,this);else if(m==='bound')bound(D,this);else if(this.armed&&this.weaponVis)carry(D,this);else relaxed(D,this);
   const g=this.gait,run=ss(speed,2.2,4.4),ph=this.phase*2*PI,fwd=cl(-this.vz/max(speed,.5),-1,1);
+  const walk=this.civilian&&!this.gun&&!this.clip&&m==='normal'&&!this.parcelGrip?
+    ss(fwd,.55,.95)*(1-ss(speed,2.1,3.4))*(1-cw):0;
   if(m!=='sit'){ // crouch and locomotion on top of the stance
    if(cw>.01){D[I.hy]-=(.34-.06*g)*cw;D[I.hz]+=.05*cw;D[I.sx]-=(.30-.1*this.aimW)*cw;D[I.hrx]-=.10*cw;D[I.hdx]+=.28*cw;D[I.hry]-=.22*cw*(1-g)}
-   if(g>.01){const sw=sin(ph),c2=cos(ph*2);D[I.hx]*=1-g;D[I.hrz]*=1-g;D[I.sz]*=1-g;D[I.hy]+=g*(-.012-.040*run+(.016+.024*run)*-c2);D[I.hx]+=g*-.022*(1-run*.5)*sw*1;D[I.hrz]+=g*.035*sw;D[I.hry]+=g*(.10+.08*run)*sw*fwd;D[I.sy]-=g*(.14+.16*run)*sw*fwd;D[I.sz]-=g*.03*sw;
+   if(g>.01){
+    // The right foot lands at phase zero and supports the body until
+    // roughly halfway through the cycle. Swing its arm back at contact,
+    // then transfer weight over that foot. Lead the smoothed pose slightly.
+    const side=sin(ph+.34*walk),sw=walk?lerp(side,cos(ph+.38),walk):side;
+    const c2=cos(ph*2+walk*.8);
+    D[I.hx]*=1-g;D[I.hrz]*=1-g;D[I.sz]*=1-g;D[I.hy]+=g*(-.012-.012*walk-.040*run+(.016+.024*run)*-c2);D[I.hx]+=g*.022*(1-run*.5)*(2*walk-1)*side;D[I.hrz]+=g*.035*side;D[I.hry]+=g*(.10+.08*run)*sw*fwd;D[I.sy]-=g*(.14+.16*run)*sw*fwd;D[I.sz]-=g*.03*side;
     D[I.sx]-=g*(.05+.17*run)*max(0,fwd)-g*.05*max(0,-fwd);D[I.hrx]-=g*.07*run*max(0,fwd);D[I.sz]-=g*.05*cl(this.vx/3,-1,1);D[I.hdx]+=g*.12*run;D[I.hdy]*=1-g*.6;
     const as=g*(1-cw*.5)*(.17+.13*run),bend=g*run;if(D[I.wr]<.5){D[I.rz]+=as*-sw*fwd*-1;D[I.ry]+=bend*.20+abs(as*sw)*.12;D[I.rx]-=bend*.05;D[I.rcurl]+=.5*bend;D[I.rz]-=bend*.12}if(D[I.wl]<.5){D[I.lz]+=as*sw*fwd*-1;D[I.ly]+=bend*.20+abs(as*sw)*.12;D[I.lx]+=bend*.05;D[I.lcurl]+=.5*bend;D[I.lz]-=bend*.12}
     if(D[I.wr]>.5){D[I.wx]+=.02*sw*g;D[I.wy]+=.014*c2*g+.05*run*g;D[I.wry]+=.10*run*g+.05*sw*g;D[I.wrx]+=.30*run*g;D[I.wrz]+=.04*sw*g}}
@@ -92,10 +100,10 @@ export class Rig{
   if(this.target&&m!=='takedown'){const p=this.target,dx=(p.x-rx)/sc,dz=(p.z-rz)/sc,ex=dx*K-dz*S,ez=dx*S+dz*K,oy=(1.42-.36*cw+(m==='sit'?P[I.hy]:0));const d=hypot(ex,ez);ty=atan2(-ex,-ez);tp=atan2((p.y-ry)/sc-oy,max(d,.3));has=1}
   const back=abs(ty)>2.3&&this.aimW<.2;if(back)has=0;this.look=damp(this.look,has,7,dt);const kk=has?1-exp(-dt*(this.aimW>.3?16:7)):0;this.yaw+=wrap(ty-this.yaw)*kk;this.pitch+=(cl(tp,-1.2,1.2)-this.pitch)*kk;if(!has&&canAim){this.yaw=damp(this.yaw,0,6,dt);this.pitch=damp(this.pitch,0,6,dt)}
   const aw=this.aimW,ay=cl(this.yaw,-1.5,1.5),ap=this.pitch,cy=cos(ap),dl=this.dirL;dl.x=-sin(ay)*cy;dl.y=sin(ap);dl.z=-cos(ay)*cy;
-  this.feet(dt,root,ground,speed,run,S,K,lite);
+  this.feet(dt,root,ground,speed,run,S,K,lite,walk);
   this.solve(aw,ay,ap,speed,run)}
  // ---- foot placement: gait cycle while moving, world-locked feet with small corrective steps while standing
- feet(dt,root,ground,speed,run,S,K,lite){const g=this.gait,cw=this.crouchW,sc=this.scale,rx=root.position.x,ry=root.position.y,rz=root.position.z,yaw=root.rotation.y;
+ feet(dt,root,ground,speed,run,S,K,lite,walk=0){const g=this.gait,cw=this.crouchW,sc=this.scale,rx=root.position.x,ry=root.position.y,rz=root.position.z,yaw=root.rotation.y;
   const L=cl(.72+.42*speed,.8,3.1)*(1-.12*cw)*(1-.22*abs(this.vx)/(speed+.01)),moving=speed>.22&&this.mode!=='sit';if(moving)this.phase=(this.phase+dt*speed/L)%1;
   const duty=cl(.66-.072*speed,.34,.62),sl=L*duty,ux=this.vx/(speed||1),uz=this.vz/(speed||1),aim=this.aimW,P=this.P;
   const pk=(i)=>i?-1:1;
@@ -104,12 +112,14 @@ export class Rig{
    const narrow=1-.35*run;let ix=sd*(.098+.03*cw+.022*aim),iz=0,iy=(i?.12:-.20);let ip=0;
    if(aim>.02||cw>.02){const k=max(aim*.8,cw);iz=i?-.17*k:.17*k;if(cw>.3&&!i){ip=-.75*cw;iz+=.10*cw}}iy=(i?.10:-.20-.28*aim);
    if(moving||g>.9&&speed>.1){const u0=(this.phase+(i?.5:0))%1,nx=sd*(.092*narrow+.02*cw)+(abs(ux)>.6?sd*.03:0);let al,lift=0;
-     if(u0<duty){const u=u0/duty;al=sl*(.5-u);p=u<.16?.30*(1-u/.16)*(1-run*.7)*max(0,-uz):u>.62?-(u-.62)/.38*(.55+.35*run):0;if(u<.05&&f.swing){f.swing=false;f.gt=null}}
+     // At 24 fps a walker can skip the first 5% of stance. Reset
+     // on any planted sample so each new swing probes its own landing.
+     if(u0<duty){const u=u0/duty;al=sl*(.5-u);p=u<.16?.30*(1-u/.16)*(1-run*.7)*max(0,-uz):u>.62?-(u-.62)/.38*(.55+.35*run):0;if(f.swing&&(walk||u<.05)){f.swing=false;f.gt=null}}
      else{const u=(u0-duty)/(1-duty),e=u*u*(3-2*u);al=sl*(-.5+e);lift=sin(PI*min(1,u*1.05))*(.055+.12*run+.03*cw)*(1-.25*u);p=u<.5?-(.55+.35*run)-run*.75*sin(u*2*PI)*.8:lerp(-(.55+.35*run)*(1-(u-.5)*2),.30*max(0,-uz)*(1-run*.7),(u-.5)*2);
       if(!f.swing){f.swing=true;f.g0=f.g;const lx=nx+ux*sl*.5,lz=uz*sl*.5,wx=rx+(lx*K+lz*S)*sc+this.vxw(S,K)*(1-duty)*L/speed*sc,wz=rz+(-lx*S+lz*K)*sc+this.vzw(S,K)*(1-duty)*L/speed*sc;f.gw=lite?ry:ground(wx,ry,wz)}
       f.gy=lerp(f.g0*1+0,((f.gw??ry)-ry)/sc,e)}
      if(u0<duty)f.gy=((f.gw??ry)-ry)/sc;f.g=cl(damp(f.g,f.gy||0,18,dt),-.45,.45);
-     x=nx+ux*al;z=uz*al+.01;y=lift+f.g;yw=sd*-.06;f.planted=false;f.k=min(1,(f.k??0)+dt*7);
+     x=nx+ux*al;z=uz*al+.01+.022*walk;y=lift+f.g;yw=sd*-.06;f.planted=false;f.k=min(1,(f.k??0)+dt*7);
      // blend out of the standing pose
      const k=f.k;f.x+=(x-f.x)*max(k,.0);f.y+=(y-f.y)*k;f.z+=(z-f.z)*k;f.p+=(p-f.p)*max(k*.8,.2);f.yaw+=(yw-f.yaw)*.4;continue}
    // standing: keep the world position, step when it drifts
