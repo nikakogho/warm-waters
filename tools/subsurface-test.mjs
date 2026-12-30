@@ -20,7 +20,8 @@ try{
 const route=u.subsurface;
 const ph=new Physics();
 ph.build(C.build());
-const [south,north]=route.mouths;
+const [south,north,liberty,rustaveli]=route.mouths;
+const flights=[[south,-1],[north,1],[liberty,-1],[rustaveli,1]];
 const at=(x,z,y)=>new Vector3(x,y??u.ground(x,z),z);
 const points=z=>[at(-747,-328),at(-747,z,10),at(-723,z,10),at(-723,-518)];
 function walk(points){
@@ -37,8 +38,8 @@ function walk(points){
  }
 }
 test('each 6m opening replaces one verge tile, leaves street height and provides walkable stairs',()=>{
- assert.equal(route.mouths.length,2);
- for(const [k,d] of [[south,-1],[north,1]]){
+ assert.equal(route.mouths.length,4);
+ for(const [k,d] of flights){
   const {x,z,y}=k.pos;
   assert.equal(y,u.ground(x,z));
   assert.ok(subsurfaceCut(x-3,z+Math.min(0,d*6)));
@@ -68,7 +69,7 @@ test('open-for-navigation route supports continuous standing traversal in either
  }
 });
 test('locked gates block sight and feet, independently open the correct path',()=>{
- const doors=route.bind({physics:ph,scene,world:{materials}});
+ const doors=route.bind({physics:ph,scene,world:{materials}}).slice(0,2);
  const see=d=>{
   const mid=d.pos.clone().add(new Vector3(0,1,0));
   return ph.lineOfSight(mid.clone().addScaledVector(d.normal,2),mid.addScaledVector(d.normal,-2))
@@ -88,11 +89,11 @@ test('locked gates block sight and feet, independently open the correct path',()
 });
 
 test('old saves inside new masonry recover on pavement, legal roof, stairs and tunnel saves retain height',()=>{
- for(const [m,d] of [[south,-1],[north,1]]){
+ for(const [m,d] of flights){
   const {x,y,z}=m.pos;
-  for(const a of [[x+2.1,y,z+d*3],[x,y,z+d*6]]){
-   const [u,h,v]=route.resume(a);
-   assert.ok(Math.abs(h-ph.groundAt(u,v,h+.5).point.y)<.02);
+  for(const a of [[x+2.1,y,z+d*3],[x,y,z+d*6],[x,u.ground(x,z+d*3),z+d*3]]){
+   const [w,h,v]=u.resumePosition(a,13);
+   assert.ok(Math.abs(h-ph.groundAt(w,v,h+.5).point.y)<.02);
    assert.ok((v-z)*d<0)
   }
   for(const a of [[x,y+3.12,z+d*2],[x,y-1,z+d*2],[x,y-3.2,z+d*6],[x,y-6.6,z+d*12]]){
@@ -119,7 +120,7 @@ test('a pursuing rifleman respects each locked crossing and takes reopened route
  const edges=()=>nav.nodes.map(n=>n.nb.map(([m,cost])=>[m.id,cost]));
  const normal=edges();
  const g={physics:ph,scene,world:{materials,uptown:u},nav};
- const doors=route.bind(g);
+ const doors=route.bind(g).slice(0,2);
  function pursue(z,stale,reverse=false){
   const pos=at(reverse?-730.5:-739.5,z+.5,10);
   const e={n:0,pos,gy:10,actor:{root:{rotation:{}}},goal:new Vector3(),speed:0,stagger:0,
@@ -147,4 +148,77 @@ test('a pursuing rifleman respects each locked crossing and takes reopened route
  }
  for(const d of doors)d.setOpen(true);
  assert.deepEqual(edges(),normal,'reopening restores every link with its original cost')
+});
+
+
+test('the new branches join both older stairs and the Liberty entrance at walking height',()=>{
+ route.prepNav(ph);
+ const arms=[at(-723,-518),at(-723,-498,north.pos.y-6.9),at(-741,-498,13.6),at(-741,-573,14),
+  at(-789,-573,14.3),at(-789,-666,15),at(-801,-666,15),at(-801,-646)];
+ walk(arms);walk(arms.reverse());
+ const westToSouth=[...points(-414).slice(0,3),...arms.reverse().slice(1)];
+ walk(westToSouth);walk(westToSouth.reverse())
+});
+
+test('both card and blast routes lead to the occupied switchboard and unrestricted Rustaveli exit',()=>{
+ const doors=route.bind({physics:ph,scene,world:{materials}}).slice(2);
+ assert.deepEqual(doors.map(d=>d.id),['relay-card','relay-blast']);
+ const r=route.relay;
+ const east=[at(-801,-646),at(-801,-666,15),at(-821,-666,15),at(-821,-710,15)];
+ const west=[r.at(-6,2.8),r.at(-6,0),at(-885,-735,15),at(-885,-786,16),at(-909,-786,16.5),at(-909,-824)];
+ walk(west);walk([...west].reverse());
+ for(const door of doors){
+  const approach=door.method==='blast'?[at(-846,-710,15),r.at(9,2.8)]:[at(-821,-735,15),r.at(6,0),r.at(6,2.8)];
+  const way=[...east,...approach,...west];
+  assert.throws(()=>walk(way),/blocked/);
+  door.setOpen(true);
+  walk(way);walk(way.reverse());
+  door.setOpen(false)
+ }
+});
+
+
+test('pre-extension saves retain earned doors, valid tunnel altitude and a reversible blast breach',async()=>{
+ const {tunnelLocks}=await import('../src/city/tunnel-locks.js');
+ const events=new Map();
+ const player={pos:at(-846,-714.5,15),alive:true,mode:'walk',addInteractable(){return ()=>{}}};
+ const g={physics:ph,scene,world:{materials},player,city:{},mission:{id:'stairs'},story:{roaming:true},
+  bus:{on:(id,fn)=>events.set(id,fn)}};
+ const locks=tunnelLocks(g,route.bind(g));
+ locks.restore({v:1,open:['collector-card','collector-oneway']});locks.update();
+ const see=()=>ph.lineOfSight(at(-846,-714,16.4),at(-846,-718,16.4));
+ assert.equal(see(),false);
+ const blast=events.get('explosion');
+ blast({by:'player',pos:at(-846,-714.5,u.ground(-846,-714.5)),radius:10});locks.update();
+ assert.equal(see(),false,'a street explosion cannot breach the shelter');
+ blast({by:'player',pos:at(-846,-714.5,15.1),radius:6});
+ assert.equal(see(),false,'blast shields the opposite flank until the next update');
+ locks.update();
+ assert.equal(see(),true);
+ const save=locks.snapshot();
+ assert.deepEqual(save.open,['collector-card','collector-oneway','relay-blast']);
+ locks.restore({v:1,open:[]});locks.update();
+ assert.equal(see(),false);
+ locks.restore(save);locks.update();
+ assert.equal(see(),true);
+ for(const q of [route.relay.at(-6,2.8),at(-723,-498,north.pos.y-6.9),...route.doors.map(d=>d.pos)]){
+  const pos=q.toArray();
+  assert.deepEqual(u.resumePosition(pos,13),pos)
+ }
+});
+
+test('baked bunker floors connect to the avenue exit, and active relay locks restrict both approaches',async()=>{
+ const {Nav}=await import('../src/core/nav.js');
+ const nav=new Nav(ph),r=route.relay;
+ route.prepNav(ph);
+ await nav.build({min:new Vector3(-916,0,-827),max:new Vector3(-815,100,-705)},{where:u.navWhere});
+ const doors=route.bind({physics:ph,scene,world:{materials},nav}).slice(2);
+ const west=r.at(-6,2.8),junction=at(-821,-710,15);
+ assert.ok(nav.path(west,at(-909,-824)),'the west passage must reach Rustaveli');
+ for(const d of doors){
+  assert.equal(nav.path(junction,west),null);
+  d.setOpen(true);
+  assert.ok(nav.path(junction,west),'nav passage through '+d.id);
+  d.setOpen(false)
+ }
 });

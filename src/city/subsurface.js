@@ -1,3 +1,4 @@
+import {buildSpine} from './subsurface-spine.js';
 import {gateBarrier} from './gate-nav.js';
 import {Vector3,PlaneGeometry,CanvasTexture,Mesh,MeshBasicMaterial,SRGBColorSpace} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
@@ -8,7 +9,8 @@ import {L} from '../world/textures.js';
 // around the opening. No horizontal travel through a terrain triangle.
 const SOUTH=-747,NORTH=-723,LEVEL=10,GATE_X=-735;
 export function subsurfaceCut(x,z){
- return x===SOUTH-3&&z===-336||x===NORTH-3&&z===-516
+ return x===SOUTH-3&&z===-336||x===NORTH-3&&z===-516||
+  x===-804&&z===-654||x===-912&&z===-822
 }
 const iron=0x414846,ochre=0xe5a43e,teal=0x3a9789;
 function apron(B,C,u,x,z,dir,tint){
@@ -99,52 +101,69 @@ function crossing(B,C,x,z,dx,dz,tint){
  B.box(x,LEVEL+.003,z,1.82,.012,.19,L.paint,tint)
 }
 
-function gate(B,C,z,method,colour){
- const x=GATE_X,part='metal#door-sub-'+method;
- for(const s of [-1,1]){
-  C.box('stone',x,LEVEL,z+s*1.47,.4,3,1.06);
-  B.box(x,LEVEL,z+s*1.47,.4,3,1.06,L.concrete,0x827867);
-  B.box(x,LEVEL,z+s*.956,.45,2.42,.095,L.metalWorn,colour)
- }
- C.box('metal',x,LEVEL+2.32,z,.4,.66,1.88);
- B.box(x,LEVEL+2.32,z,.45,.66,1.88,L.metalWorn,iron,{skip:''});
- C.box(part,x,LEVEL,z,.16,2.33,1.9);
+function gate(B,C,z,method,colour,{x=GATE_X,y=LEVEL,branch='collector',alongZ=false}={}){
+ const part='metal#door-sub-'+(branch==='collector'?'':branch+'-')+method;
+ const ry=alongZ?-Math.PI/2:0;
+ // Local X is the face normal. The blast spur turns the entire gate
+ // assembly a quarter turn, including the AI's shutter and interaction.
+ const solid=(material,d,h,s,w,k,l)=>C.box(material,x+(alongZ?-s:d),y+h,z+(alongZ?d:s),w,k,l,ry);
+ B.at(x,y,z,ry,()=>{
+  for(const s of [-1,1]){
+   solid('stone',0,0,s*1.47,.4,3,1.06);
+   B.box(0,0,s*1.47,.4,3,1.06,L.concrete,0x827867);
+   B.box(0,0,s*.956,.45,2.42,.095,L.metalWorn,colour)
+  }
+  solid('metal',0,2.32,0,.4,.66,1.88);
+  B.box(0,2.32,0,.45,.66,1.88,L.metalWorn,iron,{skip:''});
+  solid(part,0,0,0,.16,2.33,1.9)
+ });
  let barrier,mesh;
- const door={id:'collector-'+method,district:'liberty',tier:1,method,
-  pos:new Vector3(x,LEVEL,z),normal:new Vector3(1,0,0),
+ const normal=alongZ?new Vector3(0,0,1):new Vector3(1,0,0);
+ const door={id:branch+'-'+method,district:'liberty',tier:1,method,
+  pos:new Vector3(x,y,z),normal,
   setOpen(value){barrier.set(!value);mesh.visible=!value}};
  function bind(g){
-  barrier=gateBarrier(g,part,door.pos,Math.PI/2,1.9);
+  barrier=gateBarrier(g,part,door.pos,alongZ?0:Math.PI/2,1.9);
   const b=new Batch({chunk:0,name:part});
-  b.box(x,LEVEL,z,.16,2.33,1.9,L.metalWorn,colour);
-  for(const a of [-1,1]){
-   for(const h of [.16,.61,1.71,2.16])b.box(x+a*.09,LEVEL+h,z,.059,.082,1.86,L.metalWorn,iron);
-   const latch=method==='oneway';
-   if(latch&&a===-1)continue;
-   b.box(x+a*.141,LEVEL+.9,z+.57,.16,.45,.29,L.metalWorn,iron);
-   if(latch)b.box(x+.25,LEVEL+1.09,z+.19,.09,.09,1.11,L.metalWorn,ochre);
-   else b.box(x+a*.229,LEVEL+1.17,z+.57,.035,.074,.193,L.paint,0xffbd51,{em:.72})
-  }
+  b.at(x,y,z,ry,()=>{
+   b.box(0,0,0,.16,2.33,1.9,L.metalWorn,colour);
+   for(const a of [-1,1]){
+    for(const h of [.16,.61,1.71,2.16])b.box(a*.09,h,0,.059,.082,1.86,L.metalWorn,iron);
+    if(method==='blast'){
+     for(const i of [-1,1])b.beam([a*.139,.38,i*.77],[a*.139,1.93,-i*.77],.115,.1,L.paint,ochre);
+     continue
+    }
+    const latch=method==='oneway';
+    if(latch&&a===-1)continue;
+    b.box(a*.141,.9,.57,.16,.45,.29,L.metalWorn,iron);
+    if(latch)b.box(.25,1.09,.19,.09,.09,1.11,L.metalWorn,ochre);
+    else b.box(a*.229,1.17,.57,.035,.074,.193,L.paint,0xffbd51,{em:.72})
+   }
+  });
   mesh=b.build(g.scene,g.world.materials)[0];
   door.setOpen(false)
  }
  return {part,door,bind}
 }
 
-// Twelve enamel plates share one small atlas and one draw. Facing the
+// Enamel plates share one small atlas and one draw. Facing the
 // opposite direction at each stair, read the surface destination before
 // choosing to climb. The far walls of the bypasses repeat the street names.
 function plates(scene,mouths){
  if(typeof document==='undefined')return;
  const sheet=document.createElement('canvas');
- sheet.width=512;sheet.height=256;
+ sheet.width=512;sheet.height=512;
  const pen=sheet.getContext('2d'),parts=[];
  pen.textAlign='center';
  for(const [i,[ka,en]] of [
   ['სოლოლაკი','SOLOLAKI   /   LERMONTOV ST'],
   ['თავისუფლების მოედანი','FREEDOM SQUARE'],
   ['ბარათი','PASS   /   01'],
-  ['ჩამკეტი','LATCH   /   SQUARE SIDE']
+  ['ჩამკეტი','LATCH   /   SQUARE SIDE'],
+  ['რუსთაველი','RUSTAVELI AVE'],
+  ['კავშირგაბმულობა','RELAY No. 6'],
+  ['ასაფეთქებელი','BREACH   /   CHARGES'],
+  ['თავისუფლების მოედანი','FREEDOM SQUARE   /   RELAY No. 6']
  ].entries()){
   const y=i*64;
   pen.fillStyle=i%2?'#195653':'#754422';pen.fillRect(0,y,512,64);
@@ -154,10 +173,10 @@ function plates(scene,mouths){
  }
  function face(row,x,y,z,ry,w){
   const plane=new PlaneGeometry(w,w/8),uv=plane.attributes.uv;
-  for(let i=0;i<uv.count;i++)uv.setY(i,1-(row+.04+.92*(1-uv.getY(i)))/4);
+  for(let i=0;i<uv.count;i++)uv.setY(i,1-(row+.04+.92*(1-uv.getY(i)))/8);
   parts.push(plane.rotateY(ry).translate(x,y,z))
  }
- for(const [i,{pos:{x,y,z}}] of mouths.entries()){
+ for(const [i,{pos:{x,y,z}}] of mouths.slice(0,2).entries()){
   const d=i?1:-1;
   face(1-i,x,y+2.615,z-d*.141,i?Math.PI:0,3.03);
   face(i,x,y+2.615,z+d*.141,i?0:Math.PI,3.03);
@@ -166,6 +185,26 @@ function plates(scene,mouths){
    face(b===-414?2:3,-735+d*.23,LEVEL+2.6,b,d*Math.PI/2,1.78)
   }
  }
+ const right=Math.PI/2;
+ for(const [i,{pos:{x,y,z}}] of mouths.slice(2).entries()){
+  const d=i?1:-1;
+  face(i?7:5,x,y+2.615,z-d*.141,i?Math.PI:0,3.03);
+  face(i?4:1,x,y+2.615,z+d*.141,i?0:Math.PI,3.03);
+  face(2,-835+d*.23,17.6,-735,d*right,1.78);
+  face(6,-846,17.6,-716+d*.23,i?0:Math.PI,1.78)
+ }
+ // Repeat a destination on the wall facing each approaching turn.
+ for(const [i,x,y,z,a] of [
+  [1,-721.02,15.23,-498,-right],[5,-742.98,15.32,-498,right],
+  [5,-741,15.72,-574.98,0],[1,-739.02,15.72,-573,-right],
+  [5,-790.98,16.02,-573,right],[1,-789,16.02,-571.02,Math.PI],
+  [5,-789,16.72,-667.98,0],[1,-787.02,16.72,-666,-right],
+  [5,-822.98,16.72,-666,right],[1,-821,16.72,-664.02,Math.PI],
+  [6,-846,16.72,-708.02,Math.PI],[2,-821,16.72,-736.98,0],
+  [4,-886.98,16.72,-735,right],[5,-885,16.72,-733.02,Math.PI],
+  [4,-885,17.72,-787.98,0],[5,-883.02,17.72,-786,-right],
+  [4,-910.98,18.22,-786,right],[5,-909,18.22,-784.02,Math.PI]
+ ])face(i,x,y,z,a,3.04);
  const map=new CanvasTexture(sheet);
  map.colorSpace=SRGBColorSpace;map.anisotropy=4;
  const mesh=new Mesh(mergeGeometries(parts),new MeshBasicMaterial({map}));
@@ -177,7 +216,7 @@ export function buildSubsurface(B,C,u){
  run(B,C,SOUTH,-330,0,-1,12,south,south-6.6,ochre,true);
  run(B,C,NORTH,-516,0,1,12,north,north-6.6,teal,true);
  run(B,C,SOUTH,-342,0,-1,70,south-6.6,LEVEL,ochre);
- run(B,C,NORTH,-504,0,1,70,north-6.6,LEVEL,teal);
+ const spine=buildSpine(B,C,u,{run,apron,gate},north);
  for(const [x,d,tint] of [[SOUTH,1,ochre],[NORTH,-1,teal]]){
   run(B,C,x,-416,0,-1,14,LEVEL,LEVEL,tint);
   crossing(B,C,x,-414,d,x===NORTH?-1:0,tint);
@@ -185,26 +224,27 @@ export function buildSubsurface(B,C,u){
  }
  run(B,C,SOUTH+2,-414,1,0,20,LEVEL,LEVEL,ochre);
  run(B,C,SOUTH+2,-432,1,0,20,LEVEL,LEVEL,teal);
- const gates=[gate(B,C,-414,'card',ochre),gate(B,C,-432,'oneway',teal)];
+ const gates=[gate(B,C,-414,'card',ochre),gate(B,C,-432,'oneway',teal),...spine.gates];
  const doors=gates.map(k=>k.door);
  const mouths=[
   {id:'collector-south',district:'stairs',pos:new Vector3(SOUTH,south,-330)},
-  {id:'collector-north',district:'liberty',pos:new Vector3(NORTH,north,-516)}
+  {id:'collector-north',district:'liberty',pos:new Vector3(NORTH,north,-516)},...spine.mouths
  ];
  // A save from before the new stairs can overlap masonry. Don't move
  // occupants of the flight, roof or deeper gallery to the street.
  function resume(pos){
   const [x,y,z]=pos;
   for(const [i,m] of mouths.entries()){
-   const a=m.pos,d=i?1:-1,w=Math.abs(x-a.x),t=(z-a.z)*d;
+   const a=m.pos,d=i%2?1:-1,w=Math.abs(x-a.x),t=(z-a.z)*d;
    if(w>2.59||t<-.31||t>6.57||y<a.y-.52||y>=a.y+3.10)continue;
-   if(w>1.68||t>5.68||y>a.y+1.1){
+   // A pavement save over the new void should not fall onto the flight.
+   if(w>1.68||t>5.68||y>a.y+1.1||t>1&&Math.abs(y-u.ground(x,z))<.25){
     const out=a.z-d*1.15;
     return [a.x,u.ground(a.x,out),out]
    }
   }
   return pos
  }
- return {mouths,doors,resume,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
+ return {mouths,doors,resume,relay:spine.relay,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
   bind(g){plates(g.scene,mouths);for(const k of gates)k.bind(g);return doors}}
 }
