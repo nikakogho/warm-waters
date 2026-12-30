@@ -102,6 +102,18 @@ test('survey eastern hotel renders in front of the detailed hillside from the Ba
  assert.equal(b.floors,8);
  assert.ok(eastBank(x,z)&&!eastBank(337,-191));
  assert.ok(G.farTris<45000,G.farTris+' foreground triangles');
+ // The rifle sightline in test-baths-sight frame 0110. Check the
+ // course and basement window on #583 and the lower Mirza Shapi curb.
+ const {L}=await import('../src/world/textures.js');
+ const ads=new PerspectiveCamera(2*Math.atan(Math.tan(75*Math.PI/360)/1.35)*180/Math.PI,16/9,.02,6000);
+ ads.position.set(-22.2,.02,-64.2);ads.rotation.set(.07,-28.07,0,'YXZ');ads.updateMatrixWorld();
+ for(const [y,layer,z] of [[457,L.ashlar,203.54],[465,L.window,204.01],[483,L.ashlar,193.35]]){
+  const line=new Raycaster();
+  line.setFromCamera({x:1000/960-1,y:1-y/540},ads);
+  const [hit]=line.intersectObjects(scene.children);
+  assert.ok(hit&&Math.abs(hit.point.z-z)<.25,'missing Mirza Shapi relief at row '+y);
+  assert.equal(Math.round(hit.object.geometry.attributes.fx.getX(hit.face.a)*255),layer)
+ }
  // From the opening overlook, the corners of the cruciform church
  // expose sky between rear-facing roof slopes and the recessed walls.
  const camera=new PerspectiveCamera(75,1.6,.02,6000),ray=new Raycaster();

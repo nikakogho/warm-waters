@@ -66,6 +66,32 @@ function rooftop(B,G,q,y1,tier){if(q.h)return;const{b,P,r,top}=q,o=obb(P),ry=Mat
    B.quad(A(-w,v0,yb-.3),A(w,v0,yb-.3),A(w,v0,yt),A(-w,v0,yt),L.window,0xf0e6d4,{uv:[0,0,1,0,1,1,0,1]});B.quad(A(w,v0,yb-.3),A(w,bk,yb-.3),A(w,bk,yt),A(w,v0,yt),L.planks,0xa08468);B.quad(A(-w,bk,yb-.3),A(-w,v0,yb-.3),A(-w,v0,yt),A(-w,bk,yt),L.planks,0xa08468);const e=v0+s*.22,W=w+.16;B.quad(A(0,e,yt+.5),A(-W,e,yt-.06),A(-W,bk,yt-.06),A(0,bk,yt+.5),...q.roof);B.quad(A(W,e,yt-.06),A(0,e,yt+.5),A(0,bk,yt+.5),A(W,bk,yt-.06),...q.roof);B.tri(A(-w,v0,yt),A(w,v0,yt),A(0,v0,yt+.45),L.plaster,q.col)}}
  if(tier>1&&r()<.5){const[x,z]=at((r()-.5)*o.hx,0),h=y1-top+1.8+r()*1.2;if(ok(x,z)){B.box(x,top,z,.07,h,.07,L.metal,0x7a7670,{ry,skip:'bt'});for(let k=0;k<3;k++)B.box(x,top+h-.1-k*.28,z,1.1-k*.2,.05,.05,L.metal,0x7a7670,{ry,skip:'b'})}}
  if(r()<.3){const[x,z]=at((r()-.5)*o.hx,o.hz*.5*(r()<.5?1:-1));if(ok(x,z)){const y=lerp(top,y1,.6)+.9;B.at(x,y,z,2.4+r()*.8,B=>{B.quad([-.4,-.35,0],[.4,-.35,0],[.4,.35,-.25],[-.4,.35,-.25],L.plaster,0xe0ded8);B.quad([.4,-.35,0],[-.4,-.35,0],[-.4,.35,-.25],[.4,.35,-.25],L.plaster,0x9a968e)});B.box(x,y-1.4,z,.06,1.4,.06,L.metal,0x7a7670,{skip:'bt'})}}}
+// The long downhill face of mapped footprint 583 sits on up to 8 m of
+// exposed rubble. Suggest basement bays and a projecting stone course.
+// All relief stays on the existing visual batch, beyond the playable edge.
+function mirzaTrim(B,f,q){
+ const {F,len}=f,{ref,top,lo}=q;
+ if(f.nz>-.5)return;
+ slab3(B,F,0,len,ref-.48,.49,.55,L.ashlar,0xe1cead);
+ slab3(B,F,0,len,top-.33,.4,.46,L.tin,0x786453);
+ if(len<18)return;
+ const bays=Math.round(len/6.6),step=len/bays;
+ for(let i=0;i<=bays;i++){
+  const x=i*step;
+  boxF(B,F,Math.max(x-.48,0),Math.min(x+.48,len),lo-1,ref-lo+.52,0,.44,L.ashlar,0xc9ac8c);
+  if(i===bays)break;
+  const a=x+step*.5-1.1;
+  B.card(F(a,ref-3.4,.12),F(a+2.2,ref-3.4,.12),F(a+2.2,ref-1.8,.12),F(a,ref-1.8,.12),L.window,0x746e68);
+  slab3(B,F,a-.25,a+2.45,ref-3.65,.27,.25,L.ashlar,0xcbb69c)
+ }
+}
+// The existing cobbled road projects almost edge-on from the baths.
+// Continue its downhill shoulder into the slope rather than floating a rail.
+function mirzaEdge(B,a,b){
+ const point=([x,y,z],dy)=>[x,y+dy,z];
+ B.quad(point(a,-3),point(a,.65),point(b,.65),point(b,-3),L.rubble,0xcda986,{ao:[.55,1,1,.55]});
+ B.beam(point(a,.72),point(b,.72),.45,.2,L.ashlar,0xecd5b4)
+}
 // The mapped eight-storey hotel is central to the overlook. Draw its
 // long elevations in bays, carrying the lintel around all four sides.
 function hotelTrim(B,f,nb,ref,top){
@@ -84,6 +110,7 @@ export function far(G,mats,scene){const B=new Batch({chunk:175,name:'far-'}),WB=
    for(let i=0;i<P.length;i++){const f=face(P[i],P[(i+1)%P.length]);if(!(f.len>.3))continue;const F=f.F,mid=f.at(f.len/2,.8),party=!!G.bldAt(...mid)||f.len<9&&!q.h&&hash(b.id,i,2)<.10,st=f.len<1.7||party?4:q.st,nb=Math.max(1,Math.round(f.len/q.want)),bw=Math.min(9.9,f.len/nb),bq=Math.floor(bw*25.5+.5),shop=!q.h&&st<3&&b.A>60&&f.len>5&&hash(b.id,4)<.45&&G.geo.roads.length>0&&hash(b.id,i,5)<.6;
     B.quad(F(0,lo-1),F(f.len,lo-1),F(f.len,ref),F(0,ref),L.rubble,0xd8c8b4,{ao:[.6,.6,.9,.9]});
     WB.quad(F(0,ref),F(f.len,ref),F(f.len,top),F(0,top),st+8*nf,shade(q.col,.95+hash(b.id,i,7)*.1),{uv:[0,0,nb,0,nb,nf,0,nf],em:(q.sd+.5)/255,wind:(bq+.5)/255,streak:((shop?1:0)+q.fl+.5)/255,age:q.age});
+    if(b.id===583&&Math.hypot(b.c[0]-27.54,b.c[1]-220.88)<1)mirzaTrim(B,f,q);
     if(hotel(b))hotelTrim(B,f,nb,ref,top);
     if(q.near<120&&st!==4&&f.len>2.2&&see.seen(...(p=>[p[0],top-1,p[1]])(f.at(f.len/2,.5)),f.nx,f.nz)){relief(B,q,f,i,nb,bq/25.5,shop);info.relief++;any=true}}
    // The Transfiguration church roof spans the recesses in its cross-shaped walls.
@@ -94,7 +121,11 @@ export function far(G,mats,scene){const B=new Batch({chunk:175,name:'far-'}),WB=
  {const D=densify([...river,river[0]],7),sg=area(river)>0?1:-1;for(let i=0;i<D.length-1;i++){const a=D[i],b=D[i+1];if(Math.abs(a[0]-AX)>345||Math.abs(a[1]-AZ)>345)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.5)continue;const ox=(b[1]-a[1])/l*sg,oz=-(b[0]-a[0])/l*sg;const north=(a[0]>-60&&a[1]<-181&&a[0]<(survey?260:110)&&a[1]>-290);const g=p=>Math.max(Y(p[0]+ox*7,p[1]+oz*7),-9.5)+.4,ya=g(a),yb=g(b),q=[a,b];if(north||G.quay&&a[0]>=-50&&a[0]<130&&a[1]>=-181&&a[1]<-120)continue;const A=[a[0],-18,a[1]],Bb=[b[0],-18,b[1]],T=[b[0],yb,b[1]],S=[a[0],ya,a[1]],o={ao:[.55,.55,1,1]};const v=sg>0?[A,Bb,T,S]:[Bb,A,S,T];const lean=1.2;for(const w of v)if(w[1]>-17){w[0]+=ox*lean;w[2]+=oz*lean}B.quad(...v,L.ashlar,0xd8c8ae,o);const e=[S,T,[b[0]+ox*9,yb-.3,b[1]+oz*9],[a[0]+ox*9,ya-.3,a[1]+oz*9]];if(sg<0)B.quad(e[1],e[0],e[3],e[2],L.pavers,0xffffff);else B.quad(...e,L.pavers,0xffffff);B.beam([S[0],ya+.5,S[2]],[T[0],yb+.5,T[2]],.5,1,L.ashlar,0xe8dcc4)}}
  if(!MAP.elsewhere){metekhi(G,B,river);bridge(G,B)}
  // avenue strips
- for(const r of G.geo.roads){if(!['trunk','primary','secondary','residential'].includes(r.cls)||r.pts.every(p=>Math.abs(p[0]-AX)>340||Math.abs(p[1]-AZ)>340))continue;const hw=r.cls==='residential'?3:6.5,D=densify(r.pts,8);let pv=null;for(let i=0;i<D.length;i++){const a=D[Math.max(0,i-1)],b=D[Math.min(D.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*hw,nz=(b[0]-a[0])/l*hw,p=D[i];if(Math.abs(p[0])>340||Math.abs(p[1])>340||extended(...p)||G.inFine(...p)||inside(river,...p)){pv=null;continue}const y=(x,z)=>G.heightAt(x,z)+.22,L0=[p[0]+nx,Math.max(y(p[0]+nx,p[1]+nz),y(...p)-.3),p[1]+nz],R0=[p[0]-nx,Math.max(y(p[0]-nx,p[1]-nz),y(...p)-.3),p[1]-nz];if(pv)B.quad(pv[0],L0,R0,pv[1],r.cls==='residential'?L.cobble:L.asphalt,0xffffff,{});pv=[L0,R0]}}
+ for(const r of G.geo.roads){if(!['trunk','primary','secondary','residential'].includes(r.cls)||r.pts.every(p=>Math.abs(p[0]-AX)>340||Math.abs(p[1]-AZ)>340))continue;const hw=r.cls==='residential'?3:6.5,D=densify(r.pts,8);let pv=null;for(let i=0;i<D.length;i++){const a=D[Math.max(0,i-1)],b=D[Math.min(D.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*hw,nz=(b[0]-a[0])/l*hw,p=D[i];if(Math.abs(p[0])>340||Math.abs(p[1])>340||extended(...p)||G.inFine(...p)||inside(river,...p)){pv=null;continue}const y=(x,z)=>G.heightAt(x,z)+.22,L0=[p[0]+nx,Math.max(y(p[0]+nx,p[1]+nz),y(...p)-.3),p[1]+nz],R0=[p[0]-nx,Math.max(y(p[0]-nx,p[1]-nz),y(...p)-.3),p[1]-nz];if(pv){
+    B.quad(pv[0],L0,R0,pv[1],r.cls==='residential'?L.cobble:L.asphalt,0xffffff,{});
+    if(r.name==='Mirza Shapi Street'&&p[0]>=-31&&p[0]<=38&&p[1]>175&&p[1]<225)mirzaEdge(B,pv[1],R0)
+   }
+   pv=[L0,R0]}}
  B.kind='cutout';const R=rng(77);for(let i=0;i<620;i++){const x=AX+(R()-.5)*660,z=AZ+(R()-.5)*660;if(extended(x,z)||G.inFine(x,z)||inside(river,x,z)||G.bldAt(x,z))continue;if(polyDist(river,x,z)<6)continue;const hill=z>150||x<-200;if(!hill&&R()<.55)continue;const y=G.heightAt(x,z),cy=R()<.35,h=cy?8+R()*5:5+R()*4,w=cy?1.6:h*.95;for(let k=0;k<2;k++){const a=k*1.57+R(),c=Math.cos(a)*w,s=Math.sin(a)*w;B.quad([x-c,y-.3,z-s],[x+c,y-.3,z+s],[x+c,y+h,z+s],[x-c,y+h,z-s],cy?L.cypress:L.leaves,shade(0xe8f0d8,.8+R()*.3),{uv:[0,0,1,0,1,1,0,1]})}}B.kind='opaque';
  G.farTris=B.tris()+WB.tris();B.build(scene,mats,{shadow:false});for(const m of WB.build(scene,mats,{shadow:false}))m.material=mats.farWall}
 

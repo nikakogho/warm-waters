@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {open} from './lib/open.mjs';
 const {app,p,close}=await open({page:'?city=1&survey=1&mission=baths&hold=1&auto=1',tag:'baths-sight',args:['--ww-hidden','--mute-audio']});
-const out='shots/benchmark/baths-sight';
+const out=process.argv.includes('--mirza')?'shots/benchmark/mirza':'shots/benchmark/baths-sight';
 const errors=[];p.on('pageerror',e=>errors.push(e.message));
 try{
  mkdirSync(out,{recursive:true});
