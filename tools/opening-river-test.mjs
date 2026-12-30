@@ -10,7 +10,7 @@ const {Batch,Colliders}=await import('../src/world/batch.js');
 const geo=JSON.parse(fs.readFileSync(new URL('../src/world/geo-data.json',import.meta.url)));
 const river=geo.water.find(w=>w.area&&w.cls==='river').pts;
 
-function build(survey){
+function build(survey,check){
  globalThis.location.search='?city=1&mission=baths'+(survey?'&survey=1':'');
  const G=buildGeo(structuredClone(geo));
  Object.assign(G,{geo,ground:G.heightAt,decks:[]});
@@ -18,6 +18,7 @@ function build(survey){
  const cols=terrain(G,{terrain:m},s,new Batch(),new Colliders(),river);
  const far=s.getObjectByName('w:far-ground');
  assert.ok(!cols.some(c=>c.geometry.attributes.position===far.geometry.attributes.position));
+ check?.(G,s.children.filter(m=>m.name==='w:ground'),cols);
  return far
 }
 
@@ -82,4 +83,20 @@ test('zipline terrace keeps two horizontal texture axes despite cliff lighting n
  }
  console.log('Terrace UV correction',changed,'of',total);
  assert.ok(changed>0&&changed<total*.001,changed+' of '+total+' triangle centres')
+});
+
+test('northern buildings replaced by city streets leave neither visible nor physical holes',()=>{
+ for(const survey of [false,true])build(survey,(G,ground,solids)=>{
+  // The six former foundation cutouts on the Betlemi edge, including
+  // both sides of the long apron below the Sololaki spawn (#1063).
+  for(const [x,z] of [[-524,-179],[-503,-179],[-494,-179],[-451,-172],[-433,-176],[-363,-179],[-265,-180]]){
+   const origin=new T.Vector3(x+.45,100,z+.65),line=new T.Raycaster(origin,new T.Vector3(0,-1,0));
+   const [drawn]=line.intersectObjects(ground),[solid]=line.intersectObjects(solids);
+   assert.ok(drawn&&solid,'missing surface at '+x+','+z);
+   assert.equal(drawn.point.y,solid.point.y);
+   assert.ok(Math.abs(drawn.point.y-G.heightAt(origin.x,origin.z))<.2)
+  }
+  // A house inside the map still owns its foundations.
+  assert.equal(G.mask[G.ix(-461+525,-172+180)],1054)
+ })
 });

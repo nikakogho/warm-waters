@@ -1,5 +1,6 @@
 // Real map data -> fine heightfield with roads levelled, stream gorge carved, plus polygon helpers.
 import {MAP} from './maps/index.js';
+import {replaced} from './maps/old-town-road.js';
 export const FX=MAP.fx;                                                // 1 m grid area
 export const lerp=(a,b,t)=>a+(b-a)*t,clamp=(v,a=0,b=1)=>v<a?a:v>b?b:v,smooth=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
 export const hash=(x,y=0,s=0)=>{let h=Math.imul((x*73856093)|0^(y*19349663)|0^(s*83492791)|0,0x5bd1e995);h^=h>>>13;h=Math.imul(h,0x5bd1e995);h^=h>>>15;return(h>>>0)/4294967296};
@@ -62,7 +63,13 @@ export function buildGeo(geo){
  for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const e=Math.min(i,j,nx-1-i,nz-1-j);if(e<8)H[ix(i,j)]=lerp(base[ix(i,j)],H[ix(i,j)],smooth(0,8,e))}
  // building masks
  const blds=geo.buildings.map((b,id)=>{const c=centroid(b.poly);return{...b,id,c,A:Math.abs(area(b.poly)),r:Math.max(...b.poly.map(p=>Math.hypot(p[0]-c[0],p[1]-c[1])))}});
- const mask=new Int16Array(N).fill(-1);blds.forEach((b,k)=>{const x0=Math.max(FX.x0,Math.floor(b.c[0]-b.r)),x1=Math.min(FX.x1,b.c[0]+b.r+1),z0=Math.max(FX.z0,Math.floor(b.c[1]-b.r)),z1=Math.min(FX.z1,b.c[1]+b.r+1);for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)if(inside(b.poly,x,z))mask[ix(x-FX.x0,z-FX.z0)]=k});
+ // The north extension replaces some houses straddling the seam.
+ // Match edgeHouses(): no house means no foundation cutout in the
+ // visible terrain or its walkable surface. Keep the original footprints.
+ const survey=new URLSearchParams(globalThis.location?.search).get('survey')==='1';
+ const mask=new Int16Array(N).fill(-1);blds.forEach((b,k)=>{
+  if(replaced(MAP,b.c,survey))return;
+  const x0=Math.max(FX.x0,Math.floor(b.c[0]-b.r)),x1=Math.min(FX.x1,b.c[0]+b.r+1),z0=Math.max(FX.z0,Math.floor(b.c[1]-b.r)),z1=Math.min(FX.z1,b.c[1]+b.r+1);for(let z=z0;z<=z1;z++)for(let x=x0;x<=x1;x++)if(inside(b.poly,x,z))mask[ix(x-FX.x0,z-FX.z0)]=k});
  const inFine=(x,z)=>x>=FX.x0&&x<=FX.x1&&z>=FX.z0&&z<=FX.z1;
  const heightAt=(x,z)=>inFine(x,z)?sample(H,x,z):coarse(x,z);
  const roadDist=(x,z)=>inFine(x,z)?sd[ix(Math.round(x-FX.x0),Math.round(z-FX.z0))]:99;
