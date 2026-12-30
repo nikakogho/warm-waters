@@ -1,13 +1,14 @@
 // Protected characters share fire discipline and first aid. Their story
 // state (held, freed or safe) stays independent of whether they need help.
 import {friendlyName} from '../weapons/fire-guard.js';
+const WAIT=2.5,REARM=2;
 const WHO=['otar','luka','zaira'];
 export class Civilians{
  constructor(ctx,onHurt){this.ctx=ctx;this.onHurt=onHurt;this.list=[];this.v=new ctx.THREE.Vector3();this.d=new ctx.THREE.Vector3()}
  reset(){this.shots=this.ctx.stats?.shots;this.fired=0;for(const c of this.list){c.offAid?.();c.actor.dispose?.()}this.list=[];
   (this.ctx.world.markers.cages||[]).forEach((m,i)=>{const who=m.who||WHO[i%3],actor=this.ctx.actors.spawn('captive',{look:who,id:'captive-'+m.id,seed:i});
    actor.root.position.copy(m.pos);actor.root.rotation.y=m.yaw||0;actor.setWeaponVisible?.(false);actor.play?.('sit');
-   this.list.push({id:m.id,who,actor,pos:actor.root.position,yaw:m.yaw||0,home:m.pos,state:'held',path:null,i:0,t:0})})}
+   this.list.push({id:m.id,who,actor,pos:actor.root.position,yaw:m.yaw||0,home:m.pos,state:'held',path:null,i:0,t:0,waited:0,travel:0})})}
  get(id){return this.list.find(c=>c.id===id)}
  free(id){const c=this.get(id);if(!c||c.state!=='held')return null;c.state='freed';c.t=0;c.actor.play?.('idle');return c}
  // After a checkpoint: those already freed are waiting at the extraction point.
@@ -26,11 +27,30 @@ export class Civilians{
    if(!c.path){const e=ctx.world.markers.extraction?.pos;c.path=(e&&ctx.nav?.path?.(c.pos,e))||[];c.i=0}
    const w=c.path[c.i];if(!w||c.i===c.path.length-1&&this.near(c,w,.4+1.1*this.list.indexOf(c))){c.state='safe';c.actor.setMove?.(0,0,true);continue}
    const dx=w.x-c.pos.x,dz=w.z-c.pos.z,l=Math.hypot(dx,dz),s=2.1*dt;
-   if(l>.05&&ctx.mission?.id==='baths'&&(ctx.weapons?.aiming||this.fired)&&this.crossing(c,dx/l,dz/l,l)){
-    c.actor.setMove?.(0,0,true);continue
+   if(l>.05&&ctx.mission?.id==='baths'&&(this.fired||ctx.weapons?.aiming&&c.waited<WAIT)&&this.crossing(c,dx/l,dz/l,l)){
+    // A steady sight picture is not sustained fire. Once committed to
+    // crossing, brief aim changes cannot renew a full wait on this spot.
+    if(this.fired||!this.fleeing(c,dx/l,dz/l)){
+     c.waited+=dt;c.actor.setMove?.(0,0,true);continue
+    }
+    c.waited=WAIT
    }
+   if(c.waited&&(c.travel+=l<=s+.05?l:s)>=REARM)c.waited=c.travel=0;
    if(l<=s+.05){c.pos.set(w.x,w.y,w.z);c.i++}else{c.pos.x+=dx/l*s;c.pos.z+=dz/l*s;c.pos.y+=(w.y-c.pos.y)*s/l;this.v.set(c.pos.x,c.pos.y+1,c.pos.z);const g=ctx.physics.raycast(this.v,this.d.set(0,-1,0),2.2);if(g)c.pos.y=g.point.y;this.turn(c,w,dt)}
    c.actor.setMove?.(2.1,0,true)}}
+ // Only consult live ordnance when otherwise waiting. Keep the route,
+ // and only break the wait if that route already leads away from danger.
+ fleeing(c,ux,uz){
+  const {ai,weapons,physics,city}=this.ctx,ball=weapons.ball;
+  const head=this.v.copy(c.pos);head.y+=1.2;
+  const behind=q=>{
+   const x=c.pos.x-q.x,z=c.pos.z-q.z;
+   if(x*ux+z*uz<=0||x*x+z*z>16||Math.abs(c.pos.y-q.y)>1.8)return false;
+   const src=this.d.copy(q);src.y+=.15;
+   return !city?.steam?.blocks?.(head,src)&&physics.lineOfSight(head,src)
+  };
+  return ai?.grenades?.some(g=>behind(g.pos))||ball?.live?.some(o=>o.k==='grenade'&&behind(o.p))||ball?.fires?.some(f=>behind(f.p))
+ }
  // Look a quarter second along the current escape leg. Queue short of a
  // raised muzzle (including when catching up from behind), never in its path.
  crossing(c,ux,uz,length){

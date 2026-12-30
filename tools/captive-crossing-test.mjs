@@ -47,3 +47,33 @@ test('no waiting through walls, steam, high aim, holstering or in another missio
   const a=approach();a.g.weapons.aiming=true;change(a);a.step(40);assert.ok(a.c.pos.z>-20);
  }
 });
+test('one wait budget survives aim wobble and rearms only after two metres traveled',()=>{
+ const {g,c,pos,step,actor}=approach();
+ pos.z=c.pos.z+1;g.weapons.aiming=true;
+ const start=c.pos.z;step(60);assert.equal(c.pos.z,start);
+ g.weapons.aiming=false;step(1);g.weapons.aiming=true;
+ step(14);assert.equal(actor.speed,0);step(6);assert.ok(c.pos.z>start+.3);
+ pos.z=c.pos.z+1;step(10);assert.equal(actor.speed,2.1);
+ step(18);assert.ok(c.pos.z>start+2);
+ pos.z=c.pos.z+1;step(3);assert.equal(actor.speed,0);
+});
+test('direct fire takes precedence over an expiring wait, then permits escape',()=>{
+ const {g,c,pos,step,actor}=approach();
+ pos.z=c.pos.z+1;g.weapons.aiming=true;step(72);
+ g.stats.shots++;step(13);assert.equal(actor.speed,0);
+ step(8);assert.equal(actor.speed,2.1);
+});
+test('visible nearby ordnance behind the runner breaks only the ADS wait',()=>{
+ for(const kind of ['enemy','player','fire','ahead','far','blocked']){
+  const {g,c,pos,step,actor}=approach();
+  pos.z=c.pos.z+1;g.weapons.aiming=true;step(2);assert.equal(actor.speed,0);
+  const p=c.pos.clone();p.z+=kind==='ahead'?1:kind==='far'?-5:-2;
+  if(kind==='enemy')g.ai.grenades=[{pos:p}];
+  else if(kind==='fire')g.weapons.ball={fires:[{p}]};
+  else g.weapons.ball={live:[{k:'grenade',p}]};
+  if(kind==='blocked')g.physics.lineOfSight=(a,b)=>b.z>p.z+1;
+  g.ai.alert='combat';step(2);assert.equal(actor.speed,0);
+  g.ai.alert='notice';step(2);
+  assert.equal(actor.speed,['enemy','player','fire'].includes(kind)?2.1:0,kind);
+ }
+});

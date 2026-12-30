@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/test-captive-crossing.mjs --sim
+// node tools/gpu.mjs tools/test-captive-crossing.mjs --sim [--prolonged]
 // Stage the player at the gate and then at blind run 2 frame 0046. Only
 // guard updates/aggregate alert are staged. The captive, E, ADS, route,
 // visibility, collision and combat freeze all use the running game.
@@ -9,7 +9,7 @@ const {p,close}=await open({page:'?city=1&survey=1&mission=baths&auto=1&hold=1'+
 const errors=[];p.on('pageerror',e=>errors.push(e.message));
 try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:300000});
- const result=await p.evaluate(()=>{
+ const result=await p.evaluate(prolonged=>{
   const g=window.__game,{player:p,ai,input,story,THREE:T}=g;
   if(g.state==='paused')g.setState('playing');
   ai.update=()=>{};input.fallback=true;g.settings.guide=false;
@@ -63,16 +63,21 @@ try{
   verify(g.weapons.aiming&&held.visible&&held.ahead<-.65&&held.ahead>-1.35&&Math.abs(held.side)<.65,'Expected Zaira behind aimed shoulder '+JSON.stringify(held));
   step(20);mark('wait');
   verify(c.pos.distanceTo(at)<.001,'Moved into the lane');
-  ai.alert='combat';p.yaw=0;step(16);mark('hot');
-  verify(c.pos.distanceTo(at)<.001&&g.weapons.aiming&&lane().ahead>.6,'Combat failed to freeze after turn');
-  ai.alert='calm';step(14);mark('turned');
-  verify(c.pos.z-at.z>.8&&g.weapons.aiming,'Did not resume after turn');
+  if(prolonged){
+   step(56);mark('sustained ADS');
+   verify(g.weapons.aiming&&lane().ahead>.6&&c.pos.z-at.z>2,'Sustained ADS pinned Zaira');
+  }else{
+   ai.alert='combat';p.yaw=0;step(16);mark('hot');
+   verify(c.pos.distanceTo(at)<.001&&g.weapons.aiming&&lane().ahead>.6,'Combat failed to freeze after turn');
+   ai.alert='calm';step(14);mark('turned');
+   verify(c.pos.z-at.z>.8&&g.weapons.aiming,'Did not resume after turn');
+  }
   input.set('aim',false);
   for(let n=0;n<1100&&c.state==='freed';n++)step();
   mark('extraction');
   verify(c.state==='safe'&&!c.wounded&&events.length===1,'Expected one unharmed arrival');
   return {held,path,maxStep,events,errors:g.errors};
- });
+ },process.argv.includes('--prolonged'));
  console.log(JSON.stringify(result));
  assert.deepEqual([...errors,...result.errors],[]);
 }finally{await close()}
