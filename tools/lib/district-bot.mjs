@@ -116,7 +116,7 @@ export function district(route){
   const start=g.time,hp0=e.health,s0=L.shots;let held=0,p0=e.pos.clone(),v=V(0,0,0),lost=0,fired=0;
   const d0=e.pos.distanceTo(P.pos);
   if(quiet){if(!(d0<45&&await pick('crossbow'))&&!(d0<24&&await pick('pistol')))return 'none'}
-  else if(!(d0>55&&await pick('carbine'))&&!await pick('ak')&&!await pick('pistol')&&!await pick('carbine')&&!await pick('crossbow'))return 'none';
+  else if(!(d0>20&&await pick('carbine'))&&!await pick('ak')&&!await pick('pistol')&&!await pick('carbine')&&!await pick('crossbow'))return 'none';
   I.set('aim',true);
   try{for(let k=0;g.time-start<(quiet?6:9);k++){
    if(!foe(e))return 'down';
@@ -338,16 +338,18 @@ export function district(route){
  // ---- the chapter of this district, a map of its own: lift, key, skis, valves, Gela, the slope, the Colonel, the door
  async function winter(){
   const S=g.story,Q=W.snow,ski=P.ski,B=ski.B,X=W.script,spot=Q.spot,ph=()=>S.phase,ground=([x,z])=>V(x,Q.ground(x,z),z);
-  const step=async(name,fn)=>{const t=time(),from=ph();await fn();note('winter: '+name,{phase:from+' > '+ph(),took:r1(time()-t),alert:ai.alert,living:ai.enemies.filter(foe).length});await frame('winter-'+name)};
+  const airborne=()=>{for(const e of ai.enemies)if(e.alive&&!e.ghost&&!e.egress&&e.actor?.root.visible){const y=Q.ground(e.pos.x,e.pos.z),hit=physics.raycast(V(e.pos.x,e.pos.y+.6,e.pos.z),V(0,-1,0),3),gap=e.pos.y-(hit?hit.point.y:y);if(Math.abs(gap)>.45)fault('a man off the ground',{id:e.id,at:e.pos.toArray().map(r1),gap:r1(gap),state:e.state})}};
+  const step=async(name,fn)=>{const t=time(),from=ph(),god=staged.includes(name.split(' ')[0]);P.godMode=god;if(god)console.log('@ STAGED section (god mode, keys as before):',name);try{await fn()}finally{P.godMode=false}airborne();note('winter: '+name,{phase:from+' > '+ph(),took:r1(time()-t),alert:ai.alert,living:ai.enemies.filter(foe).length});await frame('winter-'+name)};
   const keys=(...k)=>{for(const a of ['forward','back','left','right'])I.set(a,k.includes(a))};
   // only those who stand round the place he has to use
   const clearRound=async(q,r)=>{const men=()=>ai.enemies.filter(e=>foe(e)&&!e.script&&flat(e.pos,q)<r);if(men().length)await clear(men,()=>men().length,{max:240});await loot(q,r)};
-  const down=async(top,done,max=200)=>{const s=g.time;while(g.time-s<max&&!done(Q.along(P.pos.x,P.pos.z))){
+  const down=async(top,done,max=200,mid)=>{const s=g.time;let shot=false;while(g.time-s<max&&!done(Q.along(P.pos.x,P.pos.z))){
     if(P.mode!=='ski'){keys();await tick();continue}
+    if(mid&&!shot&&g.time-s>9){shot=true;await frame(mid)}
     const k=Q.along(P.pos.x,P.pos.z),v=P.speed,q=Q.at(Math.min(994,k.s+9+v*.8)),e=wrap(Math.atan2(-(q.x-P.pos.x),-(q.z-P.pos.z))-B.dir);
     keys(...(e>.06?['left']:e<-.06?['right']:[]),...(v>top?['back']:v<top*.9?['forward']:[]));await tick()}keys();return done(Q.along(P.pos.x,P.pos.z))};
   const glide=async([x,z],top=3,r=1.6)=>{for(let k=0;k<60/H;k++){const d=Math.hypot(x-P.pos.x,z-P.pos.z);if(d<r)break;const e=wrap(Math.atan2(-(x-P.pos.x),-(z-P.pos.z))-B.dir);keys(P.speed>Math.min(top,d*.7+.8)?'back':'forward',...(e>.08?['left']:e<-.08?['right']:[]));await tick()}keys('back');await wait(1);keys()};
-  const skis=async on=>{for(let k=0;k<4&&(P.mode==='ski')!==on;k++){if(P.mode==='ski'){keys('back');await wait(1.2);keys()}I.tap('skis');await wait(2.6)}return (P.mode==='ski')===on};
+  const skis=async on=>{for(let k=0;k<4&&(P.mode==='ski')!==on;k++){if(P.mode==='ski'){keys('back');await wait(6,()=>P.speed<.25);keys()}I.tap('skis');await wait(2.6)}return (P.mode==='ski')===on};
   const press=async(want,hold)=>{keys('back');await wait(.4);keys();const text=P.promptText;if(!want.test(text||''))fault('no prompt on skis',{want:String(want),text});I.set('interact',true);await wait(hold);I.set('interact',false);await wait(.3)};
   note('winter begins',{phase:ph(),men:ai.enemies.length,ammo:ammo(),mode:P.mode});
   if(ph()==='out'||ph()==='ride'){
@@ -356,15 +358,33 @@ export function district(route){
    if(P.mode==='lift')await step('top',async()=>{await wait(260,()=>P.mode!=='lift');await wait(2.5)});
   }
   if(ph()==='key'||ph()==='ride')await step('key',async()=>{await skis(false);const q=ground(spot.panel);await clearRound(q,48);await use(q.setY(q.y+1),/firing key/i,{name:'key panel',hold:2.8})});
-  if(ph()==='valve')await step('gas house',async()=>{if(Q.along(P.pos.x,P.pos.z).s<440){const a=Q.at(16);await walk(V(a.x,Q.ground(a.x,a.z),a.z),{r:1.5});await skis(true);await down(13,k=>k.s>452);await skis(false)}
-    const q=ground(spot.feed);await clearRound(q,48);note('clock',{left:Math.round(X.beats.clock)});if(!X.beats.feed)await use(ground(spot.feed).setY(Q.ground(...spot.feed)+1),/feed valve/i,{name:'feed valve',hold:5});if(!X.beats.vent)await use(ground(spot.vent).setY(Q.ground(...spot.vent)+1),/vent/i,{name:'vent',hold:5})});
-  if(ph()==='gela')await step('Gela',async()=>{const q=X.rider.actor.root.position;await clearRound(q,30);await walk(V(q.x+2,q.y,q.z-1.2),{r:1});await skis(true);await glide([q.x,q.z],1.6,2);await press(/./,1.2)});
-  if(ph()==='gallery')await step('slope',async()=>{await down(12.5,k=>k.s>925);await glide([-286,175.5],5);await press(/./,1.2)});
-  if(ph()==='lyutov')await step('Lyutov',async()=>{await wait(60,()=>X.finale.step!=='speech');await wait(2.5);const e=X.finale.boss;note('the order',{step:X.finale.step});for(let n=0;n<4&&e.alive;n++){await pick('pistol');I.set('aim',true);await wait(.6);for(let k=0;k<30;k++){face(e.eye.clone().setY(e.eye.y-.3));await tick()}I.tap('fire');await wait(.4);I.set('aim',false);if(X.finale.step==='fight')await defend()}});
-  if(ph()==='lyutov')await step('fight',async()=>{const men=()=>[...X.finale.section,X.finale.driver,X.finale.boss].filter(e=>e&&foe(e));await clear(men,()=>men().length,{max:85})});
-  if(ph()==='dig'||X.finale.step==='silence')await step('door',async()=>{await wait(9,()=>ph()==='dig');const q=ground(spot.door);await use(q.setY(q.y+1),/dig/i,{name:'door',hold:6,reach:2.8})});
+  if(ph()==='valve')await step('gas house',async()=>{
+    // down in stretches: off the skis before each group of men, not into the middle of them
+    const ahead=r=>ai.enemies.filter(e=>foe(e)&&!e.script&&e.pos.distanceTo(P.pos)<r).sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos));
+    if(P.mode!=='ski'&&Q.along(P.pos.x,P.pos.z).s<30){const a=Q.at(16);await walk(V(a.x,Q.ground(a.x,a.z),a.z),{r:1.5})}
+    for(let n=0;n<7&&Q.along(P.pos.x,P.pos.z).s<446&&ph()==='valve';n++){
+     if(P.mode!=='ski'&&!await skis(true)){fault('skis do not go on',{prompt:P.promptText,mode:P.mode});break}
+     await down(13,k=>k.s>450||P.health<70||ahead(58).some(e=>mark(e)));await skis(false);
+     const k=Q.along(P.pos.x,P.pos.z);note('off the skis',{s:Math.round(k.s),clock:Math.round(X.beats.clock),near:ahead(70).map(e=>e.id+' '+Math.round(e.pos.distanceTo(P.pos)))});
+     if(ahead(62).length)await clear(()=>ahead(70),()=>ahead(70).length,{max:70});await mend()
+    }
+    await frame('winter-gas-arrival');const q=ground(spot.feed);await clearRound(q,48);await mend();note('clock',{left:Math.round(X.beats.clock)});
+    const at=k=>ground(spot[k]).setY(Q.ground(...spot[k])+1);
+    if(!X.beats.feed)await use(at('feed'),/feed valve/i,{name:'feed valve',hold:5});if(!X.beats.vent)await use(at('vent'),/vent/i,{name:'vent',hold:5})});
+  if(ph()==='gela')await step('Gela',async()=>{const q=X.rider.actor.root.position;await clearRound(q,30);await walk(V(q.x+2,q.y,q.z-1.2),{r:1});await skis(true);await glide([q.x,q.z],1.6,2);note('beside Gela',{prompt:P.promptText,d:r1(flat(q,P.pos)),checkpoint:S.checkpoint.memory?.why});await press(/./,1.2);note('Gela',{state:X.rider.state})});
+  if(ph()==='gallery')await step('slope',async()=>{const ok=await down(12.5,k=>k.s>925,200,'winter-carry');note('at the bottom',{ok,s:Math.round(Q.along(P.pos.x,P.pos.z).s),falls:g.stats.falls,rider:X.rider.state,slide:X.slide.on});await glide([-286,175.5],5);note('at the plough',{prompt:P.promptText,mode:P.mode});await press(/./,1.2)});
+  if(ph()==='lyutov')await step('Lyutov',async()=>{
+   // the carbine from the cab, then out from behind the plough to where the Colonel can be seen
+   if(!g.weapons.slots.some(s=>s.id==='carbine')){const c=ground([-286.6,175.2]);await use(c.setY(c.y+1),/carbine/i,{name:'carbine',hold:1,reach:2.4})}
+   const e=X.finale.boss,see=n=>physics.lineOfSight(V(n.x,n.y+1.6,n.z),V(e.pos.x,e.pos.y+1.1,e.pos.z)),c=[];
+   for(let r=1;r<13;r+=1)for(let k=0;k<20;k++){const a=k*Math.PI/10,n=nav.nearest(V(P.pos.x+Math.cos(a)*r,P.pos.y,P.pos.z+Math.sin(a)*r),1);if(n&&see(n))c.push(V(n.x,n.y,n.z))}
+   c.sort((a,b)=>flat(a,P.pos)-flat(b,P.pos));let went=null;for(const n of c.slice(0,6))if(await walk(n,{r:.3})){await crouch(false);if(mark(e)){went=n;break}}
+   note('sees him',{from:went&&went.toArray().map(r1),spots:c.length,step:X.finale.step,guns:g.weapons.slots.map(s=>s.id)});if(!went)fault('no place with a view of the Colonel',{spots:c.length});
+   await wait(60,()=>X.finale.step!=='speech');await wait(1);note('the order',{step:X.finale.step,d:r1(e.pos.distanceTo(P.pos)),clear:!!mark(e),prompt:P.promptText,mode:P.mode});await frame('winter-order');if(staged.includes('late')){await wait(30,()=>X.finale.step==='fight');note('let the order run out',{step:X.finale.step});return}for(let n=0;n<4&&e.alive&&!/silence|dig/.test(X.finale.step);n++){await pick('carbine')||await pick('pistol');I.set('aim',true);await wait(.6);for(let k=0;k<30;k++){face(e.eye.clone().setY(e.eye.y-.3));await tick()}I.tap('fire');await wait(.4);I.set('aim',false);if(X.finale.step==='fight')await defend()}});
+  if(ph()==='lyutov'&&X.finale.step==='fight')await step('fight',async()=>{const men=()=>X.finale.step!=='fight'?[]:[...X.finale.section,X.finale.driver,X.finale.boss].filter(e=>e&&foe(e));await clear(men,()=>men().length,{max:85});note('after the fight',{step:X.finale.step,plough:r1(X.finale.progress*100),alive:[...X.finale.section,X.finale.driver,X.finale.boss,...X.finale.row].filter(e=>e.alive).map(e=>e.id)})});
+  if(ph()==='dig'||X.finale.step==='silence')await step('door',async()=>{await wait(9,()=>ph()==='dig');await wait(20);airborne();await frame('winter-dig');note('they dig',{row:X.finale.row.map(e=>e.job),prompt:P.promptText});const q=ground(spot.door);await use(q.setY(q.y+1),/dig/i,{name:'door',hold:6,reach:2.8})});
   for(let k=0;k<120/H&&g.state==='outro';k++){g.step(H*.5,H);if(k%60===0)await new Promise(r=>setTimeout(r))}
-  await frame('winter-result');note('winter over',{state:g.state,phase:ph()});return g.state==='complete'
+  P.godMode=false;await frame('winter-result');note('results',{screen:document.getElementById('ui').innerText.replace(/\s+/g,' ').slice(0,420)});note('winter over',{state:g.state,phase:ph()});return g.state==='complete'
  }
  // PLACED: set down 55 to 85 m from a target, where the fewest soldiers see him. Said in the output; everything after it is played
  function place(id){
@@ -374,7 +394,8 @@ export function district(route){
   c.sort((a,b)=>a.s-b.s);for(const w of c.slice(0,12)){if(!nav.path(w.n,q,{maxNodes:40000}))continue;const far=r1(flat(q,P.pos));P.teleport(V(w.n.x,w.n.y+.05,w.n.z));return {to:[r1(w.n.x),r1(w.n.z)],away:r1(flat(q,w.n)),before:far}}
   return null
  }
- async function run(kind,id,ms){
+ let staged=[];
+ async function run(kind,id,ms,gods=[]){staged=gods;
   // after a page load the weapons wait for two drawn frames before they answer a key; without a picture he would go unarmed
   g.render=draw;for(let k=0;k<4;k++){draw.call(g,1/60);g.step(H*.5,H)}g.render=()=>{};
   limit=ms;wall=performance.now();L.t0=g.time;release();let ok=false,why='';
