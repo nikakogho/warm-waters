@@ -232,7 +232,9 @@ export function installActivities(g){
   const t=current(),d=distance(t);
   activeProp.visible=d<100;
   if(t.kind==='gate'){
-   if(g.vehicles.mine&&d<4.7&&Math.abs(t.pos.y-p.pos.y)<3)advance();
+   const k=g.vehicles.mine;
+   prompt=k?.m?.temporary?'Switch vehicles · leave the patrol ride behind':undefined;
+   if(k&&!k.m?.temporary&&d<4.7&&Math.abs(t.pos.y-p.pos.y)<3)advance();
    return
   }
   if(t.kind!=='watch')return;

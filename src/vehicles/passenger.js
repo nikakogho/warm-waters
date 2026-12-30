@@ -24,6 +24,7 @@ export const SEATS={
 };
 const SCOUTS=['sand','green','courier'];
 export function seatOf(car){
+ if(car?.m?.temporary)return null;
  const kit=car?.body?.kit;
  if(!kit)return SCOUTS.includes(car?.m?.paint??'sand')?SEATS.scout:null;
  if(kit.military)return SEATS[kit.military]||null;

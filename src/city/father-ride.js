@@ -30,7 +30,7 @@ export function installFatherRide(g){
  const available=()=>!c.deadLetter?.active&&outside()&&!c.extraction?.active&&!c.activities?.summary?.()&&c.smuggling?.phase!=='loaded'&&c.smuggling?.phase!=='across';
  const calm=()=>g.ai.alert==='calm'&&!c.occupation.wanted&&!c.life.alerted;
  const stopped=k=>k&&k.body.speed<.4&&k.body.U.y>.8;
- const usable=k=>k&&!k.wreck&&!k.burning&&!k.body.dead&&!k.mount;
+ const usable=k=>k&&!k.m?.temporary&&!k.wreck&&!k.burning&&!k.body.dead&&!k.mount;
  const say=(who,line)=>{
   if(who==='Otar')man?.play('talk');
   g.ui.subtitle(who,line,4.4)

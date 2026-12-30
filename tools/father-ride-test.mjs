@@ -40,6 +40,12 @@ test('Only a rescued father and a quiet, stopped invitation start boarding',()=>
  k.body.speed=0;horn();step(4);k.body.speed=6;step(50);assert.ok(!r.active);
  assert.equal(cast.size,1)
 });
+test('Otar declines a temporary patrol truck even on resume',()=>{
+ const {r,k,free,step,horn,occupied}=fixture();
+ k.id='patrol-ride-shuttle';k.m={temporary:true,taken:true};
+ free();horn();step(50);assert.ok(!r.active&&!occupied());
+ r.restore({id:k.id,at:k.body.pos.toArray()});step();assert.ok(!r.active&&!occupied())
+});
 test('Parked car can be restored after the garage, never to a different car',()=>{
  const {r,p,f,k,board,events,step,occupied}=fixture();
  board();f.mine=null;p.mode='walk';f.alight(f.cars[0]);step();const s=r.snapshot();

@@ -26,6 +26,13 @@ test('a seat in every kind, none in the carrier',()=>{
  for(const p of KINDS)assert.ok(seatOf({m:{paint:p},body:{kit:variants[p]}}),p);
  assert.equal(seatOf({m:{paint:'apc'},body:{kit:variants.apc}}),null);assert.equal(seatOf(null)?.behind,undefined)
 });
+test('temporary patrol vehicles cannot board passengers even via a saved seat',()=>{
+ for(const paint of ['shuttle','apc']){
+  const {R,car,man}=place(paint);car.m.taken=car.m.temporary=true;
+  assert.equal(R.canBoard(car,man),'seat');
+  assert.equal(R.board(car.id,man,{far:true}),false)
+ }
+});
 test('tall and short people keep hips, hands and soles in the same places, under the roof and inside the doors',()=>{
  for(const p of KINDS){const kit=variants[p],seat=seatOf({m:{paint:p},body:{kit}});
   for(const s of [.89,1,1.05]){const a=person(s);hold(a,seat);a.root.position.set(seat.hip[0],seat.floor,seat.hip[2]);for(let i=0;i<30;i++)a.pose();

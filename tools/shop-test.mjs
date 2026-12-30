@@ -20,6 +20,16 @@ function fixture(forts){
  const trade=(id,key)=>m.trade(locations.find(l=>l.id===id),key);
  return {m,trade,opts,job,fleet,player,events,clock,car,ak,mods,guns}
 }
+test('temporary patrol vehicles occupy the garage bay but cannot be serviced or rebuilt',()=>{
+ const {m,opts,trade,car,fleet}=fixture();opts.cash=2000;
+ const k={id:'patrol-ride-apc',m:{taken:true,temporary:true},body:{pos:new Vector3(-241,10,-224),speed:0},health:70,mount:{belt:1}};
+ fleet.push(k);car.wreck=true;
+ const offers=()=>m.offers(locations.find(l=>l.id==='car'));
+ assert.equal(offers().find(row=>row.key==='rebuild.truck').why,'Bay occupied');
+ assert.ok(!trade('car',k.id)&&!trade('car','belt.'+k.id));
+ k.wreck=true;assert.ok(!trade('car','rebuild.'+k.id));
+ assert.equal(opts.cash,2000);assert.equal(k.mount.belt,1)
+});
 test('no bills for unavailable stock, over-capacity or exhausted wallet',()=>{
  const {trade,opts,player,events}=fixture();
  assert.ok(trade('bread','bread'));assert.equal(player.health,100);

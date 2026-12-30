@@ -63,6 +63,15 @@ test('timed runs expire and cannot be cleared on foot, shots fail only quiet req
  actions.get('stairs').onUse();actions.get('mast').onUse();
  assert.equal(A.target(),null);assert.equal(awards.length,0)
 });
+test('timed gates wait for a change from a temporary patrol ride without resetting progress',()=>{
+ const {A,p,g}=fixture();
+ A.restore({active:'school',remaining:30});
+ const t=A.target();p.pos.set(t.x,0,t.z);
+ g.vehicles.mine={m:{taken:true,temporary:true}};A.update(1);
+ assert.equal(A.snapshot().index,0);assert.match(A.target().prompt,/Switch vehicles/);
+ g.vehicles.mine={m:{taken:true}};A.update(1);
+ assert.equal(A.snapshot().index,1);assert.equal(A.target().prompt,undefined)
+});
 test('binoculars require uninterrupted focus, range and line of sight',()=>{
  const {A,p,g}=fixture();
  A.restore({active:'lists'});

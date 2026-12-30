@@ -7,7 +7,7 @@ const receipt='ride:carbon';
 const near=(a,b,d)=>a.distanceToSquared(b)<d*d;
 const pin=(p,label)=>({x:p.x,z:p.z,label,extraction:true});
 const stopped=k=>k.body.speed<.4&&k.body.U.y>.8;
-const usable=k=>k&&!k.wreck&&!k.burning&&!k.body.dead&&!k.mount;
+const usable=k=>k&&!k.m?.temporary&&!k.wreck&&!k.burning&&!k.body.dead&&!k.mount;
 
 export function installExtraction(g){
  const {world:w,city:c,player:p,vehicles:f,bus}=g,u=w.uptown;

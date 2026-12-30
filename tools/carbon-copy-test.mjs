@@ -47,6 +47,13 @@ test('A battery rescue or earlier successful delivery unlocks a single courier w
  assert.equal(old.r.locations.length,1)
 });
 
+test('Natia declines temporary patrol rides and ignores their stale waiting records',()=>{
+ const {r,c,k,step,horn,pickup}=fixture();
+ k.id='patrol-ride-shuttle';k.m={temporary:true,taken:true};
+ c.smuggling.phase='delivered';step();horn();step(40);assert.ok(!r.active&&!r.aboard);
+ r.restore({ready:true,ride:{id:k.id,at:k.body.pos.toArray()}});step();assert.ok(!r.active);
+ k.id='seized-boulevard-truck';delete k.m.temporary;pickup()
+});
 test('Before the permit, explain the record. Only the right passenger, guard and outcome change the reward',()=>{
  for(const [stage,manifest,bonus] of [['cleared',false,false],['cleared',true,true],['refused',false,false],['lost',false,true]]){
   const {bus,k,r,pickup,lines,c,receipts,drive,f,step}=fixture();pickup();
