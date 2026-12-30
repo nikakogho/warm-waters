@@ -4,7 +4,7 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';import {Box3,BufferAttribute,CanvasTexture,MeshLambertMaterial} from 'three';import {PARKED,parkedScan} from '../vehicles/army.js';
 // The converted scans lost their leaf transparency (JPEG). These have a black background, so opacity comes back from brightness.
 const LUMA=/^(grass_medium|nettle|weed_plant|periwinkle|dandelion|jacaranda|searsia|potted_plant_0[12])/;
-const SINGLE={linden:'assets/nature/linden.glb',hydrant:'assets/street/hydrant.glb',
+const SINGLE={yard_horn:'assets/street/yard_horn.glb',linden:'assets/nature/linden.glb',hydrant:'assets/street/hydrant.glb',
  industrial_wall_lamp:'assets/street/industrial_wall_lamp.glb',planter_box_02:'assets/street/planter_box_02.glb'};
 export const leafTime={value:0};
 function keyed(t){const s=t.image,c=document.createElement('canvas');c.width=s.width;c.height=s.height;const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(s,0,0);const I=g.getImageData(0,0,c.width,c.height),d=I.data;let R=0,G=0,B=0,n=0;for(let i=0;i<d.length;i+=16){const m=Math.max(d[i],d[i+1],d[i+2]);if(m>40){R+=d[i];G+=d[i+1];B+=d[i+2];n++}}n=n||1;R/=n;G/=n;B/=n;
