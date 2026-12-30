@@ -16,3 +16,11 @@ Thirteen places in the five districts. Each is dealt with once (`war.take`), qui
 
 Files: `city/depot-plan.js` (numbers), `depot-geometry.js` (own batches and solids), `depot-prints.js`, `depot-guards.js`, `depot-people.js`, `war-depots.js` (rules, save). Lots: `war-plan.js`.
 Tests: `tools/war-depots-test.mjs` (in `npm test`), `node tools/gpu.mjs tools/test-war-depots.mjs` (real player, pictures in `shots/depots/`).
+
+## A lockup without being seen
+
+`node tools/gpu.mjs tools/test-lockup-quiet.mjs rebel 3` plays it with real inputs: vulnerable, all four guards awake, in by the gap at the back, the officer, the keys off the belt, the door, and out again. 2026-12-30, development build, Rebel:
+
+- Kiacheli 2 of 3 and Besiki 1 of 3 from start to end unseen. In one more run at Besiki, earlier the same night, the door was opened unseen too.
+- Square lockup: door opened unseen once in an earlier trial, seen while standing before it afterwards. No clean run yet.
+- What gives him away is nearly always the officer's body, found by the man with the keys. Bodies can be carried off; the bot does not do it.
