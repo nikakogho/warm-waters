@@ -34,18 +34,18 @@ export function raidSites(u){
   if(d.shop&&best.road.district!=='rustaveli'&&best.road.district!=='liberty')continue;
   const {road,i,p}=best,n=road.pts.length,c=road.pts[(i+1)%n],l=Math.hypot(c.x-p.x,c.z-p.z),dx=(c.x-p.x)/l,dz=(c.z-p.z)/l;
   const lat=-(d.x-p.x)*dz+(d.z-p.z)*dx;
-  // Liberty's wider pavements still fit a short escort when the truck
-  // pulls toward the house. Check those routes to the tailboard too.
-  const reach=road.district==='liberty'?16.7:16;
-  if(lat<8.6||lat>reach||Math.sin(d.yaw)*dz-Math.cos(d.yaw)*dx<.93||Math.abs(d.y-p.y)>1.1)continue;
+  // The Liberty loop bends past a chamfered facade. On that round
+  // allow a door up to 30 degrees off square, never a longer crossing.
+  const facing=Math.sin(d.yaw)*dz-Math.cos(d.yaw)*dx;
+  if(lat<8.6||lat>16||facing<(road.district==='liberty'?Math.cos(Math.PI/6):.93)||Math.abs(d.y-p.y)>1.1)continue;
   // straight, and room for the truck to pull in and out
   let ok=true;for(let k=-13;k<=16&&ok;k++){const q=road.pts[(i+k+n)%n],s=k*road.step;ok=Math.hypot(q.x-p.x-dx*s,q.z-p.z-dz*s)<(k>-5&&k<10?1:3.4)&&Math.abs(q.y-p.y)<3}
   if(!ok||keep.some(([a,b,r])=>Math.hypot(a-d.x,b-d.z)<r))continue;
   // at the kerb if that is free, otherwise in the second row; the way from the door to the tailboard goes between the parked cars
   const cars=stood.map(q=>({x:(q.x-d.x)*dx+(q.z-d.z)*dz,z:(q.x-d.x)*dz-(q.z-d.z)*dx,l:q.kind?3.9:2.5,army:!!q.kind})).filter(q=>Math.abs(q.x)<30&&q.z>0&&q.z<lat);
   for(const [shift,past] of [[KERB,6.2],[KERB,7.6],[KERB,5.2],[LANE,6.2],[LANE,7.8],[LANE,4.8],[LANE,9.4],[LANE,3.4]]){
+   if(facing<.93&&shift!==KERB)continue; // no diagonal through a row of parked cars
    const x=d.x+dz*(lat+shift)+dx*past,z=d.z-dx*(lat+shift)+dz*past,tail=past-TAIL;
-   if(lat>16&&Math.hypot(lat+shift,tail)>reach)continue;
    if(mouths.some(([a,b])=>Math.hypot(a-x,b-z)<11))continue;
    if(cars.some(q=>q.army&&Math.abs(q.x-past)<9)||shift===KERB&&cars.some(q=>Math.abs(q.x-past)<q.l+(q.x>past?11:15))||cars.some(q=>{const k=Math.min(1,q.z/(lat+shift));return Math.abs(q.x-tail*k)<q.l+.75}))continue;
    const s=((i*road.step+(d.x-p.x)*dx+(d.z-p.z)*dz+past)%road.length+road.length)%road.length;
@@ -225,6 +225,7 @@ export function installArmyRaids(g){
  function bar(q,p){
   if(!Number.isFinite(p.front.y+p.tail.y+p.via.y+p.kerb.y))return 'no ground';
   const soft=['ram','second','wall','kerb','tail','left','right'].find(k=>!firm(p[k]));if(soft)return 'no room at '+soft;
+  if(q.district==='liberty'&&(!strip(p.at(.15,0),p.front)||!strip(p.ram,p.second)))return 'blocked doorstep';
   if(!strip(p.front,p.via)||!strip(p.via,p.tail))return 'something on the way to the truck';
   if(g.vehicles?.cars?.some(k=>{const x=k.body.pos.x-q.truck.x,z=k.body.pos.z-q.truck.z;return Math.abs(x*q.dz-z*q.dx)<4.5&&Math.abs(x*q.dx+z*q.dz)<17}))return 'a car in the berth';
   const e=ai.enemies.find(e=>e.alive&&Math.abs(e.pos.y-p.front.y)<3&&(flat(e.pos,p.front)<4||flat(e.pos,p.tail)<3));

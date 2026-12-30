@@ -44,15 +44,13 @@ test('places all over the occupied town, at house doors, away from churches and 
  const l=raidSites(u),by={};for(const q of l)by[q.district]=(by[q.district]||0)+1;
  for(const d of ['liberty','rustaveli','vera','mast'])assert.ok(by[d]>=3,d+' '+by[d]);
  for(const q of l){assert.ok(flat(q,{x:-994,z:-1077.5})>=48);assert.ok(u.army.gates.every(k=>flat(k,q)>=32));assert.ok(u.army.vehicles.every(k=>flat(k,q.truck)>4))}
- for(const q of l.filter(q=>q.lat>16)){
-  assert.equal(q.district,'liberty');
-  const x=q.truck.x-q.dx*4.75-q.x,z=q.truck.z-q.dz*4.75-q.z;
-  assert.ok(Math.hypot(x,z)<=16.7,q.id+' tailboard out of reach');
-  for(const car of u.parked){
-   const a=car.x-q.x,b=car.z-q.z,t=Math.max(0,Math.min(1,(a*x+b*z)/(x*x+z*z)));
-   assert.ok(Math.hypot(a-x*t,b-z*t)>3.25,q.id+' parked car in crossing')
-  }
- }
+ for(const q of l)assert.ok(q.lat<=16&&!q.door.scanned);
+ const corner=l.find(q=>q.district==='liberty'&&Math.sin(q.door.yaw)*q.dz-Math.cos(q.door.yaw)*q.dx<.93);
+ assert.ok(corner&&Math.sin(corner.door.yaw)*corner.dz-Math.cos(corner.door.yaw)*corner.dx>=Math.cos(Math.PI/6));
+ const {g,raids}=town();
+ assert.ok(raids.fits(corner));
+ g.physics.lineOfSight=a=>flat(a,corner)>.5;
+ assert.equal(raids.fits(corner),false);assert.equal(raids.why,'blocked doorstep')
 });
 test('watched to the end: they are led out, put in, driven off; no reward, nothing left',()=>{
  const t=town(),s=house(t),seen=[];let steps=0;
