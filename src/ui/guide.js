@@ -1,3 +1,4 @@
+import {replayKey} from '../core/replay-storage.js';
 // Original two-colour field sketches. Each sequence is drawn once on demand, never per frame.
 import {h,ka} from './dom.js';
 const ink='#201d1a',sea='#137177',red='#bd3929',paper='#f3e3c4';
@@ -88,7 +89,7 @@ function sheet([id,title,ge,body,...actions],small=false){
 export const fieldGuide=()=>h('div',{class:'field-book scroll',tabindex:0},pages.map(p=>sheet(p)));
 
 // Non-modal. Never stop time or take input. A cutscene, combat or a note can defer a card.
-const KEY='warm-water-guide-1';
+const KEY=replayKey('warm-water-guide-1');
 export function createGuide(ctx,root){
  const box=h('aside',{class:'field-hint',hidden:true});root.append(box);
  let seen=new Set(),current='',suggestion=false,life=0,elapsed=0,cool=0,poll=0;

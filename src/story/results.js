@@ -1,6 +1,7 @@
+import {replayPrefix,replayKey} from '../core/replay-storage.js';
 // Best results per mission and difficulty, and the replay goals (named in the mission's data, tested here), kept between visits. Unreadable or old data counts as none.
 import {missions} from '../missions/index.js';import {moveOld,OLD_MISSION} from './saves.js';
-const PREFIX='warm-water-results:',OLD='warm-water-results-1',RANKS='CBAS',DIFFS=['story','rebel','partisan'];
+const PREFIX=replayKey('warm-water-results:'),OLD='warm-water-results-1',RANKS='CBAS',DIFFS=['story','rebel','partisan'];
 export const FLAGS=[['ghost','Never detected'],['noAlarm','No alarm'],['takedowns','Takedowns only']];
 // goal id -> reached? s: stats, d: difficulty, g: the goal's own data
 const TEST={ghost:s=>!s.detected,noAlarm:s=>!s.alarms,takedowns:s=>s.takedownsOnly,everyone:s=>s.captivesTotal>0&&s.captives>=s.captivesTotal&&s.intel>=s.intelTotal,
@@ -12,7 +13,7 @@ export function createResults(ctx){let D={};const cur=()=>ctx.mission.id;
   for(const g of goalsOf(id))if(r.goals?.[g.id]===true)d.goals[g.id]=true;return d}
  const save=id=>{try{localStorage.setItem(PREFIX+id,JSON.stringify(D[id]))}catch{/* storage blocked: kept for this visit */}};
  const wipe=id=>{D[id]=empty();try{localStorage.removeItem(PREFIX+id)}catch{/* fine */}};
- const migrate=()=>{moveOld(OLD,PREFIX+OLD_MISSION,r=>r?.v===1?r:null);D={}};migrate();
+ const migrate=()=>{if(!replayPrefix)moveOld(OLD,PREFIX+OLD_MISSION,r=>r?.v===1?r:null);D={}};migrate();
  // id: a mission, default the current one
  return{get key(){return PREFIX+cur()},migrate,goals:id=>goalsOf(id||cur()),best:(d,id)=>load(id).best[d]||null,goal:(g,id)=>!!load(id).goals[g],
   get any(){return missions.some(m=>{const d=load(m.id);return Object.keys(d.best).length+Object.keys(d.goals).length>0})},

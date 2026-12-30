@@ -1,3 +1,4 @@
+import {replayKey} from '../core/replay-storage.js';
 // What happens in "Lamp Nine" besides the plain objectives: the call at the start, the people below, the tape and the minute after it. Made by story/index.js for a mission with `script`.
 // The world side (doors, desk, plan, broadcast) is world/shelter.js through ctx.world.shelter and ctx.world.hooks. Lines: voices/vera.js.
 import * as THREE from 'three';
@@ -23,7 +24,7 @@ export function veraplay(ctx,story){const{bus}=ctx;let st={},seq=null,own=[],gia
  function leave(){const p=ctx.nav.path(gia.pos,FOOT);gia.path=p||[];gia.i=0;gia.t=4;gia.state='freed'} // he goes to the ladder; once there and out of sight he is up and away
  // a soldier who is only met: comes to the corner, sees her, looks at the floor, goes back
  function lomov(dt){if(!st.lomov){if(lom)return;const p=ctx.player.pos;if(!calm()||st.radio!=='off'||Math.abs(p.y)>1||p.x<-69||p.x>-66.8||p.z<38||p.z>52||-Math.cos(ctx.player.yaw)<.8||ctx.ai.enemies.some(e=>e.alive&&(e.pos.distanceTo(CORNER)<9||e.pos.distanceTo(BACK)<4)&&Math.abs(e.pos.y)<1))return;
-   try{if(localStorage.getItem('warm-water:lomov')==='dead'){st.lomov=true;return}}catch{/* spared, then */}st.lomov=true;lom=person('lomov','rifleman',{variant:2},BACK,0);lom.state='safe';lom.k=0;lom.w=0;return}
+   try{if(localStorage.getItem(replayKey('warm-water:lomov'))==='dead'){st.lomov=true;return}}catch{/* spared, then */}st.lomov=true;lom=person('lomov','rifleman',{variant:2},BACK,0);lom.state='safe';lom.k=0;lom.w=0;return}
   if(!lom)return;const p=lom.pos,to=lom.k===2?BACK:CORNER,dx=to.x-p.x,dz=to.z-p.z,l=Math.hypot(dx,dz),turn=y=>{const d=Math.atan2(Math.sin(y-lom.yaw),Math.cos(y-lom.yaw));lom.yaw+=d*Math.min(1,dt*6);lom.actor.root.rotation.y=lom.yaw};
   if(lom.wounded&&(ctx.time-lom.hurtAt<6||near(lom.pos,2.5))){
    lom.actor.setMove(0,0,true);lom.actor.aimAt(null);return

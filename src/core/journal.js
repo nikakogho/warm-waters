@@ -1,7 +1,10 @@
+import {replayPrefix} from './replay-storage.js';
 // Local rolling diagnostic history. Input is restricted to game actions while playing.
 const key='warm-water-journal-1', cityKey='warm-water-city-1';
-const read=(name,initial)=>{try{return JSON.parse(localStorage.getItem(name))??initial}catch{return initial}};
-const save=(name,data)=>{try{localStorage.setItem(name,data)}catch{}};
+// Keep replay telemetry in memory. A rolling 900 KB log per chapter can
+// exhaust the shared origin quota and the desktop mirror is a single file.
+const read=(name,initial)=>{if(replayPrefix)return initial;try{return JSON.parse(localStorage.getItem(name))??initial}catch{return initial}};
+const save=(name,data)=>{if(replayPrefix)return;try{localStorage.setItem(name,data)}catch{}};
 const round=n=>Math.round(n*100)/100;
 const xyz=v=>v?.toArray?.().map(round);
 export function installJournal(g){
@@ -9,7 +12,7 @@ export function installJournal(g){
  let run=null,sample=0,flush=0,stall=-5,dirty=false;
  const stored=read(cityKey,{}),city=stored&&typeof stored==='object'&&!Array.isArray(stored)?stored:{};
  function persist(){
-  if(!dirty)return;
+  if(!dirty||replayPrefix)return;
   let data=JSON.stringify(runs);
   while(data.length>900000&&runs.length>1){runs.shift();data=JSON.stringify(runs)}
   save(key,data);window.desktop?.journal?.(data);dirty=false;

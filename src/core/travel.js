@@ -1,8 +1,9 @@
+import {replayKey} from './replay-storage.js';
 import {missionOf} from '../missions/index.js';
 import {relaunch} from './launch.js';
 // Transfer between self-contained chapters. Only travel saves may be restored by a transfer.
 export function installTravel(g){
- const key=id=>'warm-water-departure-1:'+g.difficultyId+':'+id;
+ const key=id=>replayKey('warm-water-departure-1:')+g.difficultyId+':'+id;
  let leaving=false;
  g.canTravel=()=>!leaving&&g.story.checkpoint.quiet(true);
  g.travel=(mission,entrance)=>{
