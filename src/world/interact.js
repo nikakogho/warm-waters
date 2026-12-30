@@ -6,6 +6,40 @@ import {Batch} from './batch.js';
 import {rng} from './geo.js';
 import {alarmUnit} from './alarm-art.js';
 import {MAP} from './maps/index.js';
+const washhouse=c=>c.id==='c2'&&c.pos.x===-45.5&&c.pos.z===-29;
+// The washhouse cage straddles a bank. Lay salvaged boards along the
+// existing grade instead of raising a false flat floor above the exit.
+export function cageBase(b,G,c,w){
+ if(!washhouse(c)){
+  b.box(.6,0,.7,.9,.12,.6,L.cloth,0x7a7a5a);
+  return
+ }
+ const h=(x,z)=>G.heightAt(c.pos.x-z,c.pos.z+x)-c.pos.y+.024;
+ const p=(x,z)=>[x,h(x,z),z];
+ // Subdivide at the terrain's metre grid. Keep the grain continuous.
+ const edge=w+.05,cols=[-edge,-1,0,1,edge],rows=[-edge,-.5,.5,edge];
+ for(let i=1;i<cols.length;i++)for(let j=1;j<rows.length;j++){
+  const a=cols[i-1],d=cols[i],v=rows[j-1],u=rows[j];
+  b.quad(p(a,u),p(d,u),p(d,v),p(a,v),L.planks,0xa2967e,
+   {uv:[a,u,d,u,d,v,a,v].map(n=>n/1.6)})
+ }
+ // Extend the downhill posts and side skirts into the slope. No
+ // fixed riser across the open gate or coplanar faces on the bars.
+ const metal=0x565c50;
+ for(const x of [-w,w]){
+  const base=h(x,-w)-.07;
+  b.box(x,base,-w,.1,-base,.1,L.metal,metal);
+  b.box(x,base,-w/2,.048,.02-base,w,L.metal,metal)
+ }
+ for(let i=1;i<cols.length;i++){
+  const a=cols[i-1],d=cols[i];
+  b.quad(p(a,-edge),p(d,-edge),[d,h(d,-edge)-.06,-edge],[a,h(a,-edge)-.06,-edge],L.woodTrim,0x796349)
+ }
+ // Roll up the bedding on the high side instead of burying it in the hill.
+ b.box(.48,h(.48,.85)-.035,.85,1.02,.16,.38,L.cloth,0x7a7a5a);
+ for(const x of [.14,.82])b.box(x,h(.48,.85)-.037,.85,.046,.166,.386,L.burlap,0xb09970)
+}
+
 export function interactive(ctx,G,B,C,F,layouts){const{scene,bus}=ctx,done=[];let R=rng(3);const mk=(fn,name,p,ry=0)=>{const g=new THREE.Group();g.name=name;g.userData.b=new Batch({chunk:0,name});fn(g.userData.b);scene.add(g);done.push(g);if(p)g.position.copy(p);g.rotation.y=ry;return g};
  const both=(g,h)=>({get visible(){return g.visible},set visible(v){g.visible=v;for(const q of h)q.visible=v}});
  // fuel: red drums on a pallet
@@ -13,8 +47,11 @@ export function interactive(ctx,G,B,C,F,layouts){const{scene,bus}=ctx,done=[];le
  // alarm posts (alarm-art.js)
  const units={},broken=new Set();for(const a of F.alarms){const u=units[a.id]=alarmUnit('post');u.group.position.copy(a.pos);u.group.rotation.y=a.yaw;scene.add(u.group);C.box('metal',a.pos.x-Math.sin(a.yaw)*.55,a.pos.y,a.pos.z-Math.cos(a.yaw)*.55,.3,4,.3)}
  // cages: three barred sides with colliders; the hinged front door has none, so nav reaches the captive
- const doors={},W=1.25;for(const c of F.cages){const m=0x565c50,cage=mk(b=>{for(const[x,z]of[[-W,-W],[W,-W],[-W,W],[W,W]])b.box(x,0,z,.1,2.25,.1,L.metal,m);for(const y of[.05,1.1,2.18]){for(const s of[-W,W])b.box(s,y,0,.05,.06,W*2,L.metal,m,{skip:''});b.box(0,y,W,W*2,.06,.05,L.metal,m,{skip:''});if(y>2)b.box(0,y,-W,W*2,.06,.05,L.metal,m,{skip:''})}for(let i=-5;i<=5;i++){const u=i*W/5.5;b.box(u,.05,W,.03,2.15,.03,L.metal,m,{skip:'bt'});for(const s of[-W,W])b.box(s,.05,u,.03,2.15,.03,L.metal,m,{skip:'bt'})}b.quad([-W-.1,2.25,W+.1],[W+.1,2.25,W+.1],[W+.1,2.32,-W-.1],[-W-.1,2.32,-W-.1],L.tin,0xb8a890);b.quad([-W-.1,2.3,-W-.1],[W+.1,2.3,-W-.1],[W+.1,2.23,W+.1],[-W-.1,2.23,W+.1],L.tin,0x5a5248);b.box(.6,0,.7,.9,.12,.6,L.cloth,0x7a7a5a)},'cage',c.pos,c.yaw);
-  const d=mk(b=>{const q=0x6a7062;for(let i=0;i<=9;i++)b.box(.12+i*.25,.08,0,.03,2.05,.03,L.metal,q,{skip:'bt'});for(const y of[.08,1.05,2.1])b.box(W,y,0,W*2-.1,.06,.05,L.metal,q,{skip:''});b.box(W*2-.25,1,.05,.2,.26,.1,L.metal,0xc8a040,{skip:''})},'cage-door');d.position.set(-W,0,-W);cage.add(d);doors[c.id]={g:d,t:0,open:false};
+ const doors={},W=1.25;for(const c of F.cages){const m=0x565c50,cage=mk(b=>{for(const[x,z]of[[-W,-W],[W,-W],[-W,W],[W,W]])b.box(x,0,z,.1,2.25,.1,L.metal,m);for(const y of[.05,1.1,2.18]){for(const s of[-W,W])b.box(s,y,0,.05,.06,W*2,L.metal,m,{skip:''});b.box(0,y,W,W*2,.06,.05,L.metal,m,{skip:''});if(y>2)b.box(0,y,-W,W*2,.06,.05,L.metal,m,{skip:''})}for(let i=-5;i<=5;i++){const u=i*W/5.5;b.box(u,.05,W,.03,2.15,.03,L.metal,m,{skip:'bt'});for(const s of[-W,W])b.box(s,.05,u,.03,2.15,.03,L.metal,m,{skip:'bt'})}b.quad([-W-.1,2.25,W+.1],[W+.1,2.25,W+.1],[W+.1,2.32,-W-.1],[-W-.1,2.32,-W-.1],L.tin,0xb8a890);b.quad([-W-.1,2.3,-W-.1],[W+.1,2.3,-W-.1],[W+.1,2.23,W+.1],[-W-.1,2.23,W+.1],L.tin,0x5a5248);cageBase(b,G,c,W)},'cage',c.pos,c.yaw);
+  const d=mk(b=>{const q=0x6a7062;
+   // A moving kick plate closes the downhill gap under the hinged door.
+   if(washhouse(c))b.box(W,-.084,0,W*2-.11,.135,.048,L.metalWorn,q,{skip:''});
+   for(let i=0;i<=9;i++)b.box(.12+i*.25,.08,0,.03,2.05,.03,L.metal,q,{skip:'bt'});for(const y of[.08,1.05,2.1])b.box(W,y,0,W*2-.1,.06,.05,L.metal,q,{skip:''});b.box(W*2-.25,1,.05,.2,.26,.1,L.metal,0xc8a040,{skip:''})},'cage-door');d.position.set(-W,0,-W);cage.add(d);doors[c.id]={g:d,t:0,open:false};
   const co=Math.cos(c.yaw),si=Math.sin(c.yaw);for(const[x,z,sx,sz]of[[-W,0,.08,W*2],[W,0,.08,W*2],[0,W,W*2,.08]])C.box('metal',c.pos.x+x*co+z*si,c.pos.y,c.pos.z-x*si+z*co,sx,2.2,sz,c.yaw)}
  // supplies
  const ammoBox=p=>{const ry=R()*3,c=Math.cos(ry),s=Math.sin(ry);return both({visible:true},[G.scan.put('wooden_military_crate',p.x,p.y,p.z,ry,.95,{range:120,tint:0x9fb878}),...[-.3,-.12,.2].map((u,i)=>G.scan.put('ammo_box',p.x+c*u,p.y+.44,p.z-s*u,ry+(i-1)*.12,1.1,{range:60}))])},medBox=p=>mk(b=>{b.box(0,0,0,.52,.36,.26,L.metal,0xe8e6dc);b.box(0,.14,.135,.2,.065,.01,L.cloth,0xc02818);b.box(0,.075,.135,.065,.2,.012,L.cloth,0xc02818);b.box(0,.36,0,.2,.05,.05,L.metal,0x444444)},'medkit',p,R()*3),paperBox=p=>{const crate=G.scan.put('wooden_crate_02',p.x,p.y,p.z,1.4,.9),g=mk(b=>{b.box(-.05,.42,0,.34,.03,.26,L.cloth,0xf0e6c4,{skip:'',ry:.3});b.box(.02,.45,.02,.3,.02,.22,L.cloth,0xa04030,{skip:'',ry:.1})},'intel',p,R());g.userData.crate=crate;return g}; // taking the papers leaves the crate

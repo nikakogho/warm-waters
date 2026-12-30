@@ -99,7 +99,12 @@ export function steps(G,B){
     if(G.bldAt(x,z))continue;
     const color=shade((r.id+(k>>2))%4?0xd8c8ae:0xc8b494,.8+.2*((i+k)%2));
     if(r.id===325&&z>18.5)bankedTread(G,B,x,y+.04,z,ry,d/(2*n)+.01,r.half,color);
-    else B.box(x,y-.32,z,d/n+.02,.36,r.half*2,L.concrete,color,{ry,skip:'b'})
+    else if(r.id===551&&x> -47.1&&x< -43.4){
+     // Keep the north side of the washhouse steps along the cage.
+     // Trim only the side cutting through its floor and door threshold.
+     const inset=.68;
+     B.box(x-inset*Math.sin(ry),y-.32,z-inset*Math.cos(ry),d/n+.02,.36,2*(r.half-inset),L.concrete,color,{ry,skip:'b'})
+    }else B.box(x,y-.32,z,d/n+.02,.36,r.half*2,L.concrete,color,{ry,skip:'b'})
    }
   }
  }
