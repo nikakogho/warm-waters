@@ -108,6 +108,7 @@ export function installPosts(g){
    if(s.order){if(s.fort)e.fortGuard=s.fort;else e.dispatchGuard=true;owner(s).casualty(s.id,e.health)}
    else placed.set(s.id,e);
    const scout=contact.scout(e);
+   g.player.seatedTags?.leave(t.truck,q,e.actor);
    t.release(q.id);interval=scout?3.4:1.2;
    if(!t.manifest.length)turnaround=30;
    notify('reliefLanded',{serial,id:s.id,type:s.type,pos:e.pos.clone(),scout});

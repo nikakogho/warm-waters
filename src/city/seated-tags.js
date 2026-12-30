@@ -1,0 +1,85 @@
+import {Ray} from 'three';
+
+// Track people during a live encounter only. A bench passenger owns the
+// manifest entry, never its index (the survivor can change sides).
+export function seatedTags(g,p){
+ const range=450,tracked=new Map(),rows=[],ray=new Ray();
+ let focus=null,depth=Infinity,poll=0;
+ const has=(a,key)=>!!tracked.get(a)?.keys.has(key);
+ const role=(a,key)=>key===0?'Driver':key===1?(a.i===0||a.army==='apc'?'Gunner':'Co-driver'):'Rider';
+ function add(a,key){
+  if(!tracked.has(a))tracked.set(a,{keys:new Set(),vehicle:a,pos:a.mesh.position});
+  tracked.get(a).keys.add(key)
+ }
+ function clear(){focus=null;depth=Infinity;poll=0}
+ function remove(a,key){
+  if(focus?.vehicle===a&&(key===undefined||focus.key===key))clear();
+  const row=tracked.get(a);
+  if(!row)return false;
+  if(key===undefined)return tracked.delete(a);
+  const old=row.keys.delete(key);
+  if(!row.keys.size)tracked.delete(a);
+  return old
+ }
+ function trace(eye,dir){
+  const traffic=g.city?.life?.traffic;
+  if(!traffic||!g.vehicles?.scanSeat)return;
+  ray.set(eye,dir);
+  if(!traffic.some(a=>a.crew&&!a.away&&!a.wreck&&!a.captured&&a.mesh.visible&&
+   eye.distanceToSquared(a.mesh.position)<(range+6)**2&&ray.distanceSqToPoint(a.mesh.position)<36))return;
+  const max=g.physics.raycast(eye,dir,range)?.distance??range;
+  const hit=g.vehicles.scanSeat(eye,dir,max);
+  if(!hit||hit.distance>max)return;
+  depth=hit.distance;
+  const a=hit.vehicle;
+  if(!a?.crew||a.wreck||a.away||a.captured||depth<2||g.city.steam?.blocks?.(eye,hit.point)||
+   g.city.tank?.scan?.(eye,dir,depth))return;
+  const key=hit.rider?g.city.life.transport?.manifest.find(q=>q.id===hit.rider):hit.seat;
+  if(key===undefined)return;
+  return {vehicle:a,key,label:role(a,key),tagged:has(a,key),distance:depth}
+ }
+ return {
+  has,remove,clear,occlude(){focus=null},get focus(){return focus},
+  reset(){clear();tracked.clear();rows.length=0},
+  sample(eye,dir,dt,force){
+   if(force||(poll-=dt)<=0){
+    poll=.15;depth=Infinity;
+    const hit=trace(eye,dir);
+    if(hit&&focus?.vehicle===hit.vehicle&&focus.key===hit.key)focus.distance=depth;
+    else focus=hit||null
+   }
+   return depth
+  },
+  tag(){
+   if(!focus||focus.tagged)return;
+   add(focus.vehicle,focus.key);focus.tagged=true;
+   g.audio?.play?.('tag')
+  },
+  leave(a,key,actor){
+   if(!remove(a,key)||!actor)return;
+   const e=g.ai.enemies.find(e=>e.actor===actor);
+   if(!e?.alive||e.tagged)return;
+   e.tagged=true;p.tagged.push(e);actor.highlight?.(true)
+  },
+  board(a,key,e){
+   if(!e)return;
+   const i=p.tagged.indexOf(e);
+   if(i<0&&!e.tagged)return;
+   if(i>=0)p.tagged.splice(i,1);
+   e.tagged=false;add(a,key)
+  },
+  takeover(a){if(remove(a,1))add(a,0)},
+  markers(){
+   rows.length=0;
+   for(const [a,row] of tracked){
+    if(a.captured||a.wreck||a.away){remove(a);continue}
+    for(const key of row.keys)if(typeof key==='object'&&!g.city.life.transport?.manifest.includes(key))remove(a,key);
+    if(!row.keys.size||!a.mesh.visible)continue;
+    row.count=row.keys.size;
+    row.label=row.count>1?row.count+' marked':role(a,row.keys.values().next().value);
+    rows.push(row)
+   }
+   return rows
+  }
+ }
+}

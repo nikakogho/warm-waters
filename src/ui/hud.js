@@ -77,7 +77,10 @@ export async function createHud(ctx,ui){
  function optics(P,W,dt){const b=!!P.binoculars,s=!!(W.scope&&W.aiming)&&!b;cls(bino,'on',b);cls(scope,'on',s);cls(read,'on',b);const tp=P.tagProgress||0;cls(ring,'on',b&&tp>0&&tp<1);if(tp>0)ringP.style.strokeDashoffset=(100-tp*100).toFixed(0);
   if(b){rangeT-=dt;if(rangeT<=0){rangeT=.15;ctx.camera.getWorldPosition(eye);ctx.camera.getWorldDirection(dir);const wall=ctx.physics.raycast(eye,dir,600),hull=scan(ctx,eye,dir,wall?.distance??600),order=ctx.city?.deadLetter?.scan?.(eye,dir,hull?.distance??wall?.distance??600)??hull,
    fuel=ctx.city?.fuelDrums?.scan?.(eye,dir,order?.distance??wall?.distance??600)??order,tank=ctx.city?.tank?.scan?.(eye,dir,fuel?.distance??wall?.distance??600)??fuel,
-   intel=ctx.city?.war?.scan?.(eye,dir,tank?.distance??wall?.distance??600)??tank,r=intel||wall;guide.observe(intel?.target);text(vehicleNote,intel?.label||'');text(range,r?Math.round(r.distance)+' m':'– m');text(mag,'×'+(+(P.binocZoom||P.zoom||4)).toFixed(1).replace('.0',''))}}return b?1:s?2:0}
+   intel=ctx.city?.war?.scan?.(eye,dir,tank?.distance??wall?.distance??600)??tank,seat=P.seatedTags?.focus,r=seat&&seat.distance<=(intel?.distance??wall?.distance??Infinity)?seat:intel||wall;
+   guide.observe(intel?.target);
+   const label=intel?.label||'';
+   text(vehicleNote,r===seat&&seat?(seat.tagged?'✓ ':'')+seat.label+(label?' · '+label:''):label);text(range,r?Math.round(r.distance)+' m':'– m');text(mag,'×'+(+(P.binocZoom||P.zoom||4)).toFixed(1).replace('.0',''))}}return b?1:s?2:0}
  const o={root,map,ask(t){asked=t||null},prompt(t,p,opt){want=t||null;wantP=p;notice=!!opt?.notice;wantHold=!!opt?.hold||p!=null},
   fit(){u=rem();reticle.fit();markers.fit(u);map.fit(u)},
   reset(){saveWait=0;pending.hidden=true;guide.reset();reticle.reset();ringing.clear();source='';alarmOn=reinf=hurt=0;expand=false;oSig='';map.toggle(false);want=null;cls(orders,'notes',ctx.mission?.notes);text(head,ctx.mission?.notes?'Notes':'Orders')},

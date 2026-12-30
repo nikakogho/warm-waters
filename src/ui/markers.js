@@ -23,9 +23,13 @@ export function createMarkers(ctx,root){
   update(full,optic=0){const OS=Math.min(W/1600,H/900),RO=(optic===1?355:372)*OS,seen=()=>!optic||(optic===2?Math.hypot(P.x-W/2,P.y-H/2)<RO:Math.min(Math.hypot(P.x-W/2-245*OS,P.y-H/2),Math.hypot(P.x-W/2+245*OS,P.y-H/2))<RO);const pl=ctx.player,cam=ctx.camera;cam.updateMatrixWorld();cam.matrixWorldInverse.copy(cam.matrixWorld).invert();used.length=0;
    const deg=(((-pl.yaw*180/Math.PI)%360)+360)%360;if(yawKey!==(yawKey=deg.toFixed(2)))xf(strip,`translateX(${(-deg*PXDEG*u).toFixed(1)}px)`);
    let n=0;const en=ctx.ai?.enemies||[];
-   for(let i=0;i<en.length;i++){const e=en[i];if(!e.alive||!e.tagged)continue;const m=E[n]||(E[n]=mkE());n++;
-    if(m.type!==e.type){m.type=e.type;m.ic.innerHTML=icon(e.type);text(m.nm,TYPE[e.type]||'Soldier')}
-    const front=proj(e.pos.x,e.pos.y+2.15,e.pos.z,P),vis=front&&P.x>-20&&P.x<W+20&&P.y>0&&P.y<H&&seen(),dist=Math.hypot(e.pos.x-pl.pos.x,e.pos.y-pl.pos.y,e.pos.z-pl.pos.z);
+   const aboard=pl.seatedTags?.markers();
+   for(let i=0;i<en.length+(aboard?.length||0);i++){
+    const seat=i>=en.length,e=seat?aboard[i-en.length]:en[i];if(!seat&&(!e.alive||!e.tagged))continue;const m=E[n]||(E[n]=mkE());n++;
+    const kind=seat?'seated':e.type;
+    if(m.type!==kind){m.type=kind;m.ic.innerHTML=icon(seat?'rifleman':kind);cls(m.e,'seated',seat)}
+    text(m.nm,seat?e.label:TYPE[e.type]||'Soldier');
+    const front=proj(e.pos.x,e.pos.y+(seat?3.5:2.15),e.pos.z,P),vis=front&&P.x>-20&&P.x<W+20&&P.y>0&&P.y<H&&seen(),dist=Math.hypot(e.pos.x-pl.pos.x,e.pos.y-pl.pos.y,e.pos.z-pl.pos.z);
     op(m.e,vis?1:0);cls(m.e,'combat',e.state==='combat');cls(m.e,'wary',e.state!=='combat'&&(e.awareness>.25||/susp|search|invest/.test(e.state||'')));
     pipAt(m.pip,e.pos,true);if(!vis)continue;text(m.ds,Math.round(dist)+' m');const c=Math.hypot(P.x-W/2,P.y-H/2);let clash=false;for(const q of used)if(Math.abs(q[0]-P.x)<5.4*u&&Math.abs(q[1]-P.y)<2.4*u){clash=true;break}
     used.push([P.x,P.y]);cls(m.e,'named',c<H*.16&&!clash);cls(m.e,'bare',clash);xf(m.e,`translate(${P.x.toFixed(1)}px,${P.y.toFixed(1)}px)`);cls(m.e,'mid',dist>45&&dist<=110);cls(m.e,'far',dist>110)}

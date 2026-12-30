@@ -44,13 +44,14 @@ export function installConvoy(g,traffic,react){
    return impact.call(this,p,n,hit?'car':s,k)
   };
   const staticCars=S.raycast;
-  S.raycast=function(o,dir,max){
-   let result=staticCars.call(this,o,dir,max);
+  function trace(o,dir,max,optics){
+   let result=staticCars.call(S,o,dir,max);
    caster.set(o,d.copy(dir).normalize());caster.far=result?.distance??max;
    caster.near=.005;
    for(const a of traffic){
     const m=a.mesh;
     if(o.distanceToSquared(m.position)>(caster.far+6)**2||!m.visible)continue;
+    if(optics&&caster.ray.distanceSqToPoint(m.position)>36)continue;
     m.updateWorldMatrix(true,true);
     const h=caster.intersectObject(m,true).find(exposed);
     if(!h)continue;
@@ -59,6 +60,11 @@ export function installConvoy(g,traffic,react){
     // Near skinned and distant fallback meshes share the seat's userData.
     while(part.parent&&part.parent.userData===part.userData)part=part.parent;
     const {seat,rider}=part.userData;
+    if(optics){
+     caster.far=h.distance;
+     result={distance:h.distance,point:h.point,vehicle:a,seat:part.userData.changing?undefined:seat,rider};
+     continue
+    }
     const crew=seat===undefined&&!rider?null:{seat,rider,direction:d.clone(),distance:h.distance,
      part:part.worldToLocal(local.copy(h.point)).y>(rider?2.21:.46)?'head':'body'};
     impacts.set(h.point,{a,...crew,turret:h.object.name==='Boulevard turret'});
@@ -67,6 +73,9 @@ export function installConvoy(g,traffic,react){
    }
    return result
   };
+  // Same visible triangles as a shot, without creating an impact receipt.
+  S.raycast=(o,dir,max)=>trace(o,dir,max,false);
+  S.scanSeat=(o,dir,max)=>trace(o,dir,max,true);
   const enemyFire=W.enemyFire;
   W.enemyFire=function(...args){
    foe=true;try{return enemyFire.apply(this,args)}finally{foe=false}

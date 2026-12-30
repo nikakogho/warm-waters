@@ -93,7 +93,7 @@ export function installRoadblock(g,a,seat,start=startInvestigation){
    const result=visit.update(dt,current===blocker);
    if(result==='away')return true;
    visit=null;
-   if(result==='returned')seat.board(hp(e));
+   if(result==='returned')seat.board(hp(e),e);
    changed(result);return false
   }
   if(current!==blocker){current=blocker;seconds=0;done=false}

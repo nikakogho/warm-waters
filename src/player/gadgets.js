@@ -1,16 +1,24 @@
+import {seatedTags} from '../city/seated-tags.js';
 // Binoculars with tagging, and the thrown rock (hold to see the arc, release to throw).
 const clamp=(v,a,b)=>v<a?a:v>b?b:v,ZOOMS=[2.5,4,7],DWELL=.65,ROCKS=5,REFILL=14,RG=13;
 export function createGadgets(ctx,P,move,view){const{THREE,bus,input,physics,scene}=ctx,V=()=>new THREE.Vector3(),o=V(),d=V(),a=V(),b=V(),q=new THREE.Quaternion(),m=new THREE.Matrix4(),one=new THREE.Vector3(1,1,1);
  let zi=1,held=0,opened=false,cand=null,dwell=0,refill=0,cd=0,scan=0;
+ const seated=P.seatedTags=seatedTags(ctx,P);
  // ---- binoculars
  function open(){if(P.binoculars||P.mode!=='walk'&&P.mode!=='zip'&&!P.ski?.calm)return;P.binoculars=true;zi=0;P.binocZoom=ZOOMS[0];P.sprinting=false;P.rockAim=false;P.setHands();bus.emit('player:binoculars',{on:true,zoom:P.binocZoom})}
- P.dropBinoculars=()=>{if(!P.binoculars)return;P.binoculars=false;P.tagProgress=0;cand=null;P.setHands();bus.emit('player:binoculars',{on:false})};
+ P.dropBinoculars=()=>{seated.clear();if(!P.binoculars)return;P.binoculars=false;P.tagProgress=0;cand=null;P.setHands();bus.emit('player:binoculars',{on:false})};
  P.tag=e=>{if(!e||e.tagged||!e.alive)return false;e.tagged=true;P.tagged.push(e);e.actor?.highlight?.(true);bus.emit('enemy:tagged',{enemy:e});return true};
  const clear=(from,to)=>!ctx.city?.steam?.blocks?.(from,to)&&physics.lineOfSight(from,to);
  function centred(max,tan){ctx.camera.getWorldPosition(o);ctx.camera.getWorldDirection(d);let best=null,bs=1;for(const e of ctx.ai?.enemies||[]){if(!e.alive||e.tagged)continue;a.copy(e.pos);a.y+=1.2;b.copy(a).sub(o);const f=b.dot(d);if(f<2||f>max)continue;const off=Math.sqrt(Math.max(0,b.lengthSq()-f*f)),lim=.55+f*tan;if(off/lim<bs){b.copy(e.pos);b.y+=1.62;if(clear(o,a)||clear(o,b)){bs=off/lim;best=e}}}return best}
- function tagging(dt){const w=ctx.weapons,scoped=!P.binoculars&&w?.aiming&&(w.zoom>=3||w.scope);if(!P.binoculars&&!scoped){P.tagProgress=0;P.tagTarget=null;cand=null;return}
-  const tan=Math.tan(ctx.camera.fov*Math.PI/360)*.09;const c=centred(450,tan);if(c!==cand){cand=c;dwell=0}else if(c)dwell+=dt;P.tagTarget=cand;P.tagProgress=cand?clamp(dwell/DWELL,0,1):0;
-  if(cand&&(dwell>=DWELL||(P.binoculars&&input.pressed('fire')))){P.tag(cand);cand=null;dwell=0;P.tagProgress=0}}
+ function tagging(dt){const w=ctx.weapons,scoped=!P.binoculars&&w?.aiming&&(w.zoom>=3||w.scope);if(!P.binoculars&&!scoped){seated.clear();P.tagProgress=0;P.tagTarget=null;cand=null;return}
+  const tan=Math.tan(ctx.camera.fov*Math.PI/360)*.09;let c=centred(450,tan);
+  if(ctx.city){
+   const depth=seated.sample(o,d,dt,input.pressed('fire')||!!cand&&dwell+dt>=DWELL);
+   if(c&&a.copy(c.pos).sub(o).dot(d)<depth)seated.occlude();
+   else if(depth<Infinity)c=seated.focus?.tagged||scoped&&(input.down('fire')||input.pressed('fire'))?null:seated.focus
+  }
+  if(c!==cand){cand=c;dwell=0}else if(c)dwell+=dt;P.tagTarget=cand;P.tagProgress=cand?clamp(dwell/DWELL,0,1):0;
+  if(cand&&(dwell>=DWELL||(P.binoculars&&input.pressed('fire')))){if(cand===seated.focus)seated.tag();else P.tag(cand);cand=null;dwell=0;P.tagProgress=0}}
  function binoc(dt){if(input.pressed('binoculars')){held=0;if(P.binoculars){P.dropBinoculars();opened=false}else{open();opened=P.binoculars}}else if(input.down('binoculars'))held+=dt;
   if(input.released('binoculars')&&opened&&held>.45){P.dropBinoculars();opened=false}
   if(!P.binoculars)return;if(input.pressed('sprint')||input.pressed('reload')||input.pressed('slot1')||input.pressed('slot2')||input.pressed('nextWeapon'))return P.dropBinoculars();
@@ -35,5 +43,5 @@ export function createGadgets(ctx,P,move,view){const{THREE,bus,input,physics,sce
      if(r.b<=2){ctx.ai?.noise?.(pos.clone(),r.b===1?17:6,'rock');bus.emit('impact',{point:h.point.clone(),normal:h.normal.clone(),surface:h.surface,by:'rock'});if(r.b===1)P.lastRock=pos.clone()}
      if(r.b>5||(h.normal.y>.7&&r.vel.lengthSq()<.5)){r.vel.set(0,0,0);r.t=Math.max(r.t,5);break}}
     if(r.t<5)r.vel.y-=RG*dt;r.mesh.rotation.x+=dt*r.vel.length()*2;if(r.t>9||pos.y<-80){r.live=false;r.mesh.visible=false}}}
- return{reset(){P.binoculars=false;P.binocZoom=ZOOMS[0];P.tagProgress=0;P.tagTarget=null;P.tagged.length=0;P.rocks=ROCKS;P.rockAim=false;P.throwT=0;P.lastRock=null;cand=null;dwell=refill=cd=held=0;opened=false;arc.visible=ring.visible=false;for(const r of pool){r.live=false;r.mesh.visible=false}},
+ return{reset(){seated.reset();P.binoculars=false;P.binocZoom=ZOOMS[0];P.tagProgress=0;P.tagTarget=null;P.tagged.length=0;P.rocks=ROCKS;P.rockAim=false;P.throwT=0;P.lastRock=null;cand=null;dwell=refill=cd=held=0;opened=false;arc.visible=ring.visible=false;for(const r of pool){r.live=false;r.mesh.visible=false}},
   update(dt){if(P.mode==='walk'||P.mode==='zip'||P.ski?.calm)binoc(dt);else if(P.binoculars)P.dropBinoculars();tagging(dt);rocks(dt)}}}

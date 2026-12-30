@@ -25,11 +25,13 @@ export function installSeats(g,a,geo,passenger=geo){
    // The last half-second of a takeover uses the driver mesh, but
    // the one surviving soldier still owns his second-seat health.
    m.userData.inactive=!hp[i]&&!(i===0&&wait>0&&swap<1);
+   m.userData.changing=wait>0;
    m.rotation.x=down*.63;
    m.position.y=positions[i][1]-.79*(slump[i]?down:swap)
   }
  }
  function casualty(i,by,visibleSeat){
+  g.player?.seatedTags?.remove(a,i);
   const role=i?(carrier?'gunner':'co-driver'):'driver';
   wait=!hp[0]&&hp[1]?delay:0;
   slump[visibleSeat]=.56;
@@ -47,8 +49,8 @@ export function installSeats(g,a,geo,passenger=geo){
    hull.localToWorld(out);return true
   },
   hp,get changing(){return wait>0},
-  leave(i,actor){hp[i]=slump[i]=0;seats[i].exit?.(actor);refresh()},
-  board(i,h){hp[i]=h;wait=slump[i]=0;refresh();seats[i].board?.()},
+  leave(i,actor){g.player?.seatedTags?.leave(a,i,actor);hp[i]=slump[i]=0;seats[i].exit?.(actor);refresh()},
+  board(i,h,e){g.player?.seatedTags?.board(a,i,e);hp[i]=h;wait=slump[i]=0;refresh();seats[i].board?.()},
   get empty(){return !hp[0]&&!hp[1]},
   hit(i,damage,by){
    if(a.wreck||!(damage>0))return;
@@ -61,6 +63,7 @@ export function installSeats(g,a,geo,passenger=geo){
    return {killed:!hp[i]}
   },
   destroy(by){
+   g.player?.seatedTags?.remove(a);
    wait=0;slump.fill(0);
    for(let i=0;i<2;i++)if(hp[i]){
     hp[i]=0;
@@ -73,6 +76,7 @@ export function installSeats(g,a,geo,passenger=geo){
    if(!wait&&!slump[0]&&!slump[1])return;
    for(let i=0;i<2;i++)slump[i]=Math.max(0,slump[i]-dt);
    if(wait&&(wait=Math.max(0,wait-dt))===0){
+    g.player?.seatedTags?.takeover(a);
     hp[0]=hp[1];hp[1]=0;
     g.bus.emit('city:driverChanged',{id:a.id});
     if(!a.extra)g.city?.requestSave?.()
@@ -81,6 +85,7 @@ export function installSeats(g,a,geo,passenger=geo){
   },
   snapshot(){return {driver:hp[0],second:hp[1],wait}},
   restore(s){
+   if(!s)g.player?.seatedTags?.remove(a);
    for(const m of seats)m.reset?.();
    slump.fill(0);
    const life=n=>a.wreck?0:Number.isInteger(n)&&n>=0&&n<=2?n:2;
