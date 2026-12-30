@@ -23,7 +23,7 @@ export class Rig{
  // Reassigning a pooled actor to another hillside must discard world-space
  // foot targets and old stride velocity before the first pose on the new path.
  resetStride(){
-  this.first=this.snap=true;this.initFeet=false;
+  this.first=this.snap=true;this.initFeet=false;this.linenReach=this.linenTarget=null;this.linenWeight=0;
   this.vx=this.vz=this.hipDrop=this.lastSpeed=this.gait=0;this.everMoved=false;
   this.clip=null;this.setMode('normal');
   for(const f of this.foot){
@@ -76,6 +76,14 @@ export class Rig{
    if(o<=0)this.clip=null;else{C.set(D);c.fn(C,min(this.clipT,end),this);const mk=c.mask;for(let i=0;i<mk.length;i++){const q=mk[i];D[q]+=(C[q]-D[q])*w}this.clipW=w}}
   // A loaded left arm swings less than a free one. Keep the right arm
   // available for greetings, conversation and shielding the face.
+  // At the bath hatch the unparented bag must stay on the sill until
+  // contact. Blend the free wrist into actor space before the grip closes.
+  if(this.linenReach||this.linenWeight){
+   const valid=this.civilian&&!this.gun&&!this.umbrella&&!this.parcelGrip&&m==='normal';
+   if(valid&&this.linenReach)this.linenTarget=this.linenReach;
+   this.linenWeight=valid?cl((this.linenWeight||0)+dt*(this.linenReach?7:-5),0,1):0;
+   if(!this.linenWeight)this.linenTarget=null
+  }
   if(this.umbrella){
    D[I.lx]=-.194;D[I.ly]=.035-.01*g;D[I.lz]=-.294;
    D[I.lroll]=-.14;D[I.lflex]=-.04;D[I.lcurl]=.99;D[I.lel]=.15
@@ -88,7 +96,7 @@ export class Rig{
    D[I.lz]=lift?-.50:low?-.32:-.075-.05*g*sin(ph);
    D[I.lroll]=.04;D[I.lflex]=-.04;D[I.lcurl]=.97;D[I.lel]=.07;
    if(low)D[I.sx]-=.25
-  }else if(this.shopping){
+  }else if(this.shopping||this.linenTarget){
    D[I.lx]=-.345;D[I.ly]=m==='panic'?-.088:-.305+.025*g;
    D[I.lz]=-.065-.058*g*sin(ph);D[I.lroll]=.04;D[I.lflex]=-.04;
    D[I.lcurl]=.97;D[I.lel]=.07
@@ -184,6 +192,10 @@ export class Rig{
    rot(t3,12,Q,cq,P[o]+sd*ck*(P[o+1]<0?1:.6),P[o+1],P[o+2]);let x=t3[12]+X[cx],y=t3[13]+X[cx+1],z=t3[14]+X[cx+2];
    if(w>.001){const G=this.gun,s=i?G.fore:ZERO,hqi=i?(pistol?2:1):0,rad=i?(pistol?.040:.026):.014;qMul(tq,16,Q,Wq,HANDQ,hqi*4);rot(t3,15,Q,Wq,s[0],s[1]+(i&&!pistol?-.006:0),s[2]);rot(t3,18,tq,16,sd*(.018+rad),.078,-.002);
     const gx=X[Wx]+t3[15]+t3[18],gy=X[Wx+1]+t3[16]+t3[19],gz=X[Wx+2]+t3[17]+t3[20];x+=(gx-x)*w;y+=(gy-y)*w;z+=(gz-z)*w}
+   if(i&&this.linenTarget){
+    const h=this.linenTarget,k=ss(this.linenWeight,0,1);
+    x+=(h.x-x)*k;y+=(h.y-y)*k;z+=(h.z-z)*k
+   }
    // elbow pole in the chest frame, swung by `el`
    const e0=i&&this.gun?w*(.5-.85*aw):0,ce=cos(el*sd+e0*sd),se=sin(el*sd+e0*sd),kx0=sd*(.42+(i?0:.22*aw*(mg||pistol?0:1))),ky0=-.75,kz0=.55;rot(t3,21,Q,cq,kx0*ce-ky0*se,kx0*se+ky0*ce,kz0);this.ik(a,F,LEN.upper,LEN.fore,x,y,z,t3[21],t3[22],t3[23],-1);
    // hand orientation: free = forearm frame with roll + flex, held = grip frame
