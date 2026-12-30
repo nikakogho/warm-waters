@@ -27,9 +27,19 @@ try{
    localStorage.setItem(standalone,'standalone-marker');
    step(.3);
    if(staged){
-    ai.update=()=>{};
+    ai.update=()=>{};g.settings.guide=false;
+    for(const cage of m.cages)g.bus.emit('interact',{kind:'cage',id:cage.id});
     for(const phase of ['scout','descend','clear','flag'])S.advance(phase);
     step(.6);
+    // Advance only dialogue and its quiet timer, not enemy or world time.
+    // The walker has made no progress and no other rescue is outstanding.
+    let reminded=0;
+    const off=g.bus.on('dialogue',e=>{if(e.text.includes('Betlemi, Tako'))reminded++});
+    for(let k=0;k<550;k++)S.update(.1,.1);
+    check(reminded===0,'Premature reminder');
+    for(let k=0;k<850;k++)S.update(.1,.1);
+    off?.();stats.reminders=reminded;
+    check(reminded===1,'Expected one wayfinding reminder');
    }else{
     const north=m.enemySpawns.find(e=>e.id==='north2')?.pos;
     check(Math.abs(north?.x+22.5)<1,'Baths watchtower');
