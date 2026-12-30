@@ -13,7 +13,8 @@ try{
   const g=window.__game,{player:p,ai,input,story,THREE:T}=g;
   if(g.state==='paused')g.setState('playing');
   ai.update=()=>{};input.fallback=true;g.settings.guide=false;
-  for(let i=0;i<8;i++)g.step(.01);
+  for(let i=0;i<8;i++)g.step(1/30,1/30);
+  g.render=()=>g.camera.updateWorldMatrix(true,false);
   story.advance('scout');story.advance('descend');
   const c=story.civilians.find(c=>c.id==='c2');
   if(!g.world.uptown?.survey||c?.who!=='zaira'||c.state!=='held')throw Error('Expected held Zaira at survey c2');
@@ -22,7 +23,7 @@ try{
   g.bus.on('captive:freed',({id})=>events.push(id));
   const step=(n=1)=>{
    for(let i=0;i<n;i++){
-    g.step(.01,1/30);frames++;
+    g.step(1/30,1/30);frames++;
     const d=Math.hypot(c.pos.x-prev.x,c.pos.z-prev.z);
     maxStep=Math.max(maxStep,d);prev.copy(c.pos);
     if(d>.121||c.actor.root.position.distanceTo(c.pos)>.01)throw Error('Escape discontinuity '+JSON.stringify({frames,d,pos:c.pos}));
