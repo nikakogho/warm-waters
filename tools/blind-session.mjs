@@ -3,7 +3,7 @@
 // In a fight the game cannot save it may instead wait once, frozen, for the next turn (rules and limits: lib/blind-park.mjs).
 // Goes to the player: end frame, strip of the frames in between, seconds left. Goes to the sealed log only: position, state, alert, errors.
 // Aids, all declared: the world stands still between commands (g.hold); no sound; storage is carried from slot to slot unchanged.
-import {open} from './lib/open.mjs';import fs from 'node:fs';import path from 'node:path';import {parks,closes,memory,waiting,WRAP,HARD,ONCARD} from './lib/blind-park.mjs';
+import {open} from './lib/open.mjs';import fs from 'node:fs';import path from 'node:path';import {parks,closes,memory,waiting,foreign,bounded,fresh,WRAP,HARD,WAIT,ONCARD} from './lib/blind-park.mjs';
 if(process.env.WW_PACKAGED==='1')throw Error('The blind player uses the development build only');
 let t0=Date.now();const run=process.env.WW_BLIND_RUN||'run1',dir=path.resolve('shots/blind',run),box=dir+'/box',frames=dir+'/frames',sealed=dir+'/sealed',store=sealed+'/storage.json',KEY='ww.city.v1';
 if(!/^[a-zA-Z0-9_-]+$/.test(run))throw Error('Choose a simple local blind run name');
@@ -13,9 +13,13 @@ const sleep=ms=>new Promise(r=>setTimeout(r,ms)),left=()=>Math.max(0,Math.round(
 const write=(f,o)=>{fs.writeFileSync(f+'.tmp',JSON.stringify(o));fs.renameSync(f+'.tmp',f)};
 const lease=()=>{try{return JSON.parse(fs.readFileSync(dir+'/lease.json','utf8'))}catch{return null}},token=process.pid+'-'+Date.now(),host=o=>write(dir+'/host.json',{token,lease:held.id,...o});
 let turn=1,held=lease(),parkedAt=0;if(!held)throw Error('Start with tools/blind.mjs');t0=held.started;host({parked:false});
-const release=how=>write(dir+'/released.json',{id:held.id,how});
+const release=(how,code=0)=>write(dir+'/released.json',{id:held.id,how,code});
+const own=()=>{let next=0;try{next=Number(fs.readFileSync(dir+'/slot.pid','utf8'))}catch{/* none */}return [held.queue,next]},someone=foreign();
 const {app,p,close}=await open({tag:'blind',vsync:false,args:['--ww-hidden','--mute-audio','--force-device-scale-factor=1']});
-let closing=false;const guard=setInterval(async()=>{if(closing||parkedAt||Date.now()-t0<HARD)return;closing=true;seal({watchdog:true});setTimeout(()=>process.exit(1),5000);await close();process.exit(1)},500);
+// Always on. Out of time, waiting for longer than allowed, or the turn's owner is gone (its heartbeat stopped, for instance because the queue place was cancelled): close.
+let closing=false;const guard=setInterval(async()=>{fs.writeFileSync(dir+'/host-beat','');if(closing)return;const why=parkedAt?(Date.now()-parkedAt>WAIT+15e3?'waited too long':null):Date.now()-t0>=HARD?'out of time':!fresh(dir+'/lease-beat')?'the owner of this turn is gone':null;if(!why)return;
+ closing=true;seal({watchdog:why});await quit(why,1)},500);
+async function quit(how,code){setTimeout(()=>{release(how,code);process.exit(code)},5000);await close().catch(()=>{});release(how,code);process.exit(code)}
 p.on('pageerror',e=>seal({pageError:e.message}));p.on('console',m=>m.type()==='error'&&seal({consoleError:m.text().slice(0,300)}));
 const has=()=>p.evaluate(()=>!!window.__game).catch(()=>false);
 // the game page counts as there once it is ready; the main menu has no game or an idle one
@@ -23,7 +27,9 @@ const has=()=>p.evaluate(()=>!!window.__game).catch(()=>false);
 const plain=async b=>{const q=await b.boundingBox();if(q)await p.mouse.click(q.x+q.width/2,q.y+q.height/2)};
 async function settled(){for(let k=0;k<400;k++){try{if(await p.evaluate(()=>document.readyState==='complete'&&(!window.__game||__game.ready||__game.errors?.length>0)&&document.getElementById('ui')?.innerText?.trim().length>0))return true}catch{/* between two pages */}if(Date.now()-t0>WRAP)return false;await sleep(200)}return false}
 const freeze=on=>p.evaluate(on=>{if(window.__game){__game.hold=on;if(on&&__game.state==='playing')__game.render(0)}},on).catch(()=>{});
-const jpg=(w,q)=>app.evaluate(async({BrowserWindow},[w,q])=>{const i=await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});return i.resize({width:w}).toJPEG(q).toString('base64')},[w,q]);
+// The first pictures of a hidden window can fail (UnknownVizError) until it has drawn once: try again for a while.
+const again=async f=>{for(let k=0;;k++)try{return await f()}catch(e){if(k>=20||!/UnknownVizError/.test(e.message))throw e;await sleep(250)}};
+const jpg=(w,q)=>again(()=>app.evaluate(async({BrowserWindow},[w,q])=>{const i=await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true});return i.resize({width:w}).toJPEG(q).toString('base64')},[w,q]));
 const truth=()=>p.evaluate(()=>{const g=window.__game,scrolled=[...document.querySelectorAll('html,body,#ui,#ui>*,#ui>*>*')].filter(e=>e.scrollTop).map(e=>[e.tagName+'#'+e.id+'.'+e.className,e.scrollTop,getComputedStyle(e).overflowY]).slice(0,4);if(!g?.player)return {menu:true,scrolled};const P=g.player;return {state:g.state,scrolled,mission:g.mission?.id,phase:g.story?.phase,time:+g.time.toFixed(1),pos:P.pos.toArray().map(v=>+v.toFixed(1)),yaw:+P.yaw.toFixed(2),mode:P.mode,hp:P.health,prompt:P.promptText||null,alert:g.ai?.alert,locked:g.input.locked,errors:g.errors?.length}}).catch(e=>({unreadable:e.message.slice(0,80)}));
 let n=fs.readdirSync(frames).filter(f=>/^\d+\.jpg$/.test(f)).length,film=null;
 async function strip(list){ // up to eight small pictures in one, left to right, top to bottom
@@ -75,7 +81,7 @@ try{
   how='main menu';const go=p.getByRole('button',{name:/Continue campaign/}).first();
   if(await go.isVisible().catch(()=>false)){await plain(go);await sleep(1200);await settled();how='the harness pressed Continue campaign';const r=p.getByRole('button',{name:/^(Resume|Continue|Begin story)/}).first();if(await r.isVisible().catch(()=>false)){await plain(r);await sleep(700);how+=' and the first button after it'}}}
  seal({slotStart:how,storage:await p.evaluate(()=>Object.keys(localStorage))});
- scale=await p.evaluate(()=>innerWidth/1280);seal({size:await p.evaluate(()=>[innerWidth,innerHeight,devicePixelRatio,document.querySelector('canvas')?.clientHeight]),window:await app.evaluate(async({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];return {content:w.getContentSize(),bounds:w.getBounds(),picture:(await w.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).getSize()}})});write(box+'/ready.json',await show({start:how,tool:'the mouse wheel works too: "wheel 2" two notches up, "wheel -2" down'}));
+ scale=await p.evaluate(()=>innerWidth/1280);seal({size:await p.evaluate(()=>[innerWidth,innerHeight,devicePixelRatio,document.querySelector('canvas')?.clientHeight]),window:await again(()=>app.evaluate(async({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];return {content:w.getContentSize(),bounds:w.getBounds(),picture:(await w.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).getSize()}}))});write(box+'/ready.json',await show({start:fs.existsSync(store)?'the game goes on':how,tool:'the mouse wheel works too: "wheel 2" two notches up, "wheel -2" down'}));
  for(;;){
  for(let id=1;left()>0;){
   const f=box+`/in-${id}.txt`;if(!fs.existsSync(f)){await sleep(60);continue}
@@ -83,18 +89,19 @@ try{
   try{const cut=await act(text);if(cut)extra.note=cut}catch(e){extra.error=e.message.slice(0,160)}
   await freeze(true);write(box+`/out-${id}.json`,await show(extra));id++
  }
-  film=null;await freeze(true);const at=await truth(),saves=await p.evaluate(()=>!!__game.canTravel?.()).catch(()=>false),mem=memory(),others=waiting();
+  film=null;await freeze(true);const at=await truth(),saves=await p.evaluate(()=>!!__game.canTravel?.()).catch(()=>false),others=someone(waiting(own())),mem=others?{}:memory();
   if(at.state!=='playing'||!parks({alert:at.alert,saves,lease:turn,free:mem.free,used:mem.used,ram:mem.ram,others})){seal({parks:false,alert:at.alert,saves,turn,others,memory:mem});break}
   // A fight the game cannot save: wait here, frozen and not drawing, for one more turn.
-  const last={...await show(),over:true,note:'The game waits exactly here, in the middle of this, for a few minutes. Start the next slot soon.'};
-  parkedAt=Date.now();await cdp.send('Page.setWebLifecycleState',{state:'frozen'}).catch(e=>seal({frozen:e.message}));
+  // What the game saved by itself until now is kept first, in case nobody comes back. No extra save.
+  const last={...await show(),over:true};fs.writeFileSync(store,JSON.stringify(await p.evaluate(()=>({...localStorage}))));
+  await bounded(cdp.send('Page.setWebLifecycleState',{state:'frozen'}),4000,'freezing');parkedAt=Date.now();
   seal({parked:turn,truth:at,memory:mem});host({parked:true,since:parkedAt});write(box+'/over.json',last);release('parked');
   let why=null,low=mem.free;for(let k=0;;k++){const l=lease();if(l&&l.id!==held.id){if(l.token===token)held=l;else why='another game took over';break}
-   const others=waiting();if(others||k%16===0){const m=memory();low=Math.min(low,m.free);why=closes({now:Date.now(),since:parkedAt,free:m.free,ram:m.ram,others,card:mem.used>=ONCARD});if(why)break}await sleep(250)}
-  if(why){seal({parkClosed:why,waited:Math.round((Date.now()-parkedAt)/1000),lowestFree:low});if(why!=='another game took over')fs.rmSync(dir+'/host.json',{force:true});clearInterval(guard);await close();process.exit(0)}
-  t0=held.started;turn++;host({parked:false});await cdp.send('Page.setWebLifecycleState',{state:'active'});const waited=Math.round((Date.now()-parkedAt)/1000);parkedAt=0;
+   const others=someone(waiting(own()));if(others){why=closes({others});break}if(k%16===0){const m=memory();low=Math.min(low,m.free);why=closes({now:Date.now(),since:parkedAt,free:m.free,ram:m.ram,others,card:mem.used>=ONCARD});if(why)break}await sleep(250)}
+  if(why){seal({parkClosed:why,waited:Math.round((Date.now()-parkedAt)/1000),lowestFree:low});if(why!=='another game took over')fs.rmSync(dir+'/host.json',{force:true});closing=true;await quit('parked, then closed: '+why,0)}
+  const waited=Math.round((Date.now()-parkedAt)/1000);t0=held.started;turn++;parkedAt=0;host({parked:false});await bounded(cdp.send('Page.setWebLifecycleState',{state:'active'}),4000,'waking');
   const now=await truth();seal({woken:turn,waited,lowestFree:low,memory:memory(),unchanged:JSON.stringify(now)===JSON.stringify(at),truth:now});
-  write(box+'/ready.json',await show({start:'the same game, exactly where it stood'}))
+  write(box+'/ready.json',await show({start:'the game goes on'}))
  }
  film=null;await freeze(false);const before=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)||'null')?.time,KEY).catch(()=>null),state=await truth();
  if(state.state==='playing'){await p.keyboard.press('Escape');await sleep(900)}
@@ -102,5 +109,4 @@ try{
  fs.writeFileSync(store,JSON.stringify(s));seal({slotEnd:state,savedAtPause:!!saved&&saved!==before,saveAgeSeconds:saved?Math.round((Date.now()-saved)/1000):null,truth:await truth()});
  write(box+'/over.json',{...await show(),over:true})
 }catch(e){seal({fault:String(e.stack||e).slice(0,700)});write(box+'/over.json',{over:true,error:e.message.slice(0,200)});process.exitCode=1}
-finally{clearInterval(guard);fs.rmSync(dir+'/host.json',{force:true});await close();release('closed')}
-process.exit(process.exitCode||0);
+finally{closing=true;fs.rmSync(dir+'/host.json',{force:true});await quit(process.exitCode?'fault':'closed',process.exitCode||0)}
