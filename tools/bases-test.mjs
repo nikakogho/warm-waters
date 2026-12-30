@@ -44,7 +44,8 @@ function setup(saved,id='stairs',replayId){
  }
  function steal(tier){
   const m=api.guards.man(s.officers[tier-1]),pos=m.at;
-  use('card-'+tier,pos,pos.x+(tier===2?1.3:-1.3),pos.z,.55);
+  const yaw=m.enemy?.yaw??-Math.PI/2;
+  use('card-'+tier,pos,pos.x+1.3*Math.sin(yaw),pos.z+1.3*Math.cos(yaw),.55);
   assert.equal(s.state.cards[tier],true)
  }
  function gate(i,loud=false){
@@ -124,4 +125,21 @@ test('site alarm requires a living eyewitness and help text survives extraction'
  b.p.pos.copy(b.s.covert);b.api.update(.1);
  b.g.city.prototypes.hint=id=>'Control for '+id;
  assert.equal(b.api.locations[0].summary,'Thermal scope · Control for stairs')
+});
+
+test('both directions of each district patrol support a quiet pass theft from behind',()=>{
+ for(const reverse of [false,true])for(const district of ['baths','stairs','liberty','rustaveli','vera','mast']){
+  const a=setup(null,district);
+  if(reverse)for(const id of a.s.officers)a.api.guards.man(id).enemy.yaw+=Math.PI;
+  a.enter();
+  assert.ok(a.s.state.cards.slice(1).every(Boolean),district);
+  assert.equal(a.s.state.alarm,false);assert.deepEqual(a.reports,[])
+ }
+});
+
+test('the guidance offers a stealth approach on foot but never promises one in combat or while driving',()=>{
+ const {g,p,api}=setup();
+ assert.match(api.target().label,/steal from behind/i);
+ p.mode='drive';assert.match(api.target().label,/force gate/i);
+ p.mode='walk';g.ai.alert='combat';assert.match(api.target().label,/force gate/i)
 });

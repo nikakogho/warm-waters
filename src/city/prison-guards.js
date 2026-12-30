@@ -1,5 +1,7 @@
 // Street posts, never mission enemies. Two high watches cover the main gate
 // and rear wall. Time the west patrol for a gap along the service entrance.
+import {prisonRounds} from './occupation-variants.js';
+import {prisonWithdrawal} from './prison-withdrawal.js';
 import {Vector3} from 'three';
 import {siteGuards} from './site-guards.js';
 import {wrap,yawTo} from '../ai/types.js';
@@ -18,7 +20,7 @@ export function prisonDetail(s,presence=1){
  add('north',20,-24,-20,-24);
  add('hall',10,-12,-13,-12);
  if(presence>1.25)add('heavy',21,0,21,20,'heavy');
- return men
+ return prisonRounds(s,men)
 }
 
 export function prisonGuards(g,sites,over,raise,muted=()=>false){
@@ -47,7 +49,11 @@ export function prisonGuards(g,sites,over,raise,muted=()=>false){
  }
  return siteGuards(g,sites,over,raise,muted,{
   detail:prisonDetail,
-  assign(m,e){e.prisonGuard=m.site.id},
+  assign(m,e){
+   e.prisonGuard=m.site.id;
+   if(e.type==='officer')e.radioed=true
+  },
+  withdraw:prisonWithdrawal(g),
   watch:watchEscape,
   message:runner=>runner?'Guard reporting a breakout':'Prison guard calling for help'
  })

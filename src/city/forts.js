@@ -1,3 +1,4 @@
+import {fortRound} from './occupation-variants.js';
 import {struck} from '../weapons/strike.js';
 import {Vector3} from 'three';
 import {yawTo} from '../ai/types.js';
@@ -43,7 +44,7 @@ export function installForts(g){
    h.at(-18,1.6),h.at(6,7),h.at(-10,6)]:[];
   if(h.safe)Object.defineProperty(site,'alarmRaised',{enumerable:true,get:()=>f.called});
   h.guards.forEach((pos,i)=>{
-   const route=i===1?h.patrol:h.safe&&i===3?[h.at(6,-5),pos]:[],to=route[0]||posts[i]||drop;
+   const route=i===1?fortRound(h):h.safe&&i===3?[h.at(6,-5),pos]:[],to=route[0]||posts[i]||drop;
    const spec={id:'fort-'+id+'-'+i,type:roles[i],pos,patrol:route,yaw:yawTo(pos,to),district,fort:id,order:'fort-'+id,drop};
    const member={spec,hp:undefined};
    assignments.push(spec);members.set(spec.id,member);f.detail.push(member)

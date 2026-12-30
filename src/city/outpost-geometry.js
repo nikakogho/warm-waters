@@ -1,6 +1,7 @@
 // The mini outposts, built at load from outpost-plan.js. Each lot keeps batches of its own (what stands for good, fine things for
 // near, the telephone in its three states), so that war-outposts.js only switches meshes; nothing goes into the street's batches.
 // Everything follows the slope: posts, bags and sheets take the ground under themselves, floors get a plinth.
+import {picketRounds} from './occupation-variants.js';
 import {Vector3} from 'three';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
@@ -303,6 +304,7 @@ function build(q,G,C,u){
   if(a.bunk){o.bunk=spot(a.bunk);o.bed=yawOf(a.bunk,a.bed)}
   return o
  });
+ picketRounds(site);
  site.keep=plan.keep.map((a,i)=>({pos:spot(a),yaw:yawOf(a,plan.keep[1-i])}));site.help=plan.help.map(a=>({pos:spot(a),yaw:yawOf(a,[a[0],14])}));
  site.front=plan.front.map(spot);site.quiet=plan.quiet.map(spot);
  site.inside=(x,z,k=.25)=>{const [m,n]=q.local(x,z);return Math.abs(m)<5+k&&n>-3.55-k&&n<3.5+k};

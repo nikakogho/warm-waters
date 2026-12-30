@@ -1,5 +1,6 @@
 // Clearance posts are on the approach to each controlled layer. A guard
 // crossing the next threshold would make his own badge unobtainable.
+import {baseRounds} from './occupation-variants.js';
 import {Vector3} from 'three';
 import {siteGuards} from './site-guards.js';
 import {yawTo} from '../ai/types.js';
@@ -27,7 +28,7 @@ export function baseDetail(s,presence=1){
  add('service','rifleman',27,-37,27,11);
  add('hall','rifleman',18,-20,-18,-20);
  if(presence>1.25)add('rear-watch','heavy',40,-38,40,38);
- return men
+ return baseRounds(s,men)
 }
 
 export function baseGuards(g,sites,over,raise,muted=()=>false){

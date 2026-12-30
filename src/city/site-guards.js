@@ -48,7 +48,7 @@ export function siteGuards(g,sites,over,raise,muted,policy){
   const squad=[];
   for(const m of s.men){
    const e=placed.get(m.id);
-   if(able(e)&&e.type!=='sniper'&&!e.aid&&(!policy.responds||policy.responds(e))&&responders.has(e.state))squad.push(e)
+   if(able(e)&&!m.holdFlank&&e.type!=='sniper'&&!e.aid&&(!policy.responds||policy.responds(e))&&responders.has(e.state))squad.push(e)
   }
   if(!squad.length)return;
   squad.sort((a,b)=>a.pos.distanceToSquared(pos)-b.pos.distanceToSquared(pos));
@@ -104,6 +104,7 @@ export function siteGuards(g,sites,over,raise,muted,policy){
      continue
     }
     if((off?d>30**2:d>LEAVE**2)&&(d>270**2||day?.unseen(e.pos,2,270))&&ai.withdrawPost(e))placed.delete(id);
+    else if(active&&off)policy.withdraw?.(s,e);
     continue
    }
    if(off||saved.get(id)?.hp===0||d>PLACE**2||d<(first?1.5:30)**2||
