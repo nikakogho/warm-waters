@@ -12,6 +12,7 @@
 //   kit.update(dt)   once per frame, whoever calls it; a second call at the same game time does nothing
 import * as T from 'three';
 import {buildings} from '../world/frontage-data.js';
+import {doorSafeRuns} from './sadarbazo.js';
 import {walkupLot} from './sadarbazo-sites.js';
 import {wallOpenings} from './side-routes.js';
 
@@ -24,15 +25,23 @@ export function doorPlaces(u,list=buildings){
  for(const [seed,n,flags,poly] of list){
   // Real vestibules have no painted door. Raids can't use an open staircase
   // as a scripted doorway where people disappear.
-  const holes=wallOpenings(seed,poly),entrance=walkupLot(seed,poly)?.edge;
+  const holes=wallOpenings(seed,poly),lot=walkupLot(seed,poly);
   for(let i=0;i<poly.length;i++){
    const [x,z]=poly[i],[a,b]=poly[(i+1)%poly.length],dx=a-x,dz=b-z,width=Math.hypot(dx,dz);
-   if(width<=3||holes?.[i]||entrance===i)continue;
+   if(width<=3||holes?.[i])continue;
    const cx=(x+a)/2,cz=(z+b)/2,d=u.distance(cx,cz);
    if(!(d<23)||!(u.distance(cx-dz/width,cz+dx/width)<d-.45))continue;
    const y0=u.ground(x,z),y1=u.ground(a,b),slope=Math.abs(y0-y1);
-   const runs=Math.max(1,Math.min(Math.floor(width/6),Math.ceil(slope/1.25)||1)),w=width/runs,bays=Math.max(1,Math.round(w/3.16)),bay=w/bays;
+   const preferred=Math.max(1,Math.min(Math.floor(width/6),Math.ceil(slope/1.25)||1));
+   // Only the section occupied by the real vestibule loses its painted
+   // door. Neighbouring shopfronts on a stepped wall still have theirs.
+   const count=Math.max(1,Math.round(width/3.16));
+   const centre=lot?.edge===i?(Math.floor(count/2)+.5)*width/count+lot.offset:null;
+   const runs=centre===null?preferred:doorSafeRuns(width,centre,preferred);
+   const skip=centre===null?-1:Math.floor(centre*runs/width);
+   const w=width/runs,bays=Math.max(1,Math.round(w/3.16)),bay=w/bays;
    for(let run=0;run<runs;run++){
+    if(run===skip)continue;
     const along=(run+(Math.floor(bays/2)+.5)/bays)/runs,X=x+dx*along,Z=z+dz*along,y=u.ground(X,Z);
     if(!Number.isFinite(y))continue;
     const s=seed+i,dw=Math.min(1.55,bay*.76),kind=(s*5+(s>>3))%3,single=kind===2&&dw>1.4,shop=!!(flags&1);

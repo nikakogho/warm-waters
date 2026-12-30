@@ -53,7 +53,7 @@ async function exercise({sim,stage,resume}){
    look(-870,-735);wait(8);log('watched');go([-885,-735]);look(-870,-735);await shot('hall-door');wait(4);log('seen?');
    go(...west.slice(1));street(-909,-824);log('out');return {...out,errors:g.errors.map(String)}
   }
-  go([-821,-710],[-846,-710]);
+  go([-821,-710],[-846,-710],[-846,-714.8]);
   check(!await door('sealed','relay-blast',-846,-716),'opened by hand');
   // His own grenades, thrown low at the foot of the door; every throw is followed by a walk round the corner
   const had=w.throwables.grenade;out.thrown=0;
