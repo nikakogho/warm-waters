@@ -1,3 +1,5 @@
+import {bathsPrison} from '../city/prison-sites.js';
+import {bathsGrade,prisonOverlap} from '../city/prison-clearance.js';
 // Everything outside the play area but within ~340 m: cheap merged town, river, embankments, Metekhi on its rock.
 import {cliffFace} from './metekhi-cliff.js';
 import {dressBridge} from './metekhi-approach.js';
@@ -17,6 +19,7 @@ export const RIVER_Y=-13.2;
 const EXT=335,[AX,AZ]=MAP.farAt||[0,0],holy=b=>/church|chapel|synagogue|mosque|cathedral|monastery/i.test((b.cls||'')+' '+(b.name||''));
 // What each building out there is: size, floors, style. Styles are those of facade.js.
 const survey=MAP.city&&new URLSearchParams(globalThis.location?.search).get('survey')==='1';
+const baths=survey&&bathsPrison(),sites=baths&&[baths];
 const extended=(x,z)=>MAP.city&&z<MAP.fx.z0&&(survey||x>=MAP.fx.x0&&x<=MAP.fx.x1);
 // The Full-scale frame is centred farther west but the detailed eastern
 // terrain still spans the Baths to x=330. Keep mapped buildings in that
@@ -25,9 +28,11 @@ export const eastBank=(x,z)=>x>=140&&x<=330&&z>=-180&&z<=330;
 const hotel=b=>b.id===468&&b.name==='Mercure Tbilisi Old Town'&&b.floors===8;
 // Footprint 1226 covers the base of Kartlis Deda, not an apartment.
 const statueBase=b=>b.id===1226&&Math.hypot(b.c[0]+515,b.c[1]-14)<4;
-function specs(G,river){const out=[];for(const b of G.blds){if(statueBase(b)||extended(...b.c)||G.play(b)||(Math.abs(b.c[0]-AX)>EXT&&!(survey&&eastBank(...b.c)))||Math.abs(b.c[1]-AZ)>EXT||b.A<14||b.name==='Metekhi Church')continue;const P=ccw(b.poly);if(P.some(p=>inside(river,...p)))continue;
+function specs(G,river){const out=[];for(const b of G.blds){if(statueBase(b)||extended(...b.c)||G.play(b)||(Math.abs(b.c[0]-AX)>EXT&&!(survey&&eastBank(...b.c)))||Math.abs(b.c[1]-AZ)>EXT||b.A<14||b.name==='Metekhi Church')continue;const P=ccw(b.poly);if(P.some(p=>inside(river,...p))||prisonOverlap(sites,P))continue;
   let hi=-1e9,lo=1e9;for(const p of P){const y=G.heightAt(...p);hi=Math.max(hi,y);lo=Math.min(lo,y)}const r=rng(b.id),rn=r(),fl=Math.min(hotel(b)?8:6,b.floors||(b.A>600?4:2+(rn>.55?1:0))),ref=lerp(lo,hi,.7),top=b.h?ref+b.h:ref+fl*(3.05+r()*.35),h=holy(b),shed=/garage|shed|kiosk|greenhouse|roof|service/.test(b.cls||''),slab=!h&&(b.A>900||b.A>420&&fl>3),q=r();
   const st=shed?4:h?1:slab?(q<.75?3:0):q<.27?2:q<.52?1:0,tone=r(),brick=!h&&!slab&&r()<.22;
+  // Retain the original roofline, but extend footings into the hillside cut.
+  if(baths)for(const [x,z] of P)lo=Math.min(lo,bathsGrade(baths,x,z,G.heightAt(x,z)));
   out.push({b,P,hi,lo,ref,top,nf:Math.max(1,Math.round((top-ref)/3.2)),h,st,slab,sd:1+Math.floor(r()*254),fl:brick?2:h?4:0,col:brick?0xe6c4ac:h?0xe2d2b2:slab?[0xd8ccb8,0xcfc8bc,0xd9c3a8,0xc8ccc8][tone*4|0]:WALLS[tone*WALLS.length|0],age:.15+r()*.8,want:st===3?3.1+r()*.5:2.35+r()*.75,wood:WOODS[r()*WOODS.length|0],flat:b.A>900||slab||r()<.05,roof:h?[L.shingle,0xb8a890]:ROOFS[r()*ROOFS.length|0],r})}return out}
 // Which of those can be seen from where a player can stand: rays over a 5 m grid of roof and ground heights.
 function sight(G,S){const s=5,x0=AX-345,z0=AZ-345,n=139,H=new Float32Array(n*n),put=(P,y)=>{const x=P.map(p=>p[0]),z=P.map(p=>p[1]);for(let j=Math.floor((Math.min(...z)-z0)/s);j<=(Math.max(...z)-z0)/s;j++)for(let i=Math.floor((Math.min(...x)-x0)/s);i<=(Math.max(...x)-x0)/s;i++)if(i>=0&&j>=0&&i<n&&j<n&&inside(P,x0+i*s,z0+j*s))H[j*n+i]=Math.max(H[j*n+i],y)};
@@ -121,12 +126,12 @@ export function far(G,mats,scene){const B=new Batch({chunk:175,name:'far-'}),WB=
  {const D=densify([...river,river[0]],7),sg=area(river)>0?1:-1;for(let i=0;i<D.length-1;i++){const a=D[i],b=D[i+1];if(Math.abs(a[0]-AX)>345||Math.abs(a[1]-AZ)>345)continue;const l=Math.hypot(b[0]-a[0],b[1]-a[1]);if(l<.5)continue;const ox=(b[1]-a[1])/l*sg,oz=-(b[0]-a[0])/l*sg;const north=(a[0]>-60&&a[1]<-181&&a[0]<(survey?260:110)&&a[1]>-290);const g=p=>Math.max(Y(p[0]+ox*7,p[1]+oz*7),-9.5)+.4,ya=g(a),yb=g(b),q=[a,b];if(north||G.quay&&a[0]>=-50&&a[0]<130&&a[1]>=-181&&a[1]<-120)continue;const A=[a[0],-18,a[1]],Bb=[b[0],-18,b[1]],T=[b[0],yb,b[1]],S=[a[0],ya,a[1]],o={ao:[.55,.55,1,1]};const v=sg>0?[A,Bb,T,S]:[Bb,A,S,T];const lean=1.2;for(const w of v)if(w[1]>-17){w[0]+=ox*lean;w[2]+=oz*lean}B.quad(...v,L.ashlar,0xd8c8ae,o);const e=[S,T,[b[0]+ox*9,yb-.3,b[1]+oz*9],[a[0]+ox*9,ya-.3,a[1]+oz*9]];if(sg<0)B.quad(e[1],e[0],e[3],e[2],L.pavers,0xffffff);else B.quad(...e,L.pavers,0xffffff);B.beam([S[0],ya+.5,S[2]],[T[0],yb+.5,T[2]],.5,1,L.ashlar,0xe8dcc4)}}
  if(!MAP.elsewhere){metekhi(G,B,river);bridge(G,B)}
  // avenue strips
- for(const r of G.geo.roads){if(!['trunk','primary','secondary','residential'].includes(r.cls)||r.pts.every(p=>Math.abs(p[0]-AX)>340||Math.abs(p[1]-AZ)>340))continue;const hw=r.cls==='residential'?3:6.5,D=densify(r.pts,8);let pv=null;for(let i=0;i<D.length;i++){const a=D[Math.max(0,i-1)],b=D[Math.min(D.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*hw,nz=(b[0]-a[0])/l*hw,p=D[i];if(Math.abs(p[0])>340||Math.abs(p[1])>340||extended(...p)||G.inFine(...p)||inside(river,...p)){pv=null;continue}const y=(x,z)=>G.heightAt(x,z)+.22,L0=[p[0]+nx,Math.max(y(p[0]+nx,p[1]+nz),y(...p)-.3),p[1]+nz],R0=[p[0]-nx,Math.max(y(p[0]-nx,p[1]-nz),y(...p)-.3),p[1]-nz];if(pv){
+ for(const r of G.geo.roads){if(!['trunk','primary','secondary','residential'].includes(r.cls)||r.pts.every(p=>Math.abs(p[0]-AX)>340||Math.abs(p[1]-AZ)>340))continue;const hw=r.cls==='residential'?3:6.5,D=densify(r.pts,8);let pv=null;for(let i=0;i<D.length;i++){const a=D[Math.max(0,i-1)],b=D[Math.min(D.length-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l*hw,nz=(b[0]-a[0])/l*hw,p=D[i];if(Math.abs(p[0])>340||Math.abs(p[1])>340||extended(...p)||G.inFine(...p)||inside(river,...p)){pv=null;continue}const y=(x,z)=>bathsGrade(baths,x,z,G.heightAt(x,z))+.22,L0=[p[0]+nx,Math.max(y(p[0]+nx,p[1]+nz),y(...p)-.3),p[1]+nz],R0=[p[0]-nx,Math.max(y(p[0]-nx,p[1]-nz),y(...p)-.3),p[1]-nz];if(pv&&!prisonOverlap(sites,[pv[0],L0,R0,pv[1]],2)){
     B.quad(pv[0],L0,R0,pv[1],r.cls==='residential'?L.cobble:L.asphalt,0xffffff,{});
     if(r.name==='Mirza Shapi Street'&&p[0]>=-31&&p[0]<=38&&p[1]>175&&p[1]<225)mirzaEdge(B,pv[1],R0)
    }
    pv=[L0,R0]}}
- B.kind='cutout';const R=rng(77);for(let i=0;i<620;i++){const x=AX+(R()-.5)*660,z=AZ+(R()-.5)*660;if(extended(x,z)||G.inFine(x,z)||inside(river,x,z)||G.bldAt(x,z))continue;if(polyDist(river,x,z)<6)continue;const hill=z>150||x<-200;if(!hill&&R()<.55)continue;const y=G.heightAt(x,z),cy=R()<.35,h=cy?8+R()*5:5+R()*4,w=cy?1.6:h*.95;for(let k=0;k<2;k++){const a=k*1.57+R(),c=Math.cos(a)*w,s=Math.sin(a)*w;B.quad([x-c,y-.3,z-s],[x+c,y-.3,z+s],[x+c,y+h,z+s],[x-c,y+h,z-s],cy?L.cypress:L.leaves,shade(0xe8f0d8,.8+R()*.3),{uv:[0,0,1,0,1,1,0,1]})}}B.kind='opaque';
+ B.kind='cutout';const R=rng(77);for(let i=0;i<620;i++){const x=AX+(R()-.5)*660,z=AZ+(R()-.5)*660;if(extended(x,z)||G.inFine(x,z)||inside(river,x,z)||G.bldAt(x,z))continue;if(polyDist(river,x,z)<6)continue;const hill=z>150||x<-200;if(!hill&&R()<.55)continue;const y=bathsGrade(baths,x,z,G.heightAt(x,z)),cy=R()<.35,h=cy?8+R()*5:5+R()*4,w=cy?1.6:h*.95;for(let k=0;k<2;k++){const a=k*1.57+R(),c=Math.cos(a)*w,s=Math.sin(a)*w,tint=shade(0xe8f0d8,.8+R()*.3);if(baths&&prisonOverlap(sites,[[x-c,z-s],[x+c,z+s]]))continue;B.quad([x-c,y-.3,z-s],[x+c,y-.3,z+s],[x+c,y+h,z+s],[x-c,y+h,z-s],cy?L.cypress:L.leaves,tint,{uv:[0,0,1,0,1,1,0,1]})}}B.kind='opaque';
  G.farTris=B.tris()+WB.tris();B.build(scene,mats,{shadow:false});for(const m of WB.build(scene,mats,{shadow:false}))m.material=mats.farWall}
 
 function bridge(G,B){// Metekhi bridge: broad concrete arch span over the river, from the mapped roads

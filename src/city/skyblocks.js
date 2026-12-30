@@ -1,3 +1,4 @@
+import {prisonOverlap} from './prison-clearance.js';
 // Visual second row only. Share the backdrop's facade shader, lighting & depth.
 // No world actors, nav, shadows, physics, textures, distance scans or tick.
 import * as THREE from 'three';
@@ -36,7 +37,7 @@ export function pitchedRoof(ring,slope,color){
  for(let i=0;i<n;i++)slope(ring[i],ring[(i+1)%n],peak,color);
  return true;
 }
-function tile(rows,height){
+function tile(rows,height,sites){
  const positions=[],colors=[],windows=[],indices=[];
  function vertex(p,color,u=0,v=0,seed=0,width=-1){
   positions.push(...p);
@@ -63,6 +64,7 @@ function tile(rows,height){
  for(const row of rows){
   const [id,floors,x,z]=row,ring=[[x/10,0,z/10]];
   for(let j=4;j<row.length;j+=2)ring.push([(x+row[j])/10,0,(z+row[j+1])/10]);
+  if(prisonOverlap(sites,ring,2))continue;
   const heights=ring.map(([x,_,z])=>height(x,z));
   // Keep street-facing eaves out of the hillside on steep blocks. Sample
   // long party walls between corners too, since they span multiple DEM cells.
@@ -124,7 +126,7 @@ export function buildSkyblocks(u){
   if(!group.children.length){
    const height=u.skyGround??u.ground??roadHeight;
    for(const [id,rows] of tiles){
-    const mesh=tile(rows,height),g=mesh.geometry;
+    const mesh=tile(rows,height,u.prisons),g=mesh.geometry;
     mesh.name='skyblocks '+id;
     state.triangles+=g.index.count/3;
     state.bytes+=g.index.array.byteLength+Object.values(g.attributes).reduce((n,a)=>n+a.array.byteLength,0);

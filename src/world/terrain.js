@@ -1,3 +1,5 @@
+import {bathsPrison} from '../city/prison-sites.js';
+import {bathsGrade} from '../city/prison-clearance.js';
 // Ground meshes: 1 m play area with splat weights, 5 m surroundings, stream water, channel walls, bridges, steps.
 import {abanoVerge} from './abano-verge.js';
 import {bathsJunction} from './baths-junction.js';
@@ -35,7 +37,7 @@ export function terrain(G,mats,scene,B,C,river){const{H,nx,nz,ix}=G,cols=[],surv
   if(quay&&p[2]<=-120&&p[0]+w>=quay.start)quay.pave(p,a,b)
  }
  // surroundings, 5 m grid with a hole for the play area; river bed sunk
- {const s=5,[ax,bx,az,bz]=MAP.far,X0=ax-15,Z0=az-15,n=(bx-ax+30)/s+1,m=(bz-az+30)/s+1,p=[],nn=[],c=[],a=[],b=[],I=[],Y=(x,z)=>{let y=G.coarse(x,z);if(river&&inside(river,x,z))y=Math.min(y,-17);return y};
+ {const site=survey&&bathsPrison(),s=5,[ax,bx,az,bz]=MAP.far,X0=ax-15,Z0=az-15,n=(bx-ax+30)/s+1,m=(bz-az+30)/s+1,p=[],nn=[],c=[],a=[],b=[],I=[],Y=(x,z)=>{let y=bathsGrade(site,x,z,G.coarse(x,z));if(river&&inside(river,x,z))y=Math.min(y,-17);return y};
   for(let j=0;j<m;j++)for(let i=0;i<n;i++){const x=X0+i*s,z=Z0+j*s,y=Y(x,z),dx=Y(x+s,z)-Y(x-s,z),dz=Y(x,z+s)-Y(x,z-s),l=Math.hypot(dx,2*s,dz),sl=1-2*s/l,n1=vnoise(x*.06,z*.06,4);p.push(x,y,z);nn.push(-dx/l*127,2*s/l*127,-dz/l*127);const k=.8+.2*n1;c.push(k*255,k*255,k*255);const rock=smooth(.2,.36,sl+n1*.06),hill=MAP.hill(x,z)?1:.35,g=(1-rock)*clamp(hill*.6+n1*.6);a.push(0,0,0,(1-rock-g)*255);b.push(g*255,rock*255,0,0);
    // At the survey's east edge one row runs from dry land directly to
    // the sunken bed. Leave those seven cells to the continuous backdrop

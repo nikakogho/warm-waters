@@ -1,3 +1,4 @@
+import {prisonOverlap} from '../city/prison-clearance.js';
 // The real city beyond the playable quarter: DEM hills, river, 4,000 real footprints. Drawn in its own scene behind the world.
 import * as THREE from 'three';
 import {RIVER_Y,eastBank} from '../world/far.js';
@@ -292,6 +293,7 @@ function city(inner,extension,ground){
   if(extension?.survey&&besideRoad(extension.distance,x,z,a,b,deg))continue;
   const t=deg*Math.PI/180,ux=Math.cos(t)*a/2,uz=Math.sin(t)*a/2,vx=-Math.sin(t)*b/2,vz=Math.cos(t)*b/2,top=y+h;
   const k=[[x-ux-vx,z-uz-vz],[x+ux-vx,z+uz-vz],[x+ux+vx,z+uz+vz],[x-ux+vx,z-uz+vz]],cw=WALLS[s*7|0].map(c=>c*(.66+.38*rnd(z,x))),q=(n,Y)=>[k[n][0],Y,k[n][1]];
+  if(prisonOverlap(extension?.prisons,k))continue;
   const grade=extension?.survey||east?Math.min(y,...k.map(([a,b])=>ground(a,b))):y;
   const lo=Math.min(y-6,grade-3);
   const big=h>12&&a*b>380||h>19,z0=rnd(x+3,z),st=big?(z0<.8?3:0):z0<.2?2:z0<.42?1:0,nf=Math.min(31,Math.max(1,Math.round(h/3.2))),sd=1+Math.floor(rnd(z,x+9)*254),want=st===3?3.2:2.4+s*.8;

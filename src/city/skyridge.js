@@ -1,3 +1,4 @@
+import {prisonOverlap} from './prison-clearance.js';
 // Terrain and land use baked by tools/geo/skyridge.py. Background pass only.
 import * as THREE from 'three';
 import {roadHeight} from './ribbon.js';
@@ -59,7 +60,7 @@ function seatPlateau(site,pos){
 
 // A single static batch breaks up the ridgeline. Park and woodland
 // locations use the baked cover mask. Mountain scrub is illustrative.
-function canopy(data,pos,distances2,height,plateauGap){
+function canopy(data,pos,distances2,height,plateauGap,sites){
  const p=[],c=[],ix=[];
  let seed=48372;
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
@@ -113,7 +114,8 @@ function canopy(data,pos,distances2,height,plateauGap){
   }
  }
  seed=48372;
- for(let pass=0;pass<7;pass++)for(let k=pass;k<n&&ix.length+18<=36000;k+=7){
+ let removed=0;
+ for(let pass=0;pass<7;pass++)for(let k=pass;k<n&&ix.length+removed+18<=36000;k+=7){
   if(distances2[k]<75*75)continue;
   const kind=data.getUint8(k*4+2),x=pos[k*3],y=pos[k*3+1],z=pos[k*3+2];
   if(near(x,z)||plateauGap&&plateauGap(x,z)<125)continue;
@@ -130,6 +132,10 @@ function canopy(data,pos,distances2,height,plateauGap){
    p.push(X,(height(X,Z)??y)-1,Z);
    c.push(.042*a,.065*a,.022*a);
    ix.push(v,v+1+(j+1)%6,v+1+j);
+  }
+  // Consume the same random sequence and budget even for removed crowns.
+  if(sites&&prisonOverlap(sites,Array.from({length:6},(_,i)=>[p[(v+1+i)*3],p[(v+1+i)*3+2]]))){
+   p.length=c.length=v*3;ix.length-=18;removed+=18;
   }
  }
  const g=new THREE.BufferGeometry();
@@ -224,7 +230,7 @@ export async function buildSkyridge(u){
   if(map){map.colorSpace=THREE.SRGBColorSpace;map.anisotropy=2}
   const m=new THREE.Mesh(g,new THREE.MeshLambertMaterial({vertexColors:true,map}));
   if(plateauGap)plateauGrass(m.material);
-  m.name='survey-relief';m.add(canopy(data,pos,distances2,height,plateauGap));return m;
+  m.name='survey-relief';m.add(canopy(data,pos,distances2,height,plateauGap,u.prisons));return m;
  }
  u.skyGround=(x,z)=>height(x,z)??u.ground(x,z)??roadHeight(x,z);
  u.ridge={inside,height,mesh,water:(x,z,y)=>mix(y,level(z),edge(x,z))};
