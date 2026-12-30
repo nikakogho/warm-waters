@@ -1,3 +1,4 @@
+import {quarryBank} from '../city/base-quarry.js';
 import {bathsBase} from '../city/base-sites.js';
 import {baseGrade} from '../city/base-grade.js';
 import {bathsPrison} from '../city/prison-sites.js';
@@ -168,6 +169,7 @@ export function far(G,mats,scene){const B=new Batch({chunk:175,name:'far-'}),WB=
    }
    pv=[L0,R0]}}
  B.kind='cutout';const R=rng(77);for(let i=0;i<620;i++){const x=AX+(R()-.5)*660,z=AZ+(R()-.5)*660;if(extended(x,z)||G.inFine(x,z)||inside(river,x,z)||G.bldAt(x,z))continue;if(polyDist(river,x,z)<6)continue;const hill=z>150||x<-200;if(!hill&&R()<.55)continue;const y=bathsGrade(baths,x,z,grade(G,x,z)),cy=R()<.35,h=cy?8+R()*5:5+R()*4,w=cy?1.6:h*.95;for(let k=0;k<2;k++){const a=k*1.57+R(),c=Math.cos(a)*w,s=Math.sin(a)*w,tint=shade(0xe8f0d8,.8+R()*.3);if(baths&&prisonOverlap(sites,[[x-c,z-s],[x+c,z+s]]))continue;B.quad([x-c,y-.3,z-s],[x+c,y-.3,z+s],[x+c,y+h,z+s],[x-c,y+h,z-s],cy?L.cypress:L.leaves,tint,{uv:[0,0,1,0,1,1,0,1]})}}B.kind='opaque';
+ if(base)quarryBank(B,G,base);
  G.farTris=B.tris()+WB.tris();B.build(scene,mats,{shadow:false});for(const m of WB.build(scene,mats,{shadow:false}))m.material=mats.farWall}
 
 function bridge(G,B){// Metekhi bridge: broad concrete arch span over the river, from the mapped roads

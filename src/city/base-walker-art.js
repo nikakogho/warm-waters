@@ -16,7 +16,7 @@ export function walkerArt(){
   g.setAttribute('color',new T.Uint8BufferAttribute(v,3,true));parts.push(g);
  }
  const box=(c,x,y,z,w,h,d,...rot)=>add(new T.BoxGeometry(w,h,d),c,x,y,z,...rot);
- const drum=(c,x,y,z,r,h,...rot)=>add(new T.CylinderGeometry(r,r,h,12),c,x,y,z,...rot);
+ const drum=(c,x,y,z,r,h,...rot)=>add(new T.CylinderGeometry(r,r,h,r<.08?6:r<.15?9:12),c,x,y,z,...rot);
  const pin=(c,x,y,z,r,h)=>drum(c,x,y,z,r,h,0,0,Math.PI/2);
  const take=()=>mergeGeometries(parts.splice(0));
  function mesh(name,geo,material=mat){
@@ -41,6 +41,23 @@ export function walkerArt(){
  drum(steel,0,1.402,-1.56,.057,.15,Math.PI/2);
  for(let i=0;i<3;i++)box(yellow,0,1.402,-1.58,.315,.02,.028,0,0,i*Math.PI/3);
  for(const s of [-1,1]){
+  // Oil coolers and upright stack shields frame the stern. The louvres
+  // break the top edge, leaving a dark recess behind each raised fin.
+  box(edge,s*.795,1.935,-1.407,.323,.479,.218);
+  box(black,s*.795,1.931,-1.524,.28,.391,.043);
+  for(let i=-2;i<=2;i++)box(olive,s*.795,1.927+i*.073,-1.561,.256,.031,.086,.38);
+  drum(steel,s*1.018,1.701,-1.461,.096,.83);
+  drum(edge,s*1.018,1.683,-1.461,.117,.612);
+  for(const y of [1.422,1.922])drum(panel,s*1.018,y,-1.461,.127,.063);
+  drum(rust,s*1.018,2.118,-1.461,.102,.053);
+  drum(black,s*1.018,2.148,-1.461,.078,.016);
+  // Recessed hatch, latches and scuffed lower kick strip.
+  box(edge,s*.473,1.415,-1.511,.034,.516,.035);
+  box(steel,s*.424,1.126,-1.516,.163,.065,.049);
+  box(olive,s*.327,1.426,-1.508,.182,.365,.023);
+  box(black,s*.763,1.233,-1.46,.24,.261,.181);
+  box(steel,s*.763,1.232,-1.551,.201,.045,.089);
+  box(edge,s*.781,1.742,-1.512,.262,.041,.10);
   box(glass,s*.389,1.917,1.199,.723,.487,.024,-.55);
   box(black,s*.875,1.888,.486,.058,.51,.77);
   box(glass,s*.906,1.888,.486,.024,.419,.681);
@@ -65,6 +82,12 @@ export function walkerArt(){
  }
  drum(edge,0,2.303,-.52,.42,.052);
  drum(olive,0,2.335,-.52,.369,.023);
+ box(edge,0,1.018,-1.524,1.085,.078,.079);
+ box(steel,0,1.05,-1.559,1.09,.02,.034);
+ box(edge,0,1.72,-1.518,.955,.029,.051);
+ box(steel,0,2.127,-1.519,.565,.032,.082);
+ box(olive,0,2.189,-1.213,1.201,.103,.583);
+ for(const s of [-1,1])box(olive,s*.801,1.242,-1.282,.354,.188,.371);
  mesh('walker-hull',take());
  // Blade and its sacrificial steel cutting edge. Sheared hazard bands.
  box(edge,0,.814,1.652,2.63,.82,.194,-.12);
