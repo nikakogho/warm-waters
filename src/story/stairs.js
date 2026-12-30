@@ -53,6 +53,7 @@ export const RADIO={
  scouted:{p:4,v:[[[N,'Now the generator. It is in the yard east of Saint George\'s, I hear it through my pillow. Cut it and the lights are three expensive buckets.']]]},
  scoutSkipped:{p:4,v:[[[N,'In a hurry. Fine. The generator is in the yard east of Saint George\'s. Follow the noise.']]]},
  allTagged:{p:3,once:1,v:[[[N,'That is all of them. My receipt is full.']]]},
+ powerCutDay:{p:5,v:[[[N,'The transformer has stopped. I\'d forgotten this hill could be quiet.'],[T,'Three sets, you said?'],[N,'One on the lane by the trucks, one under the 144 Steps, and one the Captain uses himself.']]]}, // in the city the sun may be up by then
  powerCut:{p:5,v:[[[N,'Oh. Oh, look at that. Stars.'],[T,'Three sets, you said?'],[N,'One on the lane by the trucks, one under the 144 Steps, and one the Captain uses himself.']]]},
  radio1:{p:4,ttl:14,v:[[[T,'One set. It still has a price on it, in roubles.'],[N,'The old kind of roubles. Keep going.']]]},
  radio2:{p:4,ttl:14,v:[[[T,'Second one. It says "Property of School Number 6".'],[N,'They used it for gymnastics. One, two, three, four.']]]},
