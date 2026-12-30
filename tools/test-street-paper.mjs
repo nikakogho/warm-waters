@@ -80,7 +80,7 @@ try{
    }
    return {occupied,frames,withdrawn,quiet,errors:g.errors}
   }finally{g.render=draw}
- });
+ },process.argv.includes('--shoulder'));
  console.log(JSON.stringify(q));
  assert.ok(q.occupied);assert.deepEqual(q.errors,[]);
  assert.deepEqual(q.frames.map(a=>a.visible),[true,true,true,false]);
