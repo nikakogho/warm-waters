@@ -52,7 +52,15 @@ export async function checkLinen(app,p){
    P.pitch=1.35;I.set('fire',true);I.tap('fire');wait(.1);I.clear();
    const react=mark('react');
    wait(.72);const escape=await photo('escape');
-   return {marks,paid,before,react,escape,fired,errors:g.errors};
+   wait(.95);await photo('retreat');
+   if(!W.holstered)I.tap('holster');wait(.55);
+   // Separate staged report. The silent shot above need not attract a patrol.
+   const watch=()=>({heat:C.occupation.heat,hidden:document.querySelector('#city-watch')?.hidden});
+   g.bus.emit('city:patrol',{});wait(.4);
+   const report=watch();
+   for(let k=0;k<300&&C.occupation.wanted;k++)wait(.1);
+   wait(.15);
+   return {marks,paid,before,react,escape,fired,report,settled:watch(),errors:g.errors};
   }finally{off?.();I.clear();g.render=draw}
  });
  console.log('Linen proof',JSON.stringify(r));
@@ -63,4 +71,6 @@ export async function checkLinen(app,p){
  assert.ok(r.fired&&!r.before.fear&&r.react.fear>0,'shot did not cause a reaction');
  const d=Math.hypot(...r.escape.at.map((x,i)=>x-r.react.at[i]));
  assert.ok(d>1&&r.escape.fear>0,'no visible escape');
+ assert.ok(r.report.heat>0&&r.report.hidden===false,'staged watch failed to show');
+ assert.deepEqual(r.settled,{heat:0,hidden:true},'watch remained visible after search');
 }
