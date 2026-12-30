@@ -27,3 +27,28 @@ test('the avenue church stands behind the pavement and has walls',()=>{
  console.log({near:+near.toFixed(1),tris:B.tris(),top:+top.toFixed(1)});
  assert.ok(near>15);assert.ok(B.tris()<6000);assert.ok(C.build().length);
 });
+
+test('distant roofs include gables, tile and metal within the old footprint budget',async()=>{
+ const {Scene}=await import('three');
+ const {createBackdrop}=await import('../src/cine/backdrop.js');
+ const bg=new Scene(),before=globalThis.document;
+ try{
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},strokeRect(){},beginPath(){},arc(){},fill(){}})})};
+  createBackdrop({world:{uptown:{...u,ground:roadHeight,survey:true},MAP:{city:true}},mission:{id:'baths'}},bg,330,[-190,0])
+ }finally{globalThis.document=before}
+ const {attributes}=bg.getObjectByName('far-city').geometry;
+ const {normal,color,aW}=attributes;
+ const size=Object.values(attributes).reduce((n,attr)=>n+attr.array.byteLength,0);
+ assert.ok(size<7500000&&normal.count/3<70000,'far-city payload '+size+' bytes, '+normal.count/3+' triangles');
+ let tile=0,tin=0,gable=0;
+ for(let i=0;i<aW.count;i+=3){
+  if(aW.getW(i)!==-1)continue;
+  const y=normal.getY(i);
+  assert.ok(y>=0,'inverted roof');
+  if(y===0)gable++;
+  else if(y<.99){
+   if(color.getX(i)>color.getZ(i)*1.7)tile++;else tin++
+  }
+ }
+ assert.ok(gable>100&&tile>1000&&tin>1000)
+});

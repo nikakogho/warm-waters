@@ -149,6 +149,7 @@ function water(ridge){const gs=[];let pos=[],ix=[];
   c+=${v3(LOOK.glint)}*pow(max(dot(R,${SUNG}),0.),90.);gl_FragColor=vec4(mix(c,cineHaze(r),cineFog(r,cameraPosition.y,1.)),1.);}`}));m.name='far-water';return m}
 
 const WALLS=[[.66,.55,.42],[.58,.47,.37],[.70,.62,.52],[.52,.36,.28],[.62,.56,.50],[.48,.44,.42],[.64,.50,.34]],ROOFS=[[.44,.17,.09],[.38,.15,.09],[.50,.22,.12],[.33,.20,.15],[.36,.34,.34]];
+const TIN=[[.12,.142,.14],[.22,.23,.219],[.136,.165,.169],[.236,.143,.09]];
 // keep sculpted landmarks free of their raw footprints
 const CLEAR=[[473,-1043,78],[-515,14,62],[-2152,-851.5,120],[-276,-354,18],[-762,-949,14],[394,-786,14],[-450,20,45],[-430,-5,40]];
 // The centre of a long block can be far from a street its end wall touches.
@@ -178,20 +179,59 @@ function city(inner,extension,ground){
   if(extension?.survey)y=Math.min(y,ground(x,z)+1);
   if(extension?.survey&&besideRoad(extension.distance,x,z,a,b,deg))continue;
   const t=deg*Math.PI/180,ux=Math.cos(t)*a/2,uz=Math.sin(t)*a/2,vx=-Math.sin(t)*b/2,vz=Math.cos(t)*b/2,top=y+h;
-  const k=[[x-ux-vx,z-uz-vz],[x+ux-vx,z+uz-vz],[x+ux+vx,z+uz+vz],[x-ux+vx,z-uz+vz]],cw=WALLS[s*7|0].map(c=>c*(.85+.3*rnd(z,x))),q=(n,Y)=>[k[n][0],Y,k[n][1]];
+  const k=[[x-ux-vx,z-uz-vz],[x+ux-vx,z+uz-vz],[x+ux+vx,z+uz+vz],[x-ux+vx,z-uz+vz]],cw=WALLS[s*7|0].map(c=>c*(.66+.38*rnd(z,x))),q=(n,Y)=>[k[n][0],Y,k[n][1]];
   const grade=extension?.survey?Math.min(y,...k.map(([a,b])=>ground(a,b))):y;
   const lo=Math.min(y-6,grade-3);
   const big=h>12&&a*b>380||h>19,z0=rnd(x+3,z),st=big?(z0<.8?3:0):z0<.2?2:z0<.42?1:0,nf=Math.min(31,Math.max(1,Math.round(h/3.2))),sd=1+Math.floor(rnd(z,x+9)*254),want=st===3?3.2:2.4+s*.8;
   // Wrap the downhill storeys to grade, keeping the surveyed eaves
   // and bay spacing. Bake soft contact shade into existing wall vertices.
   const extra=Math.min(31-nf,Math.round((y-grade)*nf/h)),courses=nf+extra;
-  const bottom=extension?.survey?cw.map(c=>c*.4):cw;
+  const bottom=cw.map(c=>c*.29);
   for(let n=0;n<4;n++){const m=(n+1)%4,L=n%2?b:a,nb=Math.max(1,Math.round(L/want)),blank=!big&&L<11&&rnd(n+x,z)<.22;quad(q(m,lo),q(n,lo),q(n,top),q(m,top),cw,0,nb,(lo-y)/h*nf+extra,courses,sd+256*((blank?4:st)+8*courses),L/nb,bottom)}
-  if(Math.hypot(x-AT[0],z-AT[1])<800)for(let n=0,N=1+(rnd(x,z+5)*2.4|0);n<N;n++){const e=(rnd(n+x,z+1)-.5)*1.5,f=(rnd(n+x,z+2)-.5)*1.1,X=x+ux*e+vx*f,Z=z+uz*e+vz*f,lift=big&&!n;block(X,top-.2,Z,t,lift?4:1,lift?2.9:1.9+rnd(n,x)*1.6,lift?3.2:.7,lift?cw:rnd(n,z)<.6?[.40,.20,.13]:[.55,.48,.40])}
-  const flat=h>17||b>26,cr=flat?ROOFS[4]:ROOFS[rnd(z,s)*4|0];
-  if(flat){tri(q(0,top),q(3,top),q(2,top),cr);tri(q(0,top),q(2,top),q(1,top),cr)}
-  else{const r=Math.min(b*.32,4),f=Math.max(0,1-b/a*.8),A=[x-ux*f,top+r,z-uz*f],B=[x+ux*f,top+r,z+uz*f];tri(q(1,top),q(0,top),A,cr);tri(q(1,top),A,B,cr);tri(q(3,top),q(2,top),B,cr);tri(q(3,top),B,A,cr);tri(q(0,top),q(3,top),A,cr);tri(q(2,top),q(1,top),B,cr)}}
- const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('color',new THREE.Float32BufferAttribute(C,3));g.setAttribute('aW',new THREE.Float32BufferAttribute(W,4));g.computeVertexNormals();
+  // Weathered metal roofs and older clay tile cluster by block. Keep
+  // flat service decks on the larger apartment buildings.
+  const flat=h>17||b>26,near=Math.hypot(x-AT[0],z-AT[1])<800;
+  const roll=rnd(z,s),shape=rnd(x+19,z-11),gable=!flat&&a>b*1.18&&shape<.33;
+  const r=flat?0:Math.min(b*(.16+.165*shape),4),f=gable?1:Math.max(.12,1-b/a*(.53+shape*.42));
+  const tin=noise(x/113,z/113)*.51+roll*.49;
+  const roof=flat?ROOFS[4]:tin>.49?TIN[(shape*4)|0]:ROOFS[(roll*4)|0];
+  const cr=roof.map(c=>c*(.72+.37*rnd(x+13,z)));
+  if(near){
+   // End the flues above the local pitch rather than burying them in the
+   // attic. Wide stair cores belong on flat service decks only.
+   const lift=flat&&big,N=lift||rnd(x,z+5)<.23?2:1;
+   for(let n=0;n<N;n++){
+    const e=(n?-.66:.66)*(.48+.52*rnd(n+x,z+1)),v=(rnd(n+x,z+2)-.5)*1.06;
+    const X=x+ux*e+vx*v,Z=z+uz*e+vz*v;
+    const pitch=r*Math.min(1-Math.abs(v),(1-Math.abs(e))/(1.001-f));
+    if(lift&&!n)block(X,top-.2,Z,t,4,2.9,3.2,cw);
+    else block(X,top+pitch-.88,Z,t,1.04,2+rnd(n,x)*.94,.78,rnd(n,z)<.6?[.24,.105,.062]:[.29,.265,.224])
+   }
+   // A sloping painted fascia picks out the eave; it stops on the gable ends.
+   const trim=cr.map(c=>c*.47);
+   for(let n=0;n<4;n++){
+    if(n%2)continue;
+    const m=(n+1)%4;
+    quad(q(m,top-.32),q(n,top-.32),edge(n),edge(m),trim,0,0,0,0,0,-2)
+   }
+  }
+  function edge(n){
+   if(!near)return q(n,top);
+   const sign=n<2?-1:1;
+   return [k[n][0]+sign*vx*.48/b,top,k[n][1]+sign*vz*.48/b]
+  }
+  const [p0,p1,p2,p3]=[0,1,2,3].map(edge);
+  if(flat){tri(p0,p3,p2,cr);tri(p0,p2,p1,cr)}
+  else{
+   const A=[x-ux*f,top+r,z-uz*f],B=[x+ux*f,top+r,z+uz*f];
+   tri(p1,p0,A,cr);tri(p1,A,B,cr);tri(p3,p2,B,cr);tri(p3,B,A,cr);
+   tri(p0,p3,A,gable?cw:cr);tri(p2,p1,B,gable?cw:cr)
+  }
+ }
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(P,3));g.setAttribute('aW',new THREE.Float32BufferAttribute(W,4));g.computeVertexNormals();
+ // Same packed colours and normals as the adjoining survey shells.
+ g.setAttribute('color',new THREE.Uint8BufferAttribute(Uint8Array.from(C,c=>Math.round(c*255)),3,true));
+ g.setAttribute('normal',new THREE.Int8BufferAttribute(Int8Array.from(g.attributes.normal.array,n=>Math.round(n*127)),3,true));
  const m=new THREE.MeshLambertMaterial({vertexColors:true});
  const uRefl={value:0};m.onBeforeCompile=s=>{s.uniforms.uRefl=uRefl;s.vertexShader=s.vertexShader.replace('#include <common>','#include <common>\nattribute vec4 aW;varying vec2 vQ;flat varying vec2 vI;varying vec3 vP,vNo;').replace('#include <begin_vertex>','#include <begin_vertex>\nvQ=aW.xy;vI=aW.zw;vP=position;vNo=normal;');
   s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nuniform float uRefl;varying vec2 vQ;flat varying vec2 vI;varying vec3 vP,vNo;'+FACADE+`float vno(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(fh3(i,1.).x,fh3(i+vec2(1,0),1.).x,f.x),mix(fh3(i+vec2(0,1),1.).x,fh3(i+vec2(1,1),1.).x,f.x),f.y);}`)
