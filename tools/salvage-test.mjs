@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
-import {Vector3} from 'three';
+import {Vector3,Scene} from 'three';
 import {installResistance} from '../src/city/resistance.js';
 
 // Simulate a dispatched load, sighting, road contact and onward travel. No
@@ -78,4 +78,20 @@ test('an abandoned trap releases the courier but gives no kit',()=>{
  const {a,bus,pts,dispatch}=setup();
  dispatch();bus.emit('explosion',{pos:pts[220],radius:4});
  assert.equal(a.snapshot().pickup,undefined);assert.equal(a.snapshot().bags[0].kit,false)
+});
+
+test('a recovered case keeps its directions but never rearms the strip',()=>{
+ const {g,a,dispatch,hit,pts,move,tick}=setup();
+ g.scene=new Scene();g.world.groundAt=()=>10;
+ dispatch();g.player.pos.copy(pts[225]).add(new Vector3(10,0,0));
+ const marker=a.locations[0];
+ g.city.pin={incident:marker.id,label:marker.label};
+ hit();tick(1);
+ const kit=g.scene.getObjectByName('Resistance · road trap');
+ assert.ok(kit.visible);assert.equal(kit.children[1].visible,false);
+ assert.equal(a.spikes,false);assert.equal(a.locations[0].id,marker.id);
+ assert.equal(g.city.pin.label,'Luka’s case');
+ a.restore(a.snapshot());assert.ok(kit.visible);
+ move(250);tick(4);
+ assert.equal(kit.visible,false);assert.equal(g.city.pin,null);assert.equal(a.locations.length,0)
 });

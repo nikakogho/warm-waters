@@ -43,33 +43,45 @@ function hardware(){
 
 export function roadTrap(g,district,announce){
  const life=()=>g.city.life,carrier=()=>life()?.transport;
- let plan=null,kit=null;
+ let plan=null,kit=null,spent=null;
  const player=g.player;
  function hide(){
   if(kit)kit.group.visible=false;
-  plan=null
+  plan=spent=null
  }
  function close(reason){
   const {pos,id}=plan;hide();
   if(reason)announce('abort',id,reason,pos)
  }
- function place(truck,index,seconds,open,serial){
+ function location(truck,index){
   const {pts,step}=truck.road,pos=pts[index],dir=pts[(index+1)%pts.length].clone().sub(pos);
   dir.y=0;dir.normalize();
-  plan={index,pos,dir,seconds,open,serial,id:district(pos),arc:index*step,passengers:carrier().manifest};
+  return {index,pos,dir,arc:index*step}
+ }
+ function place(truck,index,seconds,open,serial){
+  spent=null;
+  const site=location(truck,index);
+  plan={...site,seconds,open,serial,id:district(site.pos),passengers:carrier().manifest};
   if(kit)kit.group.visible=false;
   show()
  }
- function show(){
-  const {pos,dir,open}=plan;
+ // A folded case can remain after the hit. It is never an armed plan.
+ function salvage(index){
+  if(plan)return;
+  if(index==null){if(spent)hide();return}
+  if(spent?.index!==index)spent={...location(carrier().truck,index),open:0};
+  show(spent)
+ }
+ function show(site=plan){
+  const {pos,dir,open}=site;
   if(!g.scene||pos.distanceToSquared(player.pos)>140**2){
    if(kit)kit.group.visible=false;
    return
   }
   if(!kit){kit=hardware();g.scene.add(kit.group)}
   const {group,rack}=kit;
-  if(!group.visible||group.userData.index!==plan.index){
-   group.visible=true;group.userData.index=plan.index;
+  if(!group.visible||group.userData.index!==site.index){
+   group.visible=true;group.userData.index=site.index;
    group.position.copy(pos);
    // The road is crowned and the hillside approach climbs across the lane.
    const ground=(d)=>g.world.groundAt(pos.x+dir.z*d,pos.z-dir.x*d);
@@ -165,7 +177,7 @@ export function roadTrap(g,district,announce){
      Number.isFinite(s.seconds)&&s.seconds>0&&s.seconds<=LIFE&&Number.isFinite(s.open)&&s.open>=0&&s.open<=OPEN)
    place(truck,s.index,s.seconds,s.open,serial)
  }
- return {start,update,restore,
+ return {start,update,restore,salvage,
   get active(){return !!plan},
   marker(){
    if(!plan)return null;

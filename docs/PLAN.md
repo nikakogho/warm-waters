@@ -6,6 +6,7 @@
 
 **Owner returned · 30 December, 08:58.** Overnight timer stopped. Owner approved “Wait… now” for the cable. Claude assigned via ART-036, awaiting reply. Keep guards, balance and difficulty intact.
 
+- Second pass, 09:03. Give Otar’s flank a physical cover cue based on the pursuit trial. Keep Luka’s folded case visible and its current map directions useful until he recovers it or gives up. No new triggers, loot, actors or mission gates.
 - Design lead and critic review first-hour choices. Manager owns visible picket stocks, audit walks the red rug under pursuit, portraits owns Zaira’s apron, armory handles hit feedback and iteration owns relief continuity. Main integrates and packages.
 - Main also owns the intelligence pass. Known relief destination in binoculars and identification toast. Pinned disembarkation point expires with that assignment. Exercise hidden, identified, partial, destroyed and reassigned loads.
 - **The first voluntary detour** — return to the last question in changes/vision-hour.md. Compare heading straight for Freedom Square with taking one nearby picket first. Find what the player sees on the street that would justify the risk. Check existing evidence before duplicating a test. Use the manager for gameplay critique and a visual reviewer for what the street communicates. Prioritise a tangible visible consequence of the existing liberation state over another menu or checklist. Preserve difficulty, rewards, patrol rules and optional access.

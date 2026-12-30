@@ -42,6 +42,8 @@ The army can send up to twice the normal force into a chapter. The approach prom
 
 The other sites are optional. Disrupt supplies to stop convoys, take the transmitter to silence picket calls, open a lockup to stop arrests or disable the reserve trucks to delay reinforcements. An informant can point out the remaining sites.
 
+Once you take a picket, look for a dressing and cartridges by the road. They disappear while the chest is empty and return when it refills.
+
 At a picket you can cut the telephone line. You can also let the call go through. Watch for the name of the post that sent help. Those soldiers have left a gap there. A lookout stays at the post.
 
 Civilian requests, leisure games and room rentals can be unavailable inside an enemy position. Secure the named site first. A red district can still have open streets where you can take a job. You can finish or cancel an existing request.
@@ -152,10 +154,11 @@ In free roam after The Stairs, you can pass through an occupied district quietly
 After The Stairs, a missing guard can be replaced once you leave the checkpoint and the search dies down. Parliament has a heavy and a rifleman. The replacement detail comes by road, and you can catch it before it reaches the post. There are eight replacements in reserve.
 
 - Centre the **B** binoculars on a loaded truck for a moment within 150 m. Alternatively, question a tied soldier with **Y**. The tip identifies the current truck or listens for the next assignment for three minutes.
-- Open **M** and scroll to the end of the index. Pin **Truck** to follow its position or **Drop** to plan an ambush at the post. A moving target has a compass bearing instead of a fixed walking route.
+- Once identified, the binoculars show the post and riders remaining. On **M**, pin **Truck** to follow it by compass or **Drop** to reach the planned unloading point first. If blocked the driver can circle again. The drop stays put between passengers.
 - Loud fire ahead can make a loaded truck brake once on its journey. Fire near the drop can send the first soldier to check the last sound while another waits inside. They can hear the resistance as well as you.
 - Destroying the truck kills everyone still aboard and cuts off further replacement deliveries. Soldiers who have already stepped down fight on foot. The ordinary pursuit system can still respond to new reports.
 - In Full-scale streets the 6.08 km circuit serves Freedom Square, Parliament, the camera post, Vera Park and the funicular road, plus the three Last Dispatch teams. A lap takes over ten minutes. A blocked road can hold up the truck.
+- If you rescued Luka, a fresh strip of resistance spikes can leave a repairable case. Check **M → O** after a hit. Keep the truck, escort and soldiers clear for four seconds and avoid explosions. Luka can recover the frame for one more use.
 - Aim through the cab glass or at an exposed crew member. Taking out the driver buys six seconds before the surviving crew member takes the wheel. A gunner who moves to the driver’s seat leaves the gun unmanned.
 
 ## Resistance lifts
@@ -290,7 +293,3 @@ Scan the stamped desk with **B** before taking the order. A tagged sentry lookin
 After Clean Sheets, open the map with M and press C in the street index to pin the cable landing. The clue says where to look for Zaira without marking her cage. An outstanding captive rescue takes priority. The tip disappears when she is free. Completing the errand alone never replaces your pin.
 
 At the landing the route line gives way to a compass reminder to search west. Moving away from the search area clears the reminder. You can pin the clue again from the street index while Zaira is still held in the occupied Baths.
-
-### Intercepting replacements
-
-Hold binoculars on a loaded army truck or question a soldier. Once you know the assignment, the binoculars show the post and how many riders remain. On **M**, pin **Truck** to shadow it or **Drop** to get to the planned unloading point first. The truck may have to come around again. The drop stays put between passengers. Watch the tailgate. Anyone already on the street can keep fighting after the truck is gone.

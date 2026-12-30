@@ -39,7 +39,7 @@ export function installResistance(g){
  const waiting=b=>pickup&&bags[pickup.bag]===b;
  function finish(recovered,line){
   const {id,bag}=pickup;
-  pickup=null;
+  pickup=null;trap.salvage(null);
   if(recovered){bags[bag].kit=true;bags[bag].patched=true}
   announce('salvage',id,line)
  }
@@ -66,7 +66,7 @@ export function installResistance(g){
   if(kind==='abort')pickup=null;
   if(kind==='snag'&&pickup){
    if(c.life.transport.truck.wreck)pickup=null;
-   else{pickup.left=45;line+=' Give Luka a clear lane.'}
+   else{pickup.left=45;trap.salvage(pickup.index);line+=' Give Luka a clear lane.'}
   }
   bus.emit('city:resistance',{kind,district:id,pos,text:names[id]+' · '+line,seconds:kind==='jam'?JAM:kind==='halt'?HOLD:undefined});
   c.requestSave?.()
@@ -338,6 +338,11 @@ export function installResistance(g){
  }
  function locations(){
   const out=trap.active?[trap.marker()]:[];
+  if(pickup?.left){
+   const q=pickup,pos=c.life.transport.truck.road.pts[q.index];
+   out.push({x:pos.x,z:pos.z,id:'trap-'+q.serial,district:q.id,label:'Luka’s case',
+    summary:'Keep the lane clear for four seconds. Avoid blasts · '+q.left+' s left'})
+  }
   if(hold>0){
    const q=delivery();
    if(q?.id===serial)out.push({x:q.x,z:q.z,id:'halt-'+serial,district:district(q),label:'Relief truck',summary:'False stop order · '+hold+' s left · '+q.count+' aboard'})
@@ -355,7 +360,7 @@ export function installResistance(g){
   if(!active()){
    // The real truck is still moving upstairs. Never reissue an expired stop
    // when the player leaves the shelter or a train.
-   pickup=null;local=null;hold=Math.max(0,hold-dt);return
+   pickup=null;trap.salvage(null);local=null;hold=Math.max(0,hold-dt);return
   }
   if(local){
    if(!available())local=null;
@@ -367,10 +372,11 @@ export function installResistance(g){
   let budget=5;
   while(second>=1&&budget--){second--;tick()}
   second%=1;
+  trap.salvage(pickup?.left?pickup.index:null);
   if(c.pin?.incident!==undefined){
    const q=locations().find(l=>l.id===c.pin.incident);
    if(!q){c.pin=null;c.footpath=null}
-   else{c.pin.x=q.x;c.pin.z=q.z}
+   else{c.pin.x=q.x;c.pin.z=q.z;if(q.id.startsWith('trap-'))c.pin.label=q.label}
   }
  }
  function snapshot(){
@@ -404,6 +410,7 @@ export function installResistance(g){
      b.at===q.id&&!b.to&&!b.kit&&!b.patched&&Number.isInteger(q.index)&&point&&district(point)===q.id&&
      Number.isInteger(q.left)&&q.left>=0&&q.left<=45&&Number.isInteger(q.clear)&&q.clear>=0&&q.clear<4&&
      (q.left?!trap.active:trap.active&&trap.snapshot().index===q.index))pickup={...q}
+  if(pickup?.left)trap.salvage(pickup.index)
  }
  restore();
  return {support,get spikes(){return trap.active},update,report,jammed,request,canRequest,canSupply,supply,canPrint,snapshot,restore,get locations(){return locations()}}

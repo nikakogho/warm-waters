@@ -24,6 +24,7 @@ try{
   if(i<0||!pin)return {i,pin,stop:t.stop,errors:g.errors};
   const saved=c.life.snapshot();
   for(const j of [0,1])Object.assign(saved.traffic[j],{s:i*r.step+(j===0?22:0),speed:10,stop:0});
+  c.progression.award('baths:rescue:c1',{});
   c.life.restore(saved);a.restore();
   g.bus.on('city:resistance',e=>events.push([e.kind,e.text]));
   g.bus.emit('city:truckWitness',{district:'liberty',serial:pin.id});
@@ -54,7 +55,9 @@ try{
   const shots=[],replies=[];
   g.bus.on('resistance:shot',e=>shots.push(e.pos.toArray()));
   g.bus.on('resistance:reply',e=>replies.push(e.pos.toArray()));
-  const first={events,shot,plan,hp:b.health,max:b.max,stop:b.stop,s:b.s,arc:plan.index*r.step,loaded:t.manifest.length,wanted:c.occupation.wanted,errors:g.errors}
+  const kit=g.scene.getObjectByName('Resistance · road trap');
+  const folded=kit?.visible&&!kit.children[1].visible&&!a.spikes&&a.locations.some(q=>q.label==='Luka’s case');
+  const first={events,folded,shot,plan,hp:b.health,max:b.max,stop:b.stop,s:b.s,arc:plan.index*r.step,loaded:t.manifest.length,wanted:c.occupation.wanted,errors:g.errors}
   let answered=false;
   for(let k=0;k<145;k++){tick();answered||=c.life.answeringFire}
   return {...first,live,hpAfter:P.health,nearby:g.ai.enemies.filter(e=>e.alive&&e.pos.distanceTo(pos)<60).length,answered,place:pos.toArray(),escort:c.life.traffic[0].mesh.position.toArray(),shots,replies,wantedAfter:c.occupation.wanted,apc:c.life.traffic[0].health}
@@ -63,7 +66,7 @@ try{
  delete result.shot;
  console.log(JSON.stringify(result));
  assert.deepEqual(result.errors,[]);
- assert.equal(result.loaded,2);
+ assert.equal(result.loaded,2);assert.equal(result.folded,true);
  assert.equal(result.hp,result.max-48);
  assert.ok(result.stop>=14.95&&result.stop<=15);
  assert.ok(!result.wanted&&!result.wantedAfter);
