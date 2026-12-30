@@ -1,5 +1,5 @@
 // Wearables: armour, headgear, bags, scarves.
-import {M,S,col,mix,shade} from './kit.js';import {B} from './bones.js';import {section,torsoW} from './body.js';import {headY as HY,wrap} from './head.js';import {vn,puff} from './cloth.js';
+import {M,S,col,mix,shade} from './kit.js';import {B} from './bones.js';import {section,torsoW,SHIRT} from './body.js';import {headY as HY,wrap} from './head.js';import {vn,puff} from './cloth.js';
 const ang=(y,d,pad,t,out=0)=>{const q=section(y,d,pad),cs=Math.cos(t),sn=Math.sin(t),e=2/q.n;return[Math.sign(cs)*Math.abs(cs)**e*(q.rx+out),y,Math.sign(sn)*Math.abs(sn)**e*((sn<0?q.rf:q.rb)+out)+q.z,Math.atan2(-cs,-sn)]}; // point + yaw facing outward
 export const onBody=(k,d,y,deg,pad,fn,tiltX=0)=>{const t=(deg-90)*Math.PI/180,p=ang(y,d,pad,t);k.at(M(p[0],p[1],p[2],tiltX,p[3],0),fn)}; // local -z faces outward; deg 0 = front, + = right
 // Padded panel lying on the body between two angles (deg, 0 = front, + = right): plates, flaps, cummerbunds. taper narrows the top.
@@ -125,7 +125,13 @@ export function apron(k,d,{c=0xe2d8c4,bib=true,bottom=.52,flare=.05,wf}={}){
  const linen=[...S.cloth];linen[2]=.29;
  const trim=wf?0x486487:0x663624,thread=wf?0x984c39:0xe0b677;
  const cloth=shade(c,.91),edge=shade(c,.74);
- const ring=(y,color=cloth)=>({...section(Math.max(y,.92),d,.030+flare*((1-y)/(1-bottom))),y,c:color});
+ // The work shirt already describes dressed measurements. Tie the
+ // waist close to it, retaining knee clearance and Zaira's seated fit.
+ const work=d.T===SHIRT,waist=work?{...d,wa:.965}:d;
+ const ring=(y,color=cloth)=>{
+  const t=(1-y)/(1-bottom),pad=work?.003+.027*Math.min(1,t*1.6):.030;
+  return {...section(Math.max(y,.92),waist,pad+flare*t),y,c:color}
+ };
  const rows=[ring(bottom,edge)];
  if(k.lod<2){
   rows.push(ring(bottom+.012),ring(bottom+.032,trim),ring(bottom+.052));
@@ -137,16 +143,22 @@ export function apron(k,d,{c=0xe2d8c4,bib=true,bottom=.52,flare=.05,wf}={}){
  rows.push(ring(.66),ring(.8),ring(.92),ring(1));
  const drape=wf||((x,y)=>{const t=Math.min(1,Math.max(0,(1-y)/.14));return[[B.hips,1-t*.9],[B.skirtF,t*.9]]});
  k.loft(rows,{seg:20,arc:[Math.PI*1.08,Math.PI*1.92],c,s:linen,cap0:false,cap1:false,wf:drape,lodKeep:!!wf,
+  f:work?(q,t)=>{
+   const fall=(1-q[1])/(1-bottom),fold=Math.cos(q[0]*75+q[1]*3);
+   q[2]+=.009*fall*fold;
+   q[1]+=.003*fall*fold
+  }:null,
   cf:(q,i,j,C)=>shade(C,.96-.08*Math.cos(q[0]*75+q[1]*3)-.13*Math.abs(q[0])/.3)});
  if(!bib)return;
- const bibRow=(y,color=cloth)=>({...section(y,d,.022),y,c:color});
+ const bibPad=y=>work?.004+.009*Math.min(1,(y-1)*6):.022;
+ const bibRow=(y,color=cloth)=>({...section(y,d,bibPad(y)),y,c:color});
  const chest=[1,1.08,1.18,1.28].map(y=>bibRow(y));
  if(k.lod<2)chest.push(bibRow(1.334,trim),bibRow(1.345));
  chest.push(bibRow(1.36));
  k.loft(chest,{seg:12,arc:[Math.PI*1.26,Math.PI*1.74],c,s:linen,cap0:false,cap1:false,wf:torsoW});
  // A patch pocket, rolled lip and two bar tacks share the character draw.
  k.mid(()=>{
-  const pocket=(y,pad,color)=>({...section(y,d,pad),y,c:color});
+  const pocket=(y,pad,color)=>({...section(y,d,pad+(bibPad(y)-.022)),y,c:color});
   k.loft([pocket(1.089,.028,edge),pocket(1.097,.031,c),pocket(1.18,.035,c),pocket(1.202,.037,trim),pocket(1.214,.037,edge),pocket(1.216,.028,edge)],
    {seg:8,arc:[Math.PI*1.40,Math.PI*1.60],s:linen,cap0:false,cap1:false,wf:torsoW});
   k.fine(()=>k.both(()=>{
@@ -155,7 +167,13 @@ export function apron(k,d,{c=0xe2d8c4,bib=true,bottom=.52,flare=.05,wf}={}){
   }))
  });
  k.bone(B.chest,()=>k.both(()=>k.tube([[.085,1.355,-.138,.010],[.078,1.44,-.09,.010],[.055,1.482,.0,.010],[.03,1.48,.07,.010]],{c,s:linen,seg:5,flat:.35,up:[1,0,0]})));
- belt(k,d,{c:shade(c,.70),pad:.030,buckle:null,h:.032,y:1.0,s:linen})
+ belt(k,waist,{c:shade(c,.70),pad:work?.009:.030,buckle:null,h:.032,y:1.0,s:linen});
+ if(work)k.mid(()=>k.bone(B.hips,()=>{
+  // The side ties meet in a knot at the small of the back.
+  k.at(M(0,1,.126,.1,0,-.24),()=>k.box(.042,.032,.026,{c:edge,s:linen,b:.006}));
+  for(const sign of [-1,1])k.tube([[0,1,.128,.011],[sign*.027,.97,.135,.012],[sign*.041,.91+sign*.024,.144,.011]],
+    {c:shade(c,.8),s:linen,seg:4,flat:.21,up:[0,0,1],round:false})
+ }))
 }
 export function glasses(k,c=0x2a241f){k.bone(B.head,()=>k.mid(()=>{k.both(()=>{const n=10,p=[];for(let i=0;i<=n;i++){const a=i/n*Math.PI*2;p.push([.033+Math.cos(a)*.0195,HY+.096+Math.sin(a)*.014,-.0905+Math.abs(Math.cos(a))*Math.max(0,Math.cos(a))*.006,.0013])}k.tube(p,{c,s:S.metal,seg:4,round:false,up:[0,0,1]});k.tube([[.0525,HY+.098,-.085,.0014],[.074,HY+.099,-.04,.0014],[.078,HY+.092,.012,.0016]],{c,s:S.metal,seg:4,up:[0,1,0]})});k.tube([[-.0135,HY+.099,-.0945,.0013],[0,HY+.102,-.099,.0013],[.0135,HY+.099,-.0945,.0013]],{c,s:S.metal,seg:4,up:[0,1,0]})}))}
 export function strapBag(k,d,{c=0x8a7a56,strap=0x5b4a30,side=-1,big=1}={}){k.bone(B.hips,()=>k.at(M(side*.215,.90,.045,0,side*-.12,side*.05),()=>{k.box(.10*big,.22*big,.27*big,{c,s:S.cloth,b:.03,taper:.88,tz:.95});k.at(M(side*.052*big,.045,0),()=>k.box(.012,.13*big,.25*big,{c:shade(c,.86),s:S.cloth,b:.005}));k.mid(()=>k.at(M(side*.06*big,-.01,0),()=>k.box(.008,.03,.022,{c:0xa88a4a,s:S.metal,b:.003})));k.fine(()=>{k.at(M(0,.15,.06,.2),()=>k.loft([[-.05,.011,.011],[.03,.011,.011],[.035,.021,.012],[.065,.021,.012]],{c:0x9a2f22,s:S.paint,seg:8}))})}));

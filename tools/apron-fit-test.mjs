@@ -60,3 +60,44 @@ test('Work aprons share the kit draw and simplify with distance',()=>{
   }
  }
 });
+
+test('worker ties follow the shirt at the back and clear its front through three walking poses',async t=>{
+ const {readFile}=await import('node:fs/promises');
+ const {TextureLoader,Texture}=await import('three');
+ const {loadPeople,withBody}=await import('../src/actors/people.js');
+ t.mock.method(globalThis,'fetch',async path=>new Response(await readFile(path)));
+ t.mock.method(TextureLoader.prototype,'loadAsync',async()=>new Texture());
+ await loadPeople(['gia','gela']);
+ const spec=resolved('civilian',{variant:5}).spec;
+ for(const lod of [0,1,2]){
+  const kit=new Kit({lod});spec.extras(kit);
+  const g=withBody(kit.build({ao:false}),spec.body,lod);
+  const mesh=new Mesh(g,new MeshBasicMaterial({side:DoubleSide}));
+  const {position:p,skinIndex,skinWeight}=g.attributes,rest=p.clone();
+  const root=new Group(),bones=new Float32Array(NB*16),r=new Rig(spec,bones,true);
+  const v=new Vector3(),q=new Vector3(),matrix=new Matrix4();
+  r.seed=r.phase=r.t=0;r.dt=1/24;
+  for(let frame=0;frame<48;frame++){
+   root.position.z-=1.4*r.dt;r.update(r.dt,root,()=>0,false);
+   if(![24,30,36].includes(frame))continue;
+   for(let i=0;i<p.count;i++){
+    v.set(0,0,0);
+    for(let j=i*4;j<i*4+4;j++)if(skinWeight.array[j]){
+     matrix.fromArray(bones,skinIndex.array[j]*16);
+     v.addScaledVector(q.fromBufferAttribute(rest,i).applyMatrix4(matrix),skinWeight.array[j]/255)
+    }
+    p.setXYZ(i,v.x,v.y,v.z)
+   }
+   const clearance=(angle,y)=>{
+    const dir=new Vector3(Math.cos(angle),0,Math.sin(angle));
+    const hits=new Raycaster(dir.clone().setY(y),dir.negate()).intersectObject(mesh);
+    const first=group=>hits.find(h=>h.faceIndex*3>=group.start&&h.faceIndex*3<group.start+group.count).distance;
+    return first(g.groups[1])-first(g.groups[0])
+   };
+   for(const y of [1,1.025,1.075,1.175,1.30])assert.ok(clearance(-Math.PI/2,y)>.003,'shirt through bib at '+[lod,frame,y]);
+   const back=clearance(Math.PI/3,r.X[1]+.03);
+   assert.ok(back>.001&&back<.037,'waist tie gap '+[lod,frame,back])
+  }
+  mesh.material.dispose();g.dispose()
+ }
+});
