@@ -3,6 +3,7 @@
 import test from 'node:test';import assert from 'node:assert/strict';import fs from 'node:fs/promises';import * as T from 'three';
 import {Physics} from '../src/core/physics.js';import {Nav} from '../src/core/nav.js';import {Motor} from '../src/player/motor.js';import {Batch,Colliders} from '../src/world/batch.js';
 globalThis.location={search:'?city=1&survey=1'};
+const {operations}=await import('../src/ui/operations-map.js');
 const {buildSurvey}=await import('../src/city/survey.js');
 const {SITES,LAYOUT,crew}=await import('../src/city/outpost-plan.js');
 const {installOutposts}=await import('../src/city/war-outposts.js');
@@ -177,14 +178,19 @@ test('the dead, the wounded and the lent stay so over a save',()=>{
 
 test('Betlemi diversion survives a checkpoint in transit without answering twice',()=>{
  const id='stairs-outpost-1',donor='stairs-outpost-2',k=game();
- k.g.city.weather.hour=23;
+ k.g.city.weather.hour=23;k.g.city.war.reveal('stairs');
+ const note=(x,site)=>operations(x.g.city).find(o=>o.site===site).summary;
+ assert.match(note(k,id),/Scout the red phone/);
+ assert.doesNotMatch(note(k,donor),/Sent backup/);
  const home=k.w.garrison(donor).map(m=>m.id),[caller]=k.go(id);
  sight(k,caller);k.run(7);
  const sent=k.w.garrison(id).filter(m=>m.own===donor);
  assert.equal(sent.length,2);assert.ok(sent.every(m=>m.due&&!m.e));
  const ids=sent.map(m=>m.id),saved=JSON.parse(JSON.stringify(k.w.snapshot()));
- const b=game();b.w.restore(saved);b.g.bus.emit('reset');
+ const b=game();b.g.city.war.restore(k.g.city.war.snapshot());b.w.restore(saved);b.g.bus.emit('reset');
  const again=b.go(id);
+ assert.match(note(b,id),/^Call made/);assert.doesNotMatch(note(b,id),/Scout|Sent backup/);
+ assert.match(note(b,donor),/^Sent backup/);assert.doesNotMatch(note(b,donor),/Call made/);
  assert.equal(again.length,5,'scheduled arrivals must not materialize on reload');
  assert.equal(b.w.state(id).called,true);
  assert.equal(b.w.donor(id),null);
@@ -200,13 +206,15 @@ test('Betlemi diversion survives a checkpoint in transit without answering twice
  assert.ok(arrived.every(e=>e.outpostGuard===id&&e.state==='search'));
  arrived[0].health=46;arrived[1].yielded=true;arrived[1].alive=false;
  b.g.bus.emit('enemy:surrender',{enemy:arrived[1]});
- const c=game();c.w.restore(JSON.parse(JSON.stringify(b.w.snapshot())));c.g.bus.emit('reset');
+ const c=game();c.g.city.war.restore(b.g.city.war.snapshot());c.w.restore(JSON.parse(JSON.stringify(b.w.snapshot())));c.g.bus.emit('reset');
  const live=c.go(id);
+ assert.match(note(c,id),/^Call made/);assert.match(note(c,donor),/^Sent backup/);
  assert.equal(live.length,6);assert.equal(live.find(e=>e.id===arrived[0].id).health,46);
  assert.ok(!live.some(e=>e.id===arrived[1].id));
  assert.equal(c.w.state(donor).remaining,3);
  assert.ok(c.go(donor).every(e=>!ids.includes(e.id)));
- assert.equal(c.w.state(id).called,false,'leaving the district ends the visit')
+ assert.equal(c.w.state(id).called,false,'leaving the district ends the visit');
+ assert.match(note(c,id),/Scout the red phone/);assert.match(note(c,donor),/^Sent backup/)
 });
 test('a close live reassignment keeps the same actors and relief stations across reload',()=>{
  const id='rustaveli-outpost-4',donor='rustaveli-outpost-2',k=game();
