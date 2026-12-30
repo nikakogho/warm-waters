@@ -29,17 +29,34 @@ test('the avenue church stands behind the pavement and has walls',()=>{
 });
 
 test('distant roofs include gables, tile and metal within the old footprint budget',async()=>{
- const {Scene,Matrix4,Vector3}=await import('three');
+ const {Scene,Matrix4,Vector3,PerspectiveCamera,Raycaster}=await import('three');
  const {buildSkyridge}=await import('../src/city/skyridge.js');
  const {createBackdrop}=await import('../src/cine/backdrop.js');
  const bg=new Scene(),before=globalThis.document,previousFetch=globalThis.fetch;
+ const geo=JSON.parse(fs.readFileSync(new URL('../src/world/geo-data.json',import.meta.url)));
  const uptown={...u,ground:roadHeight,survey:true};
  try{
   globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},strokeRect(){},beginPath(){},arc(){},fill(){}})})};
   globalThis.fetch=async url=>new Response(fs.readFileSync(url));
   await buildSkyridge(uptown);
-  createBackdrop({world:{uptown,MAP:{city:true}},mission:{id:'baths'}},bg,330,[-190,0])
+  createBackdrop({world:{uptown,geo:{geo},MAP:{city:true}},mission:{id:'baths'}},bg,330,[-190,0])
  }finally{globalThis.document=before;globalThis.fetch=previousFetch}
+ // Recorded low quay camera. The old coarse water plane intersected
+ // these three rays before the skyline only 6–10 m from the camera.
+ const camera=new PerspectiveCamera(65,1280/720,.02,6000),ray=new Raycaster();
+ camera.position.set(73.3,-7.52,-130.9675);
+ camera.quaternion.set(.0451,.1959,-.009,.9795).normalize();
+ camera.updateMatrixWorld();bg.updateMatrixWorld(true);
+ for(const [x,y] of [[1050,189],[419,286],[813,310]]){
+  ray.setFromCamera({x:x/640-1,y:1-y/360},camera);
+  assert.equal(ray.intersectObject(bg.getObjectByName('far-water')).length,0)
+ }
+ const {inside}=await import('../src/world/geo.js');
+ const {riverPoly,RIVER_Y}=await import('../src/world/far.js');
+ const ring=riverPoly(geo);
+ for(let x=-75;x<190;x+=2)for(let z=-250;z< -114;z+=2){
+  if(inside(ring,x,z))assert.ok(uptown.skyGround(x,z)<RIVER_Y,'exposed bed at '+x+','+z)
+ }
  const gardens=bg.getObjectByName('avlabari-gardens'),west=bg.getObjectByName('foothill-brush');
  assert.equal(gardens.geometry,west.geometry);
  assert.equal(gardens.material,west.material);

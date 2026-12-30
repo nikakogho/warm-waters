@@ -1,5 +1,7 @@
 // The real city beyond the playable quarter: DEM hills, river, 4,000 real footprints. Drawn in its own scene behind the world.
 import * as THREE from 'three';
+import {RIVER_Y} from '../world/far.js';
+import {inside,polyDist} from '../world/geo.js';
 import {riverbank} from './riverbank.js';
 import {GRID,HEIGHTS,WATER,CITY} from './far-data.js';
 import {landmarks,mastSkyline,DEDA,kartlisDeda} from './landmarks.js';
@@ -108,7 +110,7 @@ function terraces(ground,quad){
     const row=[pt(at(-2.95),h-4.15),pt(at(-2.95),h+.47),pt(left,h+.47),
      pt(left,h),pt(right,h),pt(right,h+.47),pt(at(2.95),h+.47),pt(at(2.95),h-4.15)];
     if(last){
-     const stone=[.236,.198,.151],lip=[.475,.403,.329],road=[.132,.123,.111];
+     const stone=[.236,.198,.151],lip=[.196,.169,.129],road=[.132,.123,.111];
      const colors=[stone,lip,stone,road,stone,lip,stone];
      for(let k=0;k<7;k++)face(last[k],row[k],row[k+1],last[k+1],colors[k])
     }
@@ -127,31 +129,41 @@ function eastGardens(brush,ground){
  const buildings=[];
  for(let i=0;i<CITY.length;i+=7){
   const [x,z,a,b]=CITY.slice(i,i+4);
-  if(x>=30&&x<1170&&z>-620&&z<180)buildings.push([x,z,.5*Math.hypot(a,b)])
+  if(x>=30&&x<1170&&z>-620&&z<180&&Math.max(Math.abs(x-AT[0]),Math.abs(z-AT[1]))>=330)buildings.push([x,z,.5*Math.hypot(a,b)])
  }
  function cluster(x,z,seed,r){
-  if(gardens.count>=384||ground(x,z)<2||buildings.some(([u,v,d])=>(x-u)**2+(z-v)**2<(d+.5*r)**2))return;
-  for(let i=0;i<3;i++){
-   const X=x+(rnd(seed,i+5)-.5)*r*1.5,Z=z+(rnd(seed,i+11)-.5)*r*1.5;
-   const size=r*(.54+.54*rnd(seed,i+19)),h=size*(.96+.78*rnd(seed,i+24));
-   const y=ground(X,Z)+h*.48;
+  if(gardens.count>378||ground(x,z)<2||buildings.some(([u,v,d])=>(x-u)**2+(z-v)**2<(d+.5*r)**2))return;
+  // A low thicket with an uneven upper crown, including a few slender
+  // uprights. Satellite lobes break up the silhouette on the skyline.
+  for(let i=0;i<(x<370?5:3);i++){
+   const angle=i*2.4+seed,radius=i===0?0:r*(.48+.65*rnd(seed,i+5));
+   const X=x+Math.cos(angle)*radius,Z=z+Math.sin(angle)*radius;
+   const size=r*(i?.38+.34*rnd(seed,i+19):.82);
+   const h=size*(i?.54+.46*rnd(seed,i+24):.83+.68*rnd(seed,12));
+   const y=ground(X,Z)+h*(i?.29:.56);
    matrix.makeRotationY(rnd(seed,i+38)*Math.PI);
-   matrix.scale(new THREE.Vector3(size,h,size*.82)).setPosition(X,y,Z);
+   matrix.scale(new THREE.Vector3(size*1.13,h,size*.83)).setPosition(X,y,Z);
    gardens.setMatrixAt(gardens.count,matrix);
-   gardens.setColorAt(gardens.count++,color.setScalar(.6+.75*rnd(seed,i+37)))
+   const tone=.47+.74*rnd(seed,i+37);
+   gardens.setColorAt(gardens.count++,color.setRGB(tone*(.83+.31*rnd(seed,i)),tone,tone*.83))
   }
  }
  for(const path of TERRACES){
   for(let i=1;i<path.length;i++){
    const [x,z]=path[i-1],[u,v]=path[i],dx=u-x,dz=v-z,len=Math.hypot(dx,dz);
-   for(let p=6;p<len;p+=12){
+   for(let p=6;p<len;p+=11){
     const seed=x*17+z+p,side=(rnd(seed,1)<.33?-1:1)*(6+8*rnd(seed,2));
     cluster(x+(dx*p-dz*side)/len,z+(dz*p+dx*side)/len,seed,3.1+2.3*rnd(seed,3))
    }
   }
  }
+ // Narrow ribbons of vegetation rise behind the retaining walls.
+ for(let i=0;i<11;i++){
+  const x=80+11.3*i,z=-295+.45*(x-73)-rnd(i,75)*7;
+  cluster(x,z,i+603,3.5+2*rnd(i,76))
+ }
  // Small planted courts tucked between tenement walls above the bend.
- for(let i=0;i<80;i++){
+ for(let i=0;i<66;i++){
   const z=-190+310*rnd(i,51),x=940+.6*z+153*rnd(i,62);
   if(ground(x,z)>8)cluster(x,z,i+155,4.5+3*rnd(i,53))
  }
@@ -213,10 +225,18 @@ function terrain(inner,extension){
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setAttribute('uv',new THREE.BufferAttribute(uv,2));g.setIndex(ix);g.computeVertexNormals();
  const m=new THREE.Mesh(g,hillsideMaterial());m.name='far-terrain';return m}
 
-function water(ridge){const gs=[];let pos=[],ix=[];
+// The old town's foreground water and quay use RIVER_Y. The draped DEM
+// can put the far river above the walking camera here, showing its underside
+// against the sky. Blend back before the downstream embankment starts.
+function water(ridge,quay){let pos=[],ix=[];
  for(const w of WATER){const V=a=>{const r=[];for(let i=0;i<a.length;i+=2)r.push(new THREE.Vector2(a[i],a[i+1]));return r},o=V(w.o),h=w.h.map(V);if(o.length<3)continue;const base=pos.length/3;for(const p of[o,...h].flat())pos.push(p.x,0,p.y);for(const t of THREE.ShapeUtils.triangulateShape(o,h))ix.push(base+t[0],base+t[1],base+t[2])}
  // river surface drapes slightly above the coarse bed
- for(let i=0;i<pos.length;i+=3){const x=pos[i],z=pos[i+2],y=farHeight(x,z)+1.2;pos[i+1]=ridge?ridge.water(x,z,y):y}
+ for(let i=0;i<pos.length;i+=3){const x=pos[i],z=pos[i+2],y=farHeight(x,z)+1.2;pos[i+1]=ridge?ridge.water(x,z,y):y;
+  if(quay&&z<0){
+   const edge=Math.max((x-220)/160,(-x-90)/145,(-z-253)/155);
+   pos[i+1]=THREE.MathUtils.lerp(RIVER_Y-.08,pos[i+1],THREE.MathUtils.smoothstep(edge,0,1))
+  }
+ }
  const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));g.setIndex(ix);
  const m=new THREE.Mesh(g,new THREE.ShaderMaterial({uniforms:{cinePlane:GI.cinePlane,cinePl:GI.cinePl},side:THREE.DoubleSide,polygonOffset:true,polygonOffsetFactor:-6,polygonOffsetUnits:-40,vertexShader:'varying vec3 vP;void main(){vP=position;gl_Position=projectionMatrix*viewMatrix*vec4(position,1.);}',fragmentShader:`varying vec3 vP;uniform sampler2D cinePlane;uniform vec4 cinePl;${FOGFN}
  float hh(vec2 p){return fract(sin(dot(p,vec2(12.9898,78.233)))*43758.5453);}float ns(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hh(i),hh(i+vec2(1,0)),f.x),mix(hh(i+vec2(0,1)),hh(i+vec2(1,1)),f.x),f.y);}
@@ -343,7 +363,9 @@ function city(inner,extension,ground){
 
 // off: a map elsewhere in the city, with its own origin: [x,y,z] to add to city coordinates to get that map's
 export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]-off[0],at[1]-off[2]]:at;
- const grp=new THREE.Group();const ridge=ctx.world.uptown?.ridge;const flat=[terrain(inner,ctx.world.uptown),water(ridge)];
+ const grp=new THREE.Group(),ridge=ctx.world.uptown?.ridge;
+ const quay=ridge&&!off&&ctx.world.geo?.geo?.water?.find(w=>w.area&&w.cls==='river')?.pts;
+ const flat=[terrain(inner,ctx.world.uptown),water(ridge,quay)];
  // Sample the rendered triangles, including the extra relief added above. The DEM alone can be metres off.
  const pos=flat[0].geometry.attributes.position;
  const coarse=(x,z)=>{
@@ -351,7 +373,21 @@ export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]
   return u+v<=1?(1-u-v)*pos.getY(k)+u*pos.getY(k+1)+v*pos.getY(k+N)
    :(u+v-1)*pos.getY(k+N+1)+(1-u)*pos.getY(k+N)+(1-v)*pos.getY(k+1);
  };
- if(ridge)grp.add(ridge.mesh(coarse));
+ if(ridge){
+  const relief=ridge.mesh(coarse);
+  if(quay){
+   // Leave one grid diagonal of margin along both shores. All four corners of
+   // a sloping cell must stay below the surveyed water between them.
+   const g=relief.geometry,p=g.attributes.position;
+   for(let i=0;i<p.count;i++){
+    const x=p.getX(i),z=p.getZ(i);
+    if(x< -116||x>232||z< -283||z> -114)continue;
+    if(inside(quay,x,z)||polyDist(quay,x,z)<22)p.setY(i,Math.min(p.getY(i),RIVER_Y-2))
+   }
+   g.computeVertexNormals()
+  }
+  grp.add(relief)
+ }
  const ground=(x,z)=>ridge?.height(x,z)??coarse(x,z);
  if(ridge)ctx.world.uptown.skyGround=ground;
  if(ridge&&!off){
