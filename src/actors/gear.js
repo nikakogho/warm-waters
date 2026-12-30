@@ -56,8 +56,8 @@ export function helmet(k,{c=0x4b553f,band=0x31372b,goggles=true,strap=true,big=1
  if(strap)k.mid(()=>k.both(()=>{k.tube([[.080,HY+.10,.0,.0055],[.071,HY+.045,-.020,.0055],[.048,HY+.003,-.055,.0055],[.0,HY-.017,-.068,.006]],{c:0x26281f,s:S.nylon,seg:4,flat:.45,up:[0,0,1]})}))})}
 export function visor(k,{c=0x3b4236}={}){k.bone(B.head,()=>{ // heavy: full-face armoured shield with narrow window
  const arc=[Math.PI*1.04,Math.PI*1.96],sh=(o)=>k.loft([{y:HY-.045,rx:.088+o,rz:.108+o,z:-.012},{y:HY-.03,rx:.099+o,rz:.124+o,z:-.012},{y:HY+.04,rx:.107+o,rz:.134+o,z:-.010},{y:HY+.112,rx:.108+o,rz:.133+o,z:-.006},{y:HY+.150,rx:.107+o,rz:.127+o,z:-.002}],{seg:22,arc,c,s:S.paint,cap0:false,cap1:false});sh(0);
- k.loft([{y:HY+.077,rx:.1095,rz:.1375,z:-.008},{y:HY+.079,rx:.112,rz:.140,z:-.008},{y:HY+.121,rx:.1115,rz:.1385,z:-.006},{y:HY+.123,rx:.109,rz:.136,z:-.006}],{seg:18,arc:[Math.PI*1.16,Math.PI*1.84],c:0x20140c,s:S.glass,cap0:false,cap1:false});
- k.loft([{y:HY+.066,rx:.108,rz:.136,z:-.009},{y:HY+.067,rx:.113,rz:.141,z:-.009},{y:HY+.076,rx:.113,rz:.141,z:-.008},{y:HY+.077,rx:.108,rz:.136,z:-.008}].map(r=>({...r,sharp:true})),{seg:18,arc:[Math.PI*1.12,Math.PI*1.88],c:shade(c,.7),s:S.paint,cap0:false,cap1:false});
+ k.loft([{y:HY+.077,rx:.1095,rz:.1375,z:-.008},{y:HY+.081,rx:.112,rz:.140,z:-.008,c:0x192a30},{y:HY+.117,rx:.1115,rz:.1385,z:-.006,c:0x101614,s:S.rubber,sharp:true},{y:HY+.123,rx:.109,rz:.136,z:-.006}],{seg:18,arc:[Math.PI*1.16,Math.PI*1.84],c:0x293b40,s:S.glass,cap0:false,cap1:false});
+ k.loft([{y:HY+.066,rx:.108,rz:.136,z:-.009},{y:HY+.067,rx:.113,rz:.141,z:-.009,c:0x1c211c},{y:HY+.076,rx:.113,rz:.141,z:-.008,c:0x787762,s:S.metal},{y:HY+.077,rx:.108,rz:.136,z:-.008}].map(r=>({...r,sharp:true})),{seg:18,arc:[Math.PI*1.12,Math.PI*1.88],c:shade(c,.7),s:S.paint,cap0:false,cap1:false});
  k.both(()=>k.at(M(.104,HY+.125,-.022,0,0,-Math.PI/2),()=>k.loft([[-.006,.022,.022],[.012,.019,.019]],{c:shade(c,.65),s:S.metal,seg:10})));
  k.at(M(0,HY-.028,-.128,-.18),()=>{for(let i=-1;i<2;i++)k.at(M(i*.024,.016,-.0055),()=>k.box(.014,.03,.006,{c:0x161815,s:S.rubber,b:.002}))})})}
 export function heavyArmour(k,d,{c=0x465039,c2=0x383f30,rust}={}){const pad=.05;
@@ -68,7 +68,22 @@ export function heavyArmour(k,d,{c=0x465039,c2=0x383f30,rust}={}){const pad=.05;
   // ammo drum pack
   k.at(M(0,1.27,.245),()=>{k.box(.30,.36,.16,{c:c2,s:S.nylon,b:.035});k.at(M(0,-.11,.05),()=>k.box(.32,.12,.11,{c:shade(c2,.85),s:S.nylon,b:.02}));k.mid(()=>k.both(()=>k.at(M(.09,.02,.084),()=>k.box(.02,.33,.008,{c:0x23261d,s:S.nylon,b:.003}))))})});
  k.both(sd=>{const A=sd>0?B.armR:B.armL,F=sd>0?B.foreR:B.foreL,H=sd>0?B.thighR:B.thighL,K=sd>0?B.shinR:B.shinL;
-  k.bone(A,()=>{k.at(M(.222,1.415,.008,0,0,-.20),()=>{const f=(q)=>q;for(const[y,r,h]of[[0,1.0,.10],[-.065,.93,.09]])k.at(M(-.004,y,0),()=>k.loft([{y:-h*.6,rx:.082*r,rz:.096*r,ao:.7},{y:-h*.58,rx:.089*r,rz:.103*r,sharp:true},{y:0,rx:.085*r,rz:.098*r},{y:h*.40,rx:.064*r,rz:.076*r},{y:h*.62,rx:.034*r,rz:.04*r}],{seg:16,c:y?shade(c,.9):c,s:S.paint,cap0:false,round1:.006,f}))})});
+  // A flared shell over a darker sliding plate, with a bound outer lip.
+  // Both follow the existing upper-arm bone. The flat crown saves the
+  // rounded cap's extra rings, leaving room for two near-view rivets.
+  k.bone(A,()=>k.at(M(.218,1.415,.008,0,0,-.20),()=>{
+   for(const [y,r,h] of [[0,1,.10],[-.065,.94,.09]]){
+    k.at(M(0,y,0),()=>k.loft([
+     {y:-h*.59,rx:.080*r,rz:.095*r,ao:.55,c:0x191e19},
+     {y:-h*.56,rx:.089*r,rz:.103*r,sharp:true,c:0x242a23},
+     {y:-h*.44,rx:.089*r,rz:.103*r,sharp:true,c:y?shade(c,.69):c},
+     {y:h*.18,rx:.080*r,rz:.092*r,roll:-.12},
+     {y:h*.52,rx:.061*r,rz:.074*r,roll:-.18,sharp:true,c:shade(c,1.26)},
+     {y:h*.62,rx:.056*r,rz:.069*r,roll:-.18}
+    ],{seg:12,n:2.7,c,s:S.paint,cap0:false}))
+   }
+   k.mid(()=>{for(const x of [-.047,.047])k.rod(x,-.026,-.086,-.099,.008,{c:0x93907a,s:S.metal,seg:6})})
+  }));
   k.bone(F,()=>k.loft([{y:1.09,rx:.058,rz:.062,x:.19,z:.008},{y:1.088,rx:.064,rz:.068,x:.19,z:.008},{y:.96,rx:.056,rz:.060,x:.19,z:.008},{y:.958,rx:.050,rz:.054,x:.19,z:.008}].map(r=>({...r,sharp:true})),{seg:12,c:c2,s:S.paint,cap0:false,cap1:false,n:2.5}));
   k.bone(H,()=>k.at(M(.118,.755,-.022,0,-.55),()=>{k.box(.15,.25,.05,{c,s:S.nylon,b:.022,taper:1.1,tz:1});k.mid(()=>k.at(M(0,-.07,-.027),()=>k.box(.13,.02,.006,{c:shade(c,.7),s:S.nylon,b:.002})))}));
   k.bone(K,()=>{k.at(M(.097,.315,-.062,.05),()=>k.box(.125,.27,.05,{c:c2,s:S.paint,b:.022,taper:1.1,tz:1}));k.at(M(.096,.498,-.072),()=>k.ball(.066,.072,.042,{c,s:S.paint,seg:12,rings:8}))})});
