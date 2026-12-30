@@ -184,9 +184,6 @@ export function installChapters(g){
    kitchen?.update(dt);
    shelter?.update(dt);
    mast?.update(dt);
-   const here=local[active?.id]||shelter?.inside;
-   const riding=active?.id==='mast'&&g.city.funicular?.active;
-   stage?.approach(here?undefined:active?.id,here?Infinity:riding?0:active?dist(active):Infinity);
    for(const t of boards){
     t.root.visible=(t.id==='mast'&&g.world.uptown?.survey||!!t.entry||t===active||done.includes(t.id))&&dist(t)<85;
     if(t.entry&&(!running()&&t===active||revisit(t))&&dist(t)<5&&g.player.mode==='walk'&&g.player.grounded){
