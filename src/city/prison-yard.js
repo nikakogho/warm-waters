@@ -16,6 +16,18 @@ const palette={
  mast:[L.concrete,0xab9c89,0x8c4939]
 };
 
+// Reuse the same two concrete dividers and two gabions. A cross-yard
+// divider screens the gate watch, a long one screens the side aisles.
+// [centre x, centre z, length, runs along z] for west and east.
+const breaks={
+ baths:[[-10.5,15,5,false],[11,15,6,true]],
+ stairs:[[-7,15,5,true],[8,14,6,false]],
+ liberty:[[-8,16,8,false],[9,16,8,false]],
+ rustaveli:[[-15,15,6,true],[6,16,5,true]],
+ vera:[[-9,13,6,false],[10.5,18,5,false]],
+ mast:[[-5,16,6,true],[11,16,6,false]]
+};
+
 export function buildPrisonYards(B,C,u,scene,mats){
  for(const t of u.prisons){
   B.at(t.x,0,t.z,t.yaw,()=>{
@@ -79,7 +91,8 @@ export function yard(B,C,t){
  // the middle, and cross aisles at n = 6 and -24.
  for(const s of [-1,1]){
   solid(s*6,25,5.2,1.06,.65);
-  solid(s*10.5,15,5,1.14,.62);
+  const [x,z,d,long]=(breaks[t.district]??breaks.stairs)[s<0?0:1];
+  solid(x,z,long ? .62:d,1.36,long?d:.62);
   solid(s*6.8,1.5,4.7,.88,.7,L.burlap,0xac9870,'sand')
  }
  // The screened staff route has gaps at both ends. Its box can be used

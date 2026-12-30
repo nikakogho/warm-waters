@@ -18,7 +18,7 @@ test('six prisons have open escape paths, screened service lanes, working tower 
  buildPrisonYards(B,C,u,scene,{opaque:mat,cutout:mat});
  assert.equal(sites.length,6);
  const ph=new Physics();ph.build(C.build());
- const distinct=new Set(),courts=new Set();
+ const distinct=new Set(),courts=new Set(),screens=new Set();
  for(const t of sites){
   prepShutters(ph,t);
   const b=new Batch(),c=new Colliders();
@@ -71,12 +71,22 @@ test('six prisons have open escape paths, screened service lanes, working tower 
   assert.equal(ph.lineOfSight(t.at(-22,15,1.6),t.at(-15,15,1.6)),false);
   assert.equal(ph.lineOfSight(t.at(0,32,1.6),t.at(0,1,1.6)),true);
   assert.equal(ph.lineOfSight(t.at(13,32,1.6),t.at(13,27,1.6)),false);
+  // Sample crouch cover across the search yard, independent of paint.
+  // No artificial wall should hide a standing player in that lane.
+  const samples=[];
+  for(const x of [-15,-10,-5,6,10,12])for(const z of [13,14,15,16,17,18]){
+   const edge=t.at(x,z-1.5,1.6);
+   assert.ok(ph.lineOfSight(edge,t.at(x,z+1.5,1.65)));
+   samples.push(+ph.lineOfSight(edge,t.at(x,z+1.5,1.05)))
+  }
+  screens.add(samples.join(''));
   t.showYardKeys(true);
   assert.equal(scene.children.filter(m=>m.visible).length,1);
   t.showYardKeys(false)
  }
  assert.equal(distinct.size,6);
  assert.equal(courts.size,6);
+ assert.equal(screens.size,6);
  for(const t of sites){
   const pos=t.at(0,35),cars=[];
   const g={world:{materials:{opaque:mat}},scene:new T.Scene(),physics:ph,player:{pos},vehicles:{cars}};

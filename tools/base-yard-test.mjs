@@ -39,6 +39,10 @@ test('military yards keep patrols, fire lanes, layered closures and emergency ex
   };
   for(const m of baseDetail(t,1.45)){
    walk(m.pos);
+   if(m.tier===1||m.tier===2)for(let j=1;j<m.patrol.length;j++){
+    const eye=k=>m.patrol[k].clone().add(new T.Vector3(0,1.6,0));
+    assert.ok(ph.lineOfSight(eye(j-1),eye(j)),m.id+' blocked view along badge walk')
+   }
    for(let j=1;j<m.patrol.length;j++)walk(m.patrol[j-1],m.patrol[j])
   }
   for(const [x,z,a,d] of [[0,58,0,-29],[-40,57,-40,-6],[-40,40,40,40],
@@ -46,6 +50,16 @@ test('military yards keep patrols, fire lanes, layered closures and emergency ex
    walk(t.at(x,z),t.at(a,d));
   for(const [a,d] of [[[-27,33,1.56],[0,48,1.38]],[[47,48,7.58],[8,40,1.45]],[[-48,-46,7.56],[-40,20,1.45]]])
    assert.ok(ph.lineOfSight(t.at(...a),t.at(...d)));
+  // The flank equipment should cut a standing patrol's view to a
+  // crouched player. Crossing the same gap upright stays dangerous.
+  const [sx,sz]={
+   baths:[-40,16],stairs:[40,31],liberty:[-40,28],
+   rustaveli:[40,14],vera:[-40,13],mast:[40,22]
+  }[t.district];
+  const hide=sx+(t.district==='stairs'?4.5:-4.5);
+  walk(t.at(hide,sz));
+  assert.equal(ph.lineOfSight(t.at(sx,sz,1.6),t.at(hide,sz,1.08)),false,t.id);
+  assert.equal(ph.lineOfSight(t.at(sx,sz,1.6),t.at(hide,sz,1.68)),true,t.id);
   const pos=t.at(-5,56),g={player:{pos},physics:ph,world:{materials:{opaque:new T.MeshBasicMaterial()}},
    scene:new T.Scene(),vehicles:{cars:[]}};
   const update=installBaseGates(g,t),cells=[[0,54],[-40,54],[0,27],[-34*t.sign,-6]];
