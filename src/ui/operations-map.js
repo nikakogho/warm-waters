@@ -11,6 +11,17 @@ const effects={
 const HOW={
  outpost:'Scout the red phone with B. Clear the post and change the flag.',informant:'Talk alone, gun away.'
 };
+// Repeat only what was already heard on the line. A dispatch is historical,
+// not a live estimate of survivors or a new discovery on the map.
+function outpostHint(city,id){
+ const posts=city.warOutposts;
+ if(!posts)return HOW.outpost;
+ const state=posts.state?.(id);
+ const sent=posts.posts?.find(f=>f.id===id)?.men?.some(m=>m.now&&m.now!==id&&city.war.known(m.now));
+ const line=state?.muted?'Line cut. ':state?.called?'Call made. ':'';
+ if(!sent&&!line)return HOW.outpost;
+ return (sent?'Sent backup. ':'')+line+(line?'Clear the post and change the flag.':'Scout the red phone with B.')
+}
 const NAMES={outpost:'Outpost',supply:'Supply dump',tower:'Signal mast',lockup:'Lockup',reserve:'Reserve post',informant:'Informant'};
 export function operations(city,active=true,here=''){
  const out=[],war=city.war?.active?city.war:null;
@@ -37,7 +48,7 @@ export function operations(city,active=true,here=''){
   const over=war.done(t.id)||war.free(t.district);
   if(over&&t.kind==='informant')continue;
   out.push({x:t.x,z:t.z,label:t.label,district:t.district,site:t.id,kind:NAMES[t.kind],status:over?'Dealt with':NAMES[t.kind]+(KINDS[t.kind].required?' · Needed to free the district':' · Optional'),
-   color:over?'#7ee5bf':KINDS[t.kind].required?'#ff9583':'#ffcd73',mark:over?'✓':KINDS[t.kind].mark,summary:over?KINDS[t.kind].gain:(HOW[t.kind]||HINT[t.kind]+'.')+' '+KINDS[t.kind].gain})
+   color:over?'#7ee5bf':KINDS[t.kind].required?'#ff9583':'#ffcd73',mark:over?'✓':KINDS[t.kind].mark,summary:over?KINDS[t.kind].gain:(t.kind==='outpost'?outpostHint(city,t.id):HOW[t.kind]||HINT[t.kind]+'.')+' '+KINDS[t.kind].gain})
  }
  for(const p of city.resistance?.locations||[]){
   const {x,z,label,district,id,summary}=p;

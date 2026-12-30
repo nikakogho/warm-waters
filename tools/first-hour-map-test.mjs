@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from 'three';
+import {operations} from '../src/ui/operations-map.js';
 import {directory} from '../src/ui/directory.js';
 import {installWar} from '../src/city/war.js';
 import {PLACES} from '../src/city/war-plan.js';
@@ -68,4 +69,26 @@ test('once discovered the optional depot uses the same directions as the street'
  key('ArrowRight');key('ArrowRight');key('KeyO');
  assert.equal(screen.selected.site,'stairs-supply');
  assert.ok(screen.selected.summary.startsWith(HINT.supply));assert.doesNotMatch(screen.selected.summary,/tap/)
+});
+
+for(const [state,expected] of [[{muted:true,called:true},'Line cut'],[{called:true},'Call made']]){
+ test('Operations remembers '+expected+' instead of proposing phone scouting',t=>{
+  const {city,screen,key,square}=fixture(t);
+  city.warOutposts={state:()=>state};
+  square();key('KeyO');
+  assert.ok(screen.selected.summary.startsWith(expected));
+  assert.doesNotMatch(screen.selected.summary,/Scout/);
+  assert.match(screen.selected.summary,/change the flag/)
+ })
+}
+test('an answered call can explain the diversion without revealing unscouted posts',t=>{
+ const {city,screen,key,square}=fixture(t);
+ const m={now:'unknown'};
+ city.warOutposts={posts:[{id:'liberty-outpost-1',men:[m]}]};
+ square();key('KeyO');
+ assert.doesNotMatch(screen.selected.summary,/Sent backup/);
+ m.now='liberty-outpost-2';
+ const note=operations(city).find(o=>o.site==='liberty-outpost-1').summary;
+ assert.match(note,/Sent backup/);
+ assert.doesNotMatch(note,/liberty-outpost-2/)
 });
