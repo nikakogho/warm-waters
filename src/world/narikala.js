@@ -1,5 +1,6 @@
 // Narikala: real mapped wall line, round towers, gatehouse, breached overlook, and St Nicholas church.
 import {L} from './textures.js';
+import {parapet} from './parapet.js';
 import {shade} from './batch.js';
 import {lerp,hash,vnoise,densify,clamp,smooth,obb} from './geo.js';
 import {face,archBay,band,flight} from './arch.js';
@@ -12,8 +13,13 @@ export function narikala(G,B,C){const H=G.heightAt,walls=G.geo.points.filter(p=>
   const Q=pts.map((p,i)=>{const a=pts[Math.max(0,i-1)],b=pts[Math.min(n-1,i+1)],l=Math.hypot(b[0]-a[0],b[1]-a[1])||1,nx=-(b[1]-a[1])/l,nz=(b[0]-a[0])/l;let lo=1e9,hi=-1e9;for(const d of[-3,-1.6,0,1.6,3]){const y=H(p[0]+nx*d,p[1]+nz*d);lo=Math.min(lo,y);hi=Math.max(hi,y)}const g=gateD(p)<4.3,br=brD(p);let h=5.2+vnoise(i*.23,3,7)*2.6-smooth(.72,.95,vnoise(i*.11,9,3))*3;if(p[0]<-195)h+=2.5;return{p,nx,nz,lo,hi,top:hi+h,g,br:br<8,mid:H(p[0]+nx*2,p[1]+nz*2)}});
   for(let i=0;i<n;i++){const a=Q[Math.max(0,i-1)],b=Q[Math.min(n-1,i+1)];Q[i].t2=(a.top+Q[i].top*2+b.top)/4;Q[i].l2=Math.min(a.lo,Q[i].lo,b.lo)-1.2}
   for(let i=0;i<n-1;i++){const a=Q[i],b=Q[i+1];if(a.g||b.g)continue;const f=face(a.p,b.p);if(f.len<.3)continue;const ry=f.ry,cx=(a.p[0]+b.p[0])/2,cz=(a.p[1]+b.p[1])/2,y0=Math.min(a.l2,b.l2),br=a.br||b.br,terr=45,top=br?terr+.5+(hash(i,5)-.5)*.1:Math.round((a.t2+b.t2)/2*1.6)/1.6,th=br?.7:T*2,col=ST[i%3];
-   const len=f.len+.5;B.box(cx,y0,cz,len,top-y0,th,L.rubble,col,{ry,ao:.62,topColor:0xd8c8a8});C.box('stone',cx,y0,cz,len,top-y0,th,ry);
-   if(br){if(brD(a.p)>3.6)B.box(cx+.2,top-.05,cz,len*.4,.28,th*.8,L.rubble,col,{ry:ry+.2});continue}
+   const len=f.len+.5;
+   C.box('stone',cx,y0,cz,len,top-y0,th,ry);
+   if(br){
+    parapet(B,cx,cz,ry,f.len,y0,top,th,col,i,brD(a.p)>3.6);
+    continue
+   }
+   B.box(cx,y0,cz,len,top-y0,th,L.rubble,col,{ry,ao:.62,topColor:0xd8c8a8});
    const m=Math.max(1,Math.round(f.len/1.5));for(const s of[-1,1])for(let k=0;k<m;k++){if(hash(i*9+k,s+3)>.8)continue;const u=(k+.5)*f.len/m,[x,z]=f.at(u,s*(T-.22));B.box(x,top,z,f.len/m*.58,.95-hash(i,k,s+5)*.25,.42,L.rubble,col,{ry})}
    if(i%3===0&&top-y0>5)for(const s of[-1,1]){const[x,z]=f.at(f.len/2,s*(T+.005));B.box(x,Math.max(a.hi,b.hi)+2.2,z,.16,.9,.03,L.metal,0x2a2018,{ry})}}}
  // round and square towers on the mapped bulges
