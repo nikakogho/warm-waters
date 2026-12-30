@@ -58,22 +58,34 @@ function fit(P,X,Z,nx,nz,ground,free,top){
   return {X,Z,nx,nz,h,sign,sill,levels}
  }
 }
+const {surveyLots}=await import('../src/city/sadarbazo-lots.js');
 const lots=[];
 for(const [id,n,flags,P] of survey){
  const level=Math.max(...P.map(v=>H(...v)));
- let physical=false,entry;
+ let physical=false,entry,stage=0;
  for(const [edge,[x,z]] of P.entries()){
   const [a,b]=P[(edge+1)%P.length],w=Math.hypot(a-x,b-z),nx=(z-b)/w,nz=(a-x)/w;
   const mx=(a+x)/2,mz=(b+z)/2,d=distance(mx,mz);
   if(d<34||distance(x,z)<34)physical=true;
-  if(w<11||d>=23||distance(mx+nx,mz+nz)>=d-.45||Math.abs(H(x,z)-H(a,b))>1.25)continue;
+  if(d>=23||distance(mx+nx,mz+nz)>=d-.45)continue;
+  stage=Math.max(stage,1);
+  if(w<11)continue;
+  stage=Math.max(stage,2);
+  if(Math.abs(H(x,z)-H(a,b))>1.25)continue;
+  stage=3;
   const bays=Math.round(w/3.16),off=((Math.floor(bays/2)+.5)/bays-.5)*w;
   const result=fit(P,mx+nz*off,mz-nx*off,nx,nz,u.ground,
     (X,Z)=>Number.isFinite(u.ground(X,Z))&&!survey.some(row=>inside(row[3],X,Z)),level+3.2*n);
   if(result&&(!entry||d<entry.d))entry={edge,d,...result}
  }
  const [x,z]=entry?[entry.X,entry.Z]:P[0];
- lots.push({zone:'Full',district:districtAt({x,z},true),id,corner:P[0],physical,protected:reserved.has(id),n,downhill:level+n*3.2-Math.min(...P.map(v=>H(...v))),top:level+n*3.2,entry})
+ const opened=surveyLots.some(s=>s.id===id&&s.corner[0]===P[0][0]&&s.corner[1]===P[0][1]);
+ // The furthest step in the initial standard-core screen is a triage
+ // reason, not proof that a bespoke solution cannot work.
+ const reason=!opened&&physical&&n>=5?(reserved.has(id)?'reserved':
+  ({32327:'soldier-return',21943:'guard-clearance',23406:'physical-traversal'})[id]||
+  ['setback-or-facing','short-face','steep-face','core-or-apron'][stage]):undefined;
+ lots.push({zone:'Full',opened,reason,district:districtAt({x,z},true),id,corner:P[0],physical,protected:reserved.has(id),n,downhill:level+n*3.2-Math.min(...P.map(v=>H(...v))),top:level+n*3.2,entry})
 }
 const anchors=[...MAP.alarms.map(a=>a.at),...MAP.ziplines.flatMap(r=>[r.from,r.to]),...MAP.climbs.flatMap(r=>[r.b,r.t])];
 for(const b of old){

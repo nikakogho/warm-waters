@@ -38,6 +38,20 @@ Choose one northern layout and add the two shared rows once. Old Town counts inc
 
 Excluded from the ordinary stock are 154 distant survey lots without collision, 2,013 scenic skyblock source rows, the cinematic backdrop, six boundary-only old house lids per layout, Compact's non-solid back rows, and 58 solid Compact terrace lots beyond our conservative street limits (centres east of x = −136 or north of z = −550). The latter rule deliberately skips some edge masonry outside the signed cordon. A collision lid alone does not establish that a building can be reached from a public street.
 
+## 37 tall survey blocks still closed
+
+Use `node tools/roof-census.mjs --json` and filter lots with a `reason`. The screen records the last viable step in a standard entrance search, with observed movement failures taking precedence. The first four rows describe constraints on one design. They do not rule out custom entrances.
+
+| First issue to resolve | Count | Seeds |
+|---|---:|---|
+| No street-facing midpoint within the 23 m screen. Check side courts and actual footways. | 20 | 29294, 32987, 40686, 59420, 10596, 15642, 15644, 62938, 402, 29047, 45167, 45168, 19075, 19076, 16726, 16731, 53826, 53838, 6498, 12415 |
+| Qualifying wall shorter than 11 m. Test narrow or external stairs. | 7 | 40683, 53811, 53815, 53819, 46591, 46598, 6158 |
+| Street face changes grade by over 1.25 m. Test stepped stoops and both transitions. | 2 | 13255, 53823 |
+| Standard centre core or approach fails fit. Review shifted openings and clearance. | 5 | 32950, 35914, 9147, 37118, 4061 |
+| Movement or pursuit failed | 3 | 21943 guard clearance, 23406 physical traversal, 32327 soldier return |
+
+The full baked graph test uses real Old Town grade at the seam. It checks all 40 Full and 5 Compact buildings against a player motor in both directions and a soldier assigned a destination on the roof and then the pavement. An ordinary investigation can turn back after 45 seconds. There is no ambient AI scouting assignment to each rooftop. Current forces pursue through stairs and cannot board the hoist.
+
 ## Pilot shortlist
 
 The geometry pass samples a 5.2 × 8.7 m dogleg core plus side clearance, a two metre apron, local slope under the vestibule and first ascending run, and a plausible integer number of 2.85–3.55 m rises. Survey entries use existing centre door bays on unsplit street faces. Old and Compact entries use face midpoints. Results are provisional and include no movement, prop, combat or pathfinding guarantee. `entry.sign` is one workable side, `entry.h` is pavement height, and `entry.sill` a trial rise above pavement. Actual tuned doors can shift to fit the one metre navigation grid. Always identify survey lots by seed **and** first vertex. Seeds 35914 and 18019 recur among physical city lots.

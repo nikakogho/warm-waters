@@ -23,9 +23,9 @@ After the cuts were wired, a separate probe used the current survey colliders, P
 - From Lermontov Street start at (-751, -346) or (-743, -346). Walk to z = -328, turn toward x = -747 and enter at z = -330. The two flanks are open. Approaching head-on from the road reveals the closed back wall. A painted down arrow on that wall could help.
 - From the Square road start at x = -738 and z = -518, -519 or -520. Walk east to x = -723 then south to the door at z = -516.
 
-Next, link Liberty to Rustaveli with a gallery under the avenue. Use a service bay at its bend for the industrial pump room. Keep the staged Metro station independent. The following are **candidate cells only**, tested on the existing street before any new construction.
+The Liberty–Rustaveli link now branches from the original gallery near (−723, −498). Follow the western passage to [Relay No. 6](relay.md), a staffed switching centre under the city at (−855, −735) on level Y = 15. The eastern passage accepts Recovery Works clearance. A red branch ends at a blast door. The western passage from Rustaveli stays open. The Metro remains separate. The table gives the original street survey at the two new openings.
 
-| Cell centre | Y | Ribbon distance | Nearest other collider | Proposed entrance |
+| Cell centre | Y | Ribbon distance | Nearest other collider | Street entrance |
 | --- | ---: | ---: | ---: | --- |
 | -801, -651 | 22.05 | 15.1 | 4.12 | Liberty, door at (-801, -648), facing +Z. From (-816, -646) walk east to x = -801, then north to the door. |
 | -909, -819 | 23.69 | 15.1 | 8.10 | Rustaveli, door at (-909, -822), facing -Z. From (-894, -824) walk west to x = -909, then south to the door. |
