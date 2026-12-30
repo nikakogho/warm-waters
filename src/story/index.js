@@ -43,6 +43,9 @@ export function create(ctx){
  function open(x){const p=spot(x);if(x.type==='tag'){add(x.id,'');tagText(x)}else if(x.type==='clear'){add(x.id,clearText(alive().length),false,p);S.paT=25}else{add(x.id,x.text,false,p);if(HAS[x.type])tally(x.id)}}
  // The current stage is done: on to the next one, or the end. quiet: something louder is going on, no radio.
  function next(quiet){const i=at(),a=stage(),b=stages()[i+1];if(i>0)drops(...arr(stages()[i-1].say));if(!b)return finish(a);
+  // A downhill approach or an early fight can end scouting without all
+  // marks. The completed timeline in Tab and Pause should say what happened.
+  if(a.type==='tag'&&S.tags<S.tagGoal)obj(a.id).text=S.tags?'Scouting ended ('+S.tags+' of '+S.tagGoal+' tagged)':'Scouting skipped';
   S.phase=b.id;o.canRaiseFlag=b.type==='flag';if(a.type==='clear')obj(a.id).text=clearText(0);mark(a.id,'done');if(a.id===T().unseenUntil&&!S.sealed){S.sealed=true;mark('undetected',S.detected?'failed':'done')}open(b);if(i===0)optionals();
   const say=arr(a.say),well=a.type==='tag'?S.tags>=S.tagGoal:!(S.detected||S.alarms);if(!quiet&&say.length)cue(say[well?0:1]||say[0]);if(a.save)cp.request(a.save);
   if(isDone(b))next(quiet)}
@@ -100,6 +103,7 @@ export function create(ctx){
   const pa=T().pa;if(pa?.alarm&&!S.officerDown&&!S.dark)dlg.add({id:'paAlarm',p:4,ttl:14,channel:'pa',lines:[loud(pa,pa.alarm)]})});
  on('reinforcements',()=>{cue('reinforcements');const c=clearing();if(S.wiped){S.wiped=false;if(c&&at()>stages().indexOf(c)){for(const x of stages().slice(stages().indexOf(c)+1)){const k=o.objectives.indexOf(obj(x.id));if(k>=0)o.objectives.splice(k,1)}S.phase=c.id;o.canRaiseFlag=false;mark(c.id,'active')}}S.total=Math.max(S.total,alive().length);refresh()});
  on('outpost:cleared',()=>{if(S.wiped)return;while(clearing()&&/tag|reach/.test(stage().type)&&at()<stages().indexOf(clearing()))next(true);S.wiped=true;S.quiet=0;endTalk();drops('lastOne','lastTwo','half','officerDown','alarm','reinforcements','detected','manyKills','paAlarm');if(stage().type==='clear')next()});
+ on('flag:early',()=>{if(stage().type!=='flag')cue('flagEarly')});
  on('interact',({kind,id})=>{if(kind==='flag'){if(S.roaming)return;if(stage().type==='flag')next();else cue('flagEarly')}else if(kind==='cage')free(id);else if(kind==='intel')paper(id);else if(kind==='radio'&&!S.roaming)radio(id)},playing);
  on('power:cut',()=>{S.dark=true;S.quiet=0;cue(T().radio?.powerCutDay&&ctx.city?.weather?.daylight>.2?'powerCutDay':'powerCut');const k=stages().findIndex(x=>x.type==='power');while(at()<k&&/tag|reach/.test(stage().type))next(true);if(stage().type==='power')next(true);else cp.request('dark')});
  on('pickup',({kind,id})=>{if(kind==='intel')paper(id)},playing);

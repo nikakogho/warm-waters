@@ -72,3 +72,57 @@ test('after the flag the real story says the way to Betlemi once, a save remembe
  assert.ok(cp.resume(cp.snapshot()));g.player.alive=true;run(200);assert.equal(told(),1,'not again after a load');
  g.mission=missionOf('stairs');g.reset();for(const phase of ['roof','scout','power']){g.story.update(.1,.1);g.story.advance(phase)}run(120);assert.equal(told(),1)
 });
+
+test('Orders distinguish skipped and partial scouting from a completed count',()=>{
+ for(const tags of [0,1,3]){
+  const g=setup();
+  g.ai.enemies=[1,2,3].map(id=>({alive:true,id,pos:new THREE.Vector3()}));
+  g.reset();g.story.update(.01);
+  for(const enemy of g.ai.enemies.slice(0,tags))g.bus.emit('enemy:tagged',{enemy});
+  g.player.pos.x=39;g.story.update(.51);
+  const s=g.story.objectives.find(o=>o.id==='scout');
+  assert.equal(s.state,'done');
+  assert.equal(s.text,tags===0?'Scouting skipped':tags===1?'Scouting ended (1 of 3 tagged)':'Scout the quarter and tag soldiers (3/3)');
+  assert.equal(g.story.phase,'descend')
+ }
+});
+
+test('Nanuli responds to a premature flag attempt once and the flag stays usable',()=>{
+ const g=setup(),heard=[];
+ g.bus.on('dialogue',e=>heard.push(e.id));
+ for(let i=0;i<80;i++)g.story.update(.1);
+ g.bus.emit('flag:early');g.bus.emit('flag:early');
+ for(let i=0;i<70;i++)g.story.update(.1);
+ assert.equal(heard.filter(x=>x==='flagEarly').length,1,JSON.stringify(heard));
+ assert.equal(g.city.wins,0);
+ flag(g);assert.equal(g.city.wins,1)
+});
+
+test('Controller and story agree when defenders return and the square is cleared again',async()=>{
+ const {createInteract}=await import('../src/player/interact.js');
+ const g=setup(),P=g.player;
+ let pressed=false;
+ g.input={pressed:()=>pressed,down:()=>pressed};
+ g.physics={lineOfSight:()=>true};
+ g.world.markers.flag={pos:new THREE.Vector3(0,0,-2)};
+ P.alive=true;P.mode='walk';
+ const i=createInteract(g,P,{},{});
+ i.reset();
+ g.bus.emit('outpost:cleared');
+ pressed=true;
+ for(let j=0;j<179;j++)i.update(1/60);
+ assert.ok(P.interactProgress>.99);
+ g.bus.emit('reinforcements',{count:1});
+ i.update(.03);
+ assert.equal(g.story.phase,'clear');
+ assert.equal(g.world.flag,0);
+ assert.equal(g.city.wins,0);
+ assert.equal(P.lastInteract,null);
+ pressed=false;i.update(.1);
+ g.bus.emit('outpost:cleared');
+ pressed=true;
+ for(let j=0;j<185;j++)i.update(1/60);
+ assert.equal(g.world.flag,1);assert.equal(g.city.wins,1);
+ assert.ok(g.story.roaming);
+ assert.ok(!P.promptText)
+});
