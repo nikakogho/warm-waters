@@ -1,4 +1,5 @@
 // Ground meshes: 1 m play area with splat weights, 5 m surroundings, stream water, channel walls, bridges, steps.
+import {abanoVerge} from './abano-verge.js';
 import {bathsJunction} from './baths-junction.js';
 import {buildQuay} from './quay.js';
 import * as THREE from 'three';
@@ -8,7 +9,7 @@ import {L} from './textures.js';
 import {shade} from './batch.js';
 export function terrain(G,mats,scene,B,C,river){const{H,nx,nz,ix}=G,cols=[],survey=MAP.city&&new URLSearchParams(globalThis.location?.search).get('survey')==='1';
  const quay=survey&&river?(G.quay=buildQuay(G,B,C,river,FX)):null;
- if(quay)bathsJunction(G,B);
+ if(quay){bathsJunction(G,B);abanoVerge(G,B)}
  const wA=new Uint8Array(nx*nz*4),wB=new Uint8Array(nx*nz*4),nor=new Float32Array(nx*nz*3),ao=new Float32Array(nx*nz).fill(1);
  const green=G.green=G.green||[];
  // concavity AO + contact shade near walls
