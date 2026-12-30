@@ -66,6 +66,8 @@ export function installWar(g){
    const list=of[d]||[],n=k=>{const a=list.filter(t=>t.kind===k);return {all:a.length,done:a.filter(t=>done(t.id)).length}};
    return {free:free(d),main:main(d),left:left(d),kinds:Object.fromEntries(Object.keys(KINDS).map(k=>[k,n(k)]).filter(([,v])=>v.all))}
   },
+  // tests: the whole war of a district at once
+  win(d){for(const t of of[d])g.city.progression.award((t.kind==='base'?'fort:':'war:')+t.id,{});g.city.progression.award('mission:'+DISTRICTS[d].main,{})},
   snapshot:()=>({v:1,kept:[...kept],locks:{...locks},seen:[...seen]}),
   restore(s){
    locks={};kept=new Set();seen=new Set((s?.seen||[]).filter(id=>byId.has(id)));

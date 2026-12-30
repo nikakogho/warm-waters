@@ -20,4 +20,21 @@ Owner's decision, 2026-12-30. Before, one captured yard or one mission and a rel
 - Old saves: districts freed under the earlier rule stay free.
 - The story keeps its order (winter, Two Cups, Lamp Nine, Last Dispatch, One More Turn). Places can be taken in any district at any time.
 
+## Main missions (`src/city/war-force.js`)
+
+`companions(g, specs)(force)` gives every post of a mission a second man (riflemen, own numbers unchanged), up to twice the list. Used by `avenue.js`, `shelter.js`, `kitchen.js`, `mast-guards.js`; for the winter level `trips.js` reads the locked force from the city save and `main.js` calls `reinforce`. The number is fixed when the mission begins and kept in the save. Mtatsminda's yard empties once the district is free. Test: `tools/test-war-missions.mjs`.
+
+## Informants (`src/city/war-informants.js`)
+
+Six neighbours by day, one or two per district. Whoever is seen with a gun in hand or wanted has 4.5 s until one phones the garrison. Spoken to alone and with the gun away they stop (60 lari, free once an outpost of the district has fallen) and mark every place of the district. They cannot be hurt. Test: `tools/test-war-informants.mjs`.
+
+## Map
+
+Left panel (arrow keys): what frees the district, what weakens it, how strong it still is. `O`: all known places, the player's own district first. Base and outposts are always shown, the rest once the player has been within 95 m or an informant has told him.
+
+## For Codex
+
+- `territories.js`: in the full-scale city `liberated()` asks `war.free()`. Relays pay as before but are no longer needed for a district. `g.city.war.win(district)` does a whole district in tests.
+- New solids and props at the places: **bake navigation and texture tiles again** when integrating.
+
 Also here: **leaves and checkpoint boards block soldiers' sight** (`src/city/leaf-cover.js`, through `g.city.steam.blocks`), owner's decision of the same day.

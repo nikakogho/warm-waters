@@ -25,7 +25,7 @@ try{
   g.step(.4);c.weather.restore({time:17});
   if(!g.weapons.holstered)g.input.tap('holster');g.step(.55);
   at(10,0);snap(0);
-  book.award('relay:2',{xp:1});book.award('mission:vera',{xp:1});g.step(.2);
+  g.city.war.win('vera');g.step(.2);
   const waiting=!who()&&!table();
   book.award('baths:rescue:c2',{xp:1});g.step(.7);snap(1);
   const z=who(),active=!!z&&!!table()?.visible;

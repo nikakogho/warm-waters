@@ -27,7 +27,7 @@ try{
    tap()
   }
   const manual=c.progression.claimed(s.key);
-  const q=spots[1];stage(q);c.progression.award('mission:stairs',{});
+  const q=spots[1];stage(q);c.war.win('stairs');
   if(q.district!=='stairs')throw Error('Expected the Lermontovi cache in Sololaki');
   tap();g.step(.5);tap();g.step(.3);g.render=draw;
   const saved=c.save(),store=localStorage.getItem('ww.city.v1');

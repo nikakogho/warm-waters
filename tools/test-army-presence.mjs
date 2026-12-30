@@ -58,10 +58,10 @@ const {image,...r}=await p.evaluate(async()=>{const g=__game;if(g.errors.length)
  o.calm=run('test-calm','parliament',1015,8.5);o.fast=run('test-fast','theatre',1690,17);
  // freed while he looks at it: nothing changes before his eyes
  g.city.occupation.restore(null);P.godMode=true;const q=army.gates.find(a=>a.id==='theatre');place(main,q.s-45);step(1);const free0=q.free;
- for(const k of ['mission:rustaveli','relay:1'])g.city.progression.award(k,{});step(3);
+ g.city.war.win('rustaveli');step(3);
  o.watched=[free0,q.free,g.city.territories.status('rustaveli').state];P.yaw+=Math.PI;step(4);o.turned=q.free;P.yaw-=Math.PI;
  o.other=army.gates.filter(a=>a.free).map(a=>a.id);
- for(const k of ['mission:winter','relay:0','mission:vera','relay:2','mission:mast','relay:3'])g.city.progression.award(k,{});step(5);
+ for(const d of ['stairs','liberty','vera','mast'])g.city.war.win(d);step(5);
  place(main,300);step(60,1/20);o.liberated=drive(main,1000,1700);o.sweepFree=sweep();o.left=army.vehicles.filter(solid).map(q=>q.id);o.free=army.gates.every(a=>a.free);
  place(main,300);step(1);o.saved=g.city.save();o.errors=g.errors;return {...o,image:[o.image,pics()]}});
 fs.mkdirSync('shots/army',{recursive:true});console.log(JSON.stringify(r,null,1));image?.forEach((d,i)=>fs.writeFileSync('shots/army/street-'+['occupied','liberated'][i]+'.jpg',Buffer.from(d,'base64')));
