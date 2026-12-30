@@ -23,9 +23,25 @@ const {app,p,close}=await open({windowed:false,page:fresh,tag:'opening',args:['-
 try{
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
- report.display=await app.evaluate(({screen})=>{
-  const {size,scaleFactor}=screen.getPrimaryDisplay();return {size,scaleFactor}
- });
+ // On a multi-monitor desktop reproduce the reference panel, not whichever
+ // screen Windows picked for the hidden fullscreen window. Never change OS settings.
+ report.display=await app.evaluate(async({screen,BrowserWindow},pin)=>{
+  const w=BrowserWindow.getAllWindows()[0],current=()=>screen.getDisplayMatching(w.getBounds());
+  if(pin){
+   const matches=screen.getAllDisplays().filter(d=>d.size.width===pin.size.width&&d.size.height===pin.size.height&&d.scaleFactor===pin.scaleFactor);
+   const d=matches.find(m=>m.internal)??matches[0];
+   if(!d)throw Error('Reference display unavailable: '+JSON.stringify(pin));
+   if(current().id!==d.id){
+    w.setFullScreen(false);
+    w.setBounds({x:d.bounds.x+30,y:d.bounds.y+30,width:800,height:500});
+    w.setFullScreen(true);
+    await new Promise(resolve=>setTimeout(resolve,250));
+    if(current().id!==d.id)throw Error('Hidden window did not reach reference display')
+   }
+  }
+  const {size,scaleFactor,internal}=current();return {size,scaleFactor,internal}
+ },single?expected?.display:null);
+ console.log('Capture panel',report.display);
  for(const id of modes){
   const replay=id==='baths'||id==='compactReplay',survey=id==='baths'||id==='full';
   if(id!=='baths'){
