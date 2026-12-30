@@ -4,12 +4,13 @@ import * as T from 'three';
 import {depotSites,mow} from './depot-geometry.js';
 import {depotGuards} from './depot-guards.js';
 import {depotPeople} from './depot-people.js';
+import {BESIKI,besikiOrder} from './besiki-order.js';
 import {printGeometry,printPaint} from './depot-prints.js';
 import {drumRange} from './fuel-drums.js';
 import {LOT,NAME,HINT} from './depot-plan.js';
 
 const SHOW=230,FUSE=20,BURN=1.55,CHAIN=.7,COLUMN=170;   // metres; seconds: the charge, a hit drum, a drum beside it, smoke over ashes
-const fresh=()=>({charge:'hut',fuse:0,ammo:false,key:false,trucks:[0,0],cable:false,radio:false,gen:false,open:false,burnt:false,smoke:0});
+const fresh=()=>({charge:'hut',fuse:0,ammo:false,key:false,order:false,trucks:[0,0],cable:false,radio:false,gen:false,open:false,burnt:false,smoke:0});
 
 export function buildDepots(G,B,C,u){u.depots=depotSites(G,C,u)}
 
@@ -39,7 +40,7 @@ export function installDepots(g){
   const q=of(s),off=over(s),free=war.free(s.district);
   return {base:true,stack:!q.burnt,ash:q.burnt,charge:q.charge==='hut',set:q.charge==='set'&&!q.burnt,ammo:!q.ammo,
    radio:!q.radio,noradio:q.radio,gen:!q.gen,genash:q.gen,cable:!q.cable,cut:q.cable,shut:!q.open&&!off,open:q.open||off,
-   board:!(s.kind==='lockup'?off:free),home:s.kind==='lockup'&&off,list:!g.city.progression.claimed('list:'+s.id),ru:!off,ge:free}
+   board:!(s.kind==='lockup'?off:free),home:s.kind==='lockup'&&off,list:!g.city.progression.claimed('list:'+s.id)||q.order&&!order?.collected,ru:!off,ge:free}
  }
  function dress(s){
   const on=shown(s);if(s.light)s.light.off=over(s);           // a dead tower gives no light, to the eye or to the guards
@@ -82,12 +83,15 @@ export function installDepots(g){
  const gone=()=>{const set=g.weapons.ball?.gone;if(set)for(const f of fuel)f.use.spent()?set.add(f.id):set.delete(f.id)};
 
  // ---- the lock
- function unlock(s,loud){
-  const q=of(s);if(q.open||over(s))return;q.open=true;
-  sound(loud?'impact_metal':'lock_snap',s.lock);sound('cage_open',s.lock);noise(s.lock,loud?16:5,'metal');
-  people.release(s);g.ui?.subtitle?.('Prisoner',loud?'The door is open. Run!':'You have the keys? Quietly, everybody. Home.',4);finish(s)
+ function unlock(s,loud,transfer=false){
+  const q=of(s);if(q.open||over(s))return;q.open=true;q.order=false;
+  sound(loud?'impact_metal':'lock_snap',s.lock);sound('cage_open',s.lock);
+  // The detail expects their own guard to open the door on orders.
+  if(!transfer)noise(s.lock,loud?16:5,'metal');
+  people.release(s);g.ui?.subtitle?.('Prisoner',transfer?'Walk until the corner. Then run.':loud?'The door is open. Run!':'You have the keys? Quietly, everybody. Home.',4);finish(s)
  }
  const held=s=>s.kind==='lockup'&&!over(s)&&!of(s).open;
+ const besiki=sites.find(s=>s.id===BESIKI),order=besiki&&besikiOrder(g,besiki,of,guards,held,unlock);
  bus.on('impact',e=>{if(!e.point||e.by==='rock'||!active())return;for(const s of sites)if(s.near&&held(s)&&s.lock.distanceToSquared(e.point)<.36**2)return unlock(s,true)});
  bus.on('explosion',({pos,radius=5})=>{if(!active()||!pos)return;for(const s of sites)if(s.near&&held(s)&&s.lock.distanceTo(pos)<radius*.75)return unlock(s,true)});
 
@@ -117,6 +121,7 @@ export function installDepots(g){
     add('spare',{kind:'depotPaper',pos:s.desk,text:'Take the keys',enabled(){if(q().key||!held(s))return false;const m=guards.man(id);return !m.enemy&&m.fallen},onUse:()=>keys(s)});
     add('list',{kind:'depotPaper',pos:s.desk,text:'Take the list of names',enabled:()=>!g.city.progression.claimed('list:'+s.id),onUse(){g.city.progression.award('list:'+s.id,{xp:40,rep:1,district:s.district});say('List of names · Their families will know','good');sound('ui_page',s.desk);dress(s);save()}});
     add('open',{kind:'depot',pos:s.door,hold:.8,text:'Unlock the door',enabled:()=>held(s)&&q().key,onUse:()=>unlock(s,false)});
+    if(s===besiki)add('order',{kind:'depotPaper',pos:s.desk,hold:1.5,text:'Plant Lile release order',enabled:order.enabled,onUse:order.plant});
     add('locked',{kind:'depot',pos:s.door,deny:'Locked · A guard has the keys',text:'Locked',enabled:()=>held(s)&&!q().key})
    }
    if(s.kind==='reserve')s.tyres.forEach((pos,i)=>add('tyre'+i,{kind:'loot',pos,hold:2.2,radius:1.9,text:'Slash the tyres',enabled:()=>!q().trucks[i]&&!over(s),onUse(){q().trucks[i]=1;sound('steam',pos,.6,1.5);noise(pos,7,'metal');yard(s)}}))
@@ -157,17 +162,25 @@ export function installDepots(g){
    if(s.keyman&&!q.key){const e=guards.man(s.keyman).enemy;if(e){const b=!e.alive&&g.ai.debug?.bodies?.find(b=>b.enemy===e)?.pos;s.belt.copy(b||e.pos)}}
   }
   guards.tick();people.update(dt);
+  if(live)order?.update(dt);
   if((slow-=dt)>0)return;slow=.4;
   for(const s of sites){
    const d=Math.hypot(s.x-p.pos.x,s.z-p.pos.z),near=d<SHOW;
    if(near!==s.near){s.near=s.group.visible=near;dress(s)}
    const o=over(s),fr=war.free(s.district);if(s.off!==o||s.fr!==fr){s.off=o;s.fr=fr;dress(s)}      // dealt with, or the whole district free
    loops(s,d);
-   if(live&&d<26&&!o&&!told.has(s.id)&&g.ai.alert==='calm'){told.add(s.id);say(NAME[s.kind]+' · '+HINT[s.kind])}
+   if(live&&d<26&&!o&&g.ai.alert==='calm'){
+    const alt=s===besiki&&order.possible()&&!of(s).order,tip=alt?'lile-order':s.id;
+    if(!told.has(tip)&&!(s===besiki&&of(s).order)){
+     told.add(tip);told.add(s.id);
+     say(alt?'Besiki · Take the desk list, then plant the Lile order with your gun away':NAME[s.kind]+' · '+HINT[s.kind])
+    }
+   }
   }
   if(live&&!g.metro?.active){guards.stream(first);people.stream(sites,held);first=false}
  }
  function settle(){
+  order?.reset();
   for(const s of sites){
    const q=of(s);
    // dealt with in a save that does not say how
@@ -186,7 +199,7 @@ export function installDepots(g){
  bus.on('city:control',()=>{slow=0});
  settle();
  return {
-  sites,guards,people,update,restricted:guards.restricted,state:id=>state.get(id),
+  sites,guards,people,order,update,restricted:guards.restricted,state:id=>state.get(id),
   // only what differs from an untouched place
   snapshot(){
    const at={},n=fresh();

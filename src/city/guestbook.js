@@ -2,6 +2,7 @@
 // The lobby pays less if a witness sees Tako or a soldier dies. Either route
 // can be abandoned. A copy remains good until delivery, including after a save.
 import {lodging} from './lodging.js';
+import {BESIKI} from './besiki-order.js';
 import {yawTo} from '../ai/types.js';
 
 const title='The Night Register';
@@ -85,8 +86,14 @@ export function installGuestbook(g){
  }
  function take(){
   if(copied)return;
-  copied=true;h.collect(true);page();save();
-  line('Tako','Seven names. They’re going door to door at sunrise.');
+  copied=true;h.collect(true);page();
+  const war=g.city.war;
+  const transfer=war?.active&&!war.done(BESIKI)&&!war.free(h.district);
+  if(transfer)war.know(BESIKI);
+  save();
+  line('Tako',transfer?
+   'Seven names. Sunrise raids. A blank transfer order for Besiki lockup, too.':
+   'Seven names. They’re going door to door at sunrise.');
   g.ui.toast(ghost()?'Use the street box outside':'Leave and use the street phone')
  }
  bus.on('reset',()=>{

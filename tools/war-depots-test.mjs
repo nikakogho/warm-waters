@@ -67,6 +67,44 @@ function town(presence=1,claims=new Set()){
  return {g,w,P,enemies,said,paid,ball,claims,step,site,go,item,use,kill,again,reset,men,get made(){return made}}
 }
 const lit=(s,k)=>s.meshes[k].every(q=>q.visible);
+const besiki='rustaveli-lockup';
+function atDesk(t=town()){
+ t.P.grounded=true;t.g.city.guestbook={copied:true};
+ const s=t.go(besiki,32),e=t.w.guards.placed.get(s.keyman);
+ const station=i=>{e.state='patrol';e.pos.copy(e.route[i]);e.eye.copy(e.pos);e.eye.y+=1.55};
+ station(0);return {...t,s,e,station}
+}
+test('Besiki requires real papers and an uninterrupted trip from desk to door',()=>{
+ const t=atDesk(),{s,station}=t,item=t.item(besiki,'order');
+ assert.ok(!t.item('liberty-lockup','order'));assert.ok(!item.enabled());
+ t.use(besiki,'list');t.g.city.guestbook.copied=false;assert.ok(!item.enabled());
+ t.g.city.guestbook.copied=true;t.g.weapons.holstered=false;assert.ok(!item.enabled());
+ t.g.weapons.holstered=true;t.use(besiki,'order');assert.ok(!item.enabled());
+ t.step(1.3);assert.ok(t.w.order.read);assert.ok(!lit(s,'list'));
+ station(1);t.e.awareness=.6;t.step(.5);assert.ok(!t.g.city.war.done(besiki));
+ assert.ok(lit(s,'list'));t.e.awareness=0;t.step(2);assert.ok(!t.w.order.read);
+ station(0);t.step(2);assert.ok(t.w.order.read);
+ const r=atDesk(t.again());r.station(1);r.step(2);
+ assert.equal(r.w.state(besiki).order,true);assert.ok(!r.g.city.war.done(besiki));
+ r.station(0);r.step(2);assert.ok(r.w.order.read);assert.ok(!r.g.city.war.done(besiki));
+ r.station(1);r.step(.5);assert.ok(r.g.city.war.done(besiki));assert.equal(r.paid.length,1);
+ assert.ok(r.w.people.groups.get(besiki).list.every(c=>c.state!=='held'));
+ assert.equal(r.w.state(besiki).key,false);assert.equal(r.w.state(besiki).order,false);
+ assert.ok(!r.item(besiki,'order').enabled())
+});
+test('Besiki order cannot survive alarm, death or leaving the area as a remote rescue',()=>{
+ for(const mode of ['alarm','death','distance','keys']){
+  const t=atDesk();t.use(besiki,'list');t.use(besiki,'order');t.step(1.5);
+  assert.ok(t.w.order.read);t.station(1);
+  if(mode==='alarm')t.g.ai.alert='combat';
+  if(mode==='death')t.kill(t.e);
+  if(mode==='distance')t.P.pos.x+=60;
+  if(mode==='keys')t.w.state(besiki).key=true;
+  t.step(2);assert.ok(!t.g.city.war.done(besiki),mode);assert.ok(!t.w.order.read);
+  if(mode==='death')assert.ok(t.item(besiki,'body').enabled()||t.item(besiki,'spare').enabled());
+  if(mode==='keys')assert.ok(t.item(besiki,'open').enabled())
+ }
+});
 
 test('a dump: ammunition once, a charge that waits, drums that chain; ashes stay',()=>{
  let t=town(),id='stairs-supply',s=t.go(id);assert.equal(t.men(id).length,3);assert.ok(lit(s,'stack')&&!lit(s,'ash'));
