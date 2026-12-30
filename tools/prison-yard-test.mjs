@@ -1,0 +1,62 @@
+import * as T from 'three';
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {prisonSites} from '../src/city/prison-sites.js';
+import {makeSurvey,roadHeight} from '../src/city/ribbon.js';
+import {Batch,Colliders} from '../src/world/batch.js';
+import {yard,buildPrisonYards} from '../src/city/prison-yard.js';
+import {Physics} from '../src/core/physics.js';
+
+test('six prisons have open escape paths, screened service lanes, working tower platforms and bounded static geometry',()=>{
+ const u=makeSurvey(JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
+ u.ground=roadHeight;
+ const sites=u.prisons=prisonSites(u),B=new Batch(),C=new Colliders();
+ const scene=new T.Scene(),mat=new T.MeshBasicMaterial();
+ buildPrisonYards(B,C,u,scene,{opaque:mat,cutout:mat});
+ assert.equal(sites.length,6);
+ const ph=new Physics();ph.build(C.build());
+ const distinct=new Set();
+ for(const t of sites){
+  const b=new Batch(),c=new Colliders();
+  b.at(t.x,0,t.z,t.yaw,()=>yard(b,c,t));
+  // The first wall panel identifies the former workplace via layer/tint.
+  const skin=b.b.values().next().value;
+  distinct.add([skin.f[0],...skin.c.subarray(8,11)].join(':'));
+  assert.ok(b.tris()<2850);
+  assert.ok(Object.values(c.s).reduce((n,a)=>n+a.length/9,0)<=600);
+  const persistent=[...b.b].filter(([k])=>k.split('|')[1]==='0').reduce((n,[,v])=>n+v.v/2-v.q,0);
+  assert.ok(persistent<1400);
+  for(const q of b.b.values())for(let i=0;i<q.v;i++){
+   const [x,y,z]=q.p.subarray(i*3,i*3+3);
+   assert.ok(t.inside(x,z)&&y>t.y-.2&&y<t.y+8.2)
+  }
+  const route=(...pts)=>{
+   for(let i=1;i<pts.length;i++){
+    const p=t.at(...pts[i-1]),q=t.at(...pts[i]),n=Math.ceil(p.distanceTo(q)/.2);
+    for(let k=0;k<=n;k++){
+     const a=p.clone().lerp(q,k/n);
+     const hit=ph.depenetrate(a.clone().setY(a.y+.02),.36,1.85);
+     assert.ok(!hit.wall&&!hit.ceil,t.id+' blocked at '+t.local(a.x,a.z))
+    }
+   }
+  };
+  route([0,32],[0,-12]);
+  route([-23,32],[-23,27],[-22,24],[-22,-12],[-12,-12]);
+  route([-9,22.2],[-15,22.8],[-22,24],[-22,4],[-20.1,4]);
+  route([-22,6],[21,6],[21,-24],[-21,-24]);
+  route([0,11.2],[8,11.2]);
+  for(const [x,z] of [[26,25],[-26,-25]]){
+   const p=t.at(x,z),hit=ph.groundAt(p.x,p.z,t.y+6);
+   assert.ok(Math.abs(hit.point.y-t.y-5)<.002);
+   assert.ok(ph.lineOfSight(t.at(x,z,6.57),t.at(x>0?4:12,z>0?20:-24,1.5)))
+  }
+  assert.equal(ph.lineOfSight(t.at(-22,15,1.6),t.at(-15,15,1.6)),false);
+  assert.equal(ph.lineOfSight(t.at(0,32,1.6),t.at(0,1,1.6)),true);
+  assert.equal(ph.lineOfSight(t.at(13,32,1.6),t.at(13,27,1.6)),false);
+  t.showYardKeys(true);
+  assert.equal(scene.children.filter(m=>m.visible).length,1);
+  t.showYardKeys(false)
+ }
+ assert.equal(distinct.size,6);
+});
