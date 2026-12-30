@@ -171,21 +171,23 @@ export function district(route){
    const a=k*Math.PI/12+r*.1,n=nav.nearest(V(m.x+Math.cos(a)*r,m.y,m.z+Math.sin(a)*r),1);if(!n||Math.abs(n.y-m.y)>5)continue;
    const see=men.filter(e=>physics.lineOfSight(V(n.x,n.y+1.55,n.z),e.eye)).length;if(!see)continue;
    if(bad.some(b=>flat(b,n)<2))continue;
-   out.push({p:V(n.x,n.y,n.z),s:flat(n,P.pos)+see*9+others.filter(e=>physics.lineOfSight(V(n.x,n.y+1.4,n.z),e.eye)).length*14})
+   out.push({p:V(n.x,n.y,n.z),s:flat(n,P.pos)+see*9+others.filter(e=>physics.lineOfSight(V(n.x,n.y+1.4,n.z),e.eye)).length*(wary?34:14)})
   }
   out.sort((a,b)=>a.s-b.s);for(const q of out.slice(0,14)){let near=false;for(let k=0;k<8&&!near;k++){const n=nav.nearest(V(q.p.x+Math.cos(k*.785)*3,q.p.y,q.p.z+Math.sin(k*.785)*3),1);near=!!n&&!physics.lineOfSight(V(n.x,n.y+1.3,n.z),men[0].eye)}if(!near)q.s+=22}
   out.sort((a,b)=>a.s-b.s);const d0=flat(m,P.pos);
-  for(const q of out.slice(0,8)){const L=nav.path(P.pos,q.p,{maxNodes:20000});if(L&&!L.some(k=>flat(k,m)<Math.min(14,d0-3,min)))return q.p}
+  for(const q of out.slice(0,8)){const L=nav.path(P.pos,q.p,{maxNodes:20000});if(L&&!L.some(k=>flat(k,m)<Math.min(14,d0-3,min))&&!(wary&&L.some(k=>flat(k,P.pos)>6&&others.some(e=>Math.abs(e.pos.y-k.y)<8&&flat(e.pos,k)<15))))return q.p}
   return null
  }
- let bad=[];
+ let bad=[],wary=false;
+ // alone, near, not armoured
+ const ease=(e,all)=>all.filter(q=>q!==e&&q.pos.distanceTo(e.pos)<26&&physics.lineOfSight(q.eye,e.eye)).length*26+(e.type==='heavy'?60:e.type==='sniper'?20:0)+e.pos.distanceTo(P.pos)*.6;
  // until nobody of men() is left. Quiet as long as nobody has noticed; then from cover to cover
  async function clear(men,left,{max=420}={}){
   const start=g.time;let calm=true,last=null,stuck=0,moved=g.time,hid=-99;bad=[];
   // unseen but too near to start: back to where the crossbow still carries, if there is such a place
   const close=men().sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos))[0];
   if(close&&!threats().length&&close.pos.distanceTo(P.pos)<27){const q=vantage([close],30,42);note('steps back',{to:q&&q.toArray().map(r1)});if(q){await crouch(true);await walk(q,{r:.6,stop:()=>threats().length})}}
-  while(left()>0){
+  let pass=0;while(left()>0){
    await turnOver('clear');
    if(g.time-start>max){for(const e of men())fault('soldier not reached',{id:e.id,at:e.pos.toArray().map(r1),state:e.state,far:r1(e.pos.distanceTo(P.pos)),path:!!nav.path(P.pos,e.pos)});return false}
    const t=threats();if(calm&&t.length){calm=false;note('they have seen me',{by:t.map(e=>e.id),d:r1(t[0].pos.distanceTo(P.pos))})}
@@ -199,17 +201,18 @@ export function district(route){
    if(ai.alert==='calm')calm=true;
    if(vis.length){
     // back turned and close: the knife. Otherwise the one the fewest others can see
-    const e=vis.sort((a,b)=>friends(a,list)-friends(b,list)||a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos))[0],d=e.pos.distanceTo(P.pos);
+    const e=vis.sort((a,b)=>(wary?ease(a,list)-ease(b,list):0)||friends(a,list)-friends(b,list)||a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos))[0],d=e.pos.distanceTo(P.pos);
     if((e.asleep||Math.abs(wrap(Math.atan2(-(P.pos.x-e.pos.x),-(P.pos.z-e.pos.z))-e.yaw))>2)&&d<9&&calm){
      await crouch(true);await walk(e.pos,{r:1.5,stop:()=>!foe(e)||threats().length});
      for(let k=0;k<20&&!/akedown/.test(P.promptText||'')&&foe(e)&&!threats().length;k++){face(e.pos.clone().setY(e.pos.y+1));await tick(2)}
      if(/akedown/.test(P.promptText||'')){I.tap('melee');await wait(1.6);note('takedown',{id:e.id,ok:!e.alive});moved=g.time;continue}
     }
-    if(d<(calm?42:75)){const r=await shoot(e,calm&&!hot(e));if(r==='none'){const q=await shoot(e,false);if(q==='none'||q==='empty'){fault('no ammunition',{ammo:ammo()});return false}if(q==='hurt'){await hide();await wait(7,()=>threats().length)}}else if(r==='hurt'){await hide();await wait(7,()=>threats().length)}moved=g.time;if(r==='missed')await wait(1.2);continue}
+    if(wary&&calm&&ease(e,list)>=60&&list.length>4&&vis.length<list.length&&g.time-moved<12){}else if(d<(calm?42:75)){const r=await shoot(e,calm&&!hot(e));if(r==='none'){const q=await shoot(e,false);if(q==='none'||q==='empty'){fault('no ammunition',{ammo:ammo()});return false}if(q==='hurt'){await hide();await wait(7,()=>threats().length)}}else if(r==='hurt'){await hide();await wait(7,()=>threats().length)}moved=g.time;if(r==='missed')await wait(1.2);continue}
    }
    // nobody to be seen: to where one of them can be
    if(!calm&&ai.alert!=='calm'&&g.time-moved<9){await crouch(true);await wait(.5);continue}
-   const e=near[0],d=e.pos.distanceTo(P.pos),q=vantage([e],calm?18:9,calm?38:30)||vantage([e],5,16);
+   if(wary)near.sort((a,b)=>ease(a,list)-ease(b,list));
+   const e=near[pass++%(wary?Math.min(4,near.length):1)],d=e.pos.distanceTo(P.pos),q=vantage([e],calm?18:9,calm?38:30)||vantage([e],5,16);
    await crouch(d<60);
    if(!q){const ok=await walk(e.pos,{r:3,stop:()=>threats().length||mark(e)&&e.pos.distanceTo(P.pos)<30});if(!ok){await wait(2);if(++stuck>5){fault('soldier out of reach',{id:e.id,at:e.pos.toArray().map(r1),state:e.state});return false}}moved=g.time;continue}
    const ok=await walk(q,{r:.6,run:d>90,stop:()=>threats().length||!foe(e)||mark(e)&&e.pos.distanceTo(P.pos)<32});
@@ -397,8 +400,9 @@ export function district(route){
  // ---- The Stairs, in the city page, from its start to free roam
  const S=g.story,obj=id=>S.objectives.find(o=>o.id===id),M=()=>W.markers;
  const airborne=()=>{for(const e of ai.enemies)if(e.alive&&!e.ghost&&!e.egress&&e.actor?.root.visible&&e.pos.distanceTo(P.pos)<200){const hit=physics.raycast(V(e.pos.x,e.pos.y+.6,e.pos.z),V(0,-1,0),4),gap=hit?e.pos.y-hit.point.y:9;if(Math.abs(gap)>.45)fault('a man off the ground',{id:e.id,at:e.pos.toArray().map(r1),gap:r1(gap),state:e.state})}};
+ let tale='stairs';
  const section=async(name,fn)=>{const t=time(),from=S.phase,god=staged.includes(name);P.godMode=god;if(god)console.log('@ STAGED section (god mode, keys as before):',name);try{await fn()}finally{P.godMode=false}airborne();
-  note('stairs: '+name,{phase:from+' > '+S.phase,took:r1(time()-t),alert:ai.alert,living:ai.enemies.filter(e=>e.alive&&!e.streetPost).length,objective:S.objectives.filter(o=>o.state==='active'&&!o.optional).map(o=>o.text),marks:S.objectives.filter(o=>o.state==='active'&&!o.optional).map(o=>o.pos&&o.pos.toArray().map(r1)),ammo:ammo()});await frame('stairs-'+name)};
+  note(tale+': '+name,{phase:from+' > '+S.phase,took:r1(time()-t),alert:ai.alert,living:ai.enemies.filter(e=>e.alive&&!e.streetPost).length,objective:S.objectives.filter(o=>o.state==='active'&&!o.optional).map(o=>o.text),marks:S.objectives.filter(o=>o.state==='active'&&!o.optional).map(o=>o.pos&&o.pos.toArray().map(r1)),ammo:ammo()});await frame(tale+'-'+name.replace(/ /g,'-'))};
  // to a place, stopping for whoever can be seen on the way and dealing with him first
  async function advance(q,{r=1,done}={}){
   for(let n=0;n<16;n++){
@@ -426,7 +430,61 @@ export function district(route){
  const roofTop=()=>P.pos.y>W.groundAt(P.pos.x,P.pos.z)+2.5;
  // down again, by the walk graph if it goes, otherwise by the nearest ladder
  async function off_(q){if(nav.path(P.pos,q,{maxNodes:90000}))return true;const c=[...M().climbs].filter(k=>nav.path(P.pos,stand(k.top.x,k.top.z,k.top.y,1.2),{maxNodes:20000})).sort((a,b)=>flat(a.top,P.pos)-flat(b.top,P.pos));for(const k of c)if(await climb(k,false))return true;fault('no way down',{to:q.toArray().map(r1),ladders:c.length});return false}
+ // ---- The Baths, from the church to the meeting in Betlemi and into The Stairs
+ async function baths(){
+  tale='baths';wary=true;const m=M(),ph=()=>g.mission.id==='baths'?S.phase:'stairs',mine=()=>ai.enemies.filter(e=>foe(e)&&!e.streetPost&&!e.fortGuard&&!e.outpostGuard),mean=()=>g.mission.id==='baths';
+  const lvl=[];on('alert',({level})=>{if(level==='calm'&&!lvl.length)return;lvl.push(level);const by=ai.enemies.filter(e=>e.alive&&(hot(e)||e.awareness>.3)).sort((a,b)=>b.awareness-a.awareness)[0];note('alert '+level,{by:by&&by.id,d:by&&r1(by.pos.distanceTo(P.pos)),mode:P.mode})});
+  on('alarm:triggered',e=>note('alarm rings',{id:e.id,by:e.enemy?.id}));on('reinforcements',()=>note('reinforcements come'));on('captive:freed',e=>note('freed',{id:e.id}));
+  let heard='';on('dialogue',d=>{if(d.speaker==='Tako'&&/whispering|Wait|Now/.test(d.text)){heard=d.text;note('Tako',{text:d.text})}});
+  const ready=m.ziplines.find(z=>Math.hypot(z.from.x+120.6,z.from.z-17.6)<3);
+  note('baths begin',{mission:g.mission.id,phase:S.phase,roaming:S.roaming,men:mine().length,streets:ai.enemies.filter(e=>e.streetPost).length,ammo:ammo(),medkits:P.medkits,holstered:g.weapons.holstered,objectives:S.objectives.map(o=>o.text),cut:m.alarms.filter(a=>ai.alarmDisabled(a.id)).map(a=>a.id),rescued:S.rescued,target:g.city.target()?.label});
+  if(mean()&&!S.roaming){
+   if(ph()==='scout')await section('scout',async()=>{await frame('baths-start');const s0=P.pos.clone(),c=[];
+    for(let r=0;r<26;r+=2)for(let k=0;k<14;k++){const a=k*Math.PI/7,n=nav.nearest(V(s0.x+Math.cos(a)*r,s0.y,s0.z+Math.sin(a)*r),1);if(!n||c.some(q=>flat(q.p,n)<1.5))continue;const o=V(n.x,n.y+1.62,n.z);c.push({p:V(n.x,n.y,n.z),n:mine().filter(e=>e.pos.distanceTo(o)<200&&physics.lineOfSight(o,e.eye)).length})}
+    c.sort((a,b)=>b.n-a.n);note('places to look from',{here:mine().filter(mark).map(e=>e.id),best:c.slice(0,3).map(q=>[q.p.toArray().map(r1),q.n])});
+    for(const q of [{p:s0},...c.slice(0,5)]){if(ph()!=='scout')break;if(!await walk(q.p,{r:.7}))continue;await crouch(false);I.tap('binoculars');await wait(.6);
+     for(const e of mine().filter(e=>!e.tagged&&mark(e))){if(ph()!=='scout')break;await wait(3,()=>{face(e.eye.clone().setY(e.eye.y-.4));return e.tagged||ph()!=='scout'})}
+     note('looked over',{binoculars:!!P.binoculars,tagged:ai.enemies.filter(e=>e.tagged).map(e=>e.id),text:obj('scout')?.text});if(P.binoculars){if(ph()==='scout')await frame('baths-binoculars');I.tap('binoculars');await wait(.4)}}
+   });
+   if(ready&&flat(ready.from,P.pos)<60&&P.pos.y>ready.from.y-5)await section('cable',async()=>{
+    await walk(stand(ready.from.x,ready.from.z,ready.from.y-2.2,2),{r:.8});heard='';let turns=0;const t0=g.time;for(let k=0;k<20;k++){face(ready.to);await tick()}
+    note('at the board',{prompt:P.promptText,talking:S.talking});await frame('baths-board');
+    const ok=await wait(75,()=>/Now/.test(heard));const e=ai.enemies.find(e=>e.id==='north1'),st=ai.enemies.find(e=>e.id==='street1');(ok?note:fault)('the cue',{waited:r1(g.time-t0),said:heard,prompt:P.promptText,landing:e&&[e.state,r1(e.speed||0)],street:st&&[st.state,r1(st.pos.distanceTo(ready.to))]});
+    await wait(.5);const n=lvl.length;for(let k=0;k<4;k++){face(ready.to);await tick()}I.tap('interact');await wait(.6);const was=P.mode;await wait(2.5);await frame('baths-cable');await wait(30,()=>P.mode!=='zip');await wait(1);
+    note('landed',{was,alert:ai.alert,changes:lvl.slice(n),near:mine().filter(e=>e.pos.distanceTo(P.pos)<45).map(e=>e.id+' '+Math.round(e.pos.distanceTo(P.pos))+' '+e.state+' '+r1(e.awareness||0))});L.rode=n});
+   if(ph()==='descend')await section('descend',async()=>{await wait(1,()=>ph()!=='descend');if(ph()==='descend')await advance(stand(m.flag.pos.x-30,m.flag.pos.z,m.flag.pos.y,6),{r:4,done:()=>ph()!=='descend'})});
+   const wire=async id=>{const a=m.alarms.find(a=>a.id===id);if(!a||ai.alarmDisabled(id))return;await advance(stand(a.pos.x,a.pos.z,a.pos.y,2),{r:1.6});if(threats().length)await defend();await use(V(a.pos.x,a.pos.y+1.1,a.pos.z),/alarm wire/i,{name:id,hold:3})};
+   const lock=async id=>{const c=m.cages.find(c=>c.id===id);if(!c||S.rescued.includes(id))return;await advance(stand(c.pos.x,c.pos.z,c.pos.y,2),{r:1.8});if(threats().length)await defend();const n=lvl.length;await use(V(c.pos.x,c.pos.y+1.1,c.pos.z),/free /i,{name:'lock '+id,hold:3,reach:2.2});await wait(1.5);if(L.rode!==undefined&&id==='c2')note('Zaira is out',{noticedSinceTheCue:lvl.slice(L.rode)});await frame('baths-freed-'+id)};
+   if(ph()==='clear'){
+    if(!S.rescued.includes('c2')||!ai.alarmDisabled('alarmNorth'))await section('north',async()=>{await lock('c2');await wire('alarmNorth')});
+    if(ph()==='clear')await section('clear',async()=>{
+     for(let n=0;n<6&&ph()==='clear';n++){const near=()=>mine();const ok=await clear(near,()=>ph()==='clear'?1:0,{max:200});await mend();if(!threats().length)await loot(P.pos.clone(),60);
+      if(ai.alert==='calm'&&S.rescued.length<3)for(const id of ['c0','c1'])if(!mine().some(e=>flat(e.pos,m.cages.find(c=>c.id===id).pos)<30))await lock(id);
+      if(ai.alert==='calm'&&!mine().some(e=>flat(e.pos,m.alarms.find(a=>a.id==='alarmSouth').pos)<35))await wire('alarmSouth');
+      note('still there',{text:obj('clear')?.text,ok,left:mine().map(e=>e.id+' '+e.pos.toArray().map(Math.round).join()+' '+e.state),pending:ai.reinforcementsPending})}});
+   }
+   if(ph()==='flag')await section('flag',async()=>{await loot(P.pos.clone(),70);for(const id of ['c2','c0','c1'])await lock(id);
+    await advance(stand(m.flag.pos.x,m.flag.pos.z,m.flag.pos.y,3),{r:2});note('at the flag',{mark:obj('flag')?.pos?.toArray().map(r1),clear:S.cleared});await use(V(m.flag.pos.x,m.flag.pos.y+1.2,m.flag.pos.z),/raise the flag/i,{name:'the flag',hold:4.5,reach:2.2});await wait(2,()=>S.roaming);await wait(3)});
+   if(!S.roaming)return false;
+  }
+  if(mean()){
+   const t=g.city.meetup;note('free quarter',{target:g.city.target()?.label,pos:[t.x,t.z],far:r1(flat(t,P.pos)),rescued:S.rescued,objectives:S.objectives.map(o=>o.id+' '+o.state)});
+   await section('way to Betlemi',async()=>{await quiet(60);await holster(true);const q=stand(t.x,t.z,W.groundAt(t.x,t.z),3);
+    for(let n=0;n<3&&flat(t,P.pos)>3;n++)await travel(q,{civil:true,r:2.4});await wait(1.5);note('at the meeting',{d:r1(flat(t,P.pos)),prompt:g.city.target()?.prompt,label:g.city.target()?.label,alert:ai.alert,wanted:g.city.occupation?.wanted,compass:document.querySelector('[data-city-compass]')?.textContent})});
+   await section('meeting',async()=>{if(ai.alert!=='calm'||g.city.occupation?.wanted)await quiet(120);if(flat(t,P.pos)>3)await walk(stand(t.x,t.z,W.groundAt(t.x,t.z),3),{r:1.5});await wait(1);
+    const before={pos:at(),yaw:r1(P.yaw),ammo:ammo(),medkits:P.medkits,mines:P.mines,hp:Math.round(P.health),rocks:P.rocks,throwables:{...g.weapons.throwables},guns:g.weapons.slots.map(s=>s.id),clock:r1(g.city.weather.hour),level:g.city.skills?.level};
+    for(let k=0;k<20;k++){face(V(t.x+1.65,P.pos.y+1.4,t.z));await tick()}await frame('baths-contact');const text=g.city.target()?.prompt;I.set('interact',true);await wait(2.2,()=>!mean());I.set('interact',false);await wait(.5);
+    const after={pos:at(),yaw:r1(P.yaw),ammo:ammo(),medkits:P.medkits,mines:P.mines,hp:Math.round(P.health),rocks:P.rocks,throwables:{...g.weapons.throwables},guns:g.weapons.slots.map(s=>s.id),clock:r1(g.city.weather.hour),level:g.city.skills?.level};
+    note('handed over',{prompt:text,before,after,mission:g.mission.id});if(mean())fault('the meeting does not start The Stairs',{prompt:text,alert:ai.alert,mode:P.mode,wanted:g.city.occupation?.wanted})});
+  }
+  if(mean())return false;
+  await wait(4);note('The Stairs',{mission:g.mission.id,phase:S.phase,roaming:S.roaming,objectives:S.objectives.map(o=>o.id+' '+o.state+' '+o.text),mark:obj('roof')?.pos?.toArray().map(r1),target:g.city.target()?.label||null,men:mine().length,cages:W.markers.cages?.length,baths:{flag:W.markers.flag?.pos.toArray().map(r1)},screen:document.getElementById('ui').innerText.replace(/\s+/g,' ').slice(0,400)});
+  return true
+ }
+ // the first two steps of The Stairs with what he brought from The Baths
+ async function roof(){L.until='power';await stairs();return S.phase==='power'}
  async function stairs(){
+  tale='stairs';
   const m=M(),ph=()=>S.phase;note('stairs begin',{phase:ph(),mission:g.mission.id,roaming:S.roaming,men:ai.enemies.filter(e=>!e.streetPost).length,streets:ai.enemies.filter(e=>e.streetPost).length,force:g.city.war.force('stairs'),ammo:ammo(),holstered:g.weapons.holstered,target:g.city.target()?.label});
   await frame('stairs-start');
   if(ph()==='roof')await section('roof',async()=>{const k=m.climbs.find(k=>Math.hypot(k.bottom.x+379.8,k.bottom.z+63.1)<1);if(!roofTop())await climb(k);
@@ -440,6 +498,7 @@ export function district(route){
     note('looked over',{binoculars:!!tan(),tagged:ai.enemies.filter(e=>e.tagged).map(e=>e.id),text:obj('scout')?.text});if(P.binoculars){if(ph()==='scout')await frame('stairs-binoculars');I.tap('binoculars');await wait(.4)}
     if(threats().length)await defend()}
   });
+  if(L.until===ph()){await wait(8);return true}
   if(ph()==='power')await section('power',async()=>{const q=m.generator.pos;await off_(q);const near=stand(q.x,q.z,q.y,2);await advance(near,{r:3});if(W.power.on)await use(V(q.x,q.y+1,q.z),/generator/i,{name:'generator',hold:4});note('the lights',{on:W.power.on})});
   if(ph()==='radios')await section('radios',async()=>{
    for(let n=0;n<8&&ph()==='radios';n++){const left=m.radios.filter(r=>!P._.interact.used.has('radio:'+r.id)).sort((a,b)=>(a.id==='exchange')-(b.id==='exchange')||flat(a.pos,P.pos)-flat(b.pos,P.pos)),r=left[0];if(!r)break;
@@ -458,8 +517,8 @@ export function district(route){
   g.render=draw;for(let k=0;k<4;k++){draw.call(g,1/60);g.step(H*.5,H)}g.render=()=>{};
   limit=ms;wall=performance.now();L.t0=g.time;release();let ok=false,why='';
   const start={hp:Math.round(P.health),medkits:P.medkits,ammo:ammo(),pos:at()};
-  try{await tick(4);ok=await ({outpost,fort,bus,winter,stairs}[kind])(id);if(ok&&g.city&&kind!=='bus'){const kept=await quiet();note('saved',{kept});if(!kept)fault('no quiet moment to save in',{alert:ai.alert,wanted:g.city.occupation.wanted,alerted:g.city.life?.alerted})}}
-  catch(e){why=e.message;if(!(e instanceof Stop))fault('bot error '+e.stack.slice(0,300))}
+  try{await tick(4);ok=await ({outpost,fort,bus,winter,stairs,baths,roof}[kind])(id);if(ok&&g.city&&kind!=='bus'){const kept=await quiet();note('saved',{kept});if(!kept)fault('no quiet moment to save in',{alert:ai.alert,wanted:g.city.occupation.wanted,alerted:g.city.life?.alerted})}}
+  catch(e){why=e.message;if(why==='time'&&g.city&&P.alive){release();console.log('@ out of time, saved here:',g.city.save(),JSON.stringify(at()),S.phase)}if(!(e instanceof Stop))fault('bot error '+e.stack.slice(0,300))}
   release();try{if(why!=='dead'&&!L.leave)await frame(id+'-end');else if(why==='dead'){for(let k=0;k<4/H;k++)g.step(H*.5,H);await frame(id+'-dead')}}catch(e){console.log('@ no picture',e.message)}
   return {kind,id,ok,why,start,end:{hp:Math.round(P.health),medkits:P.medkits,ammo:ammo(),pos:at()},seconds:time(),shots:L.shots,hurt:Math.round(L.hurt),kills:L.kills,healed:L.healed,faults:L.faults,events:L.events,said:L.said,errors:g.errors,
    war:g.city?.war.progress('liberty')}
