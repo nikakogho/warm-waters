@@ -111,7 +111,9 @@ export function installCity(g){
   for(const id of prior.cut)w.setAlarmDisabled(id);
   for(const id of prior.broken||[])w.breakAlarm?.(id);
  }
- const busy=()=>life.alerted||g.city?.occupation?.wanted||g.city?.funicular?.active||g.metro?.active;
+ // A civilian must finish or leave an ID check before a quiet save.
+ // The next load may defer that sentry until the player leaves the corner.
+ const busy=()=>g.city?.occupation?.inspection?.civilian||life.alerted||g.city?.occupation?.wanted||g.city?.funicular?.active||g.metro?.active;
  function save(){
   if(single)return false;
   if(!started||g.city.reloading||busy()||!cp.quiet(true))return false;
