@@ -196,7 +196,9 @@ for(const style of process.argv.includes('--explore')?['explore']:['cautious','a
   await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
   assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
   await p.exposeFunction('frameSession',async(label,data)=>{
-   if(sample&&!['stop','lane','outcome'].includes(label))return;
+   // Isolated --explore samples also document both sides of the rescue.
+   const rescue=style==='explore'&&label.startsWith('cage');
+   if(sample&&!rescue&&!['stop','lane','outcome'].includes(label))return;
    const jpg=await app.evaluate(async({BrowserWindow})=>{
     const w=BrowserWindow.getAllWindows()[0];
     return (await w.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(91).toString('base64')
