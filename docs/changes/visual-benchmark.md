@@ -33,3 +33,19 @@ Set `$env:WW_PACKAGED='1'` before launching to check the executable. Remove it a
 The first Windows comparison used `WW_PACKAGED=1` and labels `release after`. The game executable was built at fc4dec3. Keep source and package aligned when repeating the test because the route coordinates are read from the checkout. A dirty working tree listed in a packaged report describes local source, not the code inside that executable.
 
 On this machine, `shots/benchmark/comparison.png` is a still overview. The ignored local directories `before`, `after` and `release` keep their stills, cited frames, transition samples and complete telemetry. The remaining frame sequences were archived as `track.mp4` and `path.mp4` where applicable, at 24 frames per second. Use the clips to locate a problem and the original stills or a fresh run to check fine texture. The 217-frame rail and the 73-frame pavement test have different camera paths. Compare like with like. Only the rail was captured in the original baseline.
+
+## Civilian stride and river
+
+```powershell
+node tools/gpu.mjs tools/test-visual-benchmark.mjs strideA --stride
+node tools/gpu.mjs tools/test-visual-benchmark.mjs strideB strideA --stride
+node tools/test-visual-benchmark.mjs strideB strideA --verify-only
+```
+
+Use fresh labels for another pair. This variant retains the garden, vista, patrol, neighbour and avenue cameras. `verge.png` checks the pavement at the tree. `bank.png` looks from near the road, `metekhi.png` from the authored river overlook. `quay-000.jpg` through 072 and `avlabari.png` use the coarse grade under the scenic paving. The observer stays inland. Test actual player access separately.
+
+The camera follows a staged civilian5 along 11.2 metres of the Parliament pavement at 1.4 m/s. Use `walker-40.png`, 25, 10 and 3 for eye-level comparisons. `stride-000.jpg` to 192 approach and hold at 3 m from frame 096. A tree occludes part of the close pass around frame 145. Root positions and cameras must match. In stats, joints are world positions of right and left feet, right and left hands and hips. Verify-only prints correlation of the right-minus-left wrist and foot displacements along travel over the 97 close samples. A negative value means opposing movement. Hip excursion is relative to root height. Neither measures ground contact.
+
+First native pair, packaged 5f4fe1f to development a666129 with local art changes. All 279 cameras matched. Civilian detail changed at 016 and 081 in both. Arm and leg correlation went from +0.625 to −0.953 and hip range from 35.9 to 23.2 mm. Median draws across the stride sequence rose from 989 to 994, triangles from 1,857,947 to 1,885,183. The local `shots/benchmark/stride-comparison.mp4` shows synchronized centre crops, original on the left.
+
+The dry-looking river in the Metekhi view warrants a separate check. At every integer point inside the river polygon on x −130…120 and z −179…−101 (6,143 samples), the city fine terrain from `buildGeo` stood above `RIVER_Y` (−13.2 m). The surrounding coarse terrain sinks the bed. Confirm the playable boundary and collision before changing either surface.

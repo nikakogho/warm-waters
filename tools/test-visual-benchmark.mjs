@@ -6,22 +6,48 @@ import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import {open} from './lib/open.mjs';
 import {makeSurvey} from '../src/city/ribbon.js';
 import {surveyPosts} from '../src/city/survey-posts.js';
-const [label='before',match]=process.argv.slice(2);
+import {B} from '../src/actors/bones.js';
+const [label='before',match]=process.argv.slice(2).filter(q=>!q.startsWith('--'));
+const stride=process.argv.includes('--stride');
 for(const name of [label,match].filter(Boolean))assert.match(name,/^[a-z0-9_-]+$/i);
 const root='shots/benchmark/',dir=root+label;
 const reference=match&&JSON.parse(readFileSync(root+match+'/stats.json'));
+function gait(samples){
+ // Project opposing joints onto the walking line, independent of camera.
+ const [x,,z]=samples[0].actor,[u,,v]=samples.at(-1).actor;
+ const forward=([a,,b])=>(u-x)*a+(v-z)*b;
+ const centre=a=>{const mean=a.reduce((s,n)=>s+n,0)/a.length;return a.map(n=>n-mean)};
+ const difference=i=>centre(samples.map(({joints:j})=>forward(j[i])-forward(j[i+1])));
+ const feet=difference(0),hands=difference(2);
+ const dot=(a,b)=>a.reduce((s,n,i)=>s+n*b[i],0);
+ const corr=dot(feet,hands)/Math.sqrt(dot(feet,feet)*dot(hands,hands));
+ const y=samples.map(f=>f.joints[4][1]-f.actor[1]);
+ return {samples:samples.length,armLegCorrelation:+corr.toFixed(3),hipRangeMm:+((Math.max(...y)-Math.min(...y))*1000).toFixed(1)}
+}
 function verify(report){
- const track=report.frames.filter(f=>f.name.startsWith('track-'));
- assert.equal(track.length,217);
- assert.ok(track.every(f=>Number.isInteger(f.lod)),'Missing Parliament guard');
+ const track=report.frames.filter(f=>f.name.startsWith(report.mode==='stride'?'stride-':'track-'));
+ assert.equal(track.length,report.mode==='stride'?193:217);
+ assert.ok(track.every(f=>Number.isInteger(f.lod)),'Missing actor');
+ if(report.mode==='stride'){
+  assert.equal(report.frames.filter(f=>f.name.startsWith('quay-')).length,73);
+  assert.ok(track.every(f=>f.person==='civilian5'&&f.joints.length===5));
+  const [x,,z]=track[0].actor,[u,,v]=track.at(-1).actor;
+  assert.ok(Math.abs(Math.hypot(x-u,z-v)-11.2)<.001,'Unexpected stride route');
+  console.log('Close stride',gait(track.slice(96)))
+ }
  if(!reference)return;
+ assert.equal(report.mode??'track',reference.mode??'track');
+ if(report.mode==='stride'){
+  assert.deepEqual(track.map(f=>f.actor),reference.frames.filter(f=>f.name.startsWith('stride-')).map(f=>f.actor),'Walking route changed');
+  console.log('Reference stride',gait(reference.frames.filter(f=>f.name.startsWith('stride-')).slice(96)))
+ }
  const camera=({name,position,rotation,fov})=>[name,position,rotation,fov];
  assert.equal(report.hz,reference.hz);
  assert.equal(report.quality,reference.quality);
  assert.deepEqual(report.resolution,reference.resolution);
  for(const [i,f] of reference.frames.entries())
   assert.deepEqual(camera(report.frames[i]),camera(f),'Camera mismatch: '+f.name);
- const different=reference.frames.filter((f,i)=>f.name.startsWith('track-')&&report.frames[i].lod!==f.lod);
+ const different=reference.frames.filter((f,i)=>/^(track|stride)-/.test(f.name)&&report.frames[i].lod!==f.lod);
  console.log('Matched',reference.frames.length,'cameras from',match,'· rail LOD differences:',different.length)
 }
 if(process.argv.includes('--verify-only')){
@@ -31,7 +57,7 @@ if(process.argv.includes('--verify-only')){
 }
 mkdirSync(root,{recursive:true});mkdirSync(dir);
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
-const report={version:process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'dev',
+const report={mode:stride?'stride':'track',version:process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'dev',
  revision:git('rev-parse','HEAD'),dirty:git('status','--short','--','src','assets'),quality:'high',resolution:[1280,720],hz:24,frames:[]};
 const {roads}=makeSurvey(JSON.parse(readFileSync('src/world/tbilisi-route.json')));
 const site=surveyPosts(roads).approaches.find(a=>a.post==='parliament');
@@ -48,13 +74,14 @@ try{
   report.frames.push(frame);
   if(suffix==='.png')console.log(frame.name,frame.position,frame.calls,frame.triangles,frame.lod);
  });
- await p.evaluate(async ({site,hz,quality})=>{
+ await p.evaluate(async ({site,hz,quality,stride,bones})=>{
   const g=window.__game,{camera:C,renderer:R,player:P,input:I,world:w,city:c,THREE:{Vector3:V}}=g;
   const check=()=>{if(!g.ready||g.errors.length||g.state!=='playing')throw Error(g.state+' '+g.errors)};
   check();Object.assign(g.settings,{quality,renderScale:1,guide:false});g.bus.emit('settings',g.settings);
   const draw=g.render,gl=R.getContext(),step=t=>g.step(t,1/30),at=(x,z)=>new V(x,w.groundAt(x,z)+.07,z);
   const view=C.getObjectByName('viewmodel'),round=x=>+x.toFixed(4);
   document.querySelector('#ui').style.display='none';
+  let subject;
   async function frame(name,eye,target,fov,motion=false){
    check();
    if(eye){C.position.copy(eye);C.lookAt(target);if(view)view.visible=false}
@@ -65,7 +92,12 @@ try{
    if(!calls||!tris||gl.drawingBufferWidth!==1280||gl.drawingBufferHeight!==720)throw Error('render failed');
    const e=g.ai.enemies.find(a=>a.id==='post-parliament');
    const info={name,position:C.position.toArray().map(round),rotation:C.quaternion.toArray().map(round),fov,
-    calls,triangles:tris,submitMs:round(submit),lod:e?.actor?.lod,actor:e?.pos.toArray().map(round)};
+    calls,triangles:tris,submitMs:round(submit),lod:subject?.lod??e?.actor?.lod,actor:(subject?.root.position??e?.pos)?.toArray().map(round)};
+   if(subject){
+    info.person=subject.key;
+    info.phase=round(subject.rig.phase);
+    info.joints=bones.map(b=>new V().setFromMatrixPosition(subject.bone(b)).toArray().map(round))
+   }
    await window.benchFrame(info,R.domElement.toDataURL(motion?'image/jpeg':'image/png',.92))
   }
   step(.5);g.render=()=>{};
@@ -98,6 +130,46 @@ try{
   }
   const start=rail(43,8.5,1.3);
   await frame('avenue',start,target,65);
+  if(stride){
+   await frame('verge',rail(8,11.5,.2),target,65);
+   // Camera-only walk on far.js's scenic quay, within the city grid.
+   // Keep the observer inland and sample the coarse grade under its paving.
+   P.teleport(at(69,-87),0);step(1);
+   await frame('bank',at(69,-87).add(new V(0,1.55,0)),new V(38,12,-225),65);
+   await frame('metekhi',new V(10,16,-60),new V(35,10,-220),60);
+   for(let i=0;i<=72;i++){
+    const x=76-i*.075,z=-134.6+(x-75.8)*.147;
+    const eye=new V(x,Math.max(-9.5,w.geo.coarse(x-1,z+7))+1.98,z+4);
+    const aim=eye.clone().add(new V(-50,12,-120));
+    g.step(1/hz,1/hz);
+    await frame('quay-'+String(i).padStart(3,'0'),eye,aim,65,true);
+    if(i===36)await frame('avlabari',eye,aim,65)
+   }
+   // Repeatable civilian stride. The real actor system drives pose and LOD.
+   // Only the walking line, speed and lens are staged.
+   rail(40,12,.5);
+   subject=g.actors.spawn('civilian',{variant:5,id:'stride-control'});
+   Object.assign(subject.rig,{seed:.4,phase:.4,t:20,style:0,blink:3.2});
+   const place=(d,side)=>lane(d,side).add(new V(0,-.07,0));
+   for(let i=-24;i<=192;i++){
+    const distance=i<0?40:i<78?40-15*i/39:i<96?10-7*(i-78)/18:3;
+    const along=30+1.4*i/hz;
+    const offset=i<96?Math.min(2.6,distance*.866):2.598;
+    const feet=place(along,11.7);
+    subject.root.position.copy(feet);subject.root.rotation.y=Math.atan2(dx,dz);
+    subject.setMove(1.4);
+    const eye=place(along+Math.sqrt(distance*distance-offset*offset),11.7+offset).add(new V(0,1.61,0));
+    const aim=feet.clone().add(new V(0,.98,0));
+    C.position.copy(eye);C.lookAt(aim);C.fov=75;C.updateProjectionMatrix();
+    P.teleport(eye.clone().add(new V(0,-1.54,0)),Math.atan2(eye.x-aim.x,eye.z-aim.z));
+    P.pitch=Math.atan2(aim.y-eye.y,distance);
+    g.step(1/hz,1/hz);
+    if(i<0)continue;
+    await frame('stride-'+String(i).padStart(3,'0'),eye,aim,75,true);
+    if([0,39,78,96].includes(i))await frame('walker-'+Math.round(distance),eye,aim,75)
+   }
+   subject.dispose();check();return
+  }
   for(let i=0;i<=216;i++){
    const d=43-Math.min(i,216-i,96)*40/96;
    const side=8.5+(i>=96&&i<=120?2*Math.sin((i-96)*Math.PI/24):0);
@@ -113,8 +185,8 @@ try{
    await frame('path-'+String(i).padStart(3,'0'),eye,target,65,true)
   }
   check()
- },{site,hz:report.hz,quality:report.quality});
- const track=report.frames.filter(f=>f.name.startsWith('track-'));
+ },{site,hz:report.hz,quality:report.quality,stride,bones:[B.footR,B.footL,B.handR,B.handL,B.hips]});
+ const track=report.frames.filter(f=>f.name.startsWith(stride?'stride-':'track-'));
  report.transitions=track.filter((f,i)=>i&&track[i-1].lod!==f.lod).map(({name,lod})=>[name,lod]);
  console.log('LOD changes',report.transitions);
  writeFileSync(dir+'/stats.json',JSON.stringify(report,null,1));
