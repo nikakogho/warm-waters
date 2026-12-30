@@ -8,7 +8,7 @@ import {Nav} from '../src/core/nav.js';
 import {Motor} from '../src/player/motor.js';
 import {Paths} from '../src/ai/paths.js';
 globalThis.location={search:'?mission=stairs&city=1&survey=1&cityMast=0'};
-const {worldExtent,surveyBoundary}=await import('../src/world/index.js');
+const {worldExtent,surveyBoundary,openArmyAlley}=await import('../src/world/index.js');
 const {MAP}=await import('../src/world/maps/index.js');
 const {buildGeo}=await import('../src/world/geo.js');
 const {Batch,Colliders}=await import('../src/world/batch.js');
@@ -18,6 +18,7 @@ const {prisonDetail}=await import('../src/city/prison-guards.js');
 const {CELLS}=await import('../src/city/prison-hall.js');
 
 const data=JSON.parse(readFileSync(new URL('../src/world/geo-data.json',import.meta.url)));
+openArmyAlley(data);
 const G=buildGeo(data),B=new Batch(),C=new Colliders(),m=new MeshBasicMaterial(),scene=new Scene();
 Object.assign(G,{geo:data,ground:G.heightAt,decks:[]});
 const colliders=terrain(G,{terrain:m},scene,B,C,data.water.find(w=>w.area&&w.cls==='river').pts);
@@ -27,17 +28,36 @@ try{
  globalThis.fetch=async url=>new Response(readFileSync(url));
  u=await buildSurvey({heightAt:G.heightAt},B,C,{opaque:m,cutout:m,farWall:m},scene);
 }finally{globalThis.fetch=fetch}
-surveyBoundary(C,MAP.bounds,u.prisonAccess);
+// Include old-town walls at the two seams. The survey itself builds only
+// the new districts, so omitting these would hide collisions at the mouths.
+const {house}=await import('../src/world/buildings.js');
+const {edgeHouses}=await import('../src/world/maps/old-town-road.js');
+const [x0,x1,z0,z1]=MAP.play;
+const play=({c:[x,z]})=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
+Object.assign(G,{play,hides:[],climbs:[],panes:[],breakables:[],coverPts:[],navLinks:[],spots:{}});
+const mouths=[...u.prisons,...u.bases].filter(s=>['baths','stairs'].includes(s.district));
+const nearby=b=>mouths.some(s=>Math.hypot(b.c[0]-s.approach.x,b.c[1]-s.approach.z)<47);
+for(const b of G.blds)if(nearby(b)&&play(b))house(G,B,C,b);
+for(const b of edgeHouses(G.blds,MAP,play,true).filter(nearby)){
+ const ys=b.poly.map(p=>G.heightAt(...p)),top=Math.max(...ys)+3.2*(b.floors||2);
+ C.walls('plaster',b.poly,Math.min(...ys)-2,top);
+ C.poly('plaster',b.poly,top)
+}
+surveyBoundary(C,MAP.bounds,u.prisonAccess,u.baseAccess);
 const ph=new Physics();
 ph.build([...colliders,...u.colliders,...C.build()]);
 for(const s of u.prisons)u.prepGates(ph,s);
+for(const s of u.bases)u.prepBase(ph,s);
+const {baseDetail}=await import('../src/city/base-guards.js');
 const {navBounds,bounds,navAreas,navWhere,navSkip}=worldExtent(MAP,u,true);
 
 test('survey bounds include every platform without opening adjacent voids',()=>{
  assert.equal(u.prisons.length,6);
+ assert.equal(u.bases.length,6);
  assert.equal(navWhere(-50,195),false);
- for(const s of u.prisons){
-  for(const x of [-31,31])for(const z of [-31,31]){
+ for(const s of [...u.prisons,...u.bases]){
+  const r=u.prisons.includes(s)?31:55;
+  for(const x of [-r,r])for(const z of [-r,r]){
    const p=s.at(x,z);
    assert.ok(navBounds.containsPoint(p)&&bounds.containsPoint(p)&&navWhere(p.x,p.z),s.id)
   }
@@ -51,7 +71,8 @@ test('existing patrols stay outside the yards and access ramps',()=>{
    for(let j=1;j<=steps;j++){
     const x=a.x+(b.x-a.x)*j/steps,z=a.z+(b.z-a.z)*j/steps;
     // An existing patrol may pass the street end of an approach.
-    if(u.prisonAccess.inside(x,z))assert.ok(u.prisons.some(s=>Math.hypot(x-s.approach.x,z-s.approach.z)<5),id)
+    if(u.prisonAccess.inside(x,z))assert.ok(u.prisons.some(s=>Math.hypot(x-s.approach.x,z-s.approach.z)<5),id);
+    if(u.baseAccess.inside(x,z))assert.ok(u.bases.some(s=>Math.hypot(x-s.approach.x,z-s.approach.z)<7),id)
    }
   }
  }
@@ -77,30 +98,92 @@ function walk(s,points){
  }
 }
 
-for(const s of u.prisons){
- const {at}=s;
- for(const x of [0,-23])test(s.id+' walk from street through gate '+x,()=>{
+test('Baths base has a two-way public route through the hillside houses',()=>{
+ const s=u.bases.find(t=>t.district==='baths');
+ const point=(x,z)=>s.at(0,0).set(x,G.heightAt(x,z),z);
+ const pts=[point(105,120),point(103,126),point(100,136),point(95,141),point(91,148),s.approach,s.at(0,61)];
+ walk(s,pts);
+ walk(s,pts.reverse())
+});
+
+for(const s of [...u.prisons,...u.bases]){
+ const {at}=s,base=u.bases.includes(s),span=base?82:48;
+ if(base){
+  test(s.id+' neighbouring roofs do not enclose the yard or apron',()=>{
+   for(let x=-54;x<=54;x+=2)for(let z=-54;z<=64;z+=2){
+    if(z>56&&(x< -42||x>10))continue;
+    const p=at(x,z),q=ph.groundAt(p.x,p.z);
+    assert.ok(!q||q.surface!=='plaster'||q.point.y<s.y+8,s.id+' roof over '+x+','+z)
+   }
+  });
+  test(s.id+' closed checkpoints block both entries and the vault',()=>{
+   const gates=[[0,54],[-40,54],[0,27],[-34*s.sign,-6],[0,-31]];
+   try{
+    for(const [i,[x,z]] of gates.entries()){
+     const key=i===4?'metal#door-base-vault-'+s.id:'metal#door-base-gate-'+s.id+'-'+i;
+     const a=at(x+(i===3?1:0),z+(i===3?0:1),1),b=at(x-(i===3?1:0),z-(i===3?0:1),1);
+     assert.ok(ph.lineOfSight(a,b),key+' blocked even when open');
+     ph.setPart(key,true);
+     assert.equal(ph.lineOfSight(a,b),false,key+' does not shut')
+    }
+   }finally{u.prepBase(ph,s)}
+  });
+  test(s.id+' walk through two checkpoints and vault gate',()=>{
+   walk(s,[s.approach,at(0,61),at(0,51),at(0,24),at(0,-18),at(0,-35)])
+  });
+  test(s.id+' walk through staff wicket and side checkpoint',()=>{
+   const x=-40*s.sign;
+   walk(s,[s.approach,at(0,61),at(-40,61),at(-40,40),at(x,40),at(x,-6),at(-27*s.sign,-6),
+    at(-27,-6),at(-27,-32),at(-11,-32),at(-11,-27),at(0,-27),at(0,-35)])
+  })
+ }else for(const x of [0,-23])test(s.id+' walk from street through gate '+x,()=>{
   const hall=x?[at(-22,26),at(-22,-12),at(-10,-12)]:[at(0,-12)];
   walk(s,[s.approach,at(0,36),at(x,36),at(x,27),...hall])
  });
- test(s.id+' AI routes into the open hall and sniper platforms',async()=>{
+ test((base?'base ':'prison ')+s.id+' AI routes into the open hall and sniper platforms',async()=>{
   // Crop the production grid around a single street. Preserve metre alignment.
   const area=navBounds.clone();
   for(const a of ['x','z']){
-   area.min[a]=Math.max(area.min[a],Math.floor(Math.min(s[a]-48,s.approach[a]-15)));
-   area.max[a]=Math.min(area.max[a],Math.ceil(Math.max(s[a]+48,s.approach[a]+15)))
+   area.min[a]=Math.max(area.min[a],Math.floor(Math.min(s[a]-span,s.approach[a]-15)));
+   area.max[a]=Math.min(area.max[a],Math.ceil(Math.max(s[a]+span,s.approach[a]+15)))
   }
   const nav=new Nav(ph);
   await nav.build(area,{where:navWhere,skip:navSkip});
   assert.ok(!nav.nodes.some(n=>s.inside(n.x,n.z,-.1)&&n.y<s.y-1),s.id+' phantom lower floor');
   const paths=new Paths(nav,[...navAreas,s.approach]);
-  for(const guard of prisonDetail(s,1.5)){
+  for(const guard of (base?baseDetail:prisonDetail)(s,1.5)){
    for(const p of [guard.pos,...guard.patrol]){
     const q=paths.snap(p);
     assert.ok(q&&q.distanceTo(p)<1.3,guard.id+' cannot stand at '+p.toArray());
     if(guard.type!=='sniper')assert.ok(nav.path(s.approach,p),guard.id+' disconnected')
    }
   }
-  for(const {x,z} of CELLS)assert.ok(nav.path(at(0,-12),at(x,z)),s.id+' cannot reach cell '+x+','+z)
+  if(base){
+   assert.ok(nav.path(s.approach,at(-14,-36)),s.id+' cannot reach override');
+   assert.ok(nav.path(s.approach,at(0,-36)),s.id+' cannot reach prototype')
+  }else for(const {x,z} of CELLS)assert.ok(nav.path(at(0,-12),at(x,z)),s.id+' cannot reach cell '+x+','+z)
  })
 }
+
+test('all guards can spawn in the shipped Full-scale graph',
+ {skip:process.env.WW_DESCENT_NAV!=='1'},async()=>{
+ const {surveyGrid}=await import('./lib/survey-grid.mjs');
+ const {restoreNav}=await import('../src/core/nav-bake.js');
+ const file=name=>new URL('../assets/baked/'+name,import.meta.url);
+ const key=JSON.parse(readFileSync(file('nav-index.json'))).survey;
+ const nav=new Nav(ph);
+ surveyGrid(nav,u);
+ restoreNav(nav,readFileSync(file(key+'.bin')).subarray(32));
+ // Keep only runtime anchors, with no extra areas from the cropped checks.
+ const paths=new Paths(nav,navAreas);
+ const street=u.bases.find(t=>t.district==='baths').approach;
+ assert.equal(paths.comp[nav.nearest(street,2).id],paths.main,'Baths alley not joined to main streets');
+ for(const s of [...u.prisons,...u.bases]){
+  const guards=u.bases.includes(s)?baseDetail:prisonDetail;
+  for(const guard of guards(s,1.5)){
+   const p=paths.snap(guard.pos,undefined,2);
+   assert.ok(p&&p.distanceTo(guard.pos)<1.3,guard.id+' cannot spawn');
+   if(guard.type!=='sniper')assert.ok(nav.path(s.approach,p),guard.id+' cannot return to street')
+  }
+ }
+});

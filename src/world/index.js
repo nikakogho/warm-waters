@@ -17,11 +17,11 @@ export function worldExtent(map,uptown,survey){
   new THREE.Vector3(survey?uptown.limits[0]:x0,map.ys[0],survey?uptown.limits[1]:uptown?-575:z0),
   new THREE.Vector3(x1,mast?300:uptown?200:map.ys[1],z1));
  if(!survey)return {bounds:navBounds,navBounds,navWhere:uptown?((x,z)=>z>=-180||x>=-480&&x<=-135):undefined};
- // Prison yards may cross the ribbon's recovery limits. Round outwards so
+ // Military sites may cross the ribbon's recovery limits. Round outwards so
  // existing metre-grid cell centres stay put in both loaded and baked nav.
- const access=uptown.prisonAccess;
- if(access){
-  const [west,north,east,south]=access.bounds;
+ const access=uptown.prisonAccess,bases=uptown.baseAccess;
+ for(const siteAccess of [access,bases])if(siteAccess){
+  const [west,north,east,south]=siteAccess.bounds;
   navBounds.min.x=Math.min(navBounds.min.x,Math.floor(west)-1);
   navBounds.min.z=Math.min(navBounds.min.z,Math.floor(north)-1);
   navBounds.max.x=Math.max(navBounds.max.x,Math.ceil(east)+1);
@@ -33,7 +33,7 @@ export function worldExtent(map,uptown,survey){
  const areas=uptown.shelter?.areas;
  const centre=mast?.at(0,0);
  function navWhere(x,z){
-  if(access?.inside(x,z))return true;
+  if(access?.inside(x,z)||bases?.inside(x,z))return true;
   if(z>=-180)return x>=x0&&x<x1&&z<z1;
   if(mast&&x<=centre.x+80){
    // Do not sweep the entire, mostly empty strip west of the road grid.
@@ -47,17 +47,19 @@ export function worldExtent(map,uptown,survey){
   return uptown.navWhere(x,z)||uptown.inFort?.(x,z)||uptown.shelter?.inside(x,z)||
    z>-290&&x>-530&&x< -325&&uptown.kitchen?.inside(x,z)
  }
- // Ground patrols must actually connect to the street. Only the elevated
+ // Ground patrols must actually connect to the street. The elevated
  // sentry platforms need explicit disconnected AI components.
- const towers=uptown.prisons?.flatMap(s=>[s.at(26,25,5),s.at(-26,-25,5)])||[];
+ const posts=uptown.prisons?.flatMap(s=>[s.at(26,25,5),s.at(-26,-25,5)])||[];
+ for(const s of uptown.bases||[])posts.push(s.at(47,48,6),s.at(-48,-46,6));
  const hill=mast?[mast.at(3,12),mast.at(-285,21)]:[];
  return {bounds,navBounds,navWhere,navSkip:['water','ceiling'],
-  navAreas:hill.length||towers.length?[...(areas||[]),...hill,...towers]:areas}
+  navAreas:hill.length||posts.length?[...(areas||[]),...hill,...posts]:areas}
 }
 // Keep the old perimeter solid on both sides of each new access ramp.
-export function surveyBoundary(C,[x0,x1,z0,z1],access){
+export function surveyBoundary(C,[x0,x1,z0,z1],access,bases){
  const lo=x0+1,hi=x1-1,z=z1-1;
- const edges=access?access.cutSouth(lo,hi,z):[[lo,hi]];
+ const splits=access?access.cutSouth(lo,hi,z):[[lo,hi]];
+ const edges=bases?splits.flatMap(([a,b])=>bases.cutSouth(a,b,z)):splits;
  for(const [a,b] of edges){
   const line=[[a,z],[b,z]];
   if(a===lo)line.unshift([lo,z0]);
@@ -65,8 +67,20 @@ export function surveyBoundary(C,[x0,x1,z0,z1],access){
   C.walls('stone',line,-30,140,false)
  }
 }
+// The old survey footprints touch all the way across the hillside. Recess
+// the east face of house 525 to leave a public alley to the army road.
+// Do this before the heightfield mask so the alley has a walkable floor.
+export function openArmyAlley(geo){
+ const home=geo.buildings[525];
+ if(home?.poly[4]?.[0]===101.6&&home.poly[5]?.[0]===104.8){
+  home.poly.splice(4,2,[98.8,134.75],[102,124.74])
+ }
+}
 export async function create(ctx){if(MAP.create)return(await MAP.create()).create(ctx); /* a map that is not part of the city builds itself */ const{scene,renderer}=ctx,say=t=>ctx.loadProgress?.(t),pause=()=>new Promise(r=>setTimeout(r));
- const parts=await MAP.parts(),geo=await(await fetch(new URL(MAP.geo||'./geo-data.json',import.meta.url))).json(),G=buildGeo(geo),CUSTOM=parts.custom||new Set();G.geo=geo;if(MAP.deep!==undefined)G.deep=MAP.deep;await pause();
+ const parts=await MAP.parts(),geo=await(await fetch(new URL(MAP.geo||'./geo-data.json',import.meta.url))).json();
+ const survey=MAP.city&&new URLSearchParams(location.search).get('survey')==='1';
+ if(survey)openArmyAlley(geo);
+ const G=buildGeo(geo),CUSTOM=parts.custom||new Set();G.geo=geo;if(MAP.deep!==undefined)G.deep=MAP.deep;await pause();
  const tex=await buildTextures(renderer,()=>say('Painting tile and plaster…')),mats=makeMaterials(tex,ctx,G);mats.water=o=>waterMaterial(mats.shared,o);
  const B=new Batch({chunk:66}),C=new Colliders();
  G.spots={};G.hides=[];G.climbs=[];G.ziplines=[];G.decks=[];G.channelGaps=[];G.coverPts=[];G.navLinks=[];G.panes=[];G.breakables=[];const scan=G.scan=new Scans(ctx);
@@ -81,7 +95,6 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  for(const f of parts.build||[]){f(G,B,C,mats,scene);await pause()}
  far(G,mats,scene);await pause();dressing(G,B,C);nature(G,B,C,mats,scene);await pause();
  let uptown;
- const survey=MAP.city&&new URLSearchParams(location.search).get('survey')==='1';
  if(MAP.city){
   if(survey){
    const {buildSurvey}=await import('../city/survey.js');
@@ -97,7 +110,7 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
  const[x0,x1,z0,z1]=MAP.bounds,extent=worldExtent(MAP,uptown,survey),b=extent.navBounds;
  if(survey){
   // Survey ribbon owns the northern perimeter, leaving the Betlemi opening.
-  surveyBoundary(C,MAP.bounds,uptown.prisonAccess)
+  surveyBoundary(C,MAP.bounds,uptown.prisonAccess,uptown.baseAccess)
  }else C.walls('stone',[[b.min.x+1,b.min.z+1],[b.max.x-1,b.min.z+1],[b.max.x-1,b.max.z-1],[b.min.x+1,b.max.z-1]],-30,140);
  climbs(G,B);const L=level(G),layouts=new Map(missions.filter(m=>m.map===MAP.id||MAP.city&&m.id==='stairs').map(m=>[m.id,L.layout(m)])),markers={...L.fixed};cable(G,B,C,markers.ziplines);const inter=interactive(ctx,G,B,C,L.fixed,layouts),power=createPower(ctx,G,B,C);if(power){
   if(MAP.city)Object.assign(layouts.get('stairs'),power.markers);
@@ -122,6 +135,7 @@ export async function create(ctx){if(MAP.create)return(await MAP.create()).creat
    brk.prep();
    // As with all working doors, bake a route through the open gate.
    for(const site of uptown?.prisons||[])uptown.prepGates(ctx.physics,site)
+   for(const site of uptown?.bases||[])uptown.prepBase(ctx.physics,site)
   },
   // for checkpoints
   snapshot:()=>({dark:!!power&&!power.api.on,panes:glass.mark(),broken:brk.snapshot()}),restore(s){if(s?.dark)power?.api.cut(true);glass.restore(s?.panes);brk.restore(s?.broken)},
