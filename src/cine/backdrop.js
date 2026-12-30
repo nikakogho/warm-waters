@@ -1,5 +1,6 @@
 // The real city beyond the playable quarter: DEM hills, river, 4,000 real footprints. Drawn in its own scene behind the world.
 import * as THREE from 'three';
+import {riverbank} from './riverbank.js';
 import {GRID,HEIGHTS,WATER,CITY} from './far-data.js';
 import {landmarks,mastSkyline,DEDA,kartlisDeda} from './landmarks.js';
 import {FOGFN,SUNG,LOOK,v3} from './look.js';
@@ -79,6 +80,82 @@ function foothillBrush(ground){
   }
  }
  m.name='foothill-brush';return m;
+}
+// Short stretches of Wine Ascent, Dutu Megreli, the embankment and its
+// hillside service lane. Rounded survey points from the OSM cache used by
+// skyridge.py, in the same frame as ridge-colours. Only the distant pass.
+const TERRACES=[
+ [[85,-485],[108,-425],[111,-419],[119,-425],[141,-438],[153,-443]],
+ [[60,-335],[68,-340],[76,-343],[89,-352],[92,-362],[105,-410],[111,-419]],
+ [[63,-295],[118,-263],[181,-235],[239,-219]],
+ [[138,-312],[144,-272],[149,-268],[156,-266],[220,-255]]
+];
+function terraces(ground,quad){
+ // Interpolate each shoulder independently. Stone faces meet the earth
+ // on the downhill side, even where the survey cuts across a steep grade.
+ const face=(a,b,c,d,col)=>quad(a,b,c,d,col,0,0,0,0,0,-2);
+ for(const path of TERRACES){
+  let last;
+  for(let i=1;i<path.length;i++){
+   const [x,z]=path[i-1],[u,v]=path[i],dx=u-x,dz=v-z,len=Math.hypot(dx,dz);
+   const count=Math.ceil(len/5);
+   for(let j=i===1?0:1;j<=count;j++){
+    const X=x+dx*j/count,Z=z+dz*j/count;
+    const at=offset=>[X+dz/len*offset,Z-dx/len*offset];
+    const left=at(-2.6),right=at(2.6);
+    const h=Math.max(ground(X,Z),ground(...left),ground(...right))+.17;
+    const pt=([x,z],y)=>[x,y,z];
+    const row=[pt(at(-2.95),h-4.15),pt(at(-2.95),h+.47),pt(left,h+.47),
+     pt(left,h),pt(right,h),pt(right,h+.47),pt(at(2.95),h+.47),pt(at(2.95),h-4.15)];
+    if(last){
+     const stone=[.236,.198,.151],lip=[.475,.403,.329],road=[.132,.123,.111];
+     const colors=[stone,lip,stone,road,stone,lip,stone];
+     for(let k=0;k<7;k++)face(last[k],row[k],row[k+1],last[k+1],colors[k])
+    }
+    last=row
+   }
+  }
+ }
+}
+
+// Reuse the foothill crown mesh, keeping the east bank independently
+// frustum-cullable. Lowest lobes go below grade. No floating tree cones.
+function eastGardens(brush,ground){
+ const gardens=new THREE.InstancedMesh(brush.geometry,brush.material,384);
+ gardens.name='avlabari-gardens';gardens.count=0;
+ const matrix=new THREE.Matrix4(),color=new THREE.Color();
+ const buildings=[];
+ for(let i=0;i<CITY.length;i+=7){
+  const [x,z,a,b]=CITY.slice(i,i+4);
+  if(x>=30&&x<1170&&z>-620&&z<180)buildings.push([x,z,.5*Math.hypot(a,b)])
+ }
+ function cluster(x,z,seed,r){
+  if(gardens.count>=384||ground(x,z)<2||buildings.some(([u,v,d])=>(x-u)**2+(z-v)**2<(d+.5*r)**2))return;
+  for(let i=0;i<3;i++){
+   const X=x+(rnd(seed,i+5)-.5)*r*1.5,Z=z+(rnd(seed,i+11)-.5)*r*1.5;
+   const size=r*(.54+.54*rnd(seed,i+19)),h=size*(.96+.78*rnd(seed,i+24));
+   const y=ground(X,Z)+h*.48;
+   matrix.makeRotationY(rnd(seed,i+38)*Math.PI);
+   matrix.scale(new THREE.Vector3(size,h,size*.82)).setPosition(X,y,Z);
+   gardens.setMatrixAt(gardens.count,matrix);
+   gardens.setColorAt(gardens.count++,color.setScalar(.6+.75*rnd(seed,i+37)))
+  }
+ }
+ for(const path of TERRACES){
+  for(let i=1;i<path.length;i++){
+   const [x,z]=path[i-1],[u,v]=path[i],dx=u-x,dz=v-z,len=Math.hypot(dx,dz);
+   for(let p=6;p<len;p+=12){
+    const seed=x*17+z+p,side=(rnd(seed,1)<.33?-1:1)*(6+8*rnd(seed,2));
+    cluster(x+(dx*p-dz*side)/len,z+(dz*p+dx*side)/len,seed,3.1+2.3*rnd(seed,3))
+   }
+  }
+ }
+ // Small planted courts tucked between tenement walls above the bend.
+ for(let i=0;i<80;i++){
+  const z=-190+310*rnd(i,51),x=940+.6*z+153*rnd(i,62);
+  if(ground(x,z)>8)cluster(x,z,i+155,4.5+3*rnd(i,53))
+ }
+ return gardens
 }
 let AT=[0,0]; // centre of the detailed world (the map's)
 // The DEM uses cells up to 90 m wide under Vera. A per-vertex distance
@@ -165,6 +242,7 @@ function city(inner,extension,ground){
  const P=[],C=[],W=[];const quad=(a,b,c,d,col,u0,u1,v0,v1,s=0,w=-1,base=col)=>{for(const[p,u,v]of[[a,u0,v0],[b,u1,v0],[c,u1,v1],[a,u0,v0],[c,u1,v1],[d,u0,v1]]){P.push(...p);C.push(...(v===v0?base:col));W.push(u,v,s,w)}}; // aW: bays, floors, seed+256*(style+8*floors), bay width (-1 roof, -2 plain)
  const tri=(a,b,c,col)=>{if((b[2]-a[2])*(c[0]-a[0])<(b[0]-a[0])*(c[2]-a[2]))[b,c]=[c,b];for(const p of[a,b,c]){P.push(...p);C.push(...col);W.push(0,0,0,-1)}};
  const block=(x,y,z,t,w,h,d,col)=>{const c=Math.cos(t),s=Math.sin(t),q=(i,j,Y)=>[x+i*w/2*c-j*d/2*s,Y,z+i*w/2*s+j*d/2*c],K=[[-1,-1],[1,-1],[1,1],[-1,1]];for(let n=0;n<4;n++){const a=K[(n+1)%4],b=K[n];quad(q(...a,y),q(...b,y),q(...b,y+h),q(...a,y+h),col,0,0,0,0,0,-2)}quad(q(-1,1,y+h),q(1,1,y+h),q(1,-1,y+h),q(-1,-1,y+h),col,0,0,0,0,0,-2)};
+ if(extension?.ridge)terraces(ground,quad);
  const order=[];for(let i=0;i<CITY.length;i+=7)order.push(i);const from=i=>Math.hypot(CITY[i]-AT[0],CITY[i+1]-AT[1]);order.sort((i,j)=>from(i)-from(j)); // near ones first: they hide the rest before it is shaded
  for(const i of order){let[x,z,a,b,deg,h,y]=CITY.slice(i,i+7);
   // This backdrop is rendered with separate depth. Keep raw building
@@ -276,7 +354,10 @@ export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]
  if(ridge)grp.add(ridge.mesh(coarse));
  const ground=(x,z)=>ridge?.height(x,z)??coarse(x,z);
  if(ridge)ctx.world.uptown.skyGround=ground;
- if(ridge&&!off)grp.add(foothillBrush(ground));
+ if(ridge&&!off){
+  const brush=foothillBrush(ground);
+  grp.add(brush,eastGardens(brush,ground),riverbank(ground,flat[1].geometry.attributes.position))
+ }
  flat.push(city(inner,ctx.world.uptown,ground));
  const blocks=ctx.world.uptown?.skyblocks;
  if(blocks?.group){blocks.bind(flat.at(-1));grp.add(blocks.group)}

@@ -29,13 +29,29 @@ test('the avenue church stands behind the pavement and has walls',()=>{
 });
 
 test('distant roofs include gables, tile and metal within the old footprint budget',async()=>{
- const {Scene}=await import('three');
+ const {Scene,Matrix4,Vector3}=await import('three');
+ const {buildSkyridge}=await import('../src/city/skyridge.js');
  const {createBackdrop}=await import('../src/cine/backdrop.js');
- const bg=new Scene(),before=globalThis.document;
+ const bg=new Scene(),before=globalThis.document,previousFetch=globalThis.fetch;
+ const uptown={...u,ground:roadHeight,survey:true};
  try{
   globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},strokeRect(){},beginPath(){},arc(){},fill(){}})})};
-  createBackdrop({world:{uptown:{...u,ground:roadHeight,survey:true},MAP:{city:true}},mission:{id:'baths'}},bg,330,[-190,0])
- }finally{globalThis.document=before}
+  globalThis.fetch=async url=>new Response(fs.readFileSync(url));
+  await buildSkyridge(uptown);
+  createBackdrop({world:{uptown,MAP:{city:true}},mission:{id:'baths'}},bg,330,[-190,0])
+ }finally{globalThis.document=before;globalThis.fetch=previousFetch}
+ const gardens=bg.getObjectByName('avlabari-gardens'),west=bg.getObjectByName('foothill-brush');
+ assert.equal(gardens.geometry,west.geometry);
+ assert.equal(gardens.material,west.material);
+ assert.ok(gardens.count>70&&gardens.count*gardens.geometry.attributes.position.count/3<6000);
+ const matrix=new Matrix4(),pt=new Vector3();
+ for(let i=0;i<gardens.count;i++){
+  gardens.getMatrixAt(i,matrix);
+  pt.setFromMatrixPosition(matrix);
+  const grade=uptown.skyGround(pt.x,pt.z),radius=matrix.elements[5];
+  assert.ok(pt.y>grade&&pt.y-radius*.84<grade,'unsupported crown');
+  assert.ok(uptown.distance(pt.x,pt.z)>60,'trees on foreground road')
+ }
  const {attributes}=bg.getObjectByName('far-city').geometry;
  const {normal,color,aW}=attributes;
  const size=Object.values(attributes).reduce((n,attr)=>n+attr.array.byteLength,0);
