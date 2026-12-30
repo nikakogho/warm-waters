@@ -42,7 +42,7 @@ export function installDepots(g){
    board:!(s.kind==='lockup'?off:free),home:s.kind==='lockup'&&off,list:!g.city.progression.claimed('list:'+s.id),ru:!off,ge:free}
  }
  function dress(s){
-  const on=shown(s);
+  const on=shown(s);if(s.light)s.light.off=over(s);           // a dead tower gives no light, to the eye or to the guards
   for(const [k,list] of Object.entries(s.meshes))for(const m of list)m.visible=!!on[k];
   // a solid is there exactly as long as its model is drawn
   for(const [k,ids] of Object.entries(s.parts))for(const id of ids)physics.setPart(id,s.near&&(on[k]??true));

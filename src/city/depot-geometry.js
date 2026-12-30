@@ -82,7 +82,7 @@ function build(q,G,C,u){
   print('board',q.kind,m,n,y0,w,h);print('home','home',m,n+.03,y0+.02,w*1.02,w*.26)
  }
  // one of the few real lights that follow the player at night goes where a bulb hangs
- const light=(m,n,up)=>{const p=q.at(m,n);(G.lampsLit??=[]).push([p.x,p.y+up,p.z])};
+ const light=(m,n,up)=>{const p=q.at(m,n);const l=[p.x,p.y+up,p.z];(G.lampsLit??=[]).push(l);return l};
  // a scanned truck and its burnt twin on the same spot; only one of them is ever switched on
  function truck([m,n],i){
   const p=q.at(m,n),key='truck'+i,o={m,n,key,pos:P(m,n),state:0};
@@ -202,7 +202,7 @@ function build(q,G,C,u){
   pen('gen',b=>{box(b,em-.24,en,f+.1,.72,.6,.56,L.metal,0x4f6b45);box(b,em+.4,en,f+.1,.4,.5,.5,L.metalWorn,STEEL);box(b,em-.05,en,f+.72,1,.26,.46,L.paint,RED);b.cyl(em-.3,f+.96,en,.06,.06,8,L.metal,IRON);
    for(let i=0;i<5;i++)box(b,em+.4,en+.26,f+.18+i*.075,.3,.03,.02,L.metal,IRON);b.cyl(em+.5,f+.6,en-.16,.045,.95,7,L.metalWorn,0x6b4a38);box(b,em-.3,en+.29,f+.36,.24,.16,.02,L.paint,CREAM)});
   pen('genash',b=>{box(b,em-.2,en,f+.1,.7,.42,.5,L.metalWorn,ASH);b.at(em+.4,0,en,.2,()=>box(b,0,0,f+.1,.36,.3,.44,L.metalWorn,CHAR));b.at(em,0,en+.05,.12,()=>box(b,0,0,f+.5,.9,.06,.4,L.metalWorn,0x49362c));box(b,em,en,f+.005,1.75,.02,1.5,L.dirt,ASH)});
-  light(em,en+1.3,2.3);
+  site.light=light(em,en+1.3,2.3);          // goes out with the tower
   // the junction box on the front post, and the cable to the mast
   const [bm,bn]=plan.box,by=y(bm,bn);site.box=P(bm,bn);
   pen('base',b=>{box(b,bm,bn-.1,by-.2,.1,1.72,.1,L.metal,IRON);box(b,bm,bn,by+1,.36,.46,.16,L.metal,0xc9b13a,{skip:''});box(b,bm,bn+.085,by+1.07,.26,.3,.015,L.metal,IRON)});post('base','metal',bm,bn-.05,by-.1,.13,1.6,6);
