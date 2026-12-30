@@ -1,3 +1,4 @@
+import {packageDir} from './package-location.mjs';
 // Opens the real game for a tool: own throwaway profile, straight at the wanted page, with the shaders the last run prepared (a cold start compiles them for up to 20 s).
 //   const {app,p,close}=await open({page:'?mission=vera',vsync:false,play:false,tag:'c'});  ... finally await close()
 import './manual-only.mjs';
@@ -15,7 +16,7 @@ export async function open({sourceRoot=root,page='',vsync=false,play=false,windo
  let app;
  try{
  const packaged=process.env.WW_PACKAGED==='1';
- const folder=path.join(root,'dist','Warm Water');
+ const folder=path.join(root,packageDir);
  if(packaged)console.log('Testing packaged build',fs.readFileSync(path.join(folder,'version.txt'),'utf8').trim());
  app=await _electron.launch({cwd:root,...(packaged?{executablePath:path.join(folder,'Warm Water.exe')}:{}),args:[...(packaged?[]:[sourceRoot===root?'.':sourceRoot]),'--user-data-dir='+dir,...(windowed?['--windowed']:[]),...(page?['--page='+page]:[]),...(vsync||play?[]:['--disable-gpu-vsync','--disable-frame-rate-limit']),...args]});
  }catch(e){discard(dir);throw e}

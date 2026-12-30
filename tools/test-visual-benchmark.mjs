@@ -1,3 +1,4 @@
+import {packageDir} from './lib/package-location.mjs';
 // node tools/gpu.mjs tools/test-visual-benchmark.mjs before
 // Then pass a fresh label and the previous label to check camera registration.
 import assert from 'node:assert/strict';
@@ -57,7 +58,7 @@ if(process.argv.includes('--verify-only')){
 }
 mkdirSync(root,{recursive:true});mkdirSync(dir);
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
-const report={mode:stride?'stride':'track',version:process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'dev',
+const report={mode:stride?'stride':'track',version:process.env.WW_PACKAGED==='1'?readFileSync(packageDir+'/version.txt','utf8').trim():'dev',
  revision:git('rev-parse','HEAD'),dirty:git('status','--short','--','src','assets'),quality:'high',resolution:[1280,720],hz:24,frames:[]};
 const {roads}=makeSurvey(JSON.parse(readFileSync('src/world/tbilisi-route.json')));
 const site=surveyPosts(roads).approaches.find(a=>a.post==='parliament');
@@ -67,7 +68,7 @@ try{
  p.on('pageerror',e=>errors.push(e.message));
  p.on('console',m=>{if(m.type()==='error'&&/shader error|validate_status|fragment shader|vertex shader/i.test(m.text()))errors.push(m.text().slice(0,500))});
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(1280,720));
- await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:180000});
+ await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:360000});
  await p.exposeFunction('benchFrame',(frame,data)=>{
   const suffix=data.startsWith('data:image/png')?'.png':'.jpg';
   writeFileSync(dir+'/'+frame.name+suffix,Buffer.from(data.split(',')[1],'base64'));

@@ -1,3 +1,4 @@
+import {packageDir} from './lib/package-location.mjs';
 // FIFO access to one laptop GPU across agents and worktrees. The lock directory
 // also interoperates with older probes that only use exclusive mkdir.
 import fs from 'node:fs';
@@ -21,7 +22,7 @@ const secs=ms=>Math.round(ms/1000)+'s';
 // revision seen when enqueued. This is a reference, not a clean-tree check.
 function revision(packaged){
  try{
-  const value=packaged?fs.readFileSync('dist/Warm Water/version.txt','utf8').trim().split(/\s/)[0]:
+  const value=packaged?fs.readFileSync(packageDir+'/version.txt','utf8').trim().split(/\s/)[0]:
    execFileSync('git',['rev-parse','--short','HEAD'],{windowsHide:true,encoding:'utf8',stdio:['ignore','pipe','ignore'],timeout:3000}).trim();
   if(/^[a-f0-9]{7,40}$/i.test(value))return value
  }catch{}
