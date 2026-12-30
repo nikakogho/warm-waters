@@ -1,10 +1,11 @@
+import {stairTurns} from './stair-turns.js';
 import {Vector3} from 'three';
 import {TYPES,clamp,wrap,yawTo,d2} from './types.js';
 // Path following, avoidance, turning, grounding. Enemies are kinematic and stay on nav cells.
 const down=new Vector3(0,-1,0),o=new Vector3(),q=new Vector3();
 export function go(A,e,to,speed,{avoid=null,direct=false}={}){e.speedWant=speed;e.arrived=false;e.goal.copy(to);e.stuck=0;e.stuckT=0;e.repath=0;
  if(direct){A.paths.cancel(e);e.path=[to.clone()];e.pi=0;e.waiting=false;return}
- e.waiting=true;e.avoid=avoid;A.paths.request(e,e.pos,to,p=>{e.waiting=false;if(!p){e.path=null;e.arrived=true;e.noPath=true;return}e.noPath=false;e.path=p;e.pi=0},avoid)}
+ e.waiting=true;e.avoid=avoid;A.paths.request(e,e.pos,to,p=>{e.waiting=false;if(!p){e.path=null;e.arrived=true;e.noPath=true;return}e.noPath=false;e.path=stairTurns(A.ctx?.world?.uptown?.walkups,e.pos,p);e.pi=0},avoid)}
 export function halt(A,e){A.paths.cancel(e);e.waiting=false;e.path=null;e.arrived=true;e.speedWant=0}
 export function move(A,e,dt){const p=e.pos;let vx=0,vz=0,want=0;
  if(e.path&&e.stagger<=0){let w=e.path[e.pi],dx=w.x-p.x,dz=w.z-p.z,d=Math.hypot(dx,dz);

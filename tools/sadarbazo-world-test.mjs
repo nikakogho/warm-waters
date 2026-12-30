@@ -1,6 +1,7 @@
 // CPU integration of the actual public approach, stairwell and rooftop.
 // Run layouts sequentially so only one district's collision BVH is needed.
 import {testWalkupMotor} from './lib/sadarbazo-motor.mjs';
+import {testRoofHoist} from './lib/roof-hoist.mjs';
 import {testStreetApproach} from './lib/walkup-street.mjs';
 
 import test from 'node:test';
@@ -56,9 +57,11 @@ function pursue(nav,site,home,noise,paths){
  const e={type:'rifleman',state:'suspicious',st:0,wait:0,awareness:.7,rate:0,
   stim:roof.clone(),home,route:[],eye:new Vector3(),pos:home.clone(),goal:new Vector3(),
   actor:{root:{rotation:{}}},alive:true,n:0,stagger:0,speed:0,gy:home.y,yaw:0,faceYaw:null};
- const A={ctx:{physics:nav.ph,world:{}},squad:{known:false,t:-1},paths,frame:0,t:0,enemies:[e],stats:{stuck:0},
+ const A={ctx:{physics:nav.ph,world:{uptown:{walkups:[site]}}},squad:{known:false,t:-1},paths,frame:0,t:0,enemies:[e],stats:{stuck:0},
   bark(){},enter(q,state){q.state=state;q.st=0}};
- const dt=1/30;
+ const gauge=process.env.WW_WALKUP_GAUGE==='1';
+ const dt=gauge?1/60:1/30,probe=new Vector3(),before=new Vector3();
+ let correction=0;
  if(noise){
   thinkSuspicious(A,e,dt);
   assert.equal(e.state,'investigate')
@@ -72,7 +75,7 @@ function pursue(nav,site,home,noise,paths){
  }
  for(const dest of [roof,home]){
   if(dest===home&&e.state!=='return')goHome(A,e);
-  for(let k=0;k<4200&&!e.arrived;k++){
+  for(let k=0;k<140/dt&&!e.arrived;k++){
    A.t+=dt;A.frame++;e.st+=dt;
    paths.update(2);
    if(noise&&dest===roof){
@@ -84,18 +87,26 @@ function pursue(nav,site,home,noise,paths){
      break
     }
    }
-   move(A,e,dt)
+   move(A,e,dt);
+   if(gauge){
+    probe.copy(e.pos);probe.y+=.42;
+    before.copy(probe);
+    nav.ph.depenetrate(probe,.27,1.25);
+    correction=Math.max(correction,probe.distanceTo(before))
+   }
   }
   if(noise&&dest===roof&&e.state==='return')continue;
   assert.ok(e.arrived&&!e.noPath&&e.pos.distanceTo(dest)<1.4,
    site.id+' soldier at '+e.pos.toArray()+' expected '+dest.toArray()+' state '+e.state+' t='+A.t);
-  assert.equal(A.stats.stuck,0,site.id+' needed unsticking')
+  assert.equal(A.stats.stuck,0,site.id+' needed unsticking');
+  assert.ok(correction<=.1,site.id+' soldier clips stairwell by '+correction+' m')
  }
 }
 
 for(const survey of [false,true])test((survey?'Full-scale':'Compact')+' street to rooftop',async t=>{
  const {u,ph,navWhere,navSkip,navBounds,navAreas}=await city(survey);
  assert.ok(u.walkups?.length>=(survey?19:5));
+ if(survey)await t.test('facade hoist',()=>testRoofHoist(u,ph));
  // The local grid proves both directions even before a bake. Release
  // validation must also reject isolated islands in the entire city.
  let cityNav,cityPaths;
@@ -115,9 +126,11 @@ for(const survey of [false,true])test((survey?'Full-scale':'Compact')+' street t
   cityPaths=new Paths(cityNav,navAreas)
  }
  for(const s of u.walkups)await t.test(String(s.id),async()=>{
-  const former=s.at(0,-6,s.roof-s.y).toArray();
+  const former=s.at(0,-4,s.roof-s.y).toArray();
   assert.equal(u.resumePosition(former,u.layoutVersion),former);
-  assert.notEqual(u.resumePosition(former,u.layoutVersion-1),former);
+  const introduced=survey?s.v:3;
+  assert.equal(u.resumePosition(former,introduced),former);
+  assert.notEqual(u.resumePosition(former,introduced-1),former);
   testWalkupMotor(ph,s);
   const street=testStreetApproach(u,ph,s,navWhere);
   const x=Math.floor(s.x),z=Math.floor(s.z);
