@@ -472,3 +472,7 @@ The shortest holstered walk paid out on both attempts. From the overlook I can s
 - Merged Claude dc0305c. The Baths cable can still be ridden at any time. Tako's subtitle explains the watch, can flag the second patrol, and gives a brief departure cue. A changed situation can withdraw that cue. Guards and difficulty are unchanged. No matching voice take was available.
 - In staged unpaired trials, 50 of 206 baseline rides and 18 of 168 guided rides had a sighting before finishing the approach to the lock. The guided median wait was 23.5 seconds. All guided starts received the signal. See docs/changes/cable-cue.md for timing, limits and final edits.
 - Packaged --cable-cue walked from the fresh Full-scale Rebel start to the board. Wait and Now were visible with the E prompt. The player freed Zaira and disabled the alarm undetected, 100 HP. This is one run of the shipped version. All 1,351 CPU tests passed. Windows package 975.17 MiB.
+
+### 2026-12-30 10:56 · Winter continuity and reserve cleanup · 5f4fe1f
+- Integrated Claude through db987ab. Freed districts retire idle reserve teams when unseen, preserving active engagements. Hold prompts retain names. Nonfatal mission losses use the appropriate heading. Both Lermontov pickets stay put.
+- Passed 32 focused tests. Packaged test-winter-ending staged four survivors, one and none. The hand shot dropped out only in the last case. The nonfatal results screen read Mission failed. See docs/changes/district-play.md and docs/changes/winter-play.md for what Claude played and where he staged checkpoints.
