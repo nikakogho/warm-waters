@@ -93,26 +93,39 @@ function kiosk(B){
  for(const s of [-1,1])B.at(s*1.31,1.2,0,s*Math.PI/2,()=>B.quad([-.6,0,0],[.6,0,0],[.6,.85,0],[-.6,.85,0],L.window,0x5f6d70,{uv:[0,0,1,0,1,1,0,1]}))
 }
 
-// Keep the solid at waist height. A narrow base, full shoulders and an
-// uneven crown give the clipped rows a softer profile without new materials.
+// Keep all 15 quads within the existing middle-distance batch. Shade a
+// recessed core continuously over the shoulder, then let individual sprays
+// define the silhouette along both flanks, both ends and the crown.
 function hedge(B,h,q){
  const R=rng((Math.round(q.x*10)*137+Math.round(q.z*10))>>>0);
  const ring=(x,y,z)=>[[-x,y,z],[x,y,z],[x,y,-z],[-x,y,-z]];
- const base=ring(1.03,0,.18),mid=ring(1.18,h*.67,.305),top=ring(1.07,h,.20);
- for(const p of top)p[1]+=(R()-.5)*.13;
- const tone=R()<.5?0x96ad6d:0x859f69;
+ const base=ring(1.04,0,.19),top=ring(.98,h-.14,.16);
+ for(const p of top)p[1]+=(R()-.5)*.09;
+ const tone=R()<.5?0xabc291:0xa2ba8c;
+ const roots=ring(.46,.23,.86),tips=ring(.28,.91,.30);
  for(let i=0;i<4;i++){
-  const j=(i+1)%4;
-  B.quad(base[i],base[j],mid[j],mid[i],L.leaves,tone,{ao:[.32,.32,.86,.86]});
-  B.quad(mid[i],mid[j],top[j],top[i],L.leaves,tone,{ao:[.86,.86,1,1]})
+  const j=(i+1)%4,span=i%2?.75:4;
+  B.quad(base[i],base[j],top[j],top[i],L.leaves,tone,{
+   ln:true,nrm:[roots[i],roots[j],tips[j],tips[i]],ao:[.47,.47,.95,.95],
+   uv:[0,0,span,0,span,1.2,0,1.2]
+  })
  }
- B.quad(...top,L.leaves,tone);
+ B.quad(...top,L.leaves,tone,{ln:true,nrm:tips,uv:[0,0,4,0,4,.7,0,.7]});
  const kind=B.kind;B.kind='cutout';
- const up=[0,1,0],leaf={nrm:[up,up,up,up],ao:[.52,.52,1,1],wind:[0,0,.22,.22]};
- for(let i=0;i<6;i++){
-  const x=(i-2.5)*.395,z=i%2?.14:-.14,w=.37+R()*.12,y=h+.15+R()*.19;
-  B.card([x-w,h*.22,-z],[x+w,h*.22,z],[x+w,y,z*2.4],[x-w,y,-z*2.4],
-   L.shrubLeaf,[0xbccb98,0xa9bd86,0xc9d2a4][i%3],leaf)
+ const spray=(x,z,w,dx,dz,y,lean,high)=>{
+  const point=(side,r,v)=>[x+dz*side*w+dx*r,v,z-dx*side*w+dz*r];
+  const n=[.5*dx,.866,.5*dz],up=[0,1,0],tip=y+.04+R()*.16;
+  B.card(point(-1,0,high),point(1,0,high),point(1,lean,tip),point(-1,lean,tip-.06+R()*.12),
+   L.shrubLeaf,R()<.5?0xd5dfab:0xbfd3a2,
+   {ln:true,nrm:[n,n,up,up],ao:[.51,.51,1,1],wind:[0,0,.14,.14]})
+ };
+ for(const side of [-1,1]){
+  for(let i=-1;i<=1;i++){
+   const twist=(R()-.5)*.21;
+   spray(i*.71,.235*side,.48+R()*.07,twist,side,h,.08,h*.05)
+  }
+  spray(1.08*side,0,.38,side,0,h-.06,.13,h*.07);
+  spray(.51*side,-.17*side,.64,0,side,h+.05,.38,h-.25)
  }
  B.kind=kind
 }

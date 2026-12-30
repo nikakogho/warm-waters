@@ -13,7 +13,7 @@ try{
  const errors=await p.evaluate(async ()=>{
   const g=window.__game,{world:w,camera:C}=g;
   g.hold=true;g.settings.quality='high';g.step(.7);
-  const sheet=document.createElement('canvas');sheet.width=960;sheet.height=540;
+  const sheet=document.createElement('canvas');sheet.width=960;sheet.height=810;
   const at=(x,z,h)=>new g.THREE.Vector3(x,w.groundAt(x,z)+h,z);
   const u=w.uptown;
   const q=u.gardens.hedges.reduce((a,b)=>a.z<b.z?a:b);
@@ -22,7 +22,9 @@ try{
    [at(q.x+2.6,q.z-2.6,1.52),at(q.x,q.z,.49)],
    [at(q.x+4*Math.sin(q.yaw),q.z+4*Math.cos(q.yaw),1.6),at(q.x,q.z,.65)],
    [side(-732,-328),at(-732,-328,.42)],
-   [at(-734,-326,1.45),at(-732,-328,.52)]
+   [at(-734,-326,1.45),at(-732,-328,.52)],
+   [at(q.x-2.4*Math.sin(q.yaw),q.z-2.4*Math.cos(q.yaw),1.35),at(q.x,q.z,.48)],
+   [at(q.x+2.9*Math.cos(q.yaw),q.z-2.9*Math.sin(q.yaw),1.25),at(q.x,q.z,.48)]
   ];
   for(const [i,[eye,target]] of shots.entries()){
    C.position.copy(eye);C.lookAt(target);C.fov=52;C.updateProjectionMatrix();C.updateMatrixWorld();
@@ -38,5 +40,5 @@ try{
   return g.errors
  });
  assert.deepEqual(errors,[]);
- console.log('saved 4 views to',dir);
+ console.log('saved 6 views to',dir);
 }finally{await close()}

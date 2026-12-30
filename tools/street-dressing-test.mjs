@@ -4,6 +4,7 @@ const {makeSurvey,roadHeight}=await import('../src/city/ribbon.js');const {layou
 const {gardenPlan,dressStreet,GARDENS}=await import('../src/city/street-dressing.js');const {avenueWear}=await import('../src/city/road-surface.js');
 const {fortSites}=await import('../src/city/fort-sites.js');const {Batch,Colliders}=await import('../src/world/batch.js');
 const {buildings}=await import('../src/world/frontage-data.js');const {inside}=await import('../src/world/geo.js');
+const {L}=await import('../src/world/textures.js');
 const geo=makeSurvey(JSON.parse(fs.readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
 const u=Object.assign({},geo,layout(geo.roads),{ground:roadHeight});u.forts=fortSites(u);const plan=gardenPlan(u);
 test('every garden has trees and somewhere to sit, all behind the pavement and clear of houses',()=>{
@@ -22,4 +23,33 @@ test('road repairs face up, lie on the asphalt and are not two alike in a row',(
  const B=new Batch();avenueWear(B,geo.roads,roadHeight,geo.distance);let bytes=0,n=0;
  for(const b of B.b.values()){bytes+=b.v*31;for(let i=0;i<b.v;i++){n++;assert.ok(b.n[i*3+1]>100,'a repair faces down');const x=b.p[i*3],z=b.p[i*3+2];assert.ok(geo.distance(x,z)<9.8);assert.ok(b.p[i*3+1]-roadHeight(x,z)>.01)}}
  console.log({bytes,quads:n/4});assert.ok(n>400&&bytes<40e3)
+});
+
+test('garden foliage wraps both faces and ends of the original waist-high solids',()=>{
+ const B=new Batch(),C=new Colliders(),solids=[],sprays=[];
+ const card=B.card.bind(B),box=C.box.bind(C);
+ B.card=(a,b,c,d,layer,...args)=>{
+  if(layer===L.shrubLeaf){
+   assert.equal(B.kind,'cutout');assert.equal(B.lod,1);
+   sprays.push([(a[0]+b[0])/2,(a[2]+b[2])/2,(c[1]+d[1])/2])
+  }
+  card(a,b,c,d,layer,...args)
+ };
+ C.box=(surface,...args)=>{
+  if(surface==='grass')solids.push(args);
+  box(surface,...args)
+ };
+ dressStreet({},B,C,u);
+ assert.equal(solids.length,plan.hedges.length);
+ assert.equal(sprays.length,solids.length*10);
+ for(const [i,[x,y,z,w,h,d,yaw]] of solids.entries()){
+  const q=plan.hedges[i];
+  assert.deepEqual([x,z,w,d,yaw],[q.x,q.z,2.44,.62,q.yaw]);
+  const tips=sprays.slice(i*10,i*10+10);
+  for(const side of [-1,1]){
+   assert.ok(tips.some(([a])=>a*side>1));
+   assert.ok(tips.filter(([,b])=>b*side>.2).length>=3)
+  }
+  assert.ok(tips.every(([,,top])=>top>h-.07&&top<h+.34))
+ }
 });
