@@ -63,7 +63,7 @@ test('offer respects intel, remaining stock, occupancy, cases, operation, vehicl
  for(const block of [
   t=>t.cell.intel=0,t=>t.cell.tools=3,t=>t.city.territories.liberated=()=>true,
   t=>t.city.seizures.marker={},t=>t.city.roadInspections.active={parcel:true},
-  t=>t.city.chapters={running:true},t=>t.city.activities={summary:()=>({id:'edition'})},
+  t=>t.city.prisons={active:true},t=>t.city.chapters={running:true},t=>t.city.activities={summary:()=>({id:'edition'})},
   t=>t.van.wreck=true,t=>t.van.body.pos.x+=12,t=>t.city.occupation.inspection.hasPass=()=>true,
   t=>t.g.ai.enemies[0].yielded=true,t=>t.g.weapons.holstered=false]){
   const s=scene();block(s);s.load.onUse();assert.equal(s.job.phase,'ready',String(block))

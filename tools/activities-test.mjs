@@ -267,6 +267,8 @@ test('a running street chapter keeps its route and refuses new jobs but permits 
  actions.get('stairs').onUse();
  assert.equal(A.summary(),null);
  g.city.chapters.running=false;
+ g.city.prisons={active:true};actions.get('stairs').onUse();assert.equal(A.summary(),null);
+ g.city.prisons.active=false;
  actions.get('stairs').onUse();
  assert.ok(A.summary())
 });

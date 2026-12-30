@@ -65,7 +65,7 @@ test('A corrupt guard quotes the fee, a failed bluff alerts the watch, a listed 
 });
 test('No inspection in a firefight, liberated area, mission or behind cover, and no prisoner-key theft',()=>{
  for(const change of [a=>a.g.ai.alert='combat',a=>a.g.city.territories.status=()=>({state:'liberated'}),
-  a=>a.g.city.chapters={running:true},a=>a.g.physics.lineOfSight=()=>false,a=>a.g.weapons.holstered=false,
+  a=>a.g.city.prisons={active:true},a=>a.g.city.chapters={running:true},a=>a.g.physics.lineOfSight=()=>false,a=>a.g.weapons.holstered=false,
   a=>a.g.city.roadInspections={active:{}},a=>a.e.yielded=true,a=>a.g.replayId='mast']){
   const a=rig();change(a);a.step(3);assert(!a.check.active)
  }

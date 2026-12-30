@@ -49,9 +49,12 @@ export function installChapters(g){
  // A request is optional. Show the way back to it before anyone holds E
  // on a departure that cannot start, including walk-through entrances.
  const requestCue='Finish or return the current request · M → R';
+ const escortCue='Get the prisoner to safety first';
+ const escort=()=>g.city.prisons?.active;
  const onRequest=()=>!!g.city.activities?.snapshot().active;
- function blocked(){
-  if(!onRequest())return false;
+ function blocked(revisit=false){
+  if(escort()){g.ui.toast(escortCue,'warn');return true}
+  if(revisit||!onRequest())return false;
   g.ui.toast(requestCue,'warn');return true
  }
  // Preview the same force that go() commits. A shelter revisit does not
@@ -64,10 +67,10 @@ export function installChapters(g){
  }
  function go(t){
   if(g.city.deadLetter?.active){g.ui.toast('Warn Nino first','warn');return}
+  if(blocked(revisit(t)))return;
   if(revisit(t))return shelter.start();
   if(running())return;
   if(t!==current())return;
-  if(blocked())return;
   if(local[t.id]){
    local[t.id].start();
    // The number of men is fixed now: a save or a way outside does not change who is in there
@@ -110,7 +113,7 @@ export function installChapters(g){
     kind:'departure',id:t.id,once:false,pos:door,radius:2.65,hold:1.2,
     text:departure,
     enabled(){
-     if(g.city.deadLetter?.active||!g.player.grounded||g.player.mode!=='walk')return false;
+     if(escort()||g.city.deadLetter?.active||!g.player.grounded||g.player.mode!=='walk')return false;
      if(!revisit(t)&&(running()||current()!==t||onRequest()))return false;
      // The interaction system copies this record and checks it in range.
      this.text=departure+pressure(t);return true
@@ -141,7 +144,7 @@ export function installChapters(g){
    // crossing lane and right up to the door. Interact range is unchanged.
    const [a,b]=t.entry?t.entry.local(g.player.pos):[0,0];
    const approach=t.entry&&Math.abs(a)<1.95&&b>-2.16;
-   if((distance<4||approach)&&onRequest())return {x:t.x,z:t.z,label:tripName(t),prompt:requestCue};
+   if((distance<4||approach)&&(escort()||onRequest()))return {x:t.x,z:t.z,label:tripName(t),prompt:escort()?escortCue:requestCue};
    if(approach)return {x:t.x,z:t.z,label:tripName(t),prompt:'Walk through the gate · '+tripName(t)+pressure(t)}
   }
   const side=g.city.jobs.target()||g.city.home.target();

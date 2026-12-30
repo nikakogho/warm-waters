@@ -40,7 +40,8 @@ test('A battery rescue or earlier successful delivery unlocks a single courier w
  bus.emit('city:parcelRescued',{district:'liberty',reason:'recovered'});step();assert.equal(cast.size,0);
  c.fatherRide={active:true};bus.emit('city:parcelRescued',{district:'rustaveli',reason:'recovered'});
  step();assert.equal(cast.size,0);
- c.fatherRide.active=false;step();assert.equal(cast.size,1);
+ c.fatherRide.active=false;c.prisons={active:true};step();assert.equal(cast.size,0);
+ c.prisons.active=false;step();assert.equal(cast.size,1);
  c.occupation.wanted=true;horn();step(40);assert.ok(!r.active);
  c.occupation.wanted=false;horn();step(40);assert.ok(r.aboard&&r.active);
  const old=fixture();old.c.smuggling.phase='delivered';old.r.restore(null);

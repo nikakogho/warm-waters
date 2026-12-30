@@ -49,7 +49,7 @@ test('Late exposure seals the workshop and ends travel lock without credit, even
 });
 test('Other commitments suppress the offer; full tool stores pay cash',()=>{
  const {job,city,inputs,count}=fixture({full:true});
- for(const conflict of [{extraction:{active:true}},{chapters:{running:true}},
+ for(const conflict of [{prisons:{active:true}},{extraction:{active:true}},{chapters:{running:true}},
     {activities:{summary:()=>({id:'ice'})}},{smuggling:{phase:'loaded'}},{fatherRide:{active:true}}]){
   const prev={...city};Object.assign(city,conflict);
   assert.equal(inputs.slip.enabled(),false);inputs.slip.onUse();assert.equal(job.active,false);

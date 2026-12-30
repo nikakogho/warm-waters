@@ -34,7 +34,8 @@ test('Only a rescued father and a quiet, stopped invitation start boarding',()=>
  step();assert.deepEqual(r.locations,[]);assert.equal(cast.size,0);
  c.chapters.running=true;free();assert.equal(cast.size,0);
  c.chapters.running=false;c.smuggling.phase='loaded';step();assert.equal(cast.size,0);
- c.smuggling.phase='ready';step();assert.equal(cast.size,1);
+ c.smuggling.phase='ready';c.prisons={active:true};step();assert.equal(cast.size,0);
+ c.prisons.active=false;step();assert.equal(cast.size,1);
  g.ai.alert='combat';horn();step(30);assert.ok(!r.active);
  g.ai.alert='calm';k.body.speed=5;horn();step(30);assert.ok(!r.active);
  k.body.speed=0;horn();step(4);k.body.speed=6;step(50);assert.ok(!r.active);

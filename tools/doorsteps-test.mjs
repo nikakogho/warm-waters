@@ -95,6 +95,12 @@ test('full campaign gate logic guards against accidental launches and an interru
   pressure=1.35;assert.ok(prompt.enabled());assert.match(prompt.text,/Locks in 1\.4×/);
   pressure=1;assert.ok(prompt.enabled());assert.doesNotMatch(prompt.text,/guards/);
   delete g.city.war;
+  g.city.prisons={active:true};walk();
+  assert.equal(door.enabled(),false);
+  assert.match(ch.target().prompt,/prisoner/);
+  assert.equal(warnings.at(-1),ch.target().prompt);
+  assert.equal(ch.snapshot().away,null);
+  g.city.prisons.active=false;
   active=true;walk();
   assert.equal(door.enabled(),false);
   assert.match(ch.target().prompt,/current request · M → R/);

@@ -21,7 +21,7 @@ export function installDeadLetter(g,build=deadLetterProps){
  let phase='open',reported=false,left=0,briefed=false;
  const carrying=()=>phase==='carrying';
  const roam=()=>g.mission.id==='stairs'&&g.story.roaming&&!c.chapters?.running;
- const free=()=>roam()&&!c.activities?.summary?.()&&!c.extraction?.active&&!c.fatherRide?.active&&
+ const free=()=>!c.prisons?.active&&roam()&&!c.activities?.summary?.()&&!c.extraction?.active&&!c.fatherRide?.active&&
   !g.metro?.active&&!c.funicular?.active&&!c.boxing?.active&&!c.occupation?.inspection?.active&&
   !['loaded','across'].includes(c.smuggling?.phase);
  const walking=()=>p.alive&&p.mode==='walk'&&p.grounded&&!p.handsBusy;
