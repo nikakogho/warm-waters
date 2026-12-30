@@ -1,6 +1,6 @@
 // Procedural animation for one character: pose blending, gait with planted feet, aim, two-bone IK, springs, skinning palette.
 // All maths is in character space (feet at origin, facing -z), unscaled; `scale` is applied by the mesh.
-import {B,NB,RX,PAR,OFF,LEN} from './bones.js';import {N,I,CLIPS,ss,relaxed,carry,sit,surrender,bound,panic,grabbed,struggle,ARMS} from './poses.js';
+import {B,NB,RX,PAR,OFF,LEN,LINEN_GRIP} from './bones.js';import {N,I,CLIPS,ss,relaxed,carry,sit,surrender,bound,panic,grabbed,struggle,ARMS} from './poses.js';
 import {qEuler,qMul,rot,unrot,qLimb,qBasis,qSlerp,wrap,damp} from './vmath.js';import {GUN} from './guns.js';
 const {sin,cos,PI,abs,max,min,hypot,sqrt,atan2,exp}=Math,cl=(x,a,b)=>x<a?a:x>b?b:x;
 const A=new Float32Array(N),C=new Float32Array(N),t3=new Float32Array(48),tq=new Float32Array(64);
@@ -82,7 +82,13 @@ export class Rig{
    const valid=this.civilian&&!this.gun&&!this.umbrella&&!this.parcelGrip&&m==='normal';
    if(valid&&this.linenReach)this.linenTarget=this.linenReach;
    this.linenWeight=valid?cl((this.linenWeight||0)+dt*(this.linenReach?7:-5),0,1):0;
-   if(!this.linenWeight)this.linenTarget=null
+   if(!this.linenWeight)this.linenTarget=null;
+   else{
+    // Turn the left shoulder towards the hatch. Shorter pedestrians
+    // need the extra reach while lifting the handle clear of the sill.
+    const reach=ss(-this.linenTarget.z,.10,.40)*this.linenWeight;
+    D[I.sy]-=.25*reach;D[I.sx]-=.11*reach
+   }
   }
   if(this.umbrella){
    D[I.lx]=-.194;D[I.ly]=.035-.01*g;D[I.lz]=-.294;
@@ -192,14 +198,28 @@ export class Rig{
    rot(t3,12,Q,cq,P[o]+sd*ck*(P[o+1]<0?1:.6),P[o+1],P[o+2]);let x=t3[12]+X[cx],y=t3[13]+X[cx+1],z=t3[14]+X[cx+2];
    if(w>.001){const G=this.gun,s=i?G.fore:ZERO,hqi=i?(pistol?2:1):0,rad=i?(pistol?.040:.026):.014;qMul(tq,16,Q,Wq,HANDQ,hqi*4);rot(t3,15,Q,Wq,s[0],s[1]+(i&&!pistol?-.006:0),s[2]);rot(t3,18,tq,16,sd*(.018+rad),.078,-.002);
     const gx=X[Wx]+t3[15]+t3[18],gy=X[Wx+1]+t3[16]+t3[19],gz=X[Wx+2]+t3[17]+t3[20];x+=(gx-x)*w;y+=(gy-y)*w;z+=(gz-z)*w}
-   if(i&&this.linenTarget){
-    const h=this.linenTarget,k=ss(this.linenWeight,0,1);
-    x+=(h.x-x)*k;y+=(h.y-y)*k;z+=(h.z-z)*k
+   const linen=i&&this.linenTarget?ss(this.linenWeight,0,1):0;
+   let lift=0;
+   if(linen){
+    // Keep the palm around the strap as the elbow rises to the side.
+    // The route supplies the original nominal hanging-wrist target.
+    const h=this.linenTarget;
+    lift=ss(h.y,.94,1.45);
+    qEuler(tq,40,(.70+.32*ss(h.y,1.49,1.7))*lift,-.12*lift,.38*lift);
+    rot(t3,36,tq,40,LINEN_GRIP[0],LINEN_GRIP[1],LINEN_GRIP[2]);
+    x+=(h.x-.003-t3[36]-x)*linen;
+    y+=(h.y-.071-t3[37]-y)*linen;
+    z+=(h.z-.006-t3[38]-z)*linen
    }
    // elbow pole in the chest frame, swung by `el`
-   const e0=i&&this.gun?w*(.5-.85*aw):0,ce=cos(el*sd+e0*sd),se=sin(el*sd+e0*sd),kx0=sd*(.42+(i?0:.22*aw*(mg||pistol?0:1))),ky0=-.75,kz0=.55;rot(t3,21,Q,cq,kx0*ce-ky0*se,kx0*se+ky0*ce,kz0);this.ik(a,F,LEN.upper,LEN.fore,x,y,z,t3[21],t3[22],t3[23],-1);
+   const e0=i&&this.gun?w*(.5-.85*aw):0,ce=cos(el*sd+e0*sd),se=sin(el*sd+e0*sd),kx0=sd*(.42+(i?0:.22*aw*(mg||pistol?0:1))),ky0=-.75,kz0=.55;rot(t3,21,Q,cq,kx0*ce-ky0*se,kx0*se+ky0*ce,kz0);
+   if(linen){
+    const side=linen*lift;
+    t3[21]+=(-1-t3[21])*side;t3[22]+=(.30-t3[22])*side;t3[23]+=(.15-t3[23])*side
+   }
+   this.ik(a,F,LEN.upper,LEN.fore,x,y,z,t3[21],t3[22],t3[23],-1);
    // hand orientation: free = forearm frame with roll + flex, held = grip frame
-   qEuler(tq,20,flex,0,0);qEuler(tq,24,0,-roll*1,0);qMul(tq,28,tq,24,tq,20);qMul(tq,20,Q,F*4,tq,28);if(w>.001)qSlerp(Q,H*4,tq,20,tq,16,w);else{Q[H*4]=tq[20];Q[H*4+1]=tq[21];Q[H*4+2]=tq[22];Q[H*4+3]=tq[23]}
+   qEuler(tq,20,flex,0,0);qEuler(tq,24,0,-roll*1,0);qMul(tq,28,tq,24,tq,20);qMul(tq,20,Q,F*4,tq,28);if(linen)qSlerp(Q,H*4,tq,20,tq,40,linen);else if(w>.001)qSlerp(Q,H*4,tq,20,tq,16,w);else{Q[H*4]=tq[20];Q[H*4+1]=tq[21];Q[H*4+2]=tq[22];Q[H*4+3]=tq[23]}
    // share half of the wrist twist with the forearm
    {const q=F*4,h=H*4,ax=-Q[q],ay2=-Q[q+1],az=-Q[q+2],aw2=Q[q+3];const ry=ay2*Q[h+3]+aw2*Q[h+1]+az*Q[h]-ax*Q[h+2],rw=aw2*Q[h+3]-ax*Q[h]-ay2*Q[h+1]-az*Q[h+2];let tw=2*atan2(ry,rw);tw=wrap(tw)*.45;tq[32]=0;tq[33]=sin(tw/2);tq[34]=0;tq[35]=cos(tw/2);qMul(tq,36,Q,q,tq,32);Q[q]=tq[36];Q[q+1]=tq[37];Q[q+2]=tq[38];Q[q+3]=tq[39]}
    const g=w>.5?(i?(pistol?.75:.82):1):curl,fa=H+1,pt=curl<-.5&&w<.5;const c1=pt?1.3:g*1.35+.04,c2=pt?1.6:g*1.75+.08-(i&&!pistol?w*.46:0);this.set(fa,0,0,-sd*c1);this.set(H+2,0,0,-sd*c2);// Extend the left thumb along the wood, easing out for a reload.

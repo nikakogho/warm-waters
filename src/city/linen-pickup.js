@@ -40,7 +40,7 @@ export function linenPickup(g,pack){
   wrist.y+=lift*.10;
   wrist.z+=(hand.z-target.z)*pull;
   wrist.x+=(hand.x-target.x)*pull;
-  wrist.lerp(hand,smooth((1.38-wait)/.87));
+  wrist.lerp(hand,smooth((1.87-wait)/1.15));
  }
  return {show,hide,stop,reach}
 }

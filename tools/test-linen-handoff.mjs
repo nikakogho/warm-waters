@@ -18,18 +18,43 @@ try{
  const r=await p.evaluate(async()=>{
   const g=__game,{city:c,player:P,input:I,weapons:W}=g,V=g.THREE.Vector3;
   const {look}=(await import('/src/player/tests/ghost.js')).controls(g);
-  const {B}=await import('/src/actors/bones.js');
+  const {B,LINEN_GRIP}=await import('/src/actors/bones.js');
   const w=c.life.walkers.find(q=>q.shop?.trade==='towels');
   const draw=g.render,step=(d=1/60)=>g.step(d,Math.min(d,1/30));
   const log=[],frames=[];
   let shots=0,bag;
   const off=g.bus.on('shot',e=>{if(e.by==='player')shots++});
+  // Independent geometry check. Skin the imported hand with the actor
+  // palette and measure the actual tubular handle's centre to its surface.
+  function skinDistance(a,point){
+   const mesh=a.mesh.geometry,{position,skinIndex,skinWeight}=mesh.attributes;
+   const t=new g.THREE.Triangle(),m=new g.THREE.Matrix4(),q=new V(),hand=[];
+   const local=a.root.worldToLocal(point.clone()).divideScalar(a.scale);
+   for(let i=0;i<position.count;i++){
+    const b=skinIndex.getX(i);
+    if(b<B.handL||b>B.thL)continue;
+    const v=hand[i]=new V();
+    for(let j=4*i;j<4*i+4;j++)if(skinWeight.array[j]){
+     m.fromArray(a.rig.out,16*skinIndex.array[j]);
+     v.addScaledVector(q.fromBufferAttribute(position,i).applyMatrix4(m),skinWeight.array[j]/255)
+    }
+   }
+   let gap=Infinity;const ix=mesh.index.array;
+   for(let j=0;j<ix.length;j+=3){
+    const x=hand[ix[j]],y=hand[ix[j+1]],z=hand[ix[j+2]];
+    if(x&&y&&z)gap=Math.min(gap,t.set(x,y,z).closestPointToPoint(local,q).distanceTo(local))
+   }
+   return gap*a.scale
+  }
   function read(id){
    const a=w.actors[0],k=B.handL*3;
-   const hand=new V().fromArray(a.rig.X,k).add(new V(-.003,-.071,-.006)).multiplyScalar(a.scale||1);
-   a.root.localToWorld(hand);
+   const wrist=new V().fromArray(a.rig.X,k);
+   const rotation=new g.THREE.Quaternion().fromArray(a.rig.Q,B.handL*4);
+   const hand=new V().fromArray(LINEN_GRIP).applyQuaternion(rotation).add(wrist);
+   a.root.localToWorld(hand.multiplyScalar(a.scale));
+   a.root.localToWorld(wrist.multiplyScalar(a.scale));
    const loc=bag.getWorldPosition(new V());
-   const q={id,t:g.time,wait:w.wait,at:a.root.position.toArray(),grip:hand.toArray(),strap:loc.toArray(),distance:hand.distanceTo(loc),
+   const q={id,t:g.time,wait:w.wait,at:a.root.position.toArray(),wrist:wrist.toArray(),grip:hand.toArray(),strap:loc.toArray(),skin:id==='motion'?undefined:skinDistance(a,loc),distance:hand.distanceTo(loc),
     fear:w.fear,held:bag.parent===a.root,visible:bag.visible,shopping:a.rig.shopping===true,instances:g.scene.getObjectsByProperty('name','Laundry tote').length};
    log.push(q);return q
   }
@@ -81,10 +106,11 @@ try{
  const [ready,,touch,lift,,rest,leave,escape]=r.frames;
  const at=r.log.findIndex(q=>q.held);
  const dist=(a,b)=>Math.hypot(...a.map((x,i)=>x-b[i]));
- console.log('Pickup',r.frames.map(q=>[q.id,+q.wait.toFixed(2),+q.distance.toFixed(4),q.held]),'fired',r.shots);
+ console.log('Pickup',r.frames.map(q=>[q.id,+q.wait.toFixed(2),+q.distance.toFixed(4),q.held,q.skin]),'fired',r.shots);
  assert.deepEqual(r.errors,[]);
  assert.ok(r.log.every(q=>q.instances===1&&q.visible),'bag missing or doubled');
  assert.ok(!ready.held&&!touch.held&&touch.distance<.035,'wrist missed the handle');
+ assert.ok(touch.skin<.008&&lift.skin<.008&&rest.skin<.008,'strap outside skinned hand');
  assert.ok(at>0&&dist(r.log[at].strap,r.log[at-1].strap)<.035,'bag jumped on grip');
  assert.ok(lift.held&&lift.strap[1]>ready.strap[1]+.04,'bag did not lift off the stone shelf');
  assert.ok(rest.held&&leave.held&&escape.held,'lost hold of the bag');

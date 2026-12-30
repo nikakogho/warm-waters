@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {B} from '../actors/bones.js';
+import {B,LINEN_GRIP} from '../actors/bones.js';
 
 // One combined model per colour. Dimensions in metres relative to the grip.
 export function marketBag(fabric,linen=false){
@@ -48,7 +48,7 @@ export function marketBag(fabric,linen=false){
 
 const palette=[0x45596c,0x955034,0x3c7064];
 export function groceries(){
- const bags=[],models=[],mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92});
+ const rotation=new T.Quaternion(),bags=[],models=[],mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92});
  // Pool follows visible routes. Releasing an actor also clears its grip.
  function fit(actor,seed,linen=false,parcel=null){
   if(!actor.rig)return;
@@ -64,7 +64,12 @@ export function groceries(){
    bag.visible=d<39;
    if(!bag.visible)return;
    const {X,phase,gait}=a.rig,k=B.handL*3;
-   bag.position.set(X[k]-.003,X[k+1]-.071,X[k+2]-.006).multiplyScalar(a.scale);
+   if(linen&&a.rig.Q){
+    rotation.fromArray(a.rig.Q,B.handL*4);
+    bag.position.fromArray(LINEN_GRIP).applyQuaternion(rotation);
+    bag.position.x+=X[k];bag.position.y+=X[k+1];bag.position.z+=X[k+2]
+   }else bag.position.set(X[k]-.003,X[k+1]-.071,X[k+2]-.006);
+   bag.position.multiplyScalar(a.scale);
    bag.rotation.x=.085*Math.sin(phase*2*Math.PI-.9)*gait
   };
   actor.putAway=()=>{
