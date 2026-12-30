@@ -1,4 +1,4 @@
-import {fatalHit} from './fatal-hit.js';
+import {fatalHit,missed} from './fatal-hit.js';
 // Full-screen states: loading, menu, missions (only when there is a choice), difficulty, settings, controls, credits, pause, papers, death, results.
 import {trackTripConduct} from '../city/conduct.js';
 import {launch} from '../core/launch.js';
@@ -236,7 +236,7 @@ export function createScreens(ctx,root,store,story){
    h('div',{class:'scroll',tabindex:0,'data-focus':'true'},h('div',{class:'paper recent'},ctx.ui.recent.map(({speaker,line})=>
     h('p',{},speaker&&h('strong',{},speaker+'  '),line)))),backBtn())),
   papers:()=>h('div',{class:'screen left'},facade('wide',heading('Papers found','საბუთები'),h('div',{class:'papers scroll',tabindex:0},(ctx.story?.collected||[]).map(n=>typeof n==='string'?D().notes?.find(x=>x.id===n):n).filter(Boolean).map(n=>paper(n))),backBtn())),
-  dead:()=>{const cause=fatalHit(ctx.player,ctx.story),fail=ctx.story?.failReason==='civilian',lines=D().deathLines||[];const line=ctx.story?.deathLine||lines[Math.floor(Math.random()*lines.length)]||'';
+  dead:()=>{const cause=fatalHit(ctx.player,ctx.story),fail=missed(ctx.story?.failReason),lines=D().deathLines||[];const line=ctx.story?.deathLine||lines[Math.floor(Math.random()*lines.length)]||'';
    return h('div',{class:'screen dead'},h('div',{class:'band'}),h('div',{class:'mid'},ka(fail?'არა':'დაეცი','huge'),h('h2',{},fail?'Mission failed':'You fell'),h('p',{class:'line'},line),cause&&h('p',{class:'cause'},cause),h('nav',{class:'items across','aria-label':'After death'},inCity()?btn('Reload campaign','ჩატვირთვა',retryCity,'primary'):[!!CP()?.memory&&btn('Last checkpoint','ბოლო შენახვა',()=>load(CP().memory),'primary'),btn('Restart mission','თავიდან',()=>start(ctx.difficultyId||'rebel',true),CP()?.memory?'':'primary')],trip?returnButton():btn('Quit to menu','მენიუ',toMenu))),h('div',{class:'band'}))},
   complete:()=>{if(trip)recordTrip(true);const s=ctx.stats,r=s.rank||'C',nb=s.record||{},acc=s.shots?Math.min(100,Math.round(s.hits/s.shots*100))+'%':'No shots fired';
    const order=visible(),i=order.indexOf(ctx.mission),next=i>=0&&order[i+1];

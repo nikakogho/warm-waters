@@ -27,3 +27,9 @@ No error in the log, no step over 250 ms, no living man more than 0.45 m above o
 1. The ending ignores dead diggers. After the fight all four men of the row lay dead in the snow, and the ending still showed four soldiers digging at the door. `finale.allDead` exists in `src/winter/finale.js` and nothing reads it; the shot is `light` in `src/winter/shots.js`.
 2. Losing without dying says "You fell". Seen at 100 health after shooting a digging man ("He had a shovel in his hands."). `src/ui/screens.js`, `dead`: only the reason `civilian` gives "Mission failed", so time, door, slide and Gela read the same way by the code (not seen).
 3. Small: "Stop Colonel Lyutov" has no marker, and from the checkpoint he starts behind the plough truck, which hides the Colonel, with about 18 s until the order runs out.
+
+## Fixed after this run
+- The ending counts the living (`src/winter/ending.js`): only men who are still alive dig and only one of them holds out a hand. With nobody left Tako digs, and the picture of the held-out hand is left out.
+- "Mission failed" instead of "You fell" whenever she is not dead: too late, the door, Gela, a man who had given up (`missed` in `src/ui/fatal-hit.js`). The slide still says "You fell".
+- `node tools/gpu.mjs tools/test-winter-ending.mjs` checks both; pictures of four, one and no men left in `shots/winter-ending/`.
+- Not changed: no marker on the Colonel.
