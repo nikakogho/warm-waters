@@ -1,4 +1,4 @@
-// The army on the road. A few patrols and one convoy, always somewhere near the player as long as his part of town is occupied;
+// The army on the road. Solo patrols and occasional deliveries as long as his part of town is occupied;
 // where a district is free the same places in the traffic belong to ordinary cars. They use the ordinary traffic code of life.js.
 // Every group stays on a round inside one district (army-sites.js). It comes and goes only where nobody can see it.
 import * as T from 'three';
@@ -10,7 +10,7 @@ import {cabGlass} from '../vehicles/cab.js';
 // `min`: only where the army is at least this strong: `presence` of core/difficulty.js (.65 story, 1 rebel, 1.6 partisan), times
 // what it still has in that district (war.js: 1.5 untouched, .35 nearly won; 1 where there is no war.js)
 export const GROUPS=[
- {id:'convoy',army:['apc','truck','truck'],min:.5},{id:'escort',army:['truck','apc'],ahead:true,min:.9},{id:'patrol',army:['apc']},{id:'supply',army:['truck'],ahead:true,min:.9},
+ {id:'convoy',army:['apc','truck','truck'],min:.9},{id:'escort',army:['truck','apc'],ahead:true,min:.9},{id:'patrol',army:['apc']},{id:'supply',army:['truck'],ahead:true,min:.5},
  {id:'town-a',cars:1},{id:'town-b',cars:1,ahead:true},{id:'town-c',cars:1},{id:'town-d',cars:1,ahead:true},{id:'town-e',cars:1},
  // `call`: comes only when somebody sends for it, and stops at a kerb: the truck of army-raids.js
  {id:'raid',army:['truck'],call:true},
@@ -75,6 +75,22 @@ export function berth(a,traffic){
 export function groupTraffic(g,traffic,groups){
  const loops=g.world.uptown.army.loops,P=g.player,eye=new T.Vector3(),q=new T.Vector3();
  let poll=0,fresh=true;
+ // Share one timetable across all local freight, including escorted trucks.
+ // The permanent cross-town supply pair, requested raid and solo APCs have
+ // their own work. Never delay those on account of a routine delivery.
+ const freight=groups.filter(o=>!o.call&&o.army?.includes('truck'));
+ let next=0,delay=30;
+ function deliveries(){
+  if(delay>0||!freight.length||freight.some(o=>o.state==='out'))return;
+  for(let i=0;i<freight.length;i++){
+   const index=(next+i)%freight.length,o=freight[index];
+   if(!place(o))continue;
+   next=(index+1)%freight.length;
+   delay=Math.max(80,Math.min(180,125/level(o.district)));
+   return
+  }
+  delay=2 // no clear road, or supply cut off
+ }
  const free=d=>!!g.city?.territories?.liberated(d);
  // both change under way, with a load or with every place that falls: ask every time
  const war=()=>g.city?.war?.active?g.city.war:null,level=d=>(g.difficulty?.presence??1)*(war()?.density(d)??1);
@@ -85,7 +101,14 @@ export function groupTraffic(g,traffic,groups){
  const hidden=p=>!g.physics.lineOfSight(eye.copy(P.eye()),q.copy(p).setY(p.y+1.8))&&!g.physics.lineOfSight(eye,q.setY(p.y+3));
  const gone=(p,r)=>{const d=p.distanceToSquared(P.pos);return d>r*r||d>75*75&&hidden(p)};
  function retire(a){a.away=true;a.jam=a.ghost=0;a.speed=0;a.stop=0;a.detonate=null;a.fire=0;a.berth=null;a.held=false;a.veer=0;a.prisoners=0;a.mesh.visible=false;a.mesh.position.set(1e6+a.i*50,-1e4,1e6);a.lamps?.reset()}
- function leave(o){for(const a of o.members)retire(a);o.state='away';o.busy=false;o.wait=(2+Math.random()*(o.army?7:4))/(o.army?Math.max(.35,level(o.district)):1)}
+ function leave(o){
+  // A late arrival, or one stopped by fighting, should still leave a gap.
+  if(freight.includes(o))delay=Math.max(delay,35);
+  for(const a of o.members)retire(a);
+  o.state='away';o.busy=false;
+  // A lone APC that just passed should not reappear on the next corner.
+  o.wait=o.army?(50+Math.random()*20)/Math.max(.35,level(o.district)):2+Math.random()*4
+ }
  // Best place to put a group in: a straight piece, room for all of it, out of sight, and coming his way
  function place(o){
   let best=null,most=-1e9;const sight=(o.army?SEEN:CAR)+8,start=fresh?60:0;
@@ -140,23 +163,32 @@ export function groupTraffic(g,traffic,groups){
   dismiss(){if(called.state==='out')leave(called)}
  };
  return {raid,
-  reset(){fresh=true;poll=0;for(const o of groups){leave(o);o.wait=0}},
+  snapshot:()=>({delay:freight.some(o=>o.state==='out')?Math.max(delay,35):delay,next}),
+  reset(saved){
+   fresh=true;poll=0;for(const o of groups){leave(o);o.wait=0}
+   delay=Number.isFinite(saved?.delay)?Math.min(180,Math.max(0,saved.delay)):30;
+   next=Number.isInteger(saved?.next)&&saved.next>=0&&saved.next<freight.length?saved.next:0
+  },
   // a hit on one stops the others of its group
   partners:a=>groups.find(o=>o.members.includes(a))?.members||[a],
   update(dt){
    if((poll-=dt)>0)return;poll=.5;
    if(!g.city?.territories||g.mission?.id!=='stairs'||!g.story?.roaming||g.metro?.active){fresh=false;return}
+   delay=Math.max(0,delay-.5);
+   // A resumed game has not rendered its first frame yet. Use normal
+   // out-of-sight checks for deliveries even when a save had no delay left.
    for(const o of groups){
+    if(o.state==='away'&&freight.includes(o))continue;
     if(o.call&&(o.state==='away'||o.busy))continue;
     if(o.state==='away'){if((o.wait-=.5)<=0&&!place(o))o.wait=1.5;continue}
     // the district has changed hands, or the army has grown too weak in it: off the street as soon as nobody looks
-    const wrong=free(o.district)===!!o.army||!due(o,o.district);
+    const wrong=free(o.district)===!!o.army||!due(o,o.district)||freight.includes(o)&&delay<=35;
     for(const a of o.members)a.still=a.speed<.3&&!a.wreck?a.still+.5:0;
     const stuck=o.members.some(a=>a.still>25);
     if(o.members.every(a=>gone(a.mesh.position,wrong||stuck?(a.army?SEEN:CAR):FAR))&&
        (wrong||stuck||o.members.every(a=>a.mesh.position.distanceToSquared(P.pos)>FAR*FAR||a.mesh.position.distanceToSquared(P.pos)>220*220&&(P.pos.x-a.mesh.position.x)*a.dir.x+(P.pos.z-a.mesh.position.z)*a.dir.z<0)))leave(o)
    }
-   fresh=false
+   fresh=false;deliveries()
   }}
 }
 

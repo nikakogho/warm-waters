@@ -47,7 +47,7 @@ test('an occupied avenue has patrols within a minute, none of them appears or go
   }
   most=Math.max(most,out().filter(a=>a.army).length)
  }
- assert.ok(most>=5&&most<=7,'seed '+s+' '+most);assert.ok(seen.size>=4,'seed '+s+' '+[...seen].join())
+ assert.ok(most>=3&&most<=4,'seed '+s+' '+most);assert.ok(seen.size>=1,'seed '+s+' '+[...seen].join())
  }
 });
 test('the harder the level, the more of the army is on the road; a change of level takes a group away out of sight only',()=>{
@@ -59,11 +59,11 @@ test('the harder the level, the more of the army is on the road; a change of lev
   seen[k]={mean:sum/n,ids}
  }
  console.log('seed',s,Object.entries(seen).map(([k,s])=>k+': '+s.mean.toFixed(1)+' of '+[...s.ids].join(' ')).join(' | '));
- assert.ok(seen[.65].mean<seen[1].mean-1&&seen[1].mean<seen[1.6].mean-1);
- assert.ok(!seen[.65].ids.has('patrol-supply')&&!seen[1].ids.has('patrol-convoy-b')&&seen[1.6].ids.has('patrol-convoy-b')&&seen[1.6].ids.has('patrol-patrol-b'));
+ assert.ok(seen[.65].mean<seen[1].mean&&seen[1].mean<seen[1.6].mean);
+ assert.ok(seen[.65].ids.has('patrol-supply')&&!seen[.65].ids.has('patrol-convoy')&&!seen[1].ids.has('patrol-convoy-b')&&seen[1.6].ids.has('patrol-convoy-b')&&seen[1.6].ids.has('patrol-patrol-b'));
  for(const k in seen)assert.ok(!seen[k].ids.has('patrol-raid'),'nobody sent for that truck');
  const {g,life,P,out}=town(new Set(['baths','stairs']),1300,1.6),extra=()=>out().filter(a=>/-b-/.test(a.id));aloft(P);
- for(let i=0;i<20*60;i++)life.update(1/20);assert.ok(extra().length);g.difficulty={presence:1};let was=extra().map(a=>[a,a.mesh.position.clone()]);
+ for(let i=0;i<20*60&&!extra().length;i++)life.update(1/20);assert.ok(extra().length);g.difficulty={presence:1};let was=extra().map(a=>[a,a.mesh.position.clone()]);
  for(let i=0;i<20*400;i++){life.update(1/20);for(const [a,p] of was)if(a.away)assert.ok(near(p,P.pos)>185,'went at '+near(p,P.pos));was=extra().map(a=>[a,a.mesh.position.clone()])}
  assert.equal(extra().length,0,'seed '+s+' '+extra().map(a=>a.id+' '+Math.round(near(a.mesh.position,P.pos))))
  }
@@ -75,13 +75,13 @@ test('every district has the traffic its garrison can still pay for, and no lorr
    for(let i=0;i<20*260;i++){life.update(1/20);if(i%20)continue;const l=out().filter(a=>a.army);sum+=l.length;n++;for(const a of l)ids.add(a.id)}return {n:sum/n,ids:[...ids]}};
   const full=mean(1,1.5),half=mean(1,.9),low=mean(1,.35),dry=mean(1,1.5,false),hard=mean(1.6,1.5);
   console.log('seed',s,...[full,half,low,dry,hard].map(q=>q.n.toFixed(1)));
-  assert.ok(full.n>half.n+1&&half.n>low.n+1&&low.n>0,'seed '+s);assert.ok(hard.ids.some(a=>/patrol-patrol-c/.test(a))&&!full.ids.some(a=>/patrol-patrol-c/.test(a)));
+  assert.ok(full.n>half.n&&half.n>low.n&&low.n>0,'seed '+s);assert.ok(hard.ids.some(a=>/patrol-patrol-c/.test(a))&&!full.ids.some(a=>/patrol-patrol-c/.test(a)));
   assert.ok(dry.n>0&&dry.ids.every(a=>/patrol-patrol/.test(a)),'seed '+s+' '+dry.ids)
  }
 });
 test('the supply dump falls while its lorries are out: they go on, none starts after them',()=>{
  for(const s of SEEDS){seed(s);const {g,life,P,out}=town(new Set(['baths','stairs']),1300);aloft(P);let supply=true;g.city.war={active:true,density:()=>1,works:k=>k!=='supply'||supply};
-  for(let i=0;i<20*30;i++)life.update(1/20);const lorry=()=>out().filter(a=>a.army==='truck').map(a=>a.id);const was=new Set(lorry());assert.ok(was.size,'seed '+s);supply=false;
+  const lorry=()=>out().filter(a=>a.army==='truck').map(a=>a.id);for(let i=0;i<20*60&&!lorry().length;i++)life.update(1/20);const was=new Set(lorry());assert.ok(was.size,'seed '+s);supply=false;
   for(let i=0;i<20*400;i++){life.update(1/20);const now=lorry();for(const id of now)assert.ok(was.has(id),'seed '+s+' '+id+' started');for(const id of was)if(!now.includes(id))was.delete(id)}}
 });
 test('the regular supply convoy stays in barracks when no dump is left, and comes back with one',()=>{
@@ -147,4 +147,56 @@ test('a returning supply pair waits for clear road under both vehicles',async()=
  const block={mesh:{position:lead.clone()}};
  life.traffic.push(block);update(2);assert.ok(pair.every(a=>a.away));
  life.traffic.pop();update(2);assert.ok(pair.every(a=>!a.away))
+});
+
+// Count passes through a 75 m circle, not vehicle frames. A truck and
+// escort count once. Include the permanent street pair and solo APCs.
+test('ten minutes on an occupied avenue leave gaps between military deliveries',()=>{
+ for(const moving of [false,true]){
+  seed(17);
+  const {g,life,P}=town(new Set(['baths','stairs']),1300,1);
+  g.city.war={active:true,density:()=>1.5,works:()=>true};
+  const nearby=new Map(),counts={columns:0,solo:0,pair:0},starts=[];
+  let active=new Set(),peak=0;
+  for(let i=0;i<20*600;i++){
+   const t=i/20,s=moving?1300+Math.min(t%200,200-t%200)*7:1300;
+   const [x,z]=along(u.roads[0],s,6);
+   P.pos.set(x,roadHeight(x,z),z);
+   life.update(.05);
+   if(i%5)continue;
+   const groups=new Set();
+   for(const a of life.traffic){
+    if(a.away||a.i>=2&&!a.army)continue;
+    const key=a.i<2?'pair':a.id.replace(/-\d+$/,'');
+    const type=a.i<2?'pair':key.startsWith('patrol-patrol')?'solo':'columns';
+    if(type==='columns')groups.add(key);
+    if(near(P.pos,a.mesh.position)>75)continue;
+    if(t-(nearby.get(key)??-Infinity)>10)counts[type]++;
+    nearby.set(key,t)
+   }
+   peak=Math.max(peak,groups.size);
+   for(const key of groups)if(!active.has(key))starts.push(t);
+   active=groups
+  }
+  console.log(moving?'moving':'standing',counts,'peak',peak,'departures',starts);
+  assert.equal(peak,1);
+  assert.ok(starts.length>=3&&starts.length<=8&&starts[0]>=29);
+  assert.ok(starts.every((t,i)=>!i||t-starts[i-1]>=80));
+  assert.ok(counts.columns>0&&counts.columns<=8&&counts.solo>0&&counts.solo<=14&&counts.pair>0)
+ }
+});
+
+test('restore keeps the timetable through checkpoint reset only and accepts old saves',()=>{
+ const {g,life}=town(new Set(['baths','stairs']),1300,1);
+ const original=life.snapshot(),saved={delay:92,next:2};
+ life.restore({...original,patrolSchedule:saved});
+ g.bus.emit('reset');
+ assert.deepEqual(life.snapshot().patrolSchedule,saved);
+ for(let i=0;i<20*60;i++)life.update(1/20);
+ assert.ok(!life.traffic.some(a=>a.army==='truck'&&!a.away));
+ g.bus.emit('reset');
+ assert.deepEqual(life.snapshot().patrolSchedule,original.patrolSchedule);
+ delete original.patrolSchedule;
+ life.restore(original);
+ assert.deepEqual(life.snapshot().patrolSchedule,{delay:30,next:0})
 });
