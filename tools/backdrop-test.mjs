@@ -85,3 +85,29 @@ test('distant roofs include gables, tile and metal within the old footprint budg
  }
  assert.ok(gable>100&&tile>1000&&tin>1000)
 });
+
+test('survey eastern hotel renders in front of the detailed hillside from the Baths, east and above',async()=>{
+ const {MeshBasicMaterial,Scene,Vector3,Raycaster}=await import('three');
+ const {far,eastBank}=await import('../src/world/far.js');
+ const {buildGeo}=await import('../src/world/geo.js');
+ const {MAP}=await import('../src/world/maps/index.js');
+ const geo=JSON.parse(fs.readFileSync(new URL('../src/world/geo-data.json',import.meta.url)));
+ const G=buildGeo(geo),scene=new Scene(),m=new MeshBasicMaterial();
+ G.geo=geo;
+ const [x0,x1,z0,z1]=MAP.play;
+ G.play=({c:[x,z]})=>x>=x0&&x<=x1&&z>=z0&&z<=z1;
+ far(G,{water:()=>m,opaque:m,cutout:m,farWall:m},scene);
+ scene.updateMatrixWorld(true);
+ const b=G.blds[468],[x,z]=b.c;
+ assert.equal(b.floors,8);
+ assert.ok(eastBank(x,z)&&!eastBank(337,-191));
+ assert.ok(G.farTris<45000,G.farTris+' foreground triangles');
+ const target=new Vector3(x,G.heightAt(x,z)+19,z);
+ for(const p of [[-118.7,46.62,21.2],[310,20,-40],[215,145,-38]]){
+  const eye=new Vector3(...p);
+  const [hit]=new Raycaster(eye,target.clone().sub(eye).normalize()).intersectObjects(scene.children);
+  assert.ok(hit&&Math.abs(hit.point.x-x)<10&&Math.abs(hit.point.z-z)<3);
+  if(p[1]>100)assert.ok(hit.point.y>target.y+4,'roof below the mapped eighth floor');
+  else assert.match(hit.object.name,/^w:far-wall/)
+ }
+});

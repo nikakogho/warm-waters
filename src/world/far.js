@@ -18,10 +18,15 @@ const EXT=335,[AX,AZ]=MAP.farAt||[0,0],holy=b=>/church|chapel|synagogue|mosque|c
 // What each building out there is: size, floors, style. Styles are those of facade.js.
 const survey=MAP.city&&new URLSearchParams(globalThis.location?.search).get('survey')==='1';
 const extended=(x,z)=>MAP.city&&z<MAP.fx.z0&&(survey||x>=MAP.fx.x0&&x<=MAP.fx.x1);
+// The Full-scale frame is centred farther west but the detailed eastern
+// terrain still spans the Baths to x=330. Keep mapped buildings in that
+// same depth pass or the terrain masks them when background depth clears.
+export const eastBank=(x,z)=>x>=140&&x<=330&&z>=-180&&z<=330;
+const hotel=b=>b.id===468&&b.name==='Mercure Tbilisi Old Town'&&b.floors===8;
 // Footprint 1226 covers the base of Kartlis Deda, not an apartment.
 const statueBase=b=>b.id===1226&&Math.hypot(b.c[0]+515,b.c[1]-14)<4;
-function specs(G,river){const out=[];for(const b of G.blds){if(statueBase(b)||extended(...b.c)||G.play(b)||Math.abs(b.c[0]-AX)>EXT||Math.abs(b.c[1]-AZ)>EXT||b.A<14||b.name==='Metekhi Church')continue;const P=ccw(b.poly);if(P.some(p=>inside(river,...p)))continue;
-  let hi=-1e9,lo=1e9;for(const p of P){const y=G.heightAt(...p);hi=Math.max(hi,y);lo=Math.min(lo,y)}const r=rng(b.id),rn=r(),fl=Math.min(6,b.floors||(b.A>600?4:2+(rn>.55?1:0))),ref=lerp(lo,hi,.7),top=b.h?ref+b.h:ref+fl*(3.05+r()*.35),h=holy(b),shed=/garage|shed|kiosk|greenhouse|roof|service/.test(b.cls||''),slab=!h&&(b.A>900||b.A>420&&fl>3),q=r();
+function specs(G,river){const out=[];for(const b of G.blds){if(statueBase(b)||extended(...b.c)||G.play(b)||(Math.abs(b.c[0]-AX)>EXT&&!(survey&&eastBank(...b.c)))||Math.abs(b.c[1]-AZ)>EXT||b.A<14||b.name==='Metekhi Church')continue;const P=ccw(b.poly);if(P.some(p=>inside(river,...p)))continue;
+  let hi=-1e9,lo=1e9;for(const p of P){const y=G.heightAt(...p);hi=Math.max(hi,y);lo=Math.min(lo,y)}const r=rng(b.id),rn=r(),fl=Math.min(hotel(b)?8:6,b.floors||(b.A>600?4:2+(rn>.55?1:0))),ref=lerp(lo,hi,.7),top=b.h?ref+b.h:ref+fl*(3.05+r()*.35),h=holy(b),shed=/garage|shed|kiosk|greenhouse|roof|service/.test(b.cls||''),slab=!h&&(b.A>900||b.A>420&&fl>3),q=r();
   const st=shed?4:h?1:slab?(q<.75?3:0):q<.27?2:q<.52?1:0,tone=r(),brick=!h&&!slab&&r()<.22;
   out.push({b,P,hi,lo,ref,top,nf:Math.max(1,Math.round((top-ref)/3.2)),h,st,slab,sd:1+Math.floor(r()*254),fl:brick?2:h?4:0,col:brick?0xe6c4ac:h?0xe2d2b2:slab?[0xd8ccb8,0xcfc8bc,0xd9c3a8,0xc8ccc8][tone*4|0]:WALLS[tone*WALLS.length|0],age:.15+r()*.8,want:st===3?3.1+r()*.5:2.35+r()*.75,wood:WOODS[r()*WOODS.length|0],flat:b.A>900||slab||r()<.05,roof:h?[L.shingle,0xb8a890]:ROOFS[r()*ROOFS.length|0],r})}return out}
 // Which of those can be seen from where a player can stand: rays over a 5 m grid of roof and ground heights.
@@ -61,14 +66,27 @@ function rooftop(B,G,q,y1,tier){if(q.h)return;const{b,P,r,top}=q,o=obb(P),ry=Mat
    B.quad(A(-w,v0,yb-.3),A(w,v0,yb-.3),A(w,v0,yt),A(-w,v0,yt),L.window,0xf0e6d4,{uv:[0,0,1,0,1,1,0,1]});B.quad(A(w,v0,yb-.3),A(w,bk,yb-.3),A(w,bk,yt),A(w,v0,yt),L.planks,0xa08468);B.quad(A(-w,bk,yb-.3),A(-w,v0,yb-.3),A(-w,v0,yt),A(-w,bk,yt),L.planks,0xa08468);const e=v0+s*.22,W=w+.16;B.quad(A(0,e,yt+.5),A(-W,e,yt-.06),A(-W,bk,yt-.06),A(0,bk,yt+.5),...q.roof);B.quad(A(W,e,yt-.06),A(0,e,yt+.5),A(0,bk,yt+.5),A(W,bk,yt-.06),...q.roof);B.tri(A(-w,v0,yt),A(w,v0,yt),A(0,v0,yt+.45),L.plaster,q.col)}}
  if(tier>1&&r()<.5){const[x,z]=at((r()-.5)*o.hx,0),h=y1-top+1.8+r()*1.2;if(ok(x,z)){B.box(x,top,z,.07,h,.07,L.metal,0x7a7670,{ry,skip:'bt'});for(let k=0;k<3;k++)B.box(x,top+h-.1-k*.28,z,1.1-k*.2,.05,.05,L.metal,0x7a7670,{ry,skip:'b'})}}
  if(r()<.3){const[x,z]=at((r()-.5)*o.hx,o.hz*.5*(r()<.5?1:-1));if(ok(x,z)){const y=lerp(top,y1,.6)+.9;B.at(x,y,z,2.4+r()*.8,B=>{B.quad([-.4,-.35,0],[.4,-.35,0],[.4,.35,-.25],[-.4,.35,-.25],L.plaster,0xe0ded8);B.quad([.4,-.35,0],[-.4,-.35,0],[-.4,.35,-.25],[.4,.35,-.25],L.plaster,0x9a968e)});B.box(x,y-1.4,z,.06,1.4,.06,L.metal,0x7a7670,{skip:'bt'})}}}
+// The mapped eight-storey hotel is central to the overlook. Draw its
+// long elevations in bays, carrying the lintel around all four sides.
+function hotelTrim(B,f,nb,ref,top){
+ const F=f.F,fh=(top-ref)/8;
+ slab3(B,F,0,f.len,top-.32,.35,.38,L.tin,0x77685d);
+ slab3(B,F,0,f.len,top-fh-.18,.24,.28,L.plaster,0xe6d7bf);
+ if(f.len<24)return;
+ for(let j=3;j<nb-1;j+=3){
+  const x=f.len*j/nb;
+  boxF(B,F,x-.29,x+.29,ref+fh,top-ref-2*fh-.18,0,.29,L.ashlar,0xc6b4a1)
+ }
+}
 export function far(G,mats,scene){const B=new Batch({chunk:175,name:'far-'}),WB=new Batch({chunk:230,name:'far-wall-'}),river=riverPoly(G.geo),Y=G.coarse;let n=0;
  {const S=specs(G,river),see=sight(G,S),info=G.farInfo={buildings:S.length,relief:0};
-  for(const q of S){const{b,P,ref,top,lo,nf}=q;q.near=see.near(...b.c);const roofSeen=q.near<230&&see.seen(b.c[0],top+1,b.c[1]),tier=q.near<130&&roofSeen?2:roofSeen?1:0;let any=false;
+  for(const q of S){const{b,P,ref,top,lo,nf}=q;q.near=survey&&eastBank(...b.c)?Infinity:see.near(...b.c);const roofSeen=q.near<230&&see.seen(b.c[0],top+1,b.c[1]),tier=q.near<130&&roofSeen?2:roofSeen?1:0;let any=false;
    for(let i=0;i<P.length;i++){const f=face(P[i],P[(i+1)%P.length]);if(!(f.len>.3))continue;const F=f.F,mid=f.at(f.len/2,.8),party=!!G.bldAt(...mid)||f.len<9&&!q.h&&hash(b.id,i,2)<.10,st=f.len<1.7||party?4:q.st,nb=Math.max(1,Math.round(f.len/q.want)),bw=Math.min(9.9,f.len/nb),bq=Math.floor(bw*25.5+.5),shop=!q.h&&st<3&&b.A>60&&f.len>5&&hash(b.id,4)<.45&&G.geo.roads.length>0&&hash(b.id,i,5)<.6;
     B.quad(F(0,lo-1),F(f.len,lo-1),F(f.len,ref),F(0,ref),L.rubble,0xd8c8b4,{ao:[.6,.6,.9,.9]});
     WB.quad(F(0,ref),F(f.len,ref),F(f.len,top),F(0,top),st+8*nf,shade(q.col,.95+hash(b.id,i,7)*.1),{uv:[0,0,nb,0,nb,nf,0,nf],em:(q.sd+.5)/255,wind:(bq+.5)/255,streak:((shop?1:0)+q.fl+.5)/255,age:q.age});
+    if(hotel(b))hotelTrim(B,f,nb,ref,top);
     if(q.near<120&&st!==4&&f.len>2.2&&see.seen(...(p=>[p[0],top-1,p[1]])(f.at(f.len/2,.5)),f.nx,f.nz)){relief(B,q,f,i,nb,bq/25.5,shop);info.relief++;any=true}}
-   const y1=roof(B,null,P,top,q.flat?[L.concrete,0xc8bca8]:q.roof,{seed:b.id,soffit:any,wall:q.col,flat:q.flat,over:.5});if(tier)rooftop(B,G,q,y1,tier);n++}}
+   const y1=roof(B,null,P,top,q.flat?[L.concrete,0xc8bca8]:q.roof,{seed:b.id,soffit:any,wall:q.col,flat:q.flat,over:.5});if(tier||hotel(b))rooftop(B,G,q,y1,tier||1);n++}}
  // river surface
  {const p=river.filter(q=>Math.abs(q[0])<430&&Math.abs(q[1])<430),s=new THREE.ShapeGeometry(new THREE.Shape(river.map(q=>new THREE.Vector2(q[0],-q[1]))));s.rotateX(-Math.PI/2);const a=s.attributes.position,u=s.attributes.uv;for(let i=0;i<a.count;i++){a.setY(i,RIVER_Y);u.setXY(i,a.getX(i)*.1-a.getZ(i)*.05,-a.getX(i)*.05)}const m=new THREE.Mesh(s,mats.water({quay:survey,scale:.35,flow:.018,amp:1.5,foam:.92,far:'420.,40.',deep:'vec3(.048,.066,.046)'}));m.name='w:river';m.receiveShadow=false;scene.add(m);G.riverMesh=m}
  // embankment wall on the town side, rock on the Metekhi side

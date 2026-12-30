@@ -1,6 +1,6 @@
 // The real city beyond the playable quarter: DEM hills, river, 4,000 real footprints. Drawn in its own scene behind the world.
 import * as THREE from 'three';
-import {RIVER_Y} from '../world/far.js';
+import {RIVER_Y,eastBank} from '../world/far.js';
 import {inside,polyDist} from '../world/geo.js';
 import {riverbank} from './riverbank.js';
 import {GRID,HEIGHTS,WATER,CITY} from './far-data.js';
@@ -60,7 +60,7 @@ function hillsideMaterial(){
 }
 // Break up the hard DEM crest west of Sololaki with low, irregular copses.
 // Seat each crown on the rendered slope and keep the monument approach clear.
-function foothillBrush(ground){
+function brushAssets(){
  const shape=new THREE.IcosahedronGeometry(1),unit=shape.attributes.position,c=[];
  for(let k=0;k<unit.count;k++){
   const a=.60+.42*unit.getY(k);
@@ -68,7 +68,11 @@ function foothillBrush(ground){
  }
  shape.setAttribute('normal',unit.clone()); // smooth lighting over the unit sphere
  shape.setAttribute('color',new THREE.Float32BufferAttribute(c,3));
- const m=new THREE.InstancedMesh(shape,new THREE.MeshLambertMaterial({vertexColors:true}),140*4);
+ return {geometry:shape,material:new THREE.MeshLambertMaterial({vertexColors:true})}
+}
+function foothillBrush(ground){
+ const {geometry,material}=brushAssets();
+ const m=new THREE.InstancedMesh(geometry,material,140*4);
  const transform=new THREE.Matrix4(),color=new THREE.Color();m.count=0;
  for(let i=0;i<140;i++){
   const cx=-995+460*rnd(i,1),cz=-106+110*rnd(i,2);
@@ -122,8 +126,8 @@ function terraces(ground,quad){
 
 // Reuse the foothill crown mesh, keeping the east bank independently
 // frustum-cullable. Lowest lobes go below grade. No floating tree cones.
-function eastGardens(brush,ground){
- const gardens=new THREE.InstancedMesh(brush.geometry,brush.material,384);
+function eastGardens(brush,ground,compact=false){
+ const gardens=new THREE.InstancedMesh(brush.geometry,brush.material,299);
  gardens.name='avlabari-gardens';gardens.count=0;
  const matrix=new THREE.Matrix4(),color=new THREE.Color();
  const buildings=[];
@@ -132,7 +136,7 @@ function eastGardens(brush,ground){
   if(x>=30&&x<1170&&z>-620&&z<180&&Math.max(Math.abs(x-AT[0]),Math.abs(z-AT[1]))>=330)buildings.push([x,z,.5*Math.hypot(a,b)])
  }
  function cluster(x,z,seed,r){
-  if(gardens.count>378||ground(x,z)<2||buildings.some(([u,v,d])=>(x-u)**2+(z-v)**2<(d+.5*r)**2))return;
+  if(gardens.count+(x<370?5:3)>299||compact&&x<350||ground(x,z)<2||buildings.some(([u,v,d])=>(x-u)**2+(z-v)**2<(d+.5*r)**2))return;
   // A low thicket with an uneven upper crown, including a few slender
   // uprights. Satellite lobes break up the silhouette on the skyline.
   for(let i=0;i<(x<370?5:3);i++){
@@ -161,6 +165,12 @@ function eastGardens(brush,ground){
  for(let i=0;i<11;i++){
   const x=80+11.3*i,z=-295+.45*(x-73)-rnd(i,75)*7;
   cluster(x,z,i+603,3.5+2*rnd(i,76))
+ }
+ // On the eastern skyline clusters follow the low bank below the flats.
+ // Keep gaps at mapped buildings and below the visible waterline.
+ for(let i=0;i<38;i++){
+  const z=-124+7.7*i,x=838+.81*z+67*rnd(i,91);
+  if(ground(x,z)>5)cluster(x,z,i+705,4.8+3.8*rnd(i,106))
  }
  // Small planted courts tucked between tenement walls above the bend.
  for(let i=0;i<66;i++){
@@ -269,6 +279,7 @@ function city(inner,extension,ground){
   // footprints outside the playable extension even at the north edge.
   if(extension?.survey?extension.distance(x,z)<75:extension&&x>-550&&x<155&&z<-300&&z>-600)continue;
   // Omit the raw funicular station footprint over the playable summit.
+  if(extension?.survey&&eastBank(x,z))continue;
   if(extension?.survey&&x===-2015&&z===-748)continue;
   // The canopy and deck also appear as building boxes in the raw bake.
   if(extension?.survey&&z===-536&&((x===-215&&a===100&&b===16)||(x===-232&&a===149&&b===2)))continue;
@@ -276,11 +287,12 @@ function city(inner,extension,ground){
   if(Math.max(Math.abs(x-AT[0]),Math.abs(z-AT[1]))<inner||CLEAR.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]))continue;const s=rnd(x,z);if(h>9)h*=.9+s*.2;
   // Seat the coarse buildings on the same rendered triangles. Extend
   // foundations down to the lowest corner on steep or newly cut slopes.
-  if(extension?.survey)y=Math.min(y,ground(x,z)+1);
+  const east=x>330&&x<1350&&z>-480&&z<375;
+  if(extension?.survey||east)y=Math.min(y,ground(x,z)+1);
   if(extension?.survey&&besideRoad(extension.distance,x,z,a,b,deg))continue;
   const t=deg*Math.PI/180,ux=Math.cos(t)*a/2,uz=Math.sin(t)*a/2,vx=-Math.sin(t)*b/2,vz=Math.cos(t)*b/2,top=y+h;
   const k=[[x-ux-vx,z-uz-vz],[x+ux-vx,z+uz-vz],[x+ux+vx,z+uz+vz],[x-ux+vx,z-uz+vz]],cw=WALLS[s*7|0].map(c=>c*(.66+.38*rnd(z,x))),q=(n,Y)=>[k[n][0],Y,k[n][1]];
-  const grade=extension?.survey?Math.min(y,...k.map(([a,b])=>ground(a,b))):y;
+  const grade=extension?.survey||east?Math.min(y,...k.map(([a,b])=>ground(a,b))):y;
   const lo=Math.min(y-6,grade-3);
   const big=h>12&&a*b>380||h>19,z0=rnd(x+3,z),st=big?(z0<.8?3:0):z0<.2?2:z0<.42?1:0,nf=Math.min(31,Math.max(1,Math.round(h/3.2))),sd=1+Math.floor(rnd(z,x+9)*254),want=st===3?3.2:2.4+s*.8;
   // Wrap the downhill storeys to grade, keeping the surveyed eaves
@@ -296,6 +308,13 @@ function city(inner,extension,ground){
   const tin=noise(x/113,z/113)*.51+roll*.49;
   const roof=flat?ROOFS[4]:tin>.49?TIN[(shape*4)|0]:ROOFS[(roll*4)|0];
   const cr=roof.map(c=>c*(.72+.37*rnd(x+13,z)));
+  // Service cores continue along the east-facing skyline where the
+  // individual chimneys already fall below a pixel at walking height.
+  if(east&&flat&&big&&!near&&b>7&&a>10){
+   const side=roll>.5?-.55:.55;
+   block(x+side*ux,top-.17,z+side*uz,t,5.4,2.8,3.7,cw.map(c=>c*.75));
+   if(a>30)block(x-side*ux,top-.24,z-side*uz,t,7.4,1.85,3.2,cr)
+  }
   if(near){
    // End the flues above the local pitch rather than burying them in the
    // attic. Wide stair cores belong on flat service decks only.
@@ -395,6 +414,9 @@ export function createBackdrop(ctx,bg,inner=330,at=[0,0],off=null){AT=off?[at[0]
  if(ridge&&!off){
   const brush=foothillBrush(ground);
   grp.add(brush,eastGardens(brush,ground),riverbank(ground,flat[1].geometry.attributes.position))
+ }
+ if(!ridge&&!off&&AT[0]===0&&AT[1]===0&&ctx.mission.id==='baths'){
+  grp.add(eastGardens(brushAssets(),ground,true))
  }
  flat.push(city(inner,ctx.world.uptown,ground));
  const blocks=ctx.world.uptown?.skyblocks;
