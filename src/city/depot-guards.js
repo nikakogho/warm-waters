@@ -53,7 +53,10 @@ export function depotGuards(g,sites,over){
   tick(){
    const R=routine()?.men;
    for(const e of placed.values()){
-    if(e.bunk&&!e.asleep){e.bunk=false;if(e.dressed)R?.strip(e)}   // somebody woke him: on his feet
+    if(e.bunk&&!e.asleep){e.bunk=false;if(e.dressed)R?.strip(e);
+     // somebody woke him: on his feet beside the bunk, not on top of it
+     const x=e.pos.x-Math.sin(e.postYaw??e.yaw)*.75,z=e.pos.z-Math.cos(e.postYaw??e.yaw)*.75,y=g.world.groundAt(x,z);if(Number.isFinite(y)){e.pos.set(x,y,z);e.gy=y;e.home.copy(e.pos)}
+    }
     R?.tick(e)
    }
   },

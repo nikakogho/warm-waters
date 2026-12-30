@@ -127,9 +127,9 @@ export function installDepots(g){
  // ---- time
  let slow=0,first=true,clock=0;const told=new Set();
  function smoke(s,q,dt){
-  q.smoke-=dt;if((s.puff=(s.puff||0)-dt)>0)return;const k=Math.min(1,q.smoke/40),at=s.fire||s.stack||s.fuel[0].pos,h=Math.random();s.puff=.13;
+  q.smoke-=dt;if((s.puff=(s.puff||0)-dt)>0)return;const k=Math.min(1,q.smoke/40),at=s.fire||s.stack||s.fuel[0].pos,h=Math.random();s.puff=.08;
   // particles live three seconds: the column is fed at every height, wider and paler towards the top
-  fx().smoke(tmp.set(at.x+h*h*3.4,at.y+.2+h*13*(.35+.65*k),at.z+h*1.6),.7+h*2.4*k,.07+h*.13);
+  fx().smoke(tmp.set(at.x+h*h*3.4,at.y+.2+h*13*(.35+.65*k),at.z+h*1.6),1+h*3.6*k,.05+h*.11);
   if(q.smoke>(s.kind==='supply'?70:20)){fx().flame(tmp.set(at.x+(Math.random()-.5)*2.2,at.y-.45,at.z+(Math.random()-.5)*1.2),1.6,1.2);if(Math.random()<.3)fx().light(tmp.setY(at.y+.8),5,.12)}
   if(s.pops>0&&Math.random()<.035){s.pops--;sound('impact_metal',at,.8,.6+Math.random()*.7);fx().impact?.(tmp.set(at.x,at.y+.2,at.z),up,'metal')}
  }
