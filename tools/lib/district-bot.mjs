@@ -394,13 +394,71 @@ export function district(route){
   c.sort((a,b)=>a.s-b.s);for(const w of c.slice(0,12)){if(!nav.path(w.n,q,{maxNodes:40000}))continue;const far=r1(flat(q,P.pos));P.teleport(V(w.n.x,w.n.y+.05,w.n.z));return {to:[r1(w.n.x),r1(w.n.z)],away:r1(flat(q,w.n)),before:far}}
   return null
  }
+ // ---- The Stairs, in the city page, from its start to free roam
+ const S=g.story,obj=id=>S.objectives.find(o=>o.id===id),M=()=>W.markers;
+ const airborne=()=>{for(const e of ai.enemies)if(e.alive&&!e.ghost&&!e.egress&&e.actor?.root.visible&&e.pos.distanceTo(P.pos)<200){const hit=physics.raycast(V(e.pos.x,e.pos.y+.6,e.pos.z),V(0,-1,0),4),gap=hit?e.pos.y-hit.point.y:9;if(Math.abs(gap)>.45)fault('a man off the ground',{id:e.id,at:e.pos.toArray().map(r1),gap:r1(gap),state:e.state})}};
+ const section=async(name,fn)=>{const t=time(),from=S.phase,god=staged.includes(name);P.godMode=god;if(god)console.log('@ STAGED section (god mode, keys as before):',name);try{await fn()}finally{P.godMode=false}airborne();
+  note('stairs: '+name,{phase:from+' > '+S.phase,took:r1(time()-t),alert:ai.alert,living:ai.enemies.filter(e=>e.alive&&!e.streetPost).length,objective:S.objectives.filter(o=>o.state==='active'&&!o.optional).map(o=>o.text),marks:S.objectives.filter(o=>o.state==='active'&&!o.optional).map(o=>o.pos&&o.pos.toArray().map(r1)),ammo:ammo()});await frame('stairs-'+name)};
+ // to a place, stopping for whoever can be seen on the way and dealing with him first
+ async function advance(q,{r=1,done}={}){
+  for(let n=0;n<16;n++){
+   await turnOver('advance');if(done?.())return true;
+   const ahead=range=>ai.enemies.filter(e=>foe(e)&&e.pos.distanceTo(P.pos)<range),given=(L.given||=new Set());
+   const seen=()=>ahead(48).some(e=>!given.has(e.id)&&mark(e));
+   await crouch(ahead(60).length>0);
+   const ok=await walk(q,{r,stop:()=>threats().length||done?.()||seen()});
+   if(ok===true||done?.())return true;
+   if(ok==='stopped'){const group=()=>ahead(52).filter(e=>mark(e)||hot(e)||danger().includes(e));note('soldiers ahead',{by:ahead(52).filter(mark).map(e=>e.id+' '+Math.round(e.pos.distanceTo(P.pos)))});
+    const c=await clear(group,()=>group().length,{max:60});if(!c)for(const e of group())L.given.add(e.id);await mend();if(!threats().length)await loot(P.pos.clone(),25);continue}
+   return false
+  }
+  return false
+ }
+ const stand=(x,z,y=W.groundAt(x,z),d=3)=>{const n=nav.nearest(V(x,y,z),d);return n?V(n.x,n.y,n.z):V(x,y,z)};
+ async function climb(k,up=true){
+  const from=up?k.bottom:k.top,wall=V(k.bottom.x-k.normal.x*.4,0,k.bottom.z-k.normal.z*.4);
+  if(!await advance(stand(from.x,from.z,from.y,1.2),{r:.5}))return false;
+  for(let n=0;n<20;n++){face(wall.setY(P.pos.y+(up?1.5:.4)));await tick(2)}
+  const text=P.promptText;if(!/Climb/.test(text||'')){fault('no prompt at the ladder',{prompt:text,end:up?'bottom':'top',ladder:k.bottom.toArray().map(r1),alert:ai.alert});return false}
+  I.tap('interact');await wait(.4);const was=P.mode;I.set(up?'forward':'back',true);await wait(20,()=>P.mode==='walk');I.set('forward',false);I.set('back',false);await wait(.4);
+  const ok=was==='climb'&&Math.abs(P.pos.y-(up?k.top:k.bottom).y)<1.6;(ok?note:fault)('climbed',{prompt:text,up,ok});return ok
+ }
+ const roofTop=()=>P.pos.y>W.groundAt(P.pos.x,P.pos.z)+2.5;
+ // down again, by the walk graph if it goes, otherwise by the nearest ladder
+ async function off_(q){if(nav.path(P.pos,q,{maxNodes:90000}))return true;const c=[...M().climbs].filter(k=>nav.path(P.pos,stand(k.top.x,k.top.z,k.top.y,1.2),{maxNodes:20000})).sort((a,b)=>flat(a.top,P.pos)-flat(b.top,P.pos));for(const k of c)if(await climb(k,false))return true;fault('no way down',{to:q.toArray().map(r1),ladders:c.length});return false}
+ async function stairs(){
+  const m=M(),ph=()=>S.phase;note('stairs begin',{phase:ph(),mission:g.mission.id,roaming:S.roaming,men:ai.enemies.filter(e=>!e.streetPost).length,streets:ai.enemies.filter(e=>e.streetPost).length,force:g.city.war.force('stairs'),ammo:ammo(),holstered:g.weapons.holstered,target:g.city.target()?.label});
+  await frame('stairs-start');
+  if(ph()==='roof')await section('roof',async()=>{const k=m.climbs.find(k=>Math.hypot(k.bottom.x+379.8,k.bottom.z+63.1)<1);if(!roofTop())await climb(k);
+   if(ph()==='roof')await walk(stand(-377,-70,48),{r:2});await wait(2,()=>ph()!=='roof')});
+  if(ph()==='scout')await section('scout',async()=>{
+   const spots=[[P.pos.x,P.pos.z],[-388,-67],[-391,-72],[-380,-73.6],[-370,-70]];
+   for(const [x,z] of spots){if(ph()!=='scout')break;await crouch(true);if(!await walk(stand(x,z,48),{r:.8,stop:()=>threats().length}))continue;await crouch(false);
+    I.tap('binoculars');await wait(.5);const tan=()=>P.binoculars;
+    const list=ai.enemies.filter(e=>foe(e)&&!e.streetPost&&!e.tagged&&e.pos.distanceTo(P.pos)<200).sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos));
+    for(const e of list){if(ph()!=='scout'||threats().length)break;if(!mark(e))continue;await wait(2.4,()=>{face(e.eye.clone().setY(e.eye.y-.4));return e.tagged||ph()!=='scout'})}
+    note('looked over',{binoculars:!!tan(),tagged:ai.enemies.filter(e=>e.tagged).map(e=>e.id),text:obj('scout')?.text});if(P.binoculars){if(ph()==='scout')await frame('stairs-binoculars');I.tap('binoculars');await wait(.4)}
+    if(threats().length)await defend()}
+  });
+  if(ph()==='power')await section('power',async()=>{const q=m.generator.pos;await off_(q);const near=stand(q.x,q.z,q.y,2);await advance(near,{r:3});if(W.power.on)await use(V(q.x,q.y+1,q.z),/generator/i,{name:'generator',hold:4});note('the lights',{on:W.power.on})});
+  if(ph()==='radios')await section('radios',async()=>{
+   for(let n=0;n<8&&ph()==='radios';n++){const left=m.radios.filter(r=>!P._.interact.used.has('radio:'+r.id)).sort((a,b)=>(a.id==='exchange')-(b.id==='exchange')||flat(a.pos,P.pos)-flat(b.pos,P.pos)),r=left[0];if(!r)break;
+    await off_(r.pos);await advance(stand(r.pos.x,r.pos.z,r.pos.y,2),{r:2});if(threats().length)await defend();await use(V(r.pos.x,r.pos.y+.6,r.pos.z),/radio/i,{name:'radio '+r.id,hold:2.5});note('radios left',{text:obj('radios')?.text,phase:ph()});await frame('stairs-radio-'+r.id);await mend()}});
+  if(ph()==='out')await section('out',async()=>{
+   const z=m.ziplines.find(z=>Math.hypot(z.from.x+334,z.from.z+20.5)<2);
+   if(z&&flat(z.from,P.pos)<90){await advance(stand(z.from.x,z.from.z,W.groundAt(z.from.x,z.from.z),2),{r:.8});for(let k=0;k<20;k++){face(z.to);await tick(2)}const text=P.promptText;
+    if(/cable/i.test(text||'')){I.tap('interact');await wait(.6);const was=P.mode;await wait(2);await frame('stairs-cable');await wait(25,()=>P.mode==='walk');await wait(.8);note('rode the cable',{prompt:text,was,roof:roofTop()})}else fault('no prompt at the cable',{prompt:text,d:r1(flat(z.from,P.pos))})}
+   const e=m.extraction.pos;note('the way out',{marked:obj('out')?.pos?.toArray().map(r1),exit:e.toArray().map(r1)});await off_(e);await advance(stand(e.x,e.z,e.y,2),{r:2,done:()=>S.roaming});await wait(3,()=>S.roaming)});
+  await wait(1.5);note('free roam',{roaming:S.roaming,state:g.state,target:g.city.target()?.label,prompt:P.promptText,next:g.city.chapters?.nextId,objectives:S.objectives.map(o=>o.id+' '+o.state),screen:document.getElementById('ui').innerText.replace(/\s+/g,' ').slice(0,360)});
+  if(S.roaming){await defend();await wait(4);await frame('stairs-free')}return !!S.roaming
+ }
  let staged=[];
  async function run(kind,id,ms,gods=[]){staged=gods;
   // after a page load the weapons wait for two drawn frames before they answer a key; without a picture he would go unarmed
   g.render=draw;for(let k=0;k<4;k++){draw.call(g,1/60);g.step(H*.5,H)}g.render=()=>{};
   limit=ms;wall=performance.now();L.t0=g.time;release();let ok=false,why='';
   const start={hp:Math.round(P.health),medkits:P.medkits,ammo:ammo(),pos:at()};
-  try{await tick(4);ok=await ({outpost,fort,bus,winter}[kind])(id);if(ok&&g.city&&kind!=='bus'){const kept=await quiet();note('saved',{kept});if(!kept)fault('no quiet moment to save in',{alert:ai.alert,wanted:g.city.occupation.wanted,alerted:g.city.life?.alerted})}}
+  try{await tick(4);ok=await ({outpost,fort,bus,winter,stairs}[kind])(id);if(ok&&g.city&&kind!=='bus'){const kept=await quiet();note('saved',{kept});if(!kept)fault('no quiet moment to save in',{alert:ai.alert,wanted:g.city.occupation.wanted,alerted:g.city.life?.alerted})}}
   catch(e){why=e.message;if(!(e instanceof Stop))fault('bot error '+e.stack.slice(0,300))}
   release();try{if(why!=='dead'&&!L.leave)await frame(id+'-end');else if(why==='dead'){for(let k=0;k<4/H;k++)g.step(H*.5,H);await frame(id+'-dead')}}catch(e){console.log('@ no picture',e.message)}
   return {kind,id,ok,why,start,end:{hp:Math.round(P.health),medkits:P.medkits,ammo:ammo(),pos:at()},seconds:time(),shots:L.shots,hurt:Math.round(L.hurt),kills:L.kills,healed:L.healed,faults:L.faults,events:L.events,said:L.said,errors:g.errors,
