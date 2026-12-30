@@ -146,9 +146,11 @@ const vistas=[[-780,-583,53],[-777,-503,40],[-1066,-956,104],[-1210,-1440,76],[-
 // Snap the three joins to whole 6 m cells, including the short Leonidze
 // spur (523491512). Keep the same clipped faces, drainage and road shade.
 const setts=[10,L.pavers,0xb5bfcb,1.68];
+function onSetts([x,,z]){
+ return x>=-828&&x< -726&&z<=-540&&z> -648&&(x>=-804||z<=-558)
+}
 function surface(B,C,poly,distance,shade){
- const [west,,south]=poly[0].v;
- const square=west>=-828&&west<-726&&south<=-540&&south>-648&&(west>=-804||south<=-558);
+ const square=onSetts(poly[0].v);
  function face(p,q,r,s,i){
   const [,layer,color,m=sizeOf(layer)]=square&&i===0?setts:decks[i];
   const a=p.v,b=q.v,c=r.v,d=s.v;
@@ -207,6 +209,14 @@ function surface(B,C,poly,distance,shade){
   piece(tri,2)
  }
 }
+// Filter completed paint and repair quads only. Preserve manhole covers,
+// drainage and the random sequence of wear on the asphalt beyond the square.
+function roadDetails(B){
+ return {quad(a,b,c,d,layer,color,o){
+  if((layer===L.asphalt||layer===L.concrete)&&(onSetts(a)||onSetts(b)||onSetts(c)||onSetts(d)))return;
+  B.quad(a,b,c,d,layer,color,o)
+ }}
+}
 function roadPaint(B,roads,ground,distance){
  const crossings=paintCrossings(B,roads,ground);
  // Short guides and edge paint follow each surveyed tangent. Leave the
@@ -219,8 +229,6 @@ function roadPaint(B,roads,ground,distance){
    const p=(t,r)=>{const a=x+dx*t-dz*r,b=z+dz*t+dx*r;return [a,ground(a,b)+.035,b]};
    for(let t=3-previous;t+2<length;t+=7){
     if(t<0||z+t*dz>SEAM-3||Math.hypot(x+t*dx+805,z+t*dz+578)<40)continue;
-    // No lane paint on the eastern half of the ring either.
-    if(Math.hypot(x+t*dx+780.51,z+t*dz+582.49)<32)continue;
     if(crossings.some(q=>Math.hypot(q.x-x-dx*(t+1),q.z-z-dz*(t+1))<5))continue;
     B.quad(p(t,-.08),p(t+.01,.08),p(t+2,.08),p(t+2,-.08),L.concrete,0xfdfdfa)
     // Leave a 3 m strip for parked vehicles. Sample beyond the shoulder
@@ -295,8 +303,9 @@ export function buildRibbon(G,B,C,mats,scene,data){
   const a=height(l,s),c=w===1?vertex(l+w,n).v[1]:height(l+w,n);
   return u>v?a*(1-u)+height(l+w,s)*(u-v)+c*v:a*(1-v)+c*u+(w===1?vertex(l,n).v[1]:height(l,n))*(v-u)
  }
- roadPaint(B,roads,ground,kerb);
- if(B.with)B.with(1,()=>{streetRepairs(B,lanes,ground,kerb);avenueWear(B,roads,ground,kerb)});
+ const details=roadDetails(B);
+ roadPaint(details,roads,ground,kerb);
+ if(B.with)B.with(1,()=>{streetRepairs(details,lanes,ground,kerb);avenueWear(details,roads,ground,kerb)});
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
  return {ground,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,

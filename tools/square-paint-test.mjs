@@ -8,12 +8,13 @@ import {buildRibbon} from '../src/city/ribbon.js';
 
 const load=f=>JSON.parse(fs.readFileSync(new URL('../src/world/'+f,import.meta.url)));
 const data=load('tbilisi-route.json');
-const deck=[],marks=[];
+const deck=[],marks=[],repairs=[];
 class Probe extends Batch{
  quad(a,b,c,d,layer,color,o){
   if(a[0]<-700&&a[0]>-860&&a[2]<-500&&a[2]>-690){
    if((layer===L.pavers||layer===L.asphalt)&&o?.ao&&o?.uv)deck.push({v:[a,b,c,d],layer,uv:o.uv});
-   if(layer===L.concrete&&color===0xfdfdfa)marks.push(a)
+   if(layer===L.concrete&&[0xfdfdfa,0xe1dece].includes(color))marks.push(a,b,c,d);
+   if(layer===L.asphalt&&!o?.uv)repairs.push(a,b,c,d)
   }
  }
 }
@@ -38,8 +39,14 @@ test('Freedom Square follows the mapped sett links and hands off to three asphal
  }
  assert.deepEqual(found,new Set([...stone,...black]));
  assert.equal(surface(-721.69,-531.89),L.asphalt,'Kote Abkhazi lane stays separate');
- assert.ok(marks.length>0);
- assert.ok(marks.every(([x,,z])=>Math.hypot(x+780.51,z+582.49)>31))
+});
+
+test('No asphalt strips or paint cross onto stone at the square entrance or exits',()=>{
+ for(const [kind,points] of [['repair',repairs],['dash',marks]]){
+  assert.ok(points.length>0,'retain nearby '+kind);
+  const bad=points.filter(([x,,z])=>surface(x,z)===L.pavers);
+  assert.equal(bad.length,0,kind+' overlaps paving at '+bad[0])
+ }
 });
 
 test('Setts are on the original grade with consistent world UVs, distinct from the pavement',()=>{
