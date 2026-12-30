@@ -1,3 +1,4 @@
+import {publicPassage} from './public-passage.js';
 import {Vector3} from 'three';
 import {TYPES,clamp,wrap,yawTo,d2,d3,rnd} from './types.js';
 import {cap,bodyCap,torchSight} from './dark.js';
@@ -24,7 +25,7 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
   e.dispatchGuard&&ops?.avenue?.running&&d3(e.pos,P.pos)<22||
   e.mastGuard&&ops?.mast?.guards.restricted(P.pos)||
   e.kitchenGuard&&ops?.kitchen?.running||e.shelterGuard&&ops?.shelter?.running;
- const neutral=e.streetPost&&!restricted&&!hot&&!P.carry&&!A.ctx.city?.occupation?.wanted;
+ const neutral=!restricted&&!hot&&!P.carry&&!A.ctx.city?.occupation?.wanted&&(e.streetPost||publicPassage(A,e));
  if(P.active&&!e.asleep&&!neutral){const d=d3(e.eye,P.eye),recent=A.t-e.lastSeen<1.5,vis=recent?Math.max(P.vis,.35):P.vis;
   const keen=hot||e.state==='search',range=Math.min(T.range*(hot?1.35:keen?1.2:warm?1.1:1)*(.28+.72*vis),cap(A,e,keen));
   limit=range;if(d<range&&!(P.hidden&&d>3.2&&!recent)){
@@ -69,6 +70,7 @@ export function hear(A,pos,radius,kind='noise',src=null){if(!(radius>0)||!A.runn
  last.kind=kind;last.t=A.t;last.x=pos.x;last.z=pos.z;
  const loud=LOUD.test(kind),step=STEP.test(kind);let near=null,nd=1e9;
  for(const e of A.enemies){if(!e.alive||e===src||A.apart(e.pos,pos))continue;
+  if((kind==='step'||kind==='engine')&&publicPassage(A,e,kind)&&d3(pos,A.ctx.player.pos)<3)continue;
   if(e.streetPost&&(step||kind==='engine')&&e.state!=='combat'&&!A.ctx.city?.occupation?.wanted){
    const intrusion=e.mastGuard&&A.ctx.city?.chapters?.mast?.guards.restricted(pos)||
     step&&e.pressGuard&&A.ctx.city?.press?.restricted(pos)||
