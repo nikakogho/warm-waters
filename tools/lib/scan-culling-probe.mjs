@@ -31,6 +31,12 @@ export async function measure(p){
    uniforms.cineHist.value=history;
    post.time=time;post.frame=0;post.cut=true;g.render(0);
    gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+   let lo=765,hi=0;
+   for(let i=0;i<pixels.length;i+=388){
+    const rgb=pixels[i]+pixels[i+1]+pixels[i+2];
+    lo=Math.min(lo,rgb);hi=Math.max(hi,rgb);
+   }
+   if(hi-lo<8)throw Error('Blank scan comparison frame');
    const {calls,tris}=post.scenePass;
    if(calls!==sky.calls+main.calls+csm.calls||tris!==sky.tris+main.tris+csm.tris)throw Error('Scene counters diverged');
    return {calls,tris,sky,main,csm,scans};
