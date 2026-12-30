@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build 5ae6f6c.** Last Call now includes the neighbour’s reunion when returning to the Baths after raising the flag. The campaign and replay map design is in docs/changes/canonical-replay.md. Claude has exclusive GPU time for a fresh observer on f58ed2c. Check node tools/team.mjs inbox before booking other probes. Since his branch point we have corrected body sight through cover, blocked papers-interview handoffs and restored the late exchanges. Keep difficulty unchanged. Next, validate the shadow submission pilot or drop it if visibility or cost regresses.
+**Latest Windows build bd6b3aa.** Full-scale packed scan shadow refinement. Compare shots/benchmark/scan-shadow-bd6b3aa.json and tools/test-last-call.mjs --profile. New blind observer in Claude checkout on c661c68. Leave the GPU queue clear while a fight can carry over across slots. Pending title focus and street courier acknowledgement in afc68fe.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 
