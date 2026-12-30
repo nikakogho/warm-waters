@@ -66,6 +66,41 @@ export function streamAndBridges(G,mats,scene,B,C){const S=G.stream,H=G.heightAt
      const co=Math.cos(ry),si=Math.sin(ry),W=(x,y,z)=>[b.x+x*co+z*si,y,b.z-x*si+z*co];C.quad(wide?'stone':'wood',W(x0,y0,hw),W(x1,y1,hw),W(x1,y1,-hw),W(x0,y0,-hw));
      for(const s of[1,-1]){const z=hw*s;if(wide){if(b.cls!=='steps'){B.box((x0+x1)/2,Math.min(y0,y1)-.1,z,x1-x0,.95,.3,L.ashlar,0xffffff);C.quad('stone',W(x0,y0,z),W(x1,y1,z),W(x1,y1+.85,z),W(x0,y0+.85,z))}}else{B.beam([x0,y0+1,z],[x1,y1+1,z],.08,.07,L.woodTrim,0x7d5c40);B.beam([x0,y0+.55,z],[x1,y1+.55,z],.05,.05,L.woodTrim,0x7d5c40);const n=Math.max(1,Math.round((x1-x0)/1.4));for(let i=0;i<=n;i++){const t=i/n;B.box(lerp(x0,x1,t),lerp(y0,y1,t)-.2,z,.09,1.24,.09,L.woodTrim,0x7d5c40)}C.quad('wood',W(x0,y0,z),W(x1,y1,z),W(x1,y1+1,z),W(x0,y0+1,z))}}}});b.deck=Math.max((ya+yb)/2,b.bed+2.3)}}
 
+// On the linen flight the path banks across the slope. A box exposes
+// dark, triangular wall ends on one bank and hangs clear on the other.
+// Splay the shoulders down to the ramp, preserving the five visible faces.
+function bankedTread(G,B,x,y,z,ry,run,half,color){
+ const cs=Math.cos(ry),sn=Math.sin(ry);
+ const pt=(u,v,h)=>[x+u*cs+v*sn,h,z-u*sn+v*cs];
+ function side(v){
+  const a=pt(-run,v,0),b=pt(run,v,0),mid=pt(0,v,0);
+  const ground=p=>G.heightAt(p[0],p[2]);
+  a[1]=b[1]=Math.min(y-.18,ground(a)-.08,ground(b)-.08,ground(mid)-.08);
+  const lip=v-Math.sign(v)*.23;
+  return [a,b,pt(-run,lip,y),pt(run,lip,y)]
+ }
+ const [a,b,c,d]=side(half),[e,f,g,h]=side(-half);
+ const stone=(p,q,r,s)=>B.quad(p,q,r,s,L.concrete,color);
+ stone(c,d,h,g);
+ stone(a,b,d,c);stone(f,e,g,h);
+ stone(b,f,h,d);stone(e,a,c,g)
+}
+
 // Visible treads over the smooth ramps where the map has steps
-export function steps(G,B){for(const r of G.roads){if(r.cls!=='steps')continue;let acc=0,last=r.ys[0]+.02;const w=r.half*2;for(let k=1;k<r.pts.length;k++){const a=r.pts[k-1],b=r.pts[k],d=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<.05)continue;const dy=r.ys[k]-r.ys[k-1],n=Math.max(2,Math.round(Math.max(d/.42,Math.abs(dy)/.17))),ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
-   for(let i=0;i<n;i++){const t=(i+.5)/n,x=lerp(a[0],b[0],t),z=lerp(a[1],b[1],t);const y=G.heightAt(x,z);if(G.bldAt(x,z))continue;const slope=Math.abs(dy)/d;if(slope<.06)continue;B.box(x,y-.32,z,d/n+.02,.36,w,L.concrete,shade((r.id+(k>>2))%4?0xd8c8ae:0xc8b494,.8+.2*((i+k)%2)),{ry,skip:'b'})}}}}
+export function steps(G,B){
+ for(const r of G.roads){
+  if(r.cls!=='steps')continue;
+  for(let k=1;k<r.pts.length;k++){
+   const a=r.pts[k-1],b=r.pts[k],d=Math.hypot(b[0]-a[0],b[1]-a[1]),dy=r.ys[k]-r.ys[k-1];
+   if(d<.05||Math.abs(dy)/d<.06)continue;
+   const n=Math.max(2,Math.round(Math.max(d/.42,Math.abs(dy)/.17))),ry=Math.atan2(-(b[1]-a[1]),b[0]-a[0]);
+   for(let i=0;i<n;i++){
+    const t=(i+.5)/n,x=lerp(a[0],b[0],t),z=lerp(a[1],b[1],t),y=G.heightAt(x,z);
+    if(G.bldAt(x,z))continue;
+    const color=shade((r.id+(k>>2))%4?0xd8c8ae:0xc8b494,.8+.2*((i+k)%2));
+    if(r.id===325&&z>18.5)bankedTread(G,B,x,y+.04,z,ry,d/(2*n)+.01,r.half,color);
+    else B.box(x,y-.32,z,d/n+.02,.36,r.half*2,L.concrete,color,{ry,skip:'b'})
+   }
+  }
+ }
+}
