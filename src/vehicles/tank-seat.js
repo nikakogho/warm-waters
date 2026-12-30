@@ -7,7 +7,7 @@ const exits=[[-2.55,0],[2.55,0],[-2.55,-2],[2.55,-2],[-2.55,2],[2.55,2],[0,-4.3]
 
 // Player subsystem owns mouse sensitivity and health. The tank controller
 // owns the hull transform, turret traverse and firing. No dummy car in the fleet.
-export function tankSeat(g,root){
+export function tankSeat(g,root,id='tank'){
  const p=g.player,w=g.weapons,ph=g.physics;
  const direction=new Vector3(),focus=new Vector3(),back=new Vector3(),shift=new Vector3(),origin=new Vector3();
  const cam={pos:new Vector3(),pitch:0,yaw:0,roll:0,zoom:1};
@@ -55,7 +55,7 @@ export function tankSeat(g,root){
   p.yaw=root.rotation.y+Math.PI;p.pitch=-.135;
   w.setHidden(true);place(0);
   if(g.cine?.post)g.cine.post.cut=true;
-  g.bus.emit('vehicle:enter',{id:'tank'});return true
+  g.bus.emit('vehicle:enter',{id});return true
  }
  function exitPoint(){
   const motor=p._.move.motor,point=new Vector3(),from=root.position.clone().addScaledVector(up,1.22);
@@ -86,7 +86,7 @@ export function tankSeat(g,root){
   p.teleport(point||root.position.clone().addScaledVector(up,TANK.roof+.04),p.yaw);
   p.speed=0;p._.hands.reset();p.setHands?.();p._.view.apply(0);
   if(!p.alive)w.setHidden(true);
-  g.bus.emit('vehicle:leave',{id:'tank',speed:Math.abs(speed)});return true
+  g.bus.emit('vehicle:leave',{id,speed:Math.abs(speed)});return true
  }
  g.bus.on('reset',()=>{if(seated)release()});
  g.bus.on('player:died',()=>{if(seated)leave(true)});
