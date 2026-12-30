@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build aca80e4.** Reuse rollback 9557007. The existing Switch weapons Field Guide now explains bolt drop and lead. Actual scavenging, first aid and the three blind combat attempts are documented in docs/changes/blind-player.md part 3. All sessions finished. Next, test how players find optics on purpose and whether the blocked passage at frame 0090 misleads on a regular walk. Leave the south alarm pressure and weapon parameters alone.
+**Latest Windows build aca80e4.** Separate staged candidate 608beb5 in `dist/Warm Water.candidate` is CPU tested. The owner is playing, so leave the live folder untouched and keep all native probes off until the session ends normally. See the latest LOG entry for pending checks on the optics cases, Botanikuri corner and passing APC.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 
