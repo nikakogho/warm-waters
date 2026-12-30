@@ -142,3 +142,10 @@ New agent, same neutral instructions, not told that a fight would come. Known be
 The player saw the earlier build. Separate packaged checks now cover a single active difficulty card and real E rescue with aimed fire discipline at the position of frame 0046. CPU tests cover the revised message explaining the new footpath. The stripe on the terrace is fixed. The lower stair and upper lip have different wear now. The lip remains 36 cm high and can still be stepped over accidentally. No sight, alarm or damage changes.
 
 For the next play session, compare how quickly a player learns bolt drop and where to find optics, then check whether the gap at 0090 still looks passable at human walking speed. Bring sound and continuous movement to any conclusions about combat difficulty. For frame references on the development machine use the sibling Claude checkout at shots/blind/run2/frames. Recordings and the sealed trace are local only.
+
+
+### Scavenging and first aid in run2
+
+In 0099 the observer had 50.5 HP and a prompt to take a rifle. The next view showed a gain of 18 rifle rounds, from 27 to 45, and offered a red dot sight. This establishes that the observer could replenish ammunition. It does not isolate the E press from walking over the drop. Both can collect rounds for an owned gun. E also selects the weapon.
+
+On another attempt the observer recognized the green box with a red cross in 0121, tried too far away in 0122 and approached again. After pickup and H, 0123 showed 89.5 HP. No new scavenging prompts, extra supplies or changes to healing were needed. The sight was a chance discovery. A future session can check whether someone can intentionally find one from a different approach.
