@@ -15,25 +15,40 @@ const beds=[
 
 function profile(x,z,h,dx,dz){
  const dip=.034*Math.sin(x*.102+z*.06)+.035*(vnoise(x*.11,z*.09,71)-.5);
- const crack=vnoise(x*.51,z*.39,34),ledge=vnoise(x*.13,z*.13,52);
+ const ledge=vnoise(x*.13,z*.13,52);
  const weight=smooth(-14,-5,h);
  return beds.map(([t,d],i)=>{
   const w=Math.sin(t*Math.PI);
   const rough=vnoise(x*.8+i*.13,z*.55,i);
-  const fissure=smooth(.46,.18,crack);
-  const out=weight*(d+w*(1.7*(ledge-.5)-1.95*fissure+.86*(rough-.5)));
-  return [x+dx*out+weight*(1-t)*4.7,lerp(-17,h,t+w*(dip+.026*(rough-.5))),z+dz*out]
+  // Vary the depth and dip of each joint along its length so it fades
+  // back into stone rather than casting a full-height stripe.
+  const crack=vnoise(x*.39+t*.94,z*.31+t*1.65,34);
+  const fissure=smooth(.4,.14,crack);
+  const out=weight*(d+w*(1.3*(ledge-.5)-1.22*fissure+.76*(rough-.5)));
+  return [x+dx*out+weight*(1-t)*(2+4.2*ledge),lerp(-17,h,t+w*(dip+.026*(rough-.5))),z+dz*out]
  })
 }
 
 function strip(B,columns){
  const last=beds.length-1;
+ // Share a normal across adjacent columns, retaining the ledge breaks
+ // between beds. Work only at build time, using the existing normal bytes.
+ const sides=columns.map((col,i)=>col.map(([x,y,z],k)=>{
+  const a=columns[Math.max(i-1,0)][k],b=columns[Math.min(i+1,columns.length-1)][k];
+  const dx=b[0]-a[0],dz=b[2]-a[2],l=Math.hypot(dx,dz)||1;
+  const q=col[Math.min(last,k+1)],tilt=((q[0]-x)*dz-(q[2]-z)*dx)/(l*Math.max(.3,q[1]-y));
+  const up=Math.max(-.24,Math.min(.52,tilt)),m=Math.hypot(1,up);
+  return {normal:[-dz/l/m,up/m,dx/l/m],light:beds[k][3]*(.86+.19*vnoise(x*.28,y*.32+z*.2,34))}
+ }));
  for(let j=1;j<columns.length;j++){
   const a=columns[j-1],b=columns[j];
-  const grain=.64+.40*vnoise(a[last][0]*.47,a[last][2]*.38,34);
+  const left=sides[j-1],right=sides[j];
   for(let k=0;k<last;k++){
-   const lo=grain*beds[k][3],hi=grain*beds[k+1][3];
-   B.quad(a[k],b[k],b[k+1],a[k+1],L.rock,beds[k][2],{ao:[lo,lo,hi,hi]})
+   const A=left[k],D=right[k];
+   B.quad(a[k],b[k],b[k+1],a[k+1],L.rock,beds[k][2],{
+    ao:[A.light,D.light,right[k+1].light,left[k+1].light],
+    nrm:[A.normal,D.normal,D.normal,A.normal]
+   })
   }
  }
 }
@@ -49,11 +64,10 @@ function tufts(B,columns){
   if(z0<-221||q<.63)continue;
   const [x,y,z]=columns[i][2+Math.floor(7*vnoise(x0,z0,3))];
   if(y<-12)continue;
-  const r=.47+q*.88;
-  for(const a of [-.45,.52]){
-   const d=Math.cos(a)*r,b=Math.sin(a)*r;
-   B.card([x-d,y-.37,z-b+.36],[x+d,y-.37,z+b+.36],[x+d,y+r,z+b+.36],[x-d,y+r,z-b+.36],L.leaves,0xb7c28e)
-  }
+  const v=vnoise(x,z,24),r=.48+v*1.06,h=.69+vnoise(z,x,14)*1.3;
+  const top=y+h*.48,low=y-h*.52,tilt=r*(v-.45);
+  B.card([x-r*.48+tilt,low,z+.31],[x+r*.58+tilt,low,z+.38],
+   [x+r,top,z+.29],[x-r,top,z+.26],v<.52?L.ivy:L.shrubLeaf,v<.4?0xafb385:0x8d905f)
  }
  B.kind=previous
 }
