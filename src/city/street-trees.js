@@ -7,7 +7,7 @@ const unit=(x,y,z)=>{const n=Math.hypot(x,y,z);return [x/n,y/n,z/n]};
 
 // A tapered crook. Both sections use the same ring at the elbow, so even
 // from directly beneath a fork there is no gap between the two pieces.
-function bough(B,base,knee,tip,r){
+export function bough(B,base,knee,tip,r){
  const a=unit(tip[0]-base[0],tip[1]-base[1],tip[2]-base[2]);
  const t=unit(a[2],0,-a[0]),s=[a[1]*t[2],a[2]*t[0]-a[0]*t[2],-a[1]*t[0]];
  const pts=[base,knee,tip],radii=[r,r*.64,r*.19];
@@ -19,7 +19,7 @@ function bough(B,base,knee,tip,r){
  for(let j=1;j<=3;j++){
   const right=ring(j);
   for(let k=0;k<2;k++)B.quad(left.p[k],right.p[k],right.p[k+1],left.p[k+1],L.bark,0xb8ac98,
-   {nrm:[left.n,right.n,right.n,left.n],uv:[(j-1)/6,k,j/6,k,j/6,k+1,(j-1)/6,k+1]});
+   {ln:true,nrm:[left.n,right.n,right.n,left.n],uv:[(j-1)/6,k,j/6,k,j/6,k+1,(j-1)/6,k+1]});
   left=right;
  }
 }

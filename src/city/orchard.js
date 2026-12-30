@@ -1,5 +1,5 @@
 import {L} from '../world/textures.js';
-import {planeTree} from './street-trees.js';
+import {bough,planeTree} from './street-trees.js';
 import {rng} from '../world/geo.js';
 import {shade} from '../world/batch.js';
 
@@ -40,35 +40,42 @@ export function orchard(B,t){
  // embedded in the existing brick pillars. Branches start well overhead.
  function tree(x,d,h){
   const y=at(d,x).y,side=Math.sign(x);
-  const limb=(a,b,r)=>B.beam(a,b,r,r,L.bark,0xe7c59b);
   const root=[x,y-.43,-d],crotch=[x+side*.24,y+2.42,-d];
-  limb(root,crotch,.32);
+  B.beam(root,crotch,.32,.32,L.bark,0xb8ac98);
   // Build three overlapping fans around the actual branch tips. Pitch
   // the outer sprays away from each fork, with narrower hanging skirts.
   for(let i=0;i<3;i++){
    const p=[x+side*(1.29+i*.53),y+h*(i===1?.72:.53+.057*i),-d+(i-1)*1.68];
    const tip=[p[0]+side*(i===1?.37:1.03),p[1]+1.1,p[2]+.32];
-   limb(crotch,p,.16);
-   limb(p,tip,.075);
+   bough(B,crotch,p,tip,.13);
    cards(()=>{
     const spin=cover()*6.28;
-    for(let j=0;j<15;j++){
+    // Two short sprays at each elbow use the faces saved by tapering
+    // the limb. Keep the same RNG stream for the plantings along the path.
+    for(let j=0;j<17;j++){
      const a=j*2.4+spin,c=Math.cos(a),s=Math.sin(a);
-     const f=(j+.5)/15,v=f*2-1,r=Math.sqrt(1-v*v);
-     const span=r*(.77+.73*cover()),w=.94+.26*cover();
-     const X=tip[0]+c*span,Y=tip[1]+v*1.29,Z=tip[2]+s*span;
-     // Bend along the surface of the crown so the cards overlap
-     // instead of pointing outwards like the spokes of a wheel.
-     const pitch=Math.acos(-v)+.67*(cover()-.5),out=Math.cos(pitch),rise=Math.sin(pitch);
-     const point=(b,t)=>[X+w*(c*out*t-s*b),Y+w*rise*t,Z+w*(s*out*t+c*b)];
+     // Grow a tier of low skirts, a sideways fan and an open leader.
+     // Each stem starts inside the canopy. Broad ends sticking past
+     // the canopy were particularly apparent when looking up the path.
+     const elbow=j>=15,tier=elbow?1:Math.floor(j/5),f=tier*.5;
+     const spread=elbow?.89:.75+.45*cover(),w=elbow?.62:.69+.25*cover();
+     const length=elbow?1.47:1.52+.62*cover();
+     const rise=(tier===0?-.76:tier===1?.65:.91)+.08*Math.sin(a*3);
+     const out=Math.sqrt(1-rise*rise),reach=length*out;
+     const origin=elbow?p:tip,offset=tier===1?.39:.31;
+     const X=origin[0]+c*offset,Y=origin[1]-(tier===0?-.31:tier===1?.78:.22),Z=origin[2]+s*offset;
+     const point=(b,t)=>{
+      const radius=reach*t*spread,width=b*w*(1.24-.37*t);
+      return [X+c*radius-s*width,Y+rise*length*t,Z+s*radius+c*width]
+     };
      const normal=(b,t)=>{
-      const nx=c*(r+t*out*.42)-s*b*.62,ny=v*.68+.54+t*rise*.45,nz=s*(r+t*out*.42)+c*b*.62;
+      const nx=c*(.28+.61*out*t)-s*b*.43,ny=.31+t*(.24+rise*.62),nz=s*(.28+.61*out*t)+c*b*.43;
       const l=Math.hypot(nx,ny,nz);
       return [nx/l,ny/l,nz/l]
      };
-     B.card(point(-1,-1),point(1,-1),point(.81,1),point(-.81,1),L.plane,
-      shade(leaf,(.6+.43*f)*(.8+.37*cover())),{wind:[0,0,.46,.46],ao:[.58,.58,1,1],ln:true,
-       nrm:[normal(-1,-1),normal(1,-1),normal(1,1),normal(-1,1)]})
+     B.card(point(-1,0),point(1,0),point(1,1),point(-1,1),L.plane,
+      shade(leaf,elbow?.67:(.71+.36*f)*(.8+.37*cover())),{wind:[0,0,.46,.46],ao:[.54,.54,1,1],ln:true,
+       nrm:[normal(-1,0),normal(1,0),normal(1,1),normal(-1,1)]})
     }
    })
   }
