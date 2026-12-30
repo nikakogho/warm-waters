@@ -154,7 +154,12 @@ if(gLeaf>.5){normal=normalize(vNormal);vec2 du=vec2(cutTex(vU+vec2(.004,0.),vL).
 ${SAMP}varying vec4 vA,vB;varying vec3 vW,vN;vec4 gD;vec2 gUV,gB;float gAO;
 float gw[7];
 void lay(int i,int l,float m,vec2 p,vec2 dx,vec2 dy,inout vec4 c,inout vec4 d,inout float mx){float w=gw[i];if(w<.03)return;vec4 a,b;samp(l,p/m,dx/m,dy/m,a,b);float k=w*1.35+a.a*.55,o=clamp((k-mx)/.16+.5,0.,1.);if(mx<0.)o=1.;c=mix(c,a,o);d=mix(d,b,o);mx=max(mx,k);}`)
-   .replace('#include <map_fragment>',`vec3 an=abs(vN);vec2 p=vW.xz;if(an.y<.62)p=an.x>an.z?vW.zy:vW.xy;vec2 dx=clamp(dFdx(p),-2.,2.),dy=clamp(dFdy(p),-2.,2.);gUV=p;gB=vec2(0.);vec4 n1=texture(uN,vW.xz*.21),n2=texture(uN,vW.xz*.037);
+   .replace('#include <map_fragment>',`vec3 an=abs(vN);vec2 p=vW.xz;
+// Smoothed normals lean over terrace rims. A wall UV on the flat top
+// collapses a texture axis. Keep the lighting normal and steep slopes.
+vec3 plane=abs(cross(dFdx(vW),dFdy(vW)));
+if(an.y<.62&&max(plane.x,plane.z)>.15*plane.y)p=an.x>an.z?vW.zy:vW.xy;
+vec2 dx=clamp(dFdx(p),-2.,2.),dy=clamp(dFdy(p),-2.,2.);gUV=p;gB=vec2(0.);vec4 n1=texture(uN,vW.xz*.21),n2=texture(uN,vW.xz*.037);
 gw[0]=vA.x;gw[1]=vA.y;gw[2]=vA.z;gw[3]=vA.w;gw[4]=vB.x;gw[5]=vB.y;gw[6]=vB.z;
 #if QL>0
 for(int i=0;i<7;i++)if(gw[i]>.01&&gw[i]<.99)gw[i]=clamp(gw[i]+(n1.r-.5)*.55+(n1.a-.5)*.2,0.,1.);
