@@ -1,4 +1,5 @@
 // node tools/gpu.mjs tools/test-play-session.mjs [--cautious | --aggressive | --explore]
+// --cable-cue runs the cautious approach once and boards half a second after Tako’s visible signal.
 // Two fresh Full-scale campaigns on Rebel. Follow the cable and the lane
 // to the north cage. No actor reads, repositioning, inventory or state edits.
 // --explore --follow-tip continues the same run along the map route to the landing and Zaira.
@@ -9,7 +10,7 @@ import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-async function play({style,delay,stone,scout,follow,bearing}){
+async function play({style,delay,stone,scout,follow,bearing,cable}){
  const g=window.__game,{player:p,input:i}=g,draw=g.render;
  const {look,wait}=(await import('/src/player/tests/ghost.js')).controls(g);
  const rush=style==='aggressive',start=g.time;
@@ -125,6 +126,18 @@ async function play({style,delay,stone,scout,follow,bearing}){
   }
   go(-120.6,17.6,.85);
   look(-36,18,-.2);wait(.2);if(delay)wait(delay);await frame('cable');
+  if(cable){
+   // Read only the subtitle a player can see. The street patrol still has a vote.
+   const visible=t=>Array.from(document.querySelectorAll('.sub')).some(el=>
+    el.getClientRects().length&&el.innerText.includes('Tako')&&el.innerText.includes(t));
+   wait(45,()=>visible('Wait…')||visible('Now.')||!alive());
+   if(visible('Wait…')){
+    await frame('wait');
+    wait(45,()=>visible('Now.')||!alive())
+   }
+   check(visible('Now.'),'No visible cable signal');
+   await frame('now');wait(.5)
+  }
   i.tap('interact');wait(.3);check(p.mode==='zip','Cable did not catch');
   wait(1.5);await frame('descent');
   wait(1.4);await frame('crossing');
@@ -164,14 +177,17 @@ async function play({style,delay,stone,scout,follow,bearing}){
  const impact=stone&&p.lastRock?p.lastRock.toArray().map(x=>+x.toFixed(2)):null;
  return {style,clips,events,problems,shots,end:state(),errors:g.errors,stone,impact,tipPath}
 }
-const sample=process.env.WW_SAMPLE;
+const sample=process.env.WW_SAMPLE,cable=process.argv.includes('--cable-cue');
+if(cable&&(sample||process.argv.includes('--explore')||process.argv.includes('--aggressive')||process.env.WW_CABLE_WAIT))
+ throw Error('Use --cable-cue alone');
 if(sample&&!/^shots\/rescue-rate\/[a-z0-9][a-z0-9_-]{0,55}\/[1-9]\d*$/i.test(sample))throw Error('Invalid sample path');
 const bearing=process.argv.includes('--bearing'),follow=bearing||process.argv.includes('--follow-tip'),scout=follow||process.argv.includes('--scout');
 if(scout&&(!process.argv.includes('--explore')||sample))throw Error('Use --explore --scout alone');
-const out=sample||(bearing?'shots/session-bearing':follow?'shots/session-tip':scout?'shots/session-scout':'shots/session');
+const out=sample||(cable?'shots/session-cable':bearing?'shots/session-bearing':follow?'shots/session-tip':scout?'shots/session-scout':'shots/session');
 mkdirSync(out,{recursive:true});
 const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'Development';
 for(const style of process.argv.includes('--explore')?['explore']:['cautious','aggressive']){
+ if(cable&&style!=='cautious')continue;
  if(process.argv.includes(style==='cautious'?'--aggressive':'--cautious'))continue;
  const {app,p,close}=await open({page:'?city=1&survey=1&cityNew=1&mission=baths&diff=rebel&auto=1&hold=1',tag:'session',args:['--ww-hidden','--mute-audio']});
  try{
@@ -191,7 +207,7 @@ for(const style of process.argv.includes('--explore')?['explore']:['cautious','a
   const delay=Number(process.env.WW_CABLE_WAIT??0);
   assert.ok(Number.isFinite(delay)&&delay>=0&&delay<=60);
   if(follow)await p.exposeFunction('mapKey',code=>p.keyboard.press(code));
-  const report=await p.evaluate(play,{style,delay,scout,follow,bearing,stone:style==='cautious'&&process.env.WW_CABLE_STONE==='1'});
+  const report=await p.evaluate(play,{style,delay,scout,follow,bearing,cable,stone:style==='cautious'&&process.env.WW_CABLE_STONE==='1'});
   if(follow&&!report.problems.length){
    await p.keyboard.press('KeyM');await p.evaluate(()=>window.__game.step(.2));
    await p.keyboard.press('KeyF');await p.evaluate(()=>window.__game.step(.15));
@@ -221,6 +237,7 @@ for(const style of process.argv.includes('--explore')?['explore']:['cautious','a
   writeFileSync(out+'/'+style+'.json',JSON.stringify({...report,version,delay,token:process.env.WW_SESSION_TOKEN},null,2));
   console.log(JSON.stringify({style,events:report.events,problems:report.problems}));
   assert.deepEqual([...errors,...report.errors],[]);
+  if(cable)for(const label of ['now','descent','landing'])assert.ok(report.clips.some(c=>c.label===label),label+' missing: '+report.problems.join(', '));
   if(scout)assert.deepEqual(report.problems,[])
  }finally{await close()}
 }

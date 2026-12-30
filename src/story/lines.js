@@ -23,7 +23,7 @@ export const RADIO={
  stealthKill:{p:3,once:1,v:[[[N,'I was looking right at him and I missed it.'],[T,'Good.']]]},
  stealthFive:{p:3,once:1,v:[[[N,'Five, and not a shutter has moved. Forty-first, they said.']]]},
  // at the top of the cable (story/cable-cue.js): Tako to herself. She watches the man at the landing and the one in the street
- cableWait:{p:3,ttl:1,v:[[[T,'(whispering) Wait…']]]},
+ cableWait:{p:3,ttl:1,v:[[[T,'(whispering) Wait… Watch the man at the landing. Could take half a minute.']]]},
  cableStreet:{p:3,ttl:1,v:[[[T,'(whispering) Not yet. One is coming up the street.']]]},
  cableNow:{p:4,ttl:.6,v:[[[T,'(whispering) Now.']]]},
  cableNowFirst:{p:4,ttl:.6,v:[[[T,'(whispering) Now.'],[T,'(whispering) He can still turn round.']]]},

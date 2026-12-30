@@ -36,3 +36,18 @@ test('only the first mission has it, its lines are Tako\'s, and it changes nobod
  assert.equal(typeof baths.script,'function');for(const k of ['cableWait','cableStreet','cableNow','cableNowFirst'])for(const l of RADIO[k].v[0])assert.equal(l[0],'Tako');
  const s=scene();const before=JSON.stringify([s.north,s.street]);s.run(5);assert.equal(JSON.stringify([s.north,s.street]),before)
 });
+
+test('an early ride clears Wait without blocking travel or issuing another signal',()=>{
+ const s=scene(),hidden=[];s.g.ui={hideSubtitle:id=>hidden.push(id)};
+ s.run(1);s.g.player.mode='zip';s.run(.1);s.walk(s.north,1);s.run(.5);s.stop(s.north);s.run(1);
+ assert.deepEqual(s.said,['cableWait']);assert.ok(hidden.includes('cableWait'));
+ assert.equal(s.g.player.mode,'zip')
+});
+test('a new stride, approach, missing guard or alert retracts the signal before boarding',()=>{
+ for(const change of [s=>s.walk(s.north,0),s=>{s.walk(s.street,1);s.street.pos=v(-43,16)},s=>s.g.ai.enemies.shift(),s=>s.g.ai.alert='combat']){
+  const s=scene(),hidden=[];s.g.ui={hideSubtitle:id=>hidden.push(id)};
+  s.walk(s.north,1);s.run(1);s.stop(s.north);s.run(.3);
+  assert.equal(s.said.at(-1),'cableNowFirst');change(s);s.run(.2);
+  assert.ok(hidden.includes('cableNowFirst'));assert.equal(s.c.open,false)
+ }
+});
