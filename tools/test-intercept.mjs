@@ -22,19 +22,23 @@ try{
   g.bus.emit('enemy:questioned',{enemy:party()[0]});
   intel.update(.2);
   const marked=g.streetIndex().filter(q=>['Convoy','Drop'].includes(q.kind));
-  c.pin={...intel.marker};
+  const drop=marked.find(q=>q.kind==='Drop');
+  g.bus.emit('city:directions',drop);
+  const fixed=c.pin?.dropFor===intel.marker.transport&&c.pin.x===t.drop.x&&c.pin.z===t.drop.z;
+  g.bus.emit('city:directions',intel.marker);
   const start=c.pin.x;
   for(let i=0;i<180;i++){c.life.update(1/60);intel.update(1/60)}
   const moved=Math.abs(start-c.pin.x);
+  g.bus.emit('city:directions',drop);
   g.bus.on('city:reliefLost',d=>events.push(d.lost.map(a=>a.type)));
   g.bus.emit('explosion',{pos:t.truck.mesh.position.clone(),radius:8,by:'player',damage:500});
   c.posts.update(.2);intel.update(.2);
   const snap=c.posts.snapshot();
-  return {hidden,marked,moved,events,boarded:t.manifest.length,stock:snap.stock,losses:snap.losses,
+  return {hidden,fixed,marked,moved,events,boarded:t.manifest.length,stock:snap.stock,losses:snap.losses,
    wreck:t.truck.wreck,clear:!intel.marker&&!c.pin,errors:g.errors}
  });
  console.log(JSON.stringify(result));assert.deepEqual(result.errors,[]);
- assert.ok(result.hidden&&result.moved>.2&&result.clear&&result.wreck);
+ assert.ok(result.fixed&&result.hidden&&result.moved>.2&&result.clear&&result.wreck);
  assert.equal(result.marked.length,2);assert.equal(result.boarded,0);
  assert.equal(result.stock,6);assert.equal(result.losses,2);
  assert.deepEqual(result.events,[['heavy','rifleman']])

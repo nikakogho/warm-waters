@@ -35,3 +35,11 @@ test('live relief count and counterfire update the scope without hiding an offli
  life.answeringFire=true;assert.match(read(),/engaging resistance/);
  life.turretReady=false;assert.match(read(),/offline/)
 });
+
+test('known post appears only for live passengers and follows unloading',()=>{
+ const t={manifest:[{},{}]},a={i:1},read=()=>readHull(a,{transport:t},null,null,{destination:()=> 'Parliament'});
+ assert.match(read(),/2 riders → Parliament/);
+ t.arrived=true;t.manifest.pop();assert.match(read(),/1 rider unloading at Parliament/);
+ a.wreck=true;assert.doesNotMatch(read(),/Parliament/);
+ a.wreck=false;t.manifest.pop();assert.doesNotMatch(read(),/Parliament/)
+});

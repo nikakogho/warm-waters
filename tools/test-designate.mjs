@@ -7,7 +7,7 @@ try{
  await p.waitForFunction(()=>window.__game?.ready,null,{timeout:170000});
  const r=await p.evaluate(()=>{
   const g=window.__game,c=g.city,t=c.life.transport,P=g.player,I=g.input;
-  g.step(.35);g.render=()=>{};
+  g.step(.35);const draw=g.render;g.render=()=>{};
   for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
   if(!g.weapons.holstered)I.tap('holster');
   g.step(.65);g.ai.update=()=>{};
@@ -24,13 +24,19 @@ try{
   };
   g.step(.35);
   face();I.tap('binoculars');
-  const trace=[];
+  const trace=[],readings=new Set();
   for(let i=0;i<300;i++){
    face();g.step(1/60,1/60);
+   if(i%12===0){
+    draw(.2);
+    const text=document.querySelector('.convoy-readout')?.textContent;
+    if(text)readings.add(text)
+   }
    if(i%30===0)trace.push([i,P.binoculars,c.dispatchIntel.marker?.transport,c.resistance.snapshot().order?.left]);
   }
-  return {trace,serial:c.posts.delivery()?.id,order:c.resistance.snapshot().order,errors:g.errors}
+  return {readings:[...readings],destination:c.dispatchIntel.destination(),trace,serial:c.posts.delivery()?.id,order:c.resistance.snapshot().order,errors:g.errors}
  });
  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
+ assert.ok(r.destination&&r.readings.some(q=>q.includes('→ '+r.destination)));
  assert.ok(r.order?.left>55&&r.order.id===r.serial)
 }finally{await close()}

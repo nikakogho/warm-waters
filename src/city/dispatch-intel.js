@@ -18,14 +18,21 @@ export function installDispatchIntel(g){
   if(g.camera.getWorldDirection(look).dot(aim.sub(eye).normalize())<.996)return false;
   return clearSight(g,eye,aim.copy(truck).setY(truck.y+1.65))
  }
+ const station=d=>d.label?.split(' · ')[0]||'Post';
+ function destination(){
+  if(known==null)return;
+  const d=c.posts.delivery?.();
+  if(d?.id===known)return station(d)
+ }
  function clear(){
   interrupt();hinted=null;
-  if(c.pin?.transport!=null){c.pin=null;c.footpath=null}
+  if(c.pin?.transport!=null||c.pin?.dropFor!=null){c.pin=null;c.footpath=null}
   marker=drop=null;known=null;focus=0
  }
  function identify(d){
+  if(known!=null&&known!==d.id)clear();
   known=d.id;tip=0;
-  g.ui.toast('Relief truck · '+d.count+' aboard · Marked on M','warn');
+  g.ui.toast('Relief truck · '+d.count+' aboard → '+station(d)+' [M]','warn');
   c.requestSave?.()
  }
  g.bus.on('enemy:questioned',()=>{
@@ -72,13 +79,13 @@ export function installDispatchIntel(g){
    dwell+=span;
    if(dwell>=2){c.resistance.request(d.id);dwell=0}
   }else dwell=0;
-  const station=d.label?.split(' · ')[0]||'Post';
-  marker={x:d.x,z:d.z,transport:d.id,label:'Truck · '+d.count+' → '+station};
+  const post=station(d);
+  marker={x:d.x,z:d.z,transport:d.id,label:'Truck · '+d.count+' → '+post};
   drop=Number.isFinite(d.dropX)&&Number.isFinite(d.dropZ)?
-   {x:d.dropX,z:d.dropZ,label:'Drop · '+station}:null;
+   {x:d.dropX,z:d.dropZ,dropFor:d.id,label:'Drop · '+post}:null;
   if(c.pin?.transport===d.id)Object.assign(c.pin,marker)
  }
- return {update,get marker(){return marker},get drop(){return drop},
+ return {update,destination,get marker(){return marker},get drop(){return drop},
   snapshot:()=>({known,tip}),
   restore(s){
    clear();sample=0;last=null;

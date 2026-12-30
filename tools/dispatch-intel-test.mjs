@@ -40,3 +40,20 @@ test('a smoke screen breaks the binocular dwell but keeps interrogated intellige
  assert.equal(intel.marker,null);
  g.bus.emit('enemy:questioned',{});step();assert.equal(intel.marker.transport,1)
 });
+
+test('only a known live destination reaches the scope, stale drop directions expire',()=>{
+ const {g,d,intel,step,end}=setup(),lines=[];
+ g.ui.toast=line=>lines.push(line);
+ d.label='Parliament · Replacement truck';
+ assert.equal(intel.destination(),undefined);
+ g.bus.emit('enemy:questioned');step();
+ assert.match(lines[0],/2 aboard → Parliament/);
+ g.city.pin={...intel.drop};g.city.footpath=[1];
+ d.count=1;step();assert.equal(intel.destination(),'Parliament');
+ assert.equal(g.city.pin.dropFor,1);
+ d.id++;assert.equal(intel.destination(),undefined);
+ g.bus.emit('enemy:questioned');step();
+ assert.equal(g.city.pin,null);assert.equal(g.city.footpath,null);
+ g.city.pin={...intel.drop};end();step();
+ assert.equal(g.city.pin,null);assert.equal(intel.destination(),undefined)
+});

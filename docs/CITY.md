@@ -290,3 +290,7 @@ Scan the stamped desk with **B** before taking the order. A tagged sentry lookin
 After Clean Sheets, open the map with M and press C in the street index to pin the cable landing. The clue says where to look for Zaira without marking her cage. An outstanding captive rescue takes priority. The tip disappears when she is free. Completing the errand alone never replaces your pin.
 
 At the landing the route line gives way to a compass reminder to search west. Moving away from the search area clears the reminder. You can pin the clue again from the street index while Zaira is still held in the occupied Baths.
+
+### Intercepting replacements
+
+Hold binoculars on a loaded army truck or question a soldier. Once you know the assignment, the binoculars show the post and how many riders remain. On **M**, pin **Truck** to shadow it or **Drop** to get to the planned unloading point first. The truck may have to come around again. The drop stays put between passengers. Watch the tailgate. Anyone already on the street can keep fighting after the truck is gone.

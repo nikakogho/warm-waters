@@ -27,15 +27,17 @@ export function convoyScope(){
    hits.length=0;ray.intersectObject(k.view.root,true,hits);
    if(hits.some(h=>h.object.visible))return null
   }
-  return {distance:ray.far,target,label:readHull(target,life,g.city.seizures,g.city.resistance)}
+  return {distance:ray.far,target,label:readHull(target,life,g.city.seizures,g.city.resistance,g.city.dispatchIntel)}
  }
 }
-export function readHull(a,life,seizures,resistance){
+export function readHull(a,life,seizures,resistance,intel){
  const title=a.i?'Army truck':'Carrier',crew=a.crew;
  let note;
  if(a.wreck)note=a.fire>0?'Burning':'Wreck';
  else if(a.i&&life.transport?.manifest?.length){
   const t=life.transport,n=t.manifest.length;
+  const post=intel?.destination?.();
+  if(post)return title+' · '+n+(n===1?' rider':' riders')+(t.arrived?' unloading at ':' → ')+post;
   note=(t.arrived?'Unloading':'Troops aboard')+' · '+n+(n===1?' rider':' riders')
  }
  else if(a.i&&seizures?.truckBusy)note='Cargo aboard';

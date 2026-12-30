@@ -99,7 +99,7 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide,deadLetter,extraction,detour,parked}){
+ function pin({x,z,label,transport,dropFor,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide,deadLetter,extraction,detour,parked}){
   if(parcel!=null){
    // The carrier may have moved or been intercepted since the last map draw.
    const live=g.city.seizures?.marker;
@@ -109,10 +109,14 @@ export function directory(g,board){
    g.ui.toast('Tracking · '+live.label,'good');return
   }
   if(transport!=null){
-   g.city.pin={x,z,label,transport};g.city.footpath=null;
-   g.ui.toast('Tracking · '+label,'good');return
+   const live=g.city.dispatchIntel?.marker;
+   if(live?.transport!==transport)return;
+   g.city.pin={...live};g.city.footpath=null;
+   g.ui.toast('Tracking · '+live.label,'good');return
   }
+  if(dropFor!=null&&g.city.dispatchIntel?.drop?.dropFor!==dropFor)return;
   g.city.pin={x,z,label};
+  if(dropFor!=null)g.city.pin.dropFor=dropFor;
   if(parked)g.city.pin.parked=parked;
   if(request)g.city.pin.request=request;
   if(cargo)g.city.pin.cargo=true;
