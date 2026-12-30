@@ -45,6 +45,18 @@ export function walkup({id,x,y,z,yaw,roof,side=1,sill=0,small=false,spine=small?
  return {id,x,y,z,yaw,roof,side,sill,spine,small,levels,rise,at,local,contains,hole,path}
 }
 
+// Terrain at the ends of the block sets the preferred number of stepped
+// panels. Keep both jambs on one panel even when a different terrain
+// sample puts the grade just over a step threshold.
+export function doorSafeRuns(width,centre,runs){
+ while(runs>1){
+  const span=width/runs,within=centre%span;
+  if(Math.min(within,span-within)>=coreSize.door/2+.12)break;
+  runs--
+ }
+ return runs
+}
+
 // Split only on the door's own wall run, preserving the caller's UV basis.
 export function entryRuns(width,centre,low,site){
  const a=(centre-coreSize.door/2)/width,b=(centre+coreSize.door/2)/width;

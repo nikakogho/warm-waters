@@ -7,7 +7,7 @@ import {testWalkupMotor} from './lib/sadarbazo-motor.mjs';
 import {Nav} from '../src/core/nav.js';
 import {move} from '../src/ai/move.js';
 import {surveyWalkup,terraceWalkup} from '../src/city/sadarbazo-sites.js';
-import {walkup,buildSadarbazo,walkupRoof,entryRuns,resumeWalkup,walkupMask} from '../src/city/sadarbazo.js';
+import {doorSafeRuns,walkup,buildSadarbazo,walkupRoof,entryRuns,resumeWalkup,walkupMask} from '../src/city/sadarbazo.js';
 
 import {buildings} from '../src/world/frontage-data.js';
 import {roadHeight} from '../src/city/ribbon.js';
@@ -131,4 +131,22 @@ test('compact core fits a rear roof exit with an odd number of flights',async()=
  await nav.build(new Box3(new Vector3(-15,8,-15),new Vector3(15,30,15)),{where:q.contains,skip:['water','ceiling']});
  soldier(nav,nav.path(street,goal));
  soldier(nav,nav.path(goal,street))
+});
+
+test('steeper native grade at 47911 cannot split the doorway between runs',()=>{
+ let checked=0;
+ for(const [id,n,,P] of buildings){
+  const site=surveyWalkup(id,P,n*3.2,()=>0);
+  if(!site)continue;
+  const [a,b]=P[site.edge],[c,d]=P[(site.edge+1)%P.length];
+  const w=Math.hypot(c-a,d-b);
+  for(let i=1;i<=Math.max(1,Math.floor(w/6));i++){
+   const runs=doorSafeRuns(w,site.centre,i),span=w/runs;
+   const centre=site.centre-Math.floor(site.centre*runs/w)*span;
+   const [,door]=entryRuns(span,centre,-1,site);
+   assert.ok(Math.abs((door[1]-door[0])*span-2.2)<1e-6);
+   if(id===47911&&i===2){assert.equal(runs,1);checked++}
+  }
+ }
+ assert.equal(checked,1)
 });

@@ -1,4 +1,4 @@
-import {entryRuns,walkupRoof,walkupMask} from './sadarbazo.js';
+import {doorSafeRuns,entryRuns,walkupRoof,walkupMask} from './sadarbazo.js';
 import {surveyWalkup} from './sadarbazo-sites.js';
 import {StaticMapLayer} from '../world/static-scene.js';
 import {planeTree} from './street-trees.js';
@@ -171,10 +171,11 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
    // entrance. Step the frontages down the slope, fitting complete
    // storeys to the common roof, with each doorway at pavement height.
    const slope=Math.abs(ys[i]-ys[(i+1)%poly.length]);
-   const runs=street?Math.max(1,Math.min(Math.floor(width/6),Math.ceil(slope/1.25))):1;
+   const preferred=street?Math.max(1,Math.min(Math.floor(width/6),Math.ceil(slope/1.25))):1;
    // The core stores a metre offset on the whole face. Keep uphill
    // and downhill neighbours intact when this wall steps with the street.
    const onEdge=core&&i===core.edge;
+   const runs=onEdge?doorSafeRuns(width,core.centre,preferred):preferred;
    const doorRun=onEdge?Math.floor(core.centre*runs/width):-1;
    for(let run=0;run<runs;run++){
     const entrance=run===doorRun;
