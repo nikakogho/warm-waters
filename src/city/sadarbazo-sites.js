@@ -2,9 +2,14 @@ import {walkup} from './sadarbazo.js';
 import {surveyLots} from './sadarbazo-lots.js';
 
 const addresses=new Map(surveyLots.map(q=>[q.id,q]));
-export function surveyWalkup(seed,poly,roof,height){
+export function walkupLot(seed,poly){
  const lot=addresses.get(seed);
  if(!lot||poly[0][0]!==lot.corner[0]||poly[0][1]!==lot.corner[1])return null;
+ return lot
+}
+export function surveyWalkup(seed,poly,roof,height){
+ const lot=walkupLot(seed,poly);
+ if(!lot)return null;
  const {edge,side,sill,offset,spine}=lot;
  const [a,b]=poly[edge],[c,d]=poly[(edge+1)%poly.length];
  const width=Math.hypot(c-a,d-b),bays=Math.max(1,Math.round(width/3.16));
