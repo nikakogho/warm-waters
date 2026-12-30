@@ -2,7 +2,7 @@ import {alarmName,goalIcon,lookReminder,urgentHud,waveNotice} from './objective-
 import {convoyScope} from '../city/convoy-optics.js';
 // In-mission HUD. Every setter is cached (see dom.js) so an unchanged frame touches no DOM.
 import{h,ka,text,cls,xf,op,clamp,rem}from'./dom.js';import{icon,ARCH}from'./ornament.js';
-import {createGuide} from './guide.js';
+import {createGuide,weaponHint} from './guide.js';
 import{createReticle}from'./reticle.js';import{createMarkers}from'./markers.js';import{createMap}from'./map.js';
 const SEG=5;
 export async function createHud(ctx,ui){
@@ -52,7 +52,7 @@ export async function createHud(ctx,ui){
   const hidden=!c||P.mode==='drive'&&(W.holstered||!ctx.vehicles?.driver?.gunOut);
   cls(arms,'gone',hidden);if(hidden)return;
   const smoke=c.id==='crossbow'&&ctx.city?.smokeBolt;text(wn,W.holstered?'[0] Draw weapon':smoke?.armed?'Smoke bolt':c.name||'');text(wk,W.holstered?'':smoke?.stocked&&smoke.available?(smoke.armed?'[9] Remove smoke':'[9] Fit smoke'):c.ka||'');text(mg,String(c.mag??0));text(rs,'/ '+(c.reserve??0));const low=!c.mag||(c.magSize>2&&c.mag<=c.magSize*.25);cls(mg,'low',low);cls(mg,'empty',emptyT>0);
-  text(rel,W.reloading?'Reloading':c.mag===0?(c.reserve>0?'Press R':'Empty'):'');text(rock.n,String(P.rocks??0));cls(rock.e,'none',!(P.rocks>0));const gn=W.grenades??0;text(gren.n,String(gn));cls(gren.e,'none',!(gn>0));cls(gren.e,'mol',W.throwable==='molotov');text(mine.n,String(P.mines??0));cls(mine.e,'none',!(P.mines>0));
+  text(rel,weaponHint(ctx,W,P,c));text(rock.n,String(P.rocks??0));cls(rock.e,'none',!(P.rocks>0));const gn=W.grenades??0;text(gren.n,String(gn));cls(gren.e,'none',!(gn>0));cls(gren.e,'mol',W.throwable==='molotov');text(mine.n,String(P.mines??0));cls(mine.e,'none',!(P.mines>0));
   // one box per number key; pips show the weapons owned in each group
   const S=W.slots||[],G=W.groups||S.map(s=>[s.id]);let n=4;for(let i=4;i<G.length;i++)if(S.some(s=>G[i].includes(s.id)))n=i+1;for(let i=0;i<Math.max(n,SL.length);i++){if(!SL[i]){const e=SL[i]=h('i',{style:'position:relative'},String(i+1));e.pips=(G[i]||[]).map(()=>h('u',{style:`position:absolute;bottom:.1rem;width:.25rem;height:.25rem;border-radius:50%;background:currentColor;opacity:0`}));e.append(...e.pips);slots.append(e)}
    const own=S.filter(s=>G[i]?.includes(s.id)),k=own.findIndex(s=>s.id===c.id);cls(SL[i],'has',own.length);cls(SL[i],'cur',k>=0);op(SL[i],i<n?1:0);const row=SL[i];

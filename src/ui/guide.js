@@ -30,7 +30,11 @@ const wheel=dot(48,30,20,red)+dot(48,30,16,paper)+path('M48 13V47M31 30H65',red,
 const cloud=shape('M16 49Q3 36 20 28Q14 9 38 16Q55 -1 63 20Q88 13 81 34Q94 48 72 50Z',sea)+
  path('M34 41C48 32 24 27 38 22M51 40C64 31 42 28 55 19M66 43Q73 36 67 28',paper,2);
 const bolt=path('M12 45L77 16M16 42L7 39M23 40L14 36M20 42L15 50M28 39L23 47',ink,3)+path('M67 20L80 14',red,8);
+const pistol=shape('M14 20H76V30H46L35 49H23L30 30H14Z');
 const diagrams={
+ holster:[pistol+path('M16 9L79 53',red,5),
+  dot(19,23,5)+path('M19 32V42L12 52M19 42L27 52M10 38L19 31L28 39',ink,5)+path('M36 35H86L76 25M86 35L76 45',sea,5),
+  person(73,.85)+path('M8 30H57M14 30V54M51 30V54',ink,5)+path('M13 26L20 34M29 26L36 34M45 26L52 34',red,4)],
  loadout:[
   shape('M6 23H48V34H28L23 44H17L19 34L6 39Z')+path('M47 26H87M42 31Q44 42 53 46',ink,6)+path('M50 29H66',sea,7),
   shape('M5 31L26 26H60V33H30L21 41L5 44Z')+path('M57 28H90M34 20V27M48 20V27',ink,4)+path('M26 18H54',sea,6)+dot(55,18,5),
@@ -62,6 +66,7 @@ const diagrams={
 const pages=[
  ['scout','Binoculars & tagging','დაზვერვა','Tap B to raise or lower the glasses. Centre a guard until the mark appears, or left-click to tag at once.', ['B','Raise'],['Wheel','Zoom'],['Click','Tag']],
  ['loadout','Switch weapons','\u10d8\u10d0\u10e0\u10d0\u10e6\u10d8','The suppressed pistol starts on 1. Press a number again to cycle weapons that share a slot. Crossbow bolts drop about 60 cm at 25 m. Aim higher and lead moving targets.', ['2','Rifle'],['3','Carbine'],['4','Crossbow']],
+ ['holster','Passing patrols','პატრული','In the city, patrols and convoys can report a visible gun. Press 0 to holster it before passing, then 0 to draw again. Even on calm streets, you may face ID checks. Guards can still spot you in restricted areas. Holstering won’t end a search.', ['0','Holster'],['W','Pass by'],['Gate','Restricted']],
  ['rock','Draw a guard away','ყურადღება','Aim past the guard. Release to throw a stone, then slip past while he checks the sound. Right-click to cancel.', ['Hold T','Aim'],['Release','Throw'],['C','Sneak']],
  ['sneak','Quiet takedown','ჩუმად','Approach an isolated guard from behind. Even a heavy is vulnerable. Hold E over the body to move it out of sight.', ['C','Crouch'],['F','Take down'],['Hold E','Carry']],
  ['grenade','Grenades','ყუმბარა','Hold G to see the arc. Q switches between available throwables. Release to throw, or press R to cancel.', ['Hold G','Aim'],['Release','Throw'],['C','Take cover']],
@@ -93,6 +98,16 @@ function sheet([id,title,ge,body,...actions],small=false){
   !small&&h('p',{},body));
 }
 export const fieldGuide=()=>h('div',{class:'field-book scroll',tabindex:0},pages.map(p=>sheet(p)));
+
+// Reuse the ammo line. A warning always takes priority over a control hint.
+export function weaponHint(ctx,w,p,gun){
+ if(w.reloading)return 'Reloading';
+ if(gun.mag===0)return gun.reserve>0?'Press R':'Empty';
+ if(!ctx.city||ctx.ai?.alert!=='calm'||ctx.city.occupation?.wanted||ctx.city.life?.alerted||
+    p.mode!=='walk'||!p.alive||p.unarmed||p.handsBusy||p.binoculars||p.carrying||
+    w.holstered||w.hidden||w.throwing||w.aiming||ctx.input?.down?.('fire'))return '';
+ return '[0] Holster'
+}
 
 // Non-modal. Never stop time or take input. A cutscene, combat or a note can defer a card.
 const KEY=replayKey('warm-water-guide-1');
