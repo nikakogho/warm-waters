@@ -475,3 +475,43 @@ test('bystander contact needs speed, a matching driven hull and an actual witnes
  assert.equal(desk.heat,0);
  impact();assert.equal(desk.heat,3);assert.equal(desk.trackedPlate,'cab')
 });
+
+test('a local witness engages without bypassing the compound alarm or swallowing ordinary sightings',async()=>{
+ const {create}=await import('../src/ai/index.js');
+ for(const kind of ['garrison','fort','hotel','mast']){
+  const {g,e,desk,fire,advance,emit}=driving();
+  g.world.MAP={city:true};g.difficulty={enemyHealth:1};
+  g.actors={spawn:()=>({root:{position:new Vector3(),rotation:{y:0}}})};
+  const ai=create(g);ai.debug.running=true;ai.debug.paths={snap:v=>v.clone(),cancel(){}};
+  ai.debug.bark=()=>{};
+  Object.assign(g.ai,{enemies:ai.enemies,witnessVehicle:ai.witnessVehicle});
+  const guard=ai.placePost({...e,id:kind+'-1',type:'rifleman',patrol:[]});
+  if(kind==='garrison')guard.streetPost=false;else guard[kind+'Guard']=true;
+  const calls=[];g.bus.on('ai:sighting',s=>calls.push(s));
+  g.physics.lineOfSight=()=>false;fire();assert.equal(calls.length,0);
+  g.physics.lineOfSight=()=>true;fire();fire();
+  assert.equal(guard.state,'combat');assert.equal(calls.length,1);
+  assert.equal(calls[0].enemyId,guard.id);assert.equal(calls[0].source,'vehicle-local');
+  guard.sees=1;advance(3);assert.equal(desk.heat,0);assert.equal(desk.trackedPlate,'');
+  if(kind==='garrison'||kind==='hotel'){
+   emit('ai:sighting',{enemyId:guard.id,source:'sight',target:gate.toArray()});
+  }else emit('city:fortAlarm');
+  assert.ok(desk.heat>0)
+ }
+});
+
+test('an unmanned APC hatch loses its wide arc, and an absent driver cannot substitute',()=>{
+ const {g,e,desk,fire,emit}=driving();g.ai.enemies=[];
+ const a={id:'carrier',i:0,mesh:{position:e.pos},dir:new Vector3(1,0,0),gunnerOut:true,
+  crew:{cabEye:(i,out)=>i===0&&out.copy(e.pos).setY(11.6)}};
+ g.city.life={traffic:[a]};
+ fire();assert.equal(desk.heat,0);
+ a.dir.set(0,0,-1);a.driverOut=true;fire();assert.equal(desk.heat,0);
+ emit('city:convoyHit',{id:'carrier',pos:e.pos});assert.equal(desk.heat,0);
+ a.driverOut=false;e.pos.z+=10;fire();assert.equal(desk.heat,0);
+ e.pos.z-=10;fire();assert.equal(desk.trackedPlate,'cab');
+ desk.restore(null);a.dir.set(1,0,0);emit('city:cameraOff');
+ emit('city:trafficWreck');assert.equal(desk.heat,0);
+ emit('city:convoyHit',{id:'carrier',pos:e.pos});assert.equal(desk.trackedPlate,'');
+ desk.restore(null);a.gunnerOut=false;fire();assert.equal(desk.trackedPlate,'cab')
+});

@@ -63,7 +63,8 @@ export function installOccupation(g){
  const inspection=installInspection(g,file,papers,plateWatch.decision);
  let inspectionText='';
  bus.on('state',({state})=>{if(state!=='playing')show(0)});
- bus.on('ai:sighting',({target,enemyId})=>{
+ bus.on('ai:sighting',({target,enemyId,source})=>{
+  if(source==='vehicle-local')return;
   // A yard witness must get a call through the local alarm first.
   if(enemyId?.startsWith?.('fort-')||enemyId?.startsWith?.('mast-'))return;
   if(!Array.isArray(target))return;
@@ -77,12 +78,19 @@ export function installOccupation(g){
  bus.on('alarm:triggered',({pos})=>file(pos,32));
  bus.on('city:cameraOff',()=>{cameraOff=true});
  bus.on('city:patrol',()=>{file(p.pos,26,true);next=time+25});
+ // An unstaffed turret has no view around the vehicle. A seated driver
+ // can still see down the road. During a seat change neither can report.
+ function driverSees(a,target){
+  if(a.driverOut||!a.dir||!a.crew?.cabEye?.(0,eye))return false;
+  const dx=target.x-eye.x,dz=target.z-eye.z;
+  return eye.distanceToSquared(target)<28**2&&dx*a.dir.x+dz*a.dir.z>=.4*Math.hypot(dx,dz)&&clearSight(g,eye,target)
+ }
  bus.on('city:convoyHit',({by,pos,id})=>{
   if(by!=='player'||!pos||time-hit<1.8)return;
   hit=time;
   const observer=g.city?.life?.traffic?.find(a=>a.id===id);
-  if(observer?.captured||observer?.crew?.empty)return;
-  const identified=pos.distanceTo(p.pos)<95&&clearSight(g,eye.copy(pos).setY(pos.y+1.65),p.eye());
+  if(observer?.captured||observer?.crew?.empty||observer?.gunnerOut&&observer.driverOut)return;
+  const identified=observer?.gunnerOut?driverSees(observer,p.eye()):pos.distanceTo(p.pos)<95&&clearSight(g,eye.copy(pos).setY(pos.y+1.65),p.eye());
   file(identified?p.pos:pos,25,identified);
   if(identified)seen=time;
   const life=g.city.life,truck=life?.traffic?.[1];
@@ -99,7 +107,8 @@ export function installOccupation(g){
   // escort. The report names the wreck, even if the shooter has moved on.
   const observed=(from,r)=>from.distanceToSquared(target)<r*r&&clearSight(g,from,target);
   const camera=!cameraOff&&observed(eye.set(-292.18,g.world.groundAt(-292,-349)+1.15,-349),35);
-  const military=g.city?.life?.traffic?.some(a=>(a.i<2||a.army)&&!a.away&&!a.captured&&!a.wreck&&!a.crew?.empty&&observed(eye.copy(a.mesh.position).setY(a.mesh.position.y+1.9),70));
+  const military=g.city?.life?.traffic?.some(a=>(a.i<2||a.army)&&!a.away&&!a.captured&&!a.wreck&&!a.crew?.empty&&
+   (a.gunnerOut?driverSees(a,target):observed(eye.copy(a.mesh.position).setY(a.mesh.position.y+1.9),70)));
   if(camera||military)file(pos,45)
  });
  bus.on('enemy:killed',({by,stealth,enemy,weapon})=>{
@@ -157,9 +166,13 @@ export function installOccupation(g){
   const reach=tank?10:(impact||mounted)?5:2;
   if(point.distanceToSquared(chest)>reach*reach)return;
   const observer=observerAtChest(source,false,point,impact?.enemy);
-  if(!observer)return;
+  // A compound can defend itself without routing around a cut alarm.
+  // Give a real street witness priority if both saw the same incident.
+  const local=!observer&&observerAtChest(source,false,point,impact?.enemy,true);
+  if(!observer&&!local)return;
   const pos=chest.clone();
   pos.y=impact?car.body.pos.y:p.pos.y;
+  if(local){ai.witnessVehicle?.(local,pos,true);return}
   // Automatic fire grants no more heat per burst than aimed open carry.
   if(time-lastViolence>=3||source!==reportedCar){
    file(pos,55,!tank,car);
@@ -179,7 +192,7 @@ export function installOccupation(g){
  bus.on('city:pedestrianImpact',event=>{
   if(event.by==='player'&&event.car===g.vehicles?.mine&&event.car?.body?.speed>=RAM.kill)violence(event.point,event)
  });
- function observerAtChest(source,taggedOnly=false,point=null,victim=null){
+ function observerAtChest(source,taggedOnly=false,point=null,victim=null,localOnly=false){
   const light=taggedOnly||point?1:.45+.55*clamp(p.visibility??1,0,1);
   function visible(at,x,z,range,cos){
    const dx=at.x-from.x,dz=at.z-from.z,d2=dx*dx+dz*dz;
@@ -193,17 +206,22 @@ export function installOccupation(g){
   for(const e of ai.enemies){
    if(taggedOnly&&!e.tagged)continue;
    if(point&&(e===victim||e.ride||e.egress||e.script||e.ghost))continue;
-   if(e.fortGuard||e.mastGuard||e.hotelGuard||!e.streetPost||!e.alive||e.asleep||e.held||e.yielded||e.disarmed)continue;
+   const local=!!(e.fortGuard||e.mastGuard||e.hotelGuard||!e.streetPost);
+   if(local!==localOnly||!e.alive||e.asleep||e.held||e.yielded||e.disarmed)continue;
    // The surprised co-driver turns toward the shout. Defer his automatic
    // open-carry report only while he resolves that order. Other eyes count.
    if(!source&&e.challengedUntil>g.ai.debug?.t)continue;
    from.copy(e.pos);from.y+=e.crouch?1.15:1.6;
    if(sees(-Math.sin(e.yaw),-Math.cos(e.yaw),32,.35))return e.id
   }
-  if(taggedOnly)return '';
+  if(taggedOnly||localOnly)return '';
   for(const a of g.city?.life?.traffic??[]){
    const apc=a.i?a.army==='apc':true;
    if(a.i>1&&!a.army||a.away||a.captured||source&&a.id===source||a.wreck||a.crew?.empty||!a.dir)continue;
+   if(apc&&a.gunnerOut){
+    if(!a.driverOut&&a.mesh.position.distanceToSquared(chest)<32**2&&a.crew?.cabEye?.(0,from)&&sees(a.dir.x,a.dir.z,28,.4))return a.id||'boulevard-apc';
+    continue
+   }
    if(!apc&&a.crew?.cabEye){
     if(a.mesh.position.distanceToSquared(chest)>32**2)continue;
     for(let i=0;i<2;i++)if(a.crew.cabEye(i,from)&&sees(a.dir.x,a.dir.z,28,.25))return a.id||'boulevard-truck';
@@ -247,7 +265,8 @@ export function installOccupation(g){
  function watch(){
   inspect();
   // A soldier in contact can refresh a report. An alerted but blinded soldier cannot.
-  const observer=ai.enemies.find(e=>!e.fortGuard&&!e.mastGuard&&!e.hotelGuard&&e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known);
+  const observer=ai.enemies.find(e=>!e.fortGuard&&!e.mastGuard&&!e.hotelGuard&&e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known&&
+    !(p.mode==='drive'&&e.lastSighting?.source==='vehicle-local'));
   if(observer&&time-seen>=2.5){
    // A maintained visual fix confirms a pursuit after one radio interval.
    const sustained=time-seen<3.1&&occupied(districtAt(observer.mem.pos,survey));

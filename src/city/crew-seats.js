@@ -39,10 +39,10 @@ export function installSeats(g,a,geo,passenger=geo){
   if(!a.extra)g.city?.requestSave?.()
  }
  return {
-  // Cab only. Leave the turret watch to the carrier. A dead or
-  // dismounted occupant cannot see through the empty seat.
+  // Only a seated driver can substitute for a missing turret watch.
+  // Neither seat has a clear view during the handover.
   cabEye(i,out){
-   if(carrier||!hp[i]||wait)return false;
+   if(!hp[i]||wait||carrier&&(i!==0||!a.gunnerOut))return false;
    out.set(...positions[i]);out.y+=.63;
    hull.localToWorld(out);return true
   },

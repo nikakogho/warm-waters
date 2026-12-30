@@ -51,7 +51,12 @@ test('an exposed carrier driver can be replaced only by the remaining gunner',()
  const {apc,events,shoot,advance}=game();
  shoot(apc,[.65,2.17,6],[.65,2.17,1.12]);
  assert.deepEqual(events,['driver']);assert.ok(apc.gunnerOut&&apc.driverOut);
- advance(7);assert.ok(apc.gunnerOut&&!apc.driverOut)
+ const eye=new Vector3();
+ assert.equal(apc.crew.cabEye(0,eye),false);
+ advance(7);assert.ok(apc.gunnerOut&&!apc.driverOut);
+ assert.equal(apc.crew.cabEye(1,eye),false);
+ assert.ok(apc.crew.cabEye(0,eye));
+ assert.ok(eye.y>apc.mesh.position.y+1)
 });
 test('wreck casualties are emitted once and legacy saves restore living crews',()=>{
  const {truck,life,bus,events}=game();

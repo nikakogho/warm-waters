@@ -153,9 +153,16 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   },
   // Occupation verified this observer's view of the incident. The normal
   // perception tick must still reacquire the driver before shooting.
-  witnessVehicle(id,pos){
-   const e=A.enemies.find(e=>e.id===id&&e.streetPost);
+  witnessVehicle(id,pos,local=false){
+   const e=A.enemies.find(e=>e.id===id&&(local||e.streetPost));
    if(!A.running||!e?.alive||e.asleep||e.held||e.yielded||e.disarmed||e.script||e.egress)return;
+   // Same edge as an ordinary sighting, so local alarm operators get
+   // one chance to call and cannot restart the timer on each shot.
+   if(local&&(!e.lastSighting||A.t-e.lastSeen>1.5)){
+    e.lastSighting={enemyId:e.id,at:A.t,source:'vehicle-local',state:e.state,
+     observer:e.eye.toArray(),target:pos.toArray(),distance:d3(e.eye,pos)};
+    bus.emit('ai:sighting',e.lastSighting)
+   }
    remember(A,e,pos);e.lastSeen=A.t;
    if(e.state!=='combat')e.pt=0;
    A.report(e)
