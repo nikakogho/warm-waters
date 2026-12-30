@@ -10,6 +10,7 @@ export function linenHatch(G,B,a,b){
  const [x,z]=f.at(u),y=G.heightAt(...f.at(u,.5));
  if(!Number.isFinite(y)||Math.abs(x-18.3)>.12||Math.abs(z+47)>.12)return;
  apron(G,B);
+ if(G.scan)windowBox(G,B,f,u-pitch,pitch);
  B.at(x,y,z,f.ry,()=>{
   const oak=0x805438,blue=0x49777a,cream=0xffebcb,wine=0xb1533b;
   const wood=(x,y,z,w,h,d,c=oak)=>B.box(x,y,z,w,h,d,L.woodTrim,c);
@@ -56,6 +57,24 @@ export function linenHatch(G,B,a,b){
   }
  });
  sign(B,f.F,u+pitch/2,y+1.41,.99,.99,SIGN.no5,.094)
+}
+
+// Next bay along. Mount the cage flush to the solid pier. Extend the
+// 22 cm window reveal with a supported stone sill for the planter.
+function windowBox(G,B,f,u,pitch){
+ const sill=G.heightAt(...f.at(u,.5))+.35;
+ const pier=u+pitch/2;
+ const shelf=u+.13,range=44;
+ G.scan.put('industrial_wall_lamp',...f.F(pier,G.heightAt(...f.at(pier,.5))+2.02,-.003),f.ry,1.12,{range,shadow:false});
+ const base=sill+.055;
+ G.scan.put('planter_box_02',...f.F(shelf,base,.034),f.ry,.93,{range});
+ B.at(...f.F(shelf,sill,0),f.ry,()=>{
+  B.box(0,-.005,.029,1.36,.06,.48,L.ashlar,0xd1baa0);
+  for(const side of [-1,1])B.beam([side*.43,-.22,-.01],[side*.43,-.016,.214],.043,.045,L.metal,0x473c33);
+  B.box(0,.403,.034,1.035,.04,.339,L.dirt,0x5a4631)
+ });
+ for(const [du,depth,turn,size] of [[-.33,.05,.46,1.24],[0,.018,1.25,1.44],[.32,.075,2.8,1.27]])
+  G.scan.put('grass_medium_02',...f.F(shelf+du,base+.36,depth),turn,size,{piece:'02_c',range:38,shadow:false})
 }
 
 // Carry the worn promenade paving out to the hatch, returning under
