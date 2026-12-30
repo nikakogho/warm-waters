@@ -21,7 +21,9 @@ export function district(route){
  const alive=()=>P.alive&&g.state==='playing';
  async function tick(n=1){
   for(let k=0;k<n;k++){
-   g.step(H*.5,H);if(!alive()){if(g.state==='outro'||g.state==='complete')return;throw new Stop(P.alive?g.state==='dead'?'dead':g.state:'dead')}
+   const w0=performance.now();g.step(H*.5,H);const took=performance.now()-w0;
+   if(took>250){L.slow=(L.slow||0)+1;if(L.slow<=12)fault('the game stood still',{ms:Math.round(took)})}
+   if(!alive()){if(g.state==='outro'||g.state==='complete')return;throw new Stop(P.alive?g.state==='dead'?'dead':g.state:'dead')}
    if(++ticks%45===0){await new Promise(r=>setTimeout(r));if(performance.now()-wall>limit)throw new Stop('time')}
   }
  }
@@ -50,7 +52,7 @@ export function district(route){
  const hot=e=>/combat|alarm/.test(e.state);
  const mark=e=>{const h=e.eye;return los(P.eye(),h)?h.clone():los(P.eye(),e.pos.clone().setY(e.pos.y+1.1))?e.pos.clone().setY(e.pos.y+1.1):null};
  const inSight=(range=95)=>ai.enemies.filter(e=>foe(e)&&e.pos.distanceTo(P.pos)<range&&mark(e));
- const threats=()=>inSight().filter(e=>hot(e)&&(e.sees>0||e.pos.distanceTo(P.pos)<45));
+ const threats=()=>inSight().filter(e=>hot(e)&&!(shy.get(e.id)>g.time)&&(e.sees>0||e.pos.distanceTo(P.pos)<45));
  const release=()=>{for(const a of ['forward','back','left','right','sprint','aim','fire','interact','jump'])I.set(a,false)};
  const crouch=async on=>{if(!!P.crouched!==on){I.tap('crouch');await tick(8)}};
  const holster=async on=>{if(g.city&&!!g.weapons.holstered!==on){I.tap('holster');await wait(.7)}};
@@ -78,9 +80,10 @@ export function district(route){
   }}finally{I.set('forward',false);I.set('sprint',false)}
  }
  // no way on the navigation: is he in a hole, and do his legs get him out? Every heading, running and jumping, as a player would try.
- let holes=0;
+ let holes=0,home=null;
  async function climbOut(q){
   await wait(1.2,()=>P.grounded);if(nav.path(P.pos,q,{maxNodes:60000}))return true;
+  if(home&&nav.path(P.pos,home,{maxNodes:60000}))return false;
   if(++holes>3)return false;
   const n=nav.nearest(P.pos,3),from=P.pos.clone(),tried=[];note('off the navigation',{to:[r1(q.x),r1(q.y),r1(q.z)],nearest:n&&[r1(n.x),r1(n.y),r1(n.z)],mode:P.mode,rescues:P._?.move?.rescues?.length});await frame('hole-'+holes);
   for(let k=0;k<16;k++){const a=k*Math.PI/8;for(let i=0;i<12;i++){turn(a);await tick()}I.set('forward',true);I.set('sprint',true);for(let j=0;j<3;j++){I.tap('jump');await wait(.7)}I.set('forward',false);I.set('sprint',false);
@@ -94,6 +97,7 @@ export function district(route){
    if(flat(q,P.pos)<=r&&Math.abs((q.y??P.pos.y)-P.pos.y)<2)return true;
    const path=nav.path(P.pos,q,{maxNodes:budget});
    if(!path){if(await climbOut(q))continue;fault('no path',{to:[r1(q.x),r1(q.y),r1(q.z)]});return false}
+   home=P.pos.clone();
    let ok=true;for(const k of path.slice(1)){ok=await leg(k,{r:.5,run,stop});if(ok!==true)break}
    if(ok==='stopped')return ok;
    if(ok&&flat(q,P.pos)>r)ok=await leg(q,{r,run,stop});
@@ -103,8 +107,13 @@ export function district(route){
   return false
  }
  // ---- fighting
- async function shoot(e,quiet){
-  const start=g.time;let held=0,p0=e.pos.clone(),v=V(0,0,0),lost=0,fired=0;
+ const shy=new Map();
+ // what his hands are doing, for the times nothing comes out of the barrel
+ let mute=0;const hands=()=>{const w=g.weapons,op=q=>{const n=document.querySelector('.optic.'+q);return n?n.className+' '+getComputedStyle(n).opacity:null};return {gun:w.current.id,mag:w.current.mag,holstered:w.holstered,hidden:w.hidden,aiming:w.aiming,scope:!!w.scope,reloading:!!w.reloading,binoculars:!!P.binoculars,busy:!!P.handsBusy,carrying:!!P.carrying,mode:P.mode,sprinting:!!P.sprinting,crouched:!!P.crouched,healing:P.healing,mask:op('scope')}};
+ async function shoot(e,quiet){const s0=L.shots,t0=g.time,r=await shootAt(e,quiet);
+  if(L.shots===s0&&!quiet&&++mute<=10)note('no shot',{r,s:r1(g.time-t0),d:r1(e.pos.distanceTo(P.pos)),aim:!!mark(e),threats:threats().length,spent:spent(),...hands()});return r}
+ async function shootAt(e,quiet){
+  const start=g.time,hp0=e.health,s0=L.shots;let held=0,p0=e.pos.clone(),v=V(0,0,0),lost=0,fired=0;
   const d0=e.pos.distanceTo(P.pos);
   if(quiet){if(!(d0<45&&await pick('crossbow'))&&!(d0<24&&await pick('pistol')))return 'none'}
   else if(!(d0>55&&await pick('carbine'))&&!await pick('ak')&&!await pick('pistol')&&!await pick('carbine')&&!await pick('crossbow'))return 'none';
@@ -112,8 +121,9 @@ export function district(route){
   try{for(let k=0;g.time-start<(quiet?6:9);k++){
    if(!foe(e))return 'down';
    const m=mark(e);if(!m){if((lost+=H)>.7)return 'lost'}else lost=0;
-   if(!quiet&&!spent()&&P.health<(threats().length>1?68:46))return 'hurt';
+   if(!quiet&&!spent()&&P.health<(!P.medkits?24:threats().length>1?68:46))return 'hurt';
    if(quiet&&threats().length)return 'seen';
+   if(!quiet&&L.shots-s0>12&&e.health===hp0){shy.set(e.id,g.time+5);return 'lost'}
    const w=g.weapons.current;if(!w.mag){I.set('fire',false);if(!w.reserve)return 'empty';if(!g.weapons.reloading)I.tap('reload');await tick();if(!quiet&&threats().length)return 'reload';continue}
    if(k%6===0){v.copy(e.pos).sub(p0).multiplyScalar(1/(6*H));p0.copy(e.pos)}
    const d=P.pos.distanceTo(e.pos),q=(m||e.eye.clone()).clone();
@@ -156,25 +166,30 @@ export function district(route){
  }
  // where one can see him, not too near, with somewhere to step back to
  function vantage(men,min,max){
-  const out=[],m=men[0].pos;
+  const out=[],m=men[0].pos,others=ai.enemies.filter(e=>foe(e)&&!men.includes(e)&&e.pos.distanceTo(m)<110);
   for(let r=min;r<=max;r+=4)for(let k=0;k<24;k++){
    const a=k*Math.PI/12+r*.1,n=nav.nearest(V(m.x+Math.cos(a)*r,m.y,m.z+Math.sin(a)*r),1);if(!n||Math.abs(n.y-m.y)>5)continue;
    const see=men.filter(e=>physics.lineOfSight(V(n.x,n.y+1.55,n.z),e.eye)).length;if(!see)continue;
    if(bad.some(b=>flat(b,n)<2))continue;
-   out.push({p:V(n.x,n.y,n.z),s:flat(n,P.pos)+see*9})
+   out.push({p:V(n.x,n.y,n.z),s:flat(n,P.pos)+see*9+others.filter(e=>physics.lineOfSight(V(n.x,n.y+1.4,n.z),e.eye)).length*14})
   }
-  out.sort((a,b)=>a.s-b.s);for(const q of out.slice(0,6)){const L=nav.path(P.pos,q.p,{maxNodes:20000});if(L)return q.p}
+  out.sort((a,b)=>a.s-b.s);for(const q of out.slice(0,14)){let near=false;for(let k=0;k<8&&!near;k++){const n=nav.nearest(V(q.p.x+Math.cos(k*.785)*3,q.p.y,q.p.z+Math.sin(k*.785)*3),1);near=!!n&&!physics.lineOfSight(V(n.x,n.y+1.3,n.z),men[0].eye)}if(!near)q.s+=22}
+  out.sort((a,b)=>a.s-b.s);const d0=flat(m,P.pos);
+  for(const q of out.slice(0,8)){const L=nav.path(P.pos,q.p,{maxNodes:20000});if(L&&!L.some(k=>flat(k,m)<Math.min(14,d0-3,min)))return q.p}
   return null
  }
  let bad=[];
  // until nobody of men() is left. Quiet as long as nobody has noticed; then from cover to cover
  async function clear(men,left,{max=420}={}){
   const start=g.time;let calm=true,last=null,stuck=0,moved=g.time,hid=-99;bad=[];
+  // unseen but too near to start: back to where the crossbow still carries, if there is such a place
+  const close=men().sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos))[0];
+  if(close&&!threats().length&&close.pos.distanceTo(P.pos)<27){const q=vantage([close],30,42);note('steps back',{to:q&&q.toArray().map(r1)});if(q){await crouch(true);await walk(q,{r:.6,stop:()=>threats().length})}}
   while(left()>0){
    await turnOver('clear');
    if(g.time-start>max){for(const e of men())fault('soldier not reached',{id:e.id,at:e.pos.toArray().map(r1),state:e.state,far:r1(e.pos.distanceTo(P.pos)),path:!!nav.path(P.pos,e.pos)});return false}
    const t=threats();if(calm&&t.length){calm=false;note('they have seen me',{by:t.map(e=>e.id),d:r1(t[0].pos.distanceTo(P.pos))})}
-   if(P.health<(P.medkits?68:46)&&(t.length?!spent():P.medkits)){await hide();await mend();await wait(P.medkits?2:7,()=>threats().length);continue}
+   if(P.health<(P.medkits?68:24)&&(t.length?!spent():P.medkits)){await hide();await mend();await wait(P.medkits?2:7,()=>threats().length);continue}
    if(t.length>2&&!spent()&&g.time-hid>7){hid=g.time;await hide();await mend();await wait(1.5,()=>threats().length);continue}
    if(t.length){const e=t.sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos))[0],r=await shoot(e,false);if(r==='hurt'||r==='reload'){await hide();await mend()}else if(r==='empty'||r==='none'){fault('no ammunition',{ammo:ammo()});return false}moved=g.time;continue}
    await mend();
@@ -214,7 +229,12 @@ export function district(route){
   for(let n=0;n<14;n++){
    await turnOver('travel');
    let r=true;
-   if(flat(q,P.pos)>70&&route){
+   // short of the streets, if that way passes no post and almost nobody
+   let short=null;
+   if(flat(q,P.pos)<320){const L=nav.path(P.pos,q,{maxNodes:90000});if(L){let len=0;for(let i=1;i<L.length;i++)len+=flat(L[i-1],L[i]);
+    const posts=[...W.uptown.forts.filter(f=>!F.sites.find(s=>s.id===f.id)?.captured).map(f=>({p:f,r:36})),...O.posts.filter(f=>!f.taken&&O.state(f.id)?.remaining).map(f=>({p:f.site,r:32}))].filter(o=>flat(o.p,q)>o.r+12),men=ai.enemies.filter(foe);
+    if(len<flat(q,P.pos)*1.9&&!L.some(k=>posts.some(o=>flat(o.p,k)<o.r))&&men.filter(e=>L.some(k=>flat(e.pos,k)<18)).length<2)short=L}}
+   if(!short&&flat(q,P.pos)>70&&route){
     const line=route(g,{x:q.x,z:q.z}),pts=[];let miss=0;let last=P.pos.clone();
     for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i],d=flat(a,b);for(let s=18;s<=d+17;s+=18){const t=Math.min(1,s/(d||1)),x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,nx=-(b.z-a.z)/(d||1),nz=(b.x-a.x)/(d||1);
      for(const w of a.y===undefined?[7.5,-7.5,5,-5,2.5,0]:[0]){const c=V(x+nx*w,0,z+nz*w);c.y=a.y===undefined?W.groundAt(c.x,c.z):a.y+(b.y-a.y)*t;const k=nav.nearest(c,1);if(k&&Math.abs(k.y-c.y)<1.2){pts.push(V(k.x,k.y,k.z));break}}}}
@@ -230,12 +250,23 @@ export function district(route){
   }
   return false
  }
+ // Break contact: run to where few of them are and none can see, and let the search pass
+ async function withdraw(){
+  const all=ai.enemies.filter(e=>foe(e)&&e.pos.distanceTo(P.pos)<260),c=[];
+  for(const r of [75,105,140])for(let k=0;k<16;k++){const a=k*Math.PI/8,x=P.pos.x+Math.cos(a)*r,z=P.pos.z+Math.sin(a)*r,q=nav.nearest(V(x,W.groundAt(x,z),z),2);if(!q)continue;
+   const seen=all.filter(e=>flat(e.pos,q)<120&&physics.lineOfSight(e.eye,V(q.x,q.y+1.5,q.z))).length,near=all.filter(e=>flat(e.pos,q)<45).length,mid=V((q.x+P.pos.x)/2,0,(q.z+P.pos.z)/2),between=all.filter(e=>flat(e.pos,mid)<28).length;
+   c.push({q,n:near*30+seen*25+between*20-r*.15})}
+  c.sort((a,b)=>a.n-b.n);
+  for(const w of c.slice(0,6)){if(!nav.path(P.pos,w.q,{maxNodes:60000}))continue;const from=P.pos.clone(),hp=Math.round(P.health);await walk(w.q,{r:2,run:true});await hide();await mend();note('broke contact',{ran:r1(flat(from,P.pos)),before:hp,alert:ai.alert});return true}
+  return false
+ }
  // the search over, no warrant: the only time the game saves
  async function quiet(max=150){
   const s=g.time;let shifts=0;
   while(g.time-s<max){
    await turnOver('quiet');
    if(ai.alert==='calm'&&!g.city.occupation.wanted&&!g.city.life?.alerted){if(g.city.save())return true;await wait(1);if(g.time-s>25&&shifts<3){shifts++;const c=cover(ai.enemies.filter(e=>foe(e)&&e.pos.distanceTo(P.pos)<60),40);if(c)await walk(c,{r:.6})}continue}
+   if(shifts<1&&danger().length>1){shifts++;await withdraw();continue}
    if(threats().length){await defend();continue}
    if(shifts<1&&danger().length){shifts++;await hide()}
    await crouch(true);await wait(1,()=>threats().length)
@@ -267,14 +298,17 @@ export function district(route){
  const inbound=id=>O.garrison(id).filter(m=>m.due).length;
  // ---- the stages
  async function outpost(id){
-  const f=O.posts.find(f=>f.id===id),s=f.site;if(f.taken){note('already taken');return true}
+  const f=O.posts.find(f=>f.id===id),s=f.site;{const d=[...g.city.war.list('liberty'),...g.city.war.list('stairs')].filter(t=>t.id!==id&&t.x!==undefined).map(t=>t.id+' '+Math.round(flat(t,s))).sort((a,b)=>+a.split(' ')[1]-+b.split(' ')[1]).slice(0,4);note('neighbours',{metres:d})}if(f.taken){note('already taken');return true}
   const gate=s.P(0,17),men=()=>O.garrison(id).map(m=>m.e).filter(e=>e&&foe(e));
   const hint=g.city.target();note('on the way',{to:id,far:r1(flat(gate,P.pos)),hint:hint?.label,hintAway:hint&&r1(flat(hint,s))});
-  await holster(true);const near=s.P(-6,44),n=nav.nearest(V(near.x,near.y,near.z),6);
-  if(await travel(n?V(n.x,n.y,n.z):gate,{civil:true,stop:()=>flat(s,P.pos)<46})===false)fault('no way to '+id,{});
+  await holster(true);const own=new Set(men()),near=s.P(-6,44);let n=nav.nearest(V(near.x,near.y,near.z),6);
+  {const all=ai.enemies.filter(e=>foe(e)&&!own.has(e)&&flat(e.pos,s)<130),c=[];for(let k=0;k<24;k++){const a=k*Math.PI/12,x=s.x+Math.cos(a)*42,z=s.z+Math.sin(a)*42,q=nav.nearest(V(x,W.groundAt(x,z),z),1.5);if(q)c.push({q,n:all.filter(e=>physics.lineOfSight(e.eye,V(q.x,q.y+1.5,q.z))).length*20+flat(q,P.pos)*.4})}
+   c.sort((a,b)=>a.n-b.n);const w=c.slice(0,8).find(w=>nav.path(P.pos,w.q,{maxNodes:60000}))||(flat(s,P.pos)>120&&c[0]);if(w)n=w.q;note('chosen side',{to:n&&[r1(n.x),r1(n.z)],others:all.length})}
+  if(!O.state(id).remaining){note('already empty: straight to the lot');await travel(V(s.crate.x,s.crate.y,s.crate.z),{civil:true,r:3})}
+  else if(await travel(n?V(n.x,n.y,n.z):gate,{civil:true,stop:()=>n&&flat(n,P.pos)<3})===false)fault('no way to '+id,{});
   await frame(id+'-approach');await wait(1);note('at the outpost',{state:O.state(id),men:men().map(e=>e.type+(e.asleep?' asleep':'')),far:r1(flat(s,P.pos))});
   if(!await clear(men,()=>O.state(id).remaining))return false;
-  await frame(id+'-cleared');await defend();await hide();await mend();await quiet(75);note('after the fight',{alert:ai.alert,after:danger().map(e=>e.id+' '+Math.round(e.pos.distanceTo(P.pos)))});await loot(s.pole);
+  await frame(id+'-cleared');if(ai.alert!=='calm'){await withdraw();await quiet(120)}await travel(V(s.crate.x,s.crate.y,s.crate.z),{r:4});note('after the fight',{alert:ai.alert,state:O.state(id),after:danger().map(e=>e.id+' '+Math.round(e.pos.distanceTo(P.pos)))});await loot(s.pole);
   if(!f.loot)await use(s.crate.clone().setY(s.crate.y+.4),/ammunition and a dressing/i,{name:id+' chest',hold:.5});
   note('chest',{medkits:P.medkits,ammo:ammo()});
   for(let k=0;k<4&&!f.taken;k++){
@@ -332,12 +366,22 @@ export function district(route){
   for(let k=0;k<120/H&&g.state==='outro';k++){g.step(H*.5,H);if(k%60===0)await new Promise(r=>setTimeout(r))}
   await frame('winter-result');note('winter over',{state:g.state,phase:ph()});return g.state==='complete'
  }
+ // PLACED: set down 55 to 85 m from a target, where the fewest soldiers see him. Said in the output; everything after it is played
+ function place(id){
+  const q=O.posts.find(f=>f.id===id)?.site||W.uptown.forts.find(f=>f.id===id)||g.city.chapters.locations[0],c=[];if(flat(q,P.pos)<120)return null;
+  for(const r of [55,70,85])for(let k=0;k<24;k++){const a=k*Math.PI/12,x=q.x+Math.cos(a)*r,z=q.z+Math.sin(a)*r,n=nav.nearest(V(x,W.groundAt(x,z),z),1.5);if(!n||Math.abs(n.y-W.groundAt(n.x,n.z))>.6)continue;
+   const men=ai.enemies.filter(foe);c.push({n,s:men.filter(e=>flat(e.pos,n)<30).length*30+men.filter(e=>flat(e.pos,n)<90&&physics.lineOfSight(e.eye,V(n.x,n.y+1.5,n.z))).length*25})}
+  c.sort((a,b)=>a.s-b.s);for(const w of c.slice(0,12)){if(!nav.path(w.n,q,{maxNodes:40000}))continue;const far=r1(flat(q,P.pos));P.teleport(V(w.n.x,w.n.y+.05,w.n.z));return {to:[r1(w.n.x),r1(w.n.z)],away:r1(flat(q,w.n)),before:far}}
+  return null
+ }
  async function run(kind,id,ms){
+  // after a page load the weapons wait for two drawn frames before they answer a key; without a picture he would go unarmed
+  g.render=draw;for(let k=0;k<4;k++){draw.call(g,1/60);g.step(H*.5,H)}g.render=()=>{};
   limit=ms;wall=performance.now();L.t0=g.time;release();let ok=false,why='';
   const start={hp:Math.round(P.health),medkits:P.medkits,ammo:ammo(),pos:at()};
   try{await tick(4);ok=await ({outpost,fort,bus,winter}[kind])(id);if(ok&&g.city&&kind!=='bus'){const kept=await quiet();note('saved',{kept});if(!kept)fault('no quiet moment to save in',{alert:ai.alert,wanted:g.city.occupation.wanted,alerted:g.city.life?.alerted})}}
   catch(e){why=e.message;if(!(e instanceof Stop))fault('bot error '+e.stack.slice(0,300))}
-  release();try{if(why!=='dead')await frame(id+'-end');else{for(let k=0;k<4/H;k++)g.step(H*.5,H);await frame(id+'-dead')}}catch(e){console.log('@ no picture',e.message)}
+  release();try{if(why!=='dead'&&!L.leave)await frame(id+'-end');else if(why==='dead'){for(let k=0;k<4/H;k++)g.step(H*.5,H);await frame(id+'-dead')}}catch(e){console.log('@ no picture',e.message)}
   return {kind,id,ok,why,start,end:{hp:Math.round(P.health),medkits:P.medkits,ammo:ammo(),pos:at()},seconds:time(),shots:L.shots,hurt:Math.round(L.hurt),kills:L.kills,healed:L.healed,faults:L.faults,events:L.events,said:L.said,errors:g.errors,
    war:g.city?.war.progress('liberty')}
  }
@@ -345,8 +389,8 @@ export function district(route){
  async function bus(){
   const t=g.city.chapters.locations[0];note('to the bus',{hint:g.city.target()?.label,next:g.city.chapters.nextId,force:g.city.war.force('winter')});
   await holster(true);await travel(V(t.x,W.groundAt(t.x,t.z),t.z),{civil:true,r:2.2});await frame('bus');await quiet();
-  await use(V(t.x,W.groundAt(t.x,t.z)+1,t.z),/Second Winter/i,{name:'bus',hold:.9});note('held E',{prompt:P.promptText});
+  await use(V(t.x,W.groundAt(t.x,t.z)+1,t.z),/Second Winter/i,{name:'bus',hold:1.6});note('held E',{prompt:P.promptText});
   L.leave=true;return true
  }
- return window.__bot={run,L,at,note,tick,wait,walk,use,frame,clear,quiet,travel,ammo,off:()=>{off.forEach(f=>f());g.ui.toast=toast;g.render=draw}}
+ return window.__bot={run,place,L,at,note,tick,wait,walk,use,frame,clear,quiet,travel,ammo,off:()=>{off.forEach(f=>f());g.ui.toast=toast;g.render=draw}}
 }
