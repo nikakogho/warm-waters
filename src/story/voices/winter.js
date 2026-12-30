@@ -92,6 +92,7 @@ export const WINTER={
  oNote:{who:'lyutov',en:'On my note.',say:'По моей ноте.',dir:'soft, already listening'},
  oMyself:{who:'lyutov',en:'No? Must I do everything myself? Driver. Close that door.',say:'Нет? Всё сам, да? Водитель. Закройте эту дверь.',dir:'hurt, then cold'},
  oDarker:{who:'maro',en:'Something\'s pushing the snow in. Tako? It\'s getting darker in here.',say:'თოვლს რაღაც აწვება. თაკო? აქ ბნელდება.',dir:'keeping her voice level for the others'},
+ tWhere:{who:'tako',en:'White coat. Side of the plough.',say:'თეთრი ქურქი. მანქანის გვერდზე.',dir:'under her breath'}, // only on a second try, no recording yet
  oStands:{who:'ostrovoy',en:'Colonel? The order stands, I assume?',say:'Полковник? Приказ, полагаю, в силе?',dir:'on a small radio in the snow, polite'},
  oHello:{who:'ostrovoy',en:'Hello?',say:'Алло?',dir:'smaller'},
  hHadnt:{who:'nanuli',en:'He hadn\'t raised it.',say:'არ აუწევია.',dir:'quiet, not blaming'},
