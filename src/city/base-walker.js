@@ -201,7 +201,8 @@ export function installBaseWalker(g){
   if(I.pressed('grenade')&&!cloud&&smokes&&c.steam?.screen(pos)){
    smokes--;cloud=5;save()
   }
-  g.ui.prompt?.('Hull '+hp+'% · [LMB] '+(ram?'Cycle '+ram.toFixed(1)+'s':'Ram')+' · [G] Smoke ×'+smokes+' · [E] Exit')
+  g.ui.prompt?.('[E] Exit · Hull '+hp+'% · [LMB] '+(ram?'Cycle '+ram.toFixed(1)+'s':'Ram')+
+   ' · [G] Smoke ×'+smokes+(smokes&&cloud?' ('+Math.ceil(cloud)+' s)':''),null,{notice:true})
  }
  restore();
  return {update,restore,snapshot,root,rear,get hp(){return hp},get smokes(){return smokes},
