@@ -84,7 +84,7 @@ try{
   await checkView('district');
   await p.keyboard.press('KeyO');
   const pane=p.locator('.street-index:not(.map-note)');
-  assert.match(await pane.locator('strong').innerText(),/^Operations/);
+  assert.match(await pane.locator('strong').innerText(),/^Operations\s+\d+\s*\/\s*\d+$/i);
   const chosen=await pane.locator('.chosen span').innerText();
   const eligible=await p.evaluate(()=>{
    const g=window.__game,w=g.city.war;
@@ -98,7 +98,7 @@ try{
   const detour=await route();assert.equal(detour.label,chosen);assert.ok(detour.length>1);
   await p.keyboard.press('KeyS');
   const main=await route();assert.equal(main.label,story);assert.ok(main.length>1);
-  assert.match(await pane.locator('strong').innerText(),/^Street index/);
+  assert.match(await pane.locator('strong').innerText(),/^Street index\s+\d+\s*\/\s*\d+$/i);
   assert.equal(await pane.locator('.chosen span').innerText(),story);
   await checkView('story');
   console.log({detour,main,clips});
