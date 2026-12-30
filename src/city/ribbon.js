@@ -65,6 +65,8 @@ function field(roads){
 
 import {dressPavement,paintCrossings} from './pavement.js';
 import {prisonSites} from './prison-sites.js';
+import {baseAccess} from './base-access.js';
+import {baseSites} from './base-sites.js';
 import {prisonAccess} from './prison-access.js';
 import {L,sizeOf} from '../world/textures.js';
 
@@ -253,8 +255,12 @@ export function buildRibbon(G,B,C,mats,scene,data){
  const {roads,lanes,lines,distance}=makeSurvey(data);
  const prisons=prisonSites({roads,lanes,lines,distance,ground:roadHeight,oldGround:G.heightAt});
  const access=prisonAccess(prisons);
+ const bases=baseSites({roads,lanes,lines,distance,ground:roadHeight,oldGround:G.heightAt});
+ const profile=(x,z)=>z>SEAM?G.heightAt(x,z):ground(x,z)??roadHeight(x,z);
+ const links=baseAccess(bases,profile);
  const emit=(a,b,low)=>barrier(B,C,a,b,low);
- const fencePiece=(a,b,low)=>access.fence(a,b,low,emit);
+ const baseFence=(a,b,low)=>links.fence(a,b,low,emit);
+ const fencePiece=(a,b,low)=>access.fence(a,b,low,baseFence);
  const envelope=tiles(lines);
  // Flare the outer kerb beside the Kiacheli hairpin. Keep the widening
  // within the original paved deck so navigation and the boundary stay put.
@@ -314,7 +320,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
  if(B.with)B.with(1,()=>{streetRepairs(details,lanes,ground,kerb);avenueWear(details,roads,ground,kerb)});
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
- access.build(B,C,(x,z)=>z>SEAM?G.heightAt(x,z):ground(x,z)??roadHeight(x,z));
- return {prisons,prisonAccess:access,ground:(x,z)=>access.ground(x,z)??ground(x,z),quay:G.quay,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
+ access.build(B,C,profile);
+ return {prisons,prisonAccess:access,bases,baseAccess:links,ground:(x,z)=>links.ground(x,z)??access.ground(x,z)??ground(x,z),quay:G.quay,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
   colliders:[],streetLamps:dressPavement(B,C,roads,distance,ground),footprints:[],update(){}}
 }

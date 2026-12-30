@@ -2,14 +2,17 @@ import {L} from '../world/textures.js';
 
 // The deck builder leaves a flat lip on the two entrance sides of the yard.
 // The apron joins both gates to a single, open-sided road mouth.
-const WIDTH=4.5,FRONT=40,LEFT=-28,RIGHT=8;
+const prison={HALF:32,WIDTH:4.5,FRONT:40,LEFT:-28,RIGHT:8};
 const key=(x,z)=>Math.floor(x/64)*4096+Math.floor(z/64);
 const lower=([x,y,z],d)=>[x,y-d,z];
-export function prisonAccess(sites){
+export function prisonAccess(sites){return compoundAccess(sites,prison)}
+
+export function compoundAccess(sites,settings){
+ const {HALF,WIDTH,FRONT,LEFT,RIGHT,south,width}=settings;
  const bins=new Map(),bounds=[Infinity,Infinity,-Infinity,-Infinity];
  const links=sites.map(s=>{
-  const end=s.local(s.approach.x,s.approach.z)[1],link={s,end,rail:s.district==='baths'?s.z-164+.4:FRONT,rows:[]};
-  const corners=[s.at(-32,-32),s.at(32,-32),s.at(-32,end),s.at(32,end)];
+  const end=s.local(s.approach.x,s.approach.z)[1],link={s,end,rail:s.z>164?(south?south(s,164).n:s.z-164)+.4:FRONT,rows:[]};
+  const corners=[s.at(-HALF,-HALF),s.at(HALF,-HALF),s.at(-HALF,end),s.at(HALF,end)];
   const xs=corners.map(p=>p.x),zs=corners.map(p=>p.z);
   const x0=Math.min(...xs),z0=Math.min(...zs),x1=Math.max(...xs),z1=Math.max(...zs);
   bounds[0]=Math.min(bounds[0],x0);bounds[1]=Math.min(bounds[1],z0);
@@ -26,18 +29,30 @@ export function prisonAccess(sites){
   const matches=bins.get(key(x,z));if(!matches)return;
   for(const {s,end,rows} of matches){
    const [m,n]=s.local(x,z);
-   if(n< -32||n>end)continue;
+   if(n< -HALF||n>end)continue;
    if(n<=FRONT){
-    if(n<=32?Math.abs(m)<=32:m>=LEFT&&m<=RIGHT)return height?s.y:true;
+    if(n<=HALF?Math.abs(m)<=HALF:m>=LEFT&&m<=RIGHT)return height?s.y:true;
     continue
    }
    if(Math.abs(m)>WIDTH)continue;
-   if(!height)return true;
+   if(!height)return !width||Math.abs(m)<=width(s,n);
    if(n>rows.at(-1)?.n)continue;
    // Interpolate the exact same diagonal as the collision triangles.
    for(let j=1;j<rows.length;j++){
     const a=rows[j],b=rows[j-1];if(n>a.n)continue;
     const u=(m+WIDTH)/(WIDTH*2),v=(a.n-n)/(a.n-b.n);
+    if(a.w!==b.w||a.w!==WIDTH){
+     // Tapered lanes. Express the point relative to the left edge and
+     // the diagonal shared by the two collision triangles.
+     const w=a.w*(1-v)+b.w*v;if(Math.abs(m)>w)return;
+     const x=(m+w)/2;
+     if(x>v*b.w){
+      const k=(x-v*b.w)/a.w;
+      return a.l*(1-v-k)+a.r*k+b.r*v
+     }
+     const k=x/b.w;
+     return a.l*(1-v)+b.r*k+b.l*(v-k)
+    }
     return u>v?a.l*(1-u)+a.r*(u-v)+b.r*v:a.l*(1-v)+b.r*u+b.l*(v-u)
    }
   }
@@ -60,20 +75,27 @@ export function prisonAccess(sites){
   emit(a,b,low)
  }
  function cutSouth(x0,x1,z){
-  const s=sites.find(q=>q.district==='baths');
+  if(south){
+   for(const s of sites)if(s.z>z&&s.approach.z<=z){
+    const {x,w}=south(s,z);
+    if(x-w>x0&&x+w<x1)return [[x0,x-w],[x+w,x1]]
+   }
+   return [[x0,x1]]
+  }
+  const s=sites.find(q=>q.z>z&&q.approach.z<=z&&q.x-WIDTH>x0&&q.x+WIDTH<x1);
   if(!s||!sample(s.x,z,false))return [[x0,x1]];
   return [[x0,s.x-WIDTH],[s.x+WIDTH,x1]]
  }
  return {bounds,cutSouth,inside:(x,z)=>!!sample(x,z,false),ground:(x,z)=>sample(x,z,true),fence,
-  build(B,C,ground){for(const link of links)approach(B,C,link,ground)}}
+  build(B,C,ground){for(const link of links)approach(B,C,link,ground,settings)}}
 }
 
-function approach(B,C,{s,rail,end,rows},ground){
+function approach(B,C,{s,rail,end,rows},ground,{HALF,WIDTH,FRONT,LEFT,RIGHT,pave,grade,width}){
  // Leave the first three metres of existing pavement intact.
  end-=3;
  const point=(x,n,y)=>{const p=s.at(x,n);return [p.x,y,p.z]};
- const slab=(a,b,c,d)=>{
-  B.quad(a,b,c,d,L.pavers,0xcbbfb0);
+ const slab=(a,b,c,d,p,q)=>{
+  if(pave)pave(B,s,point,p,q);else B.quad(a,b,c,d,L.pavers,0xcbbfb0);
   C.quad('stone',a,b,c,d)
  };
  // Walk along each outer edge with the footway on the left.
@@ -89,26 +111,28 @@ function approach(B,C,{s,rail,end,rows},ground){
   C.quad('stone',offset(b,-.2),offset(a,-.2),A,D)
  }
  const flat=(m,n)=>point(m,n,s.y);
- const a=flat(LEFT,FRONT),b=flat(RIGHT,FRONT),c=flat(RIGHT,32),d=flat(LEFT,32);
+ const a=flat(LEFT,FRONT),b=flat(RIGHT,FRONT),c=flat(RIGHT,HALF),d=flat(LEFT,HALF);
  // The slab, apron and ramp have different widths. Overlap the collider
  // edges a centimetre so roundoff in the world-space floats cannot leave
  // a slit where a long edge meets a shorter one. Draw each surface once.
  B.quad(a,b,c,d,L.pavers,0xcbbfb0);
- C.quad('stone',flat(LEFT,FRONT+.01),flat(RIGHT,FRONT+.01),flat(RIGHT,31.99),flat(LEFT,31.99));
+ C.quad('stone',flat(LEFT,FRONT+.01),flat(RIGHT,FRONT+.01),flat(RIGHT,HALF-.01),flat(LEFT,HALF-.01));
  wall(d,a);wall(a,flat(-WIDTH,FRONT));wall(flat(WIDTH,FRONT),b);wall(b,c);
  const height=(m,n)=>{
+  if(grade)return grade(s,ground,m,n,end);
   const p=s.at(m,n),y=ground(p.x,p.z)??s.y;
   return Math.max(y+.055,s.y+(y+.055-s.y)*(n-FRONT)/(end-FRONT))
  };
- rows.push({n:FRONT,l:s.y,r:s.y});
+ rows.push({n:FRONT,w:WIDTH,l:s.y,r:s.y});
  for(let i=1,count=Math.ceil((end-FRONT)/5);i<=count;i++){
   const n=i===count?end:FRONT+(end-FRONT)*i/count;
-  rows.push({n,l:height(-WIDTH,n),r:height(WIDTH,n)})
+  const w=width?width(s,n):WIDTH;
+  rows.push({n,w,l:height(-w,n),r:height(w,n)})
  }
  for(let i=1;i<rows.length;i++){
-  const p=rows[i-1],q=rows[i],a=point(-WIDTH,q.n,q.l),b=point(WIDTH,q.n,q.r);
-  const c=point(WIDTH,p.n,p.r),d=point(-WIDTH,p.n,p.l);
-  slab(a,b,c,d);
+  const p=rows[i-1],q=rows[i],a=point(-q.w,q.n,q.l),b=point(q.w,q.n,q.r);
+  const c=point(p.w,p.n,p.r),d=point(-p.w,p.n,p.l);
+  slab(a,b,c,d,p,q);
   if(p.n<rail){
    const last=q.n>=rail?1:0;
    wall(d,a,last);wall(b,c,-last)

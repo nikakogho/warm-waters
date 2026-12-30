@@ -7,6 +7,7 @@ import {streetArt} from './street-art.js';
 import {front} from '../world/facade.js';
 // Real footprint shells on the geographic city routes. OSM coordinates are
 // already clipped around the kerbs and authored landmarks by tools/geo/frontage.py.
+import {approachFrontage} from './base-frontage.js';
 import {buildings,reserves} from '../world/frontage-data.js';
 import {gardenReserve} from './foot-courts.js';
 import {makeSurvey,roadHeight} from './ribbon.js';
@@ -139,7 +140,8 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  const walls=new Batch({chunk:155,name:'frontage-'}),shell=new Batch({chunk:155,name:'avenue-'});
  const stores=shopfronts(uptown,scene),art=streetArt(height);
  let solid=0,fronts=0,planters=0,plinths=0;
- for(const [seed,n,flags,poly] of buildings){
+ const footprints=approachFrontage(buildings,uptown.bases);
+ for(const [seed,n,flags,poly] of footprints){
   const ys=poly.map(([x,z])=>height(x,z)),low=Math.min(...ys)-1;
   const y=Math.max(...ys),top=y+3.2*n,color=paint[seed%paint.length],style=n>6?3:seed%3;
   // The back of a hillside terrace can expose several extra storeys.
@@ -254,7 +256,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  garden.verges=verges(shell,geo,height);
  const suspended=spanLights(shell,height,uptown.streetLamps??[]);
  shell.build(resident,mats);
- uptown.footprintsSurvey=buildings;
- uptown.frontage={blocks:buildings.length,solid,fronts,trees,garden,suspended,planters,plinths,shops:stores.shops,...art.build(resident)};
+ uptown.footprintsSurvey=footprints;
+ uptown.frontage={blocks:footprints.length,solid,fronts,trees,garden,suspended,planters,plinths,shops:stores.shops,...art.build(resident)};
  return uptown.frontage
 }
