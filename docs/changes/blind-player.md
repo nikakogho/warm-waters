@@ -25,8 +25,9 @@ Five slots of at most 180 s, about 2.5 minutes of game time after the film. No d
 
 ## Findings, checked
 
-1. **"Three ways down" cannot be acted on, and the gorge is not a walkable way down.** Nanuli names the wall stairs, the lanes and the gorge, "the quiet one". The map shows none of the names (frames 0020-0022) and there is no sign at the fork (0036-strip). On the baked walk graph of main (nav-6a5ba73f) the only way from the church to the gorge floor near (-146, 155) goes down past the lower streets first and then back up: 354 m, against 88 m straight to the baths. The graph does not count jumps, so a drop from above may exist; nobody has tried it. If not, the advice sends a careful player to a place that does not work as advertised.
-2. **The lane south of the church looks like a dead end.** At (-129, 28, 98) a tower, the fortress wall and a red house close round the player while the minimap draws a road on (0028-0030). The walk graph does lead out about 10 m to the west, by (-138, 30, 102), so it is hard to see and not closed. It cost most of a slot.
+1. **The quiet way exists, but its entrance could not be found.** Nanuli names the wall stairs, the lanes and the gorge, "the quiet one". In this revision the map shows none of the names (0020-0022) and there is no sign at the fork (0036-strip). The player guessed the direction right and went south.
+2. **It gave up about 10 m from the entrance.** At (-129, 28, 98) a tower, the fortress wall and a red house close round the player while the minimap draws a road on (0028-0030). The way goes round the other side of the house: 37 m on the walk graph, by (-136, 84) to (-137, 30, 102), then along the slope above the gorge to (-51, 11, 122). It cost most of a slot.
+   *Correction: the first version of this report (9f91866) said the gorge was not a walkable way down. That was my error: I had measured to the gorge floor, which is reached only from below, not along the path above it.*
 3. **The gate is easy to run past.** Coming off the steps the player looks south along the wall; the arch is on the left. The star points through solid wall. Once faced, the gate explains itself at once (0035).
 4. **The hop off the church wall hurts more than it looks.** From about y 45 to 38 it cost about 36 of 100 health, before the first soldier. The player did not know it stood on top of the wall. Health came back only to 75.
 5. **The briefing and the task differ.** The briefing says to find the cages before going down; the task is only to tag three soldiers. It never knowingly saw the cages.
@@ -47,8 +48,7 @@ The briefing, the film and Nanuli's lines (it quoted three of them); the view fr
 
 ## Suggestions, not done (no game file was changed)
 
-- Name the three ways on the map, or show them for a few seconds when Nanuli lists them. Decide first whether the gorge should be a real way down or leave the line.
-- Open the lane by the red house to the eye, or do not draw the road there.
-- Let the first K go to the player while a mission runs.
+- Main has already answered most of this since ca6dfdd (588c535 and others, compared at 52c9878): the map names "Gate · Wall stairs", "Mosque lanes" and "Gorge", draws the fortress walls, opens on the player during the descent, and the mouse reminder no longer returns after a Continue. "Gorge" stands at (-138.5, 93.5), by the entrance the player missed. The player has not seen this version; whether it helps is untested.
+- What remains is the view on the ground: from the lane, nothing shows that the way goes round the red house.
 
 No difficulty change is suggested. Not covered: open combat, cable, roofs, sound, other difficulties. The final fix to `tools/blind.mjs` is only syntax-checked.
