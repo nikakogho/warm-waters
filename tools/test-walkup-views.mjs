@@ -6,7 +6,10 @@ import {execFileSync} from 'node:child_process';
 import {packageDir} from './lib/package-location.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
-const label=process.argv[2]||'walkupsA';
+// --expanded: survey only. The two new openings share a single running city.
+const expanded=process.argv.includes('--expanded');
+const layouts=expanded?['slim','split']:['full','compact'];
+const label=process.argv.slice(2).find(a=>!a.startsWith('--'))||(expanded?'expandedA':'walkupsA');
 assert.match(label,/^[a-z0-9_-]+$/i);
 const dir='shots/benchmark/'+label;
 mkdirSync('shots/benchmark',{recursive:true});mkdirSync(dir);
@@ -23,15 +26,17 @@ try{
  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(1920,1080));
  p.on('pageerror',e=>report.errors.push(e.message));
  await p.exposeFunction('walkView',shot);
- for(const layout of ['full','compact']){
+ for(const layout of layouts){
   if(layout==='compact')await p.goto(new URL('?city=1&mission=stairs&survey=0&auto=1&hold=1',p.url()).href,{timeout:360000});
   await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:540000});
   report[layout]=await p.evaluate(async layout=>{
    const g=__game,{player:P,input:I,camera:C,story:S,city:c,render}=g,u=g.world.uptown;
-   if(g.errors.length||!!u.survey!==(layout==='full')||g.replayId||g.mission.id!=='stairs')throw Error('Wrong layout '+g.errors);
-   for(let i=0;i<5;i++)g.step(1/30);
-   for(const phase of ['roof','scout','power','radios','out'])S.advance(phase);
-   g.step(.7);S.hush();if(!g.weapons.holstered)I.tap('holster');g.step(1);
+   if(g.errors.length||!!u.survey!==(layout!=='compact')||g.replayId||g.mission.id!=='stairs')throw Error('Wrong layout '+g.errors);
+   if(layout!=='split'){
+    for(let i=0;i<5;i++)g.step(1/30);
+    for(const phase of ['roof','scout','power','radios','out'])S.advance(phase);
+    g.step(.7);S.hush();if(!g.weapons.holstered)I.tap('holster');g.step(1)
+   }
    if(!S.roaming||!g.weapons.holstered)throw Error('Not on foot in free roam');
    c.weather.advance((12-c.weather.hour+24)%24);g.ai.update=()=>{};
    const round=x=>+x.toFixed(3),array=p=>p.toArray().map(round);
@@ -60,7 +65,10 @@ try{
      offset:pos?round(P.pos.distanceTo(pos)):null,staged:!!pos,active,grounded:P.grounded,
      calls,tris,fov:C.fov,assists:route.assists.length,quality:g.settings.quality})
    }
-   const q=u.walkups.find(t=>t.id===(u.survey?21507:'Vera terrace'))??u.walkups[0];
+   const address={slim:19074,split:13094,full:21507,compact:'Vera terrace'}[layout];
+   const q=u.walkups.find(t=>t.id===address);
+   if(!q||layout==='slim'&&(!q.small||q.side!==0)||layout==='split'&&(q.small||q.v!==13))
+    throw Error('Missing '+layout+' entrance '+address);
    const {at,path,levels}=q,h=q.roof-q.y;
    route.id=q.id;route.levels=levels;route.height=h;
    await view(layout+'-street',at(0,8,-q.sill),at(0,0,2.5));
@@ -69,6 +77,14 @@ try{
    const poses=new Map([[2,['first',at(-1.18,-6,2.87)]],[5,['turn',at(1.18,-6.1,q.rise*.5+1.6)]],
     [8,['return',at(1.18,-2.5,q.rise+1.57)]],[path.length-4,['top',at(1.18,-2.5,h+1.5)]],
     [path.length-2,['exit',at(q.side*4,-1.25,h+1.5)]],[path.length-1,['roof',at(q.side*4,40,h-7)]]]);
+   if(q.small){
+    // The last half-flight opens toward the back, opposite the normal side exit.
+    poses.set(2,['first',at(-.95,-5.45,q.rise*.5+1.32)]);
+    poses.set(5,['turn',at(.95,-5.45,q.rise*.5+1.6)]);
+    poses.set(path.length-4,['top',at(0,-8.9,h+1.48)]);
+    poses.set(path.length-2,['exit',at(0,-10.5,h+1.5)]);
+    poses.set(path.length-1,['roof',at(0,-40,h-6)])
+   }
    for(let i=1;i<path.length;i++){
     const v=path[i];
     I.set('forward',true);
@@ -87,7 +103,7 @@ try{
     if(poses.has(i)){const [tag,to]=poses.get(i);await view(layout+'-'+tag,null,to)}
    }
    route.roofError=round(P.pos.distanceTo(path.at(-1)));
-   if(u.survey){
+   if(layout==='full'){
     const b=c.bases.sites.find(t=>t.id==='baths'),a=b.at;
     await view('gate-held',a(0,62),a(-4,48,1.7));
     const saved=c.bases.snapshot();
@@ -110,7 +126,7 @@ try{
   console.log(layout,JSON.stringify(report[layout]));save()
  }
  assert.deepEqual(report.errors,[]);
- for(const r of [report.full,report.compact]){
+ for(const r of layouts.map(key=>report[key])){
   assert.deepEqual(r.errors,[]);
   assert.deepEqual(r.assists,[]);
   assert.ok(r.startError<.5&&r.roofError<.5)
