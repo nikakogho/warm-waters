@@ -222,8 +222,8 @@ function build(q,G,C,u){
    box(b,cm-.4,cn,f+h-.14,.7,.06,.12,L.glass,LIGHT,{em:.9,skip:''});
    // stencilled numbers and a rust stain
    box(b,c-1.5,front+.045,f+1.75,1.1,.3,.01,L.paint,CREAM);box(b,c-1.5,front+.052,f+1.83,.9,.14,.006,L.paint,col)});
-  // both door leaves stand open
-  for(const e of both)block('metal',c+.42,cn+e*(d/2+.34),f,1.15,h-.1,.07,L.corrugated,col,{skip:'',ry:e*.62});
+  // both door leaves stand open on their hinges: the back one along the wire, the front one swung clear of the way in
+  block('metal',c+.56,cn-d/2+.03,f,1.15,h-.1,.07,L.corrugated,col,{skip:''});block('metal',c+.03,cn+d/2+.56,f,.07,h-.1,1.15,L.corrugated,col,{skip:''});
   pen('base',b=>{for(const [m,x] of [[c+.35,.5]])box(b,m,cn,lo-.1,x,f-lo-.02,1.2,L.planks,WOOD)});
   if(f-y(c+.4,cn)>.12)wall('wood',c+.35,cn,lo-.1,.5,f-lo-.02,1.2);
   bunk(-2.6,cn-.83,f,0x6e7c65,{across:true,e:1});bunk(-.5,cn-.83,f,0x7b6a58,{across:true,e:1});
