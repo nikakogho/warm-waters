@@ -141,9 +141,16 @@ const decks=[
  [50,L.grass,0x9ea985]
 ];
 const vistas=[[-780,-583,53],[-777,-503,40],[-1066,-956,104],[-1210,-1440,76],[-1596,-802,49],[-1885,-2259,89]];
+// Survey ways 1132923058 and 523678605 enter the unmarked sett ring
+// (523248533, 1314387709). The north exit stays stone through 1016915335.
+// Snap the three joins to whole 6 m cells, including the short Leonidze
+// spur (523491512). Keep the same clipped faces, drainage and road shade.
+const setts=[10,L.pavers,0xb5bfcb,1.68];
 function surface(B,C,poly,distance,shade){
+ const [west,,south]=poly[0].v;
+ const square=west>=-828&&west<-726&&south<=-540&&south>-648&&(west>=-804||south<=-558);
  function face(p,q,r,s,i){
-  const [,layer,color]=decks[i],m=sizeOf(layer);
+  const [,layer,color,m=sizeOf(layer)]=square&&i===0?setts:decks[i];
   const a=p.v,b=q.v,c=r.v,d=s.v;
   const ao=[p,q,r,s].map(v=>shade(v.v)*(i===0?asphaltLight(v):vergeLight(v,i===2)));
   B.quad(a,b,c,d,layer,color,{ao,uv:[a[0]/m,-a[2]/m,b[0]/m,-b[2]/m,c[0]/m,-c[2]/m,d[0]/m,-d[2]/m]})
@@ -212,6 +219,8 @@ function roadPaint(B,roads,ground,distance){
    const p=(t,r)=>{const a=x+dx*t-dz*r,b=z+dz*t+dx*r;return [a,ground(a,b)+.035,b]};
    for(let t=3-previous;t+2<length;t+=7){
     if(t<0||z+t*dz>SEAM-3||Math.hypot(x+t*dx+805,z+t*dz+578)<40)continue;
+    // No lane paint on the eastern half of the ring either.
+    if(Math.hypot(x+t*dx+780.51,z+t*dz+582.49)<32)continue;
     if(crossings.some(q=>Math.hypot(q.x-x-dx*(t+1),q.z-z-dz*(t+1))<5))continue;
     B.quad(p(t,-.08),p(t+.01,.08),p(t+2,.08),p(t+2,-.08),L.concrete,0xfdfdfa)
     // Leave a 3 m strip for parked vehicles. Sample beyond the shoulder
