@@ -32,3 +32,8 @@ test('unnamed and custom fixtures retain the generic lock and touch instruction'
   ctx.input.usingTouch=true;api.update(.1);assert.equal(P.promptText,'Hold: break the lock')
  }
 });
+test('a held prompt keeps the names in it',async()=>{
+ const {soften}=await import('../src/player/interact.js');
+ assert.equal(soften('Ride to Gudauri · The Second Winter'),'ride to Gudauri · The Second Winter');
+ assert.equal(soften('UAZ keys'),'UAZ keys')
+});

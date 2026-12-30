@@ -343,3 +343,21 @@ test('A visible captured tank prompts an immediate report despite the stowed rif
  g.physics.lineOfSight=()=>true;advance(.6);
  assert.equal(alarms.length,1);assert.equal(alarms[0].aimed,true)
 });
+test('a reserve team leaves only when calm, whole and nobody\'s prisoner, and leaves no body',async()=>{
+ const {create}=await import('../src/ai/index.js');
+ const {g}=pursued();let gone=0,retired=0;
+ g.world.MAP={city:true};g.difficulty={enemyHealth:1};
+ g.actors={spawn:()=>({root:{position:new Vector3(),rotation:{y:0}},dispose(){gone++}})};
+ g.bus.on('city:reserveRetired',()=>retired++);
+ const ai=create(g),A=ai.debug;A.running=true;A.paths={snap:v=>v.clone(),cancel(){}};
+ g.physics.lineOfSight=()=>false;
+ assert.equal(ai.respondToReport(gate,0,5,true),2);
+ const [a,b]=ai.enemies,alive=A.alive;
+ assert.equal(ai.withdrawReserve(a),false,'still searching');
+ for(const e of [a,b]){e.state='return';e.awareness=0;e.chat=null}
+ for(const k of ['tagged','held','yielded','streetPost','script']){a[k]=true;assert.equal(ai.withdrawReserve(a),false,k);a[k]=false}
+ a.id='north1';assert.equal(ai.withdrawReserve(a),false,'a man of a mission');a.id='watch-0-0';
+ ai.alert='combat';assert.equal(ai.withdrawReserve(a),false);ai.alert='calm';
+ assert.equal(ai.withdrawReserve(a),true);assert.deepEqual(ai.enemies,[b]);assert.equal(A.alive,alive-1);assert.equal(A.bodies.length,0);
+ assert.deepEqual([gone,retired],[1,1])
+});

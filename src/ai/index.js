@@ -132,6 +132,16 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    A.paths.cancel(e);A.enemies.splice(index,1);A.alive--;
    e.actor.dispose?.();return true
   },
+  // The army has left the district: a reserve team that answered a report there goes as well, unseen and only when all is quiet.
+  withdrawReserve(e){
+   if(!/^(watch|avenue)-/.test(e.id)||e.streetPost||!e.alive||e.chat||e.held||e.tagged||e.yielded||e.egress||e.script||
+      e.awareness>.15||ai.alert!=='calm'||!['post','patrol','return'].includes(e.state))return false;
+   const index=A.enemies.indexOf(e);
+   if(index<0||A.joins.some(q=>q.e===e))return false;
+   A.paths.cancel(e);A.enemies.splice(index,1);A.alive--;
+   bus.emit('city:reserveRetired',{enemy:e});
+   e.actor.dispose?.();return true
+  },
   rotatePost(e,patrol){
    if(!e.streetPost||!e.alive||e.chat||e.held||e.turnT>0||e.awareness>.15||
     (e.state!=='patrol'&&e.state!=='post'))return false;

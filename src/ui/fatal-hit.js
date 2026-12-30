@@ -13,3 +13,5 @@ export function fatalHit(player,story){
  const bearing=arc<Math.PI/4?'ahead':arc>3*Math.PI/4?'behind you':angle>0?'on your right':'on your left';
  return weapon+' · '+Math.round(hit.range)+' m · '+bearing
 }
+// Lost while she still stands: hurt a neighbour, too late, shot a man who had given up. Only the snow slide takes her with it.
+export const missed=reason=>!!reason&&reason!=='slide';

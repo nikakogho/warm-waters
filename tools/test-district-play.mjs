@@ -3,13 +3,17 @@
 // first, so every other district needs it as well, besides its own chapter. Sololaki has one picket fewer but two chapters.
 // Staged, and only this: The Stairs counts as played (the free city begins after it). Each stage continues from the game's own save.
 //   node --no-warnings tools/gpu.mjs tools/test-district-play.mjs [fresh] stage [stage ...]
-//   practice winter: the chapter alone, without a campaign, at 1.4 times the soldiers (for working on the bot; proves nothing about the district)
+//   practice winter [x1.4] [resume] [god:SECTION ...]: the chapter alone, without a campaign, with the authored number of men (or 1.4 times).
+//     resume: from the game's own last checkpoint of the run before. god:yard|lift|key|gas|Gela|slope|Lyutov|fight|door: that section is STAGED (god mode); god:late: no god mode, he only lets the Colonel's order run out, for the fight after it
+//   near:ID    PLACED 55 to 85 m from the target at the start of each life if he is more than 120 m away; the rest is played
+//   stage:ID   STAGED, not played: the receipt of that place is given (one the bot could not take); printed as such
+//   freed      real bus, real [E], real trip, return and save. The mission itself is STAGED (ended by its own 'complete' state), printed as such
 //   stages: depot, liberty-outpost-1, liberty-outpost-2, liberty-outpost-3, bus, winter
 // Saves, pictures and reports: shots/district-play/. A death goes through the button of the death screen and is counted.
 // The aim is findings. It fails only when the game reports errors or a stage cannot start.
-import {open} from './lib/open.mjs';import {district} from './lib/district-bot.mjs';import fs from 'node:fs';
+import {open} from './lib/open.mjs';import {district} from './lib/district-bot.mjs';import {operation,returned} from './lib/operation.mjs';import fs from 'node:fs';
 const out='shots/district-play/',store=out+'save.json',KEY='ww.city.v1',CITY='?city=1&survey=1&mission=stairs&auto=1&hold=1&diff=rebel';
-const args=process.argv.slice(2),fresh=args.includes('fresh'),practice=args.includes('practice'),stages=args.filter(a=>!/^(fresh|practice)$/.test(a)),BUDGET=4.2*60e3,HARD=4.8*60e3,LIVES=5,t0=Date.now();
+const args=process.argv.slice(2),fresh=args.includes('fresh'),practice=args.includes('practice'),gods=args.filter(a=>a.startsWith('god:')).map(a=>a.slice(4)),trail=out+'winter-save.json',stages=args.filter(a=>!/^(fresh|practice|resume|x1\.4|god:.*)$/.test(a)),BUDGET=4.2*60e3,HARD=4.8*60e3,LIVES=5,t0=Date.now();
 fs.mkdirSync(out,{recursive:true});if(fresh)fs.rmSync(store,{force:true});
 const field=stages[0]==='winter',{app,p,close}=await open({page:practice?'?mission=winter&auto=1&hold=1&diff=rebel':CITY,tag:'freed',args:['--ww-hidden','--mute-audio']});
 const ready=()=>p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
@@ -21,22 +25,45 @@ const watchdog=setTimeout(async()=>{console.log('WATCHDOG: the page did not come
  await close();process.exit(1)},Math.max(1000,HARD-(Date.now()-t0)));
 let label='',code=0;const left=()=>BUDGET-(Date.now()-t0);
 const install=async()=>{await ready();if(await p.evaluate(()=>!!window.__bot))return;await p.evaluate(`import('/src/ui/directory.js').then(m=>{(${district})(m.routeToStop)})`)};
-const keep=async()=>{if(practice)return;const s=await p.evaluate(()=>({...localStorage}));if(s[KEY])fs.writeFileSync(store,JSON.stringify(s));return !!s[KEY]};
+const keep=async()=>{if(practice){fs.writeFileSync(trail,JSON.stringify(await p.evaluate(()=>({...localStorage}))));return true}const s=await p.evaluate(()=>({...localStorage}));if(s[KEY])fs.writeFileSync(store,JSON.stringify(s));return !!s[KEY]};
 try{
  await ready();
  await p.exposeFunction('frameShot',async name=>{
   const jpg=await app.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(88).toString('base64'));
   fs.writeFileSync(out+name+label+'.jpg',Buffer.from(jpg,'base64'))});
- if(practice)console.log('practice, reinforced by',await p.evaluate(async()=>{const n=(await import('/src/city/war-force.js')).reinforce(__game,1.4);__game.startMission('rebel',{skipIntro:true});return n}));
+ if(practice){const old=args.includes('resume')&&fs.existsSync(trail)?JSON.parse(fs.readFileSync(trail,'utf8')):null;
+  console.log('practice',JSON.stringify(await p.evaluate(async([old,more])=>{const g=__game;if(old)for(const k in old)localStorage.setItem(k,old[k]);const added=more?(await import('/src/city/war-force.js')).reinforce(g,1.4):0,from=old&&g.story.checkpoint.read();
+   if(from)g.startMission(null,{from});else g.startMission('rebel',{skipIntro:true});return {added,men:g.ai.enemies.length,from:from?.why,phase:g.story.phase}},[old,args.includes('x1.4')])))}
  else if(fs.existsSync(store)){const s=JSON.parse(fs.readFileSync(store,'utf8'));await p.evaluate(s=>{__game.city.reloading=true;localStorage.clear();for(const k in s)localStorage.setItem(k,s[k])},s);field?await p.goto('app://game/index.html?mission=winter&trip=winter&diff=rebel&hold=1'):await p.reload();await ready()}
  else{const kept=await p.evaluate(()=>{const g=__game;for(let i=0;i<6;i++)g.step(.03,.03);for(const k of ['roof','scout','power','radios','out'])g.story.advance(k);g.step(1.2,1/30);g.story.hush();return g.city.save()});console.log('fresh campaign, The Stairs staged, saved:',kept);await keep()}
- for(const id of stages){
+ for(const arg of stages){
+  const near=arg.startsWith('near:'),id=near?arg.slice(5):arg;
+  if(id.startsWith('stage:')){const q=id.slice(6);await install();console.log('STAGED, NOT PLAYED:',q,JSON.stringify(await p.evaluate(q=>{const g=__game,W=g.city.war;q==='depot'?g.city.progression.award('fort:depot',{}):W.take(q);for(let i=0;i<60;i++)g.step(1/120,1/60);return {done:W.done(q),saved:g.city.save(),war:W.progress('liberty')}},q)));await keep();continue}
+  if(id==='freed'){
+   await install();const at=await p.evaluate(ms=>__bot.run('bus','bus',ms),left()-60e3);console.log('BUS',JSON.stringify({ok:at.ok,why:at.why,end:at.end,faults:at.faults,war:at.war}));
+   if(at.why==='dead'||!at.ok){console.log('STAGE NOT DONE freed');break}
+   const child=await operation(p,'winter');
+   console.log('STAGED, NOT PLAYED: the mission winter',JSON.stringify(await child.evaluate(()=>{const g=__game,o={state:g.state,force:parent.__game.city.war.force('winter'),men:g.ai.enemies.length};g.startMission('rebel',{skipIntro:true});g.step(.2);g.setState('complete');return o})));
+   await child.getByRole('button',{name:/Return to city|Read results/}).first().waitFor({timeout:15000});await p.evaluate(()=>frameShot('freed-results'));
+   const read=child.getByRole('button',{name:'Read results'});if(await read.count())await read.click();
+   await child.getByRole('button',{name:/Return to city/}).click();await returned(p);await ready();
+   const f=await p.evaluate(async()=>{const g=__game,said=[],toast=g.ui.toast,events=[];g.ui.toast=(t,...a)=>{said.push(t);return toast.call(g.ui,t,...a)};g.bus.on('city:target',e=>events.push(e));if(g.state!=='playing')g.setState('playing');
+    const o={after:g.city.war.progress('liberty')};for(let i=0;i<360;i++){g.step(1/120,1/60);if(i%60===0)await new Promise(r=>setTimeout(r))}
+    const P=g.player,d=g.ai.enemies.filter(e=>e.alive&&e.pos.distanceTo(P.pos)<150);
+    return {...o,free:g.city.war.free('liberty'),density:g.city.war.density('liberty'),soldiersWithin150:d.map(e=>e.id),said,events,target:g.city.target()?.label,ui:document.getElementById('ui').innerText.replace(/\s+/g,' ').slice(0,400),saved:g.city.save(),errors:g.errors}});
+   console.log('FREED',JSON.stringify(f));
+   const men=await p.evaluate(async()=>{const g=__game,P=g.player,out=[],n=()=>g.ai.enemies.filter(e=>e.alive&&e.pos.distanceTo(P.pos)<220).map(e=>e.id+' '+Math.round(e.pos.distanceTo(P.pos)));__bot.off();
+    out.push(n());for(let k=0;k<3;k++){for(let i=0;i<1800;i++){g.step(1/60,1/30);if(i%60===0)await new Promise(r=>setTimeout(r))}out.push(n())}
+    g.hold=false;await new Promise(r=>setTimeout(r,1500));g.hold=true;await frameShot('freed-city');return out});console.log('SOLDIERS LEFT, every 60 s of game time',JSON.stringify(men));await keep();
+   await p.reload();await ready();const again=await p.evaluate(()=>({free:__game.city.war.free('liberty'),war:__game.city.war.progress('liberty')}));console.log('AFTER A RELOAD',JSON.stringify(again));
+   if(!f.free||!again.free||f.errors.length)code=1;continue}
   let deaths=0,total=0,r;
   for(;;){
    if(left()<45e3){console.log('OUT OF TIME before',id);break}
    label=deaths?'-try'+(deaths+1):'';await install();
    if(field)await p.evaluate(()=>{__game.hold=true;if(!['playing','dead'].includes(__game.state))__game.setState('playing')});
-   r=await p.evaluate(([k,id,ms])=>__bot.run(k,id,ms),[id==='depot'?'fort':id==='bus'||id==='winter'?id:'outpost',id,left()-25e3]);
+   if(near)console.log('PLACED near',id,JSON.stringify(await p.evaluate(async id=>{const g=__game,to=__bot.place(id);for(let i=0;i<90;i++)g.step(1/120,1/60);return to},id)));
+   r=await p.evaluate(([k,id,ms,gods])=>__bot.run(k,id,ms,gods),[id==='depot'?'fort':id==='bus'||id==='winter'?id:'outpost',id,left()-25e3,gods]);await keep();
    total+=r.seconds;const row={...r,deaths,total,label};fs.writeFileSync(out+id+label+'.json',JSON.stringify(row,null,1));
    const {events,said,...short}=row;console.log('RESULT',JSON.stringify(short));
    if(r.errors.length)code=1;

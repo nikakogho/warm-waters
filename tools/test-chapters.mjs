@@ -37,7 +37,7 @@ try{
     for(const [a,b] of approaches){
      P.teleport(new g.THREE.Vector3(x+a,y+.21,z+b),entry?.yaw??Math.atan2(a,b));
      P.pitch=-.26;wait(.65);
-     if(P.promptText?.includes(tripName(t).toLowerCase())&&P.grounded){ok=true;break}
+     if(P.promptText?.includes(tripName(t))&&P.grounded){ok=true;break}
     }
     if(!ok)throw Error('Unreachable '+t.id+' '+P.promptText+' '+P.pos.toArray());
     steps.push({id:t.id,prompt:P.promptText})
