@@ -82,7 +82,7 @@ export function bathsJunction(G,B){
   stripe([x-.5,z-.075],[x+.5,z+.075],.5,0x786e60,L.asphalt);
   stripe([x-.4,z-.06],[x+.4,z+.06],.36,0xb4a591,L.grating,.022)
  }
- for(const [x,z] of [[-8.9,-109.7],[21.7,-107],[59,-101.3]]){
+ for(const [x,z] of [[-8.9,-109.7],[21.7,-103.68],[59,-101.3]]){
   stripe([x-.76,z-.15],[x+.68,z+.11],1.19,0xb7b1ad,L.asphalt);
   const disc=r=>Array.from({length:12},(_,i)=>[x+r*Math.cos(i*Math.PI/6),z-r*Math.sin(i*Math.PI/6)]);
   paint(G,B,disc(.38),L.metal,0x544d43,.021);

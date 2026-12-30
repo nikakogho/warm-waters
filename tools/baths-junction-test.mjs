@@ -16,9 +16,21 @@ test('Baths junction marks follow each rendered triangle and stay off houses and
  B.b.clear();
  bathsJunction({geo:{roads:[]}},B);
  assert.equal(B.b.size,0);
+ const {L}=await import('../src/world/textures.js');
+ const marks=[],covers=[];
+ const append=B.quad.bind(B);
+ B.quad=(a,b,c,d,l,...args)=>{
+  const x=[a,b,c,d].map(p=>p[0]),z=[a,b,c,d].map(p=>p[2]);
+  (l===L.concrete?marks:covers).push([Math.min(...x),Math.max(...x),Math.min(...z),Math.max(...z)]);
+  append(a,b,c,d,l,...args)
+ };
  const heights=G.H.slice();
  bathsJunction(G,B);
  assert.deepEqual(G.H,heights);
+ assert.ok(marks.length&&covers.length);
+ for(const [x,X,z,Z] of covers){
+  assert.ok(!marks.some(([a,b,c,d])=>a<X&&b>x&&c<Z&&d>z),'paint crosses utility patch at '+[x,z])
+ }
  let n=0,min=1,max=0;
  function check(x,y,z){
   const i=Math.floor(x),j=Math.floor(z),a=x-i,b=z-j;
