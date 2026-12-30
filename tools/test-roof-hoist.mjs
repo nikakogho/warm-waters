@@ -18,7 +18,9 @@ try{
  });
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:420000});
  const result=await p.evaluate(async()=>{
-  const g=window.__game,{city:c,input:i,player:P,story,render}=g,u=g.world.uptown;
+  const g=window.__game;
+  if(!g.ready||g.errors.length)throw Error('Startup failed '+JSON.stringify(g.errors));
+  const {city:c,input:i,player:P,story,render}=g,u=g.world.uptown;
   const s=u.walkups.find(q=>q.id===45395),lift=c.roofHoist;
   if(!s||!lift)throw Error('Missing walkup or hoist');
   const report={stops:[],prompts:[],errors:g.errors};

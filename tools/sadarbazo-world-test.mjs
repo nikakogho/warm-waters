@@ -1,42 +1,46 @@
 // CPU integration of the actual public approach, stairwell and rooftop.
 // Run layouts sequentially so only one district's collision BVH is needed.
 import {testWalkupMotor} from './lib/sadarbazo-motor.mjs';
-import {testRoofHoist} from './lib/roof-hoist.mjs';
 import {testStreetApproach} from './lib/walkup-street.mjs';
 
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Box3,Vector3,Scene,MeshBasicMaterial} from 'three';
-import {Batch,Colliders} from '../src/world/batch.js';
 import {Physics} from '../src/core/physics.js';
 import {Nav} from '../src/core/nav.js';
 import {Paths} from '../src/ai/paths.js';
 
 import {move} from '../src/ai/move.js';
 
-globalThis.location={search:'?city=1&survey=1'};
+// Batch imports geo, which selects its map once at module evaluation.
+globalThis.location={search:'?mission=stairs&city=1&survey=1'};
+const {Batch,Colliders}=await import('../src/world/batch.js');
+const {testRoofHoist}=await import('./lib/roof-hoist.mjs');
+const {buildGeo}=await import('../src/world/geo.js');
 const {thinkSuspicious,thinkInvestigate,goHome}=await import('../src/ai/calm.js');
 const {enterCombat,thinkCombat}=await import('../src/ai/combat.js');
-const {worldExtent}=await import('../src/world/index.js');
-const {default:MAP}=await import('../src/world/maps/city.js');
+const {worldExtent,openArmyAlley}=await import('../src/world/index.js');
+const {MAP}=await import('../src/world/maps/index.js');
+assert.ok(MAP.city,'fixture must load the combined city grid');
 
 async function city(survey){
  const B=new Batch(),C=new Colliders(),scene=new Scene(),m=new MeshBasicMaterial();
  let u;
+ const data=JSON.parse(readFileSync(new URL('../src/world/geo-data.json',import.meta.url)));
+ if(survey)openArmyAlley(data);
+ const G=buildGeo(data);
  if(survey){
   const {buildSurvey}=await import('../src/city/survey.js');
   const fetch=globalThis.fetch;
   try{
    globalThis.fetch=async url=>new Response(readFileSync(url));
-   u=await buildSurvey({heightAt:()=>8.52},B,C,{opaque:m,cutout:m,farWall:m},scene)
+   u=await buildSurvey({heightAt:G.heightAt},B,C,{opaque:m,cutout:m,farWall:m},scene)
   }finally{globalThis.fetch=fetch}
  }else{
   globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},strokeRect(){}})})};
   try{
    const {buildUptown}=await import('../src/city/uptown.js');
-   const {buildGeo}=await import('../src/world/geo.js');
-   const G=buildGeo(JSON.parse(readFileSync(new URL('../src/world/geo-data.json',import.meta.url))));
    Object.assign(G,{decks:[],climbs:[],MAP,scan:{put(){}}});
    (await MAP.parts()).prepare(G);
    u=buildUptown(G,B,C,{},scene)
