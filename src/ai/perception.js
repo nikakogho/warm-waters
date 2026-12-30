@@ -57,8 +57,9 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
    e.sees=seen;e.lastSeen=A.t;e.mem.vel.copy(P.vel);A.report(e)}else e.sees=0}
  else{e.sees=0;e.calmT+=dt;const floor=e.state==='combat'?1:e.state==='search'||e.state==='alarm'?.55:0;
   if(e.calmT>1.2&&e.awareness>floor)e.awareness=Math.max(floor,e.awareness-dt*(e.state==='investigate'||e.state==='suspicious'?.07:.16))}
- // bodies
- if(!hot&&A.bodies.length){let hit=null;for(const b of A.bodies){if(b.found||b.carried)continue;const d=d3(e.eye,b.pos);if(e.asleep||d>(b.hidden?3.5:bodyCap(A,b.pos)))continue;if(Math.abs(wrap(yawTo(e.eye,b.pos)-e.yaw))>1.1&&d>1.5)continue;a.copy(b.pos);a.y+=.35;if(!A.los(e.eye,a))continue;hit=b;e.bodyT+=dt*(1.3-d/24);break}
+ // Bodies share the visual cover test with live targets. Temporary smoke
+ // interrupts a look without changing a body's persistent concealment.
+ if(!hot&&A.bodies.length){let hit=null;for(const b of A.bodies){if(b.found||b.carried)continue;const d=d3(e.eye,b.pos);if(e.asleep||d>(b.hidden?3.5:bodyCap(A,b.pos)))continue;if(Math.abs(wrap(yawTo(e.eye,b.pos)-e.yaw))>1.1&&d>1.5)continue;a.copy(b.pos);a.y+=.35;if(A.ctx.city?.steam?.blocks?.(e.eye,a)||!A.los(e.eye,a))continue;hit=b;e.bodyT+=dt*(1.3-d/24);break}
   if(hit&&e.bodyT>.55){hit.found=true;e.bodyT=0;A.bodyFound(e,hit)}else if(!hit)e.bodyT=Math.max(0,e.bodyT-dt)}}
 // kinds that mean "someone is shooting / blowing things up" versus "what was that?"
 const LOUD=/shot|gun|explo|grenade|fight/,STEP=/step|foot|run|walk|land|jump|slide/;
