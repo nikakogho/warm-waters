@@ -182,7 +182,7 @@ if(cable&&(sample||process.argv.includes('--explore')||process.argv.includes('--
  throw Error('Use --cable-cue alone');
 if(sample&&!/^shots\/rescue-rate\/[a-z0-9][a-z0-9_-]{0,55}\/[1-9]\d*$/i.test(sample))throw Error('Invalid sample path');
 const bearing=process.argv.includes('--bearing'),follow=bearing||process.argv.includes('--follow-tip'),scout=follow||process.argv.includes('--scout');
-if(scout&&(!process.argv.includes('--explore')||sample))throw Error('Use --explore --scout alone');
+if(scout&&(!process.argv.includes('--explore')||(sample&&!follow)))throw Error('Use --explore --scout alone');
 const out=sample||(cable?'shots/session-cable':bearing?'shots/session-bearing':follow?'shots/session-tip':scout?'shots/session-scout':'shots/session');
 mkdirSync(out,{recursive:true});
 const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'Development';
