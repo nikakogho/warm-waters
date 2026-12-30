@@ -1,3 +1,4 @@
+import {closeFallback} from './close-fallback.mjs';
 import {packageDir} from './package-location.mjs';
 // Opens the real game for a tool: own throwaway profile, straight at the wanted page, with the shaders the last run prepared (a cold start compiles them for up to 20 s).
 //   const {app,p,close}=await open({page:'?mission=vera',vsync:false,play:false,tag:'c'});  ... finally await close()
@@ -20,11 +21,12 @@ export async function open({sourceRoot=root,page='',vsync=false,play=false,windo
  if(packaged)console.log('Testing packaged build',fs.readFileSync(path.join(folder,'version.txt'),'utf8').trim());
  app=await _electron.launch({cwd:root,...(packaged?{executablePath:path.join(folder,'Warm Water.exe')}:{}),args:[...(packaged?[]:[sourceRoot===root?'.':sourceRoot]),'--user-data-dir='+dir,...(windowed?['--windowed']:[]),...(page?['--page='+page]:[]),...(vsync||play?[]:['--disable-gpu-vsync','--disable-frame-rate-limit']),...args]});
  }catch(e){discard(dir);throw e}
+ const forceClose=closeFallback(app.process());
  let done=false;
  const close=async()=>{if(done)return;done=true;let timeout;
   try{
    // An unresponsive renderer can otherwise keep a failed batch alive indefinitely.
-   timeout=setTimeout(()=>{const child=app.process();if(child.exitCode===null)child.kill()},12000);
+   timeout=setTimeout(forceClose,12000);
    await app.close()
   }catch{}finally{clearTimeout(timeout)}
   // swapped in whole, so that two tools at once never leave half a cache
