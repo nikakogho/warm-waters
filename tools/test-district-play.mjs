@@ -49,7 +49,9 @@ try{
     const P=g.player,d=g.ai.enemies.filter(e=>e.alive&&e.pos.distanceTo(P.pos)<150);
     return {...o,free:g.city.war.free('liberty'),density:g.city.war.density('liberty'),soldiersWithin150:d.map(e=>e.id),said,events,target:g.city.target()?.label,ui:document.getElementById('ui').innerText.replace(/\s+/g,' ').slice(0,400),saved:g.city.save(),errors:g.errors}});
    console.log('FREED',JSON.stringify(f));
-   await p.evaluate(async()=>{const g=__game;g.hold=false;await new Promise(r=>setTimeout(r,900));g.hold=true;await frameShot('freed-city')});await keep();
+   const men=await p.evaluate(async()=>{const g=__game,P=g.player,out=[],n=()=>g.ai.enemies.filter(e=>e.alive&&e.pos.distanceTo(P.pos)<220).map(e=>e.id+' '+Math.round(e.pos.distanceTo(P.pos)));__bot.off();
+    out.push(n());for(let k=0;k<3;k++){for(let i=0;i<1800;i++){g.step(1/60,1/30);if(i%60===0)await new Promise(r=>setTimeout(r))}out.push(n())}
+    g.hold=false;await new Promise(r=>setTimeout(r,1500));g.hold=true;await frameShot('freed-city');return out});console.log('SOLDIERS LEFT, every 60 s of game time',JSON.stringify(men));await keep();
    await p.reload();await ready();const again=await p.evaluate(()=>({free:__game.city.war.free('liberty'),war:__game.city.war.progress('liberty')}));console.log('AFTER A RELOAD',JSON.stringify(again));
    if(!f.free||!again.free||f.errors.length)code=1;continue}
   let deaths=0,total=0,r;
