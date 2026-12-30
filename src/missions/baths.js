@@ -1,6 +1,7 @@
 // Mission 1, "Warm Water": the bath quarter at dawn. Written text: story/data.js (baths) and story/lines.js.
 import {baths as text} from '../story/data.js';import {RADIO,PLACES,PA,PA_ALARM,TALK,RANKS} from '../story/lines.js';
 import {createCableCue} from '../story/cable-cue.js';
+import {createBetlemiReminder} from '../story/betlemi-reminder.js';
 export default{id:'baths',title:'Warm Water',ka:'თბილი წყალი',map:'abanotubani',people:['rifleman','officer','lieutenant','belsky','nco','kruchin','man','otar','luka','gia','gela','nanuli','zaira','maro','tako'],
  // ---- placements. at, look, patrol: [x,z] in metres or the name of a spot of the map (world/level.js); height comes from the ground
  spawn:{at:[-118.7,21.2],look:[-2,8]},exit:[-9.5,14],
@@ -44,5 +45,7 @@ export default{id:'baths',title:'Warm Water',ka:'თბილი წყალი
   {id:'fast',name:'Before breakfast',text:'Finish in under 12 minutes.',under:12*60},
   {id:'partisan',name:'The hard way',text:'Finish on Partisan.'}],
  // ---- words
- script:(ctx,story)=>createCableCue(ctx,story,{landing:'north1',street:'street1'}), // when to take the cable
+ // when to take the cable; and, once the quarter is free, the way to the meeting
+ script(ctx,story){const cable=createCableCue(ctx,story,{landing:'north1',street:'street1'}),way=createBetlemiReminder(ctx,story);
+  return{cable,way,reset(){cable.reset();way.reset()},get open(){return cable.open},update:dt=>cable.update(dt),roam:(dt,cue)=>way.update(dt,cue)}},
  text,radio:RADIO,places:PLACES,talk:TALK,ranks:RANKS,cage:{who:'cageGuard',seen:'cageSeen'},pa:{speaker:'Major Belsky',by:'officer',lines:PA,alarm:PA_ALARM},won:['Abanotubani is free','აბანოთუბანი თავისუფალია']};
