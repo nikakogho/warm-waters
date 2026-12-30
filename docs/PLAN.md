@@ -4,6 +4,15 @@
 
 **Latest Windows build 100541a.** All six optional Full-scale prisons live. Use M, I, Enter after The Stairs. The same sites close before free roam and in mission replay. Keep f3326b9 rollback. Next work under development is the separate layered military bases. Preserve existing lockups, active save data and the verified prison routes.
 
+### Occupation and passage roadmap
+
+1. Verify and release the six large military facilities separately. Check both public access and actual guard connectivity from the city network. Exercise a three-pass theft, a loud gate, power loss, a vehicle approach, the Mast walker and a real save/reload. Do not promote an inactive or disconnected garrison.
+2. Vary the 14 pickets, 5 forts, 6 prisons and 6 large bases. Track approach geometry, recognizable equipment, guard movement, weapon roles, road interference and at least one feasible quiet window per location. Compare before and after capture in the same camera. Retire only local occupation duties while preserving unrelated civilian routines. A completed rescue of one person does not clear a prison.
+3. Census tall buildings by walkable street frontage, roof geometry and actual reachable footprint. Separate distant scenery, mission-critical or landmark exceptions, and ordinary eligible blocks. Pilot a სადარბაზო vestibule and a continuous stair flight to the roof using real player capsules, soldier search and return paths, doors, collision, nav baking, old saves and streaming. Report measured coverage before extending by block type. Elevators are a possible alternative for very tall blocks, not an implemented feature.
+4. Connect below-street routes through real openings. First validate two surface mouths, both directions of travel, a one-sided obstruction and recoverable progress after reload. Continue into linked districts, hillside bunkers and a disused hospital with card and blast options. Match ground cuts, terrain occlusion and nav across campaign and replay. No automatic roof or underground transfers.
+
+These are queued development goals. The military geometry must finish before stair cores or tunnel openings change shared world generation. Recheck the same named public streets, missions and escape routes after each bake.
+
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 
 **09:36 verified Windows delivery 9a04a68.** Full-scale Baths cable cue merged from Claude dc0305c under ART-036. Optional, subtitle-only. The packaged campaign scout freed Zaira and disabled the north alarm without being seen. Keep patrols and difficulty intact. See docs/changes/cable-cue.md for both trials and their limits.
