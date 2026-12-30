@@ -1,6 +1,6 @@
 // WW_PACKAGED=1 node tools/gpu.mjs tools/test-opening-views.mjs openA
 // Optional second argument compares camera tracks against an earlier label.
-// --compact adds a fresh Compact campaign. All layouts must follow the same
+// --compact adds Compact replay and campaign. All layouts must follow the same
 // path, even if the reference build has no Compact images.
 import {open} from './lib/open.mjs';
 import {packageDir} from './lib/package-location.mjs';
@@ -8,14 +8,15 @@ import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 const args=process.argv.slice(2),compact=args.includes('--compact');
 const [label,compare]=args.filter(q=>q!=='--compact');
-const modes=compact?['baths','full','compact']:['baths','full'];
+const modes=compact?['baths','full','compactReplay','compact']:['baths','full'];
+const fresh='?mission=baths&auto=1&hold=1';
 assert(label);
 for(const n of [label,compare].filter(Boolean))assert.match(n,/^[a-z0-9_-]+$/i);
 const base='shots/benchmark/',dir=base+label;
 const expected=compare&&JSON.parse(readFileSync(base+compare+'/stats.json'));
 const report={version:process.env.WW_PACKAGED==='1'?readFileSync(packageDir+'/version.txt','utf8').trim():'dev',views:{}};
 mkdirSync(base,{recursive:true});mkdirSync(dir);
-const {app,p,close}=await open({windowed:false,page:'?mission=baths&auto=1&hold=1',tag:'opening',args:['--ww-hidden','--mute-audio']});
+const {app,p,close}=await open({windowed:false,page:fresh,tag:'opening',args:['--ww-hidden','--mute-audio']});
 try{
  const errors=[];
  p.on('pageerror',e=>errors.push(e.message));
@@ -23,24 +24,43 @@ try{
   const {size,scaleFactor}=screen.getPrimaryDisplay();return {size,scaleFactor}
  });
  for(const id of modes){
+  const replay=id==='baths'||id==='compactReplay',survey=id==='baths'||id==='full';
   if(id!=='baths'){
-   const url=new URL(p.url());url.searchParams.set('city','1');
-   if(id==='full')url.searchParams.set('survey','1');
-   else{url.searchParams.delete('survey');url.searchParams.set('cityNew','1')}
+   // Never inherit replayContinue, replay, survey or campaign state from the previous URL.
+   const url=new URL(fresh,p.url());
+   url.searchParams.set('survey',survey?'1':'0');
+   if(!replay){url.searchParams.set('city','1');url.searchParams.set('cityNew','1')}
    await p.goto(url.href,{timeout:360000})
   }
   await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:600000});
-  const config=await p.evaluate(()=>{
+  const config=await p.evaluate(async()=>{
    const g=window.__game,R=g.renderer,gl=R.getContext();
    if(!g.ready||g.state!=='playing'||g.errors.length)throw Error(g.state+' '+g.errors);
    // Warm-up must include actual render ticks to retire the scope overlay.
    for(let k=0;k<30;k++)g.step(1/30,1/30);
    for(let i=0;i<8;i++)g.render(1/60);
-   return {settings:g.settings,quality:g.cine.post.quality,scale:g.cine.post.scale,city:!!g.city,survey:!!g.world.uptown?.survey,
+   // Compare static building batches inside the opening frustum independently
+   // of HUD, moving objects and post-processing. This does not test occlusion.
+   const {Frustum,Matrix4}=g.THREE,C=g.camera,parts=[];
+   const frustum=new Frustum().setFromProjectionMatrix(new Matrix4().multiplyMatrices(C.projectionMatrix,C.matrixWorldInverse));
+   g.scene.traverseVisible(m=>{
+    if(m.geometry&&m.name.startsWith('w:far-')&&frustum.intersectsObject(m))
+     parts.push([m.name,m.geometry.attributes.position.array,m.geometry.index?.array??null])
+   });
+   const {hashParts}=await import('/src/core/baked.js');
+   const buildings={count:parts.length,walls:parts.filter(([name])=>name.startsWith('w:far-wall')).length,
+    hash:await hashParts(...parts.flat())};
+   const q=new URLSearchParams(location.search);
+   return {buildings,mission:g.mission.id,replay:g.replayId??null,urlReplay:q.get('replay'),cityMap:!!g.world.MAP.city,
+    settings:g.settings,quality:g.cine.post.quality,scale:g.cine.post.scale,city:!!g.city,survey:!!g.world.uptown?.survey,
     css:[innerWidth,innerHeight],devicePixelRatio,pixelRatio:R.getPixelRatio(),buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
   });
   console.log(id,config);
-  assert.equal(config.city,id!=='baths');assert.equal(config.survey,id==='full');
+  assert.equal(config.mission,'baths');assert.equal(config.replay,replay?'baths':null);
+  assert.equal(config.urlReplay,config.replay);
+  assert.ok(config.city&&config.cityMap);assert.equal(config.survey,survey);
+  assert.ok(config.buildings.walls>0,'Missing far buildings');
+  if(!replay)assert.deepEqual(config.buildings,report.views[survey?'baths':'compactReplay'].config.buildings,id+' far geometry');
   const take=async name=>{
    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
    // Fractional DPI can round the desktop compositor one pixel above GL.
@@ -77,6 +97,11 @@ try{
    return frames
   });
   await take('walk');
+  if(id==='baths'){
+   // Inspect the current paper map only after the last registered pose.
+   await p.evaluate(()=>{const g=window.__game;g.input.tap('map');g.step(.3)});
+   await take('map')
+  }
   const [x,,z]=frames[0].position,[u,,v]=frames.at(-1).position;
   const metres=Math.hypot(x-u,z-v);
   report.views[id]={config,frames,metres,hz:30};
@@ -84,8 +109,8 @@ try{
   console.log(id,frames[0],metres);
   assert.ok(metres>1);
   if(expected&&!expected.views[id]){
-   assert.equal(id,'compact','Missing reference for '+id);
-   console.log('Compact has no old capture. Checking poses against current standalone only.')
+   assert.ok(id.startsWith('compact'),'Missing reference for '+id);
+   console.log(id,'has no old capture. Checking against the current opening.')
   }
   for(const ref of [id!=='baths'&&report.views.baths,expected?.views[id]].filter(Boolean)){
    for(const k of ['buffer','css','capture','quality','scale','pixelRatio'])assert.deepEqual(config[k],ref.config[k],k);

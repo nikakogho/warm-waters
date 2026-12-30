@@ -5,7 +5,8 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path("shots/benchmark")
-MODES = {"baths": "Standalone Baths", "full": "Full-scale campaign", "compact": "Compact campaign"}
+MODES = {"baths": "Full-scale replay", "full": "Full-scale campaign",
+         "compactReplay": "Compact replay", "compact": "Compact campaign"}
 
 
 def load(name):
@@ -20,7 +21,7 @@ def match(view):
             [(f["position"], f["rotation"], f["fov"]) for f in view["frames"]])
 
 
-def sheet(out, captures, modes, name, region=None):
+def sheet(out, captures, modes, name, region=None, parity=False):
     # Native crops have the same bounds in each row and column. Never
     # substitute a different mode when the baseline lacks a particular view.
     width, height = captures[0][1]["views"]["baths"]["config"]["buffer"]
@@ -36,11 +37,19 @@ def sheet(out, captures, modes, name, region=None):
     font = ImageFont.truetype("segoeuib.ttf", 25)
     for col, (label, record) in enumerate(captures):
         build = record["version"].split()[0]
+        if parity:
+            prefix = "Replay" if col == 0 else "Campaign"
+        else:
+            prefix = ("Before", "After")[col] if len(captures) == 2 else "Current"
         x = 18 + (w + 18) * col
-        prefix = ("Before", "After")[col] if len(captures) == 2 else "Current"
         for row, mode in enumerate(modes):
             y = 18 + (h + 64) * row
-            draw.text((x, y), MODES[mode], font=font, fill="#f3f2ee")
+            if parity:
+                mode = mode[col]
+            descriptor = MODES[mode]
+            if mode == "baths" and not record["views"][mode]["config"].get("city"):
+                descriptor = "Standalone Baths"
+            draw.text((x, y), descriptor, font=font, fill="#f3f2ee")
             draw.text((x+w, y), f"{prefix}   /   {build}", anchor="ra", font=font,
                       fill="#9fe8c5" if prefix != "Before" else "#cad3dd")
             with Image.open(ROOT / label / f"{mode}-{name}.png") as src:
@@ -69,7 +78,14 @@ def main():
     sheet(out / "opening.jpg", pair, shared, "clean")
     sheet(out / "walk.jpg", pair, shared, "walk")
     sheet(out / "layouts.jpg", pair[1:], current, "clean")
+    modes = [(a, b) for a, b in [("baths", "full"), ("compactReplay", "compact")]
+             if a in current and b in current and pair[1][1]["views"][a]["config"].get("replay") == "baths"]
+    if modes:
+        sheet(out / "replay-campaign.jpg", [pair[1]] * 2, modes, "clean", parity=True)
+        sheet(out / "replay-campaign-hud.jpg", [pair[1]] * 2, modes, "hud", parity=True)
     if reference[0][0] == [2560, 1600]:
+        if modes:
+            sheet(out / "replay-campaign-river.jpg", [pair[1]] * 2, modes, "clean", (810, 586, 1780, 968), parity=True)
         sheet(out / "river.jpg", pair, shared, "clean", (810, 586, 1780, 968))
         sheet(out / "ridge.jpg", pair, shared, "clean", (1570, 418, 2550, 840))
 
