@@ -35,7 +35,7 @@ try{
   }
  });
  // Independent of the UV A/B control. Blind-run pitches are estimated.
- if(process.argv.includes('--kerb-only')){
+ async function kerbShots(){
   const out='shots/benchmark/bath-kerb';
   mkdirSync(out,{recursive:true});
   for(const [name,x,y,z,yaw,pitch,crouch] of [
@@ -62,7 +62,9 @@ try{
    console.log(name,pose);
    writeFileSync(out+'/'+name+'.jpg',Buffer.from(data.split(',')[1],'base64'))
   }
- }else for(const [name,yaw] of [['terrace',-1.57],['slope',-1.44]]){
+ }
+ const both=process.argv.includes('--both'),kerbOnly=process.argv.includes('--kerb-only');
+ if(both||!kerbOnly)for(const [name,yaw] of [['terrace',-1.57],['slope',-1.44]]){
   await p.evaluate(yaw=>{const g=window.__game;g.player.yaw=yaw;g.step(.2)},yaw);
   let prev;
   for(const pass of ['before','after']){
@@ -94,4 +96,6 @@ try{
    prev={pose,data}
   }
  }
+ if(both)await p.evaluate(()=>{window.uvControl(false);window.__game.input.clear()});
+ if(both||kerbOnly)await kerbShots();
 }finally{await close()}
