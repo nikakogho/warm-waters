@@ -17,6 +17,19 @@ const meetup={label:'The Stairs · Betlemi rendezvous',x:-464,z:-131.5};
 function read(){
  try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}
 }
+// An in-place chapter change must survive a plain reload. Keep the old
+// address until the first quiet checkpoint, then advance both in one turn.
+export function writeHandoff(data,env=globalThis){
+ if(data.mission!=='stairs'||data.checkpoint.mission!==data.mission)throw Error('Invalid chapter handoff');
+ const url=new URL(env.location.href),store=env.localStorage,previous=store.getItem(KEY);
+ url.searchParams.set('mission',data.mission);
+ store.setItem(KEY,JSON.stringify(data));
+ try{env.history.replaceState(env.history.state,'',url)}
+ catch(error){
+  if(previous===null)store.removeItem(KEY);else store.setItem(KEY,previous);
+  throw error
+ }
+}
 function compass(g){
  const guide=driveGuide(g),hud=document.createElement('div');
  hud.dataset.cityCompass='';
@@ -83,7 +96,7 @@ export function installCity(g){
    if(u===1){stepTo=null;contact.setMove(0)}
   }
  }
- let prior=null,countdown=1,pending=false,started=false;
+ let prior=null,countdown=1,pending=false,started=false,handoff=false;
  const dist=t=>Math.hypot(p.pos.x-t.x,p.pos.z-t.z);
  function liberated(){
   if(!Array.isArray(prior?.freed)||!Array.isArray(prior?.cut))return;
@@ -94,12 +107,13 @@ export function installCity(g){
  }
  const busy=()=>life.alerted||g.city?.occupation?.wanted||g.city?.funicular?.active||g.metro?.active;
  function save(){
-  if(!started||busy()||!cp.quiet(true))return false;
+  if(!started||g.city.reloading||busy()||!cp.quiet(true))return false;
   try{
    const checkpoint=cp.snapshot('district transfer');
    if(!cp.valid(checkpoint))return false;
    const data={...systems.snapshot(),survey,otherLayout,mission:g.mission.id,difficulty:g.difficultyId,checkpoint,prior,home:home.snapshot(),jobs:jobs.snapshot(),life:life.snapshot(),time:Date.now()};
-   localStorage.setItem(KEY,JSON.stringify(data));
+   if(handoff){writeHandoff(data);handoff=false}
+   else localStorage.setItem(KEY,JSON.stringify(data));
    pending=false;countdown=45;return true
   }catch(e){console.warn('Campaign save',e);return false}
  }
@@ -125,7 +139,7 @@ export function installCity(g){
  const atMeeting=()=>g.mission.id==='baths'&&g.story.roaming&&dist(meetup)<=3.5;
  const canMeet=()=>atMeeting()&&p.mode==='walk'&&p.grounded&&p.alive&&!busy()&&g.ai.alert==='calm';
  function beginStairs(){
-  if(!canMeet())return false;
+  if(g.city.reloading||g.state!=='playing'||!canMeet())return false;
   call.clearPin();
   const s=cp.snapshot('district transfer'),pos=p.pos.clone();
   prior={freed:s.story.freed,cut:s.alarmsCut,broken:s.alarmsBroken};
@@ -133,10 +147,11 @@ export function installCity(g){
   // A mission handoff must never make the person in front of the player vanish.
   if(contact){stepTo=null;contact.setMove(0);contact.play('talk')}
   g.startMission(g.difficultyId,{mission:'stairs',skipIntro:true});
+  if(g.mission.id!=='stairs')return false;
   p.teleport(pos,s.player.yaw);p.pitch=s.player.pitch;cp.restoreGear(s);
   w.restore(s.extra.world);liberated();
-  started=false;pending=true;countdown=.5;
-  g.ui.toast?.('The Stairs · Scout the occupied post','good');return true
+  handoff=true;started=false;pending=true;countdown=.5;
+  g.ui.toast?.('The Stairs · Look for a ladder behind the long house','good');return true
  }
  function complete(){
   pending=true;countdown=.25;call.announce();
@@ -241,5 +256,7 @@ export function installCity(g){
  for(const event of ['city:home','city:relay','city:convoyDown','city:trade','city:reward','city:activity'])g.bus.on(event,g.city.requestSave);
  g.bus.on('checkpoint',()=>{pending=true;countdown=.05});
  g.bus.on('state',({state})=>{if(state==='paused')save()});
- addEventListener('pagehide',()=>{if(!g.city.reloading)save()})
+ // On pagehide the browser already chose the destination. Never advance
+ // a still-pending chapter under the previous chapter's reload address.
+ addEventListener('pagehide',()=>{if(!handoff&&!g.city.reloading)save()})
 }
