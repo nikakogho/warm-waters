@@ -1,4 +1,5 @@
 import {KINDS,DISTRICTS} from '../city/war-plan.js';
+import {HINT} from '../city/depot-plan.js';
 // A second reading of the live campaign, with no parallel ownership or timer state.
 const effects={
  depot:'Stops new truck loads. Troops already aboard keep moving.',
@@ -8,8 +9,7 @@ const effects={
  fuel:'Slows military traffic throughout the city.'
 };
 const HOW={
- outpost:'Clear the men, then change the flag.',supply:'Burn it, or open the fuel tap and walk away.',tower:'Cut the cable, or climb up and take the transmitter.',
- lockup:'Get the keys and open the door.',reserve:'Put every truck out of use.',informant:'Talk alone, gun away.'
+ outpost:'Scout the red phone with B. Clear the post and change the flag.',informant:'Talk alone, gun away.'
 };
 const NAMES={outpost:'Outpost',supply:'Supply dump',tower:'Signal mast',lockup:'Lockup',reserve:'Reserve post',informant:'Informant'};
 export function operations(city,active=true,here=''){
@@ -27,9 +27,9 @@ export function operations(city,active=true,here=''){
    if(count>0)order=' · '+count+' duty code'+(count>1?'s':'')+' · Scout blue phone with B';
    else if(city.guestbook?.coat==='worn')order=' · Blue phone · Spend coat to divert one sentry';
   }
-  out.push({x,z,label,district,site:id,kind:'Outpost',status,
+  out.push({x,z,label,district,site:id,kind:'Base',status,
    color:captured?'#7ee5bf':sabotaged?'#ffcd73':'#ff9583',
-   mark:captured?'✓':sabotaged?'×':'⚑',summary:summary+order})
+   mark:captured?'✓':sabotaged?'×':'⚑',summary:(war&&active?'Base · ':'')+summary+order})
  }
  // The other places of each district's war (war.js), as far as the player knows them
  if(war&&active)for(const t of war.targets){
@@ -37,7 +37,7 @@ export function operations(city,active=true,here=''){
   const over=war.done(t.id)||war.free(t.district);
   if(over&&t.kind==='informant')continue;
   out.push({x:t.x,z:t.z,label:t.label,district:t.district,site:t.id,kind:NAMES[t.kind],status:over?'Dealt with':NAMES[t.kind]+(KINDS[t.kind].required?' · Needed to free the district':' · Optional'),
-   color:over?'#7ee5bf':KINDS[t.kind].required?'#ff9583':'#ffcd73',mark:over?'✓':KINDS[t.kind].mark,summary:over?KINDS[t.kind].gain:HOW[t.kind]+' '+KINDS[t.kind].gain})
+   color:over?'#7ee5bf':KINDS[t.kind].required?'#ff9583':'#ffcd73',mark:over?'✓':KINDS[t.kind].mark,summary:over?KINDS[t.kind].gain:(HOW[t.kind]||HINT[t.kind]+'.')+' '+KINDS[t.kind].gain})
  }
  for(const p of city.resistance?.locations||[]){
   const {x,z,label,district,id,summary}=p;
@@ -47,6 +47,22 @@ export function operations(city,active=true,here=''){
  // one war after the other, his own district first; reports stay at the end
  if(war){const order=[here,...Object.keys(DISTRICTS)];out.sort((a,b)=>(a.incident?1:0)-(b.incident?1:0)||(a.incident?0:order.indexOf(a.district)-order.indexOf(b.district)))}
  return out
+}
+
+// Work only from visible operations. Prefer a remaining liberation target,
+// then a known optional detour. Distance is a tie-breaker within each tier.
+export function localOperation(ops,district,player,war){
+ if(!war?.active||!district||war.free(district))return -1;
+ let best=-1,priority=0,nearest=Infinity;
+ for(let i=0;i<ops.length;i++){
+  const p=ops[i];
+  if(!p.site||p.district!==district||war.done(p.site))continue;
+  const t=war.get(p.site);
+  if(!t)continue;
+  const rank=KINDS[t.kind].required?2:1,d=(p.x-player.x)**2+(p.z-player.z)**2;
+  if(rank>priority||rank===priority&&d<nearest){best=i;nearest=d;priority=rank}
+ }
+ return best
 }
 
 // Labels use deterministic lanes. Reserve room for the selected report

@@ -67,12 +67,13 @@ export function districtPanel(g,board){
  );
  const chapter=h('p',{class:'crew-report'});chapter.hidden=true;
  const couriers=h('p',{class:'crew-report'});couriers.hidden=true;
+ const controls=h('small');
  const guide=h('aside',{class:'street-index map-note control-guide'},
   h('strong',{},'District report'),
   ticket,chapter,couriers,
   h('p',{},g.world?.uptown?.survey?'A district is free when its base, every outpost and its main mission are done, in any order. Weaken the army first for fewer guards. Their number locks when you start the mission.':'In occupied areas, break line of sight and stay hidden to stop reinforcements.'),
   h('p',{},'Liberation stops new local patrols. Remaining garrisons and passing troops are still hostile.'),
-  h('small',{},'← →   Inspect districts\n↑ ↓   Street index\nJ   Geography'));
+  controls);
  guide.hidden=true;board.append(guide);
  const key=h('small',{class:'sector-toggle'});
  panel.append(key);board.append(panel);
@@ -111,6 +112,10 @@ export function districtPanel(g,board){
   key.textContent=selected<0?'← →   Inspect districts':'← →   Change district\n↑ ↓   Street index'
  }
  return {
+  shortcuts(local,story){
+   const txt=[local&&'O   Local operations',story&&'S   Pin next story','J   Geography'].filter(Boolean).join('\n');
+   if(controls.textContent!==txt)controls.textContent=txt
+  },
   refresh,book(){
    const q=rows[selected];
    if(!q||refusal(g,q.id))return;

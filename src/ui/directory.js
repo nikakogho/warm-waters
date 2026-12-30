@@ -1,6 +1,6 @@
 import {districtAt} from '../city/occupation.js';
 import {escapeRoutes} from '../city/escape-routes.js';
-import {operations} from './operations-map.js';
+import {operations,localOperation} from './operations-map.js';
 import {districtPanel} from './district-map.js';
 import {landmarks,atlasPoint} from './atlas.js';
 import {h} from './dom.js';
@@ -152,7 +152,7 @@ export function directory(g,board){
   g.bus.on('funicular:arrive',resume);
   g.bus.on('summit:land',resume)
  }
- let returning=null;
+ let returning=null,local=-1,hasStory=false;
  const lookup=kind=>points.findIndex(q=>q.kind===kind);
  let index=0,points=[],last='',focus=0,atlas=false,field=false,street=0;
  const title=h('strong',{},'Street index'),list=h('div'),tip=h('small',{},'↑ ↓  Browse   ·   Enter  Pin');
@@ -188,6 +188,10 @@ export function directory(g,board){
   }
   const all=destinations(g),ops=all.filter(q=>q.site||q.incident);
   if(!ops.length)field=false;
+  hasStory=all.some(q=>q.kind==='Story');
+  local=report.active&&g.mission.id==='stairs'&&g.story.roaming?
+   localOperation(ops,report.rows[report.index]?.id,g.player.pos,g.city.war):-1;
+  if(report.active)report.shortcuts(local>=0,hasStory);
   points=field?ops:all;pane.hidden=!points.length||report.active;
   const tools='K   '+['Zoom to stop','Zoom to player','Overview'][focus]+'   ·   J   Geography'+(ops.length?'\nO   '+(field?'Street index':'Operations')+(field?'':ops.some(q=>q.incident)?'  ·  LIVE':''):'');
   if(help.textContent!==tools)help.textContent=tools;
@@ -220,7 +224,7 @@ export function directory(g,board){
    return h('div',{class:q===selected?'chosen':''},tag,h('span',{},q.label),h('small',{},distance(q)+' m'))
   }));
   const shortcuts=[];
-  if(lookup('Story')>=0)shortcuts.push('S  Pin story');
+  if(hasStory)shortcuts.push('S  Pin story');
   if(rescue)shortcuts.push('C  Rescue');
   tip.textContent=returning?'Enter  Return    ·    Delete  Keep':
    ['↑ ↓  Browse   ·   Enter  Pin',job?'Delete  Return request':lookup('Current request')>=0&&'R  Current request',shortcuts.join('  ·  '),
@@ -229,8 +233,17 @@ export function directory(g,board){
  addEventListener('keydown',e=>{
   if(board.classList.contains('below')||!board.classList.contains('on')||g.state!=='playing'||!points.length)return;
   if(returning&&!['Enter','Delete'].includes(e.code)){returning=null;last=''}
+  if(!atlas&&e.code==='KeyS'&&hasStory){
+   e.preventDefault();e.stopImmediatePropagation();
+   if(!e.repeat){
+    const all=field?destinations(g):points,next=all.findIndex(q=>q.kind==='Story');
+    if(next<0)return;
+    report.reset();field=false;index=next;pin(all[index]);draw()
+   }
+   return
+  }
   if(!atlas&&!field&&!report.active){
-   const next=e.code==='KeyS'?lookup('Story'):e.code==='KeyC'?lookup('Captive'):e.code==='KeyR'?lookup('Current request'):-1;
+   const next=e.code==='KeyC'?lookup('Captive'):e.code==='KeyR'?lookup('Current request'):-1;
    if(next>=0){
     e.preventDefault();e.stopImmediatePropagation();
     if(!e.repeat){index=next;if(e.code!=='KeyR')pin(points[index]);draw()}
@@ -251,6 +264,11 @@ export function directory(g,board){
   if(!atlas&&survey&&e.code==='KeyO'&&points.some(p=>p.site||p.incident)){
    e.preventDefault();e.stopImmediatePropagation();
    if(!e.repeat){
+    if(report.active&&survey&&g.city.war?.active){
+     if(local<0)return;
+     if(!field)street=index;
+     report.reset();focus=0;field=true;index=local;draw();return
+    }
     report.reset();focus=0;field=!field;
     if(field){
      street=index;
@@ -284,7 +302,7 @@ export function directory(g,board){
   if(atlas||!['ArrowUp','ArrowDown','Enter','Backspace'].includes(e.code))return;
   e.preventDefault();e.stopImmediatePropagation();
   if(report.active&&e.code==='Enter'){if(!e.repeat)report.book();draw();return}
-  if(report.active){report.reset();draw();return}
+  if(report.active){report.reset();if(field){field=false;index=street}draw();return}
   if(e.code==='ArrowUp'||e.code==='ArrowDown')index=(index+points.length+(e.code==='ArrowUp'?-1:1))%points.length;
   else if(!e.repeat){
    if(e.code==='Backspace'){g.city.pin=null;g.city.footpath=null}
