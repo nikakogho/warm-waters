@@ -162,3 +162,29 @@ test('a soldier says Nice evening in the evening only',async()=>{
  for(const hour of [undefined,0,8.5,16.9,23])assert.deepEqual(timely(all,hour),all.filter(l=>!evening(l)),String(hour));
  for(const hour of [17,20,22.9])assert.deepEqual(timely(all,hour),all)
 });
+
+test('The entire Kruchin greeting waits for evening without consuming it earlier',()=>{
+ function listen(hour,allowed=['hush']){
+  const g=setup(),lines=[];
+  g.city.weather={hour};
+  g.ai.enemies=['a','b'].map((id,i)=>({id,alive:true,state:'post',pos:new THREE.Vector3(i+1,0,0)}));
+  // Leave a single conversation unheard to exercise the real selector deterministically.
+  const snapshot=g.story.snapshot();
+  snapshot.heard=g.mission.talk.filter(t=>!allowed.includes(t.id)).map(t=>t.id);
+  g.story.restore(snapshot);
+  g.bus.on('dialogue',e=>{if(e.channel==='overheard')lines.push(e.text)});
+  const run=()=>{for(let i=0;i<400;i++)g.story.update(.1)};
+  run();
+  return {g,lines,run}
+ }
+ const expected=missionOf('baths').talk.find(t=>t.id==='hush').l.map(([,text])=>text);
+ for(const hour of [undefined,8,16.99,23]){
+  const {g,lines,run}=listen(hour);
+  assert.deepEqual(lines,[],String(hour));
+  assert.ok(!g.story.snapshot().heard.includes('hush'));
+  g.city.weather.hour=17;run();assert.deepEqual(lines,expected)
+ }
+ assert.deepEqual(listen(22.99).lines,expected);
+ const other=listen(10,['hush','soup']);
+ assert.deepEqual(other.lines,missionOf('baths').talk.find(t=>t.id==='soup').l.map(([,text])=>text))
+});

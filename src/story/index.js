@@ -127,7 +127,12 @@ export function create(ctx){
  function overhear(){if(S.time<S.talkAt||dlg.busy||S.level!=='calm'||S.wiped)return;const p=ctx.player.pos,near=alive().filter(e=>e.type!=='officer'&&calm(e)&&e.pos.distanceTo(p)<20);if(!near.length)return;
   let who=null;for(const a of near){const b=near.find(b=>b!==a&&b.pos.distanceTo(a.pos)<6.5);if(b){who=[a,b];break}}
   if(!who){if(S.nearSolo===near[0].id)S.soloT+=.5;else{S.nearSolo=near[0].id;S.soloT=0}if(S.soloT<4)return;who=[near[0]]}
-  const boss=T().cage?.who;if(who[1]?.id===boss)who.reverse();const first=who[0].id===boss?boss:undefined,t=(T().talk||[]).filter(t=>t.n===who.length&&!S.heard.has(t.id)&&t.who===first);if(!t.length)return;const c=pick(t);S.heard.add(c.id);const ids=who.map(e=>e.id);
+  const boss=T().cage?.who;if(who[1]?.id===boss)who.reverse();const first=who[0].id===boss?boss:undefined;
+  // Keep both greetings and the surrounding exchange together. A daytime
+  // encounter must not spend this conversation before the evening patrol.
+  const t=(T().talk||[]).filter(t=>t.n===who.length&&!S.heard.has(t.id)&&t.who===first&&
+   (t.id!=='hush'||timely(t.l.map(([,line])=>line),ctx.city?.weather?.hour).length===t.l.length));
+  if(!t.length)return;const c=pick(t);S.heard.add(c.id);const ids=who.map(e=>e.id);
   dlg.add({id:'talk',p:2,ttl:2,channel:'overheard',lines:c.l.map(([i,text,voice])=>[who[i].id===boss?'Sergeant Kruchin':who.length>1?(i?'Second soldier':'First soldier'):'Soldier',text,{enemy:who[i],pos:who[i].pos,...voice&&{voice}}]),
    valid:()=>S.level==='calm'&&who.every(calm)&&who[0].pos.distanceTo(ctx.player.pos)<27,end:()=>{S.talkAt=S.time+35;bus.emit('conversation',{enemies:who,ids,on:false})}});
   bus.emit('conversation',{enemies:who,ids,on:true})}
