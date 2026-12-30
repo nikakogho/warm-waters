@@ -2,7 +2,7 @@
 // Stage a cleared announcer room in the full-scale Vera replay or campaign, then
 // use the desk and accelerate the real broadcast with its soundless clock.
 import {open} from './lib/open.mjs';
-import {mkdirSync} from 'node:fs';
+import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {watches} from '../src/city/shelter.js';
 const campaign=process.argv.includes('--campaign');
@@ -66,7 +66,12 @@ try{
    return r.width>0&&images.every(i=>i.naturalWidth>0)&&
     [...document.querySelectorAll('.toast')].every(t=>t.getBoundingClientRect().bottom<r.top)
   }),'Image should render clear of stacked notifications');
-  await p.screenshot({path:dir+'/'+name+'.jpg',quality:90});
+  const jpg=await app.evaluate(async ({BrowserWindow})=>{
+   const wc=BrowserWindow.getAllWindows()[0].webContents;
+   const frame=await wc.capturePage(undefined,{stayHidden:true,stayAwake:true});
+   return frame.resize({width:1280}).toJPEG(90).toString('base64')
+  });
+  writeFileSync(dir+'/'+name+'.jpg',Buffer.from(jpg,'base64'));
   if(campaign&&name==='square'){
    // A real health hit during a view dismisses it through the rest of that
    // beat. The next expected screenshot requires the tape to have survived.
