@@ -8,6 +8,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {boards} from '../src/city/activity-data.js';
+import {porterBearing} from '../src/city/laundry.js';
 import {installActivities} from '../src/city/activities.js';
 
 function fixture(uptown){
@@ -154,6 +155,37 @@ test('the porter offers a cable landmark until Zaira is free, with no automatic 
   assert.equal(g.city.pin,cut?pin:null);assert.equal(g.city.footpath,cut?path:null);
   g.story.rescued=[];g.mission.id='stairs';assert.equal(A.lead(),null)
  }
+});
+
+test('Chosen porter directions guide a landing or a western approach without pointing back to the cable',()=>{
+ const {g,A,p}=fixture();
+ g.city.activities=A;g.mission={id:'baths'};g.story={rescued:[]};
+ A.restore({done:['laundry']});
+ const lead=A.lead(),move=(dx,dz=0)=>p.pos.set(lead.x+dx,0,lead.z+dz);
+ const select=()=>{g.city.pin=A.lead();g.city.footpath=[p.pos,lead]};
+ move(-40);select();
+ assert.equal(porterBearing(g),undefined);
+ assert.equal(g.city.footpath.length,2);
+ move(-1,15);assert.equal(porterBearing(g),undefined);
+ p.mode='zip';move(-2);
+ assert.match(porterBearing(g),/west of the cable/);
+ assert.equal(g.city.footpath,null);
+ p.mode='walk';move(-15);
+ assert.match(porterBearing(g),/Zaira/);
+ select();assert.match(porterBearing(g),/Zaira/);
+ move(-25);assert.equal(porterBearing(g),undefined);
+ assert.equal(g.city.pin,null);
+ assert.deepEqual(A.lead(),lead);
+ move(4);select();assert.match(porterBearing(g),/Zaira/);
+ g.story.roaming=true;assert.equal(porterBearing(g),undefined);
+ assert.equal(g.city.pin,null);
+ const other={detained:'c0'},path=[p.pos,other];
+ g.city.pin=other;g.city.footpath=path;
+ assert.equal(porterBearing(g),undefined);
+ assert.equal(g.city.pin,other);assert.equal(g.city.footpath,path);
+ g.story.roaming=false;select();g.story.rescued=['c2'];
+ assert.equal(porterBearing(g),undefined);
+ assert.equal(g.city.pin,null);assert.equal(g.city.footpath,null)
 });
 
 function pressFixture(){

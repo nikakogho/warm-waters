@@ -1,4 +1,5 @@
 import {degree,neighbour} from '../core/nav-edges.js';
+import {porterBearing} from './laundry.js';
 import {lastCall} from './last-call.js';
 import {driveGuide} from './drive-guide.js';
 import {reachPin} from './escape-routes.js';
@@ -22,11 +23,15 @@ function compass(g){
  hud.style.cssText='position:fixed;top:6rem;left:50%;transform:translateX(-50%);font:600 clamp(14px,.9rem,24px)/1.2 system-ui;letter-spacing:.04em;color:#ffe1a2;text-shadow:0 1px 3px #000;padding:7px 14px;background:linear-gradient(90deg,transparent,#141616bd 14%,#141616bd 86%,transparent);pointer-events:none;z-index:4;white-space:nowrap';
  const root=document.getElementById('ui')||document.body;
  hud.hidden=true;root.append(hud);
- return t=>{
+ return (t,tip)=>{
   const visible=g.state==='playing'&&!g.metro?.active&&!root.classList.contains('map-open');
   const road=visible?guide(t):null;
-  hud.hidden=!visible||!t&&!road;
+  hud.hidden=!visible||!t&&!road&&!tip;
   if(hud.hidden)return;
+  if(tip){
+   if(hud.textContent!==tip)hud.textContent=tip;
+   return
+  }
   const deadline=g.city.deadLetter?.active?g.city.deadLetter.target():null;
   if(road?.notice){
    const notice=deadline?deadline.label+'  |  '+road.notice:road.notice;
@@ -137,7 +142,9 @@ export function installCity(g){
   pending=true;countdown=.25;call.announce();
   g.ui.toast?.(g.mission.id==='baths'?'Quarter liberated · Meet in Betlemi · M then S to pin':'The lines are open · M then S to pin the next lead','good')
  }
- function target(){
+ // An area clue has no point for the map to highlight.
+ function target(){return porterBearing(g)?null:pointTarget()}
+ function pointTarget(){
   if(g.city.chapters?.inside)return g.city.chapters.shelter.target();
   const pin=g.city.pin;
   if(pin&&pin.transport==null&&pin.parcel==null&&dist(pin)<3){
@@ -176,7 +183,8 @@ export function installCity(g){
   return local?.prompt?local:story||local
  }
  function update(dt){
-  show(target());
+  const tip=porterBearing(g);
+  show(tip?null:pointTarget(),tip);
   if(g.state!=='playing'||dt<=0){call.cancel();g.city.weather.update(0);return}
   started=true;
   life.update(dt);
