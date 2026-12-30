@@ -105,3 +105,7 @@ Guesses, not tested with a person:
 - The cable is easy to miss: nobody mentions it, though it starts 4 m from the starting place.
 - With three to ten men left, "Clear the quarter" says how many but not where.
 - The long roof is 22 m above the meeting place; its marker shows the roof, not the ladder.
+
+## After this run
+- Fixed: the watch badge hides when the search ends (`update` in `src/city/occupation.js`; test in `tools/occupation-test.mjs` fails without it).
+- Open, for the owner of `src/city/campaign.js`: a bare page reload after the hand-over still carries `mission=baths`. Not reachable by a key or button found so far.

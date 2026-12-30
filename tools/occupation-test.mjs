@@ -370,3 +370,12 @@ test('the box that rang is remembered until the next start',async()=>{
  assert.equal(ai.alarmRaised,true);assert.equal(ai.alarmRang,'bell');
  A.raise({id:'other',pos:gate.clone()},null);assert.equal(ai.alarmRang,'bell')
 });
+test('the watch badge goes when the search ends',()=>{
+ const root={classList:{contains:()=>false},append(e){this.panel=e}},old=globalThis.document;
+ globalThis.document={getElementById:()=>root,createElement:()=>({style:{}})};
+ try{
+  const {desk,advance,emit}=fixture();
+  emit('city:convoyHit');advance(.4);assert.ok(desk.heat>0);assert.equal(root.panel.hidden,false);
+  advance(40);assert.equal(desk.heat,0);assert.equal(root.panel.hidden,true)
+ }finally{globalThis.document=old}
+});
