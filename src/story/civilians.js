@@ -4,7 +4,7 @@ import {friendlyName} from '../weapons/fire-guard.js';
 const WHO=['otar','luka','zaira'];
 export class Civilians{
  constructor(ctx,onHurt){this.ctx=ctx;this.onHurt=onHurt;this.list=[];this.v=new ctx.THREE.Vector3();this.d=new ctx.THREE.Vector3()}
- reset(){for(const c of this.list){c.offAid?.();c.actor.dispose?.()}this.list=[];
+ reset(){this.shots=this.ctx.stats?.shots;this.fired=0;for(const c of this.list){c.offAid?.();c.actor.dispose?.()}this.list=[];
   (this.ctx.world.markers.cages||[]).forEach((m,i)=>{const who=m.who||WHO[i%3],actor=this.ctx.actors.spawn('captive',{look:who,id:'captive-'+m.id,seed:i});
    actor.root.position.copy(m.pos);actor.root.rotation.y=m.yaw||0;actor.setWeaponVisible?.(false);actor.play?.('sit');
    this.list.push({id:m.id,who,actor,pos:actor.root.position,yaw:m.yaw||0,home:m.pos,state:'held',path:null,i:0,t:0})})}
@@ -13,6 +13,8 @@ export class Civilians{
  // After a checkpoint: those already freed are waiting at the extraction point.
  restore(ids){const e=this.ctx.world.markers.extraction?.pos;for(const c of this.list)if(ids.has(c.id)){const i=this.list.indexOf(c),n=e&&(this.ctx.nav?.nearest?.(this.v.copy(e).setX(e.x+i*1.1),2)||e);if(n)c.pos.set(n.x,n.y,n.z);c.state='safe';c.path=[];c.actor.play?.('idle');c.actor.setMove?.(0,0,true)}}
  update(dt){const{ctx}=this,p=ctx.player?.pos;
+  const shots=ctx.stats?.shots;
+  this.fired=shots>this.shots ? .55:Math.max(0,this.fired-dt);this.shots=shots;
   for(const c of this.list){if(c.actor.gone)continue;if(c.state==='held'){if(p&&this.near(c,p,7)){c.near=true;this.turn(c,p,dt)}else c.near=false;continue}
    if(c.state==='safe')continue;c.t+=dt;
    // A freed captive should not walk out of a held medical interaction.
@@ -24,8 +26,30 @@ export class Civilians{
    if(!c.path){const e=ctx.world.markers.extraction?.pos;c.path=(e&&ctx.nav?.path?.(c.pos,e))||[];c.i=0}
    const w=c.path[c.i];if(!w||c.i===c.path.length-1&&this.near(c,w,.4+1.1*this.list.indexOf(c))){c.state='safe';c.actor.setMove?.(0,0,true);continue}
    const dx=w.x-c.pos.x,dz=w.z-c.pos.z,l=Math.hypot(dx,dz),s=2.1*dt;
+   if(l>.05&&ctx.mission?.id==='baths'&&(ctx.weapons?.aiming||this.fired)&&this.crossing(c,dx/l,dz/l,l)){
+    c.actor.setMove?.(0,0,true);continue
+   }
    if(l<=s+.05){c.pos.set(w.x,w.y,w.z);c.i++}else{c.pos.x+=dx/l*s;c.pos.z+=dz/l*s;c.pos.y+=(w.y-c.pos.y)*s/l;this.v.set(c.pos.x,c.pos.y+1,c.pos.z);const g=ctx.physics.raycast(this.v,this.d.set(0,-1,0),2.2);if(g)c.pos.y=g.point.y;this.turn(c,w,dt)}
    c.actor.setMove?.(2.1,0,true)}}
+ // Look a quarter second along the current escape leg. Queue short of a
+ // raised muzzle (including when catching up from behind), never in its path.
+ crossing(c,ux,uz,length){
+  const {player,weapons,camera,physics,city}=this.ctx;
+  if(player?.mode!=='walk'||weapons.holstered||weapons.hidden||!this.near(c,player.pos,6))return false;
+  const eye=player.eye(),dir=camera.getWorldDirection(this.d),flat=Math.hypot(dir.x,dir.z);
+  if(flat<.7)return false;
+  const x=c.pos.x-eye.x,z=c.pos.z-eye.z;
+  if(x*ux+z*uz>1.5)return false; // the shooter is behind the runner
+  const ahead=(x*dir.x+z*dir.z)/flat,side=(x*dir.z-z*dir.x)/flat;
+  if(ahead>=0&&Math.abs(side)<.65)return false;
+  const step=Math.min(.55,length),f=ahead+step*(ux*dir.x+uz*dir.z)/flat;
+  const lateral=side+step*(ux*dir.z-uz*dir.x)/flat;
+  if(Math.hypot(Math.min(f,0),lateral)>=Math.min(.65,Math.hypot(Math.min(ahead,0),side)))return false;
+  const y=eye.y+Math.max(0,f)*dir.y/flat-c.pos.y;
+  if(y<.2||y>1.9)return false;
+  const head=this.v.copy(c.pos);head.y+=1.2;
+  return !city?.steam?.blocks?.(head,eye)&&physics.lineOfSight(head,eye)
+ }
  near(c,p,r){return Math.hypot(c.pos.x-p.x,c.pos.z-p.z)<r&&Math.abs(c.pos.y-p.y)<4}
  turn(c,to,dt){const want=Math.atan2(-(to.x-c.pos.x),-(to.z-c.pos.z));let d=want-c.yaw;d=Math.atan2(Math.sin(d),Math.cos(d));c.yaw+=d*Math.min(1,dt*7);c.actor.root.rotation.y=c.yaw}
  visible(c){return !c.actor.gone&&c.actor.root?.visible!==false}
