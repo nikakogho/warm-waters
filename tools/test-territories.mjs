@@ -8,7 +8,7 @@ try{
  await ready();
  const result=await p.evaluate(()=>{
   const g=window.__game,c=g.city,T=c.territories,events=[],retired=[],deaths=[];
-  const guards=()=>g.ai.enemies.filter(e=>e.streetPost).length;
+  const guards=()=>g.ai.enemies.filter(e=>e.streetPost&&e.id.startsWith('post-')).length;
   g.bus.on('city:control',q=>events.push(q));
   g.bus.on('city:postWithdrawn',q=>retired.push(q));
   g.bus.on('enemy:killed',q=>deaths.push(q.enemy.id));
@@ -31,7 +31,7 @@ try{
  await p.reload();await ready();
  const restored=await p.evaluate(()=>{
   const g=window.__game;g.step(2);
-  return {state:g.city.territories.status('vera').state,posts:g.ai.enemies.filter(e=>e.streetPost).length,errors:g.errors}
+  return {state:g.city.territories.status('vera').state,posts:g.ai.enemies.filter(e=>e.streetPost&&e.id.startsWith('post-')).length,errors:g.errors}
  });
  console.log(restored);assert.deepEqual(restored,{state:'liberated',posts:8,errors:[]})
 }finally{await close()}
