@@ -3,7 +3,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {B} from '../actors/bones.js';
 
 // One combined model per colour. Dimensions in metres relative to the grip.
-export function marketBag(fabric){
+export function marketBag(fabric,linen=false){
  const parts=[];
  function add(part,color){
   const c=new T.Color(color),n=part.attributes.position.count,buf=new Float32Array(3*n);
@@ -26,6 +26,17 @@ export function marketBag(fabric){
   add(new T.TubeGeometry(path,14,.008,5),strap);
   for(const side of [-1,1])add(new T.BoxGeometry(.008,.23,.017).translate(i*.074,-.279,side*.098),strap)
  }
+ if(linen){
+  // Striped cotton rolls jut out above the lip, with a little spiral seam.
+  for(const side of [-1,1]){
+   const tint=side>0?0xeedec0:0x9ed2c9,z=side*.064;
+   const roll=(r,h,y,c)=>add(new T.CylinderGeometry(r,r,h,12).translate(0,y,z),c);
+   roll(.059,.18,-.17,tint);
+   for(const y of [-.126,-.112])roll(.06,.007,y,0x94402a);
+   add(new T.TorusGeometry(.039,.003,4,14).rotateX(Math.PI/2).translate(0,-.08,z),0x70685c)
+  }
+  return mergeGeometries(parts)
+ }
  // Browned loaf, apples and greens protruding above the canvas.
  add(new T.SphereGeometry(1,10,8).scale(.041,.125,.046).rotateX(-.39).translate(.024,-.183,-.078),0xc07b3c);
  for(const side of [-1,1])add(new T.SphereGeometry(.041,9,6).translate(side*.04,-.155,.011),side===1?0xb93d23:0xd5ac49);
@@ -39,12 +50,13 @@ const palette=[0x45596c,0x955034,0x3c7064];
 export function groceries(){
  const bags=[],models=[],mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92});
  // Pool follows visible routes. Releasing an actor also clears its grip.
- function fit(actor,seed){
+ function fit(actor,seed,linen=false){
   if(!actor.rig)return;
-  const color=seed%3;
-  const bag=bags.pop()??new T.Mesh(models[color]??=marketBag(palette[color]),mat);
-  bag.geometry=models[color]??=marketBag(palette[color]);
-  bag.name='Market tote';bag.visible=false;
+  const color=linen?3:seed%3;
+  const geometry=models[color]??=marketBag(palette[color]??0x8c503f,linen);
+  const bag=bags.pop()??new T.Mesh(geometry,mat);
+  bag.geometry=geometry;
+  bag.name=linen?'Laundry tote':'Market tote';bag.visible=false;
   actor.root.add(bag);
   actor.rig.shopping=true;
   actor.afterPose=(a,d)=>{

@@ -118,6 +118,20 @@ export function bathsWalks(uptown){
  ]
 }
 
+// Follow the actual east footway, then bend round the corner of the
+// bathhouse to the towel counter. No new graph edges or actor pool.
+export function linenWalk(){
+ const path=[[26.7,-69.3],[24.2,-60.5],[22,-49.3],[18.76,-48.435]];
+ let span=0;
+ const legs=path.slice(1).map(([u,v],i)=>{
+  const [x,z]=path[i],length=Math.hypot(u-x,v-z),dx=(u-x)/length,dz=(v-z)/length;
+  const start=span;span+=length;
+  return {x:x-start*dx,z:z-start*dz,dx,dz,end:span}
+ });
+ return {...legs[0],span,legs,side:1,phase:6,seed:1101,
+  shop:{x:18.29,z:-47,d:span-.25,trade:'towels'}}
+}
+
 export function installSurveyLife(g){
  const road=boulevardCircuit(g.world),n=road.length;
  const walkers=pavementWalks(g.world.uptown);
@@ -128,6 +142,8 @@ export function installSurveyLife(g){
  const branch=walkers.findIndex(w=>w.lane==='Kirile Ukleba'||w.lane==='Griboedov South');
  walkers.splice(branch<0?walkers.length:branch,0,...bathsWalks(u));
  shopStops(walkers,u.frontage?.shops);
+ // Append after all legacy slots so city.life.phases still addresses the same routes.
+ walkers.push(linenWalk());
  const crowd=streetCrowd(g,[...walkers,...crossing]);
  return installLife(g,{road,walkers,crowd,crossing,offsets:[0,-18,-n*.27,-n*.55,-n*.8]})
 }

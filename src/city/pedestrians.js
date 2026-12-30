@@ -49,9 +49,11 @@ export function streetCrowd(g,walkers){
   w.shelter=false;w.commitUntil=0;w.inspection=null;w.actors.length=0;w.pose='';w.fear=w.cool=0;w.chat=false
  }
  function rainCover(w){return g.city?.weather?.rainfall>.15+.055*(w.seed%5)}
+ const linen=w=>w.shop?.trade==='towels';
+ const purchase=w=>w.shop.food||linen(w);
  function shopping(w,hour){
   if(hour<6.5||hour>=20)return false;
-  return w.shop?hour>=7&&w.shop.food&&w.phase>w.shop.d:w.seed%5<2
+  return w.shop?hour>=7&&purchase(w)&&w.phase>w.shop.d:w.seed%5<2
  }
  function show(w){
   const need=w.pair?2:1;
@@ -64,7 +66,7 @@ export function streetCrowd(g,walkers){
    a.rig?.resetStride?.();
    const hour=g.city?.weather?.hour??8;
    if(!w.pair&&!w.cross&&rainCover(w))cover(a,w.seed);
-   else if(!i&&!w.cross&&shopping(w,hour))pack(a,w.seed);
+   else if(!i&&!w.cross&&shopping(w,hour))pack(a,w.seed,linen(w));
    w.actors.push(a)
   }
   w.pose=''
@@ -78,6 +80,10 @@ export function streetCrowd(g,walkers){
   const open=new Map();
   for(const w of walkers){
    if(w.joined)continue;
+   if(linen(w)&&!g.story?.roaming){
+    if(w.actors.length)release(w);
+    w.awake=false;continue
+   }
    if(!open.has(w.district))open.set(w.district,g.city?.territories?.liberated(w.district));
    const free=open.get(w.district),awake=outside(w,hour,free);
    w.awake=awake;
@@ -115,7 +121,7 @@ export function streetCrowd(g,walkers){
     if(a.rig&&wet!==!!a.rig.umbrella){
      a.putAway?.();
      if(wet)cover(a,w.seed);
-     else if(shopping(w,hour))pack(a,w.seed)
+     else if(shopping(w,hour))pack(a,w.seed,linen(w))
     }
    }
   }
@@ -314,7 +320,7 @@ export function streetCrowd(g,walkers){
    w.watch=null;w.wave=false;
    if(w.browsing){
     const a=w.actors[0];
-    if(w.shop.food&&!a.rig?.umbrella&&!a.rig?.shopping)pack(a,w.seed);
+    if(purchase(w)&&!a.rig?.umbrella&&!a.rig?.shopping)pack(a,w.seed,linen(w));
     w.browsing=false
    }
   }
@@ -371,7 +377,7 @@ export function streetCrowd(g,walkers){
   if(w.shop&&w.phase<w.shop.d&&next>=w.shop.d&&!w.fear&&!w.hurry&&rain<.35){
    const hour=g.city?.weather?.hour??8;
    if(hour>=(w.shop.trade==='flowers'?6.5:7)&&hour<20){
-    next=w.shop.d;w.browsing=true;w.wait=w.shop.food?4:2.5;w.chat=false;w.chatIn=9
+    next=w.shop.d;w.browsing=true;w.wait=purchase(w)?4:2.5;w.chat=false;w.chatIn=9
    }
   }
   if(w.shop&&next>=2*w.span&&w.actors[0].rig?.shopping)w.actors[0].putAway();
