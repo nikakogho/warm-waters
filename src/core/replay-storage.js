@@ -9,7 +9,8 @@ const mode=query.get('cityMast');
 const variant=mode==='0'||mode==='1'?'mast'+mode+':':'';
 const prefix=(id,full)=>'ww.replay.v1:'+variant+(full?'survey:':'compact:')+id+':';
 // Fail closed on malformed URLs too. Never let an unknown replay fall back to a campaign.
-export const replayPrefix=query.has('replay')?prefix(replayIds.includes(current)?current:'invalid',survey):'';
+export const replaySlot=(id,full=true)=>prefix(replayIds.includes(id)?id:'invalid',full);
+export const replayPrefix=query.has('replay')?replaySlot(current,survey):'';
 export const replayKey=key=>replayPrefix+key;
 const chapter=isHostedReplay;
 const checkpoint='warm-water-checkpoint:',city='ww.city.v1',stamp='savedAt';

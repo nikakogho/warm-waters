@@ -41,6 +41,18 @@ test('replay saves, scores, migrations, travel, journal and clears never touch n
  assert.deepEqual(touches.filter(k=>!k.startsWith('ww.replay.v1:')),[]);
 });
 
+test('hosted replay results belong to the guest mission and selected layout only',()=>{
+ const page={mission:{id:'stairs'},replayId:'cups'};
+ const scores=createResults(page,{replayId:'cups',survey:true});
+ scores.record('rebel',{rank:'S',time:50});
+ assert.ok(scores.key.endsWith('survey:cups:warm-water-results:cups'));
+ const title={mission:{id:'baths'}};
+ assert.equal(createResults(title,{replayId:'cups',survey:true}).best('rebel').rank,'S');
+ assert.equal(createResults(title,{replayId:'cups',survey:false}).best('rebel'),null);
+ assert.equal(createResults(title,{replayId:'stairs',survey:true}).best('rebel'),null);
+ assert.ok(createResults(page).key.endsWith('warm-water-results:cups'));
+});
+
 test('14 chapter/layout slots stay distinct, invalid newest is ignored, clearing one preserves the rest',async()=>{
  const profiles=new Set();
  let i=0,first;
