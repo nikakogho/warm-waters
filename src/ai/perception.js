@@ -21,6 +21,7 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
   e.pressGuard&&A.ctx.city?.press?.restricted(P.pos)||
   e.fortGuard&&A.ctx.city?.forts?.restricted(e.fortGuard,P.pos)||
   e.outpostGuard&&A.ctx.city?.warOutposts?.restricted?.(e.outpostGuard,P.pos)||
+  e.prisonGuard&&A.ctx.city?.prisons?.restricted?.(e.prisonGuard,P.pos)||
   e.depotGuard&&A.ctx.city?.warDepots?.restricted(e.depotGuard,P.pos)||
   e.dispatchGuard&&ops?.avenue?.running&&d3(e.pos,P.pos)<22||
   e.mastGuard&&ops?.mast?.guards.restricted(P.pos)||
