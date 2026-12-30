@@ -57,8 +57,11 @@ test('an interrupted call needs a living witness and fresh time, a cut wire stop
 });
 test('a riot redirects guards to the bell without marking the player seen',()=>{
  const {s,ai,guards,calls}=setup(),bell=s.at(8,10);
- guards.challenge(s,bell);guards.update(4);
- assert.ok(ai.enemies.some(e=>e.state==='search'));
+ guards.challenge(s,bell,3);guards.update(4);
+ const responders=ai.enemies.filter(e=>e.state==='search');
+ assert.equal(responders.length,3);
+ assert.ok(responders.every(e=>e.type!=='sniper'));
+ assert.ok(responders.some(e=>e.curious&&e.stim.equals(bell)));
  assert.ok(ai.enemies.every(e=>e.lastSeen<0&&!e.sees));assert.deepEqual(calls,[]);
  assert.equal(guards.alerted(s),false)
 });

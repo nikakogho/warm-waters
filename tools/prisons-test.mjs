@@ -24,10 +24,10 @@ function fixture(data,replayId){
  let down=false;
  const g={THREE,physics,city,bus,player,replayId,state:"playing",story:{roaming:true},mission:{id:'stairs'},
   input:{down:()=>down,pressed:()=>false},settings:{},
-  ai:{alert:'calm',enemies,placePost(m){
-   const e={...m,home:m.pos.clone(),eye:m.pos.clone(),alive:true,health:100,maxHealth:100};
+  ai:{debug:{search:{center:at(0,0),done:[]},enter(e,state){e.state=state;drawn.push(e.id)},paths:{cancel(){}},bark(){}},alert:'calm',enemies,placePost(m){
+   const e={...m,state:'post',stim:at(0,0),actor:{},awareness:0,home:m.pos.clone(),eye:m.pos.clone().setY(m.pos.y+1.64),alive:true,health:100,maxHealth:100};
    enemies.push(e);return e
-  },challengePost:(id,q)=>drawn.push([id,q.clone()])},
+  }},
   world:{markers:{},materials:{opaque:new THREE.MeshBasicMaterial()},uptown:{survey:true,prisons:[site]}},
   scene:new THREE.Scene(),actors:{spawn:()=>({root:new THREE.Group(),play(){},setWeaponVisible(){},setMove(){},dispose(){}})},
   nav:{path:()=>[]}
@@ -35,7 +35,7 @@ function fixture(data,replayId){
  const interact=createInteract(g,player,{},{}),api=city.prisons=installPrisons(g);
  api.restore(data);interact.reset();bus.emit('reset');api.update(.05);
  function use(key,x,z,expected){
-  player.pos.copy(at(x,z));const q=site[key];
+  player.pos.copy(at(x,z));const q=key.startsWith('lock-')?site.locks[Number(key.slice(5))]:site[key];
   player.yaw=Math.atan2(x-q.x,z-q.z);
   interact.update(.1);const cur=interact.current;
   if(!expected)return assert.equal(cur,null);
@@ -69,11 +69,11 @@ test('riot frees only other cells, holds and resumes, loud entry and alarm persi
  const a=fixture();
  a.use('bell',8,11.3,.9);
  assert.equal(a.state().people.rows.filter(q=>q?.state==='running').length,11);
- assert.equal(a.state().people.rows[0],null);assert.equal(a.drawn.length,1);
+ assert.equal(a.state().people.rows[0],null);assert.equal(a.drawn.length,3);
  assert.equal(a.reports.length,0);
  a.g.bus.emit('ai:sighting',{enemyId:'prison-vera-gate'});a.api.update(3.6);
  assert.equal(a.reports.length,1);
- a.use('lock',-13,-14.5,2.5);assert.equal(a.drawn.length,2);
+ a.use('lock',-13,-14.5,2.5);assert.equal(a.drawn.length,4);
  a.player.pos.x=160;a.api.update(.1);
  assert.ok(!a.api.active&&a.site.people.escort.held);
  const b=fixture(a.api.snapshot());assert.equal(b.api.locations[0].status,'Waiting');
@@ -157,4 +157,75 @@ test('a waiting escort survives a compact round trip and can resume only after o
  const reloaded=fixture(safe);
  assert.ok(reloaded.site.people.escort.held);
  assert.deepEqual(reloaded.site.people.escort.pos,here)
+});
+
+function openCell(a,index,seconds=1.3){
+ const lock=a.site.locks[index];
+ a.use(index?'lock-'+index:'lock',lock.x,index<6?-14.5:-9.5,seconds)
+}
+function extract(a){
+ a.player.pos.copy(a.site.exit);a.site.people.escort.pos.copy(a.site.exit);a.api.update(.1)
+}
+function finishWave(a){for(let i=0;i<650&&!a.state().complete;i++)a.api.update(.05)}
+test('all eleven secondary locks work on E, with keys after the named rescue and no riot',()=>{
+ const a=fixture();
+ openCell(a,6,2.5);assert.equal(a.drawn.length,1);
+ assert.equal(a.state().escaped,0);assert.equal(a.state().people.rows[6].state,'running');
+ openCell(a,0,2.5);extract(a);assert.ok(a.state().done&&!a.state().complete);
+ a.use('keys',-9,22.25,.7);
+ for(let i=1;i<12;i++)if(i!==6)openCell(a,i);
+ assert.equal(a.state().riot,false);assert.equal(a.drawn.length,2);
+ assert.equal(a.api.locations[0].status,'1/12 safe');
+ assert.equal(a.api.restricted(a.site.id,a.site.at(0,0)),true);
+ finishWave(a);
+ assert.equal(a.state().escaped,12);assert.ok(a.state().complete);
+ assert.equal(a.api.locations[0].status,'Rescued');
+ assert.equal(a.api.restricted(a.site.id,a.site.at(0,0)),false);
+ assert.ok(a.g.city.progression.claimed('prison-block:vera'))
+});
+test('mixed releases pay for the full block only on final exit, once, even across a reload',()=>{
+ const a=fixture();a.use('keys',-9,22.25,.7);
+ openCell(a,0);extract(a);
+ openCell(a,1);openCell(a,8);
+ a.use('bell',8,11.3,.9);
+ for(let i=0;i<370;i++)a.api.update(.05);
+ const save=JSON.parse(JSON.stringify(a.api.snapshot()));
+ assert.ok(save.sites.vera.escaped>1&&save.sites.vera.escaped<12);
+ assert.ok(!a.g.city.progression.claimed('prison-block:vera'));
+ const b=fixture(save);
+ assert.equal(b.g.city.progression.xp,0);
+ finishWave(b);
+ assert.equal(b.state().escaped,12);assert.equal(b.g.city.progression.xp,120);
+ assert.equal(b.g.city.progression.rep,1);
+ for(let i=0;i<12;i++)b.g.bus.emit('city:prisonEscape',{site:'vera',index:i,escort:i===0});
+ assert.equal(b.g.city.progression.xp,120);
+ const c=fixture(b.api.snapshot());assert.equal(c.g.city.progression.xp,0);assert.equal(c.api.target(),null)
+});
+
+test('a visible runner raises only a yard search, a later player sighting can reach the city',()=>{
+ const a=fixture(),local=[],sightings=[];
+ a.g.bus.on('city:prisonAlarm',e=>local.push(e));
+ a.g.bus.on('ai:sighting',e=>sightings.push(e));
+ a.use('keys',-9,22.25,.7);
+ openCell(a,6);
+ a.player.pos.copy(a.site.at(-22,4));
+ for(let i=0;i<275;i++)a.api.update(.05);
+ assert.equal(local.length,1);assert.equal(a.reports.length,0);
+ assert.equal(sightings.length,0);assert.ok(a.state().alarm);
+ assert.ok(local[0].pos.distanceTo(a.player.pos)>5);
+ assert.equal(a.g.ai.enemies.some(e=>e.sees>0),false);
+ a.g.bus.emit('ai:sighting',{enemyId:'prison-vera-gate'});a.api.update(3.6);
+ assert.equal(a.reports.length,1);assert.deepEqual(a.reports[0].pos,a.site.fuse)
+});
+test('steam, solid cover and a cut fuse independently prevent escape reports',()=>{
+ for(const obstacle of ['steam','wall','fuse']){
+  const a=fixture();
+  if(obstacle==='steam')a.g.city.steam={blocks:()=>true};
+  if(obstacle==='fuse')a.use('fuse',-20.15,4,1.3);
+  a.use('bell',8,11.3,.9);
+  if(obstacle==='wall')a.g.physics.lineOfSight=()=>false;
+  for(let i=0;i<590;i++)a.api.update(.05);
+  assert.equal(a.state().escaped,11);assert.equal(a.state().alarm,false,obstacle);
+  assert.equal(a.reports.length,0)
+ }
 });

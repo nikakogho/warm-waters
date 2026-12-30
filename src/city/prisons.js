@@ -8,7 +8,12 @@ import {PRISON_STORIES} from './prison-stories.js';
 
 const flags=['keys','fuse','riot','alarm','forced','done','briefed','clean'];
 const point=(q,label)=>({x:q.x,z:q.z,label});
-const finished=s=>s.state.done&&s.state.riot;
+const finished=s=>s.state.complete;
+const number=i=>String(i+1).padStart(2,'0');
+const otherLocked=s=>s.people.prisoners.some(row=>row.index&&row.state==='locked');
+const hasLocks=s=>s.people.prisoners.some(row=>row.state==='locked');
+const count=s=>s.people.prisoners.reduce((n,row)=>n+Number(row.state==='escaped'),0);
+const tally=q=>q.escaped+'/'+CELLS.length+' safe';
 export function installPrisons(g){
  const {player:p,city:c,bus}=g,u=g.world?.uptown;
  const nearby=s=>(p.pos.x-s.x)**2+(p.pos.z-s.z)**2;
@@ -49,77 +54,103 @@ export function installPrisons(g){
  const walking=()=>sites.find(s=>s.people.escort&&!s.people.escort.held);
  const canResume=id=>{const other=walking();return free()&&(!other||other.id===id)};
  for(const s of sites){
-  const story=PRISON_STORIES[s.district],cell=CELLS[0];
+  const story=PRISON_STORIES[s.district],locks=CELLS.map(c=>s.at(c.x,c.gateZ+Math.sign(-12-c.gateZ)*.4));
   Object.assign(s,{story,name:story.name,variant:story.variant,exit:s.at(0,30),covert:s.at(-23,30),
-   keys:s.at(-9,21),bell:s.at(8,10),fuse:s.at(-19,4),lock:s.at(cell.x,cell.gateZ+.4),
-   state:{},controls:[],near:false});
+   keys:s.at(-9,21),bell:s.at(8,10),fuse:s.at(-19,4),locks,lock:locks[0],
+   state:{escaped:0,complete:false},controls:[],near:false});
   s.people=createPrisonPeople(g,s);
   s.gates=installGates(g,s);
   s.shutters=installShutters(g,s);
   lookup.set(s.id,s)
  }
  const guards=prisonGuards(g,sites,finished,report,s=>s.state.fuse);
- function report(s){
+ function report(s,runner){
   if(s.state.fuse||finished(s))return;
   s.state.alarm=true;
-  bus.emit('city:fortAlarm',{id:s.id,district:s.district,pos:s.fuse.clone()});
-  toast('Prison alarm · Patrols called to the yard','warn');save()
+  if(runner){
+   bus.emit('city:prisonAlarm',{id:s.id,district:s.district,pos:runner});
+   toast('Prison alarm · Guards searching for escapees','warn')
+  }else{
+   bus.emit('city:fortAlarm',{id:s.id,district:s.district,pos:s.fuse.clone()});
+   toast('Prison alarm · City on alert','warn')
+  }
+  save()
  }
  function sync(s){
-  s.showYardKeys?.(!!roaming()&&!s.state.keys&&nearby(s)<75**2);
+  s.showYardKeys?.(!!roaming()&&!s.state.keys&&nearby(s)<75**2&&hasLocks(s));
   for(const q of s.people.prisoners)s.gates.setOpen(q.index,q.state!=='locked')
  }
  function distract(s,pos){
   play('impact_metal',pos,{volume:2,pitch:.72});
-  guards.challenge(s,pos)
+  guards.challenge(s,pos,pos===s.bell?3:1)
  }
  function controls(s){
   const q=s.state;
-  function offer(key,text,hold,allowed,act){
-   const pos=s[key];
+  function offer(key,text,hold,allowed,act,index){
+   const cell=index!==undefined,pos=cell?s.locks[index]:s[key];
    const ok=()=>s.near&&p.alive&&p.mode==='walk'&&!p.carrying&&p.pos.distanceToSquared(pos)<2.3**2&&canResume(s.id)&&allowed();
    s.controls.push(p.addInteractable({id:s.id+'-'+key,kind:'prison',pos,text,hold,once:false,
     enabled(){
      if(!ok())return false;
-     if(key==='lock'){
+     if(cell){
       const force=!q.keys&&!guards.cleared(s);
-      this.text=(force?'Force lock (loud)':'Open cell')+' · '+s.name;
+      this.text=(force?'Force lock (loud)':'Unlock quietly')+' · '+number(index)+(index?' · Runs to gate':' · '+s.name);
       this.hold=force?2.5:1.3
      }
-     if(key==='fuse'||key==='lock'&&this.hold!==2.5)this.hold=hold/(c.progression.has('wire')?1.3:1);
+     if(key==='fuse'||cell&&this.hold!==2.5)this.hold=hold/(c.progression.has('wire')?1.3:1);
      return true
     },
     onUse(){if(ok()){act();sync(s);save()}}
    }))
   }
-  offer('keys','Take cell keys',.7,()=>!q.keys&&!q.done&&!s.people.escort,()=>{
-   q.keys=true;play('ui_confirm',s.keys);toast('Cell 01 · '+s.name+' · Back left')
+  offer('keys','Take cell keys',.7,()=>!q.keys&&hasLocks(s),()=>{
+   q.keys=true;play('ui_confirm',s.keys);toast(q.done||s.people.escort?'Cell keys · Open individual locks quietly':'Cell 01 · '+s.name+' · Back left')
   });
   offer('fuse','Cut the prison alarm wire',1.3,()=>!q.fuse&&!finished(s),()=>{
    q.fuse=true;play('wire_cut',s.fuse);toast('Prison radio cut · Guards can still see you')
   });
-  offer('bell','Start a riot · Release the other cells',.9,()=>!q.riot,()=>{
+  offer('bell','Start a riot · Release the other cells',.9,()=>otherLocked(s),()=>{
    q.riot=true;s.people.release();distract(s,s.bell);
    for(let i=0;i<3;i++)play('impact_metal',s.bell,{volume:2,pitch:1.3,delay:i*.35});
-   toast(q.done?'Cell block open':'Cell block open · '+s.name+(s.people.escort?' is with you':' still in 01'))
+   toast(q.done?'Cell block open':s.people.escort?'Cell block open · Escort '+s.name:'Cell block open · '+s.name+' still in 01')
   });
-  offer('lock','Open cell',1.3,()=>!q.done&&!s.people.escort,()=>{
-   if(!s.people.follow(0))return;
-   if(!q.keys&&!guards.cleared(s)){q.forced=true;distract(s,s.lock)}
-   play('cage_open',s.lock);g.ui?.subtitle?.(s.name,s.story.progress,5);
-   toast('Escort '+s.name+' on foot · Either gate')
-  })
+  for(const row of s.people.prisoners){
+   const i=row.index,pos=s.locks[i];
+   offer(i?'lock-'+i:'lock','Open cell',1.3,()=>row.state==='locked',()=>{
+    if(!(i?s.people.releaseOne(i):s.people.follow(0)))return;
+    if(!q.keys&&!guards.cleared(s)){q.forced=true;distract(s,pos)}
+    play('cage_open',pos);
+    if(i)toast('Cell '+number(i)+' · Cover the main gate');
+    else{
+     g.ui?.subtitle?.(s.name,s.story.progress,5);
+     toast('Escort '+s.name+' on foot · Either gate')
+    }
+   },i)
+  }
  }
+ // Escape events follow real movement. Neither a raised latch nor a
+ // snapshot restore can pay. Derive totals from the saved people themselves.
  bus.on('city:prisonEscape',({site,index,escort})=>{
   const s=lookup.get(site);
-  if(!s||!escort||index!==0||s.state.done||s.people.prisoners[0].state!=='escaped')return;
-  const q=s.state;
-  q.done=true;q.clean=!q.alarm&&!guards.fatal(s);
-  const paid=c.progression.award('prison:'+s.id,{district:s.district,xp:q.clean?400:300,rep:2});
-  const intel=q.clean&&paid&&c.war?.list?.(s.district).find(t=>!c.war.known(t.id));
-  if(intel)c.war.know(intel.id);
-  toast(s.name+' safe'+(intel?' · '+intel.label+' marked':q.clean?' · Clean rescue':''),'good');
-  g.ui?.subtitle?.(s.name,s.story.freed,5);save()
+  if(!s||s.people.prisoners[index]?.state!=='escaped'||escort!==(index===0))return;
+  const q=s.state,out=count(s);
+  if(out<=q.escaped)return;
+  q.escaped=out;q.complete=out===CELLS.length;
+  if(escort){
+   q.done=true;q.clean=!q.alarm&&!guards.fatal(s);
+   const paid=c.progression.award('prison:'+s.id,{district:s.district,xp:q.clean?400:300,rep:2});
+   const intel=q.clean&&paid&&c.war?.list?.(s.district).find(t=>!c.war.known(t.id));
+   if(intel)c.war.know(intel.id);
+   toast(s.name+' safe'+(intel?' · '+intel.label+' marked':q.clean?' · Clean rescue':''),'good');
+   g.ui?.subtitle?.(s.name,s.story.freed,5)
+  }
+  const running=s.people.prisoners.some(row=>row.state==='running');
+  if(q.complete){
+   c.progression.award('prison-block:'+s.id,{district:s.district,xp:120,rep:1});
+   toast(s.story.title+' · '+tally(q),'good')
+  }else if(!escort&&!running&&s.near)toast('Through the main gate · '+tally(q),'good');
+  // A single pending save for a wave instead of one full save per runner.
+  if(escort||!running)save()
  });
  function detach(s){for(const remove of s.controls)remove();s.controls.length=0;s.near=false}
  bus.on('reset',()=>sites.forEach(s=>{detach(s);sync(s)}));
@@ -130,6 +161,9 @@ export function installPrisons(g){
    const row=data?.sites?.[s.id];
    s.state=Object.fromEntries(flags.map(k=>[k,row?.[k]===true]));
    s.people.restore(row?.people);
+   s.state.done=s.people.prisoners[0].state==='escaped';
+   s.state.escaped=count(s);
+   s.state.complete=s.state.escaped===CELLS.length;
    sync(s)
   }
  }
@@ -142,7 +176,7 @@ export function installPrisons(g){
   for(const s of sites){
    const d=nearby(s);
    s.gates.setVisible(d<210**2);
-   s.showYardKeys?.(on&&!s.state.keys&&d<75**2);
+   s.showYardKeys?.(on&&!s.state.keys&&d<75**2&&hasLocks(s));
    const escort=s.people.escort;
    checkGate(s,on||!!escort);
    if(escort&&!escort.held&&escort.pos.distanceToSquared(p.pos)>140**2){
@@ -171,8 +205,13 @@ export function installPrisons(g){
    const gate=s.exit.distanceToSquared(p.pos)<s.covert.distanceToSquared(p.pos)?s.exit:s.covert;
    return guide(gate,'Lead '+s.name+' through either gate')
   }
-  if(s.state.done)return guide(s.bell,'Release the other cells');
-  if(!s.state.keys&&!guards.cleared(s)&&!s.state.riot)return guide(s.keys,'Steal keys or force cell 01 · '+s.name);
+  if(s.state.done){
+   const next=s.people.prisoners.find(row=>row.state==='locked');
+   if(!next)return guide(s.exit,'Cover the main gate · '+tally(s.state));
+   if(!s.state.keys&&!guards.cleared(s))return guide(s.keys,'Take keys or ring yard bell · '+tally(s.state));
+   return guide(s.locks[next.index],'Open cell '+number(next.index)+' or ring yard bell · '+tally(s.state))
+  }
+  if(!s.state.keys&&!guards.cleared(s))return guide(s.keys,'Steal keys or force cell 01 · '+s.name);
   return guide(s.lock,s.name+' · Cell 01')
  }
  return {sites,guards,restricted:guards.restricted,canResume,update,restore,snapshot,target,
@@ -182,8 +221,9 @@ export function installPrisons(g){
    return sites.map(s=>{
     const {id,district,name,story,state:q}=s,e=s.people.escort;
     return {id,district,name,...point(e?.pos||s.exit,story.title),
-     status:q.done?'Rescued':e?.held?'Waiting':e?'Escort':'Prison',
-     summary:q.done?name+' safe'+(q.riot?' · Cell block open':' · Others still inside'):e?'Take '+name+' through either gate.':
+     status:q.complete?'Rescued':e?.held?'Waiting':e?'Escort':q.escaped?tally(q):'Prison',
+     summary:q.complete?tally(q):q.done?name+' safe · '+(otherLocked(s)?'Unlock other cells or ring the yard bell.':'Cover the main gate.'):
+      e?'Take '+name+' through either gate · '+tally(q):
       name+' · '+story.role+' · Steal keys, force cell 01 or start a riot as cover.'}
    })
   }
