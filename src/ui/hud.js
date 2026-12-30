@@ -94,5 +94,5 @@ export async function createHud(ctx,ui){
    if(I.locked||!I.fallback)fallbackSeconds=0;
    else if(!map.open)fallbackSeconds+=rawDt??dt;
    const reminder=lookReminder(ctx,fallbackSeconds,reading);cls(hint,'on',!!reminder);if(reminder)text(hint,reminder);
-   guide.update(dt,covered||!!reminder)}};
+   guide.update(dt,covered||!!reminder,reading)}};
  return o}

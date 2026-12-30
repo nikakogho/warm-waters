@@ -31,6 +31,11 @@ const cloud=shape('M16 49Q3 36 20 28Q14 9 38 16Q55 -1 63 20Q88 13 81 34Q94 48 72
  path('M34 41C48 32 24 27 38 22M51 40C64 31 42 28 55 19M66 43Q73 36 67 28',paper,2);
 const bolt=path('M12 45L77 16M16 42L7 39M23 40L14 36M20 42L15 50M28 39L23 47',ink,3)+path('M67 20L80 14',red,8);
 const diagrams={
+ loadout:[
+  shape('M6 23H48V34H28L23 44H17L19 34L6 39Z')+path('M47 26H87M42 31Q44 42 53 46',ink,6)+path('M50 29H66',sea,7),
+  shape('M5 31L26 26H60V33H30L21 41L5 44Z')+path('M57 28H90M34 20V27M48 20V27',ink,4)+path('M26 18H54',sea,6)+dot(55,18,5),
+  shape('M42 5H54L51 55H45Z')+path('M9 34Q48 1 87 34',sea,5)+path('M9 34L48 44L87 34')+path('M48 37V10',red,3)
+ ],
  bleed:[wheel,cloud+path('M8 54H82L75 48M82 54L75 58',ink,3),person(77)+cloud+path('M5 35L88 30',red,3)],
  smoke:[bolt,travel+dot(82,48,6,sea),cloud+path('M15 7L81 54',red,4)],
  phone:[phone+glass(),shape('M15 23H65L71 28H43L38 45H27L30 28H15Z',ink)+path('M18 11L74 51',red,5),phone+path('M73 20Q84 30 73 40M79 14Q96 30 79 46',red,3)],
@@ -56,6 +61,7 @@ const diagrams={
 // Labels under the three frames double as the text alternative to each drawing.
 const pages=[
  ['scout','Binoculars & tagging','დაზვერვა','Tap B to raise or lower the glasses. Centre a guard until the mark appears, or left-click to tag at once.', ['B','Raise'],['Wheel','Zoom'],['Click','Tag']],
+ ['loadout','Switch weapons','\u10d8\u10d0\u10e0\u10d0\u10e6\u10d8','The suppressed pistol starts on 1. Press a number again to cycle weapons that share a slot.', ['2','Rifle'],['3','Carbine'],['4','Crossbow']],
  ['rock','Draw a guard away','ყურადღება','Aim past the guard. Release to throw a stone, then slip past while he checks the sound. Right-click to cancel.', ['Hold T','Aim'],['Release','Throw'],['C','Sneak']],
  ['sneak','Quiet takedown','ჩუმად','Approach an isolated guard from behind. Even a heavy is vulnerable. Hold E over the body to move it out of sight.', ['C','Crouch'],['F','Take down'],['Hold E','Carry']],
  ['grenade','Grenades','ყუმბარა','Hold G to see the arc. Q switches between available throwables. Release to throw, or press R to cancel.', ['Hold G','Aim'],['Release','Throw'],['C','Take cover']],
@@ -106,13 +112,14 @@ export function createGuide(ctx,root){
   if(!seen.has(topic)){tip=topic;remaining=10}
  }
  function reset(){suggestion=false;subject=null;tip=current='';remaining=samples=life=elapsed=cool=poll=0;box.hidden=true}
- function update(dt,covered){
+ function update(dt,covered,interacting=false){
   const p=ctx.player,w=ctx.weapons,armed=!p.unarmed;
   // Inventory reminders can wait. Do not resume one over a stealth approach
   // after the player lowers the map or stops aiming.
   const ready=armed&&p.mode==='walk'&&!p.crouched&&!p.binoculars&&!w.holstered&&!w.hidden&&
    !p.rockAim&&!p.placing&&!w.throwing&&!p.handsBusy&&!ctx.city?.pin?.crewTip&&ctx.ai?.alert==='calm';
-  if(suggestion&&!ready){current='';suggestion=false;life=poll=0;box.hidden=true}
+  const busyHands=interacting||p.promptText||w.aiming||w.reloading||ctx.mission?.id==='baths'&&ctx.input?.down?.('fire');
+  if(suggestion&&(!ready||current==='loadout'&&busyHands)){current='';suggestion=false;life=poll=0;box.hidden=true}
   if(!ctx.player.binoculars&&subject){subject=null;samples=0}
   if(tip&&((remaining-=dt)<=0||ctx.ai?.alert==='combat'))tip='';
   if(ctx.settings.guide===false||covered||ctx.ai?.alert==='combat'||!dt||ctx.player.mode==='lift'||ctx.player.mode==='drive'){
@@ -139,11 +146,15 @@ export function createGuide(ctx,root){
    ['rock',cool<=0&&armed&&p.rocks>0&&!p.binoculars&&elapsed>16],
    ['sneak',cool<=0&&armed&&p.crouched&&elapsed>22],
    ['grenade',cool<=0&&ready&&w.throwable!=='molotov'&&w.grenades>0&&elapsed>38,true],
-   ['trap',cool<=0&&ready&&p.mines>0&&elapsed>55,true]
+   ['trap',cool<=0&&ready&&p.mines>0&&elapsed>55,true],
+   // Use the existing guide queue, after any other available lesson.
+   ['loadout',cool<=0&&ready&&!busyHands&&ctx.mission?.id==='baths'&&!ctx.story?.roaming&&
+    (ctx.story?.phase==='descend'||ctx.story?.phase==='clear')&&
+    w.owns?.('ak')&&w.owns('carbine')&&w.owns('crossbow'),true]
   ];
   const next=hints.find(([id,on])=>on&&!seen.has(id));
   if(!next)return;
-  current=next[0];suggestion=!!next[2];life=8;box.replaceChildren(sheet(pages.find(p=>p[0]===current),true));box.hidden=false;
+  current=next[0];suggestion=!!next[2];life=current==='loadout'?5:8;box.replaceChildren(sheet(pages.find(p=>p[0]===current),true));box.hidden=false;
  }
  return {reset,update,observe};
 }

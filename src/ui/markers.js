@@ -30,6 +30,11 @@ export function createMarkers(ctx,root){
     pipAt(m.pip,e.pos,true);if(!vis)continue;text(m.ds,Math.round(dist)+' m');const c=Math.hypot(P.x-W/2,P.y-H/2);let clash=false;for(const q of used)if(Math.abs(q[0]-P.x)<5.4*u&&Math.abs(q[1]-P.y)<2.4*u){clash=true;break}
     used.push([P.x,P.y]);cls(m.e,'named',c<H*.16&&!clash);cls(m.e,'bare',clash);xf(m.e,`translate(${P.x.toFixed(1)}px,${P.y.toFixed(1)}px)`);cls(m.e,'mid',dist>45&&dist<=110);cls(m.e,'far',dist>110)}
    for(let i=n;i<E.length;i++){op(E[i].e,0);op(E[i].pip,0)}
+   // ADS keeps the bearings on the compass and distances at the periphery.
+   // Hide objective chips and labels that would cross the sight itself.
+   // Binoculars still show the full reconnaissance view.
+   const aiming=optic!==1&&!!ctx.weapons?.aiming;
+   const sight=aiming?Math.max(H*.16,8*u):0;
    n=0;bearings.length=0;const ob=activeGoals(goals,ctx.story?.objectives);
    for(let i=0;i<ob.length;i++){const o=ob[i];
     if(ctx.city&&!full&&Math.hypot(o.pos.x-pl.pos.x,o.pos.z-pl.pos.z)>140)continue;
@@ -39,7 +44,7 @@ export function createMarkers(ctx,root){
     const symbol=goalIcon(o.id);
     if(symbol!==m.symbol){m.symbol=symbol;m.chip.innerHTML=m.pip.innerHTML=icon(symbol)}
     const nearby=!full&&dist<18&&nearbyGoal(o.id);
-    const named=!out&&(full||!!nearby||Math.hypot(x-W/2,y-H/2)<H*.14);
+    const named=!aiming&&!out&&(full||!!nearby||Math.hypot(x-W/2,y-H/2)<H*.14);
     if(m.optional!==!!o.optional){
      m.optional=!!o.optional;m.e.style.zIndex=m.pip.style.zIndex=m.optional?'0':'1';
      cls(m.e,'opt',m.optional);cls(m.pip,'opt',m.optional);
@@ -51,7 +56,7 @@ export function createMarkers(ctx,root){
      rows.push(q.y);gap=Math.max(gap,named||q.named?5.4:out||q.out?4.2:3.4);
     }
     if(rows.length)y=freeSlot(y,rows,gap*u,top,bot);
-    m.x=x;m.y=y;m.named=named;m.out=out;m.visible=dist>=2.5;
+    m.x=x;m.y=y;m.named=named;m.out=out;m.visible=dist>=2.5&&(!aiming||Math.abs(x-W/2)>sight||Math.abs(y-H/2)>sight);
     cls(m.e,'edge',out);cls(m.e,'named',named);text(m.ds,Math.round(dist)+' m');text(m.tx,nearby||o.short||o.text||'');
-    op(m.e,dist<2.5?0:o.optional&&!full&&dist>60?.55:1);xf(m.e,`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);pipAt(m.pip,o.pos,true,o)}
+    op(m.e,!m.visible?0:o.optional&&!full&&dist>60?.55:1);xf(m.e,`translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`);pipAt(m.pip,o.pos,true,o)}
    for(let i=n;i<O.length;i++){op(O[i].e,0);op(O[i].pip,0)}}}}

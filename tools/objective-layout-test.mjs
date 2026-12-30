@@ -108,3 +108,32 @@ test('Only teach fallback turning on quiet feet and preserve actual loss of poin
  c.input.fallback=false;assert.match(lookReminder(c,9,true),/Click/);
  c.input.locked=true;assert.equal(lookReminder(c,1,false),'')
 });
+
+test('Aiming clears the sight but keeps compass bearings, tag information and off-axis distances',()=>{
+ globalThis.document={createElement:element};
+ for(const [w,h,rem] of [[1024,576,13],[1280,720,14],[3840,2160,38]]){
+  globalThis.innerWidth=w;globalThis.innerHeight=h;
+  const goal=(x,z,optional=false)=>({id:optional?'captives':'clear',state:'active',optional,
+   text:optional?'Free captives at any time':'Clear the quarter',pos:new THREE.Vector3(x,-2.4,z)});
+  const root=element(),ctx={THREE,player:{pos:new THREE.Vector3(),yaw:0},weapons:{aiming:false},
+   ai:{enemies:[{type:'rifleman',alive:true,tagged:true,pos:new THREE.Vector3(-9,0,-90)}]},
+   camera:new THREE.PerspectiveCamera(55,16/9,.1,500),story:{objectives:[goal(0,-52),goal(4,-70,true),goal(47,-70,true)]}};
+  const hud=createMarkers(ctx,root);hud.fit(rem);hud.update(false);
+  const [layer,compass]=root.children,[guard,clear,lock,edge]=layer.children;
+  const pips=compass.children[0].children[1].children;
+  const earlier=pips.map(p=>[p.style.opacity,p.style.transform]);
+  assert.ok(clear._c.named&&lock._c.named);
+  ctx.weapons.aiming=true;
+  for(const optic of [0,2]){
+   hud.update(false,optic);
+   assert.equal(clear.style.opacity,0);assert.equal(lock.style.opacity,0);
+   assert.equal(guard.style.opacity,1);
+   assert.ok(edge.style.opacity>0&&!edge._c.named);assert.match(edge.children[2].children[1].textContent,/ m$/);
+   assert.deepEqual(pips.map(p=>[p.style.opacity,p.style.transform]),earlier)
+  }
+  hud.update(false,1);
+  assert.ok(clear._c.named&&lock._c.named);
+  ctx.weapons.aiming=false;hud.update(false);
+  assert.equal(clear.style.opacity,1);assert.ok(lock.style.opacity>0)
+ }
+});

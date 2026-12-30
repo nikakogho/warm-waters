@@ -99,3 +99,23 @@ test('a passive reminder interrupted by scouting cannot consume the page or leak
  g.ai.alert='calm';tick(1);assert.ok(!box.hidden);tick(32);
  assert.ok(saved.has('grenade'));tick(40);assert.equal(box.topic,'trap')
 });
+
+test('Baths weapon cue follows scouting and defers to actual input, prompts and other lessons',t=>{
+ const {g,tick,saved,box}=patrol(t,['scout','rock','grenade','sneak','trap']);
+ g.mission={id:'baths'};g.story={phase:'scout'};
+ g.weapons.owns=id=>['ak','carbine','crossbow'].includes(id);
+ tick(70);assert.ok(box.hidden);
+ g.story.phase='descend';g.player.promptText='Ride the cable';tick(2);assert.ok(box.hidden);
+ g.player.promptText=null;tick(1);assert.equal(box.topic,'loadout');assert.ok(!box.hidden);
+ g.weapons.aiming=true;tick(2);assert.ok(box.hidden&&!saved.has('loadout'));
+ g.weapons.aiming=false;g.ai.alert='combat';tick(25);assert.ok(box.hidden&&!saved.has('loadout'));
+ g.ai.alert='calm';tick(24);assert.ok(saved.has('loadout'));tick(90);assert.ok(box.hidden)
+});
+test('No loadout cue for an absent crossbow, and the binocular lesson still goes first',t=>{
+ const {g,tick,box}=patrol(t,[]);
+ g.mission={id:'baths'};g.story={phase:'clear'};
+ g.weapons.owns=()=>true;tick(8);assert.equal(box.topic,'scout');
+ g.weapons.owns=id=>id!=='crossbow';tick(85);assert.ok(box.hidden);
+ const page=fieldGuide().kids.find(e=>e.attrs['data-topic']==='loadout');
+ assert.deepEqual(page.kids[1].kids.map(panel=>panel.kids.slice(1).map(q=>q.kids[0])),[['2','Rifle'],['3','Carbine'],['4','Crossbow']])
+});
