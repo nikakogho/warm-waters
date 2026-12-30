@@ -173,6 +173,10 @@ export function installKitchen(g,finish){
  return {
   get running(){return running},get stage(){return stage},target,
   locations:()=>running?[target()]:[],
+  replayTable(){
+   if(!props){props=service(h);g.scene.add(props.group)}
+   props.lay();props.group.visible=true
+  },
   start(){
    if(running||done)return;
    running=true;phase('approach');

@@ -47,6 +47,8 @@ export function installMastStory(g,finish){
   }
   running=false;done=true;closing=0;
   finish();
+  // Hosted replay uses the skippable film for both operator lines.
+  if(g.replayId==='mast'){closing=-1;return}
   const line=mission.text.outro[0].lines[0];
   g.ui.subtitle(line.speaker,line.text,line.seconds)
  }

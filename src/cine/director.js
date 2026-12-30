@@ -1,5 +1,6 @@
 // Plays cutscenes and the menu backdrop. Shot content lives in shots.js; dialogue and lengths come from story data.
 import * as THREE from 'three';
+import {hostedScenes} from '../city/replay-scenes.js';
 import {createShots} from './shots.js';
 const cl=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)),ease=t=>t*t*(3-2*t);
 export function createDirector(ctx,cine){
@@ -12,7 +13,7 @@ export function createDirector(ctx,cine){
   prop(o){ctx.scene.add(o);cast.push({dispose(){ctx.scene.remove(o);o.traverse(m=>{m.geometry?.dispose();m.material?.dispose?.()})}});return o},
   ground(x,z,from=60){return ctx.physics.raycast(v.set(x,from,z),w.set(0,-1,0),200)?.point.y??ctx.world.heightAt?.(x,z)??0},
   // shot list: [{id,seconds,lines,card}] merged with camera/staging from shots.js; one with a when() is left out unless it holds
-  build(kind){const src=ctx.story?.data?.[kind]?.length?ctx.story.data[kind]:S.fallback[kind];return src.map(s=>({...s,...(S.shots[s.id]||S.shots[s.anchor]||S.shots.river),id:s.id,seconds:s.seconds||8})).filter(s=>!s.when||s.when()).map(D.timed)},
+  build(kind){const hosted=hostedScenes(ctx,kind);if(hosted)return hosted.map(D.timed);const src=ctx.story?.data?.[kind]?.length?ctx.story.data[kind]:S.fallback[kind];return src.map(s=>({...s,...(S.shots[s.id]||S.shots[s.anchor]||S.shots.river),id:s.id,seconds:s.seconds||8})).filter(s=>!s.when||s.when()).map(D.timed)},
   // recorded lines keep their real length: later lines move back, and the shot waits for the last word
   timed(s){let end=-1;const V=ctx.voice,lines=(s.lines||[]).map(l=>{const r=V?.find(l.speaker,l.text),at=Math.max(l.at,end+.15),seconds=r&&V.has(r)?Math.max(l.seconds,V.seconds(r)):l.seconds;end=at+seconds;return{...l,at,seconds}});return{...s,lines,seconds:Math.max(s.seconds,end+.2)}},
   hideEnemies(on){for(const h of hidden)h.visible=true;hidden=[];if(on){for(const e of ctx.ai?.enemies||[])if(e.actor?.root?.visible){e.actor.root.visible=false;hidden.push(e.actor.root)}}},
