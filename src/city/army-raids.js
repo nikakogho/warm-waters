@@ -10,6 +10,7 @@ import {districtAt} from './occupation.js';
 import {doorPlaces,streetDoors} from './street-door.js';
 import {fleetGeometry} from '../vehicles/fleet.js';
 import {bare} from '../vehicles/army.js';
+import {militaryBench} from '../actors/vehicle-seats.js';
 
 const KERB=-3.1,LANE=-.8,TAIL=4.75;              // metres: berth beside the lane, or beside parked cars; tailboard behind the centre
 const FIRST=40,PACE=[150,310],SOON=[60,110],CLOSE=42,REACH=150,GONE=260;
@@ -133,6 +134,7 @@ export function installArmyRaids(g){
  function step(m,pos,face){                         // one man out of the truck
   const t=S.truck,e=ai.deployPost({id:'raid-'+S.n+'-'+m.i+(m.out?'-'+m.out:''),type:'rifleman',pos,yaw:yawTo(pos,face||S.door.place),patrol:[]},t);
   if(!e)return false;
+  if(m.back&&e.actor?.rig)e.actor.rig.dismount=.38;
   m.out=(m.out||0)+1;m.e=e;m.in=false;e.raid=m;if(m.hp>0)e.health=Math.min(e.maxHealth,m.hp);
   m.to=null;m.face=face||null;e.duty=duty;e.chatCd=9;seats();return true
  }
@@ -145,8 +147,15 @@ export function installArmyRaids(g){
   const n=S.men.filter(m=>m.in&&m.back).length,k=S.people.filter(c=>c.state==='aboard').length;
   const free=k>1?[0]:k?[.56]:[-.56,.56];
   for(let i=0;i<2;i++){
-   if(!benches[i]){if(i>=n||!t.mesh.add)continue;const b=benches[i]=new T.Mesh(bare(fleetGeometry('bench-rifleman','near')),t.mesh.material);b.name='Guard in the back';t.mesh.add(b)}
-   const b=benches[i];b.visible=i<Math.min(n,free.length)&&!t.wreck;b.userData.inactive=!b.visible;if(b.visible)b.position.set(free[i],0,-2.44)
+   if(!benches[i]){
+    if(i>=n||!t.mesh.add)continue;
+    const b=benches[i]=militaryBench(g,t,i);
+    b.load('bench-rifleman',bare(fleetGeometry('bench-rifleman','near')));
+    b.name='Guard in the back';b.visible=false;t.mesh.add(b)
+   }
+   const b=benches[i],present=i<Math.min(n,free.length)&&!t.wreck;
+   if(present&&!b.visible)b.board?.();
+   b.visible=present;b.userData.inactive=!present;if(present)b.position.set(free[i],0,-2.44)
   }
  }
  const seatOf=c=>S.people.length>1?(S.people.indexOf(c)?.62:-.62):-.56;
@@ -508,6 +517,7 @@ export function installArmyRaids(g){
     if((next-=dt)<=0){next=4;if(calm()&&!begin())reserve()}
     else if((ahead-=dt)<=0){ahead=1;if(calm())reserve()}
     return}
+   for(const b of benches)if(b?.visible)b.tick(dt,!!S.fight);
    S.t+=dt;
    if(S.shutAt&&clock>S.shutAt&&!S.shutDone){S.shutDone=true;S.door.close(1.1)}
    const men=guards();

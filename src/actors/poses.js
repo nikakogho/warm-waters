@@ -28,6 +28,27 @@ export function carry(P,a){relaxed(P,a);const t=a.t+a.seed*10,b=sin(t*1.75),s=si
  wp(P,.125,-.115+.004*b,-.215,-.50+.03*s,.62,.10)}                                 // low ready across the body
 export function sit(P,a){const t=a.t+a.seed*10,b=sin(t*1.6),h=(a.seat??.44)/a.scale;P.fill(0);P[I.hy]=h+.125-.97;P[I.hz]=.06;P[I.hrx]=.10;P[I.sx]=-.16+.012*b+(a.armed?-.12:0);P[I.fr]=P[I.fl]=1;P[I.frx]=.15;P[I.frz]=-.40;P[I.flx]=-.16;P[I.flz]=-.36;P[I.hdy]=.18*sin(t*.4)*max(0,sin(t*.17));P[I.hdx]=.05;P[I.shrug]=.01*b;if(a.spec.lap){P[I.frx]=.09;P[I.flx]=-.09;P[I.flz]=-.40} // knees together in a skirt
  if(a.broken){P[I.frz]=-.80;P[I.frx]=.10;P[I.hrx]=.16;P[I.sx]=.06+.02*b;P[I.hdx]=-.06}
+ if(a.vehicleSeat){
+  // Feet stay in the footwell even when ducking into the cab. The
+  // roof-line silhouette, eye point and hands all follow this one rig.
+  const {role,cover,entry,hatch}=a.vehicleSeat;
+  P[I.hz]=.035;P[I.sx]=-.105+.014*b-.25*entry-.12*cover;
+  P[I.hy]-=.09*entry+.035*cover;
+  P[I.hdy]+=(role==='passenger'?.48:.085)*sin(t*1.12);
+  P[I.hdx]+=.25*cover;P[I.sy]=entry*(role==='driver'?-.35:.35);
+  if(role==='bench'){
+   P[I.wr]=P[I.wl]=1;wp(P,.125,-.12,-.21,.08,1.28,.07)
+  }else if(hatch){
+   rh(P,.15,-.08,-.17,.95,0,.68,.16);lh(P,-.15,-.08,-.17,-.95,0,.68,-.16)
+  }else if(role==='driver'){
+   const turn=.018*sin(t*1.7);
+   rh(P,.16,.012+turn,-.39,-.06,.07,.88,.12);
+   lh(P,-.16,.012-turn,-.39,.06,.07,.88,-.12)
+  }else{
+   rh(P,.14,-.14,-.30,-1.1,0,.3,.08);lh(P,-.14,-.14,-.30,1.1,0,.3,-.08)
+  }
+  return
+ }
  // The seated apron rides up over the thighs. Rest both palms on top,
  // with the knuckles forward and the thumbs facing each other.
  if(a.spec.apronLap&&!a.armed){

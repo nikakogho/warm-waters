@@ -107,6 +107,13 @@ export class Rig{
    D[I.lz]=-.065-.058*g*sin(ph);D[I.lroll]=.04;D[I.lflex]=-.04;
    D[I.lcurl]=.97;D[I.lel]=.07
   }
+  // A newly dismounted guard absorbs the step down. Keep the live feet,
+  // gun and surrender pose driven by their ordinary controllers.
+  if(this.dismount>0){
+   const bend=this.dismount/.38;
+   this.dismount=max(0,this.dismount-dt);
+   if(m==='normal'&&!this.aimOn){D[I.hy]-=.15*bend;D[I.sx]-=.22*bend}
+  }
   if(this.snap){P.set(D);this.snap=false}else{const k=1-exp(-dt*(m==='takedown'?22:this.clip?20:9));for(let i=0;i<N;i++)P[i]+=(D[i]-P[i])*k}
   // ---- look / aim direction, measured from the eyes
   const canAim=this.aimOn&&this.armed&&this.weaponVis&&(m==='normal'||m==='sit');const rel=this.clip===CLIPS.reload||this.clip===CLIPS.throw||(this.clip===CLIPS.alert);
