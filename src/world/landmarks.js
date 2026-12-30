@@ -1,4 +1,5 @@
 // Named buildings: the sulphur baths with their domes, Chreli Abano, Juma Mosque.
+import {bathKerb,stairWear} from './bath-kerb.js';
 import {bathsPassage} from './baths-passage.js';
 import {linenHatch} from './baths-linen.js';
 import {L,SIGN} from './textures.js';
@@ -81,4 +82,8 @@ export function landmarks(G,B,C){const R=ccw(G.by(621).poly),E=ccw(G.by(623).pol
  {const b=G.by(600),P=b.poly,[lo,hi]=extent(G,P);bath(G,B,C,P,hi+2.7,{seed:1,sizes:[2.6,1.4],door:[edge(ccw(P),42,-1),1],sig:{i:edge(ccw(P),42,-1),u:9,cell:SIGN.sulfur,w:2,dy:-.5}})}
  chreli(G,B,C);mosque(G,B,C);
  // roof landing under the zipline, with an outside stair to Botanikuri street
- {const b=G.by(654),P=ccw(b.poly),i=edge(P,-36.4,-28.6),f=face(P[i],P[(i+1)%P.length]),south=f.at(0)[1]>f.at(f.len)[1],U=v=>south?v:f.len-v;const run=Math.min(f.len-1.6,(b.eave-G.heightAt(...f.at(U(.2),.8)))/.66),p=f.at(U(.2),.8),q=f.at(U(.2+run),.8),r=f.at(U(.9+run),.8);flight(B,C,[p[0],G.heightAt(...p)+.05,p[1]],[q[0],b.eave+.3,q[1]],1.35,L.woodTrim,0x7d5c40,{rail:south?'l':'r',solid:false,surface:'wood',treadLay:L.planks});B.box(r[0],b.eave+.18,r[1],1.5,.12,1.6,L.planks,0xb89a78,{skip:''});C.box('wood',r[0],b.eave+.18,r[1],1.5,.12,1.6);for(const z of[-.7,.7])B.box(r[0]-.65,b.eave-7,r[1]+z,.12,7.2,.12,L.woodTrim,0x7d5c40);G.decks.push({in:(x,z)=>inside(P,x,z),y:b.eave})}}
+ {const b=G.by(654),P=ccw(b.poly),i=edge(P,-36.4,-28.6),f=face(P[i],P[(i+1)%P.length]),south=f.at(0)[1]>f.at(f.len)[1],U=v=>south?v:f.len-v;const run=Math.min(f.len-1.6,(b.eave-G.heightAt(...f.at(U(.2),.8)))/.66),p=f.at(U(.2),.8),q=f.at(U(.2+run),.8),r=f.at(U(.9+run),.8);
+  bathKerb(B,P,i,b.eave,r);
+  const bottom=[p[0],G.heightAt(...p)+.05,p[1]],top=[q[0],b.eave+.3,q[1]];
+  stairWear(B,bottom,top);
+  flight(B,C,bottom,top,1.35,L.woodTrim,0x7d5c40,{rail:south?'l':'r',solid:false,surface:'wood',treadLay:L.planks});B.box(r[0],b.eave+.18,r[1],1.5,.12,1.6,L.planks,0xb89a78,{skip:''});C.box('wood',r[0],b.eave+.18,r[1],1.5,.12,1.6);for(const z of[-.7,.7])B.box(r[0]-.65,b.eave-7,r[1]+z,.12,7.2,.12,L.woodTrim,0x7d5c40);G.decks.push({in:(x,z)=>inside(P,x,z),y:b.eave})}}

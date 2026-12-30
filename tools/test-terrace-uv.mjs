@@ -34,7 +34,35 @@ try{
    mat.needsUpdate=true
   }
  });
- for(const [name,yaw] of [['terrace',-1.57],['slope',-1.44]]){
+ // Independent of the UV A/B control. Blind-run pitches are estimated.
+ if(process.argv.includes('--kerb-only')){
+  const out='shots/benchmark/bath-kerb';
+  mkdirSync(out,{recursive:true});
+  for(const [name,x,y,z,yaw,pitch,crouch] of [
+   ['blind33',-34.3,7.011,-34.2,.60,-.56,true],
+   ['landing',-33.4,7.011,-31.1,1.50,-.55,false],
+   ['foot',-38,2.08,-19,-.08,-.23,false],
+   ['approach',-39.7,1.96,-20.4,-.57,-.22,false],
+   ['blind57',-38.8,1.7,-24.1,-2.27,-.25,false],
+   ['blind59',-38.2,1.5,-27.1,-3.04,-.37,false]
+  ]){
+   const {data,pose,runtime}=await p.evaluate(([x,y,z,yaw,pitch,crouch])=>{
+    const g=window.__game,P=g.player;
+    P.teleport(new g.THREE.Vector3(x,y,z),yaw);
+    P.pitch=pitch;
+    for(let i=0;i<32;i++){
+     if(i===5&&!!P.crouched!==crouch)g.input.tap('crouch');
+     g.step(1/60)
+    }
+    g.render(1/60);
+    return {data:g.renderer.domElement.toDataURL('image/jpeg',.95),runtime:g.errors,
+     pose:{feet:P.pos.toArray(),eye:g.camera.position.toArray(),yaw:P.yaw,pitch:P.pitch,crouch:P.crouched}}
+   },[x,y,z,yaw,pitch,crouch]);
+   assert.deepEqual(runtime,[]);assert.deepEqual(errors,[]);
+   console.log(name,pose);
+   writeFileSync(out+'/'+name+'.jpg',Buffer.from(data.split(',')[1],'base64'))
+  }
+ }else for(const [name,yaw] of [['terrace',-1.57],['slope',-1.44]]){
   await p.evaluate(yaw=>{const g=window.__game;g.player.yaw=yaw;g.step(.2)},yaw);
   let prev;
   for(const pass of ['before','after']){
