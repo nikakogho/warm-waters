@@ -1,5 +1,6 @@
 import {packageDir} from './lib/package-location.mjs';
 // node tools/gpu.mjs tools/test-visual-benchmark.mjs before
+// --junction starts on Abano, walks east, and repeats the river cameras.
 // Then pass a fresh label and the previous label to check camera registration.
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
@@ -9,7 +10,8 @@ import {makeSurvey} from '../src/city/ribbon.js';
 import {surveyPosts} from '../src/city/survey-posts.js';
 import {B} from '../src/actors/bones.js';
 const [label='before',match]=process.argv.slice(2).filter(q=>!q.startsWith('--'));
-const stride=process.argv.includes('--stride');
+const stride=process.argv.includes('--stride'),junction=process.argv.includes('--junction');
+assert(!(stride&&junction));
 for(const name of [label,match].filter(Boolean))assert.match(name,/^[a-z0-9_-]+$/i);
 const root='shots/benchmark/',dir=root+label;
 const reference=match&&JSON.parse(readFileSync(root+match+'/stats.json'));
@@ -25,10 +27,28 @@ function gait(samples){
  const y=samples.map(f=>f.joints[4][1]-f.actor[1]);
  return {samples:samples.length,armLegCorrelation:+corr.toFixed(3),hipRangeMm:+((Math.max(...y)-Math.min(...y))*1000).toFixed(1)}
 }
+function crossing(frames){
+ const run=frames.filter(q=>q.name.startsWith('cross-'));
+ assert.equal(run.length,121);
+ const [x,,z]=run[0].position,[u,,v]=run.at(-1).position;
+ const stats={metres:+Math.hypot(x-u,z-v).toFixed(2)};
+ for(const key of ['calls','triangles','submitMs']){
+  const sorted=run.map(q=>q[key]).sort((a,b)=>a-b);
+  stats[key]={median:sorted[60],p95:sorted[114]}
+ }
+ return stats
+}
 function verify(report){
  const track=report.frames.filter(f=>f.name.startsWith(report.mode==='stride'?'stride-':'track-'));
- assert.equal(track.length,report.mode==='stride'?193:217);
- assert.ok(track.every(f=>Number.isInteger(f.lod)),'Missing actor');
+ if(report.mode==='junction'){
+  const walk=crossing(report.frames);
+  console.log('Crossing',walk);
+  assert(walk.metres>16,'Blocked junction');
+  if(reference)console.log('Reference',crossing(reference.frames))
+ }else{
+  assert.equal(track.length,report.mode==='stride'?193:217);
+  assert.ok(track.every(f=>Number.isInteger(f.lod)),'Missing actor')
+ }
  if(report.mode==='stride'){
   assert.equal(report.frames.filter(f=>f.name.startsWith('quay-')).length,73);
   assert.ok(track.every(f=>f.person==='civilian5'&&f.joints.length===5));
@@ -48,6 +68,7 @@ function verify(report){
  assert.deepEqual(report.resolution,reference.resolution);
  for(const [i,f] of reference.frames.entries())
   assert.deepEqual(camera(report.frames[i]),camera(f),'Camera mismatch: '+f.name);
+ if(report.mode==='junction'){console.log('Matched',reference.frames.length,'cameras from',match);return}
  const different=reference.frames.filter((f,i)=>/^(track|stride)-/.test(f.name)&&report.frames[i].lod!==f.lod);
  console.log('Matched',reference.frames.length,'cameras from',match,'· rail LOD differences:',different.length)
 }
@@ -58,7 +79,7 @@ if(process.argv.includes('--verify-only')){
 }
 mkdirSync(root,{recursive:true});mkdirSync(dir);
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
-const report={mode:stride?'stride':'track',version:process.env.WW_PACKAGED==='1'?readFileSync(packageDir+'/version.txt','utf8').trim():'dev',
+const report={mode:junction?'junction':stride?'stride':'track',version:process.env.WW_PACKAGED==='1'?readFileSync(packageDir+'/version.txt','utf8').trim():'dev',
  revision:git('rev-parse','HEAD'),dirty:git('status','--short','--','src','assets'),quality:'high',resolution:[1280,720],hz:24,frames:[]};
 const {roads}=makeSurvey(JSON.parse(readFileSync('src/world/tbilisi-route.json')));
 const site=surveyPosts(roads).approaches.find(a=>a.post==='parliament');
@@ -75,7 +96,7 @@ try{
   report.frames.push(frame);
   if(suffix==='.png')console.log(frame.name,frame.position,frame.calls,frame.triangles,frame.lod);
  });
- await p.evaluate(async ({site,hz,quality,stride,bones})=>{
+ await p.evaluate(async ({site,hz,quality,stride,junction,bones})=>{
   const g=window.__game,{camera:C,renderer:R,player:P,input:I,world:w,city:c,THREE:{Vector3:V}}=g;
   const check=()=>{if(!g.ready||g.errors.length||g.state!=='playing')throw Error(g.state+' '+g.errors)};
   check();Object.assign(g.settings,{quality,renderScale:1,guide:false});g.bus.emit('settings',g.settings);
@@ -105,6 +126,35 @@ try{
   g.weapons.give('ak');g.weapons.select('ak');step(7.5);
   for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
   step(.7);
+  if(junction){
+   if(!g.weapons.holstered)I.tap('holster');step(.6);
+   // Keep the approach and parapet as context, then walk the open road
+   // east of the bridge. A straight chord from the corner hits masonry.
+   P.teleport(at(-15,-103),Math.atan2(-21,8));P.pitch=-.07;step(1);
+   const focus=at(42,-107).add(new V(0,.5,0));
+   await frame('corner',P.eye().clone(),focus,75);
+   await frame('bridge',new V(-2.8895,-5.225,-106.1133),focus,75);
+   P.teleport(at(5,-109),Math.atan2(-21,-3));step(.6);
+   I.set('forward',true);
+   for(let i=0;i<=120;i++){
+    if(i)g.step(1/hz,1/hz);
+    const lens=P.eye().clone();
+    await frame('cross-'+String(i).padStart(3,'0'),lens,focus,75,true);
+    if(i===0||i===120)await frame(i?'crossing':'exit',lens,focus,75)
+   }
+   I.clear();step(.3);
+   for(const [name,x,z,u,v] of [['service',40.8,-102.5,-8.9,-112.8],['curb',38,-122,20,-107]]){
+    const a=at(x,z);P.teleport(a,Math.atan2(x-u,z-v));step(.5);
+    await frame(name,a.clone().add(new V(0,1.54,0)),at(u,v).add(new V(0,.5,0)),70)
+   }
+   P.teleport(at(69,-87),0);step(.6);
+   await frame('metekhi',new V(10,16,-60),new V(35,10,-220),60);
+   await frame('avlabari',new V(73.3,-7.52,-130.9675),new V(23.3,4.48,-250.9675),65);
+   P.teleport(at(70,-122),0);P.pitch=0;step(.45);I.set('forward',true);step(2);I.clear();step(.35);
+   const lens=P.eye().clone();
+   await frame('bank-foot',lens,lens.clone().add(new V(-50,12,-120)),65);
+   check();return
+  }
   P.teleport(at(-1138.331,-1264.317),0);
   if(g.weapons.holstered)I.tap('holster');step(.35);
   P.yaw=-1.547;P.pitch=-.084;step(.1);
@@ -196,10 +246,11 @@ try{
    await frame('path-'+String(i).padStart(3,'0'),eye,target,65,true)
   }
   check()
- },{site,hz:report.hz,quality:report.quality,stride,bones:[B.footR,B.footL,B.handR,B.handL,B.hips]});
+ },{site,hz:report.hz,quality:report.quality,stride,junction,bones:[B.footR,B.footL,B.handR,B.handL,B.hips]});
  const track=report.frames.filter(f=>f.name.startsWith(stride?'stride-':'track-'));
- report.transitions=track.filter((f,i)=>i&&track[i-1].lod!==f.lod).map(({name,lod})=>[name,lod]);
- console.log('LOD changes',report.transitions);
+ if(junction)report.crossing=crossing(report.frames);
+ else report.transitions=track.filter((f,i)=>i&&track[i-1].lod!==f.lod).map(({name,lod})=>[name,lod]);
+ if(!junction)console.log('LOD changes',report.transitions);
  writeFileSync(dir+'/stats.json',JSON.stringify(report,null,1));
  assert.deepEqual(errors,[]);
  // Compare persisted numbers, since JSON normalizes signed zero.
