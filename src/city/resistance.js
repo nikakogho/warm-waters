@@ -150,8 +150,19 @@ export function installResistance(g){
  // Contacts reuse a visible local from the pedestrian pool. No new actor or
  // path. A search, frightened contact or departing courier cancels the offer.
  const point=new Vector3();
+ // The same examiners can still hear a civilian just released. Use the
+ // walker's existing post-stop pause, ending early as soon as they separate.
+ function detained(w){
+  if(w.held)return true;
+  if(!w.inspectors)return false;
+  const pos=w.actors[0]?.root.position;
+  if(w.cool>0&&g.time<w.inspectors.until&&pos&&g.ai.enemies.some(e=>e.alive&&!e.yielded&&!e.tied&&
+    w.inspectors.ids.includes(e.id)&&e.pos.distanceToSquared(pos)<9))return true;
+  w.inspectors=null;
+  return false
+ }
  function available(){
-  return local&&!local.fear&&!local.shaken&&local.actors[0]?.root.visible&&p.mode==='walk'&&g.weapons?.holstered&&
+  return local&&!detained(local)&&!local.fear&&!local.shaken&&local.actors[0]?.root.visible&&p.mode==='walk'&&g.weapons?.holstered&&
    g.ai?.alert==='calm'&&!c.occupation?.wanted&&active()&&contactIn<=0&&!!operative(local.district)
  }
  function offers(){
@@ -179,7 +190,7 @@ export function installResistance(g){
   for(const w of c.life.walkers){
    if(w.district!==id||w.fear||w.shaken||!w.actors?.length)continue;
    const root=w.actors[0].root,d=root.position.distanceToSquared(p.pos);
-   if(d<best&&root.visible){best=d;local=w;point.copy(root.position)}
+   if(d<best&&root.visible&&!detained(w)){best=d;local=w;point.copy(root.position)}
   }
  }
  function use(b,a){

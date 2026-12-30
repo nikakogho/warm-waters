@@ -274,7 +274,15 @@ export function routineScenes(g,{places,men,kit,day}){
  }
  // back into the file from wherever they stand
  function resume(s){const f=s.file;for(const e of s.men){let d=1e9;for(let k=f.from;k<=f.to;k+=1){const c=places.point(f.st,f.side,k,e.slotIn.lane),q=Math.hypot(c.x-e.pos.x,c.z-e.pos.z);if(q<d){d=q;e.ms=k}}e.act={file:e.slotIn,clip:''}}f.s=f.dir>0?Math.max(...s.men.map(e=>e.ms)):Math.min(...s.men.map(e=>e.ms))}
- function release(s,h,why){const i=s.held.indexOf(h);if(i>=0)s.held.splice(i,1);if(!h.w)return;if(why==='run')h.run(s.men[0]?.pos||p.pos);else h.end(why?s.men[0].pos:null)}
+ function release(s,h,why){
+  const i=s.held.indexOf(h);if(i>=0)s.held.splice(i,1);
+  if(!h.w)return;
+  if(why==='run')return h.run(s.men[0]?.pos||p.pos);
+  // Keep only the IDs, never references into the retiring patrol.
+  const w=h.w;
+  h.end(why?s.men[0].pos:null);
+  if(s.kind==='check')w.inspectors={ids:s.men.map(e=>e.id),until:g.time+w.cool}
+ }
 
  // ---- into a shop, and out again with something
  function shop(){

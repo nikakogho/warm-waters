@@ -1,4 +1,8 @@
 import test from 'node:test';
+import * as THREE from 'three';
+import {streetCrowd,crowdOf} from '../src/city/pedestrians.js';
+import {routineScenes} from '../src/city/routine-scenes.js';
+import {createInteract} from '../src/player/interact.js';
 import assert from 'node:assert/strict';
 import {EventEmitter} from 'node:events';
 import {Vector3} from 'three';
@@ -226,4 +230,62 @@ test('a printed schedule fills local intel first and sends spare copies to a nei
  press('schedule');
  assert.equal(a.report('rustaveli').intel,3);
  assert.equal(a.report('vera').intel,1);assert.equal(a.report('baths').intel,0)
+});
+
+function inspectionScene(){
+ const s=setup(),{g,c,p,bus,run}=s;
+ g.time=0;g.THREE=THREE;g.world.groundAt=()=>1;g.world.markers={};
+ g.actors={spawn:()=>({root:new THREE.Group(),setMove(){},play(){}})};
+ g.vehicles={cars:[]};g.physics={lineOfSight:()=>true};
+ let down=false;
+ g.input={down:key=>key==='interact'&&down,pressed:()=>false};
+ p.alive=true;p.yaw=p.pitch=0;
+ const interact=createInteract(g,p,{},{});interact.reset();
+ bus.emit('reset');
+ const w={x:p.pos.x-5,z:p.pos.z-1.65,dx:1,dz:0,phase:5,span:20,seed:3};
+ c.weather={hour:8};
+ c.life.walkers.push(w);
+ const crowd=streetCrowd(g,[w]);crowd(.02);
+ run(1);
+ const examiner={alive:true,id:'routine-check',pos:w.actors[0].root.position.clone().add(new Vector3(1,0,0)),state:'post'};
+ g.ai.enemies=[examiner];
+ const scene={kind:'check',men:[examiner],held:[],t:0};
+ const stage=routineScenes(g,{men:{tick(){},free(){}}});
+ return {...s,w,examiner,scene,interact,
+  hold(){scene.held.push(crowdOf(g).hold(w))},
+  press(t){down=true;for(let i=0;i<t;i++)interact.update(.05);down=false;interact.update(.05)},
+  slip(){examiner.turnT=1;stage.step(scene,.05)},
+  shot(){examiner.state='combat';stage.step(scene,.05)}
+ }
+}
+test('a check cancels a sighting already being handed over, but a nearby bystander is still eligible',()=>{
+ const {w,hold,p,c,run,a}=inspectionScene();
+ run(1);assert.ok(p.offer.enabled());hold();assert.ok(w.held);
+ assert.ok(!p.offer.enabled());p.offer.onUse();assert.equal(a.report('liberty').intel,0);
+ const position=p.pos.clone().add(new Vector3(0,0,-2.1));
+ c.life.walkers.push({district:'liberty',actors:[{root:{position,visible:true}}]});
+ run(1);assert.ok(p.offer.enabled());assert.deepEqual(p.offer.pos,position)
+});
+test('a distracted patrol releases the contact, who can pass the same +2 only once when clear',()=>{
+ const {g,w,p,hold,press,run,slip,scene,examiner,a}=inspectionScene();
+ press(4);assert.ok(p.interactProgress>0);
+ hold();press(11);assert.equal(a.report('liberty').intel,0);
+ slip();assert.equal(scene.slipped,1);assert.ok(!w.held&&w.brisk&&!w.fear);
+ run(1);press(11);assert.equal(a.report('liberty').intel,0);
+ g.ai.enemies.push({...examiner,id:'a different patrol'});
+ examiner.pos.x+=3;
+ run(1);press(11);assert.equal(a.report('liberty').intel,2);
+ assert.equal(a.snapshot().contactIn,90);assert.ok(!p.offer.enabled());
+ press(11);assert.equal(a.report('liberty').intel,2)
+});
+test('a hostile break makes the contact flee instead of offering a handoff',()=>{
+ const {hold,w,shot,run,p}=inspectionScene();
+ hold();shot();run(1);assert.ok(w.fear>0&&!w.held&&!p.offer.enabled())
+});
+test('normal release ends within the existing pause even if a new gesture resets the walker cooldown',()=>{
+ const {g,w,hold,scene,run,p}=inspectionScene();
+ hold();routineScenes(g,{men:{}}).wind(scene);run(1);
+ assert.ok(!p.offer.enabled());
+ g.time=w.cool+.1;w.cool=12;run(1);
+ assert.ok(p.offer.enabled())
 });
