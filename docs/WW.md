@@ -5,7 +5,7 @@ Use the same worktree and WW_SESSION environment value in both shells.
 Set a unique value for concurrent agents on the same worktree. Different
 worktrees have separate pipe names automatically. Coordinate GPU use with the
 other agents. Use `node tools/gpu.mjs tools/check.mjs --only mission` to queue a job
-across worktrees, and `node tools/gpu.mjs list` to inspect the queue.
+across worktrees, and `node tools/gpu.mjs list` to inspect the queue. `node tools/gpu.mjs recent` shows wait and run times with the package revision or development HEAD at launch. An arrow flags a revision change during the run. A stable HEAD does not rule out uncommitted edits.
 The shared lock is `$env:TEMP/ww-gpu-lock`. For a long-lived session
 queue the start command, then send commands and stop without the wrapper.
 The fleet, Rustaveli and mast probes already take the lock internally.
