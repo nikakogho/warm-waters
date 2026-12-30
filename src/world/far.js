@@ -86,7 +86,8 @@ export function far(G,mats,scene){const B=new Batch({chunk:175,name:'far-'}),WB=
     WB.quad(F(0,ref),F(f.len,ref),F(f.len,top),F(0,top),st+8*nf,shade(q.col,.95+hash(b.id,i,7)*.1),{uv:[0,0,nb,0,nb,nf,0,nf],em:(q.sd+.5)/255,wind:(bq+.5)/255,streak:((shop?1:0)+q.fl+.5)/255,age:q.age});
     if(hotel(b))hotelTrim(B,f,nb,ref,top);
     if(q.near<120&&st!==4&&f.len>2.2&&see.seen(...(p=>[p[0],top-1,p[1]])(f.at(f.len/2,.5)),f.nx,f.nz)){relief(B,q,f,i,nb,bq/25.5,shop);info.relief++;any=true}}
-   const y1=roof(B,null,P,top,q.flat?[L.concrete,0xc8bca8]:q.roof,{seed:b.id,soffit:any,wall:q.col,flat:q.flat,over:.5});if(tier||hotel(b))rooftop(B,G,q,y1,tier||1);n++}}
+   // The Transfiguration church roof spans the recesses in its cross-shaped walls.
+   const y1=roof(B,null,P,top,q.flat?[L.concrete,0xc8bca8]:q.roof,{seed:b.id,soffit:any||(b.id===538&&q.h),wall:q.col,flat:q.flat,over:.5});if(tier||hotel(b))rooftop(B,G,q,y1,tier||1);n++}}
  // river surface
  {const p=river.filter(q=>Math.abs(q[0])<430&&Math.abs(q[1])<430),s=new THREE.ShapeGeometry(new THREE.Shape(river.map(q=>new THREE.Vector2(q[0],-q[1]))));s.rotateX(-Math.PI/2);const a=s.attributes.position,u=s.attributes.uv;for(let i=0;i<a.count;i++){a.setY(i,RIVER_Y);u.setXY(i,a.getX(i)*.1-a.getZ(i)*.05,-a.getX(i)*.05)}const m=new THREE.Mesh(s,mats.water({quay:survey,scale:.35,flow:.018,amp:1.5,foam:.92,far:'420.,40.',deep:'vec3(.048,.066,.046)'}));m.name='w:river';m.receiveShadow=false;scene.add(m);G.riverMesh=m}
  // embankment wall on the town side, rock on the Metekhi side

@@ -87,7 +87,7 @@ test('distant roofs include gables, tile and metal within the old footprint budg
 });
 
 test('survey eastern hotel renders in front of the detailed hillside from the Baths, east and above',async()=>{
- const {MeshBasicMaterial,Scene,Vector3,Raycaster}=await import('three');
+ const {MeshBasicMaterial,Scene,Vector3,Raycaster,PerspectiveCamera}=await import('three');
  const {far,eastBank}=await import('../src/world/far.js');
  const {buildGeo}=await import('../src/world/geo.js');
  const {MAP}=await import('../src/world/maps/index.js');
@@ -102,6 +102,15 @@ test('survey eastern hotel renders in front of the detailed hillside from the Ba
  assert.equal(b.floors,8);
  assert.ok(eastBank(x,z)&&!eastBank(337,-191));
  assert.ok(G.farTris<45000,G.farTris+' foreground triangles');
+ // From the opening overlook, the corners of the cruciform church
+ // expose sky between rear-facing roof slopes and the recessed walls.
+ const camera=new PerspectiveCamera(75,1.6,.02,6000),ray=new Raycaster();
+ camera.position.set(-118.7,46.62,21.2);
+ camera.quaternion.set(-.02982349,-.66565259,-.02664031,.74518956).normalize();
+ camera.updateMatrixWorld();
+ ray.setFromCamera({x:2421/1280-1,y:1-480/800},camera);
+ const [soffit]=ray.intersectObjects(scene.children);
+ assert.ok(soffit&&soffit.point.distanceTo(new Vector3(176,105,273))<2,'sky gap below church eaves');
  const target=new Vector3(x,G.heightAt(x,z)+19,z);
  for(const p of [[-118.7,46.62,21.2],[310,20,-40],[215,145,-38]]){
   const eye=new Vector3(...p);
