@@ -2,6 +2,8 @@
 // Offset in metres along the facade tangent (nz, -nx) from the door bay centre.
 // Sill rises from pavement at the shifted centre. Spine lengths and offsets
 // are tuned together against the metre grid for ascent and descent.
+// 36198 and 47911 sit on the old-town terrain blend. Their sills
+// clear the uphill side of the landing, not just the door centre.
 export const surveyLots=[
  // Liberty
  {id:12807,corner:[-705.4,-555.9],edge:4,side:-1,offset:-0.5,sill:0.11000308562285895,spine:3.35},
@@ -32,7 +34,7 @@ export const surveyLots=[
  {id:18019,corner:[-1455.2,-686.4],edge:20,side:-1,offset:0,sill:0.07,spine:3.35,v:13},
  {id:32437,corner:[-1176.7,-808.8],edge:18,side:-1,offset:0.5,sill:0.219,spine:3.8,v:13},
  {id:33314,corner:[-1396.6,-795.2],edge:0,side:1,offset:-1,sill:0.281,spine:3.35,v:13},
- {id:47911,corner:[-598.3,-194.6],edge:3,side:-1,offset:-2.5,sill:0.073,spine:3.35,v:13},
+ {id:47911,corner:[-598.3,-194.6],edge:3,side:-1,offset:-2.5,sill:0.52,spine:3.35,v:13},
  // Stepped frontage
  {id:9144,corner:[-1854.6,-2082.3],edge:8,side:-1,offset:-7.5,sill:0.26,spine:3.35,v:13},
  {id:9500,corner:[-1635.1,-1880],edge:15,side:-1,offset:0,sill:0.234,spine:3.35,v:13},
@@ -48,7 +50,7 @@ export const surveyLots=[
  // Narrow core
  {id:19074,corner:[-1484.1,-823.3],edge:8,side:0,offset:3.75,sill:0.316,spine:3.51,small:true,v:13},
  {id:28790,corner:[-1835.4,-2131.8],edge:3,side:-1,offset:0.25,sill:0.07,spine:3.08,small:true,v:13},
- {id:36198,corner:[-566.7,-182.8],edge:1,side:-1,offset:-1,sill:0.07,spine:3.51,small:true,v:13},
+ {id:36198,corner:[-566.7,-182.8],edge:1,side:-1,offset:-1,sill:0.64,spine:3.51,small:true,v:13},
  {id:40699,corner:[-1720,-2077.2],edge:2,side:-1,offset:-0.25,sill:0.16106969234375162,spine:3.51,small:true,v:13},
  // Kostava, across the court
  {id:19161,corner:[-1978.9,-1997.1],edge:6,side:-1,offset:4,sill:0.309,spine:3.35,v:13},
