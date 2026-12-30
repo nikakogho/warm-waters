@@ -24,7 +24,7 @@ Eight more deaths at the Square picket are not counted: drawing was off after a 
 3. Fixed, text: held prompts put every word in small letters. Only the first letter is now made small: "ride to Gudauri · The Second Winter".
 
 ## To decide
-- Upper Lermontov and Lermontov pickets are 82 m apart (next closest pair 136 m). Twice the second killed him when the first was already empty.
+- DECIDED by the owner, 2026-12-30: leave both where they are. Upper Lermontov and Lermontov pickets are 82 m apart (next closest pair 136 m). Twice the second killed him when the first was already empty.
 - Square picket: lockup 84 m, depot 110 m. A loud fight there brought both. Leaving and coming back works, and the save keeps an emptied picket empty.
 - There is one city save, also written 22 m from a picket. Not a trap: the men had not noticed him for the first 15 s.
 - A body beside the flagpole can take the [E] prompt from the flag; half a metre closer it comes back.
