@@ -13,7 +13,12 @@ for(const d of[tmp,old])fs.rmSync(d,{recursive:true,force:true});
 fs.cpSync(fs.realpathSync(path.join(root,'node_modules/electron/dist')),tmp,{recursive:true});fs.renameSync(path.join(tmp,'electron.exe'),path.join(tmp,'Warm Water.exe'));fs.rmSync(path.join(tmp,'resources/default_app.asar'),{force:true});
 const app=path.join(tmp,'resources/app');fs.mkdirSync(app,{recursive:true});
 const revision=git('rev-parse','HEAD').toString().trim();
-const tar=path.join(tmp,'src.tar');git('archive','--format=tar','-o',tar,revision,'desktop','index.html','src','lib','assets','package.json');execFileSync(process.platform==='win32'?'C:/Windows/System32/tar.exe':'tar',['-xf',tar,'-C',app]);fs.rmSync(tar);
+// The archived revision's exact offline texture list also drives electron-builder.
+// Keep future runtime maps even if they land in the same directory.
+const {build}=JSON.parse(git('show',revision+':package.json'));
+const offline=build.files.filter(f=>/^!src\/weapons\/tex\/[a-z_]+\.(?:jpg|png)$/.test(f))
+ .map(f=>':(exclude,literal)'+f.slice(1));
+const tar=path.join(tmp,'src.tar');git('archive','--format=tar','-o',tar,revision,'desktop','index.html','src','lib','assets','package.json',...offline);execFileSync(process.platform==='win32'?'C:/Windows/System32/tar.exe':'tar',['-xf',tar,'-C',app]);fs.rmSync(tar);
 // scans and models are not in git; sources the game never loads stay out
 const {includeMaterialPath}=await import('data:text/javascript;base64,'+fs.readFileSync(path.join(app,'src/core/runtime-materials.js')).toString('base64'));
 const tileKey='tiles-'+await hashParts(...['textures','foliage-tex','bunker-tex','geo'].map(n=>fs.readFileSync(path.join(app,'src/world',n+'.js'),'utf8').replaceAll('\r\n','\n')))+'.bin';
