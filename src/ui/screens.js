@@ -201,6 +201,12 @@ export function createScreens(ctx,root,store,story){
     h('span',{class:'en'},title),ka(ge),h('span',{class:'desc'},desc)))),backBtn()),
    h('aside',{class:'orders'},h('h3',{},'One campaign'),h('p',{},'Both routes start at the baths. Switch layouts from Pause while free roaming. You keep your progress and return to Betlemi.'))),
   difficulty:()=>{
+   // Moving to this page can put Story under a stationary pointer. Only
+   // deliberate mouse motion changes which card Enter will activate.
+   const point=e=>{
+    if(e.pointerType==='mouse'&&(e.movementX||e.movementY)&&document.activeElement!==e.currentTarget)
+     e.currentTarget.focus({preventScroll:true})
+   };
    const last=store.lastDifficulty||'rebel',id=chosen().id;
    const remote=!campaign&&!legacy&&isHostedReplay(id,replaySurvey);
    preview=!campaign&&!legacy&&!remote?createResults(ctx,{replayId:id,survey:replaySurvey}):null;
@@ -208,7 +214,7 @@ export function createScreens(ctx,root,store,story){
     replaySurvey=v;show('difficulty');
     cur.querySelector('[name=set-replay-map]:checked')?.focus()
    };
-   return h('div',{class:'screen left'},facade('wide',heading(campaign?(fullCity?'Full-scale streets':'Compact city'):'Choose difficulty','სირთულე'),!campaign&&!legacy&&chosen().id!=='winter'&&choice('Replay map','replay-map',[[true,'Full-scale'],[false,'Compact']],replaySurvey,switchMap),h('div',{class:'cards scroll'},DIFF.map(([id,en,ge,d])=>h('button',{type:'button',class:'card','data-focus':id===last,onclick:()=>{click();store.lastDifficulty=id;start(id)}},h('span',{class:'en'},DIFFICULTY[id]?.label||en),ka(ge),h('span',{class:'desc'},DIFFICULTY[id]?.blurb||d),!campaign&&!remote&&bestLine(id)))),backBtn()),
+   return h('div',{class:'screen left'},facade('wide',heading(campaign?(fullCity?'Full-scale streets':'Compact city'):'Choose difficulty','სირთულე'),!campaign&&!legacy&&chosen().id!=='winter'&&choice('Replay map','replay-map',[[true,'Full-scale'],[false,'Compact']],replaySurvey,switchMap),h('div',{class:'cards scroll'},DIFF.map(([id,en,ge,d])=>h('button',{type:'button',class:'card difficulty','data-focus':id===last,onpointermove:point,onclick:()=>{click();store.lastDifficulty=id;start(id)}},h('span',{class:'en'},DIFFICULTY[id]?.label||en),ka(ge),h('span',{class:'desc'},DIFFICULTY[id]?.blurb||d),!campaign&&!remote&&bestLine(id)))),backBtn()),
     campaign?h('aside',{class:'orders'},h('h3',{},'Old Tbilisi'),h('p',{},'Start at the baths. Follow the contacts across town on foot, by car or by Metro. M opens the map. I opens your character sheet. Follow the gold star for the next story lead.')):remote?h('aside',{class:'orders'},h('h3',{},chosen().title),h('p',{},'Follow the story marker in the city. This replay has a separate save.')):h('aside',{class:'orders'},h('h3',{},'Replay goals'),goals()),
     briefing())},
   settings:()=>{const pc=v=>Math.round(v*100)+'%';return h('div',{class:'screen left'},facade('ledger',heading('Settings','პარამეტრები'),h('div',{class:'form'},

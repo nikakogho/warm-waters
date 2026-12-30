@@ -143,3 +143,18 @@ test('Replay scores displayed at title match the selected map and ignore legacy 
  current().all().find(v=>v.name==='set-replay-map'&&v.value==='false').onchange();
  assert.match(current().text,/Best rank A/)
 });
+
+test('Difficulty focus ignores a stationary pointer until a deliberate mouse move',()=>{
+ const {show,click,button}=screen();
+ show('menu');click('New campaign');click('Full-scale streets');
+ const story=button('Story'),rebel=button('Rebel');
+ assert.ok('data-focus' in rebel&&!('data-focus' in story));
+ document.activeElement=rebel;
+ story.focus=()=>document.activeElement=story;
+ for(const [pointerType,movementX] of [['mouse',0],['touch',10],['pen',4]]){
+  story.onpointermove({currentTarget:story,pointerType,movementX,movementY:0});
+  assert.equal(document.activeElement,rebel)
+ }
+ story.onpointermove({currentTarget:story,pointerType:'mouse',movementX:1,movementY:0});
+ assert.equal(document.activeElement,story)
+});
