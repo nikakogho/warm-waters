@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3,Group,Matrix4,Raycaster,Mesh,MeshBasicMaterial,DoubleSide} from 'three';
 import {Rig} from '../src/actors/rig.js';
-import {NB} from '../src/actors/bones.js';
+import {B,NB} from '../src/actors/bones.js';
 import {resolved} from '../src/actors/types.js';
 import {Kit} from '../src/actors/kit.js';
 import {apron} from '../src/actors/gear.js';
@@ -33,6 +33,18 @@ test('Zaira’s apron follows the seated knee bend over the dress',()=>{
  for(const lod of [0,1,2]){
   const outer=dressed(lod,pinafore,bones);
   const dress=dressed(lod,k=>skirt(k,{T:FEM},{c:0x3b5f8a,bottom:.30,flare:.05,wf:lapW}),bones);
+  // Keep the knee panel inside the dress silhouette, without lowering
+  // the lap under the palms. Distances are from joint centres to fabric.
+  for(const m of [outer,dress])m.geometry.computeBoundingBox();
+  for(const side of ['min','max']){
+   const hem=Math.abs(outer.geometry.boundingBox[side].x);
+   assert.ok(hem<Math.abs(dress.geometry.boundingBox[side].x)-.02,'ballooning hem '+[lod,side,hem])
+  }
+  for(const joint of [B.handL,B.handR,B.fbL,B.fbR]){
+   const origin=new Vector3().fromArray(r.X,3*joint);
+   const gap=new Raycaster(origin,new Vector3(0,-1,0)).intersectObject(outer)[0]?.distance;
+   assert.ok(gap>.03&&gap<.063,'hand to lap gap '+[lod,joint,gap])
+  }
   for(const y of [.42,.46,.50,.54,.58,.62]){
    // Sample the two knees and centre seam from the cage entrance.
    for(const x of [-.16,-.08,0,.08,.16]){

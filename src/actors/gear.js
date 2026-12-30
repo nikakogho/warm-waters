@@ -130,7 +130,9 @@ export function apron(k,d,{c=0xe2d8c4,bib=true,bottom=.52,flare=.05,wf}={}){
  const work=d.T===SHIRT,waist=work?{...d,wa:.965}:d;
  const ring=(y,color=cloth)=>{
   const t=(1-y)/(1-bottom),pad=work?.003+.027*Math.min(1,t*1.6):.030;
-  return {...section(Math.max(y,.92),waist,pad+flare*t),y,c:color}
+  // Retain the resting height under both hands, then turn in over the knees.
+  const hem=wf?Math.min(1,Math.max(0,(.57-y)/.11)):0;
+  return {...section(Math.max(y,.92),waist,pad+flare*t*(1-.43*hem)),y,c:color}
  };
  const rows=[ring(bottom,edge)];
  if(k.lod<2){
@@ -142,8 +144,15 @@ export function apron(k,d,{c=0xe2d8c4,bib=true,bottom=.52,flare=.05,wf}={}){
  if(wf)for(const y of [.48,.51,.54,.57,.60,.63])if(y>rows.at(-1).y&&y<.66)rows.push(ring(y));
  rows.push(ring(.66),ring(.8),ring(.92),ring(1));
  const drape=wf||((x,y)=>{const t=Math.min(1,Math.max(0,(1-y)/.14));return[[B.hips,1-t*.9],[B.skirtF,t*.9]]});
- k.loft(rows,{seg:20,arc:[Math.PI*1.08,Math.PI*1.92],c,s:linen,cap0:false,cap1:false,wf:drape,lodKeep:!!wf,
-  f:work?(q,t)=>{
+ // A seated knee spreads the hem outwards. Keep the pinafore on the
+ // front panel of the dress instead of wrapping around both thighs.
+ const arc=wf?[Math.PI*1.24,Math.PI*1.76]:[Math.PI*1.08,Math.PI*1.92];
+ k.loft(rows,{seg:20,arc,c,s:linen,cap0:false,cap1:false,wf:drape,lodKeep:!!wf,
+  f:wf?(q,t,r)=>{
+   const fall=Math.min(1,Math.max(0,(.87-r.y)/.31));
+   const angle=(t-Math.PI*1.5)*(1-.46*fall);
+   q[0]=r.x+r.rx*Math.sin(angle);q[2]=r.z-r.rf*Math.cos(angle)
+  }:work?(q,t)=>{
    const fall=(1-q[1])/(1-bottom),fold=Math.cos(q[0]*75+q[1]*3);
    q[2]+=.009*fall*fold;
    q[1]+=.003*fall*fold
