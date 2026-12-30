@@ -157,7 +157,11 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
    const [x,z]=poly[i],[u,v]=poly[(i+1)%poly.length],dx=u-x,dz=v-z,width=Math.hypot(dx,dz);
    const cx=(x+u)/2,cz=(z+v)/2,d=geo.distance(cx,cz);
    if(d<34||geo.distance(x,z)<34)near=true;
-   const street=width>3&&d<23&&geo.distance(cx-dz/width,cz+dx/width)<d-.45;
+   const facing=width>3&&d<34&&geo.distance(cx-dz/width,cz+dx/width)<d-.45;
+   const street=facing&&d<23;
+   // The shops end at the kerbside row, but several long institutional
+   // facades stand behind a lawn. Never bake a shop into the hillside.
+   const setback=facing&&!street&&!holes;
    // A level roof may stand more than one floor above a steep side
    // entrance. Step the frontages down the slope, fitting complete
    // storeys to the common roof, with each doorway at pavement height.
@@ -170,7 +174,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     // Keep the service wall's lowest windows above the uphill corner.
     // Split the existing wall at the stone base, avoiding overlapping faces.
     const grade=street?0:Math.max(ys[i],ys[(i+1)%poly.length],height(mx,mz));
-    const stepped=!street&&w>1.9&&geo.local(mx,mz)<26&&(grade>rear+.22||!!(flags&1));
+    const stepped=setback||!street&&w>1.9&&geo.local(mx,mz)<26&&(grade>rear+.22||!!(flags&1));
     const floor=street?height(mx+dx*door,mz+dz*door):stepped?Math.min(grade,top-2.5):rear;
     const base=stepped?floor+.32:foot;
     if(stepped){
@@ -191,8 +195,24 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
      });
      if(near&&hole)C.walls('plaster',[A,D],lo===base?low:lo,top,false)
     }
-    // bare bays of the walls behind get a spray tag here and there
-    if(stepped&&w>2.6&&style!==3){
+    if(setback&&w>=24&&style!==3){
+     // Align stone pilasters with existing bay divisions, preserving
+     // the roofline and pavement. All relief shares the stone batch.
+     shell.at(mx,floor,mz,-Math.atan2(dz,dx),()=>{
+      const stone=0xceba9c,band=(y,rise,depth,c)=>shell.box(0,y,depth/2,w,rise,depth,L.ashlar,c,{skip:'ks',ao:.68});
+      band(.27,.16,.24,0xaa9074);
+      band(h-.29,.29,.31,stone);
+      if(floors>=3)band(h/floors-.13,.14,.17,stone);
+      for(let j=3;j<=bays-2;j+=3){
+       const x=(j/bays-.5)*w;
+       shell.box(x,.42,.055,.37,h-.69,.121,L.ashlar,stone,{skip:'bkt',ao:.62});
+       shell.box(x,h-.47,.09,.55,.19,.197,L.ashlar,stone,{skip:'kt'});
+       shell.box(x,.428,.088,.51,.29,.183,L.ashlar,0xb49b7d,{skip:'kb'})
+      }
+     })
+    }
+    // Keep the spray tags on service walls.
+    if(stepped&&!setback&&w>2.6&&style!==3){
      const bare=front(seed%255,w/bays,style);
      B.at(mx,grade,mz,-Math.atan2(dz,dx),()=>{for(let k=0;k<bays;k++)if(bare.blank(k,0))art.tag(B,((k+.5)/bays-.5)*w,seed+i*5+k*7,Math.min(2.7,w/bays))})
     }
