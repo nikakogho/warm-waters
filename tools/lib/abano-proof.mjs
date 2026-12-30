@@ -48,10 +48,11 @@ export async function checkLinen(app,p){
    wait(.8);
    const paid=await photo('carry');
    if(W.holstered){I.tap('holster');wait(.7)}
+   const before=mark('before-shot');
    P.pitch=1.35;I.set('fire',true);I.tap('fire');wait(.1);I.clear();
    const react=mark('react');
    wait(.72);const escape=await photo('escape');
-   return {marks,paid,react,escape,fired,errors:g.errors};
+   return {marks,paid,before,react,escape,fired,errors:g.errors};
   }finally{off?.();I.clear();g.render=draw}
  });
  console.log('Linen proof',JSON.stringify(r));
@@ -59,7 +60,7 @@ export async function checkLinen(app,p){
  assert.deepEqual(r.errors,[]);
  assert.ok(r.marks.some(q=>q.id==='choose'&&q.browsing&&!q.carrying),'local did not pause empty-handed');
  assert.ok(r.paid.carrying&&r.paid.visible&&!r.paid.fear,'laundry not collected');
- assert.ok(r.fired&&r.react.fear>0,'shot did not cause a reaction');
+ assert.ok(r.fired&&!r.before.fear&&r.react.fear>0,'shot did not cause a reaction');
  const d=Math.hypot(...r.escape.at.map((x,i)=>x-r.react.at[i]));
  assert.ok(d>1&&r.escape.fear>0,'no visible escape');
 }
