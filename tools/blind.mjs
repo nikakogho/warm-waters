@@ -17,7 +17,7 @@ else if(text==='slot'){
  // the slot before may still be saving and closing: its first picture must not be handed out again as a new one
  const shown=box+'/shown';for(let k=0;alive()&&fs.existsSync(shown);k++){if(k===60&&!read('over.json')){say({note:'a slot is still running, send actions'});process.exit(0)}await sleep(200)}
  if(!alive()){for(const f of fs.readdirSync(box))if(/^(?:shown|(?:ready|over|out-\d+)\.json(?:\.tmp)?|in-\d+\.(?:txt|tmp))$/.test(f))fs.rmSync(box+'/'+f,{force:true});const out=fs.openSync(dir+'/slot.log','a');
-  const c=spawn(process.execPath,['--no-warnings','tools/gpu.mjs','tools/blind-session.mjs'],{detached:true,stdio:['ignore',out,out],windowsHide:true,env:{...process.env,WW_BLIND_RUN:run}});fs.writeFileSync(pidFile,String(c.pid));c.unref()}
+  const c=spawn(process.execPath,['--no-warnings','tools/gpu.mjs','tools/blind-lease.mjs'],{detached:true,stdio:['ignore',out,out],windowsHide:true,env:{...process.env,WW_BLIND_RUN:run}});fs.writeFileSync(pidFile,String(c.pid));c.unref()}
  const t=Date.now();for(;;){const r=read('over.json')||read('ready.json');if(r){fs.writeFileSync(shown,'');say(r);break}if(!alive()){say({over:true,error:'the slot ended before its first picture'});break}if(Date.now()-t>100e3){say({waiting:'no picture yet, run slot again'});break}await sleep(200)}
 }else{
  if(read('over.json')||!read('ready.json')||!alive())say({over:true,note:'no slot is running, start one with: slot'});

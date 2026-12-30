@@ -1,16 +1,21 @@
 // One slot of the blind player: the real game in a hidden window, driven from outside by keys, mouse and pictures only.
-// Started by tools/blind.mjs through tools/gpu.mjs, never by hand. At most 180 s, then the ordinary pause (which saves if the game allows it) and out.
+// Started by tools/blind-lease.mjs, which tools/gpu.mjs runs, never by hand. At most 180 s, then the ordinary pause (which saves if the game allows it) and out.
+// In a fight the game cannot save it may instead wait once, frozen, for the next turn (rules and limits: lib/blind-park.mjs).
 // Goes to the player: end frame, strip of the frames in between, seconds left. Goes to the sealed log only: position, state, alert, errors.
 // Aids, all declared: the world stands still between commands (g.hold); no sound; storage is carried from slot to slot unchanged.
-import {open} from './lib/open.mjs';import fs from 'node:fs';import path from 'node:path';
-const t0=Date.now(),WRAP=156e3,HARD=174e3,run=process.env.WW_BLIND_RUN||'run1',dir=path.resolve('shots/blind',run),box=dir+'/box',frames=dir+'/frames',sealed=dir+'/sealed',store=sealed+'/storage.json',KEY='ww.city.v1';
+import {open} from './lib/open.mjs';import fs from 'node:fs';import path from 'node:path';import {parks,closes,memory,waiting,WRAP,HARD,ONCARD} from './lib/blind-park.mjs';
+if(process.env.WW_PACKAGED==='1')throw Error('The blind player uses the development build only');
+let t0=Date.now();const run=process.env.WW_BLIND_RUN||'run1',dir=path.resolve('shots/blind',run),box=dir+'/box',frames=dir+'/frames',sealed=dir+'/sealed',store=sealed+'/storage.json',KEY='ww.city.v1';
 if(!/^[a-zA-Z0-9_-]+$/.test(run))throw Error('Choose a simple local blind run name');
 for(const d of [box,frames,sealed])fs.mkdirSync(d,{recursive:true});
 const seal=o=>fs.appendFileSync(sealed+'/log.jsonl',JSON.stringify({wall:new Date().toISOString(),slotSecond:Math.round((Date.now()-t0)/1000),...o})+'\n');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),left=()=>Math.max(0,Math.round((WRAP-(Date.now()-t0))/1000));
 const write=(f,o)=>{fs.writeFileSync(f+'.tmp',JSON.stringify(o));fs.renameSync(f+'.tmp',f)};
+const lease=()=>{try{return JSON.parse(fs.readFileSync(dir+'/lease.json','utf8'))}catch{return null}},token=process.pid+'-'+Date.now(),host=o=>write(dir+'/host.json',{token,lease:held.id,...o});
+let turn=1,held=lease(),parkedAt=0;if(!held)throw Error('Start with tools/blind.mjs');t0=held.started;host({parked:false});
+const release=how=>write(dir+'/released.json',{id:held.id,how});
 const {app,p,close}=await open({tag:'blind',vsync:false,args:['--ww-hidden','--mute-audio','--force-device-scale-factor=1']});
-const guard=setTimeout(async()=>{seal({watchdog:true});setTimeout(()=>process.exit(1),5000);await close();process.exit(1)},HARD);
+let closing=false;const guard=setInterval(async()=>{if(closing||parkedAt||Date.now()-t0<HARD)return;closing=true;seal({watchdog:true});setTimeout(()=>process.exit(1),5000);await close();process.exit(1)},500);
 p.on('pageerror',e=>seal({pageError:e.message}));p.on('console',m=>m.type()==='error'&&seal({consoleError:m.text().slice(0,300)}));
 const has=()=>p.evaluate(()=>!!window.__game).catch(()=>false);
 // the game page counts as there once it is ready; the main menu has no game or an idle one
@@ -71,11 +76,25 @@ try{
   if(await go.isVisible().catch(()=>false)){await plain(go);await sleep(1200);await settled();how='the harness pressed Continue campaign';const r=p.getByRole('button',{name:/^(Resume|Continue|Begin story)/}).first();if(await r.isVisible().catch(()=>false)){await plain(r);await sleep(700);how+=' and the first button after it'}}}
  seal({slotStart:how,storage:await p.evaluate(()=>Object.keys(localStorage))});
  scale=await p.evaluate(()=>innerWidth/1280);seal({size:await p.evaluate(()=>[innerWidth,innerHeight,devicePixelRatio,document.querySelector('canvas')?.clientHeight]),window:await app.evaluate(async({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];return {content:w.getContentSize(),bounds:w.getBounds(),picture:(await w.webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).getSize()}})});write(box+'/ready.json',await show({start:how,tool:'the mouse wheel works too: "wheel 2" two notches up, "wheel -2" down'}));
+ for(;;){
  for(let id=1;left()>0;){
   const f=box+`/in-${id}.txt`;if(!fs.existsSync(f)){await sleep(60);continue}
   const text=fs.readFileSync(f,'utf8').trim(),extra={};if(text==='end'){seal({command:'end'});break}film=[];seal({command:text});
   try{const cut=await act(text);if(cut)extra.note=cut}catch(e){extra.error=e.message.slice(0,160)}
   await freeze(true);write(box+`/out-${id}.json`,await show(extra));id++
+ }
+  film=null;await freeze(true);const at=await truth(),saves=await p.evaluate(()=>!!__game.canTravel?.()).catch(()=>false),mem=memory(),others=waiting();
+  if(at.state!=='playing'||!parks({alert:at.alert,saves,lease:turn,free:mem.free,used:mem.used,ram:mem.ram,others})){seal({parks:false,alert:at.alert,saves,turn,others,memory:mem});break}
+  // A fight the game cannot save: wait here, frozen and not drawing, for one more turn.
+  const last={...await show(),over:true,note:'The game waits exactly here, in the middle of this, for a few minutes. Start the next slot soon.'};
+  parkedAt=Date.now();await cdp.send('Page.setWebLifecycleState',{state:'frozen'}).catch(e=>seal({frozen:e.message}));
+  seal({parked:turn,truth:at,memory:mem});host({parked:true,since:parkedAt});write(box+'/over.json',last);release('parked');
+  let why=null,low=mem.free;for(let k=0;;k++){const l=lease();if(l&&l.id!==held.id){if(l.token===token)held=l;else why='another game took over';break}
+   const others=waiting();if(others||k%16===0){const m=memory();low=Math.min(low,m.free);why=closes({now:Date.now(),since:parkedAt,free:m.free,ram:m.ram,others,card:mem.used>=ONCARD});if(why)break}await sleep(250)}
+  if(why){seal({parkClosed:why,waited:Math.round((Date.now()-parkedAt)/1000),lowestFree:low});if(why!=='another game took over')fs.rmSync(dir+'/host.json',{force:true});clearInterval(guard);await close();process.exit(0)}
+  t0=held.started;turn++;host({parked:false});await cdp.send('Page.setWebLifecycleState',{state:'active'});const waited=Math.round((Date.now()-parkedAt)/1000);parkedAt=0;
+  const now=await truth();seal({woken:turn,waited,lowestFree:low,memory:memory(),unchanged:JSON.stringify(now)===JSON.stringify(at),truth:now});
+  write(box+'/ready.json',await show({start:'the same game, exactly where it stood'}))
  }
  film=null;await freeze(false);const before=await p.evaluate(k=>JSON.parse(localStorage.getItem(k)||'null')?.time,KEY).catch(()=>null),state=await truth();
  if(state.state==='playing'){await p.keyboard.press('Escape');await sleep(900)}
@@ -83,5 +102,5 @@ try{
  fs.writeFileSync(store,JSON.stringify(s));seal({slotEnd:state,savedAtPause:!!saved&&saved!==before,saveAgeSeconds:saved?Math.round((Date.now()-saved)/1000):null,truth:await truth()});
  write(box+'/over.json',{...await show(),over:true})
 }catch(e){seal({fault:String(e.stack||e).slice(0,700)});write(box+'/over.json',{over:true,error:e.message.slice(0,200)});process.exitCode=1}
-finally{clearTimeout(guard);await close()}
+finally{clearInterval(guard);fs.rmSync(dir+'/host.json',{force:true});await close();release('closed')}
 process.exit(process.exitCode||0);
