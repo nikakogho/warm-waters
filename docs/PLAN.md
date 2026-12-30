@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build 0d141bd.** Read LOG and docs/changes/baths-play.md for the two Rebel campaigns and automation limits. The Betlemi handoff now survives a bare reload. A quiet route reminder waits for stalled progress. Check tools/team.mjs inbox before resuming. Claude is idle on ca6dfdd, merged. The live street example is the linen counter near (18, −47) in the Baths after story clearance, dry daytime. Inspect shots/benchmark/abano-comparison.jpg and abano-linen.jpg. Run node tools/gpu.mjs tools/test-visual-benchmark.mjs abanoNext abanoC --abano --sparse --linen with WW_PACKAGED=1 for the packaged route.
+**Latest Windows build cbe14cb.** Compare shots/benchmark/openA2 and openB for the Baths opening from both campaign and standalone. See docs/changes/opening-scenery.md, renderer-notes.md, vehicle-foliage-notes.md and actor-notes.md. A pre-change asset cache needs node tools/build-models.mjs --jacaranda-only before building. In Full-scale after The Stairs, look near (18, −47) in dry weather at 16:30 for the linen pickup. Claude is running the blind campaign in a separate checkout. Check node tools/team.mjs inbox for observations before changing prompts.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 
