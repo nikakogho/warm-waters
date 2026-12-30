@@ -1,4 +1,4 @@
-# A blind first-time player: the opening (ART-036)
+# A blind first-time player: the opening and the first fight (ART-036)
 
 30 December 2026, Full-scale streets, Rebel, revision ca6dfdd (dev build). Tools: `tools/blind.mjs`, `tools/blind-session.mjs`. Pictures, the player's notes and the sealed log: `shots/blind/run1/` (local, git-ignored).
 
@@ -51,4 +51,49 @@ The briefing, the film and Nanuli's lines (it quoted three of them); the view fr
 - Main has already answered most of this since ca6dfdd (588c535 and others, compared at 52c9878): the map names "Gate · Wall stairs", "Mosque lanes" and "Gorge", draws the fortress walls, opens on the player during the descent, and the mouse reminder no longer returns after a Continue. "Gorge" stands at (-138.5, 93.5), by the entrance the player missed. The player has not seen this version; whether it helps is untested.
 - What remains is the view on the ground: from the lane, nothing shows that the way goes round the red house.
 
-No difficulty change is suggested. Not covered: open combat, cable, roofs, sound, other difficulties. The final fix to `tools/blind.mjs` is only syntax-checked.
+No difficulty change is suggested. Not covered in this part: open combat, cable, roofs, sound, other difficulties. The fix to `tools/blind.mjs` passed the smoke check below.
+
+# Part 2: the same player, on to an open fight
+
+**Context.** The same agent, resumed with its own memory of part 1 and nothing else about the game. New to it were tool facts only (wheel, two mouse buttons together, 700 mouse counts = 88 degrees) and a new stopping point: a real open fight that is decided. It says itself that this made it choose the loud way sooner than it would have. It opened no other file.
+
+**Harness check first**, separate storage, two slots back to back: turning returns to the same heading; one second of W is one second of game time; binoculars, zoom, aim, one shot, pause work; a second slot call while one runs is refused; a new slot straight after the old one gives a new picture.
+
+**Build.** Game code of ca6dfdd, as in part 1. Main at 52c9878 differs in the area played by the map labels and drawn walls, the coping of the overlook, new ground paint and verges, the linen hatch, the quay and the river side, trees, and HUD timing. I compared the source, not the two builds side by side. Main's baked walk graph (nav-6a5ba73f) was used for the route checks.
+
+## The run
+
+Nine slots. No page error. Quiet play saved at every pause; pausing in combat did not save, as the code intends, so slots 7 to 9 began again at the last quiet save, 24 to 26 seconds of game time lost each. The player understood this only as a guess.
+
+| Slot | What happened |
+| --- | --- |
+| 1-3 | Looked for a way through the house row to two captives and the south alarm, did not find one. Took a sight, a rocket launcher, papers |
+| 4-5 | Round the screens, north alarm cut, Zaira freed, unseen all the way. First skill chosen |
+| 6-9 | Opened fire with the rocket launcher from about 65 m; the same fight four times; killed at the checkpoint in the fourth |
+
+The fight, over four tries: one kill (rocket), no rifle hit it could see, health 100 to 43 in about four seconds in try 1, 82 and 84 left in tries 2 and 3, dead in try 4 after running into the open: 59 on arrival, dead 2.4 s later. "Rifle, 6 m, ahead". It called the death fair.
+
+## Findings, checked
+
+1. **The way to the first two captives was not found, two slots lost.** It exists: on the walk graph it leaves the street at about (-41.5, 8.4, 17.5), by the blue house, and runs east to the lower street; 55 m to the south alarm. The player stood 2 m from it (0071, 0072), saw blue wall, a green post and a dark opening, and left. What exactly hides it on the ground I have not looked at in the game. The markers point through the house fronts and do not help.
+2. **Two badges contradict each other.** The centre says "Spotted" while the one at the top right says "Hidden" (0108, 0126, seen in the pictures). The first follows the soldiers' alert, the second the city's search. The player did not know which to trust.
+3. **Marker texts lie over the target in the sight.** "Clear the quarter" and "Free captives at any time" stand in and around the sight while aiming (0102, 0110). Its worst reading problem in the fight.
+4. **It lost more than half its health to someone it never saw** (0102). It knew the direction only. It may have missed a flash between two pictures.
+5. **The rifle, and slots 3 and 4, are never introduced.** A sight for a rifle it did not know it had was the first sign.
+6. **The takedown tip came one takedown late** and with nobody near (0075).
+7. **"Nice evening. Lovely river."** is said at 08:29 in the morning (0074).
+8. **Reported, not checked:** markers change to another captive without a word (0074-strip); the paper note covers part of the right side for long; Zaira's apron balloons while she sits (0081); rain is announced before it is seen; no sign of a rifle miss at 70 to 90 m.
+9. "Move the mouse to look" after every Continue: already gone in main.
+
+## What worked
+
+The alarms: the paper, Nanuli and the bells explained them, and then it happened as told. Freeing Zaira, with the tablecloth line. Overheard soldiers, who made it hesitate to shoot. Zoom and tagging with Nanuli's remarks. Being discovered is "easy to read and exciting". The death screen.
+
+## Do not read into it
+
+- **Its shooting.** It aims by arithmetic from still pictures at men who move. Nothing here is evidence about weapons or difficulty, and no change is suggested.
+- The rush in try 4: the slot clock was part of it.
+- Getting stuck in one corner (0064-0066): partly its long blind moves.
+- The cable was never seen as a way, in 14 slots. One model player; a lead, no more.
+
+Not covered: reinforcements arriving, the campaign after the death reload (the slot ended on the loading screen), sound, roofs, other difficulties, and the same start on main with its new labels. A new player would be needed for that last one, since this one now knows the quarter.
