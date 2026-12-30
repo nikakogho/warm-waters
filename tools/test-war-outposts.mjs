@@ -119,11 +119,67 @@ try{await start();const pick=names?names.split(','):null;
   save(l.shots);console.log(JSON.stringify(l.o));assert.deepEqual(l.o.errors,[]);assert.ok(r.o.done,'not taken without a sound');assert.ok(l.o.kept&&!l.o.men&&l.o.keepers===2,'after loading');assert.ok(l.o.done,'loud not taken')
  }
  if(part==='call'){
-  const r=await run(pick=>{const {g,P,H,V,O,post,step,arrive,begin,shot,shots,aim}=__t,o={};begin(12);P.godMode=true;const id=pick?.[0]||'rustaveli-outpost-4',s=post(id).site;arrive(id,s.P(0,13));o.before=O.posts.filter(f=>f.district===s.district).map(f=>[f.id,O.state(f.id).remaining]);
-   const t0=g.time;o.said=[];const say=g.ui.toast;g.ui.toast=(t,...a)=>{o.said.push([+(g.time-t0).toFixed(1),t]);say.call(g.ui,t,...a)};if(g.weapons.holstered)g.input.tap('holster');step(1);
-   aim(s.x,s.y+1.2,s.z);for(let i=0;i<140;i++){step(.5,1/30);for(const m of O.garrison(id))if(m.now!==m.own&&m.e&&!m.seen){m.seen=1;(o.arrived??=[]).push({t:+(g.time-t0).toFixed(1),m:+m.e.pos.distanceTo(P.pos).toFixed(0),sight:g.physics.lineOfSight(P.eye(),m.e.eye)})}}
-   o.after=O.posts.filter(f=>f.district===s.district).map(f=>[f.id,O.state(f.id).remaining]);o.helpers=O.garrison(id).filter(m=>m.now!==m.own).map(m=>[m.id,m.due,m.e?.state,m.e&&+m.e.pos.distanceTo(s.pole).toFixed(0)]);o.errors=g.errors;return o},pick);
-  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);assert.equal(r.helpers.length,2);assert.ok(r.helpers.every(h=>h[2]))
+  // Staged approach + retreat, real detection, telephone, deployments and
+  // campaign checkpoint. Keep the posted identities from before the call.
+  const id=pick?.[0]||'rustaveli-outpost-4';
+  const r=await run(id=>{
+   const {g,P,I,O,post,step,arrive,begin,aim}=__t;
+   begin(id==='stairs-outpost-1'?23:12);P.godMode=true;
+   const safe=P.pos.clone(),s=post(id).site;
+   arrive(id,s.P(0,13));
+   const donor=O.donor(id);
+   if(!donor)throw Error('No donor for '+id);
+   const own=k=>O.garrison(k).map(m=>m.id).sort();
+   const before=[own(id),own(donor.id)],time=g.time;
+   const o={id,donor:donor.id,label:donor.label,before,said:[],arrived:[]};
+   const say=g.ui.toast;g.ui.toast=(t,...a)=>{if(/calling for help|on the way|reply on the line|answer the call/.test(t))o.said.push([+(g.time-time).toFixed(1),t]);say.call(g.ui,t,...a)};
+   if(g.weapons.holstered)I.tap('holster');step(1);
+   aim(s.x,s.y+1.2,s.z);
+   const helpers=()=>O.garrison(id).filter(m=>m.own===donor.id);
+   for(let i=0;i<180;i++){
+    if(i===18&&!O.state(id).called&&!post(id).report){P.teleport(s.P(0,6.5,.08));aim(s.x,s.y+1.2,s.z)}
+    step(.5,1/30);
+    if(helpers().length&&!o.dispatch)o.dispatch={at:+(g.time-time).toFixed(1),ids:helpers().map(m=>m.id),left:own(donor.id)};
+    for(const m of helpers())if(m.e&&!o.arrived.some(a=>a.id===m.id)){
+     o.arrived.push({id:m.id,t:+(g.time-time).toFixed(1),m:+m.e.pos.distanceTo(P.pos).toFixed(0),sight:g.physics.lineOfSight(P.eye(),m.e.eye),at:m.e.outpostGuard})
+    }
+    if(o.arrived.length===2&&g.time-time>o.arrived[1].t+5)break
+   }
+   o.after=[own(id),own(donor.id)];
+   // Leave combat before saving. Never clear an alert or force a save.
+   if(!g.weapons.holstered)I.tap('holster');P.teleport(safe);step(.5);
+   for(let i=0;i<120&&!o.saved;i++){step(1,1/30);o.saved=g.city.save();o.wait=i+1}
+   // Crossfire during the retreat can kill a defender. Check both the
+   // full transfer ledger and the deployable subset in the checkpoint.
+   o.live=[id,donor.id].map(k=>O.garrison(k).filter(m=>m.hp==null||m.hp>0).map(m=>m.id).sort());
+   if(!o.saved)o.block={alert:g.ai.alert,wanted:g.city.occupation.wanted,traffic:g.city.life.alerted,mode:P.mode,grounded:P.grounded};
+   o.errors=g.errors;return o
+  },id);
+  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
+  assert.equal(r.dispatch?.ids.length,2);assert.equal(new Set(r.dispatch.ids).size,2);
+  assert.deepEqual(r.dispatch.left,r.before[1].filter(k=>!r.dispatch.ids.includes(k)));
+  assert.ok(r.dispatch.ids.every(k=>r.before[1].includes(k)));
+  assert.deepEqual(r.after,[[...r.before[0],...r.dispatch.ids].sort(),r.dispatch.left]);
+  assert.equal(r.said.filter(([,s])=>s==='Two men on the way · '+r.label).length,1);
+  assert.deepEqual(r.arrived.map(a=>a.id).sort(),[...r.dispatch.ids].sort());
+  assert.ok(r.arrived.every(a=>a.at===id));assert.ok(r.saved,'No quiet campaign checkpoint');
+  await p.reload();await start();
+  const again=await run((id,donor)=>{
+   const {g,P,O,post,step,arrive}=__t;step(1);P.godMode=true;g.story.hush();
+   const roster=k=>O.garrison(k).map(m=>m.id).sort();
+   const saved=[roster(id),roster(donor)];
+   const live=[id,donor].map(k=>O.garrison(k).filter(m=>m.hp==null||m.hp>0).map(m=>m.id).sort());
+   const visit=k=>{
+    const men=arrive(k,post(k).site.P(0,20));
+    return men.map(e=>[e.id,e.outpostGuard,g.ai.enemies.filter(a=>a.id===e.id).length])
+   };
+   return {saved,live,receiver:visit(id),donor:visit(donor),errors:g.errors}
+  },id,r.donor);
+  console.log(JSON.stringify(again));assert.deepEqual(again.errors,[]);assert.deepEqual(again.saved,r.after);assert.deepEqual(again.live,r.live);
+  for(const [i,men] of [again.receiver,again.donor].entries()){
+   assert.deepEqual(men.map(([k])=>k).sort(),again.live[i]);
+   assert.ok(men.every(([,at,n])=>at===(i?r.donor:id)&&n===1))
+  }
  }
  if(part==='cost'){
   const r=await run(()=>{const {g,P,H,V,O,post,step,arrive,begin}=__t,out={tris:g.outpostArt.tris};begin(12);P.godMode=true;
