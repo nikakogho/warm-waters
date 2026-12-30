@@ -68,6 +68,19 @@ export function grabbed(P,a){ // taken from behind: pulled back, hands to the th
 const talkA=(P,t,a)=>{const s=a.seed*20,g=sin(t*2.1+s)*.5+.5,h=sin(t*1.7+s*2)*.5+.5;P[I.jaw]=max(0,.10*sin(t*11+sin(t*3)*2))*(.6+.4*sin(t*2.3));P[I.hdx]+=.05*sin(t*2.6);P[I.hdy]+=.07*sin(t*1.3);P[I.hdz]=.04*sin(t*1.9);P[I.sy]+=.05*sin(t*1.1)};
 export const HATOFF=.78;
 export const CLIPS={
+ readPaper:{loop:true,mask:BODY,in:.34,out:.2,fn(P,t){
+  const open=R(t,.3,.76),x=.118+.049*open,y=-.14+.19*open+.004*sin(t*4),z=-.18-.184*open;
+  rh(P,x,y,z,-.1,.1,.5,.18);lh(P,-x,y,z,.1,.1,.5,.18);
+  P[I.sx]=-.105;P[I.hdx]=-.46;P[I.hdy]=.085*sin(t*3)
+ }},
+ readAlong:{loop:true,mask:BODY,in:.58,out:.25,fn(P,t){
+  P[I.sx]=-.23;P[I.hdx]=-.29;P[I.hdy]=.12*sin(t*2);P[I.hz]=-.042
+ }},
+ tuckPaper:{dur:.56,mask:BODY,in:.04,out:.16,fn(P,t){
+  const shut=R(t,.01,.30),pocket=R(t,.17,.46),x=.167-.049*shut,y=.05-.12*pocket,z=-.364+.256*pocket;
+  rh(P,x+.13*pocket,y,z,-.1,.1,.55,.18);lh(P,-x+.13*pocket,y,z,.1,.1,.55,.18);
+  P[I.hdx]=-.46*(1-shut)
+ }},
  // Kneeling field aid. Retain the rifle in the right hand and press,
  // regrip and tighten with the left rather than aiming at the casualty.
  dressWound:{dur:3,mask:BODY,in:.24,out:.32,fnFree:true,fn(P,t){

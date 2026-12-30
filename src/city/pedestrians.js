@@ -1,3 +1,4 @@
+import {streetPaper} from './street-paper.js';
 import {districtAt} from './occupation.js';
 import {followLeg} from './errands.js';
 import {curbside} from './curbside.js';
@@ -35,6 +36,7 @@ export function streetCrowd(g,walkers){
  for(const w of walkers){
   w.district=districtAt({x:w.x+w.span*w.dx/2,z:w.z+w.span*w.dz/2},true);
   if(w.legs)followLeg(w);
+  if(w.seed===1040&&w.pair)w.paper=streetPaper(g);
   if(w.shop?.trade==='towels')w.hatch=linenPickup(g,pack);
   w.quietAt=w.commitUntil=0;w.shelter=false;
   w.held=null;w.aside=0;w.brisk=0;w.actors=[];w.fear=w.lookIn=0;w.wait=w.cross?2+w.seed%3:0;w.chatIn=2+w.seed%13;w.cool=0;
@@ -44,6 +46,7 @@ export function streetCrowd(g,walkers){
   w.held=null;h.w=null;h.broken=broken;w.pose='';w.wait=0;w.chat=false;w.chatIn=12;w.cool=12
  }
  function release(w){
+  w.paper?.clear();
   if(w.hatch){w.hatch.hide(w.actors[0]);w.wait=0;w.resting=false}
   free(w,'gone');w.aside=0;w.brisk=0;
   if(w.cross){w.phase=distanceAlong(w)>w.span/2?w.span:0;w.wait=2}
@@ -316,7 +319,7 @@ export function streetCrowd(g,walkers){
     reverse(w);blocked=true
    }
   }
-  if(w.held){stand(w,dt);return}
+  if(w.held){w.paper?.clear();stand(w,dt);return}
   if(w.aside)w.aside-=clamp(w.aside,-dt*.9,dt*.9);
   w.brisk=Math.max(0,w.brisk-dt);
   const close=r<(w.pair?2.7:1.45)&&p.mode==='walk';
@@ -360,6 +363,7 @@ export function streetCrowd(g,walkers){
   }
   if(!w.fear){w.shelter=false;w.threatY=undefined}
   if(blocked||w.resting)speed=0;
+  if(w.paper)pose=w.paper.pose(w,pose,dt);
   const y=w.pair?0:world.groundAt(x,z);
   for(let i=0;i<w.actors.length;i++){
    const a=w.actors[i],root=a.root,offset=w.aside+(w.pair?(i?-.52:.52):0);
@@ -379,7 +383,8 @@ export function streetCrowd(g,walkers){
     const talk=i?pose==='second':pose==='first';
     // A greeting is a one-shot clip. Let it finish when the player passes.
     const point=pose==='signal'&&(!w.pair||i===1)&&!a.rig?.shopping&&!a.rig?.umbrella;
-    const clip=pose==='wave'&&i?'idle':pose==='look'?'idle':point?'point':pose==='signal'?'idle':talk?'talk':pose==='first'||pose==='second'?'idle':pose;
+    const clip=pose==='read'?(i?'readPaper':'readAlong'):pose==='tuck'?(i?'tuckPaper':'idle'):
+     pose==='wave'&&i?'idle':pose==='look'?'idle':point?'point':pose==='signal'?'idle':talk?'talk':pose==='first'||pose==='second'?'idle':pose;
     if(w.pose!=='wave'||clip!=='idle')a.play?.(clip)
    }
    if(w.hatch&&w.browsing)w.hatch.reach(a,w.wait,w.seed);
