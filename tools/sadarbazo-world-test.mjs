@@ -109,7 +109,7 @@ function pursue(nav,site,home,noise,paths){
 
 for(const survey of [false,true])test((survey?'Full-scale':'Compact')+' street to rooftop',async t=>{
  const {u,ph,navWhere,navSkip,navBounds,navAreas}=await city(survey);
- assert.ok(u.walkups?.length>=(survey?19:5));
+ assert.ok(u.walkups?.length>=(survey?40:5));
  if(survey)await t.test('facade hoist',()=>testRoofHoist(u,ph));
  // The local grid proves both directions even before a bake. Release
  // validation must also reject isolated islands in the entire city.

@@ -266,6 +266,7 @@ export async function createMap(ctx,root){
   street=!survey||ctx.city.chapters?.inside?'':court?court.id[0].toUpperCase()+court.id.slice(1)+' yard':u.streetName?.(x,z,street)||'';
   if(park&&u.mast.inside(x,z))street='Mtatsminda Park';
   const yard=survey&&warning(ctx,x,z);
+  if(yard?.underground)street='Underground exchange';
   const key=id+state+street+(yard?yard.label+yard.inside:'');
   if(previousZone===key)return;
   previousZone=key;

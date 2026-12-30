@@ -8,6 +8,12 @@ test('all five yard warnings match rotated trespass areas and clear on capture',
  const nop={quad(){}},u=buildRibbon({heightAt:()=>8.52},nop,nop,null,null,JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
  const forts=u.forts=fortSites(u),captured=new Set();
  const ctx={mission:{id:'stairs'},story:{roaming:true},world:{uptown:u},city:{forts:{sites:forts.map(t=>({id:t.id,label:t.id})),has:id=>captured.has(id)}}};
+ const h=forts[0];
+ u.subsurface={relay:{y:15,inside:(x,z)=>Math.hypot(x-h.x,z-h.z)<15}};
+ ctx.player={pos:{y:15}};
+ assert.equal(warning(ctx,h.x,h.z).label,'Relay No. 6');
+ ctx.player.pos.y=21;
+ assert.equal(warning(ctx,h.x,h.z).label,h.id);
  let stripes=0;
  const g=new Proxy({clip(){stripes++}},{get:(o,k)=>o[k]||(()=>{})});
  for(const t of forts){

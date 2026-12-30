@@ -20,7 +20,7 @@ try{
   return {stairs:u.walkups.length,wrong:wrong.map(q=>q.id),liberty,errors:g.errors.map(String)}
  });
  console.log(JSON.stringify(r));
- assert.deepEqual(r.errors,[]);assert.ok(r.stairs>=19);assert.deepEqual(r.wrong,[]);
+ assert.deepEqual(r.errors,[]);assert.ok(r.stairs>=40);assert.deepEqual(r.wrong,[]);
  assert.ok(r.liberty.some(q=>q.alignment>=.93&&q.fits));
  assert.ok(r.liberty.some(q=>q.alignment<.93&&q.fits));
 }finally{await close()}
