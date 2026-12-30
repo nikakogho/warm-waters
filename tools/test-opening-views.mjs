@@ -1,5 +1,6 @@
 // WW_PACKAGED=1 node tools/gpu.mjs tools/test-opening-views.mjs openA
 // Optional second argument compares camera tracks against an earlier label.
+// --replay-only runs just Full-scale replay plus the two parapet sightlines.
 // --compact adds Compact replay and campaign. All layouts must follow the same
 // path, even if the reference build has no Compact images.
 import {open} from './lib/open.mjs';
@@ -7,8 +8,10 @@ import {packageDir} from './lib/package-location.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 const args=process.argv.slice(2),compact=args.includes('--compact');
-const [label,compare]=args.filter(q=>q!=='--compact');
-const modes=compact?['baths','full','compactReplay','compact']:['baths','full'];
+const single=args.includes('--replay-only');
+assert(!(single&&compact),'Choose either --replay-only or --compact');
+const [label,compare]=args.filter(q=>!['--compact','--replay-only'].includes(q));
+const modes=single?['baths']:compact?['baths','full','compactReplay','compact']:['baths','full'];
 const fresh='?mission=baths&auto=1&hold=1';
 assert(label);
 for(const n of [label,compare].filter(Boolean))assert.match(n,/^[a-z0-9_-]+$/i);
@@ -97,7 +100,24 @@ try{
    return frames
   });
   await take('walk');
-  if(id==='baths'){
+  if(single){
+   // Blind run 1 frames 13 and 14 stayed at spawn. Only yaw was logged.
+   // Supplement the matched walk with approximate pitch at the native aspect.
+   config.parapet=[];
+   for(const [name,yaw,pitch,zoom] of [['wall',-1.60,-.48,false],['scout',-1.38,-.39,true]]){
+    const shot=await p.evaluate(({yaw,pitch,zoom})=>{
+     const g=window.__game,P=g.player,C=g.camera;
+     if(!zoom)P.teleport(new g.THREE.Vector3(-118.7,45,21.2),yaw);
+     P.yaw=yaw;P.pitch=pitch;
+     if(zoom)g.input.tap('binoculars');
+     for(let i=0;i<24;i++)g.step(1/30,1/30);
+     return {eye:C.position.toArray(),rotation:C.quaternion.toArray(),fov:C.fov,zoom:!!P.binoculars}
+    },{yaw,pitch,zoom});
+    assert.equal(shot.zoom,zoom);
+    config.parapet.push({name,...shot});
+    await take(name)
+   }
+  }else if(id==='baths'){
    // Inspect the current paper map only after the last registered pose.
    await p.evaluate(()=>{const g=window.__game;g.input.tap('map');g.step(.3)});
    await take('map')
