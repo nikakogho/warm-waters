@@ -30,7 +30,7 @@ function draw(g,t){
     }
     const width=Math.min(1.8,w*.56);
     b.box(x,1.1,30+a*.158,width+.09,.85,.092,L.metal,0x342e24);
-    sign(b,F,0,1.14,width,.77,SIGN.ruClosed,.209,{board:false})
+    sign(b,F,0,1.14,width,.77,SIGN.ruStop,.209,{board:false})
    }
   }
  });
