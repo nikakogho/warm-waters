@@ -1,6 +1,7 @@
 // Scanned objects in the level. put() records an instance, finish() loads the scans, update() repacks instances by distance.
 // One InstancedMesh per piece, material and detail level. Each shadow cascade tests its own volume, independent of the viewing camera.
 import * as THREE from 'three';
+import {packScanBounds} from './scan-bounds.js';
 const K={low:.45,medium:.7,high:1,ultra:1.35};
 const M=new THREE.Matrix4(),Q=new THREE.Quaternion(),E=new THREE.Euler(),P=new THREE.Vector3(),S=new THREE.Vector3(),C=new THREE.Color();
 // ids that borrow another scan's shape: the cement bag is a sandbag once it wears burlap
@@ -38,7 +39,7 @@ export class Scans{
    for(let l=0;l<3;l++)for(const m of a[l]){m.count=n[l];m.visible=n[l]>0;if(n[l]){
     // The compacted instance range changes with every LOD swap, visibility
     // toggle and lift. Keep warm-up uncullable until the first true pack.
-    m.computeBoundingSphere();m.boundingSphere.radius+=s.g.padding;
+    packScanBounds(m,s.g.padding);
     m.frustumCulled=true;
     m.instanceMatrix.clearUpdateRanges();m.instanceMatrix.addUpdateRange(0,n[l]*16);m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true}}}}
  stats(){const o={instances:this.count,sets:this.sets.length,drawn:0,tris:0,calls:0};for(const s of this.sets)for(const l of s.meshes)for(const m of l)if(m.visible){o.calls++;o.drawn+=m.count;o.tris+=m.count*(m.geometry.index?m.geometry.index.count:m.geometry.attributes.position.count)/3}o.tris|=0;return o}}

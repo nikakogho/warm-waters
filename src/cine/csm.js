@@ -1,5 +1,6 @@
 // Cascaded shadow atlas: one DirectionalLight whose shadow renders 2-4 cascades into a 2x2 atlas (three's multi-viewport path, as point lights do).
 import * as THREE from 'three';
+import {scanIntersects} from '../world/scan-bounds.js';
 import {uniforms} from './gi.js';
 import {SUN} from './look.js';
 const LightShadow=Object.getPrototypeOf(new THREE.DirectionalLight().shadow.constructor); // three does not export LightShadow
@@ -10,7 +11,8 @@ const box=new THREE.Box3(),identity=new THREE.Matrix4();
 class CasterFrustum extends THREE.Frustum{
  intersectsObject(m){
   if(!super.intersectsObject(m))return false;
-  if(!m.parent?.isStaticMapLayer||m.isInstancedMesh||!m.geometry.boundingBox||!m.matrixWorld.equals(identity))return true;
+  if(m.isInstancedMesh)return !m.matrixWorld.equals(identity)||scanIntersects(this,m);
+  if(!m.parent?.isStaticMapLayer||!m.geometry.boundingBox||!m.matrixWorld.equals(identity))return true;
   return this.intersectsBox(box.copy(m.geometry.boundingBox).expandByScalar(.4))
  }
 }
