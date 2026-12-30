@@ -130,11 +130,17 @@ export function installArmyRaids(g){
   if(!e.alive)bus.emit('city:reserveRetired',{enemy:e});
   e.actor.dispose?.()
  }
- function board(m){m.hp=m.e.health;m.in=true;m.glide=false;lift(m.e);m.e=null;seats()}
+ function board(m){
+  if(S.truck.wreck){release(m);m.home=false;return}
+  m.hp=m.e.health;m.maxHealth=m.e.maxHealth;m.in=true;m.glide=false;
+  P.seatedTags?.board(S.truck,m,m.e);lift(m.e);m.e=null;seats()
+ }
  function step(m,pos,face){                         // one man out of the truck
-  const t=S.truck,e=ai.deployPost({id:'raid-'+S.n+'-'+m.i+(m.out?'-'+m.out:''),type:'rifleman',pos,yaw:yawTo(pos,face||S.door.place),patrol:[]},t);
+  if(!m.in||m.lost||S.truck.wreck)return false;
+  const t=S.truck,e=ai.deployPost({id:m.id+(m.out?'-'+m.out:''),type:'rifleman',pos,yaw:yawTo(pos,face||S.door.place),patrol:[]},t);
   if(!e)return false;
-  if(m.back&&e.actor?.rig)e.actor.rig.dismount=.38;
+  P.seatedTags?.leave(t,m,e.actor);
+  if(e.actor?.rig)e.actor.rig.dismount=.38;
   m.out=(m.out||0)+1;m.e=e;m.in=false;e.raid=m;if(m.hp>0)e.health=Math.min(e.maxHealth,m.hp);
   m.to=null;m.face=face||null;e.duty=duty;e.chatCd=9;seats();return true
  }
@@ -142,20 +148,49 @@ export function installArmyRaids(g){
  // ---- the truck: who sits where, and what one sees of the men in the back
  const bed=(t,x,o)=>t.mesh.localToWorld(o.set(x,1.27,-2.44)),tailPoint=(t,o,side=0)=>{
   o.copy(t.mesh.position).addScaledVector(t.dir,-TAIL);o.x+=side*t.dir.z;o.z-=side*t.dir.x;o.y=H(o.x,o.z);return o};
+ // A soldier keeps his identity through every deployment. Only the rear
+ // pair move forward when a civilian needs their place at the tailgate.
+ const aboard=id=>S?.men.find(m=>m.id===id&&m.in);
+ function casualty(m){
+  P.seatedTags?.remove(S.truck,m);
+  m.hp=0;m.in=false;m.lost=true
+ }
+ function lostCargo(){
+  for(const m of S.men)if(m.in)casualty(m);
+  seats()
+ }
+ function hitRider(id,damage){
+  const m=aboard(id);
+  if(!m||S.truck.wreck||!(damage>0))return;
+  const health=m.maxHealth||100;
+  m.hp=(m.hp||health)-health*(damage>=20?1:.5);
+  if(m.hp>0)return {killed:false};
+  casualty(m);seats();return {killed:true}
+ }
+ function clearCargo(){
+  for(const m of S.men)P.seatedTags?.remove(S.truck,m);
+  delete S.truck.raidCargo;
+  for(const b of benches)if(b){b.visible=false;b.userData.inactive=true;delete b.userData.rider}
+ }
  function seats(){
-  const t=S?.truck;if(!t)return;
-  const n=S.men.filter(m=>m.in&&m.back).length,k=S.people.filter(c=>c.state==='aboard').length;
-  const free=k>1?[0]:k?[.56]:[-.56,.56];
-  for(let i=0;i<2;i++){
+  const t=S?.truck;if(!t?.mesh.add)return;
+  for(let i=0;i<Math.max(S.men.length,benches.length);i++){
+   const m=S.men[i],present=!!m?.in&&!t.wreck;
    if(!benches[i]){
-    if(i>=n||!t.mesh.add)continue;
+    if(!present)continue;
     const b=benches[i]=militaryBench(g,t,i);
     b.load('bench-rifleman',bare(fleetGeometry('bench-rifleman','near')));
     b.name='Guard in the back';b.visible=false;t.mesh.add(b)
    }
-   const b=benches[i],present=i<Math.min(n,free.length)&&!t.wreck;
-   if(present&&!b.visible)b.board?.();
-   b.visible=present;b.userData.inactive=!present;if(present)b.position.set(free[i],0,-2.44)
+   const b=benches[i];
+   if(present){
+    const x=i%2?.56:-.56;
+    const occupied=S.people.some(c=>['climb','aboard','jump'].includes(c.state)&&seatOf(c)*x>0);
+    b.position.set(x,0,m.back?(occupied?-.44:-2.44):-1.44);
+    b.userData.rider=m.id;
+    if(!b.visible)b.board?.()
+   }else delete b.userData.rider;
+   b.visible=present;b.userData.inactive=!present
   }
  }
  const seatOf=c=>S.people.length>1?(S.people.indexOf(c)?.62:-.62):-.56;
@@ -217,8 +252,8 @@ export function installArmyRaids(g){
    serial++;recent.push(q.id);if(recent.length>14)recent.shift();
    const cast=WHO.slice().sort(()=>Math.random()-.5);
    S={n:serial,q,p,door,lease,truck:r.truck,phase:'drive',t:0,fight:false,calm:0,seen:false,byHim:false,paid:false,people:[],crowd:[],cast,street,two,
-    men:Array.from({length:size},(_,i)=>({i,role:['ram','second','kind','wall'][i],hp:0,in:true,back:i>1||size===3&&i>0,e:null})),plea:Math.random()<.6,opens:Math.random()<.25};
-   for(const m of S.men)m.hp=0;
+    men:Array.from({length:size},(_,i)=>({i,id:'raid-'+serial+'-'+i,role:['ram','second','kind','wall'][i],hp:0,in:true,back:i>1||size===3&&i>0,e:null})),plea:Math.random()<.6,opens:Math.random()<.25};
+   S.truck.raidCargo={aboard,hitRider,destroy:lostCargo};seats();
    neighbours();return true
   }
   return false
@@ -346,7 +381,7 @@ export function installArmyRaids(g){
    if(m&&S.t>S.k){
     S.k=S.t+.5;const at=tailPoint(t,V(),m.i%2?2.4:-2.4);
     if(step(m,at,P.pos)){order(m,at,{speed:2.4,face:P.pos.clone()});ai.challengePost(m.e.id,P.pos.clone())}
-    else if(S.t>20){m.in=false;m.lost=true;seats()}
+    else if(S.t>20){casualty(m);seats()}
    }
    if(!m&&guards().length){if((S.quiet=(S.quiet||0)+dt)>14){S.quiet=0;for(const m of S.men)m.home=false;phase(dead(t)?'wait':'board')}}
    else if(!m)phase(held().length?'open':'over')
@@ -469,7 +504,7 @@ export function installArmyRaids(g){
   for(const c of s.people){A.paths.cancel?.(c);drop(c)}
   for(const c of s.crowd)litter.push(c);
   if(s.truck){s.truck.prisoners=0;const r=raid();if(r?.out)r.drive()}
-  for(const b of benches)if(b){b.visible=false;b.userData.inactive=true}
+  clearCargo()
   if(s.door.shut||day.unseen(s.q,2,170))s.door.end();else{s.door.close(.8);litter.push({door:s.door,q:s.q})}
   s.lease.end();S=null;next=day.wait(s.seen||s.said||s.paid?rnd(...PACE):rnd(...SOON))
  }
@@ -488,7 +523,7 @@ export function installArmyRaids(g){
  }
  // A standalone restore can precede AI reset. Retire any guards still on its roster, including those from a finished scene.
  function wipe(){
-  if(S){for(const c of [...S.people,...S.crowd]){A.paths?.cancel?.(c);drop(c)}for(const m of S.men)if(m.e&&ai.enemies.includes(m.e))lift(m.e);if(S.truck){S.truck.prisoners=0;S.truck.berth=null}S.door.end();S.lease.end();S=null}
+  if(S){clearCargo();for(const c of [...S.people,...S.crowd]){A.paths?.cancel?.(c);drop(c)}for(const m of S.men)if(m.e&&ai.enemies.includes(m.e))lift(m.e);if(S.truck){S.truck.prisoners=0;S.truck.berth=null}S.door.end();S.lease.end();S=null}
   for(const q of litter){if(q.door)q.door.end();else if(q.variant!==undefined&&q.path!==undefined)drop(q);else if(ai.enemies.includes(q))lift(q)}
   litter=[];for(const b of benches)if(b){b.visible=false;b.userData.inactive=true}
   keep?.lease.end();keep=null;if(raid()?.out)raid().dismiss();next=FIRST
@@ -517,6 +552,11 @@ export function installArmyRaids(g){
     if((next-=dt)<=0){next=4;if(calm()&&!begin())reserve()}
     else if((ahead-=dt)<=0){ahead=1;if(calm())reserve()}
     return}
+   if(S.truck.wreck){
+    if(S.men.some(m=>m.in))lostCargo();
+    if(S.phase==='drive')phase('over');
+    if(S.phase==='away')halted()
+   }
    for(const b of benches)if(b?.visible)b.tick(dt,!!S.fight);
    S.t+=dt;
    if(S.shutAt&&clock>S.shutAt&&!S.shutDone){S.shutDone=true;S.door.close(1.1)}

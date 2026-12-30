@@ -150,3 +150,39 @@ test('a second fight while reboarding never returns a guard to the house',()=>{
  const m=s.men.find(m=>m.glide);t.hot(true);t.step(.1);
  assert.ok(flat(m.e.pos,truck.mesh.position)<8);t.clean()
 });
+
+test('raid guards carry their own wounds and marks between bench and street',async()=>{
+ const {seatedTags}=await import('../src/city/seated-tags.js');
+ const t=town(),tags=t.P.seatedTags=seatedTags(t.g,t.P),s=house(t),a=s.truck;
+ const riders=()=>a.mesh.children.filter(o=>o.visible&&o.userData.rider);
+ const marked=s.men.at(-1),other=s.men[0],crew=a.raidCargo;
+ assert.deepEqual(riders().map(b=>b.userData.rider),s.men.map(m=>m.id));
+ tags.board(a,marked,{tagged:true});assert.equal(tags.markers()[0].count,1);
+ assert.deepEqual(crew.hitRider(marked.id,9),{killed:false});
+ assert.deepEqual(crew.hitRider(other.id,42),{killed:true});
+ assert.equal(crew.hitRider(other.id,9),undefined);
+ assert.ok(t.until('knock'));
+ assert.equal(other.e,null);assert.equal(marked.e.health,50);
+ assert.equal(marked.e.tagged,true);assert.ok(t.P.tagged.includes(marked.e));
+ assert.equal(tags.markers().length,0);
+ assert.ok(t.until('away'));
+ assert.ok(tags.has(a,marked));assert.equal(marked.hp,50);
+ assert.equal(t.P.tagged.length,0);
+ assert.equal(riders().length,s.men.length-1);
+ for(const b of riders())for(const c of s.people)if(c.state==='aboard'){
+  const q=a.mesh.worldToLocal(c.pos.clone());
+  assert.ok(flat(b.position,q)>.85,'civilian and soldier share a seat')
+ }
+ assert.deepEqual(crew.hitRider(marked.id,9),{killed:true});
+ assert.equal(tags.has(a,marked),false);assert.equal(marked.in,false);
+ t.raids.wipe();assert.equal(a.raidCargo,undefined);assert.equal(riders().length,0)
+});
+
+test('destroying the inbound truck removes all riders before the dismount tick',()=>{
+ const t=town(),s=house(t),a=s.truck;
+ assert.ok(s.men.every(m=>m.in));
+ t.life.damageTraffic(a,1e5,'player');
+ assert.ok(a.wreck);assert.ok(s.men.every(m=>m.lost&&!m.in&&!m.e));
+ assert.ok(!a.mesh.children.some(o=>o.visible&&o.userData.rider));
+ t.step(6);assert.ok(s.men.every(m=>!m.e));t.clean()
+});

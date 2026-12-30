@@ -34,7 +34,7 @@ export function seatedTags(g,p){
   const a=hit.vehicle;
   if(!a?.crew||a.wreck||a.away||a.captured||depth<2||g.city.steam?.blocks?.(eye,hit.point)||
    g.city.tank?.scan?.(eye,dir,depth))return;
-  const key=hit.rider?g.city.life.transport?.manifest.find(q=>q.id===hit.rider):hit.seat;
+  const key=hit.rider?(a.raidCargo?.aboard(hit.rider)??g.city.life.transport?.manifest.find(q=>q.id===hit.rider)):hit.seat;
   if(key===undefined)return;
   return {vehicle:a,key,label:role(a,key),tagged:has(a,key),distance:depth}
  }
@@ -73,7 +73,7 @@ export function seatedTags(g,p){
    rows.length=0;
    for(const [a,row] of tracked){
     if(a.captured||a.wreck||a.away){remove(a);continue}
-    for(const key of row.keys)if(typeof key==='object'&&!g.city.life.transport?.manifest.includes(key))remove(a,key);
+    for(const key of row.keys)if(typeof key==='object'&&a.raidCargo?.aboard(key.id)!==key&&!g.city.life.transport?.manifest.includes(key))remove(a,key);
     if(!row.keys.size||!a.mesh.visible)continue;
     row.count=row.keys.size;
     row.label=row.count>1?row.count+' marked':role(a,row.keys.values().next().value);

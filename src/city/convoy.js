@@ -89,7 +89,7 @@ export function installConvoy(g,traffic,react){
   const army=a.i<2||!!a.army;
   if(army)bus.emit('city:convoyHit',{id,pos,by,health:a.health});
   if(a.wreck){
-   a.speed=0;a.fire=9;a.crew?.destroy(by);
+   a.speed=0;a.fire=9;a.crew?.destroy(by);a.raidCargo?.destroy();
    // Defer blast until after the projectile loop. A rocket and a burning
    // neighbour must not recursively explode the same hull twice.
    a.detonate=by;
@@ -112,7 +112,8 @@ export function installConvoy(g,traffic,react){
   if(h.part){
    const by=foe?'enemy':'player';
    const t=g.city?.life?.transport;
-   const result=h.rider?t?.truck===h.a&&t.hitRider(h.rider,damage):h.a.crew.hit(h.seat,damage,by);
+   const cargo=t?.truck===h.a?t:h.a.raidCargo;
+   const result=h.rider?cargo?.hitRider(h.rider,damage):h.a.crew.hit(h.seat,damage,by);
    if(h.rider&&result){
     if(result.killed)bus.emit('city:riderDown',{id:h.rider,truck:h.a,by});
     g.city.requestSave?.()
