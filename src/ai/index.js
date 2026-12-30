@@ -178,7 +178,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    if(!ctx.world.MAP?.city||!A.running||!A.paths||A.enemies.some(e=>e.alive&&e.state==='search'))return 0;
    // Keep scripted garrisons intact. A report can draw a local post away
    // from its route without increasing a mission's remaining enemy count.
-   const available=A.enemies.filter(e=>e.alive&&!e.script&&!e.asleep&&
+   const available=A.enemies.filter(e=>e.alive&&!e.script&&!e.asleep&&!e.baseMount&&
     e.type==='rifleman'&&/^(patrol|post|return)$/.test(e.state)&&d3(e.pos,report)<52);
    if(available.length){
     available.sort((a,b)=>d3(a.pos,report)-d3(b.pos,report));

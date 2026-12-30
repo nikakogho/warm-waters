@@ -76,3 +76,13 @@ test('killed officer leaves his badge at the moved body and a surrendered office
  save[a.id].at=[Infinity,0,42];
  assert.deepEqual(setup(save).guards.man(a.id).at,a.home)
 });
+test('a city report calls two mobile guards instead of sending the operator off a working mount',()=>{
+ for(const cut of [false,true]){
+  const {ai,at}=setup(),gun=at('gun');
+  if(cut){gun.baseMount=false;gun.duty=null}
+  assert.equal(ai.respondToReport(gun.pos.clone(),0,3),-1);
+  const sent=ai.enemies.filter(e=>e.state==='search');
+  assert.equal(sent.length,2);assert.equal(sent.includes(gun),cut);
+  assert.ok(sent.every(e=>e.type==='rifleman'&&!e.baseMount))
+ }
+});
