@@ -168,7 +168,17 @@ try{
     await frame('stride-'+String(i).padStart(3,'0'),eye,aim,75,true);
     if([0,39,78,96].includes(i))await frame('walker-'+Math.round(distance),eye,aim,75)
    }
-   subject.dispose();check();return
+   subject.dispose();subject=null;
+   // Preserve the first 279 axes. The original quay lens clears the raised
+   // masonry, but is over five metres above the joined city's fine terrain.
+   // Repeat at a standing eye from the tested pavement on the approach.
+   const foot=at(70,-122);
+   P.teleport(foot,0);P.pitch=0;step(.45);
+   I.set('forward',true);step(2);I.clear();step(.35);
+   if(P.pos.z>foot.z-4||w.uptown.quay?.blocked(P.pos.x,P.pos.z,.3))throw Error('Quay approach blocked');
+   const lens=P.eye().clone();
+   await frame('bank-foot',lens,lens.clone().add(new V(-50,12,-120)),65);
+   check();return
   }
   for(let i=0;i<=216;i++){
    const d=43-Math.min(i,216-i,96)*40/96;
