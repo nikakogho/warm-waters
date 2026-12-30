@@ -45,7 +45,7 @@ export function patrolCustody(g,groups,loops){
    slots.set(a.id,slot);
    seats.roadblock=(dt,blocker)=>{
     if(!blocker||active||dt<=0||a.driverOut||Math.abs(a.speed)>.25||a.stop>0||!free(a)||detached.has(slot)||
-       group.state!=='out'||!g.player.alive||g.player.mode!=='walk'||!allowed()||
+       group.state!=='out'||group.members.some(m=>m.away)||!g.player.alive||g.player.mode!=='walk'||!allowed()||
        g.player.pos.distanceToSquared(a.mesh.position)>70**2||g.ai.alert!=='calm'||g.city.life.alerted||g.city.occupation?.wanted)return false;
     activate(slot);g.city.requestSave?.();
     return slot.duty.roadblock(dt,blocker)
@@ -116,6 +116,18 @@ export function patrolCustody(g,groups,loops){
   })
  }
  return {snapshot,reset,update,
+  available(a){
+   const slot=slots.get(a.id);
+   if(slot?.a!==a||slot.group.state!=='out'||slot.group.busy||!free(a)||!allowed())return false;
+   // Reservations persist a complete group. Never snapshot a half-retired
+   // escort or recycle the missing slot into a saved convoy.
+   if(active&&active!==slot&&active.group===slot.group)return false;
+   // An investigator who has dropped his weapon can still call for
+   // help until tied or released. An active driver has a separate gate.
+   const guard=slot===active&&slot.duty.snapshot().away?.custody;
+   return !guard||guard.tied||guard.released
+  },
+  detach(a){if(active?.a===a)release()},
   hold:group=>active?.group===group&&active.duty.away,
   retire(group){if(active?.group===group)release()}
  }

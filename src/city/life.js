@@ -195,7 +195,7 @@ export function installLife(g,survey=null){
   if(a.i===0){turretOff=true;alert=0;optic.reset();radio=0}
   else {sent=true;transport.cancel();tail=0}
  }
- const capture=installCapture(g,traffic,transport,withdraw);
+ const capture=installCapture(g,traffic,transport,withdraw,patrols);
  const toast=(text,mood)=>g.ui?.toast?.(text,mood);
  const led=()=>{if(!post)return;post.material.emissive.setHex(cameraOff?0:0xff2104);post.material.color.setHex(cameraOff?0x292d2b:0xff340e)};
  led();

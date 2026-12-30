@@ -5,10 +5,12 @@ import {Bus} from '../src/core/bus.js';
 import {create} from '../src/ai/index.js';
 import {readHull} from '../src/city/convoy-optics.js';
 import {installSeats} from '../src/city/crew-seats.js';
+import {installCapture} from '../src/city/capture.js';
+import {groupTraffic} from '../src/city/army-traffic.js';
 import {patrolCustody} from '../src/city/patrol-custody.js';
 
 const V=(...v)=>new Vector3(...v);
-function setup(army='apc',call=false){
+function setup(army='apc',call=false,full=false){
  const bus=new Bus(),van={id:'east-transport',body:{pos:V(0,0,6.1),B:V(1,0,0)}};
  const road={district:'liberty',length:200,step:1,pts:Array.from({length:200},(_,i)=>V(0,0,i))};
  const traffic=[null,null,army,'truck'].map((kind,i)=>{
@@ -33,7 +35,9 @@ function setup(army='apc',call=false){
  A.paths={snap:v=>v.clone(),cancel(){},ok:()=>true,clear2:()=>true};
  for(const m of group.members)m.crew=installSeats(g,m,new BoxGeometry());
  a.crew.restore({driver:1,second:0});
- const custody=patrolCustody(g,[group],[road]);
+ g.world.uptown.army={loops:[road]};
+ const custody=full?groupTraffic(g,traffic,[group]):patrolCustody(g,[group],[road]);
+ if(full)g.city.life.capture=installCapture(g,traffic,null,()=>assert.fail('supply pair changed'),custody);
  function order(){
   key=true;
   for(let j=0;j<14;j++){
@@ -89,4 +93,55 @@ test('an intact convoy resumes transient scheduling when the obstruction clears'
  s.a.crew.roadblock(2.2,null);s.custody.update();
  assert.equal(s.custody.snapshot(),undefined);assert.equal(s.a.crew.demand,undefined);
  s.block(1);assert.equal(s.custody.snapshot().reservation.id,s.a.id)
+});
+
+for(const kind of ['apc','truck'])test(kind+' can be taken once after tying the driver, preserves escort and prisoner across load',()=>{
+ const {g,a,b,group,block,order,ai,custody}=setup(kind,false,true);
+ const capture=g.city.life.capture,paint=kind==='apc'?kind:'shuttle';
+ block(5.1);order();
+ const e=ai.enemies[0];assert.ok(e?.yielded);
+ assert.equal(capture.temporary(a),false);
+ ai.tie(e);assert.ok(capture.temporary(a));
+ const k={id:'patrol-ride-'+paint,m:{temporary:true,paint},body:{pos:a.mesh.position.clone()}};
+ const seen=[];g.bus.on('vehicle:seized',ev=>seen.push(ev));
+ g.vehicles.cars.push(k);
+ assert.ok(capture.takeTemporary(a,k));assert.ok(!capture.takeTemporary(a,k));
+ assert.equal(seen.length,1);assert.equal(seen[0].car,k);assert.equal(seen[0].from,a.id);
+ assert.ok(seen[0].pos.equals(k.body.pos));assert.ok(a.away&&!a.mesh.visible&&!b.away);
+ assert.equal(group.state,'out');assert.equal(b.mesh.position.z,80);
+ assert.equal(b.crew.snapshot().driver,2);
+ const saved=custody.snapshot();assert.doesNotMatch(JSON.stringify(saved),/patrol-ride-/);
+ assert.equal(saved.reservation.custody[0].id,a.id);
+ const r=setup(kind,false,true);r.g.city.territories={liberated:()=>false};
+ r.custody.reset(saved);r.custody.update(.1);
+ assert.equal(r.ai.enemies.length,1);assert.ok(r.ai.enemies[0].tied);assert.equal(r.ai.enemies[0].id,e.id);
+ assert.ok(r.a.away)
+});
+test('armed support, hot plates, inspections, scripts and unsafe hulls keep the ignition locked',()=>{
+ for(const alter of [s=>s.g.city.chapters={inside:true},s=>s.g.city.occupation={inspection:{active:true}},
+   s=>s.g.city.occupation={wanted:true},s=>s.g.city.occupation={trackedPlate:'taxi'},s=>s.b.mesh.position.z=25,
+   s=>s.a.prisoners=1,s=>s.a.speed=-1,s=>s.a.health=80,s=>s.a.detonate=true,s=>s.a.fire=1,
+   s=>s.a.away=true,s=>s.g.city.armyRaids={scene:{}},s=>s.a.berth={},s=>s.g.replayId='stairs']){
+  const s=setup('apc',false,true);s.a.crew.hit(0,50,'player');
+  assert.ok(s.g.city.life.capture.temporary(s.a));alter(s);
+  assert.equal(s.g.city.life.capture.temporary(s.a),false,String(alter))
+ }
+ const r=setup('truck',true,true);r.a.crew.hit(0,50,'player');assert.ok(!r.g.city.life.capture.temporary(r.a))
+});
+test('partial patrols cannot be persisted over a missing vehicle, existing reservations prevent sibling theft',()=>{
+ const s=setup('apc',false,true);s.a.crew.hit(0,50,'player');
+ const k={id:'patrol-ride-apc',m:{temporary:true,paint:'apc'}};
+ s.g.vehicles.cars.push(k);assert.ok(s.g.city.life.capture.takeTemporary(s.a,k));
+ s.g.player.pos.z=77;s.b.crew.roadblock(1,s.van);
+ assert.equal(s.custody.snapshot().reservation,undefined);
+ const r=setup('apc',false,true);r.b.crew.restore({driver:0,second:0});r.block(1);
+ assert.equal(r.custody.snapshot().reservation.id,r.a.id);
+ assert.ok(!r.g.city.life.capture.temporary(r.b))
+});
+test('temporary obstructions keep investigator state without serializing the temporary vehicle',()=>{
+ const s=setup('apc',false,true);
+ s.a.crew.restore();s.van.id='patrol-ride-apc';s.van.m={temporary:true};
+ s.block(5.2);const saved=s.custody.snapshot();
+ assert.equal(saved.reservation.members[0].crew.away.blocker,'');
+ assert.doesNotMatch(JSON.stringify(saved),/patrol-ride-/)
 });

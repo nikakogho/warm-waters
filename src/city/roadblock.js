@@ -31,13 +31,13 @@ export function installRoadblock(g,a,seat,start=startInvestigation){
   if(pending)return pending;
   const e=former||(visit?.enemy.yielded?visit.enemy:null);
   if(e&&(e.alive||e.yielded))return {
-   hp:hp(e),blocker:current?.id||'',pos:e.pos.toArray(),health:e.health,yaw:e.yaw,
+   hp:hp(e),blocker:current?.m?.temporary?'':current?.id||'',pos:e.pos.toArray(),health:e.health,yaw:e.yaw,
    // Outer released means detached from the truck. A prisoner may still be bound.
    released:true,custody:{yielded:!!e.yielded,tied:!!e.tied,asked:!!e.asked,
     released:!!e.released,prisonerHurt:!!e.prisonerHurt}
   };
   if(!live(visit?.enemy))return null;
-  return {...visit.snapshot(),hp:hp(visit.enemy),blocker:current?.id||'',released:released||a.wreck||!!a.captured}
+  return {...visit.snapshot(),hp:hp(visit.enemy),blocker:current?.m?.temporary?'':current?.id||'',released:released||a.wreck||!!a.captured}
  }
  function restore(data){
   visit?.dismiss();visit=current=former=null;

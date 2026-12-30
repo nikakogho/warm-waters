@@ -1,3 +1,5 @@
+import {cover} from './roadblock-order.js';
+
 // Preserve the stable convoy slots used by the dispatch and traffic loops.
 // Once taken, the garage owns all physics, rendering and damage for this hull.
 // Some cheap proximity queries use mesh.position even outside the draw radius.
@@ -9,7 +11,7 @@ export function retire(a){
  a.lamps?.reset()
 }
 
-export function installCapture(g,traffic,transport,withdraw){
+export function installCapture(g,traffic,transport,withdraw,patrols){
  const pair=traffic.slice(0,2);
  const eligible=a=>{
   if(!pair.includes(a)||a.captured||a.wreck||a.detonate||a.fire>0||a.crew?.driverOutside||!a.crew?.empty)return false;
@@ -17,7 +19,27 @@ export function installCapture(g,traffic,transport,withdraw){
   return !!g.world.uptown?.survey&&!!g.story.roaming&&!g.city.chapters?.running&&
    !g.city.boxing?.active&&!g.metro?.active
  };
- const canTake=a=>eligible(a)&&!!g.city.hijack?.seizable(a);
+ // Only the supply pair changes permanent ownership. Local patrols
+ // surrender a single slot until that group finishes its current run.
+ function temporary(a){
+  if(!a?.extra||!a.army||!a.driverOut||!a.crew?.empty||a.crew.away||a.crew.driverOutside||
+     a.fire>0||a.detonate||!(Math.abs(a.speed)<=.2)||!(a.max>0&&a.health>=a.max*.3)||
+     !patrols?.available(a))return false;
+  const c=g.city;
+  if(!g.player.alive||g.player.mode!=='walk'||g.ai.alert!=='calm'||c.life.alerted||
+     c.occupation?.wanted||c.occupation?.heat||c.occupation?.trackedPlate)return false;
+  return !cover(g,a)
+ }
+ function takeTemporary(a,k){
+  if(!k?.m?.temporary||!temporary(a)||k.id!=='patrol-ride-'+(a.army==='apc'?'apc':'shuttle')||
+     !g.vehicles.cars.includes(k)||g.vehicles.cars.some(v=>v!==k&&v.m?.temporary))return false;
+  const pos=a.mesh.position.clone();
+  patrols.take(a);
+  g.bus.emit('vehicle:seized',{id:k.id,from:a.id,kind:k.m.paint,pos,car:k});
+  g.city.requestSave?.();
+  return true
+ }
+ const canTake=a=>a?.extra?!!g.city.hijack?.temporary?.(a):eligible(a)&&!!g.city.hijack?.seizable(a);
  function bind(){
   const h=g.city?.hijack;
   if(h)h.eligible=eligible
@@ -29,5 +51,5 @@ export function installCapture(g,traffic,transport,withdraw){
   retire(a);withdraw(a);
   g.city.requestSave?.()
  });
- return {eligible,canTake,bind}
+ return {eligible,canTake,bind,temporary,takeTemporary}
 }

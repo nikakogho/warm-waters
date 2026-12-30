@@ -171,6 +171,14 @@ export function groupTraffic(g,traffic,groups){
   dismiss(){if(called.state==='out')leave(called)}
  };
  return {raid,
+  available:custody.available,
+  take(a){
+   const group=groups.find(o=>o.members.includes(a));
+   g.player.seatedTags?.remove(a);
+   retire(a);
+   custody.detach(a);
+   if(group.members.every(m=>m.away))leave(group)
+  },
   snapshot:()=>({
    ...custody.snapshot(),
    delay:freight.some(out)?Math.max(delay,35):delay,next,
@@ -201,8 +209,8 @@ export function groupTraffic(g,traffic,groups){
     // End an APC run after the first close pass, once the road is hidden.
     if(solos.includes(o)&&o.members[0].mesh.position.distanceToSquared(P.pos)<90*90)o.passed=true;
     const wrong=o.passed||free(o.district)===!!o.army||!due(o,o.district)||freight.includes(o)&&delay<=35;
-    for(const a of o.members)a.still=a.speed<.3&&!a.wreck?a.still+.5:0;
-    const stuck=o.members.some(a=>a.still>25);
+    for(const a of o.members)if(!a.away)a.still=a.speed<.3&&!a.wreck?a.still+.5:0;
+    const stuck=o.members.some(a=>!a.away&&a.still>25);
     if(o.members.every(a=>gone(a.mesh.position,wrong||stuck?(a.army?SEEN:CAR):FAR))&&
        (wrong||stuck||o.members.every(a=>a.mesh.position.distanceToSquared(P.pos)>FAR*FAR||a.mesh.position.distanceToSquared(P.pos)>220*220&&(P.pos.x-a.mesh.position.x)*a.dir.x+(P.pos.z-a.mesh.position.z)*a.dir.z<0)))leave(o)
    }
