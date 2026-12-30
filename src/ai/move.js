@@ -20,7 +20,12 @@ export function move(A,e,dt){const p=e.pos;let vx=0,vz=0,want=0;
  // Distant street actors already run at 8 Hz. A fixed frame stride can
  // miss every floor or collision sample on a long sloping approach.
  const sample=e.farWatch?(e.walkSample=(e.walkSample??e.n)+1):A.frame+e.n;
- if(moved){if((sx||sz)&&!A.paths.ok(nx,p.y,nz)){p.x+=vx*e.speed*dt;p.z+=vz*e.speed*dt}else{p.x=nx;p.z=nz}
+ if(moved){
+  const gallery=A.ctx.world?.uptown?.subsurface;
+  if(gallery&&Math.abs(p.x-gallery.gateX)<2&&gallery.stops(p,nx,nz)){
+   halt(A,e);e.noPath=true;e.speed=0;e.actor.setMove?.(0,0,e.crouch);return
+  }
+  if((sx||sz)&&!A.paths.ok(nx,p.y,nz)){p.x+=vx*e.speed*dt;p.z+=vz*e.speed*dt}else{p.x=nx;p.z=nz}
   if(e.farWatch||sample%2===0||e.speed>2){// the nav line says roughly where the floor is; props hit at chest height or a gap below never win over it
    let ey=p.y;if(e.path){const w=e.path[e.pi];if(e.segW!==w){e.segW=w;e.segY=p.y;e.segL=Math.max(.3,Math.hypot(w.x-p.x,w.z-p.z))}ey=w.y+(e.segY-w.y)*clamp(Math.hypot(w.x-p.x,w.z-p.z)/e.segL,0,1)}
    const h=A.ctx.physics.raycast(o.set(p.x,ey+1.1,p.z),down,2.2);e.gy=h&&Math.abs(h.point.y-ey)<.8?h.point.y:e.path?ey:e.gy}}

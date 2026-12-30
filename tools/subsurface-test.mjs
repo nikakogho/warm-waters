@@ -107,3 +107,44 @@ test('gallery seals both walls and blocks overhead sight under the streets',()=>
   assert.equal(ph.lineOfSight(eye,new Vector3(x,u.ground(x,z)+1.5,z)),false)
  }
 });
+
+test('a pursuing rifleman respects each locked crossing and takes reopened routes',async()=>{
+ const {Nav}=await import('../src/core/nav.js');
+ const {Paths}=await import('../src/ai/paths.js');
+ const {go,move}=await import('../src/ai/move.js');
+ route.prepNav(ph);
+ const nav=new Nav(ph);
+ await nav.build({min:new Vector3(-751,0,-437),max:new Vector3(-719,50,-409)});
+ const mid=at(-742,-414,10),paths=new Paths(nav,[mid]);
+ const edges=()=>nav.nodes.map(n=>n.nb.map(([m,cost])=>[m.id,cost]));
+ const normal=edges();
+ const g={physics:ph,scene,world:{materials,uptown:u},nav};
+ const doors=route.bind(g);
+ function pursue(z,stale,reverse=false){
+  const pos=at(reverse?-730.5:-739.5,z+.5,10);
+  const e={n:0,pos,gy:10,actor:{root:{rotation:{}}},goal:new Vector3(),speed:0,stagger:0,
+   type:'rifleman',faceYaw:null,state:'combat',yaw:0,eye:new Vector3()};
+  const A={ctx:g,paths,enemies:[e],stats:{stuck:0}};
+  go(A,e,at(reverse?-739.5:-730.5,z+.5,10),4.4,{direct:stale===true});
+  paths.update(20);
+  stale?.setOpen?.(false);
+  for(let i=0;i<120;i++){
+   paths.update(20);A.frame=i;move(A,e,1/30)
+  }
+  return pos.x
+ }
+ for(const d of doors){
+  const z=d.pos.z;
+  assert.ok(pursue(z)<-735.3,'rifleman passed closed '+d.method);
+  d.setOpen(true);
+  assert.ok(pursue(z)>-731,'rifleman failed to cross open '+d.method);
+  assert.ok(pursue(z,d)<-735.3,'stale crossing at '+d.method);
+  assert.ok(pursue(z,true)<-735.3,'direct crossing at '+d.method);
+  assert.ok(pursue(z,true,true)>-734.7,'reverse direct crossing at '+d.method);
+  d.setOpen(true);
+  assert.ok(pursue(z,true)>-731,'reopened direct crossing at '+d.method);
+  d.setOpen(false)
+ }
+ for(const d of doors)d.setOpen(true);
+ assert.deepEqual(edges(),normal,'reopening restores every link with its original cost')
+});

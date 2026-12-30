@@ -5,7 +5,7 @@ import {L} from '../world/textures.js';
 
 // The survey uses 6 m cells. Replace exactly two, preserving all four heights
 // around the opening. No horizontal travel through a terrain triangle.
-const SOUTH=-747,NORTH=-723,LEVEL=10;
+const SOUTH=-747,NORTH=-723,LEVEL=10,GATE_X=-735;
 export function subsurfaceCut(x,z){
  return x===SOUTH-3&&z===-336||x===NORTH-3&&z===-516
 }
@@ -98,8 +98,28 @@ function crossing(B,C,x,z,dx,dz,tint){
  B.box(x,LEVEL+.003,z,1.82,.012,.19,L.paint,tint)
 }
 
+// The bake must contain the fully usable passage. Kinematic soldiers
+// nevertheless follow its graph straight through a subsequently locked
+// door. Restrict just those local links, in both directions, until release.
+// GridNode's editable pairs are also respected by the line smoother.
+function doorLinks(nav,x,z){
+ if(!nav?.cols)return ()=>{};
+ const c=nav.cell,i=Math.floor((x-nav.b.min.x)/c),j=Math.floor((z-nav.b.min.z)/c);
+ const links=[],r=Math.ceil(2/c)+1;
+ for(let a=i-1;a<=i+1;a++)for(let b=j-r;b<=j+r;b++){
+  if(a<0||b<0||a>=nav.nx||b>=nav.nz)continue;
+  for(const n of nav.cols[b*nav.nx+a]){
+   if(n.blocked||Math.abs(n.y-LEVEL)>.5||Math.abs(n.z-z)>2)continue;
+   const open=n.nb;
+   const shut=open.filter(([m])=>n.x<x-.08&&m.x<x-.08||n.x>x+.08&&m.x>x+.08);
+   if(open.length!==shut.length)links.push({n,open,shut})
+  }
+ }
+ return value=>{for(const l of links)l.n.nb=value?l.open:l.shut}
+}
+
 function gate(B,C,z,method,colour){
- const x=-735,part='metal#door-sub-'+method;
+ const x=GATE_X,part='metal#door-sub-'+method;
  for(const s of [-1,1]){
   C.box('stone',x,LEVEL,z+s*1.47,.4,3,1.06);
   B.box(x,LEVEL,z+s*1.47,.4,3,1.06,L.concrete,0x827867);
@@ -108,11 +128,13 @@ function gate(B,C,z,method,colour){
  C.box('metal',x,LEVEL+2.32,z,.4,.66,1.88);
  B.box(x,LEVEL+2.32,z,.45,.66,1.88,L.metalWorn,iron,{skip:''});
  C.box(part,x,LEVEL,z,.16,2.33,1.9);
- let ph,mesh;
+ let ph,mesh,connect,closed;
  const door={id:'collector-'+method,district:'liberty',tier:1,method,
   pos:new Vector3(x,LEVEL,z),normal:new Vector3(1,0,0),
-  setOpen(value){ph.setPart(part,!value);mesh.visible=!value}};
+  setOpen(value){closed=!value;connect(value);ph.setPart(part,closed);mesh.visible=closed}};
  function bind(g){
+  connect?.(true);
+  connect=doorLinks(g.nav,x,z);
   ph=g.physics;
   const b=new Batch({chunk:0,name:part});
   b.box(x,LEVEL,z,.16,2.33,1.9,L.metalWorn,colour);
@@ -127,7 +149,7 @@ function gate(B,C,z,method,colour){
   mesh=b.build(g.scene,g.world.materials)[0];
   door.setOpen(false)
  }
- return {part,door,bind}
+ return {part,door,bind,shut:()=>closed}
 }
 
 // Twelve enamel plates share one small atlas and one draw. Facing the
@@ -204,6 +226,17 @@ export function buildSubsurface(B,C,u){
   }
   return pos
  }
- return {mouths,doors,resume,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
+ // Direct combat steps and already-issued paths can outlive a restore
+ // that shuts a leaf. Check the swept position at the gate only.
+ function stops(p,nx,nz){
+  if(Math.abs(p.y-LEVEL)>1.4||p.x===nx)return false;
+  const side=p.x<GATE_X?-1:1;
+  if((nx-GATE_X)*side>=.35||(nx-p.x)*side>=0)return false;
+  const t=Math.max(0,(GATE_X+.35*side-p.x)/(nx-p.x));
+  const z=p.z+t*(nz-p.z);
+  for(const k of gates)if(Math.abs(z-k.door.pos.z)<1.3&&k.shut())return true;
+  return false
+ }
+ return {mouths,doors,resume,gateX:GATE_X,stops,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
   bind(g){plates(g.scene,mouths);for(const k of gates)k.bind(g);return doors}}
 }
