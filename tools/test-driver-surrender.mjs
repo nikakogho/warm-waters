@@ -26,7 +26,15 @@ async function probe({sim,crew}){
   p.yaw=Math.atan2(-d.x,-d.z);p.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))
  };
  const local=(x,y,z)=>truck.mesh.localToWorld(V(x,y,z));
- const head=()=>local(.51,2.411,1.56);
+ // The scanned Ural has a shorter cab than the legacy fallback.
+ const head=()=>driver.localToWorld(V(0,.63,0));
+ const {aimedAtDriver,driverExit}=await import('/src/city/driver-exit.js');
+ function challenge(){
+  const eye=p.eye(),ray=V(-Math.sin(p.yaw)*Math.cos(p.pitch),Math.sin(p.pitch),-Math.cos(p.yaw)*Math.cos(p.pitch));
+  const h=v.raycast(eye,ray,10);
+  return {head:truck.mesh.worldToLocal(head()).toArray(),seat:h?.crewSeat,hit:h?.point?.distanceTo(head()),
+   clear:aimedAtDriver(g,truck,eye,ray),exit:!!driverExit(g,truck)}
+ }
  const canTake=()=>c.life.capture.eligible(truck);
  const state=()=>({t:+g.time.toFixed(2),prompt:p.promptText,aim:g.weapons.aiming,guard:soldier()?.state,
    local:!truck.captured&&soldier()&&truck.mesh.worldToLocal(soldier().pos.clone()).toArray().map(n=>+n.toFixed(3)),
@@ -36,7 +44,7 @@ async function probe({sim,crew}){
     e.pos.distanceToSquared(truck.mesh.position)<30**2).map(e=>e.id)});
  async function shot(name){
   const q=crew&&g.ai.enemies.find(q=>q.id==='roadblock-'+truck.id);
-  steps.push({name,...state(),inspector:q&&{state:q.state,watch:q.checkingVan,alert:q.awareness,
+  steps.push({name,...state(),challenge:name==='window'||name==='demand'?challenge():undefined,inspector:q&&{state:q.state,watch:q.checkingVan,alert:q.awareness,
     range:p.pos.distanceTo(q.pos),yaw:q.yaw,tied:q.tied,
     local:!truck.captured&&truck.mesh.worldToLocal(q.pos.clone()).toArray(),
     player:!truck.captured&&truck.mesh.worldToLocal(p.pos.clone()).toArray()}});
