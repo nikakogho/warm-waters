@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build f3326b9.** Rollback beb85b7. Temporary patrol ride, raid cargo identity and informant exits verified. Six major detention compounds under development in Full-scale separately from existing lockups. Never replace an open owner build.
+**Latest Windows build 100541a.** All six optional Full-scale prisons live. Use M, I, Enter after The Stairs. The same sites close before free roam and in mission replay. Keep f3326b9 rollback. Next work under development is the separate layered military bases. Preserve existing lockups, active save data and the verified prison routes.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 
