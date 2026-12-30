@@ -77,9 +77,18 @@ function verify(report){
  assert.equal(report.quality,reference.quality);
  assert.deepEqual(report.resolution,reference.resolution);
  const expected=report.sparse?reference.frames.filter(f=>!f.name.match(/^(east|west)-/)||Number(f.name.slice(-3))%4===0):reference.frames;
- for(const [i,f] of expected.entries())
+ let matched=0;
+ for(const [i,f] of expected.entries()){
+  if(f.name==='stall'&&report.mode==='abano'&&report.stallLens!==reference.stallLens){
+   // Legacy lens used wall height. The observer must still be in place.
+   assert.deepEqual(report.frames[i].position,f.position);
+   assert.equal(report.frames[i].name,f.name);
+   console.log('Excluded revised stall angle');continue
+  }
   assert.deepEqual(camera(report.frames[i]),camera(f),'Camera mismatch: '+f.name);
- if(['junction','abano'].includes(report.mode)){console.log('Matched',expected.length,'cameras from',match);return}
+  matched++
+ }
+ if(['junction','abano'].includes(report.mode)){console.log('Matched',matched,'cameras from',match);return}
  const different=reference.frames.filter((f,i)=>/^(track|stride)-/.test(f.name)&&report.frames[i].lod!==f.lod);
  console.log('Matched',reference.frames.length,'cameras from',match,'· rail LOD differences:',different.length)
 }
@@ -92,6 +101,7 @@ mkdirSync(root,{recursive:true});mkdirSync(dir);
 const git=(...args)=>execFileSync('git',args,{encoding:'utf8'}).trim();
 const report={mode:abano?'abano':junction?'junction':stride?'stride':'track',sparse,version:process.env.WW_PACKAGED==='1'?readFileSync(packageDir+'/version.txt','utf8').trim():'dev',
  revision:git('rev-parse','HEAD'),dirty:git('status','--short','--','src','assets'),quality:'high',resolution:[1280,720],hz:24,frames:[]};
+if(abano)report.stallLens=2;
 const {roads}=makeSurvey(JSON.parse(readFileSync('src/world/tbilisi-route.json')));
 const site=surveyPosts(roads).approaches.find(a=>a.post==='parliament');
 const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'benchmark',args:['--mute-audio','--ww-hidden','--force-device-scale-factor=1']});
@@ -161,7 +171,8 @@ try{
     await frame(name,lens,lens.clone().add(new V(u-x,-.65,v-z)),70)
    }
    P.teleport(at(18,-53.5),Math.atan2(-.29,-6.5));step(.65);
-   await frame('stall',P.eye().clone(),at(18.29,-47).add(new V(0,1.18,0)),65);
+   // Aim from the pavement grade. At the hatch groundAt can hit the roof.
+   await frame('stall',P.eye().clone(),new V(18.29,w.groundAt(19.68,-48.68)+1.25,-47),65);
    // A staged civilian in open space keeps clothing inspection independent
    // of the pedestrian pool. Never count this figure in the two route tests.
    P.teleport(at(11,-110),Math.PI);step(.6);
