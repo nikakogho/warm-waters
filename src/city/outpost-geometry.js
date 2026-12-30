@@ -4,6 +4,7 @@
 import {Vector3} from 'three';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
+import {aidSign} from './outpost-aid.js';
 import {SITES,LAYOUT} from './outpost-plan.js';
 
 const GREEN=0x59604a,IRON=0x3a423c,STEEL=0x7f867c,CREAM=0xe9e1ca,RED=0xb23426,SAND=0xb9ab8c,OLIVE=0x6d6f4b,WOOD=0x8d7350,POST=0x6a5238,LIGHT=0xffd58a;
@@ -127,13 +128,27 @@ function build(q,G,C,u){
   post('metal',m,n,g-.1,.075,3.6,5);wall('stone',m,n,g-.2,.5,.42,.5);
   lamp(m-.55,g+3.02,n);site.pole=P(m,n);site.flag=P(m,n,POLE-1.35)
  }
+ // A small version of the roadside cloth on the crate and the wall
+ // hiding it. Faces the street even in mirrored layouts.
+ function aidPatch(m,n,h,w){
+  pen('aid',b=>{
+   const panel=(x,y,dx,dy,c,z)=>b.quad(...[[x,y],[x+dx,y],[x+dx,y+dy],[x,y+dy]].map(([u,v])=>[X(m)+u*w,h+v*w,n+z]),L.paint,c);
+   panel(-.5,-.25,1,.5,0x195753,0);
+   panel(-.39,-.057,.32,.114,0xffedc5,.004);
+   for(const k of [-.16,.057])panel(-.287,k,.114,.103,0xffedc5,.004);
+   for(const k of [.07,.19,.31])panel(k,-.16,.075,.32,0xffc557,.004)
+  })
+ }
  // chest with ammunition and dressings
  function chest([m,n],g=y(m,n)){
   crate(m,n,g-.04,.95,.42,.52,OLIVE);
-  pen('fine',b=>{for(let i=0;i<4;i++)box(b,m-.32+i*.17,n+.02,g+.38,.14,.09,.34,L.metal,i%2?0x6b6a48:0x9a8a4e);box(b,m+.33,n,g+.38,.2,.11,.26,L.paint,CREAM);box(b,m+.33,n,g+.492,.05,.004,.16,L.paint,RED);box(b,m+.33,n,g+.492,.16,.004,.05,L.paint,RED)});
+  aidPatch(m,n+.266,g+.17,.47);
+  pen('stock',b=>{for(let i=0;i<4;i++)box(b,m-.32+i*.17,n+.02,g+.38,.14,.09,.34,L.metal,i%2?0x6b6a48:0x9a8a4e);box(b,m+.33,n,g+.38,.2,.11,.26,L.paint,0x195753);box(b,m+.33,n,g+.492,.05,.004,.16,L.paint,CREAM);box(b,m+.33,n,g+.492,.16,.004,.05,L.paint,CREAM)});
   site.crate=P(m,n);site.crate.y=g
  }
- const board=(m,n,w=1.75)=>{const g=y(m,n),h=w*.371;pen('base',b=>{box(b,m,n-.03,g+1.05,w+.08,h+.08,.04,L.metal,IRON,{skip:''});for(const e of both)box(b,m+e*w*.38,n-.07,g-.2,.07,1.3+h,.07,L.woodTrim,POST)});for(const e of both)post('wood',m+e*w*.38,n-.07,g-.1,.05,1.2+h,5);site.board={...q.at(X(m),n),y:g+1.09,yaw:q.yaw,w,h}};
+ const board=(m,n,w=1.75)=>{const g=y(m,n),h=w*.371;
+  pen('aid',b=>b.at(X(m),g+1.09,n,0,()=>aidSign(b,w)));
+  pen('base',b=>{box(b,m,n-.03,g+1.05,w+.08,h+.08,.04,L.metal,IRON,{skip:''});for(const e of both)box(b,m+e*w*.38,n-.07,g-.2,.07,1.3+h,.07,L.woodTrim,POST)});for(const e of both)post('wood',m+e*w*.38,n-.07,g-.1,.05,1.2+h,5);site.board={...q.at(X(m),n),y:g+1.09,yaw:q.yaw,w,h}};
  // a cloth roof on poles, sagging
  function net(m0,n0,m1,n1,h,layer,color,back){
   const hi=Math.max(...[[m0,n0],[m1,n0],[m0,n1],[m1,n1]].map(([m,n])=>y(m,n))),M=(m0+m1)/2,N=(n0+n1)/2;
@@ -195,6 +210,7 @@ function build(q,G,C,u){
   for(let i=0;i<4;i++)scan('sandbag',km-1.05+i*.7,kn+.35,f+2.38-y(km-1.05+i*.7,kn+.35),Math.PI+(hash(i,seed)-.5)*.3,1.14,{range:200,tint:0xc6bea8});
   pen('fine',b=>{paper(b,km+.5,kn+d/2+.12,f+1.03,.4);for(let i=0;i<5;i++)box(b,km-1.1+i*.16,kn-d/2+.16,f+1.3,.09,.24,.09,L.glass,[0x4d6b52,0x8a6a3a][i%2]);box(b,km-.75,kn-d/2+.17,f+1.24,1.1,.04,.2,L.planks,WOOD,{skip:''})});
   chest(plan.crate,f);
+  aidPatch(km+w/2-.58,kn+d/2+.01,f+.6,.78);
   // a table under a tarpaulin
   const tm=3.2,tn=-1.75,g=under(tm,tn,1,.8)[1];
   net(1.9,-2.75,4.65,-.75,2.35,L.cloth,0x6d7358,0x4d523f);
@@ -228,6 +244,7 @@ function build(q,G,C,u){
   if(f-y(c+.4,cn)>.12)wall('wood',c+.35,cn,lo-.1,.5,f-lo-.02,1.2);
   bunk(-2.6,cn-.83,f,0x6e7c65,{across:true,e:1});bunk(-.5,cn-.83,f,0x7b6a58,{across:true,e:1});
   chest(plan.crate,f);
+  aidPatch(c-.6,front+.056,f+1.31,.74);
   // the net over the table in front of it
   net(-4.55,-.5,-.95,2.0,2.5,L.camo,0x9da179,0x5c6048);
   const tm=-2.75,tn=.75,g=under(tm,tn,1,.8)[1];pen('base',b=>{box(b,tm,tn,g+.72,1.0,.05,.72,L.planks,0xa58258,{skip:''});for(const i of both)for(const j of both)box(b,tm+i*.43,tn+j*.29,g-.15,.06,.88,.06,L.woodTrim,POST)});wall('wood',tm,tn,g-.1,1,.87,.72);
@@ -265,6 +282,7 @@ function build(q,G,C,u){
   block('wood',hm,hn,p-.2,w,f-p+.2,d,L.planks,WOOD);block('wood',hm,hn-d/2+.04,f,w,2,.08,L.planks,col,{skip:''});block('wood',hm+w/2-.04,hn,f,.08,2,d-.1,L.planks,col,{skip:''});block('wood',hm,hn+d/2-.04,f,w,2,.08,L.planks,col,{skip:''});
   pen('base',b=>{leaf(b,[[hm-w/2-.35,f+2.25,hn+d/2+.12],[hm+w/2+.02,f+1.95,hn+d/2+.12],[hm+w/2+.02,f+1.95,hn-d/2-.15],[hm-w/2-.35,f+2.25,hn-d/2-.15]],L.corrugated,0x8a7a68,0x4c5147);
    for(const e of both)box(b,hm-w/2+.06,hn+e*(d/2-.06),f,.1,2.2,.1,L.woodTrim,POST);box(b,hm-.3,hn+.1,f+1.85,.09,.14,.09,L.glass,LIGHT,{em:.9,skip:''})});
+  aidPatch(hm-.54,hn+d/2+.01,f+1.28,.78);
   bunk(4.42,1.3,f,0x6e7c65,{e:-1});chest(plan.crate,f);
   stove(plan.stove);stool(-.25,-1.75);stool(-.1,-.25);crate(1.15,-2.75,y(1.15,-2.75)-.04,.7,.5,.5,0x7b7a50,.2);
   board(-2.9,3.85)

@@ -37,6 +37,7 @@ export function installOutposts(g){
  const night=()=>{const h=g.city.weather?.hour??12;return h>=22||h<6};
  const away=f=>Math.hypot(f.site.x-p.pos.x,f.site.z-p.pos.z),save=()=>g.city.requestSave?.();
  const garrison=f=>all.filter(m=>m.now===f.id&&m.i<size()),here=f=>garrison(f).filter(m=>living(m)&&!m.due);
+ const stocked=f=>f.taken?clock>=f.ready:!f.loot;
  const art=typeof document==='undefined'||!g.world.materials||!g.scene?null:draw(g,posts);
  let clock=0,tick=0,fresh=true,dirty=true,lx=1e9,lz=1e9;
 
@@ -211,10 +212,12 @@ export function installOutposts(g){
   if(fight(f)){g.ui?.toast?.('Break contact before you change the flag','warn');return false}
   for(const m of garrison(f))if(m.due){m.due=0;m.now=m.own}      // too late: they turn back
   f.report=null;f.taken=true;f.raised=0;f.ready=0;dirty=true;
+  art?.set(f,away(f),stocked(f));
   g.audio?.playAt?.('ui_confirm',f.site.pole,{volume:.6});war.take(f.id);save();return true
  }
  function chest(f){
   if(f.taken)f.ready=clock+REFILL;else{f.loot=true;f.ready=clock+REFILL}
+  art?.set(f,away(f),stocked(f));
   g.weapons.addAmmo();p.medkits=Math.min(p.maxMedkits,p.medkits+1);g.audio?.play?.('pickup');g.ui?.toast?.('Ammunition and a dressing','good');save()
  }
  // ---- afterwards two people of the street look after the place
@@ -236,7 +239,7 @@ export function installOutposts(g){
    const add=(key,q,o)=>{const pos=q.clone();p.addInteractable({id:'outpost-'+f.id+'-'+key,kind:'outpost',once:false,pos,...o,enabled:()=>free()&&o.enabled()})};
    add('phone',site.phone,{radius:1.9,hold:1.25,text:'Cut the telephone wire',enabled:()=>!f.taken&&!f.muted,onUse:()=>mute(f)});
    add('flag',site.pole,{radius:2.1,hold:2.5,text:'Change the flag',enabled:()=>!f.taken&&!here(f).length,onUse:()=>capture(f)});
-   add('chest',v.copy(site.crate).setY(site.crate.y-.5),{radius:1.9,text:'Take ammunition and a dressing',enabled:()=>f.taken?clock>=f.ready:!f.loot,onUse:()=>chest(f)})
+   add('chest',v.copy(site.crate).setY(site.crate.y-.5),{radius:1.9,text:'Take ammunition and a dressing',enabled:()=>stocked(f),onUse:()=>chest(f)})
   }
  });
  for(const key of ['enemy:killed','enemy:surrender','enemy:tied'])bus.on(key,({enemy:e})=>{
@@ -260,7 +263,7 @@ export function installOutposts(g){
  function start(){for(const m of all)m.e=null;for(const f of posts){f.report=null;f.near=f.told=false;f.raised=1;f.taken=fallen(f);drop(f)}fresh=dirty=true;tick=0}
  function show(){
   if(!art||!dirty&&Math.hypot(p.pos.x-lx,p.pos.z-lz)<8)return;
-  dirty=false;lx=p.pos.x;lz=p.pos.z;for(const f of posts)art.set(f,away(f))
+  dirty=false;lx=p.pos.x;lz=p.pos.z;for(const f of posts)art.set(f,away(f),stocked(f))
  }
  start();show();
  return {
@@ -277,8 +280,11 @@ export function installOutposts(g){
   help:id=>help(S(id)),capture:id=>capture(S(id)),
   update(dt){
    if(!(dt>0)||g.state!=='playing')return;
-   clock+=dt;wind(dt);
-   for(const f of posts)if(f.raised<1){f.raised=Math.min(1,f.raised+dt/2.6);art?.hoist(f)}
+   const before=clock;clock+=dt;wind(dt);
+   for(const f of posts){
+    if(f.raised<1){f.raised=Math.min(1,f.raised+dt/2.6);art?.hoist(f)}
+    if(f.taken&&before<f.ready&&clock>=f.ready)art?.set(f,away(f),stocked(f))
+   }
    if((tick-=dt)>0)return;const step=.4-tick;tick=.4;
    if(active()){
     for(const f of posts){
@@ -344,11 +350,13 @@ function draw(g,posts){
  }
  const api={
   tris,groups:V,
-  set(f,d){
+  set(f,d,stocked){
    const m=V.get(f.id);m.group.visible=d<DRAW;if(!m.group.visible)return;
    const state=f.broken?'wreck':f.muted?'cut':'phone';
    for(const k of ['phone','cut','wreck'])if(m[k])m[k].visible=k===state&&d<160;
    if(m.fine)m.fine.visible=d<FINE;
+   m.stock.visible=stocked&&d<FINE;
+   m.aid.visible=f.taken&&stocked&&d<100;
    m.post.visible=!f.taken;m.home.visible=f.taken;m.ru.visible=!f.taken&&d<CLOTH;m.ge.visible=f.taken&&d<CLOTH;api.hoist(f)
   },
   // the new flag goes up the pole

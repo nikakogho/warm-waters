@@ -64,7 +64,7 @@ test('navigation reaches every man from the street, and a ladder leads to every 
 });
 
 // ---- the rules
-function game({presence=1,claims=[],tower=true}={}){
+function game({presence=1,claims=[],tower=true,render=false}={}){
  const on={},said=[],claimed=new Set(claims),items=new Map(),p={pos:V(0,0,0),mode:'walk',grounded:true,alive:true,medkits:0,maxMedkits:3,addInteractable(i){items.set(i.id,i)},makeNoise(){},eye(){return this.pos.clone().setY(this.pos.y+1.6)}};
  const actor=()=>({play(){},rig:null,dispose(){}});
  const ai={enemies:[],alert:'calm',
@@ -73,6 +73,10 @@ function game({presence=1,claims=[],tower=true}={}){
  const g={player:p,ai,physics:ph,state:'playing',mission:{id:'stairs'},story:{roaming:true},difficulty:{presence},weapons:{holstered:true,addAmmo(){g.ammo=(g.ammo||0)+1}},ui:{toast:t=>said.push(t)},
   bus:{on:(k,f)=>(on[k]??=[]).push(f),emit:(k,q={})=>{for(const f of on[k]||[])f(q)}},world:{uptown:u,groundAt:u.ground},
   city:{progression:{claimed:k=>claimed.has(k),award:k=>claimed.add(k)},armyDay:{unseen:()=>true},weather:{hour:13}}};
+ if(render){
+  g.scene=new T.Scene();g.world.materials={opaque:m,cutout:m};
+  g.world.uptown={...u,outposts:sites.map(s=>({...s}))}
+ }
  g.city.war=installWar(g);if(!tower)g.city.war.works=()=>false;
  const w=g.city.warOutposts=installOutposts(g);g.bus.emit('reset');
  return {g,w,ai,p,said,items,claimed,run(t){for(let i=0;i<t*10;i++)w.update(.1)},
@@ -240,4 +244,44 @@ test('a neighbouring rifleman covering the chest prevents an all-clear message',
   k.items.get('outpost-'+id+'-flag').onUse();
   assert.equal(k.g.city.war.done(id),!blocked)
  }
+});
+
+
+test('The road-facing supply cloth can be seen from the gate at every real picket',()=>{
+ for(const s of sites){
+  const b=s.board,eye=s.front[0].clone();eye.y+=1.62;
+  const c=Math.cos(b.yaw),n=Math.sin(b.yaw);
+  assert.ok((eye.x-b.x)*n+(eye.z-b.z)*c>0,s.id+' sign faces away');
+  for(const dx of [-.28,.28]){
+   const aim=V(b.x+c*dx,b.y-.41,b.z-n*dx);
+   assert.ok(ph.lineOfSight(eye,aim),s.id+' cloth hidden from gate')
+  }
+  assert.ok(s.batches.aid.tris()<=90,s.id+' supply graphic budget')
+ }
+});
+
+test('Street aid cloth tracks the actual chest through capture, looting, save and stationary refill',t=>{
+ const doc=globalThis.document;
+ globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+ t.after(()=>{if(doc)globalThis.document=doc;else delete globalThis.document});
+ const id='stairs-outpost-1',key='outpost-'+id+'-chest',k=game({render:true});
+ const enemies=k.go(id),chest=k.items.get(key),art=k.g.outpostArt.groups.get(id);
+ assert.ok(k.g.outpostArt.tris<45000);
+ for(const v of k.g.outpostArt.groups.values()){
+  assert.equal(v.aid.children.length,1);assert.equal(v.stock.children.length,1);
+  assert.ok(!v.aid.children[0].castShadow&&!v.stock.children[0].castShadow)
+ }
+ assert.ok(chest.enabled()&&art.stock.visible&&!art.aid.visible);
+ chest.onUse();assert.ok(!art.aid.visible&&!art.stock.visible);
+ enemies.forEach(e=>k.kill(e));
+ k.items.get('outpost-'+id+'-flag').onUse();
+ assert.ok(chest.enabled()&&art.stock.visible&&art.aid.visible);
+ chest.onUse();assert.ok(!chest.enabled()&&!art.stock.visible&&!art.aid.visible);
+ k.run(40);
+ const b=game({claims:[...k.claimed],render:true});
+ b.w.restore(JSON.parse(JSON.stringify(k.w.snapshot())));b.g.bus.emit('reset');b.go(id);
+ const refilled=b.g.outpostArt.groups.get(id),supply=b.items.get(key);
+ b.run(198);assert.ok(!supply.enabled()&&!refilled.aid.visible&&!refilled.stock.visible);
+ b.run(2);assert.ok(supply.enabled()&&refilled.aid.visible&&refilled.stock.visible);
+ b.p.pos.x+=120;b.run(1);assert.ok(!refilled.aid.visible&&!refilled.stock.visible)
 });
