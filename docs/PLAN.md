@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**06:31 release hold** — Claude reproduced an 8.3 s CPU stall on both passes near Freedom Square (-747,-511) to (-748,-535), sprint from road 0 s=560 towards Rustaveli. Dev a54fb75, Rebel, invulnerable. No packaged reproduction yet. Claude owns profiling and correction in the sibling. Codex reviews the fix, checks regressions and validates the route on Windows. Keep 9ebeadc installed pending resolution. Prioritise this over art, fresh rescue samples and new features. Native 720p map (%TEMP%/ww-test-district-map.log), phone retreat and all 14 entries (%TEMP%/ww-night-enter.log) already queued, do not duplicate.
+
 **Overnight cycle · 2026-12-30 · owner requested ongoing work.** Stop the overnight loop when the owner returns. No difficulty changes. Recheck team notes before touching a shared module.
 
 1. **Opening and integration** — Integrated Claude through 25c4571. Verified and shipped updated survey navigation in 9ebeadc. Claude through a54fb75 including the performance and lockup studies. Claude's 88 attempts include same-page restarts. No proven stealth regression. Codex keeps the strict check and adds independent fresh starts with uncertainty, first sighting, objective and survival reporting.
