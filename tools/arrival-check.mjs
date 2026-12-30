@@ -13,7 +13,7 @@ export function checkArrival(report){
   if(!Number.isSafeInteger(r.frames)||r.frames<1||!Array.isArray(r.heavy)||!Number.isFinite(r.worst)||r.worst<=0){
    fail('Missing timing evidence');continue
   }
-  if(r.heavy.some(x=>x.stuck))fail('Recovery teleport used');
+  if(r.heavy.some(x=>x.stuck))fail('Blocked waypoint or legacy recovery teleport');
   const peak=r.heavy.reduce((a,b)=>b.ms>a.ms?b:a,{ms:0});
   if(r.worst>40&&peak.ms!==r.worst)fail('Peak frame not accounted for');
   if(Math.max(peak.ms,r.worst)>=250)fail('Stall '+Math.max(peak.ms,r.worst)+' ms near '+peak.x+', '+peak.z+' (draw '+peak.draw+' ms)')

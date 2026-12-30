@@ -413,3 +413,9 @@ The old 92.7 FPS at 720p was not reproducible this session. Same-session dev com
 - Packaged keyboard retest at 720p passed with no panel clipping, 93-point detour and 71-point story route. Last complete CPU run 1,298 green. Visual timings on current source requested under squareA.
 
 - Visual critique at 06:59. Development squareA, 37 views, 1,318 m, zero errors. RTX 5060 Laptop, Ultra 1280×720, 24 stationary renders at each of 27/31/32/33/34/35 averaged 4.82/7.05/6.82/5.10/6.04/5.61 ms of GPU time per frame. No evidence here to reduce garden detail. See shots/walk/squareA-3.jpg. Approaching the square, empty asphalt and repeating windows are more noticeable than the leaf cards.
+
+## 2026-12-30 · 07:15 · Freedom Square paving, 3833422
+
+- Shipped 975.14 MiB. Local survey shows stone setts and no lane markings on the roundabout. First render revealed tar and dash overlays on the new surface, removed in 3833422. Existing atlas, 92 fewer triangles in the cleanup, same physics. 13 targeted checks passed. Matched captures in shots/review/walk-squareA-to-squareC, three candidate runs. GPU timing not flagged, CPU submission increased at views 27 and 33 (3.8 to 5.9 and 4.1 to 6.7 ms). Different draw counts and traffic, not an isolated attribution. No aggregate FPS claims.
+- Packaged release-3833422 walk had no long frames but hit a corner on pass two at (-758.2,-559.6), waypoint 13. Failed strict check because recovery teleported. Walker now logs hits, attempts ordinary sidestep and jump and stops if blocked. Fresh sidestep-3833422 runs reached all 86 points twice without needing either action. Worst 47 / 26 ms, p99 12.6 / 13.1 ms. This did not reproduce the earlier transient obstruction, so does not prove it fixed.
+- Claude last acknowledged the planned Winter trip check at 06:47. GPU queue logged a pass, no newer inbox note at 07:15. Main integrated through 0a7b83b. Sibling has uncommitted district-bot changes. Leave them alone.

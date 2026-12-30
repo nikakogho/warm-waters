@@ -23,27 +23,39 @@ try{
   const out=[];
   for(const pass of once?['first']:['first','again']){
    P.teleport(place(from),0);const q=way.find(v=>v.distanceTo(P.pos)>3);P.yaw=Math.atan2(P.pos.x-q.x,P.pos.z-q.z);g.step(3);g.hold=false;for(let i=0;i<150;i++)await frame();
-   let k=0,jumped=-1,last=performance.now(),known=new Set(R.info.programs),tex=R.info.memory.textures,geo=R.info.memory.geometries,best=1e9,since=last;const F=[],heavy=[],t0=last,n0=known.size;I.set('forward',true);I.set('sprint',true);
+   let k=0,jumped=-1,side=null,until=0,last=performance.now(),known=new Set(R.info.programs),tex=R.info.memory.textures,geo=R.info.memory.geometries,best=1e9,since=last;const F=[],heavy=[],t0=last,n0=known.size;I.set('forward',true);I.set('sprint',true);
    while(k<way.length&&last-t0<140000){
     draw=sim=0;await frame();const now=performance.now(),ms=now-last,q=way[k],d=Math.hypot(q.x-P.pos.x,q.z-P.pos.z);F.push(ms);
     if(ms>40||R.info.programs.length!==known.size){const fresh=new Set(R.info.programs.filter(x=>!known.has(x)));heavy.push({from:last,to:now,step:Math.round(sim),t:+((now-t0)/1000).toFixed(1),s:Math.round(u.locate?.(P.pos)?.s??0),x:Math.round(P.pos.x),z:Math.round(P.pos.z),ms:Math.round(ms),draw:Math.round(draw),programs:fresh.size,textures:R.info.memory.textures-tex,geometries:R.info.memory.geometries-geo,new:owners(fresh)});known=new Set(R.info.programs)}
     tex=R.info.memory.textures;geo=R.info.memory.geometries;
+    if(side){
+     if(now<until&&d>=.8){last=performance.now();continue}
+     I.set(side,false);I.set('forward',true);side=null
+    }
     if(d<.8){k++;best=1e9;since=now}
     else{
      P.yaw=Math.atan2(P.pos.x-q.x,P.pos.z-q.z);
      if(d<best-.05){best=d;since=now}
      else if(now-since>900&&jumped!==k){
-      // One normal input, no moving the player or skipping a waypoint.
-      jumped=k;I.tap('jump');
-      heavy.push({t:+((now-t0)/1000).toFixed(1),jump:true,k,at:P.pos.toArray(),target:[q.x,q.y,q.z]})
+      // Log obstruction and try an ordinary sidestep before jumping.
+      // Keep the same waypoint. A blocked target must fail the walk.
+      const origin=P.pos.clone();origin.y+=.8;
+      const probe=a=>{
+       const h=g.physics.raycast(origin,new V(-Math.sin(a),0,-Math.cos(a)),3);
+       return h?{distance:+h.distance.toFixed(2),surface:h.surface}:{distance:3}
+      };
+      const ahead=probe(P.yaw),left=probe(P.yaw+Math.PI/2),right=probe(P.yaw-Math.PI/2);
+      side=left.distance>right.distance?'left':'right';until=now+360;
+      jumped=k;I.set('forward',false);I.set(side,true);I.tap('jump');
+      heavy.push({t:+((now-t0)/1000).toFixed(1),jump:true,k,side,ahead,left,right,at:P.pos.toArray(),target:[q.x,q.y,q.z]})
      }else if(now-since>2500){
       heavy.push({t:+((now-t0)/1000).toFixed(1),stuck:true,k,at:P.pos.toArray(),target:[q.x,q.y,q.z]});
-      P.teleport(new V(q.x,q.y+.05,q.z),P.yaw);since=now
+      break
      }
     }
     last=performance.now()
    }
-   I.set('forward',false);I.set('sprint',false);g.hold=true;const s=[...F].sort((a,b)=>a-b);
+   if(side)I.set(side,false);I.set('forward',false);I.set('sprint',false);g.hold=true;const s=[...F].sort((a,b)=>a-b);
    out.push({pass,reached:k+'/'+way.length,seconds:Math.round((last-t0)/1000),frames:F.length,p50:+s[s.length>>1].toFixed(1),p99:+s[Math.floor(s.length*.99)].toFixed(1),worst:Math.round(s.at(-1)),over50:s.filter(x=>x>50).length,over100:s.filter(x=>x>100).length,newPrograms:known.size-n0,heavy})
   }
   return {programs:R.info.programs.length,out,errors:g.errors}
