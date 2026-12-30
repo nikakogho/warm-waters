@@ -64,7 +64,14 @@ export function createBallistics(ctx,vm,fx){
   if(x.arm)return x.arm(by,source);
   gone.add(x.id);pending.push({t:delay,x,by})};
  const enemyAlive=()=>{const s=new Set();for(const e of ctx.ai.enemies||[])if(e.alive)s.add(e);return s};
- function hitEnemy(h,def,dir,amount,dist){const e=h.enemy;if(!e.alive)return;const before=e.health;const plate=e.armor;ctx.ai.damage(e,{amount,part:h.part,point:h.point.clone(),dir:dir.clone(),weapon:def,by:'player'});if(plate>e.armor){const normal=dir.clone().negate();fx.impact(h.point,normal,'metal',1.4);bus.emit('impact',{point:h.point,normal,surface:'metal'})}else fx.flesh(h.point,dir);ctx.stats.hits=(ctx.stats.hits||0)+1;bus.emit('weapon:hit',{part:h.part,killed:!e.alive,distance:dist,amount:before-e.health});return true}
+ function hitEnemy(h,def,dir,amount,dist){const e=h.enemy;if(!e.alive)return;const before=e.health;const plate=e.armor;ctx.ai.damage(e,{amount,part:h.part,point:h.point.clone(),dir:dir.clone(),weapon:def,by:'player'});if(plate>e.armor){const normal=dir.clone().negate();fx.puffs(h.point,'metal',normal,1.4);bus.emit('impact',{point:h.point,normal,surface:'metal'})}else fx.flesh(h.point,dir);ctx.stats.hits=(ctx.stats.hits||0)+1;bus.emit('weapon:hit',{part:h.part,killed:!e.alive,distance:dist,amount:before-e.health});return true}
+ // The vehicle damage listener needs 'car'. Tell audio when its separate
+ // glass or tyre effect already owns the sound, including pane/wheel zero.
+ function worldImpact(w){
+  const hit={point:w.point,normal:w.normal,surface:w.surface};
+  if(w.surface==='car'&&(w.pane>=0||w.wheel>=0))hit.vehicleDetail=true;
+  bus.emit('impact',hit)
+ }
  const B={gone,barrel,panel,slashed,live,fires,stuck,traps,mats:W,mk,
   // One trigger pull of a shotgun: def.pellets rays in a cone (radians) around d. Damage is added up per enemy, so it counts as one hit
   pellets(def,o,d,m,cone){const bag={hits:new Map(),n:0,civ:false},pts=[],r=V().crossVectors(d,UP).normalize(),u=V().crossVectors(r,d),t0=Math.random()*6.283,n=def.pellets;
@@ -79,7 +86,7 @@ export function createBallistics(ctx,vm,fx){
    else if(tr&&tr.distance<=(h?h.distance:Infinity)&&tr.distance<=(br?br.distance:Infinity)){D=tr.distance;h=null;b.copy(o).addScaledVector(d,D);c.copy(d).negate();fx.impact(b,c,'metal');tr.t.hit()}
    else if(br&&br.distance<=(h?h.distance:Infinity)){D=Math.min(br.distance,wd);h=null;b.copy(o).addScaledVector(d,D);c.copy(d).negate();fx.impact(b,c,'metal');bus.emit('impact',{point:b.clone(),normal:c.clone(),surface:'metal'});detonate(br.x,'player',.05)}
    else if(h){D=h.distance;const[f0,f1,k]=def.falloff,t=Math.min(1,Math.max(0,(D-f0)/(f1-f0))),A=def.dmg*(1-(1-k)*t);if(!bag)hitEnemy(h,def.id,d,A,D);else{const x=bag.hits.get(h.enemy)||bag.hits.set(h.enemy,{h,D,sum:0,n:0,parts:{}}).get(h.enemy);x.sum+=A;x.n++;x.parts[h.part]=(x.parts[h.part]||0)+A}}
-   else if(w){fx.impact(w.point,w.normal,w.surface,bag?.6:def.id==='carbine'?1.35:1);if(!minor)bus.emit('impact',{point:w.point,normal:w.normal,surface:w.surface})}
+   else if(w){fx.impact(w.point,w.normal,w.surface,bag?.6:def.id==='carbine'?1.35:1);if(!minor)worldImpact(w)}
    b.copy(o).addScaledVector(d,D);if(!def.suppressed&&!minor)fx.tracer(m,b,{speed:320,color:[6,3.8,1.6],len:4,width:.009});return{point:b.clone(),distance:D,enemy:h?.enemy,part:h?.part,surface:w?.surface}},
   // Launcher: leaves slowly, then the motor takes over
   rocket(def,o,d,m){const g=take('rocket');live.push({k:'rocket',o:g,def,p:o.clone().addScaledVector(d,.3),v:d.clone().multiplyScalar(24),off:m.clone().sub(o),t:0,trail:0})},
@@ -99,7 +106,7 @@ export function createBallistics(ctx,vm,fx){
    if(!hit)trap(o,d,D)?.t.hit();
    if(!hit&&drum){
     drum.x.arm('enemy');fx.impact(o.clone().addScaledVector(d,D),d.clone().negate(),'metal')
-   }else if(!hit&&w){fx.impact(w.point,w.normal,w.surface);bus.emit('impact',{point:w.point,normal:w.normal,surface:w.surface})}
+   }else if(!hit&&w){fx.impact(w.point,w.normal,w.surface);worldImpact(w)}
    if(!hit){const t=d2.subVectors(eye,o).dot(d);if(t>1&&t<wd+1){d2.copy(o).addScaledVector(d,t);const n=d2.distanceTo(eye);if(n<2.6)bus.emit('nearmiss',{pos:d2.clone(),distance:n,from:o.clone()})}}
    bus.emit('shot',{by:'enemy',pos:o.clone(),dir:d.clone(),loudness:type==='pistol'?50:70,weapon:type,enemy});return hit},
   explode(pos,r=6,dmg=120,by){pos=pos.clone();const g=physics.raycast(a.copy(pos).setY(pos.y+.4),b.set(0,-1,0),3);by=(typeof by==='object'?by?.by:by)||(ctx.ai.ownBlast?'enemy':'player');fx.explosion(pos,r,g);const was=by==='player'?enemyAlive():null;
@@ -137,7 +144,7 @@ export function createBallistics(ctx,vm,fx){
    if(box){breakPanel(box,o.p,dir);o.o.visible=false;return true}
    if(civ&&civ.distance<=Math.min(e?.distance??l,br?.distance??l,tr?.distance??l)){ctx.story.hurtCivilian?.(civ.civilian,'bolt');o.o.visible=false;return true}if(tr&&(!e||tr.distance<e.distance)&&(!br||tr.distance<br.distance)){tr.t.hit();o.o.visible=false;return true}if(br&&(!e||br.distance<e.distance)){detonate(br.x,'player',.05);o.o.visible=false;return true}
    if(e){hitEnemy(e,o.def.id,dir,o.def.dmg,o.p.distanceTo(ctx.camera.position));o.o.visible=false;return true}
-   if(w){o.o.position.copy(w.point).addScaledVector(dir,-.27);o.o.quaternion.copy(q);fx.impact(w.point,w.normal,w.surface,.5);bus.emit('impact',{point:w.point,normal:w.normal,surface:w.surface});bus.emit('noise',{pos:w.point.clone(),radius:5,kind:'impact'});if(w.surface==='metal'||w.surface==='glass'||w.surface==='water')o.o.visible=false;else{stuck.push({o:o.o,t:0});ctx.audio.playAt?.('impact_bolt',w.point)}return true}
+   if(w){o.o.position.copy(w.point).addScaledVector(dir,-.27);o.o.quaternion.copy(q);fx.impact(w.point,w.normal,w.surface,.5);worldImpact(w);bus.emit('noise',{pos:w.point.clone(),radius:5,kind:'impact'});if(w.surface==='metal'||w.surface==='car'||w.surface==='glass'||w.surface==='water')o.o.visible=false;else{stuck.push({o:o.o,t:0});ctx.audio.playAt?.('impact_bolt',w.point)}return true}
    o.p.addScaledVector(dir,l)}
   o.o.quaternion.copy(q);place(o);if(o.t>4||o.p.y<-60){o.o.visible=false;return true}}
  function toss(o,dt){const n=Math.max(1,Math.ceil(dt/.012)),h=dt/n,R=.045;for(let i=0;i<n;i++){if(o.rest<1){o.v.y-=12*h;const l=o.v.length()*h;if(l>1e-6){const dir=c.copy(o.v).normalize().clone(),w=physics.shot(o.p,dir,l+R);let e=null;if(o.k==='molotov'||o.n===0)e=ctx.ai.raycast(o.p,dir,(w?w.distance:l)+R);

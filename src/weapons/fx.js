@@ -70,17 +70,33 @@ gl_FragColor=vec4(gl_FragColor.rgb*a,a*(1.-vAdd));}`});
  const cg=new THREE.CylinderGeometry(.0056,.006,.038,10).rotateX(Math.PI/2),cas=new THREE.InstancedMesh(cg,new THREE.MeshStandardMaterial({color:0xd6a24a,metalness:.85,roughness:.35,envMap:W.env}),CAS);cas.frustumCulled=false;cas.name='casings';for(let i=0;i<CAS;i++)cas.setMatrixAt(i,Z0);cas.count=0;scene.add(cas);const C=[...Array(CAS)].map(()=>({p:V(),v:V(),q:new THREE.Quaternion(),w:V(),t:-1,s:1,rest:false,hit:null}));let ci=0,cUsed=0;
  // --- lights: always present so material programs never change
  const muzzleL=new THREE.PointLight(0xffb060,0,14,2),fireL=new THREE.PointLight(0xff7a28,0,26,2);scene.add(muzzleL,fireL);let ml=0,mlT=1,boom=0,boomP=V(),fireI=0;
- const nrm=V(),tan=V(),bit=V(),UPN=V(0,1,0);const basis=k=>{tan.set(k.y,k.z,k.x).cross(k).normalize();bit.crossVectors(k,tan)};
+ const nrm=V(),tan=V(),bit=V(),UPN=V(0,1,0);
+ // A cyclic permutation is parallel to a (1,1,1) face and collapses the burst.
+ const basis=k=>{
+  if(Math.abs(k.x)<.9)tan.set(1,0,0);else tan.set(0,1,0);
+  tan.cross(k).normalize();bit.crossVectors(k,tan)};
  const cone=(k,sp,s)=>{const a=R()*6.28,q=Math.sqrt(R())*sp;return v2.copy(k).addScaledVector(tan,Math.cos(a)*q).addScaledVector(bit,Math.sin(a)*q).normalize().multiplyScalar(s)};
- const F={P,decal,
-  // marks on something that is gone go with it; a burst without a mark
-  wipe(c,r){let hit=false;for(let i=0;i<dUsed;i++){dec.getMatrixAt(i,m4);v1.setFromMatrixPosition(m4);if(v1.distanceToSquared(c)<r*r){dec.setMatrixAt(i,Z0);hit=true}}if(hit)dec.instanceMatrix.needsUpdate=true},puffs(p,surface){const i=di,u=dUsed;F.impact(p,UPN,surface,1.3);if(di!==i){dec.setMatrixAt(i,Z0);di=i;dUsed=u;dec.count=Math.max(1,u)}},muzzleL,fireL,count:()=>n,
-  impact(p,k,surface='stone',power=1){const S=SURF[surface]||SURF.stone,[r,gr,b]=S.c;nrm.copy(k);basis(nrm);const x=p.x+k.x*.02,y=p.y+k.y*.02,z=p.z+k.z*.02;
-   if(S.d>=0)decal(p,k,S.d===0&&R()<.4?1:S.d,S.s*rr(.85,1.25)*(.7+power*.4),S.t);
+ function impact(p,k,surface='stone',power=1,mark=true){const S=SURF[surface]||SURF.stone,[r,gr,b]=S.c;nrm.copy(k);basis(nrm);const x=p.x+k.x*.02,y=p.y+k.y*.02,z=p.z+k.z*.02;
+   if(mark&&S.d>=0)decal(p,k,S.d===0&&R()<.4?1:S.d,S.s*rr(.85,1.25)*(.7+power*.4),S.t);
    if(surface==='water'){for(let i=0;i<10;i++){cone(nrm,.45,rr(1.5,4));P(x,y,z,v2.x,v2.y,v2.z,rr(.35,.7),.018,.01,.8,.9,.95,.7,0,14,9.8,0)}P(x,y,z,0,.1,0,.6,.06,.5,.8,.88,.92,.5,0,10);return}
-   if(surface==='metal'||surface==='stone'&&R()<.5){const c=surface==='metal'?12:4;for(let i=0;i<c;i++){cone(nrm,1.3,rr(2,8));P(x,y,z,v2.x,v2.y,v2.z,rr(.12,.38),.0035,.001,6,3.2,1.1,1,1,7,9,1.5,rr(.03,.08))}P(x,y,z,0,0,0,.06,.07,.02,5,3.4,1.6,.9,1,6)}
-   if(surface!=='metal'){const c=surface==='glass'?9:7;for(let i=0;i<c;i++){cone(nrm,.8,rr(1.2,4.6));const s=surface==='wood'?rr(.006,.018):surface==='glass'?rr(.004,.012):rr(.005,.014),q=rr(.7,1.25);P(x,y,z,v2.x,v2.y,v2.z,rr(.4,.8),s,s*.8,r*q,gr*q,b*q,1,0,surface==='wood'?8:R()<.5?9:12,9.8,.4,0,rr(-14,14))}}
-   const dust=surface==='metal'||surface==='glass'?1:4;for(let i=0;i<dust;i++){cone(nrm,.55,rr(.4,2.4)*power);P(x,y,z,v2.x,v2.y+.15,v2.z,rr(.5,1.25),rr(.03,.06),rr(.22,.46)*power,r*1.15,gr*1.15,b*1.15,rr(.3,.5),0,(R()*4)|0,-.12,3.2,0,rr(-1,1))}},
+   // Hot streaks read as metal. Rough masonry sheds opaque chips instead.
+   if(surface==='metal'){const c=12;for(let i=0;i<c;i++){cone(nrm,1.3,rr(2,8));P(x,y,z,v2.x,v2.y,v2.z,rr(.12,.38),.0035,.001,6,3.2,1.1,1,1,7,9,1.5,rr(.03,.08))}P(x,y,z,0,0,0,.06,.07,.02,5,3.4,1.6,.9,1,6)}
+   if(surface==='wood'){
+    // Two longer fibres and five smaller spinning splinters. Use the elongated
+    // shard in the same atlas so distant timber is distinct from pale stone.
+    for(let i=0;i<7;i++){
+     cone(nrm,.86,rr(1.2,4.6));
+     const s=i<2?rr(.028,.043):rr(.009,.023),q=rr(.65,1.25);
+     P(x,y,z,v2.x,v2.y,v2.z,rr(.4,.8),s,s*.72,r*q,gr*q*.85,b*q*.66,1,0,8,9.8,.4,0,rr(-16,16))
+    }
+   }else if(surface!=='metal'){const c=surface==='glass'?9:7;for(let i=0;i<c;i++){cone(nrm,.8,rr(1.2,4.6));const s=surface==='glass'?rr(.004,.012):rr(.005,.014),q=rr(.7,1.25);P(x,y,z,v2.x,v2.y,v2.z,rr(.4,.8),s,s*.8,r*q,gr*q,b*q,1,0,R()<.5?9:12,9.8,.4,0,rr(-14,14))}}
+   const dust=surface==='metal'||surface==='glass'?1:4;for(let i=0;i<dust;i++){cone(nrm,.55,rr(.4,2.4)*power);P(x,y,z,v2.x,v2.y+.15,v2.z,rr(.5,1.25),rr(.03,.06),rr(.22,.46)*power,r*1.15,gr*1.15,b*1.15,rr(.3,.5),0,(R()*4)|0,-.12,3.2,0,rr(-1,1))}}
+ const F={P,decal,
+  // Clear marks left on a broken prop.
+  wipe(c,r){let hit=false;for(let i=0;i<dUsed;i++){dec.getMatrixAt(i,m4);v1.setFromMatrixPosition(m4);if(v1.distanceToSquared(c)<r*r){dec.setMatrixAt(i,Z0);hit=true}}if(hit)dec.instanceMatrix.needsUpdate=true},
+  // Transient hits never borrow a slot from the persistent decal ring.
+  puffs(p,surface,k=UPN,power=1.3){impact(p,k,surface,power,false)},muzzleL,fireL,count:()=>n,
+  impact,
   flesh(p,d){nrm.copy(d).negate();basis(nrm);for(let i=0;i<4;i++){cone(nrm,.7,rr(.3,1.2));P(p.x,p.y,p.z,v2.x,v2.y+.2,v2.z,rr(.25,.45),.03,rr(.12,.2),.34,.10,.07,.42,0,(R()*4)|0,.6,3)}for(let i=0;i<2;i++){cone(nrm,.7,rr(.3,1));P(p.x,p.y,p.z,v2.x,v2.y+.2,v2.z,.6,.05,.28,.55,.48,.38,.28,0,(R()*4)|0,-.1,3)}},
   muzzle(p,d,{suppressed=false,big=1,light=true}={}){const c=suppressed?2:4;for(let i=0;i<c;i++){const s=rr(.4,2.2);P(p.x,p.y,p.z,d.x*s+rr(-.15,.15),d.y*s+rr(0,.25),d.z*s+rr(-.15,.15),rr(.35,.8),.02,rr(.14,.26)*(suppressed?.6:1),.72,.70,.68,suppressed?.10:.16,0,(R()*4)|0,-.25,3)}if(light&&!suppressed)F.light(p,9*big,.055)},
   worldFlash(p,d,big=1){P(p.x+d.x*.12,p.y+d.y*.12,p.z+d.z*.12,0,0,0,.05,.17*big,.24*big,9,5.2,2,1,1,11);P(p.x+d.x*.2,p.y+d.y*.2,p.z+d.z*.2,d.x,d.y,d.z,.045,.06*big,.05,9,5.5,2.2,1,1,7,0,0,.32*big);P(p.x,p.y,p.z,0,0,0,.06,.45*big,.5*big,2.2,1.1,.4,.5,1,6)},

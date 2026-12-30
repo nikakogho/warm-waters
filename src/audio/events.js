@@ -29,7 +29,12 @@ export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o
  on('explosion',({pos,radius=6})=>{if(!pos)return;const r=E().ear.distanceTo(pos),delay=r/343,k=Math.max(0,Math.min(1,(r-35)/90)),v=Math.min(1.3,.75+radius/20);if(k<1)at('explosion',pos,{volume:v*Math.cos(k*Math.PI/2),delay});if(k>0)at('explosion_far',pos,{volume:v*Math.sin(k*Math.PI/2),delay,occlude:false});A.mixer.duck(.65,.9);A.ambience.startle();if(r<radius*1.6+3){play('ear_ring',{delay:delay+.12});A.deafen(1-r/(radius*1.6+3))}});
  const burn=(pos,seconds)=>{const t=E().ac.currentTime;if(!pos||t-(S.burnT??-9)<.3)return;S.burnT=t;at('molotov_smash',pos);const h=at('fire',pos,{fade:.6});if(h.live)S.fires.push({h,t:seconds-1})};
  on('molotov',({pos,seconds=8})=>burn(pos,seconds));
- on('impact',({point,surface,by})=>{if(!point)return;if(by==='rock')return at('rock_hit',point);const s=surface==='flesh'?'flesh':surf(surface);if(E().ear.distanceTo(point)<50)at('impact_'+s,point,{delay:Math.min(.12,E().ear.distanceTo(point)/700)})});
+ on('impact',({point,surface,by,vehicleDetail})=>{
+  if(!point||vehicleDetail)return;
+  if(by==='rock')return at('rock_hit',point);
+  const s=surface==='car'?'metal':surface==='flesh'?'flesh':surf(surface),distance=E().ear.distanceTo(point);
+  if(distance<50)at('impact_'+s,point,{delay:Math.min(.12,distance/700)})
+ });
  // --- weapons in hand
  const cancel=()=>{for(const h of S.reload)h.stop?.(.03);S.reload=[]};
  // Click times follow the reload animations in weapons/defs.js (fractions of the duration; the carbine is loaded round by round).
