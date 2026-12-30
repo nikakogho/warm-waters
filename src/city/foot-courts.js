@@ -198,6 +198,22 @@ function decorate(B,t,from,to){
  if(slim)return;
  const mid=(start+end)/2,y=at(mid).y;
  if(garden){
+  // A matching pair on the inside of the far arch. Keep the shelf against
+  // the pier, above the pavement and clear of the opening and peek path.
+  const shelf=at(end).y+.79;
+  box(2.73,shelf-.105,2.32-end,1.48,.105,.68,cream,L.ashlar);
+  for(const x of [2.39,3.07]){
+   const face=2.43-end,glaze=0xffde04;
+   B.lathe(x,shelf,face,[[.16,0],[.21,.07],[.257,.35],[.29,.365],[.29,.425],[.242,.425],[.232,.37]],12,L.paint,glaze,{em:.045});
+   B.cyl(x,shelf+.20,face,.239,.077,12,L.paint,0xfffbe3,{r1:.252,cap:false,em:.06});
+   B.cyl(x,shelf+.355,face,.233,.018,12,L.terracotta,0x513224);
+   B.kind='cutout';
+   for(let k=0;k<3;k++){
+    const a=k*Math.PI/3,dx=.33*Math.cos(a),dz=.33*Math.sin(a),l=shelf+.36,r=l+.52;
+    B.card([x-dx,l,face-dz],[x+dx,l,face+dz],[x+dx,r,face+dz],[x-dx,r,face-dz],L.flowers,0xffe7bd)
+   }
+   B.kind='opaque'
+  }
   for(const sign of [-1,1]){
    box(sign*3.47,y-.52,-mid,.18,3.51,end-start-4,plaster,L.plasterWorn);
    for(let j=0;j<3;j++){
