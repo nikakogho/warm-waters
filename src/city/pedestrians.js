@@ -308,10 +308,12 @@ export function streetCrowd(g,walkers){
     Object.assign(h,q);
     // Patrols may order a walker aside. Keep both feet and any companion
     // on the public side of the wall even at the gate.
-    if(q.aside&&world.uptown?.forts){
+    if(q.aside&&world.uptown){
      const d=distanceAlong(w),x=w.x+d*w.dx,z=w.z+d*w.dz;
+     const {forts,outposts,depots}=world.uptown;
      const off=q.aside+Math.sign(q.aside)*(w.pair?.82:.30);
-     if(world.uptown.forts.some(f=>f.inside(x+w.dz*off,z-w.dx*off)))h.aside=0
+     const inside=f=>f.inside?.(x+w.dz*off,z-w.dx*off);
+     if(forts?.some(inside)||outposts?.some(inside)||depots?.some(inside))h.aside=0
     }
    },
    // away: he hurries off for a while, turning his back on that place
