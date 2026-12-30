@@ -50,14 +50,15 @@ const palette=[0x45596c,0x955034,0x3c7064];
 export function groceries(){
  const bags=[],models=[],mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.92});
  // Pool follows visible routes. Releasing an actor also clears its grip.
- function fit(actor,seed,linen=false){
+ function fit(actor,seed,linen=false,parcel=null){
   if(!actor.rig)return;
   const color=linen?3:seed%3;
   const geometry=models[color]??=marketBag(palette[color]??0x8c503f,linen);
-  const bag=bags.pop()??new T.Mesh(geometry,mat);
+  const bag=parcel??bags.pop()??new T.Mesh(geometry,mat);
   bag.geometry=geometry;
-  bag.name=linen?'Laundry tote':'Market tote';bag.visible=false;
-  actor.root.add(bag);
+  bag.name=linen?'Laundry tote':'Market tote';bag.visible=!!parcel;
+  if(parcel)actor.root.attach(bag);
+  else actor.root.add(bag);
   actor.rig.shopping=true;
   actor.afterPose=(a,d)=>{
    bag.visible=d<39;
@@ -67,9 +68,13 @@ export function groceries(){
    bag.rotation.x=.085*Math.sin(phase*2*Math.PI-.9)*gait
   };
   actor.putAway=()=>{
-   bag.removeFromParent();bags.push(bag);
+   bag.removeFromParent();if(!parcel)bags.push(bag);
    actor.afterPose=null;actor.rig.shopping=false;actor.putAway=null
   }
  }
+ fit.laundry=()=>{
+  const m=new T.Mesh(models[3]??=marketBag(0x8c503f,true),mat);
+  m.name='Laundry tote';return m
+ };
  return fit
 }

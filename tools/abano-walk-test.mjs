@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Group,Scene,Vector3} from 'three';
 import {readFileSync} from 'node:fs';
+import {B} from '../src/actors/bones.js';
 import {Bus} from '../src/core/bus.js';
 import {streetCrowd} from '../src/city/pedestrians.js';
 import {linenWalk,installSurveyLife} from '../src/city/survey-life.js';
@@ -26,16 +27,16 @@ for(const [id,free] of [['stairs',true],['baths',true],['stairs',false]])test('B
  g.story.roaming=false;run(2);assert.equal(w.actors.length,0);
  g.story.roaming=true;waitFor(()=>w.browsing,28);
  assert.equal(w.district,'baths');const [a]=w.actors;
- run(.2);assert.ok(!a.rig.shopping);assert.equal(a.speed,0);
+ run(.5);assert.ok(!a.rig.shopping);assert.equal(a.speed,0);
  const pos=a.root.position;
  assert.ok(Math.hypot(pos.x-w.shop.x,pos.z-w.shop.z)<2);
  assert.ok(Math.cos(a.root.rotation.y-Math.atan2(pos.x-w.shop.x,pos.z-w.shop.z))>.98);
- run(4);
+ run(3.7);
  assert.ok(a.rig.shopping&&a.root.getObjectByName('Laundry tote'));
  assert.ok(!a.root.getObjectByName('Market tote'));
  run(2);assert.ok(a.speed>0);
- waitFor(()=>!a.rig.shopping,28);assert.ok(!a.root.getObjectByName('Laundry tote'));
- g.player.pos.z=-220;run(1);assert.equal(w.actors.length,0)
+ waitFor(()=>w.resting,28);run(8);assert.ok(a.rig.shopping&&!w.browsing);assert.equal(a.speed,0);
+ g.player.pos.z=-220;run(1);assert.equal(w.actors.length,0);assert.ok(!a.rig.shopping&&!a.rig.linenReach)
 });
 test('A shot interrupts browsing and the resident leaves without a bag',()=>{
  const {g,w,run,waitFor}=setup();
@@ -71,4 +72,50 @@ test('Each footway segment avoids building footprints and steep terrain at 10cm 
   }
   start=leg.end
  }
+});
+test('One laundry tote is lifted clear of the sill and stays in hand through panic',()=>{
+ const {w,g,run,waitFor}=setup();
+ waitFor(()=>w.browsing,28);
+ const [a]=w.actors;
+ g.scene.add(a.root);
+ const parcel=g.scene.getObjectByName('Laundry tote'),sill=parcel.position.clone();
+ assert.equal(parcel.parent,g.scene);
+ parcel.geometry.computeBoundingBox();
+ assert.ok(Math.abs(sill.y+parcel.geometry.boundingBox.min.y-(-2+.986))<.002);
+ run(1.6);
+ assert.ok(!a.rig.shopping&&a.rig.linenReach);
+ const grip=new Vector3(-.003,-.071,-.006);
+ const wrist=()=>a.root.localToWorld(a.rig.linenReach.clone().add(grip));
+ assert.ok(wrist().distanceTo(sill)<.002);
+ waitFor(()=>a.rig.shopping,.4);
+ assert.equal(parcel.parent,a.root);
+ assert.ok(parcel.getWorldPosition(new Vector3()).distanceTo(sill)<.002);
+ const poses=new Float32Array(128);
+ Object.assign(a.rig,{X:poses,gait:0,phase:0});a.scale=1;
+ const pose=()=>{
+  a.rig.linenReach.toArray(poses,B.handL*3);
+  a.afterPose(a,5);
+  const current=parcel.getWorldPosition(new Vector3());
+  assert.ok(current.distanceTo(wrist())<.001);return current
+ };
+ assert.ok(pose().distanceTo(sill)<.003);
+ run(.4);assert.ok(pose().y>sill.y+.08);
+ run(.6);assert.ok(pose().z<sill.z-.34);
+ g.bus.emit('shot',{pos:new Vector3(19,-2,-46),by:'enemy'});run(.25);
+ assert.ok(!a.rig.linenReach&&a.rig.shopping&&a.speed>3);
+ assert.equal(parcel.parent,a.root);
+ const copies=[];g.scene.traverse(m=>{if(m.name==='Laundry tote')copies.push(m)});
+ assert.equal(copies.length,1)
+});
+test('Interrupted reach leaves the same parcel on the counter and returns the pooled rig clean',()=>{
+ const {w,g,run,waitFor}=setup();
+ waitFor(()=>w.browsing,28);run(1.4);
+ const [a]=w.actors,parcel=g.scene.getObjectByName('Laundry tote');
+ assert.ok(a.rig.linenReach);
+ g.bus.emit('explosion',{pos:new Vector3(18,-2,-46)});run(.2);
+ assert.equal(parcel.parent,g.scene);
+ assert.ok(!a.rig.shopping&&!a.rig.linenReach&&a.speed>3);
+ g.player.pos.z=-200;run(1);assert.equal(parcel.parent,null);
+ g.player.pos.z=-52;run(35);
+ assert.equal(g.scene.getObjectByName('Laundry tote')||a.root.getObjectByName('Laundry tote'),parcel)
 });

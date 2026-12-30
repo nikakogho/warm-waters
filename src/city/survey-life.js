@@ -121,7 +121,7 @@ export function bathsWalks(uptown){
 // Follow the actual east footway, then bend round the corner of the
 // bathhouse to the towel counter. No new graph edges or actor pool.
 export function linenWalk(){
- const path=[[26.7,-69.3],[24.2,-60.5],[22,-49.3],[18.76,-48.435]];
+ const path=[[26.7,-69.3],[24.2,-60.5],[21.8,-48.35],[18.07,-47.55]];
  let span=0;
  const legs=path.slice(1).map(([u,v],i)=>{
   const [x,z]=path[i],length=Math.hypot(u-x,v-z),dx=(u-x)/length,dz=(v-z)/length;
@@ -129,7 +129,7 @@ export function linenWalk(){
   return {x:x-start*dx,z:z-start*dz,dx,dz,end:span}
  });
  return {...legs[0],span,legs,side:1,phase:6,seed:1101,
-  shop:{x:18.29,z:-47,d:span-.25,trade:'towels'}}
+  shop:{x:18.07,z:-47,d:span-.01,trade:'towels'}}
 }
 
 export function installSurveyLife(g){
