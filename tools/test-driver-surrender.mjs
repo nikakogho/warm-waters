@@ -42,7 +42,7 @@ async function probe({sim,crew,patrol}){
    crew:truck.crew.snapshot(),reservation:c.life.snapshot().patrolSchedule.reservation?.id,mode:p.mode,
    raid:!!c.armyRaids?.scene,inspection:!!c.roadInspections?.active,chapter:!!c.chapters?.running,
    alert:c.life.alerted,replay:g.replayId,road:!!c.occupation.inspection.active},t:+g.time.toFixed(2),prompt:p.promptText,aim:g.weapons.aiming,guard:soldier()?.state,
-   local:!truck.captured&&soldier()&&truck.mesh.worldToLocal(soldier().pos.clone()).toArray().map(n=>+n.toFixed(3)),
+   local:!truck.captured&&!truck.away&&soldier()&&truck.mesh.worldToLocal(soldier().pos.clone()).toArray().map(n=>+n.toFixed(3)),
    yielded:soldier()?.yielded,tied:soldier()?.tied,seat:driver.visible,isolated:truck.crew.isolated,
    outside:truck.crew.driverOutside,take:canTake(),wanted:c.occupation.wanted,alert:g.ai.alert,
    current:v.mine?.id,hp:p.health,who:g.ai.enemies.filter(e=>e.alive&&
@@ -51,8 +51,8 @@ async function probe({sim,crew,patrol}){
   const q=crew&&g.ai.enemies.find(q=>q.id==='roadblock-'+truck.id);
   steps.push({name,...state(),challenge:name==='window'||name==='demand'?challenge():undefined,inspector:q&&{state:q.state,watch:q.checkingVan,alert:q.awareness,
     range:p.pos.distanceTo(q.pos),yaw:q.yaw,tied:q.tied,
-    local:!truck.captured&&truck.mesh.worldToLocal(q.pos.clone()).toArray(),
-    player:!truck.captured&&truck.mesh.worldToLocal(p.pos.clone()).toArray()}});
+    local:!truck.captured&&!truck.away&&truck.mesh.worldToLocal(q.pos.clone()).toArray(),
+    player:!truck.captured&&!truck.away&&truck.mesh.worldToLocal(p.pos.clone()).toArray()}});
   if(sim)return;
   for(let j=0;j<4;j++)draw(1/30);
   await new Promise(resolve=>setTimeout(resolve,220));await window.driverShot(name)
@@ -171,6 +171,32 @@ async function probe({sim,crew,patrol}){
    const expected=(crew?[inspectorId,id]:[id]).flatMap(actor=>actions.map(key=>[key,actor]));
    check(JSON.stringify(events)===JSON.stringify(expected),'Unexpected patrol order or duplicate event');
    await shot('secure');
+   check(c.life.capture.canTake(truck),'No temporary eligibility');
+   aim(c.hijack.door(truck).clone().add(V(0,1,0)));wait(.3);
+   await shot('door');
+   check(/temporary.*reload/i.test(p.promptText),'Missing temporary warning');
+   hold(1.25);
+   const k=v.mine,temporary=()=>v.cars.filter(m=>m.m.temporary);
+   check(k?.id==='patrol-ride-shuttle'&&k.m.temporary&&temporary().length===1,'No temporary cab');
+   check(truck.away&&!truck.mesh.visible&&!c.hijack.seized(truck.id),'Source still present');
+   check(events.length===expected.length+1&&events.at(-1)[0]==='vehicle:seized'&&events.at(-1)[1]===truck.id,'Missing transfer');
+   await shot('inside');
+   // The van blocks the front. Reverse clear of the two prisoners.
+   const start=k.body.pos.clone();
+   i.set('back',true);check(wait(4,()=>k.body.pos.distanceTo(start)>4),'Could not reverse');
+   i.clear();i.set('jump',true);wait(2,()=>k.body.speed<.3);i.clear();
+   i.tap('interact');wait(.75);check(!v.mine&&p.mode==='walk','Could not exit');
+   await shot('exit');
+   const life=c.life.snapshot(),garage=c.hijack.snapshot();
+   const record=life.patrolSchedule.reservation?.custody?.find(q=>q.id===truck.id);
+   check(record?.prisoner?.tied&&(!crew||record.away.custody.tied),'Dismounted actors not saved');
+   check(!JSON.stringify(garage).includes(k.id)&&!life.patrolSchedule.reservation.id,'Temporary ride saved');
+   c.hijack.restore(garage);c.life.restore(life);wait(.8);
+   check(!temporary().length&&!v.cars.includes(k)&&truck.away&&!truck.mesh.visible,'Duplicate after restore');
+   for(const actor of crew?[id,inspectorId]:[id]){
+    const copies=g.ai.enemies.filter(q=>q.id===actor);
+    check(copies.length===1&&copies[0].tied,'Bad restored custody '+actor)
+   }
    return {steps,events,errors:g.errors}
   }
   check(!truck.crew.driverOutside&&c.hijack.seizable(truck),'Crew not cleared');
