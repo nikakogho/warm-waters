@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build 100541a.** All six optional Full-scale prisons live. Use M, I, Enter after The Stairs. The same sites close before free roam and in mission replay. Keep f3326b9 rollback. Next work under development is the separate layered military bases. Preserve existing lockups, active save data and the verified prison routes.
+**Latest Windows build 44738b8.** Six Full-scale research facilities are active after The Stairs. M, then B cycles them, Enter pins. See docs/changes/research-bases.md for controls. Retain 100541a as rollback. Next integrate the isolated building, tunnel and occupation pilots below.
 
 ### Occupation and passage roadmap
 
