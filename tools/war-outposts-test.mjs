@@ -91,12 +91,71 @@ test('a call takes its time, brings two men of the next post, and they are missi
  assert.equal(k.w.garrison(id).length,7);assert.equal(k.w.garrison(near).length,3);assert.equal(k.w.state(near).remaining,3);assert.ok(k.said.some(t=>/Two men on the way/.test(t)),k.said.join('|'));
  k.run(60);sight(k,k.ai.enemies.find(e=>e.outpostGuard===id&&e!==men[0]));k.run(8);assert.equal(k.w.garrison(id).length,7,'one call a visit')
 });
+test('a telephone reports only the ground crew it can send after losses, even across a save',()=>{
+ const id='stairs-outpost-1',near='stairs-outpost-2';
+ for(const survivors of [0,1,2,3,4]){
+  const prior=game(),guards=prior.go(near);
+  for(const e of guards.slice(survivors,4))prior.kill(e);
+  const k=game();k.w.restore(JSON.parse(JSON.stringify(prior.w.snapshot())));
+  const [caller]=k.go(id);sight(k,caller);k.run(7);
+  const sent=Math.min(2,survivors),arrivals=k.w.garrison(id).filter(m=>m.own===near);
+  assert.equal(arrivals.length,sent);
+  assert.ok(arrivals.every(m=>m.type==='rifleman'));
+  assert.equal(k.w.state(near).remaining,survivors-sent+1,'the lookout stays behind');
+  const text=sent?(sent===1?'One man':'Two men')+' on the way · Lermontov picket':'Nobody left to answer the call';
+  assert.deepEqual(k.said.filter(t=>/on the way|Nobody left to answer/.test(t)),[text])
+ }
+});
+test('skip an unavailable neighbour in favour of a farther working crew in the same district',()=>{
+ const k=game(),id='rustaveli-outpost-4',near='rustaveli-outpost-2';
+ const caller=k.go(id)[0],guards=k.ai.enemies.filter(e=>e.outpostGuard===near);
+ assert.equal(guards.length,5);
+ guards[0].held=true;guards[1].disarmed=true;guards[2].state='combat';guards[3].tied=true;k.kill(guards[4]);
+ sight(k,caller);k.run(7);
+ const arrivals=k.w.garrison(id).filter(m=>m.own!==id);
+ assert.equal(arrivals.length,2);assert.ok(arrivals.every(m=>m.own!==near));
+ const donor=k.w.posts.find(f=>f.id===arrivals[0].own);
+ assert.equal(donor.district,'rustaveli');
+ assert.ok(k.said.includes('Two men on the way · '+donor.label));
+ assert.ok(guards.every(e=>e.outpostGuard===near))
+});
 test('no call without a wire, without a caller, or without the district\'s mast',()=>{
  const id='rustaveli-outpost-4',far=k=>k.w.garrison(id).length;
  let k=game(),men=k.go(id);k.items.get('outpost-'+id+'-phone').onUse();sight(k,men[0]);k.run(9);assert.equal(far(k),5);
  k=game();men=k.go(id);sight(k,men[0]);k.run(3);k.kill(men[0]);k.run(9);assert.equal(far(k),5);
  k=game({tower:false});men=k.go(id);sight(k,men[0]);k.run(9);assert.equal(far(k),5);assert.ok(k.said.includes('No reply on the line'));
  k=game();k.go(id);const box=k.w.posts.find(f=>f.id===id).site.box;k.g.bus.emit('impact',{point:box.clone(),surface:'metal',by:'player'});assert.ok(k.w.state(id).muted)
+});
+test('leaving the phone or losing control interrupts the call and a fresh caller needs all five seconds',()=>{
+ const id='rustaveli-outpost-4';
+ for(const mode of ['distance','held','tied','disarmed','yielded']){
+  const k=game(),[a,b]=k.go(id);sight(k,a);k.run(3);
+  assert.ok(k.said.some(t=>t.includes('calling for help')),mode);
+  if(mode==='distance')a.pos.x+=26;else a[mode]=true;
+  k.run(6);assert.equal(k.w.state(id).called,false,mode);
+  sight(k,b);k.run(4);assert.equal(k.w.state(id).called,false,mode);
+  k.run(2);assert.equal(k.w.state(id).called,true,mode);
+  assert.equal(k.w.garrison(id).length,7,mode)
+ }
+});
+test('a caller can finish a report after losing sight of the player',()=>{
+ const k=game(),id='rustaveli-outpost-4',[a]=k.go(id);
+ sight(k,a);k.run(2);a.sees=0;a.state='search';k.run(5);
+ assert.equal(k.w.state(id).called,true);assert.equal(k.w.garrison(id).length,7)
+});
+test('the binoculars can query the actual answering post without reserving or dispatching its crew',()=>{
+ const k=game(),id='rustaveli-outpost-4',[a]=k.go(id),before=k.w.snapshot();
+ const donor=k.w.donor(id);
+ assert.equal(donor.id,'rustaveli-outpost-2');
+ assert.deepEqual(k.w.snapshot(),before);
+ assert.equal(k.w.donor('missing'),null);
+ k.g.city.resistance={jammed:()=>true};assert.equal(k.w.donor(id),null);
+ delete k.g.city.resistance;
+ sight(k,a);k.run(1);assert.equal(k.w.donor(id),donor);
+ k.run(6);assert.equal(k.w.donor(id),null);
+ assert.ok(k.said.includes('Two men on the way · '+donor.label));
+ const other=game();other.items.get('outpost-'+id+'-phone').onUse();assert.equal(other.w.donor(id),null);
+ assert.equal(game({tower:false}).w.donor(id),null)
 });
 test('the flag changes when everybody is gone, and for good; the chest fills again',()=>{
  const k=game(),id='vera-outpost-1',men=k.go(id),flag=k.items.get('outpost-'+id+'-flag'),chest=k.items.get('outpost-'+id+'-chest');

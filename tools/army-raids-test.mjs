@@ -89,3 +89,64 @@ test('how often: about four to seven minutes at the middle level, rarer on story
  const got={};for(const k of [.65,1,1.6]){const t=town(k),q=raidSites(u).find(q=>q.district==='vera');t.P.pos.set(q.x+q.dx*70,q.y,q.z+q.dz*70);t.g.physics.lineOfSight=(a,b)=>flat(a,b)<20;let first=0;t.step(3600,()=>{if(t.raids.count&&!first)first=t.g.time});got[k]=t.raids.count;console.log(k,'per hour',t.raids.count,'first after',Math.round(first),'s')}
  assert.ok(got[.65]<got[1]&&got[1]<got[1.6]&&got[1]>=7&&got[1]<=17,JSON.stringify(got))
 });
+
+function intercept(t,s){
+ t.until('away');t.step(5);
+ const truck=s.truck;
+ t.P.pos.copy(truck.mesh.position).addScaledVector(truck.dir,-15);
+ t.g.bus.emit('city:convoyHit',{id:truck.id,by:'player'});
+ assert.ok(t.until('halted',3));assert.ok(t.step(15,()=>s.men.every(m=>!m.in)));
+ return truck
+}
+test('following the truck far from the door keeps the stopped scene and its guards alive',()=>{
+ const t=town(),s=house(t),truck=intercept(t,s);
+ // The original address is now across town. Stay beside the truck.
+ s.q={...s.q,x:s.q.x+1000};
+ t.step(4);
+ assert.equal(t.raids.scene?.phase,'halted');assert.ok(t.life.raid.out);
+ for(const m of s.men)t.kill(m.e);
+ t.step(.2);assert.equal(s.phase,'open');
+ t.use(truck.mesh.position.clone().addScaledVector(truck.dir,-6));assert.equal(t.paid.length,1);
+ t.clean()
+});
+test('on the road a surviving escort gets back on after combat before the truck moves',()=>{
+ const t=town(),s=house(t);intercept(t,s);t.hot(true);t.step(2);
+ t.hot(false);t.step(6);
+ assert.equal(s.phase,'board');assert.ok(t.until('away',30));
+ assert.ok(s.men.every(m=>m.in));t.clean()
+});
+test('a stopped truck waits fourteen seconds for the all clear at any update rate',()=>{
+ const t=town(),s=house(t);intercept(t,s);
+ for(let i=0;i<1200;i++)t.raids.update(.01);
+ assert.equal(s.phase,'halted');
+ for(let i=0;i<250;i++)t.raids.update(.01);
+ assert.equal(s.phase,'board');t.clean()
+});
+test('interrupting the escort before anyone leaves the house does not strand an invisible captive',()=>{
+ const t=town(),s=house(t);t.until('lead');assert.ok(s.people.every(c=>!c.vis));
+ for(const m of s.men)t.kill(m.e);
+ assert.ok(t.until('thanks',2));t.step(8);
+ assert.equal(t.paid.length,1);t.clean()
+});
+test('restoring after a finished scene also retires lingering raid guards and bodies',()=>{
+ const t=town(),s=house(t);t.until('knock');t.kill(s.men[0].e);
+ t.raids.finish();assert.ok(t.enemies.length);
+ t.raids.restore(t.raids.snapshot());assert.equal(t.enemies.length,0);assert.equal(t.A.alive,0);
+ t.clean()
+});
+
+test('boarding does not make a full escort disappear for the rescue prompt',()=>{
+ const t=town(),s=house(t);t.until('away');
+ assert.ok(s.men.every(m=>m.in)&&s.truck.speed<.3);
+ t.P.pos.copy(s.truck.mesh.position).addScaledVector(s.truck.dir,-6);
+ const prompt=t.P.list.find(i=>i.id==='raid-free');
+ assert.equal(prompt.enabled(),false);prompt.onUse();
+ assert.equal(t.paid.length,0);t.clean()
+});
+test('a second fight while reboarding never returns a guard to the house',()=>{
+ const t=town(),s=house(t),truck=intercept(t,s);
+ t.hot(true);t.step(1);t.hot(false);
+ assert.ok(t.step(15,()=>s.phase==='board'&&s.men.some(m=>m.glide)));
+ const m=s.men.find(m=>m.glide);t.hot(true);t.step(.1);
+ assert.ok(flat(m.e.pos,truck.mesh.position)<8);t.clean()
+});

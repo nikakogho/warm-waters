@@ -10,7 +10,12 @@ export function depotGuards(g,sites,over){
  const byId=new Map(roster.map(m=>[m.id,m]));
  const wanted=m=>m.i<heads(m.site.kind,g.difficulty?.presence??1);
  const ahead=new Vector3();
- function record(m,e){if(!e.alive||e.yielded){hp.set(m.id,0);bodies.set(m.id,e)}else if(e.health<e.maxHealth)hp.set(m.id,e.health)}
+ function record(m,e){
+  if(!e.alive||e.yielded){hp.set(m.id,0);bodies.set(m.id,e);return}
+  // An untied guard can get up again. A stale zero would erase him on the next visit.
+  bodies.delete(m.id);
+  if(e.health<e.maxHealth)hp.set(m.id,e.health);else hp.delete(m.id)
+ }
  // his own task: papers, a cigarette, sleep on the edge of a bunk. A patrol walks its route without one
  function dress(m,e){
   e.depotGuard=m.site.id;const R=routine()?.men;
@@ -34,8 +39,9 @@ export function depotGuards(g,sites,over){
     continue
    }
    if(n>=ALL||off||!wanted(m)||hp.get(m.id)===0||d>PLACE)continue;
-   // on loading he finds them there; later they come out of sight or so far off that they are a speck
-   if(d<(fresh?18:30)||!fresh&&d<165&&!day.unseen(m.pos,2,165))continue;
+   // A checkpoint may be just behind the wall. On its initial load,
+   // restore nearby posts too, without spawning a man inside the player.
+   if(d<(fresh?1.5:30)||!fresh&&d<165&&!day.unseen(m.pos,2,165))continue;
    e=ai.placePost({id:m.id,type:m.type,pos:m.pos,yaw:m.yaw,patrol:m.patrol});if(!e)continue;
    if(hp.get(m.id)>0)e.health=Math.min(e.maxHealth,hp.get(m.id));
    placed.set(m.id,e);dress(m,e);n++
@@ -47,10 +53,7 @@ export function depotGuards(g,sites,over){
   tick(){
    const R=routine()?.men;
    for(const e of placed.values()){
-    if(e.bunk&&!e.asleep){e.bunk=false;if(e.dressed)R?.strip(e);
-     // somebody woke him: on his feet beside the bunk, not on top of it
-     const x=e.pos.x-Math.sin(e.postYaw??e.yaw)*.75,z=e.pos.z-Math.cos(e.postYaw??e.yaw)*.75,y=g.world.groundAt(x,z);if(Number.isFinite(y)){e.pos.set(x,y,z);e.gy=y;e.home.copy(e.pos)}
-    }
+    if(e.bunk&&!e.asleep){e.bunk=false;if(e.dressed)R?.strip(e)}   // somebody woke him: on his feet
     R?.tick(e)
    }
   },
@@ -63,7 +66,7 @@ export function depotGuards(g,sites,over){
    return armed||s.inside(q.x,q.z)
   },
   clear(){placed.clear();bodies.clear()},
-  snapshot(){for(const [id,e] of placed)record(byId.get(id),e);return Object.fromEntries([...hp].map(([k,v])=>[k,Math.round(v)]))},
+  snapshot(){for(const [id,e] of placed)record(byId.get(id),e);return Object.fromEntries([...hp].map(([k,v])=>[k,v>0?Math.max(1,Math.round(v)):0]))},
   restore(s){hp.clear();for(const [k,v] of Object.entries(s||{}))if(byId.has(k)&&Number.isFinite(v))hp.set(k,Math.max(0,v))}
  }
 }

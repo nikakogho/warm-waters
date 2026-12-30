@@ -117,3 +117,58 @@ test('trespass, men near him only, and a district that is free',()=>{
  const e=t.enemies[0];e.health=40;t.go(id,900);t.step(1);assert.equal(t.enemies.length,0);assert.ok(!s.group.visible);for(const p of s.parts.base)assert.equal(ph.parts.get(p).on,false);
  assert.equal(t.w.snapshot().men[e.id],40);const f=town();f.g.city.war.restore({v:1,kept:['vera']});f.reset();f.go(id,20);assert.equal(f.enemies.length,0);assert.ok(lit(s,'ge')&&!lit(s,'ru'))
 });
+
+test('depot objectives never impersonate story pickups, alarm panels or the city generator',()=>{
+ const t=town();
+ for(const i of t.P.list){
+  assert.ok(i.id.startsWith('depot-'));
+  assert.ok(!['power','alarm','radio','intel','cage'].includes(i.kind),i.id)
+ }
+ assert.equal(t.item('stairs-supply','ammo').kind,'ammo');
+ const s=t.go('liberty-lockup',30),e=t.w.guards.placed.get(s.keyman);
+ t.P.pos.set(e.pos.x+Math.sin(e.yaw),e.pos.y,e.pos.z+Math.cos(e.yaw));
+ const visible=ph.lineOfSight;
+ try{
+  ph.lineOfSight=()=>true;assert.ok(t.item(s.id,'keys').enabled());
+  ph.lineOfSight=()=>false;assert.ok(!t.item(s.id,'keys').enabled());
+  t.kill(e);assert.ok(!t.item(s.id,'body').enabled())
+ }finally{ph.lineOfSight=visible}
+});
+
+test('a charge runs beyond the render radius, including the final fraction of a second after loading',()=>{
+ const id='stairs-supply';let t=town();t.go(id);t.use(id,'charge');t.use(id,'set');
+ t.go(id,550);t.step(18.6);assert.ok(!t.site(id).near);
+ const left=t.w.snapshot().at[id].fuse;
+ assert.ok(left>0&&left<.5);
+ t=t.again();t.step(.6);assert.ok(t.g.city.war.done(id));assert.equal(t.paid.length,1);
+ t.step(5);assert.equal(t.paid.length,1);
+ t=town();t.w.restore({v:1,at:{[id]:{charge:'set'}}});t.step(.5);
+ assert.ok(t.g.city.war.done(id),'v1 rounded a nearly expired fuse to zero')
+});
+
+test('saving between the first detonation and the next preserves the pending chain',()=>{
+ const id='mast-supply';let t=town();t.go(id,40);
+ t.g.world.markers.explosives.find(f=>f.id==='depot-'+id+'-0').arm('enemy');
+ t.step(1.7);assert.ok(t.w.snapshot().lit);assert.ok(!t.g.city.war.done(id));
+ t=t.again();const owners=[];t.g.bus.on('explosion',e=>owners.push(e.by));t.step(4);
+ assert.ok(t.g.city.war.done(id));assert.ok(owners.length&&owners.every(k=>k==='enemy'));
+ assert.equal(t.w.snapshot().lit,undefined)
+});
+
+test('close checkpoint restores its garrison and reserve records never alias a live truck array',()=>{
+ const t=town(),id='liberty-reserve';t.go(id,11);assert.equal(t.men(id).length,4);
+ t.use(id,'tyre0');const saved=t.w.snapshot();t.use(id,'tyre1');
+ assert.deepEqual(saved.at[id].trucks,[1,0]);
+ const a=town();a.w.restore(saved);a.w.state(id).trucks[1]=1;assert.deepEqual(saved.at[id].trucks,[1,0]);
+ a.w.restore({at:{[id]:{trucks:null}}});assert.deepEqual(a.w.state(id).trucks,[0,0])
+});
+
+test('a rearmed guard and a guard below one HP both survive a save',()=>{
+ const id='stairs-tower',t=town();t.go(id,22);
+ const [a,b]=t.men(id);
+ a.yielded=true;a.alive=false;t.step(.6);assert.equal(t.w.snapshot().men[a.id],0);
+ a.yielded=false;a.alive=true;b.health=.35;
+ const again=t.again();again.go(id,22);
+ assert.equal(again.men(id).find(e=>e.id===a.id).health,a.maxHealth);
+ assert.equal(again.men(id).find(e=>e.id===b.id).health,1)
+});

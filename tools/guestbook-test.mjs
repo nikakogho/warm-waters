@@ -143,3 +143,16 @@ test('The phone bluff consumes an eligible coat once without sounding the cover 
  const restored=stay(j.snapshot());
  assert.equal(restored.j.coat,'spent');assert.ok(!restored.use('coat',-6.7,-5))
 });
+
+test('A hostile yard stops new room rentals but not arrest-list rescue or paid stays',()=>{
+ const fort={id:'test',label:'Tower',x:0,z:0,inside:()=>true};
+ const rescue=trial();rescue.g.world.uptown.forts=[fort];
+ assert.ok(rescue.use('ledger',-4,-5));assert.ok(rescue.j.copied);
+ const {use,g,j}=stay();
+ g.world.uptown.forts=[fort];use('key-20',-3.4,2);
+ assert.equal(g.city.progression.cash,60);assert.ok(!j.snapshot().roomKey);
+ g.city.forts={has:()=>true};use('key-20',-3.4,2);
+ assert.equal(g.city.progression.cash,40);assert.ok(j.snapshot().roomKey);
+ g.city.forts.has=()=>false;use('rest-6',-4.9,-4.4);
+ assert.equal(g.city.weather.hour,6);assert.ok(!j.snapshot().roomKey)
+});

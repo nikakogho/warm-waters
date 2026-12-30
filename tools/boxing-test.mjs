@@ -47,3 +47,17 @@ test('both solved arms keep their segment lengths at impact, recovery and guard'
  }
  pair.dispose()
 });
+
+test('A boxing door inside a hostile base explains the block before the modal opens',async()=>{
+ const geo=JSON.parse(readFileSync(new URL('../src/world/geo-data.json',import.meta.url)));
+ let prompt,register,reason,secure=false;
+ const g={simOnly:true,story:{roaming:true},city:{forts:{has:()=>secure}},
+  bus:{on:(k,f)=>register=f},ui:{toast:s=>reason=s},
+  world:{uptown:{survey:true,forts:[{id:'base',x:45,z:.5,label:'Watch house',inside:x=>x>45}]},
+   geo:{by:id=>geo.buildings[id],heightAt:()=>3.3}},
+  player:{pos:new T.Vector3(44,3.3,.5),mode:'walk',grounded:true,addInteractable:q=>prompt=q}};
+ const club=installBoxing(g);register();
+ assert.ok(prompt.enabled());assert.match(prompt.deny,/Watch house/);
+ await prompt.onUse();assert.equal(reason,prompt.deny);assert.equal(club.active,false);
+ secure=true;assert.ok(prompt.enabled());assert.equal(prompt.deny,null)
+});

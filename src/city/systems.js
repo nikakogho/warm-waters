@@ -37,6 +37,8 @@ import {installResidents} from './residents.js';
 import {installActivities} from './activities.js';
 import {hotelRecon} from './recon.js';
 import {installFatherRide} from './father-ride.js';
+import {installSpareKey} from './spare-key.js';
+import {installPictureShow} from './picture-show.js';
 import {installCourtSupper} from './court-supper.js';
 import {installPress} from './free-press.js';
 import {installBoxing} from './boxing.js';
@@ -83,6 +85,8 @@ const factories=[
  ['skills',installSkills],
  ['guestbook',installGuestbook],
  ['supper',installCourtSupper],
+ ['spareKey',installSpareKey],
+ ['pictureShow',installPictureShow],
  ['press',installPress],
  ['printer',installPrinter],
  ['boxing',installBoxing],

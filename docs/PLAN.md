@@ -2,11 +2,14 @@
 
 ## Resume here
 
-**Paused at the owner's request, 2026-12-29.** No roadmap work has started. Wait for the owner to resume. A usage reset alone does not restart development.
+**Integration round delivered 2026-12-30.** Playable build `8f23550`. Check [LOG.md](LOG.md) for native test coverage, gaps and later build numbers. Check team inbox and Git before claiming files.
 
-- Last playable build at pause is `6a48246`, 971.21 MiB, 1,063 CPU tests passed. Claude's ART-036 and the Vera follow-up through `34dd708` are integrated. The owner requested this integration only. The roadmap remains paused.
-- See [LOG.md](LOG.md) for verification and [alarm notes](changes/art-036.md) for behaviour. Check Git, `dist/Warm Water/version.txt` and team status before relying on this snapshot. Include the new alarm models in the next performance comparison.
-- **First development milestone after integration** — record a baseline walk from Abanotubani to Freedom Square, a five-soldier courtyard fight and an exploratory detour. Pick the worst breaks in continuity and believability. Fix those, repeat the routes and compare before expanding the scope.
+- Main includes Claude through `a635a9d` and a copy of the uncommitted depot and traffic work in `3025f95`. The sibling checkout is untouched. Compare its work against that snapshot before carrying over anything new. Do not overwrite follow-up fixes or include scratch studies.
+- Delivered physical access checks, district save and reinforcement corrections, chapter and binocular warnings, two courtyard stories, architecture and soldier shading, a licensed prop and regression tools. Read [the district scenarios](changes/vision-hour.md), [native automation](changes/city-check.md) and [visual workflow](visual-loop.md).
+- **First regression to investigate** — packaged rescue on 8f23550 was exposed at 28.67 s by north1 just after the lane. Compare approach timing, detection sightlines and changes in guard placement. Try waiting behind cover and using a distraction. Keep the quiet check strict and preserve combat difficulty. See the last log entry.
+- **Next milestone** — play the opening hour as a newcomer. Walk to Freedom Square without teleporting, record a five-soldier courtyard fight and take an optional detour. Judge whether the player understands why the chapter force changed. Verify one diversion using a picket phone, return after a save, then compare a quiet second approach. Do not count staged district tests as a full campaign run.
+- Revisit the six high-cost views in the existing 36-view walk comparison. Separate performance issues from intentional art changes with repeated captures and rendered frame timing. The new hedges still look angular at arm's length.
+- Prioritise any outstanding failures in the latest log first. Keep civilian starts outside enemy perimeters and preserve required infiltration, escape, rescue and mission access.
 
 ## The experience we want
 
@@ -62,3 +65,5 @@ The lead maintains this file. Use the [shared log](LOG.md) for shipped results a
 ### Changes and interruptions
 
 - 2026-12-29 · Owner paused development to conserve usage. Roadmap recorded. The subsequent alarm integration request is complete. No new assignment sent.
+
+- 2026-12-30 · Owner resumed work with aggressive parallel teams. Integrated the street and district changes, access safeguards and follow-up work above. No separate assignment is pending for Claude.

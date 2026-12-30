@@ -45,6 +45,8 @@ export function destinations(g,field=true){
  }
  add('Service','₾','#9adab1',city.shops?.locations);
  add('Service','₾','#9adab1',city.guestbook?.lodging);
+ add('Courtyard','◇','#f3c38a',city.spareKey?.locations);
+ add('Courtyard','◇','#f3c38a',city.pictureShow?.locations);
  add('Sparring','G','#efa364',city.boxing?.locations);
  add('Notice board','!','#6bd7e6',city.activities?.locations);
  if(city.residents?.table)add('Vera Park','N','#f6ce87',[city.residents.table]);

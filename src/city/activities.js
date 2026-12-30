@@ -1,3 +1,4 @@
+import {activityBlock} from './activity-access.js';
 import {linenBasket,streetDrop} from './street-drops.js';
 import {clearSight} from './street-sight.js';
 import * as T from 'three';
@@ -18,7 +19,7 @@ function poster(root,site){
   const sheet=new T.Mesh(face,material);
   sheet.position.set(0,1.19,side*.061);sheet.rotation.y=side===1?0:Math.PI;root.add(sheet)
  }
- return (job,taken)=>{
+ return (job,taken,closed)=>{
   c.fillStyle='#f4e6c3';c.fillRect(0,0,640,384);
   c.fillStyle='#163f3d';c.fillRect(0,0,640,88);
   c.fillStyle='#93ede3';c.font='bold 29px system-ui';c.fillText('სამეზობლო',31,54);
@@ -32,8 +33,9 @@ function poster(root,site){
    line+=word+' '
   }
   c.fillText(line,31,y);c.fillStyle='#a7462d';c.fillRect(30,307,580,3);c.font='bold 24px system-ui';
-  c.fillText(taken?'HOLD E TO CANCEL':job?'OPTIONAL · HOLD E TO ACCEPT':'ALL REQUESTS FILLED',30,351,358);
-  if(job){c.textAlign='right';c.fillText('₾'+job.cash+'   •   '+job.xp+' XP',606,351);c.textAlign='left'}
+  if(closed)c.fillText(closed,30,351,570);
+  else c.fillText(taken?'HOLD E TO CANCEL':job?'OPTIONAL · HOLD E TO ACCEPT':'ALL REQUESTS FILLED',30,351,358);
+  if(job&&!closed){c.textAlign='right';c.fillText('₾'+job.cash+'   •   '+job.xp+' XP',606,351);c.textAlign='left'}
   map.needsUpdate=true
  }
 }
@@ -114,7 +116,7 @@ export function installActivities(g){
  let job=null,print=null,index=0,remaining=0,focus=0,prompt,saveIn=0,remove=[];
  const distance=site=>Math.hypot(site.x-p.pos.x,site.z-p.pos.z);
  const current=()=>job?.stages[index];
- let activeProp;
+ let activeProp,checkOwnership=false;
  const next=b=>b.jobs.find(j=>!done.has(j.id));
  const locations=sites.map(b=>({x:b.x,z:b.z,label:b.label+' requests'}));
  function register(){
@@ -122,13 +124,16 @@ export function installActivities(g){
   for(const root of Object.values(props))root.visible=false;
   for(const [i,b] of sites.entries()){
    const j=next(b);
-   b.ribbon.visible=!!(job||j);
-   b.paint(job||j,!!job);
-   locations[i].label=b.label+' · '+(job?'Cancel '+job.title:j?'Optional · '+j.title:'Complete');
+   b.closed=!job&&j?activityBlock(g,b.pos):null;
+   b.ribbon.visible=!!(job||j)&&!b.closed;
+   b.paint(job||j,!!job,b.closed);
+   locations[i].label=b.label+' · '+(job?'Cancel '+job.title:b.closed?'Closed · '+b.closed:j?'Optional · '+j.title:'Complete');
+   if(b.closed)locations[i].summary=j.title+' · '+b.closed;
+   else delete locations[i].summary;
    if(!j&&!job)continue;
-   const text=job?'Cancel '+job.title:'Optional · '+j.title+' · ₾'+j.cash+(j.seconds?' · '+j.seconds+' s':'');
+   const text=job?'Cancel '+job.title:b.closed||'Optional · '+j.title+' · ₾'+j.cash+(j.seconds?' · '+j.seconds+' s':'');
    remove.push(p.addInteractable({kind:'notice',id:b.district,pos:b.pos,text,once:false,hold:job?1.65:.65,radius:2.65,
-    enabled:()=>p.mode==='walk'&&p.grounded&&!p.handsBusy,onUse:()=>job?returnJob(job.id):start(j)}))
+    enabled:()=>p.mode==='walk'&&p.grounded&&!p.handsBusy,onUse:()=>job?returnJob(job.id):start(j,b)}))
   }
   const t=current();if(!t)return;
   const linen=job.id==='laundry'&&index===0;
@@ -150,7 +155,16 @@ export function installActivities(g){
     enabled:()=>current()===t&&p.mode==='walk'&&p.grounded&&!p.handsBusy,onUse:()=>{if(current()===t)advance()}}))
   }
  }
- function start(j){
+ function refreshBoards(){
+  // The world restores site ownership after the desks on some old saves.
+  // Rebuild copied interaction text only when a board actually changes.
+  checkOwnership=false;
+  if(!job&&sites.some(b=>next(b)&&b.closed!==activityBlock(g,b.pos)))register()
+ }
+ for(const event of ['city:target','city:fortCaptured','city:complete','city:control'])g.bus.on(event,refreshBoards);
+ function start(j,b){
+  const closed=activityBlock(g,b.pos)||activityBlock(g,p.pos);
+  if(closed){g.ui.toast(closed,'warn');return}
   // Chapters already require a clear request slot on entry. Keep the
   // reciprocal rule at street boards while that chapter holds the route.
   if(g.city.deadLetter?.active||g.city.chapters?.running){
@@ -202,6 +216,7 @@ export function installActivities(g){
  }
  function update(dt){
   if(!(dt>0)||g.state!=='playing')return;
+  if(checkOwnership)refreshBoards();
   if(saveIn>0&&(saveIn-=dt)<=0&&!g.city.save())saveIn=4;
   for(const b of sites)b.root.visible=distance(b)<60;
   if(!job)return;
@@ -232,7 +247,7 @@ export function installActivities(g){
   register()
  });
  g.bus.on('shot',e=>{if(e.by!=='player')return;print?.shot();if(quietIds.has(job?.id))stop('The shot gave you away')});
- return {locations,update,returnJob,get needsPassage(){return !!print?.needsPassage},
+ return {get locations(){if(checkOwnership)refreshBoards();return locations},update,returnJob,get needsPassage(){return !!print?.needsPassage},
   summary:()=>job?{id:job.id,title:job.title,step:index+1,total:job.stages.length,cash:job.cash,xp:job.xp}:null,
   lead:()=>laundryLead(g,done),
   target(){
@@ -249,6 +264,6 @@ export function installActivities(g){
    index=job&&Number.isInteger(s.index)&&s.index>=0&&s.index<job.stages.length?s.index:0;
    remaining=job&&Number.isFinite(s.remaining)?Math.min(job.seconds,Math.max(0,s.remaining)):0;
    print=job?.id==='edition'?printRun(g,s.print||{}):null;
-   focus=saveIn=0;prompt=undefined;register()
+   focus=saveIn=0;prompt=undefined;register();checkOwnership=true
   }}
 }

@@ -70,7 +70,7 @@ export function installDepots(g){
    {spent:()=>of(s).trucks[i]===2,go(){of(s).trucks[i]=2;of(s).smoke=60;s.fire=s.trucks[i].pos;yard(s)}},s.kind==='supply'?5.2:4.8));
   if(s.stack)add(7,s.stack.clone().setY(s.stack.y-.4),0,.8,{spent:()=>of(s).burnt,go(){burn(s)}},7)
  }
- function burn(s){const q=of(s);if(q.burnt)return;q.burnt=true;if(q.charge==='set')q.charge='gone';q.fuse=0;q.smoke=COLUMN;s.pops=9;finish(s)}
+ function burn(s){const q=of(s);if(q.burnt)return;q.burnt=true;q.charge='gone';q.fuse=0;q.smoke=COLUMN;s.pops=9;finish(s)}
  function yard(s){const q=of(s);dress(s);if(q.trucks.every(Boolean))finish(s);else{say('One truck left','good');save()}}
  function blow(f){
   f.left=0;if(f.use.spent())return;f.use.go();
@@ -92,29 +92,32 @@ export function installDepots(g){
  bus.on('explosion',({pos,radius=5})=>{if(!active()||!pos)return;for(const s of sites)if(s.near&&held(s)&&s.lock.distanceTo(pos)<radius*.75)return unlock(s,true)});
 
  // ---- [E]
+ // Mission power/alarm/intel kinds also change story state and grant unrelated
+ // rewards. Keep local objectives separate. Only ammo uses the shared pickup.
+ const reachable=(belt,height)=>physics.lineOfSight(p.eye(),tmp.copy(belt).addScaledVector(up,height));
  const behind=e=>{const x=p.pos.x-e.pos.x,z=p.pos.z-e.pos.z,l=Math.hypot(x,z)||1;return (-x*Math.sin(e.yaw)-z*Math.cos(e.yaw))/l<-.25};
  function offers(){
   for(const s of sites){
    const q=()=>of(s),on=()=>active()&&s.near,add=(id,o)=>p.addInteractable({id:'depot-'+s.id+'-'+id,once:false,radius:2,...o,enabled:()=>on()&&o.enabled()});
    if(s.kind==='supply'){
     add('ammo',{kind:'ammo',pos:s.ammo,text:'Take ammunition',enabled:()=>!q().ammo,onUse(){q().ammo=true;dress(s);save()}});
-    add('charge',{kind:'power',pos:s.charge,text:'Take the charge',enabled:()=>q().charge==='hut'&&!q().burnt,onUse(){q().charge='held';sound('pickup',s.charge);say('Charge taken · Set it at the marked stack');dress(s);save()}});
-    add('set',{kind:'power',pos:s.fuse,hold:1.6,radius:2.3,text:'Set the charge',enabled:()=>q().charge==='held'&&!q().burnt,onUse(){q().charge='set';q().fuse=FUSE;sound('ui_confirm',s.fuse,.6);say('Charge set · '+FUSE+' seconds · Get clear','warn');dress(s);save()}})
+    add('charge',{kind:'depot',pos:s.charge,text:'Take the charge',enabled:()=>q().charge==='hut'&&!q().burnt,onUse(){q().charge='held';sound('pickup',s.charge);say('Charge taken · Set it at the marked stack');dress(s);save()}});
+    add('set',{kind:'depot',pos:s.fuse,hold:1.6,radius:2.3,text:'Set the charge',enabled:()=>q().charge==='held'&&!q().burnt,onUse(){q().charge='set';q().fuse=FUSE;sound('ui_confirm',s.fuse,.6);say('Charge set · '+FUSE+' seconds · Get clear','warn');dress(s);save()}})
    }
    if(s.kind==='tower'){
     const front=s.at(s.plan.box[0],s.plan.box[1]+.34),box=new T.Vector3(front.x,s.box.y,front.z);
-    add('cable',{kind:'alarm',pos:box,hold:1.4,text:'Cut the cable',enabled:()=>!q().cable&&!over(s),onUse(){q().cable=true;sound('wire_cut',s.box);noise(s.box,15,'metal');finish(s)}});
-    add('radio',{kind:'power',pos:s.radio,hold:2,radius:1.9,text:'Take the transmitter',enabled:()=>!q().radio&&!over(s),onUse(){q().radio=true;sound('radio_off',s.radio);finish(s)}})
+    add('cable',{kind:'depotCable',pos:box,hold:1.4,text:'Cut the cable',enabled:()=>!q().cable&&!over(s),onUse(){q().cable=true;sound('wire_cut',s.box);noise(s.box,15,'metal');finish(s)}});
+    add('radio',{kind:'depot',pos:s.radio,hold:2,radius:1.9,text:'Take the transmitter',enabled:()=>!q().radio&&!over(s),onUse(){q().radio=true;sound('radio_off',s.radio);finish(s)}})
    }
    if(s.kind==='lockup'){
     const id=s.men.find(m=>m.keys).id,belt=new T.Vector3();s.belt=belt;s.keyman=id;
     // off his belt from behind, off the man on the ground, or, when he is long gone, from the desk
-    add('keys',{kind:'loot',pos:belt,hold:1.3,radius:1.5,blind:true,text:'Take the keys off his belt',enabled(){if(q().key||!held(s))return false;const m=guards.man(id),e=m.enemy;return m.alive&&/post|patrol|return/.test(e.state)&&e.awareness<.3&&behind(e)},onUse:()=>keys(s)});
-    add('body',{kind:'loot',pos:belt,radius:2,blind:true,text:'Take the keys',enabled(){if(q().key||!held(s))return false;const m=guards.man(id);return !m.alive&&!!m.enemy},onUse:()=>keys(s)});
-    add('spare',{kind:'intel',pos:s.desk,text:'Take the keys',enabled(){if(q().key||!held(s))return false;const m=guards.man(id);return !m.enemy&&m.fallen},onUse:()=>keys(s)});
-    add('list',{kind:'intel',pos:s.desk,text:'Take the list of names',enabled:()=>!g.city.progression.claimed('list:'+s.id),onUse(){g.city.progression.award('list:'+s.id,{xp:40,rep:1,district:s.district});say('List of names · Their families will know','good');sound('ui_page',s.desk);dress(s);save()}});
-    add('open',{kind:'power',pos:s.door,hold:.8,text:'Unlock the door',enabled:()=>held(s)&&q().key,onUse:()=>unlock(s,false)});
-    add('locked',{kind:'power',pos:s.door,deny:'Locked · A guard has the keys',text:'Locked',enabled:()=>held(s)&&!q().key})
+    add('keys',{kind:'loot',pos:belt,hold:1.3,radius:1.5,blind:true,text:'Take the keys off his belt',enabled(){if(q().key||!held(s))return false;const m=guards.man(id),e=m.enemy;return m.alive&&/post|patrol|return/.test(e.state)&&e.awareness<.3&&behind(e)&&reachable(belt,.9)},onUse:()=>keys(s)});
+    add('body',{kind:'loot',pos:belt,radius:2,blind:true,text:'Take the keys',enabled(){if(q().key||!held(s))return false;const m=guards.man(id);return !m.alive&&!!m.enemy&&reachable(belt,m.enemy.alive?.9:.4)},onUse:()=>keys(s)});
+    add('spare',{kind:'depotPaper',pos:s.desk,text:'Take the keys',enabled(){if(q().key||!held(s))return false;const m=guards.man(id);return !m.enemy&&m.fallen},onUse:()=>keys(s)});
+    add('list',{kind:'depotPaper',pos:s.desk,text:'Take the list of names',enabled:()=>!g.city.progression.claimed('list:'+s.id),onUse(){g.city.progression.award('list:'+s.id,{xp:40,rep:1,district:s.district});say('List of names · Their families will know','good');sound('ui_page',s.desk);dress(s);save()}});
+    add('open',{kind:'depot',pos:s.door,hold:.8,text:'Unlock the door',enabled:()=>held(s)&&q().key,onUse:()=>unlock(s,false)});
+    add('locked',{kind:'depot',pos:s.door,deny:'Locked · A guard has the keys',text:'Locked',enabled:()=>held(s)&&!q().key})
    }
    if(s.kind==='reserve')s.tyres.forEach((pos,i)=>add('tyre'+i,{kind:'loot',pos,hold:2.2,radius:1.9,text:'Slash the tyres',enabled:()=>!q().trucks[i]&&!over(s),onUse(){q().trucks[i]=1;sound('steam',pos,.6,1.5);noise(pos,7,'metal');yard(s)}}))
   }
@@ -124,9 +127,9 @@ export function installDepots(g){
  // ---- time
  let slow=0,first=true,clock=0;const told=new Set();
  function smoke(s,q,dt){
-  q.smoke-=dt;if((s.puff=(s.puff||0)-dt)>0)return;const k=Math.min(1,q.smoke/40),at=s.fire||s.stack||s.fuel[0].pos,h=Math.random();s.puff=.08;
+  q.smoke-=dt;if((s.puff=(s.puff||0)-dt)>0)return;const k=Math.min(1,q.smoke/40),at=s.fire||s.stack||s.fuel[0].pos,h=Math.random();s.puff=.13;
   // particles live three seconds: the column is fed at every height, wider and paler towards the top
-  fx().smoke(tmp.set(at.x+h*h*3.4,at.y+.2+h*13*(.35+.65*k),at.z+h*1.6),1+h*3.6*k,.05+h*.11);
+  fx().smoke(tmp.set(at.x+h*h*3.4,at.y+.2+h*13*(.35+.65*k),at.z+h*1.6),.7+h*2.4*k,.07+h*.13);
   if(q.smoke>(s.kind==='supply'?70:20)){fx().flame(tmp.set(at.x+(Math.random()-.5)*2.2,at.y-.45,at.z+(Math.random()-.5)*1.2),1.6,1.2);if(Math.random()<.3)fx().light(tmp.setY(at.y+.8),5,.12)}
   if(s.pops>0&&Math.random()<.035){s.pops--;sound('impact_metal',at,.8,.6+Math.random()*.7);fx().impact?.(tmp.set(at.x,at.y+.2,at.z),up,'metal')}
  }
@@ -139,13 +142,16 @@ export function installDepots(g){
  function update(dt){
   if(!(dt>0)||g.state!=='playing')return;clock+=dt;
   const live=active();
-  for(const f of fuel)if(f.left>0){
+  if(live)for(const f of fuel)if(f.left>0){
    if((f.left-=dt)<=0){blow(f);continue}
    if((f.puff-=dt)<=0){f.puff=.055;tmp.copy(f.pos).setY(f.pos.y+.4);fx().flame(tmp,1.5,1.3);fx().smoke(tmp,.65,.2);fx().light(tmp,f.left<.45?8:3,.07)}
   }
   for(const s of sites){
-   if(!s.near)continue;const q=of(s);
-   if(q.fuse>0&&live){const a=Math.ceil(q.fuse);q.fuse-=dt;if(q.fuse<=0){const f=fuel.find(f=>f.s===s&&!f.use.spent()&&f.blast===7);if(f){f.by='player';blow(f)}}else if(Math.ceil(q.fuse)<a&&(a<8||a%2))sound('ui_click',s.fuse,.9,1.5)}
+   const q=of(s);
+   // Driving away must not put a live charge on hold. Only presentation
+   // follows the streaming radius.
+   if(q.charge==='set'&&q.fuse>0&&live){const a=Math.ceil(q.fuse);q.fuse-=dt;if(q.fuse<=0){const f=fuel.find(f=>f.s===s&&!f.use.spent()&&f.blast===7);if(f){f.by='player';blow(f)}}else if(s.near&&Math.ceil(q.fuse)<a&&(a<8||a%2))sound('ui_click',s.fuse,.9,1.5)}
+   if(!s.near){if(q.smoke>0)q.smoke=Math.max(0,q.smoke-dt);continue}
    if(q.smoke>0)smoke(s,q,dt);
    if(s.bulb){const on=!over(s)&&clock%1.7<1;for(const b of s.bulb)b.visible=on}
    if(s.keyman&&!q.key){const e=guards.man(s.keyman).enemy;if(e){const b=!e.alive&&g.ai.debug?.bodies?.find(b=>b.enemy===e)?.pos;s.belt.copy(b||e.pos)}}
@@ -166,10 +172,11 @@ export function installDepots(g){
    const q=of(s);
    // dealt with in a save that does not say how
    if(war.done(s.id)){if(s.kind==='supply')q.burnt=true;if(s.kind==='lockup')q.open=true;if(s.kind==='reserve')q.trucks=q.trucks.map(k=>k||1);if(s.kind==='tower'&&!q.radio&&!q.gen)q.cable=true}
+   if(q.burnt){q.charge='gone';q.fuse=0}
    s.fire=s.kind==='reserve'?s.trucks[q.trucks.indexOf(2)]?.pos:null;s.loop?.h?.stop?.(0);s.loop=null;s.pops=0;
    s.near=s.group.visible=Math.hypot(s.x-p.pos.x,s.z-p.pos.z)<SHOW;dress(s)
   }
-  for(const f of fuel)f.left=0;gone();slow=0;first=true
+  for(const f of fuel)if(f.use.spent())f.left=0;gone();slow=0;first=true
  }
  bus.on('reset',()=>{
   guards.clear();people.clear();
@@ -183,11 +190,33 @@ export function installDepots(g){
   // only what differs from an untouched place
   snapshot(){
    const at={},n=fresh();
-   for(const s of sites){const q=of(s),o={};for(const k in q){const v=k==='smoke'||k==='fuse'?Math.round(q[k]):q[k];if(JSON.stringify(v)!==JSON.stringify(n[k]))o[k]=v}if(Object.keys(o).length)at[s.id]=o}
-   return {v:1,men:guards.snapshot(),at}
+   for(const s of sites){const q=of(s),o={};for(const k in q){const v=k==='smoke'?Math.max(0,Math.round(q[k])):k==='trucks'?[...q.trucks]:q[k];if(JSON.stringify(v)!==JSON.stringify(n[k]))o[k]=v}if(Object.keys(o).length)at[s.id]=o}
+   const out={v:1,men:guards.snapshot(),at};
+   // A neighbouring drum can already be gone when a save catches the chain.
+   // Preserve just the armed entries and their original damage credit.
+   for(const f of fuel)if(f.left>0&&!f.use.spent())(out.lit??={})[f.id]={left:f.left,by:f.by};
+   return out
   },
   restore(v){
-   for(const s of sites){const q=fresh(),o=v?.at?.[s.id];if(o)for(const k of [...Object.keys(q),'d0','d1','d2'])if(o[k]!==undefined&&(q[k]===undefined||typeof o[k]===typeof q[k]))q[k]=o[k];if(q.charge==='set'&&!(q.fuse>0)&&!q.burnt)q.charge='held';state.set(s.id,q)}
+   for(const s of sites){
+    const q=fresh(),o=v?.at?.[s.id];
+    if(o){
+     for(const k of Object.keys(q))if(typeof q[k]==='boolean'&&o[k]===true)q[k]=true;
+     for(const k of ['d0','d1','d2'])if(o[k]===true)q[k]=true;
+     if(Array.isArray(o.trucks))q.trucks=q.trucks.map((_,i)=>[1,2].includes(o.trucks[i])?o.trucks[i]:0);
+     if(Number.isFinite(o.smoke))q.smoke=Math.max(0,Math.min(COLUMN,o.smoke));
+     if(o.charge==='held'||o.charge==='set')q.charge=o.charge;
+     // v1 used rounded seconds, so zero can mean less than half a second left.
+     if(q.charge==='set')q.fuse=Number.isFinite(o.fuse)&&o.fuse>0?Math.min(FUSE,o.fuse):.25;
+     if(q.burnt){q.charge='gone';q.fuse=0}
+    }
+    state.set(s.id,q)
+   }
+   for(const f of fuel){
+    const entry=v?.lit?.[f.id];
+    f.left=Number.isFinite(entry?.left)?Math.max(0,Math.min(2,entry.left)):0;
+    f.by=entry?.by==='enemy'?'enemy':'player';f.puff=0
+   }
    guards.restore(v?.men);settle()
   }
  }

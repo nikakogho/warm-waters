@@ -1,3 +1,4 @@
+import {activityBlock} from '../src/city/activity-access.js';
 import {readFileSync} from 'node:fs';
 import {makeSurvey} from '../src/city/ribbon.js';
 import {along} from '../src/city/survey-sites.js';
@@ -131,6 +132,7 @@ test('the porter offers a cable landmark until Zaira is free, with no automatic 
  for(const cut of [false,true]){
   const {g,A,actions,run}=fixture(),lines=[];
   g.mission={id:'baths'};g.story={rescued:['c1']};
+  g.player.pos.copy(actions.get('baths').pos);
   g.ai={alarmDisabled:id=>cut&&id==='alarmNorth'};
   g.ui.subtitle=(...q)=>lines.push(q);
   assert.equal(A.lead(),null);
@@ -256,3 +258,66 @@ test('Clean sheets uses one nearby basket, reuses it on restore and clears it on
  p.pos.copy(drop.position);A.update(.1);assert.ok(drop.visible);
  actions.get('laundry1').onUse();assert.equal(drop.visible,false)
 })
+test('an occupied yard closes just the board in its footprint and advertises the way back in',()=>{
+ const {g,A,actions,p,seen,awards}=fixture({});
+ const [board]=boards;
+ const inside=(x,z)=>Math.hypot(x-board.x,z-board.z)<1.5;
+ let taken=false;
+ g.world.uptown.forts=[{id:'barracks',x:board.x,z:board.z,inside}];
+ g.city.forts={has:()=>taken,sites:[{id:'barracks',label:'Vera garrison'}]};
+ const warnings=[];
+ g.ui.toast=t=>warnings.push(t);
+ p.pos.set(board.x+2,0,board.z);g.bus.emit('reset');
+ assert.match(actions.get('baths').text,/Secure Vera garrison/);
+ assert.match(A.locations[0].label,/Closed/);assert.match(A.locations[0].summary,/Clean sheets/);
+ assert.match(A.locations[1].label,/Optional/);
+ actions.get('baths').onUse();
+ assert.equal(A.summary(),null);assert.equal(warnings[0],'Secure Vera garrison first');
+ assert.ok(!seen.some(([k])=>k==='city:activity'));assert.equal(awards.length,0);
+ taken=true;g.bus.emit('city:fortCaptured',{id:'barracks'});
+ assert.match(A.locations[0].label,/Optional/);assert.equal(A.locations[0].summary,undefined);
+ actions.get('baths').onUse();assert.equal(A.summary().id,'laundry');
+ taken=false;A.restore(A.snapshot());
+ assert.match(A.locations[0].label,/Cancel/);
+ actions.get('baths').onUse();assert.equal(A.summary(),null);assert.equal(awards.length,0);
+ assert.match(A.locations[0].label,/Closed/)
+});
+test('a guard post just across the boundary checks the player too, even during a hold',()=>{
+ const {g,A,actions,p}=fixture({});
+ const [b]=boards;
+ p.pos.set(b.x,0,b.z);
+ const action=actions.get(b.district);
+ g.world.uptown.outposts=[{id:'p',district:'stairs',x:b.x+2,z:b.z,label:'Hill picket',inside:x=>x>b.x+1}];
+ g.city.war={active:true,done:()=>false,free:()=>false};
+ p.pos.x+=1.6;action.onUse();assert.equal(A.summary(),null);
+ p.pos.x-=1.6;action.onUse();assert.equal(A.summary().id,'laundry')
+});
+test('a surveyed depot uses local axes, floor and its own receipt, including restored ownership',()=>{
+ const {g,A,actions}=fixture({});
+ const [b]=boards;
+ const d={id:'r',kind:'reserve',district:'stairs',label:'Motor pool',x:b.x,z:b.z,y:0,local:(x,z)=>[z-b.z,b.x-x]};
+ g.world.uptown.depots=[d];
+ g.city.war={active:true,done:()=>false,free:()=>false};
+ A.restore({});assert.match(A.locations[0].label,/Motor pool/);
+ assert.equal(activityBlock(g,{x:b.x+5,z:b.z}),null);
+ assert.match(activityBlock(g,{x:b.x,z:b.z+5}),/Motor pool/);
+ assert.equal(activityBlock(g,{x:b.x,y:-20,z:b.z}),null);
+ g.city.war.done=id=>id==='r';g.bus.emit('city:target',{id:'r'});
+ assert.match(A.locations[0].label,/Optional/);
+ g.city.war.done=()=>false;A.restore({});g.city.war.free=()=>true;A.update(.1);
+ assert.match(actions.get('baths').text,/Optional/)
+});
+test('story strongholds leave the overlook and intentional incursions open',()=>{
+ const {g,p,A,actions,run}=fixture();
+ g.mission={id:'baths'};g.story={roaming:false};
+ assert.match(activityBlock(g,{x:-15.5,z:-9}),/bath square/);
+ p.pos.copy(actions.get('baths').pos);actions.get('baths').onUse();
+ assert.equal(A.summary().id,'laundry');run(boards[0].jobs[0]);
+ assert.equal(A.summary(),null);
+ g.story.roaming=true;assert.equal(activityBlock(g,{x:-15.5,z:-9}),null);
+ g.mission.id='stairs';g.story.roaming=false;
+ assert.match(activityBlock(g,{x:-332.6,z:-22.8}),/Stairs/);
+ assert.equal(activityBlock(g,{x:-362,z:-106}),null);
+ g.city.progression.claimed=k=>k==='mission:stairs';
+ assert.equal(activityBlock(g,{x:-332.6,z:-22.8}),null)
+});

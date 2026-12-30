@@ -1,6 +1,7 @@
 // The state of each district's war: what the army still has there, how strong that makes it, and when the district is free.
 // Only receipts of the progression are kept ('war:<id>', 'fort:<id>', 'mission:<id>'), so nothing here can drift from a save.
 // Everything that puts soldiers into the street asks holds() and density(); the main missions ask force().
+import {picketRecon} from './picket-recon.js';
 import {DISTRICTS,KINDS,BASE_ROLE,INFORMANTS,warPlaces} from './war-plan.js';
 
 const REWARD={outpost:{xp:160,cash:45,rep:2,influence:8},supply:{xp:150,cash:80,rep:1,influence:6},tower:{xp:120,cash:30,rep:1,influence:6},
@@ -10,11 +11,25 @@ const DENSE=1.5,THIN=.35,WON=.75;          // soldiers in the street: untouched,
 
 export function installWar(g){
  const u=g.world.uptown;
- if(!u?.survey)return {active:false};
+ const claimed=k=>!!g.city.progression?.claimed?.(k);
+ function legacyVictories(){
+  const ids=[];
+  for(const [d,[mission,relay]] of Object.entries(OLD)){
+   if((claimed('mission:'+mission)||claimed('fort:'+DISTRICTS[d].base))&&(relay===undefined||claimed('relay:'+relay)))ids.push(d)
+  }
+  return ids
+ }
+ if(!u?.survey){
+  // Compact has no war sites, but still writes a complete campaign save.
+  // Convert legacy victories once, before new progress can look grandfathered.
+  let archive={v:1,kept:[],locks:{},seen:[]};
+  return {active:false,snapshot:()=>archive,restore(s){
+   archive=s?.v?s:{v:1,kept:legacyVictories(),locks:{},seen:[]}
+  }}
+ }
  const places=u.war||(u.along&&u.lines?warPlaces(u):[]);
  const targets=[...Object.entries(DISTRICTS).map(([district,d])=>{const f=u.forts?.find(f=>f.id===d.base);return {id:d.base,kind:'base',district,x:f?.x,z:f?.z,label:'Base'}}),...places,...INFORMANTS.map(q=>({...q}))];
  const byId=new Map(targets.map(t=>[t.id,t])),of=Object.fromEntries(Object.keys(DISTRICTS).map(d=>[d,targets.filter(t=>t.district===d)]));
- const claimed=k=>!!g.city.progression?.claimed?.(k);
  let kept=new Set(),locks={},seen=new Set(),look=0;              // districts freed under the earlier rule stay free; a mission under way keeps its force
  const done=id=>{const t=byId.get(id);return !!t&&claimed((t.kind==='base'?'fort:':'war:')+id)};
  const main=d=>claimed('mission:'+DISTRICTS[d].main);
@@ -27,7 +42,7 @@ export function installWar(g){
  }
  const chapterOf=id=>Object.keys(DISTRICTS).find(d=>DISTRICTS[d].main===id);
  const api={
-  active:true,targets,free,left,done,main,get:id=>byId.get(id),list:d=>of[d]||[],
+  active:true,scan:picketRecon(g),targets,free,left,done,main,get:id=>byId.get(id),list:d=>of[d]||[],
   // soldiers in the street against the planned number
   density(d){if(!of[d])return 0;if(free(d))return 0;return (THIN+(DENSE-THIN)*left(d))*(main(d)?WON:1)},
   // The army still has a place of this kind here. Where it never had one, that service comes from the next district until this one is free
@@ -64,7 +79,9 @@ export function installWar(g){
   },
   progress(d){
    const list=of[d]||[],n=k=>{const a=list.filter(t=>t.kind===k);return {all:a.length,done:a.filter(t=>done(t.id)).length}};
-   return {free:free(d),main:main(d),left:left(d),kinds:Object.fromEntries(Object.keys(KINDS).map(k=>[k,n(k)]).filter(([,v])=>v.all))}
+   // Keep changing street strength separate from the force committed to a chapter.
+   const remaining=left(d),lockedForce=locks[DISTRICTS[d].main];
+   return {free:free(d),main:main(d),left:remaining,lockedForce,kinds:Object.fromEntries(Object.keys(KINDS).map(k=>[k,n(k)]).filter(([,v])=>v.all))}
   },
   // tests: the whole war of a district at once
   win(d){for(const t of of[d])g.city.progression.award((t.kind==='base'?'fort:':'war:')+t.id,{});g.city.progression.award('mission:'+DISTRICTS[d].main,{})},
@@ -73,7 +90,7 @@ export function installWar(g){
    locks={};kept=new Set();seen=new Set((s?.seen||[]).filter(id=>byId.has(id)));
    if(s?.v){for(const d of s.kept||[])if(of[d])kept.add(d);for(const [k,v] of Object.entries(s.locks||{}))if(chapterOf(k)&&v>=1&&v<=2)locks[k]=v;return}
    // a save from before this rule: what was won stays won
-   for(const [d,[mission,relay]] of Object.entries(OLD))if((claimed('mission:'+mission)||claimed('fort:'+DISTRICTS[d].base))&&(relay===undefined||claimed('relay:'+relay)))kept.add(d)
+   kept=new Set(legacyVictories())
   }
  };
  return api

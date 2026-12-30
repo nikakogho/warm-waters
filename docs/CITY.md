@@ -22,6 +22,34 @@ Press **M** to see who controls each area. Red means occupied, amber means conte
 
 Use **← →** for district reports. Use **↑ ↓** to return to the street index. Occupied streets have patrols and inspections. Contested means you have made progress. Check the report for the missing objective. The army cordons at Vake, Saburtalo and Avlabari mark places outside the playable area.
 
+### Full-scale streets
+
+Finish **Warm Water** to liberate Abanotubani. Each of the other five districts has three requirements. Capture the base, raise the flag at every local picket and finish the district's chapter. The chapter order still applies. Check the map for the next departure if a chapter is locked.
+
+| District | Base | Pickets | Chapter |
+| --- | --- | ---: | --- |
+| Sololaki | Detention yard | 2 | Two Cups |
+| Freedom Square | Supply depot | 3 | The Second Winter |
+| Rustaveli | Signals station | 4 | Last Dispatch |
+| Vera Park | Garrison | 3 | Lamp Nine |
+| Mtatsminda | Fuel yard | 2 | One More Turn |
+
+The army can send up to twice the normal force into a chapter. The approach prompt gives an estimate. Weaken the district before entering to reduce that number. Once you commit, the chapter keeps its strength even if the streets change.
+
+The other sites are optional. Disrupt supplies to stop convoys, take the transmitter to silence picket calls, open a lockup to stop arrests or disable the reserve trucks to delay reinforcements. An informant can point out the remaining sites.
+
+At a picket you can cut the telephone line. You can also let the call go through. Watch for the name of the post that sent help. Those soldiers have left a gap there. A lookout stays at the post.
+
+Civilian requests, leisure games and room rentals can be unavailable inside an enemy position. Secure the named site first. A red district can still have open streets where you can take a job. You can finish or cancel an existing request.
+
+After freeing Sololaki, look for Maia by the red rug in the Lermontovi courtyard. She has a ring of keys from the prison. Your choice of where to leave them remains visible on later visits.
+
+After freeing Rustaveli, find the projector under the blue rug in Besiki courtyard. Repair it and return after 19:00 to see *Red Kite*. Complete *Wet Negatives* for an extra slide. Look for **Courtyard** in the map directory for both neighbourhood stories.
+
+### Compact city
+
+Compact keeps the shorter liberation rules below. Full-scale progress is kept when switching layouts.
+
 | To liberate | Complete | Roll Call |
 | --- | --- | --- |
 | Abanotubani | Warm Water | — |

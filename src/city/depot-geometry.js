@@ -81,8 +81,6 @@ function build(q,G,C,u){
   if(posts)for(const e of both)post('base','metal',m+e*w*.4,n-.07,y(m+e*w*.4,n)-.2,.06,y0+h-y(m,n)+.2,5);
   print('board',q.kind,m,n,y0,w,h);print('home','home',m,n+.03,y0+.02,w*1.02,w*.26)
  }
- // one of the few real lights that follow the player at night goes where a bulb hangs
- const light=(m,n,up)=>{const p=q.at(m,n);(G.lampsLit??=[]).push([p.x,p.y+up,p.z])};
  // a scanned truck and its burnt twin on the same spot; only one of them is ever switched on
  function truck([m,n],i){
   const p=q.at(m,n),key='truck'+i,o={m,n,key,pos:P(m,n),state:0};
@@ -144,7 +142,6 @@ function build(q,G,C,u){
    box(b,hm,hn-.2,f+1.98,.07,.12,.07,L.glass,0xffd58a,{em:.9,skip:''});crate(b,hm+.85,hn+.25,f,.6,.4,.5,OLIVE)
   });
   wall('base','wood',hm,hn-.72,f,1.7,.78,.6);
-  light(hm,hn+1.5,2.2);
   site.charge=P(...plan.charge);site.charge.y=f;
   const bomb=(b,m,n,h,ry)=>b.at(m,0,n,ry,()=>{box(b,0,0,h,.3,.13,.19,L.cloth,0x8a7f5c,{skip:''});box(b,.02,0,h+.13,.12,.05,.1,L.metal,0x20231f);b.beam([.02,h+.17,.03],[.17,h+.1,.12],.013,.013,L.paint,RED);b.beam([.02,h+.17,-.03],[-.14,h+.12,.12],.013,.013,L.paint,0xffbd2c)});
   pen('charge',b=>bomb(b,plan.charge[0],plan.charge[1]-.12,f+.78,.3));
@@ -202,7 +199,6 @@ function build(q,G,C,u){
   pen('gen',b=>{box(b,em-.24,en,f+.1,.72,.6,.56,L.metal,0x4f6b45);box(b,em+.4,en,f+.1,.4,.5,.5,L.metalWorn,STEEL);box(b,em-.05,en,f+.72,1,.26,.46,L.paint,RED);b.cyl(em-.3,f+.96,en,.06,.06,8,L.metal,IRON);
    for(let i=0;i<5;i++)box(b,em+.4,en+.26,f+.18+i*.075,.3,.03,.02,L.metal,IRON);b.cyl(em+.5,f+.6,en-.16,.045,.95,7,L.metalWorn,0x6b4a38);box(b,em-.3,en+.29,f+.36,.24,.16,.02,L.paint,CREAM)});
   pen('genash',b=>{box(b,em-.2,en,f+.1,.7,.42,.5,L.metalWorn,ASH);b.at(em+.4,0,en,.2,()=>box(b,0,0,f+.1,.36,.3,.44,L.metalWorn,CHAR));b.at(em,0,en+.05,.12,()=>box(b,0,0,f+.5,.9,.06,.4,L.metalWorn,0x49362c));box(b,em,en,f+.005,1.75,.02,1.5,L.dirt,ASH)});
-  light(em,en+1.3,2.3);
   // the junction box on the front post, and the cable to the mast
   const [bm,bn]=plan.box,by=y(bm,bn);site.box=P(bm,bn);
   pen('base',b=>{box(b,bm,bn-.1,by-.2,.1,1.72,.1,L.metal,IRON);box(b,bm,bn,by+1,.36,.46,.16,L.metal,0xc9b13a,{skip:''});box(b,bm,bn+.085,by+1.07,.26,.3,.015,L.metal,IRON)});post('base','metal',bm,bn-.05,by-.1,.13,1.6,6);
@@ -245,7 +241,6 @@ function build(q,G,C,u){
   sheet(.35,-4.3,5.4,-4.3);sheet(-7.85,-4.3,-6.35,-4.3);for(const e of both)sheet(e*7.85,-4.2,e*7.85,3.1);
   for(const m of [-6.3,-4.1,-1.9])barrier(m,4.15);barrier(6.4,4.15);
   // the clerk's table under a sheet of tin
-  light(dm,front+.9,2.3);light(plan.desk[0],plan.desk[1]+.6,2.1);
   const [tm,tn]=plan.desk,g=y(tm,tn);site.desk=P(tm,tn+.1);
   pen('base',b=>{box(b,tm,tn,g+.74,1.7,.05,.75,L.planks,0xa58258,{skip:''});for(const e of both)for(const j of both)box(b,tm+e*.77,tn+j*.3,g-.1,.06,.85,.06,L.woodTrim,0x6a5238);box(b,tm+.55,tn-.12,g+.79,.36,.12,.27,L.metal,GREEN);box(b,tm-.6,tn-.15,g+.79,.1,.3,.1,L.metal,IRON);box(b,tm-.6,tn-.05,g+1.07,.16,.08,.24,L.glass,0xffe0a0,{em:.9,skip:''});
    for(const e of both)for(const j of [-1.3,.8]){const k=y(tm+e*1.3,tn+j);box(b,tm+e*1.3,tn+j,k-.2,.08,g+2.35-k+(j>0?.18:0)+.2,.08,L.metal,IRON)}
@@ -257,7 +252,7 @@ function build(q,G,C,u){
 
  if(q.kind==='reserve'){
   const [tm,tn]=plan.tent,[w,l]=plan.size,[lo,hi]=under(tm,tn,w,l),E=hi+1.3,R=hi+2.75,a=tn-l/2,c=tn+l/2;
-  site.tent=P(tm,tn);light(tm,tn+.6,2);
+  site.tent=P(tm,tn);
   pen('base',b=>{
    const cloth=(p,o=0x97946c)=>{b.quad(p[0],p[1],p[2],p[3],L.camo,o);b.quad(p[3],p[2],p[1],p[0],L.cloth,0x5d5c45)};
    for(const e of both){const m=tm+e*w/2,k=[[m,E,a],[m,E,c],[tm,R,c],[tm,R,a]];cloth(e<0?k:[k[1],k[0],k[3],k[2]]);

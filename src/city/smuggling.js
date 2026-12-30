@@ -1,3 +1,4 @@
+import {civilianStart} from './civilian-start.js';
 // An optional case at the transport van's original bay. Keep the case in
 // that particular vehicle, including when the driver gets out or saves.
 import {Vector3} from 'three';
@@ -71,9 +72,10 @@ export function installSmuggling(g,makeModel=smugglingProp){
  bus.on('reset',()=>{
   function offer(key,text,pos,radius,eligible,act){
    const enabled=()=>ready()&&eligible();
-   p.addInteractable({kind:'cargo',id:key,text,hold:1.1,radius,pos,once:false,
+   const item={kind:'cargo',id:key,text,hold:1.1,radius,pos,once:false,
     enabled(){this.deny=!g.weapons.holstered?'[0] Holster to handle batteries':null;return enabled()},
-    onUse(){if(g.weapons.holstered&&enabled())act()}})
+    onUse(){if(g.weapons.holstered&&enabled())act()}};
+   p.addInteractable(key==='van-load'?civilianStart(g,item):item)
   }
   offer('van-load','Hide batteries in van · Confiscated if searched',crate,1.75,available,load);
   offer('van-drop','Unload batteries · Rustaveli crew +1 tool',door,1.95,

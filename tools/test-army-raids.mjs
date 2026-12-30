@@ -23,8 +23,7 @@ const r=await p.evaluate(async()=>{const g=__game;if(g.errors.length)return {err
   while(!g.city.armyDay.calm()&&t<200){step(1,1/20);t++}t=0;
   if(street!==undefined){P.yaw+=Math.PI;for(;t<90&&!R.scene;t++){if(!R.begin(s.id,street))step(1,1/20)}step(.5);look(V(s.x,s.y+1.5,s.z))}
   for(;t<700&&!R.scene;t++)step(1,1/20);return t};
- // a truck that finds an alarm in the street drives on, as it should: only then the same run is tried again, and it is noted
- const run=(name,district,each,street,again=0)=>{const waited=wait(district,street),s=R.scene,log=[],n0=subs.length;if(!s){o.runs.push({name,waited,why:R.why,tried:R.tried});return}
+ const run=(name,district,each,street)=>{const waited=wait(district,street),s=R.scene,log=[],n0=subs.length;if(!s){o.runs.push({name,waited,why:R.why,tried:R.tried});return}
   let last='',t=0,seen=true;for(;t<260&&R.scene===s;t+=.2){step(.2);if(R.scene!==s)break;if(s.phase!==last){last=s.phase;log.push(last+'@'+t.toFixed(0))}if(each(s,t)===false)break}
   if(!s.men.some(m=>m.e)&&/^drive@0( over@\d+)?$/.test(log.join(' '))&&/^alarm/.test(R.why)&&again<3){(o.passed??=[]).push(name+': '+R.why);if(R.scene===s)R.finish();return run(name,district,each,street,again+1)}
   o.runs.push({name,waited,site:s.q.id,district:s.q.district,distance:Math.round(Math.hypot(s.q.x-P.pos.x,s.q.z-P.pos.z)),log:log.join(' '),people:s.people.map(c=>c.state+(c.gone?' gone':'')),over:R.scene!==s,subs:subs.slice(n0)})};

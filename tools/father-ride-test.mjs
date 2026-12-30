@@ -93,3 +93,13 @@ test('Step from the real passenger exit when nav snaps the start into the car ma
  const [man]=cast;
  assert.ok(man.root.position.distanceTo(home)>6)
 });
+
+test('A new lift waits for the picket but Otar can reboard during an existing trip',()=>{
+ const {g,r,free,horn,step,f,k,occupied}=fixture();
+ let held=true;
+ g.world.uptown.forts=[{...start,id:'test',label:'Picket',inside:()=>held}];
+ free();assert.match(r.prompt().prompt,/Picket/);horn();step(50);
+ assert.equal(occupied(),false);
+ held=false;horn();step(50);assert.ok(occupied());
+ f.alight(k);held=true;horn();step(50);assert.ok(occupied())
+});

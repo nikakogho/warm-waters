@@ -1,3 +1,4 @@
+import {civilianStart} from './civilian-start.js';
 import {districtAt} from './occupation.js';
 import {sitDown} from './nardi-ui.js';
 import * as T from 'three';
@@ -143,9 +144,9 @@ export function installResidents(g){
   bus.emit('dialogue',{speaker:q.name,text,channel:'talk',seconds:chat})
  }
  function offers(){
-  p.addInteractable({kind:'nardi',id:'vera-table',once:false,text:'Play Nardi with Vano',pos:board.position,radius:2.5,
+  p.addInteractable(civilianStart(g,{kind:'nardi',id:'vera-table',once:false,text:'Play Nardi with Vano',pos:board.position,radius:2.5,
    enabled:()=>p.mode==='walk'&&p.grounded&&chat<=0&&g.ai.alert==='calm'&&people.some(q=>q.id==='n5'&&q.actor&&!q.fear),
-   onUse:()=>sitDown(g,board)});
+   onUse:()=>sitDown(g,board)}));
   for(const q of people)if(q.name){
    const add=(give,text)=>p.addInteractable({id:'neighbour-'+q.id,once:false,text,pos:q.pos,
     enabled:()=>!!q.actor&&!q.fear&&chat<=0&&p.mode==='walk'&&g.ai.alert==='calm'&&

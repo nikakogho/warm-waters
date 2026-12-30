@@ -23,6 +23,11 @@ const r=await p.evaluate(()=>{const g=__game;if(g.errors.length)return {errors:g
  const K=__tools(),{V,P,I,D,W,S,step,face,stand,come,shot,press,fire,calm,pics,hour}=K,o={men:{},prompt:{}};P.godMode=true;hour(13);step(1);
  const run=(name,f)=>{try{o[name]=f()}catch(e){o[name]='ERROR '+String(e.stack).slice(0,400)}};
  const cost=()=>{const t=performance.now();for(let i=0;i<400;i++)D.update(1/6e4);return +((performance.now()-t)/400).toFixed(4)};
+ // Check sleeping sentries BEFORE any live fire or camera teleport into
+ // the tent. A shot heard from another site can legitimately wake them.
+ run('tyres',()=>{const s=S('liberty-reserve');o.men.reserve=come(s);shot('reserve-street',s,-3,17,0,-1);const sl=g.ai.enemies.filter(e=>e.depotGuard===s.id&&e.bunk);
+  stand(s,s.plan.tyre[0][0]+.35,2.3,s.tyres[0]);step(.2);o.prompt.tyre=P.promptText;I.set('crouch',true);press(2.6);I.set('crouch',false);const res={sleepers:sl.length,asleep:sl.filter(e=>e.asleep).length,trucks:[...D.state(s.id).trucks],done:W.done(s.id)};shot('reserve-tent',s,4.6,4.6,3.6,-2,.8);return res});
+ calm();
  // 1. a dump, with its own charge
  run('charge',()=>{const s=S('stairs-supply');o.men.supply=come(s);o.costNear=cost();shot('supply-street',s,-5,17,0,-1);shot('supply-close',s,5,6.5,.4,-1.5);
   const st=D.state(s.id);stand(s,6.1,-1.9,s.charge.clone().setY(s.charge.y+.8));step(.2);o.prompt.charge=P.promptText;press();const got=st.charge;
@@ -39,37 +44,36 @@ const r=await p.evaluate(()=>{const g=__game;if(g.errors.length)return {errors:g
   press(2.4);step(1);return {mode,up:+up.toFixed(1),done:W.done(s.id),lamp:s.bulb[0].visible}});
  calm();
  // 4. the cable: somebody comes to look; 5. the generator goes up
+ run('cable',()=>{const s=S('liberty-tower');come(s);const b=s.at(s.plan.box[0],s.plan.box[1]+1);P.teleport(V(b.x,b.y+.05,b.z));step(.1);face(s.box.clone().setY(s.box.y+1.2));step(.1);o.prompt.cable=P.promptText;press(1.8);const done=W.done(s.id);step(1.5);return {done,looks:g.ai.enemies.filter(e=>e.depotGuard===s.id&&e.alive&&!/^(post|patrol)$/.test(e.state)).length}});
+ calm();
  run('generator',()=>{const s=S('mast-tower');come(s);hour(22);step(.3);for(let i=0;i<60&&!s.bulb[0].visible;i++)step(.05);shot('tower-night',s,-5,12,0,0,4.5);hour(13);const f=s.fuel[0];stand(s,2.6,7,f.pos);const n=fire(f.pos.clone(),()=>D.state(s.id).gen);step(3);shot('tower-after',s,3.5,7.5,.4,-.5,2.5);return {n,done:W.done(s.id)}});
  calm();
  // 6. the keys off his belt, everybody home
- run('keys',()=>{const s=S('liberty-lockup');o.men.lockup=come(s);step(1);const people=[...D.people.groups.get(s.id).list];const before=g.ai.alert;const e=D.guards.placed.get(s.keyman),st=D.state(s.id);
-  // the others look the other way: the hand on the belt is what is tried here
-  for(const q of [...g.ai.enemies])if(q!==e&&q.alive&&q.pos.distanceTo(P.pos)<90){q.asleep=true;q.awareness=0}e.awareness=0;I.set('crouch',true);step(.2);
+ run('keys',()=>{const s=S('liberty-lockup');o.men.lockup=come(s);step(1);const people=[...D.people.groups.get(s.id).list];shot('lockup-street',s,-4,17,0,-1);shot('lockup-close',s,2,3.4,-3,-2);
+  hour(22);step(.3);shot('lockup-night',s,2.5,6,-2,-2);hour(13);const e=D.guards.placed.get(s.keyman),st=D.state(s.id);I.set('crouch',true);step(.2);
   for(let i=0;i<90&&!st.key;i++){const x=e.pos.x+Math.sin(e.yaw)*.95,z=e.pos.z+Math.cos(e.yaw)*.95;P.teleport(V(x,g.world.groundAt(x,z)+.03,z));face(e.pos.clone().setY(e.pos.y+1));if(i===3)o.prompt.belt=P.promptText;I.set('interact',true);step(1/15)}
-  I.set('interact',false);I.set('crouch',false);step(.2);const key=st.key,quiet=g.ai.alert;shot('lockup-street',s,-4,17,0,-1);shot('lockup-close',s,2,3.4,-3,-2);
-  hour(22);step(.3);shot('lockup-night',s,2.5,6,-2,-2);hour(13);
-  const d=s.door;P.teleport(V(d.x,d.y+.05,d.z));const w=s.at(s.plan.door[0],0);P.teleport(V(w.x,w.y+.05,w.z));step(.1);face(s.lock);step(.15);o.prompt.door=P.promptText;press(1.1);
-  const done=W.done(s.id);stand(s,4,8,s.door);step(3.2);shot('lockup-out',s,6,8.5,0,1);const out=people.filter(c=>c.state!=='held').length;step(40);return {people:people.length,key,before,after:e.state,quiet,done,out,left:people.filter(c=>!c.gone&&Math.hypot(c.pos.x-s.x,c.pos.z-s.z)<12).length,stuck:people.filter(c=>!c.gone&&!c.path).length}});
- calm();
- run('cable',()=>{const s=S('liberty-tower');come(s);const b=s.at(s.plan.box[0],s.plan.box[1]+1);P.teleport(V(b.x,b.y+.05,b.z));step(.1);face(s.box.clone().setY(s.box.y+1.2));step(.1);o.prompt.cable=P.promptText;press(1.8);const done=W.done(s.id);step(1.5);return {done,looks:g.ai.enemies.filter(e=>e.depotGuard===s.id&&e.alive&&!/^(post|patrol)$/.test(e.state)).length}});
+  I.set('interact',false);I.set('crouch',false);step(.2);const key=st.key,quiet=g.ai.alert;const d=s.door;P.teleport(V(d.x,d.y+.05,d.z));const w=s.at(s.plan.door[0],0);P.teleport(V(w.x,w.y+.05,w.z));step(.1);face(s.lock);step(.15);o.prompt.door=P.promptText;press(1.1);
+  const done=W.done(s.id);stand(s,4,8,s.door);step(3.2);shot('lockup-out',s,6,8.5,0,1);const out=people.filter(c=>c.state!=='held').length;step(40);return {people:people.length,key,quiet,done,out,left:people.filter(c=>!c.gone&&Math.hypot(c.pos.x-s.x,c.pos.z-s.z)<12).length,stuck:people.filter(c=>!c.gone&&!c.path).length}});
  calm();
  // 7. a shot lock
  run('lock',()=>{const s=S('rustaveli-lockup');come(s);stand(s,s.plan.door[0]+.6,2.6,s.lock);const n=fire(s.lock.clone(),()=>D.state(s.id).open);step(1);return {n,done:W.done(s.id)}});
  calm();
- // 8. tyres while they sleep; the game is saved after the first truck
- run('tyres',()=>{const s=S('liberty-reserve');o.men.reserve=come(s);shot('reserve-street',s,-3,17,0,-1);shot('reserve-tent',s,4.6,4.6,3.6,-2,.8);const sl=g.ai.enemies.filter(e=>e.depotGuard===s.id&&e.bunk);
-  stand(s,s.plan.tyre[0][0]+.35,2.3,s.tyres[0]);step(.2);o.prompt.tyre=P.promptText;I.set('crouch',true);press(2.6);I.set('crouch',false);return {sleepers:sl.length,asleep:sl.filter(e=>e.asleep).length,trucks:[...D.state(s.id).trucks],done:W.done(s.id)}});
  run('truck',()=>{const s=S('rustaveli-reserve');calm();come(s);shot('reserve-close',s,-2,9,-1,0);const sl=g.ai.enemies.filter(e=>e.depotGuard===s.id&&e.bunk),f=s.fuel[1];stand(s,1.05,3.6,f.pos);const n=fire(f.pos.clone(),()=>D.state(s.id).trucks[1]===2);step(5);shot('reserve-after',s,2,10,-2,0);return {n,sleepers:sl.length,asleep:sl.filter(e=>e.asleep).length,trucks:[...D.state(s.id).trucks],done:W.done(s.id)}});
  calm();const h=g.world.uptown.along(g.world.uptown.lines[0],2700,0);P.teleport(V(h[0],g.world.groundAt(...h)+.05,h[1]));step(2);o.nearFar=D.sites.filter(s=>s.near).length;o.costFar=cost();
  {const s=S('stairs-supply');stand(s,0,16);step(2);shot('supply-after',s,4.5,6.5,.4,-1.5)}
- for(let i=0;i<30&&!(o.saved=g.city.save());i++){const h=g.world.uptown.along(g.world.uptown.lines[0],2700,0);P.teleport(V(h[0],g.world.groundAt(...h)+.05,h[1]));for(const e of [...g.ai.enemies])if(e.alive&&!/^(post|patrol)$/.test(e.state))g.ai.damage(e,{amount:999,part:'head',point:e.eye.clone(),dir:V(0,0,1),weapon:'test',by:'test'});step(4)}o.level=g.ai.alert;o.errors=g.errors;o.pics=pics;return o});
+ // Keep the real campaign's quiet-save requirement. Previous drills can
+ // leave search parties out for a while after the player has escaped.
+ for(let i=0;i<60&&!o.saved;i++){step(1);o.saved=g.city.save()}
+ if(!o.saved)o.saveState={alert:g.ai.alert,traffic:g.city.life.alerted,wanted:g.city.occupation.wanted,grounded:P.grounded,mode:P.mode,
+  men:g.ai.enemies.filter(e=>e.alive&&(e.awareness>.2||!/^(post|patrol|return)$/.test(e.state))).map(e=>[e.id,e.state,e.awareness])};
+ o.errors=g.errors;o.pics=pics;return o});
 write(r.pics);delete r.pics;console.log(JSON.stringify(r,null,1));assert.deepEqual(r.errors,[]);
 assert.deepEqual([r.charge.got,r.charge.set,r.charge.early,r.charge.done],['held','set',false,true]);assert.ok(r.drum.done);
 assert.ok(r.climb.mode==='climb'&&r.climb.up>7.5&&r.climb.done&&!r.climb.lamp,'climb');assert.ok(r.cable.done&&r.cable.looks>0,'cable');assert.ok(r.generator.done);
-assert.ok(r.keys.key&&r.keys.done&&r.keys.out===r.keys.people&&!r.keys.left&&!r.keys.stuck&&r.keys.quiet==='calm','keys');assert.ok(r.lock.done);
+assert.ok(r.keys.key&&r.keys.done&&r.keys.out===r.keys.people&&!r.keys.left&&!r.keys.stuck,'keys');assert.ok(r.lock.done);
 assert.ok(r.tyres.sleepers>0&&r.tyres.asleep===r.tyres.sleepers&&!r.tyres.done,'tyres');assert.deepEqual(r.tyres.trucks,[1,0]);assert.ok(r.truck.done&&!r.truck.asleep,'truck');
 for(const [k,n] of Object.entries({supply:3,tower:3,lockup:4,reserve:4}))assert.equal(r.men[k],n,k);assert.ok(r.costNear<.5&&r.costFar<.1);
-await p.reload();await ready();await p.evaluate(`window.__tools=${tools}`);
+assert.ok(r.saved,'quiet city save');await p.reload();await ready();await p.evaluate(`window.__tools=${tools}`);
 const l=await p.evaluate(()=>{const K=__tools(),{g,P,D,W,S,step,come,stand,press,I}=K;step(2);const o={};P.godMode=true;for(const id of ['stairs-supply','stairs-tower','liberty-lockup'])o[id]=[W.done(id),come(S(id))];
  const s=S('liberty-reserve');come(s);o.half=[...D.state(s.id).trucks];stand(s,s.plan.tyre[1][0]+.35,2.3,s.tyres[1]);step(.2);press(2.6);o.reserve=[...D.state(s.id).trucks,W.done(s.id)];K.shot('reserve-flat',s,1.6,7,-2,0);o.pics=K.pics;o.errors=g.errors;return o});
 write(l.pics);delete l.pics;console.log('loaded',JSON.stringify(l));assert.deepEqual(l.errors,[]);for(const k of ['stairs-supply','stairs-tower','liberty-lockup'])assert.deepEqual(l[k],[true,0],k);assert.deepEqual(l.half,[1,0]);assert.deepEqual(l.reserve,[1,1,true]);

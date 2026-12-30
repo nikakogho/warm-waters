@@ -8,9 +8,45 @@ const ivory=0xfff2cf, rose=0xe6b89b, red=0x964431, ochre=0xffcb65, roof=0x5c727e
 function arch(B,x,y,z,width,hole,height,k=1.12,col=rose,trim=ivory,door=false,d=.2){
  archBay(B,(u,v,a)=>[u,v,z+a],x-width/2,x+width/2,y,y+height,{
   w:hole,b:y+(door?.02:.38),spring:y+height-hole/2*k-.26,k,d,
-  lay:L.plaster,col,trim:L.ashlar,trimCol:trim,tw:.13,
+  // The three narrow belfry slots need fewer arc samples than the main windows.
+  n:hole<.6?4:6,lay:L.plaster,col,trim:L.ashlar,trimCol:trim,tw:.13,
   back:door?L.door:L.window,backCol:door?0x926049:0x647488
  });
+}
+// Painted masonry between the lancets. The stripes are flush, so the
+// entire rhythm fits in fewer vertices than the old disconnected boxes.
+export function hallCourses(B,x,y,z,w,h){
+ for(let j=0;j<4;j++){
+  const a=y+.41+j*(h-.95)/3,b=a+.145;
+  B.quad([x-w/2,a,z],[x+w/2,a,z],[x+w/2,b,z],[x-w/2,b,z],L.plaster,ivory)
+ }
+}
+function councilBalcony(B){
+ const iron=0x383638;
+ // Cantilevered above the existing pavement, no support in the walking lane.
+ B.box(0,3.08,.98,6.74,.24,1.18,L.ashlar,ivory,{skip:'k'});
+ B.box(0,3.28,1.02,6.9,.11,1.24,L.ashlar,ivory,{skip:'k'});
+ for(const x of [-3,-1,1,3]){
+  B.beam([x,2.46,.43],[x,3.1,1.48],.19,.2,L.ashlar,ivory);
+  B.box(x,3.38,1.49,.16,.86,.16,L.ashlar,ivory);
+  B.box(x,4.2,1.49,.24,.09,.24,L.ashlar,ivory)
+ }
+ const rail=(x,y,z,w,h,d)=>B.box(x,y,z,w,h,d,L.metal,iron,{skip:'s'});
+ for(const y of [3.45,4.14]){
+  rail(0,y,1.5,6.25,.074,.09);
+  for(const side of [-1,1])B.box(3.04*side,y,1,.08,.074,.97,L.metal,iron)
+ }
+ for(let i=-7;i<=7;i++){
+  const x=i*.4;
+  rail(x,3.49,1.49,.046,.66,.046);
+  for(const s of [-1,1]){
+   const a=[x,3.82+s*.31,1.52];
+   B.beam(a,[x-.17,3.82,1.52],.031,.03,L.metal,iron);
+   B.beam(a,[x+.17,3.82,1.52],.031,.03,L.metal,iron)
+  }
+ }
+ for(const side of [-1,1])for(let i=0;i<4;i++)
+  B.box(3.04*side,3.48,.68+i*.21,.043,.66,.043,L.metal,iron,{skip:'bt'})
 }
 export function cityHall(B,y,x0=-288,z0=-221,angle=Math.PI){
  B.at(x0,y,z0,angle,()=>{
@@ -18,15 +54,24 @@ export function cityHall(B,y,x0=-288,z0=-221,angle=Math.PI){
    const step=27/13,x=step*i;
    arch(B,x,0,.43,step,1.12,3.21,1.1,rose,ivory,!i);
    arch(B,x,3.37,.43,step,1.1,2.95,1.05);
-   for(const h of [.67,1.19,1.72,2.28,4,4.6,5.18]){
-    for(const side of [-1,1])B.box(x+.864*side,h,.444,.35,.12,.04,L.plaster,ivory)
+   for(const level of [0,3.37]){
+    hallCourses(B,x-step/2+(i===-6?.195:0),level,.443,i===-6?.4:.79,2.55);
+    if(i===6)hallCourses(B,x+.84,level,.443,.39,2.55);
+    if(level||i)B.box(x,level+.27,.458,1.47,.115,.264,L.ashlar,ivory,{skip:'k'});
+    // Projecting keystones pick up the afternoon light over the arch.
+    const top=level?6.06:2.95;
+    B.quad([x-.076,top-.075,.497],[x+.076,top-.075,.497],
+      [x+.15,top+.16,.529],[x-.15,top+.16,.529],L.plaster,ivory)
    }
-   B.box(x,6.72,.14,1.74,.4,.36,L.plaster,ivory);
+   B.box(x,6.72,.14,1.74,.4,.36,L.plaster,ivory,{skip:'k'});
   }
+  councilBalcony(B);
   for(const h of [0,3.18,6.24,6.58])B.box(0,h,.25,27.25,.19,.73,L.ashlar,ivory);
   for(const x of [-13.3,-4.15,4.15,13.3]){
    B.box(x,0,.45,.37,7.2,.34,L.ashlar,ivory);
-   B.cyl(x,7.2,.45,.11,.88,8,L.metal,roof);
+   B.box(x,7.13,.45,.49,.18,.49,L.ashlar,ivory);
+   B.lathe(x,7.31,.45,[[.24,0],[.21,.36],[.29,.4],[.19,.62],[.02,.89]],8,L.tin,roof);
+   B.cyl(x,8.19,.45,.055,.18,6,L.metal,ochre);
   }
   B.at(0,6.52,-1.94,0,()=>{
    B.box(0,0,0,4.4,3.78,4.4,L.plaster,rose);
@@ -40,13 +85,17 @@ export function cityHall(B,y,x0=-288,z0=-221,angle=Math.PI){
     const v=(a,r,z)=>[r*Math.sin(a),5.09+r*Math.cos(a),z];
     for(let k=0;k<32;k++){
      const a=k*Math.PI/16,b=a+Math.PI/16;
-     B.tri([0,5.09,1.73],v(b,.96,1.73),v(a,.96,1.73),L.paint,0xfff4d6);
+     // Matt ivory face avoids the olive tint of the painted metal scan.
+     B.tri([0,5.09,1.73],v(b,.96,1.73),v(a,.96,1.73),L.plaster,0xfffef7);
+     B.quad(v(a,1.08,1.74),v(b,1.08,1.74),v(b,1.125,1.715),v(a,1.125,1.715),L.ashlar,ochre);
      B.quad(v(a,.96,1.74),v(b,.96,1.74),v(b,1.08,1.74),v(a,1.08,1.74),L.metal,roof);
     }
     for(let t=0;t<12;t++){
-     const a=t*Math.PI/6;B.beam(v(a,.76,1.75),v(a,.94,1.75),.064,.046,L.metal,0x27191b)
+     const a=t*Math.PI/6,r=t%3?.74:.65,w=t%3?.042:.064;
+     B.quad(v(a-w,r,1.75),v(a+w,r,1.75),v(a+w,.91,1.75),v(a-w,.91,1.75),L.metal,0x27191b)
     }
-    for(const [a,r] of [[-1.1,.57],[.69,.8]])B.beam([0,5.09,1.76],v(a,r,1.76),.085,.044,L.metal,0x211919);
+    for(const [a,r] of [[-1.1,.57],[.69,.8]])B.beam(v(a,-.11,1.78),v(a,r,1.78),.091,.044,L.metal,0x211919);
+    B.box(0,5.025,1.812,.13,.13,.043,L.ashlar,ochre,{skip:'k'});
    });
    B.lathe(0,6.66,0,[[2.69,0],[1.36,1],[1.34,2.1],[1.7,2.15],[.53,3.41],[0,5.35]],4,L.tin,roof,{a0:Math.PI/4,a1:Math.PI*2.25,smooth:false});
    B.cyl(0,11.04,0,.055,2.26,6,L.metal,roof);

@@ -8,6 +8,12 @@ import {districtAt} from './occupation.js';
 import {INFORMANTS} from './war-plan.js';
 
 const NEAR=70,GONE=95,SEES=34,CALL=4.5,AGAIN=75,PRICE=60;
+// The yard receipt confirms the records were seized. It says nothing about
+// the prisoners' fate, or whether he can afford to stop taking money.
+const YARD_RECORDS=[
+ 'My brother, Gigo Maisuradze. Was his name in the records you took?',
+ 'No more calls. Give me your map. I know where they stand.'
+];
 const LINES=[
  ['They have my brother in the yard. I give them street names, they give him soup.','Nobody asks me again. If they do, I have seen nothing.'],
  ['Flour. They pay in flour. You think I am proud of it?','All right. From today my eyes are bad.'],
@@ -55,7 +61,8 @@ export function installInformants(g){
   if(watched(q)){g.ui.toast('Not in front of the soldiers','warn');return}
   const cost=price(q);
   if(cost&&!g.city.progression.spend(cost)){g.ui.toast('More afraid of them than of you · '+cost+' ₾, or take an outpost here first','warn');return}
-  q.left=0;show(q,'talk');talk={q,t:0,line:0}
+  const lines=q.id==='stairs-informant'&&war.done('prison')?YARD_RECORDS:q.lines;
+  q.left=0;show(q,'talk');talk={q,lines,t:0,line:0}
  }
  g.bus.on('reset',()=>{
   talk=null;for(const q of all){drop(q);q.cool=0;
@@ -63,10 +70,10 @@ export function installInformants(g){
     text:'Say you know about the calls'+(cost?' · '+cost+' ₾':''),enabled:()=>price(q)===cost&&!!q.actor&&works(q)&&!q.going&&!talk&&p.grounded&&p.mode==='walk'&&!p.handsBusy,onUse:()=>confront(q)})}
  });
  function speak(dt){
-  const {q}=talk;talk.t+=dt;
+  const {q,lines}=talk;talk.t+=dt;
   if(!q.actor){talk=null;return}
-  if(talk.line===0){talk.line=1;g.ui.subtitle('Neighbour',q.lines[0],4.4)}
-  else if(talk.line===1&&talk.t>4.6){talk.line=2;g.ui.subtitle('Neighbour',q.lines[1],3.8)}
+  if(talk.line===0){talk.line=1;g.ui.subtitle('Neighbour',lines[0],4.4)}
+  else if(talk.line===1&&talk.t>4.6){talk.line=2;g.ui.subtitle('Neighbour',lines[1],3.8)}
   else if(talk.line===2&&talk.t>8.2){talk=null;war.take(q.id);war.reveal(q.district);show(q,'idle');q.going=1}
  }
  // he walks off along his own pavement, away from the player

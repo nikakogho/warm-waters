@@ -1,0 +1,11 @@
+# City regression checks
+
+Run the CPU suite with `npm test`. Use the native checks for changes that require actual actors, saves, rendering or movement.
+
+- Preview affected routes with `node tools/city-check.mjs --since 6a48246 --list`. Supply a baseline commit or tag. The selection includes current tracked and untracked changes. It is a heuristic, so add explicit checks when a shared system changes.
+- Run `node tools/city-check.mjs --packaged rescue explore` against a stable build. Omit --packaged for the development tree. Use --all for a longer pass or --since SHA to run the preview. These checks use temporary profiles and the shared GPU queue. Do not replace a package during its run.
+- Results under shots/city-check/package or dev include report.json and one log per scenario. Compare results to the queue in the report to spot an interrupted run. Reports replace the previous pass. A nonzero exit indicates a failed check or changed revision. Keep the development tree stable for reproducibility.
+- rescue and rush follow the same cable route to Zaira and the north alarm. explore follows Clean Sheets. The runner requires a new report from the right build and checks ordered actions, prompt failures and a live finish. An exposed rescue is a signal to investigate, since movement and detection can vary. Do not rebalance from this alone.
+- routes checks both entrances at every outpost. capture and telephone exercise taking and reinforcing one. depots covers four kinds of sabotage and a reload. district samples occupied through liberated Rustaveli. presence and raids exercise ordinary soldiers and arrests. alarms and bunker cover damage, restore and response. These are staged scenarios and can teleport or set receipts. They do not prove an entire campaign is finishable.
+
+- courtyards stages two liberated neighbourhoods, then uses the projector and Maia's key hook. street captures four street-prop views. Inspect the pictures under shots/picture-show and shots/visual/street-props-review. A successful render alone does not grade art quality. See [visual comparisons](../visual-loop.md).

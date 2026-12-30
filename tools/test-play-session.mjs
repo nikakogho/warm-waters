@@ -131,7 +131,7 @@ for(const style of process.argv.includes('--explore')?['explore']:['cautious','a
    console.log(style,JSON.stringify(data))
   });
   const report=await p.evaluate(play,style);
-  writeFileSync(out+'/'+style+'.json',JSON.stringify({...report,version},null,2));
+  writeFileSync(out+'/'+style+'.json',JSON.stringify({...report,version,token:process.env.WW_SESSION_TOKEN},null,2));
   console.log(JSON.stringify({style,events:report.events,problems:report.problems}));
   assert.deepEqual([...errors,...report.errors],[])
  }finally{await close()}

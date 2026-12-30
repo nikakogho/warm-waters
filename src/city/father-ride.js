@@ -1,3 +1,4 @@
+import {civilianBlock} from './civilian-start.js';
 // Cold Water. Otar stays on the street while Tako chooses whether to stop.
 // World checkpoints save parked cars. A short dismount leaves his seat reserved.
 import {Vector3} from 'three';
@@ -47,11 +48,14 @@ export function installFatherRide(g){
   man.root.name=name;man.root.position.copy(q);man.setWeaponVisible(false);man.play('idle')
  }
  function canSeat(k){return usable(k)&&!f.canBoard(k,man,{far:true})}
+ const startBlock=()=>!car&&civilianBlock(g,start);
  function invite({id}){
   const k=f.mine;
   if(!man||riding||approach||rest||done()||!available()||!calm()||!p.alive||
      id!==k?.id||!usable(k)||car&&k!==car||!stopped(k)||!near(stop,k.body.pos,9)||!canSeat(k))return;
   if(walk.length)return;
+  const reason=startBlock();
+  if(reason){g.ui.toast(reason,'warn');return}
   const path=passengerApproach(g,k,man.root.position);
   if(!path){
    if(man.root.position.distanceTo(passengerDoor(g,k))<=11)g.ui.toast('Leave space by the passenger door');
@@ -159,6 +163,8 @@ export function installFatherRide(g){
  return {update,target,get active(){return !!car},
   prompt(){
    if(!man||riding||rest||!available()||!calm()||!near(p.pos,stop,13))return;
+   const reason=!approach&&startBlock();
+   if(reason)return {...pin(stop,waiting.label),prompt:reason};
    const k=f.mine;
    return {...pin(stop,waiting.label),prompt:approach?'Otar · Wait for him to get in':car&&car!==k?'Otar · Get back in the same vehicle':!usable(k)?'Otar · Bring a car or a motorbike':
     !stopped(k)||!near(k.body.pos,stop,9)?'Otar · Pull over beside me':!canSeat(k)?'Otar · I need a free seat':
