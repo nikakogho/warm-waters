@@ -1,10 +1,12 @@
 // Ground meshes: 1 m play area with splat weights, 5 m surroundings, stream water, channel walls, bridges, steps.
+import {buildQuay} from './quay.js';
 import * as THREE from 'three';
 import {FX,smooth,clamp,lerp,vnoise,inside} from './geo.js';
 import {MAP} from './maps/index.js';
 import {L} from './textures.js';
 import {shade} from './batch.js';
 export function terrain(G,mats,scene,B,C,river){const{H,nx,nz,ix}=G,cols=[],survey=MAP.city&&new URLSearchParams(globalThis.location?.search).get('survey')==='1';
+ const quay=survey&&river?(G.quay=buildQuay(G,B,C,river,FX)):null;
  const wA=new Uint8Array(nx*nz*4),wB=new Uint8Array(nx*nz*4),nor=new Float32Array(nx*nz*3),ao=new Float32Array(nx*nz).fill(1);
  const green=G.green=G.green||[];
  // concavity AO + contact shade near walls
@@ -21,12 +23,14 @@ export function terrain(G,mats,scene,B,C,river){const{H,nx,nz,ix}=G,cols=[],surv
   const st=sIdx>=0?G.near[q]:99;wB[q*4+3]=255*(st<9?smooth(gorge?4:2.8,1.5,st)*.9:0)}
  const step=55;for(let cj=0;cj*step<nz-1;cj++)for(let ci=0;ci*step<nx-1;ci++){const x0=ci*step,z0=cj*step,x1=Math.min(x0+step,nx-1),z1=Math.min(z0+step,nz-1),w=x1-x0+1,h=z1-z0+1;const p=new Float32Array(w*h*3),n=new Int8Array(w*h*3),a=new Uint8Array(w*h*4),b=new Uint8Array(w*h*4),c=new Uint8Array(w*h*3),I=[];
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){const q=ix(x0+i,z0+j),k=j*w+i;p[k*3]=FX.x0+x0+i;p[k*3+1]=H[q];p[k*3+2]=FX.z0+z0+j;for(let r=0;r<3;r++){n[k*3+r]=nor[q*3+r]*127;c[k*3+r]=ao[q]*255}for(let r=0;r<4;r++){a[k*4+r]=wA[q*4+r];b[k*4+r]=wB[q*4+r]}
-   if(i<w-1&&j<h-1){const q1=q+1,q2=q+nx,q3=q+nx+1,M=G.mask;if(M[q]>=0&&M[q1]>=0&&M[q2]>=0&&M[q3]>=0&&!G.keepGround?.has(M[q]))continue;I.push(k,k+w,k+w+1,k,k+w+1,k+1)}}
+   if(i<w-1&&j<h-1){if(quay&&FX.z0+z0+j<quay.cuts[FX.x0+x0+i-quay.start])continue;const q1=q+1,q2=q+nx,q3=q+nx+1,M=G.mask;if(M[q]>=0&&M[q1]>=0&&M[q2]>=0&&M[q3]>=0&&!G.keepGround?.has(M[q]))continue;I.push(k,k+w,k+w+1,k,k+w+1,k+1)}}
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('normal',new THREE.BufferAttribute(n,3,true));g.setAttribute('color',new THREE.BufferAttribute(c,3,true));g.setAttribute('wa',new THREE.BufferAttribute(a,4,true));g.setAttribute('wb',new THREE.BufferAttribute(b,4,true));g.setIndex(I);g.computeBoundingSphere();
   const m=new THREE.Mesh(g,mats.terrain);m.receiveShadow=true;m.castShadow=G.stream.some(s=>s.gorge&&s.x>p[0]-20&&s.x<p[0]+step+20&&s.z>p[2]-20&&s.z<p[2]+step+20);m.name='w:ground';scene.add(m);
   // colliders split by surface so footsteps differ
   const S={};for(let k=0;k<I.length;k+=3){const v=I[k]*4;const s=b[v+1]>150?'stone':b[v]>130?'grass':a[v]+a[v+1]+a[v+2]>120?'stone':'dirt';(S[s]||(S[s]=[])).push(I[k],I[k+1],I[k+2])}
-  for(const s in S){const g2=new THREE.BufferGeometry();g2.setAttribute('position',g.attributes.position);g2.setIndex(S[s]);const m2=new THREE.Mesh(g2);m2.userData.surface=s;cols.push(m2)}}
+  for(const s in S){const g2=new THREE.BufferGeometry();g2.setAttribute('position',g.attributes.position);g2.setIndex(S[s]);const m2=new THREE.Mesh(g2);m2.userData.surface=s;cols.push(m2)}
+  if(quay&&p[2]<=-120&&p[0]+w>=quay.start)quay.pave(p,a,b)
+ }
  // surroundings, 5 m grid with a hole for the play area; river bed sunk
  {const s=5,[ax,bx,az,bz]=MAP.far,X0=ax-15,Z0=az-15,n=(bx-ax+30)/s+1,m=(bz-az+30)/s+1,p=[],nn=[],c=[],a=[],b=[],I=[],Y=(x,z)=>{let y=G.coarse(x,z);if(river&&inside(river,x,z))y=Math.min(y,-17);return y};
   for(let j=0;j<m;j++)for(let i=0;i<n;i++){const x=X0+i*s,z=Z0+j*s,y=Y(x,z),dx=Y(x+s,z)-Y(x-s,z),dz=Y(x,z+s)-Y(x,z-s),l=Math.hypot(dx,2*s,dz),sl=1-2*s/l,n1=vnoise(x*.06,z*.06,4);p.push(x,y,z);nn.push(-dx/l*127,2*s/l*127,-dz/l*127);const k=.8+.2*n1;c.push(k*255,k*255,k*255);const rock=smooth(.2,.36,sl+n1*.06),hill=MAP.hill(x,z)?1:.35,g=(1-rock)*clamp(hill*.6+n1*.6);a.push(0,0,0,(1-rock-g)*255);b.push(g*255,rock*255,0,0);

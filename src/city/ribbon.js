@@ -287,7 +287,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
   }
  }
  // Seal the former north and west map boundaries except at Betlemi.
- for(let x=-570;x<120;x++){
+ for(let x=-570;x<(G.quay?.start??120);x++){
   const entrance=distance(x+.5,SEAM)<EDGE&&x>=-497;
   if(entrance)continue;
   const a=vertex(x,SEAM),b=vertex(x+1,SEAM);
@@ -308,6 +308,6 @@ export function buildRibbon(G,B,C,mats,scene,data){
  if(B.with)B.with(1,()=>{streetRepairs(details,lanes,ground,kerb);avenueWear(details,roads,ground,kerb)});
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
- return {ground,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
+ return {ground,quay:G.quay,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
   colliders:[],streetLamps:dressPavement(B,C,roads,distance,ground),footprints:[],update(){}}
 }

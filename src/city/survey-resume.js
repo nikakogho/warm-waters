@@ -16,10 +16,11 @@ function inRotunda(x,z,r,n){
   Math.max(0,len*Math.abs(Math.sin(a))-r*Math.sin(half))**2<R*R
 }
 export function installSurveyResume(u){
- u.layoutVersion=10;
+ u.layoutVersion=u.quay?11:10;
  u.bypassBlocked=bypassCollision(u);
  u.resumePosition=(pos,version)=>{
   const [x,y,z]=pos;
+  if(z>=-180&&u.quay&&!(version>=11))return u.quay.resume(pos);
   if(version>=10||z>=-180)return pos;
   const pavement=([a,b])=>[a,u.ground(a,b)+.04,b];
   const service=u.serviceResume?.(x,y,z,R,1.8);

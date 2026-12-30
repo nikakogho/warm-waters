@@ -1,3 +1,4 @@
+import {CAR} from '../vehicles/tune.js';
 import {saveEngine,restoreEngine} from '../vehicles/engine.js';
 import {saveWindows,restoreWindows} from '../vehicles/windows.js';
 import {saveTyres,restoreTyres} from '../vehicles/tyres.js';
@@ -29,12 +30,18 @@ function valid(a,n){return Array.isArray(a)&&a.length===n&&a.every(Number.isFini
 function surveyOverlap(survey,v,body){
  const bypass=!(v.layout>=9)&&survey.bypassBlocked;
  const service=!(v.layout>=10)&&survey.serviceResume;
- if((!bypass&&!service)||!valid(v.rot,4))return false;
+ const quay=!(v.layout>=11)&&survey.quay;
+ if((!bypass&&!service&&!quay)||!valid(v.rot,4))return false;
  const q=new Quaternion().fromArray(v.rot).normalize();
+ const stranded=(x,y,z,r)=>quay&&quay.blocked(x,z,r)&&Math.abs(y-quay.original(x,z))<.85;
+ if(quay&&body.wheels?.some(w=>{
+  const p=new Vector3(w.x,-CAR.ride,w.z).applyQuaternion(q);
+  return stranded(v.at[0]+p.x,v.at[1]+p.y,v.at[2]+p.z,.1)
+ }))return true;
  return body.spheres.some(({l,r})=>{
   const p=l.clone().applyQuaternion(q);
   const x=v.at[0]+p.x,y=v.at[1]+p.y-r,z=v.at[2]+p.z;
-  return (service&&service(x,y,z,r,2*r))||(bypass&&bypass(x,y,z,r,2*r))
+  return stranded(x,y,z,r)||(service&&service(x,y,z,r,2*r))||(bypass&&bypass(x,y,z,r,2*r))
  })
 }
 export function restoreCars(cars,saved,bounds,survey){

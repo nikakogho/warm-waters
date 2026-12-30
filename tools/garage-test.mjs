@@ -104,3 +104,23 @@ test('a parked bumper overlapping a new service wall returns to its bay once',()
  v.layout=10;restoreCars(live,saved,bounds,survey);
  assert.deepEqual(live[0].body.pos.toArray(),v.at)
 });
+
+test('a former riverbed save reparks only the stranded car and preserves damage on a second reload',()=>{
+ const live=cars(),bay=live[0].body.pos.clone(),saved=saveCars(live,10).slice(0,1);
+ const v=saved[0];v.health=71;v.at=[70,-9,-160];v.rot=[0,0,0,1];
+ const survey={quay:{blocked:(x,z)=>x>0&&z< -140,original:()=>-9.62}};
+ for(const [layout,y,z] of [[11,-9,-160],[10,-2,-160],[10,-15,-160],[9,-9,-120]]){
+  v.layout=layout;v.at=[70,y,z];restoreCars(live,saved,bounds,survey);
+  assert.deepEqual(live[0].body.pos.toArray(),v.at)
+ }
+ const fresh=cars();
+ v.layout=10;v.at=[70,-9,-160];restoreCars(fresh,saved,bounds,survey);
+ assert.ok(bay.equals(fresh[0].body.pos));assert.equal(fresh[0].health,71);
+ const second=cars();
+ restoreCars(second,saveCars(fresh,11).slice(0,1),bounds,survey);
+ assert.ok(bay.equals(second[0].body.pos));assert.equal(second[0].health,71);
+ const wheel=live[0].body.wheels[0],single=cars();
+ survey.quay.blocked=(x,z)=>Math.abs(x-70-wheel.x)<.01&&Math.abs(z+160-wheel.z)<.01;
+ restoreCars(single,saved,bounds,survey);
+ assert.ok(bay.equals(single[0].body.pos))
+});
