@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build f068fad.** Rollback 591fc8e. First two occupation waves live. Pending separate work on Lile transfer order at Besiki and custody for transient patrols. Guard the shipping paths with tools/gpu.mjs and never replace an open owner build.
+**Latest Windows build 052def2.** Rollback f068fad. Optional Hotel Lile order at Besiki on top of civilian passage and occupation. In flight separately: local patrol custody, seated tagging, tower courier route review. Use tools/gpu.mjs and never replace an open owner build.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 
