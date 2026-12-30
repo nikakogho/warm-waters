@@ -67,3 +67,15 @@ test('recent messages outlive the HUD, respect chapter reset and retain only 20 
  assert.equal(m.recent[0].speaker,'Natia');
  m.reset();assert.equal(m.recent.length,0)
 });
+
+test('a stale radio cue can be withdrawn without clearing another voice or history',()=>{
+ const root=new El(),m=createMessages({state:'playing',settings:{subtitles:true}},root);
+ const subs=root.kids.find(e=>e.set.has('subs'));
+ m.subtitle('Nanuli','Over here.',2);
+ m.subtitle('Tako','Now.',2,{id:'cableNow'});
+ assert.equal(subs.kids.length,2);
+ m.hideSubtitle('cableNow');
+ assert.equal(subs.kids.length,1);
+ assert.match(subs.kids[0].words,/Over here/);
+ assert.equal(m.recent.length,2)
+});

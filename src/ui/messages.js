@@ -18,11 +18,15 @@ export function createMessages(ctx,root){
  const fight=()=>ctx.ai?.alert==='combat',held=()=>noteT>0&&calm>0;
  const o={recent,
   get coversGuide(){return T.length>0||noteT>0&&!held()},
-  subtitle(speaker,line,seconds=3){if(!line)return;
+  subtitle(speaker,line,seconds=3,info){if(!line)return;
    remember(speaker,line);
    if(!ctx.settings.subtitles)return;
    for(let i=S.length;i--;)if(S[i].sp===speaker){S[i].e.remove();S.splice(i,1)}
-   const e=h('p',{class:'sub '+(VOICE[speaker]||'')},speaker&&h('b',{},speaker),h('span',{},line));subs.append(e);S.push({e,t:seconds,sp:speaker});if(S.length>2)S.shift().e.remove()},
+   const e=h('p',{class:'sub '+(VOICE[speaker]||'')},speaker&&h('b',{},speaker),h('span',{},line));subs.append(e);S.push({e,t:seconds,sp:speaker,id:info?.id});if(S.length>2)S.shift().e.remove()},
+  hideSubtitle(id){
+   if(!id)return;
+   for(let i=S.length;i--;)if(S[i].id===id){S[i].e.remove();S.splice(i,1)}
+  },
   clearSubtitles(){for(const s of S)s.e.remove();S.length=0;cardT=0},
   toast(msg,kind='info'){if(!msg)return;const old=T.find(x=>x.msg===msg);if(old){old.t=3.5;return}
    remember('',msg);
