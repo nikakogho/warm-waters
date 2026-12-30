@@ -55,10 +55,29 @@ try{
    const h=g.vehicles.raycast(from,dir,5);if(h)g.bus.emit('impact',h)
   }
   const rear={initial,survivors:load().map(s=>[s.userData.rider,s.position.x]),intact:truck.health===hull};
-  return {rear,image:canvas.toDataURL('image/jpeg',.95).split(',')[1],errors:g.errors,hits,covers}
+  // Cycle the actual binocular controls. Keep the test subject and a
+  // matching infantry reference at the same 53 m optical distance
+  // independently of the current street or the camera collision volume.
+  const optics=[],foot=g.actors.spawn('rifleman',{variant:2}),draw=g.render;
+  g.render=()=>{};
+  for(const input of [null,'binoculars','aim','aim']){
+   if(input)g.input.tap(input);
+   g.step(.65);
+   const seat=cab[0],at=seat.getWorldPosition(V()),eye=cam.position.clone();
+   cam.position.copy(at).add(V(0,0,53));foot.root.position.copy(at);
+   seat.tick(1/120);g.actors.update(1/120);
+   optics.push({zoom:g.player.binoculars?g.player.binocZoom:1,lod:foot.lod,
+    same:seat.children[0].geometry===foot.mesh.geometry,skinned:!!seat.children[0].isSkinnedMesh});
+   cam.position.copy(eye)
+  }
+  foot.dispose();g.render=draw;
+  return {rear,optics,image:canvas.toDataURL('image/jpeg',.95).split(',')[1],errors:g.errors,hits,covers}
  });
  console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
  mkdirSync('shots',{recursive:true});writeFileSync('shots/vehicle-seats.jpg',Buffer.from(image,'base64'));
  assert.deepEqual(r.rear,{initial:[['bench-a',-.52,true],['bench-b',.52,true]],survivors:[['bench-b',.52]],intact:true});
+ assert.deepEqual(r.optics.map(o=>[o.zoom,o.lod,o.same,o.skinned]),[
+  [1,2,false,false],[2.5,1,true,true],[4,1,true,true],[7,0,true,true]
+ ]);
  assert.ok(r.hits.every(([,i,seat,d])=>i===seat&&d<.25));assert.ok(r.covers.every(Boolean))
 }finally{await close()}

@@ -1,9 +1,10 @@
+import {apparentScale,infantryDetail} from './detail.js';
 // The visible surface is the hit surface. No cab AI, second collision shell,
 // ground probes or independent world-space actor updates.
 import {Mesh,Group,Box3,Vector3} from 'three';
 
 const origin={position:{x:0,y:0,z:0},rotation:{y:0}};
-const flat=()=>0;
+const flat=()=>0,eye=new Vector3(),anchor=new Vector3();
 
 // One scratch buffer for all cabs. An indexed mesh references each vertex
 // several times. Deform it only once per pose when an actual shot arrives.
@@ -45,7 +46,7 @@ function chair(g,a,i,role,geo){
  // Group visibility alone does not suppress recursive Three raycasts.
  m.userData=far.userData;
  m.raycast=()=>m.visible&&!m.userData.inactive;
- let body=null,near=false,type='rifleman',elapsed=0;
+ let body=null,near=false,type='rifleman',elapsed=0,lod=1;
  const state={role,hatch:carrier,cover:0,entry:0};
  function show(active){
   if(active===near)return;
@@ -53,11 +54,15 @@ function chair(g,a,i,role,geo){
  }
  m.tick=(dt,hot=false)=>{
   if(!m.visible||!a.mesh.visible)return;
-  const distance=a.mesh.position.distanceTo(g.camera.position);
-  const d=distance*Math.max(.45,Math.tan(g.camera.fov*Math.PI/360)/.767/(g.camera.zoom||1));
-  if(d>(near?36:32)){show(false);state.entry=0;return}
+  const camera=g.camera,distance=m.getWorldPosition(anchor).distanceTo(camera.getWorldPosition(eye));
+  const d=distance*apparentScale(camera);
+  // Only replace the lowest infantry LOD. A soldier looking through a
+  // hatch and a soldier on foot resolve at the same apparent size.
+  if(d>=(near?42:38)){show(false);state.entry=0;lod=2;return}
   elapsed+=dt;
-  if(near&&elapsed<(d<12?1/24:1/12))return;
+  const next=infantryDetail(d,lod);
+  if(near&&next===lod&&elapsed<(distance>45?1/8:d<12?1/24:1/12))return;
+  lod=next;
   if(!body){
    // Use the unencumbered rifleman inside narrow hatches. His field
    // pack would cut through the rim and the back of the truck seat.
@@ -66,7 +71,7 @@ function chair(g,a,i,role,geo){
    mesh.getVertexPosition=posedVertex;mesh.userData=m.userData;
    // The ordinary actor bounds include outstretched arms. Reject adjacent
    // window and hull shots before visiting any seated triangles.
-   if(!back)mesh.boundingBox=new Box3(new Vector3(-.41,-.04,-.72),new Vector3(.41,1.46,.39));
+   if(!back)mesh.boundingBox=new Box3(new Vector3(-.47,-.04,-.72),new Vector3(.47,1.46,.39));
    mesh.rotation.y=back?0:Math.PI;
    mesh.position.y=back?1.27:-.515;
    rig.seat=back?.44:.375;
@@ -77,7 +82,7 @@ function chair(g,a,i,role,geo){
   state.cover+=((hot?1:0)-state.cover)*(1-Math.exp(-rig.dt*5));
   rig.update(rig.dt,origin,flat,true);
   mesh.skeleton.dirty=true;mesh.seatPose=++revision;
-  mesh.geometry=geo(d<7?0:d<14?1:2);show(true);
+  mesh.geometry=geo(lod);mesh.castShadow=distance<75;show(true);
   state.entry=Math.max(0,state.entry-rig.dt/.52)
  };
  m.board=()=>{state.entry=1;elapsed=.1;if(body)body.rig.snap=true};

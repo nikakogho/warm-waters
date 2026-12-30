@@ -13,7 +13,7 @@ test('seated infantry follow the cab and present a single posed hit surface',asy
  t.mock.method(T.TextureLoader.prototype,'loadAsync',async()=>new T.Texture());
  globalThis.document={createElement:()=>({getContext:()=>({})})};
  bindScans(null,8);
- const scene=new T.Scene(),camera=new T.PerspectiveCamera(75,1,.01,200),g={scene,camera,gym:true};
+ const scene=new T.Scene(),camera=new T.PerspectiveCamera(75,1,.01,200),g={scene,camera,gym:true,physics:{raycast:()=>null}};
  const actors=g.actors=await create(g);
  const source=actors.seatedBody;
  const rigs=[];
@@ -30,6 +30,18 @@ test('seated infantry follow the cab and present a single posed hit surface',asy
   assert.ok((hips.z-knee.z)*s>.28&&Math.abs(knee.y-hips.y)<.12&&knee.y-foot.y>.30);
   assert.ok((hips.z-hand.z)*s>(role==='driver'?.32:.10));
   assert.equal(body.rig.weaponVis,role==='bench');
+  if(role==='driver'){
+   // Project each finger base into the measured steering wheel plane.
+   for(let n=0;n<42;n++){
+    m.tick(.1);
+    for(const finger of [B.faL,B.faR]){
+     const q=point(finger).sub(V(-.01,.394,.43));
+     const along=(q.y+q.z)*Math.SQRT1_2,depth=(q.y-q.z)*Math.SQRT1_2;
+     const miss=Math.hypot(Math.hypot(q.x,along)-.248,depth);
+     assert.ok(miss<.038,'finger to rim '+miss)
+    }
+   }
+  }
   assert.ok(skin.geometry.index.count/3<19000);
   const inside=()=>{
    const point=V();
@@ -47,7 +59,7 @@ test('seated infantry follow the cab and present a single posed hit surface',asy
   m.visible=true;m.userData.inactive=true;assert.equal(shot(),undefined);m.userData.inactive=false;
   const head=point(B.head);
   mesh.position.z=20;for(let j=0;j<8;j++)m.tick(.1,true);
-  assert.ok(skin.geometry.index.count/3<4000);
+  assert.equal(skin.geometry,body.geo(1));
   assert.ok(point(B.head).y<head.y-.015);
   inside();assert.ok(body.rig.vehicleSeat.cover>.9);
   mesh.position.z=100;m.tick(.1);assert.equal(m.children[0].geometry,far);
@@ -55,6 +67,17 @@ test('seated infantry follow the cab and present a single posed hit surface',asy
   m.board();m.tick(.1);assert.ok(point(B.head).y<head.y-.07);assert.ok(body.rig.vehicleSeat.entry>0);
   inside();m.reset();m.tick(.1);assert.equal(body.rig.vehicleSeat.entry,0);
   const soldier={rig:{}};m.exit(soldier);assert.ok(soldier.rig.dismount>0);
+  if(role==='driver'){
+   const onFoot=actors.spawn('rifleman',{variant:2});
+   for(const [z,zoom,lod] of [[53,1,2],[53,2.5,1],[53,4,1],[53,7,0],[69,7,0],[79,7,1],[220,7,1],[256,7,1],[270,7,2],[310,7,2]]){
+    camera.position.z=z;camera.fov=2*Math.atan(Math.tan(75*Math.PI/360)/zoom)*180/Math.PI;
+    camera.updateProjectionMatrix();actors.update(1/120);m.tick(1/120);
+    assert.equal(onFoot.lod,lod);
+    if(z/zoom>=42)assert.equal(m.children[0].geometry,far);
+    else assert.equal(m.children[0].geometry===onFoot.mesh.geometry,true,'ride and foot detail '+[z,zoom])
+   }
+   onFoot.dispose();camera.position.z=0;camera.fov=75
+  }
   if(role==='bench'){m.load('bench-heavy',far);m.tick(.1);assert.equal(rigs.at(-1).key,'heavy0')}
  }
 });

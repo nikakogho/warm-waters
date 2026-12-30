@@ -1,3 +1,4 @@
+import {apparentScale,infantryDetail} from './detail.js';
 // Actors: skinned procedural people. See docs/CONTRACT.md for the interface; extras are listed in README-style comments below.
 //  spawn(type,{look,variant,seat}) -> actor. play(): idle aim lower fire reload hit alert point salute sit stand surrender takedown throw talk cheer
 //  toast valve flag wave panic bound. play('hit',{dir,part}) reacts by direction. play('aim') raises the gun, aimAt(p) turns head+torso to p.
@@ -43,7 +44,7 @@ export async function create(ctx){
   dispose(){if(this.gone)return;this.gone=true;actors.delete(this);this.root.removeFromParent();this.pal.dispose()}
   update(dt,near){const r=this.root;if(!r.visible&&!this.dead){this.acc=0;return}
    const wp=r.position,d=wp.distanceTo(camP)*near;sphere.center.copy(wp);sphere.center.y+=1;sphere.radius=2.4;const vis=frustum.intersectsSphere(sphere);this.vis=vis;
-   const L=this.lod,want=d<(L===0?11:9)?0:d<(L<=1?38:34)?1:2;if(want!==L||this.fresh!==true){this.fresh=true;this.lod=want;this.mesh.geometry=this.geo(want)}if(this.sil)this.sil.geometry=this.geo(2);this.mesh.castShadow=wp.distanceTo(camP)<75;
+   const L=this.lod,want=infantryDetail(d,L);if(want!==L||this.fresh!==true){this.fresh=true;this.lod=want;this.mesh.geometry=this.geo(want)}if(this.sil)this.sil.geometry=this.geo(2);this.mesh.castShadow=wp.distanceTo(camP)<75;
    this.acc+=dt;const every=vis?(d<40?1:d<90?2:3):(d<12?2:4);if(this.posed&&(frame+this.skip)%every)return;const h=Math.min(this.acc,.12);this.acc=0;if(this.dead){if(this.rag.update(h))this.pal.dirty=true;return}
    this.rig.dt=h;this.rig.update(h,r,ground,d>40);this.afterPose?.(this,d);this.posed=true;this.pal.dirty=true}}
  let serial=0;
@@ -70,5 +71,5 @@ export async function create(ctx){
    // draw every prebuilt body once behind the loading screen, below ground: the first soldiers then appear without a freeze
    const g=new THREE.Group(),pal=new Palette();g.name='actor-warm';for(const[k,geo]of geoCache){const m=new THREE.SkinnedMesh(geo,geo.groups.length?matFor(geo.userData.spec):mat);m.bindMode=THREE.DetachedBindMode;m.bind(pal,new THREE.Matrix4());m.boundingSphere=new THREE.Sphere(new THREE.Vector3(),1);m.boundingBox=geo.boundingBox;m.frustumCulled=false;m.castShadow=m.receiveShadow=true;m.position.y=-60;g.add(m)}ctx.scene.add(g);warmG=g;warmN=3},
   reset(){resetSerial()},
-  update(dt){frame++;if(warmG&&warmN--<=0){ctx.scene.remove(warmG);warmG=null}const c=ctx.camera;c.getWorldPosition(camP);const near=Math.tan(c.fov*Math.PI/360)/.767/(c.zoom||1);frustum.setFromProjectionMatrix(pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const a of actors)a.update(dt,near)}};
+  update(dt){frame++;if(warmG&&warmN--<=0){ctx.scene.remove(warmG);warmG=null}const c=ctx.camera;c.getWorldPosition(camP);const near=apparentScale(c);frustum.setFromProjectionMatrix(pm.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));for(const a of actors)a.update(dt,near)}};
  return api}

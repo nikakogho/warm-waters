@@ -41,9 +41,11 @@ export function sit(P,a){const t=a.t+a.seed*10,b=sin(t*1.6),h=(a.seat??.44)/a.sc
   }else if(hatch){
    rh(P,.15,-.08,-.17,.95,0,.68,.16);lh(P,-.15,-.08,-.17,-.95,0,.68,-.16)
   }else if(role==='driver'){
-   const turn=.018*sin(t*1.7);
-   rh(P,.16,.012+turn,-.39,-.06,.07,.88,.12);
-   lh(P,-.16,.012-turn,-.39,.06,.07,.88,-.12)
+   // Ural rim centre is (-.01,.394,.43) from the seat, radius .248.
+   // The lower corners rise towards the windscreen at about 45°.
+   const turn=.012*sin(t*1.7);
+   rh(P,.286,.040+turn,-.365-turn,-.06,.07,.88,.12);
+   lh(P,-.261,.030-turn,-.365+turn,.06,.07,.88,-.12)
   }else{
    rh(P,.14,-.14,-.30,-1.1,0,.3,.08);lh(P,-.14,-.14,-.30,1.1,0,.3,-.08)
   }
