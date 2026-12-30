@@ -1,6 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {Vector3,PerspectiveCamera} from 'three';
+import baths from '../src/world/maps/abanotubani.js';
 import {Batch} from '../src/world/batch.js';
 import {densify,hash} from '../src/world/geo.js';
 import {face} from '../src/world/arch.js';
@@ -39,5 +41,33 @@ test('Narikala coping follows the mapped breach without raising the scouting sil
  assert.equal(sections,10);
  assert.equal(raised,6);
  assert.deepEqual([...batch.b.keys()],['opaque|0|-2,0']);
+ // The Baths mission starts looking away from the launch point.
+ // Check that the chevron heads back to the launch, never to the landing.
+ const cell=[...batch.b.values()][0],paint=[],panels=[];
+ for(let j=0;j<cell.v;j+=4){
+  const layer=cell.f[j*4];
+  if(layer!==L.paint&&layer!==L.concrete)continue;
+  assert.ok(cell.n[j*3+1]>124);
+  const p=Array.from({length:4},(_,i)=>Array.from(cell.p.slice((j+i)*3,(j+i+1)*3)));
+  (layer===L.paint?paint:panels).push(p)
+ }
+ assert.equal(panels.length,1);
+ assert.equal(paint.length,14);
+ const mark=panels[0];
+ const centre=p=>p[0].map((_,i)=>p.reduce((s,q)=>s+q[i],0)/p.length);
+ const [x,y,z]=centre(mark);
+ const cam=new PerspectiveCamera(75,1280/720,.02,6000);
+ cam.position.set(-118.7,46.62,21.2);
+ cam.quaternion.set(-.02982349,-.66565259,-.02664031,.74518956).normalize();
+ cam.updateMatrixWorld();
+ const screen=new Vector3(x,y,z).project(cam);
+ assert.ok((screen.x+1)*640>440&&(screen.x+1)*640<540);
+ assert.ok((1-screen.y)*360>545&&(1-screen.y)*360<590);
+ const tips=paint.slice(-2).flatMap(q=>[q[0],q[3]]);
+ const tails=paint.slice(-2).flatMap(q=>[q[1],q[2]]);
+ const [a,,b]=centre(tips),[c,,d]=centre(tails);
+ const direction=([X,Z])=>((a-c)*(X-x)+(b-d)*(Z-z))/(Math.hypot(a-c,b-d)*Math.hypot(X-x,Z-z));
+ const {from,to}=baths.ziplines[0];
+ assert.ok(direction(from)>.85&&direction(to)<0,'chevron points along wall to launch');
  assert.ok(batch.tris()<=1000);
 });
