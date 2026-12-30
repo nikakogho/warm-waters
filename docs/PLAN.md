@@ -2,9 +2,9 @@
 
 ## Resume here
 
-**09:26 visual delivery.** Windows 125af5c includes Parliament street-level foundations, garden trees, character joins and the Avlabari skyline. For repeatable views and reference footage use docs/changes/visual-benchmark.md and docs/changes/gameplay-references.md. Both CC0 texture trials were rejected on visual grounds. See docs/changes/asset-scout.md. Remaining issues include flower placement across the path, bare riverbank and pavement trees with no cutouts. Review these before adding more detail.
+**09:36 verified Windows delivery 9a04a68.** Full-scale Baths cable cue merged from Claude dc0305c under ART-036. Optional, subtitle-only. The packaged campaign scout freed Zaira and disabled the north alarm without being seen. Keep patrols and difficulty intact. See docs/changes/cable-cue.md for both trials and their limits.
 
-**ART-036.** Claude owns the opening cable cue. Draft isolated in the Claude checkout. Four focused CPU checks passed there. A live comparison started after the Windows verification at 09:28. Do not assume this release has the cue. Compare sighting rates and missed cues before merging. Keep patrols, guard sight and difficulty unchanged.
+**Visual delivery 125af5c, included above.** Parliament street-level foundations, garden trees, character joins and the Avlabari skyline. For repeatable views and reference footage use docs/changes/visual-benchmark.md and docs/changes/gameplay-references.md. Both CC0 texture trials were rejected on visual grounds. See docs/changes/asset-scout.md. Remaining issues include flower placement across the path, bare riverbank and pavement trees with no cutouts. Review these before adding more detail.
 
 **08:47 verified delivery 003623e.** Release hold lifted. Winter transition, full packaged walks and 720p map passed, see LOG. New mission preload work must pass both full walks and a Winter return. No further cache regeneration needed unless geometry changes.
 
