@@ -1,6 +1,7 @@
 """Compare two Warm Water capture sets. See docs/visual-loop.md."""
 import argparse
 import json
+import math
 from functools import lru_cache
 from pathlib import Path
 import re
@@ -53,6 +54,21 @@ def load(root, kind, name):
         require(calls > 1 and tris > 1, f'{name} {key} invalid counters, recapture with current probe')
         rows[key] = row
     require(rows, f'{name} empty')
+    if not fixed and 'timing' in meta:
+        timing = meta['timing']
+        selected = timing['views']
+        require(timing['method'] == 'walk-render-v1' and timing['samples'] == 24 and
+                timing['resolution'] == [1280, 720] and timing['quality'] == 'ultra' and
+                timing['renderScale'] == 1 and timing['fov'] == 75 and timing['adapter'] and
+                selected and selected == sorted(set(selected)), f'{name} invalid timing configuration')
+        require(selected == [r['n'] for r in rows.values() if 'submitMs' in r or 'gpuBatchMsPerFrame' in r],
+                f'{name} incomplete timing set')
+        for n in selected:
+            row = rows[str(n)]
+            gpu, cpu = row['gpuBatchMsPerFrame'], row['submitMs']
+            require(all(math.isfinite(t) and t > 0 for t in (gpu, cpu['median'], cpu['p95'])) and
+                    cpu['median'] <= cpu['p95'], f'{name} view {n} invalid timing')
+
     if fixed:
         expected = {'patrol', 'street', 'garden', 'neighbour', 'vista'}
         if meta.get('details'):
@@ -64,6 +80,8 @@ def load(root, kind, name):
 def match(kind, runs):
     _, base, first = runs[0]
     for path, meta, rows in runs[1:]:
+        if kind == 'walk':
+            require(base.get('timing') == meta.get('timing'), f'{path.name} mismatched renderer or timing views')
         if kind == 'walk' and 'hour' in base and 'hour' in meta:
             require(base['hour'] == meta['hour'], f'{path.name} mismatched walk hour')
         if kind == 'fixed':
@@ -192,7 +210,6 @@ def write_report(kind, runs, rows):
     count = sum(bool(row['alerts']) for row in rows)
     data = dict(mode=kind, baseline=a, candidate=b, repeats=len(runs)-1,
                 review_count=count, sheets=pages, comparisons=rows)
-    (folder/'report.json').write_text(json.dumps(data, indent=1, allow_nan=False), encoding='utf8')
     lines = [f'# {a} → {b}', '',
              f'{count} of {len(rows)} matched views flagged. {len(runs)-1} candidate capture(s).',
              'Images use the first candidate. Counters use the median of all candidates.', '',
@@ -203,6 +220,10 @@ def write_report(kind, runs, rows):
             rev += ' + local edits'
         hour = f" at {meta['hour']:g}h" if 'hour' in meta else ''
         lines.append(f"- {path.name} — {rev}{hour}")
+    if kind == 'walk' and 'timing' in runs[0][1]:
+        timing = runs[0][1]['timing']
+        lines += ['', f"Timed walk · {timing['quality']} · 1280 × 720 · {timing['samples']} samples · {timing['adapter']}"]
+        data['timing'] = timing
     if kind == 'walk':
         lines += ['', 'Walk poses are rounded. Confirm the same hour and quality manually for older runs.']
     lines += ['', 'Focus gives x and y percentages from the upper left. Changes can be intentional.',
@@ -216,6 +237,7 @@ def write_report(kind, runs, rows):
         cells = [row['key'], str(row['changed_pct'])+'%', focus, pair('calls'), pair('triangles'),
                  pair('gpu_ms'), pair('submit_ms'), pair('dedicated_MiB'), ', '.join(row['alerts']) or '—']
         lines.append('| ' + ' | '.join(cells) + ' |')
+    (folder/'report.json').write_text(json.dumps(data, indent=1, allow_nan=False), encoding='utf8')
     (folder/'report.md').write_text('\n'.join(lines)+'\n', encoding='utf8')
     print(f'{folder / "report.md"}  |  {count}/{len(rows)} flagged')
     for r in rows:
@@ -236,6 +258,8 @@ def capture(kind, name, args, like=None):
         command = ['tools/walk-city.mjs', name, str(args.step), str(args.hour)]
         if like:
             command.append(like)
+        if args.time:
+            command.append('--time='+args.time)
     subprocess.run(['node', 'tools/gpu.mjs', *command], check=True, cwd=ROOT)
     if kind == 'walk':
         # Retain the invocation with this newly generated set. The original probe
@@ -273,11 +297,14 @@ def main(argv=None):
     p.add_argument('--runs', type=int, default=1, choices=range(1,6))
     p.add_argument('--step', type=float, default=36)
     p.add_argument('--hour', type=float, default=13)
+    p.add_argument('--time', help='Walk baseline view IDs, e.g. 27,31-35')
     p.add_argument('--details', action='store_true')
     p.add_argument('--strict', action='store_true', help='Exit 1 when review flags are raised')
     args = p.parse_args(argv)
     kind, root = args.kind, args.shots_root.resolve()
     require(args.capture or args.candidate, 'Pass a candidate or use --capture for a fresh baseline')
+    require(args.time is None or (args.time and kind == 'walk' and args.capture and not args.candidate),
+            '--time is for a fresh walk baseline. Candidates inherit timing settings.')
     require(not args.details or (kind == 'fixed' and args.capture), '--details requires fixed --capture')
     require(args.runs == 1 or (args.capture and args.candidate), '--runs requires a candidate and --capture')
     require(not args.capture or root == ROOT, '--shots-root is read only')
@@ -293,6 +320,8 @@ def main(argv=None):
             require(not args.details or first[1].get('details'), 'Use a reference captured with --details')
             args.details = first[1].get('details')
             if kind == 'walk':
+                if 'timing' in first[1]:
+                    args.time = ','.join(map(str, first[1]['timing']['views']))
                 args.hour = first[1].get('hour', args.hour)
                 args.step = first[1].get('step', args.step)
                 require(10 <= args.step <= 500 and 0 <= args.hour < 24, 'Invalid saved spacing or hour')

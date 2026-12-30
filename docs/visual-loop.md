@@ -23,6 +23,24 @@ python tools/visual_loop.py walk routeA routeB --capture
 
 The fixed candidate inherits the reference's detail mode. The walk candidate passes the reference as the probe's `like` argument. The wrapper records and reuses spacing and hour for new walk captures. For legacy walks pass the original `--step` and `--hour` when recapturing. Legacy files cannot verify time of day or graphics settings. Walk poses are rounded and the original probe reconstructs a look direction from recorded yaw and vertical offset. Treat subtle horizon or edge shifts cautiously.
 
+## Time selected walking views
+
+Choose zero-based view numbers from an earlier route. The timing option is only needed on a new baseline. Use the same build type for both runs.
+
+```powershell
+python tools/visual_loop.py walk squareA --capture --time=27,31-35
+# After the change, replay the same views and time three separate launches
+python tools/visual_loop.py walk squareA squareB --capture --runs 3
+```
+
+For direct use, append `--time=27,31-35` to `node tools/gpu.mjs tools/walk-city.mjs squareA 36 13`. An optional previous label goes before the flag. Omit the flag for the original walk. Use a fresh output label. The six IDs above refer to a particular 36 m route. Check locations after route changes. A missing target aborts the timed run.
+
+Timed walks use Ultra at 1280 × 720 with scale 1. The probe finishes the normal contact sheets first. It then revisits each selected position using the rounded coordinates, yaw and slope stored by the walker, hides the viewmodel, warms for 16 frames and submits 24 render calls with simulation held. The JSON records adapter, resolution, preset, render scale, FOV, sample count and selected IDs under `timing`. Timed rows add `submitMs` (median and p95) and `gpuBatchMsPerFrame`. Calls and triangles remain the original walk's single-frame counters. They come from a different pass than the timings.
+
+One WebGL timer query brackets each batch. Its elapsed time can include idle gaps waiting for CPU work. CPU submission can include driver stalls. Neither measures gameplay FPS, traversal loading or frame pacing. The selected replay can have different streaming history from the first walk. Keep the order and machine fixed. Missing timer support, invalid samples, disjoint or timed-out queries, game errors and renderer setup changes invalidate the run before writing its report. The comparison rejects different adapters, view selections and mixed timed/untimed sets. Two historical untimed walks still work as before.
+
+CPU checks use `node --test tools/walk-timing-test.mjs` and `python -B tools/test_visual_loop.py`. They use fake renderer and launch data. Run the native pair to verify a particular GPU.
+
 ## Reuse captures without launching the game
 
 ```powershell
@@ -51,7 +69,7 @@ The following thresholds are review prompts chosen for iteration. A performance 
 | CPU submission median ms | 1 | 30% |
 | Dedicated process GPU memory MiB | 128 | 8% |
 
-These are frozen-scene samples. CPU submission excludes gameplay. GPU batches and process memory samples cannot establish live FPS or a VRAM requirement. Walk captures only provide calls and triangles. Do not compare counters between the two probes.
+These are frozen-scene samples. CPU submission excludes gameplay. GPU batches and process memory samples cannot establish live FPS or a VRAM requirement. Untimed walks only provide calls and triangles. Do not compare counters between the two probes.
 
 Pixel checks downsample to 384 by 216 and count pixels changing by over 20 in any RGB channel. Review triggers include a near-flat image, mean luminance shifting by over 16, edge strength dropping over 28%, or more than 8% changed pixels between repeats. Inspect lighting, actors, missing materials and texture streaming before acting on them.
 

@@ -1,9 +1,30 @@
 // The walk from Abanotubani to Freedom Square as the player sees it: the game's own footpath, one picture every STEP metres, looking along the way.
 // node tools/gpu.mjs tools/walk-city.mjs [name] [step] [hour] [like]     (like: an earlier name, to stand in exactly the same places) writes shots/walk/<name>-1.jpg ... and <name>.json (place, draws, triangles)
 import {open} from './lib/open.mjs';import fs from 'node:fs';
-const [name='walk',step='36',hour='13',like]=process.argv.slice(2),same=like?JSON.parse(fs.readFileSync(`shots/walk/${like}.json`)).views:null;
-const {p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'walk',args:['--ww-hidden','--mute-audio']});
-try{await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+import {timedViews,selectPoses,measureWalk} from './lib/walk-timing.mjs';
+// Optional final argument --time=27,31-35. See docs/visual-loop.md.
+const args=process.argv.slice(2),ids=args.at(-1)?.startsWith('--time=')?timedViews(args.pop().slice(7)):null;
+const [name='walk',step='36',hour='13',like]=args;
+if(ids&&(!/^[a-z0-9][a-z0-9_-]*$/i.test(name)||args.length>4||!(+step>=10&&+step<=500&&+hour>=0&&+hour<24)))
+ throw Error('Expected label step hour [reference] --time=27,31-35');
+if(ids&&fs.existsSync('shots/walk/'+name+'.json'))throw Error('Use a fresh timing label');
+const same=like?JSON.parse(fs.readFileSync(`shots/walk/${like}.json`)).views:null;
+if(ids&&same)selectPoses({views:same},ids);
+const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'walk',args:['--ww-hidden','--mute-audio',...(ids?['--force-device-scale-factor=1']:[])]});
+try{
+ const errors=[];
+ if(ids){
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',m=>{if(m.type()==='error'&&/shader error|validate_status|fragment shader|vertex shader/i.test(m.text()))errors.push(m.text().slice(0,220))});
+  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(1280,720))
+ }
+ await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+if(ids)await p.evaluate(()=>{
+ const g=window.__game;
+ if(g.errors.length)throw Error(g.errors.join(', '));
+ Object.assign(g.settings,{quality:'ultra',renderScale:1});
+ g.bus.emit('settings',g.settings)
+});
 const r=await p.evaluate(async([step,hour,same])=>{const g=__game,I=g.renderer.info,zero=I.reset,C=g.camera,W=g.world,V=g.THREE.Vector3,q=g.city.weather;for(let i=0;i<6;i++)g.step(.03,.03);
  q.advance((hour-q.hour+24)%24);g.step(.03,.03);g.ai.update=()=>{};
  const {routeToStop}=await import('./src/ui/directory.js'),stop=W.uptown.stops.find(q=>q.label==='Freedom Square'),a=g.nav.nearest(new V(-5.5,W.groundAt(-5.5,33.5),33.5),8);
@@ -23,5 +44,15 @@ const r=await p.evaluate(async([step,hour,same])=>{const g=__game,I=g.renderer.i
   c.font='14px sans-serif';GARDENS.forEach((q,i)=>{const x=(q.box[0]+q.box[1])/2,z=(q.box[2]+q.box[3])/2;let best=null;for(let a=0;a<48;a++)for(const r of [18,24,30]){const X=x+Math.cos(a/48*6.283)*r,Z=z+Math.sin(a/48*6.283)*r,d=W.uptown.distance(X,Z);if(d<13&&g.physics.lineOfSight(new V(X,W.groundAt(X,Z)+1.7,Z),new V(x,W.groundAt(x,z)+2.6,z))&&(!best||Math.abs(d-11)<best.d))best={d:Math.abs(d-11),X,Z}}if(best)look(best.X,best.Z,x,z,i,q.id)});
   look(-449,-215,-462,-204,6,'house wall');look(-735,-440,-734,-405,7,'asphalt',2.4);const k=W.uptown.gardens.kiosks[0];look(k.x+Math.sin(k.yaw)*6+2,k.z+Math.cos(k.yaw)*6,k.x,k.z,8,'kiosk');const b=W.uptown.gardens.benches[4];look(b.x+Math.sin(b.yaw)*4+2,b.z+Math.cos(b.yaw)*4,b.x,b.z,9,'bench')}
  return {total,views,errors:g.errors,sheets:sheets.map(k=>k.toDataURL('image/jpeg',.88).split(',')[1])}},[+step,+hour,same]);
+if(ids&&!r.fail){
+ const {timing,rows}=await p.evaluate(measureWalk,selectPoses(r,ids));
+ if(errors.length)throw Error(errors.join(', '));
+ Object.assign(r,{timing,hour:+hour,step:+step});
+ console.log(timing);
+ for(const row of rows){
+  Object.assign(r.views[row.n],row);
+  console.log(row.n,'GPU batch ms/frame',row.gpuBatchMsPerFrame,'submit ms',row.submitMs)
+ }
+}
 if(r.fail){console.log(JSON.stringify(r));process.exitCode=1}else{fs.mkdirSync('shots/walk',{recursive:true});r.sheets.forEach((d,i)=>fs.writeFileSync(`shots/walk/${name}-${i+1}.jpg`,Buffer.from(d,'base64')));delete r.sheets;fs.writeFileSync(`shots/walk/${name}.json`,JSON.stringify(r,null,1));console.log(Math.round(r.total)+' m,',r.views.length+' views, errors',r.errors.length)}
 }catch(e){console.log('FAILED',String(e.message||e).slice(0,900));process.exitCode=1}finally{await close()}

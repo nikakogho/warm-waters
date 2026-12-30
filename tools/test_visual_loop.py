@@ -32,6 +32,33 @@ class Review(unittest.TestCase):
         self.assertEqual(result['calls'], [100, 105])
         self.assertFalse(alerts)
 
+    def test_timed_walk_inherits_settings_and_rejects_partial_samples(self):
+        with TemporaryDirectory() as work, patch.object(loop, 'ROOT', Path(work)), \
+                patch.object(loop, 'REPORTS', Path(work)/'reports'), redirect_stdout(StringIO()):
+            def probe(cmd, **kwargs):
+                self.assertEqual(cmd[-1], '--time=0')
+                path = loop.source(loop.ROOT, 'walk', cmd[3])
+                path.parent.mkdir(parents=True, exist_ok=True)
+                row = dict(n=0, x=0, y=1, z=2, yaw=1, dy=0, tris=90000, draws=120,
+                           gpuBatchMsPerFrame=5, submitMs=dict(median=2, p95=3))
+                timing = dict(method='walk-render-v1', samples=24, views=[0], fov=75,
+                              quality='ultra', renderScale=1, resolution=[1280, 720], adapter='test')
+                path.with_suffix('.json').write_text(json.dumps(dict(views=[row], timing=timing)))
+                Image.new('RGB', (2000, 1128)).save(str(path)+'-1.jpg')
+            with patch.object(loop.subprocess, 'run', side_effect=probe):
+                loop.main(['walk', 'timed', '--capture', '--time=0'])
+                loop.main(['walk', 'timed', 'next', '--capture'])
+            base, other = [loop.load(loop.ROOT, 'walk', name) for name in ['timed', 'next']]
+            other[1]['timing']['adapter'] = 'different'
+            with self.assertRaisesRegex(ValueError, 'mismatched renderer'):
+                loop.match('walk', [base, other])
+            file = other[0].with_suffix('.json')
+            del other[1]['views'][0]['submitMs']
+            del other[1]['views'][0]['gpuBatchMsPerFrame']
+            file.write_text(json.dumps(other[1]))
+            with self.assertRaisesRegex(ValueError, 'incomplete timing'):
+                loop.load(loop.ROOT, 'walk', 'next')
+
     def test_repeated_capture_and_cleanup(self):
         with TemporaryDirectory() as work, patch.object(loop, 'ROOT', Path(work)), \
                 patch.object(loop, 'REPORTS', Path(work)/'reports'), redirect_stdout(StringIO()):
