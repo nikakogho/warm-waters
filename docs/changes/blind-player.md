@@ -97,3 +97,31 @@ The alarms: the paper, Nanuli and the bells explained them, and then it happened
 - The cable was never seen as a way, in 14 slots. One model player; a lead, no more.
 
 Not covered: reinforcements arriving, the campaign after the death reload (the slot ended on the loading screen), sound, roofs, other difficulties, and the same start on main with its new labels. A new player would be needed for that last one, since this one now knows the quarter.
+
+## Part 3: a second, fresh player on f58ed2c (run2, 2026-12-30)
+
+New agent, same neutral instructions, not told that a fight would come. Known beforehand: the folder names and the briefing. 10 slots, 127 frames, no page error. Game files identical to f58ed2c. "Checked" means I compared the claim with the pictures, the sealed log or the source.
+
+**How far it got.** 3 of 3 tagged, cable ridden, north alarm cut, Zaira freed unseen. Then three fights with the first rifleman up the street: fled at 25 health; killed him; killed him again after a reset. 14 left, papers 1 of 5. It stopped because I asked.
+
+**Better than the first player:** it saw the cable by itself right after tagging and rode it (first player: never in 14 slots). One player each, so no proof of what did it.
+
+### Limits of the setup, not faults of the game
+- No sound: no direction of fire, no hit sounds. Mouse movement is sent blind and seen a moment later, so moving men are hard to hit. Do not read hit rate or difficulty out of this run.
+- A fight may span two turns only. Fights 1, 2 and 3 were each cut off at the end of the second turn; after 1 and 2 it went back to the last quiet save (223 and 268 s old by the clock) and lost the kill, the ammunition and the red dot. The game did not do that.
+- Holding worked in all three fights: position, heading, health and phase identical.
+
+### Findings, most important first
+1. **Crossbow: a shot that looks right does not kill, and nothing says why** (0080, 0109: 25 and 22 m, soldier behind the ring, bead on him). Checked: the bolt starts along the line of sight and falls 0.57 m at 25 m and 0.44 m at 22 m (62 m/s, gravity 7); no text mentions it; a leg hit does 78 of 120 damage; there is no visible hit sign. Not known: whether these two bolts hit a leg or missed. Also, the bead and the red fletching inside the ring look like a small head and body (0108 shows them with nobody there).
+2. **Raised pistol and rifle cover the target at 18 to 25 m** (checked in 0083, 0092). The red dot and the carbine's scope solve it, but the player met the red dot by luck and tried the carbine only at the very end, where it killed with one shot (0119, 0120).
+3. **Every open fight brought the south alarm** (0055, 0091, 0120), and the player never saw who rang it or found a way there. Evidence only, no change suggested: difficulty is the owner's decision.
+4. **Falls beside the flat roof and the wooden stair:** 100 to 58 health (0034, checked), 100 to 48 (0070, checked). Partly long key presses. No rail or edge warning at the open landing.
+5. **Zaira runs into the line of fire** right after being freed (0047, checked).
+6. **"Zaira marked a shortcut, Kiacheli, 2.5 km [M → F]"** (0043) meant nothing to a player who has never opened the map.
+7. **Difficulty menu:** Story and Rebel both filled red (0003, checked). Codex is already on it.
+8. **Quitting in the opening saves nothing:** all choices again, then it skipped the rest.
+9. **The gap between brick house and pale house** looks like a way through and is not (0090).
+10. **Stretched ground texture** at the church wall near (-122.8,44.5,15.6) (0024, checked); it was taken for wooden stairs. Codex's terrace check may cover it.
+11. Nanuli names three ways down, not the cable. The cable's prompt appears on one side of its frame only. "1 X" beside the grenades is never explained.
+
+**Liked:** the cable ride, binocular card, tagging, "They always blame the cat", hiding until the guard gave up, the scoped shot, the city view.
