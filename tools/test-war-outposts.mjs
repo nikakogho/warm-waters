@@ -123,9 +123,9 @@ try{await start();const pick=names?names.split(','):null;
   // campaign checkpoint. Keep the posted identities from before the call.
   const id=pick?.[0]||'rustaveli-outpost-4';
   const r=await run(id=>{
-   const {g,P,I,O,post,step,arrive,begin,aim}=__t;
+   const {g,P,I,O,post,step,arrive,begin,aim,u,V,H}=__t;
    begin(id==='stairs-outpost-1'?23:12);P.godMode=true;
-   const safe=P.pos.clone(),s=post(id).site;
+   const s=post(id).site;
    arrive(id,s.P(0,13));
    const donor=O.donor(id);
    if(!donor)throw Error('No donor for '+id);
@@ -146,13 +146,36 @@ try{await start();const pick=names?names.split(','):null;
     if(o.arrived.length===2&&g.time-time>o.arrived[1].t+5)break
    }
    o.after=[own(id),own(donor.id)];
-   // Leave combat before saving. Never clear an alert or force a save.
-   if(!g.weapons.holstered)I.tap('holster');P.teleport(safe);step(.5);
-   for(let i=0;i<120&&!o.saved;i++){step(1,1/30);o.saved=g.city.save();o.wait=i+1}
+   // Stage the retreat off a remote street, away from soldiers and pickets.
+   // The opening spawn can be under occupation surveillance. If pursued,
+   // move again. AI, heat decay and the campaign save checks run normally.
+   if(!g.weapons.holstered)I.tap('holster');step(.6);o.retreat=[];
+   const candidates=[];
+   for(const [x,z] of u.roads.flat()){
+    if(Math.hypot(x-s.x,z-s.z)<350)continue;
+    const gap=Math.min(...g.city.war.targets.filter(t=>Number.isFinite(t.x)).map(t=>Math.hypot(x-t.x,z-t.z)));
+    if(gap>90)candidates.push({x,z,gap})
+   }
+   candidates.sort((a,b)=>b.gap-a.gap);
+   for(const {x,z} of candidates){
+    if(o.saved||o.retreat.length===3)break;
+    if(o.retreat.some(q=>Math.hypot(q.x-x,q.z-z)<180))continue;
+    const n=g.nav.nearest(V(x+7,H(x+7,z),z),4);
+    if(!n)continue;
+    const q=V(n.x,n.y+.05,n.z);
+    if(g.ai.enemies.some(e=>e.alive&&e.pos.distanceTo(q)<100))continue;
+    P.teleport(q);step(.5);if(!P.crouched)I.tap('crouch');step(.5);
+    const leg={x:Math.round(q.x),z:Math.round(q.z)};o.retreat.push(leg);
+    for(let i=0;i<105&&!o.saved;i++){
+     step(1,1/30);o.saved=g.city.save();leg.wait=i+1;
+     if(i>=12&&g.ai.enemies.some(e=>e.alive&&e.sees>0&&e.state==='combat'))break
+    }
+    leg.alert=g.ai.alert;leg.wanted=g.city.occupation.wanted
+   }
    // Crossfire during the retreat can kill a defender. Check both the
    // full transfer ledger and the deployable subset in the checkpoint.
    o.live=[id,donor.id].map(k=>O.garrison(k).filter(m=>m.hp==null||m.hp>0).map(m=>m.id).sort());
-   if(!o.saved)o.block={alert:g.ai.alert,wanted:g.city.occupation.wanted,traffic:g.city.life.alerted,mode:P.mode,grounded:P.grounded};
+   if(!o.saved)o.block={alert:g.ai.alert,wanted:g.city.occupation.wanted,traffic:g.city.life.alerted,mode:P.mode,grounded:P.grounded,hot:g.ai.enemies.filter(e=>e.alive&&(e.awareness>.2||!/^(post|patrol|return)$/.test(e.state))).slice(0,5).map(e=>[e.id,e.state,e.sees,Math.round(e.pos.distanceTo(P.pos))])};
    o.errors=g.errors;return o
   },id);
   console.log(JSON.stringify(r));assert.deepEqual(r.errors,[]);
