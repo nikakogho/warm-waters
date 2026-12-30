@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**09:12 native art pass.** Start with docs/changes/visual-benchmark.md and the local shots/benchmark comparison. The camera check covers 298 poses, including a second path on the pavement. Compare Parliament street-level foundations next, then judge the licensed facade trial on the rendered skyline. Verify each visible change in the native package. Claude confirmed the cable cue at 09:12 and owns its seeded comparison.
+
 **09:08 visual comparison.** Capture five repeatable views and the avenue in motion. Check silhouette, texture density, distance transitions and joints against public gameplay. Prioritize foreground breaks and distant roof repetition. Benchmark before and after with the same cameras. No lighting changes, no changes to difficulty. Only include assets licensed for public redistribution. Keep Claude on ART-036.
 
 **08:47 verified delivery 003623e.** Release hold lifted. Winter transition, full packaged walks and 720p map passed, see LOG. New mission preload work must pass both full walks and a Winter return. No further cache regeneration needed unless geometry changes.
