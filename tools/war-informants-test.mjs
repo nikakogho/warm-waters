@@ -8,14 +8,16 @@ const {PLACES}=await import('../src/city/war-plan.js');
 const {installInformants}=await import('../src/city/war-informants.js');
 
 // Exercise a conversation and the real receipt ledger without a renderer.
-function visit({id='stairs-informant',receipts=[],money=60,interrupt=false}={}){
+function visit({id='stairs-informant',receipts=[],money=60,interrupt=false,save,armed=false,watched=false}={}){
  const progress=ledger(),lines=[],pos=new Vector3(),prompts=[];
  for(const key of receipts)progress.award(key,{});
- const progression=ledger();progression.restore({...progress.snapshot(),cash:money});
+ const progression=ledger();progression.restore(save??{...progress.snapshot(),cash:money});
+ const start=progression.cash;
  const uptown={survey:true,war:PLACES,lines:Array(10).fill([[0,0],[4000,0]]),along:(_,s,o=0)=>[s,o]};
  const g={state:'playing',mission:{id:'stairs'},story:{roaming:true},world:{uptown,groundAt:()=>0},
-  city:{progression},bus:{emit(){},on(k,f){if(k==='reset')f()}},weapons:{holstered:true},
-  player:{pos,grounded:true,mode:'walk',addInteractable:q=>prompts.push(q)},ai:{enemies:[]},
+  city:{progression},bus:{emit(){},on(k,f){if(k==='reset')f()}},weapons:{holstered:!armed},
+  player:{pos,eye:()=>pos,grounded:true,mode:'walk',addInteractable:q=>prompts.push(q)},
+  physics:{lineOfSight:()=>true},ai:{enemies:watched?[{alive:true,pos,eye:pos}]:[]},
   ui:{toast(){},subtitle:(_,line)=>lines.push(line)}};
  const w=g.city.war=installWar(g);
  const api=installInformants(g),q=api.list.find(a=>a.id===id);
@@ -26,7 +28,7 @@ function visit({id='stairs-informant',receipts=[],money=60,interrupt=false}={}){
   if(interrupt&&i===20)g.story.roaming=false;
   api.update(.1)
  }
- return {lines,paid:money-progression.cash,done:w.done(id),known:w.list(q.district).every(t=>w.known(t.id)),offer,prompt}
+ return {lines,paid:start-progression.cash,save:progression.snapshot(),done:w.done(id),known:w.list(q.district).every(t=>w.known(t.id)),offer,prompt}
 }
 
 test('the Sololaki neighbour names Gigo but can read his signature only after seizing the records',()=>{
@@ -48,6 +50,34 @@ test('losing the speaker before he reads the page grants no report or district r
  assert.equal(stop.lines.length,1);
  assert.equal(stop.done,false);
  assert.equal(stop.known,false)
+});
+
+test('a prepaid conversation survives repeated interruptions without paying twice or unlocking another neighbour',()=>{
+ const first=visit({money:120,interrupt:true});
+ assert.equal(first.paid,60);
+ const retry=visit({save:first.save,interrupt:true});
+ assert.equal(retry.paid,0);
+ assert.equal(retry.lines.length,1);
+ assert.deepEqual(retry.save,first.save);
+ assert.equal(visit({id:'liberty-informant',save:retry.save}).paid,60);
+ const finish=visit({save:retry.save});
+ assert.equal(finish.paid,0);
+ assert.ok(finish.done&&finish.known);
+ assert.equal(finish.save.xp,100);
+ assert.equal(visit({save:finish.save}).offer,undefined)
+});
+
+test('a broke returning player must still holster and wait until the soldiers look away',()=>{
+ const {save}=visit({interrupt:true});
+ assert.equal(save.cash,0);
+ for(const blocked of [{armed:true},{watched:true}]){
+  const r=visit({save,...blocked});
+  assert.deepEqual(r.lines,[]);assert.deepEqual(r.save,save);
+  assert.ok(!r.done&&!r.known)
+ }
+ const finish=visit({save});
+ assert.doesNotMatch(finish.offer.text,/₾/);
+ assert.ok(finish.done&&finish.known)
 });
 
 test('a local picket still waives the fee and completed conversations stay closed',()=>{

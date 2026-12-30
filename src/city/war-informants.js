@@ -36,7 +36,7 @@ export function informantSpots(u,places=u.war){
 export function installInformants(g){
  const u=g.world.uptown,war=g.city.war;
  if(!u?.survey||!war?.active||!u.war?.length)return {};
- const p=g.player,all=informantSpots(u).map(q=>({...q,spot:new Vector3(0,-999,0),place:null,actor:null,left:0,cool:0,going:0,pose:'idle'}));
+ const p=g.player,all=informantSpots(u).map(q=>({...q,fee:'informant-fee:'+q.id,spot:new Vector3(0,-999,0),place:null,actor:null,left:0,cool:0,going:0,pose:'idle'}));
  for(const q of all)Object.assign(war.get(q.id),{x:q.spots[0]?.x,z:q.spots[0]?.z});
  const eye=new Vector3(),d2=(a,b)=>(a.x-b.x)**2+(a.z-b.z)**2;
  let tick=0,clock=0,told=-99,talk=null;
@@ -54,13 +54,18 @@ export function installInformants(g){
  const sees=(q,r)=>q.actor&&d2(q.actor.root.position,p.pos)<r*r&&clearSight(g,eye.copy(q.actor.root.position).setY(q.actor.root.position.y+1.6),p.eye());
  const guilty=()=>g.weapons?.holstered===false&&!p.handsBusy||g.city.occupation?.wanted||g.ai.alert==='combat';
  const watched=q=>g.ai.enemies.some(e=>e.alive&&!e.yielded&&!e.asleep&&!e.held&&e.pos.distanceToSquared(q.actor.root.position)<20**2&&clearSight(g,e.eye,p.eye()));
- const price=q=>war.list(q.district).some(t=>t.kind==='outpost'&&war.done(t.id))?0:PRICE;          // who has seen one fall needs no money
+ // A conversation can end early or be interrupted by a save. Keep payment
+ // separate from war.take(), which only grants intel after the last line.
+ const price=q=>g.city.progression.claimed(q.fee)||war.list(q.district).some(t=>t.kind==='outpost'&&war.done(t.id))?0:PRICE;
  function confront(q){
-  if(!q.actor||!works(q)||q.going)return;
+  if(talk||!q.actor||!works(q)||q.going)return;
   if(g.weapons?.holstered===false){g.ui.toast('Put the gun away first','warn');return}
   if(watched(q)){g.ui.toast('Not in front of the soldiers','warn');return}
   const cost=price(q);
-  if(cost&&!g.city.progression.spend(cost)){g.ui.toast('More afraid of them than of you · '+cost+' ₾, or take an outpost here first','warn');return}
+  if(cost){
+   if(!g.city.progression.spend(cost)){g.ui.toast('More afraid of them than of you · '+cost+' ₾, or take an outpost here first','warn');return}
+   g.city.progression.award(q.fee)
+  }
   const lines=q.id==='stairs-informant'&&war.done('prison')?YARD_RECORDS:q.lines;
   q.left=0;show(q,'talk');talk={q,lines,t:0,line:0}
  }
