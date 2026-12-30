@@ -30,7 +30,7 @@ export function civilInspection(g,submit,papers,passes,visible,ready){
  function update(dt,t,car){
   const c=g.city,w=g.weapons;
   if(!g.world?.uptown?.survey||g.replayId||g.mission?.id!=='stairs'||!g.story?.roaming||!p.alive||
-     ai.alert!=='calm'||c.chapters?.running||c.life?.alerted||c.prisons?.active||c.extraction?.active||g.metro?.active||
+     ai.alert!=='calm'||c.chapters?.running||c.life?.alerted||c.bases?.active||c.prisons?.active||c.extraction?.active||g.metro?.active||
      c.caches?.choosing||(!check&&(passes.get('civil:recent')||0)>t))return cancel();
   const foot=!car;
   if(check&&check.car!==car)return cancel();

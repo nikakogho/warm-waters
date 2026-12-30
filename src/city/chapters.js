@@ -49,11 +49,11 @@ export function installChapters(g){
  // A request is optional. Show the way back to it before anyone holds E
  // on a departure that cannot start, including walk-through entrances.
  const requestCue='Finish or return the current request · M → R';
- const escortCue='Get the prisoner to safety first';
- const escort=()=>g.city.prisons?.active;
+ const escortCue=()=>g.city.bases?.active?'Carry the prototype out first':'Get the prisoner to safety first';
+ const escort=()=>g.city.bases?.active||g.city.prisons?.active;
  const onRequest=()=>!!g.city.activities?.snapshot().active;
  function blocked(revisit=false){
-  if(escort()){g.ui.toast(escortCue,'warn');return true}
+  if(escort()){g.ui.toast(escortCue(),'warn');return true}
   if(revisit||!onRequest())return false;
   g.ui.toast(requestCue,'warn');return true
  }
@@ -144,7 +144,7 @@ export function installChapters(g){
    // crossing lane and right up to the door. Interact range is unchanged.
    const [a,b]=t.entry?t.entry.local(g.player.pos):[0,0];
    const approach=t.entry&&Math.abs(a)<1.95&&b>-2.16;
-   if((distance<4||approach)&&(escort()||onRequest()))return {x:t.x,z:t.z,label:tripName(t),prompt:escort()?escortCue:requestCue};
+   if((distance<4||approach)&&(escort()||onRequest()))return {x:t.x,z:t.z,label:tripName(t),prompt:escort()?escortCue():requestCue};
    if(approach)return {x:t.x,z:t.z,label:tripName(t),prompt:'Walk through the gate · '+tripName(t)+pressure(t)}
   }
   const side=g.city.jobs.target()||g.city.home.target();

@@ -45,7 +45,7 @@ export function installPrisons(g){
  const toast=(t,k)=>g.ui?.toast?.(t,k);
  const play=(sound,pos,opts)=>g.audio?.playAt?.(sound,pos,opts);
  const roaming=()=>g.mission.id==='stairs'&&g.story?.roaming&&!c.chapters?.running&&!c.chapters?.inside&&!g.metro?.active;
- const free=()=>roaming()&&!c.fatherRide?.active&&!c.extraction?.active&&!c.deadLetter?.active&&
+ const free=()=>roaming()&&!c.bases?.active&&!c.fatherRide?.active&&!c.extraction?.active&&!c.deadLetter?.active&&
   !c.activities?.summary?.()&&!c.smuggling?.active&&!['loaded','across'].includes(c.smuggling?.phase)&&
   !c.funicular?.active&&!c.boxing?.active&&!c.occupation?.inspection?.active&&!c.ambush?.active;
  const calm=()=>g.ai.alert==='calm'&&!c.occupation?.wanted&&!c.life?.alerted;
