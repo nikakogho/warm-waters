@@ -49,29 +49,54 @@ try{
    for(let i=0;i<21&&!w.courier;i++){face(at);step()}
    input.clear();
    if(!w.courier)throw Error('not listening '+JSON.stringify({prompt:p.promptText,phase:w.phase,d:p.pos.distanceTo(at),pose:w.pose}));
-   const guard=ai.placePost({id:'courier-probe',type:'rifleman',pos:point(d+7),yaw:Math.atan2(-w.dx,-w.dz),patrol:[]});
+   // Stage the sentry from the actual stopping point, after nav snapping.
+   // Check the ray before picking a spot, never force the civilian's gaze.
+   const {clearSight}=await import('/src/city/street-sight.js');
+   const eye=at.clone();eye.y+=1.55;
+   const chest=pos=>pos.clone().setY(pos.y+1.48);
+   const anchor=Math.min(w.phase,2*w.span-w.phase);
+   const spot=[4.25,5.25,-4.25,-5.25].map(n=>ai.debug.paths.snap(point(anchor+n),new g.THREE.Vector3(),2))
+    .find(v=>v&&v.distanceTo(at)>3.5&&Math.abs(v.y-at.y)<3&&clearSight(g,eye,chest(v)));
+   if(!spot)throw Error('No visible sentry site');
+   const guard=ai.placePost({id:'courier-probe',type:'rifleman',pos:spot,yaw:Math.atan2(-w.dx,-w.dz),patrol:[]});
    if(!guard)throw Error('unreachable guard');
    const after=c.resistance.report('stairs');
+   let sight,focus;
    async function frame(name){
     face(at);step();
     const target=actor.rig.target;
     const angle=Math.atan2(at.x-p.pos.x,at.z-p.pos.z);
     frames.push({name,t:w.courier?.t,pose:w.pose,phase:w.phase,facing:Math.cos(actor.root.rotation.y-angle),
-     guard:target?Math.hypot(target.x-guard.pos.x,target.z-guard.pos.z):null,
+     guard:target&&focus?target.distanceTo(focus):null,postDistance:target?.distanceTo(chest(guard.pos)),
      speed:actor.rig.vf,shopping:actor.rig.shopping});
     for(let i=0;i<4;i++)draw.call(g,1/30);
     await new Promise(resolve=>setTimeout(resolve,140));await window.saveFrame(name)
    }
-   step(.73);await frame('listen');step(.78);await frame('glance');
+   step(.73);await frame('listen');
+   // Record where the soldier stood at acquisition. A later look should
+   // stay there even if the patrol moves on during the next half second.
+   for(let i=0;i<20&&w.courier&&!w.courier.glanced;i++)step();
+   if(!w.courier?.glanced)throw Error('No street glance');
+   const target=actor.rig.target;
+   const nearest=ai.enemies.filter(e=>e.alive&&!e.held&&!e.tied&&!e.yielded&&Math.abs(e.pos.y-at.y)<3&&
+     e.pos.distanceToSquared(at)>9&&e.pos.distanceToSquared(at)<22**2)
+    .sort((a,b)=>at.distanceToSquared(a.pos)-at.distanceToSquared(b.pos))[0];
+   if(!nearest)throw Error('No valid soldier at acquisition');
+   focus=chest(nearest.pos);
+   sight={t:w.courier.t,id:nearest.id,visible:clearSight(g,eye,focus),error:target?.distanceTo(focus),
+    target:target?.toArray(),point:focus.toArray(),staged:chest(guard.pos).toArray()};
+   step(.4);await frame('glance');
    step(1.2);await frame('resume');
-   return {frames,after,cool:c.resistance.snapshot().contactIn,errors:g.errors}
+   return {frames,sight,after,cool:c.resistance.snapshot().contactIn,errors:g.errors}
   }finally{g.render=draw}
  });
  console.log(JSON.stringify(result));
  const [listen,glance,resume]=result.frames;
  assert.deepEqual(result.errors,[]);assert.equal(result.after.intel,2);assert.ok(result.cool>=86);
  assert.equal(listen.pose,'listen');assert.ok(listen.facing>.95);
- assert.equal(glance.phase,listen.phase);assert.ok(glance.guard!=null&&glance.guard<1);
+ assert.equal(result.sight.visible,true);
+ assert.ok(result.sight.error!=null&&result.sight.error<.05);
+ assert.equal(glance.phase,listen.phase);assert.ok(glance.guard!=null&&glance.guard<.05);
  assert.ok(resume.guard===null&&resume.speed>0&&resume.phase!==listen.phase)
  if(titleFailure)throw titleFailure
 }finally{await close()}
