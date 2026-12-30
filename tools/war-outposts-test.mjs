@@ -55,6 +55,8 @@ test('navigation reaches every man from the street, and a ladder leads to every 
   for(const [k,q] of [...s.men.filter(a=>!a.up).map(a=>['man'+a.i,a.pos]),...s.men.flatMap(a=>a.walk.map((q,i)=>['round'+i,q])),...s.keep.map((q,i)=>['keep'+i,q.pos]),...s.help.map((q,i)=>['help'+i,q.pos]),['phone',s.phone]]){
    const n=nav.nearest(q),w=nav.path(from,q);if(!w||Math.hypot(n.x-q.x,n.z-q.z)>1.9)lost.push(k)}
   assert.deepEqual(lost,[],s.id+' '+s.layout);
+  // the planned way to the chest is one a body fits through (a container door used to stand in it)
+  const c=walk([s.front[1],...nav.path(s.front[1],s.crate)]);assert.ok(c.end&&Math.hypot(c.end.x-s.crate.x,c.end.z-s.crate.z)<1.9,s.id+' planned way to the chest '+JSON.stringify(c));
   if(s.top){const n=nav.nearest(s.top,2);assert.ok(n&&Math.abs(n.y-s.top.y)<.2,s.id+' no footing on the platform');assert.equal(G.climbs.filter(c=>c.outpost===s.id).length,1);
    const c=s.climb;assert.ok(motor.fits(V(c.top.x,c.top.y+.03,c.top.z),1.78),s.id+' head of the ladder');assert.ok(motor.fits(V(c.bottom.x,floor(c.bottom)+.05,c.bottom.z),1.78),s.id+' foot of the ladder')}
  }

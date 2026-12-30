@@ -23,7 +23,16 @@ Prisoners and neighbours are plain civilian actors. They are in nobody's list of
 - `src/city/army-traffic.js` the call-only group `raid`, a stop at the kerb (`berth`), and levels.
 - `src/city/life.js` steers to the berth and back; `life.raid` hands the truck out.
 
-`g.city.armyRaids.begin(siteId)` starts one by hand, `.why` says why the last attempt found no place.
+`g.city.armyRaids.begin(siteId, street)` starts one by hand (`street` true: from the pavement), `.why` says why the last attempt failed or why the truck drove on, `.tried` what is in the way at each door.
+
+Between raids one door near the player is kept free with a lease (`raid-soon`, no soldiers). Without it checks and squads could fill every gap in a street where he stays, and no raid ever came. A truck that finds an alarm in the street on arrival drives on.
+
+## District war (`war.js`)
+
+- No working lockup in the district: no new arrests there. One that is under way goes on.
+- Groups follow presence times `war.density(district)`, against the same `min`. From 2 on (partisan, untouched district) there is a third carrier.
+- No working supply: no group with a lorry starts in that district, and the regular supply convoy skips it out of sight. Those on the road go on.
+- Without `war.js` (compact city) everything is as before.
 
 ## How often
 
@@ -33,7 +42,7 @@ Groups of `army-traffic.js` have a minimum level `min`:
 
 | Level | On the road besides the supply convoy | Pause before a group returns |
 |---|---|---|
-| Story (.65) | convoy, one carrier | 1.5 times as long |
+| Story (.65) | convoy (from .5), one carrier | 1.5 times as long |
 | Rebel (1) | also escort and a single truck, as before | 2 to 9 s |
 | Partisan (1.6) | also a second convoy and a second carrier | 1/1.6 |
 

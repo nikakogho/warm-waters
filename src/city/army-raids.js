@@ -229,7 +229,7 @@ export function installArmyRaids(g){
  function captive(i){const [v,name]=S.cast[i],c={...person(v,S.door.out(-1.1),S.q.door.yaw+Math.PI,'surrender'),name,state:'inside'};c.actor.root.visible=c.vis=false;S.people.push(c);return c}
  function noticed(){                                // once in a scene, and only if it is near
   if(S.said||flat(P.pos,S.q)>105)return;S.said=true;
-  if(told++<6||Math.random()<.4)g.ui?.toast?.('Shouting nearby  ·  Soldiers at a door','warn')
+  if(told++<6||Math.random()<.4)g.ui?.toast?.(S.street?'Shouting nearby  ·  Soldiers are holding somebody':'Shouting nearby  ·  Soldiers at a door','warn')
  }
  function watching(){if(!S.seen&&flat(P.pos,S.q)<95&&g.physics.lineOfSight(P.eye(),tmp.set(S.p.front.x,S.p.front.y+1.5,S.p.front.z)))S.seen=true}
  function called(){                                 // nothing comes of it: they get in and leave
@@ -240,8 +240,8 @@ export function installArmyRaids(g){
  const steps={
   drive(){
    const t=S.truck;
-   if(!raid().out||S.t>100||!t.berth){if(t.berth)t.berth=null;raid().drive();return phase('over')}
-   if(t.held&&t.speed<.05){if(!day.calm()){raid().drive();return phase('over')}phase('out')}
+   if(!raid().out||S.t>100||!t.berth){why='the truck did not get there';if(t.berth)t.berth=null;raid().drive();return phase('over')}
+   if(t.held&&t.speed<.05){if(!day.calm()){why='alarm on arrival: '+(g.ai.alert!=='calm'?g.ai.alert:g.city.occupation?.wanted?'wanted':'a job or chapter');raid().drive();return phase('over')}phase('out')}
   },
   out(){
    const to={ram:S.p.ram,second:S.p.second,kind:S.p.kerb,wall:S.p.wall},m=S.men.find(m=>m.in&&!m.skip);
