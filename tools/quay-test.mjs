@@ -6,6 +6,8 @@ globalThis.location={search:'?city=1&survey=1&mission=stairs'};
 const {buildGeo,inside}=await import('../src/world/geo.js');
 const {Batch,Colliders}=await import('../src/world/batch.js');
 const {riverPoly,RIVER_Y}=await import('../src/world/far.js');
+const {bathsBase}=await import('../src/city/base-sites.js');
+const {baseGrade}=await import('../src/city/base-grade.js');
 const {terrain}=await import('../src/world/terrain.js');
 const {installSurveyResume}=await import('../src/city/survey-resume.js');
 const {makeSurvey}=await import('../src/city/ribbon.js');
@@ -20,16 +22,23 @@ const {roads}=makeSurvey(load('tbilisi-route.json'));
 const u={roads,...layout(roads),quay:G.quay};
 installSurveyResume(u);
 
-test('the old town loses only the dry riverbed. Road and house grades are untouched',()=>{
- let n=0;
+test('Only the riverbed and base approach beyond the old southern boundary are regraded',()=>{
+ let n=0,apron=0;const base=bathsBase();
  for(let j=0;j<G.nz;j++)for(let i=0;i<G.nx;i++){
   const k=G.ix(i,j);
   if(G.H[k]===old[k])continue;
   const x=i-525,z=j-180;
+  if(z>=166&&z<=175&&x>=75&&x<115){
+   assert.equal(G.H[k],Math.fround(baseGrade(base,x,z,old[k])));
+   // Outside the former z=165 boundary the ramp passes between 591 and 528.
+   // Some feathered vertices lie under their unrendered interior terrain.
+   assert.ok(G.H[k]<old[k]&&G.H[k]>=39,'apron '+x+','+z);
+   apron++;continue
+  }
   assert.ok(inside(river,x,z)&&G.roadDist(x,z)>0&&!G.bldAt(x,z)&&G.H[k]<RIVER_Y);
   n++
  }
- assert.ok(n>5500);
+ assert.ok(n>5500);assert.ok(apron>0&&apron<=400);
  for(const b of G.blds.filter(b=>b.id===679))for(const p of b.poly)assert.ok(!G.quay.blocked(...p))
 });
 
