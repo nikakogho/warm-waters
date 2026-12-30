@@ -21,35 +21,28 @@ function scene(t){
  const stage=createStage(g,()=>events.push('restored'));
  return {g,stage,frames,events,audio,data,authorize:()=>store.set(cityKey,JSON.stringify(data))}
 }
-test('preparation stays idle, obeys the budget and drops distant stages',t=>{
- const {g,frames,events,stage}=scene(t);
- g.city.occupation.wanted=true;stage.approach('cups',40);assert.equal(frames.length,0);
- g.city.occupation.wanted=false;
- stage.approach('cups',84);stage.approach('cups',10);
- assert.equal(frames.length,1);
+test('nothing is loaded before he goes in, and a late failure is harmless',async t=>{
+ const {frames,events,stage,data,authorize}=scene(t);
+ assert.equal(stage.approach,undefined,'no loading on the way past a gate');assert.equal(frames.length,0);
+ authorize();assert.ok(stage.enter('cups'));assert.equal(frames.length,1);
  const host=stage.bind(frames[0].contentWindow,'cups');
  assert.equal(stage.bind({},'cups'),undefined);
  assert.equal(stage.bind(frames[0].contentWindow,'vera'),undefined);
- host.ready(()=>assert.fail('preload activated'));
- assert.equal(stage.prepared,'cups');
- stage.approach('cups',130);assert.equal(frames.length,1);
- stage.approach('cups',151);assert.equal(frames.length,0);
- assert.deepEqual(events,['disposed','released']);
+ host.ready(()=>{});data.chapters.away=null;assert.ok(host.leave(data));await Promise.resolve();
+ assert.equal(frames.length,0);const n=events.length;
  host.fail('late load failure');
- assert.equal(stage.prepared,null)
+ assert.equal(events.length,n);assert.equal(stage.prepared,null)
 });
-for(const warm of [false,true])test('same city returns after '+(warm?'prepared':'cold')+' entry',async t=>{
+test('same city returns after an operation',async t=>{
  const {g,frames,events,audio,stage,data,authorize}=scene(t);
  let started;
  const sizes=[];
  g.renderer.setSize=(w,h)=>sizes.push([w,h]);
  g.cine={post:{resize(){}}};
  g.world={materials:{shared:{uC:{value:{dispose(){events.push('trimmed')}}}}}};
- if(warm)stage.approach('cups',40);
- else {authorize();stage.enter('cups')}
+ authorize();stage.enter('cups');
  const host=stage.bind(frames[0].contentWindow,'cups');
  host.ready(x=>{started=x.trip});
- if(warm){assert.equal(started,undefined);authorize();stage.enter('cups')}
  assert.equal(started,'cups');assert.ok(stage.active);
  assert.equal(stage.enter('cups'),false);
  assert.equal(host.leave(data),false);

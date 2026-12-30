@@ -135,10 +135,8 @@ export function createStage(g,returned){
    }
   }
  }
- return {bind,enter,get active(){return active},get prepared(){return slot?.start?slot.id:null},
-  approach(id,d){
-   if(disabled||active)return;
-   if(slot&&(slot.id!==id||d>150))release();
-   if(!slot&&id&&d<85&&!g.city.occupation?.wanted&&!g.recorder?.busy)prepare(id)
-  }}
+ // Nothing is loaded before he goes in. The child shares this page's only
+ // thread, so preparing it while he walked past a gate stopped the game for
+ // up to 8 s at a time (docs/changes/first-arrival.md).
+ return {bind,enter,get active(){return active},get prepared(){return slot?.start?slot.id:null}}
 }
