@@ -2,6 +2,8 @@
 
 ## Resume here
 
+**09:08 visual comparison.** Capture five repeatable views and the avenue in motion. Check silhouette, texture density, distance transitions and joints against public gameplay. Prioritize foreground breaks and distant roof repetition. Benchmark before and after with the same cameras. No lighting changes, no changes to difficulty. Only include assets licensed for public redistribution. Keep Claude on ART-036.
+
 **08:47 verified delivery 003623e.** Release hold lifted. Winter transition, full packaged walks and 720p map passed, see LOG. New mission preload work must pass both full walks and a Winter return. No further cache regeneration needed unless geometry changes.
 
 **Owner returned · 30 December, 08:58.** Overnight timer stopped. Owner approved “Wait… now” for the cable. Claude assigned via ART-036, awaiting reply. Keep guards, balance and difficulty intact.

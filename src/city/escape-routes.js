@@ -1,7 +1,7 @@
 // The Baths rescue receipt survives chapter and layout changes. Read it on
 // map open instead of creating a second source of truth for discoveries.
 const tips=[
- ['c0','Otar','lermontovi','Lermontovi','Red rug, one stripe. Cut through the flower pots.'],
+ ['c0','Otar','lermontovi','Lermontovi','Red rug, one stripe. Check the road from behind the yellow pots.'],
  ['c1','Luka','besiki','Besiki','Blue rug, two stripes. Go under the washing.'],
  ['c2','Zaira','kiacheli','Kiacheli','Green rug, three stripes. Cross the little garden.']
 ];
