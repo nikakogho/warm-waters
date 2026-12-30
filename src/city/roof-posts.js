@@ -107,6 +107,9 @@ export function roofPosts(G,B,C,u){
   for(const x of [run*.5,run+.08,e-.08])K.post(A,x,o*(W/2-.07),H(...A.at(x))-.4,y0+(Math.min(x,run)/run)*(y1-y0)-.12,DARK);
   sign(F,m-dir*.55,out,y0,0x3a6c94);
   const {path}=approach(F,out,m-dir*.5,c),roof=A.at(e-.75,-o*(c+.95));
+  // A cut corner beside the Mast ramp turned the station stair flight
+  // parallel to the pavement. Approach its foot across the open verge.
+  if(u.distance(...path[0])>14.5)path[0]=A.at(-.4,o*10);
   return {kind:'stairs',path:[path[0],A.at(-.4),A.at(run+.7),roof],foot:new Vector3(A.at(-.4)[0],y0,A.at(-.4)[1]),top:new Vector3(roof[0],p.top,roof[1]),run,normal:new Vector3(A.at(0,o)[0]-A.at(0)[0],0,A.at(0,o)[1]-A.at(0)[1])}
  }
  // Navigation: the roofs themselves and the ground to the foot, nothing else. A roof with a ladder is an island of its own;
