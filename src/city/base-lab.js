@@ -5,13 +5,14 @@ import {prototype,labTint} from './base-lab-models.js';
 const iron=0x353d40,olive=0x65705c,white=0xe1d6b7,cyan=0x64e4b7;
 function consoleDesk(B,accent){
  const box=(x,y,z,w,h,d,c)=>B.box(x,y,z,w,h,d,L.metalWorn,c);
- const light=(x,y,z,w,h,c)=>B.quad([x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],L.paint,c,{em:.52});
+ // World em adds fixed amber regardless of tint. Keep the CRT dark behind its traces.
+ const light=(x,y,z,w,h,c,em=0)=>B.quad([x,y,z],[x+w,y,z],[x+w,y+h,z],[x,y+h,z],L.paint,c,{em});
  // CRT housing, flanked by the drive and a fan bank.
  box(0,0,-.159,.99,.12,.56,iron);
  box(0,.116,-.223,.828,.566,.482,olive);
  box(0,.136,-.017,.935,.591,.163,white);
  box(-.046,.2,.067,.711,.473,.032,iron);
- light(-.374,.226,.085,.655,.416,0x0f3336);
+ light(-.374,.226,.087,.655,.416,0x0f3336);
  box(.757,0,-.19,.406,.62,.51,iron);
  box(-.056,0,.325,.912,.06,.315,iron);
  B.with(2,()=>{
@@ -22,9 +23,9 @@ function consoleDesk(B,accent){
   for(let i=0;i<4;i++)box(-.056,.06,.213+.072*i,.805,.018,.045,white);
   for(let i=0;i<9;i++)box(-.411+.088*i,.077,.322,.009,.002,.262,iron);
   // Status bars and a single trace in the colour of this prototype.
-  light(-.322,.563,.086,.224,.026,cyan);
-  for(let i=0;i<11;i++)light(-.32+.052*i,.269,.086,.037,.065+.11*Math.sin(.42*i)**2,accent);
-  light(-.323,.501,.086,.537,.011,0x82b8ac);
+  light(-.322,.563,.094,.224,.026,cyan,.12);
+  for(let i=0;i<11;i++)light(-.32+.052*i,.269,.094,.037,.065+.11*Math.sin(.42*i)**2,accent,.085);
+  light(-.323,.501,.094,.537,.011,0x82b8ac,.1);
   B.at(-.771,0,.163,.14,()=>{
    B.box(0,0,0,.359,.028,.512,L.cloth,white);
    B.box(0,.028,-.205,.121,.011,.06,L.metal,iron)
