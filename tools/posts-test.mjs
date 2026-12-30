@@ -342,3 +342,63 @@ test('a yard lost its relief. The order waits for repairs and the muster, then u
  assert.ok(sentry.route[0].equals(seats[0].pos));
  assert.equal(posts.snapshot().stock,7)
 });
+
+test('a saved scout keeps the witnessed report and landing point when the remaining seat is lost',async()=>{
+ const {dismount}=await import('../src/ai/transport-response.js');
+ const {thinkCalm,thinkSuspicious}=await import('../src/ai/calm.js');
+ const a=replacementDesk();a.advance(42);
+ const sound=a.t.truck.mesh.position.clone().add(new Vector3(2,0,-9));
+ a.g.bus.emit('explosion',{pos:sound});
+ a.g.physics.lineOfSight=()=>true;a.t.arrived=true;a.advance(1);
+ const [scout]=a.party();
+ dismount(scout,.8);thinkCalm(a.ai.debug,scout,.1);thinkSuspicious(a.ai.debug,scout,3);
+ assert.equal(scout.state,'investigate');assert.deepEqual(scout.goal,sound);
+ const saved=JSON.parse(JSON.stringify(a.posts.snapshot()));
+ const b=replacementDesk();
+ b.ai.enemies.length=0;b.ai.debug.alive=0;
+ b.t.manifest=structuredClone(a.t.manifest);b.t.destroyed=true;
+ b.posts.restore(saved);b.advance(1);
+ assert.equal(b.party().length,1);
+ const [again]=b.party();assert.deepEqual(again.pos,scout.pos);
+ assert.ok(!again.mem.known&&!b.ai.debug.squad.known);
+ thinkCalm(b.ai.debug,again,.1);thinkSuspicious(b.ai.debug,again,3);
+ assert.equal(again.state,'investigate');assert.deepEqual(again.goal,sound);
+ assert.equal(b.posts.snapshot().losses,1);assert.equal(b.posts.snapshot().stock,6);
+ assert.equal(b.t.manifest.length,0);
+ again.stim.copy(b.g.player.pos);
+ assert.equal(b.posts.snapshot().men[again.id].report,undefined)
+});
+
+test('the delivery marker stays at the real tailgate through the first unload and save/load',async()=>{
+ const {troopCarrier}=await import('../src/city/troop-carrier.js');
+ const f=replacementDesk(),{truck}=f.t;
+ const pts=Array.from({length:40},(_,i)=>Object.assign(new Vector3(-258,10,-380-i*1.5),{v:10}));
+ const road={pts,step:1.5,length:60};
+ const t=f.g.city.life.transport=troopCarrier(truck,road);
+ assert.equal(t.drop,null);truck.s=0;
+ f.advance(42);assert.equal(t.manifest.length,2);
+ const mark=()=>{const m=f.posts.delivery();return [m.dropX,m.dropZ]};
+ const planned=mark();
+ assert.equal(planned[0],-258); // fifty metres from the post itself
+ truck.s=t.stop;truck.mesh.position.copy(pts[t.stop/road.step]);truck.limit=10;
+ t.update(.1);assert.ok(t.arrived);
+ assert.ok(t.drop.distanceTo(truck.mesh.position.clone().addScaledVector(truck.dir,-4.65))<.001);
+ f.g.physics.lineOfSight=()=>true;f.advance(1);
+ assert.equal(t.manifest.length,1);assert.deepEqual(mark(),planned);
+ t.restore(JSON.parse(JSON.stringify(t.snapshot())));
+ assert.equal(t.manifest.length,1);assert.deepEqual(mark(),planned);
+ f.advance(2);assert.equal(f.party().length,2);
+ assert.equal(t.drop,null);assert.equal(f.posts.delivery(),null)
+});
+
+test('a returning rider restored beside the player waits for cover at his actual saved position',()=>{
+ const f=replacementDesk(),at=new Vector3(-258,10,-407);
+ const save=f.posts.snapshot();save.men['post-parliament']={hp:91,at:at.toArray()};
+ f.ai.enemies.length=0;f.ai.debug.alive=0;
+ f.g.player.pos.copy(at);f.g.physics.lineOfSight=()=>true;
+ f.posts.restore(save);f.advance(1);assert.equal(f.party().length,0);
+ f.g.player.pos.x+=20;f.advance(1);assert.equal(f.party().length,0);
+ f.g.physics.lineOfSight=()=>false;f.advance(1);
+ const [guard]=f.party();assert.equal(guard.health,91);assert.deepEqual(guard.pos,at);
+ assert.equal(guard.state,'return');assert.equal(guard.home.x,-308)
+});

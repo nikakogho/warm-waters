@@ -67,7 +67,7 @@ export function installPosts(g){
  function delivery(){
   const t=transport(),s=entry(t?.manifest?.[0]?.id);
   if(!s||t.truck.captured||t.destroyed)return null;
-  const {x,z}=t.truck.mesh.position,drop=s.drop||s.pos;
+  const {x,z}=t.truck.mesh.position,drop=t.drop||s.drop||s.pos;
   return {x,z,dropX:drop.x,dropZ:drop.z,label:label(s)+' · Replacement truck',district:s.district,count:t.manifest.length,id:serial}
  }
  function notify(event,info){
@@ -137,8 +137,11 @@ export function installPosts(g){
  }
  function snapshot(){
   const men={...saved};
-  for(const [id,e] of placed)men[id]={hp:e.alive?e.health:0,tagged:e.alive&&e.tagged,
-   armor:e.armor,at:e.alive&&e.state==='return'?(e.egress?.at||e.pos).toArray():undefined};
+  for(const [id,e] of placed){
+   const report=contact.report(e);
+   men[id]={hp:e.alive?e.health:0,tagged:e.alive&&e.tagged,armor:e.armor,...(report?{report}:{}),
+    at:e.alive&&(e.state==='return'||report)?(e.egress?.at||e.pos).toArray():undefined}
+  }
   return {men,serial,stock,losses,...(watch.snapshot()?{vacancy:watch.snapshot()}:{}),turnaround,waits:{...waits},survey:!!survey,
    ...(transport()?.manifest.length?{contact:contact.snapshot(),interval:Math.max(0,interval)}:{})}
  }
@@ -182,18 +185,21 @@ export function installPosts(g){
   if((timer-=dt)>0)return;
   timer=1;
   if(pending.length)pending=pending.filter(entry=>{
-   const {s}=entry,d=player.pos.distanceTo(s.pos);
+   const {s}=entry;
    if(relieved(s))return false;
-   // An old save can load in a previously unguarded location. Do not create
-   // a soldier beside the player or pop one in as they walk away.
-   if(d<15){entry.wait=true;return true}
-   if(entry.wait&&d<150&&g.physics.lineOfSight(player.eye(),s.pos.clone().setY(s.pos.y+1.6)))return true;
    const f=saved[s.id]?.at;
-   const at=Array.isArray(f)&&f.length===3&&f.every(Number.isFinite)?new Vector3(...f):null;
-   const e=ai.placePost(s,at&&at.distanceTo(s.pos)<90?at:null);
+   const point=Array.isArray(f)&&f.length===3&&f.every(Number.isFinite)?new Vector3(...f):null;
+   const at=point&&point.distanceTo(s.pos)<90?point:null;
+   // A returning guard can be a whole block away from his post. Check
+   // the place where he'll appear, including when waiting for cover.
+   const spawn=at||s.pos,d=player.pos.distanceTo(spawn);
+   if(d<15){entry.wait=true;return true}
+   if(entry.wait&&d<150&&g.physics.lineOfSight(player.eye(),spawn.clone().setY(spawn.y+1.6)))return true;
+   const e=ai.placePost(s,at);
    if(!e)return true;
    placed.set(s.id,e);
    const q=saved[s.id];
+   if(q?.report)contact.resume(e,q.report);
    if(Number.isFinite(q?.hp)&&q.hp>0)e.health=Math.min(e.maxHealth,q.hp);
    if(Number.isFinite(q?.armor))e.armor=Math.max(0,Math.min(e.armor,q.armor));
    if(q?.tagged){e.tagged=true;player.tagged.push(e);e.actor.highlight?.(true)}
@@ -216,7 +222,7 @@ export function installPosts(g){
   }
   for(const q of roster){
    waits[q.id]=Math.max(0,Math.min(40,Number(s?.waits?.[q.id])||0));
-   if(s?.survey!==!!survey&&saved[q.id]?.at)saved[q.id]={...saved[q.id],at:undefined}
+   if(s?.survey!==!!survey&&saved[q.id]?.at)saved[q.id]={...saved[q.id],at:undefined,report:undefined}
   }
   reset()
  }}

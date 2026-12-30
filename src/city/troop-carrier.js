@@ -1,3 +1,4 @@
+import {Vector3} from 'three';
 const wrap=(d,length)=>(d%length+length)%length;
 const maxWait=12;
 // Choose a straight stretch with the tailgate next to the assigned position.
@@ -19,9 +20,23 @@ export function dropArc(road,pos){
 // position, fire and hull health. A separate ticket covers only the load.
 export function troopCarrier(truck,road,onLoad=()=>{}){
  let manifest=[],stop=null,wait=0,arrived=false,retry=false;
+ // Cache the centre of the rear exits at the planned stop. Use the same
+ // heading interpolation as life.position and offset as ai.deployPost.
+ let drop=null;
+ function plan(s){
+  stop=s;
+  const u=s/road.step,i=Math.floor(u),v=u-i,{pts}=road,n=pts.length;
+  const p=pts[i%n],q=pts[(i+1)%n],r=pts[(i+2)%n];
+  const dir=new Vector3().subVectors(q,p).lerp(new Vector3().subVectors(r,q),v).normalize();
+  drop=new Vector3().lerpVectors(p,q,v).addScaledVector(dir,-4.65)
+ }
  const distance=()=>wrap(stop-truck.s,road.length);
+ // Traffic can shove a parked truck between its own update and the
+ // garrison update. Never release a seat on a stale arrival flag.
+ const docked=()=>!truck.wreck&&!truck.captured&&Math.abs(truck.speed)<.3&&
+  Math.min(distance(),road.length-distance())<1;
  function cancel(){
-  manifest=[];stop=null;arrived=retry=false;wait=0;
+  manifest=[];stop=null;drop=null;arrived=retry=false;wait=0;
   onLoad(manifest)
  }
  function setLoad(list){
@@ -32,18 +47,18 @@ export function troopCarrier(truck,road,onLoad=()=>{}){
   onLoad(manifest);return true
  }
  return {
-  truck,get manifest(){return manifest},get stop(){return stop},
-  get destroyed(){return truck.wreck},get arrived(){return !truck.wreck&&arrived},
-  get eta(){return stop==null||truck.wreck?null:arrived?0:Math.ceil(distance()/10.5)},
+  truck,get manifest(){return manifest},get stop(){return stop},get drop(){return drop},
+  get destroyed(){return truck.wreck},get arrived(){return arrived&&docked()},
+  get eta(){return stop==null||truck.wreck?null:arrived&&docked()?0:Math.ceil(distance()/10.5)},
   canReach:pos=>!truck.captured&&dropArc(road,pos)!=null,
   dispatch(pos,list){
    if(truck.captured||truck.wreck||truck.driverOut||manifest.length)return false;
    const arc=dropArc(road,pos);
    if(arc==null||!setLoad(list))return false;
-   stop=arc;return true
+   plan(arc);return true
   },
   release(id){
-   if(truck.wreck||!arrived)return false;
+   if(!arrived||!docked())return false;
    const index=manifest.findIndex(q=>q.id===id);
    if(index<0)return false;
    manifest.splice(index,1);
@@ -60,9 +75,10 @@ export function troopCarrier(truck,road,onLoad=()=>{}){
     if(d>8&&d<road.length-8)retry=false;
     return
    }
+   if(arrived&&!docked()){arrived=false;wait=0}
    if(!arrived){
     const near=d<.45||d>road.length-.45;
-    if(near&&truck.speed<.3)arrived=true;
+    if(near&&Math.abs(truck.speed)<.3)arrived=true;
     else{
      if(d<28||near)truck.limit=Math.min(truck.limit,near?0:Math.sqrt(10*(d-.4)));
      return
@@ -71,12 +87,12 @@ export function troopCarrier(truck,road,onLoad=()=>{}){
    truck.limit=0;
    if((wait+=dt)>=maxWait){wait=0;arrived=false;retry=true}
   },
-  snapshot:()=>stop==null?null:{stop,wait,arrived,retry,manifest:manifest.map(p=>({...p}))},
+  snapshot:()=>stop==null?null:{stop,wait,arrived:arrived&&docked(),retry,manifest:manifest.map(p=>({...p}))},
   restore(s){
    cancel();
    if(truck.captured||!Number.isFinite(s?.stop)||s.stop<0||s.stop>=road.length||!setLoad(s.manifest))return;
-   stop=s.stop;retry=s.retry===true;
-   arrived=!retry&&s.arrived===true&&Math.min(distance(),road.length-distance())<1&&truck.speed<.3;
+   plan(s.stop);retry=s.retry===true;
+   arrived=!retry&&s.arrived===true&&docked();
    wait=arrived&&Number.isFinite(s.wait)?Math.max(0,Math.min(maxWait,s.wait)):0
   }
  }

@@ -2,6 +2,11 @@ import {Vector3} from 'three';
 
 // The driver can brake once per loaded run. The riders hear the same
 // report, but only a recent, nearby noise matters when the tailgate opens.
+function investigate(e,pos){
+ e.reliefSound=pos.clone();
+ e.stim.copy(pos);e.calmT=0;e.heard='fight';e.curious=true;
+ e.awareness=Math.max(e.awareness,.66)
+}
 export function reliefContact(g){
  const sound=new Vector3();
  let left=0,braked=false,scouted=false;
@@ -34,13 +39,23 @@ export function reliefContact(g){
  return {restore,
   update(dt){if(left>0)left-=dt},
   snapshot:()=>braked||scouted||left>0?{braked,scouted,...(left>0?{at:sound.toArray(),left}:{})}:undefined,
+  // The dismounted scout owns this evidence independently of the load.
+  // A later sound, visual contact or a completed investigation supersedes it.
+  report(e){
+   if(e.alive&&e.reliefSound&&e.stim.equals(e.reliefSound)&&
+      (e.state==='return'&&e.curious||e.state==='suspicious'||e.state==='investigate'))return e.reliefSound.toArray()
+  },
+  resume(e,at){
+   if(e.state!=='return'||!Array.isArray(at)||at.length!==3||!at.every(Number.isFinite))return;
+   const pos=new Vector3(...at);
+   if(e.pos.distanceToSquared(pos)<45**2)investigate(e,pos)
+  },
   scout(e){
    if(scouted||left<=0||e.pos.distanceToSquared(sound)>39**2||e.type==='sniper')return false;
    // Normal suspicion after the tailboard animation. No squad report,
    // target lock, or knowledge of where the shooter moved afterwards.
    scouted=true;
-   e.stim.copy(sound);e.calmT=0;e.heard='fight';e.curious=true;
-   e.awareness=Math.max(e.awareness,.66);
+   investigate(e,sound);
    return true
   }}
 }

@@ -138,3 +138,22 @@ test('survey mobilisation uses the existing circuit and drives to both reachable
   assert.ok(t.release(id))
  }
 });
+
+test('a shove after the first rider lands keeps the second aboard until the truck really returns',()=>{
+ const {life,run,pos}=setup();pos.set(-400,0,-200);
+ const t=life.transport,pair=[{id:'post-parliament',type:'heavy'},{id:'post-parliament-foot',type:'rifleman'}];
+ assert.ok(t.dispatch({x:-308,z:-407},pair));
+ t.truck.s=t.stop;t.truck.speed=0;run(.4);
+ assert.ok(t.arrived&&t.release(pair[0].id));
+ // Collision after traffic update, before the next posts update.
+ t.truck.speed=-3;
+ assert.equal(t.arrived,false);assert.equal(t.release(pair[1].id),false);
+ t.truck.s=t.stop+6;t.truck.speed=0;
+ assert.equal(t.arrived,false);assert.ok(t.eta>1);
+ const saved=JSON.parse(JSON.stringify(life.snapshot()));
+ assert.equal(saved.transport.arrived,false);
+ run(2);assert.ok(!t.arrived&&t.truck.speed>0);assert.deepEqual(t.manifest,pair.slice(1));
+ life.restore(saved);assert.ok(!t.arrived);
+ for(let n=0;n<65&&!t.arrived;n++)run(1);
+ assert.ok(t.arrived&&t.release(pair[1].id));assert.equal(t.manifest.length,0)
+});
