@@ -4,6 +4,7 @@ import {footCourts} from './foot-courts.js';
 import {buildSkyblocks} from './skyblocks.js';
 import {buildSkyridge} from './skyridge.js';
 import {buildBaseSites} from './base-sites.js';
+import {buildBaseIdentity} from './base-identity.js';
 import {buildBaseYards} from './base-yard.js';
 import {buildBaseLabs} from './base-lab.js';
 import {prepBaseGates} from './base-yard-gates.js';
@@ -112,6 +113,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  u.baseAccess.build(B,C);
  buildBaseSites(B,C,u);
  buildBaseYards(B,C,u,G);
+ buildBaseIdentity(B,u);
  buildBaseLabs(G,B,u,scene,mats);
  u.prepBase=(ph,t)=>{prepBaseGates(ph,t);prepVaultGate(ph,t)};
  u.parked=parkedRow(u);parkedSolids(C,u.parked);

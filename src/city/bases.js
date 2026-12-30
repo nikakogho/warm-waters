@@ -170,7 +170,7 @@ export function installBases(g){
    if(q.open[tier])continue;
    const officer=guards.man(s.officers[tier-1]);
    if(!q.cards[tier]&&officer.at){
-    const cue=officer.fallen?'Recover pass ':g.weapons.holstered?'Approach officer from behind · ':'Holster to steal pass ';
+    const cue=officer.fallen?'Recover pass ':g.weapons.holstered?'Steal from behind · pass ':'Holster to steal pass ';
     return point(officer.at,cue+tier)
    }
    const gate=s.gates.filter(v=>v.tier===tier).sort((a,b)=>a.pos.distanceToSquared(p.pos)-b.pos.distanceToSquared(p.pos))[0];
