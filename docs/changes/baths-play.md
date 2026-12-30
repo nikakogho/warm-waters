@@ -109,3 +109,9 @@ Guesses, not tested with a person:
 ## After this run
 - Fixed: the watch badge hides when the search ends (`update` in `src/city/occupation.js`; test in `tools/occupation-test.mjs` fails without it).
 - Open, for the owner of `src/city/campaign.js`: a bare page reload after the hand-over still carries `mission=baths`. Not reachable by a key or button found so far.
+
+## Follow-up after the two passes
+
+The search badge now clears on the same simulation step as heat reaching zero. The packaged Abano probe separately injected a patrol report after the linen errand, observed the live badge at heat 2, and observed it hidden after the search ended. This was not a claim that the resident reports the player.
+
+At the Betlemi meeting, the first valid Stairs checkpoint now updates the chapter in the page address. The prior address and previous save stay together until then. On Windows 0d141bd the staged control used a single E press after all rescues. After an ordinary page reload the player was still on the roof objective with exactly the same position, 75 health, four weapons at the same ammo levels, and the same scout vehicle damage. Storage and history failures have CPU coverage. Only disposable test profiles were used. The prompt to find a ladder brings forward an existing clue without changing routes or marking the ladder.
