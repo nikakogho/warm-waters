@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build 44738b8.** Six Full-scale research facilities are active after The Stairs. M, then B cycles them, Enter pins. See docs/changes/research-bases.md for controls. Retain 100541a as rollback. Next integrate the isolated building, tunnel and occupation pilots below.
+**Latest Windows build 50f2b95.** Full-scale has a first set of 19 common stairwells and the Sololaki–Freedom Square gallery. Compact has five new stairwells. M → F cycles the service stair entrances in Full-scale free roam. See docs/changes/street-passages.md and docs/changes/research-bases.md. Keep 44738b8 as rollback. Next extend measured roof coverage, check guard turns at narrow landings and connect Relay No. 6 to Rustaveli. Claude’s separate bolt change remains under review.
 
 ### Occupation and passage roadmap
 
@@ -11,7 +11,7 @@
 3. Census tall buildings by walkable street frontage, roof geometry and actual reachable footprint. Separate distant scenery, mission-critical or landmark exceptions, and ordinary eligible blocks. Pilot a სადარბაზო vestibule and a continuous stair flight to the roof using real player capsules, soldier search and return paths, doors, collision, nav baking, old saves and streaming. Report measured coverage before extending by block type. Elevators are a possible alternative for very tall blocks, not an implemented feature.
 4. Connect below-street routes through real openings. First validate two surface mouths, both directions of travel, a one-sided obstruction and recoverable progress after reload. Continue into linked districts, hillside bunkers and a disused hospital with card and blast options. Match ground cuts, terrain occlusion and nav across campaign and replay. No automatic roof or underground transfers.
 
-These are queued development goals. The military geometry must finish before stair cores or tunnel openings change shared world generation. Recheck the same named public streets, missions and escape routes after each bake.
+The first playable passes above are in 50f2b95. The remaining coverage, the next tunnel branches, hillside bunkers and hospital still require development and proof. Recheck the same named public streets, missions and escape routes after each bake.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 

@@ -1,6 +1,6 @@
 # Locks for the underground routes
 
-`src/city/tunnel-locks.js`, not hooked up to anything yet: `tunnelLocks(g,doors)` with `{id,pos,normal,district,tier,method,setOpen,width?}`.
+`src/city/tunnel-locks.js`, used by the gallery system in Full-scale free roam: `tunnelLocks(g,doors)` with `{id,pos,normal,district,tier,method,setOpen,width?}`.
 
 - `pos` is the middle of the doorway at floor level, `normal` points level across it, `width` is 2 m unless given. Bad data and double ids throw at start.
 - `card`: hold E, 0.7 s, from either face. Needs `cards[tier]` of the base in `district`, or that base captured. Otherwise the prompt says which clearance is missing.
