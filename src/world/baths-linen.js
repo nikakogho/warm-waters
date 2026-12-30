@@ -9,6 +9,7 @@ export function linenHatch(G,B,a,b){
  const f=face(a,b),pitch=f.len/Math.floor(f.len/3.1),u=pitch*4.5;
  const [x,z]=f.at(u),y=G.heightAt(...f.at(u,.5));
  if(!Number.isFinite(y)||Math.abs(x-18.3)>.12||Math.abs(z+47)>.12)return;
+ apron(G,B);
  B.at(x,y,z,f.ry,()=>{
   const oak=0x805438,blue=0x49777a,cream=0xffebcb,wine=0xb1533b;
   const wood=(x,y,z,w,h,d,c=oak)=>B.box(x,y,z,w,h,d,L.woodTrim,c);
@@ -55,4 +56,26 @@ export function linenHatch(G,B,a,b){
   }
  });
  sign(B,f.F,u+pitch/2,y+1.41,.99,.99,SIGN.no5,.094)
+}
+
+// Carry the worn promenade paving out to the hatch, returning under
+// the waiting bench. Step around the planted pocket at (17.46,-49.4).
+// Use the terrain's metre cells, diagonal and world UVs so the same
+// courses of stones continue across the seam. Keep footstep data intact.
+function apron(G,B){
+ const point=(x,z)=>[x,G.heightAt(x,z)+.009,z];
+ for(let z=-52;z< -46;z++){
+  const edge=z< -50?19:z< -49?18:17;
+  for(let x=edge;x<21;x++){
+   const p=[point(x,z),point(x,z+1),point(x+1,z+1),point(x+1,z)];
+   const uv=p.flatMap(([x,,z])=>[x/3,z/3]);
+   const ao=p.map(([x,,z])=>{
+    const bench=Math.max(0,1-Math.hypot(x-20.6,z+51)/1.45);
+    const wall=Math.max(0,Math.min(1,z+48));
+    const soil=Math.max(0,1-Math.hypot(x-17.46,z+49.4)/1.8);
+    return 1-.39*bench-.31*wall-.28*soil
+   });
+   B.quad(...p,L.pavers,0xfbf5e9,{uv,ao,age:.68})
+  }
+ }
 }
