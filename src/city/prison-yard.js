@@ -34,7 +34,7 @@ export function yard(B,C,t){
   C.box(mat,p.x,p.y,p.z,w,h-bottom,d,t.yaw);
   B.box(x,y+bottom,z,w,h-bottom,d,layer,col,{skip:bottom>0?'':'b',ao:.53})
  }
- const steel=(x,z,w,h,d,c=paint)=>solid(x,z,w,h,d,L.corrugated,c,'metal');
+ const steel=(x,z,w,h,d,c=paint)=>solid(x,z,w,h,d,L.tin,c,'metal');
  // The two approaches share a continuous cap but only the centre gateway
  // admits vehicles. The gap in the far left panel is a staff wicket.
  function fence(a,b,z,side=false){
@@ -104,7 +104,7 @@ function keys(t,scene,mats){
  const b=new Batch({chunk:0,name:'prison keys'});
  b.at(t.x,t.y,t.z,t.yaw,()=>{
   const color=0xf4bf51;
-  b.at(-9,.949,21,-.24,()=>{
+  b.at(-9,.959,21,-.24,()=>{
    for(let i=0;i<10;i++){
     const p=k=>[.085*Math.cos(k*.2*Math.PI),.01,.085*Math.sin(k*.2*Math.PI)];
     b.beam(p(i),p(i+1),.017,.018,L.metal,color)

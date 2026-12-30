@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs';
 import {prisonSites} from '../src/city/prison-sites.js';
 import {makeSurvey,roadHeight} from '../src/city/ribbon.js';
 import {Batch,Colliders} from '../src/world/batch.js';
+import {yardHistory} from '../src/city/prison-yard-history.js';
 import {yard,buildPrisonYards} from '../src/city/prison-yard.js';
 import {prepShutters,installShutters} from '../src/city/prison-shutters.js';
 import {Physics} from '../src/core/physics.js';
@@ -17,7 +18,7 @@ test('six prisons have open escape paths, screened service lanes, working tower 
  buildPrisonYards(B,C,u,scene,{opaque:mat,cutout:mat});
  assert.equal(sites.length,6);
  const ph=new Physics();ph.build(C.build());
- const distinct=new Set();
+ const distinct=new Set(),courts=new Set();
  for(const t of sites){
   prepShutters(ph,t);
   const b=new Batch(),c=new Colliders();
@@ -25,10 +26,24 @@ test('six prisons have open escape paths, screened service lanes, working tower 
   // The first wall panel identifies the former workplace via layer/tint.
   const skin=b.b.values().next().value;
   distinct.add([skin.f[0],...skin.c.subarray(8,11)].join(':'));
-  assert.ok(b.tris()<2850);
+  // Measured before adding the district surfaces: 2488, of which
+  // 1220 were persistent. New ground markings must stream together.
+  const history=new Batch();
+  yardHistory(history,t);
+  assert.ok(history.tris()<1000&&b.tris()<3488);
+  const lane=history.b.values().next().value;
+  courts.add([lane.f[0],...lane.c.subarray(0,3)].join(':'));
+  for(const [key,chunk] of history.b){
+   assert.equal(key.split('|')[1],'1');
+   for(let j=0;j<chunk.v;j++){
+    const [x,y,z]=chunk.p.subarray(3*j,3*j+3);
+    assert.ok(Math.abs(x)<=30&&Math.abs(z)<=30.5&&y>.005&&y<3.25);
+    if(y<.08)assert.ok(chunk.n[j*3+1]>=0)
+   }
+  }
   assert.ok(Object.values(c.s).reduce((n,a)=>n+a.length/9,0)<=600);
   const persistent=[...b.b].filter(([k])=>k.split('|')[1]==='0').reduce((n,[,v])=>n+v.v/2-v.q,0);
-  assert.ok(persistent<1400);
+  assert.ok(persistent<=1220);
   for(const q of b.b.values())for(let i=0;i<q.v;i++){
    const [x,y,z]=q.p.subarray(i*3,i*3+3);
    assert.ok(t.inside(x,z)&&y>t.y-.2&&y<t.y+8.2)
@@ -61,6 +76,7 @@ test('six prisons have open escape paths, screened service lanes, working tower 
   t.showYardKeys(false)
  }
  assert.equal(distinct.size,6);
+ assert.equal(courts.size,6);
  for(const t of sites){
   const pos=t.at(0,35),cars=[];
   const g={world:{materials:{opaque:mat}},scene:new T.Scene(),physics:ph,player:{pos},vehicles:{cars}};

@@ -1,5 +1,6 @@
 // All markings and fittings stay within the yard's existing occupied solids.
 import {L,SIGN} from '../world/textures.js';
+import {yardHistory} from './prison-yard-history.js';
 import {sign} from '../world/arch.js';
 
 const iron=0x454947,brass=0xcf9f51,ivory=0xd8c8a3;
@@ -8,16 +9,7 @@ export function yardDetails(B,t,paint){
   const trim=(x,y,z,w,h,d,c=iron,l=L.metalWorn)=>B.box(x,y,z,w,h,d,l,c,{skip:y>.2?'':'b'});
   const patch=(x,z,w,d,l,col,y=.013)=>B.quad([x-w/2,y,z+d/2],[x+w/2,y,z+d/2],
     [x+w/2,y,z-d/2],[x-w/2,y,z-d/2],l,col);
-  // Trucks wear a double track through the checkpoint. The assembly
-  // square is reused from the original works and remains off the escape line.
-  patch(0,15,5.62,32,L.asphalt,0x948778);
-  for(const s of [-1,1]){
-   patch(1.16*s,15,.63,31.92,L.asphalt,0x6e655c,.021);
-   patch(2.76*s,15,.095,32,L.concrete,ivory,.025);
-   patch(9.5*s,9.6,11,20,L.pavers,0x948b7a);
-   patch(9.5*s,15,7.4,1.32,L.gravel,0x645646,.022);
-   patch(6*s,25,6.2,1.3,L.gravel,0x746b60)
-  }
+  yardHistory(B,t);
   trim(0,4.84,30,7.1,.2,1.03,paint);
   trim(-23,2.42,30,2.5,.16,.63,iron);
   // Wicket locked open against the outside, its old door frame remains.
@@ -74,6 +66,9 @@ export function yardDetails(B,t,paint){
   trim(-9,.927,21,1.79,.024,1.08,0x705e45,L.woodTrim);
   for(const s of [-1,1])trim(-9+s*.655,.025,21,.06,.936,1.091);
   B.with(1,()=>{
+   // Dark requisition ledger on the crate separates brass from pale timber.
+   trim(-8.92,.951,21,.606,.011,.418,0x344840,L.cloth);
+   trim(-9.21,.962,21,.034,.005,.418,0x815537,L.woodTrim);
    const F=(x,y,d)=>[x,y,30.33+d];
    sign(B,F,-1.48,4.02,2.42,.71,SIGN.ruKpp,.008,{board:false});
    for(const s of [-1,1])trim(s*5.29,1.44,30.386,1.63,1.18,.066);
@@ -88,13 +83,10 @@ export function yardDetails(B,t,paint){
      B.quad([x-.24,.22,25.331],[x+.04,.22,25.331],[x+.29,.83,25.331],[x+.01,.83,25.331],
       L.concrete,i%2===0?iron:0xd4ab64)
     }
-    trim(s>0?17:-19,.1,s>0?15:16,.236,.09,s>0?12.04:13.04);
-    for(const z of [9.1,12,15,18,20.9])trim(s>0?17:-19,0,z+(s<0?1:0),.21,s>0?2.44:2.5,.13);
-    for(let i=0;i<4;i++)patch(10*s,8+i*1.78,7,.064,L.concrete,ivory,.027)
    }
-   patch(-23,28.1,1.9,5.1,L.gravel,0x948a75);
-   patch(-19,4,2.1,1.5,L.gravel,0x746657);
-   patch(-9,21,2.72,1.96,L.gravel,0x736550)
+   patch(-23,28.1,1.9,5.1,L.gravel,0x948a75,.021);
+   patch(-19,4,2.1,1.5,L.gravel,0x746657,.021);
+   patch(-9,21,2.72,1.96,L.gravel,0x736550,.044)
   })
   B.with(2,()=>{
    for(let i=0;i<6;i++)trim(-19,.51+.077*i,4.31,.53,.036,.036);
