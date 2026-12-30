@@ -26,7 +26,8 @@ export function bough(B,base,knee,tip,r){
 
 // Each branch carries its own fan of sprays. Vary pitch and azimuth so
 // leaves overhead still read edge-on, breaking the old upright egg shape.
-export function planeTree(B,C,X,y,Z,h,i){
+export function planeTree(B,C,X,y,Z,h,i,height,dx,dz){
+ if(height&&Math.hypot(X+1025,Z+977)<236)plantingWell(B,X,Z,height,dx,dz);
  const R=rng((Math.round(X*10)*4099^Math.round(Z*10)*257^i)>>>0);
  const angle=tau*R(),wide=.94+R()*.23;
  const bark=0xd1c7ae,foliage=[0xc4dab4,0xdce4b6,0xcaddbd,0xe4e3b7][Math.floor(R()*4)];
@@ -62,4 +63,40 @@ export function planeTree(B,C,X,y,Z,h,i){
   }
  }
  B.kind=prev;
+}
+
+// The existing pavement still carries wheels and feet. Build a shallow
+// visual recess at each street tree along the Parliament walk, following
+// the same piecewise planar surface at both ends of every stone.
+function plantingWell(B,X,Z,height,dx,dz){
+ const len=Math.hypot(dx,dz),c=dx/len,s=dz/len;
+ const point=(u,v,h)=>{
+  const x=X+u*c-v*s,z=Z+u*s+v*c;
+  return [x,height(x,z)+h,z]
+ };
+ const rim=(a,b,h)=>[point(-a,b,h),point(a,b,h),point(a,-b,h),point(-a,-b,h)];
+ const outside=rim(.99,.715,.065),base=rim(.99,.715,-.03);
+ const inside=rim(.865,.59,.065),soil=rim(.865,.59,.022);
+ const centre=point(0,0,.022),seed=rng(Math.round(X*77+Z*197)>>>0);
+ for(let i=0;i<4;i++){
+  const j=(i+1)%4,stone=shade(0xc6b399,.77+.18*seed());
+  B.quad(base[i],base[j],outside[j],outside[i],L.ashlar,stone,{ao:[.24,.24,.85,.85]});
+  B.quad(outside[i],outside[j],inside[j],inside[i],L.ashlar,stone);
+  B.quad(inside[i],inside[j],soil[j],soil[i],L.ashlar,stone,{ao:[.65,.65,.24,.24]});
+  const [a,b]=[soil[i],soil[j]];
+  B.tri(a,b,centre,L.leafLitter,0xb99a7a,{ao:[.8,.8,.22,.22],
+   uv:[a,b,centre,centre].flatMap(([x,,z])=>[x/2,z/2])})
+ }
+ const previous=B.kind;
+ B.kind='cutout';
+ const up=[0,1,0],nrm=[up,up,up,up];
+ for(const side of [-1,1]){
+  const x=side*(.48+seed()*.13),z=seed()*.58-.29,h=.11+seed()*.13;
+  for(const k of [-1,1]){
+   const sprig=(t,y)=>point(x+t*.21,z+t*k*.145,y);
+   B.card(sprig(-1,.012),sprig(1,.012),sprig(1,h),sprig(-1,h),L.blades,0xb7ba86,
+    {nrm,wind:[0,0,.17,.17]})
+  }
+ }
+ B.kind=previous
 }

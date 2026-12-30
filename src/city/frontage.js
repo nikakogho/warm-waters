@@ -125,7 +125,7 @@ function avenue(B,C,geo,height){
         ||placed.some(([a,b])=>(X-a)**2+(Z-b)**2<115))continue;
      const y=height(X,Z),h=7+R()*5;
      placed.push([X,Z]);
-     planeTree(B,C,X,y,Z,h,i);(geo.crowns??=[]).push([X,y,Z,h])   // leaf-cover.js
+     planeTree(B,C,X,y,Z,h,i,height,dx,dz);(geo.crowns??=[]).push([X,y,Z,h])   // leaf-cover.js
     }
    }
    at-=d;travel+=d
