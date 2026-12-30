@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build bd6b3aa.** Full-scale packed scan shadow refinement. Compare shots/benchmark/scan-shadow-bd6b3aa.json and tools/test-last-call.mjs --profile. New blind observer in Claude checkout on c661c68. Leave the GPU queue clear while a fight can carry over across slots. Pending title focus and street courier acknowledgement in afc68fe.
+**Latest Windows build afc68fe.** Street contacts and single difficulty focus. Blind run2 discovered the cable, missed the prompt, returned to ride, fell off the roof, cut the alarm, freed Zaira, fought and fled uphill. Preserved live combat across one pause. Confirm next GPU window before staging terrace changes.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 
