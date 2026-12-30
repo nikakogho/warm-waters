@@ -22,6 +22,11 @@ export const RADIO={
  // stealth and noise
  stealthKill:{p:3,once:1,v:[[[N,'I was looking right at him and I missed it.'],[T,'Good.']]]},
  stealthFive:{p:3,once:1,v:[[[N,'Five, and not a shutter has moved. Forty-first, they said.']]]},
+ // at the top of the cable (story/cable-cue.js): Tako to herself. She watches the man at the landing and the one in the street
+ cableWait:{p:3,ttl:1,v:[[[T,'(whispering) Wait…']]]},
+ cableStreet:{p:3,ttl:1,v:[[[T,'(whispering) Not yet. One is coming up the street.']]]},
+ cableNow:{p:4,ttl:.6,v:[[[T,'(whispering) Now.']]]},
+ cableNowFirst:{p:4,ttl:.6,v:[[[T,'(whispering) Now.'],[T,'(whispering) He can still turn round.']]]},
  suspicious:{p:3,cool:50,ttl:2,v:[[[N,'One of them is looking your way. Be furniture.']],[[N,'Someone heard that. Stay still.']],[[N,'Down, down. He\'s turning.']]]},
  suspicionOver:{p:3,cool:60,ttl:4,v:[[[N,'He\'s given up. They always blame the cat.']],[[N,'He\'s going back. You can breathe out.']]]},
  detected:{p:5,cool:30,ttl:3,v:[[[N,'They\'ve seen you! Get behind something!']],[[N,'That\'s you they\'re shouting about. Move!']],[[N,'They know. Get off the street!']]]},
