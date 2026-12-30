@@ -21,8 +21,7 @@ export function move(A,e,dt){const p=e.pos;let vx=0,vz=0,want=0;
  // miss every floor or collision sample on a long sloping approach.
  const sample=e.farWatch?(e.walkSample=(e.walkSample??e.n)+1):A.frame+e.n;
  if(moved){
-  const gallery=A.ctx.world?.uptown?.subsurface;
-  if(gallery&&Math.abs(p.x-gallery.gateX)<2&&gallery.stops(p,nx,nz)){
+  if(A.ctx.nav?.gateStop?.(p,nx,nz)){
    halt(A,e);e.noPath=true;e.speed=0;e.actor.setMove?.(0,0,e.crouch);return
   }
   if((sx||sz)&&!A.paths.ok(nx,p.y,nz)){p.x+=vx*e.speed*dt;p.z+=vz*e.speed*dt}else{p.x=nx;p.z=nz}

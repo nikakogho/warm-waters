@@ -1,3 +1,4 @@
+import {gateBarrier} from './gate-nav.js';
 // Occupation shutters are open for the nav bake and toggle at runtime.
 import {Batch} from '../world/batch.js';
 import {L,SIGN} from '../world/textures.js';
@@ -38,6 +39,7 @@ function draw(g,t){
 }
 
 export function installShutters(g,t){
+ const gates=doors.map(([x,w],i)=>gateBarrier(g,part(t,i),t.at(x,30),t.yaw,w));
  let closed,mesh;
  const c=Math.cos(t.yaw),s=Math.sin(t.yaw);
  function obstruction(p,r,vehicle=false){
@@ -61,9 +63,10 @@ export function installShutters(g,t){
     if(b&&obstruction(b.pos,(b.kit?.extents?.[1]??3.7)+.55,true)){shut=false;break}
    }
   }
+  if(shut&&!closed&&gates.some(b=>b.occupied()))shut=false;
   if(closed!==shut){
    closed=shut;
-   doors.forEach((_,i)=>g.physics.setPart(part(t,i),closed))
+   for(const b of gates)b.set(closed)
   }
   const visible=closed&&d2<290**2;
   if(visible&&!mesh)mesh=draw(g,t);

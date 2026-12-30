@@ -1,3 +1,4 @@
+import {gateBarrier} from './gate-nav.js';
 // The two checkpoints have independent credentials. A service reader
 // grants the same clearance as its vehicle-lane counterpart.
 import {Batch} from '../world/batch.js';
@@ -67,7 +68,7 @@ function lever(g,t){
 export function installBaseGates(g,t){
  const leaves=openings(t).map((v,i)=>{
   const [x,z,w,,a]=v,p=t.at(x,z);
-  return {v,i,p,c:Math.cos(t.yaw+a),s:Math.sin(t.yaw+a),half:w/2}
+  return {v,i,p,barrier:gateBarrier(g,part(t,i),p,t.yaw+a,w),c:Math.cos(t.yaw+a),s:Math.sin(t.yaw+a),half:w/2}
  });
  let handle,off=false;
  t.powerOff=value=>{off=!!value};
@@ -88,8 +89,9 @@ export function installBaseGates(g,t){
    if(close&&!q.closed)for(const k of g.vehicles?.cars||[]){
     const b=k.body;if(b&&blocked(q,b.pos,(b.kit?.extents?.[1]??3.6)+.44,false)){close=false;break}
    }
+   if(close&&!q.closed&&q.barrier.occupied())close=false;
    if(q.closed!==close){
-    q.closed=close;g.physics.setPart(part(t,q.i),close)
+    q.closed=close;q.barrier.set(close)
    }
    const visible=close&&d2<300**2;
    if(visible&&!q.mesh)q.mesh=shutter(g,t,q.v,q.i>=2);

@@ -1,3 +1,4 @@
+import {gateBarrier} from './gate-nav.js';
 // Technical campus. The officer can walk all four sides of the inner vault.
 // The service bay and the roof hatch both land OUTSIDE the security boundary.
 import {Batch} from '../world/batch.js';
@@ -34,6 +35,7 @@ function vaultDoor(g,t){
 // A sealed save can restore someone inside. Hold the door only for egress
 // or while straddling the threshold, never just for approaching the lock.
 export function installVaultGate(g,t){
+ const barrier=gateBarrier(g,part(t),t.at(0,-31),t.yaw,2.4);
  let mesh,closed;
  return open=>{
   const p=g.player.pos,dx=p.x-t.x,dz=p.z-t.z,c=Math.cos(t.yaw),s=Math.sin(t.yaw);
@@ -41,8 +43,8 @@ export function installVaultGate(g,t){
   const margin=closed===false ? .84 : .55;
   const obstructed=p.y<t.y+5.8&&p.y>t.y-1&&
    ((Math.abs(x)<7.85&&z>=-42.85&&z<=-31)||(closed!==true&&Math.abs(x)<1.2+margin&&Math.abs(z+31)<margin));
-  const shut=!open&&!obstructed;
-  if(closed!==shut){closed=shut;g.physics.setPart(part(t),shut)}
+  const shut=!open&&!obstructed&&(closed||!barrier.occupied());
+  if(closed!==shut){closed=shut;barrier.set(shut)}
   const near=shut&&dx*dx+dz*dz<210**2;
   if(near&&!mesh)mesh=vaultDoor(g,t);
   if(mesh)mesh.visible=near;

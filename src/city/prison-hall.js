@@ -1,3 +1,4 @@
+import {gateBarrier} from './gate-nav.js';
 // Static walls live in yardart's streamed city batch. The twelve sliding
 // leaves share one separate draw and named physics parts per compound.
 import {Batch} from '../world/batch.js';
@@ -15,7 +16,9 @@ export function prepGates(physics,t){
 export function installGates(g,t){
  const open=CELLS.map(()=>false);
  let mesh,closed,visible=false;
- prepGates(g.physics,t);
+ const barriers=CELLS.map(({x,gateZ},i)=>gateBarrier(g,leaf(t,i),t.at(x,gateZ),t.yaw,1.4));
+ const waiting=new Set();
+ for(const b of barriers)b.set(false);
  function build(){
   const b=new Batch({chunk:0,name:'prison-doors-'+t.id});
   b.at(t.x,t.y,t.z,t.yaw,()=>{
@@ -30,12 +33,14 @@ export function installGates(g,t){
   closed=mesh.geometry.attributes.position.array.slice()
  }
  function sync(i){
-  g.physics.setPart(leaf(t,i),visible&&!open[i]);
+  const held=visible&&!open[i]&&barriers[i].occupied();
+  if(held)waiting.add(i);else waiting.delete(i);
+  barriers[i].set(visible&&!open[i]&&!held);
   if(!mesh)return;
   // All leaves have the same vertex count. Slide each flush behind its
   // jamb by an absolute offset so saves and relocks cannot accumulate drift.
   const p=mesh.geometry.attributes.position,n=p.count/CELLS.length;
-  const delta=open[i]?1.45:0,dx=delta*Math.cos(t.yaw),dz=-delta*Math.sin(t.yaw);
+  const delta=open[i]||held?1.45:0,dx=delta*Math.cos(t.yaw),dz=-delta*Math.sin(t.yaw);
   for(let j=i*n;j<(i+1)*n;j++)p.setXYZ(j,closed[j*3]+dx,closed[j*3+1],closed[j*3+2]+dz);
   p.needsUpdate=true
  }
@@ -45,7 +50,7 @@ export function installGates(g,t){
    open[i]=!!on;sync(i)
   },
   setVisible(on){
-   if(visible===!!on)return;
+   if(visible===!!on){for(const i of waiting)if(!barriers[i].occupied())sync(i);return}
    visible=!!on;
    if(visible&&!mesh)build();
    mesh.visible=visible;
