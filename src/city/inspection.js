@@ -1,3 +1,4 @@
+import {armyRide,temporaryRide} from './military-ride.js';
 import {clearSight} from './street-sight.js';
 import {civilInspection} from './civil-inspection.js';
 import {unlit} from '../vehicles/headlights.js';
@@ -97,7 +98,7 @@ export function installInspection(g,submit,papers,decision){
    listed:q.listed===true,started:t,wait:0,duration:q.listed===true?1.5:3,resumed:true};
   emit('ordered',stop)
  }
- const army=car=>car.id==='seized-boulevard-truck'||car.id==='seized-boulevard-apc';
+ const army=car=>armyRide(car.id);
  function update(dt,tracked,wanted){
   t+=dt;poll+=dt;
   const car=g.vehicles?.mine;
@@ -158,8 +159,8 @@ export function installInspection(g,submit,papers,decision){
  });
  bus.on('reset',()=>{parked.clear();finish('cancelled');civil.cancel();poll=0});
  return {update,hasPass,get active(){return !!stop||civil.active},get civilian(){return civil.active},get message(){return text||civil.message},
-  snapshot:()=>[...passes].filter(([,until])=>until>t).map(([key,until])=>[key,until-t]),
-  pending:()=>[...parked.values(),...(stop?[order(stop)]:[])],
+  snapshot:()=>[...passes].filter(([key,until])=>until>t&&!temporaryRide(key.slice(key.lastIndexOf(':')+1))).map(([key,until])=>[key,until-t]),
+  pending:()=>[...parked.values(),...(stop?[order(stop)]:[])].filter(q=>!temporaryRide(q.id)),
   restore(saved,pending){
    civil.cancel();
    parked.clear();

@@ -47,7 +47,8 @@ export function readHull(a,life,seizures,resistance,intel){
  else if(crew?.isolated)note=carrier?'Aim at driver’s hatch · Y':'Aim at driver’s side · Y';
  else if(crew?.driverStatus)note=crew.driverStatus;
  else if(crew?.empty){
-  note=a.extra?'Ignition locked':a.health<a.max*.3?'Hull disabled':life.capture?.canTake(a)?'Take at driver’s door':'Cab empty'
+  note=a.health<a.max*.3?'Hull disabled':life.capture?.canTake(a)?
+   (a.extra?'Temporary ride at driver’s door':'Take at driver’s door'):a.extra?'Ignition locked':'Cab empty'
  }else if(a.driverOut)note='Changing seats';
  else if(crew?.away)note=carrier?'Gunner outside':'Co-driver outside';
  else if(!a.i&&!life.turretReady)note='Gun offline';

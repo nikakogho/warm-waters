@@ -1,3 +1,4 @@
+import {armyRide as military} from './military-ride.js';
 import {clearSight} from './street-sight.js';
 import {Vector3} from 'three';
 import {inspectionDetail} from './inspector.js';
@@ -14,7 +15,7 @@ export function installRoadInspections(g){
  const sites=(c.posts?.approaches||[]).map(q=>({...q,district:postDistrict(q.post),
   ids:['post-'+q.post,'post-'+q.post+'-foot'],cool:0}));
  let live=null,departing=null,handoff=null,poll=0,hint=0;
- const military=id=>id==='seized-boulevard-truck'||id==='seized-boulevard-apc';
+
  const ready=(e,job)=>e?.alive&&e.streetPost&&(!e.duty||e.duty===job?.duty)&&!e.held&&!e.asleep&&!e.disarmed&&!e.yielded&&e.state==='post'&&!e.chat;
  const control=q=>c.territories.status(q.district).state;
  function clearView(e,pos){

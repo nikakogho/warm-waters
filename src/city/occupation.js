@@ -1,3 +1,4 @@
+import {temporaryRide} from './military-ride.js';
 import {RAM} from '../vehicles/tune.js';
 import {clearSight} from './street-sight.js';
 // The watch desk only receives confirmed reports. Heat lives through a district
@@ -343,7 +344,11 @@ export function installOccupation(g){
  const tip=pos=>{file(pos,28,true);seen=Math.max(seen,time-2)};
  return {update,tip,ranBarrier,taggedWatch,witnessTheft,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
   get trackedPlate(){return tracked},
-  snapshot:()=>({plateWatch:plateWatch.snapshot(),manifest:papers.snapshot(),passes:inspection.snapshot(),orders:inspection.pending(),pressure:{...pressure},tracked,plateTime:Math.max(0,plateTime),cameraOff,dispatch}),
+  snapshot(){
+   const temporary=temporaryRide(tracked);
+   return {plateWatch:temporary?undefined:plateWatch.snapshot(),manifest:papers.snapshot(),passes:inspection.snapshot(),
+    orders:inspection.pending(),pressure:{...pressure},tracked:temporary?'':tracked,plateTime:temporary?0:Math.max(0,plateTime),cameraOff,dispatch}
+  },
   restore(s){
    papers.restore(s?.manifest);inspection.restore(s?.passes,s?.orders);inspectionText='';unloading=null;
    // Campaign checkpoints are only issued when a search has ended.

@@ -171,6 +171,20 @@ test('Only a rolling accepted manifest marks the clearance, and the pass is live
  }
 });
 
+for(const id of ['patrol-ride-apc','patrol-ride-shuttle']){
+ test(id+' needs a military manifest, but leaves no plate or order in a save',()=>{
+  const {g,desk,step,events,car}=fixture(true);
+  car.id=id;g.city.progression.rep=100;
+  step(27,5);step(12,0,5);
+  assert.equal(desk.inspection.active,true);assert.match(desk.inspection.message,/Manifest/);
+  g.vehicles.mine=null;step(12,0,2);
+  assert.deepEqual(desk.snapshot().orders,[]);
+  g.vehicles.mine=car;step(12,0,2);step(-8,5,2);
+  assert.equal(events.at(-1),'refused');assert.equal(desk.trackedPlate,id);
+  assert.equal(desk.snapshot().tracked,'');assert.equal(desk.snapshot().plateTime,0);
+  assert.equal(desk.snapshot().plateWatch,undefined)
+ })
+}
 for(const kind of ['truck','apc']){
  test('a captured '+kind+' can withdraw but cannot wait out an army checkpoint',()=>{
   const {g,desk,step,events,car}=fixture(true);

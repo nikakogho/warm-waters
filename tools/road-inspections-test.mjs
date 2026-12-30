@@ -313,7 +313,7 @@ function competingStop(id='seized-boulevard-apc'){
 }
 
 test('a stolen truck or APC takes over the same sentry’s window check without buying a pass',()=>{
- for(const id of ['seized-boulevard-truck','seized-boulevard-apc']){
+ for(const id of ['seized-boulevard-truck','seized-boulevard-apc','patrol-ride-apc','patrol-ride-shuttle']){
   const f=competingStop(id),{guard:e,g}=f;
   Object.assign(e,{type:'rifleman',goal:new Vector3(),home:e.pos.clone(),awareness:0,route:[]});
   e.duty({enemies:[e],paths:{cancel(){},request(){}},enter(e,state){e.state=state}});

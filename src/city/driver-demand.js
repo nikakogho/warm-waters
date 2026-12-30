@@ -145,7 +145,7 @@ export function driverDemand(g,a,seat){
    e.cabStep=time;
    e.actor.setMove?.(0,0,true)
   }
-  g.ui.toast(a.extra?'Driver surrendered · Patrol ignition locked':'Driver surrendered · Approach to secure him');
+  g.ui.toast('Driver surrendered · Approach to secure him');
   g.city.requestSave?.();
   return false
  }
