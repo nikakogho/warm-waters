@@ -2,9 +2,7 @@
 
 ## Resume here
 
-**11:32 shipped dde2b30.** The Baths junction, Metekhi cliff and the Stairs checkpoint and dialogue fixes are live. Windows rollback 1ffc3ed is in dist/Warm Water.candidate. Do not launch that folder as the new version. See LOG for matched junctionA2 / junctionC and strideA / strideD. Preserve the 82 m pair of Lermontov pickets.
-
-Claude was asked via ART-036 to play the Baths → Betlemi → Stairs handoff with real inputs on the separate claude/vehicles branch. Check tools/team.mjs status and inbox before resuming. That run is outside this build. Look for stacked tutorial cards, controller hints and active combat notices during first play. At the river, prioritize whether the walk feels populated before adding more scenery to the far bank. The cliff rim still reads as straight. Local shots/milestones/lile-hotel.patch is a tested, unshipped planter variant.
+**11:58 shipped d00968a.** Full-scale after The Stairs, look for a towel pickup outside Bath No. 5, off the east promenade. The tested checkpoint load no longer layers tutorial hints over the next wave. Keep the 82 m Lermontov picket separation. Read docs/changes/baths-play.md for two full Rebel passes and bot limitations. Five gunfire deaths, each recovered from checkpoint. The Betlemi walk, stale watch badge and mission URL deserve follow-up. Local shots/milestones/lile-hotel.patch is a tested, unshipped planter variant.
 
 **09:36 verified Windows delivery 9a04a68.** Full-scale Baths cable cue merged from Claude dc0305c under ART-036. Optional, subtitle-only. The packaged campaign scout freed Zaira and disabled the north alarm without being seen. Keep patrols and difficulty intact. See docs/changes/cable-cue.md for both trials and their limits.
 
