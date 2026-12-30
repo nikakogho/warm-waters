@@ -25,6 +25,8 @@ export function destinations(g,field=true){
  add('Courier','▣','#ffda55',city.smuggling?.locations);
  add('Infiltration','★','#a0e6dc',city.guestbook?.locations);
  add('Free press','P',city.press?.liberated?'#7ee5bf':'#ffad80',city.press?.locations);
+ if(survey)for(const q of city.prisons?.locations||[])
+  add('Prison','▥',q.status==='Rescued'?'#96dfb9':'#ffd185',[{...q,prison:q.id}]);
  const paths=escapeRoutes(g);
  add('Foot escape','↗','#ffd271',paths.filter(q=>!q.passage));
  add('Scouted','◇','#a0e6dc',city.hotelRecon?.locations);
@@ -99,7 +101,7 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,dropFor,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide,deadLetter,extraction,detour,parked}){
+ function pin({x,z,label,transport,dropFor,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide,deadLetter,extraction,detour,parked,prison}){
   if(parcel!=null){
    // The carrier may have moved or been intercepted since the last map draw.
    const live=g.city.seizures?.marker;
@@ -117,6 +119,7 @@ export function directory(g,board){
   if(dropFor!=null&&g.city.dispatchIntel?.drop?.dropFor!==dropFor)return;
   g.city.pin={x,z,label};
   if(dropFor!=null)g.city.pin.dropFor=dropFor;
+  if(prison)g.city.pin.prison=prison;
   if(parked)g.city.pin.parked=parked;
   if(request)g.city.pin.request=request;
   if(cargo)g.city.pin.cargo=true;
@@ -204,7 +207,7 @@ export function directory(g,board){
   const job=active&&g.city.activities?.summary?.();
   if(returning!==active)returning=null;
   const rescue=lookup('Captive')>=0,lead=lookup('Neighbour tip')>=0,shortcutsKnown=lookup('Foot escape')>=0;
-  const count=job||points[index]?.cargo?5:field?7:rescue||lead||shortcutsKnown||lookup('Current request')>=0?7:9;
+  const count=job||points[index]?.cargo||points[index]?.prison?5:field?7:rescue||lead||shortcutsKnown||lookup('Current request')>=0?7:9;
   const first=Math.max(0,Math.min(index-Math.floor(count/2),points.length-count));
   const rows=points.slice(first,first+count),p=g.player.pos,selected=points[index];
   if(!selected)return;
@@ -232,6 +235,7 @@ export function directory(g,board){
   if(rescue)shortcuts.push('C  Rescue');
   else if(lead)shortcuts.push('C  Pin porter’s tip');
   if(shortcutsKnown)shortcuts.push('F  Shortcuts');
+  if(lookup('Prison')>=0)shortcuts.push('I  Prisons');
   tip.textContent=returning?'Enter  Return    ·    Delete  Keep':
    ['↑ ↓  Browse   ·   Enter  Pin',job?'Delete  Return request':lookup('Current request')>=0&&'R  Current request',shortcuts.join('  ·  '),
     g.city.pin&&'Backspace  Clear pin'].filter(Boolean).join('\n')
@@ -249,11 +253,12 @@ export function directory(g,board){
    return
   }
   if(!atlas&&!field&&!report.active){
-   if(e.code==='KeyF'&&lookup('Foot escape')>=0){
+   const cycle=e.code==='KeyI'?'Prison':e.code==='KeyF'?'Foot escape':null;
+   if(cycle&&lookup(cycle)>=0){
     e.preventDefault();e.stopImmediatePropagation();
     if(!e.repeat){
-     const next=points.findIndex((q,n)=>n>index&&q.kind==='Foot escape');
-     index=next<0?lookup('Foot escape'):next;draw()
+     const next=points.findIndex((q,n)=>n>index&&q.kind===cycle);
+     index=next<0?lookup(cycle):next;draw()
     }
     return
    }
@@ -374,14 +379,27 @@ export function routeToStop(g,goal){
  goal=g.city.funicular?.nextStop?.(goal)??goal;
  const u=g.world.uptown,roads=[...u.roads,...(u.lanes||[]).map(l=>l.points)];
  const [x,z]=roads[0][0],start=g.player.pos;
- const point=q=>new g.THREE.Vector3(q.x,g.world.groundAt(q.x,q.z),q.z);
+ const point=q=>new g.THREE.Vector3(q.x,u.prisonAccess?.ground(q.x,q.z)??g.world.groundAt(q.x,q.z),q.z);
  const path=(a,b)=>g.nav?.path(a,b,{maxNodes:180000,weight:1.4})||[];
  if(onSummit(g))return path(start,point(goal));
+ // Route across the actual ramps. Projecting a prison directly onto
+ // the road network would stop the trail at the kerb outside its walls.
+ const site=p=>u.prisons?.find(s=>{
+  if(s.inside(p.x,p.z))return true;
+  const [m,n]=s.local(p.x,p.z);
+  return n>32&&(n<=40?m>=-28&&m<=8:Math.abs(m)<=4.5&&n<s.local(s.approach.x,s.approach.z)[1])
+ });
+ const a=site(start),b=site(goal);
+ if(a&&a===b)return path(start,point(goal));
+ const main=between(a?.approach||start,b?.approach||goal);
+ return !a&&!b?main:[...(a?path(start,a.approach):[]),...main,...(b?path(b.approach,point(goal)):[])];
+ function between(start,goal){
  if(start.z>=z&&goal.z>=z)return path(start,point(goal));
  if(start.z<z&&goal.z<z)return surveyRoute(roads,start,goal);
  const seam=point({x,z});
  return start.z>=z?[...path(start,seam),...surveyRoute(roads,seam,goal)]
                   :[...surveyRoute(roads,start,seam),...path(seam,point(goal))]
+ }
 }
 
 

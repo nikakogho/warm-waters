@@ -3,6 +3,11 @@ import {buildHotel} from './hotel.js';
 import {footCourts} from './foot-courts.js';
 import {buildSkyblocks} from './skyblocks.js';
 import {buildSkyridge} from './skyridge.js';
+import {buildPrisonSites} from './prison-sites.js';
+import {buildPrisonYards} from './prison-yard.js';
+import {buildPrisonPA} from './prison-pa.js';
+import {prepShutters} from './prison-shutters.js';
+import {prepGates} from './prison-hall.js';
 import {buildForts} from './fort-geometry.js';
 import {installKitchen} from './kitchen.js';
 import {installShelter,watches} from './shelter.js';
@@ -95,6 +100,10 @@ export async function buildSurvey(G,B,C,mats,scene){
  u.army=armySites(u,BUSY);buildArmy(G,C,u);
  roofPosts(G,B,C,u);
  u.war=warPlaces(u);buildOutposts(G,B,C,u);buildDepots(G,B,C,u);
+ buildPrisonSites(B,C,u);
+ buildPrisonYards(B,C,u,scene,mats);
+ buildPrisonPA(G,u);
+ u.prepGates=(ph,t)=>{prepGates(ph,t);prepShutters(ph,t)};
  u.parked=parkedRow(u);parkedSolids(C,u.parked);
  buildSkyblocks(u,mats,scene);
  return u

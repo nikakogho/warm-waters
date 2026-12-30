@@ -9,6 +9,7 @@ import {installSteam} from './steam.js';
 import {installSeizures} from './seizures.js';
 import {installRoadInspections} from './road-inspections.js';
 import {installFuelDrums} from './fuel-drums.js';
+import {installPrisons} from './prisons.js';
 import {installForts} from './forts.js';
 import {installResistance} from './resistance.js';
 import {installFieldRadio} from './field-radio.js';
@@ -73,6 +74,7 @@ const factories=[
  ['armyRoutine',installArmyRoutine],
  ['warOutposts',installOutposts],
  ['warDepots',installDepots],
+ ['prisons',installPrisons],
  ['warInformants',installInformants],
  ['tank',installTank],
  ['fuelDrums',installFuelDrums],

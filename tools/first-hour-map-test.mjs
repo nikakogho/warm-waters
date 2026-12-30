@@ -116,3 +116,27 @@ test('F previews earned shortcuts in sequence without moving the existing pin',t
  key('Enter');assert.equal(city.pin.escape.length,2);
  key('Backspace');assert.equal(city.pin,null);assert.equal(city.footpath,null)
 });
+
+test('I cycles prison addresses in the street index, pins both ends via the ramp, and skips operations',t=>{
+ const {g,city,screen,key}=fixture(t);
+ const lot=(id,x)=>({id,inside:(a,b)=>Math.abs(a-x)<=32&&Math.abs(b-100)<=32,
+  local:(a,b)=>[a-x,b-100],approach:new Vector3(x,0,162)});
+ const u=g.world.uptown;
+ u.prisons=[lot('stairs',10),lot('baths',140)];
+ u.prisonAccess={ground:(x,z)=>z===130?10:undefined};
+ city.prisons={locations:u.prisons.map(s=>({x:s.approach.x,z:130,id:s.id,label:s.id,status:'Prison',summary:'Exit'}))};
+ screen.draw();key('KeyI');assert.equal(screen.selected.prison,'stairs');
+ key('KeyI',true);assert.equal(screen.selected.prison,'stairs');
+ key('KeyI');assert.equal(screen.selected.prison,'baths');
+ key('KeyI');assert.equal(screen.selected.prison,'stairs');
+ key('Enter');
+ assert.equal(city.pin.prison,'stairs');
+ assert.deepEqual(city.footpath.at(-2),u.prisons[0].approach);
+ assert.equal(city.footpath.at(-1).y,10);
+ g.player.pos.set(10,10,100);
+ key('KeyI');key('Enter');assert.equal(city.pin.prison,'baths');
+ assert.deepEqual(city.footpath[1],u.prisons[0].approach);
+ assert.deepEqual(city.footpath.at(-2),u.prisons[1].approach);
+ key('KeyO');assert.ok(screen.field);key('KeyI');
+ assert.ok(screen.field);assert.equal(screen.selected.prison,undefined)
+});

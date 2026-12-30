@@ -112,6 +112,19 @@ function surveySheet(geo,north,park){
  town(geo,320,-190,0)(tile,x=>(x-x0)*PX,z=>(z-z0)*PX);
  const base=atlasImage(),streets=new Path2D(),tiles=new Map(),connector=new Path2D();
  for(const [x,z] of [...CITY_ROAD,...WEST_APPROACH])connector.lineTo(x,z);
+ const compounds=new Path2D(),halls=new Path2D(),approaches=new Path2D();
+ for(const s of north.prisons||[]){
+  const rect=(p,m,n,w,d)=>{
+   const q=s.at(m,n);p.moveTo(q.x,q.z);
+   for(const [x,z] of [[w,n],[w,d],[m,d]]){
+    const a=s.at(x,z);p.lineTo(a.x,a.z)
+   }
+   p.closePath()
+  };
+  rect(compounds,-30,-30,30,30);rect(halls,-16,-21,16,-3);
+  approaches.moveTo(s.approach.x,s.approach.z);
+  for(const q of [s.at(0,30),s.at(0,36),s.at(-23,36),s.at(-23,30)])approaches.lineTo(q.x,q.z)
+ }
  const courtyards=new Path2D();
  for(const {points} of north.courtyards||[]){
   courtyards.moveTo(points[0].x,points[0].z);
@@ -167,6 +180,11 @@ function surveySheet(geo,north,park){
    g.setLineDash([2.3,1.4]);g.strokeStyle='#ffda86';g.lineWidth=1.8;g.stroke(courtyards)
   }
   park?.paint(g,cx,cz,k,r,detail);
+  if(north.prisons?.length){
+   g.setLineDash([]);g.strokeStyle='#bfa984';g.lineWidth=detail?6:1.4/k;g.stroke(approaches);
+   g.fillStyle='#513d37';g.lineWidth=detail?1.4:1/k;g.fill(compounds);g.stroke(compounds);
+   if(detail){g.fillStyle='#97654c';g.fill(halls);g.stroke(halls)}
+  }
   g.restore()
  }
  return {title:['Tbilisi streets','\u10d7\u10d1\u10d8\u10da\u10d8\u10e1\u10d8'],span:83,

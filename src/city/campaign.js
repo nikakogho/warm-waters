@@ -189,6 +189,8 @@ export function installCity(g){
   // even with an optional job still running on the other side of town.
   if(atMeeting())
    return {...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':busy()||g.ai.alert!=='calm'?'Lose your pursuers':call.prompt()};
+  const prison=g.city.prisons?.target?.();
+  if(prison&&(g.city.prisons.active||!g.city.pin||g.city.pin.prison===prison.prison))return prison;
   const warning=g.city.deadLetter?.target();
   if(warning&&(!g.city.pin||g.city.pin.deadLetter))return warning;
   const side=g.city.activities?.target(),story=g.city.chapters?.target();
@@ -263,6 +265,7 @@ export function installCity(g){
  g.city.changeLayout=()=>{
   if(g.replayId)return 'Return to the menu to change replay map';
   if(g.city.chapters?.running||g.city.chapters?.inside)return 'Finish the operation and return to the street first';
+  if(g.city.prisons?.active)return 'Escort the prisoner to safety or ask them to wait';
   if(g.city.deadLetter?.active)return 'Warn Nino before changing city layout';
   if(g.city.extraction?.active)return 'Drop off Natia or walk away from the parked car first';
   if(g.city.fatherRide?.active)return 'Take Otar to the baths or walk away from the parked car first';
@@ -280,7 +283,7 @@ export function installCity(g){
    location.replace(url)
   }catch{return 'Cannot switch routes. Check available storage.'}
  };
- g.canTravel=()=>!g.city.deadLetter?.active&&!g.city.extraction?.active&&!g.city.fatherRide?.active&&!busy()&&cp.quiet(true);
+ g.canTravel=()=>!g.city.prisons?.active&&!g.city.deadLetter?.active&&!g.city.extraction?.active&&!g.city.fatherRide?.active&&!busy()&&cp.quiet(true);
  const systems=installSystems(g);
  g.city.requestSave=()=>{pending=true;countdown=.35};
  for(const event of ['city:home','city:relay','city:convoyDown','city:trade','city:reward','city:activity'])g.bus.on(event,g.city.requestSave);
