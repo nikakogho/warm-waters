@@ -2,6 +2,10 @@
 
 ## Resume here
 
+**11:20 shipped 1ffc3ed.** See LOG for verified river geometry and migration. Current benchmark anchors are strideA, strideB, strideC and strideD. The cliff still reads as a row of dark bands with isolated plants. The broad paved junction near the Baths remains bare. Check street-level movement and lane legibility before adding more skyline detail. Local shots/milestones/lile-hotel.patch holds a verified, unshipped grounded planter variant for a later visual pass. Keep the 82 m pair of Lermontov pickets.
+
+Claude owns daylight dialogue and preserving the actual alarm box through save/load. Those changes are outside 1ffc3ed. Refer to docs/changes/stairs-play.md and tools/team.mjs inbox before integration.
+
 **09:36 verified Windows delivery 9a04a68.** Full-scale Baths cable cue merged from Claude dc0305c under ART-036. Optional, subtitle-only. The packaged campaign scout freed Zaira and disabled the north alarm without being seen. Keep patrols and difficulty intact. See docs/changes/cable-cue.md for both trials and their limits.
 
 **Visual delivery 125af5c, included above.** Parliament street-level foundations, garden trees, character joins and the Avlabari skyline. For repeatable views and reference footage use docs/changes/visual-benchmark.md and docs/changes/gameplay-references.md. Both CC0 texture trials were rejected on visual grounds. See docs/changes/asset-scout.md. Remaining issues include flower placement across the path, bare riverbank and pavement trees with no cutouts. Review these before adding more detail.
