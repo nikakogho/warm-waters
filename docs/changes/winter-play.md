@@ -32,4 +32,4 @@ No error in the log, no step over 250 ms, no living man more than 0.45 m above o
 - The ending counts the living (`src/winter/ending.js`): only men who are still alive dig and only one of them holds out a hand. With nobody left Tako digs, and the picture of the held-out hand is left out.
 - "Mission failed" instead of "You fell" whenever she is not dead: too late, the door, Gela, a man who had given up (`missed` in `src/ui/fatal-hit.js`). The slide still says "You fell".
 - `node tools/gpu.mjs tools/test-winter-ending.mjs` checks both; pictures of four, one and no men left in `shots/winter-ending/`.
-- Not changed: no marker on the Colonel.
+- The Colonel: no marker. On a second try from the checkpoint Tako mutters "White coat. Side of the plough." (subtitle, no recording). His order still comes 3 s in.

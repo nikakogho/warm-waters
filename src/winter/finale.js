@@ -17,7 +17,8 @@ export function createFinale(ctx,S){const{ground,sound}=S,V=(x,z)=>new THREE.Vec
   // quick: a second try, straight to the order
   begin(quick){F.stand();if(!boss.alive)return silence();F.step='speech';t=0;ctx.story.hush();const b=boss;
    const order=()=>{sound.ring(.35);const r=line('oRifles',b);later(r+.3,()=>{for(const e of row)later(rnd(0,.5),()=>e.actor.play('aim'));for(const e of sect)e.actor.play('aim')});later(r+1.6,()=>{sound.ring(1);boss.actor.play('point');line('oNote',b);F.step='window';t=0;later(2.6,()=>row[2].actor.play('lower'));later(4.2,()=>row[0].actor.play('lower'));later(5.4,()=>row[1].actor.play('lower'));later(8*0+6.4,()=>row[3].actor.play('lower'));later({story:12,rebel:8,partisan:6}[ctx.difficultyId]||8,()=>{const s=line('oMyself',b);later(s,fight)})})};
-   if(quick)later(3,order);else later(.8,()=>{boss.actor.play('talk');later(line('oEvening',b)+.7,order)})},
+   if(quick){later(.2,()=>ctx.voice.say(W.tWhere));later(3,order)} // the plough hides him from where a second try begins; the order comes when it always did
+  else later(.8,()=>{boss.actor.play('talk');later(line('oEvening',b)+.7,order)})},
   update(dt){if(F.step==='idle')return;for(let i=todo.length-1;i>=0;i--)if((todo[i][0]-=dt)<=0){const f=todo[i][1];todo.splice(i,1);f()}t+=dt;push();
    if(F.step==='fight'){const stop=!driver.alive;mv+=((stop?0:1)-mv)*Math.min(1,dt*1.5);const T={story:120,rebel:90,partisan:75}[ctx.difficultyId]||90,p0=prog;prog=Math.min(1,prog+dt*mv/T);if(p0<.5&&prog>=.5)ctx.story.cue('catClose');
     leanT-=dt;if(leanT<=0){leanT=leanT<-50?6:lean>.5?rnd(6,8):3.4;F.out=!F.out}lean+=((F.out?1:0)-lean)*Math.min(1,dt*5);ride(dt);

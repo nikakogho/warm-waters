@@ -11,6 +11,10 @@ try{
   console.log(JSON.stringify(r));await p.waitForTimeout(300);await shot('light-'+left);assert.deepEqual(r.errors,[]);assert.equal(r.alive,left);assert.equal(r.ids.includes('hand'),left>0);
   if(left){await p.evaluate(()=>{__game.cine.frame('hand',.3);for(let i=0;i<40;i++)__game.render(1/60)});await p.waitForTimeout(300);await shot('hand-'+left)}
  }
+ // a second try before the Colonel: Tako says where he stands, and his order comes no later or earlier than without it
+ const hint=await p.evaluate(()=>{const g=__game,said=[];g.bus.on('dialogue',d=>said.push([d.speaker,d.text]));g.startMission('rebel',{skipIntro:true});g.player.godMode=true;g.step(.5);said.length=0;const F=g.world.script.finale;F.begin(true);
+  g.step(.6);const sub=document.getElementById('ui').innerText.includes('Side of the plough');let t=.6;while(!said.some(s=>/Lyutov/.test(s[0]))&&t<9){g.step(.1);t+=.1}return {said,sub,order:+t.toFixed(1),errors:g.errors}});
+ console.log(JSON.stringify(hint));assert.ok(hint.sub);assert.deepEqual(hint.said[0],['Tako','White coat. Side of the plough.']);assert.ok(hint.order>=2.9&&hint.order<=3.4);assert.deepEqual(hint.errors,[]);
  const title=await p.evaluate(()=>{const g=__game;g.startMission('rebel',{skipIntro:true});g.step(.5);g.story.lose('yield');g.step(2);return document.querySelector('.dead h2')?.textContent});
  console.log('screen:',title);assert.equal(title,'Mission failed');console.log('WINTER ENDING OK')
 }finally{await close()}
