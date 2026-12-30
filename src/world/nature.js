@@ -31,7 +31,38 @@ export function plants(G,B,C,R=rng(5)){const H=G.ground;
  const limbs=(x,y,z,h,r,n,t,c)=>{for(let i=0;i<n;i++){const a=i*2.4+R(),m=[x+Math.cos(a)*r*.35,y+h*(.52+R()*.1),z+Math.sin(a)*r*.35];B.beam([x,y+h*(.26+.05*i/n),z],m,t,t,L.bark,c);B.beam(m,[x+Math.cos(a+.3)*r*.8,y+h*(.72+R()*.14),z+Math.sin(a+.3)*r*.8],t*.6,t*.6,L.bark,c)}};
  const plane=(x,z,h,col=0xe6eecc)=>{const y=H(x,z),r=h*.4;B.kind='opaque';B.lathe(x,y-.4,z,[[.36,0],[.24,.7],[.19,h*.35],[.10,h*.72]],9,L.bark,0xd8ccb0);limbs(x,y,z,h,r,5,.13,0xcabd9e);B.kind='cutout';crown(x,y+h*.70,z,r,h*.31,170,h*.15,L.plane,col,.5);B.kind='opaque';C.cyl('wood',x,y-.3,z,.3,3,6)};
  const fig=(x,z,h)=>{const y=H(x,z);B.kind='opaque';limbs(x,y-h*.24,z,h,h*.5,4,.11,0xb8ad98);B.kind='cutout';crown(x,y+h*.58,z,h*.58,h*.42,95,h*.22,L.fig,0xf0f8c8,.4);B.kind='opaque'};
- const cypress=(x,z,h)=>{const y=H(x,z);B.kind='opaque';B.lathe(x,y-.3,z,[[.17,0],[.12,1.4]],7,L.bark,0xa89880);B.lathe(x,y+.7,z,[[.12,0],[h*.05,h*.22],[h*.045,h*.55],[.03,h*.82]],7,L.cloth,0x141d10);B.kind='cutout';const n=46;for(let i=0;i<n;i++){const t=(i+.5)/n,a=i*2.39996,r=h*.085*Math.pow(Math.sin(Math.PI*Math.min(1,.12+t*.88)),.6)*(1-t*.35),d=nz3([Math.cos(a)*.34,1,Math.sin(a)*.34]),yy=y+.45+t*h*.8;spray([x+Math.cos(a)*r*.35,yy,z+Math.sin(a)*r*.35],d,h*.2,h*.12,[x,yy-.4,z],L.cypressSpray,shade(0xf0ffe0,.72+.35*t+R()*.15),.18)}B.kind='opaque';C.cyl('wood',x,y-.3,z,.35,3,6)};
+ const cypress=(x,z,h)=>{
+  const y=H(x,z);
+  B.kind='opaque';
+  B.lathe(x,y-.3,z,[[.17,0],[.12,1.4]],7,L.bark,0xa89880);
+  // A recessed, mottled green core behind the sprays. The old black cloth
+  // appeared between edge-on cards when approaching the courtyard fountain.
+  B.lathe(x,y+.68,z,[[.105,0],[h*.036,h*.18],[h*.031,h*.54],[.024,h*.82]],
+   7,L.grass,0x8eb9bc,{ao:[.63,.86,.94,1],rep:3});
+  B.kind='cutout';
+  // Wrap overlapping fans around the column instead of slicing through
+  // the core. Keep precisely two draws per fan from the shared scene RNG.
+  const n=46;
+  for(let i=0;i<n;i++){
+   const tone=R(),jitter=R()-.5,t=Math.max(0,i-3)/(n-4);
+   const a=i*2.39996+jitter*.34,c=Math.cos(a),s=Math.sin(a);
+   const taper=1-.69*t*t,w=h*(.056+tone*.012)*taper;
+   const low=y+.55+h*(.8*t+jitter*.012),high=low+h*(.18+.035*tone);
+   const r=h*(.022+.026*Math.min(1,t*6))*taper;
+   const tip=h*(.075+jitter*.023)*(1-.94*t*t);
+   const edge=(side,top)=>{
+    const u=w*(side*(top?.95:.72)+(top?jitter*.55:0)),v=top?tip:r;
+    return [x+c*v-s*u,top?high:low,z+s*v+c*u]
+   };
+   const normal=(k,up)=>nz3([c-s*k,up,s+c*k]);
+   B.card(edge(1,false),edge(-1,false),edge(-1,true),edge(1,true),L.cypressSpray,
+    shade(0xd7edb9,.83+.26*t+.19*tone),{
+     nrm:[normal(.6,.27),normal(-.6,.27),normal(-.65,.84),normal(.65,.84)],
+     ao:[.58,.58,1,1],wind:[.063,.063,.18,.18]})
+  }
+  B.kind='opaque';
+  C.cyl('wood',x,y-.3,z,.35,3,6)
+ };
  const shrub=(x,z,s,lay=L.shrubLeaf,c=0xdce8b8)=>{const y=H(x,z);if(s>.75&&hash(x*7|0,z*7|0)<.2)return P('searsia_lucida',x,y-.05,z,hash(z*3|0,x*3|0)*6.28,s*.62,{range:130});B.kind='cutout';crown(x,y+s*.42,z,s*.85,s*.5,34,s*.48,lay,c,.25);B.kind='opaque'};
  const tuft=(x,z,h,c)=>{const y=H(x,z),q=hash(x*11|0,z*11|0);B.kind='cutout';for(let k=0;k<2;k++){const a=R()*3.14,w=(.55+R()*.35)*Math.min(1,.5+h*.6),cx=Math.cos(a)*w,cz=Math.sin(a)*w,U=[0,1,0];B.card([x-cx,y-.06,z-cz],[x+cx,y-.06,z+cz],[x+cx,y+h,z+cz],[x-cx,y+h,z-cz],q<.1&&h>.4?L.weeds:q>.97?L.flowers:L.blades,c,{nrm:[U,U,U,U],wind:[0,0,.6,.6]})}B.kind='opaque';
   for(let k=0;k<2;k++){const a=R()*6.283,d=.15+R()*.4,px=x+Math.cos(a)*d,pz=z+Math.sin(a)*d;P('grass_medium_02',px,H(px,pz)-.02,pz,a*3,(1.1+R()*.6)*Math.min(1.7,.7+h),{piece:'02_'+'cde'[R()*3|0],range:38,shadow:false})}};
