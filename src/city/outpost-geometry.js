@@ -60,9 +60,17 @@ function build(q,G,C,u){
   pen('base',b=>{for(let i=0;i<=k;i++){const [m,n]=at(i/k),g=y(m,n);rod(b,[m-nm*.3,g-.1,n-nn*.3],[m+nm*.22,g+1.05,n+nn*.22],.055,POST,L.woodTrim);rod(b,[m+nm*.3,g-.1,n+nn*.3],[m-nm*.22,g+1.05,n-nn*.22],.055,POST,L.woodTrim)}});
   pen('wire',b=>{
    b.kind='cutout';
+   // The three strips share a pitch across stakes. Offset the turns
+   // and stagger the heights so the highlights don't form a white zigzag.
+   const coils=[[-.26,.06,.19,.51,0,0x817b70],[.23,.31,-.23,.76,.08,0x686967],[0,.55,0,1.03,.156,0x92928a]];
    for(let i=0;i<k;i++){
-    const [a,c]=at(i/k),[d,e]=at((i+1)/k),A=y(a,c),D=y(d,e),v=[i*.85,0,(i+1)*.85,0,(i+1)*.85,1,i*.85,1];
-    for(const [x0,h0,x1,h1] of [[-.42,.06,.42,.86],[.42,.06,-.42,.86],[0,.2,0,1.05]])b.quad([X(a+nm*x0),A+h0,c+nn*x0],[X(d+nm*x0),D+h0,e+nn*x0],[X(d+nm*x1),D+h1,e+nn*x1],[X(a+nm*x1),A+h1,c+nn*x1],L.wire,0xffffff,{uv:v})
+    const [a,c]=at(i/k),[d,e]=at((i+1)/k),A=y(a,c),D=y(d,e);
+    for(const [x0,h0,x1,h1,offset,tint] of coils){
+     const start=i*.85+offset,end=(i+1)*.85+offset;
+     b.quad([X(a+nm*x0),A+h0,c+nn*x0],[X(d+nm*x0),D+h0,e+nn*x0],
+      [X(d+nm*x1),D+h1,e+nn*x1],[X(a+nm*x1),A+h1,c+nn*x1],L.wire,tint,
+      {uv:[start,0,end,0,end,1,start,1]})
+    }
    }
    b.kind='opaque'
   });

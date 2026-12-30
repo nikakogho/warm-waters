@@ -31,6 +31,7 @@ try{
   stage(s.P(0,9));street('occupied');
   const before=show(),taken=O.capture(id);step(3);
   street('stocked');const stocked=show();
+  shot('threshold',s.P(0,4.8),s.P(2.7,-2.3,.77));
   stage(s.P(3.7,-1.5));const c=s.crate;
   P.yaw=Math.atan2(P.pos.x-c.x,P.pos.z-c.z);P.pitch=Math.atan2(c.y+.32-P.eye().y,Math.hypot(c.x-P.pos.x,c.z-P.pos.z));step(.4);
   box('chest');P.medkits=0;const prompt=P.promptText;
