@@ -25,7 +25,7 @@ try{
   if(g.errors.length)throw Error(g.errors.join());
   const {cityKey}=await import('/src/city/trips.js');
   const R=c.progression,draw=g.render,ai=g.ai.update;
-  const audit={size:[innerWidth,innerHeight],events:[],prompts:[],routes:[],overflow:[],issues:[]};
+  const audit={size:[innerWidth,innerHeight],events:[],reunions:[],prompts:[],routes:[],overflow:[],issues:[]};
   const check=(ok,msg)=>{if(!ok)throw Error(msg)};
   const expect=(ok,msg)=>{if(!ok)audit.issues.push(msg)};
   const step=n=>g.step(n,1/30);
@@ -89,7 +89,12 @@ try{
    check(g.story.rescued.includes(id)&&P.lastInteract?.id===id,'missed rescue '+id);
    expect(R.claimed('baths:rescue:'+id)&&g.streetIndex().filter(q=>q.kind==='Foot escape').length===4-n,'missing escape '+id);
    expect(!c.pin&&!c.footpath?.length&&left().length===n-1,'stale rescue route '+id);
-   if(n===3)await shot('rescued')
+   if(n===3)await shot('rescued');
+   const cue=g.mission.captives[id]+'Free';
+   for(let i=0;i<44&&g.story.talking;i++)step(.5);
+   const actual=audit.reunions.filter(q=>q[0]===cue).map(q=>q.slice(1));
+   const expected=g.mission.radio[cue].v[0].map(([speaker,text])=>[speaker,text]);
+   expect(!g.story.talking&&JSON.stringify(actual)===JSON.stringify(expected),'incomplete reunion '+id)
   }
   function transferred(count){
    check(g.mission.id==='stairs','no Stairs handoff '+count);
@@ -104,6 +109,9 @@ try{
    step(.25);g.render=()=>{};g.ai.update=()=>{};
    if(!g.weapons.holstered)I.tap('holster');step(.4);
    g.bus.on('captive:freed',e=>audit.events.push(e.id));
+   g.bus.on('dialogue',({channel,id,speaker,text})=>{
+    if(channel==='talk'&&g.story.roaming&&id?.endsWith('Free'))audit.reunions.push([id,speaker,text])
+   });
    check(!left().length,'premature last call');
    flag();await shot('flag');
    for(const n of [3,2,1]){

@@ -111,7 +111,12 @@ export function create(ctx){
   let t=pick(v);if(t===S.lastBark)t=v[(v.indexOf(t)+1)%v.length];S.lastBark=t;S.barkAt=S.time+4.5;S.idleAt=S.time+25;dlg.add({id:'bark',p:0,ttl:.5,channel:'bark',lines:[['Soldier',t.text||t,{enemy,pos:enemy.pos,kind,...t.voice&&{voice:t.voice}}]]})});
  bus.on('state',({state,prev})=>{if(state==='dead'&&!S.over){S.over=true;o.deathLine=pick(text().deathLines);dlg.clear()}if(state==='menu'){dlg.clear();S.over=true;runs=0}if(state==='complete'&&prev==='outro'&&S.raise!=null)ctx.world.raiseFlag?.(1)});
  function free(id){if(S.freed.has(id)||!world().cages?.some(c=>c.id===id))return;S.freed.add(id);S.quiet=0;optionals();ctx.world.openCage?.(id);const c=civ.free(id),n=world().cages.length;ctx.stats.captives=S.freed.size;
-  bus.emit('captive:freed',{id});if(S.roaming)return;tally('captives');cue((c?.who||'otar')+'Free',{channel:'talk'});if(S.freed.size>=n){complete('captives');cue('captivesAll')}cp.request('captive')}
+  bus.emit('captive:freed',{id});
+  // A neighbour can still answer after the flag. The score is already final.
+  if(!S.roaming)tally('captives');
+  if(c)cue(c.who+'Free',{channel:'talk'});
+  if(S.roaming)return;
+  if(S.freed.size>=n){complete('captives');cue('captivesAll')}cp.request('captive')}
  function paper(id){const i=world().intel?.findIndex(m=>m.id===id)??-1;if(i<0||S.papers.has(id))return;const note=noteAt(i);S.papers.add(id);S.quiet=0;optionals();o.collected.push(note);ctx.stats.intel=S.papers.size;
   bus.emit('intel:found',{id,note});if(ctx.ui.note)ctx.ui.note(note);else ctx.ui.toast?.(note.title,'intel');if(S.roaming)return;tally('intel');
   // Request once for either first list. The usual quiet window must

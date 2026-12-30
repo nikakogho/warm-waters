@@ -19,6 +19,50 @@ function flag(g){
  g.bus.emit('outpost:cleared');assert.equal(g.story.canRaiseFlag,true);
  g.bus.emit('interact',{kind:'flag'})
 }
+function lateRescues(){
+ const g=setup(),lines=[],events=[];
+ g.world.markers.cages=Object.entries(g.mission.captives).map(([id,who])=>({id,who,pos:new THREE.Vector3()}));
+ g.actors={spawn:()=>({root:new THREE.Group()})};
+ g.reset();g.story.update(.01);flag(g);
+ g.bus.on('dialogue',e=>lines.push([e.id,e.channel,e.speaker,e.text]));
+ g.bus.on('captive:freed',e=>events.push(e.id));
+ const open=id=>g.bus.emit('interact',{kind:'cage',id});
+ const wait=()=>{for(let i=0;i<175;i++)g.story.update(.2)};
+ return {g,lines,events,open,wait}
+}
+test('Late releases play all three original exchanges once without reopening the score',()=>{
+ const {g,lines,events,open,wait}=lateRescues(),expected=[];
+ const rank=g.stats.rank,objectives=structuredClone(g.story.objectives);
+ for(const [id,who] of Object.entries(g.mission.captives)){
+  open(id);g.story.update(.1);open(id);wait();open(id);wait();
+  const cue=who+'Free';
+  for(const [speaker,text] of g.mission.radio[cue].v[0])expected.push([cue,'talk',speaker,text]);
+  assert.deepEqual(lines,expected);
+  assert.equal(g.story.talking,false)
+ }
+ assert.deepEqual(events,['c0','c1','c2']);
+ assert.equal(lines.length,10);
+ assert.equal(g.stats.rank,rank);assert.equal(g.city.wins,1);
+ assert.deepEqual(g.story.objectives,objectives)
+});
+test('Restoring midway through a reunion never repeats it or blocks the next rescue',()=>{
+ const {g,lines,events,open,wait}=lateRescues(),cp=g.story.checkpoint;
+ open('c0');g.story.update(.1);assert.equal(lines.length,1);
+ assert.ok(cp.resume(cp.snapshot()));open('c0');wait();
+ assert.equal(lines.length,1);assert.equal(g.story.talking,false);
+ open('c2');wait();assert.deepEqual(events,['c0','c2']);
+ assert.deepEqual(lines.map(q=>q[0]),['otarFree','zairaFree','zairaFree','zairaFree'])
+});
+test('Rapid Last Call rescues queue end to end before Nanuli can remind Tako of Betlemi',()=>{
+ const {g,lines,open,wait}=lateRescues();
+ g.player.alive=true;g.ai.alert='calm';g.city.meetup={x:-464,z:-131.5};
+ for(const id of ['c1','c2','c0']){open(id);g.story.update(.1)}
+ wait();wait();
+ assert.deepEqual(lines.map(q=>q[0]),[
+  'lukaFree','lukaFree','lukaFree','lukaFree','zairaFree','zairaFree','zairaFree',
+  'otarFree','otarFree','otarFree','toBetlemi'
+ ])
+});
 test('Campaign win survives a restore without replaying finale or re-enabling the flag',()=>{
  const g=setup(),cp=g.story.checkpoint;
  assert.equal(cp.key,'warm-water-city-checkpoint:baths');
