@@ -1,7 +1,7 @@
 // The Stairs in the city: by day nobody speaks of stars, and the alarm that rang is still red, with its place kept, after a reload.
-// node tools/gpu.mjs tools/test-stairs-faults.mjs      Picture: shots/district-play/bell-after-reload.jpg
-import {open} from './lib/open.mjs';import fs from 'node:fs';import assert from 'node:assert/strict';
-const {app,p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1&diff=rebel',tag:'stairs-faults',args:['--ww-hidden','--mute-audio']});
+// node tools/gpu.mjs tools/test-stairs-faults.mjs
+import {open} from './lib/open.mjs';import assert from 'node:assert/strict';
+const {p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1&diff=rebel',tag:'stairs-faults',args:['--ww-hidden','--mute-audio']});
 const ready=()=>p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:120000});
 const bells=()=>p.evaluate(()=>{const g=__game;if(g.state!=='playing')g.setState('playing');g.step(.5);return {bells:[...document.querySelectorAll('.alarm')].map(e=>e.className),rang:g.ai.alarmRang,raised:g.ai.alarmRaised,at:g.ai.debug.raisedAt?.toArray().map(Math.round)??null,mission:g.mission.id,errors:g.errors}});
 try{
@@ -15,7 +15,6 @@ try{
  await p.reload();await ready();
  const after=await p.evaluate(()=>{const g=__game,s=g.story.checkpoint.read('stairs');return g.ai.alarmRang?'loaded by itself':'resume '+g.story.checkpoint.resume(s)});console.log(after);
  const b=await bells();console.log('after',JSON.stringify(b));assert.equal(b.rang,box);assert.deepEqual(b.at,before.at);assert.deepEqual(b.bells,before.bells);assert.equal(b.bells.filter(c=>/ring/.test(c)).length,1);assert.deepEqual(b.errors,[]);
- const j=await app.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(88).toString('base64'));fs.mkdirSync('shots/district-play',{recursive:true});fs.writeFileSync('shots/district-play/bell-after-reload.jpg',Buffer.from(j,'base64'));
  const none=await p.evaluate(()=>{const g=__game;g.startMission('rebel',{skipIntro:true});g.step(.5);return [g.ai.alarmRang,document.querySelectorAll('.alarm.ring').length]});assert.deepEqual(none,[null,0]);
  console.log('STAIRS FAULTS OK')
 }finally{await close()}
