@@ -8,6 +8,7 @@ import {buildWing} from '../src/city/prison-hall.js';
 import {yard} from '../src/city/prison-yard.js';
 import {installPrisons} from '../src/city/prisons.js';
 import {createInteract} from '../src/player/interact.js';
+import {transferLayout} from '../src/city/transfer.js';
 import {ledger} from '../src/city/progression.js';
 
 function fixture(data,replayId){
@@ -128,4 +129,32 @@ test('before The Stairs and in replay both entrances close, early arrivals can g
   assert.equal(a.site.keysShown,true);
   assert.equal(open(fixture(null,'stairs'),x),false)
  }
+});
+
+test('a waiting escort survives a compact round trip and can resume only after other jobs end',()=>{
+ const a=fixture();
+ a.use('keys',-9,22.25,.7);a.use('lock',-13,-14.5,1.3);
+ assert.ok(a.site.people.hold());assert.equal(a.api.active,false);
+ const safe=JSON.parse(JSON.stringify(a.api.snapshot())),here=a.site.people.escort.pos.clone();
+ const compact=transferLayout({survey:true,prisons:safe,checkpoint:{player:{},extra:{world:{}}}});
+ const archive=installPrisons({world:{}});
+ archive.restore(compact.prisons);
+ const full=transferLayout({...compact,prisons:archive.snapshot()});
+ const b=fixture(full.prisons);
+ assert.ok(full.survey&&b.site.people.escort.held);
+ assert.deepEqual(b.site.people.escort.pos,here);
+ const conflicts={chapters:{running:true},activities:{summary:()=>({id:'other'})},
+  extraction:{active:true},smuggling:{phase:'across'},fatherRide:{active:true},deadLetter:{active:true},
+  occupation:{inspection:{active:true}},funicular:{active:true},boxing:{active:true}};
+ for(const [key,v] of Object.entries(conflicts)){
+  b.g.city[key]=v;b.api.update(.05);
+  assert.equal(b.site.people.resume(),false,key);
+  delete b.g.city[key]
+ }
+ b.api.update(.05);assert.ok(b.site.people.resume()&&b.api.active);
+ b.player.alive=false;b.player.pos.copy(b.site.exit);b.site.people.escort.pos.copy(b.site.exit);
+ b.api.update(.1);assert.equal(b.g.city.progression.xp,0);
+ const reloaded=fixture(safe);
+ assert.ok(reloaded.site.people.escort.held);
+ assert.deepEqual(reloaded.site.people.escort.pos,here)
 });
