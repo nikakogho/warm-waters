@@ -95,7 +95,7 @@ async function play({style,delay,stone}){
   }else if(!p.crouched){i.tap('crouch');wait(.35)}
   if(stone&&!rush){
    // Throw back across the lane from the landing, then keep moving.
-   look(-19,-27,-.08);i.set('throwRock',true);wait(.28);
+   look(-19,-27,-.24);i.set('throwRock',true);wait(.28);
    i.set('throwRock',false);wait(.18);
   }
   go(-36.5,-31.5);go(-37.5,-30.5);await frame('lane');
