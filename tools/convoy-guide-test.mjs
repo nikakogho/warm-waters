@@ -8,7 +8,7 @@ class El{
  setAttribute(k,v){this.attrs[k]=v;if(k==='hidden')this.hidden=true}
  kids=[];
  append(...kids){this.kids.push(...kids)}
- replaceChildren(e){this.topic=e.attrs['data-topic']}
+ replaceChildren(e){this.card=e;this.topic=e.attrs['data-topic']}
 }
 globalThis.document={createElement:()=>new El()};
 globalThis.localStorage={getItem:()=>'["scout"]',setItem(){}};
@@ -107,6 +107,7 @@ test('Baths weapon cue follows scouting and defers to actual input, prompts and 
  tick(70);assert.ok(box.hidden);
  g.story.phase='descend';g.player.promptText='Ride the cable';tick(2);assert.ok(box.hidden);
  g.player.promptText=null;tick(1);assert.equal(box.topic,'loadout');assert.ok(!box.hidden);
+ assert.equal(box.card.kids.length,2,'in-play card keeps only its heading and illustrations');
  g.weapons.aiming=true;tick(2);assert.ok(box.hidden&&!saved.has('loadout'));
  g.weapons.aiming=false;g.ai.alert='combat';tick(25);assert.ok(box.hidden&&!saved.has('loadout'));
  g.ai.alert='calm';tick(24);assert.ok(saved.has('loadout'));tick(90);assert.ok(box.hidden)
@@ -117,5 +118,6 @@ test('No loadout cue for an absent crossbow, and the binocular lesson still goes
  g.weapons.owns=()=>true;tick(8);assert.equal(box.topic,'scout');
  g.weapons.owns=id=>id!=='crossbow';tick(85);assert.ok(box.hidden);
  const page=fieldGuide().kids.find(e=>e.attrs['data-topic']==='loadout');
+ assert.match(page.kids[2].kids[0],/60 cm at 25 m.*lead moving targets/);
  assert.deepEqual(page.kids[1].kids.map(panel=>panel.kids.slice(1).map(q=>q.kids[0])),[['2','Rifle'],['3','Carbine'],['4','Crossbow']])
 });
