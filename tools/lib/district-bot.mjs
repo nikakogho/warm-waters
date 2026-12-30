@@ -1,0 +1,352 @@
+// The scripted player of test-district-play.mjs. It runs in the page and touches the game through g.input only: keys, mouse, nothing else.
+// What it reads: its own state, the walk graph, the prompt on the screen, the places on the map, and where the soldiers stand (as after a
+// long look through the binoculars; it shoots only at those in plain sight). Limits: it turns at most TURN rad/s and needs REACT s for a new face.
+export function district(route){
+ const g=window.__game,{THREE,player:P,input:I,physics,ai,nav,world:W}=g,H=1/30,TURN=8,REACT=.25;
+ const V=(x,y,z)=>new THREE.Vector3(x,y,z),wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),r1=n=>Math.round(n*10)/10,flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+ const draw=g.render,O=g.city?.warOutposts,F=g.city?.forts,L={t0:g.time,events:[],faults:[],shots:0,hurt:0,kills:0,healed:0,said:[]};
+ let ticks=0,wall=performance.now(),limit=Infinity;
+ g.render=()=>{};g.hold=true;
+ const time=()=>r1(g.time-L.t0),at=()=>P.pos.toArray().map(r1);
+ const ammo=()=>Object.fromEntries(g.weapons.slots.map(s=>[s.id,s.mag+s.reserve]));
+ const note=(what,o={})=>{const e={t:time(),what,pos:at(),hp:Math.round(P.health),...o};L.events.push(e);console.log('@',JSON.stringify(e))};
+ const fault=(what,o={})=>{L.faults.push({t:time(),what,pos:at(),...o});console.log('@ FAULT',what,JSON.stringify({pos:at(),...o}))};
+ const off=[];
+ const on=(k,f)=>off.push(g.bus.on(k,f));
+ on('player:damaged',e=>{L.hurt+=e.amount});on('shot',e=>{if(e.by==='player')L.shots++});
+ on('enemy:killed',e=>{L.kills++;note('killed',{id:e.enemy?.id,by:e.by,weapon:e.weapon})});
+ on('player:died',e=>note('died',{type:e?.type,from:e?.enemy?.id||e?.by||null,d:e?.from&&r1(P.pos.distanceTo(e.from))}));
+ const toast=g.ui.toast;g.ui.toast=(t,...a)=>{L.said.push([time(),t]);console.log('@   "'+t+'"');return toast?.call(g.ui,t,...a)};
+ class Stop extends Error{}
+ const alive=()=>P.alive&&g.state==='playing';
+ async function tick(n=1){
+  for(let k=0;k<n;k++){
+   g.step(H*.5,H);if(!alive()){if(g.state==='outro'||g.state==='complete')return;throw new Stop(P.alive?g.state==='dead'?'dead':g.state:'dead')}
+   if(++ticks%45===0){await new Promise(r=>setTimeout(r));if(performance.now()-wall>limit)throw new Stop('time')}
+  }
+ }
+ let seenAt=-1,idle=0;
+ async function turnOver(where){
+  if(performance.now()-wall>limit)throw new Stop('time');
+  if(g.time!==seenAt){seenAt=g.time;idle=0;return}
+  if(++idle===20)fault('bot loop without a step',{where});
+  await tick(6)
+ }
+ const wait=async(t,until)=>{for(let k=0;k<t/H;k++){await tick();if(until?.())return true}return false};
+ async function frame(label){
+  g.render=draw;for(let k=0;k<4;k++)draw.call(g,1/30);await new Promise(r=>setTimeout(r,150));
+  await window.frameShot(label);g.render=()=>{}
+ }
+ // ---- eyes and hands
+ function turn(yaw,pitch=0){
+  const base=g.settings.fov||75,z=Math.tan(g.camera.fov*Math.PI/360)/Math.tan(base*Math.PI/360),aiming=g.weapons.aiming&&!P.binoculars;
+  const s=.0022*(g.settings.sensitivity??1)*(z<.98?z*(g.settings.aimSensitivity??1)*.95:1)*(aiming&&z>.98?.75:1);
+  let y=wrap(yaw-P.yaw),p=pitch-P.pitch;const off=Math.hypot(y,p),k=Math.min(1,TURN*H/(off||1));
+  I.look(-y*k/s,-p*k/s*(g.settings.invertY?-1:1));return off
+ }
+ const face=q=>{const e=P.eye();return turn(Math.atan2(-(q.x-e.x),-(q.z-e.z)),Math.atan2(q.y-e.y,Math.hypot(q.x-e.x,q.z-e.z)))};
+ const los=(a,b)=>physics.lineOfSight(a,b)&&!g.city?.steam?.blocks?.(a,b);
+ const foe=e=>e.alive&&!e.yielded&&!e.tied&&!e.disarmed;
+ const hot=e=>/combat|alarm/.test(e.state);
+ const mark=e=>{const h=e.eye;return los(P.eye(),h)?h.clone():los(P.eye(),e.pos.clone().setY(e.pos.y+1.1))?e.pos.clone().setY(e.pos.y+1.1):null};
+ const inSight=(range=95)=>ai.enemies.filter(e=>foe(e)&&e.pos.distanceTo(P.pos)<range&&mark(e));
+ const threats=()=>inSight().filter(e=>hot(e)&&(e.sees>0||e.pos.distanceTo(P.pos)<45));
+ const release=()=>{for(const a of ['forward','back','left','right','sprint','aim','fire','interact','jump'])I.set(a,false)};
+ const crouch=async on=>{if(!!P.crouched!==on){I.tap('crouch');await tick(8)}};
+ const holster=async on=>{if(g.city&&!!g.weapons.holstered!==on){I.tap('holster');await wait(.7)}};
+ const pick=async id=>{
+  if(g.weapons.holstered)await holster(false);
+  const s=g.weapons.slots.find(s=>s.id===id);if(!s||!s.mag&&!s.reserve)return false;if(g.weapons.current.id===id)return true;
+  for(let k=0;k<4&&g.weapons.current.id!==id;k++){I.tap('slot'+(g.weapons.groups.findIndex(q=>q.includes(id))+1));await wait(1)}
+  return g.weapons.current.id===id
+ };
+ // ---- feet
+ // one straight leg. false: it is blocked
+ async function leg(q,{r=.45,run=false,stop}={}){
+  let best=1e9,still=0,tries=0;const from=at();
+  I.set('forward',true);
+  try{for(;;){
+   const d=flat(q,P.pos);if(d<=r)return true;
+   if(stop?.())return 'stopped';
+   turn(Math.atan2(P.pos.x-q.x,P.pos.z-q.z),0);I.set('sprint',run&&d>2);await tick();
+   if(P.mode!=='walk'){await tick();continue}
+   if(d<best-.05){best=d;still=0}else if((still+=H)>1.1){
+    if(++tries>4){L.last={from,to:[r1(q.x),r1(q.y),r1(q.z)],left:r1(d)};return false}
+    if(tries%2)I.tap('jump');else{const s=tries===2?'left':'right';I.set(s,true);await wait(.55);I.set(s,false)}
+    still=0;best=1e9
+   }
+  }}finally{I.set('forward',false);I.set('sprint',false)}
+ }
+ // no way on the navigation: is he in a hole, and do his legs get him out? Every heading, running and jumping, as a player would try.
+ let holes=0;
+ async function climbOut(q){
+  await wait(1.2,()=>P.grounded);if(nav.path(P.pos,q,{maxNodes:60000}))return true;
+  if(++holes>3)return false;
+  const n=nav.nearest(P.pos,3),from=P.pos.clone(),tried=[];note('off the navigation',{to:[r1(q.x),r1(q.y),r1(q.z)],nearest:n&&[r1(n.x),r1(n.y),r1(n.z)],mode:P.mode,rescues:P._?.move?.rescues?.length});await frame('hole-'+holes);
+  for(let k=0;k<16;k++){const a=k*Math.PI/8;for(let i=0;i<12;i++){turn(a);await tick()}I.set('forward',true);I.set('sprint',true);for(let j=0;j<3;j++){I.tap('jump');await wait(.7)}I.set('forward',false);I.set('sprint',false);
+   tried.push([k,r1(flat(P.pos,from)),r1(P.pos.y-from.y)]);if(nav.path(P.pos,q,{maxNodes:60000})){note('out of the hole',{after:k+1,from:from.toArray().map(r1)});return true}}
+  fault('caught in a hole',{from:from.toArray().map(r1),tried});return false
+ }
+ async function walk(q,{r=.6,run=false,stop,budget=60000}={}){
+  if(run)await crouch(false);
+  for(let n=0;n<3;n++){
+   await turnOver('walk');
+   if(flat(q,P.pos)<=r&&Math.abs((q.y??P.pos.y)-P.pos.y)<2)return true;
+   const path=nav.path(P.pos,q,{maxNodes:budget});
+   if(!path){if(await climbOut(q))continue;fault('no path',{to:[r1(q.x),r1(q.y),r1(q.z)]});return false}
+   let ok=true;for(const k of path.slice(1)){ok=await leg(k,{r:.5,run,stop});if(ok!==true)break}
+   if(ok==='stopped')return ok;
+   if(ok&&flat(q,P.pos)>r)ok=await leg(q,{r,run,stop});
+   if(ok==='stopped')return ok;if(ok)return true;
+   if(n===2)fault('stuck on the way',{to:[r1(q.x),r1(q.y),r1(q.z)],leg:L.last})
+  }
+  return false
+ }
+ // ---- fighting
+ async function shoot(e,quiet){
+  const start=g.time;let held=0,p0=e.pos.clone(),v=V(0,0,0),lost=0,fired=0;
+  const d0=e.pos.distanceTo(P.pos);
+  if(quiet){if(!(d0<45&&await pick('crossbow'))&&!(d0<24&&await pick('pistol')))return 'none'}
+  else if(!(d0>55&&await pick('carbine'))&&!await pick('ak')&&!await pick('pistol')&&!await pick('carbine')&&!await pick('crossbow'))return 'none';
+  I.set('aim',true);
+  try{for(let k=0;g.time-start<(quiet?6:9);k++){
+   if(!foe(e))return 'down';
+   const m=mark(e);if(!m){if((lost+=H)>.7)return 'lost'}else lost=0;
+   if(!quiet&&!spent()&&P.health<(threats().length>1?68:46))return 'hurt';
+   if(quiet&&threats().length)return 'seen';
+   const w=g.weapons.current;if(!w.mag){I.set('fire',false);if(!w.reserve)return 'empty';if(!g.weapons.reloading)I.tap('reload');await tick();if(!quiet&&threats().length)return 'reload';continue}
+   if(k%6===0){v.copy(e.pos).sub(p0).multiplyScalar(1/(6*H));p0.copy(e.pos)}
+   const d=P.pos.distanceTo(e.pos),q=(m||e.eye.clone()).clone();
+   if(w.id==='crossbow'){q.addScaledVector(v,d/62);q.y+=d*d*.00091-(q.y>e.pos.y+1.3?.42:0)}
+   else if(d>22&&w.id==='ak')q.y-=.28;
+   const err=face(q),ready=g.weapons.aiming&&!g.weapons.reloading&&g.time-start>REACT+.3;
+   const good=ready&&m&&err<Math.max(.004,.16/d);
+   if(w.id==='ak'){if(good)held+=H;const burst=held>0&&held<.42;I.set('fire',burst&&good);if(held>=.42)held=-.3;else if(held<0)held+=H}
+   else if(good&&k%5===0){I.tap('fire');fired++}
+   await tick();
+   if(w.id==='crossbow'&&fired){I.set('aim',false);await wait(.5);return foe(e)?'missed':'down'}
+  }return 'long'}finally{I.set('fire',false);I.set('aim',false)}
+ }
+ const danger=()=>ai.enemies.filter(e=>foe(e)&&(hot(e)||/search|investigate|suspicious/.test(e.state))&&e.pos.distanceTo(P.pos)<110);
+ // the nearest reachable place none of them can see
+ function cover(from=danger(),max=30){
+  let best=null,score=1e9;const eyes=from.map(e=>e.eye.clone());
+  for(let r=2;r<=max;r+=r<10?1.5:4){
+   for(let k=0;k<16;k++){
+    const a=k*Math.PI/8+r,n=nav.nearest(V(P.pos.x+Math.cos(a)*r,P.pos.y,P.pos.z+Math.sin(a)*r),1);if(!n||Math.abs(n.y-P.pos.y)>3)continue;
+    const c=V(n.x,n.y+1.35,n.z),open=eyes.filter(e=>physics.lineOfSight(e,c)).length;if(open)continue;
+    const near=Math.min(99,...from.map(e=>flat(e.pos,n)));const s=r+(near<9?25:0);
+    if(s<score){score=s;best=V(n.x,n.y,n.z)}
+   }
+   if(best&&score<r+4)break
+  }
+  return best
+ }
+ let hidden=-99;const spent=()=>g.time-hidden<5;
+ async function hide(){
+  if(spent()){await tick(6);return}hidden=g.time;
+  const c=cover();
+  if(c&&flat(c,P.pos)>.7){const path=nav.path(P.pos,c,{maxNodes:6000});if(path)for(const k of path.slice(1))if(await leg(k,{r:.5,run:true})!==true)break}
+  await crouch(true)
+ }
+ async function mend(){
+  const w=g.weapons.current;
+  if(w.mag<w.magSize*.6&&w.reserve){I.tap('reload');await wait(3,()=>!g.weapons.reloading&&w.mag>w.magSize*.6||threats().length)}
+  if(P.health<72&&P.medkits>0&&(!threats().length||P.health<46)){const had=P.medkits;I.tap('heal');await wait(2.2);if(P.medkits<had)L.healed++;note('dressed the wound',{left:P.medkits})}
+ }
+ // where one can see him, not too near, with somewhere to step back to
+ function vantage(men,min,max){
+  const out=[],m=men[0].pos;
+  for(let r=min;r<=max;r+=4)for(let k=0;k<24;k++){
+   const a=k*Math.PI/12+r*.1,n=nav.nearest(V(m.x+Math.cos(a)*r,m.y,m.z+Math.sin(a)*r),1);if(!n||Math.abs(n.y-m.y)>5)continue;
+   const see=men.filter(e=>physics.lineOfSight(V(n.x,n.y+1.55,n.z),e.eye)).length;if(!see)continue;
+   if(bad.some(b=>flat(b,n)<2))continue;
+   out.push({p:V(n.x,n.y,n.z),s:flat(n,P.pos)+see*9})
+  }
+  out.sort((a,b)=>a.s-b.s);for(const q of out.slice(0,6)){const L=nav.path(P.pos,q.p,{maxNodes:20000});if(L)return q.p}
+  return null
+ }
+ let bad=[];
+ // until nobody of men() is left. Quiet as long as nobody has noticed; then from cover to cover
+ async function clear(men,left,{max=420}={}){
+  const start=g.time;let calm=true,last=null,stuck=0,moved=g.time,hid=-99;bad=[];
+  while(left()>0){
+   await turnOver('clear');
+   if(g.time-start>max){for(const e of men())fault('soldier not reached',{id:e.id,at:e.pos.toArray().map(r1),state:e.state,far:r1(e.pos.distanceTo(P.pos)),path:!!nav.path(P.pos,e.pos)});return false}
+   const t=threats();if(calm&&t.length){calm=false;note('they have seen me',{by:t.map(e=>e.id),d:r1(t[0].pos.distanceTo(P.pos))})}
+   if(P.health<(P.medkits?68:46)&&(t.length?!spent():P.medkits)){await hide();await mend();await wait(P.medkits?2:7,()=>threats().length);continue}
+   if(t.length>2&&!spent()&&g.time-hid>7){hid=g.time;await hide();await mend();await wait(1.5,()=>threats().length);continue}
+   if(t.length){const e=t.sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos))[0],r=await shoot(e,false);if(r==='hurt'||r==='reload'){await hide();await mend()}else if(r==='empty'||r==='none'){fault('no ammunition',{ammo:ammo()});return false}moved=g.time;continue}
+   await mend();
+   const list=men();
+   if(!list.length){await wait(1);if(g.time-moved>45){fault('men counted but not in the street',{left:left()});moved=g.time;stuck++;if(stuck>3)return false}continue}
+   const near=list.sort((a,b)=>a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos)),vis=near.filter(e=>mark(e));
+   if(ai.alert==='calm')calm=true;
+   if(vis.length){
+    // back turned and close: the knife. Otherwise the one the fewest others can see
+    const e=vis.sort((a,b)=>friends(a,list)-friends(b,list)||a.pos.distanceTo(P.pos)-b.pos.distanceTo(P.pos))[0],d=e.pos.distanceTo(P.pos);
+    if((e.asleep||Math.abs(wrap(Math.atan2(-(P.pos.x-e.pos.x),-(P.pos.z-e.pos.z))-e.yaw))>2)&&d<9&&calm){
+     await crouch(true);await walk(e.pos,{r:1.5,stop:()=>!foe(e)||threats().length});
+     for(let k=0;k<20&&!/akedown/.test(P.promptText||'')&&foe(e)&&!threats().length;k++){face(e.pos.clone().setY(e.pos.y+1));await tick(2)}
+     if(/akedown/.test(P.promptText||'')){I.tap('melee');await wait(1.6);note('takedown',{id:e.id,ok:!e.alive});moved=g.time;continue}
+    }
+    if(d<(calm?42:75)){const r=await shoot(e,calm&&!hot(e));if(r==='none'){const q=await shoot(e,false);if(q==='none'||q==='empty'){fault('no ammunition',{ammo:ammo()});return false}if(q==='hurt'){await hide();await wait(7,()=>threats().length)}}else if(r==='hurt'){await hide();await wait(7,()=>threats().length)}moved=g.time;if(r==='missed')await wait(1.2);continue}
+   }
+   // nobody to be seen: to where one of them can be
+   if(!calm&&ai.alert!=='calm'&&g.time-moved<9){await crouch(true);await wait(.5);continue}
+   const e=near[0],d=e.pos.distanceTo(P.pos),q=vantage([e],calm?18:9,calm?38:30)||vantage([e],5,16);
+   await crouch(d<60);
+   if(!q){const ok=await walk(e.pos,{r:3,stop:()=>threats().length||mark(e)&&e.pos.distanceTo(P.pos)<30});if(!ok){await wait(2);if(++stuck>5){fault('soldier out of reach',{id:e.id,at:e.pos.toArray().map(r1),state:e.state});return false}}moved=g.time;continue}
+   const ok=await walk(q,{r:.6,run:d>90,stop:()=>threats().length||!foe(e)||mark(e)&&e.pos.distanceTo(P.pos)<32});
+   if(ok===true&&!mark(e))bad.push(q);if(!ok)bad.push(q);moved=g.time;if(last===e.id&&bad.length>14)bad=[];last=e.id
+  }
+  note('nobody left',{seconds:r1(g.time-start),ammo:ammo()});return true
+ }
+ const friends=(e,all)=>all.filter(q=>q!==e&&!q.asleep&&q.pos.distanceTo(e.pos)<22&&Math.abs(wrap(Math.atan2(-(e.pos.x-q.pos.x),-(e.pos.z-q.pos.z))-q.yaw))<1.3&&physics.lineOfSight(q.eye,e.eye)).length;
+ // whoever is still after him, on the way or after the fight
+ async function defend(max=90){
+  const s=g.time;while(g.time-s<max){await turnOver('defend');const t=threats();if(!t.length)return true;const r=await shoot(t[0],false);if(r==='empty'||r==='none')return false;if(r!=='down'){await hide();await mend();await wait(1.5,()=>threats().length)}}
+  return false
+ }
+ // Long ways follow the gold line the map draws for a pin: the streets, on the pavement, never across a military yard.
+ async function travel(q,o={}){
+  const stop=()=>threats().length||o.stop?.();
+  for(let n=0;n<14;n++){
+   await turnOver('travel');
+   let r=true;
+   if(flat(q,P.pos)>70&&route){
+    const line=route(g,{x:q.x,z:q.z}),pts=[];let miss=0;let last=P.pos.clone();
+    for(let i=1;i<line.length;i++){const a=line[i-1],b=line[i],d=flat(a,b);for(let s=18;s<=d+17;s+=18){const t=Math.min(1,s/(d||1)),x=a.x+(b.x-a.x)*t,z=a.z+(b.z-a.z)*t,nx=-(b.z-a.z)/(d||1),nz=(b.x-a.x)/(d||1);
+     for(const w of a.y===undefined?[7.5,-7.5,5,-5,2.5,0]:[0]){const c=V(x+nx*w,0,z+nz*w);c.y=a.y===undefined?W.groundAt(c.x,c.z):a.y+(b.y-a.y)*t;const k=nav.nearest(c,1);if(k&&Math.abs(k.y-c.y)<1.2){pts.push(V(k.x,k.y,k.z));break}}}}
+    if(!pts.length)fault('the map draws no line',{to:[r1(q.x),r1(q.z)]});
+    for(const k of pts){if(flat(k,q)>flat(last,q)+60)continue;r=await walk(k,{r:3,run:true,stop});if(r==='stopped')break;if(!r&&++miss>3)break;if(r)miss=0;last=k}
+   }
+   if(r!=='stopped')r=await walk(q,{r:1,run:true,...o,stop});
+   if(r==='stopped'&&threats().length){
+    note('stopped on the way',{by:threats().map(e=>e.id)});await defend();await loot(P.pos.clone(),30);
+    if(o.civil){await quiet(60);if(ai.alert==='calm')await holster(true)}continue
+   }
+   return r
+  }
+  return false
+ }
+ // the search over, no warrant: the only time the game saves
+ async function quiet(max=150){
+  const s=g.time;let shifts=0;
+  while(g.time-s<max){
+   await turnOver('quiet');
+   if(ai.alert==='calm'&&!g.city.occupation.wanted&&!g.city.life?.alerted){if(g.city.save())return true;await wait(1);if(g.time-s>25&&shifts<3){shifts++;const c=cover(ai.enemies.filter(e=>foe(e)&&e.pos.distanceTo(P.pos)<60),40);if(c)await walk(c,{r:.6})}continue}
+   if(threats().length){await defend();continue}
+   if(shifts<1&&danger().length){shifts++;await hide()}
+   await crouch(true);await wait(1,()=>threats().length)
+  }
+  return false
+ }
+ // stand by a thing and use it, the prompt decides. Ways: the walk graph, then every free spot round it
+ async function use(q,want,{hold=3.2,reach=1.7,name='?'}={}){
+  const target=V(q.x,q.y,q.z),read=async()=>{for(let k=0;k<14;k++){face(target);await tick(2);if(want.test(P.promptText||''))return true}return false};
+  let ok=false,tried=[];
+  const direct=nav.path(P.pos,target,{maxNodes:20000});
+  if(direct){for(const k of direct.slice(1))if(await leg(k,{r:.35})!==true)break;if(flat(target,P.pos)>1.1)await leg(target,{r:1.05});ok=await read();tried.push(['path',r1(flat(target,P.pos)),P.promptText||null])}
+  if(!ok){
+   const spots=[];for(let r=.7;r<=reach;r+=.35)for(let k=0;k<12;k++){const a=k*Math.PI/6,x=target.x+Math.cos(a)*r,z=target.z+Math.sin(a)*r,n=nav.nearest(V(x,P.pos.y,z),1);if(n&&flat(n,target)<=reach+.3&&!spots.some(s=>flat(s,n)<.3))spots.push(V(n.x,n.y,n.z))}
+   for(const s of spots.slice(0,10)){const L=nav.path(P.pos,s,{maxNodes:9000});if(!L)continue;let on=true;for(const k of L.slice(1))if(await leg(k,{r:.3})!==true){on=false;break}ok=await read();tried.push([on?'spot':'blocked',r1(flat(target,P.pos)),P.promptText||null]);if(ok)break}
+  }
+  if(!ok){fault('cannot use '+name,{thing:[r1(target.x),r1(target.y),r1(target.z)],tried});return false}
+  if(tried.length>1)fault('reached '+name+' only by a detour',{thing:[r1(target.x),r1(target.y),r1(target.z)],tried});
+  const text=P.promptText;I.set('interact',true);await wait(hold,()=>!want.test(P.promptText||'')||g.state==='outro');I.set('interact',false);await wait(.4);
+  note('used '+name,{prompt:text,d:r1(flat(target,P.pos))});return true
+ }
+ // the guns of the fallen, as far as rounds are wanted
+ async function loot(round,far=45){
+  let n=0;const w=()=>P._.loot.items.filter(i=>i.done&&flat(i.pos,round)<far&&g.weapons.room(i.weapon)>12).sort((a,b)=>flat(a.pos,P.pos)-flat(b.pos,P.pos));
+  for(let k=0;k<10;k++){const i=w()[0];if(!i||n>6||threats().length)break;const before=JSON.stringify(ammo());const ok=await walk(i.pos,{r:.7,stop:()=>threats().length});await wait(.3);
+   if(JSON.stringify(ammo())===before){if(ok!=='stopped')fault('dropped gun not taken',{gun:i.weapon,n:i.n,at:i.pos.toArray().map(r1),left:r1(flat(i.pos,P.pos))});i.done=false;break}n++}
+  if(n)note('ammunition from the ground',{guns:n,ammo:ammo()})
+ }
+ const inbound=id=>O.garrison(id).filter(m=>m.due).length;
+ // ---- the stages
+ async function outpost(id){
+  const f=O.posts.find(f=>f.id===id),s=f.site;if(f.taken){note('already taken');return true}
+  const gate=s.P(0,17),men=()=>O.garrison(id).map(m=>m.e).filter(e=>e&&foe(e));
+  const hint=g.city.target();note('on the way',{to:id,far:r1(flat(gate,P.pos)),hint:hint?.label,hintAway:hint&&r1(flat(hint,s))});
+  await holster(true);const near=s.P(-6,44),n=nav.nearest(V(near.x,near.y,near.z),6);
+  if(await travel(n?V(n.x,n.y,n.z):gate,{civil:true,stop:()=>flat(s,P.pos)<46})===false)fault('no way to '+id,{});
+  await frame(id+'-approach');await wait(1);note('at the outpost',{state:O.state(id),men:men().map(e=>e.type+(e.asleep?' asleep':'')),far:r1(flat(s,P.pos))});
+  if(!await clear(men,()=>O.state(id).remaining))return false;
+  await frame(id+'-cleared');await defend();await hide();await mend();await quiet(75);note('after the fight',{alert:ai.alert,after:danger().map(e=>e.id+' '+Math.round(e.pos.distanceTo(P.pos)))});await loot(s.pole);
+  if(!f.loot)await use(s.crate.clone().setY(s.crate.y+.4),/ammunition and a dressing/i,{name:id+' chest',hold:.5});
+  note('chest',{medkits:P.medkits,ammo:ammo()});
+  for(let k=0;k<4&&!f.taken;k++){
+   if(!O.state(id).remaining){await use(s.pole.clone().setY(s.pole.y+1.2),/change the flag/i,{name:id+' flag',hold:3.4,reach:1.9});if(f.taken)break;await quiet(60)}
+   else await clear(men,()=>O.state(id).remaining)
+  }
+  if(f.taken){await wait(3);for(let k=0;k<20;k++){face(s.board);await tick()}await frame(id+'-taken')}else fault('flag not changed',{state:O.state(id),alert:ai.alert});
+  return f.taken&&g.city.war.done(id)
+ }
+ async function fort(id){
+  const h=W.uptown.forts.find(q=>q.id===id),s=F.sites.find(q=>q.id===id);if(s.captured){note('already taken');return true}
+  const men=()=>ai.enemies.filter(e=>e.fortGuard===id&&foe(e)),out=h.at(-14,30),n=nav.nearest(out,8);
+  note('on the way',{to:id,far:r1(flat(out,P.pos))});await holster(true);
+  if(await travel(n?V(n.x,n.y,n.z):out,{civil:true,stop:()=>flat(h,P.pos)<48})===false)fault('no way to '+id,{});
+  await frame(id+'-approach');note('at the base',{men:men().map(e=>e.type),left:s.remaining,hint:g.city.target()?.label});
+  if(!await clear(men,()=>s.remaining))return false;
+  await frame(id+'-cleared');await defend();await loot(h.flag,60);
+  for(let k=0;k<4&&!s.captured;k++){
+   if(s.remaining){await clear(men,()=>s.remaining);continue}
+   if(!s.sabotaged)await use(h.console,/waybills|uplink|call-up|records|fuel main/i,{name:id+' console',hold:2.6});
+   note('hint',{label:g.city.target()?.label});
+   await use(h.flag,/raise the flag/i,{name:id+' flag',hold:3.4});if(!s.captured)await quiet(90)
+  }
+  if(s.captured){await wait(2);await frame(id+'-taken')}else fault('base flag not raised',{sabotaged:s.sabotaged,left:s.remaining,alert:ai.alert,wanted:g.city.occupation.wanted});
+  return s.captured
+ }
+ // ---- the chapter of this district, a map of its own: lift, key, skis, valves, Gela, the slope, the Colonel, the door
+ async function winter(){
+  const S=g.story,Q=W.snow,ski=P.ski,B=ski.B,X=W.script,spot=Q.spot,ph=()=>S.phase,ground=([x,z])=>V(x,Q.ground(x,z),z);
+  const step=async(name,fn)=>{const t=time(),from=ph();await fn();note('winter: '+name,{phase:from+' > '+ph(),took:r1(time()-t),alert:ai.alert,living:ai.enemies.filter(foe).length});await frame('winter-'+name)};
+  const keys=(...k)=>{for(const a of ['forward','back','left','right'])I.set(a,k.includes(a))};
+  // only those who stand round the place he has to use
+  const clearRound=async(q,r)=>{const men=()=>ai.enemies.filter(e=>foe(e)&&!e.script&&flat(e.pos,q)<r);if(men().length)await clear(men,()=>men().length,{max:240});await loot(q,r)};
+  const down=async(top,done,max=200)=>{const s=g.time;while(g.time-s<max&&!done(Q.along(P.pos.x,P.pos.z))){
+    if(P.mode!=='ski'){keys();await tick();continue}
+    const k=Q.along(P.pos.x,P.pos.z),v=P.speed,q=Q.at(Math.min(994,k.s+9+v*.8)),e=wrap(Math.atan2(-(q.x-P.pos.x),-(q.z-P.pos.z))-B.dir);
+    keys(...(e>.06?['left']:e<-.06?['right']:[]),...(v>top?['back']:v<top*.9?['forward']:[]));await tick()}keys();return done(Q.along(P.pos.x,P.pos.z))};
+  const glide=async([x,z],top=3,r=1.6)=>{for(let k=0;k<60/H;k++){const d=Math.hypot(x-P.pos.x,z-P.pos.z);if(d<r)break;const e=wrap(Math.atan2(-(x-P.pos.x),-(z-P.pos.z))-B.dir);keys(P.speed>Math.min(top,d*.7+.8)?'back':'forward',...(e>.08?['left']:e<-.08?['right']:[]));await tick()}keys('back');await wait(1);keys()};
+  const skis=async on=>{for(let k=0;k<4&&(P.mode==='ski')!==on;k++){if(P.mode==='ski'){keys('back');await wait(1.2);keys()}I.tap('skis');await wait(2.6)}return (P.mode==='ski')===on};
+  const press=async(want,hold)=>{keys('back');await wait(.4);keys();const text=P.promptText;if(!want.test(text||''))fault('no prompt on skis',{want:String(want),text});I.set('interact',true);await wait(hold);I.set('interact',false);await wait(.3)};
+  note('winter begins',{phase:ph(),men:ai.enemies.length,ammo:ammo(),mode:P.mode});
+  if(ph()==='out'||ph()==='ride'){
+   if(!X.beats.skis)await step('yard',async()=>{const q=ground(spot.rack);await clearRound(q,62);await walk(q,{r:1.4,stop:()=>threats().length});await defend();await use(q.setY(q.y+1),/skis/i,{name:'ski rack',hold:.4})});
+   await step('lift',async()=>{await wait(3);const l=Q.lift.loadPos;for(let n=0;n<4&&P.mode!=='lift';n++){await glide([l.x+1.2,l.z],2.5,1);face(V(l.x,l.y+1,l.z));await wait(.4);note('at the lift',{prompt:P.promptText,mode:P.mode});I.tap('interact');await wait(18,()=>P.mode==='lift')}});
+   if(P.mode==='lift')await step('top',async()=>{await wait(260,()=>P.mode!=='lift');await wait(2.5)});
+  }
+  if(ph()==='key'||ph()==='ride')await step('key',async()=>{await skis(false);const q=ground(spot.panel);await clearRound(q,48);await use(q.setY(q.y+1),/firing key/i,{name:'key panel',hold:2.8})});
+  if(ph()==='valve')await step('gas house',async()=>{if(Q.along(P.pos.x,P.pos.z).s<440){const a=Q.at(16);await walk(V(a.x,Q.ground(a.x,a.z),a.z),{r:1.5});await skis(true);await down(13,k=>k.s>452);await skis(false)}
+    const q=ground(spot.feed);await clearRound(q,48);note('clock',{left:Math.round(X.beats.clock)});if(!X.beats.feed)await use(ground(spot.feed).setY(Q.ground(...spot.feed)+1),/feed valve/i,{name:'feed valve',hold:5});if(!X.beats.vent)await use(ground(spot.vent).setY(Q.ground(...spot.vent)+1),/vent/i,{name:'vent',hold:5})});
+  if(ph()==='gela')await step('Gela',async()=>{const q=X.rider.actor.root.position;await clearRound(q,30);await walk(V(q.x+2,q.y,q.z-1.2),{r:1});await skis(true);await glide([q.x,q.z],1.6,2);await press(/./,1.2)});
+  if(ph()==='gallery')await step('slope',async()=>{await down(12.5,k=>k.s>925);await glide([-286,175.5],5);await press(/./,1.2)});
+  if(ph()==='lyutov')await step('Lyutov',async()=>{await wait(60,()=>X.finale.step!=='speech');await wait(2.5);const e=X.finale.boss;note('the order',{step:X.finale.step});for(let n=0;n<4&&e.alive;n++){await pick('pistol');I.set('aim',true);await wait(.6);for(let k=0;k<30;k++){face(e.eye.clone().setY(e.eye.y-.3));await tick()}I.tap('fire');await wait(.4);I.set('aim',false);if(X.finale.step==='fight')await defend()}});
+  if(ph()==='lyutov')await step('fight',async()=>{const men=()=>[...X.finale.section,X.finale.driver,X.finale.boss].filter(e=>e&&foe(e));await clear(men,()=>men().length,{max:85})});
+  if(ph()==='dig'||X.finale.step==='silence')await step('door',async()=>{await wait(9,()=>ph()==='dig');const q=ground(spot.door);await use(q.setY(q.y+1),/dig/i,{name:'door',hold:6,reach:2.8})});
+  for(let k=0;k<120/H&&g.state==='outro';k++){g.step(H*.5,H);if(k%60===0)await new Promise(r=>setTimeout(r))}
+  await frame('winter-result');note('winter over',{state:g.state,phase:ph()});return g.state==='complete'
+ }
+ async function run(kind,id,ms){
+  limit=ms;wall=performance.now();L.t0=g.time;release();let ok=false,why='';
+  const start={hp:Math.round(P.health),medkits:P.medkits,ammo:ammo(),pos:at()};
+  try{await tick(4);ok=await ({outpost,fort,bus,winter}[kind])(id);if(ok&&g.city&&kind!=='bus'){const kept=await quiet();note('saved',{kept});if(!kept)fault('no quiet moment to save in',{alert:ai.alert,wanted:g.city.occupation.wanted,alerted:g.city.life?.alerted})}}
+  catch(e){why=e.message;if(!(e instanceof Stop))fault('bot error '+e.stack.slice(0,300))}
+  release();try{if(why!=='dead')await frame(id+'-end');else{for(let k=0;k<4/H;k++)g.step(H*.5,H);await frame(id+'-dead')}}catch(e){console.log('@ no picture',e.message)}
+  return {kind,id,ok,why,start,end:{hp:Math.round(P.health),medkits:P.medkits,ammo:ammo(),pos:at()},seconds:time(),shots:L.shots,hurt:Math.round(L.hurt),kills:L.kills,healed:L.healed,faults:L.faults,events:L.events,said:L.said,errors:g.errors,
+   war:g.city?.war.progress('liberty')}
+ }
+ // to the bus and through its door, with the game's own prompt
+ async function bus(){
+  const t=g.city.chapters.locations[0];note('to the bus',{hint:g.city.target()?.label,next:g.city.chapters.nextId,force:g.city.war.force('winter')});
+  await holster(true);await travel(V(t.x,W.groundAt(t.x,t.z),t.z),{civil:true,r:2.2});await frame('bus');await quiet();
+  await use(V(t.x,W.groundAt(t.x,t.z)+1,t.z),/Second Winter/i,{name:'bus',hold:.9});note('held E',{prompt:P.promptText});
+  L.leave=true;return true
+ }
+ return window.__bot={run,L,at,note,tick,wait,walk,use,frame,clear,quiet,travel,ammo,off:()=>{off.forEach(f=>f());g.ui.toast=toast;g.render=draw}}
+}

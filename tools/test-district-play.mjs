@@ -1,0 +1,56 @@
+// One district freed by playing it: Freedom Square on Rebel, by a scripted player with keys and mouse only (tools/lib/district-bot.mjs).
+// Vulnerable, nothing staged in the district. Shortest honest way to a free district: the chapters go in order and The Second Winter is the
+// first, so every other district needs it as well, besides its own chapter. Sololaki has one picket fewer but two chapters.
+// Staged, and only this: The Stairs counts as played (the free city begins after it). Each stage continues from the game's own save.
+//   node --no-warnings tools/gpu.mjs tools/test-district-play.mjs [fresh] stage [stage ...]
+//   practice winter: the chapter alone, without a campaign, at 1.4 times the soldiers (for working on the bot; proves nothing about the district)
+//   stages: depot, liberty-outpost-1, liberty-outpost-2, liberty-outpost-3, bus, winter
+// Saves, pictures and reports: shots/district-play/. A death goes through the button of the death screen and is counted.
+// The aim is findings. It fails only when the game reports errors or a stage cannot start.
+import {open} from './lib/open.mjs';import {district} from './lib/district-bot.mjs';import fs from 'node:fs';
+const out='shots/district-play/',store=out+'save.json',KEY='ww.city.v1',CITY='?city=1&survey=1&mission=stairs&auto=1&hold=1&diff=rebel';
+const args=process.argv.slice(2),fresh=args.includes('fresh'),practice=args.includes('practice'),stages=args.filter(a=>!/^(fresh|practice)$/.test(a)),BUDGET=4.2*60e3,HARD=4.8*60e3,LIVES=5,t0=Date.now();
+fs.mkdirSync(out,{recursive:true});if(fresh)fs.rmSync(store,{force:true});
+const field=stages[0]==='winter',{app,p,close}=await open({page:practice?'?mission=winter&auto=1&hold=1&diff=rebel':CITY,tag:'freed',args:['--ww-hidden','--mute-audio']});
+const ready=()=>p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+p.on('console',m=>/^@/.test(m.text())&&console.log(m.text()));p.on('pageerror',e=>console.log('PAGE ERROR',e.message));
+// Whatever hangs in the page: five minutes, then the window goes and the GPU is free. The page's thread may be busy, so the main process ends it.
+const watchdog=setTimeout(async()=>{console.log('WATCHDOG: the page did not come back, closing');
+ setTimeout(()=>process.exit(1),25e3);
+ await Promise.race([app.evaluate(({BrowserWindow})=>{for(const w of BrowserWindow.getAllWindows())w.webContents.forcefullyCrashRenderer()}).catch(()=>{}),new Promise(r=>setTimeout(r,4000))]);
+ await close();process.exit(1)},Math.max(1000,HARD-(Date.now()-t0)));
+let label='',code=0;const left=()=>BUDGET-(Date.now()-t0);
+const install=async()=>{await ready();if(await p.evaluate(()=>!!window.__bot))return;await p.evaluate(`import('/src/ui/directory.js').then(m=>{(${district})(m.routeToStop)})`)};
+const keep=async()=>{if(practice)return;const s=await p.evaluate(()=>({...localStorage}));if(s[KEY])fs.writeFileSync(store,JSON.stringify(s));return !!s[KEY]};
+try{
+ await ready();
+ await p.exposeFunction('frameShot',async name=>{
+  const jpg=await app.evaluate(async({BrowserWindow})=>(await BrowserWindow.getAllWindows()[0].webContents.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(88).toString('base64'));
+  fs.writeFileSync(out+name+label+'.jpg',Buffer.from(jpg,'base64'))});
+ if(practice)console.log('practice, reinforced by',await p.evaluate(async()=>{const n=(await import('/src/city/war-force.js')).reinforce(__game,1.4);__game.startMission('rebel',{skipIntro:true});return n}));
+ else if(fs.existsSync(store)){const s=JSON.parse(fs.readFileSync(store,'utf8'));await p.evaluate(s=>{__game.city.reloading=true;localStorage.clear();for(const k in s)localStorage.setItem(k,s[k])},s);field?await p.goto('app://game/index.html?mission=winter&trip=winter&diff=rebel&hold=1'):await p.reload();await ready()}
+ else{const kept=await p.evaluate(()=>{const g=__game;for(let i=0;i<6;i++)g.step(.03,.03);for(const k of ['roof','scout','power','radios','out'])g.story.advance(k);g.step(1.2,1/30);g.story.hush();return g.city.save()});console.log('fresh campaign, The Stairs staged, saved:',kept);await keep()}
+ for(const id of stages){
+  let deaths=0,total=0,r;
+  for(;;){
+   if(left()<45e3){console.log('OUT OF TIME before',id);break}
+   label=deaths?'-try'+(deaths+1):'';await install();
+   if(field)await p.evaluate(()=>{__game.hold=true;if(!['playing','dead'].includes(__game.state))__game.setState('playing')});
+   r=await p.evaluate(([k,id,ms])=>__bot.run(k,id,ms),[id==='depot'?'fort':id==='bus'||id==='winter'?id:'outpost',id,left()-25e3]);
+   total+=r.seconds;const row={...r,deaths,total,label};fs.writeFileSync(out+id+label+'.json',JSON.stringify(row,null,1));
+   const {events,said,...short}=row;console.log('RESULT',JSON.stringify(short));
+   if(r.errors.length)code=1;
+   if(r.why!=='dead')break;
+   deaths++;if(deaths>=LIVES)break;
+   // as a player: the button of the death screen
+   const button=p.getByText(field?'Last checkpoint':'Reload campaign').first(),shown=await button.isVisible().catch(()=>false);console.log('death screen button shown:',shown);
+   if(field){await button.click({timeout:8000}).catch(e=>console.log('FAULT button',e.message.slice(0,120)));await p.waitForFunction(()=>__game.player.alive&&__game.state!=='dead',null,{timeout:20000}).catch(()=>console.log('FAULT still dead after the button'));continue}
+   await Promise.all([p.waitForEvent('load',{timeout:60000}).catch(()=>console.log('no page load after the button')),button.click({timeout:8000}).catch(e=>console.log('FAULT button',e.message.slice(0,120)))]);
+   await ready();console.log('after the reload',JSON.stringify(await p.evaluate(()=>({state:__game.state,hold:__game.hold,url:location.search,pos:__game.player.pos.toArray(),hp:__game.player.health,war:__game.city.war.progress('liberty')}))));
+   await p.evaluate(()=>{__game.hold=true;if(__game.state!=='playing')__game.setState('playing')})
+  }
+  if(!r||!r.ok){console.log('STAGE NOT DONE',id,r?.why);await keep();break}
+  await keep();if(!practice)fs.copyFileSync(store,out+'save-'+id+'.json')
+ }
+}catch(e){code=1;console.error(e)}finally{clearTimeout(watchdog);await close()}
+process.exit(code);
