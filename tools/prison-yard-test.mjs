@@ -6,6 +6,7 @@ import {prisonSites} from '../src/city/prison-sites.js';
 import {makeSurvey,roadHeight} from '../src/city/ribbon.js';
 import {Batch,Colliders} from '../src/world/batch.js';
 import {yard,buildPrisonYards} from '../src/city/prison-yard.js';
+import {prepShutters,installShutters} from '../src/city/prison-shutters.js';
 import {Physics} from '../src/core/physics.js';
 
 test('six prisons have open escape paths, screened service lanes, working tower platforms and bounded static geometry',()=>{
@@ -18,6 +19,7 @@ test('six prisons have open escape paths, screened service lanes, working tower 
  const ph=new Physics();ph.build(C.build());
  const distinct=new Set();
  for(const t of sites){
+  prepShutters(ph,t);
   const b=new Batch(),c=new Colliders();
   b.at(t.x,0,t.z,t.yaw,()=>yard(b,c,t));
   // The first wall panel identifies the former workplace via layer/tint.
@@ -59,4 +61,29 @@ test('six prisons have open escape paths, screened service lanes, working tower 
   t.showYardKeys(false)
  }
  assert.equal(distinct.size,6);
+ for(const t of sites){
+  const pos=t.at(0,35),cars=[];
+  const g={world:{materials:{opaque:mat}},scene:new T.Scene(),physics:ph,player:{pos},vehicles:{cars}};
+  const update=installShutters(g,t);
+  function state(active,blocked){
+   assert.equal(update(active),blocked);
+   for(const x of [0,-23]){
+    assert.equal(ph.lineOfSight(t.at(x,31,1.5),t.at(x,29,1.5)),!blocked);
+    const {wall}=ph.depenetrate(t.at(x,30.22,.02),.36,1.8);
+    assert.equal(!!wall,blocked)
+   }
+   assert.equal(g.scene.children.filter(m=>m.visible).length,blocked?1:0)
+  }
+  state(false,true);
+  pos.copy(t.at(-23,30.5));state(false,true); // still outside
+  state(true,false);
+  pos.copy(t.at(3,5));state(false,false); // chapter start or landed
+  pos.copy(t.at(-23,30.35));state(false,false);
+  pos.copy(t.at(-23,32));state(false,true);
+  pos.copy(t.at(2,-4));state(false,false); // recovered an inside save
+  cars.push({body:{pos:t.at(0,33)}});
+  pos.copy(t.at(0,36));state(false,false);
+  cars[0].body.pos.copy(t.at(0,20));state(false,true);
+  state(true,false)
+ }
 });

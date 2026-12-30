@@ -3,6 +3,7 @@
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
 import {yardDetails} from './prison-yard-details.js';
+import {buildShutters} from './prison-shutters.js';
 import {buildWing} from './prison-hall.js';
 
 const iron=0x494944,cement=0xb7ae9e,oak=0x937454;
@@ -93,6 +94,7 @@ export function yard(B,C,t){
  solid(-9,21,1.76,.94,1.06,L.planks,oak,'wood');
  solid(8,10,.69,1.57,.52,L.metalWorn,0xb5442e,'metal');
  solid(-19,4,.8,1.46,.61,L.metalWorn,0x5f7258,'metal');
+ buildShutters(C,t);
  yardDetails(B,t,paint);
 }
 
