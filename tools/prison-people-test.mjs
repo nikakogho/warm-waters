@@ -7,9 +7,9 @@ import {buildWing} from '../src/city/prison-hall.js';
 import {createPrisonPeople} from '../src/city/prison-people.js';
 
 const at=(x,z,h=0)=>new Vector3(x,h,z);
-function fixture(){
+function fixture(overrides={}){
  const actors=new Set(),p={pos:at(-13,-15),mode:'walk',alive:true,crouched:true},calls=[],bus=new Bus();
- const site={id:'vera',y:0,at,exit:at(0,30),covert:at(-23,30),name:'Teona',variant:4,approach:at(0,74)};
+ const site={id:'vera',y:0,at,exit:at(0,30),covert:at(-23,30),name:'Teona',variant:4,approach:at(0,74),...overrides};
  const solids=[],physics=new Physics();
  // Real wing, including cots and the two banks of cell jambs, after opening all sliding doors.
  buildWing({box(){},with(){}},{box(part,x,y,z,w,h,d){
@@ -102,4 +102,13 @@ test('eleven other occupants leave through their actual gates, stream and restor
  assert.ok(calls.every(e=>!e.escort));assert.equal(r.prisoners[0].state,'locked');
  r.restore(r.snapshot());run(.2);assert.equal(actors.size,1);assert.equal(r.release(),0);
  assert.equal(calls.length,11);r.update(.1,false);assert.equal(actors.size,0)
+});
+
+test('Sololaki runners stop on the apron before the narrow corner of house 903',()=>{
+ const {people:r,run,p}=fixture({id:'stairs',approach:at(1.7,93)});
+ p.pos.copy(at(0,60));run(.1);assert.equal(r.release(),11);run(47);
+ for(const q of r.prisoners.slice(1)){
+  assert.equal(q.state,'escaped');
+  assert.ok(q.pos.z>=84&&q.pos.z<=86,q.pos.toArray().join(','))
+ }
 });

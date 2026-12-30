@@ -134,7 +134,10 @@ export function createPrisonPeople(g,site){
    q.away=q.index?[]:[q.gate,at(x,34)];
    q.away.push(at(lane,36),at(lane,40));
    const end=site.approach?site.approach.distanceTo(at(0,0).setY(site.approach.y)):40;
-   for(let d=43;d<end;d+=3){
+   // In Sololaki the alley narrows to a single file at house 903. The
+   // twelve dispersal lanes fit the ramp but not the corner beyond it.
+   const limit=site.id==='stairs'?Math.min(end,86):end;
+   for(let d=43;d<limit;d+=3){
     const v=at(lane,d);
     v.y=g.world.groundAt(v.x,v.z);
     if(!Number.isFinite(v.y)||Math.abs(v.y-q.away.at(-1).y)>3.5)break;

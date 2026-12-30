@@ -56,7 +56,7 @@ test('opening fork anchors are walkable from spawn and continue downhill on all 
  // Ends of the wall steps, mosque approach and top of the gorge steps.
  const onward=[[-43.5,8,12.5],[-74.5,18,100.5],[-123.5,23,133.5]];
  for(const [layout,x,z] of [['baths',-190,-92],['city',-497,-575],['survey',-2520,-2260]]){
-  const n=new Nav();n.b={min:{x,z}};n.nx=120-x;n.nz=165-z;n.cols=new Array(n.nx*n.nz);
+  const n=new Nav();n.b={min:{x,z}};n.nx=120-x;n.nz=(layout==='survey'?243:165)-z;n.cols=new Array(n.nx*n.nz);
   restoreNav(n,readFileSync(file(index[layout]+'.bin')).subarray(32));
   for(const [i,[name,x,z]] of descents.entries()){
    const head={x,y:[32.44,29.92,31.97][i],z},label=layout+' '+name;
