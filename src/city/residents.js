@@ -1,3 +1,4 @@
+import {pedestrianImpact} from './pedestrian-impact.js';
 import {residentLane,closedLanes,deskLane} from './civilian-curfew.js';
 import {civilianStart} from './civilian-start.js';
 import {districtAt} from './occupation.js';
@@ -216,7 +217,7 @@ export function installResidents(g){
     }
     q.wait-=dt
    }
-   if(a)a.root.position.copy(q.pos)
+   if(a){a.root.position.copy(q.pos);pedestrianImpact(g,a)}
   }
  }
  return {update,people,table:{x:table[0],z:table[1],label:'Nardi with Vano'},snapshot:()=>({nardi:board.matches,helped:[...helped],paths:people.filter(q=>q.track).map(q=>[q.id,q.d,q.dir,q.wait])}),

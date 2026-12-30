@@ -1,3 +1,4 @@
+import {pedestrianImpact,forgetContact} from './pedestrian-impact.js';
 import {dispatchClosed} from './civilian-curfew.js';
 import {clearSight} from './street-sight.js';
 import {courierLook,endCourier} from './courier-look.js';
@@ -54,7 +55,7 @@ export function streetCrowd(g,walkers){
   if(w.hatch){w.hatch.hide(w.actors[0]);w.wait=0;w.resting=false}
   free(w,'gone');w.aside=0;w.brisk=0;
   if(w.cross){w.phase=distanceAlong(w)>w.span/2?w.span:0;w.wait=2;w.hurryUntil=w.checkRoad=0}
-  for(const a of w.actors){a.putAway?.();a.root.visible=false;pool.push(a)}
+  for(const a of w.actors){forgetContact(a);a.putAway?.();a.root.visible=false;pool.push(a)}
   if(w.watch||w.browsing){w.browsing=false;w.wave=false;w.watch=null;w.wait=0}
   w.shelter=false;w.commitUntil=0;w.inspection=null;w.actors.length=0;w.pose='';w.fear=w.cool=0;w.chat=false
  }
@@ -511,6 +512,7 @@ export function streetCrowd(g,walkers){
   for(const w of active)if(w.actors.length){
    if(w.cross)cross(w,dt,traffic);
    else update(w,dt,g.city?.weather?.rainfall??0);
+   for(const a of w.actors)pedestrianImpact(g,a);
    w.shaken=!!w.fear||now<w.quietAt
   }
  }
