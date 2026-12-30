@@ -22,6 +22,8 @@ export const RADIO={
  // stealth and noise
  stealthKill:{p:3,once:1,v:[[[N,'I was looking right at him and I missed it.'],[T,'Good.']]]},
  stealthFive:{p:3,once:1,v:[[[N,'Five, and not a shutter has moved. Forty-first, they said.']]]},
+ // on the way to the meeting, only if he does not find it (story/betlemi-reminder.js)
+ toBetlemi:{p:2,once:1,ttl:4,v:[[[N,'Betlemi, Tako. West of the baths, near the bell tower. Someone is waiting there for you.']]]},
  // at the top of the cable (story/cable-cue.js): Tako to herself. She watches the man at the landing and the one in the street
  cableWait:{p:3,ttl:1,v:[[[T,'(whispering) Wait… Watch the man at the landing. Could take half a minute.']]]},
  cableStreet:{p:3,ttl:1,v:[[[T,'(whispering) Not yet. One is coming up the street.']]]},

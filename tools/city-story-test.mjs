@@ -63,3 +63,12 @@ test('a successful cut followed by the other wire sounding names the live alarm 
   assert.ok(!heard.some(e=>e.id==='alarmCutFirst'))
  }
 });
+test('after the flag the real story says the way to Betlemi once, a save remembers it, and The Stairs never hears it',()=>{
+ const g=setup(),heard=[],cp=g.story.checkpoint;g.bus.on('dialogue',e=>heard.push(e.text));
+ const run=s=>{for(let k=0;k<s*10;k++)g.story.update(.1,.1)},told=()=>heard.filter(t=>/Betlemi, Tako/.test(t)).length;
+ g.player.alive=true;g.ai.alert='calm';g.city.meetup={x:-464,z:-131.5};
+ run(1);flag(g);assert.ok(g.story.roaming);run(30);assert.equal(told(),0);
+ run(60);assert.equal(told(),1);run(200);assert.equal(told(),1);
+ assert.ok(cp.resume(cp.snapshot()));g.player.alive=true;run(200);assert.equal(told(),1,'not again after a load');
+ g.mission=missionOf('stairs');g.reset();for(const phase of ['roof','scout','power']){g.story.update(.1,.1);g.story.advance(phase)}run(120);assert.equal(told(),1)
+});

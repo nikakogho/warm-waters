@@ -8,7 +8,7 @@ const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),pick=a=>a[Math.floor(Math.random()
 const HAS={alarms:['alarms','cut'],captives:['cages','freed'],intel:['intel','papers'],radios:['radios','radios']}; // countable objective -> markers, set in S
 export function create(ctx){
  const{bus}=ctx,world=()=>ctx.world.markers;let S={},runs=0,ran=null,resetting=true,made=null;
- // a mission may bring its own play: script(ctx,story) -> {reset,update(dt),snapshot,restore}
+ // a mission may bring its own play: script(ctx,story) -> {reset,update(dt),roam(dt,cue): instead of update once he roams free,snapshot,restore}
  const script=()=>{const f=ctx.mission.script;if(!f)return null;if(made?.f!==f)made={f,o:f(ctx,o)};return made.o};
  const T=()=>ctx.mission,text=()=>textOf(T()),stages=()=>T().objectives,at=()=>stages().findIndex(x=>x.id===S.phase),stage=()=>stages()[at()],clearing=()=>stages().find(x=>x.type==='clear');
  let saying=null; // info.voice: a line of story/voices with its own way of sounding (info.sound: phone, muffled); without it the player finds the recording by its text
@@ -185,6 +185,6 @@ export function create(ctx){
    if(dt>0&&(st==='playing'||st==='outro'))civ.update(dt);
    if(st!=='playing'||dt<=0)return;
    if(resetting){resetting=false;begin()}
-   if(S.over)return;if(S.roaming){dlg.update(rawDt);return}S.time+=dt;ctx.stats.time=S.time;dlg.update(rawDt);if((S.acc+=dt)>=.5){S.acc-=.5;slow()}if(S.roaming)return;cp.update(dt);script()?.update?.(dt)}};
+   if(S.over)return;if(S.roaming){dlg.update(rawDt);script()?.roam?.(dt,cue);return}S.time+=dt;ctx.stats.time=S.time;dlg.update(rawDt);if((S.acc+=dt)>=.5){S.acc-=.5;slow()}if(S.roaming)return;cp.update(dt);script()?.update?.(dt)}};
  const cp=o.checkpoint=createCheckpoints(ctx,o),results=o.results=createResults(ctx);
  return o}
