@@ -1,10 +1,14 @@
 // WW_PACKAGED=1 node tools/gpu.mjs tools/test-opening-views.mjs openA
 // Optional second argument compares camera tracks against an earlier label.
+// --compact adds a fresh Compact campaign. All layouts must follow the same
+// path, even if the reference build has no Compact images.
 import {open} from './lib/open.mjs';
 import {packageDir} from './lib/package-location.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
-const [label,compare]=process.argv.slice(2);
+const args=process.argv.slice(2),compact=args.includes('--compact');
+const [label,compare]=args.filter(q=>q!=='--compact');
+const modes=compact?['baths','full','compact']:['baths','full'];
 assert(label);
 for(const n of [label,compare].filter(Boolean))assert.match(n,/^[a-z0-9_-]+$/i);
 const base='shots/benchmark/',dir=base+label;
@@ -18,9 +22,11 @@ try{
  report.display=await app.evaluate(({screen})=>{
   const {size,scaleFactor}=screen.getPrimaryDisplay();return {size,scaleFactor}
  });
- for(const id of ['baths','full']){
-  if(id==='full'){
-   const url=new URL(p.url());url.searchParams.set('city','1');url.searchParams.set('survey','1');
+ for(const id of modes){
+  if(id!=='baths'){
+   const url=new URL(p.url());url.searchParams.set('city','1');
+   if(id==='full')url.searchParams.set('survey','1');
+   else{url.searchParams.delete('survey');url.searchParams.set('cityNew','1')}
    await p.goto(url.href,{timeout:360000})
   }
   await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:600000});
@@ -34,7 +40,7 @@ try{
     css:[innerWidth,innerHeight],devicePixelRatio,pixelRatio:R.getPixelRatio(),buffer:[gl.drawingBufferWidth,gl.drawingBufferHeight]}
   });
   console.log(id,config);
-  assert.equal(config.city,id==='full');assert.equal(config.survey,id==='full');
+  assert.equal(config.city,id!=='baths');assert.equal(config.survey,id==='full');
   const take=async name=>{
    await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r()))));
    // Fractional DPI can round the desktop compositor one pixel above GL.
@@ -77,8 +83,11 @@ try{
   writeFileSync(dir+'/stats.json',JSON.stringify(report,null,1));
   console.log(id,frames[0],metres);
   assert.ok(metres>1);
-  if(expected){
-   const ref=expected.views[id];
+  if(expected&&!expected.views[id]){
+   assert.equal(id,'compact','Missing reference for '+id);
+   console.log('Compact has no old capture. Checking poses against current standalone only.')
+  }
+  for(const ref of [id!=='baths'&&report.views.baths,expected?.views[id]].filter(Boolean)){
    for(const k of ['buffer','css','capture','quality','scale','pixelRatio'])assert.deepEqual(config[k],ref.config[k],k);
    assert.equal(frames.length,ref.frames.length);
    for(const f of frames)for(const k of ['position','rotation','fov'])assert.deepEqual(f[k],ref.frames[f.i][k],id+' '+k+' '+f.i)
