@@ -26,7 +26,7 @@ export function destinations(g,field=true){
  add('Infiltration','★','#a0e6dc',city.guestbook?.locations);
  add('Free press','P',city.press?.liberated?'#7ee5bf':'#ffad80',city.press?.locations);
  if(survey)for(const q of city.bases?.locations||[])
-  add('Base','▲',q.status==='Captured'?'#96dfb9':'#ff9070',[{...q,base:q.id}]);
+  add('Research base','▲',q.status==='Captured'?'#96dfb9':'#ff9070',[{...q,base:q.id}]);
  if(survey)for(const q of city.prisons?.locations||[])
   add('Prison','▥',q.status==='Rescued'?'#96dfb9':'#ffd185',[{...q,prison:q.id}]);
  const paths=escapeRoutes(g);
@@ -238,7 +238,7 @@ export function directory(g,board){
   if(rescue)shortcuts.push('C  Rescue');
   else if(lead)shortcuts.push('C  Pin porter’s tip');
   if(shortcutsKnown)shortcuts.push('F  Shortcuts');
-  if(lookup('Base')>=0)shortcuts.push('B  Bases');
+  if(lookup('Research base')>=0)shortcuts.push('B  Bases');
   if(lookup('Prison')>=0)shortcuts.push('I  Prisons');
   tip.textContent=returning?'Enter  Return    ·    Delete  Keep':
    ['↑ ↓  Browse   ·   Enter  Pin',job?'Delete  Return request':lookup('Current request')>=0&&'R  Current request',shortcuts.join('  ·  '),
@@ -257,7 +257,7 @@ export function directory(g,board){
    return
   }
   if(!atlas&&!field&&!report.active){
-   const cycle=e.code==='KeyB'?'Base':e.code==='KeyI'?'Prison':e.code==='KeyF'?'Foot escape':null;
+   const cycle=e.code==='KeyB'?'Research base':e.code==='KeyI'?'Prison':e.code==='KeyF'?'Foot escape':null;
    if(cycle&&lookup(cycle)>=0){
     e.preventDefault();e.stopImmediatePropagation();
     if(!e.repeat){
