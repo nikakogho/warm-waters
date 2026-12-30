@@ -30,3 +30,35 @@ test('orchard crowns stay overhead and taper towards the outer leaves within the
   assert.ok(low>=12&&high>=12)
  }
 });
+
+test('flowers and groundcover follow the grade outside both aprons and curving paths',()=>{
+ const gates=[{d:20,w:4.9},{d:38,w:4.9}];
+ const at=(d,x)=>({y:10+.026*d+.017*x});
+ const b=new Batch({chunk:0});
+ orchard(b,{id:'lermontovi',start:20,gates,at,kerb:()=>22});
+ const f=b.b.get('cutout|0|0,0'),layers=new Set();
+ let high=0,low=0;
+ for(let i=0;i<f.v;i+=4){
+  const layer=f.f[i*4];
+  if(layer===L.plane)continue;
+  layers.add(layer);
+  for(let k=0;k<4;k++){
+   const j=(i+k)*3,x=f.p[j],d=-f.p[j+2],height=f.p[j+1]-at(d,x).y;
+   if(k<2)assert.ok(Math.abs(height+.047)<.001);
+   if(k===2&&height>.75)high++;
+   if(k===2&&height<.27)low++;
+   assert.ok(Math.abs(x)>1.6);
+   for(const [index,gate] of gates.entries()){
+    const u=(gate.d-d)*(index?-1:1);
+    assert.ok(Math.abs(x)>5.86||u<2||u>6.5,'plant intersects stone apron');
+    const step=(Math.abs(x)-4.48)/1.33;
+    if(step<0||step>11)continue;
+    const curve=j=>3.9+.24*j+.043*j*j;
+    const a=Math.floor(step),centre=curve(a)+(curve(a+1)-curve(a))*(step-a);
+    assert.ok(Math.abs(u-centre)>.68,'plant intersects gravel')
+   }
+  }
+ }
+ assert.deepEqual(layers,new Set([L.flowers,L.shrubLeaf,L.blades,L.weeds]));
+ assert.ok(high>=10&&low>=10)
+});

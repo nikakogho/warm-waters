@@ -17,24 +17,41 @@ export function orchard(B,t){
   const a=v(x,d),b=v(x,d+h),c=v(x+w,d+h),e=v(x+w,d);
   B.quad(a,e,c,b,layer,color,{uv:[0,0,w*.6,0,w*.6,h*.6,0,h*.6]})
  };
- function plant(x,d,r,layer){
-  // Open the pair into uneven sprays. An upturned normal on the tips
-  // lets sun catch the top growth while the roots remain shaded.
-  const roll=forms()*Math.PI;
-  for(let k=0;k<2;k++){
-   const a=roll+k*Math.PI/2,c=Math.cos(a),s=Math.sin(a);
-   // The flower layer fills its full base. Pair a narrower flower stem
-   // with a green spray so the foot of the hedge has a natural outline.
-   const bloom=layer===L.flowers&&k===1;
-   const height=r*(1.09+.66*forms()),lean=(forms()-.5)*r*.84;
+ // Save planting sites until the whole path is known. Test the spread
+ // of each clump as well as its centre against the paving and curved walk.
+ const plants=[],walks=[];
+ function plant(x,d,r,layer){plants.push({x,d,r,layer})}
+ function inBed({x,d,r}){
+  if(Math.abs(x)<1.64+r)return false;
+  for(const {d:gate} of gates){
+   if(Math.abs(x)<5.9+r&&Math.abs(d-gate)<6.54+r)return false
+  }
+  for(const [a,b,c,e] of walks){
+   const m=c-a,n=e-b,u=Math.max(0,Math.min(1,((x-a)*m+(d-b)*n)/(m*m+n*n)));
+   if(Math.hypot(x-a-u*m,d-b-u*n)<.73+r)return false
+  }
+  return true
+ }
+ function clump({x,d,r,layer}){
+  const roll=forms()*Math.PI,tall=.94+.68*forms();
+  // Low groundcover trails out beneath scattered upright stems. A
+  // slope-following foot keeps each spray anchored even across the hill.
+  function spray(angle,span,height,lay,drift,tint){
+   const c=Math.cos(angle),s=Math.sin(angle),lean=(forms()-.5)*.26;
    const edge=(sign,top)=>{
-    const w=sign*r*(bloom?(top?.73:.37):(top?.86:1)),sway=top?lean:0;
-    return v(x+c*w-s*sway,d+s*w+c*sway,(top?height:0)-.055)
+    const w=sign*r*span*(top?1:.83),offset=r*(drift+(top?lean:0));
+    return v(x+c*w-s*offset,d+s*w+c*offset,(top?height*r:0)-.047)
    };
    const nrm=[[-.8*c,.6,.8*s],[.8*c,.6,-.8*s],[.6*c,.8,-.6*s],[-.6*c,.8,.6*s]];
-   B.card(edge(-1,false),edge(1,false),edge(1,true),edge(-1,true),bloom?L.flowers:L.shrubLeaf,
-    shade(leaf,.82+.39*forms()),{ln:true,nrm,ao:[.32,.32,1,1],wind:[0,0,.27,.27]})
+   B.card(edge(-1,false),edge(1,false),edge(1,true),edge(-1,true),lay,
+    shade(tint,.87+.28*forms()),{ln:true,nrm,ao:[.39,.39,1,1],wind:[0,0,.22,.22]})
   }
+  const bloom=layer===L.flowers;
+  spray(roll,bloom?.63:.89,tall,layer,0,bloom?0xffe6be:leaf);
+  spray(roll+1.48,.82,tall*(.52+.41*forms()),forms()<.55?L.weeds:L.shrubLeaf,.1,leaf);
+  spray(roll+.53,.72,.35+.31*forms(),L.blades,-.46,0xe7dfa6);
+  if(bloom)spray(roll-.31,.69,.31,L.weeds,.32,0xe7eba4);
+  if(forms()<.6)spray(roll-.82,.54,.34+.22*forms(),L.weeds,.57,0xc3d88f)
  }
  // Pollarded plane trees growing alongside the masonry. Their bases are
  // embedded in the existing brick pillars. Branches start well overhead.
@@ -91,15 +108,19 @@ export function orchard(B,t){
   const approach=i?-1:1;
   for(const sign of [-1,1]){
    if(!slim||sign>0)tree(sign*(w-.055),d-approach*1.26,7.15+R()*2.2);
-   // Low crossed sprays break up the lawn without blocking the gate.
-   cards(()=>{
-    for(let j=0;j<8;j++){
-     const x=sign*(2.9+cover()*9.2),d0=d-approach*(2.1+cover()*9.6);
-     const r=distance(x,d0);
-     if(r<15.44||r>32)continue;
-     plant(x,d0,.37+cover()*.35,cover()<.16?L.flowers:L.shrubLeaf)
-    }
-   });
+   // A low border curves around the outside of the apron. Leave the
+   // centre and both corners open to the crossing foot traffic.
+   for(let j=0;j<5;j++){
+    const x=sign*(2.56+j*.74+.31*forms()),d0=d-approach*(7.13+.63*forms()+.18*Math.sin(j*2));
+    const r=.33+.22*forms(),away=distance(x,d0);
+    if(away>15.35+r&&away<32)plant(x,d0,r,j%2?L.flowers:L.shrubLeaf)
+   }
+   for(let j=0;j<8;j++){
+    const x=sign*(2.9+cover()*9.2),d0=d-approach*(2.1+cover()*9.6);
+    const r=distance(x,d0);
+    if(r<15.44||r>32)continue;
+    plant(x,d0,.37+cover()*.35,cover()<.16?L.flowers:L.shrubLeaf)
+   }
    // Gravel apron at the threshold, with an inlaid stone border.
    for(let j=0;j<3;j++){
     const D=d-(i?-2-1.5*j:3.5+1.5*j);
@@ -120,17 +141,17 @@ export function orchard(B,t){
     if(last){
      const [p,q]=last;
      const seq=sign>0?[p,q,b,a]:[q,p,a,b];
-     B.quad(...seq,L.gravel,0xcfb594)
+     B.quad(...seq,L.gravel,0xcfb594);
+     walks.push([p[0],-p[2]-.68,X,D])
     }
     last=[a,b];
-    cards(()=>{
-     for(const o of [-1,1]){
-      const m=X+R()*.45,k=D+o*(1.28+R()*.55);
-      if(distance(m,k)<15.5||distance(m,k)>33.2)continue;
-      plant(m,k,.47+R()*.38,j%3===0?L.flowers:L.shrubLeaf)
-     }
-    })
+    for(const o of [-1,1]){
+     const m=X+(R()-.5)*.81,k=D+o*(1.47+R()*.72);
+     if(distance(m,k)<15.5||distance(m,k)>33.2)continue;
+     plant(m,k,.46+R()*.39,forms()<.36?L.flowers:L.shrubLeaf)
+    }
    }
   }
  })
+ cards(()=>{for(const site of plants)if(inBed(site))clump(site)})
 }
