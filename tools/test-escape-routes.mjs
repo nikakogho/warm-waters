@@ -14,10 +14,9 @@ try{
    g.bus.emit('interact',{kind:'cage',id});counts.push(routes().length)
   }
   if(!P||!routes().length)return {counts,errors:g.errors};
-  const k=g.streetIndex().findIndex(q=>q.kind==='Foot escape');
   g.input.tap('map');g.step(.25);
   const tap=code=>window.dispatchEvent(new KeyboardEvent('keydown',{code,bubbles:true}));
-  for(let i=0;i<k;i++)tap('ArrowDown');
+  tap('KeyF');if(C.pin)throw Error('Preview moved pin');
   tap('Enter');
   const selected=C.pin?.label,path=C.pin?.escape;
   g.input.tap('map');g.step(.25);
@@ -31,7 +30,7 @@ try{
   cv.getContext('2d').drawImage(g.renderer.domElement,0,0,880,495);
   const image=cv.toDataURL('image/jpeg',.9);
   at(path.at(-1));g.step(.25);
-  return {counts,selected,exit,clear:!C.pin,errors:g.errors,image}
+  return {counts,selected,exit,clear:!C.pin&&!C.footpath,errors:g.errors,image}
  });
  const {image,...r}=result;
  console.log(r);

@@ -192,6 +192,24 @@ for(const style of process.argv.includes('--explore')?['explore']:['cautious','a
   assert.ok(Number.isFinite(delay)&&delay>=0&&delay<=60);
   if(follow)await p.exposeFunction('mapKey',code=>p.keyboard.press(code));
   const report=await p.evaluate(play,{style,delay,scout,follow,bearing,stone:style==='cautious'&&process.env.WW_CABLE_STONE==='1'});
+  if(follow&&!report.problems.length){
+   await p.keyboard.press('KeyM');await p.evaluate(()=>window.__game.step(.2));
+   await p.keyboard.press('KeyF');await p.evaluate(()=>window.__game.step(.15));
+   const preview=await p.evaluate(()=>{
+    const g=window.__game,el=document.querySelector('.street-index:not(.map-note)');
+    return {selected:el?.querySelector('.chosen span')?.innerText,pinned:g.city.pin?.label,
+     oldTip:g.streetIndex().some(q=>q.crewTip),clipped:el?.getBoundingClientRect().bottom>innerHeight+1}
+   });
+   if(!preview.selected?.includes('Kiacheli')||preview.pinned||preview.oldTip||preview.clipped)
+    report.problems.push('Wrong shortcut preview '+JSON.stringify(preview));
+   await p.keyboard.press('Enter');await p.evaluate(()=>window.__game.step(.15));
+   report.shortcut=await p.evaluate(()=>{const c=window.__game.city;return {preview:c.pin?.label,points:c.pin?.escape?.length,route:c.footpath?.length}});
+   if(!report.shortcut.preview?.includes('Kiacheli')||!(report.shortcut.points>1&&report.shortcut.route>=report.shortcut.points))
+    report.problems.push('Missing Kiacheli shortcut');
+   await p.evaluate(()=>window.frameSession('shortcut',{}));
+   await p.keyboard.press('Backspace');
+   if(await p.evaluate(()=>!!(window.__game.city.pin||window.__game.city.footpath)))report.problems.push('Shortcut pin survived Backspace')
+  }
   if(scout&&!follow&&!report.problems.length){
    if(await p.evaluate(()=>!!window.__game.city.pin?.crewTip))report.problems.push('Unrequested porter pin');
    await p.keyboard.press('KeyM');await p.evaluate(()=>window.__game.step(.2));

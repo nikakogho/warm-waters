@@ -2,6 +2,8 @@
 
 Choose **Continue campaign** to keep your city progress. **New campaign** offers Full-scale streets for a continuous city or Compact city for lower memory use. Both start in Abanotubani. The separate mission menu is for replays. You can finish the first two chapters in the same city, with a resistance contact in Betlemi between them.
 
+On Full-scale streets, freed neighbours mark shortcuts for later. Open **M** and press **F** to browse them. **Enter** pins the nearer entrance. Go through on foot and the pin switches to the far exit, then clears. **Backspace** clears it early. Taking a shortcut does not erase a search or a recorded plate.
+
 Choose **Begin story** for Tako’s introduction or **Skip opening** to start at the overlook. **Enter** skips the introduction while it plays. Continuing a save takes you back to your checkpoint.
 
 Rescue markers and alarms now have separate symbols. Cutting the north alarm still leaves the south one live. If a soldier gets to it, listen for which box reported you and watch the countdown above the street.

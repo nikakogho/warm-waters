@@ -318,6 +318,7 @@ export async function createMap(ctx,root){
     g.fillStyle='#fff1db';g.fillRect(-.35,-.08,.7,.16);g.restore()
    }
 
+   const labels=survey&&large&&!index.field?[]:null;
    for(const p of points){
     if(p===parcel)continue;
     const selected=large&&index.selected===p;
@@ -331,11 +332,21 @@ export async function createMap(ctx,root){
      const ww=Math.min(g.measureText(label).width+u,big.w-u);
      const side=q[0]+ww+u*1.5>big.w/2&&q[0]>0?-1:1;
      const dx=(big.w-ww-u)*.5,dy=big.h*.5-u;
-     const y=q[1]+(selected&&q[1]<dy-2*u?1.35:-.8)*u;
-     g.translate(Math.max(-dx,Math.min(dx,q[0]+side*(u+ww/2))),Math.max(-dy,Math.min(dy,y)));
-     g.fillStyle='#122c30e8';g.fillRect(-ww/2,-u*.62,ww,1.24*u);
-     g.textAlign='center';g.fillStyle=selected?'#ffcf76':'#eee9d2';
-     g.fillText(label,0,0,ww-u);g.restore()
+     // A courtyard can sit just above a station at city scale. Try the
+     // other side of the marker before obscuring an existing caption.
+     const x=Math.max(-dx,Math.min(dx,q[0]+side*(u+ww/2)));
+     const offsets=selected?[1.35,-1.35]:[-.8,1.35];
+     const clear=y=>Math.abs(y)<=dy&&labels.every(r=>Math.abs(y-r.y)>1.4*u||Math.abs(x-r.x)>(ww+r.ww)/2+.2*u);
+     const y=offsets.map(d=>q[1]+d*u).find(clear);
+     if(y!=null||selected){
+      const top=y??Math.max(-dy,Math.min(dy,q[1]-.8*u));
+      labels.push({x,y:top,ww});
+      g.translate(x,top);
+      g.fillStyle='#122c30e8';g.fillRect(-ww/2,-u*.62,ww,1.24*u);
+      g.textAlign='center';g.fillStyle=selected?'#ffcf76':'#eee9d2';
+      g.fillText(label,0,0,ww-u)
+     }
+     g.restore()
     }
     g.save();g.translate(...q);g.scale(u,u);
     if(selected){g.strokeStyle='#fff';g.lineWidth=.14;g.beginPath();g.arc(0,0,.97,0,7);g.stroke()}

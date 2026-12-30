@@ -103,3 +103,16 @@ test('C pins only the cable landmark on request and a waiting captive has priori
  screen.draw();key('KeyC');assert.equal(city.pin.label,'Courtyard');
  assert.equal(city.pin.crewTip,undefined)
 });
+
+test('F previews earned shortcuts in sequence without moving the existing pin',t=>{
+ const {city,g,screen,key,earned}=fixture(t);
+ g.world.uptown.courtyards=['lermontovi','besiki','kiacheli'].map((id,i)=>({id,points:[{x:i+50,z:1},{x:i+51,z:1}]}));
+ earned.add('baths:rescue:c0');earned.add('baths:rescue:c2');
+ const pin=city.pin={x:70,z:1,label:'My stop'};screen.draw();
+ key('KeyF');assert.match(screen.selected.label,/Lermontovi/);
+ key('KeyF',true);assert.match(screen.selected.label,/Lermontovi/);
+ key('KeyF');assert.match(screen.selected.label,/Kiacheli/);assert.equal(city.pin,pin);
+ key('KeyF');assert.match(screen.selected.label,/Lermontovi/);
+ key('Enter');assert.equal(city.pin.escape.length,2);
+ key('Backspace');assert.equal(city.pin,null);assert.equal(city.footpath,null)
+});

@@ -227,7 +227,7 @@ export function installActivities(g){
   for(const b of sites)b.root.visible=distance(b)<60;
   if(!job)return;
   print?.update(dt);
-  if(print&&!print.quiet&&g.city.pin?.passage)clearRequestPin();
+  if(print&&g.city.pin?.passage&&(!print.quiet||(!print.needsPassage&&g.city.pin.escape)))clearRequestPin();
   if(job.seconds&&(remaining-=dt)<=0){stop('Time ran out');return}
   const t=current(),d=distance(t);
   activeProp.visible=d<100;

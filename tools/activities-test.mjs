@@ -262,6 +262,18 @@ test('a running street chapter keeps its route and refuses new jobs but permits 
  assert.ok(A.summary())
 });
 
+test('crossing the rug retires a missed entrance but keeps an active exit',()=>{
+ for(const entrance of [true,false]){
+  const {g,A,actions,p,at}=pressFixture();
+  actions.get('besiki').onUse();
+  g.city.pin={passage:true,request:'edition',escape:entrance?[at(22),at(39)]:undefined};
+  g.city.footpath=[at(39)];
+  p.pos.copy(at(30));A.update(1);
+  assert.equal(A.needsPassage,false);assert.equal(!g.city.pin,entrance);
+  assert.equal(!g.city.footpath,entrance);
+ }
+});
+
 test('driving cancels only a borrowed courtyard pin, never the actual delivery',()=>{
  for(const passage of [true,false]){
   const {g,A,actions,p}=pressFixture();

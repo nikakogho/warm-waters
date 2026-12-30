@@ -8,7 +8,13 @@ const tips=[
 export function escapeNotice(g,id){
  if(!g.world?.uptown?.survey||g.mission.id!=='baths')return;
  const tip=tips.find(q=>q[0]===id);
- if(tip)g.ui?.toast?.(tip[1]+' marked a foot escape · '+tip[3]+' [M]','good')
+ if(!tip)return;
+ const points=g.world.uptown.courtyards?.find(q=>q.id===tip[2])?.points;
+ if(!points?.length)return;
+ const p=g.player.pos,dist=q=>Math.hypot(p.x-q.x,p.z-q.z);
+ const d=Math.min(dist(points[0]),dist(points.at(-1)));
+ const range=d<1000?Math.round(d)+' m':(d/1000).toFixed(1)+' km';
+ g.ui?.toast?.(tip[1]+' marked a shortcut · '+tip[3]+' · '+range+' [M → F]','good')
 }
 export function escapeRoutes(g){
  const u=g.world?.uptown,p=g.player?.pos,book=g.city?.progression;
@@ -28,7 +34,7 @@ export function escapeRoutes(g){
    out.push({x,z,label:'Blue rug · Foot bonus',passage:true,request:'edition',escape:path});
    continue
   }
-  out.push({x,z,label:street+' · Foot escape',status:name+' · Pin both ends',summary:line+' Leave the car. Stay out of sight.',escape:path})
+  out.push({x,z,label:street+' · Shortcut',status:name+' · On foot',summary:line+' Pin the entrance to follow it through.',escape:path})
  }
  return out
 }
@@ -36,7 +42,7 @@ export function escapeRoutes(g){
 // chosen mouth. Neither the search nor a recorded plate changes here.
 export function reachPin(city){
  const path=city.pin?.escape;
- if(!path){city.pin=null;return}
+ if(!path){city.pin=city.footpath=null;return}
  const {x,z}=path.at(-1);
  const {passage,request}=city.pin;
  city.pin={x,z,label:'On foot · Far exit',...(passage?{passage,request}:{})};

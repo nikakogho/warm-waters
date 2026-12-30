@@ -18,7 +18,7 @@ test('rescue once, retain route in existing save, never transfer spatial pins to
  const {g,messages}=fixture();
  assert.deepEqual(escapeRoutes(g),[]);
  for(const id of ['c0','c0','c1','c2'])g.bus.emit('captive:freed',{id});
- assert.equal(messages.filter(t=>t.includes('foot escape')).length,3);
+ assert.equal(messages.filter(t=>t.includes('marked a shortcut')).length,3);
  assert.deepEqual(escapeRoutes(g).map(q=>q.status.split(' ')[0]),['Otar','Luka','Zaira']);
  const state=g.city.progression.snapshot();g.city.progression=ledger();
  assert.equal(escapeRoutes(g).length,0);
@@ -39,7 +39,7 @@ for(const reverse of [false,true])test('approach '+(reverse?'south':'north')+' �
  reachPin(city);assert.equal(city.pin.z,end.z);
  assert.equal(city.footpath[0],start);assert.equal(city.footpath.at(-1),end);
  assert.ok(desk.wanted);assert.equal(desk.snapshot().tracked,'taxi');
- p.pos.copy(end);reachPin(city);assert.equal(city.pin,null);assert.ok(desk.wanted);
+ p.pos.copy(end);reachPin(city);assert.equal(city.pin,null);assert.equal(city.footpath,null);assert.ok(desk.wanted);
  advance(16);assert.ok(!desk.wanted);
  g.ai.enemies.push({streetPost:true,alive:true,pos:end.clone().setZ(end.z+5),yaw:0,id:'post-exit'});
  advance(.5);assert.ok(desk.wanted);
@@ -59,4 +59,12 @@ test('a desk lends just the blue-rug route and the far exit retains its job for 
  assert.equal(escapeRoutes(g).length,1);
  c.activities.needsPassage=false;
  assert.match(escapeRoutes(g)[0].status,/Luka/)
+});
+
+test('a rescue names the remote shortcut and distance to its nearer entrance',()=>{
+ const {g,messages}=fixture();
+ g.player.pos.copy(points.at(-1));g.player.pos.z-=2465;
+ g.bus.emit('captive:freed',{id:'c2'});
+ assert.ok(messages.includes('Zaira marked a shortcut · Kiacheli · 2.5 km [M → F]'));
+ assert.equal(g.city.pin,undefined)
 });
