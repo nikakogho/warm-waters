@@ -92,3 +92,36 @@ test('a different district keeps its own voice and fee',()=>{
  const other=visit({id:'liberty-informant',receipts:['fort:prison','war:stairs-outpost-1']});
  assert.match(other.lines[0],/Flour/);assert.equal(other.paid,60);assert.ok(other.done)
 })
+test('After talking, the Lermontov neighbour takes the clear side of the picket even after a capture',async()=>{
+ const {readFileSync}=await import('node:fs');
+ const {makeSurvey,roadHeight}=await import('../src/city/ribbon.js');
+ const {along,layout}=await import('../src/city/survey.js');
+ const {warPlaces}=await import('../src/city/war-plan.js');
+ const u=makeSurvey(JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url))));
+ Object.assign(u,layout(u.roads),{ground:roadHeight,along,survey:true});
+ u.war=warPlaces(u);
+ u.outposts=u.war.filter(q=>q.kind==='outpost');
+ for(const s of u.outposts)s.inside=(x,z)=>{const [m,n]=s.local(x,z);return Math.abs(m)<5.25&&n>-3.8&&n<3.75};
+ const picket=u.outposts.find(s=>s.id==='stairs-outpost-2');
+ for(const captured of [false,true]){
+  const pos=new Vector3(),progression=ledger();
+  progression.restore({...progression.snapshot(),cash:60});
+  const g={state:'playing',mission:{id:'stairs'},story:{roaming:true},world:{uptown:u,groundAt:roadHeight},
+   city:{progression},bus:{emit(){},on(){}},weapons:{holstered:true},
+   player:{pos,eye:()=>pos,grounded:true,mode:'walk'},physics:{lineOfSight:()=>true},
+   ai:{enemies:[]},ui:{toast(){},subtitle(){}}};
+  const war=g.city.war=installWar(g);
+  if(captured)war.take(picket.id);
+  const api=installInformants(g),q=api.list.find(a=>a.id==='stairs-informant');
+  q.place=q.spots.find(s=>s.s===147);
+  const at=s=>{const [x,z]=u.along(q.line,s,q.off);return new Vector3(x,roadHeight(x,z),z)};
+  const old=at(169);assert.ok(picket.inside(old.x,old.z));
+  pos.copy(at(146));q.actor={root:{position:at(147),rotation:{y:0}}};
+  api.confront(q);
+  for(let i=0;i<350;i++){
+   api.update(.1);const a=q.actor.root.position;
+   assert.ok(!picket.inside(a.x,a.z))
+  }
+  assert.equal(q.dir,-1);assert.ok(q.s<114&&war.done(q.id))
+ }
+});

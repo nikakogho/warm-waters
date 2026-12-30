@@ -81,9 +81,22 @@ export function installInformants(g){
   else if(talk.line===1&&talk.t>4.6){talk.line=2;g.ui.subtitle('Neighbour',lines[1],3.8)}
   else if(talk.line===2&&talk.t>8.2){talk=null;war.take(q.id);war.reveal(q.district);show(q,'idle');q.going=1}
  }
- // he walks off along his own pavement, away from the player
+ // Check once, at the end of the conversation. On Lermontov the pavement
+ // runs through a picket fence, even after its defenders have gone.
+ function departure(q){
+  const dist=dir=>{const [x,z]=u.along(q.line,q.s+dir*4,q.off);return d2({x,z},p.pos)};
+  const preferred=dist(1)>dist(-1)?1:-1;
+  const blocked=dir=>{
+   for(let i=1;i<=40;i++){
+    const [x,z]=u.along(q.line,q.s+i*dir,q.off);
+    if(u.outposts?.some(s=>Math.abs(x-s.x)<7&&Math.abs(z-s.z)<7&&s.inside(x,z)))return true
+   }
+   return false
+  };
+  return blocked(preferred)&&!blocked(-preferred)?-preferred:preferred
+ }
  function leave(q,dt){
-  const r=q.actor.root;q.s??=q.place.s;q.dir??=(()=>{const a=u.along(q.line,q.s+4,q.off),b=u.along(q.line,q.s-4,q.off);return d2({x:a[0],z:a[1]},p.pos)>d2({x:b[0],z:b[1]},p.pos)?1:-1})();
+  const r=q.actor.root;q.s??=q.place.s;q.dir??=departure(q);
   q.s+=q.dir*1.3*dt;const [x,z]=u.along(q.line,q.s,q.off),y=g.world.groundAt(x,z);
   if(Math.hypot(x-r.position.x,z-r.position.z)>.001)r.rotation.y=Math.atan2(-(x-r.position.x),-(z-r.position.z));
   r.position.set(x,Number.isFinite(y)?y:r.position.y,z);q.actor.setMove?.(1.3,0);
