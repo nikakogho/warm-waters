@@ -44,7 +44,65 @@ try{
   await p.keyboard.press('Enter');await p.keyboard.press('k');
   await capture('lane');
   const pin=await p.evaluate(()=>{const c=window.__game.city;return {n:c.footpath?.length,label:c.pin?.label}});
-  console.log(pin);assert.ok(pin.n>5);assert.equal(pin.label,stats.streets[n])
+  console.log(pin);assert.ok(pin.n>5);assert.equal(pin.label,stats.streets[n]);
+
+  // Stage free roam in this same profile and renderer. Use the actual map
+  // keyboard listener from here onward. Liberty was won above, so inspect
+  // occupied Rustaveli rather than depending on where a live report appears.
+  await app.evaluate(({BrowserWindow})=>BrowserWindow.getAllWindows()[0].setContentSize(1280,720));
+  await p.waitForFunction(()=>innerWidth===1280&&innerHeight===720,null,{timeout:8000});
+  const story=await p.evaluate(()=>{
+   const g=window.__game;
+   g.startMission(g.difficultyId,{mission:'stairs',skipIntro:true});g.step(.5);
+   for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
+   g.step(.5);
+   return g.streetIndex().find(q=>q.kind==='Story')?.label
+  });
+  assert.ok(story,'No story destination in staged free roam');
+  const clips=[];
+  async function checkView(id){
+   await capture('720-'+id);
+   const issues=await p.evaluate(()=>{
+    const issues=[];
+    for(const panel of document.querySelectorAll('.campaign-map.on :is(.district-list,.street-index)')){
+     if(!panel.getClientRects().length)continue;
+     const box=panel.getBoundingClientRect();
+     if(box.left< -1||box.right>innerWidth+1||box.top< -1||box.bottom>innerHeight+1||
+        panel.scrollWidth>panel.clientWidth+1||panel.scrollHeight>panel.clientHeight+1){
+      issues.push({panel:panel.className,box:box.toJSON(),scroll:[panel.scrollWidth,panel.scrollHeight]})
+     }
+    }
+    return issues
+   });
+   if(issues.length)clips.push({id,issues})
+  }
+  await p.keyboard.press('KeyM');await p.evaluate(()=>window.__game.step(.2));
+  for(let i=0;i<4;i++)await p.keyboard.press('ArrowRight');
+  assert.equal(await p.locator('.sector-row.chosen span').innerText(),'Rustaveli');
+  const guide=await p.locator('.control-guide').innerText();
+  assert.match(guide,/O\s+Local operations/);assert.match(guide,/S\s+Pin next story/);
+  await checkView('district');
+  await p.keyboard.press('KeyO');
+  const pane=p.locator('.street-index:not(.map-note)');
+  assert.match(await pane.locator('strong').innerText(),/^Operations/);
+  const chosen=await pane.locator('.chosen span').innerText();
+  const eligible=await p.evaluate(()=>{
+   const g=window.__game,w=g.city.war;
+   return g.streetIndex().filter(q=>q.district==='rustaveli'&&q.site&&!w.done(q.site)&&
+    ['base','outpost'].includes(w.get(q.site)?.kind)).map(q=>q.label)
+  });
+  assert.ok(eligible.includes(chosen),'Expected a required Rustaveli operation, got '+chosen);
+  await checkView('operations');
+  const route=()=>p.evaluate(()=>{const c=window.__game.city;return {label:c.pin?.label,length:c.footpath?.length}});
+  await p.keyboard.press('Enter');
+  const detour=await route();assert.equal(detour.label,chosen);assert.ok(detour.length>1);
+  await p.keyboard.press('KeyS');
+  const main=await route();assert.equal(main.label,story);assert.ok(main.length>1);
+  assert.match(await pane.locator('strong').innerText(),/^Street index/);
+  assert.equal(await pane.locator('.chosen span').innerText(),story);
+  await checkView('story');
+  console.log({detour,main,clips});
+  assert.deepEqual(clips,[],'Map clipping at 1280×720 · '+JSON.stringify(clips))
  }
  assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
  console.log('PASS',mode)

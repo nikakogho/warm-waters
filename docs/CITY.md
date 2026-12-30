@@ -26,6 +26,8 @@ Use **← →** for district reports. Use **↑ ↓** to return to the street in
 
 Finish **Warm Water** to liberate Abanotubani. Each of the other five districts has three requirements. Capture the base, raise the flag at every local picket and finish the district's chapter. The chapter order still applies. Check the map for the next departure if a chapter is locked.
 
+After **The Stairs**, use **← →** on the map to inspect a district. Press **O** when Local operations appears to select the nearest unfinished base or picket in that district. Once those are clear, **O** selects a known optional target if one remains. Press **Enter** to pin your choice. Press **S** from the report, Operations or the street index to pin the current story destination again.
+
 | District | Base | Pickets | Chapter |
 | --- | --- | ---: | --- |
 | Sololaki | Detention yard | 2 | Two Cups |
