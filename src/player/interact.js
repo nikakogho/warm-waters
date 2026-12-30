@@ -1,3 +1,4 @@
+import {NAMES} from '../story/voices/cast.js';
 // One prompt at a time: whatever is nearest and best centred. Holds show progress. Pickups are one-use.
 const FACE={alarm:1.2,cage:1.2,intel:.9,ammo:.4,medkit:.5,flag:1.2,talk:1.4,power:.8,radio:.6,loot:.1,carry:.1,tie:1.1};
 export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=()=>ctx.world.markers,a=new THREE.Vector3(),b=new THREE.Vector3(),f=new THREE.Vector3();
@@ -6,7 +7,10 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
  const add=(kind,id,pos,o)=>list.push({kind,id,pos,radius:2.1,hold:0,...o});
  function build(){list=[];const m=M();
   (m.alarms||[]).forEach(x=>add('alarm',x.id,x.pos,{hold:1.6,text:'Cut the alarm wire',enabled:()=>!ctx.ai?.alarmDisabled?.(x.id)}));
-  (m.cages||[]).forEach(x=>add('cage',x.id,x.pos,{hold:1.4,text:'Break the lock',radius:2.4}));
+  for(const x of m.cages||[]){
+   const name=Object.hasOwn(NAMES,x.who)?NAMES[x.who]:null;
+   add('cage',x.id,x.pos,{hold:1.4,text:name?'Free '+name:'Break the lock',radius:2.4})
+  }
   (m.intel||[]).forEach((x,index)=>add('intel',x.id,x.pos,{text:'Take the papers',index}));
   if(m.generator)add('power','generator',m.generator.pos,{hold:2,radius:2.4,text:'Cut the generator',enabled:()=>!!ctx.world.power?.on});
   (m.radios||[]).forEach((x,index)=>add('radio',x.id,x.pos,{hold:.8,text:'Take the radio',index}));
@@ -40,7 +44,7 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
    if(cur?.deny){hold=0;P.interactProgress=0;return show('[×] '+cur.deny)}
    if(cur){const press=input.pressed('interact'),down=input.down('interact');
     if(cur.hold){if(down&&!latch)hold+=dt;else if(hold>0)hold=Math.max(0,hold-dt*3);const p=Math.min(1,hold/cur.hold);P.interactProgress=p;if(cur.kind==='flag'&&(down||p>0))ctx.world.raiseFlag?.(p);
-     if(p>=1){const i=cur;latch=true;cur=null;hold=0;P.interactProgress=0;use(i);return show(null)}return show(k('E','Hold: '+cur.text.toLowerCase()),p,{action:'interact',hold:true,notice:cur.kind==='notice'||cur.kind==='errand'})}
+     if(p>=1){const i=cur;latch=true;cur=null;hold=0;P.interactProgress=0;use(i);return show(null)}return show(k('E','Hold: '+(cur.kind==='cage'?cur.text[0].toLowerCase()+cur.text.slice(1):cur.text.toLowerCase())),p,{action:'interact',hold:true,notice:cur.kind==='notice'||cur.kind==='errand'})}
     P.interactProgress=0;if(press){const i=cur;cur=null;latch=true;use(i);return show(null)}return show(k('E',cur.text),undefined,{action:'interact'})}
    hold=0;P.interactProgress=0;
    if(ladder){if(input.pressed('interact')||(ladder.end==='mid'&&input.down('forward')&&P.vel.y<2)){latch=true;move.startClimb(ladder);return show(null)}return show(k('E',ladder.end==='top'?'Climb down':'Climb'),undefined,{action:'interact'})}

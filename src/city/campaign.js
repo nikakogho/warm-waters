@@ -184,7 +184,11 @@ export function installCity(g){
  }
  function update(dt){
   const tip=porterBearing(g);
-  show(tip?null:pointTarget(),tip);
+  // The close-range interaction already identifies the person. Looking
+  // away restores the search clue until the lock has actually opened.
+  const item=tip&&p._?.interact?.current;
+  const atLock=item?.kind==='cage'&&item.id===g.city.pin?.crewTip;
+  show(tip?null:pointTarget(),atLock?null:tip);
   if(g.state!=='playing'||dt<=0){call.cancel();g.city.weather.update(0);return}
   started=true;
   life.update(dt);

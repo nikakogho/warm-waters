@@ -46,6 +46,10 @@ async function play({style,delay,stone,scout,follow,bearing}){
  async function use(q,label){
   look(q.x,q.z,label==='board'?-.23:['linen','washhouse'].includes(label)?-.49:0);wait(.25);await frame(label);
   if(!p.promptText)problems.push('No prompt at '+label);
+  if(follow&&label==='cage'){
+   if(!p.promptText?.includes('free Zaira'))problems.push('Wrong rescue prompt');
+   if(document.body.innerText.includes('Look for Zaira west of the cable landing'))problems.push('Compass covers lock prompt')
+  }
   i.set('interact',true);wait(.7);await frame(label+'-holding');wait(1.15);i.set('interact',false);wait(.2);
   check(alive(),'Interaction failed');await frame(label+'-after')
  }

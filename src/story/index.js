@@ -155,7 +155,10 @@ export function create(ctx){
   const c=clearing();if(c)place(c.id,A.length&&A.length<=2?nearest(A,()=>false):spot(c));place('alarms',nearest(m.alarms,a=>S.cut.has(a.id)));place('captives',nearest(m.cages,c=>S.freed.has(c.id)));place('radios',nearest(m.radios,r=>S.radios.has(r.id)));focusIntel();
   if(S.level!=='combat'&&!dlg.busy)for(const q of T().places||[])if(!S.places.has(q.id)&&Math.hypot(p.x-q.x,p.z-q.z)<q.r){S.places.add(q.id);dlg.add({id:'place',p:2,ttl:6,lines:q.v});break}
   overhear();cage();
-  if(S.level==='calm'){S.quiet+=.5;if(S.quiet>(S.wiped?35:80)&&!dlg.busy){S.quiet=0;cue(stage().nag)}
+  if(S.level==='calm'){S.quiet+=.5;// Leave room for a captive's first words. Freeing them resets quiet.
+   if(S.quiet>(S.wiped?35:80)&&!dlg.busy&&!civ.list.some(c=>c.state==='held'&&c.near)){
+    S.quiet=0;cue(stage().nag)
+   }
    const pa=T().pa;if(pa&&(pa.during||['clear']).includes(stage().type)&&!S.officerDown&&!S.dark&&(S.paT-=.5)<=0&&!dlg.busy){S.paT=60+Math.random()*30;const i=S.pa++;if(i<pa.lines.length)dlg.add({id:'pa',p:1,ttl:4,channel:'pa',lines:[loud(pa,pa.lines[S.paOrder[i]])]})}}}
 
  const noteAt=i=>{const n=text().notes;return n[i%n.length]||{title:'Papers',body:''}};
