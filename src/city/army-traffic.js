@@ -3,7 +3,8 @@
 // Every group stays on a round inside one district (army-sites.js). It comes and goes only where nobody can see it.
 import * as T from 'three';
 import {districtAt} from './occupation.js';
-import {seats as armySeats,shape,cabPanes} from '../vehicles/army.js';
+import {installSeats} from './crew-seats.js';
+import {shape,cabPanes} from '../vehicles/army.js';
 import {cabGlass} from '../vehicles/cab.js';
 
 // vehicles from the front backwards. `ahead`: this one is met from behind, the others come towards him.
@@ -36,20 +37,8 @@ export function appendGroups(g,traffic,{carrier,truck}){
 
 // Two soldiers to be seen, and to be hit. When the driver falls the other one takes the wheel after a while, as in crew.js.
 export function patrolCrew(g,a,geo,passenger){
- const apc=a.army==='apc',at=armySeats(apc?'apc':'shuttle')??(apc?[[.65,1.572,1.12],[0,2.309,-.052]]:[[.51,1.781,1.56],[-.51,1.781,1.56]]);
- const hp=[2,2];let wait=0;
- const men=at.map((p,i)=>{const m=new T.Mesh(i?passenger:geo,a.mesh.material);m.name=(i?'Second':'Driver')+' · '+a.id;m.position.set(...p);m.userData.seat=i;(i&&a.head||a.mesh).add(m);return m});
- if(!apc&&a.models)a.glass=cabGlass(a.mesh,cabPanes()??undefined);
- function show(){a.driverOut=!hp[0];men.forEach((m,i)=>{m.visible=hp[i]>0;m.userData.inactive=!hp[i]})}
- const down=(i,by)=>g.bus.emit('city:crewDown',{id:a.id,role:i?(apc?'gunner':'co-driver'):'driver',by});
- return {
-  cabEye(i,out){if(apc||!hp[i])return false;out.set(...at[i]);out.y+=.63;a.mesh.localToWorld(out);return true},
-  get empty(){return !hp[0]&&!hp[1]},
-  hit(i,damage,by){if(!hp[i]||a.wreck)return;hp[i]=Math.max(0,hp[i]-(damage>=20?2:1));if(hp[i])return;down(i,by);wait=!hp[0]&&hp[1]?6:0;show()},
-  destroy(by){for(let i=0;i<2;i++)if(hp[i]){hp[i]=0;down(i,by)}wait=0;show()},
-  update(dt){if(wait&&(wait=Math.max(0,wait-dt))===0&&hp[1]){hp[0]=hp[1];hp[1]=0;show()}},
-  snapshot:()=>({}),restore(){hp.fill(2);wait=0;show()}
- }
+ if(a.army==='truck'&&a.models)a.glass=cabGlass(a.mesh,cabPanes()??undefined);
+ return installSeats(g,a,geo,passenger)
 }
 
 // A stop at the kerb. a.berth={s,shift}: where on its round, and how far to the left of the lane (negative: towards the kerb).
