@@ -2,13 +2,13 @@
 
 ## Resume here
 
-**09:12 native art pass.** Start with docs/changes/visual-benchmark.md and the local shots/benchmark comparison. The camera check covers 298 poses, including a second path on the pavement. Compare Parliament street-level foundations next, then judge the licensed facade trial on the rendered skyline. Verify each visible change in the native package. Claude confirmed the cable cue at 09:12 and owns its seeded comparison.
+**09:26 visual delivery.** Windows 125af5c includes Parliament street-level foundations, garden trees, character joins and the Avlabari skyline. For repeatable views and reference footage use docs/changes/visual-benchmark.md and docs/changes/gameplay-references.md. Both CC0 texture trials were rejected on visual grounds. See docs/changes/asset-scout.md. Remaining issues include flower placement across the path, bare riverbank and pavement trees with no cutouts. Review these before adding more detail.
 
-**09:08 visual comparison.** Capture five repeatable views and the avenue in motion. Check silhouette, texture density, distance transitions and joints against public gameplay. Prioritize foreground breaks and distant roof repetition. Benchmark before and after with the same cameras. No lighting changes, no changes to difficulty. Only include assets licensed for public redistribution. Keep Claude on ART-036.
+**ART-036.** Claude owns the opening cable cue. Draft isolated in the Claude checkout. Four focused CPU checks passed there. A live comparison started after the Windows verification at 09:28. Do not assume this release has the cue. Compare sighting rates and missed cues before merging. Keep patrols, guard sight and difficulty unchanged.
 
 **08:47 verified delivery 003623e.** Release hold lifted. Winter transition, full packaged walks and 720p map passed, see LOG. New mission preload work must pass both full walks and a Winter return. No further cache regeneration needed unless geometry changes.
 
-**Owner returned · 30 December, 08:58.** Overnight timer stopped. Owner approved “Wait… now” for the cable. Claude assigned via ART-036, awaiting reply. Keep guards, balance and difficulty intact.
+**Owner returned · 30 December, 08:58.** Overnight timer stopped. Owner approved “Wait… now” for the cable. Claude confirmed via ART-036 at 09:12. Keep guards, balance and difficulty intact.
 
 - Second pass, 09:03. Give Otar’s flank a physical cover cue based on the pursuit trial. Keep Luka’s folded case visible and its current map directions useful until he recovers it or gives up. No new triggers, loot, actors or mission gates.
 - Design lead and critic review first-hour choices. Manager owns visible picket stocks, audit walks the red rug under pursuit, portraits owns Zaira’s apron, armory handles hit feedback and iteration owns relief continuity. Main integrates and packages.
