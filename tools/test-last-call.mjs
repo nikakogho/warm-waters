@@ -19,6 +19,12 @@ try{
   });
   writeFileSync('shots/milestones/last-call-'+id+'.jpg',Buffer.from(data,'base64'))
  });
+ if(!sim&&process.argv.includes('--profile')){
+  try{
+   const {measure}=await import('./lib/scan-culling-probe.mjs');
+   console.log('Scan culling probe',JSON.stringify(await measure(p)));
+  }catch(error){console.error('Scan culling probe failed',error)}
+ }
  const result=await p.evaluate(async sim=>{
   const g=window.__game,{city:c,player:P,input:I}=g;
   if(!!g.simOnly!==sim)throw Error('Incorrect simulation mode');
