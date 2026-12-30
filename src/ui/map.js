@@ -1,3 +1,5 @@
+import {choosingDescent,drawDescents} from './baths-descent.js';
+import {densify} from '../world/geo.js';
 import {approachPath} from './approach-path.js';
 import {activeGoals,splitMini} from './objective-layout.js';
 import {parkChart} from './park-chart.js';
@@ -24,6 +26,22 @@ export const town=(geo,HALF,CX,CZ)=>(g,X,Z)=>{
  for(const a of geo.green||[])if(a.area&&a.pts.length>2){trace(a.pts,1);g.fillStyle='#2f3d2c';g.fill()}
  for(const w of geo.water||[]){if(w.area){trace(w.pts,1);g.fillStyle='#1b6d7c';g.fill()}else{trace(w.pts);g.strokeStyle='#1b6d7c';g.lineWidth=4*PX;g.stroke()}}
  for(const r of[...geo.roads||[],...MAP.roads||[]]){if(!near(r.pts))continue;trace(r.pts);g.strokeStyle=r.cls==='steps'?'#c08a4e':'#77665a';g.lineWidth=(ROADW[r.cls]||4)*PX*.8;if(r.cls==='steps')g.setLineDash([2.4*PX,1.6*PX]);g.lineCap=r.cls==='steps'?'butt':'round';g.stroke();g.setLineDash([])}
+ // The fortress cuts across mapped paths. Match narikala.js's stonework
+ // and leave the actual 3.1 m gate open on both maps.
+ g.save();g.lineCap='butt';
+ for(const wall of geo.points||[]){
+  if(wall.cls!=='city_wall'||!wall.pts.some(([x,z])=>x>-300&&x<-90&&z>-40&&z<110))continue;
+  const pts=densify(wall.pts,2.2);
+  g.beginPath();
+  for(let i=1;i<pts.length;i++){
+   const [x,z]=pts[i-1],[a,b]=pts[i];
+   if(Math.hypot((x+a)/2+100.1,(z+b)/2-32.8)<1.55)continue;
+   g.moveTo(X(x),Z(z));g.lineTo(X(a),Z(b))
+  }
+  g.strokeStyle='#271b16';g.lineWidth=2.6*PX;g.stroke();
+  g.strokeStyle='#cba884';g.lineWidth=1.65*PX;g.stroke()
+ }
+ g.restore();
  for(const b of geo.buildings||[]){if(!near(b.poly))continue;trace(b.poly,1);const n=b.name||'';g.fillStyle=BATH.test(n)?C.tile:HOLY.test(n)?'#e9d9b8':'#b9684a';g.fill();g.strokeStyle='#1a1310';g.lineWidth=1.2;g.stroke()}}
 // The northern extension has its own compressed geography. Mask the old
 // background north of the seam, then draw the streets the player can use.
@@ -263,7 +281,7 @@ export async function createMap(ctx,root){
  const arrow=(g,s)=>{g.beginPath();g.moveTo(0,-s);g.lineTo(s*.72,s*.8);g.lineTo(0,s*.42);g.lineTo(-s*.72,s*.8);g.closePath();g.fillStyle=C.paper;g.strokeStyle=C.ink;g.lineWidth=s*.24;g.stroke();g.fill()};
  // rot: map rotation; k: screen px per metre; cx,cz: world centre
  const goals=[],goalPoints=[];
- function dots(g,k,u,rot,cx,cz,edge,isMini=false){const co=Math.cos(rot),si=Math.sin(rot),place=(p,cl)=>{const x=(p.x-cx)*k,y=(p.z-cz)*k;let a=x*co-y*si,b=x*si+y*co;const l=Math.hypot(a,b);if(l>edge){if(!cl)return null;a*=edge/l;b*=edge/l}return[a,b]};
+ function dots(g,k,u,rot,cx,cz,edge,isMini=false,reserved=null){const co=Math.cos(rot),si=Math.sin(rot),place=(p,cl)=>{const x=(p.x-cx)*k,y=(p.z-cz)*k;let a=x*co-y*si,b=x*si+y*co;const l=Math.hypot(a,b);if(l>edge){if(!cl)return null;a*=edge/l;b*=edge/l}if(reserved&&Math.abs(a)<big.w/2+u&&Math.abs(b)<big.h/2+u)reserved.push([a,b]);return[a,b]};
   const destination=sheet.lower?ctx.city.chapters.shelter.target():ctx.city?.target?.();
   let parcelPinned=false;
   if(ctx.city&&!sheet.lower){
@@ -340,7 +358,7 @@ export async function createMap(ctx,root){
      const y=offsets.map(d=>q[1]+d*u).find(clear);
      if(y!=null||selected){
       const top=y??Math.max(-dy,Math.min(dy,q[1]-.8*u));
-      labels.push({x,y:top,ww});
+      labels.push({x,y:top,ww});reserved?.push([x,top,ww/2,u*.7]);
       g.translate(x,top);
       g.fillStyle='#122c30e8';g.fillRect(-ww/2,-u*.62,ww,1.24*u);
       g.textAlign='center';g.fillStyle=selected?'#ffcf76':'#eee9d2';
@@ -406,8 +424,11 @@ export async function createMap(ctx,root){
   }else{
   if(streets&&center&&survey)perimeters(g,ctx,VIEW.x,VIEW.z,k,Math.max(w,hh)/k);
   if(streets)travelLine(g,VIEW.x,VIEW.z,k,u);
-  g.font=`600 ${u*(MAP.city?.79:.86)}px ${getFont()}`;g.textAlign='center';g.lineJoin='round';for(const[t,x,z]of sheet.labels||[]){const X=(x-VIEW.x)*k,Y=(z-VIEW.z)*k;g.strokeStyle='rgba(15,10,8,.85)';g.lineWidth=u*.26;g.strokeText(t,X,Y);g.fillStyle=C.paper;g.fillText(t,X,Y)}
-  dots(g,k,u*1.15,0,VIEW.x,VIEW.z,1e4);
+  const reserved=!sheet.lower&&!index?.field&&choosingDescent(ctx)&&(!MAP.city||center)?
+   [[(P.pos.x-VIEW.x)*k,(P.pos.z-VIEW.z)*k],[-w/2+u,-hh/2+2*u,2*u,u],[-w/2,hh/2,25*k+2*u,3*u]]:null;
+  g.font=`600 ${u*(MAP.city?.79:.86)}px ${getFont()}`;g.textAlign='center';g.lineJoin='round';for(const[t,x,z]of sheet.labels||[]){const X=(x-VIEW.x)*k,Y=(z-VIEW.z)*k;reserved?.push([X,Y-u*.3,g.measureText(t).width/2+.2*u,.65*u]);g.strokeStyle='rgba(15,10,8,.85)';g.lineWidth=u*.26;g.strokeText(t,X,Y);g.fillStyle=C.paper;g.fillText(t,X,Y)}
+  dots(g,k,u*1.15,0,VIEW.x,VIEW.z,1e4,false,reserved);
+  if(reserved)drawDescents(g,VIEW,k,u,w,hh,reserved);
   if(streets&&index.field)fieldLabels(g,index.points,index.selected,VIEW,k,u,w,hh,getFont());
   }
   g.save();g.translate((P.pos.x-VIEW.x)*k,(P.pos.z-VIEW.z)*k);g.rotate(-P.yaw);arrow(g,u*.75);g.restore();
@@ -419,6 +440,6 @@ export async function createMap(ctx,root){
    g.translate(0,-hh+2.25*u);g.textAlign='left';g.fillText('↑  N',0,0);g.restore()
   }
  }
- let u=16;return{el:mm,get open(){return open},toggle(v=!open){if(v&&!pick())return;if(!v)index?.reset();if(v!==open)ctx.audio?.play?.('ui_page');open=v;cls(bm,'on',open);acc=1},fit(r){u=r;mini.fit(Math.round(10.4*u),Math.round(10.4*u));const hh=Math.min(innerHeight-(MAP.city?13:15.2)*u,48*u); // leaves room for subtitles underneath
+ let u=16;return{el:mm,get open(){return open},toggle(v=!open){if(v&&!pick())return;if(!v)index?.reset();else if(!open&&!ctx.city?.pin&&choosingDescent(ctx))index?.focusPlayer();if(v!==open)ctx.audio?.play?.('ui_page');open=v;cls(bm,'on',open);acc=1},fit(r){u=r;mini.fit(Math.round(10.4*u),Math.round(10.4*u));const hh=Math.min(innerHeight-(MAP.city?13:15.2)*u,48*u); // leaves room for subtitles underneath
   const W=Math.round(Math.min(hh*(MAP.city&&ctx.world.uptown?1.13:1.32),innerWidth*.6)),Y=Math.round(hh),pad=Math.round(u),bar=Math.round(2.9*u);big.fit(W,Y);bm.style.setProperty('--pad',pad+'px');bm.style.setProperty('--bar',bar+'px');bm.style.left=Math.round((innerWidth-W)/2)-pad+'px';bm.style.top=Math.max(Math.round(1.6*u),Math.round((innerHeight-Y)/2)-bar-Math.round((MAP.city?4:3)*u))+'px';font='';acc=1},
   update(dt){if(!open)showZone(dt);acc+=dt;if(acc<(open?.05:.032))return;acc=0;if(!pick())return;if(open)drawBig(u);else drawMini(u)}}}

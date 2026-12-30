@@ -325,6 +325,7 @@ export function directory(g,board){
   draw()
  },true);
  return {draw,report,get region(){return region},get field(){return field},get points(){return points},get atlas(){return atlas},get focus(){return focus},
+  focusPlayer(){focus=2},
   reset(){returning=null;report.reset();if(field)index=street;field=false;region=-1;focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
   get selected(){return points[index]}}
 }
