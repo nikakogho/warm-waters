@@ -31,6 +31,13 @@ test('seated infantry follow the cab and present a single posed hit surface',asy
   assert.ok((hips.z-hand.z)*s>(role==='driver'?.32:.10));
   assert.equal(body.rig.weaponVis,role==='bench');
   assert.ok(skin.geometry.index.count/3<19000);
+  const inside=()=>{
+   const point=V();
+   for(let j=0;j<skin.geometry.attributes.position.count;j++){
+    if(!skin.boundingBox.containsPoint(skin.getVertexPosition(j,point)))assert.fail(role+' escapes ray bounds '+point.toArray())
+   }
+  };
+  inside();
   assert.equal(actors.list.size,0);assert.equal(skin.parent,m);
   assert.ok(skin.geometry.groups.length>1);
   const y=role==='bench'?2.48:.63;
@@ -42,11 +49,11 @@ test('seated infantry follow the cab and present a single posed hit surface',asy
   mesh.position.z=20;for(let j=0;j<8;j++)m.tick(.1,true);
   assert.ok(skin.geometry.index.count/3<4000);
   assert.ok(point(B.head).y<head.y-.015);
-  assert.ok(body.rig.vehicleSeat.cover>.9);
+  inside();assert.ok(body.rig.vehicleSeat.cover>.9);
   mesh.position.z=100;m.tick(.1);assert.equal(m.children[0].geometry,far);
   mesh.position.z=0;m.tick(.1);assert.equal(m.children[0],skin);
   m.board();m.tick(.1);assert.ok(point(B.head).y<head.y-.07);assert.ok(body.rig.vehicleSeat.entry>0);
-  m.reset();m.tick(.1);assert.equal(body.rig.vehicleSeat.entry,0);
+  inside();m.reset();m.tick(.1);assert.equal(body.rig.vehicleSeat.entry,0);
   const soldier={rig:{}};m.exit(soldier);assert.ok(soldier.rig.dismount>0);
   if(role==='bench'){m.load('bench-heavy',far);m.tick(.1);assert.equal(rigs.at(-1).key,'heavy0')}
  }
