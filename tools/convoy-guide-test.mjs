@@ -43,3 +43,35 @@ test('the field guide illustrates both courier options without an extra HUD popu
   assert.equal(page.kids[1].kids.length,3)
  }
 });
+
+function patrol(t){
+ const old=globalThis.localStorage;
+ const saved=new Set(['scout','rock','sneak']);
+ globalThis.localStorage={getItem:()=>JSON.stringify([...saved]),setItem:(k,v)=>JSON.parse(v).forEach(id=>saved.add(id))};
+ t.after(()=>globalThis.localStorage=old);
+ const g={ai:{alert:'calm'},settings:{},city:{},weapons:{grenades:3},player:{mode:'walk',mines:2}};
+ let box;const guide=createGuide(g,{append:e=>box=e});
+ const tick=(n,covered=false)=>{for(let i=0;i<n;i++)guide.update(.25,covered)};
+ return {g,tick,saved,box}
+}
+test('passing the inventory timers quietly leaves both pages unseen until actual use',t=>{
+ const {g,tick,saved,box}=patrol(t);
+ g.weapons.holstered=true;tick(280);
+ assert.ok(box.hidden);assert.ok(!saved.has('grenade')&&!saved.has('trap'));
+ g.weapons.holstered=false;g.player.crouched=true;tick(45);
+ assert.ok(box.hidden);g.weapons.throwing=true;tick(1);
+ assert.equal(box.topic,'grenade');assert.ok(!box.hidden);
+ g.weapons.throwing=false;tick(40,true);assert.ok(box.hidden&&!saved.has('grenade'));
+ tick(32);assert.ok(saved.has('grenade'));g.player.placing=true;tick(1);
+ assert.equal(box.topic,'trap');assert.ok(!box.hidden)
+});
+test('a passive reminder interrupted by scouting cannot consume the page or leak into the search',t=>{
+ const {g,tick,saved,box}=patrol(t);
+ tick(156);assert.equal(box.topic,'grenade');assert.ok(!box.hidden);
+ g.player.binoculars=true;tick(1);assert.ok(box.hidden);
+ g.player.binoculars=false;g.city.pin={crewTip:'c2'};tick(120);
+ assert.ok(box.hidden&&!saved.has('grenade')&&!saved.has('trap'));
+ g.city.pin=null;g.ai.alert='suspicious';tick(4);assert.ok(box.hidden);
+ g.ai.alert='calm';tick(1);assert.ok(!box.hidden);tick(32);
+ assert.ok(saved.has('grenade'));tick(40);assert.equal(box.topic,'trap')
+});

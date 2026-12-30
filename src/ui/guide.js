@@ -91,7 +91,7 @@ export const fieldGuide=()=>h('div',{class:'field-book scroll',tabindex:0},pages
 const KEY='warm-water-guide-1';
 export function createGuide(ctx,root){
  const box=h('aside',{class:'field-hint',hidden:true});root.append(box);
- let seen=new Set(),current='',life=0,elapsed=0,cool=0,poll=0;
+ let seen=new Set(),current='',suggestion=false,life=0,elapsed=0,cool=0,poll=0;
  try{seen=new Set(JSON.parse(localStorage.getItem(KEY)||'[]'))}catch{}
  // Use the binoculars' existing sight test. Wait for a deliberate look
  // and lowering the glasses before drawing anything over the street.
@@ -104,8 +104,14 @@ export function createGuide(ctx,root){
   const topic=a.crew?.driverOutside||ctx.city?.life?.capture?.canTake(a)?'capture':'roadblock';
   if(!seen.has(topic)){tip=topic;remaining=10}
  }
- function reset(){subject=null;tip=current='';remaining=samples=life=elapsed=cool=poll=0;box.hidden=true}
+ function reset(){suggestion=false;subject=null;tip=current='';remaining=samples=life=elapsed=cool=poll=0;box.hidden=true}
  function update(dt,covered){
+  const p=ctx.player,w=ctx.weapons,armed=!p.unarmed;
+  // Inventory reminders can wait. Do not resume one over a stealth approach
+  // after the player lowers the map or stops aiming.
+  const ready=armed&&p.mode==='walk'&&!p.crouched&&!p.binoculars&&!w.holstered&&!w.hidden&&
+   !p.rockAim&&!p.placing&&!w.throwing&&!p.handsBusy&&!ctx.city?.pin?.crewTip&&ctx.ai?.alert==='calm';
+  if(suggestion&&!ready){current='';suggestion=false;life=poll=0;box.hidden=true}
   if(!ctx.player.binoculars&&subject){subject=null;samples=0}
   if(tip&&((remaining-=dt)<=0||ctx.ai?.alert==='combat'))tip='';
   if(ctx.settings.guide===false||covered||ctx.ai?.alert==='combat'||!dt||ctx.player.mode==='lift'||ctx.player.mode==='drive'){
@@ -117,11 +123,10 @@ export function createGuide(ctx,root){
    if(life>0)return;
    seen.add(current);
    try{localStorage.setItem(KEY,JSON.stringify([...seen]))}catch{}
-   box.hidden=true;current='';cool=10;
+   box.hidden=true;current='';suggestion=false;cool=10;
   }
   if((poll-=dt)>0||elapsed<1.4)return;
   poll=.24;
-  const p=ctx.player,w=ctx.weapons,armed=!p.unarmed;
   const hints=[
    [tip,tip&&!p.binoculars&&ctx.story?.roaming&&!ctx.city?.chapters?.running],
    ['blackout',ctx.city?.weather?.daylight<.16&&ctx.city?.grid?.darkAt?.(p.pos)],
@@ -132,12 +137,12 @@ export function createGuide(ctx,root){
    ['scout',cool<=0&&armed&&!ctx.world?.skis],
    ['rock',cool<=0&&armed&&p.rocks>0&&!p.binoculars&&elapsed>16],
    ['sneak',cool<=0&&armed&&p.crouched&&elapsed>22],
-   ['grenade',cool<=0&&armed&&w.grenades>0&&elapsed>38],
-   ['trap',cool<=0&&armed&&p.mines>0&&elapsed>55]
+   ['grenade',cool<=0&&ready&&w.throwable!=='molotov'&&w.grenades>0&&elapsed>38,true],
+   ['trap',cool<=0&&ready&&p.mines>0&&elapsed>55,true]
   ];
   const next=hints.find(([id,on])=>on&&!seen.has(id));
   if(!next)return;
-  current=next[0];life=8;box.replaceChildren(sheet(pages.find(p=>p[0]===current),true));box.hidden=false;
+  current=next[0];suggestion=!!next[2];life=8;box.replaceChildren(sheet(pages.find(p=>p[0]===current),true));box.hidden=false;
  }
  return {reset,update,observe};
 }

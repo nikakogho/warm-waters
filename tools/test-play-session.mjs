@@ -100,6 +100,7 @@ async function play({style,delay,stone,scout,follow,bearing}){
      if(bearing&&document.body.innerText.includes('Look for Zaira west of the cable landing'))break
     }
     await frame(bearing?'bearing':'landing');
+    check(!document.querySelector('.field-hint:not([hidden]) :is([data-topic="grenade"],[data-topic="trap"])'),'Explosive prompt during quiet search');
     check(g.city.pin?.searching&&!g.city.footpath,'Clue did not switch to area search');
     check(document.body.innerText.includes('Look for Zaira west of the cable landing'),'Missing compass hint');
     await finishRescue();
