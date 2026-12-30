@@ -27,6 +27,7 @@ export function installChapters(g){
  const u=g.world.uptown;
  function finish(id){
   if(current()?.id!==id)return;
+  if(g.replayId===id)return g.city.finishReplay(id);
   done.push(id);pending=id;g.city.war?.unlock?.(id);
   g.city.pin=null;g.city.footpath=null;
   g.city.requestSave?.()

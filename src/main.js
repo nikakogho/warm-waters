@@ -5,6 +5,8 @@ import {loadScans} from './vehicles/scans.js';
 import {installJournal} from './core/journal.js';
 import {installMetro} from './metro/index.js';
 import {installTravel} from './core/travel.js';
+import {isHostedReplay,replayIds} from './core/replay-route.js';
+import {clearReplay} from './core/replay-storage.js';
 const Q=new URLSearchParams(location.search),canvas=document.getElementById('view'),boot=document.getElementById('boot');
 // ?real=world,ai loads only those real systems (others = stubs). ?stub=ui stubs just those. ?auto=1 skips menu+intro.
 // ?gym=1: a small flat sandbox instead of Tbilisi, with real materials, lighting, props, plants and soldiers (tools/gym.mjs)
@@ -16,7 +18,9 @@ const ORDER=['audio','ui','story','world','actors','weapons','player','ai','cine
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,powerPreference:'high-performance'});renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera(75,1,.05,1500);camera.rotation.order='YXZ';scene.add(camera);
 const bus=new Bus(),physics=new Physics();
-const ctx={THREE,renderer,scene,camera,bus,physics,nav:new Nav(physics),input:new Input(canvas),state:'loading',time:0,dt:0,timeScale:1,
+const replayId=replayIds.find(id=>Q.get('replay')===id)||null;
+const hosted=isHostedReplay(replayId,Q.get('survey')==='1');
+const ctx={replayId,THREE,renderer,scene,camera,bus,physics,nav:new Nav(physics),input:new Input(canvas),state:'loading',time:0,dt:0,timeScale:1,
  // Opt in only for fixed-step logic probes. Normal play, visual probes and
  // every cache bake must still build all graphics, even in a hidden window.
  simOnly:Q.get('hold')==='1'&&Q.get('sim')==='1'&&!Q.has('bake'),
@@ -29,7 +33,7 @@ const ctx={THREE,renderer,scene,camera,bus,physics,nav:new Nav(physics),input:ne
   if(m!==ctx.mission){if(ctx.world.setMission?.(m.id)===false)return relaunch({mission:m.id,difficulty:d,skipIntro,from}); // on another map: the page loads again and starts it
    ctx.mission=m}
   ctx.difficulty=DIFFICULTY[d]||DIFFICULTY.rebel;ctx.difficultyId=d;const back=!!from&&!!ctx.story.checkpoint?.resume(from);if(!back)ctx.reset();ctx.setState(skipIntro||back||!textOf(m).intro.length?'playing':'intro');return true},
- reset(){ctx.stats={kills:0,spared:0,stealthKills:0,headshots:0,shots:0,hits:0,alarms:0,detected:0,startTime:ctx.time};ctx.timeScale=1;for(const n of ORDER)ctx[n].reset?.();equip(ctx);bus.emit('reset')},
+ reset(){ctx.stats={kills:0,spared:0,stealthKills:0,headshots:0,shots:0,hits:0,alarms:0,detected:0,startTime:ctx.time};ctx.timeScale=1;for(const n of ORDER)ctx[n].reset?.();equip(hosted?{mission:missionOf(replayId),weapons:ctx.weapons,player:ctx.player}:ctx);bus.emit('reset')},
  render(){renderer.render(scene,camera)}}; // cine may replace ctx.render to add post-processing
 if(Q.has('stage')&&window!==parent){
  const id=Q.get('trip');
@@ -56,8 +60,8 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
   if(ctx.world.isReal&&ctx.player.isReal&&ctx.story.isReal&&ctx.ai.isReal){
    if(ctx.world.MAP?.city){
     const {installCity}=await import('./city/campaign.js');installCity(ctx);
-   }else if(!Q.has('trip'))installTravel(ctx);
-   if(!Q.has('trip')&&(!ctx.city||ctx.world.uptown))installMetro(ctx);
+   }else if(!replayId&&!Q.has('trip'))installTravel(ctx);
+   if(!replayId&&!Q.has('trip')&&(!ctx.city||ctx.world.uptown))installMetro(ctx);
   }
   if(!ctx.operationHost&&ctx.player.isReal&&ctx.story.isReal&&ctx.ai.isReal)installJournal(ctx);
  }
@@ -75,7 +79,20 @@ const say=t=>{boot.textContent=t;ctx.loadProgress?.(t)};
  // what the district still has stands in the way there too (city/war.js)
  const force=(activation||launch)?.force;if(force>1)(await import('./city/war-force.js')).reinforce(ctx,force);
  resize();ctx.ready=true;boot.remove();bus.emit('ready');
- if(ctx.city)ctx.city.start(Q);
+ // Fresh replay is one-shot. A reload must keep this replay's checkpoint.
+ if(replayId&&Q.has('replayFresh')){
+  clearReplay();
+  const url=new URL(location.href);
+  url.searchParams.delete('replayFresh');url.searchParams.set('replayContinue','1');
+  history.replaceState(history.state,'',url)
+ }
+ if(ctx.city&&(!replayId||hosted))ctx.city.start(Q);
+ else if(replayId){
+  const from=Q.has('replayContinue')?ctx.story.checkpoint?.read?.():null;
+  ctx.replayOpening=!from&&!Q.has('hold')&&Q.get('skipIntro')!=='1'&&textOf(ctx.mission).intro.length>0;
+  ctx.startMission(Q.get('diff')||'rebel',{skipIntro:true,from});
+  if(!Q.has('hold')&&ctx.state==='playing')ctx.setState('paused')
+ }
  else if(activation)ctx.startMission(activation.difficulty,activation);
  else if(launch){ctx.startMission(launch.difficulty,launch);if(ctx.state==='playing')ctx.setState('paused')} // no key was pressed on this page yet, so the first thing he does is press Resume
  else if(Q.get('auto'))ctx.startMission(Q.get('diff')||'rebel',{skipIntro:true});else ctx.setState('menu');

@@ -1,3 +1,6 @@
+import {missionOf} from '../missions/index.js';
+import {startChapterReplay} from './replay-chapters.js';
+import {clearReplay,replaySaved} from '../core/replay-storage.js';
 import {degree,neighbour} from '../core/nav-edges.js';
 import {porterBearing} from './laundry.js';
 import {lastCall} from './last-call.js';
@@ -62,6 +65,9 @@ function compass(g){
 }
 export function installCity(g){
  installGarage(g);
+ // Baths and Stairs replays run the same map systems (including physical
+ // doors and parked cars), but only save progress via their own story slots.
+ const single=!!g.replayId&&g.replayId===g.mission.id;
  const w=g.world,p=g.player,cp=g.story.checkpoint,show=compass(g);
  const survey=!!w.uptown?.survey,call=lastCall(g);
  const jobs=installJobs(g),life=survey?installSurveyLife(g):installLife(g);
@@ -107,13 +113,16 @@ export function installCity(g){
  }
  const busy=()=>life.alerted||g.city?.occupation?.wanted||g.city?.funicular?.active||g.metro?.active;
  function save(){
+  if(single)return false;
   if(!started||g.city.reloading||busy()||!cp.quiet(true))return false;
   try{
+   if(g.replayId)g.stats.time=Math.max(0,g.time-g.stats.startTime);
    const checkpoint=cp.snapshot('district transfer');
    if(!cp.valid(checkpoint))return false;
    const data={...systems.snapshot(),survey,otherLayout,mission:g.mission.id,difficulty:g.difficultyId,checkpoint,prior,home:home.snapshot(),jobs:jobs.snapshot(),life:life.snapshot(),time:Date.now()};
    if(handoff){writeHandoff(data);handoff=false}
    else localStorage.setItem(KEY,JSON.stringify(data));
+   if(g.replayId)replaySaved();
    pending=false;countdown=45;return true
   }catch(e){console.warn('Campaign save',e);return false}
  }
@@ -126,11 +135,20 @@ export function installCity(g){
   const data=fresh?null:read(),s=data?.checkpoint;
   const resume=s&&!!data.survey===survey&&s.mission===g.mission.id&&cp.valid(s);
   if(resume){otherLayout=data.otherLayout;prior=data.prior;home.restore(data.home);jobs.restore(data.jobs);life.restore(data.life);systems.restore(upgradeCity(data))}
-  g.startMission(q.get('diff')||'rebel',{skipIntro:true,from:resume?s:null});
+  // Replays have no real campaign receipts. A blank war would otherwise
+  // count every site as held and multiply the chapter's guard roster.
+  if(g.replayId)g.city.war?.lock?.(g.replayId);
+  if(g.replayId&&!resume){
+   const baths=missionOf('baths');
+   prior={freed:Object.keys(baths.captives),cut:baths.alarms};
+   if(!startChapterReplay(g,g.replayId,q.get('diff')||'rebel'))throw Error('Missing operation '+g.replayId);
+   pending=true;countdown=.2
+  }else g.startMission(q.get('diff')||'rebel',{skipIntro:true,from:resume?s:null});
   liberated();
   // A cross-page launch needs a gesture for pointer lock and audio.
   // Offer the Baths film here only on deliberate new games.
   if(!q.has('hold')){
+   g.city.replayOpening=!!g.replayId&&!resume&&q.get('skipIntro')!=='1';
    g.city.opening=fresh&&g.mission.id==='baths';
    g.setState('paused')
   }
@@ -228,10 +246,20 @@ export function installCity(g){
    makeRoom(dt)
   }
   if(call.confirm(dt,canMeet()&&!document.getElementById('ui')?.classList.contains('map-open'))&&beginStairs())return;
-  if((countdown-=dt)<=0&&!save())countdown=pending?1:5
+  if(!single&&(countdown-=dt)<=0&&!save())countdown=pending?1:5
  }
  g.city={lastCall:call,surveyStops:w.uptown?.stops,jobs,life,home,meetup,start,complete,beginStairs,save,update,target};
+ if(g.replayId&&!single)g.city.finishReplay=id=>{
+  if(g.replayId!==id||g.city.reloading)return;
+  g.city.reloading=true;
+  const s=g.stats;
+  s.time=Math.max(0,g.time-s.startTime);
+  s.captivesTotal=s.intelTotal=s.captives=s.intel=0;
+  g.story.hush();g.ui.prompt?.(null);clearReplay();
+  g.setState('outro')
+ };
  g.city.changeLayout=()=>{
+  if(g.replayId)return 'Return to the menu to change replay map';
   if(g.city.chapters?.running||g.city.chapters?.inside)return 'Finish the operation and return to the street first';
   if(g.city.deadLetter?.active)return 'Warn Nino before changing city layout';
   if(g.city.extraction?.active)return 'Drop off Natia or walk away from the parked car first';

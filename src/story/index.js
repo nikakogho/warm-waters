@@ -60,7 +60,7 @@ export function create(ctx){
   if(memory)dlg.add({id:'city',p:2,ttl:17,lines:[['Tako',memory]],valid:()=>S.level==='calm'})}
  function finish(last){if(S.over||S.roaming)return;if(last.type==='clear')obj(last.id).text=clearText(0);mark(last.id,'done');if(!S.sealed)mark('undetected',S.detected?'failed':'done');for(const x of o.objectives)if(x.state==='active')mark(x.id,x.optional?'failed':'done');
   score();ctx.stats.record=results.record(ctx.difficultyId||'rebel',ctx.stats);cp.clear();dlg.clear();ctx.ui.prompt?.(null);
-  if(ctx.world.MAP?.city&&ctx.city){
+  if(ctx.world.MAP?.city&&ctx.city&&!ctx.replayId){
    // Keep civilians, collectibles, combat and player control. The campaign owns the next destination.
    S.roaming=true;o.canRaiseFlag=false;saying?.stop();saying=null;
    if(last.type==='flag')ctx.world.raiseFlag?.(1);
@@ -167,6 +167,14 @@ export function create(ctx){
 
  const noteAt=i=>{const n=text().notes;return n[i%n.length]||{title:'Papers',body:''}};
  const o={get data(){return text()},results:null,checkpoint:null,objectives:[],collected:[],deathLine:'',failReason:null,canRaiseFlag:false,
+  // Load a replay directly into the live post-Stairs streets, without
+  // scoring a victory or writing any story progression along the way.
+  enterRoaming(){
+   if(!ctx.replayId||!ctx.city||T().id!=='stairs')throw Error('Invalid operation host');
+   S.spawn=ctx.player.pos.clone();S.phase='out';S.started=true;
+   S.roaming=true;resetting=false;S.wiped=true;o.canRaiseFlag=false;
+   o.objectives=[];dlg.clear()
+  },
   get roaming(){return !!S.roaming},get rescued(){return [...(S.freed||[])]},get phase(){return S.phase},get stage(){return stage()},get cleared(){return!!S.wiped},get civilians(){return civ.list},raycastCivilian:(a,d,max)=>civ.raycast(a,d,max),
   hurtCivilian:(c,source)=>c?civ.hurt(c,source):fail('civilian'),job,get script(){return script()},
   // for missions with a script of their own (types use, ride, boss): this stage is done; it is lost, with the words <reason>Fail; play a radio entry, or drop it

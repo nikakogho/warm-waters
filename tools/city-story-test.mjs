@@ -45,6 +45,35 @@ test('Same instance can begin and finish The Stairs, carrying inventory from the
  assert.equal(g.city.wins,2);assert.equal(g.state,'playing');
  assert.ok(g.story.roaming);assert.ok(cp.valid(cp.snapshot()));
 });
+for(const mission of ['baths','stairs']){
+ test(mission+' replay wins on joined city geometry without liberating the campaign',()=>{
+  const g=setup();
+  g.replayId=mission;g.mission=missionOf(mission);g.reset();g.story.update(.01);
+  if(mission==='baths')flag(g);
+  else{
+   for(const phase of ['roof','scout','power'])assert.ok(g.story.advance(phase));
+   g.story.update(.6)
+  }
+  assert.equal(g.city.wins,0);
+  assert.equal(g.story.roaming,false);
+  assert.equal(g.state,g.story.data.outro.length?'outro':'complete');
+  assert.ok(g.stats.rank)
+ })
+}
+test('A live operation can enter roaming without starting or scoring a second Stairs chapter',()=>{
+ const g=setup();g.replayId='cups';
+ assert.throws(()=>g.story.enterRoaming());
+ g.mission=missionOf('stairs');g.reset();g.story.enterRoaming();g.story.update(.01);
+ assert.equal(g.city.wins,0);
+ assert.equal(g.story.roaming,true);
+ assert.equal(g.story.phase,'out');
+ assert.deepEqual(g.story.objectives,[]);
+ assert.equal(g.stats.rank,undefined);
+ const cp=g.story.checkpoint,s=cp.snapshot();
+ assert.ok(cp.valid(s));assert.ok(cp.resume(s));
+ assert.equal(g.story.roaming,true);
+ assert.equal(g.city.wins,0)
+});
 test('Standalone remains a different checkpoint and plays its outro',()=>{
  const g=setup(false);flag(g);
  assert.equal(g.story.checkpoint.key,'warm-water-checkpoint:baths');
