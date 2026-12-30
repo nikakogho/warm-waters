@@ -7,7 +7,7 @@ import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-async function play({style,delay}){
+async function play({style,delay,stone}){
  const g=window.__game,{player:p,input:i}=g,draw=g.render;
  const {look,wait}=(await import('/src/player/tests/ghost.js')).controls(g);
  const rush=style==='aggressive',start=g.time;
@@ -93,6 +93,11 @@ async function play({style,delay}){
    look(-5,24);i.set('fire',true);wait(.48);i.set('fire',false);
    await frame('burst');i.set('sprint',true)
   }else if(!p.crouched){i.tap('crouch');wait(.35)}
+  if(stone&&!rush){
+   // Throw back across the lane from the landing, then keep moving.
+   look(-19,-27,-.08);i.set('throwRock',true);wait(.28);
+   i.set('throwRock',false);wait(.18);
+  }
   go(-36.5,-31.5);go(-37.5,-30.5);await frame('lane');
   go(-37.6,-22.6);go(-39.1,-22.6);
   go(-42,-28.9);go(-43.8,-29);
@@ -110,7 +115,8 @@ async function play({style,delay}){
   problems.push(e.message);await frame('stop')
  }finally{i.clear();g.render=draw}
  if(style!=='explore')for(const key of ['captive:freed','alarm:disabled'])if(!events.some(e=>e[1]===key))problems.push('Missing '+key);
- return {style,clips,events,problems,shots,end:state(),errors:g.errors}
+ const impact=stone&&p.lastRock?p.lastRock.toArray().map(x=>+x.toFixed(2)):null;
+ return {style,clips,events,problems,shots,end:state(),errors:g.errors,stone,impact}
 }
 const sample=process.env.WW_SAMPLE;
 if(sample&&!/^shots\/rescue-rate\/[a-z0-9][a-z0-9_-]{0,55}\/[1-9]\d*$/i.test(sample))throw Error('Invalid sample path');
@@ -135,7 +141,7 @@ for(const style of process.argv.includes('--explore')?['explore']:['cautious','a
   });
   const delay=Number(process.env.WW_CABLE_WAIT??0);
   assert.ok(Number.isFinite(delay)&&delay>=0&&delay<=60);
-  const report=await p.evaluate(play,{style,delay});
+  const report=await p.evaluate(play,{style,delay,stone:style==='cautious'&&process.env.WW_CABLE_STONE==='1'});
   writeFileSync(out+'/'+style+'.json',JSON.stringify({...report,version,delay,token:process.env.WW_SESSION_TOKEN},null,2));
   console.log(JSON.stringify({style,events:report.events,problems:report.problems}));
   assert.deepEqual([...errors,...report.errors],[])

@@ -15,3 +15,12 @@ test('deaths remain in the denominator, missing prompts and failed launches do n
  assert.equal(totals.invalid,2);assert.equal(totals.dead,rate(1,1));assert.equal(totals.objectives,rate(0,1));
  assert.equal(summary([]).quiet,'unmeasured');assert.match(rate(0,1),/0% to 79%/)
 })
+
+test('distraction trials require a recorded impact, deaths before the throw still count',()=>{
+ const failed=classify({...run,stone:true});
+ assert.deepEqual(failed.structural,['No stone impact recorded']);
+ assert.ok(!failed.quiet);
+ const hit=classify({...run,stone:true,impact:[-18,7,-27]});
+ assert.ok(hit.quiet);assert.deepEqual(hit.impact,[-18,7,-27]);
+ assert.equal(summary([failed,hit,classify({...run,stone:true,end:{hp:0}})]).invalid,1)
+});

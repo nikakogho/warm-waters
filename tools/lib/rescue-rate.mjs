@@ -7,9 +7,10 @@ export function classify(r){
  const first=r.events.find(([,k])=>k==='ai:sighting'||k==='alarm:triggered');
  const alarm=r.events.find(([,k])=>k==='alarm:triggered');
  const dead=r.end.hp<=0;
+ if(r.stone&&!dead&&!(r.impact?.length===3&&r.impact.every(Number.isFinite)))issues.push('No stone impact recorded');
  const structural=issues.filter(x=>x!=='Quiet route exposed'&&
   !(dead&&(/^(Stopped:|Missing |No live finish)/.test(x))));
- return {quiet:!issues.length,exposed:!!first,dead,alarm:!!alarm,
+ return {impact:r.impact??null,quiet:!issues.length,exposed:!!first,dead,alarm:!!alarm,
   objectives:r.events.some(([,k,t])=>k==='captive:freed'&&t==='c2')&&
     r.events.some(([,k,t])=>k==='alarm:disabled'&&t==='alarmNorth'),
   first:first?.[2]??null,seconds:first?.[0]??null,hp:r.end.hp,issues,structural}
