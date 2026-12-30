@@ -4,8 +4,10 @@ import {clearSight} from './street-sight.js';
 // Give the player a reason when a boxed-in cab is still defended. Reveal
 // neither the position of an unseen soldier nor his identity.
 export function cover(g,a,except){
- const origin=a.mesh.position,escort=g.city.life.traffic[a.i===0?1:0];
- if(escort&&escort!==a&&!escort.wreck&&!escort.captured&&!escort.crew?.empty&&origin.distanceToSquared(escort.mesh.position)<42**2)return 'Escort nearby';
+ const origin=a.mesh.position,traffic=g.city.life.traffic,escort=traffic[a.i===0?1:0];
+ if(a.extra&&traffic.some(b=>b!==a&&(b.i<2||b.army)&&!b.away&&!b.wreck&&!b.captured&&!b.crew?.empty&&
+    origin.distanceToSquared(b.mesh.position)<42**2))return 'Escort nearby';
+ if(!a.extra&&escort&&escort!==a&&!escort.wreck&&!escort.captured&&!escort.crew?.empty&&origin.distanceToSquared(escort.mesh.position)<42**2)return 'Escort nearby';
  if(g.ai.enemies.some(e=>e!==except&&e.alive&&!e.yielded&&!e.asleep&&!e.held&&!e.disarmed&&
     (e.pos.distanceToSquared(origin)<30**2||except&&e.pos.distanceToSquared(except.pos)<30**2)))return 'Backed by troops';
  return null

@@ -105,8 +105,9 @@ export function surrenderOrders(A,will,unlist){
    const pair=ctx.city?.life?.traffic;
    if(demand&&!p.promptText&&!I.down('fire')&&pair){
     const fresh=A.t-lastOrder>=2&&I.pressed('order');
-    if(pair[1]?.crew?.demand?.(A.P.eye,ray,A.t,fresh)||
-       pair[0]?.crew?.demand?.(A.P.eye,ray,A.t,fresh))order(null)
+    for(const vehicle of pair)if(vehicle?.crew?.demand?.(A.P.eye,ray,A.t,fresh)){
+     order(null);break
+    }
    }
    return
   }

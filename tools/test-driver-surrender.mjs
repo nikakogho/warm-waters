@@ -1,16 +1,17 @@
-// node tools/gpu.mjs tools/test-driver-surrender.mjs [--sim] [--crew]
+// node tools/gpu.mjs tools/test-driver-surrender.mjs [--sim] [--crew] [--patrol]
 // Stage a blocked supply lane and a truck, with --crew for two occupants. Use loaded
 // ADS, Y, then the ordinary prisoner and military takeover controls.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-async function probe({sim,crew}){
+async function probe({sim,crew,patrol}){
  const g=window.__game,{city:c,input:i,player:p,world:w,vehicles:v}=g;
  const {wait,walk}=(await import('/src/player/tests/ghost.js')).controls(g);
  const {along}=await import('/src/city/survey-sites.js');
  const {roadObstacle}=await import('/src/city/roadblock-geometry.js');
- const line=w.uptown.roads[0],truck=c.life.traffic[1],road=truck.road;
+ const line=w.uptown.roads[0],road=c.life.traffic[1].road;
+ const truck=patrol?c.life.traffic.find(a=>a.id==='patrol-supply-0'):c.life.traffic[1];
  const van=v.cars.find(k=>k.id==='east-transport'),b=van.body;
  const draw=g.render,steps=[],check=(ok,msg)=>{if(!ok)throw Error(msg)};
  const id='roadblock-driver-'+truck.id;
@@ -36,7 +37,10 @@ async function probe({sim,crew}){
    clear:aimedAtDriver(g,truck,eye,ray),exit:!!driverExit(g,truck)}
  }
  const canTake=()=>c.life.capture.eligible(truck);
- const state=()=>({t:+g.time.toFixed(2),prompt:p.promptText,aim:g.weapons.aiming,guard:soldier()?.state,
+ const state=()=>({patrol:patrol&&{speed:truck.speed,stop:truck.stop,blocked:roadObstacle(truck,van)?.blocked,
+   crew:truck.crew.snapshot(),reservation:c.life.snapshot().patrolSchedule.reservation?.id,mode:p.mode,
+   raid:!!c.armyRaids?.scene,inspection:!!c.roadInspections?.active,chapter:!!c.chapters?.running,
+   alert:c.life.alerted,replay:g.replayId,road:!!c.occupation.inspection.active},t:+g.time.toFixed(2),prompt:p.promptText,aim:g.weapons.aiming,guard:soldier()?.state,
    local:!truck.captured&&soldier()&&truck.mesh.worldToLocal(soldier().pos.clone()).toArray().map(n=>+n.toFixed(3)),
    yielded:soldier()?.yielded,tied:soldier()?.tied,seat:driver.visible,isolated:truck.crew.isolated,
    outside:truck.crew.driverOutside,take:canTake(),wanted:c.occupation.wanted,alert:g.ai.alert,
@@ -58,7 +62,7 @@ async function probe({sim,crew}){
   // Weapons only leave prewarm once a renderer frame has elapsed.
   if(sim){g.renderer.render(new g.THREE.Scene(),g.camera);wait(.1)}
   for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
-  if(!g.weapons.holstered)i.tap('holster');wait(7);
+  if(!g.weapons.holstered)i.tap('holster');wait(patrol?1:7);
   check(g.story.roaming&&g.ai.isReal&&!p.godMode&&g.weapons.holstered,'Roaming required');
   const lane=point(1660,5.4);
   // Outbound. Positive shift in the convoy points toward the median.
@@ -74,6 +78,17 @@ async function probe({sim,crew}){
   const snap=c.life.snapshot();
   Object.assign(snap.traffic[0],{s:arc+100,speed:9,stop:0,shift:0});
   Object.assign(snap.traffic[1],{s:arc-36,speed:9,stop:0,shift:0,crew:{driver:2,second:crew?2:0,wait:0}});
+  if(patrol){
+   // Route a real solo delivery along the same measured test road. An intact
+   // truck releases the starting reservation after two seconds in motion.
+   const loops=w.uptown.army.loops;
+   const loop=loops.push({...road,district:loops[0].district})-1;
+   snap.patrolSchedule.reservation={id:truck.id,loop,district:loops[loop].district,
+    members:[{...snap.traffic[1],id:truck.id,health:truck.max,fire:0}]};
+   snap.traffic[0].s=arc+200;
+   snap.traffic[1].s=arc+178;
+   snap.traffic[3].s=arc+145
+  }
   c.life.restore(snap);
   wait(1.2);
   check(truck.speed>4&&!truck.driverOut&&driver.visible&&!truck.crew.away,'No moving crew');
@@ -143,7 +158,15 @@ async function probe({sim,crew}){
   await shot('prisoner');
   check(!canTake()&&!e.tied&&/tie/i.test(p.promptText),'Unsecured driver');
   hold(1.7);
-  check(e.tied&&canTake(),'Cannot take after securing driver');
+  check(e.tied&&canTake()===!patrol,'Unexpected eligibility after securing driver');
+  if(patrol){
+   const reservation=c.life.snapshot().patrolSchedule.reservation;
+   check(!truck.crew.driverOutside&&!canTake()&&!c.hijack.seizable(truck),'Patrol garage duplication');
+   check(reservation?.id===truck.id&&reservation.members[0].crew.prisoner.tied,'Lost driver custody');
+   if(crew)check(inspector().tied&&reservation.members[0].crew.away.custody.tied,'Lost inspector custody');
+   await shot('secure');
+   return {steps,events,errors:g.errors}
+  }
   check(!truck.crew.driverOutside&&c.hijack.seizable(truck),'Crew not cleared');
   aim(c.hijack.door(truck).clone().add(V(0,1,0)));wait(.3);
   await shot('door');
@@ -162,7 +185,7 @@ async function probe({sim,crew}){
   await shot('failure');return {steps,events,error:e.stack,errors:g.errors}
  }finally{i.clear();g.render=draw}
 }
-const sim=process.argv.includes('--sim'),crew=process.argv.includes('--crew');
+const sim=process.argv.includes('--sim'),crew=process.argv.includes('--crew'),patrol=process.argv.includes('--patrol');
 const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1'+(sim?'&sim=1':''),tag:'driver-surrender',args:['--ww-hidden','--mute-audio']});
 try{
  const errors=[];
@@ -175,9 +198,9 @@ try{
    const wc=BrowserWindow.getAllWindows()[0].webContents;
    return (await wc.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(92).toString('base64')
   });
-  writeFileSync('shots/milestones/driver-surrender-'+(crew?'crew-':'')+name+'.jpg',Buffer.from(data,'base64'))
+  writeFileSync('shots/milestones/driver-surrender-'+(patrol?'patrol-':'')+(crew?'crew-':'')+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(probe,{sim,crew});
+ const result=await p.evaluate(probe,{sim,crew,patrol});
  console.log(JSON.stringify(result));
  assert.deepEqual([...errors,...result.errors],[]);
  assert.ok(!result.error,result.error)

@@ -3,6 +3,7 @@
 // Every group stays on a round inside one district (army-sites.js). It comes and goes only where nobody can see it.
 import * as T from 'three';
 import {districtAt} from './occupation.js';
+import {patrolCustody} from './patrol-custody.js';
 import {installSeats} from './crew-seats.js';
 import {shape,cabPanes} from '../vehicles/army.js';
 import {cabGlass} from '../vehicles/cab.js';
@@ -63,6 +64,7 @@ export function berth(a,traffic){
 
 export function groupTraffic(g,traffic,groups){
  const loops=g.world.uptown.army.loops,P=g.player,eye=new T.Vector3(),q=new T.Vector3();
+ const custody=patrolCustody(g,groups,loops);
  let poll=0,fresh=true;
  // Share one timetable across all local freight, including escorted trucks.
  // The cross-town supply pair and requested raids never wait for this.
@@ -107,6 +109,7 @@ export function groupTraffic(g,traffic,groups){
  const gone=(p,r)=>{const d=p.distanceToSquared(P.pos);return d>r*r||d>75*75&&hidden(p)};
  function retire(a){a.away=true;a.jam=a.ghost=0;a.speed=0;a.stop=0;a.detonate=null;a.fire=0;a.berth=null;a.held=false;a.veer=0;a.prisoners=0;a.mesh.visible=false;a.mesh.position.set(1e6+a.i*50,-1e4,1e6);a.lamps?.reset()}
  function leave(o){
+  custody.retire(o);
   // A late arrival, or one stopped by fighting, should still leave a gap.
   if(freight.includes(o)){delay=Math.max(delay,35);soloDelay=Math.max(soloDelay,25)}
   if(solos.includes(o))soloDelay=Math.max(soloDelay,60);
@@ -169,11 +172,13 @@ export function groupTraffic(g,traffic,groups){
  };
  return {raid,
   snapshot:()=>({
+   ...custody.snapshot(),
    delay:freight.some(out)?Math.max(delay,35):delay,next,
    soloDelay:Math.max(soloDelay,freight.some(out)?25:0,solos.some(out)?60:0),soloNext
   }),
   reset(saved){
-   fresh=true;poll=0;for(const o of groups){leave(o);o.wait=0}
+   fresh=true;poll=0;custody.reset();for(const o of groups){leave(o);o.wait=0}
+   custody.reset(saved?.reservation);
    delay=Number.isFinite(saved?.delay)?Math.min(180,Math.max(0,saved.delay)):30;
    next=Number.isInteger(saved?.next)&&saved.next>=0&&saved.next<freight.length?saved.next:0;
    soloDelay=Number.isFinite(saved?.soloDelay)?Math.min(240,Math.max(0,saved.soloDelay)):0;
@@ -184,12 +189,13 @@ export function groupTraffic(g,traffic,groups){
   update(dt){
    if((poll-=dt)>0)return;poll=.5;
    if(!g.city?.territories||g.mission?.id!=='stairs'||!g.story?.roaming||g.metro?.active){fresh=false;return}
+   custody.update();
    delay=Math.max(0,delay-.5);soloDelay=Math.max(0,soloDelay-.5);
    // A resumed game has not rendered its first frame yet. Use normal
    // out-of-sight checks for deliveries even when a save had no delay left.
    for(const o of groups){
     if(o.state==='away'&&o.army)continue;
-    if(o.call&&(o.state==='away'||o.busy))continue;
+    if(o.call&&(o.state==='away'||o.busy)||custody.hold(o))continue;
     if(o.state==='away'){if((o.wait-=.5)<=0&&!place(o))o.wait=1.5;continue}
     // the district has changed hands, or the army has grown too weak in it: off the street as soon as nobody looks
     // End an APC run after the first close pass, once the road is hidden.

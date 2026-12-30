@@ -6,9 +6,9 @@ import {cabWindow,seats} from '../vehicles/army.js';
 // so the driver, steering wheel and open side window are on local +X.
 export function driverExit(g,a){
  const paths=g.ai?.debug?.paths;
- if(!paths||a.i!==1&&a.i!==0)return null;
+ if(!paths||a.i!==1&&a.i!==0&&!a.army)return null;
  const point=(x,z)=>a.mesh.localToWorld(new Vector3(x,0,z));
- const carrier=a.i===0;
+ const carrier=a.i===0||a.army==='apc';
  const target=carrier?point(2.65,1.55):point(2.45,1.25),step=carrier?point(1.94,1.55):point(1.56,1.42);
  const p=paths.snap(target,new Vector3(),2);
  if(!p||p.distanceToSquared(target)>.8**2||Math.abs(p.y-target.y)>.5||
@@ -45,9 +45,9 @@ export function driverExit(g,a){
 const built={head:[.51,2.411,1.56],x:1.11,y:[1.96,2.75],z:[1.12,2.08]};
 const head=new Vector3(),origin=new Vector3(),direction=new Vector3(),delta=new Vector3();
 export function aimedAtDriver(g,a,eye,ray){
- if(a.i!==1&&a.i!==0||!a.mesh.visible||eye.distanceToSquared(a.mesh.position)>13**2)return false;
+ if(a.i!==1&&a.i!==0&&!a.army||!a.mesh.visible||eye.distanceToSquared(a.mesh.position)>13**2)return false;
  const m=a.mesh,cab=cabWindow()||built;
- if(a.i===0){
+ if(a.i===0||a.army==='apc'){
   // The carrier has an open hatch, not a side window. Require a direct
   // hit on this driver's exposed head above the actual armour.
   head.fromArray(seats('apc')?.[0]||[.65,1.572,1.12]);head.y+=.63;
