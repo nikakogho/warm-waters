@@ -58,3 +58,19 @@ test('one near gate draw, streamed cots and fittings, bounded triangle count',t=
  t.diagnostic(JSON.stringify({static:b.tris(),dynamic,core}));
  assert.ok(core<1800);assert.ok(b.tris()+dynamic<9500)
 })
+
+test('lamp spill fades at thresholds and interpolates continuously across slab seams',()=>{
+ const {b,site}=wing(0),lights=new Map();
+ for(const buf of b.b.values())for(let i=0;i<buf.v;i++){
+  const [x,y,z]=buf.p.subarray(i*3,i*3+3);
+  if(Math.abs(y-site.y-.01)>.0001||buf.n[i*3+1]!==127)continue;
+  const key=[x-site.x,z-site.z].join(','),em=buf.f[i*4+1];
+  if(lights.has(key))assert.equal(em,lights.get(key));
+  lights.set(key,em);
+  assert.ok(em<=5);
+  if(Math.abs(x-site.x)>15.9||Math.abs(z-site.z+12)>8.9)assert.equal(em,0)
+ }
+ assert.equal(lights.get('0,-12'),5);
+ assert.equal(lights.get('-13,-18'),2);
+ assert.equal(lights.get('13,-6'),2)
+})
