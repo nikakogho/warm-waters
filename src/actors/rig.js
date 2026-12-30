@@ -122,7 +122,7 @@ export class Rig{
   const back=abs(ty)>2.3&&this.aimW<.2;if(back)has=0;this.look=damp(this.look,has,7,dt);const kk=has?1-exp(-dt*(this.aimW>.3?16:7)):0;this.yaw+=wrap(ty-this.yaw)*kk;this.pitch+=(cl(tp,-1.2,1.2)-this.pitch)*kk;if(!has&&canAim){this.yaw=damp(this.yaw,0,6,dt);this.pitch=damp(this.pitch,0,6,dt)}
   const aw=this.aimW,ay=cl(this.yaw,-1.5,1.5),ap=this.pitch,cy=cos(ap),dl=this.dirL;dl.x=-sin(ay)*cy;dl.y=sin(ap);dl.z=-cos(ay)*cy;
   this.feet(dt,root,ground,speed,run,S,K,lite,walk);
-  this.solve(aw,ay,ap,speed,run)}
+  this.solve(aw,ay,ap,speed,run,root)}
  // ---- foot placement: gait cycle while moving, world-locked feet with small corrective steps while standing
  feet(dt,root,ground,speed,run,S,K,lite,walk=0){const g=this.gait,cw=this.crouchW,sc=this.scale,rx=root.position.x,ry=root.position.y,rz=root.position.z,yaw=root.rotation.y;
   const L=cl(.72+.42*speed,.8,3.1)*(1-.12*cw)*(1-.22*abs(this.vx)/(speed+.01)),moving=speed>.22&&this.mode!=='sit';if(moving)this.phase=(this.phase+dt*speed/L)%1;
@@ -159,7 +159,7 @@ export class Rig{
   let q=kx*dx+ky*dy+kz*dz;kx-=dx*q;ky-=dy*q;kz-=dz*q;q=sqrt(kx*kx+ky*ky+kz*kz)||1;kx/=q;ky/=q;kz/=q;const c=(l1*l1+D*D-l2*l2)/(2*l1*D),s=sqrt(max(0,1-c*c)),ex=dx*c+kx*s,ey=dy*c+ky*s,ez=dz*c+kz*s;
   X[b*3]=sx+ex*l1;X[b*3+1]=sy+ey*l1;X[b*3+2]=sz+ez*l1;const hx=(ky*dz-kz*dy)*-sgn,hy=(kz*dx-kx*dz)*-sgn,hz=(kx*dy-ky*dx)*-sgn; // hinge axis
   const wx=sx+dx*D,wy=sy+dy*D,wz=sz+dz*D;qLimb(Q,a*4,ex,ey,ez,hx,hy,hz);qLimb(Q,b*4,wx-X[b*3],wy-X[b*3+1],wz-X[b*3+2],hx,hy,hz);const e=b+1;X[e*3]=wx;X[e*3+1]=wy;X[e*3+2]=wz}
- solve(aw,ay,ap,speed,run){const P=this.P,Q=this.Q,X=this.X,sp=this.sp,cw=this.crouchW,mg=this.hold==='mg',pistol=this.hold==='pistol',f0=this.foot[0],f1=this.foot[1],fr=P[I.fr],fl=P[I.fl];
+ solve(aw,ay,ap,speed,run,root){const P=this.P,Q=this.Q,X=this.X,sp=this.sp,cw=this.crouchW,mg=this.hold==='mg',pistol=this.hold==='pistol',f0=this.foot[0],f1=this.foot[1],fr=P[I.fr],fl=P[I.fl];
   // body turn while aiming: bladed stance for long guns, square for pistols
   const lk=this.look*(1-aw),blade=(pistol?-.10:mg?-.30:-.52)*aw,hy=P[I.hry]*(1-.6*aw)+ay*(.30*aw+.06*lk)+blade*.45,cyaw=ay*(.62*aw+.24*lk)+blade*.55;
   // hips: lowered so both feet stay in reach
@@ -205,6 +205,15 @@ export class Rig{
    rot(t3,12,Q,cq,P[o]+sd*ck*(P[o+1]<0?1:.6),P[o+1],P[o+2]);let x=t3[12]+X[cx],y=t3[13]+X[cx+1],z=t3[14]+X[cx+2];
    if(w>.001){const G=this.gun,s=i?G.fore:ZERO,hqi=i?(pistol?2:1):0,rad=i?(pistol?.040:.026):.014;qMul(tq,16,Q,Wq,HANDQ,hqi*4);rot(t3,15,Q,Wq,s[0],s[1]+(i&&!pistol?-.006:0),s[2]);rot(t3,18,tq,16,sd*(.018+rad),.078,-.002);
     const gx=X[Wx]+t3[15]+t3[18],gy=X[Wx+1]+t3[16]+t3[19],gz=X[Wx+2]+t3[17]+t3[20];x+=(gx-x)*w;y+=(gy-y)*w;z+=(gz-z)*w}
+   // Paired vertical handles stay with the traversing gun, independent
+   // of the guard's feet and shoulder sway. Release for a duck or grab.
+   if(this.mountGrips&&this.mode==='normal'&&cw<.25){
+    const h=this.mountGrips.points[i],dx=h.x-root.position.x,dz=h.z-root.position.z;
+    const a=root.rotation.y,c=cos(a),s=sin(a),scale=this.scale;
+    qEuler(tq,44,0,this.mountGrips.yaw-a,0);qMul(tq,16,tq,44,HANDQ,0);
+    rot(t3,18,tq,16,sd*.038,.078,-.002);
+    x=(dx*c-dz*s)/scale+t3[18];y=(h.y-root.position.y)/scale+t3[19];z=(dx*s+dz*c)/scale+t3[20];w=1
+   }
    const linen=i&&this.linenTarget?ss(this.linenWeight,0,1):0;
    let lift=0;
    if(linen){

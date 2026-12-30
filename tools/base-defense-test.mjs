@@ -1,6 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Scene,Vector3} from 'three';
+import {Group,Quaternion,Scene,Vector3} from 'three';
+import {Rig} from '../src/actors/rig.js';
+import {B,NB} from '../src/actors/bones.js';
+import {resolved} from '../src/actors/types.js';
 import {Bus} from '../src/core/bus.js';
 import {bathsBase} from '../src/city/base-sites.js';
 import {baseDefense} from '../src/city/base-defense.js';
@@ -80,5 +83,25 @@ test('the actual pulse reaches the tripod a few steps into the side gate, never 
   assert(pulse.unlock(s.id));assert(pulse.activate(s.at(x,z)));
   assert.equal(d.muted(s),muted);
   pulse.update(13);assert(!d.muted(s))
+ }
+});
+test('both palms follow the paired handles and release immediately at surrender',()=>{
+ for(let variant=0;variant<4;variant++){
+  const {s,e,step}=post(),root=new Group();
+  const rig=new Rig(resolved('rifleman',{variant}).spec,new Float32Array(NB*16));
+  e.actor={rig,setWeaponVisible(on){rig.weaponVis=on}};
+  root.position.copy(e.pos);root.rotation.y=e.yaw;
+  for(let frame=0;frame<12;frame++){
+   step();rig.dt=1/60;rig.update(rig.dt,root,()=>s.y,false);
+   for(const [i,h] of [B.handR,B.handL].entries()){
+    const wrist=new Vector3().fromArray(rig.X,h*3);
+    const contact=new Vector3(i?.038:-.038,-.078,.002)
+     .applyQuaternion(new Quaternion().fromArray(rig.Q,h*4)).add(wrist).multiplyScalar(rig.scale)
+     .applyEuler(root.rotation).add(root.position);
+    const error=contact.distanceTo(rig.mountGrips.points[i]);
+    assert(error<.01,'hand '+i+' off by '+error+' m')
+   }
+  }
+  e.yielded=true;step();assert.equal(rig.mountGrips,null)
  }
 });

@@ -66,7 +66,8 @@ export function baseDefense(g,sites,guards,permitted,over){
   base.visible=gun.visible=false;
   base.name='Base tripod';gun.name='Base machine gun';
   g.scene.add(base,gun);
-  rows.set(s,{stand,base,gun,lever,yaw,cut:false,lock:0,burst:0,next:0})
+  const grips={points:[new Vector3(),new Vector3()],yaw:0};
+  rows.set(s,{stand,base,gun,lever,yaw,grips,cut:false,lock:0,burst:0,next:0})
  }
  const muted=s=>!!(rows.get(s)?.cut||over(s)||c.prototypes?.jammed(rows.get(s).gun.position));
  function setPower(s,r,cut){
@@ -149,7 +150,9 @@ export function baseDefense(g,sites,guards,permitted,over){
    const near=on&&d<86**2&&!over(s);
    if(near&&!r.cut){if(!r.remove)connect(s,r)}
    else if(r.remove){r.remove();r.remove=null}
-   const e=on&&d<185**2&&guards.placed.get(s.gunner);
+   const e=guards.placed.get(s.gunner);
+   if(e?.actor?.rig)e.actor.rig.mountGrips=null;
+   if(!on||d>=185**2){resetAim(r);continue}
    if(!e?.alive||!e.baseMount||e.yielded||e.disarmed||e.held||e.asleep){
     resetAim(r);continue
    }
@@ -160,6 +163,13 @@ export function baseDefense(g,sites,guards,permitted,over){
    }
    e.actor?.setWeaponVisible?.(false);
    track(s,r,e,dt)
+   if(!r.down&&d<60**2&&e.actor?.rig){
+    const {gun,grips}=r;
+    grips.yaw=gun.rotation.y+Math.PI;
+    grips.points[0].set(-.114,-.025,-.374).applyEuler(gun.rotation).add(gun.position);
+    grips.points[1].set(.114,-.025,-.374).applyEuler(gun.rotation).add(gun.position);
+    e.actor.rig.mountGrips=grips
+   }
   }
   incoming=previous=null
  }
