@@ -4,6 +4,7 @@
 // Aids, all declared: the world stands still between commands (g.hold); no sound; storage is carried from slot to slot unchanged.
 import {open} from './lib/open.mjs';import fs from 'node:fs';import path from 'node:path';
 const t0=Date.now(),WRAP=156e3,HARD=174e3,run=process.env.WW_BLIND_RUN||'run1',dir=path.resolve('shots/blind',run),box=dir+'/box',frames=dir+'/frames',sealed=dir+'/sealed',store=sealed+'/storage.json',KEY='ww.city.v1';
+if(!/^[a-zA-Z0-9_-]+$/.test(run))throw Error('Choose a simple local blind run name');
 for(const d of [box,frames,sealed])fs.mkdirSync(d,{recursive:true});
 const seal=o=>fs.appendFileSync(sealed+'/log.jsonl',JSON.stringify({wall:new Date().toISOString(),slotSecond:Math.round((Date.now()-t0)/1000),...o})+'\n');
 const sleep=ms=>new Promise(r=>setTimeout(r,ms)),left=()=>Math.max(0,Math.round((WRAP-(Date.now()-t0))/1000));
@@ -59,7 +60,7 @@ async function act(text){
  }}
 let scale=1;
 try{
- for(const f of fs.readdirSync(box))fs.rmSync(box+'/'+f,{force:true});
+ for(const f of fs.readdirSync(box))if(/^(?:shown|(?:ready|over|out-\d+)\.json(?:\.tmp)?|in-\d+\.(?:txt|tmp))$/.test(f))fs.rmSync(box+'/'+f,{force:true});
  // the page and the captured picture must be the same 1280x720, or the clicks and the bottom of the HUD are off
  for(let k=0;k<20;k++){await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];w.setMenuBarVisibility(false);w.setContentSize(1280,720)});await sleep(150);if(await p.evaluate(()=>innerWidth===1280&&innerHeight===720).catch(()=>false))break}
  const cdp=await p.context().newCDPSession(p);await cdp.send('Emulation.setFocusEmulationEnabled',{enabled:true}).catch(e=>seal({focus:e.message}));
