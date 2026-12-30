@@ -75,7 +75,10 @@ export function createHands(ctx,P){const{THREE,camera}=ctx,root=new THREE.Group(
  }
  let hidWant=null,binT=0;
  // Weapons are hidden exactly while our hands are busy.
- P.setHands=()=>{const w=P.mode==='flight'||P.binoculars||P.unarmed||P.mode==='scene'||P.mode==='takedown'||P.mode==='struggle'||P.mode==='climb'||P.mode==='zip'||(P.mode==='mantle'&&P.bigMantle)||!!P.carrying||P.rockAim||P.throwT>0||P.shoveT>0||P.healing>0||(P.ski?.active&&!P.ski.gunOut);if(w!==hidWant){hidWant=w;ctx.weapons?.setHidden?.(!!w)}};
+ P.setHands=()=>{
+  // The seat owns the sidearm while driving, even if a bandage started on foot finishes here.
+  if(P.mode==='drive')return;
+  const w=P.mode==='flight'||P.binoculars||P.unarmed||P.mode==='scene'||P.mode==='takedown'||P.mode==='struggle'||P.mode==='climb'||P.mode==='zip'||(P.mode==='mantle'&&P.bigMantle)||!!P.carrying||P.rockAim||P.throwT>0||P.shoveT>0||P.healing>0||(P.ski?.active&&!P.ski.gunOut);if(w!==hidWant){hidWant=w;ctx.weapons?.setHidden?.(!!w)}};
  const put=(m,arm,x,y,z,rx,ry,rz)=>{m.visible=true;m.position.copy(arm.pos);m.quaternion.copy(arm.quat);tmp.set(x,y,z).applyQuaternion(arm.quat);m.position.add(tmp);if(rx||ry||rz){m.quaternion.multiply(tq.setFromEuler(eu.set(rx||0,ry||0,rz||0)))}},eu=new THREE.Euler(),ax=V(1,0,0);
  return{root,arms,poses,reset(){hidWant=null;binT=0;P.bigMantle=false;for(const s of['left','right']){const h=poses.get('hid'+s);cur[s].p.copy(h.p);cur[s].q.copy(h.q)}root.visible=false;ctx.weapons?.setHidden?.(false)},
   update(dt){frame.position.set(0,0,0);frame.quaternion.identity();arms.right.shoulder.set(.2,-.36,.16);arms.left.shoulder.set(-.2,-.36,.16);const t=P.tdT||0,br=Math.sin(ctx.time*1.7)*.004,E=k=>1-Math.exp(-k*dt);knife.visible=rock.visible=wrap.visible=false;let use=true,k=E(13);
