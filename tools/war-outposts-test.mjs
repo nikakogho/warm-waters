@@ -14,9 +14,9 @@ const u=await buildSurvey(G,new Batch(),C,{opaque:m,cutout:m,farWall:m},new T.Sc
 const V=(x,y,z)=>new T.Vector3(x,y,z),motor=new Motor(ph),sites=u.outposts;
 let tris=0;for(const s of sites)for(const b of Object.values(s.batches))tris+=b.tris();
 
-function walk(path,speed=2.4){
+function walk(path,speed=2.4,tolerance=.25){
  const pos=path[0].clone();pos.y+=.05;const vel=V(0,0,0),dt=1/60;motor.grounded=false;motor.over=false;let high=pos.y;
- for(const [i,to] of path.entries()){let left=420;while(Math.hypot(to.x-pos.x,to.z-pos.z)>.25){
+ for(const [i,to] of path.entries()){let left=420;while(Math.hypot(to.x-pos.x,to.z-pos.z)>tolerance){
   if(!left--)return {stuck:i,at:pos.toArray().map(v=>+v.toFixed(2))};
   const d=Math.hypot(to.x-pos.x,to.z-pos.z);vel.x=(to.x-pos.x)/d*speed;vel.z=(to.z-pos.z)/d*speed;if(!motor.grounded)vel.y-=20*dt;motor.move(pos,vel,1.8,dt);high=Math.max(high,pos.y)}}
  return {end:pos,high}
@@ -57,7 +57,9 @@ test('navigation reaches every man from the street, and a ladder leads to every 
    const n=nav.nearest(q),w=nav.path(from,q);if(!w||Math.hypot(n.x-q.x,n.z-q.z)>1.9)lost.push(k)}
   assert.deepEqual(lost,[],s.id+' '+s.layout);
   // the planned way to the chest is one a body fits through (a container door used to stand in it)
-  const c=walk([s.front[1],...nav.path(s.front[1],s.crate)]);assert.ok(c.end&&Math.hypot(c.end.x-s.crate.x,c.end.z-s.crate.z)<1.9,s.id+' planned way to the chest '+JSON.stringify(c));
+  // Follow each planned turn to within two motor steps. Cutting the corner
+  // 25 cm early can put the capsule into the Liberty stall door jamb.
+  const speed=2.4,c=walk([s.front[1],...nav.path(s.front[1],s.crate)],speed,2*speed/60);assert.ok(c.end&&Math.hypot(c.end.x-s.crate.x,c.end.z-s.crate.z)<1.9,s.id+' planned way to the chest '+JSON.stringify(c));
   if(s.top){const n=nav.nearest(s.top,2);assert.ok(n&&Math.abs(n.y-s.top.y)<.2,s.id+' no footing on the platform');assert.equal(G.climbs.filter(c=>c.outpost===s.id).length,1);
    const c=s.climb;assert.ok(motor.fits(V(c.top.x,c.top.y+.03,c.top.z),1.78),s.id+' head of the ladder');assert.ok(motor.fits(V(c.bottom.x,floor(c.bottom)+.05,c.bottom.z),1.78),s.id+' foot of the ladder')}
  }
