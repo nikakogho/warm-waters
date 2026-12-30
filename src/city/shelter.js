@@ -5,6 +5,7 @@ import * as T from 'three';
 import {underground as at} from './shelter-geometry.js';
 import {landing} from './doorsteps.js';
 import {companions} from './war-force.js';
+import {veraInserts} from './vera-inserts.js';
 import {vera} from '../story/vera.js';
 import {VERA,DURING} from '../story/voices/vera.js';
 import {broadcast,commotion} from '../world/broadcast.js';
@@ -38,7 +39,7 @@ export function installShelter(g,finish){
  const gate=landing(u,'vera'),p=g.player,guards=watches(),more=companions(g,guards);
  const inside=()=>p.pos.y<0&&scene.inside(p.pos.x,p.pos.z);
  let running=false,complete=false,bits=0,read=0,off=false,health={},check=0,loaded=false;
- let queue=[],delay=0,tape=null,announcing=false,line=0,tail=0,light=null,gia,vet,nine,noise,hum,air;
+ let inserts,queue=[],delay=0,tape=null,announcing=false,line=0,tail=0,light=null,gia,vet,nine,noise,hum,air;
  const save=()=>g.city.requestSave?.();
  const picks=()=>running&&bits===3&&g.city.deadLetter?.picks;
  const objective=()=>picks()?['Pick the broadcast desk or take Vetrov’s key',DESK]:bits===7&&off?['Restore power · battery room',SWITCH]:path[bits===0?0:bits===1?1:bits===3?2:bits===7?3:4];
@@ -58,6 +59,7 @@ export function installShelter(g,finish){
   if(tape)return;
   tape=broadcast(g,{src:broadcastSource,desk:at(-19.2,57.3,1.1),
    horns:[at(-14,18.4,2.2),at(-56,18.4,2.2),at(-67.2,48,2.2),at(-20,52.4,2.2)]});
+  inserts=veraInserts(g,tape,inside);
   noise=commotion(g,tape,{radio:at(-15.4,59.6,1.2),above:at(30,-20,14),above2:at(-30,40,14),
    duty:at(-12.7,15,1),tunnel:at(-28,66,.3),corridor:at(-24,53.1,.2),door:at(-17.5,54.2,1.2)});
   g.bus.on('broadcast:end',({finished})=>{
@@ -201,7 +203,7 @@ export function installShelter(g,finish){
     for(const e of [...g.ai.enemies])if(e.shelterGuard&&e.alive)g.ai.withdrawPost(e)
    }
    if(announcing){
-    tape.update(dt);noise.update(dt);
+    tape.update(dt);noise.update(dt);inserts.update();
     while(tape.duration&&line<DURING.length&&tape.time/tape.duration>=DURING[line][0])say(DURING[line++][1],{radio:true});
     if(tail>0&&(tail+=dt)>6){
      announcing=false;bits=15;
