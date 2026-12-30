@@ -321,3 +321,14 @@ test('story strongholds leave the overlook and intentional incursions open',()=>
  g.city.progression.claimed=k=>k==='mission:stairs';
  assert.equal(activityBlock(g,{x:-332.6,z:-22.8}),null)
 });
+
+test('the porter warns before the exposed descent, only during the active Baths chapter',()=>{
+ for(const [id,roaming,expected] of [['baths',false,true],['baths',true,false],['stairs',true,false]]){
+  const {g,A,actions}=fixture(),texts=[];
+  g.player.pos.set(-116,45,24);g.mission={id};g.story={roaming};g.ui.toast=t=>texts.push(t);
+  actions.get('baths').onUse();actions.get('laundry0').onUse();
+  assert.equal(texts.at(-1).includes('Scout the washhouse approach with B'),expected);
+  assert.equal(A.summary().step,2);
+  assert.equal(A.target().request,'laundry')
+ }
+});

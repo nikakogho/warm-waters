@@ -203,7 +203,13 @@ export function installActivities(g){
   index++;focus=0;prompt=undefined;
   const complete=index===j.stages.length;
   g.bus.emit('city:activity',{id:j.id,step:index,complete});
-  if(!complete){register();saveIn=.3;g.ui.toast(t.verb+' · '+index+'/'+j.stages.length,'good');return}
+  if(!complete){
+   register();saveIn=.3;
+   if(j.id==='laundry'&&g.mission?.id==='baths'&&!g.story?.roaming)
+    g.ui.toast('Key collected · Scout the washhouse approach with B','warn');
+   else g.ui.toast(t.verb+' · '+index+'/'+j.stages.length,'good');
+   return
+  }
   const issue=print,{cash,xp}=issue?.pay()||j;
   done.add(j.id);stop();
   const before=g.city.progression.cash;

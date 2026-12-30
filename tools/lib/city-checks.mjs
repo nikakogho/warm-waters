@@ -47,3 +47,11 @@ export function verifySession(id,r){
  if(id==='rescue'&&r.events.some(([,type])=>type==='ai:sighting'||type==='alarm:triggered'))issues.push('Quiet route exposed');
  return issues
 }
+
+// A paid errand can still end in combat. Keep exposure visible without
+// declaring combat an invalid solution to the optional job.
+export function playOutcome(r){
+ const seen=r.events.find(e=>e[1]==='ai:sighting');
+ return {hp:r.end.hp,alert:r.end.alert,firstSeen:seen?{at:seen[0],by:seen[2]}:null,
+  alarm:r.events.some(e=>e[1]==='alarm:triggered')}
+}

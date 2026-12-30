@@ -1,6 +1,6 @@
 // node tools/city-check.mjs --since 6a48246 --list
 // node tools/city-check.mjs --packaged rescue explore district
-import {checks,affected,verifySession} from './lib/city-checks.mjs';
+import {checks,affected,verifySession,playOutcome} from './lib/city-checks.mjs';
 import {execFileSync,spawnSync} from 'node:child_process';
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs';
 import {randomUUID} from 'node:crypto';
@@ -36,16 +36,17 @@ for(const id of queue){
  });
  const log=(run.stdout||'')+(run.stderr||'');
  writeFileSync(dir+'/'+id+'.log',log);
- const issues=[];
+ const issues=[];let outcome;
  if(run.status!==0)issues.push(run.error?.message||('Exit '+run.status));
  if(version()!==report.version)issues.push('Build changed during run');
  if(name==='test-play-session')try{
   const data=JSON.parse(readFileSync('shots/session/'+opts[0].slice(2)+'.json','utf8'));
   if(data.token!==token||packaged&&data.version!==report.version)issues.push('Stale run or wrong build');
-  else issues.push(...verifySession(id,data))
+  else {issues.push(...verifySession(id,data));outcome=playOutcome(data)}
  }catch(e){issues.push(e.message)}
  if(issues.length)process.exitCode=1;
  console.log(id,issues.length?issues.join(', '):'PASS',dir+'/'+id+'.log');
- report.results.push({id,elapsedMs:Date.now()-start,issues});save();
+ if(outcome)console.log('Finish',outcome);
+ report.results.push({id,elapsedMs:Date.now()-start,issues,outcome});save();
  if(version()!==report.version||run.status===130)break
 }

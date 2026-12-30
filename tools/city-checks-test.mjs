@@ -22,3 +22,10 @@ test('street errand needs acceptance, pickup and drop, including when it comes u
  assert.deepEqual(verifySession('explore',r),[]);
  r.events.shift();assert.ok(verifySession('explore',r).length)
 })
+
+test('a paid errand can expose a near-fatal detection in its outcome',async()=>{
+ const {playOutcome}=await import('./lib/city-checks.mjs');
+ const r={events:[[30.77,'ai:sighting','street1'],[31,'ai:sighting','north1']],end:{hp:1,alert:'combat'}};
+ assert.deepEqual(playOutcome(r),{hp:1,alert:'combat',firstSeen:{at:30.77,by:'street1'},alarm:false});
+ r.events.push([35,'alarm:triggered']);assert.ok(playOutcome(r).alarm)
+});
