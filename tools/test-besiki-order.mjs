@@ -1,6 +1,6 @@
 // Real lockup and patrol. Stage the Lile copy and one crouched position behind
 // the desk. Never alter AI, the patrol, the door or rescue receipts.
-// node tools/gpu.mjs tools/test-besiki-order.mjs [--sim]
+// node tools/gpu.mjs tools/test-besiki-order.mjs [--sim] [--save]
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {open} from './lib/open.mjs';
@@ -19,7 +19,7 @@ try{
    writeFileSync('shots/milestones/besiki-'+name+'.jpg',Buffer.from(jpg,'base64'))
   })
  }
- const r=await p.evaluate(async sim=>{
+ const r=await p.evaluate(async({sim,save})=>{
   const g=window.__game,{city:c,player:P,input:I}=g,{warDepots:D,war}=c;
   const id='rustaveli-lockup',s=D.sites.find(q=>q.id===id),render=g.render;
   const {look,wait,walk}=(await import('/src/player/tests/ghost.js')).controls(g);
@@ -57,6 +57,21 @@ try{
    I.set('interact',true);wait(.7);check(!D.state(id).order,'short plant');
    wait(1);I.set('interact',false);wait(.12);check(D.state(id).order,'order not placed');
    const cover=at(6.4,-5.38);walk(cover.x,cover.z,.35);
+   if(save){
+    const {cityKey}=await import('/src/city/trips.js');
+    const cover=at(4.1,-5.5);walk(cover.x,cover.z,.35);wait(.3);
+    check(c.save(),'quiet save behind fence');
+    const raw=localStorage.getItem(cityKey),saved=JSON.parse(raw);
+    check(saved.guestbook.copied&&saved.warDepots.at[id].order,'missing saved order or copy');
+    // Negative control on this tool's disposable profile only.
+    const resume=()=>{c.start(new URLSearchParams(location.search));I.set('crouch',true);wait(.65)};
+    saved.guestbook.copied=false;
+    localStorage.setItem(cityKey,JSON.stringify(saved));resume();note('no register');
+    check(!D.state(id).order&&!war.done(id)&&!c.guestbook.copied,'order without register');
+    localStorage.setItem(cityKey,raw);resume();note('restored');
+    check(D.state(id).order&&!D.order.read&&!war.done(id)&&c.guestbook.copied,'restore bypassed guard');
+    check(c.progression.claimed('list:'+id)&&guard()?.alive,'missing list or guard');
+   }
    look(s.door.x,s.door.z);wait(.2);
    let seen=false;
    for(let i=0;i<110&&!war.done(id);i++){
@@ -71,6 +86,6 @@ try{
   }catch(e){note('failed');return {error:String(e),log,events,errors:g.errors}}
   finally{I.clear();g.render=render}
   return {log,events,errors:g.errors}
- },sim);
+ },{sim,save:process.argv.includes('--save')});
  console.log(JSON.stringify(r));assert.ok(!r.error,r.error);assert.deepEqual(r.errors,[])
 }finally{await close()}
