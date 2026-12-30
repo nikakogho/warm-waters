@@ -53,6 +53,19 @@ try{
  const first=await state();console.log('Hosted',first);
  assert.deepEqual(first,{id:'cups',map:'stairs',full:true,next:'cups',hp:100});
  await profile();
+ // A held launch normally skips the gesture screen. Restore just that screen
+ // to exercise its real action, then advance the director in fixed steps.
+ if(sim)await p.evaluate(()=>{
+  const g=window.__game;
+  g.city.replayOpening=true;g.setState('paused')
+ });
+ await click('Begin mission');
+ const opening=await p.evaluate(()=>{
+  const g=window.__game,start=g.state;
+  g.step(.85);g.input.tap('skip');g.step(.55);
+  return [start,g.state,g.ui.screen]
+ });
+ console.log('Opening',opening);assert.deepEqual(opening,['intro','playing',null]);
  assert.ok(await save(75),'Cannot save at the Cups entrance');
  assert.doesNotMatch(await p.locator('[data-name=pause]').innerText(),/Save campaign|Reload campaign|Across the city/);
  await click('Restart the mission');await navigate('Restart?');await ready('cups');
@@ -60,10 +73,18 @@ try{
  assert.ok(await save(50));await profile();
  await click('Quit to menu');await navigate('Quit? Press again');await ready(null);
  await profile();
- assert.match(await button('Continue mission').innerText(),/Two Cups/);
+ assert.match(await button('Continue mission').textContent(),/Two Cups/);
  await navigate('Continue mission');await ready('cups');
  assert.deepEqual(await state(),{...first,hp:50},'Continue did not restore this hosted checkpoint');
- await p.evaluate(()=>window.__game.city.finishReplay('cups'));
+ const closing=await p.evaluate(()=>{
+  const g=window.__game;
+  if(g.state==='paused')g.setState('playing');
+  g.city.finishReplay('cups');
+  const start=g.state;
+  if(start==='outro'){g.step(.8);g.input.tap('skip');g.step(.65)}
+  return [start,g.state,g.ui.screen]
+ });
+ console.log('Closing',closing);assert.deepEqual(closing.slice(1),['complete','complete']);
  assert.equal(await button('Next mission').count(),1);
  await click('Play again');assert.equal(await map(),'true');
  await p.keyboard.press('Escape');
