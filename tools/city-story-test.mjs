@@ -155,3 +155,10 @@ test('Controller and story agree when defenders return and the square is cleared
  assert.ok(g.story.roaming);
  assert.ok(!P.promptText)
 });
+test('a soldier says Nice evening in the evening only',async()=>{
+ const {timely}=await import('../src/story/lines.js'),{textOf}=await import('../src/missions/index.js');
+ const all=textOf(missionOf('baths')).barks.lookAway,evening=l=>/evening/i.test(l);
+ assert.ok(all.some(evening));
+ for(const hour of [undefined,0,8.5,16.9,23])assert.deepEqual(timely(all,hour),all.filter(l=>!evening(l)),String(hour));
+ for(const hour of [17,20,22.9])assert.deepEqual(timely(all,hour),all)
+});

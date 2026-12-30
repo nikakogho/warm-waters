@@ -1,7 +1,7 @@
 // Mission director: objectives, radio, overheard talk, win/fail and rank. What happens in which order, and every word, comes from ctx.mission (src/missions).
 // The main objectives are stages, one active at a time. Types: tag (mark `count` soldiers; also ends when one is killed, a fight starts or the player goes `leave` m away),
 // reach (come within r m of `at`; rise, drop: at least that high above sea level zero, that far below the start), clear (nobody left), alarms | captives | intel | radios (all of them; the id is the type), power (cut the generator), flag (hoist it), job (whatever calls story.job(id): the mission's own `script`; a later job also ends the ones before it). The last one done wins the mission.
-import {textOf} from '../missions/index.js';import {Dialogue,lineSeconds} from './dialogue.js';import {Civilians} from './civilians.js';import {createCheckpoints} from './checkpoint.js';import {createResults} from './results.js';
+import {textOf} from '../missions/index.js';import {timely} from './lines.js';import {Dialogue,lineSeconds} from './dialogue.js';import {Civilians} from './civilians.js';import {createCheckpoints} from './checkpoint.js';import {createResults} from './results.js';
 // Plain values and sets of S that a checkpoint keeps; the rest are timers.
 const KEPT=['phase','time','tags','tagGoal','total','kills','stealth','byHand','shots','detected','alarms','optional','officerDown','half','pa','paOrder','wiped','dark','sealed'],SETS=['tagged','cut','freed','papers','places','heard','radios','jobs'],LATER=['radios','jobs']; // LATER: not in older saves
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z),pick=a=>a[Math.floor(Math.random()*a.length)],arr=x=>x==null?[]:[].concat(x);
@@ -136,7 +136,7 @@ export function create(ctx){
  function cage(){const g=T().cage;if(!g||S.level!=='calm'||(S.cageT-=.5)>0)return;const k=alive().find(e=>e.id===g.who),box=world().cages?.[0]?.pos;if(!k||!calm(k)||!box||S.freed.size>=total('captives')||flat(k.pos,box)>14)return;
   const near=flat(k.pos,ctx.player.pos)<38,talking=dlg.cur?.id==='talk';if(near&&dlg.busy&&!talking)return;S.cageT=22+Math.random()*16;endTalk();k.turnT=2.2;k.turnYaw=yaw(k.pos,box);k.actor?.play?.('point');if(near)shout(k,'cage');
   let w=null;for(const e of alive())if(e!==k&&calm(e)&&flat(e.pos,box)<17){e.turnT=4+Math.random();e.turnYaw=yaw(box,e.pos);if(!w||flat(e.pos,ctx.player.pos)<flat(w.pos,ctx.player.pos))w=e}if(w&&near&&Math.random()<.6)shout(w,'lookAway')}
- const yaw=(a,b)=>Math.atan2(a.x-b.x,a.z-b.z),shout=(e,kind)=>dlg.add({id:kind,p:1,ttl:5,channel:'bark',lines:[[e.id===T().cage.who?'Sergeant Kruchin':'Soldier',pick(text().barks[kind]),{enemy:e,pos:e.pos,kind}]],valid:()=>S.level==='calm'&&e.alive});
+ const yaw=(a,b)=>Math.atan2(a.x-b.x,a.z-b.z),shout=(e,kind)=>dlg.add({id:kind,p:1,ttl:5,channel:'bark',lines:[[e.id===T().cage.who?'Sergeant Kruchin':'Soldier',pick(timely(text().barks[kind],ctx.city?.weather?.hour)),{enemy:e,pos:e.pos,kind}]],valid:()=>S.level==='calm'&&e.alive});
 
  function refresh(n=alive().length){const x=clearing()&&obj(clearing().id);if(x?.state==='active')x.text=clearText(n)}
  const nearest=(list,skip)=>{let b=null,d=1e9;for(const m of list||[])if(!skip(m)){const l=flat(m.pos,ctx.player.pos);if(l<d){d=l;b=m.pos}}return b};

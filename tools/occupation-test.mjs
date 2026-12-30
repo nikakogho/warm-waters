@@ -379,3 +379,13 @@ test('the watch badge goes when the search ends',()=>{
   advance(40);assert.equal(desk.heat,0);assert.equal(root.panel.hidden,true)
  }finally{globalThis.document=old}
 });
+test('the badge does not say Hidden while soldiers are fighting him',()=>{
+ const root={classList:{contains:()=>false},append(e){this.panel=e}},old=globalThis.document;
+ globalThis.document={getElementById:()=>root,createElement:()=>({style:{}})};
+ try{
+  const {g,advance,emit}=fixture();
+  emit('city:convoyHit');g.player.hidden=true;g.ai.alert='combat';advance(4);
+  assert.match(root.panel.textContent,/Break contact$/);
+  g.ai.alert='suspicious';advance(.2);assert.match(root.panel.textContent,/Hidden$/)
+ }finally{globalThis.document=old}
+});

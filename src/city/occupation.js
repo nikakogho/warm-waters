@@ -275,7 +275,7 @@ export function installOccupation(g){
   }
   if(challenged&&time-reported>6&&time-since<2){show(0,'[0] Holster now');return}
   if(!n){show(0);return} // the search is over: from here on update() returns early, so the badge goes now
-  show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden?'Hidden':'Break contact'):pursuit?'Spotted · Break sight':time-seen<3?'Spotted':'Reported')
+  show(n,cold?(tracked&&tracked===car?'Change vehicles':hidden&&ai.alert!=='combat'?'Hidden':'Break contact'):pursuit?'Spotted · Break sight':time-seen<3?'Spotted':'Reported')
  }
  // a neighbour on the phone (war-informants.js): the place, and who it is
  const tip=pos=>{file(pos,28,true);seen=Math.max(seen,time-2)};

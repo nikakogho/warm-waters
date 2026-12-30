@@ -1,6 +1,8 @@
 // Reactive dialogue. RADIO[key]={p priority, once?, cool? seconds, ttl? seconds it may wait, v:[variants]}; a variant is [[speaker,text],...].
 // Priorities: 0 bark, 1 ambient, 2 place/overheard, 3 reaction, 4 objective, 5 urgent.
 const N='Nanuli',T='Tako',O='Otar',L='Luka',Z='Zaira',B='Major Belsky';
+// 'Nice evening' is a recorded line: keep it for the evening. Without a city clock the hour is unknown and it is left out.
+export const timely=(lines,hour)=>hour>=17&&hour<23?lines:lines.filter(l=>!/\bevening\b/i.test(l));
 export const RADIO={
  // mission spine
  start:{p:4,v:[[[N,'I have the kettle on and the good chair. Binoculars first, child. Count them before they count you.'],[T,'You sound like my coach.'],[N,'Your coach had a worse view.']]]},
