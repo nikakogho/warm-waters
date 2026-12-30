@@ -112,7 +112,7 @@ export function bathsWalks(uptown){
  return [
   walk(16,37,-11.45,13,1003),
   walk(120,171,-10.9,36,1011), // Market bag opposite the florist
-  walk(119,134,10.9,5,1005), // Stop before the wall and the Sololaki mast guard lot
+  walk(161.4,173,10.9,16,1005), // Florist side of the Sololaki mast, short of the wall
   walk(198,222,11.2,11,1040,true), // Neighbours outside the tailor
   walk(254,280,-11.45,2,1009)
  ]
