@@ -52,7 +52,35 @@ test('street detail streams with bounded cost and collision stays off the road',
   }
   return quad.call(this,p,q,t,u,layer,...args)
  };
+ const edges=[],walls=C.walls;
+ C.walls=function(layer,points,lo,hi,closed){
+  if(layer==='plaster'&&points.length===2&&!closed)edges.push({points,lo,hi});
+  return walls.call(this,layer,points,lo,hi,closed)
+ };
  const summary=buildFrontage({},B,C,mats,scene,data,uptown);
+ // A sloping street can split one facade into several stepped wall runs.
+ // Require one physical opening and a continuous edge across the others.
+ for(const site of uptown.walkups){
+  const poly=buildings.find(([id,,,P])=>id===site.id&&P[site.edge]&&Math.abs(site.local(...P[site.edge])[0]+site.centre)<.001)[3];
+  const [end]=site.local(...poly[(site.edge+1)%poly.length]);
+  const spans=[];
+  for(const {points:[a,b],lo,hi} of edges){
+   if(hi!==site.roof)continue;
+   const [x,z]=site.local(...a),[u,v]=site.local(...b);
+   if(Math.abs(z)+Math.abs(v)>.001||x< -site.centre-.001||u>end+.001||u<=x)continue;
+   spans.push({x,u,lo})
+  }
+  let at=-site.centre,doors=0;
+  for(const {x,u,lo} of spans.sort((a,b)=>a.x-b.x)){
+   assert.ok(Math.abs(at-x)<.001,'wall seam '+site.id);
+   if(lo>site.y){
+    assert.ok(Math.abs(x+1.1)+Math.abs(u-1.1)<.001&&Math.abs(lo-site.y-2.4)<.001);
+    doors++
+   }
+   at=u
+  }
+  assert.ok(Math.abs(at-end)<.001&&doors===1,'door count or wall missing '+site.id)
+ }
  assert.ok(summary.garden.beds>0&&summary.garden.trees>0);
  assert.ok(summary.garden.minimumDistance>=36);
  assert.equal(doorCount,summary.fronts);

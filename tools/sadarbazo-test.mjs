@@ -7,7 +7,7 @@ import {testWalkupMotor} from './lib/sadarbazo-motor.mjs';
 import {Nav} from '../src/core/nav.js';
 import {move} from '../src/ai/move.js';
 import {surveyWalkup,terraceWalkup} from '../src/city/sadarbazo-sites.js';
-import {buildSadarbazo,walkupRoof,entryRuns,resumeWalkup} from '../src/city/sadarbazo.js';
+import {walkup,buildSadarbazo,walkupRoof,entryRuns,resumeWalkup,walkupMask} from '../src/city/sadarbazo.js';
 
 import {buildings} from '../src/world/frontage-data.js';
 import {roadHeight} from '../src/city/ribbon.js';
@@ -96,3 +96,39 @@ test('old roof saves move off new voids and walls only',()=>{
   }
  }
 })
+
+test('walkup bins match the full union on the sampled neighbourhoods and preserve the prior mask',()=>{
+ const prior=(x,z)=>x>26&&z>9;
+ const set=sites;
+ const mask=walkupMask(set,prior);
+ for(const site of set)for(let x=site.x-14;x<=site.x+14;x+=.33)
+  for(let z=site.z-14;z<=site.z+14;z+=.33)
+   assert.equal(mask(x,z),prior(x,z)||set.some(q=>q.contains(x,z)));
+ assert.equal(mask(42,15),true);
+ assert.equal(mask(5,5),false)
+});
+test('v12 preserves existing stair positions when v13 adds adjacent buildings',()=>{
+ const [first,extra]=sites,second={...extra,v:13};
+ const p=first.at(1,-4,first.roof-first.y).toArray();
+ const q=second.at(1,-4,second.roof-second.y).toArray();
+ assert.equal(resumeWalkup([first,second],p,12),p);
+ assert.notEqual(resumeWalkup([first,second],q,12),q);
+ assert.equal(resumeWalkup([first,second],q,13),q)
+});
+
+test('compact core fits a rear roof exit with an odd number of flights',async()=>{
+ const q=walkup({id:'rear',x:.5,z:0,y:10,roof:26,yaw:0,side:0,small:true});
+ const {ph}=fixture({...q,poly:[[-10,0],[11,0],[11,-14],[-10,-14]]});
+ testWalkupMotor(ph,q);
+ const goal=q.path.at(-1),street=q.path[0],nav=new Nav(ph);
+ assert.equal(goal.y,q.roof);
+ assert.ok(goal.z< -8);
+ const clear=q.at(-1.1,-6.4,16).toArray();
+ assert.equal(resumeWalkup([q],clear),clear);
+ assert.equal(resumeWalkup([q],goal.toArray())[2],goal.z);
+ const saved=q.at(0,-4,16).toArray();
+ assert.deepEqual(resumeWalkup([q],saved),[goal.x,goal.y+.03,goal.z]);
+ await nav.build(new Box3(new Vector3(-15,8,-15),new Vector3(15,30,15)),{where:q.contains,skip:['water','ceiling']});
+ soldier(nav,nav.path(street,goal));
+ soldier(nav,nav.path(goal,street))
+});

@@ -1,4 +1,4 @@
-import {entryRuns,walkupRoof} from './sadarbazo.js';
+import {entryRuns,walkupRoof,walkupMask} from './sadarbazo.js';
 import {surveyWalkup} from './sadarbazo-sites.js';
 import {StaticMapLayer} from '../world/static-scene.js';
 import {planeTree} from './street-trees.js';
@@ -172,15 +172,22 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
    // storeys to the common roof, with each doorway at pavement height.
    const slope=Math.abs(ys[i]-ys[(i+1)%poly.length]);
    const runs=street?Math.max(1,Math.min(Math.floor(width/6),Math.ceil(slope/1.25))):1;
+   // The core stores a metre offset on the whole face. Keep uphill
+   // and downhill neighbours intact when this wall steps with the street.
+   const onEdge=core&&i===core.edge;
+   const doorRun=onEdge?Math.floor(core.centre*runs/width):-1;
    for(let run=0;run<runs;run++){
+    const entrance=run===doorRun;
     const a=x+dx*run/runs,b=z+dz*run/runs,f=x+dx*(run+1)/runs,g=z+dz*(run+1)/runs;
     const w=width/runs,mx=(a+f)/2,mz=(b+g)/2;
     const bays=Math.max(1,Math.round(w/3.16)),door=((Math.floor(bays/2)+.5)/bays-.5)/runs;
     // Keep the service wall's lowest windows above the uphill corner.
     // Split the existing wall at the stone base, avoiding overlapping faces.
     const grade=street?0:Math.max(ys[i],ys[(i+1)%poly.length],height(mx,mz));
-    const stepped=setback||!street&&w>1.9&&geo.local(mx,mz)<26&&(grade>rear+.22||!!(flags&1));
-    const floor=street?height(mx+dx*door,mz+dz*door):stepped?Math.min(grade,top-2.5):rear;
+    // A setback entrance opens directly onto the lawn. The continuous
+    // plinth and pilasters on blind walls would cover the actual door.
+    const stepped=!entrance&&(setback||!street&&w>1.9&&geo.local(mx,mz)<26&&(grade>rear+.22||!!(flags&1)));
+    const floor=entrance&&setback?core.y:street?height(mx+dx*door,mz+dz*door):stepped?Math.min(grade,top-2.5):rear;
     const base=stepped?floor+.32:foot;
     if(stepped){
      // Keep the downhill stone exposed to the sky, and darken the lip
@@ -192,17 +199,16 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     }
     const h=top-floor,floors=Math.max(1,Math.round(h/3.2)),bottom=(base-floor)*floors/h;
     const hole=holes?.[i],over=hole&&lintel(top,height(x+dx*(hole[0]+hole[1])/2,z+dz*(hole[0]+hole[1])/2));
-    const entrance=core&&i===core.edge;
-    const panels=entrance?entryRuns(w,core.centre,base,core):hole?[[0,hole[0],base],[hole[0],hole[1],over],[hole[1],1,base]]:[[0,1,base]];
+    const panels=entrance?entryRuns(w,core.centre-run*w,base,core):hole?[[0,hole[0],base],[hole[0],hole[1],over],[hole[1],1,base]]:[[0,1,base]];
     for(const [s,e,lo] of panels){
      if(e-s<.001)continue;
      const A=[a+(f-a)*s,b+(g-b)*s],D=[a+(f-a)*e,b+(g-b)*e],v=bottom+(lo-base)*floors/h;
      walls.quad([A[0],lo,A[1]],[D[0],lo,D[1]],[D[0],top,D[1]],[A[0],top,A[1]],(w<1.9?4:style)+8*floors,color,{
       ao:street?undefined:[.58,.58,1,1],uv:[bays*s,v,bays*e,v,bays*e,floors,bays*s,floors],em:(seed%255)/255,wind:w/bays/10,streak:(street&&!entrance?flags|8:stepped?flags&~1:flags)/255
      });
-     if(near&&(hole||entrance))C.walls('plaster',[A,D],lo===base?low:lo,top,false)
+     if(onEdge||near&&hole)C.walls('plaster',[A,D],lo===base?low:lo,top,false)
     }
-    if(setback&&w>=24&&style!==3){
+    if(setback&&!entrance&&w>=24&&style!==3){
      // Align stone pilasters with existing bay divisions, preserving
      // the roofline and pavement. All relief shares the stone batch.
      shell.at(mx,floor,mz,-Math.atan2(dz,dx),()=>{
@@ -261,10 +267,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
   }))shell.poly(poly,top,layer,tint);
   if(near){if(!holes)C.walls('plaster',poly,low,top);else poly.forEach((p,i)=>holes[i]||C.walls('plaster',[p,poly[(i+1)%poly.length]],low,top,false));C.poly('plaster',poly,top);solid++}
  }
- if(uptown.walkups?.length){
-  const prior=uptown.navWhere,sites=uptown.walkups;
-  uptown.navWhere=(x,z)=>prior?.(x,z)||sites.some(q=>q.contains(x,z))
- }
+ if(uptown.walkups?.length)uptown.navWhere=walkupMask(uptown.walkups,uptown.navWhere);
  const resident=G.MAP?.city?new StaticMapLayer(scene):scene;
  for(const m of walls.build(resident,mats))m.material=mats.farWall;
  const trees=avenue(shell,C,geo,height);uptown.crowns=[...uptown.crowns||[],...geo.crowns||[]];

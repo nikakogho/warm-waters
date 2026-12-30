@@ -15,10 +15,10 @@ export function surveyWalkup(seed,poly,roof,height){
  const width=Math.hypot(c-a,d-b),bays=Math.max(1,Math.round(width/3.16));
  const centre=(Math.floor(bays/2)+.5)*width/bays+offset;
  const x=a+(c-a)*centre/width,z=b+(d-b)*centre/width;
- const core=walkup({id:seed,x,z,y:height(x,z)+sill,sill,side,roof,spine,yaw:Math.atan2(b-d,c-a)});
+ const core=walkup({id:seed,x,z,y:height(x,z)+sill,sill,side,roof,spine,small:lot.small,yaw:Math.atan2(b-d,c-a)});
  const p=core.path[0];
  p.y=height(p.x,p.z);
- return {...core,edge,centre}
+ return {...core,edge,centre,v:lot.v??12}
 }
 
 // Generated terraces. Match the exact row and rounded centre, then
