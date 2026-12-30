@@ -86,7 +86,16 @@ export function installArmyPresence(g){
 
  // ---- the men
  function record(s,e){men.set(s.id,{hp:e.alive&&!e.yielded?e.health:0,at:men.get(s.id)?.hp===0?men.get(s.id).at:clock})}
+ // reserve teams (ai/index.js, transport-response.js) belong to no post: in a free district they leave like the others
+ function relieveReserves(){
+  if(!g.city.war?.active||!ai.withdrawReserve)return;
+  for(const e of [...ai.enemies]){
+   if(!/^(watch|avenue)-/.test(e.id)||!e.alive||e.pos.distanceTo(p.pos)<=25)continue;
+   const d=districtAt(e.pos,true);if(d&&g.city.war.free(d)&&unseen(e.pos,2))ai.withdrawReserve(e)
+  }
+ }
  function stream(){
+  relieveReserves();
   const wait=[];let here=0;
   for(const s of roster){
    let e=placed.get(s.id);

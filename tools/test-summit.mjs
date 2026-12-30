@@ -25,7 +25,7 @@ try{
    I.tap('interact');wait(14);shot('return');wait(14);
    check(!F.active&&start.distanceTo(P.pos)<.5&&P._.move.rescues.length===rescues,'return');
    c.chapters.restore({done:['winter','cups','vera','rustaveli']});wait(.35);
-   check(P.promptText?.includes('ride to mtatsminda'),'tower prompt');
+   check(P.promptText?.includes('ride to Mtatsminda'),'tower prompt');
    hold();wait(1);I.tap('jump');wait(.45);check(!F.active&&c.chapters.mast.running&&P.pos.y>320,'skip');
    check(P.mode==='walk','walk mode');
    I.set('forward',true);

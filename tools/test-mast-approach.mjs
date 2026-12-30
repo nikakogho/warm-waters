@@ -29,7 +29,7 @@ try{
    const [{x,z}]=F.locations;
    P.teleport(new g.THREE.Vector3(x,g.world.groundAt(x,z)+.15,z+1.45),0);P.pitch=-.2;wait(.75);
    const start=P.pos.clone(),rescues=P._.move.rescues.length;
-   stop('ticket');check(P.promptText?.includes('ride to mtatsminda'),'tower ticket prompt');
+   stop('ticket');check(P.promptText?.includes('ride to Mtatsminda'),'tower ticket prompt');
    I.set('interact',true);wait(1.4);I.clear();wait(2);
    check(F.active,'boarding');I.tap('jump');wait(.75);
    stop('summit');check(!F.active&&P.pos.distanceTo(parkPoint(0,7))<1&&c.chapters.mast.running,'summit arrival');

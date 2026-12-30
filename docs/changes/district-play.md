@@ -20,8 +20,8 @@ Eight more deaths at the Square picket are not counted: drawing was off after a 
 
 ## Faults of the game
 1. Fixed (16d96fa): loose container doors stood in the way to the chest at four pickets. Bake the navigation again.
-2. Open: reserve teams `watch-N-M` do not leave a freed district. Two stood near (-728, -507) 180 s after "The army is leaving", and are in the save. Nothing in `src/ai/index.js` or `src/ai/transport-response.js` asks whether the district is free.
-3. Open, text: `src/player/interact.js:47` puts the whole prompt in small letters: "ride to gudauri · the second winter".
+2. Fixed: reserve teams `watch-N-M` did not leave a freed district (two stood near (-728, -507) in the save). They now go like the street guards: calm, more than 25 m away and out of his sight (`withdrawReserve` in `src/ai/index.js`, `relieveReserves` in `src/city/army-presence.js`). Proved on that very save with `tools/test-reserves-leave.mjs`: both stay while looked at, gone 1 s after he turns away.
+3. Fixed, text: held prompts put every word in small letters. Only the first letter is now made small: "ride to Gudauri · The Second Winter".
 
 ## To decide
 - Upper Lermontov and Lermontov pickets are 82 m apart (next closest pair 136 m). Twice the second killed him when the first was already empty.
