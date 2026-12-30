@@ -50,3 +50,23 @@ At (1280,820) the standalone façade belongs to #468 near (204,14,−15). Full-s
 - Survey improvements already include the distant quay, Metekhi rock and approach, separate Peace Bridge canopy and deck, and suppression of two overlapping bridge boxes. These do not address the standalone hillside. In openA2 the flat shoreline cut, pale river transition and vanishing hotel are separate defects. Do not delete shoreline apartment #92 to remove the apparent river chimney.
 - The chimney at x=936…954, y=816…848 came from one foreground row falling to the sunken river bed. The survey-only fix hands seven 5 m cells at x=[310,345), z=[−180,−175) to the backdrop. `node --test tools/opening-river-test.mjs tools/riverbank-test.mjs` checks 20 rays, retained surrounding terrain and backdrop geometry. Before/after hashes of terrain collider positions and indices matched for Full-scale, Compact and standalone Baths. The far mesh lost 14 triangles. This changes neither the navigation bake nor texture sources.
 - Validate fixes from matched native views in both layouts. Inspect moving roof edges, street-to-river seams and contact shadows, then check a second angle at street height. Account for new draw calls, triangles and resident textures. A clean central crop alone cannot verify the skyline, occlusion at the far bank, low-tier detail transitions or performance.
+
+## Packaged comparison at cbe14cb
+
+The replay and campaign use the same starting lens. Compare each to its own earlier capture because the campaign changes the time of day, weather and loaded map. The camera positions, rotations and fields of view matched for all 15 poses per layout. The foreground masonry, hill planting and hotel changed in both modes. The joined city also regained 126 building footprints, and the river no longer shows an isolated upright tooth. At this distance the bright water transition and repetitive apartment blocks remain visible.
+
+| Opening, 2560 × 1600 | Draws, before → after | Submitted triangles, before → after | Change |
+| --- | --- | --- | --- |
+| Replay | 877 → 879 | 4,361,438 → 3,828,570 | −12.2% |
+| Full-scale | 1,173 → 1,179 | 5,703,524 → 5,166,025 | −9.4% |
+
+The main saving came from simplifying branch geometry on distant Jacarandas while preserving leaf cards. See the matched tree-only run in [vehicle and foliage notes](vehicle-foliage-notes.md). The 2560 × 1600 result used Ultra at 100% render scale. A CSS viewport of 1707 × 1067 and device ratio 1.5 gave a desktop screenshot of 2561 × 1601 with HUD. The clean files come directly from the 2560 × 1600 renderer. These held captures do not test automatic quality changes. See the [preset and lighting audit](renderer-notes.md) and [people and weapons audit](actor-notes.md).
+
+Use the following local files under shots/benchmark. They are reproducible outputs kept out of Git.
+
+- opening-overlook.jpg compares the entire composition at spawn.
+- opening-details.jpg puts matching parts of the skyline side by side.
+- opening-approach.jpg shows the walk toward the edge of the overlook.
+- openA2 and openB hold the original captures and per-step camera samples. For either baths or full, use the files ending in -clean.png and -crop1.png to inspect individual windows.
+
+The paired cameras revealed a new slit under the irregular roof of building #538 at screen x=2421, y=480 in the right crop of the Full-scale opening. Revision e31e459 adds an underside to that roof only, costing 18 triangles. The openB photos predate this correction.

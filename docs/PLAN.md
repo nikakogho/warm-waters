@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build cbe14cb.** Compare shots/benchmark/openA2 and openB for the Baths opening from both campaign and standalone. See docs/changes/opening-scenery.md, renderer-notes.md, vehicle-foliage-notes.md and actor-notes.md. A pre-change asset cache needs node tools/build-models.mjs --jacaranda-only before building. In Full-scale after The Stairs, look near (18, −47) in dry weather at 16:30 for the linen pickup. Claude is running the blind campaign in a separate checkout. Check node tools/team.mjs inbox for observations before changing prompts.
+**Latest Windows build 52c9878.** Read docs/changes/canonical-replay.md for current map selection and verification. Compare shots/benchmark/openC-vs-openD/replay-campaign.jpg and replay-campaign-river.jpg. Full-scale and Compact retain their distinct campaign maps. Opening from the mission list uses the corresponding actual map. For old diagnostic sets only, explicit legacy=1. Read node tools/team.mjs inbox for Claude’s blind campaign notes. No changes to difficulty. Follow-ups are Vera’s silent inserts, actor blocking and checking more replay objectives all the way to completion.
 
 Next play questions: can a person find the cable and the Betlemi approach without the bot’s knowledge? How does a person find the last three defenders? Test at street height before adding guidance or changing enemy behavior. The linen shopper now has an observable errand and flees with the bag, but there is no hand-to-hand exchange. Consider a pickup animation before adding more errand traffic. Keep the 82 m Lermontov picket spacing. Local shots/milestones/lile-hotel.patch remains an unshipped planter trial.
 
