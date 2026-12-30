@@ -1,6 +1,7 @@
 // node tools/gpu.mjs tools/test-play-session.mjs [--cautious | --aggressive | --explore]
 // Two fresh Full-scale campaigns on Rebel. Follow the cable and the lane
 // to the north cage. No actor reads, repositioning, inventory or state edits.
+// --explore --follow-tip continues the same run along the map route to the landing and Zaira.
 // --explore --scout follows the porter cue and tests the voluntary map shortcut.
 // --explore takes the street request instead and uses the walk graph to follow the pins.
 // A death, missed prompt or bad turn is evidence, not a renderer crash.
@@ -8,11 +9,11 @@ import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-async function play({style,delay,stone,scout}){
+async function play({style,delay,stone,scout,follow}){
  const g=window.__game,{player:p,input:i}=g,draw=g.render;
  const {look,wait}=(await import('/src/player/tests/ghost.js')).controls(g);
  const rush=style==='aggressive',start=g.time;
- const clips=[],events=[],problems=[];
+ const clips=[],events=[],problems=[];let tipPath;
  const time=()=>+(g.time-start).toFixed(2);
  const point=()=>p.pos.toArray().map(n=>+n.toFixed(1));
  const state=()=>({at:time(),pos:point(),hp:p.health,mode:p.mode,alert:g.ai.alert,prompt:p.promptText,tags:p.tagged?.length,
@@ -43,7 +44,7 @@ async function play({style,delay,stone,scout}){
   check(reached&&alive(),'Blocked approaching '+[x,z]+' from '+point())
  }
  async function use(q,label){
-  look(q.x,q.z,style==='explore'?(label==='board'?-.23:-.49):0);wait(.25);await frame(label);
+  look(q.x,q.z,label==='board'?-.23:['linen','washhouse'].includes(label)?-.49:0);wait(.25);await frame(label);
   if(!p.promptText)problems.push('No prompt at '+label);
   i.set('interact',true);wait(.7);await frame(label+'-holding');wait(1.15);i.set('interact',false);wait(.2);
   check(alive(),'Interaction failed');await frame(label+'-after')
@@ -85,7 +86,25 @@ async function play({style,delay,stone,scout}){
     check(!A.target(),'Completed request still tracked');
     check(g.streetIndex().some(q=>q.crewTip==='c2'||q.label===A.lead()?.label),'No porter directions on map')
    }
-   wait(1);await frame('outcome')
+   wait(1);await frame(follow?'paid':'outcome');
+   if(follow){
+    check(!g.city.pin?.crewTip,'Unrequested tip');
+    await window.mapKey('KeyM');wait(.2);await window.mapKey('KeyC');
+    const path=g.city.footpath?.map(({x,z})=>({x,z}));
+    check(g.city.pin?.crewTip==='c2'&&path?.length>1,'Missing route');
+    tipPath=path;await window.frameSession('tip',{path});await window.mapKey('KeyM');wait(.2);
+    check(alive(),'Failed to leave map');
+    for(const [n,v] of path.entries()){
+     if(Math.hypot(p.pos.x-v.x,p.pos.z-v.z)>.65)go(v.x,v.z,.55);
+     if(n===Math.floor(path.length/2))await frame('crossing')
+    }
+    await frame('landing');
+    check(g.city.pin?.searching&&!g.city.footpath,'Clue did not switch to area search');
+    check(document.body.innerText.includes('Look for Zaira west of the cable landing'),'Missing compass hint');
+    await finishRescue();
+    check(!document.body.innerText.includes('Look for Zaira west of the cable landing'),'Compass hint survived rescue');
+    check(!A.lead()&&!g.city.pin?.crewTip,'Clue still active after rescue')
+   }
  }
  async function rescue(){
   if(!rush){
@@ -115,6 +134,9 @@ async function play({style,delay,stone,scout}){
    look(-19,-27,-.24);i.set('throwRock',true);wait(.28);
    i.set('throwRock',false);wait(.18);
   }
+  await finishRescue()
+ }
+ async function finishRescue(){
   go(-36.5,-31.5);go(-37.5,-30.5);await frame('lane');
   go(-37.6,-22.6);go(-39.1,-22.6);
   go(-42,-28.9);go(-43.8,-29);
@@ -131,15 +153,15 @@ async function play({style,delay,stone,scout}){
  }catch(e){
   problems.push(e.message);await frame('stop')
  }finally{i.clear();g.render=draw}
- if(style!=='explore')for(const key of ['captive:freed','alarm:disabled'])if(!events.some(e=>e[1]===key))problems.push('Missing '+key);
+ if(style!=='explore'||follow)for(const key of ['captive:freed','alarm:disabled'])if(!events.some(e=>e[1]===key))problems.push('Missing '+key);
  const impact=stone&&p.lastRock?p.lastRock.toArray().map(x=>+x.toFixed(2)):null;
- return {style,clips,events,problems,shots,end:state(),errors:g.errors,stone,impact}
+ return {style,clips,events,problems,shots,end:state(),errors:g.errors,stone,impact,tipPath}
 }
 const sample=process.env.WW_SAMPLE;
 if(sample&&!/^shots\/rescue-rate\/[a-z0-9][a-z0-9_-]{0,55}\/[1-9]\d*$/i.test(sample))throw Error('Invalid sample path');
-const scout=process.argv.includes('--scout');
+const follow=process.argv.includes('--follow-tip'),scout=follow||process.argv.includes('--scout');
 if(scout&&(!process.argv.includes('--explore')||sample))throw Error('Use --explore --scout alone');
-const out=sample||(scout?'shots/session-scout':'shots/session');
+const out=sample||(follow?'shots/session-tip':scout?'shots/session-scout':'shots/session');
 mkdirSync(out,{recursive:true});
 const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'Development';
 for(const style of process.argv.includes('--explore')?['explore']:['cautious','aggressive']){
@@ -161,8 +183,9 @@ for(const style of process.argv.includes('--explore')?['explore']:['cautious','a
   });
   const delay=Number(process.env.WW_CABLE_WAIT??0);
   assert.ok(Number.isFinite(delay)&&delay>=0&&delay<=60);
-  const report=await p.evaluate(play,{style,delay,scout,stone:style==='cautious'&&process.env.WW_CABLE_STONE==='1'});
-  if(scout&&!report.problems.length){
+  if(follow)await p.exposeFunction('mapKey',code=>p.keyboard.press(code));
+  const report=await p.evaluate(play,{style,delay,scout,follow,stone:style==='cautious'&&process.env.WW_CABLE_STONE==='1'});
+  if(scout&&!follow&&!report.problems.length){
    if(await p.evaluate(()=>!!window.__game.city.pin?.crewTip))report.problems.push('Unrequested porter pin');
    await p.keyboard.press('KeyM');await p.evaluate(()=>window.__game.step(.2));
    await p.keyboard.press('KeyC');

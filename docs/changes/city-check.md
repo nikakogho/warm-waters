@@ -27,3 +27,7 @@ Use the full default route in `tools/test-first-arrival.mjs` once integrated, wi
 ### Washhouse approach
 
 Keep the ordinary explore test. Run `node tools/gpu.mjs tools/test-play-session.mjs --explore --scout` separately. It takes the same request, crouches at the linen basket, sweeps the street through binoculars, walks down, and presses M then C to check the porter's landmark. Route following uses the navigation graph. The final pin uses the map itself. Check shots/session-scout/explore.json for detection, tags and health, as a completed errand can still end in combat.
+
+### Continuous porter rescue
+
+Run `node tools/city-check.mjs --packaged tip` on a new campaign profile. The walker takes Clean Sheets, scans at the linen basket, delivers the key, presses M and C, and copies the plotted path. It follows these points even when the final line becomes a compass hint. The final short walk west to the cage and north to the alarm uses known level coordinates, not autonomous sight recognition. The test checks that the hint appears and clears, and fails on a sighting, alarm, missed objective or death. See shots/session-tip. One quiet run demonstrates feasibility only.

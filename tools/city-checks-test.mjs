@@ -29,3 +29,13 @@ test('a paid errand can expose a near-fatal detection in its outcome',async()=>{
  assert.deepEqual(playOutcome(r),{hp:1,alert:'combat',firstSeen:{at:30.77,by:'street1'},alarm:false});
  r.events.push([35,'alarm:triggered']);assert.ok(playOutcome(r).alarm)
 });
+
+test('tip requires the paid request, map walk, rescue and wire in one quiet life',()=>{
+ const r={errors:[],problems:[],style:'explore',end:{hp:100},clips:[{label:'landing',pos:[-32,7,-28]},{label:'outcome'}],
+  tipPath:[{x:-46,z:13},{x:-31.5,z:-27.5}],events:[[1,'interact','baths'],[2,'interact','laundry0'],[3,'interact','laundry1'],[4,'captive:freed','c2'],[5,'alarm:disabled','alarmNorth']]};
+ assert.deepEqual(verifySession('tip',r),[]);
+ assert.deepEqual(verifySession('tip',{...r,tipPath:[]}),['Missed porter landmark']);
+ assert.match(verifySession('tip',{...r,events:r.events.slice(0,3)})[0],/c2/);
+ r.events.push([6,'ai:sighting','north1']);assert.deepEqual(verifySession('tip',r),['Quiet route exposed']);
+ assert.deepEqual(verifySession('explore',r),[])
+});

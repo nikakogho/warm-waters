@@ -1,6 +1,7 @@
 // Select native checks by changed game files. No shell and no arbitrary commands.
 export const checks={
  rescue:['test-play-session','--cautious'],rush:['test-play-session','--aggressive'],
+ tip:['test-play-session','--explore','--follow-tip'],
  explore:['test-play-session','--explore'],routes:['test-war-outposts','enter'],
  capture:['test-war-outposts','play'],telephone:['test-war-outposts','call'],
  depots:['test-war-depots'],district:['test-district-war','rustaveli'],
@@ -36,6 +37,11 @@ export function verifySession(id,r){
  if(r.style!==style)issues.push('Wrong approach');
  const events=r.events.map(([,type,target])=>type+'/'+target);
  const need=style==='explore'?['interact/baths','interact/laundry0','interact/laundry1']:['captive:freed/c2','alarm:disabled/alarmNorth'];
+ if(id==='tip'){
+  need.push('captive:freed/c2','alarm:disabled/alarmNorth');
+  const end=r.tipPath?.at(-1),at=r.clips.find(c=>c.label==='landing')?.pos;
+  if(!(r.tipPath?.length>1&&at&&Math.hypot(at[0]-end?.x,at[2]-end?.z)<1))issues.push('Missed porter landmark')
+ }
  if(id==='rush')need.unshift('shot/player');
  let from=0;
  for(const event of need){
@@ -44,7 +50,7 @@ export function verifySession(id,r){
   else from=index+1
  }
  if(!r.clips.some(c=>c.label==='outcome')||!(r.end.hp>0))issues.push('No live finish');
- if(id==='rescue'&&r.events.some(([,type])=>type==='ai:sighting'||type==='alarm:triggered'))issues.push('Quiet route exposed');
+ if((id==='rescue'||id==='tip')&&r.events.some(([,type])=>type==='ai:sighting'||type==='alarm:triggered'))issues.push('Quiet route exposed');
  return issues
 }
 

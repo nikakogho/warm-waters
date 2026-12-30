@@ -286,3 +286,5 @@ Scan the stamped desk with **B** before taking the order. A tagged sentry lookin
 ### Following the night porter's tip
 
 After Clean Sheets, open the map with M and press C in the street index to pin the cable landing. The clue says where to look for Zaira without marking her cage. An outstanding captive rescue takes priority. The tip disappears when she is free. Completing the errand alone never replaces your pin.
+
+At the landing the route line gives way to a compass reminder to search west. Moving away from the search area clears the reminder. You can pin the clue again from the street index while Zaira is still held in the occupied Baths.

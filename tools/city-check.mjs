@@ -40,7 +40,7 @@ for(const id of queue){
  if(run.status!==0)issues.push(run.error?.message||('Exit '+run.status));
  if(version()!==report.version)issues.push('Build changed during run');
  if(name==='test-play-session')try{
-  const data=JSON.parse(readFileSync('shots/session/'+opts[0].slice(2)+'.json','utf8'));
+  const data=JSON.parse(readFileSync((id==='tip'?'shots/session-tip/':'shots/session/')+opts[0].slice(2)+'.json','utf8'));
   if(data.token!==token||packaged&&data.version!==report.version)issues.push('Stale run or wrong build');
   else {issues.push(...verifySession(id,data));outcome=playOutcome(data)}
  }catch(e){issues.push(e.message)}
