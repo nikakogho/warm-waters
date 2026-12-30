@@ -44,7 +44,9 @@ try{
  console.log('Title audio',audio);assert.ok(!audio.error);
  if(process.argv.includes('--replay')){
   await click('Start the mission');await click('Warm Water');await click('Rebel');
-  await ready('intro');
+  await ready('paused');
+  assert.equal(await p.evaluate(()=>window.__game.replayId),'baths');
+  await click('Begin mission');await ready('intro');
   const saved=await p.evaluate(()=>{
    const g=window.__game;
    g.hold=true;g.startMission('rebel',{skipIntro:true});g.step(.1);
