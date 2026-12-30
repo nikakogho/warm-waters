@@ -1,3 +1,4 @@
+import {clearSight} from './street-sight.js';
 import {courierLook,endCourier} from './courier-look.js';
 import {streetPaper} from './street-paper.js';
 import {districtAt} from './occupation.js';
@@ -51,7 +52,7 @@ export function streetCrowd(g,walkers){
   w.paper?.clear();
   if(w.hatch){w.hatch.hide(w.actors[0]);w.wait=0;w.resting=false}
   free(w,'gone');w.aside=0;w.brisk=0;
-  if(w.cross){w.phase=distanceAlong(w)>w.span/2?w.span:0;w.wait=2}
+  if(w.cross){w.phase=distanceAlong(w)>w.span/2?w.span:0;w.wait=2;w.hurryUntil=w.checkRoad=0}
   for(const a of w.actors){a.putAway?.();a.root.visible=false;pool.push(a)}
   if(w.watch||w.browsing){w.browsing=false;w.wave=false;w.watch=null;w.wait=0}
   w.shelter=false;w.commitUntil=0;w.inspection=null;w.actors.length=0;w.pose='';w.fear=w.cool=0;w.chat=false
@@ -224,6 +225,31 @@ export function streetCrowd(g,walkers){
    w.watch=e.pos;w.signal=false;w.wave=true;w.wait=1.9;w.chat=false;w.cool=9;break
   }
  });
+ // A vehicle can turn onto the street after the walker has stepped off.
+ // Project its lane onto the zebra. Hurry only if walking would leave us
+ // in that lane and our route takes us clear, never rush to meet a car.
+ function approaching(w,q,vx,vz){
+  const across=vx*w.dz-vz*w.dx;
+  if(Math.abs(across)<3)return false;
+  const x=q.x-eye.x,z=q.z-eye.z,t=(z*w.dx-x*w.dz)/across;
+  if(t<.35||t>2.8||x*x+z*z>44**2||Math.abs(q.y+1.15-eye.y)>3)return false;
+  const lane=(x+t*vx)*w.dx+(z+t*vz)*w.dz;
+  const margin=1.9*t-(w.phase>w.span?-lane:lane);
+  if(margin<0||margin>2.8||Math.abs(distanceAlong(w)+lane-w.span/2)>9)return false;
+  nearMiss.copy(q);nearMiss.y+=1.15;
+  if(!clearSight(g,eye,nearMiss))return false;
+  w.hurryUntil=now+t+.35;return true
+ }
+ function checkRoad(w,traffic){
+  const d=distanceAlong(w),x=w.x+d*w.dx,z=w.z+d*w.dz;
+  eye.set(x,world.groundAt(x,z)+1.5,z);
+  for(const {body:b} of g.vehicles.cars){
+   if(b.vel&&approaching(w,b.pos,b.vel.x,b.vel.z))return
+  }
+  for(const car of traffic){
+   if(!car.away&&!car.wreck&&!car.captured&&car.speed>3&&approaching(w,car.mesh.position,car.dir.x*car.speed,car.dir.z*car.speed))return
+  }
+ }
  // Cross in a gap, with enough space for a vehicle travelling at the
  // boulevard speed limit. Once committed, finish crossing without stopping.
  function cross(w,dt,traffic){
@@ -243,7 +269,11 @@ export function streetCrowd(g,walkers){
    }
   }
   w.fear=Math.max(0,w.fear-dt);
-  const rush=w.fear||now<w.hurryUntil||g.vehicles.mine?.body.speed>4;
+  if(!w.wait&&!w.fear&&w.phase!==0&&w.phase!==w.span&&!(now<w.hurryUntil||now<w.checkRoad)){
+   w.checkRoad=now+.15;
+   checkRoad(w,traffic)
+  }
+  const rush=w.fear||now<w.hurryUntil;
   const speed=w.wait?0:rush?3.9:1.9;
   if(speed){
    w.phase+=dt*speed;

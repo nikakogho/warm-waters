@@ -1,3 +1,4 @@
+import {streetCrowd} from '../src/city/pedestrians.js';
 import {dropArc} from '../src/city/troop-carrier.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -140,5 +141,46 @@ test('legacy military saves project onto the correct lane of the new circuit',()
   const p=old.pts[i],s=projectDistance(old,next,i*old.step);
   const q=next.pts[Math.round(s/next.step)%next.pts.length];
   assert.ok(p.distanceTo(q)<7)
+ }
+});
+test('An approaching APC at the survey zebra (seed 1116) prompts a committed walker to clear the lane',()=>{
+ const {life,pos,run,g}=fixture(),apc=life.traffic[0],w=life.crossings.find(q=>q.seed===1116);
+ g.weapons.holstered=true;
+ const snap=life.snapshot(),slot=snap.traffic.find(a=>a.id===apc.id);
+ slot.s=331.49;slot.speed=10;life.restore(snap);
+ pos.set(w.x+w.dx*10.8+10,0,w.z+w.dz*10.8);pos.y=roadHeight(pos.x,pos.z);
+ run(.4);w.phase=13.4;w.wait=0;
+ const actor=w.actors[0];assert.ok(actor);
+ let min=Infinity;
+ for(let i=0;i<110;i++){
+  run(.03);
+  if(i===1)assert.equal(actor.speed,3.9);
+  min=Math.min(min,actor.root.position.distanceTo(apc.mesh.position))
+ }
+ assert.equal(w.phase,w.span);assert.equal(actor.speed,0);assert.ok(min>4);
+ assert.ok(apc.s>355.49)
+});
+test('A drive elsewhere no longer hurries a crossing. Only a visible closing lane matters.',()=>{
+ for(const scenario of ['toward','away','past','wall','steam','bridge','side street','too early','horn','reverse']){
+  const pos=new Vector3(0,0,8),bus=new Bus();
+  const g={player:{pos,mode:'walk'},world:{groundAt:()=>0},vehicles:{},physics:{lineOfSight:()=>true},bus,
+   actors:{spawn:()=>({root:new Group(),setMove(speed){this.speed=speed}})}};
+  const w={x:-10.8,z:0,dx:1,dz:0,span:21.6,seed:1116,cross:true,phase:0};
+  const run=streetCrowd(g,[w]);
+  const incoming=scenario==='reverse'?-1:1;
+  const body={pos:new Vector3(5*incoming,0,20),vel:new Vector3(0,0,-10),speed:10};
+  const k={body};g.vehicles.mine=k;g.vehicles.cars=[k];
+  if(scenario==='away')body.vel.z=10;
+  if(scenario==='past')body.pos.z=-4;
+  if(scenario==='bridge')body.pos.y=6;
+  if(scenario==='side street')body.pos.x=45;
+  if(scenario==='too early')body.pos.z=5;
+  if(scenario==='wall')g.physics.lineOfSight=()=>false;
+  if(scenario==='steam')g.city={steam:{blocks:()=>true}};
+  if(scenario==='horn')body.vel.z=0;
+  run(1/30);const a=w.actors[0];assert.equal(a.speed,0);
+  w.phase=(incoming<0?w.span:0)+13.4;w.wait=0;
+  if(scenario==='horn')bus.emit('vehicle:horn',{pos:pos.clone()});
+  run(1/30);assert.equal(a.speed,['toward','horn','reverse'].includes(scenario)?3.9:1.9,scenario)
  }
 });
