@@ -54,3 +54,11 @@ test('one bounded static batch clear of playable city and Metekhi',()=>{
 test('compact streets keep the original backdrop',()=>{
  assert.equal(background({}).getObjectByName('avlabari-quay'),undefined)
 });
+
+test('the bridge glazing no longer has a second apartment shell',()=>{
+ const view=scene.getObjectByName('far-city').geometry.attributes.position;
+ for(let i=0;i<view.count;i++){
+  const x=view.getX(i),z=view.getZ(i);
+  if(x>-268&&x<-162&&Math.abs(z+536)<13&&view.getY(i)>-2)assert.fail('building on the Peace Bridge at '+[x,z])
+ }
+});

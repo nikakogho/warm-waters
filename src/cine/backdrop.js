@@ -270,6 +270,8 @@ function city(inner,extension,ground){
   if(extension?.survey?extension.distance(x,z)<75:extension&&x>-550&&x<155&&z<-300&&z>-600)continue;
   // Omit the raw funicular station footprint over the playable summit.
   if(extension?.survey&&x===-2015&&z===-748)continue;
+  // The canopy and deck also appear as building boxes in the raw bake.
+  if(extension?.survey&&z===-536&&((x===-215&&a===100&&b===16)||(x===-232&&a===149&&b===2)))continue;
   if(extension?.skyblocks?.replaces(x,z,a,b))continue;
   if(Math.max(Math.abs(x-AT[0]),Math.abs(z-AT[1]))<inner||CLEAR.some(c=>Math.hypot(x-c[0],z-c[1])<c[2]))continue;const s=rnd(x,z);if(h>9)h*=.9+s*.2;
   // Seat the coarse buildings on the same rendered triangles. Extend
