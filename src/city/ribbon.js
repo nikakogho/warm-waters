@@ -64,6 +64,8 @@ function field(roads){
 }
 
 import {dressPavement,paintCrossings} from './pavement.js';
+import {prisonSites} from './prison-sites.js';
+import {prisonAccess} from './prison-access.js';
 import {L,sizeOf} from '../world/textures.js';
 
 const STEP=6,EDGE=34.17,SEAM=-180;
@@ -149,7 +151,7 @@ const setts=[10,L.pavers,0xb5bfcb,1.68];
 function onSetts([x,,z]){
  return x>=-828&&x< -726&&z<=-540&&z> -648&&(x>=-804||z<=-558)
 }
-function surface(B,C,poly,distance,shade){
+function surface(B,C,poly,distance,shade,fencePiece){
  const square=onSetts(poly[0].v);
  function face(p,q,r,s,i){
   const [,layer,color,m=sizeOf(layer)]=square&&i===0?setts:decks[i];
@@ -194,10 +196,10 @@ function surface(B,C,poly,distance,shade){
  if(min<EDGE&&max>=EDGE){
   const first=fence([a,b,c]),last=fence([a,c,d]);
   const whole=first&&last&&(joinFence(first,last)||joinFence(last,first));
-  if(whole)barrier(B,C,...whole);
+  if(whole)fencePiece(...whole);
   else{
-   if(first)barrier(B,C,...first);
-   if(last)barrier(B,C,...last)
+   if(first)fencePiece(...first);
+   if(last)fencePiece(...last)
   }
  }
  if(max<decks[i][0]||i>=2){face(a,b,c,d,Math.min(i,2));return}
@@ -249,6 +251,10 @@ function roadPaint(B,roads,ground,distance){
 }
 export function buildRibbon(G,B,C,mats,scene,data){
  const {roads,lanes,lines,distance}=makeSurvey(data);
+ const prisons=prisonSites({roads,lanes,lines,distance,ground:roadHeight,oldGround:G.heightAt});
+ const access=prisonAccess(prisons);
+ const emit=(a,b,low)=>barrier(B,C,a,b,low);
+ const fencePiece=(a,b,low)=>access.fence(a,b,low,emit);
  const envelope=tiles(lines);
  // Flare the outer kerb beside the Kiacheli hairpin. Keep the widening
  // within the original paved deck so navigation and the boundary stay put.
@@ -283,7 +289,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
   const w=z===SEAM-STEP?1:STEP;
   for(let j=x;j<x+STEP;j+=w){
    const a=vertex(j,z+STEP),b=vertex(j+w,z+STEP),c=vertex(j+w,z),d=vertex(j,z);
-   surface(B,C,[a,b,c,d],kerb,shade)
+   surface(B,C,[a,b,c,d],kerb,shade,fencePiece)
   }
  }
  // Seal the former north and west map boundaries except at Betlemi.
@@ -291,8 +297,8 @@ export function buildRibbon(G,B,C,mats,scene,data){
   const entrance=distance(x+.5,SEAM)<EDGE&&x>=-497;
   if(entrance)continue;
   const a=vertex(x,SEAM),b=vertex(x+1,SEAM);
-  if(x>=-497)barrier(B,C,b.v,a.v);
-  else if(Math.min(a.d,b.d)<=EDGE+1)barrier(B,C,a.v,b.v)
+  if(x>=-497)fencePiece(b.v,a.v);
+  else if(Math.min(a.d,b.d)<=EDGE+1)fencePiece(a.v,b.v)
  }
  function ground(x,z){
   if(z>SEAM)return;
@@ -308,6 +314,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
  if(B.with)B.with(1,()=>{streetRepairs(details,lanes,ground,kerb);avenueWear(details,roads,ground,kerb)});
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
- return {ground,quay:G.quay,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
+ access.build(B,C,(x,z)=>z>SEAM?G.heightAt(x,z):ground(x,z)??roadHeight(x,z));
+ return {prisons,prisonAccess:access,ground:(x,z)=>access.ground(x,z)??ground(x,z),quay:G.quay,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
   colliders:[],streetLamps:dressPavement(B,C,roads,distance,ground),footprints:[],update(){}}
 }
