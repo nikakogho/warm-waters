@@ -14,7 +14,7 @@ function street(save){
   eye:()=>player.pos.clone().setY(9.6),addInteractable:i=>spots[i.id]=i};
  const g={player,bus:new Bus(),scene:new Scene(),story:{roaming:true},mission:{id:'stairs'},ai:{alert:'calm'},
   city:{progression,territories:{liberated:id=>id==='stairs'&&g.freed}},
-  actors:{spawn(){const actor={root:new Group(),setWeaponVisible(){},play(){},dispose(){actors.delete(this)}};
+  actors:{spawn(){const actor={root:new Group(),setWeaponVisible(){},clips:[],play(clip){this.clips.push(clip)},dispose(){actors.delete(this)}};
    actors.add(actor);return actor}},
   ui:{subtitle:(who,line)=>lines.push(line)},physics:{lineOfSight:()=>true},
   world:{uptown:{survey,courtyards:survey?[court]:[]}}};
@@ -48,6 +48,24 @@ test('The garden stays empty until Sololaki is liberated and Maia waits out dang
  s.g.city.chapters.running=false;s.use('key-maia');assert.match(s.api.locations[0].label,/Choose a hook/);
  s.g.ai.alert='combat';s.tick();assert.ok(!s.spots['keys:gate'].enabled());
  s.spots['keys:gate'].onUse();assert.equal(s.progression.xp,0)
+});
+
+for(const away of [3,12])test('Maia recovers on the same nine-second clock after '+away+' seconds away',()=>{
+ const s=street();s.g.freed=true;s.use('key-maia');s.tick();
+ const talk=s.spots['key-maia'],home=s.player.pos.clone();
+ s.g.bus.emit('shot',{pos:home});s.api.update(1);
+ s.g.bus.emit('explosion',{pos:home});
+ assert.equal([...s.actors][0].clips.filter(c=>c==='panic').length,1);
+ s.player.pos.z=300;s.api.update(1);assert.equal(s.actors.size,0);
+ s.api.update(away-1);s.player.pos.copy(home);s.api.update(.25);
+ const [maia]=s.actors;
+ if(away===3){
+  s.api.update(5.5);
+  assert.deepEqual(maia.clips,['panic']);assert.ok(!talk.enabled());
+  s.api.update(.25);
+  assert.deepEqual(maia.clips,['panic','idle'])
+ }else assert.deepEqual(maia.clips,['idle']);
+ assert.ok(talk.enabled())
 });
 
 for(const outcome of ['gate','maia'])test('The '+outcome+' choice persists through Compact before and after hanging the keys',()=>{

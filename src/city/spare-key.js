@@ -83,7 +83,10 @@ export function installSpareKey(g){
   c.requestSave?.()
  }
  function scare(pos,radius){
-  if(woman&&pos?.distanceToSquared(host)<radius**2){fear=9;woman.play('panic')}
+  if(woman&&pos?.distanceToSquared(host)<radius**2){
+   if(fear<=0)woman.play('panic');
+   fear=9
+  }
  }
  g.bus.on('shot',e=>scare(e.pos,e.suppressed?8:35));
  g.bus.on('explosion',e=>scare(e.pos,55));
@@ -98,6 +101,7 @@ export function installSpareKey(g){
  function update(dt){
   if(dt<=0)return;
   if(delay>0)delay-=dt;
+  if(fear>0&&(fear-=dt)<=0)woman?.play('idle');
   const d=p.pos.distanceToSquared(host);
   if(d>40**2||!here()){if(woman)hide();return}
   if(!woman){
@@ -106,9 +110,8 @@ export function installSpareKey(g){
    for(const m of plaques)m.visible=true;
    display(outcome());
    woman=g.actors.spawn('civilian',{variant:1,id:'key-maia'});
-   woman.root.position.copy(host);woman.setWeaponVisible(false);woman.play('idle')
+   woman.root.position.copy(host);woman.setWeaponVisible(false);woman.play(fear>0?'panic':'idle')
   }
-  if(fear>0&&(fear-=dt)<=0)woman.play('idle');
   if(d<12**2){
    woman.root.rotation.y=Math.atan2(host.x-p.pos.x,host.z-p.pos.z);
    if(!waved&&!offered&&outcome()<0&&free()&&g.physics.lineOfSight(host.clone().setY(host.y+1.5),p.eye())){
