@@ -24,7 +24,17 @@ test('branch walks clear the new junctions while keeping the old commuter save s
  assert.equal(extra.length,2);
  const first=life.walkers.findIndex(w=>branches.includes(w.lane));
  assert.equal(first,141);
- assert.equal(life.walkers.length-first,9);
+ // The nine bypass saves still occupy slots 141–149. New civilian
+ // routines append after those slots, never between or ahead of them.
+ const end=first+9;
+ assert.equal(life.walkers.length,end+1);
+ assert.ok(life.walkers.slice(first,end).every(w=>branches.includes(w.lane)));
+ assert.equal(life.walkers[end].seed,1101);
+ assert.equal(life.walkers[end].shop.trade,'towels');
+ const prior=life.snapshot();
+ prior.phases=prior.phases.slice(0,end).map((_,i)=>1+i/100);
+ life.restore(prior);
+ assert.deepEqual(life.snapshot().phases,[...prior.phases,snap.phases[end]]);
  assert.deepEqual(life.walkers.slice(first-5,first).map(w=>w.seed),[1003,1011,1005,1040,1009]);
  snap.phases=snap.phases.slice(0,first).map((_,i)=>1+i/100);
  snap.traffic=snap.traffic.filter(a=>!extra.some(t=>t.id===a.id));
