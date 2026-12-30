@@ -32,7 +32,16 @@ export function destinations(g,field=true){
  const paths=escapeRoutes(g);
  if(survey&&!g.replayId&&g.story.roaming&&g.mission?.id==='stairs'){
   const open=['collector-card','collector-oneway'].some(id=>city.tunnels?.isOpen(id));
-  for(const {district,pos} of g.world.uptown.subsurface?.mouths||[]){
+  for(const {id,district,pos} of g.world.uptown.subsurface?.mouths||[]){
+   if(id?.startsWith('relay-')){
+    const west=district==='rustaveli',brief=city.relay?.locations?.[0];
+    add('Foot escape','↘','#9ae9d7',[{x:pos.x,z:pos.z+(west?-1:1),
+     label:(west?'Rustaveli':'Freedom Square')+' · Relay No. 6',
+     status:brief?.status||'Underground',
+     summary:west?'The west tunnel enters the exchange directly. Look for the clinic records.':
+      'Use the Recovery Works pass at the east reader or blast the south door on the red branch.'}]);
+    continue
+   }
    const north=district==='liberty';
    add('Foot escape','↘','#9ae9d7',[{x:pos.x,z:pos.z+(north?-1:1),
     label:(north?'Freedom Square':'Sololaki')+' · Service stairs',
