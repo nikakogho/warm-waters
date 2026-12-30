@@ -2,11 +2,11 @@
 
 ## Resume here
 
-**07:23 verified delivery d1b7556.** Release hold lifted. Winter transition, full packaged walks and 720p map passed, see LOG. New mission preload work must pass both full walks and a Winter return. No further cache regeneration needed unless geometry changes.
+**07:45 verified delivery 21dea68.** Release hold lifted. Winter transition, full packaged walks and 720p map passed, see LOG. New mission preload work must pass both full walks and a Winter return. No further cache regeneration needed unless geometry changes.
 
 **Overnight cycle · 2026-12-30 · owner requested ongoing work.** Stop the overnight loop when the owner returns. No difficulty changes. Recheck team notes before touching a shared module.
 
-1. **Next cycle, connect the detour to the rescue** — scout probe and M then C pin passed on d1b7556. Extend a separate optional mode from shots/session-scout to follow the actual drawn nine-point footpath from the washhouse to the cable landing, then seek Zaira using the porter's directions. Test clean rescue and alarm access with regular controls, no teleport, no inventory edits, no enemy reads. Compare to direct cable session and note where a player could lose the trail. Check what the map and compass do when the tip clears. Leave base tests intact. Recheck Claude inbox.
+1. **Next cycle, first-hour tutorial relevance** — inspect shots/session-bearing/explore-bearing.jpg. A grenade field guide appears when a crouched holstered player is silently following a captive clue. Review scheduling and trigger conditions. Use a critic and a focused implementation if justified. Preserve manual field guide access, existing save compatibility, mechanics and difficulty. Verify packaged bearing and the delayed/relevant grenade tutorial. Recheck Claude inbox before work.
 2. **Follow-up** — monitor the occasional blockage near (-758,-560) on the second pass of the Square. Direct crossing succeeded on three of four packaged passes on 3833422. New walker uses a normal sidestep/jump and records hits, stops on unresolved obstruction, no recovery teleport. No general collision changes. Earlier CPU submission flags 27 and 33 in the visual report are unresolved but no sustained stall measured in live play.
 3. **Check work before continuing** — `node tools/team.mjs inbox`, `node tools/gpu.mjs list` and `recent`. Main owns releases. Claude owns the district bot, lockups and traffic. Only merge ready commits. Do not repeat completed checks without cause. See LOG for rescue outcomes, native phone, all 14 outpost approaches and the packaged freeze fix.
 

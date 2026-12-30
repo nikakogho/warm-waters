@@ -31,3 +31,5 @@ Keep the ordinary explore test. Run `node tools/gpu.mjs tools/test-play-session.
 ### Continuous porter rescue
 
 Run `node tools/city-check.mjs --packaged tip` on a new campaign profile. The walker takes Clean Sheets, scans at the linen basket, delivers the key, presses M and C, and copies the plotted path. It follows these points even when the final line becomes a compass hint. The final short walk west to the cage and north to the alarm uses known level coordinates, not autonomous sight recognition. The test checks that the hint appears and clears, and fails on a sighting, alarm, missed objective or death. See shots/session-tip. One quiet run demonstrates feasibility only.
+
+Use `node tools/city-check.mjs --packaged bearing` to turn west at the first plotted point where the search instruction is visible. This is a separate route. It does not replace the full landing test. Check shots/session-bearing for evidence. Both tests require a quiet finish.

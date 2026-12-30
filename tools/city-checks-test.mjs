@@ -34,6 +34,10 @@ test('tip requires the paid request, map walk, rescue and wire in one quiet life
  const r={errors:[],problems:[],style:'explore',end:{hp:100},clips:[{label:'landing',pos:[-32,7,-28]},{label:'outcome'}],
   tipPath:[{x:-46,z:13},{x:-31.5,z:-27.5}],events:[[1,'interact','baths'],[2,'interact','laundry0'],[3,'interact','laundry1'],[4,'captive:freed','c2'],[5,'alarm:disabled','alarmNorth']]};
  assert.deepEqual(verifySession('tip',r),[]);
+ const approach={...r,clips:[{label:'bearing',pos:[-37.6,4.2,-26]},r.clips[1]],tipPath:[r.tipPath[0],{x:-37.5,z:-26.5},r.tipPath[1]]};
+ assert.deepEqual(verifySession('bearing',approach),[]);
+ assert.deepEqual(verifySession('tip',approach),['Missed porter landmark']);
+ assert.deepEqual(verifySession('bearing',{...approach,events:[...r.events,[8,'ai:sighting','north1']]}),['Quiet route exposed']);
  assert.deepEqual(verifySession('tip',{...r,tipPath:[]}),['Missed porter landmark']);
  assert.match(verifySession('tip',{...r,events:r.events.slice(0,3)})[0],/c2/);
  r.events.push([6,'ai:sighting','north1']);assert.deepEqual(verifySession('tip',r),['Quiet route exposed']);

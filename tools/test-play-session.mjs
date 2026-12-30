@@ -9,7 +9,7 @@ import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-async function play({style,delay,stone,scout,follow}){
+async function play({style,delay,stone,scout,follow,bearing}){
  const g=window.__game,{player:p,input:i}=g,draw=g.render;
  const {look,wait}=(await import('/src/player/tests/ghost.js')).controls(g);
  const rush=style==='aggressive',start=g.time;
@@ -96,9 +96,10 @@ async function play({style,delay,stone,scout,follow}){
     check(alive(),'Failed to leave map');
     for(const [n,v] of path.entries()){
      if(Math.hypot(p.pos.x-v.x,p.pos.z-v.z)>.65)go(v.x,v.z,.55);
-     if(n===Math.floor(path.length/2))await frame('crossing')
+     if(n===Math.floor(path.length/2))await frame('crossing');
+     if(bearing&&document.body.innerText.includes('Look for Zaira west of the cable landing'))break
     }
-    await frame('landing');
+    await frame(bearing?'bearing':'landing');
     check(g.city.pin?.searching&&!g.city.footpath,'Clue did not switch to area search');
     check(document.body.innerText.includes('Look for Zaira west of the cable landing'),'Missing compass hint');
     await finishRescue();
@@ -137,7 +138,8 @@ async function play({style,delay,stone,scout,follow}){
   await finishRescue()
  }
  async function finishRescue(){
-  go(-36.5,-31.5);go(-37.5,-30.5);await frame('lane');
+  if(!bearing){go(-36.5,-31.5);go(-37.5,-30.5)}
+  await frame('lane');
   go(-37.6,-22.6);go(-39.1,-22.6);
   go(-42,-28.9);go(-43.8,-29);
   const markers=g.world.markers;
@@ -159,9 +161,9 @@ async function play({style,delay,stone,scout,follow}){
 }
 const sample=process.env.WW_SAMPLE;
 if(sample&&!/^shots\/rescue-rate\/[a-z0-9][a-z0-9_-]{0,55}\/[1-9]\d*$/i.test(sample))throw Error('Invalid sample path');
-const follow=process.argv.includes('--follow-tip'),scout=follow||process.argv.includes('--scout');
+const bearing=process.argv.includes('--bearing'),follow=bearing||process.argv.includes('--follow-tip'),scout=follow||process.argv.includes('--scout');
 if(scout&&(!process.argv.includes('--explore')||sample))throw Error('Use --explore --scout alone');
-const out=sample||(follow?'shots/session-tip':scout?'shots/session-scout':'shots/session');
+const out=sample||(bearing?'shots/session-bearing':follow?'shots/session-tip':scout?'shots/session-scout':'shots/session');
 mkdirSync(out,{recursive:true});
 const version=process.env.WW_PACKAGED==='1'?readFileSync('dist/Warm Water/version.txt','utf8').trim():'Development';
 for(const style of process.argv.includes('--explore')?['explore']:['cautious','aggressive']){
@@ -184,7 +186,7 @@ for(const style of process.argv.includes('--explore')?['explore']:['cautious','a
   const delay=Number(process.env.WW_CABLE_WAIT??0);
   assert.ok(Number.isFinite(delay)&&delay>=0&&delay<=60);
   if(follow)await p.exposeFunction('mapKey',code=>p.keyboard.press(code));
-  const report=await p.evaluate(play,{style,delay,scout,follow,stone:style==='cautious'&&process.env.WW_CABLE_STONE==='1'});
+  const report=await p.evaluate(play,{style,delay,scout,follow,bearing,stone:style==='cautious'&&process.env.WW_CABLE_STONE==='1'});
   if(scout&&!follow&&!report.problems.length){
    if(await p.evaluate(()=>!!window.__game.city.pin?.crewTip))report.problems.push('Unrequested porter pin');
    await p.keyboard.press('KeyM');await p.evaluate(()=>window.__game.step(.2));
