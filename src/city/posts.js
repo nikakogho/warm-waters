@@ -1,3 +1,4 @@
+import {remainingHealth} from './troop-carrier.js';
 import {doubleWatch} from './double-watch.js';
 import {postDistrict} from './territories.js';
 import {surveyPosts} from './survey-posts.js';
@@ -73,6 +74,14 @@ export function installPosts(g){
  function notify(event,info){
   bus.emit('city:'+event,info);g.city.requestSave?.()
  }
+ // A lost rider is already debited from stock when the truck departed.
+ // Keep the missing post vacant. Do not mark the surviving truck destroyed.
+ bus.on('city:riderDown',({id,truck})=>{
+  const t=transport();
+  if(!t||truck!==t.truck)return;
+  losses++;watch.lost([{id}]);
+  if(!t.manifest.length)turnaround=30
+ });
  function supply(dt){
   const t=transport();
   if(!t||t.truck.captured)return;
@@ -95,6 +104,7 @@ export function installPosts(g){
    if(!t.arrived||(interval-=dt)>0)return;
    const e=s.fort&&g.city.forts.unload?g.city.forts.unload(s,t.truck):ai.deployPost(s,t.truck);
    if(!e)return;
+   if(q.wounds)e.health=Math.max(1,Math.round(e.health*remainingHealth(q)));
    if(s.order){if(s.fort)e.fortGuard=s.fort;else e.dispatchGuard=true;owner(s).casualty(s.id,e.health)}
    else placed.set(s.id,e);
    const scout=contact.scout(e);

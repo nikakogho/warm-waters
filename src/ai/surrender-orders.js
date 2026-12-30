@@ -102,8 +102,12 @@ export function surrenderOrders(A,will,unlist){
   }
   if(target!==chosen){chosen=target;releaseAt=0}
   if(!target){
-   if(demand&&!p.promptText&&!I.down('fire')&&
-      ctx.city?.life?.traffic?.[1]?.crew?.demand?.(A.P.eye,ray,A.t,A.t-lastOrder>=2&&I.pressed('order')))order(null);
+   const pair=ctx.city?.life?.traffic;
+   if(demand&&!p.promptText&&!I.down('fire')&&pair){
+    const fresh=A.t-lastOrder>=2&&I.pressed('order');
+    if(pair[1]?.crew?.demand?.(A.P.eye,ray,A.t,fresh)||
+       pair[0]?.crew?.demand?.(A.P.eye,ray,A.t,fresh))order(null)
+   }
    return
   }
   if(target.tied){

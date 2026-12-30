@@ -1,6 +1,8 @@
 import {Vector3} from 'three';
 const wrap=(d,length)=>(d%length+length)%length;
 const maxWait=12;
+const strength=q=>q.type==='heavy'?3:2;
+export const remainingHealth=q=>1-(q.wounds||0)/strength(q);
 // Choose a straight stretch with the tailgate next to the assigned position.
 // The road is sampled at 1.5 m. Do not index curve samples by world distance.
 export function dropArc(road,pos){
@@ -43,7 +45,12 @@ export function troopCarrier(truck,road,onLoad=()=>{}){
   if(!Array.isArray(list)||!list.length||list.length>2||
      !list.every(p=>typeof p?.id==='string'&&typeof p.type==='string')||
      new Set(list.map(p=>p.id)).size!==list.length)return false;
-  manifest=list.map(p=>({...p}));
+  manifest=list.map(p=>{
+   const q={...p};
+   if(q.side!==1||list.length>1)delete q.side;
+   if(!Number.isInteger(q.wounds)||q.wounds<=0||q.wounds>=strength(q))delete q.wounds;
+   return q
+  });
   onLoad(manifest);return true
  }
  return {
@@ -56,6 +63,23 @@ export function troopCarrier(truck,road,onLoad=()=>{}){
    const arc=dropArc(road,pos);
    if(arc==null||!setLoad(list))return false;
    plan(arc);return true
+  },
+  // Only an exposed mesh can name a rider. Resolve against the live
+  // ticket so a stale impact cannot remove his neighbour or a foot guard.
+  hitRider(id,damage){
+   if(truck.wreck||truck.captured||!(damage>0))return;
+   const i=manifest.findIndex(q=>q.id===id);
+   if(i<0)return;
+   const q=manifest[i];
+   q.wounds=(q.wounds||0)+(damage>=20?2:1);
+   if(q.wounds<strength(q))return {killed:false};
+   manifest.splice(i,1);
+   if(!manifest.length)cancel();
+   else{
+    if(i===0)manifest[0].side=1;
+    onLoad(manifest)
+   }
+   return {killed:true}
   },
   release(id){
    if(!arrived||!docked())return false;

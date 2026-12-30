@@ -10,7 +10,7 @@ import {driverExit,aimedAtDriver} from './driver-exit.js';
 // uses regular AI motion and feet, with the surrender pose over the gait.
 function stepDown(g,a,e){
  const A=g.ai.debug,end=e.pos.clone();
- const start=a.mesh.localToWorld(new Vector3(1.78,0,1.42));
+ const start=a.mesh.localToWorld(a.i===0?new Vector3(1.94,0,1.55):new Vector3(1.78,0,1.42));
  const y=g.world.groundAt(start.x,start.z);
  if(!Number.isFinite(y)||Math.abs(end.y-y)>.28)return null;
  start.y=y;
@@ -35,15 +35,15 @@ export function driverDemand(g,a,seat){
   if(a.wreck||a.captured||a.speed>.25||a.stop>0)return false;
   const c=g.city;
   return !!(g.world.uptown?.survey&&g.mission?.id==='stairs'&&g.story?.roaming&&g.ai?.isReal&&
-     !c.chapters?.running&&!c.boxing?.active&&!g.metro?.active&&!c.life.transport?.manifest.length&&
-     !c.seizures?.truckBusy&&!c.occupation?.inspection?.active)
+     !c.chapters?.running&&!c.boxing?.active&&!g.metro?.active&&(a.i===0||!c.life.transport?.manifest.length)&&
+     (a.i===0||!c.seizures?.truckBusy)&&!c.occupation?.inspection?.active)
  }
  function isolated(){
   return seconds>=5&&!!seat.available()&&eligible()&&!cover(g,a)
  }
  function status(){
   if(!seconds||!seat.available()||!eligible())return null;
-  return cover(g,a)||(seconds<5?'Keep truck boxed in':null)
+  return cover(g,a)||(seconds<5?(a.i===0?'Keep carrier boxed in':'Keep truck boxed in'):null)
  }
  const outside=e=>!!e&&!e.tied&&!e.released&&(e.alive||e.yielded);
  function snapshot(){
@@ -81,7 +81,7 @@ export function driverDemand(g,a,seat){
       g.player.pos.distanceToSquared(guard.pos)<10**2&&!cover(g,a,guard)&&
       clearSight(g,g.player.eye(),guard.eye)){
     advised=guard;
-    g.ui?.toast?.('Co-driver distracted · Aim from behind within 4 m and press Y')
+    g.ui?.toast?.(a.i===0?'Gunner distracted · Aim from behind within 4 m and press Y':'Co-driver distracted · Aim from behind within 4 m and press Y')
    }
    obstacle=blocker;seconds=0;return
   }
@@ -93,7 +93,7 @@ export function driverDemand(g,a,seat){
   seconds+=dt;
   if(!hinted&&seconds>=5&&g.player.mode==='walk'&&g.player.pos.distanceToSquared(a.mesh.position)<13**2&&
      isolated()&&driverExit(g,a)){
-   hinted=true;g.ui?.toast?.('Driver alone · Aim through his side window, press Y and keep him covered')
+   hinted=true;g.ui?.toast?.(a.i===0?'Driver alone · Aim at the open hatch, press Y and keep him covered':'Driver alone · Aim through his side window, press Y and keep him covered')
   }
  }
  function demand(eye,ray,time,fresh){
@@ -108,15 +108,15 @@ export function driverDemand(g,a,seat){
    guard.challengedUntil=0;
    if(!obstacle||!eligible()||!holdUp(g,a,guard,eye,ray,ordered!=null)){ordered=null;return false}
    if(fresh)ordered=time;
-   if(ordered==null){g.ui.prompt('[Y] Surprise co-driver');return false}
+   if(ordered==null){g.ui.prompt(a.i===0?'[Y] Surprise gunner':'[Y] Surprise co-driver');return false}
    if(time-ordered<=.45){
     guard.challengedUntil=Math.min(ordered+.5,time+.08);
-    g.ui.prompt('Keep the co-driver covered',(time-ordered)/.45);return fresh
+    g.ui.prompt(a.i===0?'Keep the gunner covered':'Keep the co-driver covered',(time-ordered)/.45);return fresh
    }
    ordered=null;
    g.bus.emit('enemy:ordered',{enemy:guard,pos:guard.pos.clone()});
    g.ai.debug.yields.yield(guard);
-   g.ui.toast('Co-driver surrendered · Tie him or risk him raising the alarm');
+   g.ui.toast((a.i===0?'Gunner':'Co-driver')+' surrendered · Tie him or risk him raising the alarm');
    g.city.requestSave?.();
    return false
   }
@@ -136,7 +136,7 @@ export function driverDemand(g,a,seat){
   if(!e)return false;
   e.health=e.maxHealth*seat.available()/2;
   const landing=stepDown(g,a,e);
-  seat.leave();actor=e;
+  seat.leave(e.actor);actor=e;
   g.bus.emit('enemy:ordered',{enemy:e,pos:e.pos.clone()});
   system.yield(e,{gun:false});
   if(landing){

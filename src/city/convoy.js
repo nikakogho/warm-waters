@@ -8,6 +8,12 @@ import {bare} from '../vehicles/army.js';
 import {HULL} from '../vehicles/tune.js';
 import {breakHead,readHeads} from '../vehicles/headlights.js';
 import {patrolCrew} from './army-traffic.js';
+// Raycaster descends invisible parents. Ignore folded, dismounted and
+// hidden LOD branches before deciding whether the hull or a person won.
+function exposed(hit){
+ for(let m=hit.object;m;m=m.parent)if(!m.visible||m.userData.inactive)return false;
+ return true
+}
 const ids=['boulevard-apc','boulevard-truck','saloon','taxi','compact'];
 const health=[390,225,130,130,130];
 const clamp=T.MathUtils.clamp;
@@ -33,7 +39,9 @@ export function installConvoy(g,traffic,react){
   // in space as the vehicle moves away. Bolts still treat the skin as metal.
   const impact=fx.impact;
   if(impact)fx.impact=function(p,n,s,k){
-   return impact.call(this,p,n,impacts.has(p)?'car':s,k)
+   const hit=impacts.get(p);
+   if(hit?.part&&fx.flesh)return fx.flesh(p,hit.direction);
+   return impact.call(this,p,n,hit?'car':s,k)
   };
   const staticCars=S.raycast;
   S.raycast=function(o,dir,max){
@@ -44,11 +52,18 @@ export function installConvoy(g,traffic,react){
     const m=a.mesh;
     if(o.distanceToSquared(m.position)>(caster.far+6)**2||!m.visible)continue;
     m.updateWorldMatrix(true,true);
-    const h=caster.intersectObject(m,true).find(q=>q.object.visible&&!q.object.userData.inactive);
+    const h=caster.intersectObject(m,true).find(exposed);
     if(!h)continue;
-    impacts.set(h.point,{a,seat:h.object.userData.seat,turret:h.object.name==='Boulevard turret'});
+    let part=h.object;
+    while(part!==m&&part.userData.seat===undefined&&!part.userData.rider)part=part.parent;
+    // Near skinned and distant fallback meshes share the seat's userData.
+    while(part.parent&&part.parent.userData===part.userData)part=part.parent;
+    const {seat,rider}=part.userData;
+    const crew=seat===undefined&&!rider?null:{seat,rider,direction:d.clone(),distance:h.distance,
+     part:part.worldToLocal(local.copy(h.point)).y>(rider?2.21:.46)?'head':'body'};
+    impacts.set(h.point,{a,...crew,turret:h.object.name==='Boulevard turret'});
     caster.far=h.distance;
-    result={point:h.point,distance:h.distance,surface:'metal',normal:h.face.normal.clone().transformDirection(h.object.matrixWorld)}
+    result={point:h.point,distance:h.distance,...(crew&&{crewSeat:seat,convoy:a.id}),surface:'metal',normal:h.face.normal.clone().transformDirection(h.object.matrixWorld)}
    }
    return result
   };
@@ -80,14 +95,23 @@ export function installConvoy(g,traffic,react){
   const h=impacts.get(point);if(!h||h.a.captured)return;
   impacts.delete(point);
   // A headlight shot out stays out. The hull takes the bullet as before.
-  if(h.seat===undefined&&!h.turret&&!h.a.wreck){
+  if(!h.part&&!h.turret&&!h.a.wreck){
    const lost=breakHead(h.a,h.a.lamps?.at?.(local.copy(point).applyMatrix4(back.copy(h.a.mesh.matrixWorld).invert()))||0);
    if(lost)g.ai?.noise?.(point.clone(),10,'glass')
   }
   const damage=foe?HULL.bullet.enemy:(HULL.bullet[weapon]||9);
-  if(h.seat!==undefined){
+  if(h.part){
    const by=foe?'enemy':'player';
-   h.a.crew.hit(h.seat,damage,by);
+   const t=g.city?.life?.transport;
+   const result=h.rider?t?.truck===h.a&&t.hitRider(h.rider,damage):h.a.crew.hit(h.seat,damage,by);
+   if(h.rider&&result){
+    if(result.killed)bus.emit('city:riderDown',{id:h.rider,truck:h.a,by});
+    g.city.requestSave?.()
+   }
+   if(result&&!foe){
+    if(g.stats)g.stats.hits=(g.stats.hits||0)+1;
+    bus.emit('weapon:hit',{part:h.part,killed:result.killed,distance:h.distance})
+   }
    bus.emit('city:convoyHit',{id:h.a.id,pos:h.a.mesh.position.clone(),by,health:h.a.health});
    react(h.a,false,by,true);return
   }

@@ -43,7 +43,7 @@ export function readHull(a,life,seizures,resistance,intel){
  else if(a.i&&seizures?.truckBusy)note='Cargo aboard';
  else if(a.checkingIn)note='Checking in';
  else if(crew?.driverOutside)note='Secure the driver';
- else if(crew?.isolated)note='Aim at driver’s side · Y';
+ else if(crew?.isolated)note=a.i===0?'Aim at driver’s hatch · Y':'Aim at driver’s side · Y';
  else if(crew?.driverStatus)note=crew.driverStatus;
  else if(crew?.empty){
   note=a.health<a.max*.3?'Hull disabled':life.capture?.canTake(a)?'Take at driver’s door':'Cab empty'

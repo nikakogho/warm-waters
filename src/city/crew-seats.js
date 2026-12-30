@@ -57,7 +57,8 @@ export function installSeats(g,a,geo,passenger=geo){
    if(!hp[i])return;
    hp[i]=Math.max(0,hp[i]-(damage>=20?2:1));
    if(!hp[i])casualty(i,by,visibleSeat);
-   else if(!a.extra)g.city?.requestSave?.()
+   else if(!a.extra)g.city?.requestSave?.();
+   return {killed:!hp[i]}
   },
   destroy(by){
    wait=0;slump.fill(0);

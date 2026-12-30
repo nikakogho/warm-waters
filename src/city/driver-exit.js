@@ -1,20 +1,21 @@
 import {Vector3} from 'three';
 import {clearSight} from './street-sight.js';
-import {cabWindow} from '../vehicles/army.js';
+import {cabWindow,seats} from '../vehicles/army.js';
 
 // Driveable cars use -Z forward. This military traffic mesh faces +Z,
 // so the driver, steering wheel and open side window are on local +X.
 export function driverExit(g,a){
  const paths=g.ai?.debug?.paths;
- if(!paths||a.i!==1)return null;
+ if(!paths||a.i!==1&&a.i!==0)return null;
  const point=(x,z)=>a.mesh.localToWorld(new Vector3(x,0,z));
- const target=point(2.45,1.25),step=point(1.56,1.42);
+ const carrier=a.i===0;
+ const target=carrier?point(2.65,1.55):point(2.45,1.25),step=carrier?point(1.94,1.55):point(1.56,1.42);
  const p=paths.snap(target,new Vector3(),2);
  if(!p||p.distanceToSquared(target)>.8**2||Math.abs(p.y-target.y)>.5||
     p.distanceToSquared(point(1.32,-.1))<1||
     !paths.ok(p.x,p.y,p.z)||!paths.clear2(step,p))return null;
  const local=a.mesh.worldToLocal(p.clone());
- if(local.x<1.95||local.z<.72||local.z>1.98)return null;
+ if(local.x<(carrier?2.08:1.95)||local.z<.72||local.z>(carrier?2.35:1.98))return null;
  // The static nav doesn't account for cars, traffic or people. Test the
  // step as well as the landing, so a blocker can't sit between the two.
  function occupied(q,axis,w,h){
@@ -44,8 +45,18 @@ export function driverExit(g,a){
 const built={head:[.51,2.411,1.56],x:1.11,y:[1.96,2.75],z:[1.12,2.08]};
 const head=new Vector3(),origin=new Vector3(),direction=new Vector3(),delta=new Vector3();
 export function aimedAtDriver(g,a,eye,ray){
- if(a.i!==1||!a.mesh.visible||eye.distanceToSquared(a.mesh.position)>13**2)return false;
+ if(a.i!==1&&a.i!==0||!a.mesh.visible||eye.distanceToSquared(a.mesh.position)>13**2)return false;
  const m=a.mesh,cab=cabWindow()||built;
+ if(a.i===0){
+  // The carrier has an open hatch, not a side window. Require a direct
+  // hit on this driver's exposed head above the actual armour.
+  head.fromArray(seats('apc')?.[0]||[.65,1.572,1.12]);head.y+=.63;
+  m.localToWorld(head);
+  const d=eye.distanceTo(head);
+  if(d<2.5||d>9||delta.copy(ray).normalize().multiplyScalar(d).add(eye).distanceToSquared(head)>.21**2)return false;
+  const hit=g.vehicles?.raycast?.(eye,ray,d+.26);
+  return hit?.crewSeat===0&&hit.convoy===a.id&&hit.point.distanceToSquared(head)<.27**2&&clearSight(g,eye,hit.point)
+ }
  head.fromArray(cab.head);
  m.worldToLocal(origin.copy(eye));
  const distance=delta.subVectors(head,origin).length();
@@ -60,7 +71,7 @@ export function aimedAtDriver(g,a,eye,ray){
  // Only query the fleet after the cheap tests. The convoy's nearest-hit
  // query includes the real driver's face, helmet, window frame and mirrors.
  const hit=g.vehicles?.raycast?.(eye,direction,distance+.2);
- if(!hit?.point||hit.car)return false;
+ if(!hit?.point||hit.car||hit.convoy&&(hit.convoy!==a.id||hit.crewSeat!==0))return false;
  m.worldToLocal(delta.copy(hit.point));
  return delta.y>head.y-.161&&delta.distanceToSquared(head)<.18**2&&clearSight(g,eye,hit.point)
 }
