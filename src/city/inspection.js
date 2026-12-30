@@ -1,7 +1,8 @@
 import {clearSight} from './street-sight.js';
+import {civilInspection} from './civil-inspection.js';
 import {unlit} from '../vehicles/headlights.js';
 // At the staffed approaches, a marked van or recognised plate needs papers.
-// Public traffic and pedestrians do not attract this kind of inspection.
+// Public travellers have separate ID checks, never a delivery-list pass.
 import {postDistrict} from './territories.js';
 import {Vector3} from 'three';
 
@@ -35,6 +36,7 @@ export function installInspection(g,submit,papers,decision){
   return Math.abs(to.y-from.y)<3&&clearSight(g,from,to)
  }
  const ready=e=>e?.alive&&e.streetPost&&!e.held&&!e.asleep&&!e.disarmed&&e.state==='post';
+ const civil=civilInspection(g,submit,papers,passes,visible,ready);
  function inspect(car,pos,dt){
   const {e,x,z,dx,dz,side,key,started}=stop;
   // Keep his gaze trained on the driver until the order expires. A player
@@ -99,6 +101,12 @@ export function installInspection(g,submit,papers,decision){
  function update(dt,tracked,wanted){
   t+=dt;poll+=dt;
   const car=g.vehicles?.mine;
+  if(!wanted&&!stop&&p.alive&&(!car||car.body&&!army(car)&&car.id!=='east-transport'&&car.id!==tracked&&
+     !parked.has(car.id)&&!passenger(car,'camera'))){
+   poll=0;
+   return civil.update(dt,t,car)
+  }
+  civil.cancel();
   if(stop&&g.city?.territories?.liberated(postDistrict(stop.post)))finish('withdrawn');
   if(wanted||!p.alive||!car||!car.body||stop&&stop.car!==car){
    if(stop){
@@ -148,11 +156,12 @@ export function installInspection(g,submit,papers,decision){
   if(stop?.car.id===id)finish('cancelled');
   for(const key of passes.keys())if(key.endsWith(':'+id))passes.delete(key)
  });
- bus.on('reset',()=>{parked.clear();finish('cancelled');poll=0});
- return {update,hasPass,get active(){return !!stop},get message(){return text},
+ bus.on('reset',()=>{parked.clear();finish('cancelled');civil.cancel();poll=0});
+ return {update,hasPass,get active(){return !!stop||civil.active},get civilian(){return civil.active},get message(){return text||civil.message},
   snapshot:()=>[...passes].filter(([,until])=>until>t).map(([key,until])=>[key,until-t]),
   pending:()=>[...parked.values(),...(stop?[order(stop)]:[])],
   restore(saved,pending){
+   civil.cancel();
    parked.clear();
    if(Array.isArray(pending))for(const q of pending.slice(0,32)){
     if(typeof q?.id==='string'&&typeof q.post==='string'&&(q.side===1||q.side===-1)&&

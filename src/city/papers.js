@@ -30,6 +30,9 @@ export function installPapers(g){
   }
   if(!inRange){check.signTime=0;return false}
   if(!check.canSign||(check.signTime+=dt)<.4)return false;
+  return spend()
+ }
+ function spend(){
   state='spent';
   g.audio?.play?.('ui_page');
   g.city.requestSave?.();
@@ -60,6 +63,7 @@ export function installPapers(g){
   }
   return present(check,dt,false)
  }
- return {available,vehicle,courier,snapshot:()=>state,
+ // Civil checks handle the release and explicit hold for all replies together.
+ return {available,vehicle,courier,civilian:()=>safe()&&spend(),snapshot:()=>state,
   restore(s){state=['ready','spent','void'].includes(s)?s:''}}
 }
