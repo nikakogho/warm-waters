@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createGuide,fieldGuide} from '../src/ui/guide.js';
+import {lookReminder,urgentHud} from '../src/ui/objective-layout.js';
 
 class El{
  attrs={};
@@ -44,9 +45,9 @@ test('the field guide illustrates both courier options without an extra HUD popu
  }
 });
 
-function patrol(t){
+function patrol(t,known=['scout','rock','sneak']){
  const old=globalThis.localStorage;
- const saved=new Set(['scout','rock','sneak']);
+ const saved=new Set(known);
  globalThis.localStorage={getItem:()=>JSON.stringify([...saved]),setItem:(k,v)=>JSON.parse(v).forEach(id=>saved.add(id))};
  t.after(()=>globalThis.localStorage=old);
  const g={ai:{alert:'calm'},settings:{},city:{},weapons:{grenades:3},player:{mode:'walk',mines:2}};
@@ -54,6 +55,29 @@ function patrol(t){
  const tick=(n,covered=false)=>{for(let i=0;i<n;i++)guide.update(.25,covered)};
  return {g,tick,saved,box}
 }
+test('a restored wave defers the unseen binocular page and does not reteach turning',t=>{
+ const {g,box:hint,tick,saved}=patrol(t,[]);
+ g.input={fallback:true,down:()=>false};
+ g.story={checkpoint:{memory:{}}};
+ g.ai.reinforcementsIn=20;
+ const update=()=>{
+  const covered=urgentHud(g.ai.alert,g.ai.reinforcementsIn,0,0,0);
+  assert.equal(lookReminder(g,1,covered),'');
+  tick(1,covered)
+ };
+ for(let i=0;i<80;i++)update();
+ assert.ok(hint.hidden&&!saved.has('scout'));
+ g.ai.reinforcementsIn=0;
+ for(let i=0;i<8;i++)update();
+ assert.ok(!hint.hidden);assert.equal(hint.topic,'scout');
+ g.ai.alert='suspicious';update();assert.ok(hint.hidden);
+ g.ai.alert='combat';update();assert.ok(hint.hidden&&!saved.has('scout'));
+ g.ai.alert='calm';for(let i=0;i<32;i++)update();
+ assert.ok(saved.has('scout'));
+ for(const timers of [[1,0,0],[0,1,0],[0,0,1]])assert.ok(urgentHud('calm',null,...timers));
+ g.input.fallback=false;
+ assert.match(lookReminder(g,1,true),/Click/)
+});
 test('passing the inventory timers quietly leaves both pages unseen until actual use',t=>{
  const {g,tick,saved,box}=patrol(t);
  g.weapons.holstered=true;tick(280);

@@ -55,11 +55,17 @@ export function alarmName(id){
 export function waveNotice(source,seconds){
  return (source?source+' · ':'')+'Reinforcements in '+Math.ceil(seconds)+' s';
 }
+// A restored wave can have a live countdown while the AI is calm and the
+// transient alarm event timers have already reset.
+export function urgentHud(alert,eta,alarmOn,reinf,hurt){
+ return alarmOn>0||reinf>0||hurt>0||eta>0||(alert??'calm')!=='calm'
+}
 export function lookReminder(ctx,seconds,busy){
  const i=ctx.input,p=ctx.player;
  if(i.locked||i.usingTouch)return '';
  if(!i.fallback)return 'Click to take control of the view';
- if(busy||seconds>=6||p.mode!=='walk'||p.binoculars||ctx.weapons?.aiming||
+ if(busy||seconds>=6||ctx.story?.checkpoint?.memory||ctx.settings?.guide===false||
+    p.mode!=='walk'||p.binoculars||ctx.weapons?.aiming||
     i.down('fire')||ctx.ai?.alert&&ctx.ai.alert!=='calm')return '';
  return 'Move the mouse to look. Hold at the edge to keep turning.';
 }

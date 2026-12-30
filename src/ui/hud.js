@@ -1,4 +1,4 @@
-import {alarmName,goalIcon,lookReminder,waveNotice} from './objective-layout.js';
+import {alarmName,goalIcon,lookReminder,urgentHud,waveNotice} from './objective-layout.js';
 import {convoyScope} from '../city/convoy-optics.js';
 // In-mission HUD. Every setter is cached (see dom.js) so an unchanged frame touches no DOM.
 import{h,ka,text,cls,xf,op,clamp,rem}from'./dom.js';import{icon,ARCH}from'./ornament.js';
@@ -71,9 +71,9 @@ export async function createHud(ctx,ui){
    ctx.player.mode==='drive'?'Checkpoint pending · Get out safely':'Checkpoint pending · Find cover');
   const L=ctx.story?.objectives||[];let sig='';for(const o of L)sig+=o.id+o.state+o.text+';';if(sig!==oSig){oSig=sig;oFresh=9;for(let i=0;i<L.length;i++){const o=L[i];let m=OB[i];if(!m){const t=h('span'),d=h('small');const glyph=h('i');m=OB[i]={e:h('li',{},glyph,h('div',{},t,d)),t,d,glyph};olist.append(m.e)}const symbol=goalIcon(o.id);if(symbol!==m.symbol){m.symbol=symbol;m.glyph.innerHTML=icon(symbol)}text(m.t,o.text);text(m.d,o.optional?'Optional':'');cls(m.e,'done',o.state==='done');cls(m.e,'failed',o.state==='failed');cls(m.e,'opt',o.optional);cls(m.e,'off',o.state==='hidden');m.on=o.state==='active'}for(let i=L.length;i<OB.length;i++)cls(OB[i].e,'off',true)}
   oFresh-=dt;const main=L.findIndex(o=>o.state==='active'&&!o.optional),far=ctx.city&&main>=0&&L[main].pos&&Math.hypot(L[main].pos.x-ctx.player.pos.x,L[main].pos.z-ctx.player.pos.z)>140,show=expand||(!far&&oFresh>0);for(let i=0;i<L.length;i++)cls(OB[i].e,'fold',!(expand||i===main||(show&&L[i].state==='active')));cls(orders,'open',expand);cls(orders,'none',!L.length)}
- function alert(dt){const al=ctx.ai?.alert||'calm',list=ctx.world?.markers?.alarms||[];alarmOn-=dt;reinf-=dt;
+ function alert(dt,eta){const al=ctx.ai?.alert||'calm',list=ctx.world?.markers?.alarms||[];alarmOn-=dt;reinf-=dt;
   for(let i=0;i<list.length;i++){const a=list[i];let m=A[i];if(!m){m=A[i]={e:h('span',{class:'alarm'}),st:''};alarms.append(m.e)}const st=ctx.ai?.alarmDisabled?.(a.id)?'cut':ringing.has(a.id)||ctx.ai?.alarmRang===a.id?'ring':'live';if(m.st!==st){m.st=st;m.e.innerHTML=icon(st==='cut'?'bellcut':'bell');m.e.className='alarm '+st}}
-  let t='',k='';const eta=ctx.ai?.reinforcementsIn;if(typeof eta==='number'&&eta>0){t=waveNotice(source,eta);k='bad'}else if(reinf>0){t='Reinforcements arriving';k='bad'}else if(alarmOn>0){t=source?source+' sounding':'Alarm sounding';k='bad'}else if(al==='combat'){t='Spotted';k='bad'}else if(ctx.ai?.alarmRaised&&al!=='calm'){t='They are hunting you';k='bad'}else if(al==='suspicious'){t='Soldiers suspicious';k='warn'}if(t)text(word,t);cls(status,'on',t);cls(status,'bad',k==='bad');cls(status,'warn',k==='warn')}
+  let t='',k='';if(typeof eta==='number'&&eta>0){t=waveNotice(source,eta);k='bad'}else if(reinf>0){t='Reinforcements arriving';k='bad'}else if(alarmOn>0){t=source?source+' sounding':'Alarm sounding';k='bad'}else if(al==='combat'){t='Spotted';k='bad'}else if(ctx.ai?.alarmRaised&&al!=='calm'){t='They are hunting you';k='bad'}else if(al==='suspicious'){t='Soldiers suspicious';k='warn'}if(t)text(word,t);cls(status,'on',t);cls(status,'bad',k==='bad');cls(status,'warn',k==='warn')}
  function optics(P,W,dt){const b=!!P.binoculars,s=!!(W.scope&&W.aiming)&&!b;cls(bino,'on',b);cls(scope,'on',s);cls(read,'on',b);const tp=P.tagProgress||0;cls(ring,'on',b&&tp>0&&tp<1);if(tp>0)ringP.style.strokeDashoffset=(100-tp*100).toFixed(0);
   if(b){rangeT-=dt;if(rangeT<=0){rangeT=.15;ctx.camera.getWorldPosition(eye);ctx.camera.getWorldDirection(dir);const wall=ctx.physics.raycast(eye,dir,600),hull=scan(ctx,eye,dir,wall?.distance??600),order=ctx.city?.deadLetter?.scan?.(eye,dir,hull?.distance??wall?.distance??600)??hull,
    fuel=ctx.city?.fuelDrums?.scan?.(eye,dir,order?.distance??wall?.distance??600)??order,tank=ctx.city?.tank?.scan?.(eye,dir,fuel?.distance??wall?.distance??600)??fuel,
@@ -83,14 +83,16 @@ export async function createHud(ctx,ui){
   reset(){saveWait=0;pending.hidden=true;guide.reset();reticle.reset();ringing.clear();source='';alarmOn=reinf=hurt=0;expand=false;oSig='';map.toggle(false);want=null;cls(orders,'notes',ctx.mission?.notes);text(head,ctx.mission?.notes?'Notes':'Orders')},
   update(dt,rawDt){const on=ctx.state==='playing';cls(root,'on',on);if(!on){want=null;return}
    const P=ctx.player,W=ctx.weapons||{},I=ctx.input;if(I.pressed('map'))map.toggle();if(I.pressed('objectives')){expand=!expand;ctx.audio?.play?.('ui_page')}
-   const ov=optics(P,W,dt);cls(root,'optics',ov);cls(root,'mapped',map.open);cls(ui,'map-open',map.open);health(P);weapon(W,P,dt);objectives(dt);alert(dt);reticle.update(dt,ov);markers.update(expand,ov);map.update(rawDt);guide.update(dt,map.open||expand||W.aiming||ctx.ui?.coversGuide);
+   const eta=ctx.ai?.reinforcementsIn,ov=optics(P,W,dt);cls(root,'optics',ov);cls(root,'mapped',map.open);cls(ui,'map-open',map.open);health(P);weapon(W,P,dt);objectives(dt);alert(dt,eta);reticle.update(dt,ov);markers.update(expand,ov);map.update(rawDt);
    const hp=clamp(P.health/(P.maxHealth||100),0,1),lo=clamp((.4-hp)/.4,0,1);op(vig,lo*(.72+.2*Math.sin(ctx.time*5)));hurt=Math.max(0,hurt-dt*1.8);op(flash,hurt);
    if(!want&&asked){want=asked;wantP=null;wantHold=false}
-   const reading=!!want||map.open||expand||hurt>0||alarmOn>0||reinf>0;
+   const covered=map.open||expand||W.aiming||ctx.ui?.coversGuide||urgentHud(ctx.ai?.alert,eta,alarmOn,reinf,hurt);
+   const reading=!!want||covered;
    if(want){if(pk0!==want){pk0=want;const m=/^\[([^\]]+)\]\s*(.*)$/.exec(want);text(pk,m?m[1]:'E');text(pt,m?m[2]:want)}cls(prompt,'holds',wantHold);cls(prompt,'notice',notice);xf(pb,`scaleX(${clamp(wantP||0,0,1).toFixed(2)})`)}cls(prompt,'on',!!want&&!map.open);want=null;notice=false;
    // Fallback already supports looking. Teach it once, then clear the
    // road and binoculars. Keep the click prompt when input is unavailable.
    if(I.locked||!I.fallback)fallbackSeconds=0;
    else if(!map.open)fallbackSeconds+=rawDt??dt;
-   const reminder=lookReminder(ctx,fallbackSeconds,reading);cls(hint,'on',!!reminder);if(reminder)text(hint,reminder)}};
+   const reminder=lookReminder(ctx,fallbackSeconds,reading);cls(hint,'on',!!reminder);if(reminder)text(hint,reminder);
+   guide.update(dt,covered||!!reminder)}};
  return o}
