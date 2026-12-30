@@ -33,7 +33,8 @@ async function exercise({site,sim,keysSrc}){
   keys();driving=false;return ok&&p.alive&&p.mode==='drive'&&!car.wreck
  }
  try{
-  g.render=()=>{};wait(.2);
+  // A few frames really drawn: the weapons finish warming up on them and take no input before that.
+  for(let j=0;j<5;j++)g.step(1/30);g.render=()=>{};wait(.2);
   for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
   wait(.7);g.story.hush();
   const foot=s.at(0,104);foot.y=g.world.groundAt(foot.x,foot.z)+.1;
@@ -43,7 +44,7 @@ async function exercise({site,sim,keysSrc}){
   const q=s.at(-4.6,100);q.y=g.world.groundAt(q.x,q.z)+.08;p.teleport(q,s.yaw);
   s.state.cards[1]=true;
   if(!g.weapons.holstered)i.tap('holster');wait(1);
-  check(g.story.roaming&&p.alive&&!p.godMode&&g.ai.isReal&&g.weapons.holstered,'invalid start');
+  check(g.story.roaming&&p.alive&&!p.godMode&&g.ai.isReal&&g.weapons.holstered,'invalid start '+JSON.stringify({roaming:g.story.roaming,holstered:g.weapons.holstered,binoculars:!!p.binoculars,blocked:!!p.blocked}));
   check(wait(6,()=>guards().length===s.men.length),'garrison '+guards().length+'/'+s.men.length);
   for(const k of ['ai:sighting','city:fortAlarm','enemy:killed','vehicle:enter','vehicle:leave','interact'])g.bus.on(k,e=>events.push([t(),k,e.enemyId||e.id||e.enemy?.id]));
   g.bus.on('shot',e=>{if(e.by==='enemy'){const w=e.weapon||'?';shots[w]=(shots[w]||0)+1}});
