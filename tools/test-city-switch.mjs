@@ -71,9 +71,14 @@ try{
    const address=()=>new URL(location.href).searchParams.get('mission');
    const read=()=>JSON.parse(localStorage.getItem(cityKey));
    check(g.city.save()&&read()?.mission==='baths'&&address()==='baths','Missing Baths control');
+   const allFree=S.rescued.length===m.cages.length;
    I.tap('interact');step(.12);step(.35);
-   check(g.mission.id==='baths'&&address()==='baths'&&read()?.mission==='baths','Short press accepted');
-   I.set('interact',true);step(1.22);I.set('interact',false);step(.1);
+   if(allFree){
+    check(g.mission.id==='stairs','Single press refused after all rescues');
+   }else{
+    check(g.mission.id==='baths'&&address()==='baths'&&read()?.mission==='baths','Short press accepted with prisoners still held');
+    I.set('interact',true);step(1.22);I.set('interact',false);step(.1);
+   }
    check(g.world===w&&g.state==='playing'&&g.mission.id==='stairs'&&!S.roaming,'Stairs did not start in place');
    check(P.pos.distanceTo(pos)<.5,'Player displaced');
    check(car().health===stats.car,'Scout damage lost');
