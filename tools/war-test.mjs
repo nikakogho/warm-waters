@@ -11,6 +11,26 @@ function city(){const bus=new Bus(),said=[];bus.onError=e=>{throw e};const g={bu
  const all=d=>g.city.war.list(d),win=t=>t.kind==='base'?g.city.progression.award('fort:'+t.id,{}):g.city.war.take(t.id);
  return {g,said,w:g.city.war,t:g.city.territories,all,win,main:d=>g.city.progression.award('mission:'+DISTRICTS[d].main,{})}}
 const required=l=>l.filter(t=>KINDS[t.kind].required);
+test('hosted replay locks only its authored guard roster and keeps the occupied street',()=>{
+ for(const district of ['stairs','vera','rustaveli','mast']){
+  const id=DISTRICTS[district].main,{g,w}=city();
+  const pressure=w.density(district),prior=city().w;
+  assert.equal(prior.lock(id),2);
+  g.replayId=id;
+  assert.equal(w.force(id),1);
+  assert.equal(w.lock(id),1);
+  w.restore(prior.snapshot());
+  assert.equal(w.force(id),1);
+  assert.equal(w.lock(id),1);
+  assert.equal(w.progress(district).lockedForce,1);
+  assert.equal(w.snapshot().locks[id],1);
+  assert.equal(w.density(district),pressure);
+  assert.equal(w.left(district),1);
+  assert.equal(w.free(district),false);
+  assert.equal(w.force('winter'),2);
+  assert.equal(prior.force(id),2)
+ }
+});
 test('neither the base, nor all required places, nor the mission alone frees a district; together they do, in any order',()=>{
  for(const d of Object.keys(DISTRICTS)){
   const a=city();for(const t of required(a.all(d))){assert.ok(!a.w.free(d));assert.ok(a.win(t))}

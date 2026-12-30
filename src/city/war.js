@@ -58,8 +58,13 @@ export function installWar(g){
   },
   // Soldiers of the main mission against the authored number: 2 with everything standing, 1 when all is dealt with.
   // Fixed when the mission begins (lock), so that a save or a visit outside does not change who is in there
-  force(chapter){const d=chapterOf(chapter);return locks[chapter]??(d?1+left(d):1)},
-  lock(chapter){locks[chapter]??=api.force(chapter);return locks[chapter]},
+  // A hosted replay uses its authored posts, even with an old 2x replay lock.
+  // The surrounding occupation and the selected difficulty still apply.
+  force(chapter){
+   if(g.replayId===chapter)return 1;
+   const d=chapterOf(chapter);return locks[chapter]??(d?1+left(d):1)
+  },
+  lock(chapter){locks[chapter]=api.force(chapter);return locks[chapter]},
   unlock(chapter){delete locks[chapter]},
   take(id){
    const t=byId.get(id);if(!t||t.kind==='base'||done(id))return false;
