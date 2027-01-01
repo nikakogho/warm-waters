@@ -113,14 +113,16 @@ export function keyCars(g,SITE,s,models=keyModels(g)){
   q=s.cars;guard=null;stolen=null;blocked=block=0;
   q.distance=sane(q.distance,road.length-42);
   q.escortDistance=sane(q.escortDistance,q.distance-spacing);
-  q.staffDistance=sane(q.staffDistance,road.length-16);
+  // Park ahead of the damaged saloon and escort so the replacement can
+  // pull away without having to drive through either of them.
+  q.staffDistance=sane(q.staffDistance,6.5);
   q.hp=s.car==='wrecked'?0:sane(q.hp,150);
   q.staffHp=sane(q.staffHp,150);q.escortHp=sane(q.escortHp,185);
   sport.active=s.car!=='stolen'&&!(s.outcome==='keys'&&q.left);
   suv.active=true;suv.driverOut=!!q.outside||s.escort==='lost';
   sport.wreck=!q.hp;suv.wreck=!q.escortHp;
   if(s.outcome==='staff')staff();
-  if(fleet.staff){fleet.staff.active=s.outcome==='staff'&&!q.left;fleet.staff.wreck=!q.staffHp}
+  if(fleet.staff){fleet.staff.active=s.outcome==='staff'&&!q.left;fleet.staff.wreck=!q.staffHp;fleet.staff.ready=false}
   pose(sport,q.distance);pose(suv,q.escortDistance);
   if(fleet.staff)pose(fleet.staff,q.staffDistance);
   for(const a of cars){a.speed=0;a.blast=null;a.boarded=false;a.departing=!!q.departed&&a===(s.outcome==='staff'?fleet.staff:sport);appear(a)}
@@ -149,12 +151,14 @@ export function keyCars(g,SITE,s,models=keyModels(g)){
  }
  function depart(dt){
   const staffRide=s.outcome==='staff',a=staffRide?staff():sport;
-  if(!a.active||a.wreck||q.left)return;
+  if(a.wreck||q.left)return;
+  if(staffRide)a.active=true;
+  if(!a.active)return;
   const k=staffRide?'staffDistance':'distance';
   if(staffRide&&!a.ready){pose(a,q[k]);a.ready=true}
   if(!q.departed&&!a.boarded)return;
   if(!q.departed){q.departed=true;q.departureAt=q[k];save()}
-  a.departing=true;a.paired=false;suv.paired=false;
+  a.departing=true;sport.paired=suv.paired=false;
   const {gap}=gapAhead(g,a,cars);
   a.speed=wheels(a,dt,Math.min(7.2,Math.sqrt(gap*8),gap/dt));
   q[k]+=a.speed*dt;pose(a,q[k]);

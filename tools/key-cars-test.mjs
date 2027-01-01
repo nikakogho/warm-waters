@@ -75,7 +75,9 @@ test('officer survives a wreck on foot, replacement departs only once boarded',(
  assert.equal(s.phase,'visit');assert.equal(s.car,'wrecked');
  s.phase='resolved';s.outcome='staff';advance(.5);
  const staff=s.fleet.staff;assert(staff.ready&&!staff.departing);staff.boarded=true;
- advance(2);assert(staff.departing&&s.cars.departed&&staff.speed>0)
+ const start=staff.mesh.position.clone();
+ advance(5);assert(staff.departing&&s.cars.departed&&staff.speed>0);
+ assert(start.distanceTo(staff.mesh.position)>20,'staff car stopped behind the wreck')
 });
 test('theft hands the same unduplicated hull to the garage once',()=>{
  const {s,g,controls,sport,advance}=setup();
