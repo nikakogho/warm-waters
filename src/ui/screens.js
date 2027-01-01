@@ -7,6 +7,7 @@ import {latestReplay,replaySave} from '../core/replay-storage.js';
 import {nextTrip,tripName,tripLabel,returnTrip,trips,fieldTrip,departureURL} from '../city/trips.js';
 import {citySave,openCampaign,exitCampaign} from './campaign.js';
 import {kept,swap} from '../city/campaign-shelf.js';
+import {siteDossiers} from './dossiers.js';
 import {gearPanel,gearCount} from './gear.js';
 import {fieldGuide} from './guide.js';
 import{h,ka}from'./dom.js';import{QUALITIES}from'./settings.js';import{DIFFICULTY}from'../core/difficulty.js';import{lettering,facadeHead,poster,domesArt}from'./ornament.js';import{FLAGS,createResults}from'../story/results.js';import{visible,missionOf,textOf}from'../missions/index.js';
@@ -42,7 +43,11 @@ export function createScreens(ctx,root,store,story){
  const kbd=t=>h('span',{class:'keys'},t.split(/( or |, | \(hold\))/).map(p=>!p||/^( or |, | \(hold\))$/.test(p)?p:/mouse|wheel/i.test(p)?h('kbd',{},p):p.includes(' ')&&p!=='Left Shift'?p.split(' ').map(k=>h('kbd',{},k)):h('kbd',{},p)));
  // the mission chosen on the way to the difficulty screen; null = the current one
  let campaign=false,fullCity=true,picked=null;const chosen=()=>missionOf(picked)||replay||ctx.mission,choose=()=>visible().length>1?show('missions'):show('difficulty');
- const back=()=>show(campaign&&name==='difficulty'?'layout':base);
+ let dossierParent;
+ const dossierLink=()=>!replay&&ctx.world?.uptown?.survey&&ctx.city&&btn('Base & prison dossiers','საქმეები',()=>{
+  dossierParent=name;show('dossiers')
+ },'dossier-link');
+ const back=()=>show(name==='dossiers'?dossierParent:campaign&&name==='difficulty'?'layout':base);
  const backBtn=()=>btn('Back','უკან',back,'back');
  // A new map must be selected before the world modules initialize. Never
  // ask a hosted chapter's underlying Stairs instance to restart itself.
@@ -267,9 +272,10 @@ export function createScreens(ctx,root,store,story){
     h('div',{class:'street-list scroll',tabindex:0},h('p',{},'Travelling saves your departure and loads the next district. Resume where you left on '+diffName(ctx.difficultyId)+' or start fresh if you have no departure on this difficulty.'),
      h('nav',{'aria-label':'City districts'},routes),status),backBtn()))
   },
-  guide:()=>h('div',{class:'screen left'},facade('ledger',heading('Field guide','გზამკვლევი'),choice('Show tips in play','guide'),fieldGuide(),backBtn())),
+  dossiers:()=>h('div',{class:'screen left'},facade('ledger',heading('Base & prison dossiers','საქმეები'),siteDossiers(btn),backBtn())),
+  guide:()=>h('div',{class:'screen left'},facade('ledger',heading('Field guide','გზამკვლევი'),choice('Show tips in play','guide'),dossierLink(),fieldGuide(),backBtn())),
   gear:()=>h('div',{class:'screen left'},facade('ledger',heading('Prototype gear','აღჭურვილობა'),
-   gearPanel(ctx,btn),backBtn())),
+   dossierLink(),gearPanel(ctx,btn),backBtn())),
   pause:()=>{
    if(!replay&&ctx.city?.opening)return h('div',{class:'screen left'},facade('',
     heading('Abanotubani','აბანოთუბანი'),

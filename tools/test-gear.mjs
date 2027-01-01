@@ -64,6 +64,23 @@ try{
    await shot('gear-bottom-'+size[0])
   }
  }
+ await click('Base & prison dossiers');
+ await shot('dossiers');
+ const checkDossiers=()=>p.evaluate(()=>{
+  const root=document.querySelector('.dossiers');
+  return {count:root.querySelectorAll('article').length,
+   open:root.querySelectorAll('[aria-expanded=true]').length,
+   overflow:root.scrollWidth-root.clientWidth,
+   back:document.querySelector('[data-name=dossiers] .back').getBoundingClientRect().bottom<=innerHeight+1}
+ });
+ assert.deepEqual(await checkDossiers(),{count:12,open:0,overflow:0,back:true});
+ await click('Base · Walker Hangar');await click('Prison · Service Sheds');
+ await shot('dossiers-mast');
+ assert.deepEqual(await checkDossiers(),{count:12,open:2,overflow:0,back:true});
+ await key('Escape');await click('Back');await click('Field guide');await click('Base & prison dossiers');
+ assert.equal((await checkDossiers()).open,0);
+ await click('Prison · Shoe Factory');await shot('dossiers-shoe');
+ await click('Back');await click('Back');await click('Gear');
  for(const label of ['Lab','Side bench','Walker']){
   await click('Pin '+label);
   const pin=await p.evaluate(()=>window.__game.city.pin);

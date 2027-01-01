@@ -372,3 +372,17 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .gear-switch .en{font-size:1rem}
 @media(max-width:760px){.gear-list{grid-template-columns:1fr}}
 .gear-list .pinned{background:#184541}
+
+.dossier-link{flex:none;border-block:1px solid #6c5a4c;margin-bottom:.65rem;min-height:2.3rem}
+.dossier-link .en{font-size:1.05rem;color:var(--turq)}
+.dossier-link:hover .en,.dossier-link:focus-visible .en{color:var(--paper)}
+.dossiers{padding:.3rem .65rem .5rem .3rem}
+.dossiers>p{text-align:center;color:var(--dim)}
+.dossiers section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem .8rem;margin-top:.7rem;align-items:start}
+.dossiers h3{grid-column:1/-1;color:var(--saffron);font-size:1.1rem}
+.dossiers article{background:var(--ink2);border-top:2px solid var(--turq);scroll-margin:.4rem}
+.dossiers .item .en{font-size:1.03rem}
+.dossiers article p{padding:.35rem 1rem}
+.dossiers article p:last-child{padding-bottom:.8rem;color:var(--turq)}
+@media(max-width:760px){.dossiers section{grid-template-columns:1fr}}
+@media(max-height:700px){[data-name=dossiers] .head,[data-name=gear] .head,[data-name=guide] .head{height:3rem}.dossiers article p{padding:.22rem .8rem;line-height:1.32}}

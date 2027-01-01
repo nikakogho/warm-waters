@@ -196,3 +196,27 @@ test('Gear pins use the actual walker and a captured lab in free roam only',asyn
  g.story.roaming=false;
  assert.equal(pin('mast'),undefined)
 });
+
+test('Pause dossiers reveal one site at a time from Gear or Field guide',()=>{
+ const {g,show,click,current,button}=screen();
+ g.world={uptown:{survey:true}};
+ g.city={prototypes:{gear:()=>[{name:'Thermal scope',known:false}]}};
+ for(const source of ['Gear','Field guide']){
+  show('pause');click(source);click('Base & prison dossiers');
+  const cards=current().all().filter(v=>v.tag==='article');
+  assert.equal(cards.length,12);
+  assert.ok(cards.every(c=>c.children[1].hidden));
+  for(const card of cards){
+   const [toggle,body]=card.children;
+   toggle.onclick();
+   assert.equal(toggle['aria-expanded'],'true');
+   assert.equal(cards.filter(c=>!c.children[1].hidden).length,1);
+   assert.match(body.text,/wall [0-9]+ m left/);
+   assert.match(body.text,/hold E|Hold E/);
+   toggle.onclick();assert.ok(body.hidden)
+  }
+  click('Prison · Permit Office');assert.match(cards[5].children[1].text,/amber departures/);
+  click('Back');assert.ok(button('Base & prison dossiers'));click('Back');assert.ok(button('Resume'))
+ }
+ g.world.uptown.survey=false;show('pause');click('Field guide');assert.ok(!button('Base & prison dossiers'))
+});
