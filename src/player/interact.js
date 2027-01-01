@@ -46,6 +46,8 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
     cur=null;hold=0;P.interactProgress=0;scan=0;latch=input.down('interact')
    }
    if(P.mode==='flight'){cur=null;hold=0;P.interactProgress=0;return show(P.flight.hint,undefined,P.flight.chute?undefined:{action:'jump'})}
+   const fall=P.flight?.fallHint;
+   if(fall){cur=null;hold=0;P.interactProgress=0;scan=0;return show(fall,undefined,{action:'jump'})}
    if(P.mode==='struggle'&&P.grip){cur=null;hold=0;return show(k('F',ctx.settings.struggleHold?'Hold: push the rifle away':'Tap: push the rifle away'),P.grip.p,{action:'melee',hold:true})}
    if(P.blocked||P.mode==='mantle'||P.binoculars||!P.alive){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=null;hold=0;P.interactProgress=0;return show(null)}
    const sp=P.ski?.prompt(dt);if(P.mode==='lift'){if(input.pressed('interact')&&!latch){latch=true;P.ski.lift.use()}return show(sp)}

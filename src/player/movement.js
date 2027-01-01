@@ -17,7 +17,7 @@ export function createMovement(ctx,P){
   get ledge(){return ledge},get hold(){return man?.hold},get activeZip(){return zip},get activeClimb(){return climb?.k},get climbTarget(){return nearClimb()},get zipTarget(){return nearZip()},
   startClimb,startZip,teleport(p){P.pos.copy(p);P.vel.set(0,0,0);motor.grounded=motor.over=false;P.mode='walk';man=climb=zip=null;const s=motor.support(P.pos,1.5,4);if(s.hit){P.pos.y=s.y;motor.grounded=true}motor.resolve(P.pos,P.height,false);airTop=P.pos.y},
   update(dt){climbCd-=dt;if(P.ski?.active)return P.ski.update(dt); // skis, chairlift (src/player/ski.js); only a world with snow has them
-   if(P.mode==='flight'){
+   if(P.mode==='flight'||P.flight?.tryFall?.()){
     P.flight.update(dt);airTop=P.pos.y;sinceJump=9;sinceGround=9;ledge=null;ledgeT=0;
     return
    }

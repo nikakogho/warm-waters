@@ -92,7 +92,7 @@ const pages=[
  ['coast','Quiet arrival','ჩუმი სვლა','Cut the engine before a guarded yard and coast in. Tyres still make noise at speed. Hold W to roll downhill. Brake to stop. Restarting takes a moment and can draw attention.', ['X','Engine off'],['Space','Brake'],['X','Restart']],
  ['blackout','Dark approach','ჩაბნელება','At night, trip the checkpoint’s street lights. Switch your van’s lights off and stay under 14 km/h through the outage. Once the guard orders a stop, going dark is too late.', ['Hold E','Trip power'],['L','Lights off'],['90 sec','Cross']],
  ['scoutCar','Mounted gun','ტყვიამფრქვევი','Approach a green scout from behind. Switching to the gun brakes the car. Fire short bursts to avoid overheating. Buy belts at the garage.', ['E','Board'],['C','Swap seats'],['Click','Fire']],
- ['glide','Wingsuit','ფრთები','On the tower, take the relay before using the striped rail. Steer for open ground. Open your parachute when the prompt appears. The cable is beside the launch point.', ['Find','Striped rail'],['Hold E','Launch'],['Space','Chute']],
+ ['glide','Wingsuit','ფრთები','On a high fall, press Space early to open your chute. With a long clear drop, press E to glide first. Steer with A/D. At the tower, take the relay and hold E at the striped rail.', ['Jump','Clear drop'],['E','Wingsuit'],['Space','Chute']],
  ['skis','On skis','თხილამურები','Steer with A and D. Hold S to slow down. Add A or D to brake hard. Stand still before taking off your skis.', ['W','Push'],['S','Brake'],['V','Skis off']]
 ];
 function sketch(id,i){

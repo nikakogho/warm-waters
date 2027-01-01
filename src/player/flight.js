@@ -1,18 +1,48 @@
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const lag=(v,to,k,dt)=>to+(v-to)*Math.exp(-k*dt);
 
-// Only a departure interaction can launch a flight. Normal jumps and falls
-// never acquire a chute. Flight uses the same solid capsule as locomotion.
+// Authored rail launches and free falls share a capsule and canopy physics.
+// A midair deployment inherits the fall instead of adding a launch impulse.
 export function createFlight(g,p){
  const m=p._.move.motor,input=g.input;
  let phase='',time=0,heading=0,speed=0,sink=0,bank=0,opening=0,altitude=0,wind,bound,deployY,signal=false;
+ let offer=0,direct=false,free=false;
+ const eye=p.pos.clone(),direction=eye.clone();
+ const falling=()=>p.mode==='walk'&&!m.grounded&&!p.grounded&&p.vel.y< -3&&p.alive&&!p.handsBusy&&!p.blocked&&!p.ski?.active&&g.state==='playing';
  const send=phase=>g.bus.emit('player:flight',{phase,pos:p.pos});
  function stop(){
+  offer=0;
   if(!phase)return;
   phase='';bound=null;opening=altitude=bank=0;wind?.stop?.(.18);wind=null;
   if(p.mode==='flight')p.mode='walk'
  }
  const api={
+  get fallHint(){
+   if(!offer||!falling())return null;
+   return '[Space] Open parachute'+(offer===2?' · [E] Wingsuit':'')
+  },
+  tryFall(){
+   offer=0;
+   if(!falling())return false;
+   // Feet must be descending past the coyote-jump window, over an actual
+   // drop. Look down from feet, never from the roof above the player.
+   const {x,y,z}=p.pos,h=m.down(x,y+.05,z,500);
+   if(!h||y-h.point.y<Math.max(8,4-.4*p.vel.y))return false;
+   const height=y-h.point.y;
+   eye.copy(p.pos);eye.y+=1;
+   direction.set(-Math.sin(p.yaw),-.38,-Math.cos(p.yaw));
+   offer=height>=30&&!m.ph.raycast(eye,direction,21)?2:1;
+   const chute=input.pressed('jump');
+   if(!chute&&!(offer===2&&input.pressed('interact')))return false;
+   if(p.crouched&&!p._.move.setCrouch(false))return false;
+   p.sprinting=p.sliding=m.over=false;p.stepOffset=0;
+   p.mode='flight';heading=p.yaw;speed=Math.hypot(p.vel.x,p.vel.z);sink=-p.vel.y;
+   time=bank=opening=offer=0;altitude=height;bound=null;deployY=undefined;
+   free=true;direct=chute;signal=false;phase='suit';p.setHands();
+   wind=g.audio?.play?.('wind',{volume:.64,fade:.5});
+   if(chute)deploy();else send('suit');
+   return true
+  },
   get active(){return !!phase},
   get chute(){return phase==='chute'},
   get inflation(){return opening},
@@ -21,7 +51,8 @@ export function createFlight(g,p){
   get altitude(){return altitude},
   get hint(){
    const h=Number.isFinite(altitude)?' · '+Math.max(0,Math.round(altitude))+' m':'';
-   if(time<.5)return 'Push off · Look towards the landing';
+   if(free&&!api.chute)return '[Space] OPEN PARACHUTE · A/D turn'+h;
+   if(!free&&time<.5)return 'Push off · Look towards the landing';
    if(api.chute)return (opening<1?'Opening…':'A/D turn · W glide · S brake')+h;
    return (signal?'[Space] OPEN PARACHUTE':'A/D turn · W dive · Wait for the signal')+h
   },
@@ -34,16 +65,13 @@ export function createFlight(g,p){
    g.input.clear?.();p._.move.setCrouch(false);p.sprinting=p.grounded=m.grounded=m.over=false;
    p.mode='flight';p.yaw=heading=yaw;p.pitch=-.3;p.stepOffset=p.speed=0;
    p.vel.set(0,8,0);p.setHands();
-   bound=balcony?route.bound:null;signal=false;deployY=route.deployY;phase='launch';time=opening=speed=bank=altitude=0;sink=-8;
+   free=direct=false;offer=0;bound=balcony?route.bound:null;signal=false;deployY=route.deployY;phase='launch';time=opening=speed=bank=altitude=0;sink=-8;
    wind=g.audio?.play?.('wind',{volume:.64,fade:.5});send('launch');return true
   },
   update(dt){
    if(!phase||g.state!=='playing'||dt<=0)return;
    const axis=input.axis();
-   if(phase==='suit'&&input.pressed('jump')){
-    phase='chute';g.audio?.play?.('flag_cloth',{volume:1.1})?.stop?.(.85);
-    g.cine?.shake?.(.22,.33);send('chute')
-   }
+   if(phase==='suit'&&input.pressed('jump'))deploy();
    const steps=Math.ceil(dt*60);
    for(let i=0;i<steps&&phase;i++)step(dt/steps,axis);
    if(!phase)return;
@@ -58,6 +86,10 @@ export function createFlight(g,p){
    p.yaw=heading+look
   }
  };
+ function deploy(){
+   phase='chute';g.audio?.play?.('flag_cloth',{volume:1.1})?.stop?.(.85);
+   g.cine?.shake?.(.22,.33);send('chute')
+ }
  function step(dt,axis){
   const b=g.world.bounds;
   time+=dt;
@@ -74,10 +106,17 @@ export function createFlight(g,p){
    heading+=turn;p.yaw+=turn;
    // Banking trades lift for turn rate. Inflation adds drag over time,
    // so pulling the handle just before impact cannot arrest the descent.
-   const trim=(22.5+8*dive-5*brake)*(1-lift)+(5+3*dive-3.9*brake)*lift;
-   const fall=(6.65+7*dive-.95*brake)*(1-lift)+(3.55+.8*dive-1.05*brake)*lift;
+   const trim=(direct?speed:22.5+8*dive-5*brake)*(1-lift)+(5+3*dive-3.9*brake)*lift;
+   const fall=(direct?6.65:6.65+7*dive-.95*brake)*(1-lift)+(3.55+.8*dive-1.05*brake)*lift;
    speed=lag(speed,trim,1.25+3.8*lift,dt);
    sink=lag(sink,fall+bank*bank*(2.6-lift),2.7+2.6*lift,dt)
+  }
+  // Outside the surveyed streets there are visual-only blocks with no
+  // landing surface. Bleed forward speed at their edge, leaving room to
+  // turn back. Authored flights have their own bounds across these gaps.
+  if(free&&g.world.uptown?.survey){
+   const ahead=speed*dt+.55;
+   if(!m.down(p.pos.x-Math.sin(heading)*ahead,p.pos.y+.2,p.pos.z-Math.cos(heading)*ahead,500))speed=0
   }
   p.speed=speed;
   p.vel.set(-Math.sin(heading)*speed,-sink,-Math.cos(heading)*speed);
@@ -88,7 +127,7 @@ export function createFlight(g,p){
    p.pos.x=clamp(p.pos.x,b.min.x+1.2,b.max.x-1.2);
    p.pos.z=clamp(p.pos.z,b.min.z+1.2,b.max.z-1.2);
   }
-  if((m.hitWall||edge)&&opening>.8&&!m.grounded&&p.pos.y>b.min.y-2){
+  if((m.hitWall||edge)&&(direct||opening>.8)&&!m.grounded&&p.pos.y>b.min.y-2){
    speed=0;return
   }
   if(!m.grounded&&!m.hitWall&&!edge&&p.pos.y>b.min.y-2)return;
