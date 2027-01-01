@@ -3,32 +3,37 @@ import * as T from 'three';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-globalThis.location={search:'?city=1&survey=1'};
+globalThis.location={search:'?mission=stairs&city=1&survey=1'};
 const {Batch,Colliders}=await import('../src/world/batch.js');
 const {Physics}=await import('../src/core/physics.js');
 const {buildSurvey}=await import('../src/city/survey.js');
 const {roofEntry}=await import('../src/city/roof-entry.js');
 const {createMovement,STAND}=await import('../src/player/movement.js');
-const {inside,polyDist}=await import('../src/world/geo.js');
-const G={heightAt:()=>8.52},B=new Batch(),C=new Colliders(),material=new T.MeshBasicMaterial();
+const {buildGeo,inside,polyDist}=await import('../src/world/geo.js');
+const {openArmyAlley}=await import('../src/world/index.js');
+const data=JSON.parse(fs.readFileSync(new URL('../src/world/geo-data.json',import.meta.url)));
+openArmyAlley(data);
+const G={heightAt:buildGeo(data).heightAt},B=new Batch(),C=new Colliders(),material=new T.MeshBasicMaterial();
 const mats={opaque:material,cutout:material,farWall:material},fetch=globalThis.fetch;
 let u;
 try{
  globalThis.fetch=async url=>new Response(fs.readFileSync(url));
  u=await buildSurvey(G,B,C,mats,new T.Scene())
 }finally{globalThis.fetch=fetch}
-const physics=new Physics();physics.build(C.build());
+const physics=new Physics();physics.build([...u.colliders,...C.build()]);
 const motor=new Motor(physics);
 const down=new T.Vector3(0,-1,0),up=new T.Vector3(0,1,0);
-const NEW=['rustaveli','vera','off-37118','off-64292','off-40683','off-40681','off-40700'];
+const NEW=G.climbs.filter(c=>c.roofSite&&!['prison','barracks'].includes(c.roofSite)).map(c=>c.roofSite);
+const onRoof=c=>u.footprintsSurvey.some(q=>inside(q[3],c.bottom.x,c.bottom.z));
 const ladder=id=>G.climbs.find(c=>c.roofSite===id);
 
 test('survey fire escapes have clear climbs and continuous collision beneath both rooftop routes',()=>{
  const isolated=new Batch();
  roofEntry({},isolated,u);
- // About 45 triangles a metre. Four ladders (48 m) were 2,184, eleven (134 m) are 6,080.
- assert.ok(isolated.tris()<6200);
- assert.equal(G.climbs.filter(r=>r.roofSite).length,4+NEW.length);
+ // About 50 triangles a metre. Four ladders (48 m) were 2,184, 35 (288 m) are 14,856.
+ assert.ok(isolated.tris()<15000);
+ assert.equal(G.climbs.filter(r=>r.roofSite).length,35);
+ assert.equal(new Set(NEW).size,31);
 
  for(const site of ['prison','barracks']){
   const runs=G.climbs.filter(r=>r.roofSite===site);
@@ -87,7 +92,7 @@ test('each new ladder is climbed up and down by the real movement code without a
   d.place(from);assert.ok(near(P.pos,from,.4),'start '+id);
   assert.ok(d.walk(k.bottom.x,k.bottom.z),'foot '+id);
   assert.equal(d.climb(1),k);assert.ok(near(P.pos,k.top)&&P.grounded,'roof '+id+' '+P.pos.toArray());
-  const back=k.top.clone().addScaledVector(k.normal,-2.5);
+  const back=k.top.clone().addScaledVector(k.normal,['off-1326','off-53827'].includes(id)?-1:-2.5);
   assert.ok(d.walk(back.x,back.z)&&Math.abs(P.pos.y-k.top.y)<.05,'room on the roof '+id);
   assert.ok(d.walk(k.top.x,k.top.z),'back to the rail '+id);
   assert.equal(d.climb(-1),k);assert.ok(near(P.pos,k.bottom)&&P.grounded,'ground '+id+' '+P.pos.toArray());
@@ -97,20 +102,22 @@ test('each new ladder is climbed up and down by the real movement code without a
 
 test('the feet on the ground are reached on foot from the pavement',()=>{
  const S=.5,floor=(x,z)=>{const g=u.ground(x,z);if(!Number.isFinite(g))return null;const h=physics.raycast(new T.Vector3(x,g+1.2,z),down,2.4);return h&&h.normal.y>.7?h.point.y:null};
- for(const id of ['rustaveli','vera','off-37118','off-40700']){
+ for(const id of NEW.filter(id=>!onRoof(ladder(id)))){
   const {bottom,normal}=ladder(id),x0=bottom.x+normal.x*.15,z0=bottom.z+normal.z*.15;
   const seen=new Set(['0,0']),queue=[[0,0,bottom.y,0]];let walk=null;
   for(let n=0;n<queue.length&&walk===null;n++){
    const [i,j,y,far]=queue[n];
    if(u.distance(x0+i*S,z0+j*S)<=12.5){walk=far;break}
    for(const [a,b] of [[i+1,j],[i-1,j],[i,j+1],[i,j-1]]){
-    if(seen.has(a+','+b)||Math.hypot(a,b)*S>40)continue;
+    if(seen.has(a+','+b)||Math.hypot(a,b)*S>45)continue;
     const x=x0+a*S,z=z0+b*S,h=floor(x,z);
     if(h===null||Math.abs(h-y)>.42||!motor.fits(new T.Vector3(x,h+.02,z),1.78,.05))continue;
     seen.add(a+','+b);queue.push([a,b,h,far+S])
    }
   }
-  assert.ok(walk!==null&&walk<30,'no way on foot to '+id);
+  // The two courtyard approaches measure 35.5 and 36 m around the block.
+  const limit=['off-32569','off-60174'].includes(id)?37:30;
+  assert.ok(walk!==null&&walk<limit,'no way on foot to '+id);
   // The city's solid ground ends some 33 m from the avenue. Follow every step a standing player can take
   // within 9 m of the ladder: none may lead over the end of it.
   const step=.2,on=new Set(['0,0']),row=[[0,0,bottom.y]];

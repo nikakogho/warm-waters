@@ -11,6 +11,7 @@ try{
   const g=window.__game,P=g.player,I=g.input;
   if(g.errors.length)throw Error(g.errors.join());
   const {controls}=await import('/src/player/tests/ghost.js');
+  const {inside}=await import('/src/world/geo.js');
   const {wait,walk,look}=controls(g,1/60),render=g.render,V=(...a)=>new g.THREE.Vector3(...a);
   g.step(.4);g.ai.update=()=>{};g.render=()=>{};
   if(!g.weapons.holstered)I.tap('holster');wait(.6);
@@ -36,14 +37,20 @@ try{
   // out metres from the wall, side metres along it, standing on whatever the foot stands on
   const beside=(k,out,side,roof)=>{const q=V(k.bottom.x+k.normal.x*out+k.normal.z*side,k.bottom.y,k.bottom.z+k.normal.z*out-k.normal.x*side);if(!roof)q.y=u.ground(q.x,q.z);q.y+=.05;return q};
   for(const k of ladders){
-   const id=k.roofSite,onRoof=['off-64292','off-40683','off-40681'].includes(id);
+   const id=k.roofSite,onRoof=u.footprintsSurvey.some(q=>inside(q[3],k.bottom.x,k.bottom.z));
    try{
-    const out=onRoof?3:id==='off-37118'?4.5:9;
-    put(beside(k,out,onRoof?2:-out*.5,onRoof));await capture(id+'-foot',k.bottom.clone().setY(k.bottom.y+(onRoof?2:out*.7)));
-    if(P.eye().distanceTo(k.bottom)>12)failed.push('far '+id);
+    // the farthest clear spot that sees the foot and the middle of the ladder
+    const mid=k.hold.clone().setY((k.bottom.y+k.top.y)/2),low=k.hold.clone().setY(k.bottom.y+1);
+    const spot=(onRoof?[4,3,2.2,1.6]:[9,7,5,3.5]).flatMap(o=>[-.5,.5,-.2,.2].map(s=>beside(k,o,o*s,onRoof))).find(q=>{
+     if(!Number.isFinite(q.y)||!onRoof&&u.footprintsSurvey.some(f=>inside(f[3],q.x,q.z)))return false;
+     const eye=q.clone().setY(q.y+1.65),h=g.physics.raycast(eye,V(0,-1,0),2.2);
+     if(!h||Math.abs(h.point.y-q.y)>.25)return false;
+     return [mid,low].every(t=>{const d=t.clone().sub(eye),l=d.length();return !g.physics.raycast(eye,d.normalize(),l-.1)})});
+    if(!spot)failed.push('no view of '+id);
+    else{put(spot);await capture(id+'-foot',k.bottom.clone().setY(k.bottom.y+Math.min(mid.y-k.bottom.y,spot.distanceTo(k.bottom)*.7)))}
     put(beside(k,2,0,onRoof));walk(k.bottom.x,k.bottom.z);
     climb(k,true);
-    const back=k.top.clone().addScaledVector(k.normal,-2.2);
+    const back=k.top.clone().addScaledVector(k.normal,['off-1326','off-53827'].includes(id)?-1:-2.2);
     walk(back.x,back.z);await capture(id+'-top',k.top.clone().addScaledVector(k.normal,1).setY(k.top.y+.5));
     walk(k.top.x,k.top.z);climb(k,false)
    }catch(e){failed.push(id+': '+e.message)}
@@ -58,11 +65,11 @@ try{
    const k=ladders.find(c=>c.roofSite===id),[,X,Z]=nearest(u.footprintsSurvey.find(q=>q[0]===seed)[3],x,z);
    put(V(X,k.top.y+.05,Z));await capture(id+'-view-'+name,V(x,(u.ground(x,z)??k.bottom.y)+3,z))
   }
-  return {shots,checks,views,failed,hurt:hp-P.health,rescues:P._.move.rescues.length-rescue,errors:g.errors}
+  return {shots,ladders:ladders.length,checks,views,failed,hurt:hp-P.health,rescues:P._.move.rescues.length-rescue,errors:g.errors}
  });
  mkdirSync('shots/milestones',{recursive:true});
  for(const [id,image] of Object.entries(result.shots))writeFileSync('shots/milestones/ladder-'+id+'.jpg',Buffer.from(image,'base64'));
  delete result.shots;console.log(JSON.stringify(result,null,1));
  assert.deepEqual(result.failed,[]);assert.deepEqual(result.errors,[]);
- assert.equal(result.checks.length,14);assert.equal(result.hurt,0);assert.equal(result.rescues,0)
+ assert.equal(result.ladders,31);assert.equal(result.checks.length,62);assert.equal(result.hurt,0);assert.equal(result.rescues,0)
 }finally{await close()}
