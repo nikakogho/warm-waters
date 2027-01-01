@@ -101,7 +101,42 @@ async function probe(){
   await shot('rider');
   t.cancel();wait(.45);state('withdrawn',truck);
   check(!tags().markers().length&&!hud().length,'stale rider marker');
-  await shot('withdrawn')
+  await shot('withdrawn');
+  // Follow a departing vehicle with normal look deltas. No sight rays,
+  // collision queries or forced tag calls. Keep a little tracking error.
+  g.city.update=cityUpdate;
+  for(const a of [truck,apc]){
+   a.crew.restore();a.stop=20;a.speed=0;
+   const seat=groups(a)[0],point=()=>seat.localToWorld(V(0,.63,.18));
+   if(a===apc)observer(a,5,4.6,point);
+   const start=a.mesh.position.clone();
+   a.stop=0;
+   for(const zoom of [2.5,4,7]){
+    // Reposition beside the cab for each pass. From behind a truck
+    // the cargo bed hides its driver and must continue to defeat tags.
+    if(a===truck){
+     a.stop=15;a.speed=0;
+     observer(a,6.7,1.3,point);
+     for(let j=0;j<[2.5,4,7].indexOf(zoom);j++){I.tap('aim');wait(.1)}
+     start.copy(a.mesh.position);a.stop=0
+    }else if(zoom!==2.5)I.tap('aim');
+    tags().remove(a);const trace=[];
+    for(let i=0;i<30;i++){
+     const delta=point().sub(P.eye()),settings=g.settings;
+     const z=Math.tan(g.camera.fov*Math.PI/360)/Math.tan((settings.fov||75)*Math.PI/360);
+     const scale=.0022*(settings.sensitivity??1)*(z<.98?z*(settings.aimSensitivity??1)*.95:1);
+     const yaw=P.yaw-Math.atan2(-delta.x,-delta.z);
+     I.look(Math.atan2(Math.sin(yaw),Math.cos(yaw))/scale,
+       (P.pitch-Math.atan2(delta.y,Math.hypot(delta.x,delta.z)))/scale*(settings.invertY?-1:1));
+     wait(1/30);trace.push(tags().focus?.label?.charAt(0)??"-")
+    }
+    const label=a.id+'-'+zoom;
+    check(a.mesh.position.distanceTo(start)>1&&tags().has(a,0)&&P.binocZoom===zoom,label+' moving tag failed');
+    observations.push({stage:label,zoom:P.binocZoom,trace:trace.join(''),travel:a.mesh.position.distanceTo(start),tagged:tags().has(a,0)});
+    if(!tags().has(a,0)||zoom===4)await shot(label)
+   }
+   check(a.mesh.position.distanceTo(start)>1,a.id+' remained parked');a.stop=60;a.speed=0
+  }
  }catch(e){issues.push(e.stack);await shot('failure')}
  finally{g.render=draw;g.city.update=cityUpdate;I.clear()}
  return {observations,issues,errors:g.errors}
