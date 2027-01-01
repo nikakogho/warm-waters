@@ -6,6 +6,7 @@ import {installGates,CELLS} from './prison-hall.js';
 import {installShutters} from './prison-shutters.js';
 import {PRISON_STORIES} from './prison-stories.js';
 import {prisonInfiltration,workshopFlags} from './prison-infiltration.js';
+import {prisonPA,PA_LOCAL} from './prison-pa.js';
 
 const flags=['keys','fuse','riot','alarm','forced','done','briefed','clean',...workshopFlags];
 const point=(q,label)=>({x:q.x,z:q.z,label});
@@ -57,7 +58,7 @@ export function installPrisons(g){
  for(const s of sites){
   const story=PRISON_STORIES[s.district],locks=CELLS.map(c=>s.at(c.x,c.gateZ+Math.sign(-12-c.gateZ)*.4));
   Object.assign(s,{story,name:story.name,variant:story.variant,exit:s.at(0,30),covert:s.at(-23,30),
-   keys:s.at(-9,21),bell:s.at(8,10),fuse:s.at(-19,4),locks,lock:locks[0],
+   keys:s.at(-9,21),bell:s.at(8,10),fuse:s.at(-19,4),pa:s.at(...PA_LOCAL),locks,lock:locks[0],
    state:{escaped:0,complete:false},controls:[],near:false});
   s.people=createPrisonPeople(g,s);
   s.gates=installGates(g,s);
@@ -66,6 +67,7 @@ export function installPrisons(g){
  }
  const guards=prisonGuards(g,sites,finished,report,s=>s.state.fuse);
  const workshop=prisonInfiltration(g,guards);
+ const pa=prisonPA(g,guards);
  function report(s,runner){
   if(s.state.fuse||finished(s))return;
   s.state.alarm=true;
@@ -91,10 +93,11 @@ export function installPrisons(g){
   const force=i=>!q.keys&&!(i===0&&(q.pick||q.bypass))&&!guards.cleared(s);
   function offer(key,text,hold,allowed,act,index){
    const cell=index!==undefined,pos=cell?s.locks[index]:s[key];
-   const ok=()=>s.near&&p.alive&&p.mode==='walk'&&!p.carrying&&p.pos.distanceToSquared(pos)<2.3**2&&canResume(s.id)&&allowed();
+   const ok=item=>s.near&&p.alive&&p.mode==='walk'&&!p.carrying&&p.pos.distanceToSquared(pos)<2.3**2&&canResume(s.id)&&allowed(item);
    s.controls.push(p.addInteractable({id:s.id+'-'+key,kind:'prison',pos,text,hold,once:false,
     enabled(){
-     if(!ok())return false;
+     this.deny=null;
+     if(!ok(this))return false;
      if(cell){
       const loud=force(index),pick=index===0&&q.pick&&!q.keys&&!guards.cleared(s);
       this.text=(loud?'Force lock (loud)':pick?'Pick quietly':'Unlock quietly')+' · '+number(index)+(index?' · Runs to gate':' · '+s.name);
@@ -103,10 +106,11 @@ export function installPrisons(g){
      if(key==='fuse')this.hold=hold/(c.progression.has('wire')?1.3:1);
      return true
     },
-    onUse(){if(ok()){act();sync(s);save()}}
+    onUse(){this.deny=null;if(ok(this)&&!this.deny){act();sync(s);save()}}
    }))
   }
   workshop.attach(s,offer);
+  pa.attach(s,offer);
   offer('keys','Take cell keys',.7,()=>!q.keys&&hasLocks(s),()=>{
    q.keys=true;play('ui_confirm',s.keys);toast(q.done||s.people.escort?'Cell keys · Open individual locks quietly':'Cell 01 · '+s.name+' · Back left')
   });
@@ -153,14 +157,14 @@ export function installPrisons(g){
   if(q.complete){
    c.progression.award('prison-block:'+s.id,{district:s.district,xp:120,rep:1});
    toast(s.story.title+' · '+tally(q),'good')
-  }else if(!escort&&!running&&s.near)toast('Through the main gate · '+tally(q),'good');
+  }else if(!escort&&!running&&s.near)toast((q.riot?'Breakout clear · ':'Through the main gate · ')+tally(q),'good');
   // A single pending save for a wave instead of one full save per runner.
   if(escort||!running)save()
  });
  function detach(s){for(const remove of s.controls)remove();s.controls.length=0;s.near=false}
- bus.on('reset',()=>{workshop.reset();sites.forEach(s=>{detach(s);sync(s)})});
+ bus.on('reset',()=>{workshop.reset();pa.reset();sites.forEach(s=>{detach(s);sync(s)})});
  function restore(data){
-  workshop.reset();
+  workshop.reset();pa.reset();
   guards.restore(data?.guards);
   for(const s of sites){
    detach(s);
@@ -179,6 +183,7 @@ export function installPrisons(g){
  function update(dt){
   const on=!!roaming();
   guards.update(dt,on);
+  pa.update(dt);
   for(const s of sites){
    const d=nearby(s);
    s.gates.setVisible(d<210**2);
@@ -223,7 +228,7 @@ export function installPrisons(g){
   if(!s.state.keys&&!s.state.bypass&&!s.state.pick&&!guards.cleared(s))return guide(s.keys,'Steal keys or force cell 01 · '+s.name);
   return guide(s.lock,s.name+' · Cell 01')
  }
- return {sites,guards,restricted:guards.restricted,canResume,update,restore,snapshot,target,
+ return {sites,guards,pa,restricted:guards.restricted,canResume,update,restore,snapshot,target,
   get active(){return !!walking()},
   get locations(){
    if(!roaming())return sites.map(closed);

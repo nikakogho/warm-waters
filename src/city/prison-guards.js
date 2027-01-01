@@ -24,11 +24,14 @@ export function prisonDetail(s,presence=1){
 }
 
 export function prisonGuards(g,sites,over,raise,muted=()=>false){
- const chest=new Vector3();
+ const chest=new Vector3(),focus=new Map(),waveCool=new Map();
+ const WAVE_INTERVAL=4.5;
+ const ableTower=e=>!!e?.alive&&!e.yielded&&!e.held&&!e.disarmed&&!e.asleep&&
+  e.state!=='combat'&&e.state!=='alarm'&&!(e.sees>0);
  // A running prisoner can prompt a call, never a sighting of the player.
  // Limit to two sight rays per guard per scan, only while runners are out.
  function watchEscape(s,placed,able,call){
-  if(!s.people)return;
+  if(muted(s)||!s.people)return;
   const rows=s.people.prisoners;
   if(!rows.some(q=>q.state==='running'&&q.wait<=0))return;
   for(const m of s.men){
@@ -47,7 +50,7 @@ export function prisonGuards(g,sites,over,raise,muted=()=>false){
    }
   }
  }
- return siteGuards(g,sites,over,raise,muted,{
+ const base=siteGuards(g,sites,over,raise,muted,{
   detail:prisonDetail,
   assign(m,e){
    e.prisonGuard=m.site.id;
@@ -56,5 +59,70 @@ export function prisonGuards(g,sites,over,raise,muted=()=>false){
   withdraw:prisonWithdrawal(g),
   watch:watchEscape,
   message:runner=>runner?'Guard reporting a breakout':'Prison guard calling for help'
- })
+ });
+ function focusTowers(s,pos,duration=25){
+  if(!s?.men||over(s)||!(duration>0))return 0;
+  let count=0;
+  for(const m of s.men){
+   if(m.type!=='sniper')continue;
+   const e=base.placed.get(m.id);
+   if(!ableTower(e))continue;
+   const yaw=yawTo(e.pos,pos);
+   e.turnT=duration;e.turnYaw=yaw;e.faceYaw=yaw;e.lookT=0;
+   if(e.stim?.copy)e.stim.copy(pos);
+   focus.set(e.id,{site:s,yaw,target:pos.clone(),left:duration});
+   count++
+  }
+  return count
+ }
+ function tickFocus(dt,on){
+  for(const [id,f] of focus){
+   const e=base.placed.get(id);
+   if(!on||over(f.site)||!ableTower(e)||(f.left-=dt)<=0){
+    if(e){
+     if(e.turnT>0)e.turnT=0;
+     if(ableTower(e)&&e.faceYaw===f.yaw)e.faceYaw=e.postYaw??null
+    }
+    focus.delete(id);continue
+   }
+   e.turnT=f.left;e.turnYaw=f.yaw;e.faceYaw=f.yaw;
+   if(e.state==='suspicious'&&!(e.rate>0)&&e.stim?.copy)e.stim.copy(f.target)
+  }
+ }
+ function pullRunners(dt,on){
+  if(!on){waveCool.clear();return}
+  for(const s of sites){
+   if(over(s)||!s.people||!s.local){waveCool.delete(s.id);continue}
+   const yard=[],main=[];
+   for(const q of s.people.prisoners){
+    if(!q.index||q.state!=='running'||q.wait>0)continue;
+    const [lx,lz]=s.local(q.pos.x,q.pos.z);
+    if(lz>-3||lx<-16){
+     yard.push(q);
+     if(lx>-15&&lz>-3)main.push(q)
+    }
+   }
+   if(!yard.length||(!s.state?.riot&&yard.length<2)){waveCool.delete(s.id);continue}
+   const left=(waveCool.get(s.id)??0)-dt;
+   if(left>0){waveCool.set(s.id,left);continue}
+   const pool=main.length?main:yard;
+   let pick=pool[0],best=-1;
+   for(const q of pool){
+    const d=g.player?.pos?q.pos.distanceToSquared(g.player.pos):0;
+    if(d>best){best=d;pick=q}
+   }
+   base.challenge(s,pick.pos.clone(),2);
+   waveCool.set(s.id,WAVE_INTERVAL)
+  }
+ }
+ function update(dt,on=true){
+  base.update(dt,on);
+  tickFocus(dt,on);
+  pullRunners(dt,on)
+ }
+ function restore(data){
+  focus.clear();waveCool.clear();
+  base.restore(data)
+ }
+ return {...base,update,restore,focusTowers,focused:id=>focus.get(id)||null}
 }

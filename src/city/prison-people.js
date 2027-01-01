@@ -5,16 +5,21 @@ import {CELLS} from './prison-hall.js';
 
 const near=(a,b,d)=>a.distanceToSquared(b)<d*d;
 const following=q=>q.state==='following'||q.state==='held';
-const RUN=3.6;
+const SPEEDS=[3.6,3.64,3.52,3.64,3.52,3.42,3.6,3.54,3.46,3.58,3.48,3.38];
+const RIOT_PLAN=[[1,.15,1],[3,.25,0],[6,.7,1],[9,.85,0],[7,1.3,1],[4,1.5,0],[2,1.95,1],[10,2.15,0],[8,2.6,1],[5,2.85,0],[11,3.55,0]];
 
 export function createPrisonPeople(g,site){
  const {player:p}=g,{id,at}=site,variant=site.variant??0;
  const crowd=[3,1,0,4,2,5].filter(v=>v!==variant);
  const prisoners=CELLS.map(({x,z},index)=>{
-  const home=at(x,z),lane=x<0?-.48:.48;
-  // Merge into two files before the front door. Never send a runner diagonally through bars.
-  const route=[at(x,-12),at(lane,-12),at(lane,30)];
-  return {index,home,route,pos:home.clone(),name:index?'Detainee '+index:site.name,
+  const home=at(x,z),doorLane=x<0?-.48:.48;
+  const yardLane=(x<0?-1:1)*[.55,1.55,1.05][index%3];
+  // Main aisle fans across the clear centre yard; covert flank exits the west wicket.
+  // Never send a runner diagonally through cell bars or door jambs.
+  const main=[at(x,-11.5),at(doorLane,-11.5),at(doorLane,-2),at(yardLane,12),at(yardLane,25),at(doorLane,30)];
+  const covert=[at(x,-12.35),at(-22,-12.35),at(-22,24),at(-23,27),at(-23,30)];
+  return {index,home,routes:[main,covert],route:main,branch:0,speed:SPEEDS[index],pos:home.clone(),
+   name:index?'Detainee '+index:site.name,
    variant:index?crowd[(index-1)%crowd.length]:variant,state:'locked',held:false}
  });
  const target=prisoners[0],a=new Vector3(),b=new Vector3(),ray=new Vector3();
@@ -57,30 +62,59 @@ export function createPrisonPeople(g,site){
   target.state='following';timer=0;trail=[];prompt();return true
  }
  // Same-lane runners share their path after turning into the hall. Reserve
- // space at the merge from live positions, including a partially saved run.
- function remaining(q){
+ // space at the merge and exit from live positions, including a partially saved run.
+ function arrival(q,k){
+  if(q.leg>k)return null;
   let d=q.pos.distanceTo(q.route[q.leg]);
-  for(let i=q.leg+1;i<q.route.length;i++)d+=q.route[i-1].distanceTo(q.route[i]);
-  return d/RUN+Math.max(0,q.wait)
+  for(let i=q.leg+1;i<=k;i++)d+=q.route[i-1].distanceTo(q.route[i]);
+  return d/q.speed+Math.max(0,q.wait)
  }
- function start(q,delay){
+ function start(q,delay,branch=0){
   if(!q?.index||q.state!=='locked')return false;
-  q.wait=delay;q.leg=0;
-  const sign=Math.sign(CELLS[q.index].x);
-  const times=prisoners.filter(r=>r.state==='running'&&Math.sign(CELLS[r.index].x)===sign)
-   .map(remaining).sort((a,b)=>a-b);
-  for(const t of times){
-   const gap=t-remaining(q);
-   if(Math.abs(gap)<.46)q.wait+=gap+.46
+  q.branch=branch;q.route=q.routes[branch];q.wait=delay;q.leg=0;
+  const sign=Math.sign(CELLS[q.index].x),last=q.route.length-1;
+  const same=prisoners.filter(r=>r.state==='running'&&r.branch===branch&&
+   (branch===1||Math.sign(CELLS[r.index].x)===sign));
+  for(let pass=0;pass<24;pass++){
+   let bump=0;
+   for(const r of same){
+    for(let k=1;k<=last;k++){
+     const tr=arrival(r,k);
+     if(tr===null)continue;
+     const tq=arrival(q,k);
+     if(Math.abs(tq-tr)<.52)bump=Math.max(bump,tr+.52-tq)
+    }
+    const t1r=arrival(r,1),tEr=arrival(r,last);
+    if(t1r!==null&&tEr!==null){
+     const t1q=arrival(q,1),tEq=arrival(q,last);
+     if(t1q>t1r&&tEq<tEr+.52)bump=Math.max(bump,tEr+.52-tEq);
+     else if(t1q<t1r&&tEq>tEr-.52)bump=Math.max(bump,t1r+.52-t1q)
+    }
+   }
+   if(branch===1&&CELLS[q.index].z>-12){
+    const cross=at(CELLS[q.index].x,-11.5);
+    const tq=q.pos.distanceTo(cross)/q.speed+Math.max(0,q.wait);
+    for(const r of prisoners){
+     if(r.state!=='running'||r.branch!==0||r.leg>1||CELLS[r.index].x>=CELLS[q.index].x)continue;
+     let d=null;
+     if(r.leg===0)d=r.pos.distanceTo(r.route[0])+r.route[0].distanceTo(cross);
+     else if(r.pos.distanceTo(r.route[1])>cross.distanceTo(r.route[1]))d=r.pos.distanceTo(cross);
+     if(d===null)continue;
+     const tr=d/r.speed+Math.max(0,r.wait);
+     if(Math.abs(tq-tr)<.65)bump=Math.max(bump,tr+.65-tq)
+    }
+   }
+   if(!bump)break;
+   q.wait+=bump
   }
   q.state='running';return true
  }
  function release(){
   let n=0;
-  for(const q of prisoners)if(start(q,.15+q.index*.75))n++;
+  for(const [index,delay,branch] of RIOT_PLAN)if(start(prisoners[index],delay,branch))n++;
   return n
  }
- const releaseOne=i=>Number.isInteger(i)&&start(prisoners[i],.15);
+ const releaseOne=i=>Number.isInteger(i)&&start(prisoners[i],.15,0);
  function escape(q,gate=site.exit){
   q.state='escaped';q.held=false;q.time=0;q.gate=gate;
   if(!q.index)prompt();
@@ -128,10 +162,10 @@ export function createPrisonPeople(g,site){
  function home(q,dt){
   if(!q.actor)return;
   if(!q.time){
-   const x=q.gate===site.covert?-23:0;
+   const covert=q.gate===site.covert,x=covert?-23:0;
    // Leave each a distinct strip even if the player follows them all the way to the road.
    const lane=(CELLS[q.index].x<0?-1:1)*(.36+(q.index%3+(q.index>=6?3:0))*.72);
-   q.away=q.index?[]:[q.gate,at(x,34)];
+   q.away=q.index?(covert?[at(-23,34),at(-23,36)]:[]):[q.gate,at(x,34)];
    q.away.push(at(lane,36),at(lane,40));
    const end=site.approach?site.approach.distanceTo(at(0,0).setY(site.approach.y)):40;
    // In Sololaki the alley narrows to a single file at house 903. The
@@ -145,7 +179,7 @@ export function createPrisonPeople(g,site){
    }
   }
   q.time+=dt;
-  if(q.away?.length){if(step(q,q.away[0],3.2,dt))q.away.shift()}
+  if(q.away?.length){if(step(q,q.away[0],q.index?q.speed:3.2,dt))q.away.shift()}
   else q.actor.setMove(0);
   if(q.time>3&&g.city.armyDay?.unseen(q.pos,2,110)||q.time>12&&!near(q.pos,p.pos,40))dispose(q)
  }
@@ -158,26 +192,27 @@ export function createPrisonPeople(g,site){
    if(live&&!q.actor&&q.state!=='escaped')spawn(q);
    if(q.state==='running'){
     if((q.wait-=dt)>0)continue;
-    if(step(q,q.route[q.leg],RUN,dt)&&++q.leg===q.route.length)escape(q)
+    if(step(q,q.route[q.leg],q.speed,dt)&&++q.leg===q.route.length)escape(q,q.branch===1?site.covert:site.exit)
    }else if(q.state==='escaped')home(q,dt);
    else if(following(q))guide(dt)
   }
  }
  function snapshot(){
   return {rows:prisoners.map(q=>q.state==='locked'?null:q.state==='escaped'?{state:q.state}:
-   {state:q.state,at:q.pos.toArray(),...(q.index?{leg:q.leg,wait:Math.max(0,q.wait)}:{})})}
+   {state:q.state,at:q.pos.toArray(),...(q.index?{leg:q.leg,wait:Math.max(0,q.wait),...(q.branch?{branch:q.branch}:{})}:{})})}
  }
  function restore(s){
   timer=0;trail=[];
   for(const q of prisoners){
-   dispose(q);q.away=null;q.state='locked';q.held=false;q.pos.copy(q.home);
+   dispose(q);q.away=null;q.state='locked';q.held=false;q.branch=0;q.route=q.routes[0];q.pos.copy(q.home);
    const r=s?.rows?.[q.index];
    if(!r)continue;
    if(r.state==='escaped'){q.state='escaped';continue}
    if(!Array.isArray(r.at)||r.at.length!==3||!r.at.every(Number.isFinite))continue;
    if(q.index){
-    if(r.state!=='running'||!Number.isInteger(r.leg)||!q.route[r.leg])continue;
-    q.leg=r.leg;q.wait=Number.isFinite(r.wait)?Math.min(12,Math.max(0,r.wait)):0
+    const branch=r.branch===1?1:0,route=q.routes[branch];
+    if(r.state!=='running'||!Number.isInteger(r.leg)||!route[r.leg])continue;
+    q.branch=branch;q.route=route;q.leg=r.leg;q.wait=Number.isFinite(r.wait)?Math.min(12,Math.max(0,r.wait)):0
    }else if(!following(r))continue;
    const pos=a.fromArray(r.at);if(q.index&&!near(pos,q.home,130))continue;
    q.state=r.state;q.held=q.state==='held';q.pos.copy(pos)
