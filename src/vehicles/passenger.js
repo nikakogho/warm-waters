@@ -19,6 +19,7 @@ export const SEATS={
  executive:{...SIT,hip:[.37,.59,.06],floor:.29,feet:[[.48,.29,-.61],[.27,.29,-.59]],hands:[[.48,.74,-.24],[.27,.74,-.24]]},
  offroader:{...SIT,hip:[.34,1.055,.017],floor:.698,feet:[[.44,.698,-.575],[.24,.698,-.55]],hands:[[.45,1.22,-.24],[.23,1.22,-.24]]},
  van:{...SIT,low:true,hip:[.397,.86,-.924],floor:.50,feet:[[.418,.51,-1.495],[.235,.51,-1.50]],hands:[[.53,1.04,-1.2],[.33,1.04,-1.2]]},
+ goblin:{...SIT,low:true,hip:[.285,.275,.125],floor:.16,feet:[[.385,.16,-.57],[.185,.16,-.55]],hands:[[.385,.48,-.17],[.185,.48,-.17]],tip:.36},
  exotic:{...SIT,low:true,booster:.015,hip:[.36,.239,.135],floor:.17,feet:[[.46,.17,-.58],[.26,.17,-.55]],hands:[[.46,.46,-.18],[.26,.46,-.18]],tip:.36},
  coupe:{...SIT,low:true,hip:[.38,.30,.236],floor:.18,feet:[[.48,.18,-.49],[.28,.18,-.47]],hands:[[.49,.51,-.08],[.27,.51,-.07]]},
  hatch:{...SIT,hip:[.39,.77,.12],floor:.63,feet:[[.48,.63,-.68],[.31,.63,-.66]],hands:[[.49,.93,-.14],[.29,.93,-.13]]},
@@ -33,7 +34,7 @@ export function seatOf(car){
  const kit=car?.body?.kit;
  if(!kit)return SCOUTS.includes(car?.m?.paint??'sand')?SEATS.scout:null;
  const style=car.view?.style;
- if(style==='executive'||style==='coupe'||style==='exotic'||style==='van'||style==='offroader')return SEATS[style];
+ if(style==='executive'||style==='coupe'||style==='exotic'||style==='goblin'||style==='van'||style==='offroader')return SEATS[style];
  if(kit.military)return SEATS[kit.military]||null;
  return kit.bike?SEATS.bike:kit.hatch?SEATS.hatch:kit.tall?SEATS.tall:SEATS.saloon
 }

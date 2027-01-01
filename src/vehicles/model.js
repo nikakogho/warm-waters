@@ -110,6 +110,7 @@ export function buildCar(ctx,paint='sand',color,id,streetBody){
   // Map its two dial centres onto each model's instrument cluster.
   const [x,y,z,sx,sy]={
    coupe:[.38,.7588,.203,.55,.64],exotic:[.36,.7328,.386,.55,.64],
+   goblin:[.285,.7168,.378,.49,.64],
    van:[.428,1.294,1.408,.84,.94],offroader:[.34,1.343,.483,.8,.94]
   }[style];
   const base=variants[paint];

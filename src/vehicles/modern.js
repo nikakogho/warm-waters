@@ -12,7 +12,8 @@ const profiles={
 };
 export function streetStyle(id,saved){
  let type;
- if(id==='showroom-fleet')type='executive';
+ if(id==='showroom-goblin')type='goblin';
+ else if(id==='showroom-fleet')type='executive';
  else if(id==='street-local-Kirile Ukleba')type='offroader';
  else if(id==='street-local-Kostava'||id==='showroom-demo')type='coupe';
  else if(id==='street-saloon'||id==='parked-iveria-suv'||id==='key-escort')type='suv';
@@ -22,7 +23,7 @@ export function streetStyle(id,saved){
  return type&&modernScan(type)?type:null
 }
 export function modernScan(style){
- const custom=['van','offroader','exotic'].includes(style),detailed=custom||style==='coupe';
+ const custom=['van','offroader','exotic','goblin'].includes(style),detailed=custom||style==='coupe';
  if(!custom&&!Object.hasOwn(profiles,style))return null;
  const s=scan(style);
  if(custom&&(!s?.extras?.profile||!s.extras.helm||!s.extras.lenses||!s.parts.distant||!s.parts.distantWheel))return null;
@@ -30,7 +31,7 @@ export function modernScan(style){
  if(!s?.extras?.axle||!s.extras.swatch||!(detailed?['body','glass','wheel','helm','cabin']:['body','glass','wheel','near','far']).every(k=>s.parts[k]))return null;
  return s
 }
-export const streetName=(id,saved)=>({offroader:'4x4',van:'Delivery van',exotic:'Supercar',suv:'SUV',coupe:'Sport coup\u00e9'})[streetStyle(id,saved)]??'Saloon';
+export const streetName=(id,saved)=>({offroader:'4x4',van:'Delivery van',exotic:'Supercar',goblin:'V12 Goblin',suv:'SUV',coupe:'Sport coup\u00e9'})[streetStyle(id,saved)]??'Saloon';
 function lenses(style){
  const lamps=scan(style)?.extras.lenses;
  if(lamps)return both.flatMap(side=>lamps.map(([x,y,z,w,h],i)=>({role:i?'rear':'head',x:x*side,y,z,w,h,dir:i?-1:1})));

@@ -1,6 +1,6 @@
-// Offline prototype only. Run node tools/goblin.mjs <original Sketchfab glTF ZIP>.
+// Offline conversion. Run node tools/goblin.mjs <original Sketchfab glTF ZIP>.
 // The pinned original is extracted into ignored shots/, never the game package.
-// Before shipping, add both attributions below to the credits and asset notes.
+// Preserve both attributions below in the credits and asset notes.
 import './lib/manual-only.mjs';
 import {load,save,bounds,geometry,place} from './vehicles/lib.mjs';
 import {reduce} from './vehicles/build-lada-distant.mjs';
@@ -152,6 +152,9 @@ async function atlas(mask){
  const b=Buffer.alloc(a.length);
  for(let y=0;y<size;y++)for(let x=0;x<size;x++){
   const i=y*size+x,j=i*4;
+  // The driven dash supplies animated gauges. Remove the donor's static
+  // needles beneath them, retaining the separate navigation display.
+  if(!mask&&x<size/4&&y>=3*size/4)a.set([6,22,34],i*3);
   const paint=spec[j+1]>spec[j]*1.32&&spec[j+1]>spec[j+2]*1.42;
   const metal=spec[j]>160&&spec[j+3]>120;
   const erase=(x/size<.232&&y/size>.132&&y/size<.242)||(x/size>.89&&y/size>.39&&y/size<.52);

@@ -17,9 +17,9 @@ const road={surfaces:['stone'],surf:[0],bvh:{shapecast(){},raycastFirst(ray,_,ne
 }}};
 const close=(a,b,t=.002)=>assert.ok(Math.abs(a-b)<t,a+' vs '+b);
 const advance=(b,s)=>{for(let i=0;i<s/STEP;i++)b.step()};
-const fleet=['green','sand','courier','sedan','taxi','compact','truck','bus','coupe','executive','suv','exotic','offroader','van'];
+const fleet=['green','sand','courier','sedan','taxi','compact','truck','bus','coupe','executive','suv','goblin','exotic','offroader','van'];
 function run(id){
- const paint=id==='van'?'truck':['coupe','executive','suv','exotic','offroader'].includes(id)?'sedan':id;
+ const paint=id==='van'?'truck':['coupe','executive','suv','goblin','exotic','offroader'].includes(id)?'sedan':id;
  const kit=driveProfile(paint,id),stats=vehicleStats(paint,id);
  const start=()=>{const b=new Body(road,kit);b.place(new Vector3(0,CAR.ride,0),0);advance(b,.4);return b};
  const b=start();
@@ -59,7 +59,7 @@ test('identical asphalt course, full throttle, braking from 16 m/s and turn at 1
 
 test('old save retains hull fraction, puncture and engine health across chassis changes',()=>{
  const v=create({});
- for(const style of ['offroader','van','exotic','coupe','executive']){
+ for(const style of ['offroader','van','goblin','exotic','coupe','executive']){
   const paint=style==='van'?'truck':'sedan',profile=driveProfile(paint,style);
   const k={id:'street',body:new Body(road,profile),view:{sync(){},burn(){}}};
   restoreCars([k],[{id:'street',health:160,at:[1,2,3],rot:[0,0,0,1],tyres:[1,1,0,1],motor:{engine:.55,spare:0}}]);

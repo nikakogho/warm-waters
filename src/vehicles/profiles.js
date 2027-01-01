@@ -27,6 +27,8 @@ const stock={
  truck:tune(variants.truck,2430,528,[4.95,46,19,9,.67,.0043],[.50,8.2,2.2,.92,.97,.76,.86,.19],[1.3,.85])
 };
 const modern={
+ goblin:tune(shape('V12 Goblin',{half:2.25,width:1.02,roof:1.096,axle:1.234,track:.782,r:.327,tyre:.35,eye:[-.285,.307,.15],wheelAt:[-.285,.054,-.235],belt:.79,front:-1.04,rear:.78}),
+  1395,226,[11.3,213,45,14.6,.75,.00226],[.535,13.6,4.02,1.21,1.18,.76,.56,.078],[1.89,1.17]),
  coupe:tune(shape('Sport coupe',{half:2.075,width:.90,roof:1.175,axle:1.27,track:.724,r:.328,tyre:.263,eye:[-.38,.384,.36],wheelAt:[-.38,.096,-.035],belt:.91,front:-.78,rear:1.5}),
   1340,248,[9.4,148,37,13.4,.65,.00275],[.575,12.6,3.85,1.14,1.16,.82,.69,.095],[1.56,1.02]),
  executive:tune(shape('Executive',{half:2.17,width:.90,roof:1.50,axle:1.261,track:.744,r:.344,eye:[-.38,.61,.09],wheelAt:[-.38,.30,-.43],belt:1.055,front:-.8,rear:1.56}),

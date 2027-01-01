@@ -8,7 +8,7 @@ import {sedan} from '../src/vehicles/sedan.js';
 import {vehicleProfile} from '../src/vehicles/profiles.js';
 import {seatOf,SEATS} from '../src/vehicles/passenger.js';
 
-for(const style of ['coupe','offroader','van','exotic','executive']){
+for(const style of ['coupe','offroader','van','goblin','exotic','executive']){
  test(style+' seats use the actual cabin and leave the street shell alone',async()=>{
   const b=await readFile(FILES[style]),end=20+b.readUInt32LE(12),j=JSON.parse(b.subarray(20,end));
   // Keep the shipped triangle sets, no GPU or texture decoding in Node.
@@ -19,7 +19,7 @@ for(const style of ['coupe','offroader','van','exotic','executive']){
   assert(Math.abs(seat.hip[0]+kit.eye[0])<.04);
   assert(seat.floor<seat.hip[1]&&seat.hip[1]+.81<kit.roof);
   assert.equal(seatOf({m:{temporary:true},body:{kit},view:{style}}),null);
-  if(style!=='coupe'&&style!=='offroader')return;
+  if(style!=='goblin'&&style!=='coupe'&&style!=='offroader')return;
 
   const g=sedan(0x6a737d,style),m=new Mesh(g,g.userData.material),o=occupant(m);
   o.sync(.05,2);assert(o.head.visible);
