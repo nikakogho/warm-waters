@@ -504,5 +504,5 @@ export async function createMap(ctx,root){
   }
  }
  let u=16;return{el:mm,get open(){return open},toggle,fit(r){u=r;mini.fit(Math.round(10.4*u),Math.round(10.4*u));const hh=Math.min(innerHeight-(MAP.city?13:15.2)*u,48*u); // leaves room for subtitles underneath
-  const W=Math.round(Math.min(hh*(MAP.city&&ctx.world.uptown?1.13:1.32),innerWidth*.6)),Y=Math.round(hh),pad=Math.round(u),bar=Math.round(2.9*u);big.fit(W,Y);bm.style.setProperty('--pad',pad+'px');bm.style.setProperty('--bar',bar+'px');bm.style.left=Math.round((innerWidth-W)/2)-pad+'px';bm.style.top=Math.max(Math.round(1.6*u),Math.round((innerHeight-Y)/2)-bar-Math.round((MAP.city?4:3)*u))+'px';font='';acc=1},
+  const W=Math.round(Math.min(hh*(MAP.city&&ctx.world.uptown?1.13:1.32),innerWidth*.6)),Y=Math.round(hh),pad=Math.round(u),bar=Math.round(2.9*u);big.fit(W,Y);bm.style.width=(W+pad*2)+'px';bm.style.setProperty('--pad',pad+'px');bm.style.setProperty('--bar',bar+'px');bm.style.left=Math.round((innerWidth-W)/2)-pad+'px';bm.style.top=Math.max(Math.round(1.6*u),Math.round((innerHeight-Y)/2)-bar-Math.round((MAP.city?4:3)*u))+'px';font='';acc=1},
   update(dt){if(!open)showZone(dt);acc+=dt;if(acc<(open?.05:.032))return;acc=0;if(!pick())return;if(open)drawBig(u);else drawMini(u)}}}
