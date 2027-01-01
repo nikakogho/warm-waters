@@ -3,6 +3,12 @@ import {DEFS,ATTACH} from '../weapons/defs.js';
 import {flatTyres} from '../vehicles/tyres.js';
 import {CAR,HULL,MOUNT} from '../vehicles/tune.js';
 
+import {vehicleStats} from '../vehicles/profiles.js';
+function specs(k){
+ const {kmh,hp,kg}=vehicleStats(k.m?.paint,k.view?.style);
+ return kmh+' km/h · '+hp+' HP · '+kg+' kg';
+}
+
 // Recompute offers after every transaction. A stale quote can never bill twice.
 const titles=[
  ['liberty-saloon','Liberty saloon',2,360],
@@ -32,7 +38,7 @@ export function createMarket(g){
     break;
    case 'car':{
     const fleet=g.vehicles?.cars||[];
-    const cars=fleet.filter(k=>!k.m?.temporary&&!k.wreck&&Math.hypot(k.body.pos.x-site.x,k.body.pos.z-site.z)<18);
+    const cars=fleet.filter(k=>!k.m?.temporary&&!k.m?.showroomLocked?.()&&!k.wreck&&Math.hypot(k.body.pos.x-site.x,k.body.pos.z-site.z)<18);
     for(const k of cars){
      // A belt is separate from mechanical repairs. Partial top-ups cost
      // the same per round, including the depot's captured stock discount.
@@ -51,16 +57,16 @@ export function createMarket(g){
      if(k.view?.windows?.panes.some(p=>p.broken))defects.push('glass');
      if(k.blind)defects.push(k.blind===3?'headlights':'headlight');
      if(k.spare===0)defects.push('no spare');
-     line(k.id,'Repair · '+k.id.replaceAll('-',' '),Math.round(100*k.health/HULL.health)+'% hull · '+(defects.join(' · ')||'restore to full'),cost,()=>{
+     line(k.id,'Repair · '+k.id.replaceAll('-',' '),Math.round(100*k.health/HULL.health)+'% hull · '+(defects.join(' · ')||specs(k)),cost,()=>{
       g.vehicles.overhaul(k);k.health=HULL.health;k.fire=0;k.burning=false;k.view.burn(false);
      },!missing&&!defects.length?'Undamaged':k.body.speed>1?'Park first':'')
     }
     // Wreck recovery and delivery share a single physical bay.
     // Align the rebuild bay with the local kerb.
     const {x,z,yaw}=site.bay??{x:site.x-9,z:site.z-1.6,yaw:Math.PI/2};
-    for(const k of fleet.filter(c=>!c.m?.temporary&&c.wreck)){
+    for(const k of fleet.filter(c=>!c.m?.temporary&&!c.m?.showroomLocked?.()&&c.wreck)){
      const blocked=fleet.some(c=>c!==k&&Math.hypot(c.body.pos.x-x,c.body.pos.z-z)<7);
-     line('rebuild.'+k.id,'Rebuild · '+k.id.replaceAll('-',' '),site.bay?'Collect beside the garage':'Collect your vehicle just west of the counter',530,()=>{
+     line('rebuild.'+k.id,'Rebuild · '+k.id.replaceAll('-',' '),specs(k)+(site.bay?' · Garage bay':' · West of counter'),530,()=>{
       const point=k.body.pos.clone().set(x,g.world.groundAt(x,z)+CAR.ride,z);
       k.body.dead=false;k.body.place(point,yaw);k.body.flips=0;
       Object.assign(k,{wreck:false,health:HULL.health,burning:false,running:false,fire:0,smokeT:0,crashT:0});
@@ -78,7 +84,7 @@ export function createMarket(g){
      const unavailable=k.wreck?'Rebuild first':k.burning?'On fire':k.body.speed>1||k.crew?.driver?.ride||k.crew?.gunner?.ride?'In use':
        g.city.activities?.snapshot()?.active?'Finish your job':!parked&&blocked?'Bay occupied':'';
      line((owned?'deliver.':'title.')+id,(owned?'Deliver':'Buy')+' · '+label,
-      owned?'Return your car to the garage bay':'Permanent title, collection here, later delivery for a fee',
+      specs(k)+(owned?' · Garage bay':' · Title, paid delivery later'),
       owned?30:price,()=>{
        if(!owned)(locker.titles??=[]).push(id);
        if(!parked){

@@ -17,7 +17,7 @@ export const face=kit=>kit?.face??Math.max(.9,(kit?.extents?.[0]||0)+.02);
 
 // Ray in body space against the four wheels as short drums on the x axis.
 export function wheelHit(body,o,d,max){
- const X=face(body.kit),R=CAR.wheel.r;let best=null;
+ const X=face(body.kit),R=body.kit?.wheelRadius||CAR.wheel.r;let best=null;
  for(const [i,w] of body.wheels.entries()){
   const side=Math.sign(w.x),dy=o.y-w.y,dz=o.z-w.z;
   const take=(t,x,y,z,n)=>{if(t>1e-4&&t<(best?.t??max))best={t,i,n}};
@@ -30,7 +30,7 @@ export function wheelHit(body,o,d,max){
   const a=d.y*d.y+d.z*d.z;if(a<1e-9)continue;
   const b=dy*d.y+dz*d.z,q=b*b-a*(dy*dy+dz*dz-R*R);if(q<0)continue;
   const t=(-b-Math.sqrt(q))/a,x=side*(o.x+d.x*t);
-  if(x<X&&x>X-CAR.wheel.w-.06)take(t,0,0,0,[0,(dy+d.y*t)/R,(dz+d.z*t)/R])
+  if(x<X&&x>X-(body.kit?.tyreWidth||CAR.wheel.w)-.06)take(t,0,0,0,[0,(dy+d.y*t)/R,(dz+d.z*t)/R])
  }
  return best
 }
