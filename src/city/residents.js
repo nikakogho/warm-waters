@@ -1,3 +1,4 @@
+import {slingVisit} from './sling-visit.js';
 import {pedestrianImpact} from './pedestrian-impact.js';
 import {residentLane,closedLanes,deskLane} from './civilian-curfew.js';
 import {civilianStart} from './civilian-start.js';
@@ -12,7 +13,7 @@ import {resume} from './nardi.js';
 const walks=[
  [-126,30,-117,20],[-128,25,-107,1],[-86,-26,-61,-31],
  [5,-52,20,-51],[13,-60,2,-40],[-41,21,-50,46],
- [-464,-88,-452,-91],[-450,-117,-459,-106],[-436,-91,-415,-91],
+ [-462,-88,-451,-87],[-450,-117,-459,-106],[-436,-91,-415,-91],
  [-340,-82,-323,-86],[-326,-83,-333,-64],[-255,-103,-266,-98],
  [-385,-240,-356,-240],[-350,-240,-321,-240],[-286,-240,-260,-240],
  [-318,-268,-319,-303],[-281,-300,-281,-270],[-307,-261,-307,-246],
@@ -95,7 +96,10 @@ export function installResidents(g){
  const people=[],helped=new Set();
  let saveIn=0,chat=0,visitor=0;
  for(const [i,[x,z,u,v]] of paths.entries()){
-  const track=route(g,x,z,u,v);if(!track)continue;
+  const leg=route(g,x,z,u,v);if(!leg)continue;
+  // This lane starts at Ketevan's own nav point. Leave working room
+  // between them on the pavement, clear of the disconnected stoop.
+  const track=i===6?{length:leg.length-.64,point:(d,out)=>leg.point(d+.64,out)}:leg;
   const d=track.length*((i*13)%29)/29;
   people.push({id:'w'+i,variant:(i*5)%6,pos:track.point(d,V()),track,d,dir:i%2?1:-1,speed:1+i%4*.13,
    open:[5,7,10,15][i%4],close:[22,18,20,24][i%4],wait:0,fear:0})
@@ -107,6 +111,7 @@ export function installResidents(g){
   people.push({id:'n'+i,variant,name,line,pos,open:i<3?5:6,close:22,wait:0,fear:0})
  }
  for(const q of people)q.lane=q.id==='n4'&&w.uptown?.survey?deskLane:residentLane[q.id]||0;
+ const sling=slingVisit(people,helped);
  function scare(at,r){
   if(!at)return;
   for(const q of people)if(!q.indoors&&q.pos.distanceToSquared(at)<r*r){
@@ -127,7 +132,7 @@ export function installResidents(g){
    if(p.medkits<1)text='Our neighbour fell on the steps. Can you spare a bandage?';
    else{
     p.medkits--;text='Bless you. I’ll bind his arm before the soldiers come back.';
-    helped.add(q.id);g.city.progression?.award('resident.bandage',{xp:75,cash:0,rep:3,district:'stairs'});saveIn=4
+    helped.add(q.id);sling.start();g.city.progression?.award('resident.bandage',{xp:75,cash:0,rep:3,district:'stairs'});saveIn=4
    }
   }else if(q.id==='n5'&&!helped.has(q.id)){
    text='My friend here hasn’t heard a voice on his set since they took the radios. Can you help?';
@@ -153,7 +158,7 @@ export function installResidents(g){
   for(const q of people)if(q.name){
    const available=()=>!!q.actor&&!(q.lane&closedLanes(g));
    const add=(give,text)=>p.addInteractable({id:'neighbour-'+q.id,once:false,text,pos:q.pos,
-    enabled:()=>available()&&!q.fear&&chat<=0&&p.mode==='walk'&&g.ai.alert==='calm'&&
+    enabled:()=>available()&&!(q.id==='n1'&&sling.treating)&&!q.fear&&chat<=0&&p.mode==='walk'&&g.ai.alert==='calm'&&
      (q.id==='n1'&&p.medkits>0&&!helped.has(q.id))===give,
     onUse:()=>{if(available())talk(q)}});
    add(false,'Talk to '+q.name);
@@ -209,11 +214,12 @@ export function installResidents(g){
      const ground=g.physics.raycast(ray,down,1.5);
      if(ground&&Math.abs(ground.point.y-q.pos.y)<.55)q.pos.y=ground.point.y;
      q.track.point(T.MathUtils.clamp(q.d+q.dir*.5,0,q.track.length),forward);
-     turn(a.root,face(q.pos,d2<1.15&&!q.fear?p.pos:forward),dt);a.setMove(speed)
+     if(q.id!=='w6'||!sling.treating)turn(a.root,face(q.pos,d2<1.15&&!q.fear?p.pos:forward),dt);
+     a.setMove(speed)
     }
    }else if(a){
     const to=d2<3.5**2?p.pos:q.id==='n5'||q.id==='n6'?board.position:null;
-    if(to)turn(a.root,face(q.pos,to),dt);
+    if(to&&(q.id!=='n1'||!sling.treating))turn(a.root,face(q.pos,to),dt);
     if(!!q.fear!==!!q.panic){q.panic=!!q.fear;a.play(q.fear?'panic':'idle')}
     if(!q.fear&&d2>=3.5**2&&q.wait<=0){
      a.play(q.id==='n5'||q.id==='n6'?'talk':'idle');q.wait=7+q.variant
@@ -222,11 +228,13 @@ export function installResidents(g){
    }
    if(a){a.root.position.copy(q.pos);pedestrianImpact(g,a)}
   }
+  sling.update(dt,hour,g.ai?.alert==='calm')
  }
- return {update,people,table:{x:table[0],z:table[1],label:'Nardi with Vano'},snapshot:()=>({nardi:board.matches,helped:[...helped],paths:people.filter(q=>q.track).map(q=>[q.id,q.d,q.dir,q.wait])}),
+ return {update,people,table:{x:table[0],z:table[1],label:'Nardi with Vano'},snapshot:()=>({nardi:board.matches,helped:[...helped],...(sling.pending?{bandagePending:true}:{}),paths:people.filter(q=>q.track).map(q=>[q.id,q.d,q.dir,q.wait])}),
   restore(s){
    board.matches={full:s?.nardi?.full===true,0:resume(s?.nardi?.[0]),1:resume(s?.nardi?.[1])};
    helped.clear();for(const id of ['n1','n5'])if(s?.helped?.includes?.(id))helped.add(id);
+   sling.restore(s?.bandagePending);
    for(const q of people){
     const v=Array.isArray(s?.paths)&&s.paths.find(a=>a?.[0]===q.id);
     if(!q.track||!v||!Number.isFinite(v[1]))continue;
