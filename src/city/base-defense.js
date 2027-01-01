@@ -69,9 +69,10 @@ export function baseDefense(g,sites,guards,permitted,over){
   const grips={points:[new Vector3(),new Vector3()],yaw:0};
   rows.set(s,{stand,base,gun,lever,yaw,grips,cut:false,lock:0,burst:0,next:0})
  }
- const muted=s=>!!(rows.get(s)?.cut||over(s)||c.prototypes?.jammed(rows.get(s).gun.position));
+ const blackout=s=>!!c.subsurfaceHijack?.blackoutActive?.(s.district);
+ const muted=s=>!!(rows.get(s)?.cut||over(s)||blackout(s)||c.prototypes?.jammed(rows.get(s).gun.position));
  function setPower(s,r,cut){
-  r.cut=cut;s.powerOff?.(cut||over(s));resetAim(r)
+  r.cut=cut;r.blackout=blackout(s);s.powerOff?.(cut||over(s)||r.blackout);resetAim(r)
  }
  function connect(s,r){
   const ready=()=>!!r.remove&&!r.cut&&!over(s)&&p.alive&&p.grounded&&p.mode==='walk'&&!p.handsBusy&&
@@ -145,6 +146,12 @@ export function baseDefense(g,sites,guards,permitted,over){
   if(!(dt>0))return;
   time+=dt;
   for(const [s,r] of rows){
+   const dark=blackout(s);
+   if(dark!==!!r.blackout){
+    r.blackout=dark;
+    s.powerOff?.(r.cut||over(s)||dark);
+    if(dark)resetAim(r)
+   }
    const d=p.pos.distanceToSquared(r.stand);
    r.base.visible=r.gun.visible=d<145**2;
    const near=on&&d<86**2&&!over(s);

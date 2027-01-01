@@ -34,16 +34,24 @@ export function circuits(roads,lamps){
  }
  return rows
 }
-export function switchboard(rows){
- let dirty=true;
+export function switchboard(rows,external){
+ let dirty=true,mask=0;
+ const ext=r=>!!external?.(r);
+ const dark=(r,now)=>r.until>now||ext(r);
  const refresh=now=>{
-  for(const r of rows)if(r.until&&now>=r.until){r.until=0;dirty=true}
+  let next=0;
+  for(let i=0;i<rows.length;i++){
+   const r=rows[i];
+   if(r.until&&now>=r.until){r.until=0;dirty=true}
+   if(ext(r))next|=1<<i
+  }
+  if(next!==mask){mask=next;dirty=true}
   if(!dirty)return false;
   for(const r of rows)for(const a of r.group)a.off=false;
-  for(const r of rows)if(r.until>now)for(const a of r.group)a.off=true;
+  for(const r of rows)if(dark(r,now))for(const a of r.group)a.off=true;
   dirty=false;return true
  };
- return {refresh,darkAt:(pos,now)=>rows.some(r=>r.until>now&&within(r,pos.x,pos.z)),cut(r,now){
+ return {refresh,darkAt:(pos,now)=>rows.some(r=>dark(r,now)&&within(r,pos.x,pos.z)),cut(r,now){
   if(!rows.includes(r)||r.ready>now)return false;
   r.until=now+outage;r.ready=now+reset;dirty=true;refresh(now);return true
  },snapshot:()=>rows.map(({id,until,ready})=>({id,until,ready})),
@@ -77,7 +85,8 @@ export function cabinet(){
 }
 export function installGrid(g){
  const u=g.world.uptown,lamps=u.streetLamps,rows=u.survey?circuits(u.roads,lamps):[];
- const switches=switchboard(rows),now=()=>g.city.weather.time,p=g.player,w=g.city.progression;
+ const dim=r=>!!g.city.subsurfaceHijack?.blackoutActive?.(postDistrict(r.id));
+ const switches=switchboard(rows,dim),now=()=>g.city.weather.time,p=g.player,w=g.city.progression;
  let other=[];
  // Preserve timers in a compact-city save without allocating a model there.
  if(!rows.length)return {locations:[],snapshot:()=>other,restore:s=>{other=Array.isArray(s)?s:[]}};
@@ -106,7 +115,7 @@ export function installGrid(g){
    onUse:()=>use(r)})
  });
  return {
-  outAt(post){return rows.some(r=>r.id===post&&r.until>now())},
+  outAt(post){return rows.some(r=>r.id===post&&(r.until>now()||dim(r)))},
   darkAt(pos){return switches.darkAt(pos,now())},
   get locations(){return rows.map(r=>({x:r.pos.x,z:r.pos.z,label:r.name+(r.until>now()?' · Dark '+Math.ceil((r.until-now())*120)+'s':r.ready>now()?' · Resetting':' · Night switch')}))},
   snapshot:switches.snapshot,restore:s=>switches.restore(s,now()),
@@ -115,7 +124,7 @@ export function installGrid(g){
    switches.refresh(now());
    for(const r of rows){
     r.box.visible=p.pos.distanceToSquared(r.pos)<75**2;
-    if(r.box.visible)r.led.material=r.until>now()?dead:live
+    if(r.box.visible)r.led.material=r.until>now()||dim(r)?dead:live
    }
   }
  }

@@ -107,7 +107,7 @@ export function installForts(g){
   if(!e.alive||e.yielded){f.fix=null;return}
   if(e.state!=='post'||e.held||e.awareness>.15||e.chat||e.egress)return;
   if(f.site.muted&&!f.site.broken&&!offline('radio')&&e.pos.distanceToSquared(f.h.alarm)<2.5**2){
-   if(ai.alert!=='calm'||g.city.resistance?.jammed?.(s.district))return;
+   if(ai.alert!=='calm'||g.city.resistance?.jammed?.(s.district)||g.city.subsurfaceHijack?.blackoutActive?.(s.district))return;
    if(!r.begun){
     r.begun=true;
     if(p.pos.distanceToSquared(e.pos)<60**2)g.ui.toast('Repairing the alarm · '+f.site.label,'warn')
@@ -249,7 +249,7 @@ export function installForts(g){
   }
   if((f.ring-=dt)>0)return;
   f.report=null;
-  if(offline('radio')||g.city.resistance?.jammed?.(f.site.district)){
+  if(offline('radio')||g.city.resistance?.jammed?.(f.site.district)||g.city.subsurfaceHijack?.blackoutActive?.(f.site.district)){
    g.ui.toast('No reply on the guard channel','good');return
   }
   f.called=true;

@@ -224,6 +224,8 @@ export function installCity(g){
   const cargo=g.city.smuggling?.target?.();
   if(cargo)return cargo;
   if(frame)return frame;
+  const hijack=g.city.subsurfaceHijack?.target?.();
+  if(hijack&&!g.city.chapters?.running)return hijack;
   const press=g.city.press?.target?.();
   if(press&&!g.city.chapters?.running)return press;
   const hotel=g.city.guestbook?.target?.();

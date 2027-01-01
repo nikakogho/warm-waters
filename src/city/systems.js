@@ -27,6 +27,7 @@ import {installClinic} from './clinic.js';
 import {installNightBell} from './night-bell.js';
 import {installTwoHares} from './two-hares.js';
 import {installPumpHouse} from './pump-house.js';
+import {installSubsurfaceHijack} from './subsurface-hijack.js';
 import {installPostFeatures} from './post-features.js';
 import {installRoofHoist} from './roof-hoist.js';
 import {tunnelLocks} from './tunnel-locks.js';
@@ -119,6 +120,7 @@ const factories=[
  ['nightBell',installNightBell],
  ['twoHares',installTwoHares],
  ['pumpHouse',installPumpHouse],
+ ['subsurfaceHijack',installSubsurfaceHijack],
  ['prototypes',installPrototypes],
  ['motorCover',installMotorCover],
  ['sterilizer',installBaseSterilizer],

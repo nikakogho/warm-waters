@@ -51,6 +51,7 @@ export function berth(a,traffic){
  const b=a.berth,n=a.road.length,d=(b.s-a.s+n*1.5)%n-n*.5;
  b.limit=Infinity;
  if(!b.out){
+  if(!a.held&&b.reroute&&d<-2)return 0;
   if(d<.12)a.held=true;
   if(!a.held||!b.go){b.limit=a.held?0:Math.max(.35,Math.sqrt(3.2*Math.max(0,d-.1)));return b.shift*ease(1-(d-2)/RUN)}
   for(const c of traffic)if(c!==a&&!c.away&&!c.wreck&&!c.held&&c.speed>.5){
@@ -61,6 +62,87 @@ export function berth(a,traffic){
  }
  if(-d>=RUN){a.berth=null;return 0}
  return b.shift*(1-ease(-d/RUN))
+}
+
+const REROUTE_RANGE=60,REROUTE_SHIFT=-2.6,REROUTE_TRANSIT=90;
+// Pull the nearest active, non-wrecked, non-captured military vehicle whose road
+// passes near (x, z) to kerb-berth for up to `seconds`.
+export function rerouteTo(traffic,x,z,seconds=45){
+ if(!Array.isArray(traffic)||!Number.isFinite(x+z)||!(seconds>0))return null;
+ let pick=null,bestScore=Infinity;
+ for(const a of traffic){
+  const isArmy=a.i<2||!!a.army;
+  if(!isArmy||a.away||a.wreck||a.captured||a.driverOut||a.prisoners||a.berth||a.held||a.chasing||a.checkingIn)continue;
+  const road=a.road;
+  if(!road?.pts?.length||!(road.length>0)||!(road.step>0))continue;
+  const pts=road.pts,n=road.length,as=((a.s||0)%n+n)%n;
+  let minFast=Infinity,minAny=Infinity;
+  for(let i=0;i<pts.length;i++){
+   const p=pts[i],d=Math.hypot(p.x-x,p.z-z);
+   if(d<minAny)minAny=d;
+   if((p.v??10)>=8&&d<minFast)minFast=d
+  }
+  const useFast=minFast<=REROUTE_RANGE,base=useFast?minFast:minAny;
+  if(base>REROUTE_RANGE)continue;
+  const cap=Math.min(REROUTE_RANGE,base+16),m=pts.length;
+  let chosen=null,bestFwd=Infinity,fallback=null,fallbackFwd=Infinity;
+  const consider=(i,p)=>{
+   const s=i*road.step,fwd=(s-as+n)%n;
+   if(fwd>=RUN&&fwd<bestFwd){bestFwd=fwd;chosen={s,p,fwd}}
+   if(fwd<fallbackFwd){fallbackFwd=fwd;fallback={s,p,fwd}}
+  };
+  // Prefer local closest points (one per lane passing the mouth) so the
+  // vehicle berths right beside the mouth rather than at the outer edge of `cap`.
+  let anyMin=false;
+  for(let i=0;i<m;i++){
+   const p=pts[i];
+   if(useFast&&(p.v??10)<8)continue;
+   const d=Math.hypot(p.x-x,p.z-z);
+   if(d>cap)continue;
+   const prev=pts[(i-1+m)%m],next=pts[(i+1)%m];
+   if(d<=Math.hypot(prev.x-x,prev.z-z)&&d<=Math.hypot(next.x-x,next.z-z)){anyMin=true;consider(i,p)}
+  }
+  if(!anyMin)for(let i=0;i<m;i++){
+   const p=pts[i];
+   if(useFast&&(p.v??10)<8)continue;
+   if(Math.hypot(p.x-x,p.z-z)<=base+1)consider(i,p)
+  }
+  const spot=chosen||fallback;
+  if(!spot)continue;
+  const truck=a.i===1||a.army==='truck';
+  const score=spot.fwd-(truck?25:0);
+  if(score<bestScore){bestScore=score;pick={a,spot}}
+ }
+ if(!pick)return null;
+ const {a,spot}=pick;
+ a.berth={s:spot.s,shift:REROUTE_SHIFT,go:false,out:false,limit:Infinity,
+  reroute:{left:seconds,transit:REROUTE_TRANSIT,x:spot.p.x,z:spot.p.z,mouthX:x,mouthZ:z,
+   hull:Number.isFinite(a.health)?a.health:null}};
+ return a
+}
+
+export function releaseReroute(a){
+ if(!a?.berth?.reroute)return;
+ a.berth.go=true;
+ delete a.berth.reroute
+}
+
+export function updateReroute(a,dt,alerted=false){
+ const r=a?.berth?.reroute;
+ if(!r)return 'none';
+ const damaged=r.hull!==null&&Number.isFinite(a.health)&&a.health<r.hull;
+ if(a.away||a.wreck||a.captured||a.driverOut||a.prisoners||a.fire>0||damaged||alerted){
+  releaseReroute(a);
+  return 'cancelled'
+ }
+ if(dt>0){
+  if(a.held){
+   if((r.left=Math.max(0,r.left-dt))<=0){releaseReroute(a);return 'expired'}
+  }else if((r.transit=Math.max(0,r.transit-dt))<=0){
+   releaseReroute(a);return 'expired'
+  }
+ }
+ return 'active'
 }
 
 export function groupTraffic(g,traffic,groups,optic,mouth){
@@ -178,7 +260,8 @@ export function groupTraffic(g,traffic,groups,optic,mouth){
   },
   drive(){if(car.berth)car.berth.go=true;called.busy=false},       // from now on it is one patrol more
   hold(){called.busy=true},
-  dismiss(){if(called.state==='out')leave(called)}
+  dismiss(){if(called.state==='out')leave(called)},
+  rerouteTo:(x,z,seconds=45)=>rerouteTo(traffic,x,z,seconds)
  };
  return {raid,
   available:custody.available,
@@ -206,6 +289,10 @@ export function groupTraffic(g,traffic,groups,optic,mouth){
   partners:a=>groups.find(o=>o.members.includes(a))?.members||[a],
   update(dt){
    chase.update(dt);
+   if(!g.city?.subsurfaceHijack){
+    const hot=g.ai?.alert==='combat'||!!g.city?.occupation?.wanted||!!g.city?.life?.alerted;
+    for(const a of traffic)if(a.berth?.reroute)updateReroute(a,dt,hot)
+   }
    if((poll-=dt)>0)return;poll=.5;
    if(!g.city?.territories||g.mission?.id!=='stairs'||!g.story?.roaming||g.metro?.active){fresh=false;return}
    custody.update();
@@ -214,7 +301,7 @@ export function groupTraffic(g,traffic,groups,optic,mouth){
    // out-of-sight checks for deliveries even when a save had no delay left.
    for(const o of groups){
     if(o.state==='away'&&o.army)continue;
-    if(o.call&&(o.state==='away'||o.busy)||custody.hold(o)||chase.hold(o))continue;
+    if(o.call&&(o.state==='away'||o.busy)||custody.hold(o)||chase.hold(o)||o.members.some(a=>a.berth?.reroute))continue;
     if(o.state==='away'){if((o.wait-=.5)<=0&&!place(o))o.wait=1.5;continue}
     // the district has changed hands, or the army has grown too weak in it: off the street as soon as nobody looks
     // End a routine run after the first close pass, once the road is hidden.
@@ -245,7 +332,7 @@ export function bypass(g,pair,busy){
  function home(){for(const a of pair){a.away=true;a.speed=0;a.mesh.visible=false;a.mesh.position.set(1e6+a.i*50,-1e4,1e6);a.lamps?.reset()}}
  return dt=>{
   if((poll-=dt)>0)return;poll=1;
-  if(!g.city?.territories||g.mission?.id!=='stairs'||!g.story?.roaming||pair.some(a=>a.wreck||a.captured||a.driverOut||a.fire||a.crew?.away))return;
+  if(!g.city?.territories||g.mission?.id!=='stairs'||!g.story?.roaming||pair.some(a=>a.wreck||a.captured||a.driverOut||a.fire||a.crew?.away||a.berth?.reroute))return;
   const [lead,truck]=pair,gap=(lead.s-truck.s+road.length)%road.length;
   if(lead.away){
    if((busy()||!free(lead.s)||!free(truck.s))&&clear([at(lead.s),at(truck.s)]))for(const a of pair)a.away=false;

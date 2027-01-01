@@ -54,7 +54,9 @@ export function installWar(g){
   density(d){if(!of[d])return 0;if(free(d))return 0;return (THIN+(DENSE-THIN)*left(d))*(main(d)?WON:1)},
   // The army still has a place of this kind here. Where it never had one, that service comes from the next district until this one is free
   works(kind,d){
-   if(!of[d]||free(d))return false;const list=of[d].filter(t=>t.kind===kind||t.kind==='base'&&BASE_ROLE[t.id]===kind);
+   if(!of[d]||free(d))return false;
+   if(kind==='tower'&&g.city.subsurfaceHijack?.blackoutActive?.(d))return false;
+   const list=of[d].filter(t=>t.kind===kind||t.kind==='base'&&BASE_ROLE[t.id]===kind);
    return !list.length||list.some(t=>!done(t.id))
   },
   // A piece of street is the army's as long as the outpost nearest to it stands
