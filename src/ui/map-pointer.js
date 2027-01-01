@@ -131,7 +131,7 @@ export function mapPointer(g,board,big,index,dirty){
    unit=u;hits.length=0;bar.hidden=false;
    const next=index.report.active?'control':index.field?'field':'street';
    if(mode!==next){mode=next;hide();chosen=''}
-   frame=camera.frame({sheet,w:big.w,h:big.h,center,focus:index.focus,mode,token:index.selected&&key(index.selected)});
+   frame=camera.frame({sheet,w:big.w,h:big.h,center,focus:index.focus,mode,reframe:index.reframe,token:index.selected&&key(index.selected)});
    return frame
   }}
 }

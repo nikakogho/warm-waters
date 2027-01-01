@@ -301,6 +301,8 @@ export async function createMap(ctx,root){
   open=v;cls(bm,'on',open);acc=1
  }
  const close=bm.querySelector('header .close');
+ const gestures=index?h('small',{class:'map-gestures'}):null;
+ if(gestures)close.before(gestures);
  close.onclick=()=>toggle(false);
  ctx.bus?.on('state',({state})=>{if(state!=='playing'&&open)toggle(false)});
  const approach=survey?approachPath(ctx):null;
@@ -336,9 +338,9 @@ export async function createMap(ctx,root){
    if(occupied&&destination&&destination.parcel==null)occupied.push(place(destination,true));
    const badge=(pos,metro,car)=>{
     const q=place(pos);if(!q)return;
-    if(large&&!metro&&!index.filtered&&!index.field){
+    if(large&&!metro){
      const point=points.find(p=>p.parked===car.id);
-     if(!point)pointer.hit({x:pos.x,z:pos.z,label:car.body.kit?.bike?'Parked bike':'Parked car',custom:true},...q,1.4*u,1.4*u,'Vehicle')
+     if(!point)pointer.hit({x:pos.x,z:pos.z,label:car.body.speed>.55?'Vehicle position':car.body.kit?.bike?'Parked bike':'Parked car',custom:true},...q,1.4*u,1.4*u,'Vehicle')
     }
     occupied?.push(q);
     g.save();g.translate(...q);g.scale(u,u);g.lineWidth=.1;g.strokeStyle=C.ink;
@@ -368,11 +370,12 @@ export async function createMap(ctx,root){
     g.restore()
    }
    for(const car of ctx.vehicles?.cars||[]){
+    if(large&&index.filtered)continue;
     if(car===ctx.vehicles.mine||car.wreck||car.burning||car.crew?.driver?.ride||car.crew?.gunner?.ride)continue;
     if(overview&&index.points.some(t=>t.kind==='Route'&&Math.hypot(t.x-car.body.pos.x,t.z-car.body.pos.z)*k<1.5*u))continue;
     badge(car.body.pos,false,car)
    }
-   if(!survey||g!==big.g||pointer.detail)for(const stop of ctx.metro?.stops||[])badge(stop.pos,true);
+   if(!large||!index.filtered&&(!survey||pointer.detail))for(const stop of ctx.metro?.stops||[])badge(stop.pos,true);
    if(!survey)for(const gate of gates){
     const q=place(gate);if(!q)continue;
     g.save();g.translate(...q);g.scale(u,u);
@@ -415,7 +418,7 @@ export async function createMap(ctx,root){
     }
     g.save();g.translate(...q);g.scale(u,u);
     if(selected){g.strokeStyle='#fff';g.lineWidth=.14;g.beginPath();g.arc(0,0,.97,0,7);g.stroke()}
-    if(p.kind!=='Metro'||overview){
+    if(p.kind!=='Metro'||overview||large&&index.filtered){
      g.fillStyle=p.color;g.strokeStyle=C.ink;g.lineWidth=.11;
      g.beginPath();g.arc(0,0,.58,0,7);g.fill();g.stroke();
      g.fillStyle=C.ink;g.font='bold .82px sans-serif';g.textBaseline='middle';g.textAlign='center';
@@ -470,6 +473,10 @@ export async function createMap(ctx,root){
   }
   const control=streets&&index.report.active;
   const center=control||sheet.lower?null:index?.focus===1?index.selected:index?.focus===2?P.pos:null;
+  if(gestures){
+   const hint=control?'Drag to pan · Click a district':'Drag to pan · Click a street to pin';
+   if(gestures.textContent!==hint)gestures.textContent=hint
+  }
   const frame=streets?pointer.start(sheet,center,u):null;
   const VIEW=frame?.view||sheet.view,detail=!!frame?.detail;
   const k=frame?.k??(MAP.city?Math.min:Math.max)(w/VIEW.w,hh/VIEW.h);

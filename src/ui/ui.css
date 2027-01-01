@@ -402,3 +402,6 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .map-hover{padding:.42rem .66rem;pointer-events:none}
 .map-choice{max-height:48%;overflow:auto}
 .map-choice button{width:100%}
+.campaign-map .map-gestures{font-size:.78rem;color:#a6e9df;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.campaign-map:is(.atlas,.below) .map-gestures{display:none}
+.bigmap header .close{white-space:nowrap}
