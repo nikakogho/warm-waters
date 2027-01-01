@@ -9,6 +9,7 @@ async function probe(){
  const wait=t=>g.step(t,1/60),hold=(t,key='interact')=>{i.set(key,true);wait(t);i.clear();wait(.12)};
  const look=angle=>{i.look(angle/(.002*(g.settings.sensitivity||1)),0);wait(.05)};
  const check=(v,k)=>{if(!v)throw Error(k)};
+ const discoveries=()=>c.war.snapshot().seen.join(',');
  const state=()=>({phase:m.phase,active:c.underLine?.active,pos:p.pos.toArray(),prompt:p.promptText,
   front:c.underLine?.train?.state.front,time:c.underLine?.train?.state.time,hp:p.hp,yaw:p.yaw,alive:p.alive,alert:g.ai.alert,state:g.state,errors:g.errors});
  const shot=async name=>{
@@ -39,6 +40,7 @@ async function probe(){
    hold(1.6,'forward');
    hold(.32);check(m.active&&!c.underLine.active,'Accidental track crossing');
    await shot(stop.id+'-prompt');
+   const before=discoveries();
    hold(.75);check(m.phase==='service','No passage');
    wait(.85);await shot(stop.id+'-line');
    check(!m.active&&c.underLine.active&&p.alive,'Line entry failed');
@@ -46,6 +48,7 @@ async function probe(){
    check(p.pos.distanceTo(goal)<2,'Entry at wrong end');
    p.yaw=Math.atan2(p.pos.x-goal.x,p.pos.z-goal.z);p.pitch=-.08;wait(.3);
    await shot(stop.id+'-return');
+   check(discoveries()===before,'Street intel leaked to '+stop.id+' track floor');
    hold(.78);check(m.phase==='wait','Return blocked');
    await shot(stop.id+'-back');
    if(!j){
@@ -61,6 +64,7 @@ async function probe(){
   // Independent timing check. Start on the north landing and walk the same
   // ramp once on green and once after the warning, never forcing train state.
   const line=g.world.uptown.subsurface.line,train=c.underLine.train,x=36,rail=line.at(x,0,0);
+  const street=discoveries();
   p.teleport(line.at(-7.4,4.65,1.04),-2.58);p.pitch=.31;wait(.18);
   for(let n=0;n<30&&!g.scene.getObjectByName('Under the Line public address');n++){
    await new Promise(resolve=>setTimeout(resolve,75));wait(.017)
@@ -78,6 +82,7 @@ async function probe(){
   await shot('warning');
   for(let n=0;n<70&&train.state.front<x-14;n++)wait(.08);
   p.yaw=.98;wait(.1);await shot('approach');
+  check(discoveries()===street,'Street intel leaked while waiting for the train');
   p.yaw=0;i.set('forward',true);
   for(let n=0;n<70&&p.alive;n++)wait(.04);
   i.clear();await shot('collision');
