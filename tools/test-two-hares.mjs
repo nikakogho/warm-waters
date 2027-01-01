@@ -32,7 +32,7 @@ try{
   if(!g.weapons.holstered)I.tap('holster');
   step(.75);
   if(!g.weapons.holstered)throw Error('Could not holster before arriving');
-  g.story.hush();g.city.weather.advance((13-g.city.weather.hour+24)%24);
+  g.story.hush();step(12);g.story.hush();g.city.weather.advance((13-g.city.weather.hour+24)%24);
   const q=K.row.find(q=>q.id==='parked-iveria-executive'),trial=g.city.twoHares;
   if(!trial||!q)throw Error('Missing Iveria trial or executive');
   const r={solo,car:q.id};
@@ -51,10 +51,6 @@ try{
   const car=S.mine;
   if(!car)throw Error('Missing driver seat, prompt '+r.entry);
   r.adopted=car.id;r.style=car.view.style;
-  if(solo){
-   // Offset the initial wheels by the selected lens. All subsequent travel is physical.
-   car.body.pos.copy(s.at(-17.42,30,car.body.pos.y-s.y));car.body.p0.copy(car.body.pos);car.body.wake();step(.4);
-  }
   const local=()=>s.local(car.body.pos.x,car.body.pos.z);
   const snap=()=>{
    const f=trial.frame;
@@ -65,10 +61,18 @@ try{
   key('torch');r.blackout=snap();await pic('blackout');
   key('torch');r.relamp=snap();
   I.set('forward',true);
+  // A short right turn and counter-steer bring the left headlamp to the solo mark.
+  if(solo)I.set('right',true);
   for(let j=0;j<120;j++){
+   if(solo&&j===22){I.set('right',false);I.set('left',true)}
    step(1/60);
-   if(local()[1]-car.body.speed**2/17<=28.75)break;
+   if(local()[1]-car.body.speed**2/17<=28.75){
+    I.set('forward',false);I.set('jump',true);
+    if(!solo)break;
+   }
+   if(solo&&j>=41)break;
   }
+  I.set('left',false);I.set('right',false);
   I.set('forward',false);I.set('jump',true);step(.65);r.stop=snap();
   for(let j=0;j<16&&!Number.isFinite(trial.frame?.play);j++)step(.125);
   r.start=snap();await pic('alignment');
@@ -96,6 +100,7 @@ try{
  assert.equal(r.holstered,true);assert.equal(r.idle.shutter,solo);
  assert.ok(!r.day&&r.idle.night);assert.equal(r.idle.play,null);
  assert.equal(r.blackout.head,0);assert.equal(r.blackout.shadows.length,0);assert.equal(r.relamp.head,1);
+ if(solo)assert.ok(r.stop.xz[0]>r.idle.xz[0]+.15);
  assert.ok(r.stop.xz[1]<r.idle.xz[1]-.45);
  assert.equal(r.mid.mode,solo?'solo':'pair');assert.ok(r.mid.play>0&&r.mid.play<1);
  assert.ok(r.maker&&r.released);assert.deepEqual(r.proofs,[solo?'Star Catcher · artist proof':'Together · artist proof']);
