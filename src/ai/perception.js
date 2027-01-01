@@ -91,7 +91,12 @@ export function hear(A,pos,radius,kind='noise',src=null){if(!(radius>0)||!A.runn
    if(!intrusion)continue
   }
   let d=d3(e.eye,pos)*(e.asleep?2:1);if(d>radius||A.earth?.(e.pos,pos))continue;
-  a.copy(pos);a.y+=.5;const eff=radius*(d<2||A.los(e.eye,a)?1:loud?.75:.55);if(d>eff)continue;
+  a.copy(pos);a.y+=.5;let eff=radius*(d<2||A.los(e.eye,a)?1:loud?.75:.55);if(d>eff)continue;
+  // Only ordinary footsteps can be lost under a passing diesel. The
+  // original radius, player noise and close-range perception are intact.
+  if(kind==='step'&&d>4&&A.ctx.city?.motorCover?.masks(e,pos)){
+   eff=Math.max(4,eff*.35);if(d>eff)continue
+  }
   if(e.asleep)A.wake(e);const s=1-d/eff;                                                  // 0 barely audible .. 1 on top of it
   if(loud){A.heardFight(e,pos,d,kind);continue}
   if(e.state==='combat'||e.state==='alarm'){if(A.t-e.lastSeen>1.5&&s>.25&&step){remember(A,e,pos,1+d*.12);A.report(e,true)}continue}

@@ -26,6 +26,7 @@ import {installRoofHoist} from './roof-hoist.js';
 import {tunnelLocks} from './tunnel-locks.js';
 import {installSiteRelief} from './site-relief-art.js';
 import {installBases} from './bases.js';
+import {installMotorCover} from './motor-cover.js';
 import {installPrototypes} from './prototypes.js';
 import {installBaseOptics} from './base-optics.js';
 import {installPrisons} from './prisons.js';
@@ -109,6 +110,7 @@ const factories=[
  ['clinic',installClinic],
  ['pumpHouse',installPumpHouse],
  ['prototypes',installPrototypes],
+ ['motorCover',installMotorCover],
  ['sterilizer',installBaseSterilizer],
  ['thermal',installBaseOptics],
  ['warInformants',installInformants],
