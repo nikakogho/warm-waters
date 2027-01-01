@@ -4,11 +4,11 @@
 // What moves on the road is in army-traffic.js, the places are planned in army-sites.js.
 import * as T from 'three';
 import {districtAt} from './occupation.js';
-import {drawn,LANE,LEG} from './army-sites.js';
-import {armyKit,ARM} from './army-kit.js';
+import {drawn,LEG} from './army-sites.js';
+import {armyKit} from './army-kit.js';
 
 const PLACE=215,LEAVE=245,MEN=8,ALL=16,DRAW=300;   // metres; at most eight of these soldiers near him, sixteen in all
-const CALM=11,ASK=42,AGAIN=900;            // m/s that opens the arm, metres before it, seconds until a post is manned again
+const AGAIN=900; // seconds until a post is manned again
 const both=[-1,1],V=(x,y,z)=>new T.Vector3(x,y,z);
 
 export function installArmyPresence(g){
@@ -46,7 +46,7 @@ export function installArmyPresence(g){
   const v=g.camera.getWorldDirection(to);if((dx*v.x+dz*v.z)/d<-.2)return true;
   return !see(q.x,q.y+1.2,q.z)&&!see(q.x,q.y+3,q.z)
  }
- let clock=0,slow=0,fast=0,fresh=true,dirty=true,lx=1e9,lz=1e9,told=-99,wind=0,cast=[],scene=null,walk=null;
+ let clock=0,slow=0,fast=0,fresh=true,dirty=true,lx=1e9,lz=1e9,wind=0,cast=[],scene=null,walk=null;
  const placed=new Map();
 
  // ---- the things that stand
@@ -124,48 +124,27 @@ export function installArmyPresence(g){
    placed.set(s.id,e);here++;if(s.beat)feet++
   }
  }
- const guard=(q,a)=>q.guards.map(m=>placed.get(m.id)).concat(q.post?ai.enemies.filter(e=>e.id==='post-'+q.post||e.id==='post-'+q.post+'-foot'):[])
-  .filter(e=>e?.alive&&e.state==='post'&&!e.yielded&&!e.held&&!e.asleep&&!e.disarmed&&Math.hypot(e.pos.x-a.x,e.pos.z-a.z)<24).sort((b,c)=>b.pos.distanceToSquared(a)-c.pos.distanceToSquared(a))[0];
-
- // ---- the arms. Down until somebody drives up. A calm driver is waved through; who does not slow down goes through the arm
- // and is reported by the soldier who saw it, with the report the inspections already make (occupation.js).
- const relaxed=()=>!!g.city.chapters?.running||!!g.city.activities?.summary?.()||!roam();
+ const checkpoint=g.city.occupation?.inspection?.checkpoint;
+ // The watch desk owns the order and checks every crossing independently
+ // of this animation, including a driver following an authorised vehicle.
+ const relaxed=()=>!!g.city.chapters?.running||!roam();
  function barrier(dt){
-  const car=g.vehicles?.mine,body=car?.body;
   for(const q of gates){
    if(q.free)continue;
    const far=Math.hypot(q.x-p.pos.x,q.z-p.pos.z)>DRAW;
    if(far){for(const a of q.arms){if(a.broken||a.open)dirty=true;a.broken=a.open=0;a.side=undefined}continue}
+   const guarded=!relaxed()&&checkpoint?.staffed(q);
    for(const a of q.arms){
-    if(a.broken>0){if((a.broken-=dt)<=0&&!unseen(q))a.broken=2;if(a.broken<=0){a.broken=0;a.open=1;dirty=true}continue}
-    let want=!guard(q,q)||relaxed();
+    if(a.broken>0){if(a.broken===70)dirty=true;if((a.broken-=dt)<=0&&!unseen(q))a.broken=2;if(a.broken<=0){a.broken=0;a.open=1;dirty=true}continue}
+    let want=!guarded||checkpoint.lifted(q,a.e);
     // traffic, both the army's and everybody's
     for(const b of g.city.life.traffic){
      if(want||b.away||b.captured)continue;
      const x=b.mesh.position.x-q.x,z=b.mesh.position.z-q.z;if(Math.abs(x)>34||Math.abs(z)>34)continue;
      const m=x*q.dx+z*q.dz,o=-x*q.dz+z*q.dx;
+     if(checkpoint.queuedBehind(q,a.e,m))continue;
      if(o*a.e>-1.5&&Math.abs(o)<9&&(Math.abs(m)<b.half+2.5||m*a.e<0&&Math.abs(m)<30&&(b.dir.x*q.dx+b.dir.z*q.dz)*a.e>0))want=true
     }
-    if(body){
-     const x=body.pos.x-q.x,z=body.pos.z-q.z,m=(x*q.dx+z*q.dz)*a.e,o=(-x*q.dz+z*q.dx)*a.e,speed=Math.hypot(body.vel.x,body.vel.z);
-     const mine=o>-.4&&o<LANE+2&&Math.abs(m)<70,towards=(body.vel.x*q.dx+body.vel.z*q.dz)*a.e;
-     if(mine){
-      const order=g.city.occupation?.inspection?.active,wanted=g.city.occupation?.wanted,near=Math.abs(m)<ASK;
-      if(!wanted&&!order&&near&&speed<CALM&&(towards>-.5||m>0)){
-       if(!want&&!a.passed&&towards>.5){a.passed=true;const e=guard(q,a);if(e){e.turnYaw=Math.atan2(e.pos.x-body.pos.x,e.pos.z-body.pos.z);e.turnT=2;e.actor?.play?.('salute')}}
-       want=true
-      }else if(!wanted&&!order&&!want&&m<-14&&towards>CALM&&clock-told>25){told=clock;guard(q,a)?.actor?.play?.('point');g.ui?.toast?.('Checkpoint · Slow down, the guard lifts the barrier','warn')}
-      // from the side the arm stops, or from behind, over its line
-      const now=Math.sign(m)||1;
-      if(a.side!==undefined&&a.side!==now&&o<LANE&&a.open<.55&&speed>1.5){
-       a.broken=70;dirty=true;const at=V(a.x,a.y+1,a.z);
-       bus.emit('noise',{pos:at,radius:16,kind:'metal'});g.audio?.playAt?.('impact_metal',at,{volume:.9});
-       const e=guard(q,a);
-       if(e&&!wanted&&!order)g.city.occupation?.ranBarrier?.(e,body.pos)
-      }
-      a.side=now
-     }else{a.side=undefined;a.passed=false}
-    }else{a.side=undefined;a.passed=false}
     const next=want?Math.min(1,a.open+dt*1.7):Math.max(0,a.open-dt*.9);
     if(next!==a.open){a.open=next;dirty=true}
    }
@@ -225,7 +204,7 @@ export function installArmyPresence(g){
    }
    draw()
   },
-  gates,vehicles,roster,placed,
+  gates,vehicles,roster,placed,checkpoint,
   // for the tests: everything a driver could see, whether he does or not
   things(){
    const out=[];

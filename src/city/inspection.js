@@ -1,3 +1,4 @@
+import {vehicleCheckpoints} from './vehicle-checkpoint.js';
 import {armyRide,temporaryRide} from './military-ride.js';
 import {clearSight} from './street-sight.js';
 import {civilInspection} from './civil-inspection.js';
@@ -99,8 +100,45 @@ export function installInspection(g,submit,papers,decision){
   emit('ordered',stop)
  }
  const army=car=>armyRide(car.id);
+ // Keep the papers ledger, courier handoffs and passenger consequences.
+ // A valid manifest settles the paperwork, never a military countersign.
+ const checkpoint=vehicleCheckpoints(g,approaches,{
+  begin(a,tracked){
+   const {car,post}=a;
+   if(!a.q.post)return;
+   const saved=parked.get(car.id);
+   a.resumed=saved?.post===post;
+   if(a.resumed)parked.delete(car.id);
+   a.key=passKey(car,post);
+   a.paper=!a.military&&(car.id==='east-transport'||car.id===tracked||passenger(car,post)||a.resumed)&&
+    !((passes.get(a.key)||0)>t);
+   if(!a.paper&&!a.military)return;
+   a.listed=a.resumed?saved.listed:(g.city.progression?.rep||0)>=25&&car.id!==tracked;
+   if(a.paper)a.duration=a.listed?1.5:3;
+   a.ordered=true;
+   emit('ordered',a)
+  },
+  offer(a,dt,ahead,speed){
+   if(!a.paper||a.manifest)return;
+   const text=papers?.vehicle(a,dt,ahead,speed);
+   if(text==='accepted'){a.manifest=true;return 'Manifest retained · Stop at the guard'}
+   return text
+  },
+  finish(a,stage){
+   if(!a.ordered)return;
+   a.ordered=false;
+   if(stage==='cleared'&&a.paper)passes.set(a.key,t+120);
+   if(stage==='cancelled'&&a.paper&&p.alive&&!g.city.occupation?.wanted)parked.set(a.car.id,{...order(a),side:-a.side});
+   decision?.(stage,a);emit(stage,a)
+  }
+ });
  function update(dt,tracked,wanted){
   t+=dt;poll+=dt;
+  if(checkpoint.update(dt,tracked,wanted)){
+   if(stop)finish('cancelled');
+   if(civil.active)civil.cancel();
+   poll=0;return ''
+  }
   const car=g.vehicles?.mine;
   if(!wanted&&!stop&&p.alive&&(!car||car.body&&!army(car)&&car.id!=='east-transport'&&car.id!==tracked&&
      !parked.has(car.id)&&!passenger(car,'camera'))){
@@ -153,20 +191,23 @@ export function installInspection(g,submit,papers,decision){
   return ''
  }
  bus.on('vehicle:replaced',({id})=>{
+  if(checkpoint.active?.car.id===id)checkpoint.reset();
   parked.delete(id);
   if(stop?.car.id===id)finish('cancelled');
   for(const key of passes.keys())if(key.endsWith(':'+id))passes.delete(key)
  });
- bus.on('reset',()=>{parked.clear();finish('cancelled');civil.cancel();poll=0});
- return {update,hasPass,get active(){return !!stop||civil.active},get civilian(){return civil.active},get message(){return text||civil.message},
+ bus.on('reset',()=>{checkpoint.reset();parked.clear();finish('cancelled');civil.cancel();poll=0});
+ return {update,hasPass,checkpoint,get active(){return !!stop||civil.active||!!checkpoint.active&&checkpoint.active.stage!=='clear'},get civilian(){return civil.active},get message(){return checkpoint.message||text||civil.message},
   snapshot:()=>[...passes].filter(([key,until])=>until>t&&!temporaryRide(key.slice(key.lastIndexOf(':')+1))).map(([key,until])=>[key,until-t]),
-  pending:()=>[...parked.values(),...(stop?[order(stop)]:[])].filter(q=>!temporaryRide(q.id)),
+  pending:()=>[...parked.values(),...(stop?[order(stop)]:[]),...(checkpoint.active?.paper&&checkpoint.active.ordered?[{...order(checkpoint.active),side:-checkpoint.active.side}]:[])].filter(q=>!temporaryRide(q.id)),
   restore(saved,pending){
+   checkpoint.reset();
    civil.cancel();
    parked.clear();
    if(Array.isArray(pending))for(const q of pending.slice(0,32)){
     if(typeof q?.id==='string'&&typeof q.post==='string'&&(q.side===1||q.side===-1)&&
-      (q.observer==='post-'+q.post||q.observer==='post-'+q.post+'-foot'))parked.set(q.id,q)
+      (q.observer==='post-'+q.post||q.observer==='post-'+q.post+'-foot'||
+       q.observer==='gate-'+q.post+'-l'||q.observer==='gate-'+q.post+'-r'))parked.set(q.id,q)
    }
    finish('cancelled');passes.clear();t=poll=0;
    if(Array.isArray(saved))for(const item of saved.slice(0,32)){
