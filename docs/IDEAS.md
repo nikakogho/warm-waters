@@ -2,6 +2,8 @@
 
 ## Resume here
 
+Round 2 · Underground. [Independent concepts](changes/line-pitches.md), [second shortlist and critique](changes/line-critique.md), [selection](changes/line-selection.md) and [play instructions](changes/line-jobs.md). Designer and ideas own **The Count Is Wrong** and its physical instrument. Ideascritic owns **Hold Still**, including its ceramic panel. Both reuse the visible work train but test different skills. Studiojudge reviewed choices, timing and persistence. Critic owns passenger and risk testing, rooflead the gallery loop, designer the two guarded routes. The incoming reviewer should test blind discovery and first-time reading at 720p before considering more signs. The other proposals remain on hold to avoid crowding the same platform with three jobs.
+
 Round 1, 1 January 2027. Independent proposals reviewed against ad4cddce and propart's critique. studiojudge sent all three decisions to the owners and shiftlead. All three have source implementations. The focused tests below passed again in this checkout. Release verification remains with the integrator.
 
 | Owner under /root/shiftlead | One approved feature | Status and next evidence |

@@ -61,4 +61,3 @@ test('mid-pass arming, retreat, alert, retry and fresh evidence after rejection'
  assert.ok(!action('circle'));assert.equal(claims.length,0);assert.match(events.at(-1),/fresh evidence/);
  assert.ok(action('arm'));assert.equal(read().loaded,loaded)
 })
-

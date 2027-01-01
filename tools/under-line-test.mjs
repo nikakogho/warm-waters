@@ -67,4 +67,3 @@ test('No access by carrying someone, while wanted, in a chapter or during anothe
   g.metro.active=false;o[k]=false;assert.ok(api.available('stairs'))
  }
 });
-
