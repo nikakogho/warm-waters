@@ -16,6 +16,7 @@ import {daylit} from './lamps.js';
 import {tube} from './figures.js';
 
 export const NEAR=26,FAR=30; // metres: in, out again
+export {torso as occupantTorso,headOf as occupantHead};
 // left-hand drive; +Z is forward, so his left is +X
 export const SEAT=[.37,.60,-.06],NECK=[0,.44,-.012];
 // The same six neighbours as civilian0..civilian5 in actors/types.js, in the same order:

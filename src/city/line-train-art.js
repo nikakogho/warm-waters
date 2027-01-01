@@ -155,7 +155,7 @@ export function buildLineTrain(g,load=readCoach){
  aimLamps(.222);
  let spin=0,last=0,disposed=false;
  function update(dt,sign=1,braking=false,speed=0){
-  if(model)model.update(g.player?.pos);
+  if(model)model.update(g.player?.pos,sign);
   else if(!shells&&dt>0){
    shells=many(shaded(emergencyShell()),3,'Emergency work train silhouette');
    for(let i=0;i<3;i++)shells.setMatrixAt(i,mx.makeTranslation((i-1)*18,0,0))
@@ -186,7 +186,7 @@ export function buildLineTrain(g,load=readCoach){
   if(shells){
    shells.removeFromParent();shells.geometry.dispose();shells.dispose();shells=null
   }
-  model.update(g.player?.pos)
+  model.update(g.player?.pos,last)
  }
  const ready=attach().catch(err=>console.warn('Work train coach unavailable',err));
  import('./line-bogie.js').then(({lineBogie})=>{

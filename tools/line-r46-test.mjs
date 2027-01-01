@@ -81,14 +81,31 @@ test('authored R46 fits the live hazard with one atlas and fixed coach identitie
  const maps=new Set();
  for(const m of train.root.children){
   const geo=m.geometry;
-  for(const attr of [...Object.values(geo.attributes),geo.index]){
+  for(const attr of [...Object.values(geo.attributes),geo.index].filter(Boolean)){
    assert(attr.array.every(Number.isFinite));bytes+=attr.array.byteLength
   }
   if(m.material.map)maps.add(m.material.map);
-  triangles+=(m.count??1)*geo.index.count/3
+  triangles+=(m.count??1)*(geo.index??geo.attributes.position).count/3
  }
  assert.equal(maps.size,1);
- assert.equal(train.root.children.length,10);
+ assert.equal(train.root.children.length,11);
+ const driver=byName(train,'Work train operator');
+ for(const dir of [1,-1]){
+  g.player.pos.set(31*dir,2,.85*dir);train.update(.01,dir,false,10);train.root.updateMatrixWorld(true);
+  const bounds=new T.Box3().setFromObject(driver);
+  assert(bounds.min.y>1.42&&bounds.max.y<2.3);
+  assert(Math.max(Math.abs(bounds.min.z),Math.abs(bounds.max.z))<1.2);
+  assert(Math.max(Math.abs(bounds.min.x),Math.abs(bounds.max.x))<26.2);
+  assert(driver.visible&&driver.position.x*dir>25);
+  const ray=new T.Raycaster(new T.Vector3(31*dir,2.09,.85*dir),new T.Vector3(-dir,0,0),0,6);
+  const hits=ray.intersectObjects(train.root.children).map(h=>h.object.name);
+  assert.deepEqual(hits.slice(0,2),['R46 work train glass',driver.name]);
+  g.player.pos.x=-31*dir;train.update(.01,dir,false,10);assert(!driver.visible)
+ }
+ for(const h of [3.16,3.25,3.38,3.5])for(const side of [-1,1]){
+  const seam=new T.Raycaster(new T.Vector3(0,h,side*2),new T.Vector3(0,0,-side),0,2);
+  assert(seam.intersectObject(byName(train,'R46 work train roof')).length)
+ }
  assert(kit.body.geometry.index.count>30000);assert(kit.interior.geometry.index.count>30000);
  assert(byName(train,'R46 work train glass').material.transparent);
  const symbols=byName(train,'Weigh office identifiers').geometry;
@@ -101,7 +118,7 @@ test('authored R46 fits the live hazard with one atlas and fixed coach identitie
  assert.deepEqual(groups.map(m=>[...m]),[[0xffcc49],[0xff682d],[0x72d5ff]]);
  const cabin=byName(train,'R46 work train interior');
  g.player.pos.x=88;train.update(.2,-1,true,10);assert(!cabin.visible);
- const far=triangles-kit.interior.geometry.index.count;
+ const far=triangles-kit.interior.geometry.index.count-driver.geometry.attributes.position.count/3;
  console.log({bounds:[low.toArray(),high.toArray()],bytes,triangles,far});
  train.dispose()
 });

@@ -1,8 +1,31 @@
 // Active line R46. Alex Murias (Xlay3D), CC BY 4.0.
 // See docs/changes/metro-fittings.md.
 import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {occupantTorso,occupantHead,DRIVERS,NECK} from '../vehicles/occupant.js';
 
 const centers=[-18,0,18];
+
+// The two roof halves in the fixed-door asset stop at -3 and +6 mm.
+function sealRoof(geo){
+ const p=geo.attributes.position;
+ for(let i=0;i<p.count;i++){
+  const x=p.getX(i);
+  if(Math.abs(x)<.01)p.setX(i,x>0?-.002:.002)
+ }
+ p.needsUpdate=true
+}
+
+function operator(){
+ const d={...DRIVERS[0],coat:0x274151,hat:0x183043,collar:0xb2a690};
+ const body=occupantTorso(d,[0,0,0],[0,.417,.52]);
+ const head=occupantHead(d).translate(...NECK);
+ const geo=mergeGeometries([body,head]).rotateY(Math.PI/2);
+ body.dispose();head.dispose();
+ const m=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,color:0xc4c0b5,side:T.DoubleSide}));
+ m.name='Work train operator';m.visible=false;
+ return m
+}
 
 // Tint over the original wear and panel lines in local coach coordinates.
 const enamelCode=`
@@ -81,6 +104,7 @@ function surface(m,kind){
 export function mountR46(root,kit){
  const names=['body','doors','roof','interior','glass'];
  for(const name of names)if(!kit[name]?.isMesh)throw new Error('Missing R46 '+name);
+ sealRoof(kit.roof.geometry);
  const pieces=[];
  let cabin,shown=7;
  for(const name of names){
@@ -95,10 +119,17 @@ export function mountR46(root,kit){
   pieces.push(mesh)
  }
  root.add(...pieces);root.userData.r46=true;
- function update(p){
+ let driver;
+ function update(p,direction=1){
   if(!p)return;
   let mask=0;
   const x=p.x-root.position.x,z=p.z-root.position.z;
+  const lead=direction<0?-1:1;
+  if((x-lead*25.56)**2+(z-lead*.85)**2<32**2){
+   if(!driver){driver=operator();root.add(driver)}
+   driver.visible=true;driver.rotation.y=lead<0?Math.PI:0;
+   driver.position.set(lead*25.56,1.49,lead*.85)
+  }else if(driver)driver.visible=false;
   for(let i=0;i<3;i++)if((x-centers[i])**2+z*z<46**2)mask|=1<<i;
   if(mask===shown)return;
   shown=mask;
@@ -110,6 +141,7 @@ export function mountR46(root,kit){
  }
  function dispose(){
   root.userData.r46=false;
+  if(driver){driver.removeFromParent();driver.geometry.dispose();driver.material.dispose()}
   for(const m of pieces){m.removeFromParent();m.dispose();m.material.dispose()}
   kit.dispose()
  }
