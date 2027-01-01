@@ -1,6 +1,7 @@
 import './lib/manual-only.mjs';
 import {load,save,bounds,geometry} from './vehicles/lib.mjs';
 import {reduce} from './vehicles/build-lada-distant.mjs';
+import {clip} from './vehicles/cut-glazing.mjs';
 import sharp from 'sharp';
 import * as T from 'three';
 import fs from 'node:fs';
@@ -23,49 +24,7 @@ const S=2.28,axle=[.786,.328,1.205,-1.205],swatch=[.140625,.0625];
 const extras={style:'exotic',axle,swatch,eye:[.36,.918,-.178],helm:[.36,.69,.218],hip:[.36,.295,-.135],floor:.17,
  profile:{low:.68,high:.537,belt:.783,rail:1.014,cowl:1.26,top:.12,back:-.61,tail:-1.31},
  lenses:[[.61,.519,1.831,.253,.055],[.524,.694,-1.929,.51,.035]]};
-// Sutherland-Hodgman cuts shared with modern-vehicles.mjs.
 const mix=(a,b,t)=>a+(b-a)*t,clamp=t=>Math.min(1,Math.max(0,t));
-// Cut into the sealed exterior in source coordinates. Each negative half-space
-// releases its polygon to the shell. The intersection is saved as glazing.
-function clip(model,planes){
- const solid=[],glass=[];
- function cut(poly,k){
-  if(poly.length<3)return;
-  if(k===planes.length){glass.push(poly);return}
-  const f=planes[k],s=poly.map(v=>f(...v.p));
-  if(s.every(t=>t<=0)){solid.push(poly);return}
-  if(s.every(t=>t>=0)){cut(poly,k+1);return}
-  const a=[],b=[];
-  for(let i=0;i<poly.length;i++){
-   const j=(i+1)%poly.length;
-   (s[i]>=0?a:b).push(poly[i]);
-   if((s[i]>=0)!==(s[j]>=0)){
-    const q={},t=s[i]/(s[i]-s[j]);
-    for(const attr of ['p','t','n'])q[attr]=poly[i][attr].map((x,h)=>mix(x,poly[j][attr][h],t));
-    a.push(q);b.push(q);
-   }
-  }
-  if(b.length>2)solid.push(b);cut(a,k+1);
- }
- for(let i=0;i<model.index.length;i+=3){
-  const poly=model.index.slice(i,i+3).map(k=>model.v[k]);
-  if(planes.some(f=>poly.every(v=>f(...v.p)<0)))solid.push(poly);else cut(poly,0);
- }
- return [solid,glass].map(pack);
-}
-function pack(polys){
- const v=[],index=[],ids=new Map();
- function id(q){
-  const key=[...q.p,...q.t,...q.n].map(x=>Math.round(x*1e6)).join();
-  if(!ids.has(key)){ids.set(key,v.length);v.push(q)}
-  return ids.get(key);
- }
- for(const p of polys)for(let i=1;i<p.length-1;i++){
-  const a=[p[0],p[i],p[i+1]].map(id);
-  if(new Set(a).size===3)index.push(...a)
- }
- return {v,index};
-}
 let shell=original;
 const cabin=[],helm=[],wheel=[],body=[],panes=[];
 const surface=(g,t,node='liner')=>{
