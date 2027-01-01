@@ -11,7 +11,7 @@ export function proof(name,run,load,status){
  if(!cases.includes(name)||!run||!Array.isArray(run.errors)||run.errors.length)return fail('No clean game trace');
  if(bad)return fail(bad[1]+' @'+bad[0]+' '+(bad[2]||''));
  if(run.error)return fail(run.error.split('\n')[0]);
- if(!end||end.hp!==100||end.alert!=='calm'||steps.some(q=>q.hp<100||q.alarm||q.wanted))return fail('Compromised or incomplete');
+ if(!end||end.hp!==100||end.alert!=='calm'||steps.some(q=>q.hp<100||q.alarm||q.wanted||q.suspect>0))return fail('Compromised or incomplete');
  if(status!==0||!load?.grounded||!load.playing||!(load.distance>=0&&load.distance<3)||load.errors?.length!==0||load.other!==0)return fail('Missing successful reload');
  const underground=k=>Math.abs(at(k)?.depth-4.4)<.3;
  if(!underground('gallery')||!at('annex')?.grounded)return fail('Missing gallery crossing');

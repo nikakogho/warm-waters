@@ -29,6 +29,7 @@ test('surface crossings, incomplete workshop and loud shortcuts fail',()=>{
 test('missing, mixed or failed traces never supply evidence',()=>{
  for(const args of [
   ['prison-vera',prison,undefined,0],['prison-vera',prison,{...release,released:2},0],
+  ['base-mast',{...base,steps:[...base.steps,row('pass',{suspect:5})]},receipt,0],
   ['base-mast',base,receipt,1],['base-stairs',base,receipt,0],['prison-stairs',prison,release,0],
   ['base-mast',base,{...receipt,other:1},0],['base-mast',base,{...receipt,distance:20},0],
   ['prison-vera',{...prison,steps:prison.steps.filter(s=>s.stage!=='start')},release,0]

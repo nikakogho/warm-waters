@@ -256,6 +256,15 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex){
   go(-13,-12);go(-22,-12);go(-22,-6);
   check(wait(4,()=>target.pos.distanceTo(p.pos)<3)&&target.pos.distanceTo(target.home)>9,'Escort stuck in wing');
   aim(target.pos);wait(.2);record('escort',{target:local(target.pos)});await shot('escort');
+  if(annex){
+   // Watch the service lane from the covered west entrance before
+   // committing the pair to the long exposed walk.
+   aim(at(-22,15),1.35);
+   const e=guard('service');
+   const seen=wait(2,()=>g.physics.lineOfSight(p.eye(),e.eye)&&local(e.pos)[1]>-6);
+   record('watch-service',{seen,guard:seen?local(e.pos):null});
+   if(seen)await bolt('service')
+  }
   go(-22,4);go(-22,14);go(-22,23);go(-23,26);go(-23,30);
   check(wait(6,()=>snapshot().done&&target.state==='escaped'),'Extraction failed at '+local(target.pos));
   check(p._.move.rescues.length===rescues,'Physics recovery on prison route');

@@ -43,7 +43,13 @@ async function exercise({site,loud,careful},annex){
  }
  async function steal(tier,z){
   const e=officers()[tier-1],name='card-'+tier;
-  go(0,z+3);face(at(0,z));
+  // Vera's pass and the Baths works officer pause at x=0. Catch them
+  // on the approach instead, so they are still moving during the hold.
+  const crossing=site==='vera'&&tier===1||site==='baths'&&tier===2?-5:0;
+  // On the switchback rounds the track bends toward the reader. Watch
+  // from farther back, outside the officer's face check.
+  const back=site==='rustaveli'&&tier===2||site==='mast'&&tier===3?7.5:3;
+  go(crossing,z+back);face(at(crossing,z));
   // Intercept a crossing rather than chase the officer through the yard.
   // Watch the belt as the officer passes, then match his pace during E.
   const origin=e.pos.clone();
@@ -61,7 +67,7 @@ async function exercise({site,loud,careful},annex){
    i.set('forward',false);face(e.pos);return false
   }):wait(105,()=>{
    const [x,y]=s.local(e.pos.x,e.pos.z);
-   return Math.abs(x)<.18&&Math.abs(y-z)<5.3&&e.speed>.6
+   return Math.abs(x-crossing)<.18&&Math.abs(y-z)<5.3&&e.speed>.6
   });
   check(crossed,'No crossing for '+name);
   function tail(){
