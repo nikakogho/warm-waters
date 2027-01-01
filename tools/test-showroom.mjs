@@ -140,6 +140,15 @@ try{
    const g=window.__game;
    for(let k=0;k<12;k++)g.step(1/30,1/30);
    const j=g.city.showroom,s=j.snapshot(),car=mode==='goblin'?j.cars.goblin:mode==='sale'?j.cars.demo:j.cars.fleet;
+   if(mode==='goblin'){
+    if(!s.sale.goblin||!car||car.view.style!=='goblin')throw Error('V12 missing after cold reload');
+    // Exercise a direct restore as well. All story and traffic systems stay live.
+    const earlier=structuredClone(s);earlier.sale={};j.restore(earlier);
+    if(j.cars.goblin||g.vehicles.cars.some(k=>k.id===car.id)||car.view.root.parent)throw Error('Stale unpaid V12');
+    j.restore(s);j.restore(s);
+    const paid=j.cars.goblin;
+    if(paid.health!==car.health||paid.body.pos.distanceTo(car.body.pos)>.01)throw Error('Paid car changed on restore')
+   }
    return {escaped:s.escaped,sold:s.sold,at:j.site.local(car.body.pos),
     count:g.vehicles.cars.filter(k=>k.id===car.id).length,errors:g.errors}
   },mode);
