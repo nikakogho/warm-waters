@@ -112,3 +112,20 @@ test('unlit vehicle in a blackout does not bypass a staffed night post or consum
  papers.restore('ready');until('refused');drive(3);
  assert.equal(reports.length,1);assert.equal(papers.snapshot(),'ready')
 });
+
+test('a restored empty-van receipt cannot cover cargo or count as curfew clearance',()=>{
+ for(const hour of [12,23]){
+  const {inspection,city,until,events,drive,reports}=setup('east-transport');
+  city.smuggling={searchable:(id,post)=>id==='east-transport'&&post==='camera'};
+  city.weather.hour=hour;
+  inspection.restore([['camera:east-transport',120]]);
+  until(hour===12?'clear':'refused');
+  const order=events.filter(([k])=>k==='city:inspection').map(([,v])=>v);
+  assert.equal(order[0].stage,'ordered');
+  if(hour===12){
+   assert.equal(order[1].stage,'cleared');assert.ok(!order[1].manifest)
+  }else{
+   assert.equal(order.length,1);drive(5);assert.equal(reports.length,1)
+  }
+ }
+});

@@ -19,7 +19,7 @@ export function installSmuggling(g,makeModel=smugglingProp){
   restore(s){
    phase=phases.includes(s?.phase)?s.phase:'ready';
    ordered=false;
-   waiting=phase==='seized'&&['post-camera','post-camera-foot'].includes(s?.waiting)?s.waiting:'';
+   waiting=phase==='seized'&&['post-camera','post-camera-foot','gate-camera-r','gate-camera-l'].includes(s?.waiting)?s.waiting:'';
    const a=s?.approach;
    tracking=phase==='loaded'&&Array.isArray(a)&&a.length===3&&a.every(Number.isFinite);
    if(tracking)previous.fromArray(a)
@@ -153,7 +153,7 @@ export function installSmuggling(g,makeModel=smugglingProp){
    const point=target(true);
    if(!point)return [];
    const summary=phase==='ready'?'Hide the yellow case in the transport van. A search costs you the load.':
-    phase==='loaded'?'Slip through the checkpoint or show a forged manifest while rolling.':
+    phase==='loaded'?'In daylight, roll at 3-15 km/h and hold Y for a forged manifest. Then stop 5-10 m before the barrier. A search costs the load.':
     'Park at the orange relay. Unload at the rear when the street is calm.';
    return [{...point,cargo:true,status:'Rustaveli · 1 crew tool',summary}]
   }}

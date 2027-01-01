@@ -23,7 +23,9 @@ export function installInspection(g,submit,papers,decision){
  let stop=null,t=0,poll=0,text='';
  const announced=new Set();
  const passenger=(car,post)=>!!g.city?.extraction?.scrutiny?.(car,post);
- const passKey=(car,post)=>(passenger(car,post)?'carbon:':'')+post+':'+car.id;
+ // An empty van's paperwork cannot vouch for a subsequently loaded case.
+ const passKey=(car,post)=>(passenger(car,post)?'carbon:':
+  g.city?.smuggling?.searchable?.(car.id,post)?'cargo:':'')+post+':'+car.id;
  const hasPass=(post,carId)=>(passes.get(post+':'+carId)||0)>t;
  const emit=(stage,check)=>bus.emit('city:inspection',{stage,observer:check.e.id,car:check.car.id,post:check.post,
   ...(stage==='ordered'&&check.resumed?{resumed:true}:{}),

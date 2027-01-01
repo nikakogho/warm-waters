@@ -126,3 +126,10 @@ test('Only taking a fresh battery case checks the picket, never unloading one',(
  drive(1375,1490);event({manifest:true});drive(1491);park();
  assert.ok(drop.enabled());drop.onUse();assert.equal(job.phase,'delivered')
 });
+
+test('a delayed confiscation retains the visiting boom guard across restore',()=>{
+ const t=scene();t.load.onUse();t.city.seizures.marker={id:10};
+ t.event({observer:'gate-camera-r'});t.job.restore(t.job.snapshot());
+ t.city.seizures.marker=null;t.tick();t.tick();
+ assert.equal(t.cases.length,1);assert.equal(t.cases[0].observer,'gate-camera-r')
+});
