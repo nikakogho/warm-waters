@@ -36,3 +36,9 @@ Run `node tools/gpu.mjs tools/test-coupe.mjs` in a development tree. The compari
 All three runs matched camera positions and quaternions exactly at eleven views. Each entered as key-sport, drove 3.966 m with steering input and broke the windscreen without game errors. The premium version showed cleaner panel edges, distinct light lenses and red brake calipers at arm’s length. Both larger versions gave a substantial cockpit improvement over the light trial. Their driving views were similar. The distant view was forced at the same front camera to inspect the switch. The captures exposed an untextured steering rim after a vehicle reset. A subsequent correction retains the scanned steering material and is covered by a CPU test. The original comparison predates this correction.
 
 The package includes the premium GLB alone. The local comparison folder `shots/asset-trials/vehicles/coupe` contains matched front, rear, door, wheel, grille, far-check, adopted, seat, dials, passenger and drive captures, along with per-camera transforms.
+
+## Integrated verification
+
+After the steering material correction, the main development probe repeated all eleven camera transforms with zero measured change, retained the wheel material, drove 3.966 m and broke the windscreen without game errors. The final comparison is `shots/asset-trials/vehicles/coupe/compare-final.jpg`, from light through mid to premium. The separate `premium.jpg` shows the final run alone. Both files are local review sheets.
+
+All 164 targeted CPU checks passed. The mission handoff test uses the actual survey route, door and adoption logic with a test vehicle service. The saved damaged coupé returns at its saved position with one broken side window, with the mission copy hidden. Its body fits the existing 0.93 × 2.17 metre half-extents. A second conversion using the original download produced byte-identical output (SHA-256 `117c0b20a96e217f8492f781fde4c67dbc1a91bd4e67b9b894d66de3a438ff4d`).
