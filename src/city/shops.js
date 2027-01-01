@@ -106,7 +106,13 @@ function insideCounter(s,p){
  return forward>.12&&forward<2.52&&Math.abs(dx*cs-dz*sn)<2.1
 }
 export function installShops(g){
- const market=createMarket(g),panel=createCounterPanel(g,market);
+ const market=createMarket(g);
+ // Keep a visiting dealer's offers on this panel visit only. The city
+ // market still owns the regular stalls and their shared locker.
+ const panel=createCounterPanel(g,{
+  offers:site=>(site.market??market).offers(site),
+  trade:(site,key)=>(site.market??market).trade(site,key)
+ });
  const locations=locationsFor(g.world.uptown);
  const material=goodsMaterial();
  const stalls=locations.map(site=>({...storefront(g,site,material),site}));
@@ -123,6 +129,11 @@ export function installShops(g){
   })
  });
  return {locations,get open(){return panel.open},snapshot:market.snapshot,restore:market.restore,
+  openCounter(site,customMarket){
+   if(panel.open||g.state!=='playing')return false;
+   panel.enter({...site,market:customMarket});
+   return panel.open
+  },
   update(dt){
    if(dt<=0)return;
    for(const {show,pos} of stalls)show(pos.distanceToSquared(p.pos))
