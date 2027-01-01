@@ -30,6 +30,7 @@ test('Preview in Story & jobs is locked without taking the S shortcut, no leads 
  g.city.chapters.finished=()=>true;
  const [desk,contract]=rows();assert.ok(!locked(desk)&&locked(contract));assert.equal(desk.secondKey,'read');
  assert.match(contract.summary,/The Second Key/);
+ assert.match(desk.summary,/red wedding coupé with an armed escort/);
  g.replayId='mast';tick();assert.equal(visit.lead,'');assert.deepEqual(rows(),[]);
  g.replayId=null;g.city.chapters.running=true;tick();assert.deepEqual(messages,[]);assert.deepEqual(rows(),[])
 });

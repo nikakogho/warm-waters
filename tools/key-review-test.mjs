@@ -87,3 +87,14 @@ test('Shooting a prisoner voids the contract',()=>{
  f.bus.emit('enemy:killed',{enemy:e,by:'player',surrendered:true});
  assert.equal(f.s.review.result,'failed');assert.equal(f.review.target(),null)
 });
+
+test('Sokolov remembers each deal and the death of his son separately',()=>{
+ const keys=new Set();
+ for(const outcome of ['keys','staff','hearing','published','dead']){
+  const {lines,at,accept,tick}=make({after:10,outcome:outcome==='dead'?'published':outcome,dead:outcome==='dead'});
+  accept();at(SITE.commander);tick();tick();
+  const greeting=lines.filter(([name])=>name==='Col. Sokolov');
+  assert.equal(greeting.length,1);keys.add(greeting[0][1])
+ }
+ assert.equal(keys.size,5)
+})

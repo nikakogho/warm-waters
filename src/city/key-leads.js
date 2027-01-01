@@ -10,10 +10,11 @@ const steps={
  hearing:'Sign at the paper forms. Every driver gets a hearing and the couple walk home.'
 };
 export function keyStops(s,paired){
+ const lead=s.dead?'A lieutenant died over a wedding car.':s.car!=='ok'?'The wedding car is gone.':
+  'A colonel’s son took a red wedding coupé'+(s.escort==='ok'?' with an armed escort.':'.');
  if(!s.read)return [{...pin(SITE.desk,'read','The Second Key · Wedding hire',
-  'Rustaveli hire desk. Stow your weapon with 0. Read the driver’s copy with E. '+
-  (paired?'Radio for a review or publish at the appointment.':'Publish at the appointment.')),
-  status:paired?'Dispatch available':'Publication only'}];
+  lead+' Rustaveli hire desk · 0 to stow. Read the driver’s copy with E.'),
+  status:paired&&!s.dead?'Dispatch available':'Publication only'}];
  if(s.phase==='custody')return [
   pin(SITE.contact,'deliver','Bring the officer alive','Walk with the officer. Press E at the contact when you both arrive.'),
   pin(s.foot,'escort','Lt Sokolov','Stay within nine metres on foot. Return to him if you get separated.')];
@@ -38,7 +39,7 @@ export function reconcileKeyPin(city,locations){
 }
 
 export function keyPreview(s,finished){
- if(!finished)return [{...pin(SITE.desk,null,'The Second Key','Finish One More Turn at Mtatsminda to open the wedding hire desk on Rustaveli.'),status:'After One More Turn',locked:true}];
+ if(!finished)return [{...pin(SITE.desk,null,'The Second Key','A colonel’s son has taken a wedding car. Finish One More Turn at Mtatsminda to investigate on Rustaveli.'),status:'After One More Turn',locked:true}];
  if(s.read&&!s.outcome)return [];
  if(!s.outcome||s.after<8)return [{...pin(SITE.contact,null,'In Person',s.outcome?
   'The contact will be ready shortly. Return on foot with your weapon stowed.':

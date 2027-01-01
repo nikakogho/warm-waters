@@ -53,7 +53,7 @@ export function keyPeople(g,site,s){
  const start=[...site.guests,site.contact],desk=point(site.desk),contact=point(site.contact);
  const publish=point(site.publish),camera=point(start[3]),portrait=point(start[0]);
  const a=new Vector3(),b=new Vector3(),player=g.player;
- let officer,props,said=false,last=null;
+ let officer,props,last=null,quiet=0,posing=0;
  const save=()=>g.city.requestSave?.();
  const state=()=>s.people;
  const near=q=>Math.hypot(player.pos.x-q[0],player.pos.z-q[1])<145;
@@ -80,7 +80,7 @@ export function keyPeople(g,site,s){
  }
  function dispose(){
   for(const id of people.keys())remove(id);
-  props?.dispose();props=null;said=false;last=null
+  props?.dispose();props=null;quiet=posing=0;last=null
  }
  function damage(hit){
   const e=officer;
@@ -159,10 +159,7 @@ export function keyPeople(g,site,s){
     stop(e,desk);
     if(outOfView(e)){state().released=true;remove('son');return}
    }
-  }else stop(e,player.pos);
-  if(!said&&!s.outcome&&s.escort==='ok'&&s.phase!=='custody'&&s.phase!=='exchange'&&e.pos.distanceTo(player.pos)<17&&visible(player.pos,e.pos)){
-   said=true;g.ui.subtitle('Escort','Лейтенант Соколов, водитель ждёт. · Lieutenant Sokolov, the driver is waiting.',5)
-  }
+  }else stop(e,posing>0?camera:player.pos);
   s.foot=xz(e.pos)
  }
  function boardWalk(q,car,i,side,dt){
@@ -206,11 +203,34 @@ export function keyPeople(g,site,s){
    if(!q.ride&&s.outcome)state()['at'+i]=xz(q.pos)
   }
   if(board===3)car.boarded=true;
-  if(!s.outcome&&!state().refused&&s.phase==='drive'&&!s.read&&desk.distanceTo(player.pos)<13&&g.ai?.alert==='calm'){
-   state().refused=true;g.ui.subtitle('Hired driver','I showed them the receipt. They took both keys and told me to wait.',5)
-  }else if(!s.outcome&&!state().photo&&camera.distanceTo(player.pos)<12){
-   state().photo=true;g.ui.subtitle('Photographer','ერთიც, გთხოვთ! · One more of the two of you, please.',5)
+ }
+ // Check each cue only when it can play. A surrender or a deal
+ // immediately interrupts the photographer and clears the ambient line.
+ function conversation(dt){
+  const atStop=s.phase==='visit',d=state(),e=officer;
+  const quietStreet=g.ai?.alert==='calm'&&!g.city.occupation?.wanted;
+  if(s.outcome||s.dead||s.car!=='ok'||!quietStreet||!atStop&&s.phase!=='drive'){
+   if(quiet>0)g.ui.hideSubtitle?.('wedding');
+   quiet=posing=0;return
   }
+  quiet=Math.max(0,quiet-dt);posing=Math.max(0,posing-dt);
+  if(quiet||g.ui.coversGuide)return;
+  function play(flag,who,text){
+   d[flag]=true;quiet=5.5;g.ui.subtitle(who,text,5,{id:'wedding'})
+  }
+  if(atStop&&e?.alive&&!e.ride&&e.pos.distanceTo(player.pos)<17&&visible(player.pos,e.pos)){
+   if(!d.called&&s.escort==='ok')
+    return play('called','Escort','Лейтенант Соколов, водитель ждёт. · Lieutenant Sokolov, the driver is waiting.');
+   if(!d.portrait&&people.get(3)?.alive&&visible(e.pos,camera)){
+    posing=5;stop(e,camera);
+    play('portrait','Lt Sokolov','One more. Just me and the car. They can wait.');
+    save();return
+   }
+  }
+  if(!d.refused&&s.phase==='drive'&&!s.read&&desk.distanceTo(player.pos)<13)
+   return play('refused','Hired driver','I showed them the receipt. They took both keys and told me to wait.');
+  if(!d.photo&&camera.distanceTo(player.pos)<12)
+   play('photo','Photographer','ერთიც, გთხოვთ! · One more of the two of you, please.')
  }
  const off=g.bus.on('explosion',({pos,radius=6,by})=>{
   if(!pos||by==='enemy')return;
@@ -227,7 +247,7 @@ export function keyPeople(g,site,s){
     if(props)dispose();return
    }
    props??=keyArt(g,site,point);props.update(s);
-   son(dt);guests(dt);last=s.phase
+   son(dt);guests(dt);conversation(dt);last=s.phase
   },
   get officer(){return officer},civilianRay,officerRay,
   restore:dispose,dispose(){dispose();off?.()}

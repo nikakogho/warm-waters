@@ -32,16 +32,16 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
   lastPin=pin;lastPhase=s.phase;lastYield=s.review.yielded;
   reconcileKeyPin(c,locations)
  }
- function announce(id){
+ function announce(id,before){
   if(id==='read'){
    say('Tako','Same trick as the baths. Our driver gets turned away. Lieutenant Anton Sokolov signs himself a wedding car.');
    g.ui.note({title:'Hire order 47 · Driver’s copy',author:'Paid in full · Wedding party departs at closing',
-    body:'47   Pearl sports car. Two keys issued to the hired driver.\n\n47   Exception for official transport. Assigned to myself until closing.\nLt Anton Sokolov, Requisitions\nEndorsed by Col Viktor Sokolov, his father.\n\n11 other claims await review. To retain authority, the commander must certify disputed orders in person.'});
+    body:'47   Red sports coupé. Two keys issued to the hired driver.\n\n47   Exception for official transport. Assigned to myself until closing.\nLt Anton Sokolov, Requisitions\nEndorsed by Col Viktor Sokolov, his father.\n\n11 other claims await review. To retain authority, the commander must certify disputed orders in person.'});
    toast(paired()?'Radio for a review or publish the order at the appointment':'Dispatch pair unavailable · Publish at the appointment')
   }
   if(id==='recall')say('Wheel operator',s.phase==='drive'?'Dispatch heard you. The lieutenant will stop on his next lap.':'He expects a formal review. If you take him, bring him to our contact on foot.');
   if(id==='take'){
-   say('Lt Sokolov','Where’s the review office? Let me call my father.');
+   say('Lt Sokolov',before==='yielded'?'All right. Just let me call my father.':'You expect me to walk? My father always sends a car.');
    toast('M → Story & jobs · Bring the officer alive')
   }
   if(id==='deliver')g.ui.note({title:'One signature before closing',author:'Col Viktor Sokolov · District Transport',
@@ -73,7 +73,10 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
       const item=options().find(o=>o.id===id&&o.label===label);
       if(!item||gap(here(),item.at)>2.25)return;
       if(item.use)item.use();
-      else if(chooseKey(s,SITE,id,paired(),here()))announce(id);
+      else{
+       const before=s.phase;
+       if(chooseKey(s,SITE,id,paired(),here()))announce(id,before)
+      }
       reconcileKeyPin(c,locations);sync();save()
      }});
     return {id,label,pos,remove}

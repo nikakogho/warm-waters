@@ -26,6 +26,8 @@ test('Sokolov changes seats, follows on foot, survives reload once, and keeps th
  poseKeyCar(sport,SITE.road,0,g.world.groundAt);
  const s=keyState();s.fleet={sport};
  const p=keyPeople(g,SITE,s),tick=(n=1)=>{while(n--)p.update(.05)};
+ const lines=[];
+ g.ai={alert:'calm'};g.ui.subtitle=(who,line)=>lines.push({who,line});
  const seats=()=>sport.mesh.children.filter(q=>q.userData.keySeat);
  const sons=()=>[...g.actors.list].filter(q=>q.root.name==='Lt Sokolov');
  tick();assert.equal(seats().length,1);assert.equal(sons().length,1);
@@ -38,6 +40,10 @@ test('Sokolov changes seats, follows on foot, survives reload once, and keeps th
  assert.ok(p.officer.pos.distanceTo(where(s.foot))<.01);
  const head=son.actor.hitZones()[0].c.clone();o.copy(head).addScaledVector(dir,-2);
  assert.equal(p.officerRay(o,dir,5).enemy,son);
+ assert.equal(lines.length,1);assert.equal(lines[0].who,'Hired driver');
+ tick(112);assert.equal(lines[1].who,'Escort');
+ tick(112);assert.equal(lines[2].who,'Lt Sokolov');assert.ok(s.people.portrait);
+ tick(112);assert.equal(lines.filter(q=>q.who==='Lt Sokolov').length,1);
  son.keyDamage({amount:25,part:'body',dir});assert.equal(son.health,85);
  s.phase='yielded';tick();assert.equal(son.yielded,true);
  g.city.secondKey={people:p};g.ai={enemies:[],raycast:p.officerRay};

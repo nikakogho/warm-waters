@@ -15,7 +15,7 @@ try{
   });
   writeFileSync('shots/second-key/review-'+name+'.jpg',Buffer.from(data,'base64'))
  });
- const r=await p.evaluate(async()=>{
+ const r=await p.evaluate(async portrait=>{
   const g=window.__game,c=g.city,P=g.player,i=g.input,draw=g.render,log=[];
   const {SITE:S}=await import('/src/city/key-site.js');
   const {along}=await import('/src/city/survey-sites.js');
@@ -48,6 +48,13 @@ try{
    wait(6);if(!g.weapons.holstered)i.tap('holster');wait(.65);
    P.teleport(point(S.walk.at(-2)),0);
    c.chapters.restore({done:['winter','cups','vera','rustaveli','mast']});
+   if(portrait){
+    P.teleport(point(S.walk[1]),0);face(S.stop);
+    for(let i=0;i<170&&!j.snapshot().people.portrait;i++)wait(.2);
+    check(j.snapshot().people.portrait,'missed the lieutenant’s demand');
+    face(j.snapshot().foot);wait(.25);await shot('portrait');
+    P.teleport(point(S.walk.at(-2)),0)
+   }
    j.restore({read:true,phase:'resolved',outcome:'keys',after:15});wait(.8);
    check(!commander().length,'premature commander');
    await use(S.contact,'contract');
@@ -65,6 +72,6 @@ try{
    check(g.ai.alert==='calm','street alarm');
    return {staged,log,errors:g.errors}
   }catch(e){await shot('failure');return {staged,log,errors:g.errors,reason:String(e)}}
- });
+ },process.argv.includes('--portrait'));
  console.log(JSON.stringify(r));assert.equal(r.reason,undefined);assert.deepEqual(r.errors,[])
 }finally{await close()}

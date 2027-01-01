@@ -104,9 +104,14 @@ export function keyReview(g,SITE,s){
   }
   if(!actor)return;
   remember(actor);
-  if(!announced&&d<15&&actor.alive&&ai.alert==='calm'){
+  if(!announced&&d<15&&actor.alive&&!actor.yielded&&ai.alert==='calm'){
    announced=true;
-   line('Col. Sokolov','Eleven more claims? I signed for my son’s car. Bring me the ledger.')
+   line('Col. Sokolov',s.dead?'You put my dead son’s name in print. Show me the ledger.':({
+    keys:'They got their keys back. Why are eleven more drivers on my list?',
+    staff:'I put the couple in my own car. Now you want eleven more?',
+    hearing:'I promised those drivers a hearing. I never promised to pay them.',
+    published:'That order was for my son. Who gave you leave to print it?'
+   })[s.outcome])
   }
  }
  return {update,restore,target,location,dispose(){for(const fn of off)fn?.()}}
