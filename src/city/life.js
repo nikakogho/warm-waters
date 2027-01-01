@@ -447,7 +447,7 @@ export function installLife(g,survey=null){
    const d2=(P.pos.x-x)**2+(P.pos.z-z)**2;
    if(d2>1.2)w.phase=(w.phase+v*dt)%380;
    if(d2>92**2){if(w.actor)w.actor.root.visible=false;continue}
-   const a=w.actor??=g.actors.spawn('civilian',{variant:i%6});
+   const a=w.actor??=g.actors.spawn('civilian',{variant:i%6,id:'terrace-walker-'+i});
    a.root.visible=true;a.root.position.set(x,W.groundAt(x,z),z);a.root.rotation.y=t<190?0:Math.PI;
    a.setMove(d2>1.2?v:0)
   }
