@@ -52,9 +52,9 @@ export function createFlight(g,p){
   get hint(){
    const h=Number.isFinite(altitude)?' · '+Math.max(0,Math.round(altitude))+' m':'';
    if(free&&!api.chute)return '[Space] OPEN PARACHUTE · A/D turn'+h;
-   if(!free&&time<.5)return 'Push off · Look towards the landing';
-   if(api.chute)return (opening<1?'Opening…':'A/D turn · W glide · S brake')+h;
-   return (signal?'[Space] OPEN PARACHUTE':'A/D turn · W dive · Wait for the signal')+h
+   if(!free&&time<.5)return '[Mouse] Look towards the landing';
+   if(api.chute)return (opening<1?'[A/D] Opening…':'[A/D] Turn · W glide · S brake')+h;
+   return (signal?'[Space] OPEN PARACHUTE':'[A/D] Turn · W dive · Wait for the signal')+h
   },
   reset:stop,mastRoute:null,
   launch(yaw,route={}){
