@@ -72,3 +72,8 @@ const bytes=await save(out,[{name:'body',mesh:G.body,extras},{name:'inside',mesh
  {color:await atlas(m.images,draw,{size:2048,quality:.88}),orm:await atlas(m.images,draw,{kind:'orm',size:1024,quality:.9,edit:swatchOrm}),normal:await atlas(m.images,draw,{kind:'normal',size:1024,quality:.9,edit:flat})},
  {asset:'"Old Car - VAZ 2107" by Arkady Gribachev (prephonat), CC BY 4.0, https://sketchfab.com/3d-models/old-car-vaz-2107-91270dab9d1a47c7ba7ffaaf8c8b0beb, changed',metalness:1});
 console.log(out,Math.round(bytes/1024)+' kB');await close();
+
+// A custom preview path must never overwrite the shipped companion.
+if(path.resolve(out)===path.resolve('assets/vehicles/lada.glb')){
+ const {buildDistant}=await import('./build-lada-distant.mjs');await buildDistant(out);
+}

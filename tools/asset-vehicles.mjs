@@ -2,13 +2,12 @@ import './lib/manual-only.mjs';
 import fs from 'node:fs';
 import {createHash} from 'node:crypto';
 import sharp from 'sharp';
-import {load,geometry,save} from './vehicles/lib.mjs';
-import {MeshoptSimplifier as MS} from 'meshoptimizer';
+import {load,save} from './vehicles/lib.mjs';
+import {cc,reduce} from './vehicles/build-lada-distant.mjs';
 import assert from 'node:assert/strict';
 
 const dir='shots/asset-trials/vehicles/', base='assets/vehicles/lada.glb';
 fs.mkdirSync(dir+'textures',{recursive:true});
-const cc='Old Car - VAZ 2107 by Arkady Gribachev (prephonat), https://sketchfab.com/3d-models/old-car-vaz-2107-91270dab9d1a47c7ba7ffaaf8c8b0beb, CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ game adaptation, further decimated for parked cars';
 async function source(name){
  const headers={'User-Agent':'WarmWater/1.0 (personal game asset test)'};
  const {gltf:pack}=(await (await fetch('https://api.polyhaven.com/files/'+name,{headers})).json()).gltf['1k'];
@@ -22,21 +21,6 @@ async function source(name){
 }
 if(process.argv.includes('--fetch'))for(const n of ['covered_car','old_tyre'])await source(n);
 
-async function reduce(parts,target,limit,permissive){
- const g=await geometry(parts),flags=['ErrorAbsolute','Prune'];
- if(permissive)flags.push('Permissive');
- const [indices,error]=MS.simplifyWithAttributes(Uint32Array.from(g.index),Float32Array.from(g.position),3,Float32Array.from(g.uv),2,[.3,.3],null,target*3,limit,flags);
- const out={position:[],normal:[],uv:[],index:[]},ids=new Map();
- for(const i of indices){
-  if(!ids.has(i)){
-   ids.set(i,ids.size);
-   for(const [k,n] of [['position',3],['normal',3],['uv',2]])out[k].push(...g[k].slice(n*i,n*(i+1)));
-  }
-  out.index.push(ids.get(i));
- }
- console.log(parts[0].node,g.tris,'=>',indices.length/3,'error',error);
- return out;
-}
 const lada=await load(base),nodes=[];
 for(const [part,name,target,limit,perm] of [['body','near',4730,.012,false],['wheel-far','rim',365,.012,true],['far','distant',1750,.04,false]]){
  nodes.push({name,mesh:await reduce(lada.pieces.filter(q=>q.node===part),target,limit,perm)});
@@ -100,6 +84,8 @@ if(process.argv.includes('--native')){
   const {images,...result}=await p.evaluate(async({data,code,farOnly})=>{
    const g=window.__game,scans=await import('/src/vehicles/scans.js'),lada=await import('/src/vehicles/lada.js'),original=scans.scan('lada');
    const {parts}=await scans.readScan(Uint8Array.from(atob(data),x=>x.charCodeAt(0)).buffer);
+   // Explicitly compare against the legacy mesh even after shipping the new shell.
+   scans.setScan('ladaDistant',null);
    const candidate=await (0,eval)('('+code+')')(parts,original,scans,lada);
    const P=g.player,K=g.city.hijack.kerb,V=(...a)=>new g.THREE.Vector3(...a),meshes=[],images={};
    g.scene.traverse(o=>{if(o.name.startsWith('Parked cars '))meshes.push([o,o.geometry])});

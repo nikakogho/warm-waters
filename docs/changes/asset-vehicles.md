@@ -1,8 +1,16 @@
 # Vehicle art trials on main
 
-No game hooks or shipped assets changed. The shots and generated models stay under ignored `shots/asset-trials/vehicles/`. The trial fits replacement geometry to the existing parked-car instancing path. It restores the original scan before rendering, leaves moving and driven bodies alone, and adds no new interactions or colliders.
+The initial comparison used isolated assets. The subsequent integration below changes only distant parked saloons. The shots and generated models stay under ignored `shots/asset-trials/vehicles/`. The trial fits replacement geometry to the existing parked-car instancing path. It restores the original scan before rendering, leaves moving and driven bodies alone, and adds no new interactions or colliders.
 
-## Reproduce
+## Integrated distant shell
+
+The tracked `assets/vehicles/lada-distant.glb` is byte-identical to the isolated 63,908 B shell. The normal boot loader picks it up alongside the saloon. Only `ladaStreet().far.paint` uses it. Missing companion files leave the old 3,927-triangle row intact. Missing base models still use the procedural car. Moving traffic, close viewing, FOV and range rules, collision and theft code remain unchanged.
+
+Rebuild offline with `node tools/vehicles/build-lada-distant.mjs` from the tracked Lada. The standard `build-lada.mjs` also rebuilds the companion when writing the default output. As with the other tracked vehicles, no extra network fetch or downloads from Sketchfab are needed for normal setup. The package archives tracked assets and its prop filter retains this file.
+
+Targeted CPU run `node --test tools/lada-test.mjs tools/parked-cars-test.mjs tools/package-props-test.mjs` passed 14/14. This covers byte-for-byte regeneration, the release prop filter, fallback, exact triangle counts and unchanged close and traffic buffers. One parked car at 58 m switches back to the original close mesh when the FOV narrows from 75° to 20°. Removal and restoration also passed. No new packaged game run since wiring the reviewed prototype into the loader.
+
+## Reproduce the isolated trials
 
 From the game root run `node tools/asset-vehicles.mjs --fetch` for the two Poly Haven 1K glTF downloads, provider checksum checks and CPU builds. Run without flags for an offline rebuild after the first download. Requires the project dependencies and sharp (installed locally as a transitive dependency). Trials used the packaged candidate 025d86ad with WW_PACKAGED and WW_CANDIDATE set to 1. Use `node tools/gpu.mjs tools/asset-vehicles.mjs --native` for the near pair, add `--far` for the distance mesh at all positions. This probe runs a staged city session with fixed player placements and midday lighting. It only swaps instance geometry while holding the simulation still. The separate CPU suite `node --test tools/parked-cars-test.mjs` passed all four placement, collider and clearance checks.
 

@@ -77,3 +77,49 @@ test('driven: own axles, windows that break, burning and back, kits unchanged, v
  }
  const k=variants.sedan;assert.deepEqual([k.extents,k.roof,k.axle],[[.9,2.15],1.72,1.27])
 });
+
+test('parked-only companion regenerates offline, retains credit and passes the release prop filter',async()=>{
+ const {buildDistant}=await import('./vehicles/build-lada-distant.mjs');
+ const {FILES}=await import('../src/vehicles/scans.js');
+ const {propFilter}=await import('./lib/package-props.mjs');
+ const {join}=await import('node:path'),{tmpdir}=await import('node:os'),{fileURLToPath}=await import('node:url');
+ const dir=fs.mkdtempSync(join(tmpdir(),'ww-lada-')),out=join(dir,'shell.glb');
+ try{
+  const b=fs.readFileSync(new URL('../'+FILES.ladaDistant,import.meta.url));
+  assert.ok(propFilter(join(import.meta.dirname,'../src'))(FILES.ladaDistant.slice('assets/'.length)));
+  await buildDistant(fileURLToPath(file),out);
+  assert.deepEqual(fs.readFileSync(out),b);
+  const meta=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)));
+  assert.match(meta.asset.copyright,/Arkady Gribachev.*CC BY 4\.0.*decimated/);
+  assert.equal(meta.images,undefined);assert.ok(b.length<65536);
+ }finally{fs.rmSync(out,{force:true});fs.rmdirSync(dir)}
+});
+
+test('parked saloon keeps the original close and zoom meshes, with or without a distant file',async()=>{
+ const {FILES}=await import('../src/vehicles/scans.js'),{ladaStreet}=await import('../src/vehicles/lada.js');
+ const {installParked}=await import('../src/city/parked-cars.js');
+ const old=scan('lada'),prior=scan('ladaDistant');
+ try{
+  const extra=await readScan(Uint8Array.from(fs.readFileSync(new URL('../'+FILES.ladaDistant,import.meta.url))).buffer);
+  setScan('ladaDistant',extra);setScan('lada',null);assert.equal(ladaStreet(),null);
+  setScan('lada',await readScan(bare(fs.readFileSync(file))));setScan('ladaDistant',null);
+  const original=ladaStreet(),traffic=sedan(0x596c75,'saloon');
+  const count=pair=>tris(pair.paint)+tris(pair.trim);
+  assert.equal(count(original.far),3927);
+  setScan('ladaDistant',extra);
+  const current=ladaStreet();
+  assert.equal(current.material,original.material);
+  assert.equal(count(current.near),7043);assert.equal(count(current.far),2250);
+  for(const [a,b] of [[original.near.paint,current.near.paint],[original.near.trim,current.near.trim],[original.far.trim,current.far.trim],[traffic,sedan(0x596c75,'saloon')]]){
+   assert.deepEqual(a.index.array,b.index.array);
+   for(const k of Object.keys(a.attributes))assert.deepEqual(a.attributes[k].array,b.attributes[k].array);
+  }
+  const scene=new T.Scene(),camera=new T.PerspectiveCamera(75);
+  const parked=installParked({scene,camera},[{id:'a',x:0,y:0,z:0,pitch:0,yaw:0,color:0xffffff}]);
+  const cost=(d,fov)=>{camera.position.z=d;camera.fov=fov;parked.update();return scene.children.reduce((n,m)=>n+m.count*tris(m.geometry),0)};
+  assert.equal(cost(52,75),7043);assert.equal(cost(58,75),2250);
+  assert.equal(cost(58,20),7043);assert.equal(cost(235,20),0);
+  parked.visible('a',false);assert.equal(cost(58,75),0);
+  parked.visible('a',true);assert.equal(cost(58,75),2250);
+ }finally{setScan('lada',old);setScan('ladaDistant',prior)}
+});
