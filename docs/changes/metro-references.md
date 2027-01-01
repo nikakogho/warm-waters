@@ -1,0 +1,14 @@
+# Tbilisi Metro and the fictional Liberty Square shelter
+
+## Reference sheet
+
+- [Tbilisi Transport Company, opening anniversary](https://ttc.com.ge/en/node/332) dates the original 6.5 km Didube–Rustaveli section to 11 January 1966. [Tatia Ghvineria, Tbilisi Metro, PDF p. 6](https://tpa.fund/img/cms/Tatia%20Ghvineria%20Tbilisi%20Metro.pdf#page=6) places the onward extension through today's Freedom Square and Avlabari in November 1967. Use the old names on period material only.
+- [Freedom Square, pp. 13–14](https://tpa.fund/img/cms/Tatia%20Ghvineria%20Tbilisi%20Metro.pdf#page=14) is the local reference. Set white marble pillars against a white hall and use coloured plinths for contrast. The station entrance once shared a shopping and theatre courtyard. [Archive image, fig. 34](https://tpa.fund/img/cms/Tatia%20Ghvineria%20Tbilisi%20Metro.pdf#page=43) records the earlier setting.
+- [Ghvineria, pp. 8–9, fig. 19](https://tpa.fund/img/cms/Tatia%20Ghvineria%20Tbilisi%20Metro.pdf#page=8) describes Rustaveli by L. Janelidze, O. Kalandarishvili and E. Amashukeli. A circular white marble lobby and escalator reveal rows of pillars widening toward the top. Red-brown marble below, pale upper walls and ceiling, dark floors and a black track plinth make a strong material reference. Round reliefs recall the station's poet. See also [Nato Gengiuri's architectural survey and historic images, ICOMOS](https://www.icomos.de/data/pdf/lxxiv-0420-1826-21.pdf?lang=en#page=38).
+- [EBRD metro modernisation update](https://www.ebrd.com/home/news-and-events/news/2024/tbilisi-gets-greener-and-more-inclusive.html) identifies ventilation, drainage and lighting as infrastructure to renew. Vents, drain grates, conduits and replacement fixtures give the shelter a service history. These sources are visual references only. No photographs or artwork are included.
+
+## Civil defence and fiction
+
+[Ghvineria, p. 6](https://tpa.fund/img/cms/Tatia%20Ghvineria%20Tbilisi%20Metro.pdf#page=6) reports that advocates for resuming construction argued the works could serve both transport and shelter needs. [Chanturia and Macaberidze, Georgian Technical University, 2024](https://ojs.scipub.de/index.php/SRED/article/view/3455) discuss the potential of Tbilisi's underground spaces including the metro. [A 2022 Georgian interview](https://kvirispalitra.ge/article/90858-akvs-tu-ara-sakartvelos-sakmarisi-tavshesaprebi/) discusses practical limits.
+
+These sources establish a historical rationale. They give no verified 50,000-person capacity for Rustaveli, Liberty Square or the network and do not certify any station for present emergency use. Omit the figure or label it explicitly as a fictional citywide evacuation target. The game's shelter annex, levels, passages, military checks and evacuee records are invented. They should never be presented as real emergency routes.
