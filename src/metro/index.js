@@ -126,7 +126,7 @@ export function installMetro(ctx){
  function render(){
   if(!stage)return;
   cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();
-  R.setRenderTarget(null);R.clear();R.render(rail.scene,cam);
+  R.setRenderTarget(null);R.clear();if(rail.present?.()!==false)R.render(rail.scene,cam);
  }
  function tick(dt,draw){
   if(!stage||ctx.state!=='playing')return false;

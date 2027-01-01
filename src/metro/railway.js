@@ -1,3 +1,4 @@
+import {passengerFleet} from './passenger.js';
 import {station} from './platform.js';
 import {car,leadingCab} from './train-art.js';
 // Local platforms and cars, x along the rails, +z towards the street. Colours are
@@ -161,7 +162,8 @@ export function railway(origin,dest){
   const stop=i?origin:dest,c=route.image.getContext('2d'),w=route.image.width;
   c.fillStyle='#112733';c.fillRect(0,0,w,104);c.fillStyle='#ffc15a';c.font='700 57px "Warm Sans"';c.textAlign='center';
   c.fillText(stop.ka+'    /    '+stop.en.toUpperCase(),512,72,970);
-  route.needsUpdate=true;return shared.fittings?.acquire()
+  route.needsUpdate=true;
+  if(fleet)return Promise.all([shared.fittings.acquire(),fleet.acquire()]).then(([fittings])=>fittings)
  }
  // Reuse all mesh buffers across coaches and both directions. Independent
  // group transforms keep the doors animated without duplicating geometry.
@@ -172,5 +174,9 @@ export function railway(origin,dest){
   if(i===1)leadingCab(coach,route);
   for(const d of coach.children)if(d.userData.door)doors.push({d,...d.userData.door})
  }
- return {scene,train,distance,depart,releaseFittings:shared.fittings?.release,open(q){for(const {d,k,x} of doors)d.position.x=x+.77*k*q}};
+ const fleet=shared.fittings&&passengerFleet(train,route);
+ return {scene,train,distance,depart,present:fleet?.present,
+  releaseFittings(){fleet?.release();shared.fittings?.release()},
+  open(q){fleet?.open(q);for(const {d,k,x} of doors)d.position.x=x+.77*k*q}
+ };
 }
