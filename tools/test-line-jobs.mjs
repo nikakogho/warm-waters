@@ -67,12 +67,13 @@ async function run(mode){
   go(-47,-5.24);await use('count-order',-47,-6.62);
   cross(-36,5.62);go(-48,5.62);crouch(true);go(-48,9.48);go(-35,9.48);
   await use('count-arm',-35,8.2,2.37,'recorder');
+  go(-33,9.42);face(-35,8.2,2.35);
   until(40,()=>j.snapshot().count.trace.every(Boolean),'No trace');
   await shot('trace');
   // Wait behind the recorder cabinet for the officer to start away.
   const officer=guards().find(e=>e.id==='line-watch-scale');
-  if(officer)wait(65,()=>officer.pos.z-l.z<14&&officer.pos.x-l.x< -27&&officer.pos.x-l.x> -30.3&&officer.moving);
-  go(-35,21.42);go(-24,21.42);
+  if(officer)wait(54,()=>officer.pos.z-l.z<14&&officer.pos.x-l.x< -27&&officer.pos.x-l.x> -30.3&&officer.moving);
+  go(-35,9.5);go(-35,21.42);go(-24,21.42);
   await use('count-print',-24,20,2.15,'strip');
   go(-35,21.42);go(-35,9.48);go(-48,9.48);go(-48,5.62);
   cross(-36,-5.62);
@@ -87,7 +88,10 @@ async function run(mode){
   go(43,-5.4);await use('mosaic-start',43,-6.78);
   cross(36,5.62);go(32,5.62);crouch(true);go(32,15);go(34,15);go(34,18.42);
   await use('mosaic-crate',34,19.45,2.16,'crate');
-  go(34,15);go(32,15);go(32,5.62);go(16,5.62);go(16,12);go(10,12);go(10,13.64);
+  go(34,15);go(32,15);go(32,5.62);
+  const sentry=guards().find(e=>e.id==='line-watch-platform');
+  if(sentry)wait(55,()=>sentry.pos.x-l.x<10&&sentry.pos.x-l.x>4&&sentry.moving&&Math.sin(sentry.yaw)>0);
+  go(16,5.62);go(16,12);go(10,12);go(10,13.64);
   await use('mosaic-desk',10,14.66,2.13,'desk');
   go(10,12);go(16,12);go(16,5.62);cross(36,-5.62);
   go(43,-5.4);face(43,-6.78);
@@ -104,10 +108,12 @@ async function run(mode){
  }
  try{
   for(let n=0;n<5;n++)g.step(1/30);g.render=()=>{};
-  for(const id of ['roof','scout','power','radios','out'])g.story.advance(id);
+  if(!g.story.roaming)for(const id of ['roof','scout','power','radios','out'])g.story.advance(id);
   wait(.7);g.story.hush();if(!g.weapons.holstered)i.tap('holster');wait(.75);
   const west=mode==='both'||mode==='count';
+  window.lineCheckpoint=g.story.checkpoint.snapshot('line trial');
   p.teleport(l.at(west?-70.7:70.7,-5,1.06),west?-Math.PI/2:Math.PI/2);wait(1.3);
+  if(u.watch.alerted())wait(45,()=>!u.watch.alerted());
   log('arrival');
   check(g.ai.isReal&&p.alive&&!p.godMode&&u.active,'No active guarded site');
   const rescues=p._.move.rescues.length;
@@ -152,6 +158,21 @@ try{
   writeFileSync(dir+'/'+mode+'-'+name+'.jpg',Buffer.from(data,'base64'))
  });
  const result=await p.evaluate(run,mode);
+ if(mode==='mosaic'){
+  console.log('mosaic',JSON.stringify({last:result.steps.at(-1),events:result.events,error:result.error}));
+  writeFileSync(dir+'/mosaic.json',JSON.stringify(result,null,2));
+  await p.evaluate(()=>{
+   const g=window.__game;
+   if(!g.player.alive||g.state!=='playing'){
+    g.startMission(g.difficultyId,{from:window.lineCheckpoint,skipIntro:true});
+    g.city.underLine.restore()
+   }
+  });
+  const west=await p.evaluate(run,'count');
+  writeFileSync(dir+'/warm-count.json',JSON.stringify(west,null,2));
+  console.log('west',JSON.stringify({last:west.steps.at(-1),events:west.events,error:west.error}));
+  assert.ifError(west.error);assert.deepEqual(west.errors,[])
+ }
  writeFileSync(dir+'/'+mode+'.json',JSON.stringify(result,null,2));
  console.log(JSON.stringify({last:result.steps.at(-1),events:result.events,errors:result.errors,saved:result.saved}));
  assert.ifError(result.error);assert.deepEqual(result.errors,[])
