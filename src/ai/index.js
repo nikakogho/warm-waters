@@ -283,7 +283,11 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    T.damage(A,e,{amount:damage,by:'resistance',part:'body',weapon:'ak',dir:point.clone().sub(source).normalize(),point});
    return true
   },
-  raycast:(o,d,m)=>T.raycast(A,o,d,m),damage:(e,i)=>T.damage(A,e,i),kill:(e,i)=>T.kill(A,e,i),explosion:(p,r,d)=>T.explosion(A,p,r,d),
+  raycast(o,d,m){
+   const h=T.raycast(A,o,d,m);
+   return ctx.city?.secondKey?.people?.officerRay(o,d,h?.distance??m)??h
+  },
+  damage:(e,i)=>e?.keyDamage?e.keyDamage(i):T.damage(A,e,i),kill:(e,i)=>T.kill(A,e,i),explosion:(p,r,d)=>T.explosion(A,p,r,d),
   noise(pos,radius,kind='noise'){hear(A,pos,radius,kind)},takedownTarget:(p,y)=>T.takedownTarget(A,p,y),
   // a fight over his rifle (player/struggle.js): he stands and pushes; won, he is open to a takedown for a moment; lost, he steps back and shoots
   grapple(e){halt(A,e);e.held=true;e.burst=0;e.token=0;e.actor.play?.('struggle')},release(e,kind){e.held=false;e.actor.play?.('aim');e.pt=0;e.stagger=kind==='win'?1.7:.55;if(kind==='win'){e.open=A.t+1.7;e.robbed=A.t+7}},

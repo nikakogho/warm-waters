@@ -185,8 +185,12 @@ export function create(ctx){
    S.roaming=true;resetting=false;S.wiped=true;o.canRaiseFlag=false;
    o.objectives=[];dlg.clear()
   },
-  get roaming(){return !!S.roaming},get rescued(){return [...(S.freed||[])]},get phase(){return S.phase},get stage(){return stage()},get cleared(){return!!S.wiped},get civilians(){return civ.list},raycastCivilian:(a,d,max)=>civ.raycast(a,d,max),
-  hurtCivilian:(c,source)=>c?civ.hurt(c,source):fail('civilian'),job,get script(){return script()},
+  get roaming(){return !!S.roaming},get rescued(){return [...(S.freed||[])]},get phase(){return S.phase},get stage(){return stage()},get cleared(){return!!S.wiped},get civilians(){return civ.list},
+  raycastCivilian(a,d,max){
+   const h=civ.raycast(a,d,max);
+   return ctx.city?.secondKey?.people?.civilianRay(a,d,h?.distance??max)??h
+  },
+  hurtCivilian:(c,source)=>c?.keyHurt?c.keyHurt(source):c?civ.hurt(c,source):fail('civilian'),job,get script(){return script()},
   // for missions with a script of their own (types use, ride, boss): this stage is done; it is lost, with the words <reason>Fail; play a radio entry, or drop it
   advance(id){if(!live()||S.phase!==id)return false;next();return true},lose:(reason,line)=>fail(reason,line),cue:(id,opts)=>live()&&cue(id,opts),hush:(...ids)=>ids.length?drops(...ids):dlg.clear(),get talking(){return dlg.busy},
   say:(speaker,text,{priority=2,ttl=8,channel='radio'}={})=>dlg.add({id:'say',p:priority,ttl,channel,lines:[[speaker,text]]}),
