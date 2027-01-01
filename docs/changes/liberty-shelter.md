@@ -12,3 +12,7 @@ Before insertion, a survey collider scan found zero triangle bounding boxes inte
 - node tools/subsurface-test.mjs covers the original stairs, locks and relay route.
 - node tools/tunnel-map-test.mjs covers sheet selection, label placement and the underground map boundary.
 - node tools/gpu.mjs tools/test-shelter-walk.mjs stages a noon start outside the stair house in the full city and steers with forward input. It captures the public route through the nave to the second spur under shots/benchmark/shelter-walk.
+
+## Native check
+
+The development build on 483a7bda passed the public walk with the dispatch room detour. The only teleport staged the pavement start. All 20 forward-input waypoints finished within 10 cm horizontally, with the player alive and back in the gallery. No game errors were reported. The run checked the loaded machine and breaker by scene name. The seven captures under shots/benchmark/shelter-walk show the stairs, north spur, nave, refuge doorway, breaker, soda machine and south opening. This Baths walk covers public geometry. The separate Last Departure test exercises the post-story guards.

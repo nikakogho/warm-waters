@@ -36,7 +36,12 @@ for(const mode of process.argv.slice(2).length?process.argv.slice(2):['full']){
     go(-894,-774);go(-894,-772);go(-904,-772);go(-904,-776);
     await shot('nave',-904,-740,.04);
     go(-904,-760);await shot('ward',-914,-760);
-    go(-895,-760);await shot('soda',-891,-760);
+    go(-904,-748);go(-909.5,-748);go(-909.5,-745.5);
+    go(-914,-745.5);go(-914,-743);
+    await shot('breaker',-914,-740,-.09);
+    go(-914,-745.5);go(-909.5,-745.5);go(-909.5,-748);
+    go(-893,-748);go(-893,-760);
+    await shot('soda',-891,-760,-.22);
     go(-893,-746);await shot('south',-904,-748);
     go(-885,-746);
     return {walk,shots,errors:g.errors,alive:P.alive,inside:sub.covers(P.pos.x,P.pos.y,P.pos.z),
