@@ -165,6 +165,21 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex,we
   if(annex){
    await annex({g,s,kind:'prison',go,wait,check,log:record,aim,shot,action});
    if(id==='baths')check(s.state.ventGate,'Wrong workshop vent');
+   if(id!=='stairs'){
+    // Watch the narrow strip framed by the workshop door. If a patrol
+    // passes, cross behind its return toward the staff gate.
+    const e=guard('service');
+    aim(at(-22,-12),1.3);
+    let last=null,seen=false;
+    const window=wait(9,()=>{
+     if(!g.physics.lineOfSight(p.eye(),e.eye)){last=null;return false}
+     const [x,z]=local(e.pos);
+     if(Math.abs(z+12)>2.1||x<=-23){last=null;return false}
+     seen=true;
+     const prev=last;last=z;return prev!==null&&z>prev&&z>-11.8
+    });
+    record('workshop-watch',{seen,window})
+   }
    go(-22,-12);go(-17.1,-12)
   }else{
    check(snapshot().keys,'Keys missing');
@@ -258,6 +273,7 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex,we
   check(wait(4,()=>target.pos.distanceTo(p.pos)<3)&&target.pos.distanceTo(target.home)>9,'Escort stuck in wing');
   aim(target.pos);wait(.2);record('escort',{target:local(target.pos)});await shot('escort');
   if(annex&&id!=='stairs'){
+   if(!g.weapons.holstered){i.tap('holster');wait(.32)}
    check(g.weapons.holstered,'Drawn weapon in service lane');
    westExit(go);
    if(id==='baths')check(!s.state.ventGate,'Amber vent did not open')
