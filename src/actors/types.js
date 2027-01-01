@@ -127,8 +127,8 @@ function heavyExtras(k){
   k.both(()=>k.tube([[.096,1.37,-.172,.030],[.106,1.435,-.128,.032],[.112,1.485,-.030,.032],[.108,1.472,.085,.032],[.098,1.39,.205,.030]],{c:shade(C1,.82),s:S.nylon,seg:8,flat:.40,up:[1,0,0]}));
   // Prominent bevelled front ballistic chest plate (telegraphs chest-armor gameplay at 40 m).
   G.onBody(k,d,1.29,0,.052,()=>{k.box(.31,.28,.048,{c:C2,s:S.paint,b:.030,taper:.84,tz:1});k.mid(()=>{k.at(K(0,-.088,-.025),()=>k.box(.25,.030,.012,{c:shade(C2,.74),s:S.paint,b:.004}));k.at(K(0,.036,-.025),()=>k.box(.21,.105,.012,{c:shade(C2,1.26),s:S.paint,b:.008,taper:.9}));k.both(()=>k.at(K(.102,.094,-.023),()=>k.box(.024,.024,.012,{c:0x7c7e70,s:S.metal,b:.004})))})});
-  // High ballistic gorget/neck guard sealing torso to visor.
-  k.loft([{y:1.43,rx:.160,rf:.134,rb:.148,z:.010,ao:.7},{y:1.475,rx:.146,rf:.132,rb:.144,z:.010},{y:1.565,rx:.138,rf:.132,rb:.138,z:.008},{y:1.592,rx:.132,rf:.126,rb:.132,z:.008,sharp:true},{y:1.51,rx:.110,rf:.104,rb:.108,z:.010,ao:.4}],{seg:24,c:C2,s:S.nylon,cap0:false,cap1:false});
+  // Sturdy ballistic gorget collar with a clean break below the helmet faceplate.
+  k.loft([{y:1.43,rx:.162,rf:.136,rb:.148,z:.010,ao:.65},{y:1.475,rx:.146,rf:.132,rb:.142,z:.010},{y:1.545,rx:.136,rf:.128,rb:.134,z:.008},{y:1.562,rx:.128,rf:.122,rb:.126,z:.008,sharp:true},{y:1.50,rx:.108,rf:.102,rb:.106,z:.010,ao:.4}],{seg:24,c:0x242822,s:S.nylon,cap0:false,cap1:false});
   // Large ammo drum pack swallowing the soldier's back hump.
   k.at(K(0,1.26,.265),()=>{k.box(.31,.37,.16,{c:C2,s:S.nylon,b:.034});k.at(K(0,-.11,.045),()=>k.box(.33,.13,.11,{c:shade(C2,.84),s:S.nylon,b:.020}));k.mid(()=>k.both(()=>k.at(K(.095,.02,.084),()=>k.box(.022,.34,.008,{c:0x22251e,s:S.nylon,b:.003}))))})
  });
@@ -148,7 +148,7 @@ function heavyExtras(k){
  k.bone(B.armL,()=>k.loft([{y:1.225,rx:.072,rz:.080,x:-.192,z:.010},{y:1.230,rx:.078,rz:.086,x:-.192,z:.010},{y:1.298,rx:.080,rz:.088,x:-.192,z:.010},{y:1.303,rx:.072,rz:.080,x:-.192,z:.010}].map(r=>({...r,sharp:true})),{seg:18,c:KIT.arm,s:S.cloth,cap0:false,cap1:false}));
  // Heavy assault helmet, lowered full-face armoured visor and dark rear ballistic nape curtain.
  k.bone(B.head,()=>k.loft([{y:1.54,rx:.110,rf:.04,rb:.128,z:.008},{y:1.61,rx:.112,rf:.04,rb:.130,z:.008},{y:1.685,rx:.108,rf:.04,rb:.126,z:.008}],{seg:16,arc:[.02*Math.PI,.98*Math.PI],c:0x232620,s:S.nylon,cap0:false,cap1:false}));
- onHead(k,()=>{G.helmet(k,{c:0x3d4337,band:0x262922,goggles:false,strap:false,big:1.05,cover:false});G.visor(k,{c:0x33382f})},1.06);
+ k.at(K(0,.043,.010,0,0,0,1.09,.97,1.14),()=>{G.helmet(k,{c:0x565f4b,band:0x232620,goggles:false,strap:false,big:1.05,cover:false});G.visor(k,{c:0x383e35})});
  k.dirt=0;gun(k,'mg',{furn:0x2f332a})
 }
 function sniperExtras(k){
