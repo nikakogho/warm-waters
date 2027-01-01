@@ -19,7 +19,7 @@ execFileSync('python',['-m','zipfile','-e',input,src]);
 const {pieces}=await load(src+'scene.gltf'),donorModel=await load(donor);
 const cc='This work is based on "Fictional supercar - V12 Goblin" (https://sketchfab.com/3d-models/fictional-supercar-v12-goblin-0a20e49ad5774d778567cb5c3f345786) by ollitei (https://sketchfab.com/ollitei) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/). Repainted, rescaled and simplified. Cabin adapted from Generic Sport Coupé Car by MMC Works (Márcio Meireles), https://sketchfab.com/3d-models/generic-sport-coupe-car-820a13c4831c41959ce75e6c2014e882 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ Refit for this game.';
 const axle=[.782,.327,1.234,-1.234],swatch=[.140625,.0625];
-const extras={style:'goblin',axle,swatch,eye:[.285,.927,-.15],helm:[.285,.674,.21],hip:[.285,.285,-.125],floor:.16,
+const extras={style:'goblin',axle,swatch,eye:[.285,.927,-.15],helm:[.285,.674,.235],hip:[.285,.285,-.125],floor:.16,
  profile:{low:.685,high:.486,belt:.712,rail:1.007,cowl:1.056,top:.12,back:-.33,tail:-.78},
  lenses:[[.49,.471,2.017,.20,.076],[.632,.702,-1.873,.42,.072]]};
 const S=36.5;
@@ -106,7 +106,7 @@ for(const p of donorModel.pieces){
   const [x,y,z]=q.p;q.t[0]*=.5;
   // Shift both seats and wheel inward to clear the tapered A-pillars. Keep door edges anchored.
   const inset=.055*clamp(Math.abs(x)/.14)*clamp((.7-Math.abs(x))/.10);
-  q.p=[x*.896-Math.sign(x)*inset,Math.max(.165,y-.042),z+.175];
+  q.p=[x*.896-Math.sign(x)*inset,Math.max(.165,y-.042),z+(p.node==='helm'?.20:.175)];
  }
  ({cabin,helm})[p.node].push(bounds(p));
 }
@@ -144,7 +144,7 @@ for(const x of [-.26,0,.26])for(const y of [-.064,0,.074,.31]){
 // Left half contains the donor dashboard and a tyre tile. Right half converts
 // source specular/glossiness to the vehicle shader's paint, roughness and metal.
 async function atlas(mask){
- const size=mask?1024:2048;
+ const size=mask?512:1024;
  const a=await sharp(donorModel.images.atlas[mask?'orm':'color'].data).resize(size,size,{fit:'fill'}).removeAlpha().raw().toBuffer();
  const read=(name,w,h)=>sharp(src+'textures/car_'+name+'.png').resize(w,h,{fit:'fill'}).ensureAlpha().toColourspace('srgb').raw().toBuffer();
  const spec=await read('body_specularGlossiness',size,size),dif=await read('body_diffuse',size,size),ao=await read('body_occlusion',size,size);
