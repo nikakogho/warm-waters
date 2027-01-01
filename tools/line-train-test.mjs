@@ -68,4 +68,20 @@ test('pause, teleport and reset do not inherit a moving hazard',()=>{
  assert.equal(g.scene.children.length,0);assert.equal(g.physics.lineTrain,undefined);
  p.pos.copy(at(0,0,20));step(16);assert.ok(!s.active)
 });
-
+test('spatial warnings start before entry, pan across listener and release every source',()=>{
+ const {train,g,step}=fixture(),sources=[],pans=[];
+ const param=(log=[])=>({setTargetAtTime(v){assert.ok(Number.isFinite(v));log.push(v)}});
+ const mixer={sfx:{},ac:{currentTime:0,state:'running',
+  createOscillator(){const o={frequency:param(),connect(node){return node},start(){},stop(){this.stopped=true}};sources.push(o);return o},
+  createGain(){const log=[];sources.at(-1).log=log;return {gain:param(log),connect(){}}},
+  createStereoPanner(){return {pan:param(pans),connect(){},disconnect(){}}}
+ }};
+ g.audio={mixer};g.player.yaw=0;
+ for(let i=0;i<420;i++){
+  mixer.ac.currentTime=i/20;step(.05);
+  if(i===80)assert.ok(sources[2].log.some(v=>v>0)&&sources[3].log.some(v=>v>0));
+ }
+ assert.ok(Math.min(...pans)<-.9&&Math.max(...pans)>.9);
+ assert.ok(sources[1].log.some(v=>v>0));
+ train.dispose();assert.ok(sources.every(o=>o.stopped))
+});

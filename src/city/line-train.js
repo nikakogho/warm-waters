@@ -141,7 +141,7 @@ export function createLineTrain(g,line,build=buildLineTrain){
  let model,light,audio,alerted=false;
  timetable(s,0);
  function reset(){
-  if(g.physics.lineTrain===wall)delete g.physics.lineTrain;
+  if(g.physics.lineTrain===wall)g.physics.lineTrain=undefined;
   model?.root.removeFromParent();model?.dispose();light?.dispose();audio?.stop();
   model=light=audio=null;
   s.active=false;s.pass=0;s.direction=1;alerted=false;timetable(s,0)
@@ -166,7 +166,7 @@ export function createLineTrain(g,line,build=buildLineTrain){
   if(moving){
    wall.set(s.center);g.physics.lineTrain=wall;
    model.update(dt,s.direction,s.braking,s.speed)
-  }else if(g.physics.lineTrain===wall)delete g.physics.lineTrain;
+  }else if(g.physics.lineTrain===wall)g.physics.lineTrain=undefined;
   light.update(s);
   if(!audio&&g.audio?.mixer?.ac?.state==='running')audio=traction(g.audio.mixer);
   audio?.update(s,p,x,z);
@@ -181,4 +181,3 @@ export function createLineTrain(g,line,build=buildLineTrain){
  }
  return {state:s,update,reset,dispose:reset,crossing:x=>signal(s,x)}
 }
-
