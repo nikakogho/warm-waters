@@ -5,8 +5,9 @@ import {createPrisonPeople} from './prison-people.js';
 import {installGates,CELLS} from './prison-hall.js';
 import {installShutters} from './prison-shutters.js';
 import {PRISON_STORIES} from './prison-stories.js';
+import {prisonInfiltration,workshopFlags} from './prison-infiltration.js';
 
-const flags=['keys','fuse','riot','alarm','forced','done','briefed','clean'];
+const flags=['keys','fuse','riot','alarm','forced','done','briefed','clean',...workshopFlags];
 const point=(q,label)=>({x:q.x,z:q.z,label});
 const finished=s=>s.state.complete;
 const number=i=>String(i+1).padStart(2,'0');
@@ -64,6 +65,7 @@ export function installPrisons(g){
   lookup.set(s.id,s)
  }
  const guards=prisonGuards(g,sites,finished,report,s=>s.state.fuse);
+ const workshop=prisonInfiltration(g,guards);
  function report(s,runner){
   if(s.state.fuse||finished(s))return;
   s.state.alarm=true;
@@ -86,6 +88,7 @@ export function installPrisons(g){
  }
  function controls(s){
   const q=s.state;
+  const force=i=>!q.keys&&!(i===0&&(q.pick||q.bypass))&&!guards.cleared(s);
   function offer(key,text,hold,allowed,act,index){
    const cell=index!==undefined,pos=cell?s.locks[index]:s[key];
    const ok=()=>s.near&&p.alive&&p.mode==='walk'&&!p.carrying&&p.pos.distanceToSquared(pos)<2.3**2&&canResume(s.id)&&allowed();
@@ -93,16 +96,17 @@ export function installPrisons(g){
     enabled(){
      if(!ok())return false;
      if(cell){
-      const force=!q.keys&&!guards.cleared(s);
-      this.text=(force?'Force lock (loud)':'Unlock quietly')+' · '+number(index)+(index?' · Runs to gate':' · '+s.name);
-      this.hold=force?2.5:1.3
+      const loud=force(index),pick=index===0&&q.pick&&!q.keys&&!guards.cleared(s);
+      this.text=(loud?'Force lock (loud)':pick?'Pick quietly':'Unlock quietly')+' · '+number(index)+(index?' · Runs to gate':' · '+s.name);
+      this.hold=loud?2.5:(pick?3.4:hold)/(c.progression.has('wire')?1.3:1)
      }
-     if(key==='fuse'||cell&&this.hold!==2.5)this.hold=hold/(c.progression.has('wire')?1.3:1);
+     if(key==='fuse')this.hold=hold/(c.progression.has('wire')?1.3:1);
      return true
     },
     onUse(){if(ok()){act();sync(s);save()}}
    }))
   }
+  workshop.attach(s,offer);
   offer('keys','Take cell keys',.7,()=>!q.keys&&hasLocks(s),()=>{
    q.keys=true;play('ui_confirm',s.keys);toast(q.done||s.people.escort?'Cell keys · Open individual locks quietly':'Cell 01 · '+s.name+' · Back left')
   });
@@ -118,10 +122,11 @@ export function installPrisons(g){
    const i=row.index,pos=s.locks[i];
    offer(i?'lock-'+i:'lock','Open cell',1.3,()=>row.state==='locked',()=>{
     if(!(i?s.people.releaseOne(i):s.people.follow(0)))return;
-    if(!q.keys&&!guards.cleared(s)){q.forced=true;distract(s,pos)}
+    if(force(i)){q.forced=true;distract(s,pos)}
     play('cage_open',pos);
     if(i)toast('Cell '+number(i)+' · Cover the main gate');
     else{
+     workshop.opened(s);
      g.ui?.subtitle?.(s.name,s.story.progress,5);
      toast('Escort '+s.name+' on foot · Either gate')
     }
@@ -153,8 +158,9 @@ export function installPrisons(g){
   if(escort||!running)save()
  });
  function detach(s){for(const remove of s.controls)remove();s.controls.length=0;s.near=false}
- bus.on('reset',()=>sites.forEach(s=>{detach(s);sync(s)}));
+ bus.on('reset',()=>{workshop.reset();sites.forEach(s=>{detach(s);sync(s)})});
  function restore(data){
+  workshop.reset();
   guards.restore(data?.guards);
   for(const s of sites){
    detach(s);
@@ -183,6 +189,7 @@ export function installPrisons(g){
     s.people.hold();toast(s.name+' is waiting · Marked on the map')
    }
    s.people.update(dt,on);
+   workshop.update(s,dt,on&&d<=65**2);
    if(!on||d>65**2){if(s.near)detach(s);continue}
    if(!s.near&&d<55**2&&free()&&(calm()||s.state.briefed||s.inside(p.pos.x,p.pos.z))){
     s.near=true;controls(s);
@@ -211,7 +218,9 @@ export function installPrisons(g){
    if(!s.state.keys&&!guards.cleared(s))return guide(s.keys,'Take keys or ring yard bell · '+tally(s.state));
    return guide(s.locks[next.index],'Open cell '+number(next.index)+' or ring yard bell · '+tally(s.state))
   }
-  if(!s.state.keys&&!guards.cleared(s))return guide(s.keys,'Steal keys or force cell 01 · '+s.name);
+  const hint=workshop.goal(s);
+  if(hint)return guide(...hint);
+  if(!s.state.keys&&!s.state.bypass&&!s.state.pick&&!guards.cleared(s))return guide(s.keys,'Steal keys or force cell 01 · '+s.name);
   return guide(s.lock,s.name+' · Cell 01')
  }
  return {sites,guards,restricted:guards.restricted,canResume,update,restore,snapshot,target,
