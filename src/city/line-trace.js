@@ -110,10 +110,16 @@ function build(g,points){
  }
 }
 export function lineTrace(g,line,s,points){
+ const rail=line.at(0,0,0);
  let set;
  function dispose(){set?.dispose();set=null}
  function update(){
-  if(!g.city.underLine?.active){if(set)dispose();return}
+  const p=g.player?.pos;
+  // The visit controller can remain active elsewhere in the city. Use the
+  // same railhead and 5.6 m ceiling as the built passage.
+  const local=!g.simOnly&&globalThis.document&&g.scene&&g.city?.underLine?.active&&p&&
+   Math.abs(p.x-rail.x)<=100&&Math.abs(p.z-rail.z)<=30&&p.y<rail.y+5.6;
+  if(!local){if(set)dispose();return}
   set??=build(g,points);set.refresh(s)
  }
  return {update,restore:dispose,dispose}
