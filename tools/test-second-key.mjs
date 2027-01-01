@@ -21,14 +21,24 @@ try{
   const {SITE:S}=await import('/src/city/key-site.js');
   const staged=!c.secondKey;
   if(staged)c.secondKey=(await import('/src/city/second-key.js')).installSecondKey(g);
-  const j=c.secondKey;let handover,appointment;
+  const j=c.secondKey;let handover,appointment,primarySave;
+  const {cityKey}=await import('/src/city/trips.js');
+  const receipts=[];
+  function checkpoint(){
+   const state=j.snapshot(),saved=c.save(),raw=saved&&localStorage.getItem(cityKey);
+   const q=raw&&JSON.parse(raw).secondKey;
+   receipts.push({phase:state.phase,outcome:state.outcome,saved,match:!!q&&q.phase===state.phase&&q.outcome===state.outcome});
+   if(q?.outcome===branch)primarySave=raw
+  }
   const wait=t=>{for(let k=0;k<Math.round(30*t);k++){g.step(1/30,1/30);if(staged)j.update(1/30)}};
   const point=([x,z])=>new g.THREE.Vector3(x,g.world.groundAt(x,z)+.05,z);
   const dist=([x,z])=>Math.hypot(P.pos.x-x,P.pos.z-z);
   const face=([x,z])=>{P.yaw=Math.atan2(P.pos.x-x,P.pos.z-z);P.pitch=-.19};
   const record=name=>{
    const s=j.snapshot();
-   log.push({name,phase:s.phase,metres:s.cars.distance,suv:s.cars.escortDistance,escort:s.escort,departed:s.cars.departed,after:s.after,car:s.car,foot:s.foot,hp:P.health,alert:g.ai.alert,at:P.pos.toArray(),prompt:P.promptText,outcome:s.outcome})
+   const son=j.people?.officer;
+   const seen=[...g.actors.list].filter(a=>a.root.name==='Lt Sokolov').length;
+   log.push({name,seen,seated:!!son?.ride,phase:s.phase,metres:s.cars.distance,suv:s.cars.escortDistance,escort:s.escort,departed:s.cars.departed,after:s.after,car:s.car,foot:s.foot,hp:P.health,alert:g.ai.alert,at:P.pos.toArray(),prompt:P.promptText,outcome:s.outcome})
   };
   async function shot(name){
    wait(.1);record(name);for(let k=0;k<5;k++)draw(1/30);
@@ -52,8 +62,9 @@ try{
    P.teleport(point(S.walk[1]),0);c.chapters.restore({done:['winter','cups','vera','rustaveli','mast']});wait(.75);
    const sport=c.keyTraffic.find(a=>a.id==='key-sport');
    const watch=()=>{const q=sport.mesh.position;face([q.x,q.z]);P.pitch=-.055};
-   watch();await shot('arrival');const initial=j.snapshot();
+   watch();await shot('arrival');const initial=j.snapshot();checkpoint();
    j.restore(j.snapshot());wait(.3);
+   face(S.desk);P.pitch=-.08;await shot('hire-sign');
    await press('read',S.desk);
    if(branch!=='published')await press('recall',S.radio);
    for(let k=0;k<250&&j.snapshot().phase==='drive';k++){
@@ -61,24 +72,24 @@ try{
     if(k===8){watch();await shot('drive')}
    }
    face(S.stop);await shot('parked');
-   appointment=j.snapshot();j.restore(appointment);wait(.25);
+   checkpoint();appointment=j.snapshot();j.restore(appointment);wait(.25);
    if(branch==='published')await press('publish',S.publish);
    else{
     await press('take',j.snapshot().foot);
-    const saved=j.snapshot();if(branch==='staff')saved.car='wrecked';
+    checkpoint();const saved=j.snapshot();if(branch==='staff')saved.car='wrecked';
     j.restore(saved);wait(.4);
     for(const q of S.walk.slice(1)){
      walk(q,.7);wait(.45);
      if(q===S.walk[3]){face(j.snapshot().foot);await shot('walk')}
     }
     wait(2);await press('deliver',S.contact);
-    handover=j.snapshot();j.restore(handover);wait(.5);
+    checkpoint();handover=j.snapshot();j.restore(handover);wait(.5);
     if(branch==='hearing')await press('hearing',S.hearing);
     else await press('return',S.keys)
    }
    face(S.stop);wait(2.3);await shot('departure');
    j.restore(j.snapshot());wait(branch==='staff'?25:16);await shot('restored');
-   const locations=j.locations;
+   checkpoint();const locations=j.locations;
    let pressure,alternatives=[];
    if(branch==='keys'){
     // Reuse the same handover and stage an unavailable car for the backup.
@@ -97,21 +108,36 @@ try{
     const guard=g.ai.enemies.find(e=>e.id==='key-escort-rifleman');
     if(guard)g.ai.withdrawPost(guard);
     j.restore(initial);wait(.25);
-    P.teleport(sport.at(0,3.2,.06),0);watch();wait(.35);
+    P.teleport(sport.at(0,3.2,.06),0);watch();P.pitch=-.145;wait(.35);
+    await shot('driver');
     if(g.weapons.holstered)i.tap('holster');
     for(let k=0;k<70&&j.snapshot().phase==='drive';k++)wait(.1);
     pressure={guards:g.ai.enemies.filter(e=>e.id==='key-escort-rifleman').length,phase:j.snapshot().phase,arm:!g.weapons.holstered,foot:j.snapshot().foot,alert:g.ai.alert};
     for(let k=0;k<5;k++)draw(1/30);
     await new Promise(r=>setTimeout(r,180));await window.keyShot('block')
    }
-   return {staged,log,errors:g.errors,locations,pressure,alternatives}
+   if(primarySave)localStorage.setItem(cityKey,primarySave);
+   return {staged,log,errors:g.errors,locations,pressure,alternatives,receipts,reload:!!primarySave}
   }catch(e){await shot('failure');return {staged,log,errors:g.errors,reason:String(e.stack||e),state:j.snapshot()}}
  },{branch,surrender});
  console.log(JSON.stringify(r));assert.equal(r.reason,undefined);assert.deepEqual(r.errors,[]);
+ if(r.reload){
+  await p.reload();
+  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+  const res=await p.evaluate(()=>{
+   const g=window.__game;g.step(1);const s=g.city.secondKey.snapshot();
+   return {phase:s.phase,outcome:s.outcome,departed:s.cars.departed,errors:g.errors,locations:g.city.secondKey.locations,
+    officers:[...g.actors.list].filter(a=>a.root.name==='Lt Sokolov').length}
+  });
+  console.log('reloaded',JSON.stringify(res));assert.equal(res.outcome,branch);assert.ok(res.officers<=1);assert.deepEqual(res.errors,[])
+ }
  const primary=r.log.find(q=>q.name==='restored');assert.equal(primary.outcome,branch);
  assert.equal(primary.alert,'calm');
  if(branch==='keys'){
   assert.equal(r.pressure.phase,'yielded');
+  assert.equal(r.log.find(q=>q.name==='driver').seated,true);
+  assert.equal(r.log.find(q=>q.name==='walk').seated,false);
+  assert.ok(r.log.every(q=>q.seen<=1));
   assert.deepEqual(r.alternatives.map(q=>q.outcome),['hearing','staff','published']);
   assert.equal(primary.departed,true);assert.equal(r.alternatives[1].departed,true)
  }
