@@ -27,3 +27,9 @@ Compute the two intersections using actual headlamp origins, a fixed cutout and 
 E takes the full glass in its metal holder. Start, stop or sidestep abruptly and the tea climbs the opposite rim. A small counterstep damps the wave. Walk the lobby corners, use the normal lift controls, then round the landing to a place set by the window. A leisurely walk works. A quick run with a clean stop takes practice. One splash stains the saucer, three leave the glass empty. E at a landing samovar tops it up, so a bad last turn costs seconds. Set it down with E. Leave the actual tea level and saucer ring on the sill. A full glass earns a second cup opposite it.
 
 Use a hand overlay and two damped tilt values driven by horizontal player velocity. Ignore view turns and lift acceleration. The ride gives hands a rest and a view. Never attach cargo to the lift or take over destination selection. Put the cup away on interruption and offer a fresh one at the last safe landing. Test at low and high frame rates. Reject if a normal walk around the furniture spills or if a straight sprint auto-wins.
+
+## Studio decision
+
+Both proposers and the vetter picked Night Bell. The agreed version groups all three cups at the nurses’ station so the player can compare them from cover. Each flag stays down after testing, revealing its ward number for the return trip. The active cord has a broad release stripe. The separate clapper gives a louder way out, leaving a disconnected board instead of a working circuit. This supersedes the distributed cup placement above.
+
+Two Hares stays contingent on a real driver sightline, reversing clearance and two valid beam intersections. Offer a removable shade for the solo version. [Knock twice](after-hours-critique.md) has a good false clue in passing traffic but needs a stair with views of both kiosks. By request earns its extra passenger work only if the chosen stop is useful for later trips.
