@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/test-second-key.mjs [keys|hearing|published|staff] [0|1|2]
+// node tools/gpu.mjs tools/test-second-key.mjs [keys|hearing|published|staff|--coupe-only] [0|1|2]
 // Stage chapter completion and a pavement starting point. Use W and E thereafter.
 // staff additionally stages loss of the car with the officer safely on foot.
 import {open} from './lib/open.mjs';
@@ -63,7 +63,7 @@ try{
    const sport=c.keyTraffic.find(a=>a.id==='key-sport');
    const watch=()=>{const q=sport.mesh.position;face([q.x,q.z]);P.pitch=-.055};
    watch();await shot('arrival');const initial=j.snapshot();checkpoint();
-   j.restore(j.snapshot());wait(.3);
+   if(branch!=='--coupe-only')j.restore(j.snapshot());wait(.3);
    face(S.desk);P.pitch=-.08;await shot('hire-sign');
    await press('read',S.desk);
    if(branch!=='published')await press('recall',S.radio);
@@ -72,6 +72,40 @@ try{
     if(k===8){watch();await shot('drive')}
    }
    face(S.stop);await shot('parked');
+   if(branch==='--coupe-only'){
+    const require=(ok,msg)=>{if(!ok)throw Error(msg)};
+    require(!staged&&g.weapons.holstered&&initial.phase==='drive'&&log[0].seated,'Expected registered visit and seated officer');
+    require(j.snapshot().phase==='recalled'&&!j.people.officer?.ride&&j.people.officer?.alive,'Officer did not leave the car');
+    // Walk round the bonnet to the opposite door. Never call adopt or enter here.
+    const local=(x,z)=>{const v=sport.at(x,z);return [v.x,v.z]};
+    for(const q of [local(-1.9,3.25),local(1.85,3.25),local(1.95,.52)])walk(q,.52);
+    face([sport.door.x,sport.door.z]);await shot('door');
+    const prompt=P._.interact.current;
+    require(prompt?.id==='take-key-sport'&&prompt.hold>0,'Missing wedding car hold prompt');
+    i.set('interact',true);wait(.55);await shot('hold');
+    require(!g.vehicles.mine&&P.interactProgress>0,'Theft did not require holding E');
+    wait(prompt.hold-.55+.25);i.clear();wait(.75);
+    const k=g.vehicles.mine;
+    require(k?.id==='key-sport'&&P.mode==='drive'&&k.view.style==='coupe','Expected driver seat of the coupé');
+    require(!sport.active&&!sport.mesh.visible&&g.vehicles.cars.filter(a=>a.id===k.id).length===1,'Duplicated mission vehicle');
+    const w=k.view.windows,v=w.panes[0],n=new g.THREE.Vector3(...v.n);
+    const centre=new g.THREE.Vector3(...[0,1,2].map(h=>v.q.reduce((t,q)=>t+q[h]/4,0)));
+    const pane=w.cross(centre.addScaledVector(n,.35),n.negate(),.7)?.i;
+    require(w.panes.length===4&&pane===0&&!v.broken,'Missing intact windscreen');
+    await shot('seat');
+    const from=k.body.pos.clone(),heading=k.body.B.clone();
+    i.set('forward',true);i.set('right',true);wait(.52);i.set('right',false);wait(.65);i.clear();
+    const metres=k.body.pos.distanceTo(from),turn=heading.angleTo(k.body.B);
+    await shot('drive-away');
+    require(metres>1&&turn>.001,'No movement or turn');
+    i.set('jump',true);wait(1);i.clear();wait(.35);i.tap('interact');wait(1);
+    const snap=j.snapshot();
+    require(snap.car==='stolen'&&snap.cars.garage?.id===k.id&&snap.cars.garage.at.every(Number.isFinite),'No garage receipt');
+    checkpoint();
+    const disk=receipts.at(-1).saved?JSON.parse(localStorage.getItem(cityKey)).secondKey:null;
+    if(disk)require(disk.car==='stolen'&&disk.cars.garage.id===k.id,'Campaign save lost stolen car');
+    return {coupe:true,log,receipts,errors:g.errors,id:k.id,style:k.view.style,pane,metres,turn,mode:P.mode,garage:snap.cars.garage.at,disk:!!disk}
+   }
    checkpoint();appointment=j.snapshot();j.restore(appointment);wait(.25);
    if(branch==='published')await press('publish',S.publish);
    else{
@@ -121,6 +155,8 @@ try{
   }catch(e){await shot('failure');return {staged,log,errors:g.errors,reason:String(e.stack||e),state:j.snapshot()}}
  },{branch,surrender});
  console.log(JSON.stringify(r));assert.equal(r.reason,undefined);assert.deepEqual(r.errors,[]);
+ if(branch==='--coupe-only')assert.ok(r.coupe);
+ else {
  if(r.reload){
   await p.reload();
   await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
@@ -140,5 +176,6 @@ try{
   assert.ok(r.log.every(q=>q.seen<=1));
   assert.deepEqual(r.alternatives.map(q=>q.outcome),['hearing','staff','published']);
   assert.equal(primary.departed,true);assert.equal(r.alternatives[1].departed,true)
+ }
  }
 }finally{await close()}
