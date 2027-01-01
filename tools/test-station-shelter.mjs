@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/test-station-shelter.mjs [--decoy]
+// node tools/gpu.mjs tools/test-station-shelter.mjs [--decoy | --both]
 // The route probe covers the public approaches. Here we stage just inside
 // the intake office and use normal holds, movement, health and perception.
 import assert from 'node:assert/strict';
@@ -54,7 +54,9 @@ async function run(decoy){
   go(-11.45,-13.42);go(-11.45,-6.85);go(-11.45,-1.2);go(-11.45,3);
   const ledger=await inspect('ledger',-12.65,3,.99);
   if(decoy){
-   go(-11.45,7.15);go(-11.45,17.88);go(-9,18.36);
+   // Approach the handset from its right. Standing in front of it
+   // leaves a diagonal view from the officer's aisle through the doorway.
+   go(-11.45,7.15);go(-11.45,19);go(-7.64,19.18);
    const radio=await inspect('radio',-9,19.8,1.36);
    const before=men().map(e=>e.pos.clone());
    hold(radio);log('broadcast');
@@ -89,6 +91,24 @@ try{
   });
   writeFileSync('shots/station-shelter/'+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(run,decoy);
- console.log(JSON.stringify(result));assert.deepEqual([...errors,...result.errors],[]);assert.ok(!result.error,result.error)
+ // Reset the two ledgers and the real story/AI between branches to share
+ // one Electron process and city load. Never change a live guard in place.
+ const both=process.argv.includes('--both');
+ const initial=both&&await p.evaluate(()=>{
+  const c=window.__game.city;
+  return {progress:c.progression.snapshot(),station:c.stationShelter.snapshot()}
+ });
+ const results=[];
+ for(const branch of both?[false,true]:[decoy]){
+  if(results.length)await p.evaluate(({progress,station})=>{
+   const g=window.__game;
+   g.city.progression.restore(progress);g.city.stationShelter.restore(station);
+   g.startMission(g.difficultyId,{skipIntro:true})
+  },initial);
+  const result=await p.evaluate(run,branch);
+  results.push(result);console.log(JSON.stringify(result))
+ }
+ for(const result of results){
+  assert.deepEqual([...errors,...result.errors],[]);assert.ok(!result.error,result.error)
+ }
 }finally{await close()}
