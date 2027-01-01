@@ -83,6 +83,7 @@ test('parked batches switch at the original zoom, never draw a borrowed car twic
 });
 test('both hotel cars retain style and window damage through hijack snapshot and replay',()=>{
  const vehicles={cars:[],driver:{enter(){}},adopt(m){
+  if(m.id.startsWith('parked-'))assert.ok(H.kerb.gone.has(m.id),'disable the parked collider before vehicle ground sampling');
   const k={id:m.id,m,body:new Body({},variants[m.paint]),view:buildCar({},m.paint,m.color,m.id,m.streetBody),health:250};
   k.body.place(m.pos,m.yaw);this.cars.push(k);return k
  }};
