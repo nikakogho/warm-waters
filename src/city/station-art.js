@@ -87,13 +87,25 @@ function refuge(B){
  }
  B.box(-12.7,.89,3,.56,.07,1.5,L.planks,oak,{skip:''});
  for(const z of [2.48,3.52])B.beam([-12.96,.59,z],[-12.49,.89,z],.04,.04,L.metal,iron);
- // Open register with ruled pages and a ribbon marker.
- B.box(-12.65,.96,3,.36,.048,.56,L.cloth,red);
+ // Prop the register on a writing slope so a crouched player can see it.
+ B.box(-12.82,.96,3,.06,.225,.58,L.planks,oak);
+ B.box(-12.48,.96,3,.048,.052,.62,L.woodTrim,red);
+ const leaf=(x,z,w,d,c,h)=>{
+  const p=(u,v)=>[-12.47-u,.99+u*.62+h,3+v];
+  B.quad(p(x,z+w),p(x,z-w),p(x+d,z-w),p(x+d,z+w),L.paint,c,{em:.24})
+ };
+ leaf(0,0,.316,.38,red,0);
  for(const j of [-1,1]){
-  B.box(-12.65,1.008,3+j*.137,.325,.016,.255,L.paint,chalk,{em:.25});
-  for(let i=0;i<7;i++)B.box(-12.76+i*.034,1.025,3+j*.137,.005,.003,.215,L.paint,iron)
+  const z=j*.148;
+  leaf(.024,z,.143,.329,chalk,.012);
+  for(let i=0;i<7;i++){
+   const x=.076+i*.035;
+   leaf(x,z,.125,.002,iron,.014);
+   leaf(x+.009,z+j*.03,.037+(i*7%4)*.013,.006,ink,.015)
+  }
+  leaf(.31,z,.09,.015,red,.016)
  }
- B.box(-12.61,1.024,3,.42,.006,.018,L.cloth,red);
+ leaf(0,0,.008,.367,red,.022);
  lamp(B,-12.78,3.57,.96)
 }
 
@@ -104,8 +116,22 @@ function lamp(B,x,z,y){
  B.lathe(x,y+.375,z,[[0,0],[.153,.016],[.155,.03]],10,L.paint,bulb,{em:.96})
 }
 
+function roster(B){
+ B.box(0,-.38,.02,1.54,.76,.04,L.woodTrim,oak);
+ B.box(0,-.32,.043,1.44,.64,.012,L.paint,enamel);
+ for(const j of [-1,0,1]){
+  const x=j*.4,y=-.21+j*.024;
+  B.box(x,y,.052,.331,.433,.009,L.paint,chalk,{em:.13});
+  B.box(x,y+.368,.061,.243,.032,.008,L.paint,j===0?red:ink);
+  B.box(x,y+.412,.067,.056,.043,.025,L.metalWorn,brass);
+  for(let i=0;i<5;i++)B.box(x,y+.065+i*.048,.059,.17+(i*3%5)*.028,.009,.005,L.paint,iron)
+ }
+}
+
 function intake(B){
  // Keep the centre clear for the removable carbon copy.
+ B.at(-9.25,1.85,-6.125,pi,()=>roster(B));
+ B.at(-12.996,1.84,3,pi/2,()=>roster(B));
  lamp(B,-10.18,-12.23,.9);
  for(const j of [-1,1])for(let i=0;i<3;i++){
   const x=-9.25+j*(.64+.013*i),z=-11.9+.035*i,y=.9+.046*i;
@@ -115,14 +141,14 @@ function intake(B){
  }
  for(let i=0;i<3;i++)B.box(-9.96+i*.08,.9,-11.6,.06,.16,.06,L.metalWorn,iron);
  B.box(-9.88,1.06,-11.6,.24,.02,.07,L.metalWorn,brass);
- for(const x of [-10.38,-8.12])B.box(x,.04,-12.56,.052,.85,.035,L.paint,brass);
- B.box(-9.25,.78,-12.56,2.45,.053,.035,L.paint,brass)
+ for(const x of [-10.38,-8.12])B.box(x,.04,-12.511,.052,.85,.035,L.paint,brass);
+ B.box(-9.25,.78,-12.511,2.45,.053,.035,L.paint,brass)
 }
 
 function dispatch(B){
  B.at(-9,1.4,19.99,pi,()=>{
-  B.box(0,-.37,.08,.6,.74,.16,L.metalWorn,enamel,{skip:''});
-  B.box(.075,-.305,.164,.36,.61,.028,L.metalWorn,0xb5b092);
+  B.box(0,-.37,.08,.6,.74,.16,L.paint,enamel,{skip:'',em:.14});
+  B.box(.075,-.305,.164,.36,.61,.028,L.paint,0xb5b092,{em:.21});
   for(let i=0;i<7;i++)B.box(.075,.05+i*.029,.181,.27,.014,.012,L.paint,ink);
   for(let i=0;i<3;i++)B.box(-.035+.108*i,-.205,.194,.072,.112,.05,L.paint,[red,ink,bulb][i],{em:i===2?.82:0});
   B.box(-.2,-.2,.193,.076,.4,.067,L.paint,ink);
@@ -135,6 +161,22 @@ function dispatch(B){
  })
 }
 
+// Enamel route boards, backed by the existing patrol screens.
+function routes(B){
+ for(const z of [-6.5,6.5])B.at(8.5,0,z,-pi/2,()=>{
+  for(const y of [.09,2.25])B.box(0,y,0,7,.098,.27,L.paint,brass,{em:.14});
+  for(const d of [-1,1])B.box(d*3.43,0,0,.105,2.35,.29,L.paint,iron);
+  B.box(0,1.33,.137,5.94,.86,.035,L.paint,ink);
+  const stop=i=>[i*.84,i<0?1.24:1.48,.17];
+  for(let i=-3;i<=3;i++){
+   const [x,y]=stop(i);
+   if(i>-3)B.beam(stop(i-1),stop(i),.025,.05,L.paint,brass,{em:.3});
+   B.box(x,y-.089,.181,.178,.178,.02,L.paint,chalk,{em:.33});
+   B.box(x,y-.048,.194,.096,.096,.015,L.paint,i===0?red:ink,{em:.12})
+  }
+ })
+}
+
 export function stationArt(B){
- B.with(1,()=>{concourse(B);refuge(B);intake(B);dispatch(B)})
+ B.with(1,()=>{concourse(B);refuge(B);intake(B);dispatch(B);routes(B)})
 }
