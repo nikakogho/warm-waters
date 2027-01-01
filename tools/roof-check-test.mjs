@@ -52,7 +52,9 @@ async function town(id,{level='rebel',men=2}={}){
  return {g,p,s,b,r,A,men:men_,placed,step,until,home,get worst(){return worst}}
 }
 const clean=c=>{c.until(()=>!c.r.active,420);c.until(c.home,60);for(const e of c.men)if(e.alive&&!e.yielded){assert.ok(!e.duty);assert.match(e.state,/patrol|return/)}
- // and on with the beat: both ends of it again (a chat on the way would turn him round)
+ // Observe one completed assignment. Like a chat, a second dispatch
+ // can turn the patrol round before it reaches the far end of its beat.
+ c.r.due=Infinity;
  const seen=new Set();for(const e of c.men)e.chatCd=1e6;c.until(()=>{for(const e of c.men)if(e.alive)e.route.forEach((q,i)=>{if(H(q,e.pos)<1.5)seen.add(e.id+i)});return seen.size>=c.men.filter(e=>e.alive).length*2},400)};
 const PICK=39374;
 
@@ -84,6 +86,20 @@ test('begins by itself when its time has come, and never two at once',async()=>{
  const c=await town(PICK);c.step(20);assert.equal(c.r.active,null,'not before its time');assert.ok(c.r.due>ROOF_CHECKS.rebel.every*.3);
  assert.ok(tries(c));const first=c.r.active;c.until(()=>{if(c.r.active)assert.equal(c.r.active,first);return !c.r.active},700);
  assert.ok(c.r.due>ROOF_CHECKS.rebel.every*.7,'and then a long pause '+c.r.due)
+});
+test('Mast patrol can take another roof before finishing the street round',async()=>{
+ const c=await town(53823);
+ assert.ok(c.r.send(53823,true));
+ c.until(()=>!c.r.active,700);
+ // Six nearby roofs count down together. At the shortest normal interval
+ // a new assignment can arrive while both guards are still on the beat.
+ c.r.due=ROOF_CHECKS.rebel.every*.75;
+ c.until(()=>c.r.active,220);
+ const next=c.r.active;
+ assert.ok(next.men.every(m=>c.men.includes(m.e)));
+ c.until(()=>next.men.some(m=>m.leg==='look'&&m.at&&Math.abs(m.e.pos.y-next.site.roof)<.35),400);
+ c.until(()=>!c.r.active,700);
+ clean(c)
 });
 test('how long until the next, by level; a beaten army checks less, an untouched one no more',async()=>{
  for(const level of ['story','rebel','partisan'])for(const density of [1.5,1,.35]){

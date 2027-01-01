@@ -16,6 +16,12 @@ With other survey content held fixed, the 28 stairways changed the main batch an
 
 Run `node tools/sadarbazo-world-test.mjs` to check pavement approach, player travel, pursuit, timed investigation and save recovery. Set `WW_WALKUP_GAUGE=1` for 60 Hz soldier clearance. Use `WW_DESCENT_NAV=1` only with a matching bake. The separate `node tools/roof-check-test.mjs` exercises ambient patrols. Run `node tools/roof-entry-test.mjs` for ladder approaches and chained transfers. For four staged ladder inputs in Electron use `node tools/gpu.mjs tools/test-roof-ladders.mjs --sample`. Enemy decisions are paused for that probe.
 
+### Returning to the beat
+
+The patrol timer counts each eligible occupied roof within 110 m while roaming. Across 68 beat endpoints the mean number of eligible stairways within that distance grew from 1.515 to 2.985, with a maximum of eight instead of five. At least one was in range at 64 endpoints, previously 50. This screen compares the same streets and the same military exclusions with and without the layout 15 stairways, assuming occupation everywhere. It measures potential timer speed. Actual dispatches still require available soldiers, a close enough beat and no other active check.
+
+At the 53823 test position the count went from four to six. With full occupation and normal rebel presence the mean countdown between checks there drops from 225 to 150 seconds. In a trial at the shortest normal interval the pair inspected 53823, came down and took a second assignment to 33314 before reaching the far end of the street round. The single-trip test defers the next assignment while observing both ends. A separate test lets the second assignment proceed and checks its roof visit and return. No new soldiers or changes to the per-roof timer.
+
 ## Fitted addresses through layout 13
 
 Full layout 12 opened 19 five-storey-or-taller survey buildings. Layout 13 adds 21, bringing the total to **40 of 77** physical survey lots in that height class. The remaining 37 are outside this retrofit. The two shared Old Town districts and the Compact alternative are separate from that denominator.
