@@ -132,6 +132,12 @@ export function installNightBell(g){
  g.bus.on('reset',bind);
  function target(){
   if(!s.started||s.outcome||!here()||!free())return null;
+  // Follow the room the player chose, irrespective of which spring is stuck.
+  if(p.pos.z>clinic.z+5.5){
+   const dx=p.pos.x-clinic.x,i=dx< -6?0:dx>6?2:1;
+   const {x,y,z}=points.pulls[i];
+   return {x,y,z,label:ward(i)+' · check for a shaking cord'}
+  }
   const wards=s.compared||p.pos.z>clinic.z+4;
   const {x,y,z}=wards?clinic.at(0,5):points.cups[1];
   return {x,y,z,label:wards?'Night Bell · match the shaking cord to the spoon':'Night Bell · compare the spoons at the nurses’ desk'}

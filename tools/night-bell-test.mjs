@@ -11,7 +11,7 @@ import {installNightBell} from '../src/city/night-bell.js';
 
 function visit(fault=0){
  const at=(x,z,y=0)=>new THREE.Vector3(x,y,z);
- const clinic={at,y:0,z:0,inside:(x,z)=>Math.abs(z)<=13&&Math.abs(x)<=18,sealed:(x,z)=>x>=0&&z< -4};
+ const clinic={at,x:0,y:0,z:0,inside:(x,z)=>Math.abs(z)<=13&&Math.abs(x)<=18,sealed:(x,z)=>x>=0&&z< -4};
  const world={markers:{},uptown:{survey:true,subsurface:{clinic,mouths:[{id:'clinic-vera',pos:at(-6,-35,12)}]}}};
  const awards=[],noise=[],events={};
  const bus={on(k,fn){events[k]=fn},emit(){}};
@@ -161,4 +161,18 @@ test('Desk signal reaches the open hall, while real clinic masonry muffles it in
  assert.ok(records.eye.distanceTo(source)<radius);
  hear({t:28,running:true,ctx:{},enemies:[hall,records],apart:()=>false,los},source,radius,kind);
  assert.equal(hall.curious,true);assert.equal(records.awareness,0)
+});
+test('Deep inside each ward the guide points to that pull regardless of the fault',()=>{
+ for(const fault of [0,1,2]){
+  const {use,p,job,player,s}=visit(fault);
+  use(p.cups[1],'cups');
+  player.pos.set(-12,0,5.5);assert.equal(job.target().z,5);
+  for(const [dx,index] of [[-12,0],[-6.01,0],[-5.99,1],[0,1],[5.99,1],[6.01,2],[12,2]]){
+   player.pos.set(dx,0,5.51);
+   const {x,y,z}=p.pulls[index];
+   assert.deepEqual(job.target(),{x,y,z,label:'Ward 0'+(index+1)+' · check for a shaking cord'})
+  }
+  use(p.pulls[fault],'pull-'+fault);
+  assert.ok(s.pulling);assert.equal(job.target().z,p.pulls[fault].z)
+ }
 });
