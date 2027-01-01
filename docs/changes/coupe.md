@@ -6,9 +6,53 @@ Rebuild from the repository root with `node tools/coupe.mjs "<path-to-generic_sp
 
 ## Adaptation
 
-The original body panels, grille, windows, seats, wheels, brake calipers, dashboard, console, steering wheel and door trim were rescaled, simplified and repacked. The front buckets were adapted for the back row. The cabin, steering and eye positions were lowered for the original roofline. The new materials combine original interior, metal, grille and tyre details with pearl paint, double red stripes, a two-bar crest and projector and tail-light graphics. The source media screen and third-party app icons were omitted. The replacement screen shows a decorative route. The speed and hull gauges retain the live vehicle instrument system.
+The original body panels, grille, windows, seats, wheels, brake calipers, dashboard, console, steering wheel and door trim were rescaled, simplified and repacked. The front buckets were adapted for the back row. The cabin, steering and eye positions were lowered for the original roofline. The new materials combine original interior, metal, grille and tyre details with a tintable paint mask, double red stripes, a two-bar crest and projector and tail-light graphics. The source media screen and third-party app icons were omitted. The replacement screen shows a decorative route. The speed and hull gauges retain the live vehicle instrument system.
 
-The vehicle uses existing civilian physics, saved mission ID and driving controls. Contact and shattering use the usual four flat hit planes. Rendering uses the original curved windows until broken. The mission view switches to lighter body and wheel meshes beyond 48 metres unless the field of view is below 45 degrees. Adoption retains the detailed cabin with articulated steering and four spinning wheels. The previous modified executive is the fallback when the coupé is unavailable. The escort SUV, staff saloon, street population and navigation are unchanged.
+The vehicle uses a dedicated civilian driving profile, saved mission ID and driving controls. Contact and shattering use the usual four flat hit planes. Rendering uses the original curved windows until broken. The mission view switches to lighter body and wheel meshes beyond 48 metres unless the field of view is below 45 degrees. Adoption retains the detailed cabin with articulated steering and four spinning wheels. The previous modified executive is the fallback when the coupé is unavailable. The escort SUV and staff saloon remain independent of the street fleet.
+
+## Finding the cars
+
+The mission car and one Vera street car have the original dark red paint (#891414). Approach a parked car and press E to take it. For a moving civilian car, wait until it slows and hold E at the driver’s door. Watch the reputation prompt. Street thefts do not fulfill the wedding objective.
+
+|Where to look|Finish|World X, Z (rounded)|Street ID|
+|---|---|---|---|
+|Rustaveli, road 0 right kerb near 943 m|Ivory MMC|−865, −768|parked-0r943|
+|Rustaveli, road 0 left kerb near 1436 m|Green MMC|−1097, −1197|parked-0l1436|
+|Vera, road 0 right kerb near 2239 m|Red MMC|−1677, −1717|parked-0r2239|
+|Vera, road 0 left kerb near 2889 m|Copper MMC|−1845, −2179|parked-0l2889|
+|Stairs, road 0 left kerb near 285 m|Blue 4×4|−616, −280|parked-0l285|
+|Liberty, road 0 right kerb near 613 m|White delivery van|−728, −512|parked-0r613|
+|Rustaveli, road 0 left kerb near 1020 m|Orange supercar|−906, −833|parked-0l1020|
+
+The blue MMC travels on Kostava. A blue 4×4 travels on Kirile Ukleba. The military showroom and wedding use separate persistent IDs. Each ordinary car’s body and paint are recovered from its saved style and fixed slot. Older unmarked civilian adoptions remain classic saloons.
+
+## Survey distribution
+
+Measured with the original 245-row parking survey and updated assignments. There are at most two consecutive identical bodies along the same kerb. The two hotel cars retain their original styles.
+
+|District|Classic|Executive|SUV|4×4|Van|MMC|Supercar|
+|---|---:|---:|---:|---:|---:|---:|---:|
+|Stairs|9|5|1|1|2|0|0|
+|Liberty|17|16|5|2|3|0|0|
+|Rustaveli|15|43|12|11|0|2|2|
+|Vera|16|23|4|3|0|2|1|
+|Mast|25|17|7|1|0|0|0|
+|Total|82|104|29|18|5|4|3|
+
+### Parked rendering and collision
+
+|Model|GLB bytes|Near triangles|Distant triangles|
+|---|---:|---:|---:|
+|MMC|1,778,300|81,349|8,500|
+|[Mint lifted SUV](https://mint.gg/free-3d-models/lifted-suv)|1,366,316|30,896|7,152|
+|[Mint van](https://mint.gg/free-3d-models/white-delivery-van)|1,000,440|25,784|7,384|
+|[Mint supercar](https://mint.gg/free-3d-models/supercar)|1,428,700|41,734|7,817|
+
+Each of these styles costs two instanced draws near (painted model and transparent glass) and one distant draw with sealed glass, per visible level of detail before shadows. Vertex masks keep instance tint off the wheels, glass proxy and cabin. The 55 m transition adjusts for zoom. The Mint models are CC0. The supercar also uses the adapted CC BY MMC cabin and wheels.
+
+The four styles use profile dimensions for 30 of the existing 245 two-box parked colliders. Headless bake derives the same assignment without loading GLBs. The 1887 m supercar clears the nearer showroom exit shoulder by over 7.5 m along the avenue. An adopted car disables both its parked boxes before sampling ground height. The van’s side-window hit regions stop before the solid cargo panel.
+
+Run `node --test tools/modern-vehicles-test.mjs` to exercise all four parked MMC colors, the other three detailed models, theft, broken glass, restore, first-person clearance and instance masks. Local development evidence for driver and passenger views is in `shots/benchmark/profile-views`. The initial captures predate the revised van instrument housing, live gauge offsets and supercar mirror updates.
 
 ## Source silhouette correction
 
