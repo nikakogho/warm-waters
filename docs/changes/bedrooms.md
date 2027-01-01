@@ -15,3 +15,7 @@ A bed uses 1,246 triangles and a cupboard 568. Removing hidden faces and simplif
 The north homes measure 1,060,820 near bytes combined and 200,508 always-resident bytes. Their test retains the 640,000 near limit on original content, limits each furnished pair to 105,000 additional bytes and caps the combined result. Structural solids remain at 1,588 triangles.
 
 Run node --test tools/furniture-test.mjs tools/houses-north-test.mjs tools/bed-model-test.mjs to check cover, dimensions, storage, movement, navigation and pursuit. Running node tools/gpu.mjs tools/test-furniture.mjs starts a held campaign, places the player for repeatable comparisons and writes to shots/furniture. These are staged views.
+
+## Room comparisons
+
+The packaged run used 12 identical placements on 668a20d2 and 41e5af2e. The Baths boarding house and cupboard show the change most clearly in the local sheet `shots/benchmark/city-furniture-paired.jpg`. The full sets in `shots/furniture/before.jpg` and `after.jpg` include the five beds in the Sololaki dormitory, the four northern apartments and two views of the Iveria rooms. Some northern corners are still bare. This was a camera comparison. Player routes and guard cover were checked separately on CPU.

@@ -45,3 +45,11 @@ The same Alex Murias CC BY 4.0 source linked above supplies the R46 shell, cab a
 Run Blender 5.2 in background mode with `--factory-startup -t 2 --python-exit-code 1 -P tools/extract-r46.py -- "path/to/FREE__Subway_Station__R46_Subway.usdz"`, then `node tools/r46.mjs`. The tools verify the original digest, select one car, remap materials to a 2048×2048 atlas, mask baked numbers and instructions, reduce with meshoptimizer and quantize. Source and intermediates remain outside the build.
 
 The shipped `assets/street/r46.glb` is 1,997,924 bytes including the 1,095,227-byte JPEG. It has 32,806 triangles per complete coach and one shared color map (about 21.3 MiB RGBA8 with mipmaps per load). Five meshes for the closed train, 21 before passenger-side batching for the sliding variant. The loader exposes explicit disposal of geometry, materials and the decoded bitmap. The CPU proof `node --test tools/r46-test.mjs` checks the shipped GLB, leaf travel and clear sight through all four open portals, and disposal in both variants.
+
+## Both services
+
+The first released service tunnel in 668a20d2 used a simple box-shaped blue train with R46 running gear. The model here replaces that visible shell on both the public service and the running line. The track schedule, warning logic, crossing physics and boarding inputs stay independent of loading. A lightweight train remains available if the asset is late or unavailable.
+
+The four derived files use 2,357,984 bytes together. This includes the coach above, 180,244 bytes of platform fittings, 157,764 bytes of service equipment and 22,052 bytes of running gear. The source station and conversion intermediates stay out of the package.
+
+The 41e5af2e Windows comparison loaded both versions and checked the same approach position, direction and warning instant with the train nose at 23.97 m along the track. The model then travelled 3.377 m in the sampled interval. At release, renderer resource counts fell by 12 geometries and one texture on the works line and 15 geometries and two textures on the passenger service. These are resource counts. They cannot establish sustained frame rate or exact resident memory. The local comparison `shots/benchmark/train-hero-pair.png` uses the unobstructed original approach. Other early work train detail views had a weapon overlay and are unsuitable for comparison.
