@@ -115,7 +115,7 @@ async function exercise({site,loud,careful}){
   const relief=alive().find(e=>e.id==='base-'+site+'-relief');
   check(inspector?.baseInspector&&!inspector.clearance&&inspector.type==='officer'&&relief?.type==='rifleman','Missing inspector or relief');
   const posts=()=>[inspector,relief].map(e=>[e.id,e.state,local(e.pos)]);
-  for(const k of ['interact','ai:sighting','city:fortAlarm','enemy:killed','city:baseReward','city:trespass'])
+  for(const k of ['interact','ai:sighting','city:fortAlarm','enemy:killed','city:baseReward','city:trespass','player:damaged'])
    g.bus.on(k,e=>events.push([time(),k,e.enemyId||e.id||e.enemy?.id||e.site,e.stage]));
   face(at(0,55));wait(.1);log('approach',{count:alive().length,site,hour:c.weather.hour,posts:posts()});
   await shot('approach');
@@ -156,13 +156,14 @@ const ready=()=>p.waitForFunction(()=>window.__game?.ready||window.__game?.error
 try{
  const errors=[];p.on('pageerror',e=>errors.push(e.message));await ready();
  assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
- mkdirSync('shots/bases',{recursive:true});
+ const dir=process.env.WW_PROOF_DIR||'shots/bases';
+ mkdirSync(dir,{recursive:true});
  await p.exposeFunction('baseShot',async name=>{
   const data=await app.evaluate(async({BrowserWindow})=>{
    const wc=BrowserWindow.getAllWindows()[0].webContents;
    return (await wc.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(92).toString('base64')
   });
-  writeFileSync('shots/bases/'+(loud?'loud-':'quiet-')+name+'.jpg',Buffer.from(data,'base64'))
+  writeFileSync(dir+'/'+(loud?'loud-':'quiet-')+name+'.jpg',Buffer.from(data,'base64'))
  });
  const result=await p.evaluate(exercise,{site,loud,careful:process.argv.includes('--careful')});
  console.log(JSON.stringify(result));assert.deepEqual([...errors,...result.errors],[]);assert.ok(!result.error,result.error);

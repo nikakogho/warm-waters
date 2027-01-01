@@ -40,7 +40,7 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
   for(const stage of ['roof','scout','power','radios','out'])g.story.advance(stage);
   wait(.7);g.story.hush();if(!g.weapons.holstered)i.tap('holster');wait(1);
   check(g.story.roaming&&g.ai.isReal&&p.alive&&!p.godMode&&g.weapons.holstered,'Invalid roaming start');
-  for(const key of ['interact','ai:sighting','alarm:triggered','enemy:killed','city:prisonEscape','city:trespass'])
+  for(const key of ['interact','ai:sighting','alarm:triggered','enemy:killed','city:prisonEscape','city:trespass','player:damaged','city:fortAlarm'])
    g.bus.on(key,e=>events.push([time(),key,e.id||e.enemyId||e.enemy?.id||e.site,key==='city:trespass'?e.stage:e.index]));
   const prisons=c.prisons,sites=prisons.sites;
   check(sites.length===6&&new Set(sites.map(s=>s.district)).size===6,'Incomplete city roster');
@@ -278,13 +278,14 @@ const ready=()=>p.waitForFunction(()=>window.__game?.ready||window.__game?.error
 try{
  const errors=[];p.on('pageerror',e=>errors.push(e.message));await ready();
  assert.deepEqual(await p.evaluate(()=>window.__game.errors),[]);
- mkdirSync('shots/prisons',{recursive:true});
+ const dir=process.env.WW_PROOF_DIR||'shots/prisons';
+ mkdirSync(dir,{recursive:true});
  await p.exposeFunction('prisonShot',async name=>{
   const data=await app.evaluate(async({BrowserWindow})=>{
    const wc=BrowserWindow.getAllWindows()[0].webContents;
    return (await wc.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(92).toString('base64')
   });
-  writeFileSync('shots/prisons/'+(riot?'riot-':street?'street-':'escape-')+name+'.jpg',Buffer.from(data,'base64'))
+  writeFileSync(dir+'/'+(riot?'riot-':street?'street-':'escape-')+name+'.jpg',Buffer.from(data,'base64'))
  });
  const result=planned?await p.evaluate(`(${exercise})(${JSON.stringify({site,riot,street,single,crowdShot})},${carefulWalk})`):
   await p.evaluate(exercise,{site,riot,street,single,crowdShot});
