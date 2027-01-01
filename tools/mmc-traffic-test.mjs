@@ -21,7 +21,7 @@ const color=geo=>new T.Color().fromBufferAttribute(geo.attributes.color,0).getHe
 test('source-red wedding car and four parked finishes include a second street-accessible red finish',()=>{
  const parked=['0r943','0l1436','0r2239','0l2889'].map(id=>parkedColor({id:'parked-'+id},'coupe'));
  const {sport}=keyModels({});
- assert.equal(color(sport.mesh.geometry),0x891414);
+ assert.equal(color(sport.mesh.geometry),0x580c0c);
  sport.sync(0,100**2);assert.equal(color(sport.mesh.geometry),MMC_RED);
  const colors=[MMC_RED,STREET['local-Kostava'][1],...parked];
  assert.deepEqual(colors,Array.from({length:6},(_,i)=>mmcPaint(i)));

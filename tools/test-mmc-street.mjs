@@ -64,7 +64,7 @@ try{
  const tiles=await Promise.all(pics.map(async(n,i)=>({input:await sharp(dir+n+'.jpg').resize(512,288).png().toBuffer(),left:i%2*512,top:Math.floor(i/2)*288})));
  await sharp({create:{width:1024,height:864,channels:3,background:'black'}}).composite(tiles).jpeg({quality:92}).toFile(dir+'street.jpg');
  assert.deepEqual(result.errors,[]);assert.equal(result.parked.length,4);
- assert.equal(result.parked.find(q=>q.id==='parked-0r2239').color,0x891414);
+ assert.equal(result.parked.find(q=>q.id==='parked-0r2239').color,0x580c0c);
  for(const t of result.traffic){
   assert.equal(t.driver,t.runner);assert.equal(t.taken,'street-'+t.id);assert.equal(t.adopted,t.style);assert.equal(t.loaded,t.style);
   assert.equal(t.finish,t.color);assert.equal(t.after,t.color);assert.equal(t.count,1);
