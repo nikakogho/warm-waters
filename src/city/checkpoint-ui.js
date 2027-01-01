@@ -28,7 +28,9 @@ export function checkpointUI(g){
  }
  function draw(){
   if(!root)return;
-  if(!available()||!current&&!line){
+  // Notices are sent only when their text changes. Leave one mounted
+  // behind an open map so CSS can reveal it again without a second event.
+  if(current?!available():g.state!=='playing'||!line){
    if(panel)panel.hidden=true;
    return
   }

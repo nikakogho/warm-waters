@@ -66,3 +66,12 @@ test('headless challenge still accepts simulated actions',()=>{
  ui.question({options:['A','B','C','Leave'],select:k=>selected=k});
  assert.equal(selected,2)
 });
+test('a notice received under the map survives until explicitly cleared',t=>{
+ const {g,ui,root}=fixture(t);
+ g.input.mapped=true;
+ ui.notice('Stop at the line');
+ assert.equal(root.children[0].hidden,false);
+ g.input.mapped=false;
+ assert.equal(root.children[0].children[2].textContent,'Stop at the line');
+ ui.notice('');assert(root.children[0].hidden)
+});
