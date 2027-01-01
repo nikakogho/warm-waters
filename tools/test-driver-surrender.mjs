@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/test-driver-surrender.mjs [--sim] [--crew] [--patrol [--hot] [--reload]]
+// node tools/gpu.mjs tools/test-driver-surrender.mjs [--sim] [--crew] [--patrol [--hot | --reload]]
 // Stage a blocked supply lane and a truck, with --crew for two occupants. Use loaded
 // ADS, Y, then the ordinary prisoner and military takeover controls.
 import {open} from './lib/open.mjs';
@@ -195,8 +195,12 @@ async function probe({sim,crew,patrol,reload,hot}){
    const record=life.patrolSchedule.reservation?.custody?.find(q=>q.id===truck.id);
    check(record?.prisoner?.tied&&(!crew||record.away.custody.tied),'Dismounted actors not saved');
    check(!JSON.stringify(garage).includes(k.id)&&!life.patrolSchedule.reservation.id,'Temporary ride saved');
+   if(hot){
+    check(c.occupation.wanted&&!c.save(),'Active pursuit must prevent a quiet campaign save');
+    return {steps,events,errors:g.errors}
+   }
    if(reload){
-    check(c.save()||wait(hot?30:3,()=>c.save()),'No quiet campaign save after exit');
+    check(c.save()||wait(3,()=>c.save()),'No quiet campaign save after exit');
     return {steps,events,errors:g.errors,afterExit:{pos:p.pos.toArray(),source:truck.id,
      actors:crew?[id,inspectorId]:[id],temporary:k.id}}
    }
@@ -228,6 +232,7 @@ async function probe({sim,crew,patrol,reload,hot}){
 }
 const reload=process.argv.includes('--reload'),hot=process.argv.includes('--hot');
 if(reload&&!process.argv.includes('--patrol'))throw Error('--reload requires --patrol');
+if(hot&&reload)throw Error('Use --hot for a live pursuit, --reload for a quiet save');
 const sim=process.argv.includes('--sim'),crew=process.argv.includes('--crew'),patrol=process.argv.includes('--patrol');
 const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1'+(sim?'&sim=1':''),tag:'driver-surrender',args:['--ww-hidden','--mute-audio']});
 try{
