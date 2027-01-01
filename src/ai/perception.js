@@ -24,6 +24,7 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
   e.outpostGuard&&A.ctx.city?.warOutposts?.restricted?.(e.outpostGuard,P.pos)||
   e.relayGuard&&A.ctx.city?.relay?.restricted?.(e.relayGuard,P.pos)||
   e.stationGuard&&A.ctx.city?.stationShelter?.restricted?.(e.stationGuard,P.pos)||
+  e.lineGuard&&A.ctx.city?.underLine?.watch?.restricted?.(e.lineGuard,P.pos)||
   e.clinicGuard&&A.ctx.city?.clinic?.restricted?.(e.clinicGuard,P.pos)||
   e.pumpGuard&&A.ctx.city?.pumpHouse?.restricted?.(e.pumpGuard,P.pos)||
   e.baseGuard&&A.ctx.city?.bases?.restricted?.(e.baseGuard,P.pos)||
@@ -85,6 +86,7 @@ export function hear(A,pos,radius,kind='noise',src=null){if(!(radius>0)||!A.runn
    const intrusion=e.mastGuard&&A.ctx.city?.chapters?.mast?.guards.restricted(pos)||
     step&&e.relayGuard&&A.ctx.city?.relay?.restricted?.(e.relayGuard,pos)||
     step&&e.stationGuard&&A.ctx.city?.stationShelter?.restricted?.(e.stationGuard,pos)||
+    step&&e.lineGuard&&A.ctx.city?.underLine?.watch?.restricted?.(e.lineGuard,pos)||
     step&&e.clinicGuard&&A.ctx.city?.clinic?.restricted?.(e.clinicGuard,pos)||
     step&&e.pumpGuard&&A.ctx.city?.pumpHouse?.restricted?.(e.pumpGuard,pos)||
     e.baseGuard&&A.ctx.city?.bases?.restricted?.(e.baseGuard,pos)||

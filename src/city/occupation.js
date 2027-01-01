@@ -67,7 +67,7 @@ export function installOccupation(g){
  bus.on('ai:sighting',({target,enemyId,source})=>{
   if(source==='vehicle-local')return;
   // A yard witness must get a call through the local alarm first.
-  if(enemyId?.startsWith?.('departure-')||enemyId?.startsWith?.('relay6-')||enemyId?.startsWith?.('clinic-')||enemyId?.startsWith?.('pump-')||enemyId?.startsWith?.('base-')||enemyId?.startsWith?.('prison-')||enemyId?.startsWith?.('fort-')||enemyId?.startsWith?.('mast-'))return;
+  if(enemyId?.startsWith?.('line-watch-')||enemyId?.startsWith?.('departure-')||enemyId?.startsWith?.('relay6-')||enemyId?.startsWith?.('clinic-')||enemyId?.startsWith?.('pump-')||enemyId?.startsWith?.('base-')||enemyId?.startsWith?.('prison-')||enemyId?.startsWith?.('fort-')||enemyId?.startsWith?.('mast-'))return;
   if(!Array.isArray(target))return;
   file(eye.fromArray(target),time-seen>3?18:4,true);seen=time
  });
@@ -212,7 +212,7 @@ export function installOccupation(g){
   for(const e of ai.enemies){
    if(taggedOnly&&!e.tagged)continue;
    if(point&&(e===victim||e.ride||e.egress||e.script||e.ghost))continue;
-   const local=!!(e.fortGuard||e.stationGuard||e.relayGuard||e.clinicGuard||e.pumpGuard||e.baseGuard||e.prisonGuard||e.mastGuard||e.hotelGuard||!e.streetPost);
+   const local=!!(e.fortGuard||e.lineGuard||e.stationGuard||e.relayGuard||e.clinicGuard||e.pumpGuard||e.baseGuard||e.prisonGuard||e.mastGuard||e.hotelGuard||!e.streetPost);
    if(local!==localOnly||!e.alive||e.asleep||e.held||e.yielded||e.disarmed)continue;
    // The surprised co-driver turns toward the shout. Defer his automatic
    // open-carry report only while he resolves that order. Other eyes count.
@@ -281,7 +281,7 @@ export function installOccupation(g){
  function watch(){
   inspect();
   // A soldier in contact can refresh a report. An alerted but blinded soldier cannot.
-  const observer=ai.enemies.find(e=>!e.fortGuard&&!e.stationGuard&&!e.relayGuard&&!e.clinicGuard&&!e.pumpGuard&&!e.baseGuard&&!e.prisonGuard&&!e.mastGuard&&!e.hotelGuard&&e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known&&
+  const observer=ai.enemies.find(e=>!e.fortGuard&&!e.lineGuard&&!e.stationGuard&&!e.relayGuard&&!e.clinicGuard&&!e.pumpGuard&&!e.baseGuard&&!e.prisonGuard&&!e.mastGuard&&!e.hotelGuard&&e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known&&
     !(p.mode==='drive'&&e.lastSighting?.source==='vehicle-local'));
   if(observer&&time-seen>=2.5){
    // A maintained visual fix confirms a pursuit after one radio interval.
