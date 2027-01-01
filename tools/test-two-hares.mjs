@@ -79,6 +79,16 @@ try{
   key('interact');step(.3);r.left=!S.mine;
   if(r.left){stand(-3.2,9.5,s.at(-3.2,11.65,1.55));await pic('lobby')}
   r.pinVisible=g.scene.getObjectByName('Two Hares prints')?.children[solo?1:0].visible;
+  const maker=g.world.uptown.northHomes.find(h=>h.plan.id===30667);
+  const at=(u,d,h)=>{const [x,z]=maker.at(u,d);return new g.THREE.Vector3(x,maker.floor+h,z)};
+  r.maker=trial.locations.find(q=>q.label.includes('workshop'));
+  g.city.weather.advance((13-g.city.weather.hour+24)%24);
+  P.teleport(at(16.08,4.3,.03));step(.6);look(at(17.82,4.3,1.32));step(.3);await pic('workshop');
+  const display=()=>g.scene.getObjectByName('Two Hares workshop');
+  r.proofs=display()?.children.map(c=>c.name);
+  const d=solo?3.616:4.984;
+  P.teleport(at(16.92,d,.03));step(.45);look(at(17.82,d,1));step(.25);await pic('signed');
+  P.teleport(s.at(-3.2,9.5,.05));step(.3);r.released=!display();
   r.errors=g.errors.map(String);return r;
  },solo);
  console.log(JSON.stringify(r));fs.writeFileSync(dir+'native.json',JSON.stringify(r,null,2));
@@ -88,5 +98,6 @@ try{
  assert.equal(r.blackout.head,0);assert.equal(r.blackout.shadows.length,0);assert.equal(r.relamp.head,1);
  assert.ok(r.stop.xz[1]<r.idle.xz[1]-.45);
  assert.equal(r.mid.mode,solo?'solo':'pair');assert.ok(r.mid.play>0&&r.mid.play<1);
+ assert.ok(r.maker&&r.released);assert.deepEqual(r.proofs,[solo?'Star Catcher · artist proof':'Together · artist proof']);
  assert.ok(r.pinVisible);assert.ok(r.outcome[solo?'solo':'pair']);assert.ok(r.reverse.xz[1]>r.stop.xz[1]+.45&&r.left);
 }finally{await close()}

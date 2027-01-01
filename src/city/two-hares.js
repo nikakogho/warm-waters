@@ -1,3 +1,4 @@
+import {hareWorkshop} from './hare-workshop.js';
 // Two Hares. All projections use metres in the Iveria forecourt frame.
 // A moving car supplies light, never an event-owned vehicle or a traffic override.
 import {Vector3} from 'three';
@@ -37,6 +38,7 @@ export function installTwoHares(g){
   let flags;
   return {locations:[],snapshot:()=>flags,restore(q){flags=restoreFlags(q)}}
  }
+ const workshop=hareWorkshop(g),maker=u.northHomes?.find(h=>h.plan.id===30667);
  const f={...restoreFlags(),night:false,mode:'pair',shadows:[],moons:moons.pair,
   steady:0,play:null,lane:-18,folded:false};
  const lever=s.at(-16.5,22.5,1),start=new Vector3();
@@ -98,12 +100,13 @@ export function installTwoHares(g){
    const first=!f[mode];
    f[mode]=true;f.play=null;f.steady=0;moved=false;replay=true;start.copy(k.body.pos);
    if(first)g.city.requestSave?.();
-   g.ui?.toast?.(first?'Two Hares · '+(mode==='solo'?'Solo':'Pair')+' pinned in the lobby':'Two Hares · Curtain call','good')
+   g.ui?.toast?.(first?'Two Hares · '+(mode==='solo'?'Solo':'Pair')+' in the lobby · Signed copy at the puppet maker’s':'Two Hares · Curtain call','good')
   }
  }
  function update(dt){
   if(!(dt>0))return;
   const here=free(),k=here?g.vehicles?.mine:null;
+  workshop(here,f);
   const at=k?.body.pos||g.player?.pos;
   const near=here&&at&&s.entry&&at.distanceToSquared(s.entry)<65**2;
   f.night=!!here&&night();
@@ -123,7 +126,13 @@ export function installTwoHares(g){
   get locations(){
    if(!free())return [];
    const {x,z}=s.at(f.lane,28);
-   return [{x,z,label:'Two Hares · Iveria forecourt',status:!night()?'After dark':f.solo&&f.pair?'Both prints · Replay':f.shutter?'Solo shutter':'Pair of moons',
-    summary:'Bring your own car to an empty bay after dark. L restores automatic lights. Edge forward to spread the hares, reverse to close them. Stop with each inside a moon. E at the stand on foot switches to solo. Back away and realign to replay.'}]
+   const leads=[{x,z,label:'Two Hares · Iveria forecourt',status:!night()?'After dark':f.solo&&f.pair?'Both prints · Replay':f.shutter?'Solo shutter':'Pair of moons',
+    summary:'No power for the puppeteer’s cutouts. L for car lights after dark. Edge forward to spread the hares, reverse to close them. Stop inside the moons. E at the stand switches to solo. Back up to replay.'}];
+   if(maker&&(f.pair||f.solo)){
+    const [x,z]=maker.at(maker.plan.front.doors[0],-1.25);
+    leads.push({x,z,label:'Puppet maker’s workshop',status:f.pair&&f.solo?'Both signed prints':f.solo?'Star Catcher':'Together',
+     summary:'Enter from the street. Turn right through the partition to the carving bench below the puppets. The maker keeps a signed copy of each Iveria show here.'})
+   }
+   return leads
   }}
 }
