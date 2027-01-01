@@ -43,10 +43,15 @@ test('static cloth reuses its texture, both endings animate, and all maps are re
  globalThis.document={createElement:()=>({getContext:()=>ctx})};
  try{
   const art=hareArt({scene},site),map=art.stage.getObjectByName('Moon cloth').material.map;
-  art.update(frame);const first=map.version;
+  art.update({...frame,shadows:[]});assert.equal(texts.at(-1),'HEADLIGHT THEATRE');
+  art.update(frame);assert.equal(texts.at(-1),'ROLL · STOP · HOLD');
+  const first=map.version;
   art.update(frame);assert.equal(map.version,first);
   art.update({...frame,steady:.4});assert.ok(texts.includes('HOLD STILL'));
+  const before=texts.length;
   art.update({...frame,play:.42});assert.ok(map.version>first);
+  assert.equal(texts.length,before);
+  art.update({...frame,pair:true});assert.equal(texts.length,before);
   art.update({...frame,play:.98});assert.equal(texts.at(-1),'TOGETHER');
   art.update({...frame,mode:'solo',moons:[{x:0,y:1.54,r:.59}],play:.98});assert.equal(texts.at(-1),'STAR CATCHER');
   let disposed=0;
