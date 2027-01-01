@@ -1,6 +1,6 @@
 // Counter and dispatch boards share one material. All measures are in the
 // local pavement frame. +z faces the kerb, away from the shop wall.
-import {BoxGeometry,InstancedMesh,MeshStandardMaterial,Matrix4,Color,Group} from 'three';
+import {BoxGeometry,InstancedMesh,MeshStandardMaterial,Matrix4,Color,Group,CanvasTexture,SRGBColorSpace,Mesh} from 'three';
 
 const ink=0x1a3131,brass=0xc49653,cream=0xf2deae,wood=0x794435,red=0xba4334,white=0xfdf0dd;
 function timber(box){
@@ -22,6 +22,30 @@ function ledger(box){
  box(.45,.96,0,.04,.09,.04,wood);
  box(.45,1.019,0,.073,.035,.073,red);
  box(-.51,.946,.05,.21,.035,.29,white)
+}
+// A transverse blade above the far drawer reads from either approach along
+// the avenue. Both posts stay on the table. No change to the street footprint.
+function counter(box,side){
+ ledger(box);
+ for(const z of [-.22,.22])box(side*.685,1.33,z,.035,.83,.035,ink);
+ box(side*.685,1.56,0,.053,.33,.61,brass)
+}
+function placard(parent,side,geo){
+ const c=globalThis.document?.createElement('canvas');
+ if(!c)return;
+ c.width=256;c.height=128;
+ const ctx=c.getContext('2d');
+ if(!ctx?.fillText)return;
+ ctx.fillStyle=side>0?'#13433c':'#692821';ctx.fillRect(0,0,256,128);
+ ctx.textAlign='center';ctx.fillStyle='#ffedc7';
+ ctx.font='bold 32px sans-serif';
+ ctx.fillText(side>0?'გაქირავება':'ГРАНИТ',128,44,235);
+ ctx.font='bold 54px sans-serif';
+ ctx.fillText(side>0?'HIRE 47':'ПРЕТЕНЗИИ',128,105,236);
+ const map=new CanvasTexture(c);map.colorSpace=SRGBColorSpace;
+ const sign=new Mesh(geo,new MeshStandardMaterial({map,roughness:.85}));
+ sign.position.set(side*.685,1.56,0);sign.scale.set(.059,.29,.57);
+ parent.add(sign);return sign
 }
 function radio(box){
  timber(box);
@@ -77,12 +101,15 @@ export function keyArt(g,site,point){
   m.receiveShadow=true;parent.add(m);return m
  }
  const group=new Group();g.scene.add(group);
- const props=[];
- for(const [name,draw] of [['desk',ledger],['radio',radio],['publish',b=>stand(b,red)],['keys',keys],
-  ['hearing',b=>stand(b,ink)],['challenge',ledger]]){
+ const props=[],signs=[];
+ for(const [name,draw] of [['desk',b=>counter(b,1)],['radio',radio],['publish',b=>stand(b,red)],['keys',keys],
+  ['hearing',b=>stand(b,ink)],['challenge',b=>counter(b,-1)]]){
   const m=batch(group,draw);
   m.position.copy(point(site[name]));m.rotation.y=name==='challenge'||name==='keys'||name==='hearing'?-.81:-.61;
-  m.name=name;props.push(m)
+  m.name=name;props.push(m);
+  if(name==='desk'||name==='challenge'){
+   const sign=placard(m,name==='desk'?1:-1,geo);if(sign)signs.push(sign)
+  }
  }
  return {
   attach(actor,i){if(i===0||i===3||i===4||i===5)return batch(actor.root,i===0?bouquet:i===3?camera:ring)},
@@ -91,6 +118,10 @@ export function keyArt(g,site,point){
     m.name==='hearing'||m.name==='keys'?s.phase==='exchange'||s.outcome===(m.name==='hearing'?'hearing':'keys'):
     !s.outcome||m.name==='desk'||s.outcome==='published'&&m.name==='publish'
   },
-  dispose(){for(const m of props)m.dispose();group.removeFromParent();geo.dispose();mat.dispose()}
+  dispose(){
+   for(const m of signs){m.material.map.dispose();m.material.dispose()}
+   for(const m of props)m.dispose();
+   group.removeFromParent();geo.dispose();mat.dispose()
+  }
  }
 }
