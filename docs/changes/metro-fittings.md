@@ -1,6 +1,6 @@
 # M1 platform fittings
 
-Adapted from [FREE // Subway Station & R46 Subway](https://sketchfab.com/3d-models/free-subway-station-r46-subway-ae5aadde1c6f48a19b32b309417a669b) by [Alex Murias (Xlay3D)](https://sketchfab.com/Xlay3D), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Modified geometry, layout, scale, light response and textures. This credit covers the wooden benches, bins and fire extinguisher with wall cabinet on both platforms. The train, platform architecture, local wayfinding and art remain separate.
+Adapted from [FREE // Subway Station & R46 Subway](https://sketchfab.com/3d-models/free-subway-station-r46-subway-ae5aadde1c6f48a19b32b309417a669b) by [Alex Murias (Xlay3D)](https://sketchfab.com/Xlay3D), licensed under [Creative Commons Attribution 4.0](https://creativecommons.org/licenses/by/4.0/). Modified geometry, layout, scale, light response and textures. This credit covers the wooden benches, bins and fire extinguisher with wall cabinet on both platforms. The architecture, local wayfinding and art remain separate. See the coach conversion below for the train.
 
 The owner-supplied USDZ is 35,102,488 bytes. Blender 5.2 reports 1,988 meshes and 1,113,196 triangles. Only one bench and bin pattern and the cabinet assembly were retained. The clear cabinet face is omitted to keep the hose visible. The conversion places three benches, two bins and one cabinet, atlases the four base colors, and quantizes positions to 14 bits, normals to 8 and UVs to 12.
 
@@ -36,3 +36,12 @@ node tools/line-bogie.mjs
 node tools/line-fittings.mjs --install
 node --test tools/line-fittings-test.mjs tools/line-train-test.mjs tools/subsurface-line-test.mjs
 ```
+
+
+## Coach conversion
+
+The same Alex Murias CC BY 4.0 source linked above supplies the R46 shell, cab and instrument bay, handrails, lights, window trim, seating, roof and motor cabinets. These are fictional local service variants with compressed wheelbase, a cream and teal finish on the weathered metal, and no original decal, advertisement or number meshes. The four pairs of doors on the platform side move with their seals and glazing as eight articulated units. The work service combines those leaves with the closed side at load time.
+
+Run Blender 5.2 in background mode with `--factory-startup -t 2 --python-exit-code 1 -P tools/extract-r46.py -- "path/to/FREE__Subway_Station__R46_Subway.usdz"`, then `node tools/r46.mjs`. The tools verify the original digest, select one car, remap materials to a 2048×2048 atlas, mask baked numbers and instructions, reduce with meshoptimizer and quantize. Source and intermediates remain outside the build.
+
+The shipped `assets/street/r46.glb` is 1,997,924 bytes including the 1,095,227-byte JPEG. It has 32,806 triangles per complete coach and one shared color map (about 21.3 MiB RGBA8 with mipmaps per load). Five meshes for the closed train, 21 before passenger-side batching for the sliding variant. The loader exposes explicit disposal of geometry, materials and the decoded bitmap. The CPU proof `node --test tools/r46-test.mjs` checks the shipped GLB, leaf travel and clear sight through all four open portals, and disposal in both variants.
