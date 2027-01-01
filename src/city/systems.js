@@ -1,3 +1,4 @@
+import {installWorkshopWindows} from './workshop-window.js';
 import {installReadingRoom} from './reading-room.js';
 import {installTank} from './tank.js';
 import {installFighters} from './fighters.js';
@@ -131,6 +132,7 @@ const factories=[
  ['extraction',installExtraction],
  ['deadLetter',installDeadLetter],
  ['readingRoom',installReadingRoom],
+ ['workshopWindows',installWorkshopWindows],
 ];
 export function installSystems(g){
  const live=[];

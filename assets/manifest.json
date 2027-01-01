@@ -1755,5 +1755,19 @@
     1534
    ]
   }
- }
+ },
+ "workshops": [
+  {
+   "source": "https://polyhaven.com/a/modular_factory_facade",
+   "artist": "James Ray Cock",
+   "license": "CC0 1.0",
+   "part": "steel window"
+  },
+  {
+   "source": "https://polyhaven.com/a/modular_industrial_pipes_01",
+   "artist": "Jorge Camacho",
+   "license": "CC0 1.0",
+   "part": "handwheel"
+  }
+ ]
 }
