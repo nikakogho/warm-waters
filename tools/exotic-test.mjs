@@ -37,7 +37,7 @@ test('exotic glass boundaries separate windscreen, right, rear and left panes',(
   assert.ok(last-first>45&&last%3===0);
   const p=new T.Box3();
   for(const i of g.index.array.slice(first,last))p.expandByPoint(V().fromBufferAttribute(g.attributes.position,i));
-  assert.ok([p.min.z>.32,p.max.x<-.46,p.max.z<-.6,p.min.x>.46][k],JSON.stringify(p));
+  assert.ok([p.min.z>.11&&p.min.z<.13,p.max.x<-.46,p.max.z<-.6,p.min.x>.46][k],JSON.stringify(p));
  }
 });
 test('exotic wheel and steering centres align with the declared pivots and forward view is clear',()=>{
@@ -49,7 +49,7 @@ test('exotic wheel and steering centres align with the declared pivots and forwa
  assert.ok(shell.y<1.1&&shell.x<2.04&&shell.z>4.24&&shell.z<4.39);
  const mat=new T.MeshBasicMaterial({side:T.DoubleSide});
  const targets=['body','cabin','helm'].map(n=>new T.Mesh(parts[n],mat));
- for(const dx of [-.26,0,.26])for(const dy of [-.064,0,.074]){
+ for(const dx of [-.26,0,.26])for(const dy of [-.064,0,.074,.31]){
   const ray=new T.Raycaster(V(...extras.eye),V(dx,dy,1).normalize());
   assert.equal(ray.intersectObjects(targets).length,0,'view '+dx+' '+dy);
  }

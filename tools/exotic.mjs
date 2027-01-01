@@ -21,7 +21,7 @@ const donorModel=await load(donor);
 const cc='Supercar by Mint, https://mint.gg/free-3d-models/supercar CC0 1.0. Repainted, opened shell. Cabin and wheel adapted from Generic Sport Coupé Car by MMC Works (Márcio Meireles), https://sketchfab.com/3d-models/generic-sport-coupe-car-820a13c4831c41959ce75e6c2014e882 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ Simplified, refitted and retextured.';
 const S=2.28,axle=[.786,.328,1.205,-1.205],swatch=[.140625,.0625];
 const extras={style:'exotic',axle,swatch,eye:[.36,.918,-.178],helm:[.36,.69,.218],hip:[.36,.295,-.135],floor:.17,
- profile:{low:.68,high:.537,belt:.783,rail:1.014,cowl:1.26,top:.398,back:-.61,tail:-1.31},
+ profile:{low:.68,high:.537,belt:.783,rail:1.014,cowl:1.26,top:.12,back:-.61,tail:-1.31},
  lenses:[[.61,.519,1.831,.253,.055],[.524,.694,-1.929,.51,.035]]};
 // Sutherland-Hodgman cuts shared with modern-vehicles.mjs.
 const mix=(a,b,t)=>a+(b-a)*t,clamp=t=>Math.min(1,Math.max(0,t));
@@ -93,7 +93,7 @@ for(const side of [-1,1])for(const z of [.49,-.567]){
 const sideGlass=side=>[x=>x*side-.231,x=>.324-side*x,(x,y,z)=>y-.109+.093*z,(x,y,z)=>.212-y-.33*Math.max(0,z-.105),
  (x,y,z)=>.321-1.86*(y-.08)-z,(x,y,z)=>z+.363+1.55*(y-.14)];
 for(const planes of [
- [(x,y,z)=>z-.136,(x,y,z)=>.53-z,(x,y,z)=>y-.083,(x,y,z)=>.232+z*.131-x,(x,y,z)=>.232+z*.131+x],
+ [(x,y,z)=>z-.014,(x,y,z)=>.53-z,(x,y,z)=>y-.083,(x,y,z)=>.232+z*.131-x,(x,y,z)=>.232+z*.131+x,(x,y,z)=>.200+z*.263-x,(x,y,z)=>.200+z*.263+x],
  sideGlass(-1),
  [(x,y,z)=>-z-.357,(x,y,z)=>z+.64,(x,y)=>y-.109,x=>.136-x,x=>.136+x],
  sideGlass(1)
@@ -127,6 +127,11 @@ box(cabin,trim,0,.35,-.65,1.26,.47,.055);
 box(cabin,trim,0,.43,.866,1.21,.55,.055);
 box(cabin,trim,0,.735,.765,1.25,.042,.367,0,.12);
 for(const side of [-1,1]){
+ // The source mirror backs are painted on both faces. Inset a metallic glass oval.
+ for(const [width,height,z,uv] of [[.105,.036,.620,trim],[.098,.031,.617,[.234375,.0625]]]){
+  const face=new T.CircleGeometry(1,32).scale(width,height,1).rotateY(Math.PI+side*.341).translate(.895*side,.803,z);
+  body.push(surface(face,uv,'mirror'));
+ }
  box(cabin,trim,.648*side,.485,-.139,.04,.54,1.24);
  box(body,trim,.505*side,.69,-1.868,.558,.095,.109,-.337*side);
  box(body,red,.524*side,.694,-1.922,.528,.035,.012,-.337*side);
