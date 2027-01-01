@@ -42,12 +42,12 @@ export function mapCamera(canvas,{change,click,hover}){
   if(!view)return;
   manual=false;preset=view=null;release();leave()
  }
- function frame({sheet,w:width,h:height,center=null,focus=0,mode='street',token}){
-  const reset=!preset||preset.sheet!==sheet||preset.focus!==focus||preset.mode!==mode||
+ function frame({sheet,w:width,h:height,center=null,focus=0,mode='street',token,reframe}){
+  const reset=!preset||preset.sheet!==sheet||preset.focus!==focus||preset.mode!==mode||preset.reframe!==reframe||
    (focus===1&&token!==preset.token);
   const ratio=manual?k/fit:1;
   if(reset){manual=false;release();if(view)leave()}
-  preset={sheet,center,focus,mode,token};
+  preset={sheet,center,focus,mode,token,reframe};
   w=width;h=height;
   fit=Math.min(w/sheet.view.w,h/sheet.view.h);
   maxK=Math.max(fit,Math.min(w,h)/68);

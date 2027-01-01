@@ -69,3 +69,11 @@ test('resizing preserves a manual view, pointer IDs do not cross and cancelled g
  assert.equal(captures.size,1);camera.reset();
  assert.equal(captures.size,0);assert.deepEqual(clicks,[])
 });
+
+test('explicit reconfirmation of the same row re-centres after manual zoom',()=>{
+ const {camera,frame}=fixture();
+ const opts={focus:1,token:'tray',center:{x:-906,z:-299},reframe:1};
+ const start=frame(opts);camera.zoom(2);
+ close(frame(opts).k,start.k*2);
+ opts.reframe++;close(frame(opts).k,start.k)
+});
