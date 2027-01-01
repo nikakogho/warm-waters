@@ -2,13 +2,13 @@
 
 ## Resume here
 
-Round 1, 1 January 2027. Independent proposals reviewed against ad4cddce and propart's critique. studiojudge sent all three decisions to the owners and shiftlead. These are source checks and test plans. No playable results or release claims yet.
+Round 1, 1 January 2027. Independent proposals reviewed against ad4cddce and propart's critique. studiojudge sent all three decisions to the owners and shiftlead. All three have source implementations. The focused tests below passed again in this checkout. Release verification remains with the integrator.
 
 | Owner under /root/shiftlead | One approved feature | Status and next evidence |
 |---|---|---|
-| phone | Moving blind spots | Approved. Show a sentry losing and regaining sight as a van passes with hearing fixed. |
-| recon | Passing convoy | Approved. Prove the baseline guard hears the run before testing masking. |
-| rooflead | The Crooked Sling | Approved. Show the donation, physical treatment, interruption and reload. |
+| phone | Moving blind spots | 19e1b56a · [4 CPU cases](../tools/vehicle-screen-test.mjs) cover glass, crouch, reacquisition, combat, crew exceptions, camber and torch. Next compare native sentry detection rates with hearing fixed. |
+| recon | Passing convoy | 8d12018b · [4 CPU cases](../tools/motor-cover-test.mjs) cover individual listeners, wanted streets, enclosures, shots and mixer lifecycle. Next prove an audible crossing in native play with genuine wanted state and fixed sight. |
+| rooflead | The Crooked Sling | 961b186d · [3 CPU cases](../tools/sling-visit-test.mjs) and staged [native contact](../tools/test-sling.mjs) in both layouts. Next verify native interruption and a return visit. |
 
 **Recovery.** shiftlead coordinates integration. phone, recon and rooflead each own their feature and proof. propart challenges each round. studiojudge selects one per owner, informs each and shiftlead directly and keeps this register current. After interruption check [the log](LOG.md), [plan](PLAN.md), HQ status and inbox, commits, worktree and current assignments with shiftlead. Resume the first missing proof for each active owner. Names identify roles. Check availability before duplicating work. The [mission studio](changes/studio-handoff.md) has its own assignments.
 
@@ -41,3 +41,5 @@ Propart challenged whether a real route has an audible vehicle and a guard who o
 3. Rain on the Linen. Save a parcel at the laundry hatch before rain and see a walker return. Defer the combined weather, deadline and collection dependencies.
 
 Propart calls this a one-time decision with a recurring visible consequence. [Residents](../src/city/residents.js) already charges one kit, grants the existing award and saves helped n1. Use the existing interaction. Check walker w6 on the actual path, including the narrower 10–20 shift inside Ketevan's 05–22 day. Let fear interrupt treatment and resume safely. Compare no donation, donation while the walker is away, departure mid-treatment, reload before completion and an older helped save. Show one charge, one award and a dressed arm on a later visit. No added prompt or reward.
+
+**Evidence at 961b186d.** The walker uses a corrected w6 pavement route. Both Full-scale and Compact started at noon with the player placed on the pavement. The real E interaction reduced two kits to one. The largest grip-to-wrap gap was under 7.73 cm over 41 samples per layout. The walker left after treatment. See local shots/benchmark/sling/ with full.json, compact.json and the matching donation, approach, bind24, bind62 and leaving images. Fear interruption, off-hours, saved progress and old receipts have CPU coverage only. These starts do not establish discoverability.
