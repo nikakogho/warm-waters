@@ -127,7 +127,7 @@ export function installTwoHares(g){
    if(!free())return [];
    const {x,z}=s.at(f.lane,28);
    const leads=[{x,z,label:'Two Hares · Iveria forecourt',status:!night()?'After dark':f.solo&&f.pair?'Both prints · Replay':f.shutter?'Solo shutter':'Pair of moons',
-    summary:'No power for the puppeteer’s cutouts. L for car lights after dark. Edge forward to spread the hares, reverse to close them. Stop inside the moons. E at the stand switches to solo. Back up to replay.'}];
+    summary:'The puppeteer needs headlights. Bring a car after dark. L toggles lights. Edge forward or reverse to centre one shadow in each moon. Stay parked for the show. E at the stand changes between solo and pair.'}];
    if(maker&&(f.pair||f.solo)){
     const [x,z]=maker.at(maker.plan.front.doors[0],-1.25);
     leads.push({x,z,label:'Puppet maker’s workshop',status:f.pair&&f.solo?'Both signed prints':f.solo?'Star Catcher':'Together',
