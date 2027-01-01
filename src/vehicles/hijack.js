@@ -7,6 +7,7 @@ import {HULL,THEFT} from './tune.js';
 import {districtAt} from '../city/occupation.js';
 import {boulevardCircuit} from '../city/survey-life.js';
 import {saveCars,restoreCars} from '../city/garage.js';
+import {armyRide} from '../city/military-ride.js';
 import {installParked} from '../city/parked-cars.js';
 
 const civilian=['sedan','compact','taxi','bus'];
@@ -42,7 +43,7 @@ export function installHijack(g){
  const book=()=>city()?.progression;
 
  // ---- empty cars parked in the street
- const own=k=>k.m.taken||!civilian.includes(k.m.paint)||book()?.claimed('theft:'+k.id)||
+ const own=k=>k.m.taken||k.m.showroomLocked&&(armyRide(k.id)||!k.m.showroomLocked())||!civilian.includes(k.m.paint)||book()?.claimed('theft:'+k.id)||
   city()?.shops?.snapshot?.()?.titles?.includes(k.id);
  function charge(key,cost,label){
   const w=book();if(!w)return 0;
