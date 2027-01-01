@@ -30,6 +30,7 @@ const version='premium';
    step(.65);g.story.hush();g.city.weather.advance((13-g.city.weather.hour+24)%24);
    if(!g.weapons.holstered)I.tap('holster');step(.65);
    const hotel=g.world.uptown.iveria,pt=hotel.parking[1],yaw=hotel.yaw+Math.PI,c=Math.cos(yaw),s=Math.sin(yaw);
+   const {MMC_RED}=await import('/src/vehicles/mmc-paint.js');
    const {keyModels}=await import('/src/city/key-models.js');
    const {sport,suv}=keyModels(g);
    g.scene.add(sport.mesh);sport.mesh.position.copy(pt);sport.mesh.rotation.y=yaw;
@@ -52,7 +53,7 @@ const version='premium';
    finally{g.camera.fov=fov}
    await see('zoom-detail',-2.57,2.97,-.4,.76,.94);
    sport.dispose();suv.dispose();
-   const k=S.adopt({id:'key-sport',paint:'sedan',label:'Wedding car',taken:true,color:0xf1ead8,pos:pt.clone(),yaw:yaw+Math.PI});
+   const k=S.adopt({id:'key-sport',paint:'sedan',label:'Wedding car',taken:true,color:MMC_RED,pos:pt.clone(),yaw:yaw+Math.PI});
    result.style=k.view.style;result.steeringMaterial=k.view.rim.material===k.view.body.material;
    await see('adopted',-3.4,4.1);
    await see('adopted-side',-5.3,0);await see('adopted-rear',-3.3,-4);
