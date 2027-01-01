@@ -12,7 +12,7 @@ The vehicle uses a dedicated civilian driving profile, saved mission ID and driv
 
 ## Finding the cars
 
-The mission car and one Vera street car have the original dark red paint (#891414). Approach a parked car and press E to take it. For a moving civilian car, wait until it slows and hold E at the driver’s door. Watch the reputation prompt. Street thefts do not fulfill the wedding objective.
+In the 9945f40a test package, the mission car and one Vera street car reproduce the source dark red (`#891414`) using [material input `#580c0c`](../../src/vehicles/mmc-paint.js). The adapted finish reflects more diffuse light, so entering the source value directly made the paint too bright. See the local comparison `shots/benchmark/mmc-paint-final.jpg`. Approach a parked car and press E to take it. For a moving civilian car, wait until it slows and hold E at the driver’s door. Watch the reputation prompt. Street thefts do not fulfill the wedding objective.
 
 |Where to look|Finish|World X, Z (rounded)|Street ID|
 |---|---|---|---|
