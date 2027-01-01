@@ -2,15 +2,15 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {showroomSale} from '../src/city/showroom-sale.js';
 
-function fixture({cash=600,bargain=false,sold=false}={}){
+function fixture({cash=600,bargain=false,sold=false,sale:receipt={}}={}){
  let market,counter,saves=0;
- const events=[],s={sold},cars={demo:{id:'showroom-demo',body:{speed:0}}};
- const wallet={cash,has:k=>k==='bargain'&&bargain,spend(n){if(n>this.cash)return false;this.cash-=n;return true}};
+ const events=[],s={sold,sale:receipt},cars={goblinAvailable:()=>true,demo:{id:'showroom-demo',body:{speed:0}}};
+ const wallet={cash,credit(n){this.cash+=n;return true},has:k=>k==='bargain'&&bargain,spend(n){if(n>this.cash)return false;this.cash-=n;return true}};
  const g={state:'playing',city:{shops:{open:false,openCounter(site,m){counter=site;market=m;g.state='shopping';return true}},
   progression:wallet,occupation:{wanted:false},requestSave(){saves++}},vehicles:{mine:null},
   bus:{emit:(...args)=>events.push(args)},ui:{toast(){}},canTravel:()=>true};
  const sale=showroomSale(g,{},s,cars);
- return {s,cars,g,sale,wallet,events,get saves(){return saves},quote:()=>market.offers(counter)[0],
+ return {s,cars,g,sale,wallet,events,get saves(){return saves},quote:(i=0)=>market.offers(counter)[i],
   buy:(id='title.showroom-demo')=>market.trade(counter,id)}
 }
 
@@ -48,4 +48,47 @@ test('Delivery 38 rejects unsafe entry and rechecks the quote at checkout',()=>{
   assert.equal(f.wallet.cash,before);assert.equal(f.s.sold,false);
   assert.equal(f.saves,0);assert.equal(f.events.length,0)
  }
+});
+
+const goblin='title.showroom-goblin';
+test('Goblin delivery and the floor car have independent permanent titles in either order',()=>{
+ for(const [bargain,price,demo] of [[false,1800,420],[true,1530,357]])for(const first of [true,false]){
+  const f=fixture({cash:price+demo,bargain});
+  let deliveries=0;
+  f.cars.goblinReady=()=>true;
+  f.cars.deliverGoblin=()=>{assert.equal(f.s.sale.goblin,true);deliveries++;return true};
+  f.sale.open();
+  assert.equal(f.quote(1).price,price);
+  if(!first)assert.equal(f.buy(),true);
+  assert.equal(f.buy(goblin),true);
+  assert.equal(f.s.sold,!first);
+  assert.equal(f.s.sale.goblin,true);
+  assert.equal(f.buy(goblin),false);
+  if(first)assert.equal(f.buy(),true);
+  assert.equal(f.wallet.cash,0);assert.equal(deliveries,1);
+  assert.equal(f.events.length,2);assert.equal(f.saves,2);
+  const loaded=fixture({...JSON.parse(JSON.stringify(f.s)),cash:3000});
+  loaded.sale.open();assert.equal(loaded.quote(1).why,'Owned');
+  assert.equal(loaded.buy(goblin),false);assert.equal(loaded.wallet.cash,3000)
+ }
+});
+
+test('Goblin clearance, payment and failed delivery leave the existing stock alone',()=>{
+ const f=fixture({cash:1799});
+ f.cars.goblinReady=()=>true;f.cars.deliverGoblin=()=>false;
+ f.sale.open();
+ assert.equal(f.quote(1).why,'Short ₾1');
+ assert.equal(f.buy(goblin),false);
+ f.wallet.credit(1);assert.equal(f.quote(1).why,'');
+ f.cars.goblinAvailable=()=>false;
+ assert.equal(f.quote(1).why,'Unavailable');assert.equal(f.buy(goblin),false);
+ f.cars.goblinAvailable=()=>true;
+ f.cars.goblinReady=()=>false;
+ assert.equal(f.buy(goblin),false);assert.equal(f.quote(1).why,'Clear the kerb');
+ f.cars.goblinReady=()=>true;
+ assert.equal(f.buy(goblin),false);
+ assert.equal(f.wallet.cash,1800);assert.equal(f.s.sale.goblin,false);
+ assert.equal(f.saves,0);assert.equal(f.events.length,0);
+ f.cars.goblinReady=()=>false;
+ assert.equal(f.buy(),true);assert.equal(f.wallet.cash,1380)
 });
