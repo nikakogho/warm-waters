@@ -17,12 +17,13 @@ import {join} from 'node:path';
 const V=(...args)=>new T.Vector3(...args),tris=g=>g.index.count/3;
 const models=['executive','suv'],color=0x596c75,keep=propFilter(join(import.meta.dirname,'../src'));
 const row=models.map((style,i)=>({id:'parked-iveria-'+style,x:i*36-18,y:0,z:0,yaw:Math.PI,pitch:0,color}));
-for(const style of models){
+for(const style of [...models,'coupe']){
  const b=readFileSync(new URL('../'+FILES[style],import.meta.url)),end=20+b.readUInt32LE(12),j=JSON.parse(b.subarray(20,end));
- assert.match(j.asset.copyright,/mint\.gg.*CC0/);
- assert.ok(keep(FILES[style].slice('assets/'.length)));assert.ok(b.length<500000);assert.equal(j.images.length,2);
+ if(style==='coupe')assert.match(j.asset.copyright,/MMC Works.*CC BY 4.0/);
+ else assert.match(j.asset.copyright,/mint\.gg.*CC0/);
+ assert.ok(keep(FILES[style].slice('assets/'.length)));assert.ok(b.length<(style==='coupe'?2000000:500000));assert.equal(j.images.length,2);
  // Node has no image decoder. Preserve all buffer offsets and load the actual topology.
- j.materials=[{}];delete j.images;delete j.textures;b.write(JSON.stringify(j).padEnd(end-20),20);
+ j.materials=[{}];delete j.images;delete j.textures;b.fill(32,20,end);b.write(JSON.stringify(j),20);
  setScan(style,await readScan(Uint8Array.from(b).buffer));
 }
 test('two independent models, no changes to authored vehicles, per-model fallback',()=>{
@@ -53,7 +54,7 @@ test('street driver keeps identity, close bodies keep the sealed ray target',()=
  o.sync(.1,1200);assert.equal(m.geometry,g)
 });
 test('driver and passenger forward visibility, aligned lights, rolling wheels and four working panes',()=>{
- for(const q of [...row,{id:'street-saloon'}]){
+ for(const q of [...row,{id:'street-saloon'},{id:'key-sport'}]){
   const k=buildCar({},'sedan',color,q.id),body=new T.Mesh(k.body.geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));
   assert.equal(k.style,streetStyle(q.id));assert.equal(k.wheels.length,4);
   for(const side of [-1,1]){
@@ -123,8 +124,8 @@ test('sports trim survives adoption, escort driver alone is a hit surface, spare
  const driver=seat(suv);assert.ok(driver?.visible);
  assert.ok(sport.mesh.geometry.index.count>staff.mesh.geometry.index.count);
  const taken=buildCar({},'sedan',0xf1ead8,'key-sport'),plain=buildCar({},'sedan',0xf1ead8,'key-staff');
- assert.equal(taken.style,'executive');
- assert.equal(tris(taken.body.geometry)-tris(plain.body.geometry),tris(sport.mesh.geometry)-tris(staff.mesh.geometry));
+ assert.equal(taken.style,'coupe');assert.equal(plain.style,'executive');
+ assert.equal(tris(taken.body.geometry)+tris(taken.rim.geometry),tris(sport.mesh.geometry));
  for(const car of [sport,suv,staff]){
   const glass=car.mesh.children.find(o=>o.userData.keyGlass);
   assert.ok(glass);const hits=[];glass.raycast(null,hits);assert.equal(hits.length,0);
@@ -163,4 +164,38 @@ test('Second Key walk past a parked car tolerates an older kerb without a style 
   const action=offers.find(o=>o.id==='kerb');assert.ok(action.enabled());assert.match(action.text,/Steal Saloon/);
   assert.equal(action.onUse(),true);assert.ok(H.kerb.gone.has(q.id))
  }
+});
+
+test('the Key coupé fits four seats, uses a cheaper unzoomed shell and shatters each curved pane independently',async()=>{
+ const {keyModels}=await import('../src/city/key-models.js');
+ const camera={fov:75},models=keyModels({camera}),{sport}=models,mesh=sport.mesh;
+ const full=mesh.geometry,glass=mesh.children.find(o=>o.userData.keyGlass),wheels=mesh.children.filter(o=>o!==glass);
+ assert.ok(tris(full)>50000&&tris(full)<54000);
+ assert.equal(wheels.length,4);assert.ok(tris(wheels[0].geometry)>2500);
+ const count=()=>tris(mesh.geometry)+mesh.children.reduce((a,o)=>a+tris(o.geometry),0);
+ assert.ok(count()<66000);assert.equal(glass.material.forceSinglePass,true);
+ for(const side of [-1,1])for(const z of [-.10,-.79]){
+  const eye=V(side*.38,1.11,z);
+  assert.equal(new T.Raycaster(eye,V(side,0,0)).intersectObject(mesh,false).length,0);
+  assert.ok(new T.Raycaster(eye,V(0,1,0)).intersectObject(mesh,true).every(h=>h.distance>.24))
+ }
+ sport.sync(0,50**2,{});assert.ok(count()<9000);
+ camera.fov=24;sport.sync(0,50**2,{});assert.equal(mesh.geometry,full);
+ const k=buildCar({},'sedan',undefined,'key-sport');
+ assert.ok(k.dash&&k.rim.geometry.index.count>6000);
+ k.burn(true);k.burn(false);assert.equal(k.rim.material,scan('coupe').material);
+ const pane=k.root.children.find(m=>m.material?.transparent).geometry;
+ assert.equal(tris(pane),tris(glass.geometry));
+ const prior=[...pane.index.array];
+ for(let i=0;i<4;i++){
+  k.windows.break(i);assert.ok(tris(pane)<prior.length/3);
+  k.windows.mend();assert.deepEqual([...pane.index.array],prior)
+ }
+ const s=scan('coupe');
+ try{
+  setScan('coupe',null);
+  assert.equal(buildCar({},'sedan',undefined,'key-sport').style,'executive');
+  assert.equal(streetStyle('key-staff'),'executive')
+ }finally{setScan('coupe',s)}
+ sport.dispose();models.suv.dispose()
 });

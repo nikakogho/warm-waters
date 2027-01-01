@@ -26,7 +26,7 @@ export function createWindows(geometry){
   return out
  });
  p.array=new Float32Array(pos);p.count=pos.length/3;geometry.deleteAttribute('normal');
- const draw=()=>geometry.setIndex(panes.flatMap((v,i)=>v.broken?teeth[i]:src.slice(i*6,i*6+6)));draw();
+ const draw=()=>geometry.setIndex(panes.flatMap((v,i)=>v.broken?teeth[i]:geometry.userData.curvedPanes?.[i]??src.slice(i*6,i*6+6)));draw();
  return {panes,
   break(i){if(!panes[i]||panes[i].broken)return false;panes[i].broken=true;draw();return true},
   mend(){if(panes.some(v=>v.broken)){for(const v of panes)v.broken=false;draw()}},

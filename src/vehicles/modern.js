@@ -6,12 +6,14 @@ import {CAR} from './tune.js';
 import {scan,painted,swatched} from './scans.js';
 const both=[-1,1],white=0xffffff;
 const profiles={
+ coupe:{low:.69,high:.518,belt:.91,rail:1.445,cowl:.774,top:.213,back:-.728,tail:-1.5},
  executive:{low:.706,high:.567,belt:1.056,rail:1.382,cowl:.869,top:.33,back:-1.108,tail:-1.50},
  suv:{low:.72,high:.604,belt:1.025,rail:1.559,cowl:.941,top:.498,back:-1.722,tail:-1.932}
 };
 export function streetStyle(id,saved){
  let type;
  if(id==='street-saloon'||id==='parked-iveria-suv'||id==='key-escort')type='suv';
+ else if(id==='key-sport'&&modernScan('coupe'))type='coupe';
  else if(id==='parked-iveria-executive'||id==='key-sport'||id==='key-staff')type='executive';
  if(saved!==undefined)type=saved;
  return type&&modernScan(type)?type:null
@@ -19,11 +21,16 @@ export function streetStyle(id,saved){
 export function modernScan(style){
  if(!Object.hasOwn(profiles,style))return null;
  const s=scan(style);
- if(!s?.extras?.axle||!s.extras.swatch||!['body','glass','wheel','near','far'].every(k=>s.parts[k]))return null;
+ if(style==='coupe'&&s?.extras?.panesEnd?.length!==4)return null;
+ if(!s?.extras?.axle||!s.extras.swatch||!(style==='coupe'?['body','glass','wheel','helm','cabin']:['body','glass','wheel','near','far']).every(k=>s.parts[k]))return null;
  return s
 }
 export const streetName=(id,saved)=>streetStyle(id,saved)==='suv'?'SUV':'Saloon';
 function lenses(style){
+ if(style==='coupe')return both.flatMap(side=>[
+  {role:'head',x:side*.573,y:.61,z:1.825,w:.275,h:.08,dir:1},
+  {role:'rear',x:side*.49,y:.932,z:-1.981,w:.34,h:.06,dir:-1}
+ ]);
  const suv=style==='suv',y=suv?.893:.748,f=suv?1.924:1.941,b=suv?-1.971:-1.967;
  return both.flatMap(s=>{
   const side=s>0?'left':'right';
@@ -102,7 +109,12 @@ export function sportTrim(s){
 export function modernBody(s,kit,color,cabin,extra,sport=false){
  const turn=g=>g.translate(0,0,-centre(s)).rotateY(Math.PI).scale(...fit(s,kit));
  const sw=g=>swatched(g,s.extras.swatch);
+ if(s.extras.style==='coupe')return turn(mergeGeometries([painted(s.parts.body,color),painted(s.parts.cabin,white)])).translate(0,-CAR.ride,0);
  return mergeGeometries([turn(painted(s.parts.body,color).clone()),turn(sw(cabin)),...(sport?[turn(sportTrim(s))]:[]),...extra.map(sw)]).translate(0,-CAR.ride,0)
+}
+// Keep the scanned rim centred about its steering shaft.
+export function sportHelm(s){
+ return painted(s.parts.helm,white).clone().translate(-.38,-.73,-.385).rotateY(Math.PI).rotateX(.40)
 }
 export function modernWheel(s){
  const [x,r,front]=s.extras.axle,k=CAR.wheel.r/r;
@@ -120,5 +132,13 @@ export function modernGlass(s,kit){
   -w,b,z(k.cowl),w,b,z(k.cowl),w,b,z(k.tail),-w,b,z(k.tail),
   -v,y,z(k.top),v,y,z(k.top),v,y,z(k.back),-v,y,z(k.back)],3));
  g.setIndex([0,4,1,1,4,5,1,5,2,2,5,6,2,6,3,3,6,7,3,7,0,0,7,4]);
+ if(s.extras.style==='coupe'){
+  // The four planes still resolve hits and generate edge shards. Draw the
+  // scanned glass until its corresponding plane takes a hit.
+  const curved=s.parts.glass.clone().rotateY(Math.PI).scale(1,sy,sz);
+  const p=g.attributes.position,indices=Array.from(curved.index.array,i=>i+p.count);
+  g.setAttribute('position',new T.Float32BufferAttribute([...p.array,...curved.attributes.position.array],3));
+  g.userData.curvedPanes=s.extras.panesEnd.map((end,i,a)=>indices.slice(a[i-1]??0,end))
+ }
  g.computeVertexNormals();return g.translate(0,-CAR.ride,0)
 }
