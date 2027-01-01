@@ -1,8 +1,8 @@
 # Warm Water mission register
 
-**Live Windows build 668a20d2 · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
+**Live Windows build 2f68861d · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
 
-**Rollback 4e06869e.** The live package includes the revised coupé and seats, 29 packaged camera checks and the wedding theft, exit and garage reload evidence in the [release record](LOG.md). The new package adds lead discovery (8b166f49), chassis and driver changes (2f78aee3, 57c01bd7), street fleet and theft persistence (8a18886e), and a [dark red coupé](changes/coupe.md) in Vera before the wedding (80450ca3, 9945f40a). Taking a street car never advances the wedding.
+**Rollback 668a20d2.** [Detailed railway coaches](changes/metro-fittings.md) now run in the passenger halls and service tunnel. [Bedrooms](changes/bedrooms.md) changed without moving the physical obstacles. Both rail jobs have [guided play evidence](changes/line-jobs.md). The live package includes the revised coupé and seats, 29 packaged camera checks and the wedding theft, exit and garage reload evidence in the [release record](LOG.md). The new package adds lead discovery (8b166f49), chassis and driver changes (2f78aee3, 57c01bd7), street fleet and theft persistence (8a18886e), and a [dark red coupé](changes/coupe.md) in Vera before the wedding (80450ca3, 9945f40a). Taking a street car never advances the wedding.
 
 **New in 668a20d2.** [Under the Line](changes/under-the-line.md) opens a shared rail corridor, two jobs and the revised wedding encounter.
 

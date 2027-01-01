@@ -2,7 +2,7 @@
 
 ## Resume here
 
-[Under the line](changes/under-the-line.md) is live. [Two railway commissions](changes/line-jobs.md), the revised Anton and Viktor story, metro street furnishings and [two car families](changes/estate-suv.md) shipped together. Next verify the source R46 body and passenger doors on the same cameras and recheck staffed rooms after bedroom furnishings.
+[Under the line](changes/under-the-line.md) is live. [Two railway commissions](changes/line-jobs.md), the revised Anton and Viktor story, metro street furnishings and [two car families](changes/estate-suv.md) shipped together. Build 2f68861d adds the adapted [R46 train](changes/metro-fittings.md) to both services and [furnished bedrooms](changes/bedrooms.md). Next independent checks are a blind visit to both jobs, the signatures outcome in native play, and a cold reload after a successful railway visit. Preserve the current 144 m line and ordinary passenger travel.
 
 [Delivery 38 and Last Departure](changes/station-release.md) are playable in Full-scale free roam after The Stairs. The passenger platforms have separate new interiors. For subsequent review, test unaided discovery and uninterrupted shelter exits after a cold reload. Do not count the two new jobs as chapters or board requests.
 
