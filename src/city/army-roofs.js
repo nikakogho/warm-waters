@@ -27,7 +27,7 @@ export function installArmyRoofs(g){
  const things=typeof document==='undefined'?null:gear(g.scene),men=new Map(),sense=roofWatch(g,'Army roof · Get down, or he will shoot');
  let clock=rnd(0,ROUND),tick=0,dirty=true,fresh=true,lx=1e9,lz=1e9;
  // the share of manned posts follows the war in the district of the post, not in the player's
- const held=q=>g.city.war?.active?Math.max(.2,g.city.war.density(q.district)):1;
+ const held=q=>g.city.war?.active?Math.min(1,Math.max(.2,g.city.war.density(q.district))):1;
  const on=i=>manned(i,clock,day.level*held(posts[i]),ROUND/day.level),round=i=>Math.floor(turn(i,clock,ROUND/day.level));
  const away=q=>Math.hypot(q.pos.x-p.pos.x,q.pos.z-p.pos.z);
  const record=e=>men.set(e.id,{hp:e.alive&&!e.yielded?e.health:0,at:men.get(e.id)?.hp===0?men.get(e.id).at:clock});
@@ -79,7 +79,7 @@ export function installArmyRoofs(g){
    return
   }
   if(!want||d>PLACE||q.free||!day.calm()||!hid&&!(fresh&&d>18)||dead(q.men[0].id))return;
-  if(all.reduce((n,r)=>n+(r.e?1:0),0)>=day.limit.snipers)return;
+  if(all.reduce((n,r)=>n+(r.e?1:0),0)>=Math.min(2,day.limit.snipers))return;
   q.e=man(q,0,'sniper',q.pos);
   if(q.e&&hash(q.i,round(q.i))<.4&&!dead(q.men[1].id))q.mate=man(q,1,'rifleman',q.spot)
  }

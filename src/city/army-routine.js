@@ -51,7 +51,7 @@ export function installArmyRoutine(g){
  const pause=()=>(clock-began)%day.wait(GAP[0])>day.wait(GAP[0])-GAP[1];
  function choose(){
   const w=wants(stage.hour(),g.city.weather?.rainfall??0,day.often),here=list.filter(s=>away(s)<NEAR+15),heads=here.reduce((n,s)=>n+s.men.length,0),live=new Set(list.map(s=>s.kind));
-  const night=stage.hour()<6||stage.hour()>=23,hard=day.often,scenes=(hard<.9?2:hard>1.2?4:3)-(night?1:0),most=share(day.limit.men),d=districtAt(p.pos,true),short=thin(d);
+  const night=stage.hour()<6||stage.hour()>=23,hard=day.often,scenes=night?1:2,most=Math.min(share(day.limit.men),hard<.9?2:hard>1.2?4:3),d=districtAt(p.pos,true),short=thin(d);
   if(short>=8||here.length>=(short>=4?1:scenes))return;
   // a squad needs almost the whole share: now and then the street is kept free for it
   const squad=clock-squadAt>day.wait(SQUAD)&&!live.has('squad');
@@ -68,7 +68,7 @@ export function installArmyRoutine(g){
    const s=stage.kinds[k].start();if(!s)continue;
    s.kind=k;list.push(s);
    if(s.men.length<stage.kinds[k].men){stage.wind(s);s.over=true;close(s,true);continue}
-   last=k;cool=stage.trend.length()>6?1.2:day.wait(5);if(k==='squad'){squadAt=clock;due=0}return s
+   last=k;cool=stage.trend.length()>6?6:Math.max(8,day.wait(12));if(k==='squad'){squadAt=clock;due=0}return s
   }
   cool=1.5
  }

@@ -74,13 +74,18 @@ export function groupTraffic(g,traffic,groups){
  const solos=groups.filter(o=>!o.call&&o.army?.length===1&&o.army[0]==='apc').reverse();
  const out=o=>o.state==='out';
  let next=0,delay=30,soloDelay=0,soloNext=0;
+ // Routine dispatch is separate from requested raids, crew and reinforcements.
+ g.bus.on('city:convoyHit',({by})=>{
+  if(by!=='player')return;
+  delay=Math.max(delay,90);soloDelay=Math.max(soloDelay,90)
+ });
  function patrol(){
   if(soloDelay>0||!solos.length||solos.some(out)||freight.some(out))return;
   for(let i=0;i<solos.length;i++){
    const index=(soloNext+i)%solos.length,o=solos[index];
    if(!place(o))continue;
    soloNext=(index+1)%solos.length;
-   soloDelay=Math.max(110,Math.min(240,165/level(o.district)));
+   soloDelay=Math.max(205,Math.min(355,245/level(o.district)));
    delay=Math.max(delay,35);
    return
   }
@@ -93,7 +98,7 @@ export function groupTraffic(g,traffic,groups){
    if(!place(o))continue;
    next=(index+1)%freight.length;
    soloDelay=Math.max(soloDelay,45);
-   delay=Math.max(80,Math.min(180,125/level(o.district)));
+   delay=Math.max(150,Math.min(280,185/level(o.district)));
    return
   }
   delay=2 // no clear road, or supply cut off
@@ -187,9 +192,9 @@ export function groupTraffic(g,traffic,groups){
   reset(saved){
    fresh=true;poll=0;custody.reset();for(const o of groups){leave(o);o.wait=0}
    custody.reset(saved?.reservation);
-   delay=Number.isFinite(saved?.delay)?Math.min(180,Math.max(0,saved.delay)):30;
+   delay=Number.isFinite(saved?.delay)?Math.min(280,Math.max(0,saved.delay)):30;
    next=Number.isInteger(saved?.next)&&saved.next>=0&&saved.next<freight.length?saved.next:0;
-   soloDelay=Number.isFinite(saved?.soloDelay)?Math.min(240,Math.max(0,saved.soloDelay)):0;
+   soloDelay=Number.isFinite(saved?.soloDelay)?Math.min(355,Math.max(0,saved.soloDelay)):0;
    soloNext=Number.isInteger(saved?.soloNext)&&saved.soloNext>=0&&saved.soloNext<solos.length?saved.soloNext:0
   },
   // a hit on one stops the others of its group
@@ -206,15 +211,16 @@ export function groupTraffic(g,traffic,groups){
     if(o.call&&(o.state==='away'||o.busy)||custody.hold(o))continue;
     if(o.state==='away'){if((o.wait-=.5)<=0&&!place(o))o.wait=1.5;continue}
     // the district has changed hands, or the army has grown too weak in it: off the street as soon as nobody looks
-    // End an APC run after the first close pass, once the road is hidden.
-    if(solos.includes(o)&&o.members[0].mesh.position.distanceToSquared(P.pos)<90*90)o.passed=true;
+    // End a routine run after the first close pass, once the road is hidden.
+    if((solos.includes(o)||freight.includes(o))&&o.members.some(a=>!a.away&&a.mesh.position.distanceToSquared(P.pos)<90*90))o.passed=true;
     const wrong=o.passed||free(o.district)===!!o.army||!due(o,o.district)||freight.includes(o)&&delay<=35;
     for(const a of o.members)if(!a.away)a.still=a.speed<.3&&!a.wreck?a.still+.5:0;
     const stuck=o.members.some(a=>!a.away&&a.still>25);
     if(o.members.every(a=>gone(a.mesh.position,wrong||stuck?(a.army?SEEN:CAR):FAR))&&
        (wrong||stuck||o.members.every(a=>a.mesh.position.distanceToSquared(P.pos)>FAR*FAR||a.mesh.position.distanceToSquared(P.pos)>220*220&&(P.pos.x-a.mesh.position.x)*a.dir.x+(P.pos.z-a.mesh.position.z)*a.dir.z<0)))leave(o)
    }
-   patrol();fresh=false;deliveries()
+   const quiet=(!g.ai?.alert||g.ai.alert==='calm')&&!g.city.occupation?.wanted&&!g.city.life?.alerted;
+   if(quiet)patrol();fresh=false;if(quiet)deliveries()
   }}
 }
 

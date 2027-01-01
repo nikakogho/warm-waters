@@ -96,15 +96,16 @@ export function installArmyPresence(g){
  }
  function stream(){
   relieveReserves();
-  const wait=[];let here=0;
+  // Only one ordinary foot detail at a time. Keep checkpoint slots independent.
+  const wait=[];let here=0,feet=0;
   for(const s of roster){
    let e=placed.get(s.id);
    if(e&&!ai.enemies.includes(e)){placed.delete(s.id);e=null}
    if(e){
     const d=e.pos.distanceTo(p.pos),off=free(s),near=d<=LEAVE;
     // one who may not leave yet, because of an alarm far behind, does not keep the next checkpoint empty
-    record(s,e);if(near)here++;if(!e.alive||e.yielded)continue;
-    if((off?d>25&&unseen(e.pos,2):d>LEAVE)&&(off||d>PLACE+60||!see(e.pos.x,e.pos.y+1.6,e.pos.z))&&ai.withdrawPost(e)){placed.delete(s.id);if(near)here--}
+    record(s,e);if(near){here++;if(s.beat)feet++}if(!e.alive||e.yielded)continue;
+    if((off?d>25&&unseen(e.pos,2):d>LEAVE)&&(off||d>PLACE+60||!see(e.pos.x,e.pos.y+1.6,e.pos.z))&&ai.withdrawPost(e)){placed.delete(s.id);if(near){here--;if(s.beat)feet--}}
     continue
    }
    if(free(s))continue;
@@ -115,12 +116,12 @@ export function installArmyPresence(g){
   if(here>=MEN||placed.size>=ALL||g.city.occupation?.wanted)return;const calm=ai.alert==='calm';
   wait.sort((a,b)=>a.d-b.d);
   for(const {s,at} of wait){
-   if(here>=MEN||placed.size>=ALL)return;if(!calm&&!s.gate)continue;
+   if(here>=MEN||placed.size>=ALL)return;if(!s.gate&&(!calm||feet>=2||g.city.life?.alerted))continue;
    // on loading he finds them there; later they come out of sight, or so far off that they are a speck
    if(at<(fresh?18:30)||!fresh&&at<165&&see(s.pos.x,s.pos.y+1.6,s.pos.z))continue;
    const e=ai.placePost(s);if(!e)continue;
    const m=men.get(s.id);if(m?.hp>0)e.health=Math.min(e.maxHealth,m.hp);
-   placed.set(s.id,e);here++
+   placed.set(s.id,e);here++;if(s.beat)feet++
   }
  }
  const guard=(q,a)=>q.guards.map(m=>placed.get(m.id)).concat(q.post?ai.enemies.filter(e=>e.id==='post-'+q.post||e.id==='post-'+q.post+'-foot'):[])

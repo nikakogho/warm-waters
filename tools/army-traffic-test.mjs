@@ -193,13 +193,13 @@ test('ten minutes on an occupied avenue leave gaps between military deliveries',
   const gaps=passes.slice(1).map(([, ,t],i)=>t-passes[i][2]);
   console.log(moving?'moving':'standing',counts,'freight',starts,'solo [slot, deployed, arrived]',passes,'gaps',gaps);
   assert.equal(peakSolo,1);
-  assert.ok(soloStarts.every(([,t],i)=>!i||t-soloStarts[i-1][1]>=110));
+  assert.ok(soloStarts.every(([,t],i)=>!i||t-soloStarts[i-1][1]>=205));
   for(const [,t] of soloStarts)assert.ok(starts.every(d=>t>d?t-d>=45:d-t>=35));
   assert.ok(gaps.length&&Math.min(...gaps)>=80);
   assert.equal(new Set(passes.map(([id,t])=>id+':'+t)).size,passes.length,'same APC lapped the observer');
   assert.equal(peak,1);
   assert.ok(starts.length>=3&&starts.length<=8&&starts[0]>=29);
-  assert.ok(starts.every((t,i)=>!i||t-starts[i-1]>=80));
+  assert.ok(starts.every((t,i)=>!i||t-starts[i-1]>=150));
   assert.ok(counts.columns>0&&counts.columns<=8&&counts.solo>0&&counts.solo<=6&&counts.pair>0)
  }
 });
@@ -220,4 +220,54 @@ test('restore keeps the timetable through checkpoint reset only and accepts old 
  life.restore({...original,patrolSchedule:{delay:41,next:1}});
  g.bus.emit('reset');
  assert.deepEqual(life.snapshot().patrolSchedule,{delay:41,next:1,soloDelay:0,soloNext:0})
+});
+const {installArmyPresence}=await import('../src/city/army-presence.js');
+// Render-free street fixture. Keep guards at their spawn points for a repeatable density sample.
+test('Partisan: foot patrols and unrelated vehicles in the supply corridor',t=>{
+ seed(5);
+ const {g,life,P}=town(new Set(),1300,1.6);
+ const ctx=new Proxy({},{get:(o,k)=>o[k]??(()=>{})});
+ const previous=globalThis.document;
+ t.after(()=>{if(previous)globalThis.document=previous;else delete globalThis.document});
+ globalThis.document={createElement:()=>({getContext:()=>ctx})};
+ g.city.war={active:true,density:()=>1.5,works:()=>true,holds:()=>true};
+ g.camera={getWorldPosition:v=>v.copy(P.pos),getWorldDirection:v=>v.set(0,0,-1)};
+ g.ai={alert:'calm',enemies:[],placePost(s){const e={...s,alive:true,state:'post',health:100};this.enemies.push(e);return e},withdrawPost:()=>true};
+ const gates=u.army.gates.map(q=>({...q,hut:q.at(0,0),occupied:[],free:[]}));
+ g.world={...g.world,uptown:{...u,army:{...u.army,gates}}};
+ const police=installArmyPresence(g);
+ let total=0,peak=0,foot=0,ticks=0,maxBeat=0;
+ for(let i=0;i<600*10;i++){
+  const t=i/10,s=1000+Math.min(t%240,240-t%240)*7;
+  const [x,z]=along(u.roads[0],s,6);P.pos.set(x,roadHeight(x,z),z);
+  life.update(.1);police.update(.1);
+  if(i%10!==0)continue;
+  let n=0,beats=0;
+  for(const e of police.placed.values())if(near(P.pos,e.pos)<150){n++;if(e.beat)beats++}
+  foot+=beats;maxBeat=Math.max(maxBeat,beats);
+  for(const a of life.traffic)if(a.army&&a.extra&&!a.away&&near(P.pos,a.mesh.position)<150)n++;
+  total+=n;ticks++;peak=Math.max(peak,n)
+ }
+ console.log({total:total/ticks,feet:foot/ticks,peak,maxBeat});
+ assert.equal(maxBeat,2);
+ assert.ok(foot/ticks>0&&foot/ticks<1.5);
+ assert.ok(total/ticks>1&&total/ticks<4&&peak<=8);
+});
+
+test('a convoy hit postpones background dispatch without silencing its defenders or requested raids',()=>{
+ seed(1);
+ const {g,life,P,out}=town(new Set(),1300,1.6);
+ g.city.war={active:true,density:()=>1.5,works:()=>true};
+ const [lead,truck]=life.traffic;
+ P.pos.copy(truck.mesh.position).add(new Vector3(12,0,10));
+ life.damageTraffic(truck,10,'player');
+ assert.ok(life.alerted&&lead.stop>0&&truck.stop>0);
+ const saved=life.snapshot();
+ assert.ok(saved.patrolSchedule.delay>=90&&saved.patrolSchedule.soloDelay>=90);
+ life.restore(saved);
+ for(let i=0;i<200;i++)life.update(.1);
+ assert.equal(out().filter(a=>a.army).length,0);
+ const {raid}=life;
+ assert.ok(raid.loops.some(road=>raid.send(road,60,3)));
+ assert.ok(raid.out);
 });
