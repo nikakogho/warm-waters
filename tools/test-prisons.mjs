@@ -63,6 +63,7 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
   const action=key=>use(key,s[key],id+'-'+key);
   stage(at(-23,37),at(-23,30));
   check(wait(1.2,()=>s.near),'No calm admission');
+  const rescues=p._.move.rescues.length;
   if(riot){
    stage(at(8,crowdShot?8.8:11.3),s.bell);wait(.22);await action('bell');
    const crowd=people.prisoners.slice(1),starts=crowd.map(q=>q.home);
@@ -126,6 +127,31 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
    const q=route.map(v=>local(v)).sort((a,b)=>Math.hypot(a[0]-x,a[1]-z)-Math.hypot(b[0]-x,b[1]-z))[0];
    return q||[x,z]
   }
+  async function bolt(role){
+   const e=guard(role),W=g.weapons;
+   i.tap('slot4');wait(1);
+   for(let k=0;k<5;k++){draw(1/30);wait(1/30)}
+   check(!W.holstered&&W.current.id==='crossbow','No crossbow');
+   i.set('aim',true);
+   for(let j=0;j<2&&e.alive;j++){
+    check(g.physics.lineOfSight(p.eye(),e.eye),role+' out of sight');
+    const range=p.eye().distanceTo(e.eye);
+    // Khevsur flies flat for the first 25 metres.
+    const high=3.5*(Math.max(0,range-25)/62)**2;
+    const prev=e.eye.clone();
+    wait(.65,()=>{
+     const lead=e.eye.clone().sub(prev).multiplyScalar(30*range/62).clampLength(0,.65);
+     prev.copy(e.eye);aim(e.eye.clone().add(lead),high-.035)
+    });
+    record(role,{range:round(range),guard:local(e.pos),mag:W.current.mag});
+    if(!j)await shot(role);
+    i.set('fire',true);wait(.1);i.set('fire',false);wait(.55);
+    if(e.alive){i.tap('reload');wait(3,()=>W.current.mag&&!W.reloading);wait(.3)}
+   }
+   i.clear();check(!e.alive,role+' still active');
+   if(!W.current.mag){i.tap('reload');wait(3,()=>W.current.mag&&!W.reloading)}
+   i.tap('holster');wait(.5)
+  }
   function takeDown(role,s=45,hurry=false){
    const e=guard(role);aim(e.pos);wait(.12);i.set('forward',true);
    // Upright steps carry 6 m: catch up on foot, and creep the last stretch
@@ -156,6 +182,7 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
     check(seen,'Missed turn for '+role)
    }
    watch('yard',-15,6,([x],[prev])=>x< -11&&x>prev,100);
+   await bolt('yard');
    go(-17,22.6);
    watch('service',-22,21,([,z],[,prev])=>z>18&&z<prev,56)
   }else check(wait(150,()=>returning('service',...turn('service',-22,19))),'No guard turn');
@@ -177,7 +204,14 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
   }else go(-21,23.8);
   takeDown('service',45,careful&&beat[1]<10);
   go(-22,4);go(-20.15,4);await action('fuse');check(snapshot().fuse,'Live alarm box');
-  go(-22,4);go(-22,-10);go(-17.1,-10);
+  go(-22,4);
+  if(street&&id==='stairs'){
+   // The factory screens sit across the east lane. The rear lookout can
+   // track the west escape, so clear his firing slit before going indoors.
+   go(-22,-4);
+   await bolt('rear')
+  }
+  go(-22,-10);go(-17.1,-10);
   if(street&&id==='stairs'){
    // Peek through the side door. Leave as the heavy starts his short
    // eastbound leg, rather than entering halfway through his round.
@@ -217,7 +251,8 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
   aim(target.pos);wait(.2);record('escort',{target:local(target.pos)});await shot('escort');
   go(-22,4);go(-22,14);go(-22,23);go(-23,26);go(-23,30);
   check(wait(6,()=>snapshot().done&&target.state==='escaped'),'Extraction failed at '+local(target.pos));
-  record('exit',{target:local(target.pos)});await shot('exit');
+  check(p._.move.rescues.length===rescues,'Physics recovery on prison route');
+  record('exit',{target:local(target.pos),rescues:p._.move.rescues.length-rescues});await shot('exit');
   if(street)check(!events.some(([,key])=>key==='ai:sighting'||key==='city:trespass'),'Noticed on the way');
   check(!snapshot().clean,'Fatal service takedown rewarded as clean');
   if(single)check(people.prisoners[6].state==='escaped','Individual did not escape');
