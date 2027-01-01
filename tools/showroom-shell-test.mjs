@@ -96,5 +96,28 @@ test('showroom guard route, gallery stairs, shutters and two real driveways',asy
  g.vehicles.cars=[];shell.restore();assert.ok(!unblocked(0));
  state.alarm=true;shell.update(1);
  assert.ok(unblocked(0)&&unblocked(-6));
+ // Stay in the three metre parking strip, including overhangs.
+ const pickup=s.goblin,profile=driveProfile('sedan','goblin');
+ const [width,length]=profile.extents;
+ for(const i of [-1,1])for(const j of [-1,1]){
+  const p=at(6+i*length,-8.8+j*width);
+  const d=u.distance(p.x,p.z);
+  assert.ok(d>7&&d<10,'delivery outside kerb '+d)
+ }
+ for(const q of u.parked)assert.ok(Math.hypot(q.x-pickup.x,q.z-pickup.z)>5.4,'overlap '+q.id);
+ assert.ok(ph.lineOfSight(at(-11,-17,1.6),at(6,-8.8,.83)),'delivery hidden from entry');
+ for(const p of [at(-11,-19),s.entry,at(-11,-12),at(6,-12),at(6,-10.6)])walk(p);
+ assert.ok(entry.distanceTo(pickup)<2,'reach kerb door');
+ const delivery=new Body(ph,profile);
+ delivery.place(pickup.clone().setY(pickup.y+CAR.ride),s.goblinYaw);
+ const handle=delivery.world(new Vector3(-.55,-.55,profile.eye[2]),new Vector3());
+ assert.ok(handle.distanceTo(entry)<2.5,'reach driver handle '+handle.distanceTo(entry));
+ for(let i=0;i<1200&&s.local(delivery.pos)[1]<-5;i++){
+  delivery.in.throttle=delivery.speed<5?.55:0;
+  delivery.in.steer=s.local(delivery.pos)[0]>2?.49:0;
+  delivery.step();
+  assert.ok(delivery.grounded>=2&&!delivery.hitV,'delivery impact '+s.local(delivery.pos))
+ }
+ assert.ok(s.local(delivery.pos)[1]>=-5,'failed to merge '+s.local(delivery.pos));
  shell.dispose();
 });

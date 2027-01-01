@@ -17,7 +17,8 @@ export function showroomSite(g){
   const a=p.x-x,b=p.z-z;
   return [c*a-s*b,s*a+c*b]
  }
- const site={x,y,z,yaw,at,local};
+ // Driver bodies point down local -Z. Leave both shutters a straight run out.
+ const site={x,y,z,yaw,at,local,goblin:at(6,-8.8,-.04),goblinYaw:yaw+Math.PI/2};
  for(const [k,[m,o]] of Object.entries(poses))site[k]=at(m,o);
  return site
 }
