@@ -46,3 +46,29 @@ for(const surrender of [0,1,2])test('Real E selector, staged actors · recall an
  frame(site.hearing);frame(site.hearing,true);assert.equal(s.outcome,'keys');assert.equal(c.pin.label,'Existing pin');
  assert.ok(issued>=5)
 })
+test('Offsite visits sleep, a walkaway leaves no signature, and the map retains the waiting officer',()=>{
+ let visits=0;
+ const p={pos:new THREE.Vector3(),addInteractable:()=>()=>{}};
+ const g={THREE,player:p,city:{chapters:{finished:()=>true}},mission:{id:'stairs'},story:{roaming:true},
+  world:{uptown:{survey:true},groundAt:()=>0},bus:new Bus(),ui:{toast(){}}};
+ const stub=()=>({update(){visits++}});
+ const j=keyVisit(g,stub,stub,stub);
+ j.update(.1);assert.equal(visits,0);assert.match(j.locations[0].label,/Second Key/);
+ j.restore({phase:'exchange',read:true,foot:site.contact});
+ j.update(.1);assert.equal(j.active,false);assert.equal(j.snapshot().outcome,null);
+ assert.equal(j.snapshot().phase,'yielded');assert.ok(j.locations.some(m=>m.x===site.contact[0]));
+ const before=visits;j.update(2);assert.equal(visits,before);
+ g.replayId='stairs';assert.deepEqual(j.locations,[])
+});
+import {destinations} from '../src/ui/directory.js';
+test('Map directory exposes the hire desk only after the tower operation',()=>{
+ const player={pos:new THREE.Vector3()},empty={target:()=>null};
+ let mast=false;
+ const city={jobs:empty,home:empty,chapters:{finished:id=>id==='mast'?mast:true}};
+ const g={THREE,player,city,mission:{id:'stairs'},story:{roaming:true},world:{groundAt:()=>0,
+  uptown:{survey:true,roads:[[[0,0],[100,0]]],relays:Array(4).fill([0,0])}},bus:new Bus()};
+ city.secondKey=keyVisit(g);
+ const entry=()=>destinations(g,false).find(q=>q.kind==='Story'&&q.mark==='K');
+ assert.equal(entry(),undefined);mast=true;assert.deepEqual([entry().x,entry().z],site.desk);
+ assert.match(entry().summary,/with E/)
+})
