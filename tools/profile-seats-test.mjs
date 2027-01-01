@@ -8,7 +8,7 @@ import {sedan} from '../src/vehicles/sedan.js';
 import {vehicleProfile} from '../src/vehicles/profiles.js';
 import {seatOf,SEATS} from '../src/vehicles/passenger.js';
 
-for(const style of ['coupe','offroader','van','goblin','exotic','executive']){
+for(const style of ['coupe','offroader','van','goblin','crossover','estate','exotic','executive']){
  test(style+' seats use the actual cabin and leave the street shell alone',async()=>{
   const b=await readFile(FILES[style]),end=20+b.readUInt32LE(12),j=JSON.parse(b.subarray(20,end));
   // Keep the shipped triangle sets, no GPU or texture decoding in Node.
