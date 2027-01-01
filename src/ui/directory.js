@@ -205,7 +205,7 @@ export function directory(g,board){
  let returning=null,local=-1,hasStory=false;
  const lookup=kind=>points.findIndex(q=>q.kind===kind);
  let index=0,points=[],last='',focus=0,atlas=false,field=false,street=0;
- let filter='',choosing=false;
+ let filter='',choosing=false,reframe=0;
  const title=h('strong',{},'Street index'),list=h('section',{class:'map-list'}),tip=h('nav',{class:'map-buttons'});
  const choose=button('All places',()=>{choosing=!choosing;returning=null;draw()},'map-filter');
  const categoriesMenu=h('nav',{class:'map-categories'});
@@ -216,15 +216,16 @@ export function directory(g,board){
  const pinLabel=h('p',{class:'map-pinned'});
  list.onwheel=e=>{if(e.deltaY){e.preventDefault();e.stopPropagation();act(e.deltaY<0?'ArrowUp':'ArrowDown')}};
  function setFilter(key){
-  choosing=false;returning=null;report.reset();
+  choosing=false;returning=null;report.reset();focus=0;reframe++;
   if(field){field=false;index=street}
   if(key==='Operations'){filter='';draw();act('KeyO');return}
   filter=key;index=0;draw()
  }
- function select(q){
+ function select(q,frame=false){
   if(atlas||!q)return false;
   const n=points.findIndex(p=>p===q||p.kind===q.kind&&p.label===q.label&&p.x===q.x&&p.z===q.z);
   if(n<0)return false;
+  if(frame){focus=1;reframe++}
   report.reset();index=n;returning=null;choosing=false;draw();return true
  }
  function waypoint(q){
@@ -282,7 +283,7 @@ export function directory(g,board){
   const rows=points.slice(first,first+count),p=g.player.pos,selected=points[index];
   if(!selected){last='';return}
   const distance=q=>Math.round(Math.hypot(q.x-p.x,q.z-p.z));
-  const sig=JSON.stringify([field,index,filter,choosing,focus,choosing&&categories(all),!!ops.length,returning,job,points.length,rows.map(q=>[q.label,distance(q),q.status]),selected.summary,g.city.pin?.label]);
+  const sig=JSON.stringify([field,index,filter,choosing,focus,choosing&&categories(all),!!ops.length,returning,job,points.length,rows.map(q=>[q.label,distance(q),q.status]),selected.summary,!!locked(selected),g.city.pin?.label]);
   if(sig===last)return;last=sig;
   choose.textContent=choosing?'Back  ▴':(field?'Operations':filter||'All places')+'  ▾';
   back.hidden=!(field||filter)||choosing;
@@ -309,7 +310,7 @@ export function directory(g,board){
   title.textContent=(field?'Operations   ':'Street index   ')+(index+1)+' / '+points.length;
   list.replaceChildren(...rows.map(q=>{
    const tag=h('b',{},q.mark);tag.style.color=q.color;
-   const row=button([tag,h('span',{},q.label),h('small',{},distance(q)+' m')],()=>select(q),'map-row'+(q===selected?' chosen':''));
+   const row=button([tag,h('span',{},q.label),h('small',{},distance(q)+' m')],()=>select(q,true),'map-row'+(q===selected?' chosen':''));
    row.title=q.kind+' · '+q.label+' · '+distance(q)+' m';
    return row
   }));
@@ -427,7 +428,7 @@ export function directory(g,board){
   }
   draw()
  }
- return {draw,report,select,pin:waypoint,overview(){focus=0},get filtered(){return field||!!filter},get region(){return region},get field(){return field},get points(){return points},get atlas(){return atlas},get focus(){return focus},
+ return {draw,report,select,pin:waypoint,overview(){focus=0},get reframe(){return reframe},get filtered(){return field||!!filter},get region(){return region},get field(){return field},get points(){return points},get atlas(){return atlas},get focus(){return focus},
   focusPlayer(){focus=2},
   reset(){if(filter)index=0;filter='';choosing=false;returning=null;report.reset();if(field)index=street;field=false;region=-1;focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
   get selected(){return points[index]}}

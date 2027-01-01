@@ -32,13 +32,15 @@ function fixture(t){
   assert.ok(el,'no visible '+cls+' '+(label||''));
   el.onclick({stopPropagation(){}});index.draw()
  }
- return {city,index,find,press,enter:()=>key({code:'Enter',preventDefault(){},stopImmediatePropagation(){}})}
+ return {city,index,find,press,story:()=>key({code:'KeyS',preventDefault(){},stopImmediatePropagation(){}}),enter:()=>key({code:'Enter',preventDefault(){},stopImmediatePropagation(){}})}
 }
 
 test('Filters narrow the map. Choosing a stop previews it. Only Pin replaces the route.',t=>{
  const {city,index,find,press}=fixture(t);
+ press('map-row');assert.equal(index.focus,1);assert.equal(index.reframe,1);
  press('map-pin');assert.equal(city.pin.label,'Bridge');
  press('map-filter');press('map-button','Shops & leisure');
+ assert.equal(index.focus,0);assert.equal(index.reframe,2);
  assert.equal(index.filtered,true);assert.equal(index.points.length,2);
  assert.equal(city.pin.label,'Bridge');
  const q=index.points[1];index.draw();
@@ -63,4 +65,16 @@ test('Closed gates and occupied districts refuse pin and travel. Atlas blocks cu
  assert.equal(index.pin({custom:true,x:8,z:0,label:'Street waypoint'}),false);
  press('map-back');assert.equal(index.atlas,false);assert.equal(city.pin,old);
  index.reset();index.draw();assert.equal(index.filtered,false)
+});
+
+test('Story shortcut and base markers respect the same lock as the pin button',t=>{
+ const {city,index,story,enter,find,press}=fixture(t);
+ city.chapters={locations:[{x:25,z:0,label:'Future chapter',locked:true}]};
+ city.bases={locations:[{x:30,z:0,label:'Base',id:'vera',status:'Closed'}]};
+ index.draw();story();enter();assert.ok(find('map-pin').disabled);
+ assert.equal(city.pin,undefined);
+ press('map-filter');press('map-button','Bases');enter();
+ assert.equal(index.selected.base,'vera');assert.equal(city.pin,undefined);
+ city.chapters.locations[0].locked=false;
+ story();assert.equal(city.pin.label,'Future chapter')
 });
