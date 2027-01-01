@@ -1,3 +1,5 @@
+import {showroomOrder} from './showroom-order.js';
+import {modernScan} from '../vehicles/modern.js';
 import {saveCars,restoreCars} from './garage.js';
 
 // Both cars are real garage bodies from the outset. Paint isn't ownership.
@@ -12,6 +14,8 @@ export function showroomExit(site,from,to){
 
 export function showroomCars(g,site,s){
  const {vehicles:v,player:p,bus,city}=g;
+ const order=showroomOrder(g,site,s);
+ const goblinAvailable=()=>!!modernScan('goblin');
  const save=()=>city.requestSave?.();
  const active=()=>!g.replayId&&g.story?.roaming&&!city.chapters?.running&&!g.metro?.active;
  const locked={deny:'Buy the blue coupé at the counter'};
@@ -73,15 +77,17 @@ export function showroomCars(g,site,s){
  }
  const reset=bus.on('reset',()=>{tracking=false;repairs()});
  function snapshot(){
+  order.snapshot();
   const [fleet,demo]=saveCars(cars,g.world.uptown?.layoutVersion);
   return s.cars={fleet,demo}
  }
  function restore(){
-  tracking=false;
+  order.restore();tracking=false;
   restoreCars(cars,[s.cars?.fleet,s.cars?.demo],g.world.bounds,g.world.uptown)
  }
  restore();repairs();
- return {fleet,demo,snapshot,restore,update,dispose(){
+ return {fleet,demo,snapshot,restore,update,get goblin(){return order.goblin},goblinAvailable,
+  goblinReady:order.goblinReady,deliverGoblin:()=>goblinAvailable()&&order.deliverGoblin(),dispose(){
   off();reset();for(const remove of doors)remove()
  }}
 }

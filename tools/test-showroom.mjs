@@ -1,10 +1,10 @@
-// node tools/gpu.mjs tools/test-showroom.mjs [quiet|alarm|switch|witness|sale] [--reload]
+// node tools/gpu.mjs tools/test-showroom.mjs [quiet|alarm|switch|witness|sale|goblin] [--reload]
 // Stage The Stairs completion and pavement start. Sale alone stages the wallet.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const mode=process.argv[2]||'quiet',dir='shots/showroom';
-assert.ok(['quiet','alarm','switch','witness','sale'].includes(mode));
+assert.ok(['quiet','alarm','switch','witness','sale','goblin'].includes(mode));
 const {app,p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'showroom',args:['--ww-hidden','--mute-audio']});
 try{
  mkdirSync(dir,{recursive:true});
@@ -57,15 +57,21 @@ try{
    face(S.entry);P.pitch=.15;await shot('front');
    check(j.locations.length&&j.watch.guard?.alive,'Missing shop or guard');
    walk(-11,-19);
-   if(mode==='sale'){
+   const order=mode==='goblin',sale=mode==='sale'||order;
+   if(sale){
     const wallet=c.progression;
     if(wallet.cash)wallet.spend(wallet.cash);
     walk(-10,-20.65);await press('counter');check(g.state==='shopping','No market');
+    if(order)key('KeyS');
     key('Enter');await shot('short');
-    check(!j.snapshot().sold,'Free car');
-    key('Escape');wait(.3);wallet.credit(420);
-    await press('counter');key('Enter');key('Enter');await shot('title');
-    check(j.snapshot().sold&&wallet.cash===0,'Wrong payment');
+    check(!j.snapshot().sold&&!j.cars.goblin,'Free car');
+    key('Escape');wait(.3);wallet.credit(order?1800:420);
+    if(order){
+     for(let k=0;k<100&&!j.cars.goblinReady();k++)wait(.2);
+     check(j.cars.goblinReady(),'Kerb blocked')
+    }
+    await press('counter');if(order)key('KeyS');key('Enter');key('Enter');await shot('title');
+    check((order?j.snapshot().sale.goblin:j.snapshot().sold)&&wallet.cash===0,'Wrong payment');
     key('Escape');wait(1);
    }else if(mode==='alarm'||mode==='switch'){
     if(mode==='switch'){red();await press('red');aisle()}else walk(4,-19);
@@ -81,10 +87,18 @@ try{
     walk(-12.15,-26);walk(-12.15,-19);
     if(mode==='witness')wait(50)
    }
-   const sale=mode==='sale',k=sale?j.cars.demo:j.cars.fleet;
-   if(sale)walk(-10,-19);
+   const k=order?j.cars.goblin:sale?j.cars.demo:j.cars.fleet;
+   if(order)check(k?.view?.style==='goblin','Wrong model');
    const [m,o]=S.local(k.door);
-   walk(m+1.13,-19);walk(m+1.13,o);face(k.door);await shot('door');
+   if(order){
+    walk(-11,-19);walk(-11,-12);face(k.body.pos);await shot('kerb');
+    walk(m-4,-12);face(k.body.pos);await shot('delivery');
+    walk(m,-12);walk(m,o-2.16,.16)
+   }else{
+    if(sale)walk(-10,-19);
+    walk(m+1.13,-19);walk(m+1.13,o)
+   }
+   face(k.door);await shot('door');
    const prompt=P._.interact.current;
    check(prompt?.id===k.id&&!prompt.deny,'Door refused');
    if(sale)i.tap('interact');
@@ -95,11 +109,12 @@ try{
    }
    wait(.5);await shot('cabin');
    check(g.vehicles.mine===k&&!j.snapshot().escaped,'No seat or premature completion');
+   const from=k.body.pos.clone();
    i.set('forward',true);
-   for(let n=0;n<70&&S.local(k.body.pos)[1]<-11.5;n++)wait(.1);
-   i.clear();i.set('jump',true);wait(.6);i.clear();await shot('exit');
+   for(let n=0;n<70&&(order?k.body.pos.distanceTo(from)<4:S.local(k.body.pos)[1]<-11.5);n++)wait(.1);
+   i.clear();i.set('jump',true);wait(order?1.6:.6);i.clear();await shot('exit');
    const s=j.snapshot();
-   check(S.local(k.body.pos)[1]>-14.5,'Exit blocked');
+   check(order?k.body.pos.distanceTo(from)>=6:S.local(k.body.pos)[1]>-14.5,'Exit blocked');
    check(s.stolen===!sale&&s.escaped===!sale,'Wrong title or threshold');
    if(mode==='quiet')check(!s.alarm&&!s.watch.witness&&g.ai.alert==='calm','Detected');
    if(mode==='witness')check(s.alarm&&s.watch.witness,'No witness');
@@ -109,7 +124,7 @@ try{
     i.set('jump',true);wait(1);i.clear();wait(.3);i.tap('interact');wait(1.1);
     check(P.mode==='walk'&&c.save(),'No quiet save after exit');
     const disk=JSON.parse(localStorage.getItem(cityKey)).showroom;
-    check(disk?.escaped===!sale&&disk?.sold===sale,'No receipt on disk');
+    check(disk?.escaped===!sale&&disk?.sold===(mode==='sale')&&!!disk.sale.goblin===order,'No receipt on disk');
     record('saved')
    }
    return {log,errors:g.errors}
@@ -124,11 +139,11 @@ try{
   const receipt=await p.evaluate(mode=>{
    const g=window.__game;
    for(let k=0;k<12;k++)g.step(1/30,1/30);
-   const j=g.city.showroom,s=j.snapshot(),car=mode==='sale'?j.cars.demo:j.cars.fleet;
+   const j=g.city.showroom,s=j.snapshot(),car=mode==='goblin'?j.cars.goblin:mode==='sale'?j.cars.demo:j.cars.fleet;
    return {escaped:s.escaped,sold:s.sold,at:j.site.local(car.body.pos),
     count:g.vehicles.cars.filter(k=>k.id===car.id).length,errors:g.errors}
   },mode);
   console.log('reloaded',receipt);assert.equal(receipt.count,1);assert.ok(receipt.at[1]>-14.5);
-  assert.equal(receipt.sold,mode==='sale');assert.equal(receipt.escaped,mode!=='sale');assert.deepEqual(receipt.errors,[])
+  assert.equal(receipt.sold,mode==='sale');assert.equal(receipt.escaped,!['sale','goblin'].includes(mode));assert.deepEqual(receipt.errors,[])
  }
 }finally{await close()}
