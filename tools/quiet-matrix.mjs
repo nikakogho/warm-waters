@@ -21,8 +21,7 @@ if(!name){
   execFileSync('git',['rev-parse','--short','HEAD'],{encoding:'utf8',windowsHide:true}).trim();
  const start=revision(),dir=root+'/'+Date.now()+'-'+name;
  mkdirSync(dir);
- const args=['tools/test-'+kind+'s.mjs','--site='+id];
- if(kind==='prison')args.push('--street',...(id==='stairs'?['--single']:[]));
+ const args=['tools/test-'+kind+'s.mjs','--site='+id,'--annex'];
  const child=spawn(process.execPath,args,{env:{...process.env,WW_PROOF_DIR:dir},windowsHide:true});
  let stdout='',stderr='';
  child.stdout.setEncoding('utf8').on('data',s=>stdout+=s);

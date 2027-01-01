@@ -1,11 +1,12 @@
-// node tools/gpu.mjs tools/test-bases.mjs [--site=stairs] [--loud] [--careful]
+// node tools/gpu.mjs tools/test-bases.mjs [--annex] [--site=stairs] [--loud] [--careful]
 // Stage the Stairs clear and a single starting point on the public road.
 // No later teleport, inventory, patrol, clock, sight or health edits.
+import {annexWalk} from './lib/annex-walk.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {open} from './lib/open.mjs';
 
-async function exercise({site,loud,careful}){
+async function exercise({site,loud,careful},annex){
  const g=window.__game,{city:c,player:p,input:i}=g;
  const {wait,walk}= (await import('/src/player/tests/ghost.js')).controls(g);
  const draw=g.render,steps=[],events=[],start=g.time,round=n=>+n.toFixed(2);
@@ -32,7 +33,7 @@ async function exercise({site,loud,careful}){
   check(p.alive&&p.mode==='walk','Interrupted at '+[x,z])
  }
  async function use(name,q){
-  face(q);wait(.17);log(name);
+  face(q,name==='station'?0:1.1);wait(.17);log(name);
   const prompt=p._.interact.current;
   check(prompt?.id===key(name)&&!prompt.deny,'Missing prompt '+name);
   await shot(name);
@@ -129,7 +130,10 @@ async function exercise({site,loud,careful}){
     events.some(([,k,id])=>k==='city:fortAlarm'&&id==='base-'+site)&&s.state.alarm,'Missing real sighting or radio report');
    return {steps,events,errors:g.errors}
   }
-  await steal(1,58);await gate(0,-4.25,55.8);go(0,55.75);
+  await steal(1,58);
+  if(annex)await annex({g,s,kind:'base',go,wait,check,log,aim:face,shot,action:name=>use(name,s[name])});
+  if(!s.state.open[1])await gate(0,-4.25,55.8);
+  go(0,55.75);
   await steal(2,40);await gate(2,2.25,28.7);go(0,28.7);
   await steal(3,-27);await gate(4,0,-29.3);
   go(0,-36.4);await use('lab',s.lab);
@@ -165,7 +169,8 @@ try{
   });
   writeFileSync(dir+'/'+(loud?'loud-':'quiet-')+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(exercise,{site,loud,careful:process.argv.includes('--careful')});
+ const opts={site,loud,careful:process.argv.includes('--careful')};
+ const result=process.argv.includes('--annex')?await p.evaluate(`(${exercise})(${JSON.stringify(opts)},${annexWalk})`):await p.evaluate(exercise,opts);
  console.log(JSON.stringify(result));assert.deepEqual([...errors,...result.errors],[]);assert.ok(!result.error,result.error);
  if(!loud){
   await p.reload();await ready();

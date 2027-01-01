@@ -1,13 +1,14 @@
-// WW_PACKAGED=1 node tools/gpu.mjs tools/test-prisons.mjs [--site=id] [--street [--careful]] [--single] [--riot [--crowd]]
+// WW_PACKAGED=1 node tools/gpu.mjs tools/test-prisons.mjs [--annex] [--site=id] [--street [--careful]] [--single] [--riot [--crowd]]
 // Fresh Stairs clear. Default: stage at the key desk inside. --riot: stage at
 // the bell. --street: walk from outside the west wicket (local -23,37).
 // --single: unlock another cell separately. No adjustment to enemy AI.
 import {open} from './lib/open.mjs';
 import {carefulWalk} from './lib/careful-walk.mjs';
+import {annexWalk} from './lib/annex-walk.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 
-async function exercise({site,riot,street,single,crowdShot},carefulWalk){
+async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex){
  const g=window.__game,{city:c,input:i,player:p}=g;
  const {wait,walk}= (await import('/src/player/tests/ghost.js')).controls(g);
  const draw=g.render,steps=[],events=[],start=g.time;
@@ -40,7 +41,7 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
   for(const stage of ['roof','scout','power','radios','out'])g.story.advance(stage);
   wait(.7);g.story.hush();if(!g.weapons.holstered)i.tap('holster');wait(1);
   check(g.story.roaming&&g.ai.isReal&&p.alive&&!p.godMode&&g.weapons.holstered,'Invalid roaming start');
-  for(const key of ['interact','ai:sighting','alarm:triggered','enemy:killed','city:prisonEscape','city:trespass','player:damaged','city:fortAlarm'])
+  for(const key of ['interact','ai:sighting','alarm:triggered','enemy:killed','city:prisonEscape','city:prisonAlarm','city:trespass','player:damaged','city:fortAlarm'])
    g.bus.on(key,e=>events.push([time(),key,e.id||e.enemyId||e.enemy?.id||e.site,key==='city:trespass'?e.stage:e.index]));
   const prisons=c.prisons,sites=prisons.sites;
   check(sites.length===6&&new Set(sites.map(s=>s.district)).size===6,'Incomplete city roster');
@@ -94,7 +95,7 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
   if(!street)stage(at(-9,22.25),s.keys);
   i.tap('crouch');wait(.4);
   record('start',{street,local:local(p.pos)});
-  if(street){
+  if(street&&!annex){
    aim(at(-23,28));wait(.1);await shot('wicket');
    go(-23,26);
    if(id==='stairs'){
@@ -110,7 +111,7 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
    go(-22.2,23.8);go(-15,22.4);go(-9,22.25)
   }
   check(p.crouched&&guards().length===s.men.length,'No live infiltration');
-  await action('keys');check(snapshot().keys,'Keys missing');
+  if(!annex)await action('keys');
   // Only --street --careful uses predicted lines of sight. Keep the fixed route by default.
   function go(x,z,r=.32){
    if(careful)return careful.go(x,z,r);
@@ -161,58 +162,64 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
    i.tap('melee');wait(2);check(!e.alive,'Failed takedown '+role);
    record(role,{guard:local(e.pos),overlooked:careful?.overlooked(e.pos)})
   }
-  go(-15,22.4);
-  if(street&&id==='stairs'){
-   // Watch the crossing from the key side of the screen. The rifleman
-   // now comes right up to the gap at the fuse. Let him cross back east.
-   // Sense direction only from consecutive visible positions or the tag.
-   function watch(role,x,z,turn,seconds){
-    aim(at(x,z),1.4);
-    let last=null;
-    const e=guard(role);
-    const seen=wait(seconds,()=>{
-     const eye=p.eye(),dir=e.eye.clone().sub(eye).normalize();
-     if(-dir.x*Math.sin(p.yaw)-dir.z*Math.cos(p.yaw)<.85||!e.tagged&&!g.physics.lineOfSight(eye,e.eye)){
-      last=null;return false
-     }
-     const prev=last;last=local(e.pos);
-     return prev&&turn(last,prev)
-    });
-    record('watch-'+role,{last});
-    check(seen,'Missed turn for '+role)
+  if(annex){
+   await annex({g,s,kind:'prison',go,wait,check,log:record,aim,shot,action});
+   go(-22,-12);go(-17.1,-12)
+  }else{
+   check(snapshot().keys,'Keys missing');
+   go(-15,22.4);
+   if(street&&id==='stairs'){
+    // Watch the crossing from the key side of the screen. The rifleman
+    // now comes right up to the gap at the fuse. Let him cross back east.
+    // Sense direction only from consecutive visible positions or the tag.
+    function watch(role,x,z,turn,seconds){
+     aim(at(x,z),1.4);
+     let last=null;
+     const e=guard(role);
+     const seen=wait(seconds,()=>{
+      const eye=p.eye(),dir=e.eye.clone().sub(eye).normalize();
+      if(-dir.x*Math.sin(p.yaw)-dir.z*Math.cos(p.yaw)<.85||!e.tagged&&!g.physics.lineOfSight(eye,e.eye)){
+       last=null;return false
+      }
+      const prev=last;last=local(e.pos);
+      return prev&&turn(last,prev)
+     });
+     record('watch-'+role,{last});
+     check(seen,'Missed turn for '+role)
+    }
+    watch('yard',-15,6,([x],[prev])=>x< -11&&x>prev,100);
+    await bolt('yard');
+    go(-17,22.6);
+    watch('service',-22,21,([,z],[,prev])=>z>18&&z<prev,56)
+   }else check(wait(150,()=>returning('service',...turn('service',-22,19))),'No guard turn');
+   const beat=careful&&turn('service',-22,19);
+   if(careful&&beat[1]<10){
+    // His round turns far from the wicket. Caught only at its other end, he falls 8 m from the back yard's round, and a body in the
+    // dark is found from 9 m. So wait beside the long screen near the turn and take him in the first metres of his way back.
+    const e=guard('service'),spots=careful.ambush(e,at(...beat),[-18.8,-12,11,21]),spot=spots[0];
+    check(spot,'No hiding place at the turn');record('ambush',{spot:[spot.x,spot.z],seen:spot.seen});
+    const away=()=>Math.abs(Math.atan2(Math.sin(Math.atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z)-e.yaw),Math.cos(Math.atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z)-e.yaw)))>2;
+    let ready=false;
+    for(let n=0;n<5&&!ready;n++){
+     go(spot.x,spot.z);
+     check(careful.stay(spot.x,spot.z,()=>e.speed>.6&&away()&&local(e.pos)[1]>beat[1]-3&&e.goal.distanceTo(at(...beat))>10,200),'No guard turn');
+     record('turn',{guard:local(e.pos)});
+     ready=careful.go(-18.4,8.7,.4,{patience:1.5,strict:true})&&careful.go(-21.4,7.4,.6,{patience:1.5,strict:true})&&away()&&local(e.pos)[1]>-3
+    }
+    check(ready,'Never free to follow him')
+   }else go(-21,23.8);
+   takeDown('service',45,careful&&beat[1]<10);
+   go(-22,4);go(-20.15,4);await action('fuse');check(snapshot().fuse,'Live alarm box');
+   go(-22,4);
+   if(street&&id==='stairs'){
+    // The factory screens sit across the east lane. The rear lookout can
+    // track the west escape, so clear his firing slit before going indoors.
+    go(-22,-4);
+    if(g.physics.lineOfSight(p.eye(),guard('rear').eye))await bolt('rear')
    }
-   watch('yard',-15,6,([x],[prev])=>x< -11&&x>prev,100);
-   await bolt('yard');
-   go(-17,22.6);
-   watch('service',-22,21,([,z],[,prev])=>z>18&&z<prev,56)
-  }else check(wait(150,()=>returning('service',...turn('service',-22,19))),'No guard turn');
-  const beat=careful&&turn('service',-22,19);
-  if(careful&&beat[1]<10){
-   // His round turns far from the wicket. Caught only at its other end, he falls 8 m from the back yard's round, and a body in the
-   // dark is found from 9 m. So wait beside the long screen near the turn and take him in the first metres of his way back.
-   const e=guard('service'),spots=careful.ambush(e,at(...beat),[-18.8,-12,11,21]),spot=spots[0];
-   check(spot,'No hiding place at the turn');record('ambush',{spot:[spot.x,spot.z],seen:spot.seen});
-   const away=()=>Math.abs(Math.atan2(Math.sin(Math.atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z)-e.yaw),Math.cos(Math.atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z)-e.yaw)))>2;
-   let ready=false;
-   for(let n=0;n<5&&!ready;n++){
-    go(spot.x,spot.z);
-    check(careful.stay(spot.x,spot.z,()=>e.speed>.6&&away()&&local(e.pos)[1]>beat[1]-3&&e.goal.distanceTo(at(...beat))>10,200),'No guard turn');
-    record('turn',{guard:local(e.pos)});
-    ready=careful.go(-18.4,8.7,.4,{patience:1.5,strict:true})&&careful.go(-21.4,7.4,.6,{patience:1.5,strict:true})&&away()&&local(e.pos)[1]>-3
-   }
-   check(ready,'Never free to follow him')
-  }else go(-21,23.8);
-  takeDown('service',45,careful&&beat[1]<10);
-  go(-22,4);go(-20.15,4);await action('fuse');check(snapshot().fuse,'Live alarm box');
-  go(-22,4);
-  if(street&&id==='stairs'){
-   // The factory screens sit across the east lane. The rear lookout can
-   // track the west escape, so clear his firing slit before going indoors.
-   go(-22,-4);
-   await bolt('rear')
+   go(-22,-10);go(-17.1,-10);
   }
-  go(-22,-10);go(-17.1,-10);
-  if(street&&id==='stairs'){
+  if(annex||street&&id==='stairs'){
    // Peek through the side door. Leave as the heavy starts his short
    // eastbound leg, rather than entering halfway through his round.
    go(-18,-11.5,.08);
@@ -229,7 +236,7 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
    check(wait(70,()=>{
     if(!e.tagged&&!g.physics.lineOfSight(p.eye(),e.eye)){last=null;return false}
     const prev=last;last=local(e.pos);
-    return prev&&last[0]<-11&&last[0]>prev[0]
+    return prev&&last[0]<(id==='rustaveli'?-4:-11)&&last[0]>prev[0]
    }),'No visible hall opening');
    record('watch-hall',{last})
   }else{
@@ -254,7 +261,7 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
   check(p._.move.rescues.length===rescues,'Physics recovery on prison route');
   record('exit',{target:local(target.pos),rescues:p._.move.rescues.length-rescues});await shot('exit');
   if(street)check(!events.some(([,key])=>key==='ai:sighting'||key==='city:trespass'),'Noticed on the way');
-  check(!snapshot().clean,'Fatal service takedown rewarded as clean');
+  if(!annex)check(!snapshot().clean,'Fatal service takedown rewarded as clean');
   if(single)check(people.prisoners[6].state==='escaped','Individual did not escape');
   check(!snapshot().alarm&&!snapshot().forced&&guards().length>0,'Alarm or forced lock');
   check(events.filter(([,key,sid,index])=>key==='city:prisonEscape'&&sid===id&&!index).length===1,'Wrong escape count');
@@ -269,9 +276,10 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk){
 
 const site=process.argv.find(a=>a.startsWith('--site='))?.slice(7),riot=process.argv.includes('--riot');
 const crowdShot=process.argv.includes('--crowd');
-const street=process.argv.includes('--street'),single=process.argv.includes('--single');
+const annex=process.argv.includes('--annex'),street=annex||process.argv.includes('--street'),single=process.argv.includes('--single');
 assert.ok(!riot||!street&&!single,'Riot starts separately at the bell');
 const planned=process.argv.includes('--careful');
+assert.ok(!annex||!planned&&!single,'Annex starts separately');
 assert.ok(!planned||street,'--careful requires --street');
 const {app,p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'prisons',args:['--ww-hidden','--mute-audio']});
 const ready=()=>p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:230000});
@@ -287,7 +295,7 @@ try{
   });
   writeFileSync(dir+'/'+(riot?'riot-':street?'street-':'escape-')+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=planned?await p.evaluate(`(${exercise})(${JSON.stringify({site,riot,street,single,crowdShot})},${carefulWalk})`):
+ const result=annex?await p.evaluate(`(${exercise})(${JSON.stringify({site,riot,street,single,crowdShot})},null,${annexWalk})`):planned?await p.evaluate(`(${exercise})(${JSON.stringify({site,riot,street,single,crowdShot})},${carefulWalk})`):
   await p.evaluate(exercise,{site,riot,street,single,crowdShot});
  console.log(JSON.stringify(result));assert.deepEqual([...errors,...result.errors],[]);assert.ok(!result.error,result.error);
  if(!riot){
