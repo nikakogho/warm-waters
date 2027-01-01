@@ -1,11 +1,11 @@
-// node tools/gpu.mjs tools/test-bases.mjs [--site=stairs] [--loud]
+// node tools/gpu.mjs tools/test-bases.mjs [--site=stairs] [--loud] [--careful]
 // Stage the Stairs clear and a single starting point on the public road.
 // No later teleport, inventory, patrol, clock, sight or health edits.
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import {open} from './lib/open.mjs';
 
-async function exercise({site,loud}){
+async function exercise({site,loud,careful}){
  const g=window.__game,{city:c,player:p,input:i}=g;
  const {wait,walk}= (await import('/src/player/tests/ghost.js')).controls(g);
  const draw=g.render,steps=[],events=[],start=g.time,round=n=>+n.toFixed(2);
@@ -46,7 +46,19 @@ async function exercise({site,loud}){
   // Intercept a crossing rather than chase the officer through the yard.
   // Watch the belt as the officer passes, then match his pace during E.
   const origin=e.pos.clone();
-  const crossed=wait(105,()=>{
+  let dodged=0;
+  const rest=at(0,z+3),clear=tier===2?[29,53]:tier===3?[-29,22]:[57,72];
+  const facing=()=>Math.abs(Math.atan2(Math.sin(Math.atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z)-e.yaw),Math.cos(Math.atan2(e.pos.x-p.pos.x,e.pos.z-p.pos.z)-e.yaw)));
+  const crossed=careful?wait(210,()=>{
+   const d=p.pos.distanceTo(e.pos),turned=facing();
+   if(turned>1.9&&e.speed>.6&&d<5.3){i.set('forward',false);return true}
+   if(turned<1.9&&d<4.2){
+    const q=p.pos.clone().sub(e.pos).setY(0).normalize().multiplyScalar(2).add(p.pos),[x,y]=s.local(q.x,q.z);
+    face(at(Math.max(-6,Math.min(6,x)),Math.max(clear[0],Math.min(clear[1],y))));i.set('forward',true);dodged++;return false
+   }
+   if(d>6&&p.pos.distanceTo(rest)>1.2){face(rest);i.set('forward',true);return false}
+   i.set('forward',false);face(e.pos);return false
+  }):wait(105,()=>{
    const [x,y]=s.local(e.pos.x,e.pos.z);
    return Math.abs(x)<.18&&Math.abs(y-z)<5.3&&e.speed>.6
   });
@@ -60,7 +72,7 @@ async function exercise({site,loud}){
   }
   const offered=wait(5,()=>{tail();return p._.interact.current?.id===key(name)&&p.pos.distanceTo(e.pos)<1.54});
   log(name,{officer:local(e.pos),speed:round(e.speed),moved:round(origin.distanceTo(e.pos)),
-   dist:round(p.pos.distanceTo(e.pos)),aware:round(e.awareness),seen:e.sees});
+   dodged,dist:round(p.pos.distanceTo(e.pos)),aware:round(e.awareness),seen:e.sees});
   check(offered&&e.alive&&e.speed>.5&&e.awareness<.3&&g.weapons.holstered,'No moving pocket '+tier);
   await shot(name);
   i.set('interact',true);
@@ -141,7 +153,7 @@ try{
   });
   writeFileSync('shots/bases/'+(loud?'loud-':'quiet-')+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(exercise,{site,loud});
+ const result=await p.evaluate(exercise,{site,loud,careful:process.argv.includes('--careful')});
  console.log(JSON.stringify(result));assert.deepEqual([...errors,...result.errors],[]);assert.ok(!result.error,result.error);
  if(!loud){
   await p.reload();await ready();
