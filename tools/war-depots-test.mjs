@@ -66,6 +66,20 @@ function town(presence=1,claims=new Set()){
  const again=()=>{const saved=JSON.parse(JSON.stringify(w.snapshot())),t=town(presence,claims);t.w.restore(saved);t.reset();return t};
  return {g,w,P,enemies,said,paid,ball,claims,step,site,go,item,use,kill,again,reset,men,get made(){return made}}
 }
+test('Under the Line suppresses street hints without spending the lockup discovery',()=>{
+ const {P,step,said,g}=town(),line=u.subsurface.line,war=g.city.war;
+ const site=u.depots.find(s=>s.kind==='lockup'&&Math.abs(s.x-line.x)<96&&Math.abs(s.z-line.z)<31);
+ P.pos.copy(line.at(Math.max(-70,Math.min(70,site.x-line.x)),Math.sign(site.z-line.z)*5));
+ assert.ok(Math.hypot(P.pos.x-site.x,P.pos.z-site.z)<26);
+ step(1);war.update(1);
+ assert.deepEqual(said,[]);
+ assert.deepEqual(war.snapshot().seen,[]);
+ P.pos.y=u.ground(P.pos.x,P.pos.z);
+ step(1);war.update(1);
+ assert.ok(war.known(site.id));
+ assert.ok(said.some(t=>t.startsWith('Lockup ·')));
+ assert.ok(said.some(t=>t.includes('Marked on the map')));
+});
 const lit=(s,k)=>s.meshes[k].every(q=>q.visible);
 const besiki='rustaveli-lockup';
 function atDesk(t=town()){

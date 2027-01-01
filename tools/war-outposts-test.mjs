@@ -66,6 +66,20 @@ test('navigation reaches every man from the street, and a ladder leads to every 
 });
 
 // ---- the rules
+test('Under the Line leaves street picket warnings available for the surface',()=>{
+ // No current street picket overlaps the line. Simulate one above the east crossing.
+ const {p,said,run,w}=game(),line=u.subsurface.line;
+ const f=w.posts.find(q=>q.id==='rustaveli-outpost-3');
+ p.pos.copy(line.at(36,-5));
+ f.site={...f.site,x:p.pos.x,z:p.pos.z};
+ run(1);
+ assert.deepEqual(said,[]);
+ assert.equal(f.near,false);
+ p.pos.y=u.ground(p.pos.x,p.pos.z);
+ run(1);
+ assert.ok(said.some(t=>t.includes('Upper avenue picket · Army post')));
+});
+
 function game({presence=1,claims=[],tower=true,render=false}={}){
  const on={},said=[],claimed=new Set(claims),items=new Map(),p={pos:V(0,0,0),mode:'walk',grounded:true,alive:true,medkits:0,maxMedkits:3,addInteractable(i){items.set(i.id,i)},makeNoise(){},eye(){return this.pos.clone().setY(this.pos.y+1.6)}};
  const actor=()=>({play(){},rig:null,dispose(){}});

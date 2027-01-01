@@ -1,3 +1,4 @@
+import {onLineFloor} from './war.js';
 import {rejectedShipment} from './rejected-shipment.js';
 // Supply dumps, signal towers, lockups and reserve posts: what the player can do there, quietly or loudly, and what is left of
 // them afterwards. That a place is dealt with is the war's receipt (war.take); here is only how it ended and what is half done.
@@ -172,7 +173,7 @@ export function installDepots(g){
    if(near!==s.near){s.near=s.group.visible=near;dress(s)}
    const o=over(s),fr=war.free(s.district);if(s.off!==o||s.fr!==fr){s.off=o;s.fr=fr;dress(s)}      // dealt with, or the whole district free
    loops(s,d);
-   if(live&&d<26&&!o&&g.ai.alert==='calm'){
+   if(live&&d<26&&!o&&g.ai.alert==='calm'&&!onLineFloor(u,p.pos)){
     const alt=s===besiki&&order.possible()&&!of(s).order,tip=alt?'lile-order':s.id;
     if(!told.has(tip)&&!(s===besiki&&of(s).order)){
      told.add(tip);told.add(s.id);

@@ -9,6 +9,13 @@ const REWARD={outpost:{xp:160,cash:45,rep:2,influence:8},supply:{xp:150,cash:80,
 const OLD={stairs:['stairs'],liberty:['winter',0],rustaveli:['rustaveli',1],vera:['vera',2],mast:['mast',3]};
 const DENSE=1.5,THIN=.35,WON=.75;          // soldiers in the street: untouched, nothing left but the main mission, main mission done
 
+// The live track runs under street lots. Only proximity hints and passive
+// discoveries depend on this floor. Patrols and explicit intel still work.
+export function onLineFloor(u,p){
+ const line=u?.subsurface?.line;
+ return !!line&&Math.abs(p.y-line.y)<=3&&line.inside(p.x,p.z)
+}
+
 export function installWar(g){
  const u=g.world.uptown;
  const claimed=k=>!!g.city.progression?.claimed?.(k);
@@ -78,7 +85,7 @@ export function installWar(g){
   know(id){if(byId.has(id))seen.add(id)},
   reveal(d){for(const t of of[d]||[])seen.add(t.id);g.city.requestSave?.()},
   update(dt){
-   if((look-=dt)>0)return;look=1;const p=g.player?.pos;if(!p)return;
+   if((look-=dt)>0)return;look=1;const p=g.player?.pos;if(!p||onLineFloor(u,p))return;
    for(const t of targets)if(t.kind!=='informant'&&!seen.has(t.id)&&(t.x-p.x)**2+(t.z-p.z)**2<95**2){
     seen.add(t.id);if(!KINDS[t.kind].required&&!done(t.id)&&!free(t.district))g.ui?.toast?.(t.label+' · Marked on the map')}
   },
