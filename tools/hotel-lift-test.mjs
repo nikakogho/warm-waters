@@ -82,5 +82,8 @@ test('Door obstruction, physical escort, and a cutscene all prevent boarding saf
  use(button(0,2),'iveria-0-to-2');assert.equal(lift.active,false);
  g.ai.enemies.length=0;g.city.prisons={active:true};
  assert.match(aim(button(0,2)).deny,/escort/);
- g.city.prisons.active=false;p.mode='scene';assert.equal(aim(button(0,2)),null)
+ g.city.prisons.active=false;g.city.secondKey={active:true};
+ assert.match(aim(button(0,1)).deny,/escort/);assert.equal(lift.active,false);
+ g.city.secondKey.active=false;assert.equal(aim(button(0,1)).deny,null);
+ p.mode='scene';assert.equal(aim(button(0,2)),null)
 });

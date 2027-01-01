@@ -145,8 +145,8 @@ function buttonDisplay(car){
    const x=j?414:98;
    ctx.strokeStyle=ctx.fillStyle=k===to?'#fff8d7':'#d7aa67';
    ctx.lineWidth=4;ctx.strokeRect(x-81,89,162,147);
-   ctx.font='bold 65px sans-serif';ctx.fillText(liftStops[k].key,x,171);
-   ctx.font='bold 24px sans-serif';ctx.fillText(liftStops[k].name.toUpperCase(),x,214)
+   ctx.font='bold 60px sans-serif';ctx.fillText(liftStops[k].key,x,183);
+   ctx.font='bold 24px sans-serif';ctx.fillText(liftStops[k].name.toUpperCase(),x,119)
   }
   map.needsUpdate=true
  }
@@ -224,7 +224,7 @@ export function installHotelLift(g){
    !g.vehicles?.mine&&!g.metro?.active&&!g.city.chapters?.inside&&!g.story?.talking&&!p.blocked
  }
  function escort(){
-  return g.city.prisons?.active||g.city.extraction?.active||g.city.fatherRide?.active
+  return g.city.secondKey?.active||g.city.prisons?.active||g.city.extraction?.active||g.city.fatherRide?.active
  }
  function add(i,key,pos,radius,ready,use){
   const valid=()=>usable()&&Math.abs(p.pos.y-s.y-levels[i])<.45&&p.pos.distanceToSquared(pos)<radius**2;
@@ -247,7 +247,7 @@ export function installHotelLift(g){
      const [x,z]=local(),angle=p.yaw-s.yaw;
      if(Math.cos(angle)<.05||Number(x-(z+11.39)*Math.tan(angle)>0)!==j)return false;
      if(escort())item.deny='Finish the escort before using the lift';
-     item.text='Ride to '+liftStops[k].name+' · aim at the other button to switch';
+     item.text='Ride to '+liftStops[k].name+' · aim left or right';
      return true
     },()=>depart(k,true))
    }
