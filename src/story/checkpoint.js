@@ -55,7 +55,8 @@ export function createCheckpoints(ctx,story){const{bus,THREE}=ctx,V3=a=>new THRE
   if(city||s.weapons.current!==W.current?.id)W.select(s.weapons.current)
  }
  function apply(s){const P=ctx.player,W=ctx.weapons,ai=ctx.ai,A=ai.debug,w=ctx.world,p=s.player;
-  P.teleport(V3(w.uptown?.resumePosition?.(p.pos,s.cityLayout)??p.pos),p.yaw);P.pitch=p.pitch;restoreGear(s,false);P._?.move?.setCrouch?.(p.crouched);
+  const resume=w.uptown?.resumePosition?.(p.pos,s.cityLayout)??p.pos;
+  P.teleport(V3(w.geo?.resumeOverlook?.(resume)??resume),p.yaw);P.pitch=p.pitch;restoreGear(s,false);P._?.move?.setCrouch?.(p.crouched);
   ai.enemies.forEach((e,i)=>{const q=s.enemies.find(q=>q.id===e.id&&q.type===e.type);if(!q)return;e.health=Math.min(e.maxHealth,q.health);e.radioed=q.radioed;e.reinf=q.reinf;if(q.tagged){e.tagged=true;P.tagged.push(e);e.actor?.highlight?.(true)}});
   if(A){A.raised=s.raised;const box=s.raised&&(w.markers.alarms||[]).find(a=>a.id===s.rang);if(box){A.rang=box.id;A.raisedAt=box.pos}for(const q of s.waves)A.pending.push({t:A.t+q.t,count:q.count})}
   for(const id of s.alarmsCut){w.setAlarmDisabled?.(id);bus.emitTo('ai','alarm:disabled',{id})}

@@ -2,7 +2,7 @@
 import {L} from './textures.js';
 import {parapet} from './parapet.js';
 import {shade} from './batch.js';
-import {lerp,hash,vnoise,densify,clamp,smooth,obb} from './geo.js';
+import {lerp,hash,vnoise,densify,clamp,smooth,obb,inside} from './geo.js';
 import {face,archBay,band,flight} from './arch.js';
 const ST=[0xfff0d4,0xf4e2c0,0xfff6e4];
 export const GATE=[-100.1,32.8],BREACH=[-116.4,22.4];
@@ -22,6 +22,22 @@ export function narikala(G,B,C){const H=G.heightAt,walls=G.geo.points.filter(p=>
    B.box(cx,y0,cz,len,top-y0,th,L.rubble,col,{ry,ao:.62,topColor:0xd8c8a8});
    const m=Math.max(1,Math.round(f.len/1.5));for(const s of[-1,1])for(let k=0;k<m;k++){if(hash(i*9+k,s+3)>.8)continue;const u=(k+.5)*f.len/m,[x,z]=f.at(u,s*(T-.22));B.box(x,top,z,f.len/m*.58,.95-hash(i,k,s+5)*.25,.42,L.rubble,col,{ry})}
    if(i%3===0&&top-y0>5)for(const s of[-1,1]){const[x,z]=f.at(f.len/2,s*(T+.005));B.box(x,Math.max(a.hi,b.hi)+2.2,z,.16,.9,.03,L.metal,0x2a2018,{ry})}}}
+ // The mapped curtain bends south before meeting the overlook. The straight
+ // terrain cut used to leave a 6 m blind shaft on the inside of that elbow.
+ // Key a short stone landing into both walls, grading toward the uphill path.
+ const landing=[[-123.2,17.8],[-119,17.8],[-119.2,15],[-120.25,13.45],[-123.2,12.9]];
+ const level=x=>45.04+.13*(x+119);
+ B.poly(landing,level,L.cobble,0xe3cfb0);
+ C.poly('stone',landing,level);
+ C.walls('stone',landing,38,level);
+ for(const [i,[x,z]] of landing.entries()){
+  const [u,v]=landing[(i+1)%landing.length];
+  B.quad([x,38,z],[u,38,v],[u,level(u),v],[x,level(x),z],L.rubble,ST[0])
+ }
+ G.resumeOverlook=pos=>{
+  const [x,y,z]=pos;
+  return y>=38&&y<level(x)&&inside(landing,x,z)?[x,level(x),z]:pos
+ };
  // round and square towers on the mapped bulges
  const tower=(x,z,r,h,{sq=false,ruin=0}={})=>{let lo=1e9,hi=-1e9;for(let a=0;a<6.28;a+=.5){const y=H(x+Math.cos(a)*(r+1),z+Math.sin(a)*(r+1));lo=Math.min(lo,y);hi=Math.max(hi,y)}const y0=lo-1.5,top=hi+h,n=16;if(sq){B.box(x,y0,z,r*2,top-y0,r*2,L.rubble,ST[0],{ry:.12,ao:.6});C.box('stone',x,y0,z,r*2,top-y0,r*2,.12);for(let i=0;i<4;i++)for(let k=-2;k<=2;k++)B.at(x,top,z,.12+i*Math.PI/2,B=>B.box(k*r*.42,0,r-.25,r*.25,1,.5,L.rubble,ST[1]));return}
   B.lathe(x,y0,z,[[r*1.16,0],[r*1.02,(top-y0)*.5],[r*.98,top-y0]],n,L.rubble,ST[0],{ao:[.6,.95,1]});B.lathe(x,top-1.1,z,[[r*.98,0],[r*1.1,.15],[r*1.1,1.1]],n,L.rubble,ST[1]);B.lathe(x,top,z,[[r*1.1,0],[0,.05]],n,L.pavers,0xe0d0b0);for(let k=0;k<n/2;k++){if(ruin&&hash(k,x|0)<ruin)continue;const a=(k+.5)/(n/2)*6.283;B.box(x+Math.cos(a)*r*.98,top,z+Math.sin(a)*r*.98,.45,1,r*.42,L.rubble,ST[k%3],{ry:-a})}for(let k=0;k<5;k++){const a=k/5*6.283+.4;B.box(x+Math.cos(a)*r*1.0,top-2.6,z+Math.sin(a)*r*1.0,.1,.9,.16,L.metal,0x2a2018,{ry:-a})}C.cyl('stone',x,y0,z,r*1.08,top-y0+.6,10,r)};
