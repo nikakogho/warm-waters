@@ -19,6 +19,7 @@ import {installBaseSterilizer} from './base-sterilizer.js';
 import {installBaseWalker} from './base-walker.js';
 import {installBaseDecoy} from './base-decoy.js';
 import {installBaseWinch} from './base-winch.js';
+import {installShelter} from './station-shelter.js';
 import {installRelay} from './relay.js';
 import {installClinic} from './clinic.js';
 import {installPumpHouse} from './pump-house.js';
@@ -108,6 +109,7 @@ const factories=[
  ['roofHoist',installRoofHoist],
  ['tunnels',g=>tunnelLocks(g,g.world.uptown?.subsurface?.bind(g))],
  ['relay',installRelay],
+ ['stationShelter',installShelter],
  ['clinic',installClinic],
  ['pumpHouse',installPumpHouse],
  ['prototypes',installPrototypes],

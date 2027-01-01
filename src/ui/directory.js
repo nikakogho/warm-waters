@@ -60,6 +60,9 @@ export function destinations(g,field=true){
    }
    if(id?.startsWith('relay-')){
     const west=district==='rustaveli',brief=city.relay?.locations?.[0];
+    const station=west&&city.stationShelter?.locations?.[0];
+    if(station)add('Foot escape','↘','#9ae9d7',[{x:pos.x,z:pos.z-1,label:station.label,status:station.status,
+     summary:'Descend here. Follow the station branch before Relay No. 6. '+station.summary}]);
     add('Foot escape','↘','#9ae9d7',[{x:pos.x,z:pos.z+(west?-1:1),
      label:(west?'Rustaveli':'Freedom Square')+' · Relay No. 6',
      status:brief?.status||'Underground',
