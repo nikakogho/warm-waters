@@ -79,7 +79,9 @@ export function buildSiteTunnel(B,C,s,kind,G){
  function box(x,z,h,w,k,d,layer,col,solid=false,em=0){
   const p=s.at(x,z,h);
   B.box(p.x,p.y,p.z,w,k,d,layer,col,{ry:s.yaw,em,skip:'',ao:.6});
-  if(solid)C.box('metal',p.x,p.y,p.z,w,k,d,s.yaw)
+  // Flush duct and baffle tops share the soffit's non-walkable surface.
+  // Float32 rounding otherwise makes a 1.8 m void appear tall enough for AI.
+  if(solid)C.box(Math.abs(h+k-soffit)<.001?'ceiling':'metal',p.x,p.y,p.z,w,k,d,s.yaw)
  }
  const deck=cuts([-half,half,...openings.flatMap(({z,r})=>[z-r,z+r])]);
  for(let i=1;i<deck.length;i++){

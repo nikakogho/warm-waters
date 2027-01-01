@@ -15,6 +15,7 @@ const {Batch,Colliders}=await import('../src/world/batch.js');
 const {terrain}=await import('../src/world/terrain.js');
 const {buildSurvey}=await import('../src/city/survey.js');
 const {prisonDetail}=await import('../src/city/prison-guards.js');
+const {tunnelPlan}=await import('../src/city/site-tunnels.js');
 const {CELLS}=await import('../src/city/prison-hall.js');
 
 const data=JSON.parse(readFileSync(new URL('../src/world/geo-data.json',import.meta.url)));
@@ -106,6 +107,27 @@ test('Baths base has a two-way public route through the hillside houses',()=>{
  walk(s,pts.reverse())
 });
 
+// The only playable lower storey is the works gallery. Retain the check
+// against stray terrain or slab faces and never let guards walk down a shaft.
+function checkLowerFloor(paths,s,base){
+ const {path}=tunnelPlan(s,base?'base':'prison');
+ let count=0;
+ for(const n of paths.nav.nodes){
+  if(n.y>=s.y-1||!s.inside(n.x,n.z,-.1))continue;
+  const [x,z]=s.local(n.x,n.z);
+  const gallery=path.some(([a,b],i)=>{
+   if(!i)return false;
+   const [c,d]=path[i-1];
+   return x>=Math.min(a,c)-1.401&&x<=Math.max(a,c)+1.401&&
+    z>=Math.min(b,d)-1.401&&z<=Math.max(b,d)+1.401
+  });
+  assert.ok(gallery&&Math.abs(n.y-s.y+4.4)<.001,s.id+' phantom lower floor at '+[x,z,n.y-s.y]);
+  assert.ok(!paths.use.has(paths.comp[n.id]),s.id+' guard route into underground gallery');
+  count++
+ }
+ assert.ok(count>0,s.id+' missing gallery');
+}
+
 for(const s of [...u.prisons,...u.bases]){
  const {at}=s,base=u.bases.includes(s),span=base?82:48;
  if(base){
@@ -149,8 +171,8 @@ for(const s of [...u.prisons,...u.bases]){
   }
   const nav=new Nav(ph);
   await nav.build(area,{where:navWhere,skip:navSkip});
-  assert.ok(!nav.nodes.some(n=>s.inside(n.x,n.z,-.1)&&n.y<s.y-1),s.id+' phantom lower floor');
   const paths=new Paths(nav,[...navAreas,s.approach]);
+  checkLowerFloor(paths,s,base);
   for(const guard of (base?baseDetail:prisonDetail)(s,1.5)){
    for(const p of [guard.pos,...guard.patrol]){
     const q=paths.snap(p);
@@ -179,6 +201,7 @@ test('all guards can spawn in the shipped Full-scale graph',
  const street=u.bases.find(t=>t.district==='baths').approach;
  assert.equal(paths.comp[nav.nearest(street,2).id],paths.main,'Baths alley not joined to main streets');
  for(const s of [...u.prisons,...u.bases]){
+  checkLowerFloor(paths,s,u.bases.includes(s));
   const guards=u.bases.includes(s)?baseDetail:prisonDetail;
   for(const guard of guards(s,1.5)){
    const p=paths.snap(guard.pos,undefined,2);
