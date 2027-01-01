@@ -3,6 +3,7 @@ import {createArms} from '../src/actors/arms.js';
 import {steeringGrip} from '../src/vehicles/steering-grip.js';
 import {CAR} from '../src/vehicles/tune.js';
 import {variants} from '../src/vehicles/transport.js';
+import {vehicleProfile} from '../src/vehicles/profiles.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const A=createArms(),grip=steeringGrip(),V=(...v)=>new Vector3(...v);
@@ -26,12 +27,14 @@ const fingers=[0,18].map(b=>[6,9,12,15].map(start=>{
  }
  return ids
 }));
-for(const [style,kit] of Object.entries({...variants,classic:CAR,coupe:variants.sedan})){
+const custom=['executive','suv','coupe','van','exotic','offroader'];
+const models=Object.fromEntries(custom.map(style=>[style,vehicleProfile('sedan',style)]));
+for(const [style,kit] of Object.entries({...variants,classic:CAR,...models})){
  if(kit.bike)continue;
  test(style+' left and right grip through both locks and look-around',()=>{
-  const root=new Group(),column=new Group(),rim=new Group(),eye=style==='coupe'?[-.38,.384,.36]:kit.eye;
-  column.position.fromArray(style==='coupe'?[-.38,.096,-.035]:kit.wheelAt);
-  column.rotation.x=style==='coupe'?-.40:-.62;
+  const root=new Group(),column=new Group(),rim=new Group(),eye=kit.eye;
+  column.position.fromArray(kit.wheelAt);
+  column.rotation.x=['coupe','van','exotic','offroader'].includes(style)?-.40:-.62;
   root.add(column);column.add(rim);
   const view={root,column,rim,style};
   const initial=[A.right,A.left].map(a=>[a.shoulder.clone(),a.pole.clone()]);

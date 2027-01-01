@@ -9,7 +9,7 @@
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {modernScan,modernPanes} from './modern.js';
-import {swatched} from './scans.js';
+import {painted,swatched} from './scans.js';
 import {sedan} from './sedan.js';
 import {ladaCabin,ladaPanes,onSwatch} from './lada.js';
 import {daylit} from './lamps.js';
@@ -76,16 +76,17 @@ export function interior(k,{wheel=true,seats=true}={}){
  box(B,0,k.rail-.05,k.top-.05,.2,.055,.02,dark);
  return B.done()
 }
-function torso(d){
- const B=sketch(),T_=(l,c,o)=>tube(B,l,c,o),[x,y,z]=SEAT;
+function torso(d,seat=SEAT,helm){
+ const B=sketch(),T_=(l,c,o)=>tube(B,l,c,o),[x,y,z]=seat;
  T_([[0,0,0,.145,.115],[0,.14,.004,.155,.118],[0,.28,.002,.182,.12],[0,.37,-.006,.182,.102],[0,.418,-.012,.115,.076],[0,.44,-.008,.066,.062]],d.coat,{sides:12});
  if(d.apron)T_([[0,.0,.002,.149,.119],[0,.14,.006,.159,.122],[0,.2,.006,.168,.124]],d.apron,{sides:12});
  T_([[0,.41,-.006,.071,.066],[0,.452,-.004,.063,.06]],d.collar,{sides:12});
  for(const s of both){
   // hands at a quarter to three on the rim
-  const elbow=[s*.265,.17,.15],wrist=[s*.195,.285,.315],hand=[s*.172,.318,.392];
-  T_([[s*.11,.366,-.006,.05],[s*.17,.364,-.003,.062],[s*.212,.335,.006,.06],[s*.24,.25,.07,.052],[...elbow,.049],[s*.232,.225,.23,.044],[...wrist,.034]],d.coat,{sides:9});
-  T_([[...wrist,.026],[s*.183,.302,.36,.04,.03],[...hand,.034,.03]],d.skin,{sides:8});
+  const rise=helm?helm[1]-y-.318:0,forward=helm?helm[2]-z-.392:0;
+  const elbow=[s*.265,.17+rise*.45,.15],wrist=[s*.195,.285+rise,.315+forward],hand=[s*.172,.318+rise,.392+forward];
+  T_([[s*.11,.366,-.006,.05],[s*.17,.364,-.003,.062],[s*.212,.335,.006,.06],[s*.24,.25,.07,.052],[...elbow,.049],[s*.232,.225+rise*.73,.23+forward*.5,.044],[...wrist,.034]],d.coat,{sides:9});
+  T_([[...wrist,.026],[s*.183,.302+rise,.36+forward,.04,.03],[...hand,.034,.03]],d.skin,{sides:8});
   T_([[s*.085,.045,0,.08,.07],[s*.1,.055,.2,.076,.068],[s*.12,.05,.38,.06,.06]],0x2f3338,{sides:9})
  }
  return B.done().translate(x,y,z)
@@ -146,9 +147,16 @@ export function parts(source,seed=0){
  const modern=modernScan(scan);
  if(modern){
   const sw=g=>swatched(g,modern.extras.swatch);
-  const cabin=once(cabins,modern,()=>({empty:sw(interior(shell.userData.cabin)),glass:modernPanes(modern),taken:new Map()}));
-  const body=once(people,modern.material.uuid+who,()=>({torso:sw(torso(DRIVERS[who])),head:sw(headOf(DRIVERS[who]))}));
-  return {shell,empty:cabin.empty,glass:cabin.glass,head:body.head,taken:once(cabin.taken,who,()=>mergeGeometries([cabin.empty,body.torso]))}
+  const {extras,parts}=modern;
+  // The wedding coupe predates the scan anchor metadata.
+  const seat=scan==='coupe'?[.38,.30,-.236]:extras.hip;
+  const helm=scan==='coupe'?[.38,.716,.035]:extras.helm;
+  const cabin=once(cabins,modern,()=>({
+   empty:seat?mergeGeometries([painted(parts.cabin,0xffffff),painted(parts.helm,0xffffff)]):sw(interior(shell.userData.cabin)),
+   glass:modernPanes(modern),taken:new Map()
+  }));
+  const body=once(people,modern.material.uuid+who,()=>({torso:sw(torso(DRIVERS[who],seat,helm)),head:sw(headOf(DRIVERS[who]))}));
+  return {shell,seat,empty:cabin.empty,glass:cabin.glass,head:body.head,taken:once(cabin.taken,who,()=>mergeGeometries([cabin.empty,body.torso]))}
  }
  if(scan)return scanned(shell,who);
  const cabin=once(cabins,variant,()=>({empty:interior(shell.userData.cabin),glass:glazing(shell.userData.cabin.panes),taken:new Map()}));
@@ -164,7 +172,8 @@ export function occupant(mesh,{seed=0}={}){
  const child=(g,m,name)=>{const x=new T.Mesh(g,m);x.name=name;x.visible=false;x.raycast=()=>{};mesh.add(x);return x};
  const cabin=child(p.taken,mesh.material,'Street car cabin'),head=child(p.head,mesh.material,'Street car driver'),glass=child(p.glass,pane,'Street car glass');
  cabin.receiveShadow=head.receiveShadow=true;glass.renderOrder=2;
- head.position.set(SEAT[0]+NECK[0],SEAT[1]+NECK[1],SEAT[2]+NECK[2]+(source.userData.shift||0));
+ const seat=p.seat||SEAT;
+ head.position.set(seat[0]+NECK[0],seat[1]+NECK[1],seat[2]+NECK[2]+(source.userData.shift||0));
  mesh.raycast=function(ray,hits){const g=this.geometry;this.geometry=source;try{T.Mesh.prototype.raycast.call(this,ray,hits)}finally{this.geometry=g}};
  let near=false,yaw=0;
  const o={out:false,cabin,head,glass,get near(){return near},

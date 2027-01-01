@@ -16,6 +16,10 @@ const cl=(v,a,b)=>v<a?a:v>b?b:v,damp=(k,dt)=>1-Math.exp(-k*dt),wrap=a=>Math.atan
 const SIT={tip:.20,bend:-.10,knee:-.10,lift:1,roll:-.7,flex:.15,curl:.35,duck:{tip:-.62,bend:-.80,head:.1}};
 export const SEATS={
  saloon:{...SIT,tip:.15,bend:-.06,hip:[.38,.70,.13],floor:.60,feet:[[.47,.60,-.60],[.30,.60,-.58]],hands:[[.48,.87,-.13],[.28,.87,-.12]]},
+ executive:{...SIT,hip:[.37,.59,.06],floor:.29,feet:[[.48,.29,-.61],[.27,.29,-.59]],hands:[[.48,.74,-.24],[.27,.74,-.24]]},
+ offroader:{...SIT,hip:[.34,1.055,.017],floor:.698,feet:[[.44,.698,-.575],[.24,.698,-.55]],hands:[[.45,1.22,-.24],[.23,1.22,-.24]]},
+ van:{...SIT,low:true,hip:[.397,.86,-.924],floor:.50,feet:[[.418,.51,-1.495],[.235,.51,-1.50]],hands:[[.53,1.04,-1.2],[.33,1.04,-1.2]]},
+ exotic:{...SIT,low:true,booster:.015,hip:[.36,.239,.135],floor:.17,feet:[[.46,.17,-.58],[.26,.17,-.55]],hands:[[.46,.46,-.18],[.26,.46,-.18]],tip:.36},
  coupe:{...SIT,low:true,hip:[.38,.30,.236],floor:.18,feet:[[.48,.18,-.49],[.28,.18,-.47]],hands:[[.49,.51,-.08],[.27,.51,-.07]]},
  hatch:{...SIT,hip:[.39,.77,.12],floor:.63,feet:[[.48,.63,-.68],[.31,.63,-.66]],hands:[[.49,.93,-.14],[.29,.93,-.13]]},
  tall:{...SIT,hip:[.38,1.12,-.80],floor:.61,feet:[[.47,.61,-1.42],[.30,.61,-1.40]],hands:[[.48,1.32,-1.06],[.28,1.32,-1.05]]},
@@ -28,7 +32,8 @@ export function seatOf(car){
  if(car?.m?.temporary)return null;
  const kit=car?.body?.kit;
  if(!kit)return SCOUTS.includes(car?.m?.paint??'sand')?SEATS.scout:null;
- if(car.view?.style==='coupe')return SEATS.coupe;
+ const style=car.view?.style;
+ if(style==='executive'||style==='coupe'||style==='exotic'||style==='van'||style==='offroader')return SEATS[style];
  if(kit.military)return SEATS[kit.military]||null;
  return kit.bike?SEATS.bike:kit.hatch?SEATS.hatch:kit.tall?SEATS.tall:SEATS.saloon
 }
@@ -40,7 +45,9 @@ export function hold(actor,seat){
  const r=actor.rig,s=actor.scale||1,names=['update','solve','ik','skirts'],own=names.map(n=>Object.hasOwn(r,n)?r[n]:null);
  const update=r.update.bind(r),solve=r.solve.bind(r),ik=r.ik.bind(r),was={vis:r.weaponVis,mode:r.mode,aim:r.aimOn,target:r.target};
  const still={position:new THREE.Vector3(),rotation:{y:0}},flat=(x,y)=>y,aim=new THREE.Vector3(),q=new THREE.Quaternion();
- const [hx,hy,hz]=seat.hip,at=p=>[(p[0]-hx)/s,(p[1]-seat.floor)/s,(p[2]-hz)/s],feet=seat.feet.map(at),hands=seat.hands.map(at);
+ // Short riders sit on the thicker part of the shallow supercar cushion.
+ const [hx,height,hz]=seat.hip,hy=height+(s<.965?(seat.booster??0):0);
+ const at=p=>[(p[0]-hx)/s,(p[1]-seat.floor)/s,(p[2]-hz)/s],feet=seat.feet.map(at),hands=seat.hands.map(at);
  // knees up, not apart, with the legs stretched out; a long skirt would balloon, so those stay low
  const lift=(r.spec?.lap&&!seat.low?Math.min(0,seat.lift):seat.lift)||0;
  // beside her he may talk with his hands; behind her he holds on
