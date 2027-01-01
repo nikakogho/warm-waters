@@ -11,6 +11,7 @@ export class Physics{
   const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(new Float32Array(pos),3));
   this.surf=surf;this.bvh=new MeshBVH(g,{indirect:true});this.geometry=g}
  raycast(o,d,max=500){ray.origin.copy(o);ray.direction.copy(d).normalize();const h=this.bvh.raycastFirst(ray,THREE.DoubleSide,0,max);
+  const train=this.lineTrain?.raycast(o,ray.direction,h?.distance??max);if(train)return train;
   if(!h)return null;const n=h.face.normal.clone();if(n.dot(ray.direction)>0)n.negate();return{point:h.point.clone(),normal:n,distance:h.distance,surface:this.surfaces[this.surf[h.faceIndex]],part:this.partOf.get(h.faceIndex)}}
  // Named parts (window panes) can be switched off: their triangles move far away, the tree stays as it is.
  setPart(id,on){const p=this.parts.get(id);if(!p||p.on===on)return;p.on=on;const a=this.geometry.attributes.position.array;for(let i=0;i<p.keep.length;i++)a[p.first*9+i]=on?p.keep[i]:i%3===1?-9999:p.keep[i]*0}
@@ -18,7 +19,7 @@ export class Physics{
  // power: damage it does (weapons/defs.js); onThrough: loose things without colliders on the way (world/breakables.js)
  shot(o,d,max=500,power=12){let h=null;for(let i=0;i<7;i++){h=this.raycast(o,d,max);if(!h?.part||i===6||!this.onGlass?.(h.part,h.point,power,d))break}this.onThrough?.(o,d,h?h.distance:max,power);return h}
  raycastAll(o,d,max=500){ray.origin.copy(o);ray.direction.copy(d).normalize();return this.bvh.raycast(ray,THREE.DoubleSide,0,max).sort((a,b)=>a.distance-b.distance)}
- lineOfSight(a,b){v2.subVectors(b,a);const l=v2.length();if(l<.01)return true;ray.origin.copy(a);ray.direction.copy(v2).divideScalar(l);const h=this.bvh.raycastFirst(ray,THREE.DoubleSide,0,l-.05);if(!h)return true;if(!this.clear(h.faceIndex))return false;return !this.bvh.raycast(ray,THREE.DoubleSide,0,l-.05).some(q=>!this.clear(q.faceIndex))} // sight passes window glass
+ lineOfSight(a,b){v2.subVectors(b,a);const l=v2.length();if(l<.01)return true;if(this.lineTrain?.occludes(a,b))return false;ray.origin.copy(a);ray.direction.copy(v2).divideScalar(l);const h=this.bvh.raycastFirst(ray,THREE.DoubleSide,0,l-.05);if(!h)return true;if(!this.clear(h.faceIndex))return false;return !this.bvh.raycast(ray,THREE.DoubleSide,0,l-.05).some(q=>!this.clear(q.faceIndex))} // sight passes window glass
  clear(i){const p=this.partOf.get(i);return p!==undefined&&!p.includes('#door')} // a part one can see through: panes, not door leaves
  groundAt(x,z,fromY=300){return this.raycast(new THREE.Vector3(x,fromY,z),new THREE.Vector3(0,-1,0),600)}
  // pos = feet. Mutates pos and vel. Caller applies gravity. Returns {grounded,normal,surface,hitWall}
