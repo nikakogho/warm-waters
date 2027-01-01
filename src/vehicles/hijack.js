@@ -235,7 +235,7 @@ export function installHijack(g){
  // Unmarked saves predate modern traffic. Restore those saloons as classics.
  function adoptStreet(m,style){
   if(m.paint==='sedan'){
-   m.streetBody=['executive','suv','van','exotic','offroader','coupe'].includes(style)?style:'classic';
+   m.streetBody=['executive','suv','van','exotic','offroader','coupe','estate','crossover'].includes(style)?style:'classic';
    if(m.streetBody==='van')m.paint='truck';
    m.label=streetName(m.id,m.streetBody);
    // A same-slot reload normally reuses the body. Rebuild only across styles.

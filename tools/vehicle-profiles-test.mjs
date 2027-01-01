@@ -17,9 +17,9 @@ const road={surfaces:['stone'],surf:[0],bvh:{shapecast(){},raycastFirst(ray,_,ne
 }}};
 const close=(a,b,t=.002)=>assert.ok(Math.abs(a-b)<t,a+' vs '+b);
 const advance=(b,s)=>{for(let i=0;i<s/STEP;i++)b.step()};
-const fleet=['green','sand','courier','sedan','taxi','compact','truck','bus','coupe','executive','suv','goblin','exotic','offroader','van'];
+const fleet=['green','sand','courier','sedan','taxi','compact','truck','bus','coupe','executive','suv','goblin','exotic','estate','crossover','offroader','van'];
 function run(id){
- const paint=id==='van'?'truck':['coupe','executive','suv','goblin','exotic','offroader'].includes(id)?'sedan':id;
+ const paint=id==='van'?'truck':['coupe','executive','suv','goblin','exotic','estate','crossover','offroader'].includes(id)?'sedan':id;
  const kit=driveProfile(paint,id),stats=vehicleStats(paint,id);
  const start=()=>{const b=new Body(road,kit);b.place(new Vector3(0,CAR.ride,0),0);advance(b,.4);return b};
  const b=start();
@@ -59,7 +59,7 @@ test('identical asphalt course, full throttle, braking from 16 m/s and turn at 1
 
 test('old save retains hull fraction, puncture and engine health across chassis changes',()=>{
  const v=create({});
- for(const style of ['offroader','van','goblin','exotic','coupe','executive']){
+ for(const style of ['offroader','van','goblin','exotic','estate','crossover','coupe','executive']){
   const paint=style==='van'?'truck':'sedan',profile=driveProfile(paint,style);
   const k={id:'street',body:new Body(road,profile),view:{sync(){},burn(){}}};
   restoreCars([k],[{id:'street',health:160,at:[1,2,3],rot:[0,0,0,1],tyres:[1,1,0,1],motor:{engine:.55,spare:0}}]);
@@ -77,4 +77,25 @@ test('garage respects showroom custody and displays the actual fitted body speci
  assert.ok(!rows().some(r=>r.key===k.id));
  k.wreck=true;assert.ok(!rows().some(r=>r.key==='rebuild.'+k.id));
  locked=false;k.wreck=false;assert.match(rows().find(r=>r.key===k.id).detail,/133 km.h.*248 HP.*1340 kg/);
+});
+
+test('repair both new profiles, retain specifications and reject a duplicate charge',()=>{
+ for(const style of ['estate','crossover']){
+  const v=create({}),id='parked-'+style,body=new Body(road,driveProfile('sedan',style));
+  v.lights=()=>({lit:0,brake:0,back:0}); // Headless stationary car, no driver.
+  body.place(new Vector3(0,CAR.ride,0),0);
+  const k={id,m:{paint:'sedan'},view:{style,burn(){}},lamps:{set(){}},body,health:180,blind:1,engine:.55};
+  body.wheels[2].air=0;
+  const account={cash:1500,has:()=>false,spend(n){this.cash-=n;return true}};
+  const market=createMarket({world:{},player:{},weapons:{},bus:{emit(){}},
+   city:{progression:account},vehicles:{cars:[k],overhaul:v.overhaul}});
+  const site={id:'car',x:0,z:0},quote=()=>market.offers(site).find(r=>r.key===id);
+  const {price,detail}=quote();
+  assert.match(detail,/1 flat.*55% engine.*headlight/);
+  assert.equal(market.trade(site,id),true);
+  assert.equal(body.wheels[2].air,1);assert.equal(k.engine,1);assert.equal(k.health,320);assert.equal(k.blind,0);
+  const {kmh,hp,kg}=vehicleStats('sedan',style);
+  assert.ok(quote().detail.includes(kmh+' km/h')&&quote().detail.includes(hp+' HP')&&quote().detail.includes(kg+' kg'));
+  assert.equal(market.trade(site,id),false);assert.equal(account.cash,1500-price)
+ }
 });

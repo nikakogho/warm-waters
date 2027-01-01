@@ -4,7 +4,7 @@
 // Geometry comes as plain floats with a `color` that is white; a car's paint goes there, see painted().
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-export const FILES={goblin:'assets/vehicles/goblin.glb',van:'assets/vehicles/van.glb',offroader:'assets/vehicles/offroader.glb',exotic:'assets/vehicles/exotic.glb',coupe:'assets/vehicles/coupe.glb',executive:'assets/vehicles/executive.glb',suv:'assets/vehicles/suv.glb',lada:'assets/vehicles/lada.glb',ladaDistant:'assets/vehicles/lada-distant.glb',btr:'assets/vehicles/btr.glb',ural:'assets/vehicles/ural.glb'};
+export const FILES={crossover:'assets/vehicles/crossover.glb',estate:'assets/vehicles/estate.glb',goblin:'assets/vehicles/goblin.glb',van:'assets/vehicles/van.glb',offroader:'assets/vehicles/offroader.glb',exotic:'assets/vehicles/exotic.glb',coupe:'assets/vehicles/coupe.glb',executive:'assets/vehicles/executive.glb',suv:'assets/vehicles/suv.glb',lada:'assets/vehicles/lada.glb',ladaDistant:'assets/vehicles/lada-distant.glb',btr:'assets/vehicles/btr.glb',ural:'assets/vehicles/ural.glb'};
 const got=new Map();
 export const scan=name=>got.get(name)||null;
 export const setScan=(name,s)=>{s?got.set(name,s):got.delete(name)}; // tests, and pictures of the old cars

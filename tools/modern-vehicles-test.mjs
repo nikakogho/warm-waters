@@ -17,7 +17,7 @@ import {variants} from '../src/vehicles/transport.js';
 import {propFilter} from './lib/package-props.mjs';
 import {join} from 'node:path';
 const V=(...args)=>new T.Vector3(...args),tris=g=>g.index.count/3;
-const added=['offroader','van','exotic'];
+const added=['offroader','van','exotic','estate','crossover'];
 const models=['executive','suv'],color=0x596c75,keep=propFilter(join(import.meta.dirname,'../src'));
 const row=models.map((style,i)=>({id:'parked-iveria-'+style,x:i*36-18,y:0,z:0,yaw:Math.PI,pitch:0,color}));
 for(const style of [...models,'coupe',...added]){
@@ -239,12 +239,16 @@ test('the surveyed mission offers the coupé at its actual door, saves the stole
  a.api.dispose();b.api.dispose()
 });
 
-test('adopt and reload four separate MMC finishes, exotic, delivery van and lifted 4x4',()=>{
- const cases=['0r943','0l1436','0r2239','0l2889','0l1020','0r613','0l285'];
- for(const [i,suffix] of cases.entries()){
-  const q={...row[0],id:'parked-'+suffix},style=i<4?'coupe':['exotic','van','offroader'][i-4];
+test('adopt and reload every detailed body and each fixed hatch and crossover paint',()=>{
+ const cases=[
+  ...['0r943','0l1436','0r2239','0l2889'].map((suffix,i)=>[suffix,'coupe',mmcPaint(i+2)]),
+  ['0l1020','exotic',0xff6514],['0r613','van',0xe6e8e7],['0l285','offroader',0x95b7c9],
+  ['0r673','estate',0xd32729],['0r52','estate',0x78c9ea],['0r1793','estate',0xffce1a],['0l2824','estate',0x149679],
+  ['0l1077','crossover',0x294562],['0l1556','crossover',0x8c3444],['0r2134','crossover',0xeee7d9],['0r2824','crossover',0x798977]
+ ];
+ for(const [suffix,style,color] of cases){
+  const q={...row[0],id:'parked-'+suffix};
   const paint=style==='van'?'truck':'sedan',kit=vehicleProfile(paint,style);
-  const color=i<4?mmcPaint(2+i):[0xff6514,0xe6e8e7,0x95b7c9][i-4];
   const boxes=[];
   parkedSolids({box:(...args)=>boxes.push(args)},[q]);
   assert.equal(boxes.length,2);assert.equal(boxes[0][6],2*kit.extents[1]);
@@ -269,6 +273,14 @@ test('adopt and reload four separate MMC finishes, exotic, delivery van and lift
   assert.equal(new T.Raycaster(eye,V(0,0,-1),0,8).intersectObject(mesh).length,0,style);
   assert.equal(k.view.windows.cross(eye,V(0,0,-1),5,true)?.i,0);
   assert.equal(k.body.radius,kit.wheelRadius);
+  if(style==='estate'||style==='crossover'){
+   const old=structuredClone(snap);old.cars[0].streetBody='executive';
+   H.restore(old);bus.emit('reset');
+   assert.equal(vehicles.cars.length,1);assert.equal(vehicles.cars[0].view.style,'executive');
+   assert.equal(vehicles.cars[0].m.color,q.color);
+   H.restore(snap);bus.emit('reset');assert.equal(vehicles.cars.length,1);
+   assert.equal(vehicles.cars[0].view.style,style);assert.equal(vehicles.cars[0].m.color,color)
+  }
  }
 });
 test('parked paint masks stop at body vertices in both levels of detail',()=>{

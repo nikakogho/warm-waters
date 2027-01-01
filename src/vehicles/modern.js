@@ -23,15 +23,17 @@ export function streetStyle(id,saved){
  return type&&modernScan(type)?type:null
 }
 export function modernScan(style){
- const custom=['van','offroader','exotic','goblin'].includes(style),detailed=custom||style==='coupe';
+ const edition=style==='estate'||style==='crossover';
+ const custom=edition||['van','offroader','exotic','goblin'].includes(style),detailed=custom||style==='coupe';
  if(!custom&&!Object.hasOwn(profiles,style))return null;
  const s=scan(style);
+ if(edition&&s?.extras?.dials?.length!==5)return null;
  if(custom&&(!s?.extras?.profile||!s.extras.helm||!s.extras.lenses||!s.parts.distant||!s.parts.distantWheel))return null;
  if(detailed&&s?.extras?.panesEnd?.length!==4)return null;
  if(!s?.extras?.axle||!s.extras.swatch||!(detailed?['body','glass','wheel','helm','cabin']:['body','glass','wheel','near','far']).every(k=>s.parts[k]))return null;
  return s
 }
-export const streetName=(id,saved)=>({offroader:'4x4',van:'Delivery van',exotic:'Supercar',goblin:'V12 Goblin',suv:'SUV',coupe:'Sport coup\u00e9'})[streetStyle(id,saved)]??'Saloon';
+export const streetName=(id,saved)=>({estate:'City hatch',crossover:'Crossover',offroader:'4x4',van:'Delivery van',exotic:'Supercar',goblin:'V12 Goblin',suv:'SUV',coupe:'Sport coup\u00e9'})[streetStyle(id,saved)]??'Saloon';
 function lenses(style){
  const lamps=scan(style)?.extras.lenses;
  if(lamps)return both.flatMap(side=>lamps.map(([x,y,z,w,h],i)=>({role:i?'rear':'head',x:x*side,y,z,w,h,dir:i?-1:1})));

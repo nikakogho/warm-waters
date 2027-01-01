@@ -71,7 +71,7 @@ export function parkedSolids(C,row){
  const assigned=parkedStyles(row,true);
  for(const q of row){
   const style=assigned.get(q.id);
-  if(['coupe','exotic','offroader','van'].includes(style)){
+  if(['coupe','exotic','offroader','van','estate','crossover'].includes(style)){
    const {box,roof}=vehicleProfile('sedan',style),[bottom,top]=box;
    // Body-local -Z forward, parked artwork +Z forward. Bake from fixed
    // assignments even on a headless builder without the optional GLBs.
@@ -89,7 +89,21 @@ const mix={stairs:[2,3],liberty:[4,6],rustaveli:[6,8],vera:[5,8],mast:[3,4]};
 const coupes=['parked-0r943','parked-0l1436','parked-0r2239','parked-0l2889'];
 const exotics=['parked-0l1020','parked-0l1887','parked-0r2779'];
 const vans=['parked-0r613','parked-0r771','parked-1l49','parked-0l373','parked-0r129'];
+// Replace only these eight saloons. Assign after the repetition guard so
+// neighbouring slots keep their previous style and collision boxes.
+const editions=new Map([
+ ['parked-0r673',['estate',0xd32729]],
+ ['parked-0r52',['estate',0x78c9ea]],
+ ['parked-0r1793',['estate',0xffce1a]],
+ ['parked-0l2824',['estate',0x149679]],
+ ['parked-0l1077',['crossover',0x294562]],
+ ['parked-0l1556',['crossover',0x8c3444]],
+ ['parked-0r2134',['crossover',0xeee7d9]],
+ ['parked-0r2824',['crossover',0x798977]]
+]);
 export function parkedColor(q,style){
+ const edition=editions.get(q.id);
+ if(edition&&edition[0]===style)return edition[1];
  if(style==='coupe'&&coupes.includes(q.id))return mmcPaint(2+coupes.indexOf(q.id));
  if(style==='exotic')return [0xff6514,0xffbb1a,0x258fb2][exotics.indexOf(q.id)]??q.color;
  if(style==='offroader'&&q.id==='parked-0l285')return 0x95b7c9;
@@ -114,6 +128,8 @@ export function parkedStyles(row,bake=false){
    style=Math.floor(h/10)%3===0&&style!=='suv'?'suv':style==='executive'?'classic':'executive'
   }
   run=kerb===side&&prior===style?run+1:1;prior=style;side=kerb;
+  const replacement=editions.get(id)?.[0];
+  if(replacement&&(bake||streetStyle(id,replacement)))style=replacement;
   styles.set(id,bake?style:streetStyle(id,style))
  }
  return styles

@@ -4,7 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {open} from './lib/open.mjs';
 import {capture} from './lib/vehicle-profile-views.mjs';
+const expansion=process.argv.includes('--expansion');
 const dir='shots/benchmark/profile-views/';
+const additions={estate:'parked-0r673',crossover:'parked-0l1077'};
 fs.mkdirSync(dir,{recursive:true});
 const {p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'profile-views',args:['--ww-hidden','--mute-audio']});
 try{
@@ -23,8 +25,21 @@ try{
   const load=s=>{H.restore(s);g.bus.emit('reset',{});step(.1)};
   window.trial={g,P,S,H,K,I,press,step,load,parkedColor,market:createMarket(g)};
  });
+ // Collect the three other finishes of each model in the same session.
+ if(expansion){
+  const spots=await p.evaluate(()=>window.trial.K.row.flatMap(q=>{
+   const {K,parkedColor}=window.trial,style=K.style(q.id);
+   return ['estate','crossover'].includes(style)?[{id:q.id,style,color:parkedColor(q,style),x:q.x,z:q.z}]:[]
+  }));
+  for(const style of Object.keys(additions)){
+   const list=spots.filter(q=>q.style===style);
+   assert.equal(list.length,4);assert.equal(new Set(list.map(q=>q.color)).size,4);
+   for(const q of list)if(q.id!==additions[style])await capture(p,style+'-'+q.id,q.id,'parked')
+  }
+  fs.writeFileSync(dir+'finishes.json',JSON.stringify(spots,null,2))
+ }
  const rows=[];
- for(const [style,id] of Object.entries({exotic:'parked-0l1020',van:'parked-0r613',offroader:'parked-0l285',coupe:'parked-0r943',executive:'parked-iveria-executive'})){
+ for(const [style,id] of Object.entries(expansion?additions:{...additions,exotic:'parked-0l1020',van:'parked-0r613',offroader:'parked-0l285',coupe:'parked-0r943',executive:'parked-iveria-executive'})){
   const r={style,id};rows.push(r);
   try{
    await capture(p,style,id,'parked');
@@ -38,7 +53,7 @@ try{
      const prompt=P.promptText;press('interact',.17);step(.42);
      const k=S.mine;if(!k)continue;
      P.yaw=k.body.yaw;P.pitch=0;step(.4);
-     return {prompt,mine:k.id,kerb:K.style(id),adopted:k.view.style,paint:k.m.paint,colour:k.m.color,expectedColour:parkedColor(q,K.style(id)),gone:K.gone.has(id),height:k.body.pos.y-q.y,ground:k.body.grounded,profile:k.body.profile.label}
+     return {prompt,mine:k.id,position:[q.x,q.z],kerb:K.style(id),adopted:k.view.style,paint:k.m.paint,colour:k.m.color,expectedColour:parkedColor(q,K.style(id)),gone:K.gone.has(id),height:k.body.pos.y-q.y,ground:k.body.grounded,profile:k.body.profile.label}
     }
     return {kerb:K.style(id),prompt:P.promptText}
    },id));
@@ -63,9 +78,9 @@ try{
     return {exit,repair,count:cars.length,after:a?.view.style,colourAfter:a?.m.color,health:k.health,hpAfter:a?.health,tyre:a?.body.wheels[1].air,hidden:K.gone.has(id)}
    },id));
    assert.ok(r.gone&&r.hidden&&r.exit&&r.repair&&r.steer>.05&&r.speed>.5&&r.drove>.25&&Math.abs(r.height-.62)<.15&&r.ground===4);
-   assert.equal(r.count,1);assert.equal(r.after,style);assert.equal(r.colour,r.expectedColour);assert.equal(r.colourAfter,r.colour);assert.equal(r.hpAfter,r.health);assert.equal(r.tyre,0);
+   assert.equal(r.count,1);assert.equal(r.after,style);assert.ok(r.health<320&&r.health>0);assert.equal(r.colour,r.expectedColour);assert.equal(r.colourAfter,r.colour);assert.equal(r.hpAfter,r.health);assert.equal(r.tyre,0);
   }catch(e){r.failure=String(e);await p.evaluate(()=>{const {S,load}=window.trial;if(S.mine)S.driver.leave({force:true});load(null)})}
-  console.log(JSON.stringify(r));fs.writeFileSync(dir+'native.json',JSON.stringify(rows,null,2))
+  console.log(JSON.stringify(r));fs.writeFileSync(dir+(expansion?'expansion.json':'native.json'),JSON.stringify(rows,null,2))
  }
  assert.deepEqual(await p.evaluate(()=>window.__game.errors.map(String)),[]);
  assert.deepEqual(rows.filter(r=>r.failure).map(r=>r.id),[]);
