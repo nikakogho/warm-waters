@@ -1,10 +1,12 @@
 # Warm Water mission register
 
-**Live Windows build 4e06869e · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
+**Live Windows build 668a20d2 · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
 
-**Rollback 9945f40a.** The live package includes the revised coupé and seats, 29 packaged camera checks and the wedding theft, exit and garage reload evidence in the [release record](LOG.md). The new package adds lead discovery (8b166f49), chassis and driver changes (2f78aee3, 57c01bd7), street fleet and theft persistence (8a18886e), and a [dark red coupé](changes/coupe.md) in Vera before the wedding (80450ca3, 9945f40a). Taking a street car never advances the wedding.
+**Rollback 4e06869e.** The live package includes the revised coupé and seats, 29 packaged camera checks and the wedding theft, exit and garage reload evidence in the [release record](LOG.md). The new package adds lead discovery (8b166f49), chassis and driver changes (2f78aee3, 57c01bd7), street fleet and theft persistence (8a18886e), and a [dark red coupé](changes/coupe.md) in Vera before the wedding (80450ca3, 9945f40a). Taking a street car never advances the wedding.
 
-**New in 4e06869e.** [Delivery 38 and Last Departure](#two-new-free-roam-jobs) are integrated after the fleet package. Neither changes the [campaign registry](../src/missions/index.js) or the board count. See [release evidence and asset credits](changes/station-release.md). [Studio backlog](#studio-backlog) tracks reviewed scripts. [IDEAS.md](IDEAS.md) tracks separate recurring pitches.
+**New in 668a20d2.** [Under the Line](changes/under-the-line.md) opens a shared rail corridor, two jobs and the revised wedding encounter.
+
+**Earlier in 4e06869e.** [Delivery 38 and Last Departure](#two-new-free-roam-jobs) are integrated after the fleet package. Neither changes the [campaign registry](../src/missions/index.js) or the board count. See [release evidence and asset credits](changes/station-release.md). [Studio backlog](#studio-backlog) tracks reviewed scripts. [IDEAS.md](IDEAS.md) tracks separate recurring pitches.
 
 ## Under the Line · Full-scale city after The Stairs
 
