@@ -22,7 +22,7 @@ export function proof(name,run,load,status){
   if(![1,2,3].every(n=>q.cards?.[n]&&q.open?.[n]&&at('card-'+n)?.speed>.5))return fail('Missing moving pass');
   if(events.filter(e=>e[1]==='city:baseReward'&&e[2]===id).length!==1)return fail('Reward count');
  }else{
-  if(!at('cache')||id!=='liberty'&&!at('station')||['stairs','liberty','vera'].includes(id)&&!at('stationB'))return fail('Missing workshop');
+  if(!at('cache')||!['liberty','baths'].includes(id)&&!at('station')||['stairs','liberty','vera','baths'].includes(id)&&!at('stationB'))return fail('Missing workshop');
   const roster=at('roster');
   if(roster?.id!==id||!(roster.guards?.length>=7)||!at('start')?.street||end.rescues!==0)return fail('Invalid street start or recovery');
   if(!load.done||load.state!=='escaped'||load.escort||load.released!==(at('individual')?2:1))return fail('Rescue receipt');

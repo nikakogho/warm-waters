@@ -42,11 +42,17 @@ export async function annexWalk({g,s,kind,go,wait,check,log,aim,shot,action}){
   go(x,z);go(0,z);
   return
  }
- if(s.id!=='liberty'){go(-27,-18.5,.16);await action('station')}
- if(['stairs','vera','liberty'].includes(s.id)){
+ if(!['liberty','baths'].includes(s.id)){go(-27,-18.5,.16);await action('station')}
+ if(['stairs','vera','liberty','baths'].includes(s.id)){
   go(-24.7,-15.8);go(-24.7,-4.52);go(-27,-4.52,.16);await action('stationB');
   go(-24.7,-4.52)
  }else go(-24.7,-15.8);
  check(s.state.bypass&&!s.state.keys,'No quiet bypass');
  go(-24.7,-12,.12)
+}
+
+// Crouch along the inside of the west wall, using the watch booth
+// to cross behind the service guard. No bought equipment required.
+export function westExit(go){
+ for(const [x,z] of [[-22,-.32],[-28.85,-.32],[-28.85,21],[-28.85,28.5],[-23,28.5],[-23,30]])go(x,z,.2)
 }
