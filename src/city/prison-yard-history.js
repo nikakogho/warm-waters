@@ -1,6 +1,7 @@
 // The perimeter is standardised by the occupation. Inside it, work surfaces,
 // faded sports markings and fittings survive from each former workplace.
 // All detail shares the streamed opaque batch and is deliberately flush.
+import {yardPartitions} from './yard-passages.js';
 import {L} from '../world/textures.js';
 
 const chalk=0xe4d7ad,ochre=0xd6a247,tar=0x575553,iron=0x665849;
@@ -42,7 +43,15 @@ export function yardHistory(B,t){
   pad(0,13.7,name==='liberty'?6:4.8,33.3);
   for(const k of [-1,1]){
    pad(k*10.3,12.1,13.45,24,side,tone);
-   pad(25*k,-1,6.6,39,base,col);
+   if(k>0)pad(25,-1,6.6,39,base,col);
+   else{
+    // Match the actual 2 m ladder opening at (-27,-14). The left
+    // strip of the old paving now runs through a working annex.
+    pad(-25,-17.75,6.6,5.5,base,col);
+    pad(-25,2.75,6.6,31.5,base,col);
+    pad(-23.85,-14,4.3,2,base,col);
+    pad(-28.15,-14,.3,2,base,col)
+   }
    pad(k*11,-25.3,21.85,4.8,base,col);
    if(name!=='stairs'&&name!=='vera'){
     for(let j=0;j<5;j++)line(k*2.13,3+j*5.7,.108,3.2,ochre)
@@ -144,7 +153,9 @@ export function yardHistory(B,t){
   }
   // Braced horizontal rails give both the long and short faces of the
   // service corridor a human scale without changing lines of sight.
-  for(const [x,z,d] of [[-19,16,13],[-19,-2,11.2],[-25,-6,6],[17,15,12]]){
+  const rails=[[-19,16,13],[-19,-2,11.2]];
+  yardPartitions((x,z,w,h,d)=>{if(w<d&&rails.length<4)rails.push([x,z,d])},t);
+  for(const [x,z,d] of rails){
    for(const h of [.32,1.96])B.box(x,h,z,.28,.088,d,L.metalWorn,iron);
    for(const k of [-1,1])B.box(x,.04,z+k*(d/2-.07),.27,2.36,.13,L.metalWorn,iron)
   }

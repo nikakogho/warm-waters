@@ -50,6 +50,39 @@ export function buildAnnex(B,C,t,kind){
  const top=lab?h3:h1,back=lab?h4:h2;
  block(cx,cut,width-.56,.18,Math.max(top,back)+.18,L.tin,trim,Math.min(top,back)-.33,'metal');
  function bench(z){
+  // Lamp and paperwork face into the room. Use the wall, not the pipe
+  // fitting above it, to carry the bracket. No dynamic lights per site.
+  B.with(1,()=>B.at(x0,t.y,z,z===north+1?0:Math.PI,()=>{
+   const box=(x,y,z,w,h,d,c,l=L.paint,em=0)=>B.box(x,y,z,w,h,d,l,c,{em,skip:''});
+   const mark=(u,v,w,h,c,l=-.696,e=.07)=>B.quad([u-w/2,v,l],[u+w/2,v,l],
+    [u+w/2,v+h,l],[u-w/2,v+h,l],L.paint,c,{em:e});
+   box(0,1.708,-.53,1.44,.103,.42,trim,L.metalWorn);
+   box(0,1.633,-.367,1.23,.084,.112,z===south-1?0xffda8b:0xe1f6ff,L.cloth,.83);
+   // Portable work order at the left end, local trade symbol to the right.
+   mark(-.98,1.022,.485,.58,oak);
+   mark(-.98,1.062,.414,.46,cream,-.683,.17);
+   mark(-.98,1.47,.18,.07,iron,-.674);
+   for(const i of [0,1,2])mark(-1+i*.018,1.344-i*.092,.29-i*.036,.026,iron,-.67);
+   mark(.97,1.07,.58,.5,trim);
+   const stamp=(x,y,w,h)=>mark(.97+x,1.09+y,w,h,cream,-.679,.2);
+   if(name==='vera'){
+    stamp(0,.01,.111,.414);stamp(0,.16,.419,.111)
+   }else if(name==='baths'||name==='stairs'){
+    for(const s of [-1,0,1]){
+     stamp(s*.135,.05,.049,.268);
+     stamp(s*.135+.035,.318,.049,.088)
+    }
+   }else if(name==='liberty'){
+    stamp(0,.042,.39,.069);stamp(0,.18,.167,.21);stamp(0,.132,.29,.052)
+   }else if(name==='rustaveli'){
+    for(const i of [-2,-1,0,1,2])stamp(i*.089,.036+Math.abs(i)*.063,.043,.38-Math.abs(i)*.126)
+   }else{
+    stamp(-.073,.005,.078,.24);stamp(.073,.192,.078,.24);stamp(0,.192,.204,.054)
+   }
+   box(1,.93,.17,.412,.042,.45,trim,L.cloth,.08);
+   mark(1,.943,.316,.018,cream,.403)
+  }));
+
   block(x0,z,2.6,1.16,.93,L.planks,oak,-.04,'wood');
   detail(x0,z,2.67,1.2,.85,.08);
   for(const k of [-1,1])detail(x0+k*1.19,z,.09,1.2,0,.85)

@@ -35,6 +35,14 @@ test('six prisons have open escape paths, screened service lanes, working tower 
   courts.add([lane.f[0],...lane.c.subarray(0,3)].join(':'));
   for(const [key,chunk] of history.b){
    assert.equal(key.split('|')[1],'1');
+   for(let j=0;j<chunk.v;j+=4){
+    const p=chunk.p.subarray(3*j,3*j+12);
+    const xs=p.filter((_,i)=>i%3===0),zs=p.filter((_,i)=>i%3===2);
+    assert.ok(Math.max(...xs)<=-28||Math.min(...xs)>=-26||
+      Math.max(...zs)<=-15||Math.min(...zs)>=-13,t.id+' covered shaft');
+    assert.ok(Math.max(...xs)<-29||Math.min(...xs)>-23||
+      Math.max(...zs)<-11||Math.min(...zs)>-2||p[1]<.1,t.id+' floating brace')
+   }
    for(let j=0;j<chunk.v;j++){
     const [x,y,z]=chunk.p.subarray(3*j,3*j+3);
     assert.ok(Math.abs(x)<=30&&Math.abs(z)<=30.5&&y>.005&&y<3.25);
