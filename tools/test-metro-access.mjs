@@ -4,7 +4,7 @@
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-async function probe(){
+async function probe(expectR46){
  const g=window.__game,{city:c,input:i,player:p,metro:m}=g,events=[],states=[];
  const wait=t=>g.step(t,1/60),hold=(t,key='interact')=>{i.set(key,true);wait(t);i.clear();wait(.12)};
  const look=angle=>{i.look(angle/(.002*(g.settings.sensitivity||1)),0);wait(.05)};
@@ -12,7 +12,22 @@ async function probe(){
  const discoveries=()=>c.war.snapshot().seen.join(',');
  const state=()=>({phase:m.phase,active:c.underLine?.active,pos:p.pos.toArray(),prompt:p.promptText,
   front:c.underLine?.train?.state.front,time:c.underLine?.train?.state.time,hp:p.hp,yaw:p.yaw,alive:p.alive,alert:g.ai.alert,state:g.state,errors:g.errors});
+ // The fixed-step driver can advance a whole ride in one JS function.
+ // Yield real event loop turns between actions for disk and GPU uploads.
+ const render=g.renderer.render;
+ let textured=false;
+ if(expectR46)g.renderer.render=function(scene,...rest){
+  if(m.active)textured=!!scene.getObjectByName('R46 passenger consist');
+  return render.call(this,scene,...rest)
+ };
  const shot=async name=>{
+  if(expectR46&&m.active){
+   textured=false;
+   for(let n=0;n<100&&!textured;n++){
+    await new Promise(resolve=>setTimeout(resolve,35));m.render()
+   }
+   check(textured,'Missing real R46 at '+name)
+  }
   states.push({name,...state()});
   if(m.active)m.render();else g.render(0);
   await new Promise(resolve=>setTimeout(resolve,135));await window.accessShot(name)
@@ -52,7 +67,11 @@ async function probe(){
    hold(.78);check(m.phase==='wait','Return blocked');
    await shot(stop.id+'-back');
    if(!j){
-    hold(5.65,'forward');i.tap('interact');wait(4);
+    hold(5.65,'forward');
+    if(expectR46){
+     look(Math.PI/2);await shot('boarding');i.tap('interact');wait(2.56);
+     await shot('aisle');wait(1.44)
+    }else{i.tap('interact');wait(4)}
     check(m.phase==='ride','Failed to board');wait(14.5);
     check(m.phase==='arrived','Passenger train failed to arrive');
     i.tap('interact');wait(3.25);check(events[0]?.to==='rustaveli','Wrong arrival')
@@ -89,7 +108,9 @@ async function probe(){
   check(!p.alive&&Math.abs(p.pos.z-rail.z)<2,'Crossing failed to punish train impact');
   return {events,states,final:state()}
  }catch(e){
-  await shot('failed');return {error:e.stack,states,final:state()}
+  expectR46=false;await shot('failed');return {error:e.stack,states,final:state()}
+ }finally{
+  g.renderer.render=render
  }
 }
 const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&hold=1',tag:'access',args:['--ww-hidden','--mute-audio']});
@@ -106,7 +127,7 @@ try{
   });
   writeFileSync('shots/metro-access/'+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(probe);
+ const result=await p.evaluate(probe,process.argv.includes('--r46'));
  console.log(JSON.stringify(result));
  assert.deepEqual([...errors,...result.final.errors],[]);
  assert.ok(!result.error,result.error)
