@@ -1,7 +1,7 @@
 // Serialised into the game page. Only geometry is read from the authored
 // plan. Both ladder transitions and every bend use the normal input motor.
 export async function annexWalk({g,s,kind,go,wait,check,log,aim,shot,action}){
- const {tunnelPlan}=await import('/src/city/site-tunnels.js');
+ const {tunnelPlan}=await import(typeof window==='undefined'?'../../src/city/site-tunnels.js':'/src/city/site-tunnels.js');
  const {player:p,input:i}=g,{walk}=tunnelPlan(s,kind),base=kind==='base';
  const [outer,inner]=s.tunnel.climbs,x=walk[0][0],z=base?62:37;
  const crouch=on=>{if(p.crouched!==on){i.tap('crouch');wait(.35)}check(p.crouched===on,'Stance')};
