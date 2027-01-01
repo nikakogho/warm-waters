@@ -1,3 +1,4 @@
+import {button,category,categories,locked} from './map-actions.js';
 import {districtAt} from '../city/occupation.js';
 import {escapeRoutes} from '../city/escape-routes.js';
 import {operations,localOperation} from './operations-map.js';
@@ -136,10 +137,11 @@ function laneStops(u){
  return laneCache.get(u.lanes)
 }
 export function directory(g,board){
- const report=districtPanel(g,board);
+ const act=code=>handle({code,preventDefault(){},stopImmediatePropagation(){}});
+ const report=districtPanel(g,board,act);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,dropFor,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide,deadLetter,readingRoom,extraction,detour,parked,prison,base}){
+ function pin({x,z,label,custom,transport,dropFor,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide,deadLetter,readingRoom,extraction,detour,parked,prison,base}){
   if(parcel!=null){
    // The carrier may have moved or been intercepted since the last map draw.
    const live=g.city.seizures?.marker;
@@ -156,6 +158,7 @@ export function directory(g,board){
   }
   if(dropFor!=null&&g.city.dispatchIntel?.drop?.dropFor!==dropFor)return;
   g.city.pin={x,z,label};
+  if(custom)g.city.pin.custom=true;
   if(dropFor!=null)g.city.pin.dropFor=dropFor;
   if(prison)g.city.pin.prison=prison;
   if(base)g.city.pin.base=base;
@@ -202,21 +205,48 @@ export function directory(g,board){
  let returning=null,local=-1,hasStory=false;
  const lookup=kind=>points.findIndex(q=>q.kind===kind);
  let index=0,points=[],last='',focus=0,atlas=false,field=false,street=0;
- const title=h('strong',{},'Street index'),list=h('div'),tip=h('small',{},'↑ ↓  Browse   ·   Enter  Pin');
+ let filter='',choosing=false;
+ const title=h('strong',{},'Street index'),list=h('section',{class:'map-list'}),tip=h('nav',{class:'map-buttons'});
+ const choose=button('All places',()=>{choosing=!choosing;returning=null;draw()},'map-filter');
+ const categoriesMenu=h('nav',{class:'map-categories'});
+ const back=button('←  All',()=>setFilter(''),'map-back');
+ const prev=button('↑',()=>act('ArrowUp')),next=button('↓',()=>act('ArrowDown'));
+ const top=h('nav',{class:'map-buttons'},back,choose,prev,next);
+ const actions=h('nav',{class:'map-buttons'});
+ const pinLabel=h('p',{class:'map-pinned'});
+ list.onwheel=e=>{if(e.deltaY){e.preventDefault();e.stopPropagation();act(e.deltaY<0?'ArrowUp':'ArrowDown')}};
+ function setFilter(key){
+  choosing=false;returning=null;report.reset();
+  if(field){field=false;index=street}
+  if(key==='Operations'){filter='';draw();act('KeyO');return}
+  filter=key;index=0;draw()
+ }
+ function select(q){
+  if(atlas||!q)return false;
+  const n=points.findIndex(p=>p===q||p.kind===q.kind&&p.label===q.label&&p.x===q.x&&p.z===q.z);
+  if(n<0)return false;
+  report.reset();index=n;returning=null;choosing=false;draw();return true
+ }
+ function waypoint(q){
+  if(atlas||report.active||locked(q)||!Number.isFinite(q.x)||!Number.isFinite(q.z))return false;
+  const prior=g.city.pin;
+  choosing=false;returning=null;pin(q);draw();return prior!==g.city.pin
+ }
  const status=h('b'),brief=h('p',{class:'field-brief'},status,h('span'));
  brief.hidden=true;
- const pane=h('aside',{class:'street-index'},title,list,brief,tip);
+ const pane=h('aside',{class:'street-index'},title,top,categoriesMenu,list,brief,actions,pinLabel,tip);
  const legend=h('small',{class:'map-key'},'₾  Shops    !  Jobs    F  Funicular\n⛔  Military closure');
- const help=h('small',{class:'map-tools'},'K   Zoom   ·   J   Geography');
- const note=h('aside',{class:'street-index map-note'},h('strong',{},'Tbilisi'),h('p',{},'Real street locations and distances. The campaign shortens the route between districts.'),h('small',{},'J   Return to street map'));
+ const help=h('nav',{class:'map-buttons map-tools'});
+ const note=h('aside',{class:'street-index map-note'},h('strong',{},'Tbilisi'),h('p',{},'Real street locations and distances. The campaign shortens the route between districts.'));
  if(survey){
   legend.textContent='Teal   Main roads\nBlue   Side streets\nGold   Pinned route\n₾  Shops    !  Jobs    ϟ  Power';
   note.querySelector('p').textContent='Inspect the wider city. Return to the street map for the open roads and your current position.'
  }
  let region=-1;
  const regionTitle=h('strong'),distanceLabel=h('p');
- note.insertBefore(regionTitle,note.lastChild);note.insertBefore(distanceLabel,note.lastChild);
- note.lastChild.textContent='↑ ↓  Inspect landmarks\nK   Overview\nJ   Street map';
+ note.append(regionTitle,distanceLabel,h('nav',{class:'map-buttons'},
+  button('↑  Previous',()=>act('ArrowUp')),button('↓  Next',()=>act('ArrowDown')),
+  button('K  Overview',()=>act('KeyK')),button('J  Street map',()=>act('KeyJ'),'map-back')));
  note.hidden=true;
  pane.append(help,legend);board.append(pane,note);
  g.streetIndex=()=>destinations(g);
@@ -239,23 +269,34 @@ export function directory(g,board){
   local=report.active&&g.mission.id==='stairs'&&g.story.roaming?
    localOperation(ops,report.rows[report.index]?.id,g.player.pos,g.city.war):-1;
   if(report.active)report.shortcuts(local>=0,hasStory);
-  points=field?ops:all;pane.hidden=!points.length||report.active;
-  const tools='K   '+['Zoom to stop','Zoom to player','Overview'][focus]+'   ·   J   Geography'+(ops.length?'\nO   '+(field?'Street index':'Operations')+(field?'':ops.some(q=>q.incident)?'  ·  LIVE':''):'');
-  if(help.textContent!==tools)help.textContent=tools;
+  if(filter&&!all.some(q=>category(q)===filter))filter='';
+  points=field?ops:filter?all.filter(q=>category(q)===filter):all;
+  pane.hidden=!points.length||report.active;
   index=Math.max(0,Math.min(index,points.length-1));
   const active=points[index]?.request;
   const job=active&&g.city.activities?.summary?.();
   if(returning!==active)returning=null;
   const rescue=lookup('Captive')>=0,lead=lookup('Neighbour tip')>=0,shortcutsKnown=lookup('Foot escape')>=0;
-  const count=job||points[index]?.cargo||points[index]?.prison||points[index]?.base?5:field?7:rescue||lead||shortcutsKnown||lookup('Current request')>=0?7:9;
+  const count=job||points[index]?.status?5:7;
   const first=Math.max(0,Math.min(index-Math.floor(count/2),points.length-count));
   const rows=points.slice(first,first+count),p=g.player.pos,selected=points[index];
-  if(!selected)return;
+  if(!selected){last='';return}
   const distance=q=>Math.round(Math.hypot(q.x-p.x,q.z-p.z));
-  const sig=JSON.stringify([field,index,returning,job,points.length,rows.map(q=>[q.label,distance(q),q.status]),selected.summary,g.city.pin?.label]);
+  const sig=JSON.stringify([field,index,filter,choosing,focus,choosing&&categories(all),!!ops.length,returning,job,points.length,rows.map(q=>[q.label,distance(q),q.status]),selected.summary,g.city.pin?.label]);
   if(sig===last)return;last=sig;
+  choose.textContent=choosing?'Back  ▴':(field?'Operations':filter||'All places')+'  ▾';
+  back.hidden=!(field||filter)||choosing;
+  categoriesMenu.hidden=!choosing;
+  for(const el of [list,prev,next,brief,actions,help,legend,tip,pinLabel])el.hidden=choosing;
+  if(choosing){
+   title.textContent='Filter places';
+   categoriesMenu.replaceChildren(...categories(all).map(key=>button(key||'All places',()=>setFilter(key),
+    key===(field?'Operations':filter)?'chosen':'')));
+   return
+  }
+  prev.disabled=next.disabled=points.length<2;
   brief.hidden=!selected.status&&!job;
-  legend.hidden=field||!brief.hidden;
+  legend.hidden=field||!brief.hidden||!!filter;
   if(job){
    status.textContent=returning?'Return request?':'Optional · Step '+job.step+' / '+job.total;
    status.style.color=returning?'#ffc778':selected.color;
@@ -268,28 +309,44 @@ export function directory(g,board){
   title.textContent=(field?'Operations   ':'Street index   ')+(index+1)+' / '+points.length;
   list.replaceChildren(...rows.map(q=>{
    const tag=h('b',{},q.mark);tag.style.color=q.color;
-   return h('div',{class:q===selected?'chosen':''},tag,h('span',{},q.label),h('small',{},distance(q)+' m'))
+   const row=button([tag,h('span',{},q.label),h('small',{},distance(q)+' m')],()=>select(q),'map-row'+(q===selected?' chosen':''));
+   row.title=q.kind+' · '+q.label+' · '+distance(q)+' m';
+   return row
   }));
-  const shortcuts=[];
-  if(hasStory)shortcuts.push('S  Pin story');
-  if(rescue)shortcuts.push('C  Rescue');
-  else if(lead)shortcuts.push('C  Pin porter’s tip');
-  if(shortcutsKnown)shortcuts.push('F  Shortcuts');
-  if(lookup('Research base')>=0)shortcuts.push('B  Bases');
-  if(lookup('Prison')>=0)shortcuts.push('I  Prisons');
-  tip.textContent=returning?'Enter  Return    ·    Delete  Keep':
-   ['↑ ↓  Browse   ·   Enter  Pin',job?'Delete  Return request':lookup('Current request')>=0&&'R  Current request',shortcuts.join('  ·  '),
-    g.city.pin&&'Backspace  Clear pin'].filter(Boolean).join('\n')
+  const key=(label,code,cls)=>button(label,()=>act(code),cls);
+  const pinButton=key(locked(selected)?'Locked':'Enter  Pin','Enter','map-pin');
+  pinButton.disabled=!!locked(selected);
+  const goal=g.city.pin;
+  pinLabel.hidden=!goal;
+  if(goal)pinLabel.textContent='◆  '+goal.label;
+  actions.replaceChildren(...(returning?[key('Enter  Return','Enter'),key('Delete  Keep','Delete')]:
+   [pinButton,goal&&key('Backspace  Clear','Backspace','map-clear')].filter(Boolean)));
+  const shortcuts=[hasStory&&key('S  Story','KeyS')];
+  if(!field)shortcuts.push(
+   rescue?key('C  Rescue','KeyC'):lead&&key('C  Tip','KeyC'),
+   shortcutsKnown&&key('F  Shortcuts','KeyF'),
+   lookup('Research base')>=0&&key('B  Bases','KeyB'),
+   lookup('Prison')>=0&&key('I  Prisons','KeyI'),
+   job?!returning&&key('Delete  Return request','Delete'):lookup('Current request')>=0&&key('R  Request','KeyR'));
+  tip.replaceChildren(...shortcuts.filter(Boolean));
+  help.replaceChildren(...[key('K  '+['Zoom to stop','Zoom to player','Overview'][focus],'KeyK'),
+   key('J  Geography','KeyJ','map-atlas'),
+   !!ops.length&&key('O  '+(field?'Street index':'Operations'+(ops.some(q=>q.incident)?' · LIVE':'')),'KeyO','map-operations')].filter(Boolean))
  };
- addEventListener('keydown',e=>{
+ addEventListener('keydown',handle,true);
+ function handle(e){
   if(board.classList.contains('below')||!board.classList.contains('on')||g.state!=='playing'||!points.length)return;
+  if(choosing){choosing=false;draw();if(e.code==='Enter'){e.preventDefault();e.stopImmediatePropagation();return}}
+  if(!atlas&&filter&&['KeyO','KeyS','KeyC','KeyB','KeyI','KeyF','KeyR'].includes(e.code)){
+   const q=points[index];filter='';draw();if(!report.active)select(q)
+  }
   if(returning&&!['Enter','Delete'].includes(e.code)){returning=null;last=''}
   if(!atlas&&e.code==='KeyS'&&hasStory){
    e.preventDefault();e.stopImmediatePropagation();
    if(!e.repeat){
     const all=field?destinations(g):points,next=all.findIndex(q=>q.kind==='Story');
     if(next<0)return;
-    report.reset();field=false;index=next;pin(all[index]);draw()
+    report.reset();field=false;index=next;if(!locked(all[index]))pin(all[index]);draw()
    }
    return
   }
@@ -306,7 +363,7 @@ export function directory(g,board){
    const next=e.code==='KeyC'?lookup(lookup('Captive')>=0?'Captive':'Neighbour tip'):e.code==='KeyR'?lookup('Current request'):-1;
    if(next>=0){
     e.preventDefault();e.stopImmediatePropagation();
-    if(!e.repeat){index=next;if(e.code!=='KeyR')pin(points[index]);draw()}
+    if(!e.repeat){index=next;if(e.code!=='KeyR'&&!locked(points[index]))pin(points[index]);draw()}
     return
    }
    const request=points[index]?.request;
@@ -366,13 +423,13 @@ export function directory(g,board){
   if(e.code==='ArrowUp'||e.code==='ArrowDown')index=(index+points.length+(e.code==='ArrowUp'?-1:1))%points.length;
   else if(!e.repeat){
    if(e.code==='Backspace'){g.city.pin=null;g.city.footpath=null}
-   else pin(points[index])
+   else if(!locked(points[index]))pin(points[index])
   }
   draw()
- },true);
- return {draw,report,get region(){return region},get field(){return field},get points(){return points},get atlas(){return atlas},get focus(){return focus},
+ }
+ return {draw,report,select,pin:waypoint,overview(){focus=0},get filtered(){return field||!!filter},get region(){return region},get field(){return field},get points(){return points},get atlas(){return atlas},get focus(){return focus},
   focusPlayer(){focus=2},
-  reset(){returning=null;report.reset();if(field)index=street;field=false;region=-1;focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
+  reset(){if(filter)index=0;filter='';choosing=false;returning=null;report.reset();if(field)index=street;field=false;region=-1;focus=0;atlas=false;board.classList.remove('atlas');note.hidden=true;last=''},
   get selected(){return points[index]}}
 }
 

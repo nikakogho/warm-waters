@@ -1,3 +1,4 @@
+import {button} from './map-actions.js';
 import {refusal,travel} from '../city/passage.js';
 import {h} from './dom.js';
 import {DISTRICTS} from '../city/war-plan.js';
@@ -56,7 +57,7 @@ export function sectorReports(g){
   return {id,label,x,z,state,objective,color:colors[state],...(war&&{war,chapter:chapterReport(g,id,war),men:manning(g.city.war.density(id))})}
  })
 }
-export function districtPanel(g,board){
+export function districtPanel(g,board,act=()=>{}){
  let selected=-1,rows=[],last='',confirm=false,error='';
  const ticket=h('p');ticket.style.color='#ffcc80';
  const list=h('section'),details=h('section',{class:'sector-detail'}),panel=h('aside',{class:'district-list'},
@@ -67,10 +68,17 @@ export function districtPanel(g,board){
  );
  const chapter=h('p',{class:'crew-report'});chapter.hidden=true;
  const couriers=h('p',{class:'crew-report'});couriers.hidden=true;
- const controls=h('small');
+ const controls=h('nav',{class:'map-buttons'});
+ const travelButton=button('Request lift',()=>act('Enter'),'map-travel');
+ const back=button('↑  Street index',()=>act('ArrowUp'),'map-back');
+ function select(id){
+  const i=rows.findIndex(q=>q.id===id);
+  if(i<0)return false;
+  selected=i;confirm=false;error='';refresh(false);return true
+ }
  const guide=h('aside',{class:'street-index map-note control-guide'},
   h('strong',{},'District report'),
-  ticket,chapter,couriers,
+  back,ticket,travelButton,chapter,couriers,
   h('p',{},g.world?.uptown?.survey?'A district is free when its base, every outpost and its main mission are done, in any order. Weaken the army first for fewer guards. Their number locks when you start the mission.':'In occupied areas, break line of sight and stay hidden to stop reinforcements.'),
   h('p',{},'Liberation stops new local patrols. Remaining garrisons and passing troops are still hostile.'),
   controls);
@@ -94,14 +102,17 @@ export function districtPanel(g,board){
   }
   const deny=selected>=0?refusal(g,next[selected].id):'';
   if(deny)confirm=false;
-  const message='Fast travel · '+(deny||error||(confirm?'Enter again to confirm':'Enter to request a lift'));
+  travelButton.disabled=!!deny;
+  const travelLabel=deny?'Travel unavailable':confirm?'Enter  Confirm lift':'Enter  Request lift';
+  if(travelButton.textContent!==travelLabel)travelButton.textContent=travelLabel;
+  const message=deny||error||(confirm?'Travel to '+next[selected].label+'?':'');
   if(ticket.textContent!==message)ticket.textContent=message;
   const sig=selected+'|'+next.map(q=>q.state+q.objective+JSON.stringify(q.war||'')+(q.chapter?.hint||'')).join('|');
   if(sig===last)return;
   rows=next;last=sig;
   list.replaceChildren(...rows.map(({label,color,state},i)=>{
    const value=h('b',{},state);value.style.color=color;
-   return h('div',{class:'sector-row'+(i===selected?' chosen':'')},h('span',{},label),value)
+   return button([h('span',{},label),value],()=>select(rows[i].id),'sector-row'+(i===selected?' chosen':''))
   }));
   details.replaceChildren();details.hidden=selected<0;
   if(selected>=0){
@@ -113,9 +124,16 @@ export function districtPanel(g,board){
  }
  return {
   shortcuts(local,story){
-   const txt=[local&&'O   Local operations',story&&'S   Pin next story','J   Geography'].filter(Boolean).join('\n');
-   if(controls.textContent!==txt)controls.textContent=txt
+   const sig=String(local)+story;
+   if(controls._sig===sig)return;
+   controls._sig=sig;
+   controls.replaceChildren(...[
+    local&&button('O  Local operations',()=>act('KeyO'),'map-operations'),
+    story&&button('S  Pin next story',()=>act('KeyS')),
+    button('J  Geography',()=>act('KeyJ'),'map-atlas')
+   ].filter(Boolean))
   },
+  select,
   refresh,book(){
    const q=rows[selected];
    if(!q||refusal(g,q.id))return;
@@ -134,7 +152,7 @@ export function districtPanel(g,board){
 
 // Move callouts into clear space and leave the playable road network visible.
 // Red edge labels point outward, and are deliberately not routable stops.
-export function controlLayer(g,report,w,h,k,view,u,font){
+export function controlLayer(g,report,w,h,k,view,u,font,hit){
  g.save();
  g.fillStyle='#101c2590';g.fillRect(-w/2,-h/2,w,h);
  g.lineJoin=g.lineCap='round';g.textBaseline='middle';g.textAlign='center';
@@ -150,6 +168,7 @@ export function controlLayer(g,report,w,h,k,view,u,font){
   g.strokeStyle='#152226';g.lineWidth=u*.1;g.stroke();
   g.font='bold '+u*.92+'px '+font;
   const width=Math.max(g.measureText(r.label).width+u*1.6,7*u);
+  hit?.(r,cx,cy,width,2.7*u);
   g.beginPath();g.roundRect(cx-width/2,cy-u*1.35,width,2.7*u,u*.28);
   g.fillStyle=active?'#28464a':'#102124';g.fill();
   g.strokeStyle=active?'#fff1d0':r.color;g.lineWidth=u*(active?.16:.06);g.stroke();

@@ -1,0 +1,51 @@
+/* Paper map side rails, scaled in CSS pixels alongside the canvas. */
+.campaign-map :is(.street-index,.district-list){
+ max-height:calc(100vh - 2.8rem);
+ overflow:auto;
+ scrollbar-width:thin;
+ scrollbar-color:#528b8a transparent;
+ overscroll-behavior:contain;
+ overflow-wrap:anywhere;
+}
+.campaign-map [hidden]{display:none!important}
+.campaign-map .map-button{
+ appearance:none;display:block;min-width:0;margin:0;padding:.24rem .35rem;
+ font:600 .8rem/1.32 var(--font);text-align:left;letter-spacing:normal;
+ color:var(--paper);background:#ffffff0c;cursor:pointer;
+ border:1px solid #ffffff23;border-radius:.13rem;white-space:normal;
+}
+.campaign-map .map-buttons{display:flex;gap:.2rem;flex-wrap:wrap}
+.campaign-map .map-buttons:not(:empty){padding-top:.32rem}
+.campaign-map .map-buttons button{flex:auto;text-align:center}
+.campaign-map .map-buttons .map-filter{flex:1 0 44%;color:#a6f1e4}
+.campaign-map .map-categories{display:grid;gap:.22rem;margin-top:.36rem}
+.campaign-map .map-categories button{padding:.48rem .6rem}
+.campaign-map .map-list{margin:.3rem 0 0}
+.campaign-map .map-row,.campaign-map .sector-row{
+ width:100%;border:0;border-radius:0;background:none;border-top:1px solid #ffffff21;
+}
+.campaign-map .map-row{
+ display:grid;align-items:center;grid-template-columns:1rem 1fr auto;
+ gap:.26rem;padding:.38rem .21rem;font-size:.86rem;font-weight:500;
+}
+.campaign-map .map-row span{overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.campaign-map .map-row.chosen span{display:block}
+.campaign-map .map-row.chosen,.campaign-map .map-categories .chosen,.campaign-map .sector-row.chosen{background:#275053;box-shadow:inset .13rem 0 var(--turq)}
+.campaign-map .map-pinned{color:#ffcf6c;font-size:.82rem;padding:.25rem .15rem 0}
+.campaign-map .map-buttons.map-tools button{color:#a6e9df}
+.campaign-map .map-button:is(.map-travel,.map-pin):enabled{background:#ffd077;color:#1d1710}
+.campaign-map :is(.map-travel,.control-guide .map-back){width:100%;text-align:center}
+.campaign-map .map-button:hover:enabled{box-shadow:inset 0 0 0 .1rem #f7e1af;background-color:#3d6869;color:white}
+.campaign-map .map-button:disabled{color:#c4bba9;cursor:not-allowed;background-color:#201b17}
+.campaign-map .sector-row{display:flex}
+@media(max-aspect-ratio:3/2){
+ .campaign-map .sector-row{display:grid}
+ .campaign-map .map-row{grid-template-columns:1rem 1fr}
+ .campaign-map .map-row small{display:none}
+}
+@media(max-height:780px){
+ .campaign-map .map-row{padding-block:.22rem;font-size:.82rem}
+ .campaign-map .map-buttons button{padding:.22rem .25rem}
+ .campaign-map .map-key{line-height:1.28}
+ .campaign-map .control-guide p{font-size:.85rem}
+}
