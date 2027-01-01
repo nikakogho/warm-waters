@@ -1,4 +1,4 @@
-import {Ray} from 'three';
+import {Ray,Vector3} from 'three';
 
 // Track people during a live encounter only. A bench passenger owns the
 // manifest entry, never its index (the survivor can change sides).
@@ -21,6 +21,37 @@ export function seatedTags(g,p){
   if(!row.keys.size)tracked.delete(a);
   return old
  }
+ // The centre pixel often falls between the helmet and window trim,
+ // particularly with a moving convoy. Select one nearby visible candidate
+ // then require the same physical seat triangle as an actual shot.
+ const target=new Vector3(),offset=new Vector3(),toward=new Vector3();
+ function adjacent(traffic,eye,dir,limit){
+  let best=1,owner,person;
+  const tan=Math.tan(g.camera.fov*Math.PI/360)*.076;
+  function consider(a,m){
+   const data=m.userData;
+   if(!m.visible||data.inactive||data.changing||data.seat==null&&!data.rider)return;
+   target.set(0,data.rider?2.46:.62,0);m.localToWorld(target);
+   offset.copy(target).sub(eye);
+   const z=offset.dot(dir);
+   if(z<2||z>limit||z>range)return;
+   const radius=Math.min(.6,.22+tan*z);
+   const score=(offset.lengthSq()-z*z)/(radius*radius);
+   if(score<best){best=score;owner=a;person=data;toward.copy(offset)}
+  }
+  for(const a of traffic){
+   if(!a.crew||a.away||a.wreck||a.captured||!a.mesh.visible||ray.distanceSqToPoint(a.mesh.position)>25)continue;
+   for(const m of a.mesh.children){
+    consider(a,m);
+    if(m===a.head||m.name==='Boulevard turret')for(const gunner of m.children)consider(a,gunner)
+   }
+  }
+  if(!owner)return;
+  toward.normalize();
+  const max=g.physics.raycast(eye,toward,range)?.distance??range;
+  const h=g.vehicles.scanSeat(eye,toward,max);
+  if(h?.vehicle===owner&&h.distance<=max&&h.seat===person.seat&&h.rider===person.rider)return h
+ }
  function trace(eye,dir){
   const traffic=g.city?.life?.traffic;
   if(!traffic||!g.vehicles?.scanSeat)return;
@@ -28,7 +59,11 @@ export function seatedTags(g,p){
   if(!traffic.some(a=>a.crew&&!a.away&&!a.wreck&&!a.captured&&a.mesh.visible&&
    eye.distanceToSquared(a.mesh.position)<(range+6)**2&&ray.distanceSqToPoint(a.mesh.position)<36))return;
   const max=g.physics.raycast(eye,dir,range)?.distance??range;
-  const hit=g.vehicles.scanSeat(eye,dir,max);
+  let hit=g.vehicles.scanSeat(eye,dir,max);
+  if(hit?.seat==null&&!hit?.rider&&p.binoculars){
+   const near=adjacent(traffic,eye,dir,max);
+   if(near){hit=near;dir=toward}
+  }
   if(!hit||hit.distance>max)return;
   depth=hit.distance;
   const a=hit.vehicle;

@@ -94,3 +94,45 @@ test('recycled patrol seats reset marks while a live dismount and reboarding pre
  crew.board(1,2,e);assert.ok(tags.has(a,1));assert.equal(p.tagged.length,0);
  crew.restore();assert.equal(tags.markers().length,0)
 });
+test('normal binocular inputs forgive small tracking error at every zoom, but still require an exposed seat',()=>{
+ for(const zoom of [2.5,4,7]){
+  const {g,p,tick,tags,truck}=fixture();
+  p.binoculars=false;
+  tick(1,'binoculars');
+  while(p.binocZoom!==zoom)tick(1,'aim');
+  g.camera.fov=2*Math.atan(Math.tan(75*Math.PI/360)/zoom)*180/Math.PI;
+  let misses=0;
+  for(let i=0;i<56;i++){
+   truck.mesh.position.z+=.055;
+   const point=(x,z)=>truck.mesh.localToWorld(new T.Vector3(x,2.4,z));
+   g.camera.position.copy(point(9,1.56));
+   g.camera.lookAt(point(.51,1.79));
+   const h=g.vehicles.scanSeat(g.camera.position,g.camera.getWorldDirection(new T.Vector3()),20);
+   if(h?.seat!==0)misses++;
+   tick(1)
+  }
+  assert.ok(misses>40,'test missed no seat triangles');
+  assert.ok(tags.has(truck,0),'zoom '+zoom);
+  tags.reset();
+  g.physics.raycast=()=>({distance:2});
+  tick(56);assert.equal(tags.focus,null)
+ }
+});
+test('a trim miss cannot tag a seat behind another vehicle or a partial screen',()=>{
+ const {truck,g,tick,tags}=fixture(),p=(x,z)=>truck.mesh.localToWorld(new T.Vector3(x,2.4,z));
+ g.camera.position.copy(p(9,1.56));g.camera.lookAt(p(.51,1.79));
+ const centre=g.camera.getWorldDirection(new T.Vector3());
+ let secondary=0;
+ g.physics.raycast=(eye,dir)=>{
+  if(dir.dot(centre)<.99999){secondary++;return {distance:4}}
+  return null
+ };
+ tick(50);
+ assert.ok(secondary>0&&secondary<12);
+ assert.ok(!tags.focus&&!tags.has(truck,0));
+ g.physics.raycast=()=>null;
+ const other=g.city.life.traffic[0];
+ other.mesh.position.copy(p(4.6,1.56));other.mesh.position.y-=1;
+ tick(50);
+ assert.ok(!tags.has(truck,0));
+});
