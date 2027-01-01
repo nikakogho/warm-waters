@@ -2,13 +2,13 @@
 
 ## Resume here
 
-**Latest Windows build 3469d1a3.** Rollback c6be067d. Open M to browse the city with mouse or keyboard. Click a marker to inspect, click again to pin, or click a street directly. Use Clear, right-click or Backspace. Scroll to zoom and drag to pan. Esc → Gear shows stolen prototypes and pins. Both Gear and Field guide open the [base and prison dossiers](changes/site-puzzles.md). This build also contains the [stair and ladder expansion](changes/roof-census.md), four northern interiors and [geometry updates](changes/asset-review.md).
+**Latest Windows build 86895b29.** Rollback 3469d1a3. Open M to browse the city with mouse or keyboard. Click a marker to inspect, click again to pin, or click a street directly. Use Clear, right-click or Backspace. Scroll to zoom and drag to pan. Esc → Gear shows stolen prototypes and pins. Both Gear and Field guide open the [base and prison dossiers](changes/site-puzzles.md). This build also contains the [stair and ladder expansion](changes/roof-census.md), four northern interiors and [geometry updates](changes/asset-review.md).
 
 For the new tower select **Shops & leisure → Iveria Hotel** in Full-scale. Walk in from Rustaveli Avenue at the Vera boundary. Call the [lift](changes/hotel-lift.md) with E, walk in and aim at one of its two brass buttons to choose your destination. The lobby, floor 19 and roof are playable. At the forecourt, E at a parked car door steals it. See [modern vehicles](changes/modern-vehicles.md), [wardrobe](changes/nearby-people.md) and [package costs](changes/asset-costs.md).
 
 After One More Turn, choose **Story & jobs → The Second Key · Wedding hire** in Full-scale. Stow the weapon with 0 and use E at the posted hire order. See the [mission routes and evidence](changes/studio-handoff.md). The current escort uses a modified executive saloon.
 
-Next verify the [staffed checkpoint inspections](changes/vehicle-checkpoints.md), especially loaded deliveries, midnight and multiple crossings. Review the dedicated sports car conversion and driver wrist changes in matched views. Finish the remaining prison routes with live opposition. Keep the earlier [street guide](changes/city-play.md), past unverified heists and camera obstruction checks separate. Do not import private handoff branches.
+Stop 5–10 metres short of a [staffed checkpoint](changes/vehicle-checkpoints.md). Civilian traffic turns back between 22:00 and 06:00. For a military ride, hold E to tie a soldier who surrendered today, review the code in Esc and answer with 1–3. Use 4 to withdraw and drive away. A taxi lifting the arm does not authorize your vehicle. Review the dedicated sports car conversion and driver wrist changes in matched views. Finish the remaining prison routes with live opposition. Keep the earlier [street guide](changes/city-play.md), past unverified heists and camera obstruction checks separate. Do not import private handoff branches.
 
 ### Occupation and passage roadmap
 
