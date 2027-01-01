@@ -18,6 +18,11 @@ test('route posters face real approaches, are backed at all corners and leave ex
  for(const [x,y,z,r,w] of poses){
   const forward=new Vector3(Math.sin(r),0,Math.cos(r)),back=forward.clone().negate();
   const centre=new Vector3(x,y,z);
+  if(z<mouth.z+6&&z>mouth.z){
+   // A painted rail follows the stair pitch over the wall.
+   const rise=1.37+.155/2-.55*(z-mouth.z-w/2);
+   assert.ok(y-mouth.y-w*.3125>rise&&y-mouth.y+w*.3125<2.34)
+  }
   for(const a of [-.5,.5])for(const b of [-.3125,.3125]){
    const p=centre.clone().add(new Vector3(a*w*Math.cos(r),b*w,-a*w*Math.sin(r)));
    const hit=ph.raycast(p,back,.08);

@@ -5,7 +5,7 @@ import {controls} from '../src/player/tests/ghost.js';
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const dir='shots/benchmark/gallery-prints';
+const dir='shots/benchmark/gallery-prints'+(process.env.WW_PACKAGED==='1'?'-packaged':'-dev');
 mkdirSync(dir,{recursive:true});
 const {p,close}=await open({page:'?mission=stairs&city=1&hold=1&auto=1&survey=1',tag:'gallery-prints',args:['--ww-hidden','--mute-audio']});
 try{
@@ -18,6 +18,7 @@ try{
   const job=c.underLine.jobs.mosaic,before=job.snapshot();
   const restore=outcome=>job.restore(outcome?{started:true,pieces:3,fitted:true,rubbed:true,outcome}:undefined);
   async function shot(name,x,y,z){
+   if(!g.weapons.holstered){I.tap('holster');wait(.65)}
    const eye=P.eye();
    look(x,z,Math.atan2(y-eye.y,Math.hypot(x-eye.x,z-eye.z)));wait(.23);
    for(let i=0;i<6;i++)draw.call(g,1/60);
@@ -33,13 +34,13 @@ try{
    if(!g.weapons.holstered)I.tap('holster');wait(.45);
    c.weather.advance((13-c.weather.hour+24)%24);
    const start=mouth.clone();start.x-=.84;start.z-=1.48;start.y=g.world.groundAt(start.x,start.z)+.05;
-   P.teleport(start,Math.PI);wait(.5);
+   P.teleport(start,Math.PI);wait(2);if(!g.weapons.holstered)I.tap('holster');wait(1);
    const rescues=P._.move.rescues.length;
    for(const outcome of ['','name','signatures']){
-    restore(outcome);await shot(outcome||'before',mouth.x+1.88,mouth.y+1.23,mouth.z+1.42)
+    restore(outcome);await shot(outcome||'before',mouth.x+1.88,mouth.y+1.61,mouth.z+2.21)
    }
    c.weather.advance((23-c.weather.hour+24)%24);
-   await shot('night',mouth.x+1.88,mouth.y+1.23,mouth.z+1.42);
+   await shot('night',mouth.x+1.88,mouth.y+1.61,mouth.z+2.21);
    walk(-723,-498);walk(-741,-498);
    await shot('junction',-741,14.95,-496.04);
    walk(-784,-498);walk(-784,-512);walk(-784,-499);

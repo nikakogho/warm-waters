@@ -8,8 +8,8 @@ const labels=['↓  LIVE TRACK   /   RELAY 6','←  STREET   ·   FREEDOM SQ','S
 // [x,y,z,yaw,width,row]. The low panels sit below existing enamel signs.
 export function galleryPrints({x,y,z}){
  return [
-  [x+1.976,y+1.18,z+1.43,-Q,2.15,0],
-  [x-1.976,y+1.18,z+1.43,Q,2.15,0],
+  [x+1.976,y+1.61,z+2.21,-Q,2.15,0],
+  [x-1.976,y+1.61,z+2.21,Q,2.15,0],
   [-721.04,y-6.9+.79,-498,-Q,1.61,1],
   [-784,11.94,-496.04,Math.PI,2.28,1],
   [-741,14.4,-496.04,Math.PI,1.6,1],
