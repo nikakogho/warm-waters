@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createInteract} from '../src/player/interact.js';
 import {installClinic} from '../src/city/clinic.js';
+import {Batch,Colliders} from '../src/world/batch.js';
+import {buildClinic} from '../src/city/subsurface-clinic.js';
+import {Physics} from '../src/core/physics.js';
 import {hear} from '../src/ai/perception.js';
 import {installNightBell} from '../src/city/night-bell.js';
 
@@ -62,7 +65,7 @@ for(let i=0;i<3;i++){
   grip();assert.equal(s.flags[i],true);
   assert.deepEqual(awards,['clinic:nightBell']);
   assert.deepEqual(g.city.clinic,{sentinel:true});
-  events.reset();assert.equal(interact.extra.length,8);
+  events.reset();assert.equal(interact.extra.length,11);
   job.restore(fixed);assert.deepEqual(job.snapshot(),fixed)
  });
  test('Ward '+i+' · interrupted and completed loud choice',()=>{
@@ -120,4 +123,42 @@ test('A cut draws the nearest listener through normal hearing, leaving a distant
  use(p.cups[1],'cups');use(p.cut[0],'cut-0',86);
  assert.equal(near.heard,'metal');assert.equal(near.curious,true);
  assert.equal(far.awareness,0);assert.equal(near.state,'patrol')
+});
+test('Repaired desk signal is a separate warned hold, recharges across saves and does not pay again',()=>{
+ for(const i of [0,1,2]){
+  const {job,use,awards,release,tick,p,noise,interact}=visit(i);
+  assert.match(job.locations[0].summary,/Lamara/);
+  use(p.pulls[i],'pull-'+i);release(.51);
+  use(p.pulls[i],'pull-'+i);tick(false);
+  assert.deepEqual(noise,[]);
+  assert.match(job.locations[0].summary,/All three wards/);
+  use(p.cut[i],'ring-'+i,32);
+  assert.match(interact.current.text,/guards can hear/);
+  tick(false,15);assert.deepEqual(noise,[]);
+  use(p.cut[i],'ring-'+i,84);
+  assert.deepEqual(noise,[[p.cups[1].clone().setZ(-1.40),12,'bell']]);
+  assert.deepEqual(awards,['clinic:nightBell']);
+  const restored=visit();restored.job.restore(job.snapshot());
+  restored.player.pos.copy(p.cut[i]);restored.player.pos.z-=.72;
+  restored.tick(false,12);assert.notEqual(restored.interact.current?.id,'night-bell-ring-'+i);
+  restored.tick(false,720);
+  restored.use(p.cut[i],'ring-'+i,84);
+  assert.deepEqual(restored.noise,noise);assert.deepEqual(restored.awards,[])
+ }
+});
+test('Desk signal reaches the open hall, while real clinic masonry muffles it in records',()=>{
+ const C=new Colliders(),ph=new Physics();
+ const {clinic}=buildClinic(new Batch(),C,{}, {run(){},apron:()=>36,gate(){},legs:[]});
+ ph.build(C.build());
+ const {use,release,p,noise}=visit(2);
+ use(p.pulls[2],'pull-2');release(.5);use(p.cut[2],'ring-2',86);
+ const [[point,radius,kind]]=noise;
+ const source=clinic.at(point.x,point.z),audible=source.clone();audible.y+=.5;
+ const patrol=(x,z)=>({alive:true,state:'patrol',awareness:0,pos:clinic.at(x,z),eye:clinic.at(x,z,1.6),stim:new THREE.Vector3()});
+ const hall=patrol(-12.1,1.9),records=patrol(2.5,-8.5);
+ const los=(a,b)=>ph.lineOfSight(a,b);
+ assert.ok(los(hall.eye,audible));assert.ok(!los(records.eye,audible));
+ assert.ok(records.eye.distanceTo(source)<radius);
+ hear({t:28,running:true,ctx:{},enemies:[hall,records],apart:()=>false,los},source,radius,kind);
+ assert.equal(hall.curious,true);assert.equal(records.awareness,0)
 });

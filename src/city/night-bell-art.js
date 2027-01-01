@@ -6,11 +6,11 @@ import {goodsBatch} from './goods-batch.js';
 const ivory=0xffe8b2,green=0x28736a,iron=0x17272a,gold=0xd79543,wood=0x633a27;
 const wards=[0xd84c32,0x2589ae,0xd68e21],pi=Math.PI;
 function sheet(){
- const page=document.createElement('canvas');page.width=512;page.height=512;
+ const page=document.createElement('canvas');page.width=512;page.height=576;
  const c=page.getContext('2d');
  c.textAlign='center';
- ['ღამის ზარი    /    NIGHT BELL','01','02','03','RELEASE','CUT','REPAIRED','DISCONNECTED'].forEach((t,i)=>{
-  c.fillStyle=i===5||i===7?'#94271c':i===4||i===6?'#22624e':'#15292b';
+ ['ღამის ზარი    /    NIGHT BELL','01','02','03','RELEASE','CUT','REPAIRED','DISCONNECTED','RING'].forEach((t,i)=>{
+  c.fillStyle=i===5||i===7?'#94271c':i===4||i===6||i===8?'#22624e':'#15292b';
   c.fillRect(0,i*64,512,64);
   c.fillStyle='#fff2cc';c.font='bold '+(!i?34:48)+'px "Warm Sans", sans-serif';
   c.fillText(t,256,64*i+(!i?44:49),482)
@@ -22,7 +22,7 @@ function label(b,i,x,y,z,w,h){
  const geo=new T.PlaneGeometry(w,h),uv=geo.attributes.uv;
  for(let j=0;j<4;j++){
   const u=uv.getX(j),v=uv.getY(j);
-  uv.setXY(j,i>=1&&i<=3?.4+.2*u:.01+.98*u,1-(i+.04+.92*(1-v))/8)
+  uv.setXY(j,i>=1&&i<=3?.4+.2*u:.01+.98*u,1-(i+.04+.92*(1-v))/9)
  }
  b.add(geo,x,y,z,0xffffff,0,0,0,true)
 }
@@ -86,13 +86,14 @@ function build(g,p,s){
   knot.add(new T.SphereGeometry(.064,12,8),0,1.92,.081,0xfb6734);
   knot.box(0,1.92,.142,.104,.017,.009,ivory);
   knots.push(mount(knot,p.pulls[i]));
+  const repaired=s.outcome==='fixed'&&s.fault===i;
   fixed.box(d,1.51,b-.079,.387,.59,.15,iron);
-  label(signs,5,d,1.29,b+.009,.35,.106);
+  label(signs,repaired?8:5,d,1.29,b+.009,.35,.106);
   fixed.add(new T.CylinderGeometry(.145,.162,.104,20),d,1.605,b+.048,gold,pi/2);
   fixed.ring(d,1.605,b+.102,.129,.01,wood,0);
   const wire=brass();
   wire.box(0,1.526,.13,.018,.221,.021,ivory);
-  wire.add(new T.SphereGeometry(.04,10,6),0,1.413,.13,0xb03324);
+  wire.add(new T.SphereGeometry(.04,10,6),0,1.413,.13,repaired?0x36ca84:0xb03324);
   wires.push(mount(wire,p.cut[i]))
  }
  mount(fixed,base);mount(signs,base,pi,text);
@@ -106,6 +107,7 @@ function build(g,p,s){
     knots[i].position.y=p.pulls[i].y-(s.outcome==='fixed'&&live?.51:travel);
     knots[i].position.x=p.pulls[i].x+(live&&!s.pulling?.041*pulse:0);
     flags[i].position.y=panel.y-(s.flags[i]?.187:0);
+    wires[i].position.y=p.cut[i].y-(live&&s.rewind>0?.13*s.rewind/12:0);
     wires[i].visible=!(s.outcome==='cut'&&live)
    }
   },
@@ -135,7 +137,7 @@ export function nightBellArt(g,points,s){
    phase=cycle;
    g.audio?.playAt?.('phone_ring',points.pulls[s.fault],{volume:.41})
   }
-  set.show(active&&t<1.7?Math.sin(15*t)*(.95-.29*t):0)
+  set.show(!s.outcome&&t<1.7?Math.sin(15*t)*(.95-.29*t):0)
  }
  return {update,restore:dispose,dispose}
 }

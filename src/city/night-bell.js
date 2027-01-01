@@ -24,15 +24,19 @@ export function installNightBell(g){
  const say=t=>g.ui?.subtitle?.('Night Bell',t,6);
  const save=()=>c.requestSave?.();
  const answer=i=>g.audio?.playAt?.('ui_confirm',points.pulls[i],{volume:.5,pitch:.85+i*.14});
- const hint='Compare the spoons at the nurses’ desk. The biggest jump matches a shaking cord in the open wards.';
- const draw='Hold E and back up slowly. Release in the green band. The red cutter beside it silences this bed for good.';
+ const note='“After the war we’ll shelter families here. I’ll take nights, but I can’t run between three wards at my age. Check the spoons at my desk.”';
+ const returnNote=()=>s.outcome==='fixed'?'All three wards can call the night desk. Test any pull to drop its flag upstairs.':
+  ward(s.fault)+' needs a night round on foot. The other two calls still work.';
+ const hint='Follow the jumping spoon to the matching cord.';
+ const draw='Hold E and back up slowly. Release in green. Cutting silences that bed for good.';
  function snapshot(){
-  return {fault:s.fault,flags:[...s.flags],started:s.started,compared:s.compared,outcome:s.outcome}
+  return {fault:s.fault,flags:[...s.flags],started:s.started,compared:s.compared,outcome:s.outcome,rewind:s.rewind}
  }
  function reset(q){
   const outcome=['fixed','cut'].includes(q?.outcome)?q.outcome:'';
   Object.assign(s,{fault:[0,1,2].includes(q?.fault)?q.fault:Math.floor(Math.random()*3),
    flags:[0,1,2].map(i=>q?.flags?.[i]===true),outcome,started:!!outcome||q?.started===true,
+   rewind:outcome==='fixed'&&Number.isFinite(q?.rewind)?Math.max(0,Math.min(12,q.rewind)):0,
    compared:q?.compared===true,pulling:false,travel:0,time:0})
  }
  reset();
@@ -44,18 +48,28 @@ export function installNightBell(g){
    const at=points.cut[s.fault];
    g.audio?.playAt?.('wire_cut',at);g.audio?.playAt?.('impact_metal',at,{volume:.94});
    g.ai.noise(at,21,'metal');
-   say(ward(s.fault)+' is quiet. Nobody can call from that bed again.')
+   say(returnNote())
   }else{
    answer(s.fault);
-   say('One answer from upstairs. '+ward(s.fault)+' can still call the orderly.')
+   say('All three calls work. The green button beside this cord now rings the desk. Guards can hear it.')
   }
   if(!c.progression.claimed(receipt))c.progression.award(receipt,{xp:120});
+  save()
+ }
+ // A separate deliberate hold. Repairs and all ordinary flag tests remain quiet.
+ function ring(){
+  const at=points.cups[1].clone();
+  at.z-=.48;
+  s.rewind=12;s.flags[s.fault]=true;
+  g.audio?.playAt?.('phone_ring',at,{volume:.94});
+  g.ai.noise(at,12,'bell');
   save()
  }
  function cancel(){s.pulling=false;s.travel=0}
  function update(dt){
   if(!on()){cancel();art.dispose();return}
   s.time+=dt;
+  if(s.rewind>0)s.rewind=Math.max(0,s.rewind-dt);
   if(s.pulling){
    const cord=points.pulls[s.fault],distance=gap(p.pos,cord);
    if(!here()||!ready()||distance>2.1||Math.abs(p.pos.x-cord.x)>.9||p.pos.z>=cord.z)cancel();
@@ -97,19 +111,22 @@ export function installNightBell(g){
  }
  function bind(){
   for(const off of remove.splice(0))off?.();
-  offer('board',points.board,2,.35,()=>!s.started?'Night Bell · wind the test spring':
+  offer('board',points.board,2,.35,()=>!s.started?'Night Bell · read the orderly’s note':
    s.flags.some(Boolean)?'Night Bell · reset the numbered flags':'Night Bell · read the board',()=>true,()=>{
     s.started=true;s.flags.fill(false);save();
-    say(s.outcome?status()+'. The flags are reset.':hint)
+    if(s.outcome)say(returnNote());
+    else g.ui?.subtitle?.('Lamara, retired orderly',note,8)
    });
   offer('cups',points.cups[1],2.2,0,()=>s.outcome?status():'Night Bell · compare the three spoons',()=>true,()=>{
    s.started=true;s.compared=true;save();
-   say(s.outcome?status():hint+' '+draw)
+   say(s.outcome?returnNote():hint+' '+draw)
   });
   points.pulls.forEach((pos,i)=>{
    offer('pull-'+i,pos,1.98,0,()=>cordText(i),()=>!(i===s.fault&&s.outcome==='cut')&&(!s.pulling||i===s.fault),()=>tug(i));
    offer('cut-'+i,points.cut[i],.94,1.3,()=>'Cut '+ward(i)+' cord · loud and permanent',
-    ()=>s.started&&!s.pulling&&!s.outcome&&i===s.fault,()=>finish('cut'))
+    ()=>s.started&&!s.pulling&&!s.outcome&&i===s.fault,()=>finish('cut'));
+   offer('ring-'+i,points.cut[i],.94,1.3,()=>'Ring desk bell · guards can hear',
+    ()=>s.outcome==='fixed'&&!s.rewind&&i===s.fault,ring)
   })
  }
  g.bus.on('reset',bind);
@@ -124,8 +141,8 @@ export function installNightBell(g){
   get locations(){
    const {x,z}=points.board;
    return on()?[{id:'night-bell',district:'vera',label:'Night Bell',x,z,status:status(),
-    summary:s.outcome?status()+'. Check the drop flags on the Vera stairs.':
-     'One empty bed keeps ringing. Start at the Vera stair board or the nurses’ desk below. '+hint+' '+draw}]:[]
+    summary:s.outcome?returnNote()+(s.outcome==='fixed'?' Only the green button at '+ward(s.fault)+' rings the desk bell. Guards can hear it.':''):
+     'Lamara, the retired orderly, plans to shelter families in West Clinic after the war. One of her three ward calls is stuck. Read her note on the Vera stairs or start at the nurses’ desk.'}]:[]
   }
  }
 }
