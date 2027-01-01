@@ -3,15 +3,15 @@
 // reach the control beyond it. Dimensions are [x,z,width,depth] in metres.
 import {L} from '../world/textures.js';
 
-// Reuse exactly three sections of the requisitioned yard's iron hoarding.
+// Reuse free sections of the requisitioned yard's iron hoarding.
 // The service gate and both evacuation corridors stay open.
 const yards={
  // The boiler return conceals a runner on the long west approach.
- baths:[[-24.4,-6,.2,6],[-27.6,-1,.2,8],[16.9,15,.2,12]],
+ baths:[[16.9,15,.2,12]],
  // Loading doors leave a cut between the two halves of the factory.
  stairs:[[14,3.6,6,.2],[17,-1.2,.2,5],[11.5,20.6,7,.2]],
  // Opposing stacks give a short crossing behind the registry.
- liberty:[[-24.4,-16,.2,6],[-18,-18,.2,5],[17.7,13,.2,9]],
+ liberty:[[-18,-18,.2,5],[17.7,13,.2,9]],
  // A blind running lane outside the scenery store. The corner watch
  // can still catch the player emerging onto the return leg.
  rustaveli:[[23.5,-11,.2,5],[26.6,-15,.2,7],[17,16,.2,12]],

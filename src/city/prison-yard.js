@@ -1,5 +1,7 @@
 // Requisitioned works yards. All positions are metres in the local frame of
 // the platform. The prisoners and their escorts need the centreline clear.
+import {buildAnnex} from './site-architecture.js';
+import {buildPrisonPuzzles} from './prison-infiltration.js';
 import {yardPartitions} from './yard-passages.js';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
@@ -33,7 +35,9 @@ export function buildPrisonYards(B,C,u,scene,mats){
  for(const t of u.prisons){
   B.at(t.x,0,t.z,t.yaw,()=>{
    yard(B,C,t);
-   buildWing(B,C,t)
+   buildWing(B,C,t);
+   buildAnnex(B,C,t,'prison');
+   B.with(1,()=>buildPrisonPuzzles(B,t))
   });
   keys(t,scene,mats)
  }

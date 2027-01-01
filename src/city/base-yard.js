@@ -1,5 +1,7 @@
 // The surveyed slab is flat. All local y values here are offsets from it.
 // Preserve the two cross lanes at z=40 and -6 and the west service walk.
+import {buildAnnex} from './site-architecture.js';
+import {buildStation} from './base-infiltration.js';
 import {basePassage} from './yard-passages.js';
 import {baseCover} from './base-yard-cover.js';
 import {dressBase} from './base-yard-details.js';
@@ -20,7 +22,9 @@ const styles={
 export function buildBaseYards(B,C,u,G){
  for(const t of u.bases)B.at(t.x,0,t.z,t.yaw,()=>{
   baseYard(B,C,t);
-  buildBaseHall(B,C,t,G)
+  buildBaseHall(B,C,t,G);
+  buildAnnex(B,C,t,'base');
+  B.with(1,()=>buildStation(B,t))
  })
 }
 
@@ -131,7 +135,7 @@ export function baseYard(B,C,t){
   cases(k*31,-20,2.48,1.85,2.5)
  }
  // Low gabions on the maintenance verge and separated lane chicanes.
- for(const z of [-25,8,22])block(-48,z,6,1.02,1,L.burlap,0xb0a283,-.07,'sand');
+ for(const z of [8,22])block(-48,z,6,1.02,1,L.burlap,0xb0a283,-.07,'sand');
  baseCover(B,C,t);
  basePassage(B,C,t);
  dressBase(B,t,layouts[t.district],accent);
