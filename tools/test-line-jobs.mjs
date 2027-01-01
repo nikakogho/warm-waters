@@ -25,7 +25,7 @@ async function run(mode){
  const round=x=>+x.toFixed(2),local=q=>[q.x-l.x,q.z-l.z,q.y-l.y].map(round);
  const check=(ok,msg)=>{if(!ok)throw Error(msg)};
  function log(stage){
-  steps.push({stage,ai:g.ai.isReal,active:u.active,god:p.godMode,holstered:g.weapons.holstered,at:local(p.pos),hp:p.health,t:round(g.time),prompt:p.promptText,alert:g.ai.alert,
+  steps.push({stage,r46:!!g.scene.getObjectByName('Under the Line • three-car work train')?.userData.r46,ai:g.ai.isReal,active:u.active,god:p.godMode,holstered:g.weapons.holstered,at:local(p.pos),hp:p.health,t:round(g.time),prompt:p.promptText,alert:g.ai.alert,
    guard:guards().map(e=>[e.id,...local(e.pos),round(e.yaw),e.state,round(e.awareness)]),tasks:j.snapshot()})
  }
  function face(x,z,y=2.16){
@@ -121,7 +121,9 @@ async function run(mode){
    await use('mosaic-fit',43,-6.78)
   }
   until(40,()=>progress().rubbed,'No rubbing');
-  await shot('rubbing');until(16,still,'No interval after pass');
+  await shot('rubbing');
+  wait(.95);face(43-u.train.state.direction*6,0,2.38);
+  await shot('passing-coaches');until(16,still,'No interval after pass');
   const choice=mode==='signatures'?'signatures':'name',x=mode==='signatures'?44.48:41.52;
   go(x,-5.4);await use('mosaic-'+choice,x,-6.78);
   check(j.snapshot().mosaic.outcome===choice,'No restored mosaic');
