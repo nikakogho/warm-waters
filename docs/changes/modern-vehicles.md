@@ -58,3 +58,19 @@ The moving SUV uses 338,712 B of geometry for its 5,874-triangle closed view. Th
 
 For the Key mission, `src/city/key-models.js` exposes an ivory executive with satin red side strips, front splitter, raised rear spoiler and rolling wheels, a dark olive SUV with a seated rifleman, and an unmarked dark staff saloon. The seated rifleman uses the existing military seat rig. The mission owns his dismount and the officer. Glass is decorative and excluded from ray tests on these mission meshes. The stolen `key-sport` retains its trim through the standard drivable civilian setup. The sport version is an adapted executive pending any separately approved coupé, uses no additional downloaded model or textures and adds 216 triangles (18 boxes merged into the shell). CPU tests verify the ownership, window, wheel, wreck and adoption paths. A separate CPU check against the in-progress Key hit resolver issued 20 side rays through the escort window against the seated military fallback geometry. All 20 hit the driver before dismount and none hit him afterwards. The close animated rig and the mission still need native review by the mission contributor.
 
+## District parking revision
+
+The same 245 survey slots were measured before and after changing the model selection. Counts below list executive / SUV / classic. Runs follow generated order on one side of one road, including gaps. Restricting gaps to 10 m reduces the previous longest run to three, with two after tuning. Baths has no parked row.
+
+| District | Cars | Before | Longest | After | Longest |
+|---|---:|---:|---:|---:|---:|
+| Stairs | 18 | 9 / 3 / 6 | 2 | 7 / 1 / 10 | 2 |
+| Liberty | 43 | 22 / 9 / 12 | 6 | 17 / 7 / 19 | 2 |
+| Rustaveli | 85 | 43 / 12 / 30 | 4 | 45 / 23 / 17 | 2 |
+| Vera | 49 | 27 / 15 / 7 | 4 | 23 / 8 / 18 | 2 |
+| Mast | 50 | 29 / 10 / 11 | 5 | 17 / 8 / 25 | 2 |
+| Total | 245 | 130 / 49 / 66 | 6 | 109 / 47 / 89 | 2 |
+
+Each body uses all seven original paint tints (#b9b6aa, #596c75, #7d3a35, #a99a72, #4f5f4c, #2f3d52, #8f8d86). Iveria adds #d4d4ce for its executive and #303c4a for its SUV. This revision changes no paint, parking coordinates, IDs, colliders or nav geometry. Adopted saloons persist an optional streetBody value. Unmarked saves restore classic bodies even if a modern car already occupies the same slot.
+
+All 78 vehicle CPU tests passed including the walk past the Second Key car with a missing or stale kerb style lookup and same-slot reloads in both directions. Native vehicle captures precede this district adjustment.
