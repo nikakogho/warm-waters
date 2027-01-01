@@ -118,4 +118,3 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
  return {update,snapshot,restore,get review(){return review},get people(){return people},get cars(){return cars},get locations(){return locations()},
   get active(){return ['custody','exchange'].includes(s.phase)}}
 }
-

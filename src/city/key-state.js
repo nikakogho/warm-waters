@@ -54,4 +54,3 @@ export function chooseKey(s,site,id,paired,player){
  }
  return true
 }
-

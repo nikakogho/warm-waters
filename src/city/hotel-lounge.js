@@ -63,5 +63,3 @@ export function buildLounge(B,C,s){
   }
  });
 }
-
-

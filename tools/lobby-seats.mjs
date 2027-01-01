@@ -36,4 +36,3 @@ for(const [type,id,counts] of [['chair','mid_century_lounge_chair',[420]],['sofa
  js+='export const '+type+'={v:['+v+'],f:['+f+']};\n';
 }
 fs.writeFileSync('src/city/lobby-seats.js',js);
-
