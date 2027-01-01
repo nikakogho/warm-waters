@@ -64,9 +64,25 @@ test('driveway and four parking bays have physical support, headroom and room to
  }
  for(let z=22;z<end;z+=.5)for(let x=-3;x<=3;x+=.5)clear(x,z);
  for(let z=21;z<=25;z++)for(let x=-19;x<=19;x++)clear(x,z);
- for(const bay of s.parking){
-  const [a,b]=s.local(bay.x,bay.z);
-  for(let x=-1;x<=1;x++)for(let z=-2;z<=2;z++)clear(a+x,b+z)
+ const occupied=new Map([[0,'parked-iveria-executive'],[3,'parked-iveria-suv']]);
+ for(const [i,bay] of s.parking.entries()){
+  const [a,b]=s.local(bay.x,bay.z),id=occupied.get(i),key='metal#door-'+id;
+  if(id){
+   const car=u.parked.find(q=>q.id===id);
+   assert.ok(car&&bay.distanceTo(car)<.01&&ph.parts.get(key)?.on,id+' missing');
+   // The parked shell faces +Z. Walk up its left side from the court
+   // before checking the empty stall with only that car removed.
+   const motor=new Motor(ph),p=at(a-1.6,24,.02);
+   motor.grounded=true;
+   const velocity=at(a-1.6,b,.02).sub(p);
+   for(let j=0;j<60;j++)motor.move(p,velocity.clone(),1.78,1/60);
+   const handle=new Vector3(car.x+1.15*Math.cos(car.yaw),car.y,car.z-1.15*Math.sin(car.yaw));
+   assert.ok(motor.grounded&&p.distanceTo(handle)<.55,id+' driver door obstructed');
+   ph.setPart(key,false)
+  }
+  try{
+   for(let x=-1;x<=1;x++)for(let z=-2;z<=2;z++)clear(a+x,b+z)
+  }finally{if(id)ph.setPart(key,true)}
  }
 });
 test('the lift, lobby, upper floor and roof remain separate nav levels',async()=>{
