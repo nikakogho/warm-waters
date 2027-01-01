@@ -169,12 +169,14 @@ test('Night Bell · Vera stair to all three wards, both controls and full pull c
  see(step.clone().add(new Vector3(0,1.6,0)),board.clone().add(new Vector3(0,1.55,0)));
  const desk=c.at(-1,-2.3);
  both([vera[3],step,vera[2],vera[1],c.at(-6,-2.3),desk]);
+ // Step into cover after comparing the spoons. The far ends of the hall still see around this cabinet.
+ for(let x=-12;x<=10;x+=.5)assert.ok(!ph.lineOfSight(c.at(x,1.5,1.6),c.at(-1,-1.18,1)),'cover gap '+x);
  for(const cup of cups)see(c.at(-1,-2.3,1.15),cup.clone().add(new Vector3(0,1.15,0)));
  for(const [i,door] of [-12,0,12].entries()){
   const via=i===2?1.55:-3.5;
   for(const handle of [pulls[i],cut[i]]){
    const x=handle.x-c.x,aim=handle.clone().add(new Vector3(0,1.15,0));
-   const path=[desk,c.at(via,-2.3),c.at(via,1.75),c.at(door,1.75),c.at(door,5.45),c.at(x,6.2),c.at(x,11.06),c.at(x,11.86)];
+   const path=[desk,c.at(-1,-1.18),c.at(via,-1.28),c.at(via,1.75),c.at(door,1.75),c.at(door,5.45),c.at(x,6.2),c.at(x,11.06),c.at(x,11.86)];
    both(path,1.85);both(path,1.2,2);
    for(const z of [11.06,11.86])see(c.at(x,z,1.05),aim);
    assert.ok(Math.hypot(pulls[i].x-cut[i].x,.72)>.94);
