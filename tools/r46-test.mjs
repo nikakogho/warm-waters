@@ -47,5 +47,3 @@ for(const sliding of [false,true])test('R46 shell, window openings, moving leave
  for(const item of [kit.body.material.map,...parts.flatMap(p=>[p.material,p.geometry])])item.addEventListener('dispose',()=>disposed++);
  kit.dispose();kit.dispose();assert.equal(disposed,2*parts.length+1);
 });
-
-

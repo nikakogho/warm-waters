@@ -56,5 +56,3 @@ for(const [name,p] of Object.entries(groups)){
 }
 const asset='FREE // Subway Station & R46 Subway by Alex Murias (Xlay3D), https://sketchfab.com/3d-models/free-subway-station-r46-subway-ae5aadde1c6f48a19b32b309417a669b CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ Reconfigured, simplified, retextured and recolored';
 console.log('triangles',nodes.reduce((s,n)=>s+n.mesh.index.length/3,0),'JPEG',color.data.length,'bytes',await save('assets/street/r46.glb',nodes,{color},{asset}));
-
-
