@@ -133,8 +133,18 @@ function upper(B,w,n,bays,seed,h,style,sd,shops){
  for(let j=1;j<Math.min(seed%3===0?3:2,n);j++)for(let i=0;i<bays;i++){
   if(p.blank(i,j)||p.gallery(i,j))continue;
   const x=(i+.5)*bay-w/2,y=(j+p.y0/3.2)*h/n;
-  projection(x,y-.13,2*p.hw+.39,.116,.21,L.ashlar,stone);
-  if(shops&&style===1&&j===1&&p.hood){
+  // Wrought-iron Juliet balconies on alternating second-floor windows (and third floor on tall shopfronts).
+  const juliet=style<2&&((j===1&&(shops||(i+seed)%3===0))||(shops&&j===2&&n>=4))&&((i+seed)%2===0||bays===1);
+  if(juliet){
+   const bw=2*p.hw+.56,bz=.36,bh=.84,iron=0x233034;
+   projection(x,y-.14,bw,.12,bz+.05,L.ashlar,stone);
+   B.box(x,y+bh-.04,bz,bw,.06,.07,L.metal,iron,{skip:'ks'});
+   for(const s of [-1,1])B.box(x+s*(bw/2-.03),y-.02,bz,.06,bh,.06,L.metal,iron,{skip:'bt'});
+   B.kind='cutout';
+   face(B,x,y-.02,bz,bw-.06,bh-.02,L.lattice,iron,{uv:repeat(2),ao:[.65,.65,1,1]});
+   B.kind='opaque'
+  }else projection(x,y-.13,2*p.hw+.39,.116,.21,L.ashlar,stone);
+  if(style<2&&j<=2&&p.hood){
    // A projecting limestone cap aligned to the drawn hood. Taper its
    // underside and bevel the upper face back towards the wall.
    const z=(j+(p.y1+p.tw)/3.2)*h/n,r=p.hw+.26,t=r-.07;

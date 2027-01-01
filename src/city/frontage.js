@@ -1,4 +1,5 @@
 import {isShowroom,buildShowroom} from './showroom-shell.js';
+import {streetFixtures} from './pavement.js';
 import {doorSafeRuns,entryRuns,walkupRoof,walkupMask} from './sadarbazo.js';
 import {surveyWalkup} from './sadarbazo-sites.js';
 import {StaticMapLayer} from '../world/static-scene.js';
@@ -58,34 +59,78 @@ function gardens(B,geo,height){
  }
  return {trees,beds,minimumDistance}
 }
-// Follow the grass on either side of the two steep links. No trunks or
-// obstacles in the playable area. Each card follows the grade under its
-// own two ends, including the downhill edge of an open corner lot.
+// Follow the grass on either side of the two steep links and open avenue verges.
+// No trunks or obstacles in the playable area. Each card follows the grade under
+// its own two ends, including the downhill edge of an open corner lot.
 function verges(B,geo,height){
  const R=rng(15404),U=[0,1,0],nrm=[U,U,U,U],lots=[];
  const links=geo.lanes.filter(l=>l.label==='Kirile Ukleba'||l.label==='Griboedov South');
- const points=links.flatMap(l=>l.points),xs=points.map(q=>q[0]),zs=points.map(q=>q[1]);
- const west=Math.min(...xs)-24,east=Math.max(...xs)+24,north=Math.min(...zs)-24,south=Math.max(...zs)+24;
  for(const [,,,poly] of buildings){
   const xs=poly.map(q=>q[0]),zs=poly.map(q=>q[1]);
-  const l=Math.min(...xs)-1,r=Math.max(...xs)+1,t=Math.min(...zs)-1,b=Math.max(...zs)+1;
-  if(r>=west&&l<=east&&t<=south&&b>=north)lots.push([l,r,t,b,poly])
+  lots.push([Math.min(...xs)-1,Math.max(...xs)+1,Math.min(...zs)-1,Math.max(...zs)+1,poly])
  }
- function occupied(x,z){
+ function occupied(x,z,margin=1){
   for(const [l,r,t,b,p] of lots){
-   if(x<l||x>r||z<t||z>b)continue;
+   if(x<l-margin||x>r+margin||z<t-margin||z>b+margin)continue;
    if(inside(p,x,z))return true;
+   const m2=margin*margin;
    for(let i=0;i<p.length;i++){
     const [a,b]=p[i],[c,d]=p[(i+1)%p.length],dx=c-a,dz=d-b;
-    const u=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz)));
-    if((x-a-u*dx)**2+(z-b-u*dz)**2<1)return true
+    const u=Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/(dx*dx+dz*dz||1)));
+    if((x-a-u*dx)**2+(z-b-u*dz)**2<m2)return true
    }
   }
   return false
  }
  let plants=0;
  const previous=B.kind;
+ // Low dressed-stone edging along the outer pavement seam (d=15.08) where open
+ // grass meets Rustaveli/Vera sidewalks. Use B.box so all visible faces wind outward on both sides.
+ for(const road of geo.roads){
+  const length=road.slice(1).reduce((s,[x,z],i)=>s+Math.hypot(x-road[i][0],z-road[i][1]),0);
+  for(const side of [-1,1])for(let at=24;at<length-16;at+=4){
+   const a=along(road,at,side*15.08),b=along(road,Math.min(length,at+4),side*15.08);
+   if(a[1]>-240&&b[1]>-240)continue;
+   const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+   if(geo.distance(a[0],a[1])<14.85||geo.distance(b[0],b[1])<14.85||geo.distance(mid[0],mid[1])<14.85)continue;
+   const outA=along(road,at,side*15.7),outB=along(road,Math.min(length,at+4),side*15.7);
+   if(geo.distance(outA[0],outA[1])<15.35||geo.distance(outB[0],outB[1])<15.35)continue;
+   if(occupied(outA[0],outA[1],.85)||occupied(outB[0],outB[1],.85))continue;
+   const dx=b[0]-a[0],dz=b[1]-a[1],l=Math.hypot(dx,dz);
+   if(l<1||l>4.6)continue;
+   const ym=(height(a[0],a[1])+height(b[0],b[1]))/2;
+   const tone=shade(0xcab99f,.86+.14*R());
+   B.at(mid[0],ym,mid[1],Math.atan2(dx,dz),()=>{
+    B.box(0,-.04,0,.22,.15,l+.05,L.ashlar,tone,{skip:'b',ao:.82})
+   })
+  }
+ }
+ // Cast-iron kerbside litter bins tucked next to avenue benches (exact kerb-edge line, zero obstruction).
+ for(const f of streetFixtures(geo.roads,geo.distance)){
+  if(f.kind!=='bench')continue;
+  const bx=f.x+Math.cos(f.yaw)*1.32,bz=f.z-Math.sin(f.yaw)*1.32;
+  if(geo.distance(bx,bz)<13.9||occupied(bx,bz,.5))continue;
+  const by=height(bx,bz);
+  B.at(bx,by,bz,f.yaw,()=>{
+   B.box(0,-.04,0,.2,.14,.2,L.metal,0x223335,{skip:'b'});
+   B.box(0,.1,0,.42,.72,.34,L.metal,0x243b3e,{skip:'b'});
+   B.box(0,.82,0,.46,.07,.38,L.metal,0xc89d54,{skip:'b'})
+  })
+ }
  B.kind='cutout';
+ const placeTuft=(x,z,shrub)=>{
+  const w=shrub?.85:.66,h=shrub?.72+.48*R():.28+.32*R();
+  const layer=shrub?L.shrubLeaf:R()<.24?L.flowers:R()<.40?L.weeds:L.blades;
+  const color=shade(shrub?0xdde7ba:0xe2dfad,.74+.32*R());
+  const start=R()*Math.PI,count=shrub?3:2;
+  for(let j=0;j<count;j++){
+   const angle=start+j*Math.PI/count,dx=w*Math.cos(angle),dz=w*Math.sin(angle);
+   const a=[x-dx,height(x-dx,z-dz)-.085,z-dz],b=[x+dx,height(x+dx,z+dz)-.085,z+dz];
+   B.card(a,b,[b[0],b[1]+h,b[2]],[a[0],a[1]+h,a[2]],layer,color,
+    {nrm,ao:[.55,.55,1,1],wind:[0,0,.36,.36]})
+  }
+  plants++
+ };
  for(const {points} of links){
   const length=points.slice(1).reduce((s,[x,z],i)=>s+Math.hypot(x-points[i][0],z-points[i][1]),0);
   for(const side of [-1,1])for(let at=2;at<length;at+=2+R()*2.3){
@@ -93,17 +138,20 @@ function verges(B,geo,height){
    for(let i=0;i<7;i++){
     const [x,z]=along(points,Math.min(length,at+2.8*R()),side*(strip+R()*(i<4?1:9)));
     if(geo.distance(x,z)<16.25||occupied(x,z))continue;
-    const shrub=i>=4,w=shrub?.91:.68,h=shrub?.82+.61*R():.29+.33*R();
-    const layer=shrub?L.shrubLeaf:R()<.24?L.flowers:R()<.37?L.weeds:L.blades;
-    const color=shade(shrub?0xdde7ba:0xe2dfad,.74+.32*R());
-    const start=R()*Math.PI,count=shrub?4:2;
-    for(let j=0;j<count;j++){
-     const angle=start+j*Math.PI/count,dx=w*Math.cos(angle),dz=w*Math.sin(angle);
-     const a=[x-dx,height(x-dx,z-dz)-.085,z-dz],b=[x+dx,height(x+dx,z+dz)-.085,z+dz];
-     B.card(a,b,[b[0],b[1]+h,b[2]],[a[0],a[1]+h,a[2]],layer,color,
-      {nrm,ao:[.55,.55,1,1],wind:[0,0,.36,.36]})
-    }
-    plants++
+    placeTuft(x,z,i>=4)
+   }
+  }
+ }
+ // Natural roadside grass tufts, wildflowers and low clipped shrubs along open Rustaveli/Vera verges.
+ for(const road of geo.roads){
+  const length=road.slice(1).reduce((s,[x,z],i)=>s+Math.hypot(x-road[i][0],z-road[i][1]),0);
+  for(const side of [-1,1])for(let at=28;at<length-20;at+=3.4+R()*2.4){
+   const base=16.05+R()*3.2;
+   for(let c=0;c<2;c++){
+    const [x,z]=along(road,Math.min(length-16,at+c*(.9+R()*1.4)),side*(base+(c?R()*1.6:0)));
+    if(z>-240||geo.distance(x,z)<16.1||occupied(x,z,1.1))continue;
+    if(reserves.some(([a,b,r])=>Math.hypot(x-a,z-b)<r+6))continue;
+    placeTuft(x,z,c===0&&R()<.28)
    }
   }
  }

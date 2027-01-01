@@ -30,16 +30,27 @@ export function strip(g,shots){
  const c=canvas.getContext('2d');c.fillStyle='#151b24';c.fillRect(0,0,canvas.width,canvas.height);
  c.font='15px system-ui';c.fillStyle='#f0f4f8';
  const up=new g.THREE.Vector3(0,1,0),look=new g.THREE.Vector3();
+ const hands=g.player?._?.hands?.root,prevHands=hands?.visible,wasHidden=g.weapons?.hidden;
+ if(hands)hands.visible=false;
+ g.weapons?.setHidden?.(true);
+ const p0=g.player?.pos?.clone?.();
  try{
   list.forEach((s,i)=>{
+   if(p0)g.player.pos.set(s.pos[0],s.pos[1]-1.6,s.pos[2]);
    cam.position.set(...s.pos);cam.up.copy(up);cam.lookAt(look.set(...s.look));cam.updateMatrixWorld();
+   g.world?.stream?.update?.(cam,null);
    for(let j=0;j<6;j++)g.render(1/60);
    const x=(i%cols)*w,y=Math.floor(i/cols)*(h+pad);
    c.drawImage(view,x,y,w,h);
    c.fillText(s.label,x+10,y+h+18);
   });
   return {png:canvas.toDataURL('image/png').split(',')[1],count:list.length,errors:g.errors}
- }finally{cam.position.copy(pos0);cam.quaternion.copy(q0);cam.updateMatrixWorld();g.render(0)}
+ }finally{
+  if(p0)g.player.pos.copy(p0);
+  if(hands)hands.visible=prevHands;
+  g.weapons?.setHidden?.(!!wasHidden);
+  cam.position.copy(pos0);cam.quaternion.copy(q0);cam.updateMatrixWorld();g.render(0)
+ }
 }
 
 export function perf(g,frames=90){
