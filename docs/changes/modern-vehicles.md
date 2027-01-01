@@ -30,3 +30,24 @@ Each modern style uses one instanced colour pass draw per occupied distance band
 ## Verification
 
 71 targeted CPU tests passed across modern cars, Lada, parked row, occupants, hijacking, hatchback, passengers, sedan, lights, seats, convoy and cabin. Five new checks cover independent loading and fallback, original hit surfaces as the visible driver changes, both front seats' forward sight lines, lamps, panes, zoom, removal, restoring the two cars and saved broken glass. CPU rasters informed shape, texture and badge review. The staged native check is `node tools/gpu.mjs tools/test-modern-vehicles.mjs`. It uses teleports, god mode, removed enemies, a stopped traffic slot and a spawned passenger. Native result pending.
+
+## Asset footprint
+
+Byte counts come from each GLB header and image bufferViews, JPEG dimensions from decoding the embedded files. The source files from Mint are linked above. No original images are shipped.
+
+| Cost in bytes | Executive | SUV |
+| --- | ---: | ---: |
+| Source diffuse JPEG, 2048² | 386,015 | 339,236 |
+| Source ORM JPEG, 2048² | 409,762 | 498,717 |
+| Source normal JPEG, 2048² | 424,894 | 276,663 |
+| Original textures as RGBA8 incl. all mips | 67,108,860 | 67,108,860 |
+| Converted texture allocation, RGBA8 incl. all mips | 6,990,504 | 6,990,504 |
+| Packed GLB, compressed independently with zlib level 9 | 242,083 | 262,257 |
+| CPU geometry after readScan, excluding object overhead | 593,006 | 640,062 |
+| Parked GPU attributes and indices, near | 335,724 | 338,712 |
+| Parked GPU attributes and indices, far | 96,320 | 96,728 |
+| Driven GPU buffers, unique within that car | 881,156 | 862,004 |
+
+The two GLBs increase the uncompressed release asset payload by 868,260 bytes before source code. Independent zlib compression totals 504,340 B and is only a comparison point. It does not measure an entire distribution archive. The two new parked styles allocate 867,484 B of shared GPU geometry when both distances have drawn, plus two instance sets per style at 76 B per car per distance. Derived by summing runtime BufferAttribute array lengths and indices. The two texture pairs together add an estimated 13,981,008 B with full mip chains. These are resource estimates, excluding allocator padding, driver overhead and program compilation.
+
+The moving SUV uses 338,712 B of geometry for its 5,874-triangle closed view. The near view with driver variant 2 draws 13,076 triangles across four meshes (936,596 B of attributes and indices), excluding lamps and shadows. Both views can remain allocated. The driven executive and SUV submit 11,406 and 11,404 triangles in seven draws each, excluding lamps and shadows. Wheel geometry is shared four ways and counted once for bytes, four times for submitted triangles. The steering wheel also shares storage across bodies. No other cars are added to traffic.
