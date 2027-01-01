@@ -2,7 +2,9 @@
 
 ## Resume here
 
-**Latest Windows build 5392cb3.** The packaged city includes West Clinic, Betlemi Pump House, the underground map, rooftop reconnaissance, all fourteen post diversions, uniforms and gate challenges, the crossbow range change and rear sentry. Public integration 3e4d076 has identical runtime files. Keep local handoff history separate. First verify the Baths left-hand trap, distance rendering, occupied vehicle tags and seizure, free fall, lower ambient patrol frequency and supply interception. Then check new military staffing against genuinely quiet approaches.
+**Latest Windows build 3b1ac8d9.** The previous 5392cb3 installation is the rollback. Read [the controls and evidence](changes/city-play.md) for the Baths repair, skyline, fall equipment, seat tags, captured vehicles, supply approach and guard checks. Both layouts and both campaign and replay recovered the buried checkpoint and reached the next Baths objective. Keep the earlier handoff history separate. The working public branch includes the reviewed runtime through the ladder and crowding changes.
+
+Next verify an optional room interaction inside the existing Stairs reading room, preserving campaign saves and mission freedom. Confirm the guard distraction and actual departure before adding more room jobs. Continue quiet exit checks against live sentries, including reinforced yards. The northern interior prototypes and expanded takedown poses require separate clearance and camera checks before adoption.
 
 ### Occupation and passage roadmap
 
