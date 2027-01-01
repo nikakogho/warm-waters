@@ -63,7 +63,7 @@ export function installBases(g){
   s.state.extracted=true;
   c.prototypes.unlock(s.id);
   bus.emit('city:baseReward',{id:s.id,district:s.district});
-  say(s.reward+' unlocked','good');save()
+  save()
  }
  function attach(s){
   const q=s.state;

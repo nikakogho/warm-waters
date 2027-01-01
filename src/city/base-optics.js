@@ -1,7 +1,7 @@
 // The recovered optic adds two transient heat returns to the binocular
 // glass. No enemy state, tag list, awareness or saved target is involved.
 import {Vector3} from 'three';
-import {h,xf} from '../ui/dom.js';
+import {h,xf,text} from '../ui/dom.js';
 import {clearSight} from './street-sight.js';
 
 const RANGE=85;
@@ -10,8 +10,8 @@ function lens(){
  if(!host)return;
  const marks=Array.from({length:2},()=>h('i',{style:'position:absolute;left:0;top:0;width:1.55rem;height:.58rem;margin:-.29rem 0 0 -.775rem;border-inline:.22rem solid #ffbc69;border-radius:.15rem;filter:drop-shadow(0 1px 2px #1c0d08)'}));
  const badge=h('small',{style:'position:absolute;left:50%;top:71%;transform:translateX(-50%);padding:.15em .55em;background:#140e08cc;color:#ffbc69;font-weight:700;letter-spacing:.06em'},'THERMAL · '+RANGE+' m');
- const root=h('div',{'aria-hidden':'true'},badge,marks);
- host.append(root);return {root,marks}
+ const root=h('div',{class:'gear-optics','aria-hidden':'true'},badge,marks);
+ host.append(root);return {root,marks,badge}
 }
 
 export function installBaseOptics(g){
@@ -27,12 +27,22 @@ export function installBaseOptics(g){
  function update(dt){
   const p=g.player;
   if(!p.binoculars||!p.alive||!g.story.roaming||g.replayId||g.mission.id!=='stairs'||
-   c.chapters?.running||c.chapters?.inside||g.metro?.active||!(c.weather?.daylight<.16)||!c.prototypes?.has('stairs')){
+   c.chapters?.running||c.chapters?.inside||g.metro?.active||p.mode&&p.mode!=='walk'||
+   !(c.prototypes?.has('stairs')||c.prototypes?.has('rustaveli'))){
    if(overlay&&!overlay.root.hidden)overlay.root.hidden=true;
    pool.length=0;poll=0;return
   }
   overlay??=lens();if(!overlay)return;
   if(overlay.root.hidden)overlay.root.hidden=false;
+  const optics=c.prototypes.has('stairs'),drone=c.prototypes.has('rustaveli');
+  const on=c.prototypes.thermal!==false,night=c.weather?.daylight<.16;
+  const filter=optics?'[O] Thermal '+(!on?'off':night?RANGE+' m':'at night'):'';
+  const echo=drone?'[T] Decoy'+(c.decoy?.cooldown?' '+Math.ceil(c.decoy.cooldown)+' s':''):'';
+  text(overlay.badge,filter+(filter&&echo?' · ':'')+echo);
+  if(!optics||!on||!night){
+   for(const mark of overlay.marks)if(!mark.hidden)mark.hidden=true;
+   pool.length=0;poll=0;return
+  }
   const camera=g.camera;
   camera.getWorldPosition(eye);
   const sector=g.world.sector,here=sector?.(p.pos);

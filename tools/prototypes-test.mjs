@@ -42,3 +42,31 @@ test('T with binoculars can launch a recovered decoy while they occupy the hands
  g.city.chapters.running=true;use();assert.equal(f.launches,1);
  g.city.chapters.running=false;g.state='paused';use();assert.equal(f.launches,1)
 });
+test('O only works through binoculars in free roam; the saved preference follows the dashboard switch',t=>{
+ const f=scene(),{g,proto:p}=f;
+ const toggle=()=>f.press('thermal'),row=()=>p.gear().find(q=>q.id==='stairs');
+ assert.equal(row().known,false);assert.equal(row().run,undefined);
+ const notices=[];g.ui={toast:s=>notices.push(s)};
+ p.unlock('stairs');p.unlock('stairs');assert.equal(notices.length,1);
+ assert.equal(p.thermal,true);toggle();assert.equal(p.thermal,true);
+ g.player.binoculars=true;g.city.chapters.inside=true;toggle();assert.equal(p.thermal,true);g.city.chapters.inside=false;
+ const old=globalThis.document;
+ try{globalThis.document={querySelector:()=>true};toggle();assert.equal(p.thermal,true)}
+ finally{if(old)globalThis.document=old;else delete globalThis.document}
+ toggle();assert.equal(row().status,'Off');assert.equal(f.saves,1);
+ const next=scene();next.proto.restore(JSON.parse(JSON.stringify(p.snapshot())));
+ assert.equal(next.proto.thermal,false);assert.equal(next.proto.gear()[1].action,'Switch on');
+ next.g.state='paused';let wrote=false;next.g.city.save=()=>wrote=true;
+ next.proto.gear()[1].run();assert.ok(wrote&&next.proto.thermal);
+ assert.deepEqual(scene(false).proto.gear(),[]);assert.deepEqual(scene(true,'stairs').proto.gear(),[])
+});
+test('older base receipts restore only extracted gear, ignition codes and the first pulse charge',()=>{
+ const f=scene(),{proto:p,sites}=f;
+ sites[0].state={extracted:true};sites[1].state={extracted:true};sites[2].state={captured:true,taken:true};
+ sites.push({id:'mast',state:{taken:true}});
+ p.restore();
+ assert.deepEqual(p.gear().map(q=>q.known),[true,true,false,true]);
+ assert.equal(p.thermal,true);assert.equal(p.gear()[0].status,'Charged');
+ f.press('basePulse');assert.match(p.gear()[0].status,/Active/);
+ p.update(13);p.restore(p.snapshot());assert.equal(p.gear()[0].status,'Needs recharge')
+});

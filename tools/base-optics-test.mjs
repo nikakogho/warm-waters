@@ -61,3 +61,13 @@ test('heat marks respect frame, range, actor visibility, ordinary tags and the r
  assert.equal(scan().length,0);assert.equal(calls,6);
  assert.ok(g.ai.enemies.every(q=>!q.tagged))
 });
+test('optics switch hides actual marks, leaving the toggle and drone reminder',t=>{
+ const {city,scan,host}=fixture(t);
+ assert.equal(scan().length,1);
+ const badge=host.children[0].children[0];assert.match(badge.textContent,/Thermal 85/);
+ city.prototypes.thermal=false;city.prototypes.add('rustaveli');
+ assert.equal(scan(.001).length,0);assert.match(badge.textContent,/Thermal off.*Decoy/);
+ city.prototypes.thermal=true;assert.equal(scan(.001).length,1);
+ city.weather.daylight=1;city.decoy={cooldown:42.3};assert.equal(scan().length,0);
+ assert.match(badge.textContent,/at night.*Decoy 43 s/)
+});

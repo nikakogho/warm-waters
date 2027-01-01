@@ -170,7 +170,10 @@ export function installBaseWinch(g){
    if(b.speed>.65)against=0;
    if(b.speed<.25&&Math.abs(b.in.throttle)>.7&&!b.in.hand&&!b.off&&free(g)){
     stalled+=dt;
-    if(stalled>1.2){stalled=0;const dir=Math.sign(b.in.throttle);if(wedged(g,b,dir))against=dir}
+    if(stalled>1.2){stalled=0;const dir=Math.sign(b.in.throttle);if(wedged(g,b,dir)){
+     if(!against)g.ui?.toast?.('Winch ready · Exit and hold E at the passenger door');
+     against=dir
+    }}
    }else stalled=0;
    return
   }
@@ -182,5 +185,9 @@ export function installBaseWinch(g){
   if(!remove)remove=p.addInteractable({kind:'winch',id:car.id,pos:hook,radius:2,hold:1.3,once:false,
    text:'Winch the car clear',enabled,onUse:attach})
  }
- return {update}
+ return {update,get status(){
+  if(tow)return 'Winching';
+  if(against||car&&(car.body.U.y<.35||stranded(g,car.body)))return g.vehicles?.mine?'Exit and walk to passenger side':'Check passenger door';
+  return 'Civilian cars only'
+ }}
 }

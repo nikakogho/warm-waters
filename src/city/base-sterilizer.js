@@ -32,7 +32,7 @@ export function installBaseSterilizer(g){
  });
  return {
   update(dt){if(left>0&&dt>0&&Number.isFinite(dt)&&roaming())left=Math.max(0,left-dt)},
-  snapshot:()=>({left}),
+  get cooldown(){return left},snapshot:()=>({left}),
   restore(s){left=Number.isFinite(s?.left)?Math.max(0,Math.min(COOL,s.left)):0}
  }
 }
