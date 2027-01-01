@@ -54,6 +54,36 @@ export function buildHotel(B,C,s,scene,mats){
   glass(k*22,0,k*Math.PI/2,24,10);
   glass(k*12.1,-12,Math.PI,19.8,8)
  }
+ // Inlaid runners and an abstract ridgeline of old copper roofs on
+ // stepped oak wall panels. A thin brass strip catches the evening light.
+ function runner(x,y,z,w,d,c){
+  function band(u,v,width,depth,color,h,em){
+   const l=u-width/2,r=u+width/2,a=v+depth/2,b=v-depth/2;
+   B.quad([l,h,a],[r,h,a],[r,h,b],[l,h,b],L.cloth,color,{age:.04,em})
+  }
+  B.at(x,s.y+y,z,0,()=>{
+   band(0,0,w,d,c,0,.023);
+   for(const k of [-1,1]){
+    band(k*(w/2-.19),0,.11,d,bronze,.004,.08);
+    band(0,k*(d/2-.22),w-.54,.09,bronze,.004,.08)
+   }
+   for(let i=-2;i<=2;i++)band(0,i*d*.155,w-.85,.066,frost,.005,.051)
+  })
+ }
+ function frieze(x,y,z,yaw,w,h){
+  B.at(x,0,z,yaw,()=>{
+   face(0,y,0,0,w,h,3,1,teal,L.woodTrim,.012);
+   const a=w/9;
+   for(let i=0;i<9;i++){
+    const u=(i-4)*a,rise=h*[.35,.58,.49,.37,.73,.51,.34,.54,.38][i];
+    face(u,y,.025,0,a*.95,rise,1,1,i%3?oak:bronze,L.woodTrim,.03);
+    const point=(v,b)=>[v,s.y+y+b,.031];
+    B.tri(point(u-a*.49,rise),point(u+a*.49,rise),point(u+a*.07,rise+h*.215),L.paint,i%2?bronze:frost,{em:.054});
+    face(u,y+rise*.32,.043,0,a*.19,rise*.38,1,1,ink,L.paint,i%3?.12:.039)
+   }
+   face(0,y+h,.04,0,w,.04,1,1,light,L.paint,.49)
+  })
+ }
  // Ground floor. Recessed entries, stone piers and dark glazed bays.
  function partition(x,z,w,d,y,h,col=frost,layer=L.ashlar){
   solid(x,y,z,w,h,d,col,layer)
@@ -110,8 +140,16 @@ export function buildHotel(B,C,s,scene,mats){
    box(x,2.755,-1.89,.38,.057,.38,light,L.paint,.74)
   }
   B.at(11,0,-4.06,0,()=>nameplate(0,1.91,.71));
-  box(0,.012,2,4.4,.009,19,0x894f3b,L.carpet);
-  for(const k of [-1,1])box(2.04*k,.023,2,.079,.006,19,bronze)
+  // Light the depth of the lobby rather than the outside of the facade.
+  runner(0,.029,2,4.37,19,0x934b37);
+  for(const x of [-18,-9,0,9,18])for(const z of [-6,2,9]){
+   box(x,5.542,z,3.18,.26,.57,bronze,L.metal);
+   box(x,5.48,z,3.02,.1,.45,light,L.paint,.54)
+  }
+  for(const k of [-1,1]){
+   frieze(12*k,1.01,-11.64,0,14,2.91);
+   frieze(21.64*k,1.26,3.6,-k*Math.PI/2,12,2.64)
+  }
  });
  // Three occupied guest suites opening onto a shared viewing gallery.
  for(const k of [-1,1]){
@@ -130,10 +168,17 @@ export function buildHotel(B,C,s,scene,mats){
   partition(x+6.21,2.25,.25,3.5,64,1.47,oak,L.woodTrim);
   solid(x-3.7,64,4.6,3.4,.91,1.25,oak,L.woodTrim,'wood');
   B.with(1,()=>{
-   box(x,64.014,3,4.45,.014,7.1,teal,L.carpet);
+   runner(x,64.024,3,4.45,7.1,0x527e80);
+   frieze(x-4.17,65.01,-1.844,0,4.6,1.89);
+   frieze(x-7.096,65.12,2.82,Math.PI/2,6,1.88);
+   for(const k of [-1,1]){
+    face(x+1.079*k,64,-1.856,0,.11,2.67,1,1,bronze,L.metal,.26);
+    face(x+1.079*k,64,-2.149,Math.PI,.11,2.67,1,1,bronze,L.metal,.26)
+   }
+   face(x,66.65,-1.855,0,2.19,.054,1,1,bronze,L.metal,.22);
    for(const d of [-.8,.8])box(x+5.66,64.68,2.25+d,.68,.17,1.29,frost,L.cloth);
    box(x+3.56,64.68,2.25,.82,.12,3.46,0x875443,L.cloth);
-   box(x-3.7,64.9,4.6,3.49,.057,1.32,bronze,L.woodTrim);
+   box(x-3.7,64.9,4.6,3.49,.057,1.32,bronze,L.woodTrim,.046);
    box(x-4.76,64.962,4.6,.08,.5,.08,bronze);
    box(x-4.76,65.37,4.6,.45,.38,.45,light,L.cloth,.39);
    for(const k of [-1,1])box(x+3.87*k,64,7.96,.32,4.31,.42,0xd5bc86,L.cloth);
@@ -146,7 +191,7 @@ export function buildHotel(B,C,s,scene,mats){
   const roof=h===72;
   const rail=(x,z,w,d)=>{
    solid(x,h,z,w,.91,d,teal,L.paint,'metal');
-   box(x,h+.91,z,w,.113,d,bronze,L.metal)
+   box(x,h+.91,z,w,.113,d,bronze,L.metal,.038)
   };
   rail(0,11.89,44,.22);
   for(const k of [-1,1]){
@@ -155,7 +200,7 @@ export function buildHotel(B,C,s,scene,mats){
   }
  }
  solid(9,72,8.9,7,1,1,oak,L.woodTrim,'wood');
- box(9,73,8.9,7.1,.066,1.15,frost,L.ashlar);
+ box(9,73,8.9,7.1,.066,1.15,frost,L.ashlar,.066);
  for(const k of [-1,1]){
   for(const x of [10,16])solid(k*x,72,-6,4.91,1.78,3.91,ink,L.grating,'metal');
   solid(k*17,72,4,1.2,.91,8,bronze,L.woodTrim);
