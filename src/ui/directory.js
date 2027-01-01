@@ -84,6 +84,11 @@ export function destinations(g,field=true){
   const side=city.jobs.target()||city.home.target();
   if(side)add('Resistance','R','#ffcb68',[side])
  }
+ if(survey&&g.world.uptown.iveria){
+  const {x,z}=g.world.uptown.iveria.at(0,15);
+  add('Courtyard','◇','#f3c38a',[{x,z,label:'Iveria Hotel',status:'Observation deck',
+   summary:'Take the glass lift behind reception. Aim at a brass button and press E for the suites on floor 19 or the roof.'}])
+ }
  add('Service','₾','#9adab1',city.shops?.locations);
  add('Service','₾','#9adab1',city.guestbook?.lodging);
  add('Courtyard','◇','#f3c38a',city.spareKey?.locations);

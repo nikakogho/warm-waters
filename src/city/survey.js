@@ -21,6 +21,7 @@ import {cookhouse} from './cookhouse.js';
 import {buildShelter} from './shelter-geometry.js';
 import {buildVeraPark} from './vera-park.js';
 import {summitPark} from './summit-park.js';
+import {buildIveriaSite} from './iveria-site.js';
 import {installSurveyResume} from './survey-resume.js';
 import {streetEntries} from './street-entries.js';
 import {chapterEntries} from './doorsteps.js';
@@ -106,6 +107,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  u.installShelter=installShelter;
  u.shelter.areas=watches().map(s=>s.pos);
  installSurveyResume(u);
+ buildIveriaSite(B,C,u,scene,mats);
  dressStreet(G,B,C,u);
  sideRoutes(G,B,C,u);
  avenueChurch(B,C,u);

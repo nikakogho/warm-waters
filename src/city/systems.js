@@ -1,3 +1,4 @@
+import {installHotelLift} from './hotel-lift.js';
 import {installNurseryFern} from './nursery-fern.js';
 import {installWorkshopWindows} from './workshop-window.js';
 import {installReadingRoom} from './reading-room.js';
@@ -135,6 +136,7 @@ const factories=[
  ['readingRoom',installReadingRoom],
  ['workshopWindows',installWorkshopWindows],
  ['nurseryFern',installNurseryFern],
+ ['hotelLift',installHotelLift],
 ];
 export function installSystems(g){
  const live=[];

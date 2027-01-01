@@ -115,7 +115,7 @@ export function installCity(g){
  }
  // A civilian must finish or leave an ID check before a quiet save.
  // The next load may defer that sentry until the player leaves the corner.
- const busy=()=>g.city?.trespass?.active||g.city?.occupation?.inspection?.civilian||life.alerted||g.city?.occupation?.wanted||g.city?.funicular?.active||g.metro?.active;
+ const busy=()=>g.city?.trespass?.active||g.city?.occupation?.inspection?.civilian||life.alerted||g.city?.occupation?.wanted||g.city?.funicular?.active||g.city?.hotelLift?.active||g.metro?.active;
  function save(){
   if(single)return false;
   if(!started||g.city.reloading||busy()||!cp.quiet(true))return false;
@@ -241,7 +241,7 @@ export function installCity(g){
   started=true;
   life.update(dt);
   systems.update(dt);
-  if(g.state!=='playing'||g.city.funicular?.active){call.cancel();return}
+  if(g.state!=='playing'||g.city.funicular?.active||g.city.hotelLift?.active){call.cancel();return}
   if(g.story.roaming&&g.mission.id==='stairs'){
    jobs.update(dt);
    if(!jobs.target())home.update(dt)
