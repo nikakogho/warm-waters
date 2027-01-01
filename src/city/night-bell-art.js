@@ -77,7 +77,11 @@ function build(g,p,s){
   fixed.box(a,1.476,b+.009,.55,1.269,.025,iron);
   fixed.box(a,1.41,b+.026,.51,.26,.021,green);
   for(const y of [1.28,1.54])fixed.box(a,y,b+.042,.51,.018,.02,ivory);
-  label(signs,i+1,a,2.004,b+.028,.24,.144);
+  // The resting bob covers the top of the guide. Keep the ward on
+  // a projecting enamel tab alongside the stripe, clear of its travel.
+  fixed.box(a-.443,1.41,b-.044,.36,.28,.119,iron);
+  fixed.box(a-.443,1.41,b+.022,.344,.264,.022,color);
+  label(signs,i+1,a-.443,1.41,b+.036,.272,.187);
   label(signs,4,a+.148,1.41,b+.043,.194,.074);
   fixed.box(a,1.453,b+.074,.022,1.061,.023,ivory);
   fixed.ring(a,.942,b+.074,.078,.017,gold,0);
