@@ -57,8 +57,8 @@ export const hasBody=b=>{const L=list(b);return L.length>0&&L.every(p=>bodies.ha
 // half shoulder width of the piece that has the arms (a woman's shoulders are narrower than our skeleton's)
 export const shoulders=b=>{for(const p of list(b)){const s=bodies.get(p.set);if(s?.shX&&(!p.parts||p.parts.some(n=>/sleeve|rolled|arm|body/.test(n))))return s.shX}};
 const cards=p=>{const s=bodies.get(p.set);return s.opacity.filter(n=>!p.parts||p.parts.includes(n))};
-function material(p,skin,hair){const s=bodies.get(p.set),t=p.tint||{},u=META[p.set]||{},key=[p.set,skin%s.maps.length,hair?1:0,t.top,t.legs,t.hair,t.skin].join();let m=mats.get(key);if(m)return m;
- m=hair?new THREE.MeshStandardMaterial({map:s.hair,alphaTest:.42,side:THREE.DoubleSide,roughness:.76,metalness:0}):new THREE.MeshStandardMaterial({vertexColors:!!s.lods[0].color,map:s.maps[skin%s.maps.length],normalMap:s.normalMap,roughnessMap:s.roughnessMap||null,roughness:1,metalness:0});
+function material(p,skin,hair){const s=bodies.get(p.set),t=p.tint||{},u=META[p.set]||{},key=[p.set,skin%s.maps.length,hair?1:0,t.top,t.legs,t.hair,t.skin,t.color].join();let m=mats.get(key);if(m)return m;
+ m=hair?new THREE.MeshStandardMaterial({map:s.hair,alphaTest:.42,side:THREE.DoubleSide,roughness:.76,metalness:0}):new THREE.MeshStandardMaterial({vertexColors:!!s.lods[0].color,map:s.maps[skin%s.maps.length],normalMap:s.normalMap,roughnessMap:s.roughnessMap||null,roughness:1,metalness:0,...(!s.mask&&t.color!=null?{color:t.color}:{})});
  const off=new THREE.Vector4(1,1,1,0),on=(v,a=1)=>new THREE.Vector4(v.x,v.y,v.z,a);
  // uHair.a = mean brightness of the hair, so that skin showing at the hairline does not light up in a pale tint
  if(hair){const H=t.hair!=null?on(lin(t.hair,u.cards||.03),u.cards||.03):off;m.onBeforeCompile=q=>{q.uniforms.uHair={value:H};q.fragmentShader=q.fragmentShader.replace('#include <common>','#include <common>\nuniform vec4 uHair;').replace('#include <map_fragment>','#include <map_fragment>\nif(uHair.a>0.)diffuseColor.rgb=min(dot(diffuseColor.rgb,vec3(.3,.59,.11)),uHair.a*1.7)*uHair.rgb*.80;').replace('#include <normal_fragment_begin>','vec3 normal=normalize(vNormal),nonPerturbedNormal=normal;')};m.customProgramCacheKey=()=>'peopleHair'}
@@ -115,9 +115,14 @@ function rolledArm(A,col,d,rim){
  A.position[i]-=side*f*(.005+.30*dx);
  A.position[i+2]+=f*(.001+.04*dz);
 }
+// Soldier atlas quadrants let heavy and sniper reuse rifleman.bin without its helmet, perched goggles or loose pouches.
+const riflePart=(L,v)=>{const u=L.uv[v*2],w=L.uv[v*2+1];if(u<.5)return w>=.5?'body':'helmet';if(w<.5)return'equip';return L.position[v*3+1]>1.705&&(w<.668||(u>.90&&w<.74))?'goggles':'face'};
 // g: geometry from Kit.build() -> same attributes plus uv, the chosen pieces appended. Sets with three levels follow ours, sets with two keep the full one up to the far level
 export function withBody(g,b,lod){const a=g.attributes,k=a.position.count,P=list(b),runs=[];const lodOf=p=>{const L=bodies.get(p.set).lods;return L.length>2?L[lod]:L[lod===2?1:0]};
- for(const hair of[false,true])for(const p of P){const L=lodOf(p),op=bodies.get(p.set).opacity;if(hair&&!cards(p).length)continue;const names=L.parts?(p.parts||Object.keys(L.parts)).filter(n=>op.includes(n)===hair):[null],ix=[];for(const n of names){const r=n===null?[0,L.idx.length]:L.parts[n];if(!r)throw Error('body '+p.set+' has no part '+n);for(let i=r[0];i<r[0]+r[1];i++)ix.push(L.idx[i])}runs.push({L,ix,rolled:p.set==='gia'&&p.parts?.includes('forearm')})}
+ for(const hair of[false,true])for(const p of P){const L=lodOf(p),op=bodies.get(p.set).opacity;if(hair&&!cards(p).length)continue;const ix=[];
+  if(!L.parts&&p.parts&&p.set==='rifleman'){const want=new Set(p.parts);if(want.has('head')){want.add('face');want.add('goggles')}for(let i=0;i<L.idx.length;i+=3)if(want.has(riflePart(L,L.idx[i])))ix.push(L.idx[i],L.idx[i+1],L.idx[i+2])}
+  else{const names=L.parts?(p.parts||Object.keys(L.parts)).filter(n=>op.includes(n)===hair):[null];for(const n of names){const r=n===null?[0,L.idx.length]:L.parts[n];if(!r)throw Error('body '+p.set+' has no part '+n);for(let i=r[0];i<r[0]+r[1];i++)ix.push(L.idx[i])}}
+  runs.push({L,ix,rolled:p.set==='gia'&&p.parts?.includes('forearm')})}
  let N=k,I=g.index.count;for(const r of runs){r.at=N;const m=r.map=new Map();for(const v of r.ix)if(!m.has(v))m.set(v,m.size);N+=m.size;I+=r.ix.length}
  const o=new THREE.BufferGeometry(),set=(n,arr,z,norm)=>o.setAttribute(n,new THREE.BufferAttribute(arr,z,norm)),A={position:new Float32Array(N*3),normal:new Float32Array(N*3),uv:new Float32Array(N*2),skinIndex:new Uint8Array(N*4),skinWeight:new Uint8Array(N*4)},col=new Float32Array(N*3).fill(1);
  for(const n of G)if(a[n])A[n].set(a[n].array);col.set(a.color.array);const ix=new(N>65535?Uint32Array:Uint16Array)(I);ix.set(g.index.array);o.addGroup(0,g.index.count,0);let q=g.index.count;

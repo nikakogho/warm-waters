@@ -116,7 +116,71 @@ const resistance=(body,gear,neck=1.13)=>()=>({body,extras(k){
  onNeck(k,()=>neckerchief(k),neck);
  gun(k,'carbine',{wood:0x7a4524})
 }});
+// Torso profile measured on rifleman.bin (`body` quadrant without loose pouches), for heavy armour and sniper cloak.
+const SOLDIER={T:[[.84,.190,.165,.120,0],[.92,.198,.182,.118,0],[1,.208,.168,.138,0],[1.08,.204,.168,.154,0],[1.16,.194,.160,.202,0],[1.25,.196,.154,.248,0],[1.33,.188,.150,.252,0],[1.39,.192,.158,.214,0],[1.43,.204,.150,.190,0],[1.462,.206,.116,.168,0],[1.487,.192,.112,.150,0]]};
+function heavyExtras(k){
+ const C1=0x454b3e,C2=0x30342d,C3=0x3f4337,d=SOLDIER,pad=.020;k.dirt=.40;
+ // Ballistic vest shell + thick shoulder yokes over the soldier torso.
+ const V=[[1.01,-.008],[1.016,.004],[1.04,.010],[1.16,.012],[1.25,.014],[1.33,.012],[1.395,.006],[1.425,-.002],[1.440,-.016]].map(([y,p],i)=>({...Bd.section(y,d,pad+p),n:2.9,sharp:i===1,ao:i<2?.6:1}));
+ k.loft(V,{seg:28,c:C1,s:S.molle,wf:Bd.torsoW,cap0:false,cap1:false});
+ k.bone(B.chest,()=>{
+  k.both(()=>k.tube([[.096,1.37,-.172,.030],[.106,1.435,-.128,.032],[.112,1.485,-.030,.032],[.108,1.472,.085,.032],[.098,1.39,.205,.030]],{c:shade(C1,.82),s:S.nylon,seg:8,flat:.40,up:[1,0,0]}));
+  // Prominent bevelled front ballistic chest plate (telegraphs chest-armor gameplay at 40 m).
+  G.onBody(k,d,1.29,0,.052,()=>{k.box(.31,.28,.048,{c:C2,s:S.paint,b:.030,taper:.84,tz:1});k.mid(()=>{k.at(K(0,-.088,-.025),()=>k.box(.25,.030,.012,{c:shade(C2,.74),s:S.paint,b:.004}));k.at(K(0,.036,-.025),()=>k.box(.21,.105,.012,{c:shade(C2,1.26),s:S.paint,b:.008,taper:.9}));k.both(()=>k.at(K(.102,.094,-.023),()=>k.box(.024,.024,.012,{c:0x7c7e70,s:S.metal,b:.004})))})});
+  // High ballistic gorget/neck guard sealing torso to visor.
+  k.loft([{y:1.43,rx:.160,rf:.134,rb:.148,z:.010,ao:.7},{y:1.475,rx:.146,rf:.132,rb:.144,z:.010},{y:1.565,rx:.138,rf:.132,rb:.138,z:.008},{y:1.592,rx:.132,rf:.126,rb:.132,z:.008,sharp:true},{y:1.51,rx:.110,rf:.104,rb:.108,z:.010,ao:.4}],{seg:24,c:C2,s:S.nylon,cap0:false,cap1:false});
+  // Large ammo drum pack swallowing the soldier's back hump.
+  k.at(K(0,1.26,.265),()=>{k.box(.31,.37,.16,{c:C2,s:S.nylon,b:.034});k.at(K(0,-.11,.045),()=>k.box(.33,.13,.11,{c:shade(C2,.84),s:S.nylon,b:.020}));k.mid(()=>k.both(()=>k.at(K(.095,.02,.084),()=>k.box(.022,.34,.008,{c:0x22251e,s:S.nylon,b:.003}))))})
+ });
+ // Ribbed abdominal ballistic bands, tactical belt, side ammo pouches and hanging groin plate.
+ for(const[y,r]of[[1.03,0],[1.10,.004],[1.17,.006]])k.loft([{...Bd.section(y-.028,d,pad+.008+r)},{...Bd.section(y-.025,d,pad+.022+r)},{...Bd.section(y+.022,d,pad+.028+r)},{...Bd.section(y+.028,d,pad+.012+r)}].map((q,i)=>({...q,n:2.9,sharp:true,ao:i<1?.6:1})),{seg:24,c:shade(C1,y===1.10?.92:1.05),s:S.paint,cap0:false,cap1:false,wf:Bd.torsoW});
+ G.belt(k,d,{c:0x272922,pad:.018,y:.96,h:.058,s:S.nylon});
+ for(const a of[-72,-104,72,104])G.pouch(k,d,.95,a,.022,.088,.13,.062,C3,{bone:B.hips,s:S.canvas});
+ k.bone(B.skirtF,()=>k.at(K(0,.85,-.195),()=>k.box(.18,.22,.030,{c:C1,s:S.nylon,b:.020,taper:1.22,tz:1})));
+ // Massive layered shoulder pauldrons, forearm bracers, thigh/knee/shin guards and left armband.
+ k.both(sd=>{const A=sd>0?B.armR:B.armL,F=sd>0?B.foreR:B.foreL,T2=sd>0?B.thighR:B.thighL,K2=sd>0?B.shinR:B.shinL;
+  k.bone(A,()=>k.at(K(.214,1.408,.012,0,0,-.20),()=>{
+   for(const[y,r,h]of[[0,1,.108],[-.068,.94,.095]])k.at(K(0,y,0),()=>k.loft([{y:-h*.59,rx:.086*r,rz:.102*r,ao:.55,c:0x191e19},{y:-h*.56,rx:.096*r,rz:.112*r,sharp:true,c:0x242a23},{y:-h*.44,rx:.096*r,rz:.112*r,sharp:true,c:y?shade(C1,.69):C1},{y:h*.18,rx:.086*r,rz:.100*r,roll:-.12},{y:h*.52,rx:.066*r,rz:.080*r,roll:-.18,sharp:true,c:shade(C1,1.26)},{y:h*.62,rx:.060*r,rz:.074*r,roll:-.18}],{seg:12,n:2.7,c:C1,s:S.paint,cap0:false}));
+   k.mid(()=>{for(const x of[-.050,.050])k.rod(x,-.028,-.094,-.107,.008,{c:0x93907a,s:S.metal,seg:6})})}));
+  k.bone(F,()=>k.loft([{y:1.10,rx:.062,rz:.062,x:.185,z:.014},{y:1.096,rx:.068,rz:.068,x:.185,z:.014},{y:.964,rx:.060,rz:.060,x:.185,z:.014},{y:.960,rx:.054,rz:.054,x:.185,z:.014}].map(r=>({...r,sharp:true})),{seg:12,c:C2,s:S.paint,cap0:false,cap1:false,n:2.5}));
+  k.bone(T2,()=>k.at(K(.138,.74,-.065,0,-.55),()=>{k.box(.15,.24,.046,{c:C1,s:S.nylon,b:.022,taper:1.1,tz:1});k.mid(()=>k.at(K(0,-.068,-.025),()=>k.box(.13,.020,.006,{c:shade(C1,.7),s:S.nylon,b:.002})))}));
+  k.bone(K2,()=>{k.at(K(.098,.315,-.082,.05),()=>k.box(.125,.26,.048,{c:C2,s:S.paint,b:.022,taper:1.1,tz:1}));k.at(K(.100,.495,-.092),()=>k.ball(.068,.074,.044,{c:C1,s:S.paint,seg:12,rings:8}))})});
+ k.bone(B.armL,()=>k.loft([{y:1.225,rx:.072,rz:.080,x:-.192,z:.010},{y:1.230,rx:.078,rz:.086,x:-.192,z:.010},{y:1.298,rx:.080,rz:.088,x:-.192,z:.010},{y:1.303,rx:.072,rz:.080,x:-.192,z:.010}].map(r=>({...r,sharp:true})),{seg:18,c:KIT.arm,s:S.cloth,cap0:false,cap1:false}));
+ // Heavy assault helmet, lowered full-face armoured visor and dark rear ballistic nape curtain.
+ k.bone(B.head,()=>k.loft([{y:1.54,rx:.110,rf:.04,rb:.128,z:.008},{y:1.61,rx:.112,rf:.04,rb:.130,z:.008},{y:1.685,rx:.108,rf:.04,rb:.126,z:.008}],{seg:16,arc:[.02*Math.PI,.98*Math.PI],c:0x232620,s:S.nylon,cap0:false,cap1:false}));
+ onHead(k,()=>{G.helmet(k,{c:0x3d4337,band:0x262922,goggles:false,strap:false,big:1.05,cover:false});G.visor(k,{c:0x33382f})},1.06);
+ k.dirt=0;gun(k,'mg',{furn:0x2f332a})
+}
+function sniperExtras(k){
+ const C1=0x5b6147,C2=0x706c50,C3=0x484f3b,C4=0x7b7758,d=SOLDIER;k.dirt=.30;
+ G.belt(k,d,{c:0x323529,pad:.012,y:.965,h:.042,s:S.nylon});
+ for(const a of[-52,52])G.pouch(k,d,.96,a,.016,.072,.105,.046,0x4a5038,{bone:B.hips,s:S.canvas});
+ // Tactical optic scarf & lower-face gaiter: covers jacket collar, neck, chin and mouth while leaving eyes and brow unobstructed.
+ const gw=(x,y)=>y<1.49?[[B.chest,.68],[B.neck,.32]]:y<1.555?[[B.chest,.22],[B.neck,.78]]:[[B.neck,.30],[B.head,.70]];
+ k.loft([{y:1.458,rx:.136,rf:.132,rb:.134,z:.008,ao:.75},{y:1.495,rx:.122,rf:.130,rb:.126,z:.006},{y:1.535,rx:.104,rf:.126,rb:.114,z:.004},{y:1.568,rx:.094,rf:.132,rb:.106,z:.002},{y:1.600,rx:.094,rf:.135,rb:.102,z:.001},{y:1.624,rx:.090,rf:.134,rb:.098,z:.002,ao:.9},{y:1.612,rx:.074,rf:.108,rb:.084,z:.004,ao:.5}],{seg:26,dy:.010,c:0x53563d,s:S.cloth,cap0:false,cap1:false,wf:gw,f:(q,t,r)=>{const a=.0030*Math.sin(q[1]*95+2*t)*(r.ao<.7?0:1),l=Math.hypot(q[0],q[2])||1;q[0]+=q[0]/l*a;q[2]+=q[2]/l*a;return q}});
+ // Tailored pointed field hood fitted around the bare Rocketbox human head (zero face/eye clipping).
+ k.bone([[B.head,.80],[B.neck,.20]],()=>{
+  const rim=(q,t,r)=>{const sn=Math.sin(t);if(sn<-.35)q[2]+=(r.rec||0)*Math.min(1,(-sn-.35)*3);return q};
+  k.loft([{y:1.495,rx:.120,rf:.122,rb:.132,z:.008},{y:1.555,rx:.114,rf:.128,rb:.134,rec:.076},{y:1.615,rx:.116,rf:.136,rb:.138,rec:.094},{y:1.675,rx:.118,rf:.140,rb:.142,rec:.084},{y:1.730,rx:.114,rf:.144,rb:.142,rec:.018},{y:1.778,rx:.098,rf:.126,rb:.136,z:.008},{y:1.812,rx:.068,rf:.084,rb:.118,z:.022},{y:1.836,rx:.034,rf:.030,rb:.078,z:.052},{y:1.848,rx:.014,rf:.012,rb:.032,z:.092}],{seg:30,dy:.016,c:C1,s:S.camo,cap0:false,round1:.006,warp:.22,f:(q,t,r)=>{q=rim(q,t,r);const a=1+.016*Math.sin(q[1]*44+2.5*t);q[0]*=a;q[2]=(q[2]-.01)*a+.01;return q}});
+  k.tube([[-.084,1.545,-.072,.011],[-.092,1.620,-.078,.012],[-.086,1.695,-.102,.013],[-.046,1.738,-.130,.014],[0,1.746,-.138,.014],[.046,1.738,-.130,.014],[.086,1.695,-.102,.013],[.092,1.620,-.078,.012],[.084,1.545,-.072,.011]],{c:C2,s:S.cloth,seg:8,up:[0,0,1]})
+ });
+ // Ragged ghillie shoulder mantle / cloak clearing rifleman's collar, shoulders and back hump, arching cleanly over the chest for the rifle stock.
+ const cw=(x,y,z)=>{if(y>1.40)return[[B.chest,.75],[Math.abs(x)<.06?B.chest:x>0?B.clavR:B.clavL,.25]];const t=Math.max(0,Math.min(1,(1.22-y)/.32)),a=Math.max(0,Math.min(1,(Math.abs(x)-.13)/.10))*(1-t);return[[B.chest,(1-a*.52)*(1-t)+.001],[x>0?B.armR:B.armL,a*.52],[B.hips,t*.45],[z<0?B.skirtF:B.skirtB,t*.55]]};
+ const rag=(q,t,r)=>{const sn=Math.sin(t);if(r.hem){q[1]+=.050*Math.sin(t*7)*Math.sin(t*3+1)+.018*Math.sin(t*15)+Math.max(0,-sn)*.14}const l=Math.hypot(q[0],q[2])||1,w=.007*Math.sin(t*8+q[1]*6)*(r.u||0);q[0]+=q[0]/l*w;q[2]+=q[2]/l*w;return q};
+ k.loft([{y:1.535,rx:.126,rf:.128,rb:.144,z:.010},{y:1.495,rx:.202,rf:.140,rb:.176,z:.012},{y:1.460,rx:.246,rf:.162,rb:.208,z:.012},{y:1.405,rx:.278,rf:.194,rb:.244,z:.012,u:.5},{y:1.325,rx:.288,rf:.198,rb:.272,z:.010,u:1},{y:1.210,rx:.290,rf:.198,rb:.272,z:.010,u:1.4},{y:1.050,rx:.288,rf:.196,rb:.262,z:.012,u:1.8},{y:.880,rx:.292,rf:.198,rb:.266,z:.014,u:2,hem:1},{y:.892,rx:.280,rf:.186,rb:.254,z:.014,hem:1,ao:.5,sharp:true},{y:1.22,rx:.256,rf:.164,rb:.244,z:.012,ao:.3}],{seg:38,dy:.030,c:C1,s:S.camo,cap0:false,cap1:false,f:rag,wf:cw});
+ // Ghillie scrim strips on shoulders, back and rear hood (avoiding the front cheek-weld / stock zone).
+ k.mid(()=>{const n=k.lod?24:72,CL=[C2,C3,C4,C1];
+  for(let i=0;i<n;i++){const t=i*2.39996,u=(i*.618)%1,y=1.45-u*.42,sn=Math.sin(t),cs=Math.cos(t);if(sn<-.45&&y>1.04)continue;
+   const rx=.272+.024*Math.min(1,(1.46-y)*3),rz=sn<0?.194:.244+.032*Math.min(1,(1.46-y)*2.5),x=cs*rx,z=sn*rz+.010,L=.075+.060*((i*7%5)/5),sw=.018*Math.sin(i*5.1);
+   k.tube([[x,y,z,.004],[x*1.04+sw*.5,y-L*.5,z*1.05,.011],[x*1.03+sw,y-L,z*1.03,.002]],{c:CL[i%4],s:S.cloth,seg:4,flat:.3,round:false,up:[cs,0,sn],ws:[cw(x,y,z),cw(x,y-L*.5,z),cw(x,y-L,z)]})}
+  k.bone(B.head,()=>{for(let i=0;i<(k.lod?6:12);i++){const t=i*2.4,sn=Math.sin(t),cs=Math.cos(t);if(sn<-.20)continue;const h=1.67+.11*((i*.618)%1),x=cs*.118,z=sn*.138+.008;
+   k.tube([[x*.96,h+.03,z*.96,.004],[x*1.09,h-.01,z*1.09,.010],[x*1.11,h-.06,z*1.09,.002]],{c:CL[i%4],s:S.cloth,seg:4,flat:.3,round:false,up:[cs,0,sn]})}})});
+ k.dirt=0;gun(k,'long',{})
+}
 const LOOK={
+ heavy0:()=>({body:P('rifleman',['body','face'],{color:0x767c72}),skin:1,extras:heavyExtras}),
+ sniper0:()=>({body:[P('rifleman',['body'],{color:0xadb69c}),P('rifleman',['face'])],skin:1,extras:sniperExtras}),
+ named_section:()=>({body:[P('officer',['body','legs','gloves'],{top:0x595d63,legs:0x33363a}),P('man',['head'])],extras(k){coat(k,0x595d63,{bottom:.40,flare:.11,pad:.024,peaked:false});onNeck(k,()=>G.gaiter(k,{c:0x2c2f33,s:S.knit,up:false}),1.12);onHead(k,()=>G.beanie(k,0x3c4046),1.10);nape(k,0xa27856);gun(k,'rifle',{furn:0x2a2624})}}),
  rebel0:resistance([P('gela',['body'],{top:0x805337,legs:0x38475c}),P('man',['head'])],k=>{
   onHead(k,()=>G.beanie(k,0x353c42),1.10);
   G.pack(k,{c:0x574b35,w:.24,h:.27,d:.09,z:.175})
