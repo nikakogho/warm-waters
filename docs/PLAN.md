@@ -2,9 +2,9 @@
 
 ## Resume here
 
-**Latest Windows build 3b1ac8d9.** The previous 5392cb3 installation is the rollback. Read [the controls and evidence](changes/city-play.md) for the Baths repair, skyline, fall equipment, seat tags, captured vehicles, supply approach and guard checks. Both layouts and both campaign and replay recovered the buried checkpoint and reached the next Baths objective. Keep the earlier handoff history separate. The working public branch includes the reviewed runtime through the ladder and crowding changes.
+**Latest Windows build 03f021be.** Rollback 3b1ac8d9. [Controls, per-site layouts and test limits](changes/city-play.md). The latest package includes Overdue in the occupied Stairs campaign and a 65 m exclusion for fresh routine scenes around live supply dumps. Its Lermontov, Reading Room and Shoe Factory checks passed. The previous package verified the Baths crossing, cable and checkpoint recovery in both campaign and replay layouts. Those systems are unchanged. The reviewed public history includes the ladder and detection checks. Keep the original handoff branches and sibling worktrees separate.
 
-Next verify an optional room interaction inside the existing Stairs reading room, preserving campaign saves and mission freedom. Confirm the guard distraction and actual departure before adding more room jobs. Continue quiet exit checks against live sentries, including reinforced yards. The northern interior prototypes and expanded takedown poses require separate clearance and camera checks before adoption.
+Next priorities for a later pass are ordinary unscripted timing at other locations, a nonlethal alternative to the exposed Shoe Factory crossing, a complete single-session walk to the Reading Room and back, and a truly quiet temporary theft followed by a save. Do not weaken the strict quiet checks or presume every location has a proven route. The four northern interiors still require a reliable puppet maker entrance, survey bake and migration checks. The takedown variants need a camera obstruction pass. Neither is installed.
 
 ### Occupation and passage roadmap
 
