@@ -1,4 +1,5 @@
 // Run via node tools/gpu.mjs tools/test-depth-views.mjs depthA.
+// Add --timing for 480 High frames, roof binoculars and per-pixel diagnostics.
 // Staged Full-scale observations. Count candidate depth conflicts in
 // static meshes, then sample the live result with and without transfer.
 // Exclude points closer than 80m or separated by <10m. Different sampling
@@ -22,7 +23,7 @@ try{
   rows.push(data);writeFileSync(dir+'/stats.json',JSON.stringify(rows,null,1));
   console.log(data.name,data.fov,data.bad,data.hit,data.before,data.behind)
  });
- await p.evaluate(async()=>{
+ const timing=await p.evaluate(async sustained=>{
   const g=__game,{THREE:T,camera:C,renderer:R,player:P,input:I,cine:{bg,post}}=g;
   if(!g.world.uptown?.survey||g.errors.length)throw Error(g.errors);
   for(let i=0;i<32;i++)g.step(1/30);
@@ -50,15 +51,25 @@ try{
    fragmentShader:'uniform sampler2D d;uniform vec2 nf;varying vec2 v;void main(){float z=texture2D(d,v).x;float m=floor(4.*nf.x*nf.y/(nf.y-z*(nf.y-nf.x)));gl_FragColor=vec4(mod(m,256.),floor(m/256.),0.,255.)/255.;}'
   }));
   screen.frustumCulled=false;
-  function actual(){
+  function actual(texture=post.depth,lens=C){
    const pix=new Uint8Array(w*h*4),prev=R.getRenderTarget();
-   screen.material.uniforms.d.value=post.depth;
-   screen.material.uniforms.nf.value.set(C.near,C.far);
+   screen.material.uniforms.d.value=texture;
+   screen.material.uniforms.nf.value.set(lens.near,lens.far);
    R.setRenderTarget(rt);R.render(screen,new T.Camera());R.readRenderTargetPixels(rt,0,0,w,h,pix);
    R.setRenderTarget(prev);return pix
   }
   async function shot(name){
-   for(let i=0;i<5;i++)g.render(1/60);
+   for(let i=0;i<4;i++)g.render(1/60);
+   // Sample the exact same pixel before and after the depth transfer.
+   // Independent low-resolution meshes miss thin edges and TAA jitter.
+   let observed;
+   const transfer=post.cityDepth;
+   if(sustained&&transfer)post.cityDepth=(renderer,read,f,c,high)=>{
+    observed=actual(read.depthTexture,f);
+    transfer(renderer,read,f,c,high)
+   };
+   try{g.render(1/60)}finally{post.cityDepth=transfer}
+   const residuals=[];
    const image=R.domElement.toDataURL('image/jpeg',.92);
    eye.copy(C,false);eye.near=.6;eye.far=16000;eye.updateProjectionMatrix();
    const near=depths(g.scene,false),far=depths(bg,true);
@@ -72,12 +83,16 @@ try{
    for(let i=0;i<near.length;i+=4){
     const n=(near[i]+256*near[i+1])/4,f=(far[i]+256*far[i+1])/4;
     if(n<C.far&&n>f+10&&f>=80){
-     if((final[i]+256*final[i+1])/4>f+8)behind++;
+     const z=(final[i]+256*final[i+1])/4;
+     if(z>f+8){
+      behind++;
+      if(observed)residuals.push({x:i/4%w,y:Math.floor(i/4/w),near:n,proxy:f,source:(observed[i]+256*observed[i+1])/4,z})
+     }
      if(control&&(control[i]+256*control[i+1])/4>f+8)before++
     }
     if(n<C.far&&n>f+5&&f>=4){bad++;if(far[i+2]===1)hit++;else terrain++}
    }
-   await window.saveDepth({name,image,bad,hit,terrain,behind,before,pos:C.position.toArray(),rot:C.quaternion.toArray(),fov:C.fov,farFov:post.far.fov})
+   await window.saveDepth({name,image,bad,hit,terrain,behind,before,residuals,pos:C.position.toArray(),rot:C.quaternion.toArray(),fov:C.fov,farFov:post.far.fov})
   }
   await shot('start');I.set('forward',true);g.step(.4);I.clear();await shot('walk');
   for(const [id,x,y,z,tx,ty,tz] of [
@@ -111,8 +126,71 @@ try{
     }
    }
   }
-  if(g.errors.length)throw Error(g.errors)
- })
+  if(g.errors.length)throw Error(g.errors);
+  if(!sustained)return;
+  g.settings.quality='high';g.bus.emit('settings',g.settings);
+  const q=g.world.uptown.walkups.find(s=>s.id===13094);
+  const roof=q.path.at(-1),to=new T.Vector3(-940,45,-280);
+  P.teleport(roof.clone().setY(roof.y+.09),Math.atan2(roof.x-to.x,roof.z-to.z));
+  P.pitch=-.06;g.step(1.2);g.render(.016);
+  const gl=R.getContext(),sky=bg.getObjectByName('far-city'),v=sky.geometry.attributes.position;
+  // Use a fixed real facade edge. Choose a tall, roughly centred surface.
+  const live=actual();
+  let edge,score=Infinity,visible=false;
+  for(let i=0;i<v.count-2;i+=3){
+   const a=new T.Vector3().fromBufferAttribute(v,i).applyMatrix4(sky.matrixWorld);
+   const d=C.position.distanceTo(a);
+   if(d<140||d>700)continue;
+   const p=a.clone().project(C);let s=Math.hypot(p.x,p.y);
+   if(s>=score||p.z>1||p.z<0)continue;
+   const b=new T.Vector3().fromBufferAttribute(v,i+2).applyMatrix4(sky.matrixWorld);
+   if(a.distanceTo(b)<6||Math.abs(a.y-b.y)<4)continue;
+   const mid=a.clone().lerp(b,.5),z=-mid.clone().applyMatrix4(C.matrixWorldInverse).z;
+   const m=mid.project(C),k=4*(Math.floor((m.y+1)*h/2)*w+Math.floor((m.x+1)*w/2));
+   const match=Math.abs((live[k]+256*live[k+1])/4-z)<z*.03;
+   if(!match)s+=2;
+   if(s<score){score=s;edge=[a,b];visible=match}
+  }
+  const lens=()=>{
+   const size=cam=>{
+    const [a,b]=edge.map(v=>v.clone().project(cam));
+    return Math.hypot((a.x-b.x)*gl.drawingBufferWidth,(a.y-b.y)*gl.drawingBufferHeight)*.5
+   };
+   return {fov:C.fov,zoom:P.binoculars?P.binocZoom:1,near:size(C),far:size(post.far),
+    degrees:edge[0].clone().sub(C.position).angleTo(edge[1].clone().sub(C.position))*180/Math.PI}
+  };
+  const snap=id=>window.saveDepth({name:id,image:R.domElement.toDataURL('image/jpeg',.92),fov:C.fov,farFov:post.far.fov});
+  const normal=lens();await snap('roof');
+  I.tap('binoculars');g.step(1);g.render(.016);const binoculars=lens();await snap('roof-binoculars');
+  if(P.binoculars)I.tap('binoculars');
+  g.step(1.6);
+  const fn=post.cityDepth,blocks=[];
+  const sync=()=>gl.readPixels(1,1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+  for(const on of [0,1,1,0,1,0,0,1]){
+   post.cityDepth=on?fn:null;
+   for(let i=0;i<10;i++)g.render(1/60);
+   sync();const t=performance.now();
+   for(let i=0;i<60;i++)g.render(1/60);
+   sync();blocks.push({on,ms:(performance.now()-t)/60});
+   await new Promise(resolve=>setTimeout(resolve,5))
+  }
+  post.cityDepth=fn;
+  return {normal,binoculars,edge,visible,blocks,samples:post.o.samples,dimensions:[gl.drawingBufferWidth,gl.drawingBufferHeight],error:gl.getError()}
+ },process.argv.includes('--timing'));
+ if(timing){
+  writeFileSync(dir+'/timing.json',JSON.stringify(timing,null,1));console.log(timing);
+  assert.equal(timing.error,0);
+  assert.equal(timing.samples,4);
+  const {normal,binoculars}=timing;
+  assert.ok(binoculars.zoom>1);
+  for(const lens of [normal,binoculars])assert.ok(Math.abs(lens.near-lens.far)<.01);
+  assert.ok(Math.abs(binoculars.far/normal.far-binoculars.zoom)<.01);
+  for(const r of rows.slice(0,18)){
+   // The two metres of grade allowance and depth quantisation both
+   // contribute at kilometre range. Re-test at the actual pixel.
+   assert.ok(r.residuals.every(k=>k.z<=Math.max(k.source,80)+8),r.name+' failed same-pixel test')
+  }
+ }
  assert.ok(rows.every(r=>r.fov===r.farFov),'Sky and world lenses disagree');
  if(rows.length>18){
   const views=rows.slice(0,18),sum=k=>views.reduce((a,v)=>a+v[k],0);
