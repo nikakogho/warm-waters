@@ -1,3 +1,4 @@
+import {panelBays} from './panel-bays.js';
 import {prisonOverlap,scenicSites} from './prison-clearance.js';
 // Visual second row only. Share the backdrop's facade shader, lighting & depth.
 // No world actors, nav, shadows, physics, textures, distance scans or tick.
@@ -91,6 +92,7 @@ function tile(rows,height,sites){
    vertex(b,color,bays,courses,seed,w);
    vertex(a,color,0,courses,seed,w);
    indices.push(k,k+1,k+2,k,k+2,k+3);
+   if(id===65275424||id===190599806)panelBays(id,i,a,b,bays,floors,positions,vertex,indices,height);
   }
   roof(ring,id,floors);
  }

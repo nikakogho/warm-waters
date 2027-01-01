@@ -63,7 +63,12 @@ test('disabled, Freedom Square trial and expanded shell batches',()=>{
   assert.ok(position.array.every(Number.isFinite)&&aW.array.every(Number.isFinite));
   for(let i=0;i<aW.count;i++){
    const y=position.getY(i),ground=u.skyGround(position.getX(i),position.getZ(i));
-   if(aW.getW(i)<0)assert.ok(normal.getY(i)>0&&y>=ground+1.79);
+   if(aW.getW(i)===-2){
+    // Plain material on a projecting balcony has horizontal, slanted and
+    // vertical surfaces. Every stack stays above the pedestrian level.
+    assert.ok(y>ground+1.79);
+    assert.ok(aW.getY(i)===0&&aW.getX(i)===0&&aW.getZ(i)===0)
+   }else if(aW.getW(i)<0)assert.ok(normal.getY(i)>0&&y>=ground+1.79);
    else {
     assert.equal(normal.getY(i),0);
     if(aW.getY(i)<0){
@@ -76,4 +81,25 @@ test('disabled, Freedom Square trial and expanded shell batches',()=>{
   }
  }
  delete globalThis.location;
+});
+test('adapted panel bays stay on two secondary walls with no extra materials or street footprint',()=>{
+ const route=JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url)));
+ const {distance}=makeSurvey(route);
+ const scene=buildSkyblocks({skyGround:()=>15});scene.bind({material:{}});
+ const seen=new Set();
+ for(const mesh of scene.group.children){
+  const {position:p,aW}=mesh.geometry.attributes;
+  for(let i=0;i<p.count;i++)if(aW.getW(i)===-2){
+   const x=p.getX(i),y=p.getY(i),z=p.getZ(i);
+   assert.ok(distance(x,z)>42);
+   const first=z>-1200;
+   const [ax,az,bx,bz]=first?[-1312.3,-1164.1,-1326.7,-1180]:[-1398.5,-1335.7,-1420.8,-1314.4];
+   const dx=bx-ax,dz=bz-az;
+   const d=((z-az)*dx-(x-ax)*dz)/Math.hypot(dx,dz);
+   assert.ok(d>-.03&&d<1.3);
+   assert.ok(y>=21.39&&y<=15+3.2*(first?6:5)+.01);
+   seen.add(first)
+  }
+ }
+ assert.equal(seen.size,2)
 });

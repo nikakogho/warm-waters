@@ -4,7 +4,11 @@ Reviewed 1 January 2027. The [enviroments collection](https://sketchfab.com/bonk
 
 ## City
 
-First try one balcony bay from Yury Misiyuk on a secondary concrete residential frontage visible from a playable side street. Keep the surveyed shell, height, footprint, collision, navigation and ground-floor openings. Compare on foot and through binoculars from the opposite pavement. Check alignment with existing floors, night lighting and the transition to the distant facade. Avoid walkup openings, historic facades and landmarks.
+The official signed-in GLB download of Misiyuk's panel house succeeded. Its metadata confirms the creator, source and licence below. The 31,885,088-byte original has SHA-256 46b8fc40ce424478aa7aeda80944b2a805df71fcc0b6fae1c0b49ee2c9d4121d.
+
+The conversion extracts three enclosed balcony designs, bakes the original colours into vertices and fits them to two existing residential walls visible from Griboedov and Griboedov South. It keeps the surveyed shells, heights, footprints and ground-floor openings. It shares the backdrop's existing plain trim shader and tile draw calls. The additional geometry costs at most 4,763 triangles and 373,712 bytes in vertex and index buffers. Steep slopes can omit low modules. No new texture, collision, pathfinding or update loop is involved.
+
+Rebuild with `node tools/panel-bays.mjs path/to/russian_panel_house_asset.glb --install`. Run `node --test tools/skyblocks-test.mjs` to verify clearance and budgets. The native comparison command is `node tools/gpu.mjs tools/test-panel-bays.mjs`.
 
 [Russian panel house (asset)](https://sketchfab.com/3d-models/russian-panel-house-asset-d537595db4bf4a60b955b31cde198432) by [Yury Misiyuk](https://sketchfab.com/Tim0), [34,569 faces](https://api.sketchfab.com/v3/models/d537595db4bf4a60b955b31cde198432). Varied enclosed balconies, stains and window repairs. The author describes 1024-pixel textures and work in 3ds Max and Substance Painter.
 
