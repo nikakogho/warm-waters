@@ -108,3 +108,22 @@ test('a free district has none of it, and the hour decides what there is',()=>{
  const c=city({free:true});c.step(60);assert.equal(c.r.list.length,0);
  assert.ok(wants(12.5).eat>wants(16).eat);assert.equal(wants(3).shop,0);assert.equal(wants(15,.8).board,0);assert.ok(wants(8).shop>wants(17).shop)
 });
+
+test('a staffed site or passing column postpones new scenes without withdrawing witnesses',t=>{
+ const random=Math.random;let seed=89;Math.random=()=>(seed=(seed*16807)%2147483647)/2147483647;t.after(()=>Math.random=random);
+ const {p,g,step,r}=city({often:1.6});
+ const guards=Array.from({length:5},(_,i)=>g.ai.placePost({id:'fort-out-test-'+i,type:'rifleman',pos:p.pos.clone().add(V(0,0,90+i)),yaw:0}));
+ step(30);assert.equal(r.list.length,0);
+ g.city.life={traffic:[{i:1,crew:{empty:false},mesh:{position:p.pos.clone().add(V(0,0,75))}}]};
+ guards[4].pos.z+=50;
+ step(30);assert.equal(r.list.length,0);
+ g.city.life.traffic[0].crew.empty=true;
+ g.city.life.alerted=true;step(10);assert.equal(r.list.length,0);
+ g.city.life.alerted=false;
+ for(let i=0;i<80&&!r.list.length;i++)step(.5);
+ assert.ok(r.list.length);
+ const present=r.list[0].men.slice();assert.ok(present.length);
+ g.city.life.traffic[0].crew.empty=false;
+ step(.6);
+ assert.ok([...guards,...present].every(e=>g.ai.enemies.includes(e)&&e.alive))
+});

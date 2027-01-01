@@ -49,6 +49,23 @@ export function installArmyRoutine(g){
   stage.clear(s);list.splice(list.indexOf(s),1);return true
  }
  const pause=()=>(clock-began)%day.wait(GAP[0])>day.wait(GAP[0])-GAP[1];
+ // Leave the street to its garrison or a passing column. Sample only at
+ // scheduling time. Existing scenes keep their routes, including witnesses.
+ function busyStreet(){
+  const life=g.city.life;
+  if(life?.alerted)return true;
+  for(const a of life?.traffic||[]){
+   if((a.i<2||a.army)&&!a.away&&!a.captured&&!a.wreck&&a.crew&&!a.crew.empty&&
+      a.mesh.position.distanceToSquared(p.pos)<90*90)return true
+  }
+  let stationed=0;
+  for(const e of g.ai.enemies){
+   if(!e.streetPost||!e.alive||e.yielded||e.pos.distanceToSquared(p.pos)>=115*115)continue;
+   if(/^(routine|beat|roof)-/.test(e.id))continue;
+   if(++stationed>=5)return true
+  }
+  return false
+ }
  function choose(){
   const w=wants(stage.hour(),g.city.weather?.rainfall??0,day.often),here=list.filter(s=>away(s)<NEAR+15),heads=here.reduce((n,s)=>n+s.men.length,0),live=new Set(list.map(s=>s.kind));
   const night=stage.hour()<6||stage.hour()>=23,hard=day.often,scenes=night?1:2,most=Math.min(share(day.limit.men),hard<.9?2:hard>1.2?4:3),d=districtAt(p.pos,true),short=thin(d);
@@ -93,7 +110,7 @@ export function installArmyRoutine(g){
      if(s.over||s.broken||s.t>s.life||d>LEAVE||d>75&&s.t>25&&stage.hidden(s,2)&&!s.held.length&&behind(s)||(due&&!s.held.length||pause()&&!s.file)&&d>40&&stage.hidden(s,2)||!roam)if(d>LEAVE||!roam||s.broken||!s.host&&!s.men.some(e=>e.script))close(s)
     }
     for(let i=dead.length;i--;){const e=dead[i];if(!g.ai.enemies.includes(e)||!e.yielded&&away(e.pos)>LEAVE&&g.ai.retirePost(e))dead.splice(i,1)}
-    if((cool-=.4)<=0&&!off&&day.calm()&&day.occupied(p.pos))choose()
+    if((cool-=.4)<=0&&!off&&day.calm()&&day.occupied(p.pos)&&!busyStreet())choose()
    }
    api.ms=api.ms*.98+(performance.now()-t0)*.02
   },

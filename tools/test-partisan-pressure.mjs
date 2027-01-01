@@ -28,16 +28,22 @@ function probe(){
  };
  const samples=[];
  function count(scene,t){
-  const ids=[],counts={beat:0,routine:0,roof:0,post:0,depot:0,response:0,other:0,combat:0,vehicles:0};
+  const ids=[],bands={},counts={within50:0,within100:0,clear:0,beat:0,routine:0,roof:0,post:0,depot:0,response:0,other:0,combat:0,vehicles:0};
   for(const e of g.ai.enemies){
    if(!e.alive||e.yielded||e.pos.distanceTo(p.pos)>150)continue;
    ids.push(e.id);
+   const d=e.pos.distanceTo(p.pos);
+   const clear=g.physics.lineOfSight(p.eye(),e.pos.clone().setY(e.pos.y+1.35));
+   if(d<50)counts.within50++;
+   if(d<100)counts.within100++;
+   if(clear)counts.clear++;
+   bands[e.id]=[Math.round(d),Number(clear)];
    const k=String(e.id).split('-')[0];
    counts[k==='watch'?'response':k==='gate'?'post':['beat','routine','roof','post','depot'].includes(k)?k:'other']++;
    if(e.state==='combat')counts.combat++
   }
   for(const a of L.traffic)if(a.extra&&a.army&&!a.away&&!a.wreck&&!a.captured&&a.mesh.position.distanceTo(p.pos)<150)counts.vehicles++;
-  samples.push({scene,t,...counts,total:ids.length,heat:c.occupation.heat,dispatch:c.occupation.snapshot().dispatch,ids});
+  samples.push({scene,t,...counts,total:ids.length,heat:c.occupation.heat,dispatch:c.occupation.snapshot().dispatch,bands,ids});
  }
  const interval=(scene,seconds)=>{
   for(let t=1;t<=seconds&&p.alive!==false&&g.state==='playing';t++){
@@ -77,7 +83,10 @@ async function run(){
    const rows=samples.filter(q=>q.scene===scene);
    if(!rows.length)continue;
    const mean=k=>+(rows.reduce((sum,q)=>sum+q[k],0)/rows.length).toFixed(2);
-   console.log(scene,rows.length,'s',Object.fromEntries(Object.keys(rows[0]).slice(2,-1).map(k=>[k,mean(k)])),[...new Set(rows.flatMap(q=>q.ids))])
+   console.log(scene,rows.length,'s',Object.fromEntries(Object.keys(rows[0]).slice(2,-2).map(k=>[k,mean(k)])),[...new Set(rows.flatMap(q=>q.ids))].map(id=>{
+    const values=rows.flatMap(q=>q.bands[id]?[q.bands[id]]:[]);
+    return [id,Math.min(...values.map(v=>v[0])),values.reduce((n,v)=>n+v[1],0)]
+   }))
   }
   assert.ok(!result.errors?.length,JSON.stringify(result.errors));
   assert.ok(hit&&range<80&&samples.some(q=>q.scene==='hit'&&q.heat>0));
