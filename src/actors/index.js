@@ -1,3 +1,4 @@
+import {outfitFor,dressedBody} from './wardrobe.js';
 import {apparentScale,infantryDetail} from './detail.js';
 // Actors: skinned procedural people. See docs/CONTRACT.md for the interface; extras are listed in README-style comments below.
 //  spawn(type,{look,variant,seat}) -> actor. play(): idle aim lower fire reload hit alert point salute sit stand surrender takedown throw talk cheer
@@ -10,7 +11,7 @@ const geometry=(key,spec,lod)=>{const k=key+'|'+lod;let g=geoCache.get(k);if(!g)
 class Palette extends THREE.Skeleton{constructor(){const b=new Array(NB).fill(null).map(()=>null);super(b,b.map(()=>new THREE.Matrix4()));this.dirty=true;this.computeBoneTexture()}update(){if(this.dirty){this.boneTexture.needsUpdate=true;this.dirty=false}}}
 export async function create(ctx){
  // only the bodies that the missions of this map need (`people` in src/missions); the page reloads for another map
- const M=ctx.gym||/[?&](gym|allpeople)/.test(location.search)?[]:missions.filter(m=>ctx.world?.MAP?.city?['baths','stairs'].includes(m.id):m.map===ctx.mission?.map);await loadPeople(M.length&&M.every(m=>m.people)?[...new Set(M.flatMap(m=>m.people))]:undefined);const matFor=s=>hasBody(s.body)?[mat,...bodyMaterials(s.body,s.skin||0)]:mat;
+ const M=ctx.gym||/[?&](gym|allpeople)/.test(location.search)?[]:missions.filter(m=>ctx.world?.MAP?.city?['baths','stairs'].includes(m.id):m.map===ctx.mission?.map);await loadPeople(M.length&&M.every(m=>m.people)?[...new Set(M.flatMap(m=>m.people))]:undefined);const matFor=(s,key,outfit)=>hasBody(s.body)?[mat,...bodyMaterials(dressedBody(s.body,key,outfit),s.skin||0)]:mat;
  bindScans(ctx.mats);const mat=charMaterial(),actors=new Set(),tmp=new THREE.Vector3(),down=new THREE.Vector3(0,-1,0),org=new THREE.Vector3(),camP=new THREE.Vector3(),sphere=new THREE.Sphere(),frustum=new THREE.Frustum(),pm=new THREE.Matrix4(),t4=new Float32Array(4),bq=new THREE.Quaternion(),bm=new THREE.Matrix4();let frame=0,warmG=null,warmN=0;
  const ground=(x,y,z)=>{const h=ctx.physics.raycast(org.set(x,y+.55,z),down,1.2);return h&&h.normal.y>.5?h.point.y:y};
  // see-through silhouette: only where something nearer hides the person (GREATER depth), drawn before the actors themselves
@@ -19,12 +20,17 @@ export async function create(ctx){
     s.fragmentShader=s.fragmentShader.replace('#include <common>','#include <common>\nvarying vec3 vNv;varying vec3 vVv;').replace('#include <opaque_fragment>','#include <opaque_fragment>\nfloat rim=1.-abs(dot(normalize(vNv),normalize(vVv)));gl_FragColor=vec4(outgoingLight*(.65+rim*1.1),mix(.28,.95,smoothstep(.25,.85,rim)));')};
    sils.set(k,m)}return m};
  class Actor{
-  constructor(type,opts){const{key,spec}=resolve(type,opts);this.type=type;this.key=key;this.spec=spec;this.scale=spec.scale||1;this.root=new THREE.Group();this.root.name='actor:'+key;this.root.rotation.order='YXZ';this.pal=new Palette();if(hasBody(spec.body))spec.shX=shoulders(spec.body)??spec.shX;spec.officer=key.startsWith('officer')||/^named_(belsky|lyutov|sedov|vetrov|ostrovoy)$/.test(key);
-   this.rig=new Rig(spec,this.pal.boneMatrices,key.startsWith('civilian'));this.rig.seat=opts?.seat;this.lod=1;this.geos=[null,null,null];this.mesh=new THREE.SkinnedMesh(this.geo(1),matFor(spec));const m=this.mesh;m.bindMode=THREE.DetachedBindMode;m.bind(this.pal,new THREE.Matrix4());m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);m.boundingBox=this.geo(1).boundingBox;m.castShadow=true;m.receiveShadow=true;m.renderOrder=1;m.scale.setScalar(this.scale);m.raycast=()=>{};
+  constructor(type,opts){const{key,spec}=resolve(type,opts);this.type=type;this.key=key;this.spec=spec;this.outfit=outfitFor(key,opts);this.scale=spec.scale||1;this.root=new THREE.Group();this.root.name='actor:'+key;this.root.rotation.order='YXZ';this.pal=new Palette();if(hasBody(spec.body))spec.shX=shoulders(spec.body)??spec.shX;spec.officer=key.startsWith('officer')||/^named_(belsky|lyutov|sedov|vetrov|ostrovoy)$/.test(key);
+   this.rig=new Rig(spec,this.pal.boneMatrices,key.startsWith('civilian'));this.rig.seat=opts?.seat;this.lod=1;this.geos=[null,null,null];this.mesh=new THREE.SkinnedMesh(this.geo(1),matFor(spec,key,this.outfit));const m=this.mesh;m.bindMode=THREE.DetachedBindMode;m.bind(this.pal,new THREE.Matrix4());m.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.95,0),1.45);m.boundingBox=this.geo(1).boundingBox;m.castShadow=true;m.receiveShadow=true;m.renderOrder=1;m.scale.setScalar(this.scale);m.raycast=()=>{};
    this.root.add(m);ctx.scene.add(this.root);this.dead=false;this.skip=0;this.acc=0;this.t=0;const hv=key.startsWith('heavy'),r=hv?1.3:1;
    const Z=(part,r)=>({part,a:new THREE.Vector3(),b:new THREE.Vector3(),r}),s=this.scale;this.zones=[{part:'head',c:new THREE.Vector3(),r:(hv?.145:.128)*s},Z('body',.20*s*r),Z('body',.175*s*r),Z('legs',.095*s*r),Z('legs',.095*s*r),Z('legs',.07*s*r),Z('legs',.07*s*r),Z('arms',.065*s*r),Z('arms',.065*s*r),Z('arms',.055*s*r),Z('arms',.055*s*r)];actors.add(this);this.rig.dt=0;this.rig.snap=true;this.posed=false}
   geo(l){return this.geos[l]||(this.geos[l]=geometry(this.key,this.spec,l))}
   pose(){if(!this.posed&&!this.dead){this.rig.dt=0;this.rig.snap=true;this.rig.update(0,this.root,ground,true);this.pal.dirty=true;this.posed=true}}
+  setOutfit(outfit){
+   if(this.outfit==null||this.outfit===outfit||!Number.isInteger(outfit)||outfit<0||outfit>9)return;
+   this.outfit=outfit;
+   this.mesh.material=matFor(this.spec,this.key,outfit)
+  }
   setMove(f=0,s=0,c=false){this.rig.vf=f||0;this.rig.vs=s||0;this.rig.crouch=!!c}
   play(name,o){if(this.dead||!name)return;this.rig.play(name,name==='hit'&&o?{...o,yaw:this.root.rotation.y}:o)}
   aimAt(p){this.rig.target=p?(this.aim??=new THREE.Vector3()).copy(p):null}
