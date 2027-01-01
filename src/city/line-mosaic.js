@@ -1,5 +1,6 @@
 // Hold Still. A completed impression survives a trip, a train phase does not.
 import {mosaicArt} from './line-mosaic-art.js';
+import {galleryPrints,galleryArt} from './line-prints.js';
 const X=43;
 export function lineMosaic(g,line,watch,train,s){
  const wall=line.at(X,-6.78,1),desk=line.at(10,14.66,1),crate=line.at(34,19.45,1);
@@ -11,7 +12,10 @@ export function lineMosaic(g,line,watch,train,s){
  const still=()=>denied()||(shake()!=='safe'?'Wait for the train to pass':'');
  const working=()=>s.started&&!s.outcome;
  const choose=()=>working()&&s.fitted&&s.rubbed;
- let art;
+ const mouth=g.world?.uptown?.subsurface?.mouths?.find(m=>m.id==='collector-north');
+ const poses=mouth&&galleryPrints(mouth.pos);
+ let art,prints;
+ function clearPrints(){prints?.dispose();prints=null}
  function restore(raw){
   const complete=raw?.started===true&&raw.pieces===3&&raw.fitted===true&&raw.rubbed===true;
   s.outcome=complete&&['name','signatures'].includes(raw.outcome)?raw.outcome:'';
@@ -77,9 +81,17 @@ export function lineMosaic(g,line,watch,train,s){
   if(s.outcome)return status()+'. The finished panel remains on the north wall.';
   return target().prompt
  }
- function dispose(){art?.dispose();art=null}
+ function clearWall(){art?.dispose();art=null}
+ function dispose(){clearWall();clearPrints()}
  function update(dt){
   if(!active()){dispose();return}
+  if(poses&&g.scene&&globalThis.document&&poses.some(([x,y,z])=>{
+   const p=g.player.pos;
+   return (p.x-x)**2+(p.y-y)**2+(p.z-z)**2<50**2
+  })){
+   if(prints&&prints.outcome!==s.outcome)clearPrints();
+   prints??=galleryArt(g.scene,poses,s.outcome)
+  }else clearPrints();
   const state=shake();
   if(dt>0&&working()&&s.fitted&&!s.rubbed&&state==='blocked'){
    s.rubbed=true;g.city.requestSave?.();
@@ -88,7 +100,7 @@ export function lineMosaic(g,line,watch,train,s){
   if(g.scene&&globalThis.document&&g.player.pos.distanceToSquared(wall)<110**2){
    art??=mosaicArt(g.scene,line);
    art.update(s,state==='blocked',dt)
-  }else dispose()
+  }else clearWall()
  }
  restore(s);
  return {home:wall,actions,target,status,summary,snapshot,restore,update,dispose}
