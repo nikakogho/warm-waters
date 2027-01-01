@@ -1,10 +1,10 @@
 # Warm Water mission register
 
-**Live Windows build 9945f40a · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
+**Live Windows build 4e06869e · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
 
-**Vehicle package 9945f40a is live.** Rollback 3a5d948b. The live package includes the revised coupé and seats, 29 packaged camera checks and the wedding theft, exit and garage reload evidence in the [release record](LOG.md). The new package adds lead discovery (8b166f49), chassis and driver changes (2f78aee3, 57c01bd7), street fleet and theft persistence (8a18886e), and a [dark red coupé](changes/coupe.md) in Vera before the wedding (80450ca3, 9945f40a). Taking a street car never advances the wedding.
+**Rollback 9945f40a.** The live package includes the revised coupé and seats, 29 packaged camera checks and the wedding theft, exit and garage reload evidence in the [release record](LOG.md). The new package adds lead discovery (8b166f49), chassis and driver changes (2f78aee3, 57c01bd7), street fleet and theft persistence (8a18886e), and a [dark red coupé](changes/coupe.md) in Vera before the wedding (80450ca3, 9945f40a). Taking a street car never advances the wedding.
 
-**Main only.** [Delivery 38 and Last Departure](#two-new-free-roam-jobs-on-main) are integrated after the fleet package. Neither changes the [campaign registry](../src/missions/index.js) or the board count. Both await live play evidence. [Studio backlog](#studio-backlog) tracks reviewed scripts. [IDEAS.md](IDEAS.md) tracks separate recurring pitches.
+**New in 4e06869e.** [Delivery 38 and Last Departure](#two-new-free-roam-jobs) are integrated after the fleet package. Neither changes the [campaign registry](../src/missions/index.js) or the board count. See [release evidence and asset credits](changes/station-release.md). [Studio backlog](#studio-backlog) tracks reviewed scripts. [IDEAS.md](IDEAS.md) tracks separate recurring pitches.
 
 ## Find a mission
 
@@ -36,7 +36,7 @@ Full-scale plays chapters 4–7 in the live city. Compact uses the street phones
 
 1. Finish One More Turn. Clear other escorts, requests, Dead Letter and active operations. Leave the Metro, funicular or boxing session. On M choose **Story & jobs → K · The Second Key · Wedding hire** on Rustaveli. Look for the outdoor Hire 47 desk, not an interior hall.
 2. Press 0, then use a fresh E at the posted driver’s copy. The paired dispatch radio needs both Last Dispatch and One More Turn. Use E there for a quiet recall, including with random surrender disabled. An ordinary visit lasts 45 seconds before another lap if the car is usable. A partial legacy record without the radio pair still allows publication at the appointment.
-3. The moving encounter is an alternative. The lieutenant drives the wedding coupé (dark red in the test package) with a separate armed SUV escort. The street controller checks an obstruction by the player’s vehicle and an armed player on foot near the stopped coupé for four seconds. If he yields, identify him at the desk and take custody in person. Killing the escort is unnecessary.
+3. The moving encounter is an alternative. The lieutenant drives the wedding coupé (dark red) with a separate armed SUV escort. The street controller checks an obstruction by the player’s vehicle and an armed player on foot near the stopped coupé for four seconds. If he yields, identify him at the desk and take custody in person. Killing the escort is unnecessary.
 4. Use E beside the lieutenant to accept custody. Keep him in sight and lead him to the contact. A separation over 65 m ends the handover without a signature. At the contact both people must be present. Hear both offers, then use E at the chosen object. No reading timer. The officer must still be within 4 m of the contact when signing.
 
 | One recorded outcome | What changes |
@@ -54,12 +54,12 @@ After **any** recorded outcome, wait eight seconds of game time. Return to the s
 
 | Responsibility | Evidence and remaining work |
 | --- | --- |
-| Discovery · test package | 8b166f49 adds a pause hint, one quiet notice per offer, prerequisites under **M → Story & jobs**, and details for Roll call and Homecoming. Pins expire when their action disappears. [Ten focused checks](../tools/key-leads-test.mjs) cover saves, replays, blocked offers and pin continuity. [Native controls](../tools/test-key-leads.mjs) passed at 1280 × 720 on development ac31c499 with staged chapter and hearing receipts. Check discovery on 9945f40a and ask a player to find both leads without instructions. |
+| Discovery · fleet release | 8b166f49 adds a pause hint, one quiet notice per offer, prerequisites under **M → Story & jobs**, and details for Roll call and Homecoming. Pins expire when their action disappears. [Ten focused checks](../tools/key-leads-test.mjs) cover saves, replays, blocked offers and pin continuity. [Native controls](../tools/test-key-leads.mjs) passed at 1280 × 720 on development ac31c499 with staged chapter and hearing receipts. Check discovery on 9945f40a and ask a player to find both leads without instructions. |
 | Visit designer and campaign integrator | 0412b2a8, fa62bc3d, 92635f18, 39066fa7. Five focused suites passed 30 checks including legacy and Compact data, seat transitions and surrender settings. Recheck safe saves after leaving the guard, interrupted custody, concurrent patrol ownership and reloads after each outcome. An immediate custody save was refused in the native test. |
 | Site and route owner driveguide, vehicles owner phone, cast owner props | 06474474 packaged appointment, walking exchange, signed keys save and reload. Alternate branches reused staged states. Obstruction proof stopped at surrender. 472b546d changed distant traffic later. 8118196b and 5c4e2f55 brought the [premium coupé](changes/coupe.md) and a packaged theft, 5.115 m drive and garage save. Repeat an uninterrupted street interception through signing in traffic. |
 | Review owner critic | e1c09702 and [handoff evidence](changes/studio-handoff.md#verification). A staged keys outcome led to a 77 m walk, contract acceptance and calm ledger challenge. Native arrest and combat outcomes remain to be checked. Run a blind discovery trial before claiming players understand the dispute or find the second offer. |
 
-## Two new free-roam jobs on main
+## Two new free-roam jobs
 
 Both open on Full-scale streets in free roam after The Stairs, outside a running chapter. Neither requires the wedding or a finale receipt. Compact preserves the records without running these encounters. Replay grants neither. The [map directory](../src/ui/directory.js) puts the showroom and shelter in different groups.
 
@@ -67,7 +67,7 @@ Both open on Full-scale streets in free roam after The Stairs, outside a running
 
 **M → Story & jobs → 38 · Showroom.** Enter on foot. The paid invoice identifies Granit’s dark green saloon. Portraits show the same officer taking repeated deliveries while the family has waited two winters. The child’s drawing identifies the family car. The [visit](../src/city/showroom-visit.js) separates buying the blue car, delivering the family’s keys and stealing the military car.
 
-- **Buy** with E at the sales counter when clear of pursuit. Browse with W/S, pay with Enter or leave with Esc. The blue coupé costs ₾420 or ₾357 with Bargain and grants permanent title. A sale leaves the ticket and fleet car available.
+- **Buy** with E at the sales counter when clear of pursuit. Browse with W/S, pay with Enter or leave with Esc. The blue coupé costs ₾420 or ₾357 with Bargain and grants permanent title. A sale leaves the ticket and fleet car available. The [V12 Goblin](changes/asset-goblin.md) costs ₾1,800 or ₾1,530 with Bargain. Clear the kerb, then buy it on the second row. Turn left outside and walk past the fleet shutter to the green car. Both purchases are optional and independent.
 - **Quiet handover.** Holster with 0. Use E at 01 red cloth, then 02 blue leather, then call 38 at the desk beyond the red samples. Treat injured visitors before proceeding. Watch the family receive the keys and the guard inspect the receipt. Service opens during the diversion. Request another check if needed. Witnesses can still raise the alarm.
 - **Alarm.** Use E at the emergency release, including after starting the samples, to open both shutters. For either theft route, hold E at the dark green saloon and drive that car out to Rustaveli. Crossing into the street resolves the theft. Reading, buying or calling a number alone leaves it open.
 
@@ -84,7 +84,10 @@ Hold E for 1.3 seconds at the northwest desk to take the blue passenger list. Sp
 
 Rooflead owns structure and navigation (51eb4470), peopleart the visuals, recon the patrol and choices (3d88d350) and shift lead the access pin and saved state (36f309f2).
 
-**Evidence and next checks.** All 33 focused CPU checks passed with `node --test tools/showroom-*-test.mjs tools/station-shelter-test.mjs`. Designer should run [the showroom probe](../tools/test-showroom.mjs), then verify a normal sale, an unseen exit, a witnessed exit, a blocked shutter and reload after interruption. Recon should run [both staged shelter choices](../tools/test-station-shelter.mjs) with `--both`. Rooflead and shift lead should verify a continuous street approach, both exits and cold reload after each choice. Record native and packaged results separately.
+**Evidence.** Native [showroom checks](changes/showroom-handoff.md) came from staged pavement starts. The inspector walked behind the ticket partition and the family received their keys. The quiet exit preserved 100 HP and a single saloon on reload. Changing from red cloth to the emergency release brought real fire, 78 HP in the car and an alarmed exit. The [V12 proof](../tools/test-showroom.mjs) staged the balance and verified one car after a 12.84 m drive, reload and rollback. The packaged blue coupé sale passed a drive, on-foot save and cold reload with one owned car and no theft. The purchase tests do not measure time to earn the price.
+
+The [shelter choice tests](../tools/test-station-shelter.mjs) started in the intake office. Both branches kept three guards alive and 100 HP. An exposed decoy attempt led to detection. Using the east wall kept the caller hidden and drew the guards 16.30, 7.11 and 5.96 m north. A separate [street walk](../tools/test-shelter-walk.mjs) used 20 waypoints. A continuous quiet journey and cold reload of each shelter outcome remain open.
+
 
 ## Optional street roster
 
