@@ -1,3 +1,4 @@
+import {steeringGrip} from './steering-grip.js';
 // The player at the wheel: getting in and out, controls, first-person view, hands, pistol, small dashboard.
 import * as THREE from 'three';
 import {ONE_HAND} from '../weapons/defs.js';
@@ -70,15 +71,9 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
  // weapons read P.oneHand and then show the gun in the right hand alone
  const one=()=>!!car&&out&&P.alive&&!ctx.weapons.reloading&&!ctx.weapons.throwing;
  Object.defineProperty(P,'oneHand',{configurable:true,get:one});
- const grip=[V(),V()],fd=V(),td=V();
- function hands(dt){const H=P._.hands,A=H.arms;const single=one();H.root.visible=P.alive&&(!out||single);A.right.visible=!out;A.left.visible=true;if(!H.root.visible)return;camera.updateMatrixWorld();m4.copy(camera.matrixWorld).invert();if(post){grips(A);return}if(car.view.bars){bars(A,dt);return}const M=car.view.rim.matrixWorld;const base=car.body.steer*3.4;
-  for(const i of out?[0]:[0,1]){const s=i?1:-1,arm=i?A.right:A.left;
-   // hands let go and regrip past a quarter turn, so they stay on their own side
-   const an=cl(base,-.75,.75),t=(i?.35:Math.PI-.35)+an-base;const g=grip[i].set(Math.cos(t)*.185,Math.sin(t)*.185,.004).applyMatrix4(M).applyMatrix4(m4);
-   if(out&&(g.z>-.16||g.length()>.95)){arm.visible=false;continue}
-   fd.set(-Math.cos(t)*.25,.15,-1).transformDirection(M).transformDirection(m4);td.set(-Math.sin(t)*s*-1,Math.cos(t)*s*-1,0);if(td.y<0)td.negate();td.set(-Math.cos(t)*.35+td.x*.8,Math.max(.4,td.y),.15).transformDirection(M).transformDirection(m4);
-   arm.shoulder.set(.21*s,-.34,.10);arm.pos.copy(g);arm.orient(fd,td);arm.radius=.012;arm.fingers('fist',.9)}
-  A.update()}
+ const steer=steeringGrip(),grip=[V(),V()],fd=V(),td=V();
+ function hands(dt){const H=P._.hands,A=H.arms;const single=one();H.root.visible=P.alive&&(!out||single);A.right.visible=!out;A.left.visible=true;if(!H.root.visible)return;camera.updateMatrixWorld();m4.copy(camera.matrixWorld).invert();if(post){grips(A);return}if(car.view.bars){bars(A,dt);return}
+  steer(A,car.view,m4,car.body.kit?.eye||CAR.eye,out)}
  // on the bars of a motorcycle
  let twist=0; // the right wrist drops as he opens the throttle
  function bars(A,dt){const M=car.view.bars.matrixWorld,l=car.body.kit.grip;twist+=(Math.max(0,car.body.in.throttle)-twist)*damp(9,dt);for(const i of out?[0]:[0,1]){const s=i?1:-1,arm=i?A.right:A.left,g=grip[i].set(s*l[0],l[1],l[2]).applyMatrix4(M).applyMatrix4(m4);if(out&&(g.z>-.12||g.length()>1.0)){arm.visible=false;continue}
