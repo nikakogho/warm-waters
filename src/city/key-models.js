@@ -67,7 +67,7 @@ function keyCar(g,id,color){
   glass?.geometry.dispose();glass?.material.dispose();
   driver?.traverse(o=>o.skeleton?.dispose?.())
  }
- return {mesh,sync,dispose}
+ return {mesh,style,sync,dispose}
 }
 export function keyModels(g){
  return {sport:keyCar(g,'key-sport',SPORT_IVORY),suv:keyCar(g,'key-escort',0x495044)}

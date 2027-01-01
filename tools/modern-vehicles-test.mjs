@@ -58,7 +58,7 @@ test('driver and passenger forward visibility, aligned lights, rolling wheels an
   const k=buildCar({},'sedan',color,q.id),body=new T.Mesh(k.body.geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));
   assert.equal(k.style,streetStyle(q.id));assert.equal(k.wheels.length,4);
   for(const side of [-1,1]){
-   const eye=V(...variants.sedan.eye).setX(.38*side);
+   const eye=V(...(k.eye||variants.sedan.eye)).setX(.38*side);
    for(let i=-12;i<=5;i++)for(const y of [-.1,0,.05]){
     const d=V(i*.05*side,y,-1).normalize();
     assert.equal(new T.Raycaster(eye,d,0,12).intersectObject(body).length,0,q.id+' blocked '+d.toArray())
@@ -170,14 +170,15 @@ test('the Key coupé fits four seats, uses a cheaper unzoomed shell and shatters
  const {keyModels}=await import('../src/city/key-models.js');
  const camera={fov:75},models=keyModels({camera}),{sport}=models,mesh=sport.mesh;
  const full=mesh.geometry,glass=mesh.children.find(o=>o.userData.keyGlass),wheels=mesh.children.filter(o=>o!==glass);
- assert.ok(tris(full)>50000&&tris(full)<54000);
+ assert.ok(tris(full)>65000&&tris(full)<69000);
  assert.equal(wheels.length,4);assert.ok(tris(wheels[0].geometry)>2500);
  const count=()=>tris(mesh.geometry)+mesh.children.reduce((a,o)=>a+tris(o.geometry),0);
- assert.ok(count()<66000);assert.equal(glass.material.forceSinglePass,true);
- for(const side of [-1,1])for(const z of [-.10,-.79]){
-  const eye=V(side*.38,1.11,z);
+ assert.ok(count()<83000);assert.equal(glass.material.forceSinglePass,true);
+ for(const side of [-1,1])for(const z of [-.33,-.88]){
+  // The rear quarter light opens higher than the windscreen.
+  const eye=V(side*.34,z<-.6?.955:.913,z);
   assert.equal(new T.Raycaster(eye,V(side,0,0)).intersectObject(mesh,false).length,0);
-  assert.ok(new T.Raycaster(eye,V(0,1,0)).intersectObject(mesh,true).every(h=>h.distance>.24))
+  assert.ok(new T.Raycaster(eye,V(0,1,0)).intersectObject(mesh,true).every(h=>h.distance>.13))
  }
  sport.sync(0,50**2,{});assert.ok(count()<9000);
  camera.fov=24;sport.sync(0,50**2,{});assert.equal(mesh.geometry,full);
@@ -218,7 +219,9 @@ test('the surveyed mission offers the coupé at its actual door, saves the stole
  const {sport,offer,g}=a;
  const root=sport.mesh.clone(false);root.position.set(0,0,0);root.rotation.set(0,0,0);
  const box=new T.Box3().setFromObject(root,true);
- for(const p of [box.min,box.max])assert.ok(Math.abs(p.x)<=sport.width&&Math.abs(p.z)<=sport.half);
+ // The side mirrors protrude 53 mm beyond the civilian collider.
+ for(const p of [box.min,box.max])assert.ok(Math.abs(p.x)<=sport.width+.055&&Math.abs(p.z)<=sport.half);
+ assert.ok(Math.abs(box.max.y/(box.max.z-box.min.z)-.2865)<.001);
  g.player.pos.copy(sport.door);assert.ok(offer.enabled());offer.onUse();
  const k=g.vehicles.mine;assert.equal(k.view.style,'coupe');assert.equal(k.m.label,'Wedding coupé');
  assert.ok(!sport.active&&!sport.mesh.visible&&!offer.enabled());

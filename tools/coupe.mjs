@@ -12,7 +12,7 @@ const raw=async(key,kind,size)=>sharp(images[key][kind].data).resize(size,size).
 
 const cc='Generic Sport Coupé Car by MMC Works (Márcio Meireles), https://sketchfab.com/3d-models/generic-sport-coupe-car-820a13c4831c41959ce75e6c2014e882 CC BY 4.0 https://creativecommons.org/licenses/by/4.0/ Adapted shell and wheel, lowered triangle count, refit cabin, replacement materials, paint and stripes.';
 const body=[],glass=[],wheel=[],cabin=[],helm=[];
-const swatch=[.28125,.0625],axle=[.74,.33,1.27,-1.27];
+const swatch=[.28125,.0625],axle=[.724,.328,1.27,-1.27];
 // Colour and paint mask, roughness and metalness. Repack source details with new materials.
 // One continuous strip carries the paired longitudinal racing stripes.
 const palette=[[0xffffff,255,74,77],[0x16191e,0,160,72],[0x31333a,0,124,112],[0x8d989f,0,65,130],
@@ -86,19 +86,20 @@ const pic=async mask=>{
  for(let y=0;y<1024;y++)for(const [k,tile] of [data,right].entries())tile.copy(atlas,(y*2+k)*3072,y*3072,(y+1)*3072);
  return {mime:'image/png',data:await sharp(atlas,{raw:{width:2048,height:1024,channels:3}}).resize(mask?1024:2048).png({palette:true,colours:224}).toBuffer()}
 };
+// Fit the actual 2.94 m wheelbase to the 2.54 m axle spacing. One positive
+// uniform scale preserves every panel, pane, wheel arch and shading normal.
+const fit=([x,y,z])=>[.864*x,.864*y,.864*(z+.3145)];
 const clamp=x=>Math.max(0,Math.min(x,1));
 for(const part of pieces){
  const n=part.node;let set=body,t=1;
  if(part.mat==='media'||part.mat==='interior'){
   if(n.startsWith('interior-roof'))continue;
-  const steering=n.startsWith('steering-wheel'),panel=n.startsWith('interior-door');
+  const steering=n.startsWith('steering-wheel');
   for(const q of part.v){
    const [x,y,z]=q.p,[u,v]=q.t;
-   q.p=[x*.868,.95*y,.88*(z+.715)];
-   if(steering)q.p[1]-=.056;
-   if(panel)q.p=[x*.826,.873*y,.94*(z+.37)];
-   if(n.startsWith('seat-'))q.p=[x*.87,y*.976,.76*(z+.591)];
-   if(n.startsWith('interior-floor'))q.p=[x*.87,y*.87,z];
+   q.p=fit(q.p);
+   if(n.startsWith('seat-'))q.p=[x*.864,y*.864-.143,.72*(z+.244)];
+   if(n.startsWith('interior-floor'))q.p[1]=.208;
    if(part.mat==='media'){
     const screen=part.mid[0]<.2;
     q.p[2]-=screen?.026:.006;
@@ -109,7 +110,7 @@ for(const part of pieces){
   (steering&&!n.includes('base')?helm:cabin).push(bounds(part));
   if(n.startsWith('seat-')){
    const rear=structuredClone(part);
-   for(const q of rear.v){q.p[2]=q.p[2]*.88-.68;q.p[1]*=.94;q.p[0]*=.93}
+   for(const q of rear.v){q.p[2]=q.p[2]*.84-.587;q.p[1]*=.92;q.p[0]*=.90}
    cabin.push(bounds(rear))
   }
   continue
@@ -125,29 +126,14 @@ for(const part of pieces){
  else if(/^body_|^trunk_|^rear-bumper_|^front-bumper_|^hood_|^side-fender\.|^door\./.test(n))t=part.mat==='black-metal'?1:0;
  else continue;
  for(const q of part.v){
-  let [x,y,z]=q.p;
-  // Centre the axles, then lift and move the greenhouse to cover two rows.
-  const h=clamp((y-.82)/.44),centre=clamp((2.35-Math.abs(z+.3))/.80);
-  z=(z+.3145)*.864+.32*h*centre;
-  x=x*.875-Math.sign(x)*.5*Math.max(0,Math.abs(x)-1);
-  y=y*.87+.395*h;
-  // Lower and extend the rear quarter light beside the rear seats.
-  const quarter=clamp((Math.abs(x)-.45)/.13)*clamp((.89-Math.abs(x))/.21)*clamp((-z-.23)/.4)*clamp((z+1.87)/.65);
-  z-=.128*quarter*clamp((y-.81)/.23);
-  y-=.115*quarter*clamp((1.42-y)/.26)*clamp((y-.82)/.2);
-  z+=.112*quarter*clamp(1-Math.abs(z+.59)/.39)*clamp((y-.86)/.17);
-  q.p=[x,y,z];
+  q.p=fit(q.p);
+  const [x,y,z]=q.p;
   const uv=q.t;
-  // Darken the bevels along door and hood seams.
   q.t=n.startsWith('front-grille-texture')?[.51+.48*q.t[0],.255+.24*q.t[1]]:t===0?[.5+x*.49,.625]:[.5+(t%4+.5)/8,(Math.floor(t/4)+.5)/8];
-  if(!t){
-   const a=/^door/.test(n)?Math.abs(q.n[0]):/^hood_/.test(n)?q.n[1]:1;
-   q.t[1]=a>.70?.61:a>.54?.546:.518
-  }
   if(t===7)q.t=[1.006+.488*uv[0],.006+.488*uv[1]];
   if(n.startsWith('tire-low'))q.t=[1.506+.488*uv[0],.006+.488*uv[1]];
   if(n.startsWith('headlight-lens'))q.t=[1.01+.98*clamp((Math.abs(x)-.46)/.35),.506+.235*clamp((.65-y)/.104)];
-  if(n.startsWith('taillight-01'))q.t=[1.5+x*.652,.757+.235*clamp((.976-y)/.155)];
+  if(n.startsWith('taillight-01'))q.t=[1.5+x*.652,.757+.235*clamp((.842-y)/.098)];
  }
  set.push(bounds(part))
 }
@@ -161,14 +147,16 @@ const panel=(x,y,z,w,h,d,t=1)=>{
  }));
  cabin.push(bounds({node:'liner',v,index:[...box.index.array]}))
 };
-panel(0,.55,.64,1.40,.61,.045);
-panel(0,.51,-1.136,1.27,.62,.046);
-panel(0,.307,-.18,1.38,.024,1.72);
-panel(0,.86,-1.215,1.13,.045,.41);
+// Cover the seated coat hems on the underside of the footwell.
+panel(0,.091,-.14,1.34,.012,1.72);
+panel(0,.405,.345,1.36,.417,.045);
+panel(0,.49,-1.136,1.27,.54,.046);
+panel(0,.211,-.39,1.36,.024,1.48);
+panel(0,.785,-1.215,1.13,.045,.41);
 for(const side of [-1,1]){
- panel(.67*side,.585,-.29,.044,.56,1.85);
- panel(.68*side,.858,-.212,.054,.021,1.62);
- panel(.646*side,.846,-.202,.007,.01,1.51,4)
+ panel(.67*side,.50,-.39,.044,.55,1.45);
+ panel(.68*side,.784,-.292,.054,.021,1.27);
+ panel(.646*side,.762,-.292,.007,.01,1.22,4)
 }
 // An original two-bar crest, no maker's mark.
 for(const [y,z,pitch] of [[.585,1.986,1.03],[.703,-2.003,0]]){
@@ -184,10 +172,10 @@ for(const [y,z,pitch] of [[.585,1.986,1.03],[.703,-2.003,0]]){
 }
 for(const set of [body,wheel,glass,helm,cabin])for(const p of set)for(const v of p.v)v.t[0]*=.5;
 const nodes=[];
-for(const [name,set,target] of [['body',body,34200],['wheel',wheel,2950],['cabin',cabin,14900],['helm',helm,2568]]){
+for(const [name,set,target] of [['body',body,49700],['wheel',wheel,3300],['cabin',cabin,14900],['helm',helm,2568]]){
  const mesh=await reduce(set,target,.07,true);
  console.log(name,mesh.index.length/3,mesh.position.length/3);
- nodes.push({name,mesh,extras:name==='body'?{style:'coupe',axle,swatch}:undefined})
+ nodes.push({name,mesh,extras:name==='body'?{style:'coupe',axle,swatch,sourceScale:.864}:undefined})
 }
 // Pane order in driving coordinates: front, right, rear, left.
 // Keep each curved pane contiguous for independent shattering.

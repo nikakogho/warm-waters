@@ -6,7 +6,7 @@ import {CAR} from './tune.js';
 import {scan,painted,swatched} from './scans.js';
 const both=[-1,1],white=0xffffff;
 const profiles={
- coupe:{low:.69,high:.518,belt:.91,rail:1.445,cowl:.774,top:.213,back:-.728,tail:-1.5},
+ coupe:{low:.69,high:.518,belt:.818,rail:1.105,cowl:.584,top:-.10,back:-1.036,tail:-1.69},
  executive:{low:.706,high:.567,belt:1.056,rail:1.382,cowl:.869,top:.33,back:-1.108,tail:-1.50},
  suv:{low:.72,high:.604,belt:1.025,rail:1.559,cowl:.941,top:.498,back:-1.722,tail:-1.932}
 };
@@ -29,7 +29,7 @@ export const streetName=(id,saved)=>streetStyle(id,saved)==='suv'?'SUV':'Saloon'
 function lenses(style){
  if(style==='coupe')return both.flatMap(side=>[
   {role:'head',x:side*.573,y:.61,z:1.825,w:.275,h:.08,dir:1},
-  {role:'rear',x:side*.49,y:.932,z:-1.981,w:.34,h:.06,dir:-1}
+  {role:'rear',x:side*.49,y:.814,z:-1.95,w:.34,h:.06,dir:-1}
  ]);
  const suv=style==='suv',y=suv?.893:.748,f=suv?1.924:1.941,b=suv?-1.971:-1.967;
  return both.flatMap(s=>{
@@ -81,7 +81,7 @@ export const cabinFor=style=>profiles[style];
 // suspension hard points used by tyre damage, steering and repair.
 function fit(s,kit){
  const [,,f,r]=s.extras.axle;
- return [1,s.extras.style==='suv'?1:1.095,2*kit.axle/(f-r)]
+ return [1,s.extras.style==='executive'?1.095:1,2*kit.axle/(f-r)]
 }
 // The commander's road car keeps its trim after it becomes player-driven.
 export const SPORT_IVORY=0xf1ead8;
@@ -114,10 +114,10 @@ export function modernBody(s,kit,color,cabin,extra,sport=false){
 }
 // Keep the scanned rim centred about its steering shaft.
 export function sportHelm(s){
- return painted(s.parts.helm,white).clone().translate(-.38,-.73,-.385).rotateY(Math.PI).rotateX(.40)
+ return painted(s.parts.helm,white).clone().translate(-.38,-.716,-.035).rotateY(Math.PI).rotateX(.40)
 }
 export function modernWheel(s){
- const [x,r,front]=s.extras.axle,k=CAR.wheel.r/r;
+ const [x,r,front]=s.extras.axle,k=s.extras.style==='coupe'?1:CAR.wheel.r/r;
  return painted(s.parts.wheel.clone().translate(-x,-r,-front).scale(1,k,k),white)
 }
 export function modernLights(s,kit){
