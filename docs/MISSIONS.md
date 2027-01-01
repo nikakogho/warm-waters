@@ -1,10 +1,10 @@
 # Warm Water mission register
 
-**Live Windows build 3a5d948b · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
+**Live Windows build 9945f40a · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
 
-**Vehicle package 9945f40a is in public testing.** Keep 3a5d948b as live until the release lead confirms promotion. The live package includes the revised coupé and seats, 29 packaged camera checks and the wedding theft, exit and garage reload evidence in the [release record](LOG.md). The test package adds lead discovery (8b166f49), chassis and driver changes (2f78aee3, 57c01bd7), street fleet and theft persistence (8a18886e), and a [dark red coupé](changes/coupe.md) in Vera before the wedding (80450ca3, 9945f40a). Taking a street car never advances the wedding.
+**Vehicle package 9945f40a is live.** Rollback 3a5d948b. The live package includes the revised coupé and seats, 29 packaged camera checks and the wedding theft, exit and garage reload evidence in the [release record](LOG.md). The new package adds lead discovery (8b166f49), chassis and driver changes (2f78aee3, 57c01bd7), street fleet and theft persistence (8a18886e), and a [dark red coupé](changes/coupe.md) in Vera before the wedding (80450ca3, 9945f40a). Taking a street car never advances the wedding.
 
-**Main only.** [Delivery 38 and Last Departure](#two-new-free-roam-jobs-on-main) are integrated after the test package. Neither changes the [campaign registry](../src/missions/index.js) or the board count. Both await live play evidence. [Studio backlog](#studio-backlog) tracks reviewed scripts. [IDEAS.md](IDEAS.md) tracks separate recurring pitches.
+**Main only.** [Delivery 38 and Last Departure](#two-new-free-roam-jobs-on-main) are integrated after the fleet package. Neither changes the [campaign registry](../src/missions/index.js) or the board count. Both await live play evidence. [Studio backlog](#studio-backlog) tracks reviewed scripts. [IDEAS.md](IDEAS.md) tracks separate recurring pitches.
 
 ## Find a mission
 

@@ -752,3 +752,9 @@ The [quiet route guide](changes/quiet-routes.md) covers 12 undetected routes wit
 ## 2027-01-01 · Coupé correction
 
 Live 3a5d948b. Rollback 5c4e2f55. [Shape evidence](changes/coupe-shape.md). Native package checks include all 29 car views, the second key theft, a 5.115 m drive, turning, getting out and matching on-disk receipts at drive and recall. Confirmed 987 source files and nine baked graph names. A local 46-file vehicle and related regression run during integration passed 355 tests. The mission and ideas registers describe future work separately.
+
+## 2027-01-01 · 9945f40a street fleet
+
+9945f40a live, rollback 3a5d948b. 952.20 MiB, 1,003 exact source files and nine map graph names checked. The Vera red car is available before the wedding. [Colours and streets](changes/coupe.md). All three packaged trials exited cleanly. The matched source check, five kerb drives and two side street thefts use staged positions and controlled traffic. The garage and wear checks include the ordinary street restore path, not a full story. See shots/benchmark/mmc-paint-final.jpg, shots/benchmark/profile-checked.jpg and shots/asset-trials/vehicles/mmc/street.jpg. Remaining cosmetic risks include dial graphics under the live instruments and brighter wheels than the original.
+
+The three independent [city ideas](IDEAS.md) and Sokolov lead discovery shipped with the fleet. During a mixed working tree regression run 2,417 of 2,420 tests passed. Corrected two unregistered driver entry failures and removed the superseded generic doorway from the showroom site. A focused rerun including the three failures passed 46/46. The full sweep did not run against one frozen release tree.
