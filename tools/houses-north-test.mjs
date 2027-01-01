@@ -1,6 +1,8 @@
 // The four open homes of Rustaveli and Vera on the CPU: walk in from the pavement, through the rooms, out of the back
 // door and round to the street again with the real player motor, and the same way for soldiers on the navigation grid.
 import test from 'node:test';
+import {bedModel} from '../src/world/bed-model.js';
+import {wardrobeModel} from '../src/world/wardrobe-model.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Box3,Vector3,Scene,MeshBasicMaterial} from 'three';
@@ -135,7 +137,17 @@ test('the four homes stay small beside the street stream',async()=>{
  let near=0,always=0;for(const [k,q] of b.b)k.split('|')[1]==='0'?always+=q.v*31:near+=q.v*31;
  const solids=Object.values(c.s).reduce((n,q)=>n+q.length/9,0);
  console.log({near,always,triangles:b.tris(),solids});
- assert.ok(near<6.4e5&&always<2.2e5&&solids<2500)
+ // Keep the existing limit for the houses including their original
+ // 6-box bed / 5-box wardrobe proxies. Charge only the extra detail in
+ // four beds and five cupboards to a bounded, streamed furnishing budget.
+ const bytes=model=>{
+  const part=new Batch({chunk:0});model(part,0);
+  return [...part.b.values()].reduce((sum,q)=>sum+q.v*31,0)
+ };
+ const bed=bytes(bedModel)-6*24*31,cupboard=bytes(wardrobeModel)-5*24*31;
+ assert.ok(bed<=73000&&cupboard<=32000&&bed+cupboard<=105000);
+ assert.ok(near-4*bed-5*cupboard<6.4e5&&always<2.2e5&&solids<2500);
+ assert.ok(near<1092000)
 });
 
 

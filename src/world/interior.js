@@ -1,6 +1,8 @@
 // Houses you can enter: real openings, an inside skin, a floor and a ceiling, a partition, furniture. house() in buildings.js calls this when opt.enter is set.
 // ceiling: collider surface overhead; 'ceiling' keeps the navigation out of the closed storeys above.
 // opt.enter={back:edge index for the second door, part:[[x,z],[x,z],door at u,width], put:(K)=>{} furniture}
+import {bedModel} from './bed-model.js';
+import {wardrobeModel} from './wardrobe-model.js';
 import {L} from './textures.js';
 import {shade} from './batch.js';
 import {offset,inside} from './geo.js';
@@ -24,13 +26,18 @@ export function interior(G,B,C,P,E,{y,top,seed,col,wood,part,put,door,ceiling='p
  put?.(kit(G,B,C,y,wood),top)}
 // furniture; every piece takes x,z,ry and has a collider
 function kit(G,B,C,y,wood){const W=L.woodTrim,box=(x,z,ry,parts,c)=>{B.with(1,()=>B.at(x,y,z,ry,B=>{for(const[px,py,pz,sx,sy,sz,l,co,o]of parts)B.box(px,py,pz,sx,sy,sz,l,shade(co,.75),{skip:'',...o})}));if(c)C.box('wood',x,y,z,...c,ry)},put=(...a)=>G.scan.put(...a);
+ const furnish=(model,x,z,ry,w,h,d)=>{
+  const seed=(Math.round(x*113)^Math.round(z*179))>>>0;
+  B.with(1,()=>B.at(x,y,z,ry,()=>model(B,seed)));
+  C.box('wood',x,y,z,w,h,d,ry)
+ };
  return{y,put,
   table(x,z,ry=0,l=1.5){box(x,z,ry,[[0,.74,0,l,.05,.8,L.planks,0xa07a54],...[[-1,-1],[1,-1],[-1,1],[1,1]].map(([a,b])=>[a*(l/2-.08),0,b*.32,.07,.74,.07,W,0x7a5638]),[-.2,.79,.05,.55,.012,.55,L.cloth,0xe0d4bc],...G.breakables?[]:[[.35,.79,-.1,.09,.2,.09,W,0x3e6a48],[.12,.79,.18,.18,.03,.18,L.plaster,0xe8e4da]],[-.45,.79,-.15,.2,.09,.13,L.planks,0xb87a3a]],[l,.8,.8]);for(const[k,u,w]of[['bottle',.35,-.1],['plate',.12,.18],['cup',.33,.2]])G.breakables?.push({kind:k,pos:[x+Math.cos(ry)*u+Math.sin(ry)*w,y+.79,z-Math.sin(ry)*u+Math.cos(ry)*w]})},
   chair(x,z,ry){put('painted_wooden_chair_01',x,y,z,ry,1)},
   shelf(x,z,ry){const r=[];for(const s of[-.6,.6])r.push([s,0,0,.04,2,.3,W,wood]);for(let k=0;k<5;k++){r.push([0,.08+k*.46,0,1.2,.04,.3,W,wood]);for(let j=0;j<7;j++){const h=Math.abs((x*7+k*13+j*29)|0)%10/10;if(h<.7&&k<4)r.push([-.48+j*.16,.12+k*.46,.02,.07+h*.06,.12+h*.2,.12,j%3?W:L.plaster,[0x7a3a30,0x3e5a6a,0xc8a860,0x4a6a48,0xd8d0bc][(j+k)%5]])}}r.push([0,0,-.14,1.2,2,.02,W,shade(wood,.6)]);box(x,z,ry,r,[1.24,2,.32])},
-  bed(x,z,ry){box(x,z,ry,[[0,.2,0,.95,.12,2,W,0x6a4a30],[0,.32,.02,.9,.18,1.9,L.cloth,0xd8d2c4],[0,.36,.3,.96,.17,1.3,L.cloth,0x8a3a34],[0,.5,-.72,.6,.1,.36,L.cloth,0xf0ece0],[0,0,-1,.95,1,.05,W,0x6a4a30],[0,0,1,.95,.6,.05,W,0x6a4a30]],[.95,.52,2])},
+  bed(x,z,ry){furnish(bedModel,x,z,ry,.95,.52,2)},
   stove(x,z,ry,h){box(x,z,ry,[[0,.18,0,.56,.62,.5,L.metal,0x3a3836],[0,.8,0,.62,.04,.56,L.metal,0x4a4846],[0,.34,.26,.32,.26,.02,L.metal,0x2a2826],[0,.38,.275,.2,.05,.01,L.cloth,0xff8030,{em:.7}],[0,.84,-.1,.12,h-.84,.12,L.metal,0x4a4640],...[[-.22,-.2],[.22,-.2],[-.22,.2],[.22,.2]].map(([a,b])=>[a,0,b,.05,.18,.05,L.metal,0x2a2826])],[.6,.85,.54])},
-  cupboard(x,z,ry){box(x,z,ry,[[0,0,0,1.1,1.9,.5,W,0x6a4630],[-.27,.1,.255,.5,1.7,.02,W,0x7e5638],[.27,.1,.255,.5,1.7,.02,W,0x7e5638],[-.05,.95,.27,.03,.1,.03,L.metal,0xb89a50],[.05,.95,.27,.03,.1,.03,L.metal,0xb89a50]],[1.1,1.9,.5])},
+  cupboard(x,z,ry){furnish(wardrobeModel,x,z,ry,1.1,1.9,.5)},
   rug(x,z,ry,a=1.7,b=2.4){B.with(1,()=>B.at(x,y+.012,z,ry,B=>{const h=a/2,k=b/2;B.quad([-h,0,k],[h,0,k],[h,0,-k],[-h,0,-k],L.cloth,0xb0584a,{uv:[0,0,a,0,a,b,0,b],ao:[.6,.6,.6,.6]});// Small woven diamonds along the centre of the runner.
     const along=h>k,d=Math.min(h,k)*.38,m=Math.floor((Math.max(h,k)-d-.28)/(2.4*d));
     for(let j=-m;j<=m;j++){
