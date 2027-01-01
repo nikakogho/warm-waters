@@ -29,7 +29,7 @@ for(const family of ['prisons','bases'])test(family+' have six different routes 
  for(const s of u[family]){
   const detail=base?baseDetail:prisonDetail;
   const men=detail(s,1.45),ids=men.map(m=>m.id);
-  assert.equal(new Set(ids).size,base?12:8);
+  assert.equal(new Set(ids).size,base?14:8);
   assert.deepEqual(detail(s,1).map(m=>m.id),ids.slice(0,-1));
   const local=p=>s.local(p.x,p.z).map(Math.round);
   patterns.add(JSON.stringify(men.map(m=>[m.type,...m.patrol.map(local)])));
@@ -43,6 +43,14 @@ for(const family of ['prisons','bases'])test(family+' have six different routes 
   });
   coverage.add(observers.length);
   if(base){
+   const inspector=men.filter(m=>m.inspector);
+   assert.equal(inspector.length,1);assert.equal(inspector[0].type,'officer');
+   for(const a of men.filter(m=>m.inspector||m.id.endsWith('-relief'))){
+    assert.ok(men.every(b=>a===b||a.pos.distanceToSquared(b.pos)>1),a.id+' overlaps a sentry');
+    const eye=a.pos.clone();eye.y+=1.64;
+    const look=a.patrol[1].clone().sub(a.pos).setLength(3.6).add(eye);
+    assert.ok(ph.lineOfSight(eye,look),a.id+' cannot see up his lane')
+   }
    assert.deepEqual(men.filter(m=>m.tier).map(m=>m.tier),[1,2,3]);
    assert.equal(men.filter(m=>m.mount).length,1);
   }

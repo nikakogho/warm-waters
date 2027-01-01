@@ -64,8 +64,23 @@ export function prisonRounds(s,men){
  return men
 }
 
+// The inspector checks the side approach or the inside of the technical
+// fence. The relief rifle moves on a separate walk, free to investigate.
+const inspections={
+ baths:[[[27,17],[27,-35],[27,-6],[8,-6],[27,-6]],[[40,-18],[40,40],[32,40],[40,40]]],
+ stairs:[[[-27,-32],[-27,13]],[[40,-23],[40,27]]],
+ liberty:[[[-27,-21],[-27,-6],[-8,-6],[-27,-6]],[[40,34],[40,-32]]],
+ rustaveli:[[[-40,12],[-40,-6],[-40,-29],[-40,-6]],[[-27,-36],[-27,-11]]],
+ vera:[[[-27,-34],[-27,12]],[[40,23],[40,40],[15,40],[40,40]]],
+ mast:[[[-27,-11],[-27,19],[-5,19],[-27,19]], [[-40,24],[-40,-27]]]
+};
+
 export function baseRounds(s,men){
  const set=(...args)=>duty(s,men,...args);
+ const [inspector,relief]=inspections[s.district]||inspections.stairs;
+
+ set('inspector',inspector);
+ set('relief',relief);
  switch(s.district){
   case 'baths':
    // Pulse lab: west service door covered. The officer passes the

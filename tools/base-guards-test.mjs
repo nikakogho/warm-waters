@@ -4,6 +4,7 @@ import {Vector3,Group} from 'three';
 import {Bus} from '../src/core/bus.js';
 import {create} from '../src/ai/index.js';
 import {look,hear} from '../src/ai/perception.js';
+import {officerCheck} from '../src/city/base-credentials.js';
 import {baseGuards} from '../src/city/base-guards.js';
 
 function setup(saved,presence=1){
@@ -24,7 +25,7 @@ function setup(saved,presence=1){
 }
 test('base detail streams ordinary street posts, reachable officers, anchored tower and gun crew',()=>{
  const {s,g,ai,guards,at}=setup();
- assert.equal(ai.enemies.length,11);assert.equal(ai.enemies.filter(e=>e.type==='sniper').length,2);
+ assert.equal(ai.enemies.length,13);assert.equal(ai.enemies.filter(e=>e.type==='sniper').length,2);
  assert.ok(ai.enemies.every(e=>e.streetPost&&e.baseGuard===s.id));
  assert.deepEqual(s.officers.map(id=>guards.man(id).enemy.clearance),[1,2,3]);
  assert.ok(s.officers.every(id=>guards.man(id).enemy.radioed));
@@ -34,8 +35,8 @@ test('base detail streams ordinary street posts, reachable officers, anchored to
  e.path=[s.at(0,4)];e.pos.x-=.2;guards.update(.1);assert.equal(e.path,null);assert.deepEqual(e.pos,e.home);
  assert.equal(at('rear').pos.y,16);
  g.player.pos.x=530;guards.update(1);
- assert.equal(ai.enemies.length,11);assert.ok(ai.enemies.every(e=>e.baseGuard==='mast'));
- assert.equal(guards.cleared(s),false);assert.equal(setup(null,1.6).ai.enemies.length,12)
+ assert.equal(ai.enemies.length,13);assert.ok(ai.enemies.every(e=>e.baseGuard==='mast'));
+ assert.equal(guards.cleared(s),false);assert.equal(setup(null,1.6).ai.enemies.length,14)
 });
 test('a badge permits only its own layer, neither driving nor carrying a body, combat still requires sight',()=>{
  const {A,s,at,g,guards}=setup(),e=at('works');
@@ -75,6 +76,23 @@ test('killed officer leaves his badge at the moved body and a surrendered office
  assert.equal(r.at('works'),null);assert.equal(r.at('pass'),null);
  save[a.id].at=[Infinity,0,42];
  assert.deepEqual(setup(save).guards.man(a.id).at,a.home)
+});
+test('the inspector carries no pass and needs one uninterrupted face check to challenge a badge',()=>{
+ const {g,s,guards,at,calls}=setup(),e=at('inspector'),warnings=[];
+ assert.ok(e.baseInspector&&e.radioed&&!e.clearance&&!s.officers.includes(e.id));
+ s.suspect=s.scrutiny=0;s.local=(x,z)=>[x,z];s.state={cards:[false,true,true,true]};
+ const p=g.player;p.alive=true;p.eye=()=>p.pos.clone().setY(11.6);
+ g.weapons={holstered:true};g.ui={toast:t=>warnings.push(t)};
+ function see(d,t){p.pos.copy(e.pos);p.pos.x-=d*Math.sin(e.yaw);p.pos.z-=d*Math.cos(e.yaw);officerCheck(g,s,guards,t)}
+ see(-2,3);see(3.61,3);assert.deepEqual(warnings,[]);
+ see(3,1.5);assert.match(warnings[0],/Inspector/);assert.equal(s.suspect,0);
+ g.physics.lineOfSight=()=>false;see(3,.4);assert.equal(s.scrutiny,0);
+ g.physics.lineOfSight=()=>true;see(3.59,1.74);assert.equal(s.suspect,0);
+ see(3.61,.1);assert.equal(s.scrutiny,0);see(3.59,1.74);assert.equal(s.suspect,0);
+ see(3.59,.02);assert.equal(s.suspect,12);assert.deepEqual(calls,[]);
+ assert.equal(g.ai.enemies.filter(q=>q.state==='search').length,1);
+ e.alive=false;const next=setup(guards.snapshot());assert.equal(next.at('inspector'),null);
+ assert.equal(next.s.officers.length,3)
 });
 test('a city report calls two mobile guards instead of sending the operator off a working mount',()=>{
  for(const cut of [false,true]){

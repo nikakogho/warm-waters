@@ -21,12 +21,15 @@ export function officerCheck(g,s,guards,dt){
  s.suspect=Math.max(0,s.suspect-dt);
  const p=g.player;
  if(!s.inside(p.pos.x,p.pos.z)||!permittedEntry(g,s,p.pos)){s.scrutiny=0;return}
- for(const id of s.officers){
+ for(const id of s.checkers){
   const e=guards.man(id).enemy;
-  if(!e?.alive||e.held||e.yielded||e.asleep||e.pos.distanceToSquared(p.pos)>2.4**2||!faces(e,p.pos))continue;
+  if(!e?.alive||e.held||e.yielded||e.asleep||e.disarmed||e.pos.distanceToSquared(p.pos)>(e.baseInspector?3.6:2.4)**2||!faces(e,p.pos))continue;
   if(g.city.steam?.blocks?.(e.eye,p.eye())||!g.physics.lineOfSight(e.eye,p.eye()))continue;
-  if(!s.scrutiny)g.ui?.toast?.('Officer checking your face · Back away','warn');
-  if((s.scrutiny+=dt)>=1.25){
+  if(!s.scrutiny||s.checking!==id){
+   s.scrutiny=0;s.checking=id;
+   g.ui?.toast?.(e.baseInspector?'Inspector checking your face · Break sight':'Officer checking your face · Back away','warn')
+  }
+  if((s.scrutiny+=dt)>=(e.baseInspector?1.75:1.25)){
    s.suspect=12;s.scrutiny=0;
    guards.challenge(s,p.pos.clone(),1)
   }

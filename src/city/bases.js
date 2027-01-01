@@ -184,7 +184,7 @@ export function installBases(g){
    if(!roaming())return closed();
    return sites.map(s=>({id:s.id,name:s.reward,label:s.label,district:s.district,x:s.exit.x,z:s.exit.z,
     status:over(s)?'Captured':s.state.extracted?'Vault taken':'Army base',
-    summary:s.reward+' · '+(s.state.extracted?c.prototypes?.hint?.(s.id)||'Unlocked':carrying(s)?'Escape on foot':'Steal three passes or breach the gates')}))
+    summary:s.reward+' · '+(s.state.extracted?c.prototypes?.hint?.(s.id)||'Unlocked':carrying(s)?'Escape on foot':'Steal three passes or breach the gates · Inspectors recognise faces up close')}))
   }
  }
 }

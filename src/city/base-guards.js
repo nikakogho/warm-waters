@@ -14,6 +14,7 @@ export function baseDetail(s,presence=1){
   if(opt.tier)m.tier=opt.tier;
   if(opt.mount)m.mount=true;
   if(opt.commander)m.commander=true;
+  if(opt.inspector)m.inspector=true;
   men.push(m)
  }
  add('pass','officer',-14,58,8,58,{tier:1});
@@ -27,6 +28,9 @@ export function baseDetail(s,presence=1){
  add('cross','rifleman',-23,19,23,19);
  add('service','rifleman',27,-37,27,11);
  add('hall','rifleman',18,-20,-18,-20);
+ // Keep the inspector separate from the three credential holders.
+ add('inspector','officer',-27,-32,-27,13,{inspector:true});
+ add('relief','rifleman',40,-23,40,27);
  if(presence>1.25)add('rear-watch','heavy',40,-38,40,38);
  return baseRounds(s,men)
 }
@@ -41,6 +45,7 @@ export function baseGuards(g,sites,over,raise,muted=()=>false){
   detail(s,presence){
    const men=baseDetail(s,presence);
    s.officers=men.filter(m=>m.tier).map(m=>m.id);
+   s.checkers=[...s.officers,men.find(m=>m.inspector).id];
    s.gunner=men.find(m=>m.mount).id;
    return men
   },
@@ -49,6 +54,7 @@ export function baseGuards(g,sites,over,raise,muted=()=>false){
    // The facility owns the only radio call. Ordinary officers otherwise
    // call campaign reinforcements independently even when power is cut.
    if(m.tier){e.radioed=true;e.clearance=m.tier}
+   if(m.inspector){e.radioed=true;e.baseInspector=true}
    if(m.commander)e.baseCommand=true;
    if(m.mount){
     e.baseMount=true;
@@ -57,7 +63,7 @@ export function baseGuards(g,sites,over,raise,muted=()=>false){
    }
   },
   message:()=>'Base guard calling for help',
-  responds:e=>!e.baseMount&&!e.baseCommand&&!e.clearance,
+  responds:e=>!e.baseMount&&!e.baseCommand&&!e.clearance&&!e.baseInspector,
   permitted:(s,pos)=>g.player.mode!=='drive'&&!g.vehicles?.mine&&!g.player.carrying&&
    g.city.bases?.permitted?.(s,pos),
   // A badge follows a body when dragged or dropped. On reload no corpse
