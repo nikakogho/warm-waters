@@ -158,7 +158,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
   }
   const rear=y-3.2*Math.min(31-n,Math.round((y-foot-1)/3.2));
   let near=false;
-  const dealer=isShowroom(seed,poly);
+  const dealer=uptown.survey&&isShowroom(seed,poly);
   const home=northHome(seed,poly),split=top-3.2*(n-1);   // its ground floor is built in houses-north.js
   const core=surveyWalkup(seed,poly,top,height);
   const holes=wallOpenings(seed,poly);   // a covered passage leaves part of the ground floor open
@@ -294,6 +294,6 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  shell.build(resident,mats);
  uptown.footprintsSurvey=footprints;
  uptown.frontage={blocks:footprints.length,solid,fronts,homes,trees,garden,suspended,planters,plinths,shops:stores.shops,...art.build(resident)};
- buildShowroom(B,C,uptown);
+ if(uptown.survey)buildShowroom(B,C,uptown);
  return uptown.frontage
 }

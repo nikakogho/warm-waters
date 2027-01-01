@@ -15,6 +15,7 @@ import {buildings} from '../world/frontage-data.js';
 import {doorSafeRuns} from './sadarbazo.js';
 import {walkupLot} from './sadarbazo-sites.js';
 import {wallOpenings} from './side-routes.js';
+import {isShowroom} from './showroom-shell.js';
 import {northHome} from './houses-north.js';
 
 const POOL=4,IN=.081,WOOD=[0x3e7a7b,0x893e38,0x557548,0x365478,0xb96939,0x8c5b46,0x22645b,0x5e3348];
@@ -30,7 +31,7 @@ export function doorPlaces(u,list=buildings){
   const holes=wallOpenings(seed,poly),lot=walkupLot(seed,poly);
   for(let i=0;i<poly.length;i++){
    const [x,z]=poly[i],[a,b]=poly[(i+1)%poly.length],dx=a-x,dz=b-z,width=Math.hypot(dx,dz);
-   if(width<=3||holes?.[i])continue;
+   if(width<=3||holes?.[i]||(i===3&&u.survey&&isShowroom(seed,poly)))continue;
    const cx=(x+a)/2,cz=(z+b)/2,d=u.distance(cx,cz);
    if(!(d<23)||!(u.distance(cx-dz/width,cz+dx/width)<d-.45))continue;
    const y0=u.ground(x,z),y1=u.ground(a,b),slope=Math.abs(y0-y1);

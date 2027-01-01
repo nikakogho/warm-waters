@@ -30,9 +30,19 @@ test('showroom guard route, gallery stairs, shutters and two real driveways',asy
  ph.build([...u.colliders,...C.build()]);
 
  const s=u.showroom,at=s.at;
+ const {doorPlaces}=await import('../src/city/street-door.js');
+ assert.ok(!doorPlaces(u).some(d=>d.id.startsWith('19223-3-')),'raid doorway inside working showroom');
  u.prepShowroom(ph);
  const nav=new Nav(ph);
- await nav.build(new Box3(new Vector3(-1435,29,-1555),new Vector3(-1360,55,-1475)),{where:u.navWhere,skip:['water','ceiling']});
+ if(process.env.WW_DESCENT_NAV==='1'){
+  const {surveyGrid}=await import('./lib/survey-grid.mjs');
+  const {restoreNav}=await import('../src/core/nav-bake.js');
+  const file=name=>new URL('../assets/baked/'+name,import.meta.url);
+  surveyGrid(nav,u);
+  const key=JSON.parse(readFileSync(file('nav-index.json'))).survey;
+  console.log('showroom survey',key);
+  restoreNav(nav,readFileSync(file(key+'.bin')).subarray(32));
+ }else await nav.build(new Box3(new Vector3(-1435,29,-1555),new Vector3(-1360,55,-1475)),{where:u.navWhere,skip:['water','ceiling']});
  const paths=new Paths(nav);
  for(const pos of [s.watch,at(3,-31),at(-9,-31),s.check]){
   const snap=paths.snap(pos);
