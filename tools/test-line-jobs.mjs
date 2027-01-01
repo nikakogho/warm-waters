@@ -1,0 +1,122 @@
+// node tools/gpu.mjs tools/test-line-jobs.mjs [both|count|mosaic|signatures]
+// Stage story completion and one public platform start. Use the ordinary
+// movement, sight, guard, hazard and interaction rules from then on.
+import {open} from './lib/open.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+async function run(mode){
+ const g=window.__game,c=g.city,p=g.player,i=g.input,draw=g.render;
+ const {wait,walk}=(await import('/src/player/tests/ghost.js')).controls(g);
+ const u=c.underLine,l=u.line,j=u.jobs,steps=[],events=[];
+ const guards=()=>g.ai.enemies.filter(e=>e.lineGuard&&e.alive);
+ const round=x=>+x.toFixed(2),local=q=>[q.x-l.x,q.z-l.z,q.y-l.y].map(round);
+ const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+ function log(stage){
+  steps.push({stage,at:local(p.pos),hp:p.health,t:round(g.time),prompt:p.promptText,alert:g.ai.alert,
+   guard:guards().map(e=>[e.id,...local(e.pos),round(e.yaw),e.state,round(e.awareness)]),tasks:j.snapshot()})
+ }
+ function face(x,z,y=2.16){
+  const d=l.at(x,z,y).sub(p.eye());p.yaw=Math.atan2(-d.x,-d.z);p.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));
+  wait(.14)
+ }
+ async function shot(name){
+  log(name);for(let n=0;n<5;n++)draw(1/30);
+  await new Promise(r=>setTimeout(r,180));await window.lineShot(name)
+ }
+ function go(x,z){
+  walk(x+l.x,z+l.z,.21);check(p.alive,'Player down')
+ }
+ function crouch(yes){
+  if(p.crouched!==yes){i.tap('crouch');wait(.22)}
+ }
+ function until(t,fn,msg){if(!fn())check(wait(t,fn)&&p.alive,msg)}
+ function cross(x,z){
+  crouch(false);go(x,-z);
+  until(18,()=>u.train.crossing(x)==='safe','No clear crossing');
+  go(x,z);log('cross '+x)
+ }
+ async function use(id,x,z,y=2.16,picture){
+  face(x,z,y);
+  if(picture)await shot(picture);
+  const a=p._.interact.current,prev=p.lastInteract;
+  check(a?.id===id&&!a.deny,'Missing '+id+' · '+p.promptText);
+  i.set('interact',true);wait(a.hold+.22,()=>p.lastInteract!==prev);i.clear();wait(.12);
+  check(p.lastInteract!==prev&&p.lastInteract?.id===id,'Rejected '+id)
+ }
+ async function count(){
+  go(-47,-4.15);face(-47,-6.62,2.4);await shot('declaration');
+  go(-47,-5.24);await use('count-order',-47,-6.62);
+  cross(-36,5.62);go(-48,5.62);crouch(true);go(-48,9.48);go(-35,9.48);
+  await use('count-arm',-35,8.2,2.37,'recorder');
+  until(40,()=>j.snapshot().count.trace.every(Boolean),'No trace');
+  await shot('trace');
+  go(-35,21.42);go(-24,21.42);
+  await use('count-print',-24,20,2.15,'strip');
+  go(-35,21.42);go(-35,9.48);go(-48,9.48);go(-48,5.62);
+  cross(-36,-5.62);
+  const idx=j.snapshot().count.trace.findIndex(n=>n>18),x=-49.2+idx*2.2;
+  check(idx>=0,'Missing reading');go(x,-5.28);
+  await use('count-'+['circle','triangle','square'][idx],x,-6.62);
+  check(j.snapshot().count.outcome==='inspection','No inspection receipt');
+  go(-47,-4.08);face(-47,-6.62,2.44);await shot('inspection')
+ }
+ async function mosaic(){
+  go(43,-3.79);face(43,-6.78,2.43);await shot('mosaic');
+  go(43,-5.4);await use('mosaic-start',43,-6.78);
+  cross(36,5.62);go(32,5.62);crouch(true);go(32,15);go(34,15);go(34,18.42);
+  await use('mosaic-crate',34,19.45,2.16,'crate');
+  go(34,15);go(32,15);go(32,5.62);go(16,5.62);go(16,12);go(10,12);go(10,13.64);
+  await use('mosaic-desk',10,14.66,2.13,'desk');
+  go(10,12);go(16,12);go(16,5.62);cross(36,-5.62);
+  go(43,-5.4);face(43,-6.78);
+  const still=()=>u.train.crossing(43)==='safe';
+  until(32,()=>!still(),'No vibration warning');
+  until(16,still,'No fresh interval');
+  await use('mosaic-fit',43,-6.78);
+  until(40,()=>j.snapshot().mosaic.rubbed,'No rubbing');
+  await shot('rubbing');until(16,still,'No interval after pass');
+  const choice=mode==='signatures'?'signatures':'name',x=mode==='signatures'?44.48:41.52;
+  go(x,-5.4);await use('mosaic-'+choice,x,-6.78);
+  check(j.snapshot().mosaic.outcome===choice,'No restored mosaic');
+  go(43,-3.79);face(43,-6.78,2.43);await shot('restored')
+ }
+ try{
+  for(let n=0;n<5;n++)g.step(1/30);g.render=()=>{};
+  for(const id of ['roof','scout','power','radios','out'])g.story.advance(id);
+  wait(.7);g.story.hush();if(!g.weapons.holstered)i.tap('holster');wait(.75);
+  const west=mode==='both'||mode==='count';
+  p.teleport(l.at(west?-53:49,-5,1.06),0);wait(1.3);
+  log('arrival');
+  check(g.ai.isReal&&p.alive&&!p.godMode&&g.weapons.holstered&&u.active&&guards().length===3,'No active guarded site');
+  const rescues=p._.move.rescues.length;
+  for(const key of ['ai:sighting','enemy:killed','city:fortAlarm','player:damaged'])
+   g.bus.on(key,e=>events.push([key,local(p.pos),e.id||e.type||e.enemyId]));
+  if(west)await count();
+  if(mode!=='count')await mosaic();
+  const data=j.snapshot();j.restore(data);wait(.3);
+  for(const id of ['count','mosaic'])if(data[id].outcome){
+   check(j.snapshot()[id].outcome===data[id].outcome&&c.progression.claimed('line:'+id),'Missing '+id+' receipt')
+  }
+  check(guards().length===3&&rescues===p._.move.rescues.length,'Guard or player missing');
+  return {steps,events,errors:g.errors,saved:c.save()}
+ }catch(err){
+  i.clear();await shot('failure');return {steps,events,errors:g.errors,error:String(err.stack)}
+ }finally{g.render=draw}
+}
+const mode=process.argv[2]||'both',dir='shots/line-jobs';
+const {app,p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'line-jobs',args:['--ww-hidden','--mute-audio']});
+try{
+ mkdirSync(dir,{recursive:true});
+ await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+ await p.exposeFunction('lineShot',async name=>{
+  const data=await app.evaluate(async({BrowserWindow})=>{
+   const wc=BrowserWindow.getAllWindows()[0].webContents;
+   return (await wc.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1440}).toJPEG(94).toString('base64')
+  });
+  writeFileSync(dir+'/'+mode+'-'+name+'.jpg',Buffer.from(data,'base64'))
+ });
+ const result=await p.evaluate(run,mode);
+ writeFileSync(dir+'/'+mode+'.json',JSON.stringify(result,null,2));
+ console.log(JSON.stringify({last:result.steps.at(-1),events:result.events,errors:result.errors,saved:result.saved}));
+ assert.ifError(result.error);assert.deepEqual(result.errors,[])
+}finally{await close()}
