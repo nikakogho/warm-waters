@@ -21,6 +21,13 @@ export function destinations(g,field=true){
  };
  add('Story','★','#ffcb68',city.chapters?.locations);
  add('Story','K','#ffcb68',city.secondKey?.locations);
+ add('Job lead','K','#b8b3a3',city.secondKey?.preview);
+ if(g.story.roaming&&g.mission.id==='stairs'&&!g.replayId){
+  const relay=city.jobs.target(),side=relay||city.home.target();
+  if(side)add('Resistance','R','#ffcb68',[{...side,status:relay?'Roll call':'Homecoming',
+   summary:relay?'Approach the radio box on foot. Hold E to work on the line. Finish Roll call to start Homecoming.':
+   'The radio line is open. Follow Nanuli’s lead on foot. Face her or look down at the papers and press E.'}])
+ }
  add('Search order','D','#ffe199',city.deadLetter?.locations);
  add('Extraction','C','#92e1cc',city.extraction?.locations);
  add('Family','O','#ffce87',city.fatherRide?.locations);
@@ -80,10 +87,6 @@ export function destinations(g,field=true){
  else{
   const lead=city.activities?.lead?.();
   if(lead)add('Neighbour tip','?','#e4cfa3',[lead])
- }
- if(g.story.roaming&&g.mission.id==='stairs'){
-  const side=city.jobs.target()||city.home.target();
-  if(side)add('Resistance','R','#ffcb68',[side])
  }
  if(survey&&g.world.uptown.iveria){
   const {x,z}=g.world.uptown.iveria.at(0,15);
@@ -147,7 +150,7 @@ export function directory(g,board){
  const report=districtPanel(g,board,act);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,custom,transport,dropFor,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide,deadLetter,readingRoom,extraction,detour,parked,prison,base}){
+ function pin({x,z,label,custom,transport,dropFor,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide,deadLetter,readingRoom,extraction,detour,parked,prison,base,secondKey}){
   if(parcel!=null){
    // The carrier may have moved or been intercepted since the last map draw.
    const live=g.city.seizures?.marker;
@@ -165,6 +168,7 @@ export function directory(g,board){
   if(dropFor!=null&&g.city.dispatchIntel?.drop?.dropFor!==dropFor)return;
   g.city.pin={x,z,label};
   if(custom)g.city.pin.custom=true;
+  if(secondKey)g.city.pin.secondKey=secondKey;
   if(dropFor!=null)g.city.pin.dropFor=dropFor;
   if(prison)g.city.pin.prison=prison;
   if(base)g.city.pin.base=base;

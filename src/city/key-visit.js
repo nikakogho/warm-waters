@@ -1,4 +1,5 @@
 import {keyState,advanceKey,keyOptions,chooseKey,gap} from './key-state.js';
+import {keyStops,keyPreview,keyNotices,reconcileKeyPin} from './key-leads.js';
 import {SITE} from './key-site.js';
 export function keyVisit(g,keyCars,keyPeople,keyReview){
  const {city:c,player:p,world:w}=g;
@@ -7,15 +8,30 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
   return {locations:[],snapshot:()=>archive,restore(data){archive=data}}
  }
  const s=keyState(),here=()=>[p.pos.x,p.pos.z];
- const roaming=()=>!g.replayId&&g.mission?.id==='stairs'&&g.story?.roaming&&!c.chapters?.running&&c.chapters?.finished('mast');
+ const inCity=()=>!g.replayId&&g.mission?.id==='stairs'&&g.story?.roaming&&!c.chapters?.running;
+ const roaming=()=>inCity()&&c.chapters?.finished('mast');
  const paired=()=>c.chapters?.finished('rustaveli')&&c.chapters?.finished('mast');
- const available=()=>roaming()&&!c.activities?.summary?.()&&!c.bases?.active&&!c.prisons?.active&&!c.deadLetter?.active&&
-  !c.fatherRide?.active&&!c.extraction?.active&&!g.metro?.active&&!c.funicular?.active&&!c.boxing?.active;
+ const blocker=()=>c.activities?.summary?.()?'Finish the request or return it with M → R → Delete → Enter.':
+  c.bases?.active||c.prisons?.active?'Complete the active operation first.':
+  c.deadLetter?.active?'Finish Dead Letter first.':
+  c.fatherRide?.active||c.extraction?.active?'Finish the passenger trip first.':
+  g.metro?.active||c.funicular?.active?'Leave the transport first.':
+  c.boxing?.active?'Finish sparring first.':'';
+ const available=()=>roaming()&&!blocker();
  const walking=()=>p.alive&&p.grounded&&p.mode==='walk'&&!p.handsBusy;
  const save=()=>c.requestSave?.();
  const say=(who,line)=>g.ui.subtitle(who,line,7);
  const toast=line=>g.ui.toast(line);
- let cars,people,review,actions=[],distant=false,hinted=false,sleeping=false;
+ let cars,people,review,actions=[],distant=false,notice=keyNotices(g,s,available),sleeping=false;
+ let lastPin,lastPhase,lastYield;
+ function trackPin(){
+  // Sleeping visits and long journeys to the desk must not rebuild the
+  // entire list on each tick. Only the officer waypoint can walk away.
+  const pin=c.pin;
+  if(pin===lastPin&&s.phase===lastPhase&&s.review.yielded===lastYield&&pin?.secondKey!=='escort')return;
+  lastPin=pin;lastPhase=s.phase;lastYield=s.review.yielded;
+  reconcileKeyPin(c,locations)
+ }
  function announce(id){
   if(id==='read'){
    say('Tako','Same trick as the baths. Our driver gets turned away. Lieutenant Anton Sokolov signs himself a wedding car.');
@@ -26,7 +42,7 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
   if(id==='recall')say('Wheel operator',s.phase==='drive'?'Dispatch heard you. The lieutenant will stop on his next lap.':'He expects a formal review. If you take him, bring him to our contact on foot.');
   if(id==='take'){
    say('Lt Sokolov','Where’s the review office? Let me call my father.');
-   toast('Follow K on the map · Stay with the officer')
+   toast('M → Story & jobs · Bring the officer alive')
   }
   if(id==='deliver')g.ui.note({title:'One signature before closing',author:'Col Viktor Sokolov · District Transport',
    body:(s.car==='ok'?'Return both keys to the driver.':'Send my staff car for the couple.')+' The other eleven claims stay open.\n\nOr grant all drivers a hearing. The couple walk home. A hearing promises no payment.\n\nRelease my son alive on signature.'});
@@ -58,7 +74,7 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
       if(!item||gap(here(),item.at)>2.25)return;
       if(item.use)item.use();
       else if(chooseKey(s,SITE,id,paired(),here()))announce(id);
-      sync();save()
+      reconcileKeyPin(c,locations);sync();save()
      }});
     return {id,label,pos,remove}
    })
@@ -68,7 +84,7 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
    if(pos.x!==x||pos.z!==z)pos.set(x,w.groundAt(x,z),z)
   })
  }
- g.bus.on('reset',()=>{actions=[];hinted=false;distant=false});
+ g.bus.on('reset',()=>{actions=[];notice=keyNotices(g,s,available);distant=false});
  function snapshot(){
   cars?.snapshot?.();people?.snapshot?.();review?.snapshot?.();
   return keyState(s)
@@ -76,15 +92,17 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
  function restore(data){
   Object.assign(s,keyState(data));
   cars?.restore?.();people?.restore?.();review?.restore?.();
-  hinted=false;distant=false;sleeping=false
+  notice=keyNotices(g,s,available);distant=false;sleeping=false;lastPin=null
  }
  function update(dt){
   if(dt<=0||!roaming())return;
+  notice(dt);
   // Suspend the appointment outside its streaming radius. Give every
   // renderer one last update to unregister the actors before sleeping.
   const remote=gap(here(),SITE.desk)>345&&gap(here(),s.foot)>180;
   if(remote&&(!cars&&!s.outcome&&!['custody','exchange'].includes(s.phase)||sleeping)){
    if(s.outcome)s.after+=dt;
+   trackPin();
    return
   }
   sleeping=remote;
@@ -108,9 +126,7 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
    }
    save()
   }
-  if(!hinted&&!s.read&&gap(here(),SITE.desk)<19&&available()){
-   hinted=true;toast('The Second Key · Read the driver’s copy at the hire desk')
-  }
+  trackPin();
   if(s.phase==='custody'){
    const far=gap(here(),s.foot)>9;
    if(far&&!distant)toast('Officer separated · Find him on the map');
@@ -121,14 +137,9 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
  const pin=([x,z],label)=>({x,z,label});
  function locations(){
   if(!roaming())return [];
-  if(s.outcome)return [review?.location?.()].filter(Boolean);
-  if(!s.read)return [{...pin(SITE.desk,'The Second Key · Wedding hire'),status:paired()?'Dispatch available':'Publication only',
-   summary:'At the ribboned car, stow your weapon with 0. Read the driver’s copy with E. '+(paired()?'Call for a review by radio or publish the exception at his appointment.':'The dispatch pair is missing. Publish the order at his appointment.')}];
-  if(s.phase==='exchange')return keyOptions(s,SITE,paired()).map(o=>pin(o.at,o.label));
-  if(s.phase==='custody')return [pin(SITE.contact,'Bring the officer alive'),pin(s.foot,'Lt Sokolov')];
-  const markers=keyOptions(s,SITE,paired()).map(o=>pin(o.at,o.label));
-  if(s.phase==='drive')markers.push(pin(SITE.stop,s.requested?'Dispatch review · Next lap':'Publish at the next appointment'));
-  return markers
+  const stops=s.outcome?[review?.location?.()].filter(Boolean):keyStops(s,paired());
+  const reason=blocker();
+  return reason?stops.map(q=>({...q,status:'On hold',summary:reason})):stops
  }
  function target(){
   if(!roaming()||c.pin)return null;
@@ -142,6 +153,14 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
   }
   return null
  }
- return {update,snapshot,restore,target,get review(){return review},get people(){return people},get cars(){return cars},get locations(){return locations()},
+ return {update,snapshot,restore,target,
+  get preview(){return inCity()?keyPreview(s,c.chapters?.finished('mast')):[]},
+  get lead(){
+   if(!inCity()||s.review.result)return '';
+   if(!roaming())return 'The Second Key after One More Turn';
+   if(!s.outcome)return s.read?'The Second Key':'The Second Key · Wedding hire';
+   if(!s.review.accepted)return s.after<8?'In Person · Contact pending':'In Person · Meet the contact';
+   return s.review.yielded?'In Person · Secure Sokolov':'In Person · Granit annex'
+  },get review(){return review},get people(){return people},get cars(){return cars},get locations(){return locations()},
   get active(){return ['custody','exchange'].includes(s.phase)}}
 }

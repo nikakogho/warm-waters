@@ -40,7 +40,7 @@ export function keyReview(g,SITE,s){
   if(!r.accepted||r.result)return;
   r.result=result;delete r.yielded;delete r.at;
   const pin=city.pin;
-  if(pin?.label===title){city.pin=null;city.footpath=null}
+  if(!pin?.custom&&(pin?.secondKey||pin?.label===title)){city.pin=null;city.footpath=null}
   line('Contact',results[result]);city.requestSave?.()
  }
  function remember(e){
@@ -71,7 +71,7 @@ export function keyReview(g,SITE,s){
    if(!ready()||!calm()||r.result||accept===r.accepted||distance(at)>2.25)return false;
    if(accept){
     r.accepted=true;
-    if(city.pin?.label===title){city.pin=null;city.footpath=null}
+    if(!city.pin?.custom&&(city.pin?.secondKey||city.pin?.label===title)){city.pin=null;city.footpath=null}
     line('Contact','Colonel Viktor Sokolov signs at the annex. Kill him, take him alive or challenge him with the ledger.')
    }else{
     if(!canChallenge())return false;
@@ -83,8 +83,8 @@ export function keyReview(g,SITE,s){
  function location(){
   if(!ready()||r.result)return null;
   const [x,z]=!r.accepted?SITE.contact:r.yielded?[r.at[0],r.at[2]]:SITE.challenge;
-  return {x,z,label:title,status:!r.accepted?'Optional contract':r.yielded?'Surrendered':'Granit transport annex',
-   summary:!r.accepted?'Eleven claims remain. Hear the contract on the serving commander.':
+  return {x,z,secondKey:!r.accepted?'contract':r.yielded?'secure':'annex',label:title,status:!r.accepted?'Optional contract':r.yielded?'Surrendered':'Granit transport annex',
+   summary:!r.accepted?'Eleven claims remain. Lose any pursuit, stow your weapon with 0 and use E on foot at the contact.':
     r.yielded?'Secure Sokolov with E. Respect his surrender.':
     'Kill Col. Sokolov, secure him if he yields or stow your gun and challenge him at the ledger. Your agreement stands.'}
  }

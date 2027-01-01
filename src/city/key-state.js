@@ -9,7 +9,7 @@ export function keyState(data){
  const dead=d.phase==='dead'||d.dead===true;
  const phase=dead?'dead':outcome?'resolved':foot&&phases.includes(d.phase)&&d.phase!=='resolved'?d.phase:'drive';
  const seconds=t=>Number.isFinite(t)?Math.max(0,t):0;
- return {phase,foot,dead,outcome,read:d.read===true,requested:d.requested===true,visits:Math.max(0,d.visits|0),
+ return {phase,foot,dead,outcome,notified:[1,2].includes(d.notified)?d.notified:0,read:d.read===true,requested:d.requested===true,visits:Math.max(0,d.visits|0),
   car:['stolen','wrecked'].includes(d.car)?d.car:'ok',escort:d.escort==='lost'?'lost':'ok',
   remaining:Math.min(45,seconds(d.remaining)),after:seconds(d.after),
   cars:record(d.cars),people:record(d.people),review:record(d.review)}

@@ -9,7 +9,7 @@ export function button(label,action,cls=''){
  return el
 }
 const groups={
- 'Story & jobs':['Story','Search order','Extraction','Family','Courier','Infiltration','Free press','Current request','Bonus route','Captive','Neighbour tip','Resistance','Notice board','Scouted'],
+ 'Story & jobs':['Story','Job lead','Search order','Extraction','Family','Courier','Infiltration','Free press','Current request','Bonus route','Captive','Neighbour tip','Resistance','Notice board','Scouted'],
  'Bases':['Research base'],
  'Prisons':['Prison'],
  'Streets & travel':['Route','Side street','Metro','Funicular','Parked'],
