@@ -1,0 +1,54 @@
+# Who gets a night pass?
+
+Independent first read at 7dea9c6c. Design only, from code and story. No locations walked or timings tested. These are proposed follow-ups after One More Turn, preserving the seven original chapters. Put the first trial in Full-scale free roam. Keep missions away from religious sites and never target civilians.
+
+## 1. The last valid pass — build this scene first
+
+At Liberty's Permit Office, the occupying command has cancelled every civilian night pass. One exception comes through on a board big enough to read from the pavement. A young Granit officer has a pass for his car wash. The same handwriting is on the order cancelling everybody else's. The car returns spotless. The people waiting outside are still there.
+
+Tako can quietly restore the public register for the evening, or take the officer's exception to move a single stranded family right now. Give the first choice a real cost. Someone has to stay inside while the register cycles and the family will miss the last departure. Let the player see the departure and the queue before committing. A fight can buy room to finish either action, never complete it. Show the result at the same gate after dark. If Irma is already free, let her read out her own newly valid pass. Otherwise use the posted decisions. Neither route resolves her rescue.
+
+This tests whether privilege, a specific person and a street consequence can carry the story before commissioning a moving convoy. Needs a kerbside queue, a short departure routine, a usable register and a persistent local exception to curfew. Verify that the office still has space outside prison triggers, that the crowd can disperse safely, and that a liberated office honours the same story through a surviving order. If an ordinary player cannot explain who left and who had to wait, rewrite the scene before adding more states.
+
+## 2. Father's signature — strongest longer arc, higher risk
+
+Keep the owner's conspicuous sports car, escort, adult son, live capture and later opportunity to assassinate the father. Make the father an invented Granit commander who treats the district as his personal concession. His son is a serving requisitions officer who signed the order above. Establish that on screen before the objective. Being somebody's spoiled child alone would make this a civilian kidnapping, incompatible with the game's rules. Let him genuinely believe that getting his own exception approved was hard work.
+
+Use a single Rustaveli district traffic circuit and a proposed inspection stop near the Scenery Store. Survey a real pull-in and pedestrian exit before choosing the frontage. Keep the separate Last Dispatch replay and its courier untouched. The car should arrive and leave even if Tako watches from the pavement. A missed visit becomes a later appointment, with the new time visible. No forced race.
+
+* For capture, play the escorted arrival or wait for the on-foot inspection. Give the officer a readable choice to yield under a formal challenge from his own dispatch channel. Allow that to work quietly with no combat or lucky surrender roll. The player must get him alive to a resistance hearing. If the escort is alerted, the hearing remains possible. Show where custody passes and let the player hear him insist on calling his father.
+* For players who refuse, let the son drive away while Tako quietly uses the inspection desk to publish his exemptions. The father withdraws his endorsement and the son stays in service. Show his car again, waiting in the same queue. A death or escape leaves the records route open, with a distinct acknowledgement. Never pay the live reward twice.
+* The father can countersign a night's reopening in exchange for his son's return. He needs witnesses to believe his signature still carries weight. Show the actual release and the queue moving before offering the next mission. An exposed father instead returns to publicly disown the order. Establish this review duty in advance. The son changes the terms of an already plausible visit. Do not have the father inexplicably abandon his command on demand.
+
+**Later mission, Open Session.** At a surveyed military administration annex in Liberty, offer an explicit assassination objective against the active commander or a quiet alternative that lets the hearing broadcast his own contradictory decisions. In the first outcome his deputy takes over and keeps the paperwork in force. In the second the father survives but the disputed permits remain valid. Honour prior concessions in both. If he surrenders, resolve through custody. Never require killing a surrendered actor. Let a player walk away with the first mission's gains. Do not relock captured territory to stage this.
+
+**Why defer the full version.** Army traffic recycles out of view and scales with occupation. Patrol custody reserves one ordinary patrol vehicle. Neither establishes persistent identity for a particular driver plus escorts. Build a dedicated visit record, distinctive car with seats and damage, driver-to-foot transition, independent escort reactions, surrender interaction, short escorted walk and transfer, and saveable outcomes. Start at the stationary inspection with a proxy car. Reject the prototype if the character duplicates, disappears around a corner, or must be carried by a cutscene. Validate an existing stolen patrol, blocked road, destroyed car, liberated district, missed visit and saves before and after each transfer. A chapter trip must never resurrect a dead officer. Test at every surrender setting. A yielded actor can have alive=false. Track custody independently of area clearance.
+
+## 3. Two seats for Sunday — best small alternative
+
+Pay off the wheel operator's promise. On Sunday two soldiers arrive with tickets from dispatch. One wants to leave the brigade. The other thinks they came for the ride. At the lower funicular station, let Tako hear both versions on the paired radio, then choose whether to vouch for the volunteer alone or wait while he tries to convince his friend. The second can refuse and report the meeting. Signal his doubts in conversation before the decision. A quiet player can hear them out unseen and decline involvement. A public disturbance cancels the meeting and leaves a second chance through the operator.
+
+The payoff is a familiar voice answering the resistance radio or a warning from the friend on the next visit. Needs two persistent identities, a short conversation affected by interruption, and a saved contact. No autonomous mountain journey. Full-scale currently stops at the lower station. This has the strongest continuity and the weakest action variety. Prefer it as an interlude if the main arc goes ahead.
+
+## Evidence to check during implementation
+
+- [Story](../STORY.md), [Mast ending](../../src/story/mast.js), [district prisoners](../../src/city/prison-stories.js) and [chapter boundaries](../../src/city/trips.js).
+- [Traffic groups](../../src/city/army-traffic.js), [patrol reservation](../../src/city/patrol-custody.js), [vehicle hits](../../src/city/convoy.js) and [surrender contract](../CONTRACT.md).
+- Run a blind walk with no internal coordinates. Ask what the officer did, what the father conceded and who can cross tonight. Compare with a second walk avoiding the capture. If the only difference is a line of dialogue, the arc fails its main test.
+
+## After debate with the author of [Studio proposals](studio-proposals.md)
+
+**Revised recommendation.** Take The Second Key as the long arc. The bride losing her own wedding car while the son demands another photograph communicates the offence faster than my inspection stop. Keep the owner's spoiled adult son driving a luxury coupé with an escort and a live capture that forces his warlord father to act. The original civilian version conflicts with the game's explicit protection of civilians. We agreed the son should be a serving requisitions officer who personally commandeered the car. Establish both men's current military roles in play. The wedding party can disperse safely. Do not make a crowded celebration the only place to encounter the officer.
+
+The initial suggestion that the father comes simply because his son demands it seems weak for a commander accustomed to sending deputies. We agreed the disputed orders require his personal countersignature to retain control of the requisition business. Show the rule on the original order. Keep a quiet records route for players who refuse capture. Publishing an order proves what the son did. Broadcasting the father's later denial alongside his signature proves his complicity. Those discoveries should have different effects.
+
+Replace the suggested prison roster change with immediate return of one named wedding car versus a hearing for all dispossessed drivers. This works even after every rescue. Show the couple actually leaving in the returned car, or put the owners and their claims in the hearing room. Make clear in advance that the hearing guarantees no repayment. Give the father a reason to stay for the later assassination contract, such as an unresolved claims session. Honour the exchange first. Preserve the chance to let the session finish and win restitution through his public contradiction. Killing him early should leave the remaining claims visibly unresolved. Test the parked handover first, then demand the moving driver and linked escort proof before promising the owner's full encounter.
+
+**Counterarguments that changed my shortlist**
+
+- The Last Valid Pass assumes an occupied gate even on a liberated street. The proposal author's private coach solves this if an onward district still checks manifests. Show one family's final through coach leaving now and a later local coach filling under the restored register. If every district is free, retire the premise or use it earlier. This is a fallback scene, no longer my first build.
+- Two seats for Sunday needs more player agency. Let Tako ask who actually bought the tickets before making a promise. If she walks away, show the used ticket stubs on the operator's next call. That gives declining a visible outcome.
+- **The Fifth Slide wins the small prototype.** The existing [Red Kite canvas](../../src/city/picture-show.js) repaints four stills at 512 × 288. Start with three painted mask positions. At ordinary viewing distance, can a player tell both whose coat is exposed and whose clue is lost? Keep preview private until the player commits. Showing the audience every preview would destroy the premise of protecting someone's identity.
+- Hold Third Bell. Without dialogue, can someone tell why the bell should ring from the fighters and the clock? If the answer depends entirely on a subtitle, the cost of an autonomous bout is hard to justify.
+
+These are design decisions for review. The pitches have no runtime implementation or playtest evidence.
