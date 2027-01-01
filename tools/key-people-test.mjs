@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {readFile} from 'node:fs/promises';
+import {identify} from '../src/weapons/fire-guard.js';
 import {Bus} from '../src/core/bus.js';
 
 globalThis.location={search:'?city=1&survey=1&mission=stairs'};
@@ -39,6 +40,9 @@ test('Sokolov changes seats, follows on foot, survives reload once, and keeps th
  assert.equal(p.officerRay(o,dir,5).enemy,son);
  son.keyDamage({amount:25,part:'body',dir});assert.equal(son.health,85);
  s.phase='yielded';tick();assert.equal(son.yielded,true);
+ g.city.secondKey={people:p};g.ai={enemies:[],raycast:p.officerRay};
+ assert.equal(identify(g,o,dir,5,true),'Hands up');
+ assert.equal(identify(g,o,dir,5,false),null);
  s.phase='custody';
  for(const dest of SITE.walk){g.player.pos.copy(where(dest));tick(60);assert.ok(son.pos.distanceTo(g.player.pos)<1.5)}
  const saved=keyState(s);Object.assign(s,saved);p.restore();tick();
@@ -47,7 +51,9 @@ test('Sokolov changes seats, follows on foot, survives reload once, and keeps th
  g.player.pos.copy(where(SITE.desk));const before=[...s.foot];tick(40);
  assert.deepEqual(s.foot,before,'no warp after leaving him');
  s.phase='resolved';s.outcome='keys';tick(360);
- assert.equal(sport.boarded,true);assert.equal(seats().length,3);assert.equal(sons().length,0);
+ assert.equal(sport.boarded,true);assert.equal(seats().length,3);assert.equal(sons().length,1);
+ g.player.pos.copy(where(SITE.challenge));g.player.yaw=0;tick(2);assert.equal(sons().length,0);
+ g.player.pos.copy(where(SITE.desk));
  s.cars.departed=true;p.restore();tick();assert.equal(seats().length,3);
  Object.assign(s,keyState({phase:'recalled',foot:[foot.x,foot.z]}));p.restore();tick();
  let hurt=0;g.bus.on('civilian:hurt',()=>hurt++);

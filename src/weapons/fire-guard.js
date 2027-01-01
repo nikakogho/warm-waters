@@ -7,7 +7,7 @@ export function friendlyName(c){
 
 export function identify(g,o,d,range,burst=false){
  const hit=g.story?.raycastCivilian?.(o,d,range);
- if(!hit&&(!burst||!g.ai.enemies?.some(e=>e.yielded)))return null;
+ if(!hit&&(!burst||!g.city?.secondKey?.people?.officer?.yielded&&!g.ai.enemies?.some(e=>e.yielded)))return null;
  const target=g.ai.raycast(o,d,hit?.distance??range);
  if(target&&!target.enemy.yielded)return null;
  if(target&&!burst)return null;

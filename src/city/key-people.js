@@ -122,6 +122,10 @@ export function keyPeople(g,site,s){
   if(!Number.isFinite(y)||Math.abs(y-p.y)>.52){stop(q);return false}
   p.set(x,y,z);q.actor.setMove(speed);return false
  }
+ // Wait at the end of the walk while Tako is watching. Unload only
+ // out of view, so a signed agreement never makes a person blink out.
+ const outOfView=q=>q.pos.distanceToSquared(player.pos)>15**2&&(
+  !visible(q.pos,player.pos)||Math.sin(player.yaw)*(q.pos.x-player.pos.x)+Math.cos(player.yaw)*(q.pos.z-player.pos.z)>0);
  function son(dt){
   const sport=s.fleet?.sport;
   const seated=s.phase==='drive'||s.outcome==='published'&&!s.foot;
@@ -143,7 +147,10 @@ export function keyPeople(g,site,s){
   }else if(s.outcome==='published'){
    walk(e,point([-1645.97,-1698.3]),dt);
   }else if(s.outcome){
-   if(walk(e,point(site.walk[1]),dt,1.9)){state().released=true;remove('son');return}
+   if(walk(e,point(site.walk[1]),dt,1.9)){
+    stop(e,desk);
+    if(outOfView(e)){state().released=true;remove('son');return}
+   }
   }else stop(e,player.pos);
   if(!said&&!s.outcome&&s.escort==='ok'&&s.phase!=='custody'&&s.phase!=='exchange'&&e.pos.distanceTo(player.pos)<17&&visible(player.pos,e.pos)){
    said=true;g.ui.subtitle('Escort','Лейтенант Соколов, водитель ждёт. · Lieutenant Sokolov, the driver is waiting.',5)
@@ -184,7 +191,7 @@ export function keyPeople(g,site,s){
     }
    }else if(i<2&&s.outcome==='hearing'){
     const away=point([-1609.4+i*.78,-1675.6-i*.53]);
-    if(walk(q,away,dt,1.5)){state()['gone'+i]=true;remove(i);continue}
+    if(walk(q,away,dt,1.5)&&outOfView(q)){state()['gone'+i]=true;remove(i);continue}
    }else if(i===4||i===5){
     if(walk(q,point([site.hearing[0]-1.4+(i-4)*1.16,site.hearing[1]+.8]),dt))stop(q,contact)
    }else stop(q,i<2?camera:i===3?portrait:i===6?player.pos:desk);
