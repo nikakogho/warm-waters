@@ -17,3 +17,7 @@ For memory, add each mip level at four bytes per texel assuming RGBA8. For examp
 ## Iveria and Wedding hire
 
 The 3469d1a3 Windows candidate measured 992,765,389 bytes (946.77 MiB), up 1,095,762 bytes from c6be067d. The two new GLBs account for 868,260 bytes. The remainder includes code and navigation. There are 1,644 files including the runtime. All 981 packaged desktop, library, source and package files matched the archive after exclusions. The nine navigation filenames matched the current bake index. No Sketchfab sports coupé is included in this measurement. The wedding car here uses a modified executive saloon.
+
+## Premium wedding car and steering
+
+The 5c4e2f55 Windows build measured 994,322,326 bytes. Its increase over 86895b29 was 1,532,837 bytes, split between a 1,527,840-byte GLB including both images and 4,997 bytes of code, credits and steering changes. Only the premium model ships. See [coupé accounting](coupe.md) for buffer, texture and comparison figures.
