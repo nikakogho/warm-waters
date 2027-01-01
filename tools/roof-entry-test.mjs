@@ -30,10 +30,10 @@ const ladder=id=>G.climbs.find(c=>c.roofSite===id);
 test('survey fire escapes have clear climbs and continuous collision beneath both rooftop routes',()=>{
  const isolated=new Batch();
  roofEntry({},isolated,u);
- // About 50 triangles a metre. Four ladders (48 m) were 2,184, 35 (288 m) are 14,856.
- assert.ok(isolated.tris()<15000);
- assert.equal(G.climbs.filter(r=>r.roofSite).length,35);
- assert.equal(new Set(NEW).size,31);
+ // Layout 15 adds 5,848 triangles for 16 ladders to the original 14,856.
+ assert.ok(isolated.tris()<21000);
+ assert.equal(G.climbs.filter(r=>r.roofSite).length,51);
+ assert.equal(new Set(NEW).size,47);
 
  for(const site of ['prison','barracks']){
   const runs=G.climbs.filter(r=>r.roofSite===site);
@@ -115,8 +115,8 @@ test('the feet on the ground are reached on foot from the pavement',()=>{
     seen.add(a+','+b);queue.push([a,b,h,far+S])
    }
   }
-  // The two courtyard approaches measure 35.5 and 36 m around the block.
-  const limit=['off-32569','off-60174'].includes(id)?37:30;
+  // Courtyard approaches measure 35.5 and 36 m. The rear of 5862 takes 58.5 m.
+  const limit=id==='off-5862'?60:['off-32569','off-60174'].includes(id)?37:30;
   assert.ok(walk!==null&&walk<limit,'no way on foot to '+id);
   // The city's solid ground ends some 33 m from the avenue. Follow every step a standing player can take
   // within 9 m of the ladder: none may lead over the end of it.
@@ -134,6 +134,18 @@ test('the feet on the ground are reached on foot from the pavement',()=>{
    }
   }
   assert.ok(row.length>300,'open ground at '+id)
+ }
+});
+
+test('both lower roofs have a continuous two-ladder route to an open stairwell roof',()=>{
+ for(const [low,high,x,z] of [['off-5864','off-61059',-960,-429],['off-64740','off-64742',-1363,-1330]]){
+  const d=driver(),{P}=d,a=ladder(low),b=ladder(high);
+  d.place(a.bottom);
+  assert.equal(d.climb(1),a);
+  assert.ok(d.walk(x,z)&&d.walk(b.bottom.x,b.bottom.z),low+' to '+high);
+  assert.equal(d.climb(1),b);
+  assert.ok(near(P.pos,b.top)&&P.grounded);
+  assert.equal(P.hurt,0)
  }
 });
 

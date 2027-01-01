@@ -1,13 +1,15 @@
 // node tools/gpu.mjs tools/test-roof-ladders.mjs
+// Append --sample for two street and two roof transfers from layout 15.
 // Every ladder added after the first two buildings: up with W, down with S, by the normal prompt and keys.
 // Enemy decisions are off. The player is placed near each foot and at each viewpoint, never on a ladder.
 import {open} from './lib/open.mjs';
 import assert from 'node:assert/strict';
 import {writeFileSync,mkdirSync} from 'node:fs';
+const sample=process.argv.includes('--sample')?['off-9508','off-5862','off-61059','off-53816']:null;
 const {p,close}=await open({page:'?city=1&survey=1&mission=baths&auto=1&hold=1',tag:'roof-ladders',args:['--ww-hidden','--mute-audio']});
 try{
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
- const result=await p.evaluate(async()=>{
+ const result=await p.evaluate(async sample=>{
   const g=window.__game,P=g.player,I=g.input;
   if(g.errors.length)throw Error(g.errors.join());
   const {controls}=await import('/src/player/tests/ghost.js');
@@ -16,7 +18,7 @@ try{
   g.step(.4);g.ai.update=()=>{};g.render=()=>{};
   if(!g.weapons.holstered)I.tap('holster');wait(.6);
   const u=g.world.uptown,shots={},checks=[],failed=[],views=[],rescue=P._.move.rescues.length,hp=P.health;
-  const ladders=g.world.markers.climbs.filter(c=>c.roofSite&&!['prison','barracks'].includes(c.roofSite));
+  const ladders=g.world.markers.climbs.filter(c=>c.roofSite&&(!sample||sample.includes(c.roofSite))&&!['prison','barracks'].includes(c.roofSite));
   async function capture(id,to){
    const d=to.clone().sub(P.eye());P.yaw=Math.atan2(-d.x,-d.z);P.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));wait(.35);
    for(let i=0;i<14;i++){render(.016);await new Promise(r=>setTimeout(r,60))}
@@ -61,15 +63,16 @@ try{
     const t=Math.max(.02,Math.min(.98,((x-a)*(c-a)+(z-b)*(d-b))/l)),X=a+(c-a)*t,Z=b+(d-b)*t,q=Math.hypot(X-x,Z-z),s=Math.sqrt(l);
     if(q<best[0])best=[q,X-(b-d)/s*.8,Z-(c-a)/s*.8]}return best};
   const spots=[['rustaveli',12415,'base',base.x??base.pos?.x,base.z??base.pos?.z],['rustaveli',12415,'picket',-891,-866],['vera',29047,'mast',-1777,-1848]];
-  for(const [id,seed,name,x,z] of spots){
+  if(!sample)for(const [id,seed,name,x,z] of spots){
    const k=ladders.find(c=>c.roofSite===id),[,X,Z]=nearest(u.footprintsSurvey.find(q=>q[0]===seed)[3],x,z);
    put(V(X,k.top.y+.05,Z));await capture(id+'-view-'+name,V(x,(u.ground(x,z)??k.bottom.y)+3,z))
   }
   return {shots,ladders:ladders.length,checks,views,failed,hurt:hp-P.health,rescues:P._.move.rescues.length-rescue,errors:g.errors}
- });
+ },sample);
  mkdirSync('shots/milestones',{recursive:true});
  for(const [id,image] of Object.entries(result.shots))writeFileSync('shots/milestones/ladder-'+id+'.jpg',Buffer.from(image,'base64'));
  delete result.shots;console.log(JSON.stringify(result,null,1));
  assert.deepEqual(result.failed,[]);assert.deepEqual(result.errors,[]);
- assert.equal(result.ladders,31);assert.equal(result.checks.length,62);assert.equal(result.hurt,0);assert.equal(result.rescues,0)
+ const expected=sample?.length??47;
+ assert.equal(result.ladders,expected);assert.equal(result.checks.length,expected*2);assert.equal(result.hurt,0);assert.equal(result.rescues,0)
 }finally{await close()}

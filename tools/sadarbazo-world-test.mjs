@@ -110,6 +110,15 @@ function pursue(nav,site,home,noise,paths){
 for(const survey of [false,true])test((survey?'Full-scale':'Compact')+' street to rooftop',async t=>{
  const {u,ph,navWhere,navSkip,navBounds,navAreas}=await city(survey);
  assert.ok(u.walkups?.length>=(survey?40:5));
+ if(survey)await t.test('raids retain separate doors beside real stairways',async()=>{
+  const {raidSites}=await import('../src/city/army-raids.js');
+  const doors=raidSites(u);
+  for(const q of doors)assert.ok(!u.walkups.some(w=>Math.hypot(w.x-q.x,w.z-q.z)<1.5),q.id);
+  // Keep both the straight kerb and the chamfered Liberty approach.
+  const liberty=doors.filter(q=>q.district==='liberty');
+  const align=q=>Math.sin(q.door.yaw)*q.dz-Math.cos(q.door.yaw)*q.dx;
+  assert.ok(liberty.some(q=>align(q)>=.93)&&liberty.some(q=>align(q)<.93))
+ });
  if(survey)await t.test('facade hoist',()=>testRoofHoist(u,ph));
  // The local grid proves both directions even before a bake. Release
  // validation must also reject isolated islands in the entire city.
@@ -134,7 +143,10 @@ for(const survey of [false,true])test((survey?'Full-scale':'Compact')+' street t
   assert.equal(u.resumePosition(former,u.layoutVersion),former);
   const introduced=survey?s.v:3;
   assert.equal(u.resumePosition(former,introduced),former);
-  assert.notEqual(u.resumePosition(former,introduced-1),former);
+  const restored=u.resumePosition(former,introduced-1);
+  assert.notEqual(restored,former);
+  // Recovered saves land on the tested roof exit, including rear exits.
+  assert.ok(new Vector3(...restored).distanceTo(s.path.at(-1))<.05,s.id+' save on roof');
   testWalkupMotor(ph,s);
   const street=testStreetApproach(u,ph,s,navWhere);
   const x=Math.floor(s.x),z=Math.floor(s.z);
