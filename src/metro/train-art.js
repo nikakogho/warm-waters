@@ -257,7 +257,8 @@ export function car(group,route){
   b.quad([i-.915,2.519,-.253],[i+.915,2.519,-.253],[i+.915,2.519,.253],[i-.915,2.519,.253],white,bright,'lamp');
   for(const j of sides){
    b.quad([i-.925,2.6,j*.88],[i+.925,2.6,j*.88],[i+.925,2.6,j*1.039],[i-.925,2.6,j*1.039],steel,0,'vent');
-   handles(b,i,j)
+   // Leave the central boarding sightline clear of hanging straps.
+   if(i!==0)handles(b,i,j)
   }
  }
  for(const j of sides){
@@ -297,7 +298,10 @@ export function car(group,route){
      template.children.forEach((m,i)=>fixed[i].push(m.geometry.clone().translate(x,0,-1.4)))
     }
     b.box(x+k*.866,1.138,j*1.41,.049,2.166,.213,navy);
-    b.rod([x+k*.932,.072,j*1.255],[x+k*.932,2.382,j*1.255],.019)
+    // Return each pole into the jamb below the bilingual display.
+    const elbow=[x+k*.932,2.15,j*1.255];
+    b.rod([x+k*.932,.072,j*1.255],elbow,.019);
+    b.rod(elbow,[x+k*.866,2.15,j*1.344],.019)
    }
    b.box(x,.062,j*1.412,1.693,.02,.209,steel,chrome);
    b.box(x,.071,j*1.288,1.695,.014,.045,brass);
