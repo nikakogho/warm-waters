@@ -95,7 +95,7 @@ export function wheel(){
 export function lamps(){
  const b=goodsBatch(false);
  for(const j of [-1,1])for(const y of [1.395,1.675]){
-  b.add(new T.SphereGeometry(.063,12,7).scale(.38,1,1),8.751,y,j*.609,0xffffff)
+  b.add(new T.SphereGeometry(.063,12,7).scale(.38,1,1),8.699,y,j*.609,0xffffff)
  }
  return b.finish()
 }
@@ -108,7 +108,7 @@ function glow(){
    c.push(v,v,v)
   }
   geo.setAttribute('color',new T.Float32BufferAttribute(c,3));
-  b.add(geo,8.78,y,j*.609,0xffffff,0,half)
+  b.add(geo,8.728,y,j*.609,0xffffff,0,half)
  }
  return b.finish()
 }
@@ -152,7 +152,7 @@ export function buildLineTrain(g,load=readCoach){
    m.instanceMatrix.needsUpdate=true;m.boundingSphere=null
   }
  }
- aimLamps(.17);
+ aimLamps(.222);
  let spin=0,last=0,disposed=false;
  function update(dt,sign=1,braking=false,speed=0){
   if(model)model.update(g.player?.pos);

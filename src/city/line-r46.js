@@ -4,12 +4,40 @@ import * as T from 'three';
 
 const centers=[-18,0,18];
 
+// Tint over the original wear and panel lines in local coach coordinates.
+const enamelCode=`
+ vec3 r46Enamel(vec3 p){
+  float y=p.y;
+  vec3 teal=vec3(.049,.37,.48),steel=vec3(.65,.78,.81);
+  vec3 coat=mix(vec3(.26,.29,.32),teal,smoothstep(.86,.92,y));
+  coat=mix(coat,steel,smoothstep(1.805,1.818,y));
+  float cab=smoothstep(8.12,8.34,abs(p.x));
+  float surround=smoothstep(1.82,1.84,y)*(1.-smoothstep(2.975,2.99,y));
+  coat=mix(coat,vec3(.055,.116,.16),surround*cab);
+  coat=mix(coat,teal,smoothstep(3.03,3.04,y)*(1.-smoothstep(3.155,3.17,y)));
+  coat=mix(coat,vec3(.38,.44,.47),smoothstep(3.32,3.63,y));
+  float belt=1.-smoothstep(.027,.039,abs(y-1.771));
+  return mix(coat,vec3(1.54,.81,.25),belt);
+ }
+`;
+
+export function enamel(material){
+ material.onBeforeCompile=shader=>{
+  const decl='varying vec3 r46Pos;\n';
+  shader.vertexShader=decl+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nr46Pos=position;');
+  shader.fragmentShader=decl+enamelCode+shader.fragmentShader.replace('#include <opaque_fragment>','outgoingLight*=r46Enamel(r46Pos);\n#include <opaque_fragment>');
+ };
+ material.customProgramCacheKey=()=>'r46-enamel';
+ material.needsUpdate=true;
+ return material
+}
+
 // Fixed utility strips six metres apart, reflected on the moving panels.
 function surface(m,kind){
  const glass=kind==='glass',inside=kind==='interior';
  const mat=new T.MeshBasicMaterial({
   color:m.color??0xffffff,map:m.map??null,vertexColors:!!m.vertexColors,
-  side:glass?T.DoubleSide:m.side,transparent:glass,opacity:glass ? .24 : 1,
+  side:glass?T.DoubleSide:m.side,transparent:glass,opacity:glass ? .56 : 1,
   depthWrite:!glass,alphaTest:glass?0:(m.alphaTest||0),toneMapped:false
  });
  mat.forceSinglePass=true;
@@ -17,13 +45,13 @@ function surface(m,kind){
  mat.onBeforeCompile=shader=>{
   const decl='varying vec3 railWorld,railNormal,railLocal;\n';
   shader.vertexShader=decl+shader.vertexShader.replace('#include <project_vertex>',`
-   railLocal=(instanceMatrix*vec4(transformed,1.)).xyz;
-   railWorld=(modelMatrix*vec4(railLocal,1.)).xyz;
+   railLocal=transformed;
+   railWorld=(modelMatrix*instanceMatrix*vec4(railLocal,1.)).xyz;
    mat3 axis=mat3(instanceMatrix);
    vec3 den=vec3(dot(axis[0],axis[0]),dot(axis[1],axis[1]),dot(axis[2],axis[2]));
    railNormal=mat3(modelMatrix)*axis*(normal/max(den,vec3(.000001)));
    #include <project_vertex>`);
-  shader.fragmentShader=decl+shader.fragmentShader.replace('#include <opaque_fragment>',`
+  shader.fragmentShader=decl+enamelCode+shader.fragmentShader.replace('#include <opaque_fragment>',`
    vec3 n=normalize(railNormal),v=normalize(cameraPosition-railWorld);
    vec3 r=reflect(-v,n);
    float falloff=abs(mod(railWorld.x,6.)-3.);
@@ -33,15 +61,15 @@ function surface(m,kind){
    float edge=1.-abs(dot(n,v));
    vec3 amber=vec3(1.,.88,.69);
    ${glass?`
-    outgoingLight=vec3(.043,.088,.117)+amber*strip*.84+vec3(.14,.19,.23)*edge;
-    diffuseColor.a=.22+.53*strip+.28*edge*edge;
+    outgoingLight=vec3(.012,.032,.047)+amber*strip*.54+vec3(.046,.069,.091)*edge;
+    diffuseColor.a=min(.96,.56+.34*strip+.24*edge*edge);
    `:inside?`
-    outgoingLight*=vec3(1.,.93,.79)*(.71+.26*smoothstep(.9,2.75,railLocal.y));
+    outgoingLight*=vec3(1.,.93,.79)*(.28+.27*smoothstep(.9,2.75,railLocal.y));
    `:`
     float h=smoothstep(.54,2.48,railLocal.y);
-    float irradiance=.36+.31*h+.24*pulse+.12*n.y;
-    outgoingLight*=irradiance*vec3(.97,.99,1.);
-    outgoingLight+=amber*(.19*strip+.032*edge)*h;
+    float irradiance=.19+.24*h+.32*pulse+.17*n.y;
+    outgoingLight*=max(.105,irradiance)*r46Enamel(railLocal);
+    outgoingLight+=amber*(.12*strip+.013*edge)*h;
    `}
    #include <opaque_fragment>`);
  };
