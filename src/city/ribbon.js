@@ -67,6 +67,7 @@ import {dressPavement,paintCrossings} from './pavement.js';
 import {prisonSites} from './prison-sites.js';
 import {baseAccess} from './base-access.js';
 import {baseSites} from './base-sites.js';
+import {iveriaAccess} from './iveria-site.js';
 import {prisonAccess} from './prison-access.js';
 import {L,sizeOf} from '../world/textures.js';
 
@@ -258,8 +259,9 @@ export function buildRibbon(G,B,C,mats,scene,data){
  const access=prisonAccess(prisons);
  const bases=baseSites({roads,lanes,lines,distance,ground:roadHeight,oldGround:G.heightAt});
  const profile=(x,z)=>z>SEAM?G.heightAt(x,z):ground(x,z)??roadHeight(x,z);
- const links=baseAccess(bases,profile);
- const emit=(a,b,low)=>barrier(B,C,a,b,low);
+ const links=baseAccess(bases,profile),hotel=iveriaAccess(roads,roadHeight,profile);
+ const barrierPiece=(a,b,low)=>barrier(B,C,a,b,low);
+ const emit=(a,b,low)=>hotel.fence(a,b,low,barrierPiece);
  const baseFence=(a,b,low)=>links.fence(a,b,low,emit);
  const fencePiece=(a,b,low)=>access.fence(a,b,low,baseFence);
  const envelope=tiles(lines);
@@ -323,6 +325,7 @@ export function buildRibbon(G,B,C,mats,scene,data){
  const locations=Object.fromEntries(Object.entries(data.anchors).map(([k,v])=>[k,v.xz]));
  locations.mast=[-2152,-851.5];locations.cups=[-352,-160];
  access.build(B,C,profile);
- return {prisons,prisonAccess:access,bases,baseAccess:links,ground:(x,z)=>links.ground(x,z)??access.ground(x,z)??ground(x,z),quay:G.quay,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18,
+ return {prisons,prisonAccess:access,bases,baseAccess:links,iveria:hotel.site,iveriaAccess:hotel,
+  ground:(x,z)=>links.ground(x,z)??access.ground(x,z)??hotel.ground(x,z)??ground(x,z),quay:G.quay,roads,lanes,lines,streetName:streetNames(data,lanes),limits:surveyLimits(lines),kerb,locations,distance,navWhere:(x,z)=>z>=SEAM||distance(x,z)<18||hotel.inside(x,z),
   colliders:[],streetLamps:dressPavement(B,C,roads,distance,ground),footprints:[],update(){}}
 }

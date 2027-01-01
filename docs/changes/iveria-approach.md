@@ -1,0 +1,9 @@
+# Iveria approach from Rustaveli
+
+The real hotel stands at [1 First Republic Square](https://www.radissonhotels.com/en-us/hotels/radisson-blu-tbilisi). The game places a fictional tower on the surveyed hotel parcel using [OpenStreetMap way 1299930496](https://www.openstreetmap.org/way/1299930496), © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL 1.0. The ring already ships in the skyblocks survey. No new map download is required.
+
+The tower centre is at x = −1430, z = −1752 in the Royal Bath frame. Its lobby is 38.25 m above the game datum. The game's district boundary places the building in Vera and its road entrance in Rustaveli. The authored driveway meets the avenue at 2072.5 m along road 0. This is an invented access route, with four parking bays, a turning court and two footways. The existing mission guesthouse remains separate.
+
+The approach cuts only the relevant part of the old street parapet. The same footprint check removes background buildings and tree crowns that would overlap the new public space. The deck and driveway stand above the hillside. There are no elevation edits to the surrounding city. Old saves could reach the street but could not legally enter the undeveloped lot. Existing lift and street saves keep their positions. A position below the new building is brought to the canopy.
+
+Run `node --test tools/iveria-approach-test.mjs` to check the tower against the local survey every half metre, walk from the avenue into the lobby and back, inspect all four parking bays, and check the backdrop and navigation layers. A CPU simulation drives the scout up and down the approach with the actual suspension and hull. Parking bays are checked for clearance only. See [the tower design](modern-hotel.md) and [lift notes](hotel-lift.md).

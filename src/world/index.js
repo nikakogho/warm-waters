@@ -51,6 +51,8 @@ export function worldExtent(map,uptown,survey){
  // sentry platforms need explicit disconnected AI components.
  const posts=uptown.prisons?.flatMap(s=>[s.at(26,25,5),s.at(-26,-25,5)])||[];
  for(const s of uptown.bases||[])posts.push(s.at(47,48,6),s.at(-48,-46,6));
+ // Upper lift stops share the nav grid but have no walkable street link.
+ if(uptown.iveria)for(const h of [64,72])posts.push(uptown.iveria.at(0,-6,h));
  const hill=mast?[mast.at(3,12),mast.at(-285,21)]:[];
  return {bounds,navBounds,navWhere,navSkip:['water','ceiling'],
   navAreas:hill.length||posts.length?[...(areas||[]),...hill,...posts]:areas}
