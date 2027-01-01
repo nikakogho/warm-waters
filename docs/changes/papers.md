@@ -10,3 +10,5 @@ Neither option dismisses a search. Combat, aiming, a nearby bound prisoner on fo
 The manifest belongs to the occupation snapshot. Guestbook restores later in campaign order. Legacy migration waits until a check, and a receipt preserves the spent state across layout changes. See tools/papers-test.mjs for the driver and courier scenarios and tools/test-papers.mjs for a staged live vehicle approach at Vera Park.
 
 The previous Vera Park proof allowed instant clearance at 3.69 m/s. The updated proof requires a retained sheet while rolling, then a real stop, clearance from a visiting guard and a spent receipt on restore.
+
+Development build 86895b29 passed the revised native Vera Park probe. The truck was still under an order at 3.695 m/s and cleared at 0 m/s. Reload kept the manifest spent and retained a 119.9-second paperwork receipt.
