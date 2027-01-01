@@ -1,12 +1,15 @@
 // Under the Line. Local x follows the rails, y=0 at the rail heads.
 import * as T from 'three';
 import {goodsBatch} from './goods-batch.js';
+import {mountR46} from './line-r46.js';
 
 export const TRAIN=Object.freeze({length:54,width:2.8,height:3.65});
 const half=Math.PI/2,ink=0x101921,black=0x090e14,steel=0x65757b,blue=0x135065;
 const cream=0xb1ac94,gold=0xe1a745,lit=0xfff1b3;
 
-function coach(){
+// A moving hazard must remain visible on a failed or late asset read.
+// Only build this proxy on demand after the five-second warning.
+function emergencyShell(){
  const b=goodsBatch(false),{box}=b;
  box(0,1.41,0,17.67,.94,2.69,blue);
  box(0,2.39,0,17.64,1.09,2.568,ink);
@@ -18,7 +21,6 @@ function coach(){
  for(const k of [-1,1]){
   box(k*5.97,.592,0,3.45,.284,1.64,0x252f33);
   box(k*5.97,.699,0,2.51,.17,1.91,steel);
-  box(k*8.852,.663,0,.29,.221,.462,0x313e43);
   box(k*8.84,2.355,0,.052,1.26,2.59,ink);
   for(const j of [-1,1]){
    box(k*8.876,2.476,j*.638,.042,.895,1.17,0x334551);
@@ -65,15 +67,24 @@ function coach(){
 }
 function plates(){
  const b=goodsBatch(false);
+ for(const x of [-18,0,18])for(const k of [-1,1]){
+  b.box(x+k*8.666,.641,0,.476,.173,.212,0x302925);
+  b.box(x+k*8.912,.641,0,.171,.242,.416,0x443832);
+  for(const j of [-1,1])b.box(x+k*8.931,.641,j*.104,.119,.269,.064,steel)
+ }
  for(const j of [-1,1])for(let i=0;i<3;i++)for(const u of [-1,1]){
-  const x=(i-1)*18+u*3;
-  b.box(x,1.398,j*1.378,.983,.756,.033,ink);
+  const x=(i-1)*18+u*4;
+  b.box(x,1.398,j*1.353,1.01,.765,.086,ink);
+  for(const k of [-1,1]){
+   b.box(x,1.398+k*.36,j*1.397,.959,.014,.003,steel);
+   b.box(x+k*.477,1.398,j*1.397,.013,.728,.003,steel)
+  }
   const shape=i===0?new T.CircleGeometry(.3,24):i===1?new T.CircleGeometry(.362,3,half):new T.PlaneGeometry(.536,.536);
   b.add(shape,x,i===1?1.333:1.398,j*1.399,[0xffcc49,0xff682d,0x72d5ff][i],0,j<0?Math.PI:0)
  }
  return b.finish()
 }
-function wheel(){
+export function wheel(){
  const b=goodsBatch(false);
  for(const [r,w,c] of [[.376,.128,steel],[.33,.143,black],[.145,.159,0x68614e]]){
   b.add(new T.CylinderGeometry(r,r,w,12),0,0,0,c,half)
@@ -81,11 +92,23 @@ function wheel(){
  for(const j of [-1,1])b.box(.204,0,j*.074,.192,.047,.009,0xc2ad78);
  return b.finish()
 }
-function lamps(){
+export function lamps(){
  const b=goodsBatch(false);
- for(const j of [-1,1])for(const z of [.781,1.054]){
-  b.add(new T.CylinderGeometry(.115,.115,.092,12),8.925,1.323,j*z,0xffffff,0,0,half);
-  b.add(new T.CylinderGeometry(.059,.059,.062,8),8.802,1.823,1.365*j,0xffffff,half)
+ for(const j of [-1,1])for(const y of [1.395,1.675]){
+  b.add(new T.SphereGeometry(.063,12,7).scale(.38,1,1),8.751,y,j*.609,0xffffff)
+ }
+ return b.finish()
+}
+function glow(){
+ const b=goodsBatch(false);
+ for(const j of [-1,1])for(const y of [1.395,1.675]){
+  const geo=new T.PlaneGeometry(.46,.46,8,8),p=geo.attributes.position,c=[];
+  for(let i=0;i<p.count;i++){
+   const d=Math.hypot(p.getX(i),p.getY(i))/.23,v=.46*Math.max(0,1-d)**3;
+   c.push(v,v,v)
+  }
+  geo.setAttribute('color',new T.Float32BufferAttribute(c,3));
+  b.add(geo,8.78,y,j*.609,0xffffff,0,half)
  }
  return b.finish()
 }
@@ -98,33 +121,52 @@ function shaded(geo){
  return geo
 }
 
-export function buildLineTrain(g){
+async function readCoach(){
+ const {loadR46}=await import('../metro/r46.js');
+ return loadR46()
+}
+
+export function buildLineTrain(g,load=readCoach){
  const root=new T.Group(),paint=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false});
  root.name='Under the Line • three-car work train';
  function many(geo,count,name){
   const m=new T.InstancedMesh(geo,paint,count);m.name=name;root.add(m);return m
  }
- const shells=many(shaded(coach()),3,'M1 coaches');
+ let model,shells;
  const markers=new T.Mesh(plates(),paint);markers.name='Weigh office identifiers';root.add(markers);
  const wheels=many(wheel(),24,'Rolling axles'),lights=many(lamps(),2,'Reversing head and stop lamps');
+ const halos=many(glow(),2,'Cab lens glow');
+ halos.material=new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
  const mx=new T.Matrix4(),color=new T.Color(),axles=[],trucks=[];
  for(let i=0;i<3;i++){
   const center=(i-1)*18;
-  shells.setMatrixAt(i,mx.makeTranslation(center,0,0));
   for(const j of [-1,1]){
    const pivot=center+j*5.97;trucks.push(pivot);
    for(const k of [-1,1])for(const side of [-1,1])axles.push([pivot+k*1.11,.376,side*.76])
   }
  }
- lights.setMatrixAt(0,mx.makeRotationY(Math.PI).setPosition(-18,0,0));
- lights.setMatrixAt(1,mx.makeTranslation(18,0,0));
+ function aimLamps(offset){
+  for(const m of [lights,halos]){
+   m.setMatrixAt(0,mx.makeRotationY(Math.PI).setPosition(-18-offset,0,0));
+   m.setMatrixAt(1,mx.makeTranslation(18+offset,0,0));
+   m.instanceMatrix.needsUpdate=true;m.boundingSphere=null
+  }
+ }
+ aimLamps(.17);
  let spin=0,last=0,disposed=false;
  function update(dt,sign=1,braking=false,speed=0){
+  if(model)model.update(g.player?.pos);
+  else if(!shells&&dt>0){
+   shells=many(shaded(emergencyShell()),3,'Emergency work train silhouette');
+   for(let i=0;i<3;i++)shells.setMatrixAt(i,mx.makeTranslation((i-1)*18,0,0))
+  }
   const direction=sign<0?-1:1,state=direction*(braking?2:1);
   if(last!==state){
-   lights.setColorAt(direction>0?1:0,color.set(0xfff5c2).multiplyScalar(2.4));
-   lights.setColorAt(direction>0?0:1,color.set(braking?0xff3021:0xbc180e));
-   lights.instanceColor.needsUpdate=true
+   for(const m of [lights,halos]){
+    m.setColorAt(direction>0?1:0,color.set(0xfff5c2).multiplyScalar(1.45));
+    m.setColorAt(direction>0?0:1,color.set(braking?0xff3021:0xbc180e));
+    m.instanceColor.needsUpdate=true
+   }
   }
   if(!last||speed>0){
    spin=(spin-direction*dt*speed/.376)%(2*Math.PI);
@@ -135,6 +177,18 @@ export function buildLineTrain(g){
   last=state
  }
  update(0);
+ async function attach(){
+  if(g.simOnly||load===readCoach&&!globalThis.document)return;
+  const kit=await load();
+  if(disposed){kit.dispose();return}
+  try{model=mountR46(root,kit)}catch(err){kit.dispose();throw err}
+  aimLamps(0);
+  if(shells){
+   shells.removeFromParent();shells.geometry.dispose();shells.dispose();shells=null
+  }
+  model.update(g.player?.pos)
+ }
+ const ready=attach().catch(err=>console.warn('Work train coach unavailable',err));
  import('./line-bogie.js').then(({lineBogie})=>{
   if(disposed)return;
   const m=many(shaded(lineBogie()),6,'Suspension');
@@ -142,9 +196,9 @@ export function buildLineTrain(g){
  }).catch(err=>console.warn('Work train suspension detail unavailable',err));
  function dispose(){
   if(disposed)return;
-  disposed=true;root.removeFromParent();
+  disposed=true;root.removeFromParent();model?.dispose();
   for(const m of root.children){m.geometry.dispose();m.dispose?.()}
-  paint.dispose()
+  halos.material.dispose();paint.dispose()
  }
- return {root,...TRAIN,update,dispose}
+ return {root,...TRAIN,ready,update,dispose}
 }
