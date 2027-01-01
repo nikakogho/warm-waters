@@ -21,7 +21,7 @@ async function exercise({site,loud,careful}){
   p.yaw=Math.atan2(-d.x,-d.z);p.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))
  };
  const log=(stage,extra={})=>steps.push({stage,t:time(),local:local(p.pos),mode:p.mode,hp:p.health,
-  wanted:c.occupation.wanted,alert:g.ai.alert,alarm:s.state.alarm,suspect:round(s.suspect),
+  wanted:c.occupation.wanted,alert:g.ai.alert,alarm:s.state.alarm,suspect:round(s.suspect),checking:s.scrutiny?s.checking:null,
   prompt:p.promptText,current:p._.interact.current?.id,...extra});
  async function shot(name){
   for(let j=0;j<4;j++)draw(1/30);
@@ -92,7 +92,13 @@ async function exercise({site,loud,careful}){
   for(const phase of ['roof','scout','power','radios','out'])g.story.advance(phase);
   wait(.7);g.story.hush();if(!g.weapons.holstered)i.tap('holster');wait(1);
   check(g.story.roaming&&p.alive&&!p.godMode&&g.ai.isReal&&g.weapons.holstered,'Invalid start');
-  check(system.sites.length===6&&system.sites.every(t=>t.officers.length===3&&t.men.length>=11),'Bad roster');
+  const expected=g.difficulty?.presence>1.25?14:13;
+  check(system.sites.length===6&&system.sites.every(t=>{
+   const id='base-'+t.id+'-inspector';
+   return t.men.length===expected&&new Set(t.men.map(m=>m.id)).size===expected&&
+    t.officers.length===3&&!t.officers.includes(id)&&t.checkers.length===4&&
+    t.checkers.includes(id)&&t.officers.every(o=>t.checkers.includes(o))
+  }),'Bad roster');
   const rescues=p._.move.rescues.length,paths=g.ai.debug.paths;
   const node=q=>{
    const n=g.nav.nearest(q,2);
@@ -105,17 +111,22 @@ async function exercise({site,loud,careful}){
   log('nav',{nav,main:paths.main});
   check(nav.every((r,j)=>r.places===system.sites[j].men.length&&[r.pass,r.inside,r.vault].every(n=>n?.[2]&&n[0]===r.road?.[0])),'Disconnected garrison');
   check(wait(3,()=>alive().length===s.men.length),'Guard count '+alive().length+'/'+s.men.length);
+  const inspector=alive().find(e=>e.id==='base-'+site+'-inspector');
+  const relief=alive().find(e=>e.id==='base-'+site+'-relief');
+  check(inspector?.baseInspector&&!inspector.clearance&&inspector.type==='officer'&&relief?.type==='rifleman','Missing inspector or relief');
+  const posts=()=>[inspector,relief].map(e=>[e.id,e.state,local(e.pos)]);
   for(const k of ['interact','ai:sighting','city:fortAlarm','enemy:killed','city:baseReward','city:trespass'])
    g.bus.on(k,e=>events.push([time(),k,e.enemyId||e.id||e.enemy?.id||e.site,e.stage]));
-  face(at(0,55));wait(.1);log('approach',{count:alive().length,site,hour:c.weather.hour});
+  face(at(0,55));wait(.1);log('approach',{count:alive().length,site,hour:c.weather.hour,posts:posts()});
   await shot('approach');
   if(loud){
    go(0,60);await gate(0,-4.3,55.8);
    check(!s.state.cards[1]&&s.suspect>0,'Forced gate not challenged');
    go(0,55.7);go(0,48);face(at(-27,33));
    check(wait(12,()=>s.state.alarm||!p.alive),'No response');
-   log('alarm');await shot('alarm');
-   check(events.some(([,k])=>k==='ai:sighting')&&s.state.alarm,'Missing real sighting or radio report');
+   log('alarm',{posts:posts()});await shot('alarm');
+   check(events.some(([,k,id])=>k==='ai:sighting'&&id?.startsWith('base-'+site+'-'))&&
+    events.some(([,k,id])=>k==='city:fortAlarm'&&id==='base-'+site)&&s.state.alarm,'Missing real sighting or radio report');
    return {steps,events,errors:g.errors}
   }
   await steal(1,58);await gate(0,-4.25,55.8);go(0,55.75);
@@ -123,7 +134,7 @@ async function exercise({site,loud,careful}){
   await steal(3,-27);await gate(4,0,-29.3);
   go(0,-36.4);await use('lab',s.lab);
   check(s.state.taken&&!s.state.captured&&s.state.extracted===(site==='mast'),'Bad vault state');
-  go(0,60);wait(.3);log('outside',{reward:s.reward});
+  go(0,60);wait(.3);log('outside',{reward:s.reward,posts:posts()});
   check(c.prototypes.has(s.id)&&s.state.extracted&&!s.state.alarm&&!s.state.captured,'Extraction failed');
   await shot('outside');
   go(0,66);wait(.4);
