@@ -385,6 +385,8 @@ export function installLife(g,survey=null){
     const was=limit;avoid(b.mesh.position,b.width,b.half,b.wreck||b.driverOut||(a.i<2||a.army)&&b.held);
     if(limit<was&&limit<.3)front=b
    }
+   if(g.city?.keyTraffic)for(const b of g.city.keyTraffic)
+    if(b.active)avoid(b.mesh.position,b.width,b.half,b.speed<.5);
    const roadOnly=limit;
    const hull=g.physics?.tankHull;
    if(hull?.root.visible&&hull.root.position.distanceToSquared(p)<32**2&&Math.abs(hull.root.position.y-p.y)<2.8){
