@@ -1,11 +1,11 @@
-// node tools/gpu.mjs tools/test-driver-surrender.mjs [--sim] [--crew] [--patrol [--reload]]
+// node tools/gpu.mjs tools/test-driver-surrender.mjs [--sim] [--crew] [--patrol [--hot] [--reload]]
 // Stage a blocked supply lane and a truck, with --crew for two occupants. Use loaded
 // ADS, Y, then the ordinary prisoner and military takeover controls.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 
-async function probe({sim,crew,patrol,reload}){
+async function probe({sim,crew,patrol,reload,hot}){
  const roll=Math.random;
  const g=window.__game,{city:c,input:i,player:p,world:w,vehicles:v}=g;
  const {wait,walk}=(await import('/src/player/tests/ghost.js')).controls(g);
@@ -171,6 +171,8 @@ async function probe({sim,crew,patrol,reload}){
    const expected=(crew?[inspectorId,id]:[id]).flatMap(actor=>actions.map(key=>[key,actor]));
    check(JSON.stringify(events)===JSON.stringify(expected),'Unexpected patrol order or duplicate event');
    await shot('secure');
+   // Stage one report, then leave ordinary detection and cooling running.
+   if(hot){c.occupation.tip(p.pos);wait(.2);check(c.occupation.wanted,'Missing active search')}
    check(c.life.capture.canTake(truck),'No temporary eligibility');
    aim(c.hijack.door(truck).clone().add(V(0,1,0)));wait(.3);
    await shot('door');
@@ -179,11 +181,13 @@ async function probe({sim,crew,patrol,reload}){
    const k=v.mine,temporary=()=>v.cars.filter(m=>m.m.temporary);
    check(k?.id==='patrol-ride-shuttle'&&k.m.temporary&&temporary().length===1,'No temporary cab');
    check(truck.away&&!truck.mesh.visible&&!c.hijack.seized(truck.id),'Source still present');
+   if(hot){check(c.occupation.wanted,'Search ended before takeover');steps.push({seized:k.id,heat:c.occupation.heat})}
    check(events.length===expected.length+1&&events.at(-1)[0]==='vehicle:seized'&&events.at(-1)[1]===truck.id,'Missing transfer');
    await shot('inside');
    // The van blocks the front. Reverse clear of the two prisoners.
    const start=k.body.pos.clone();
    i.set('back',true);check(wait(4,()=>k.body.pos.distanceTo(start)>4),'Could not reverse');
+   if(hot)steps.push({reversed:k.body.pos.distanceTo(start),heat:c.occupation.heat});
    i.clear();i.set('jump',true);wait(2,()=>k.body.speed<.3);i.clear();
    i.tap('interact');wait(.75);check(!v.mine&&p.mode==='walk','Could not exit');
    await shot('exit');
@@ -192,7 +196,7 @@ async function probe({sim,crew,patrol,reload}){
    check(record?.prisoner?.tied&&(!crew||record.away.custody.tied),'Dismounted actors not saved');
    check(!JSON.stringify(garage).includes(k.id)&&!life.patrolSchedule.reservation.id,'Temporary ride saved');
    if(reload){
-    check(c.save()||wait(3,()=>c.save()),'No quiet campaign save after exit');
+    check(c.save()||wait(hot?30:3,()=>c.save()),'No quiet campaign save after exit');
     return {steps,events,errors:g.errors,afterExit:{pos:p.pos.toArray(),source:truck.id,
      actors:crew?[id,inspectorId]:[id],temporary:k.id}}
    }
@@ -222,7 +226,7 @@ async function probe({sim,crew,patrol,reload}){
   await shot('failure');return {steps,events,error:e.stack,errors:g.errors}
  }finally{Math.random=roll;i.clear();g.render=draw}
 }
-const reload=process.argv.includes('--reload');
+const reload=process.argv.includes('--reload'),hot=process.argv.includes('--hot');
 if(reload&&!process.argv.includes('--patrol'))throw Error('--reload requires --patrol');
 const sim=process.argv.includes('--sim'),crew=process.argv.includes('--crew'),patrol=process.argv.includes('--patrol');
 const {p,app,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1'+(sim?'&sim=1':''),tag:'driver-surrender',args:['--ww-hidden','--mute-audio']});
@@ -239,7 +243,7 @@ try{
   });
   writeFileSync('shots/milestones/driver-surrender-'+(patrol?'patrol-':'')+(crew?'crew-':'')+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(probe,{sim,crew,patrol,reload});
+ const result=await p.evaluate(probe,{sim,crew,patrol,reload,hot});
  console.log(JSON.stringify(result));
  assert.deepEqual([...errors,...result.errors],[]);
  assert.ok(!result.error,result.error);

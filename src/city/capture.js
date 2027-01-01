@@ -1,5 +1,3 @@
-import {cover} from './roadblock-order.js';
-
 // Preserve the stable convoy slots used by the dispatch and traffic loops.
 // Once taken, the garage owns all physics, rendering and damage for this hull.
 // Some cheap proximity queries use mesh.position even outside the draw radius.
@@ -25,10 +23,9 @@ export function installCapture(g,traffic,transport,withdraw,patrols){
   if(!a?.extra||!a.army||!a.driverOut||!a.crew?.empty||a.crew.away||a.crew.driverOutside||
      a.fire>0||a.detonate||!(Math.abs(a.speed)<=.2)||!(a.max>0&&a.health>=a.max*.3)||
      !patrols?.available(a))return false;
-  const c=g.city;
-  if(!g.player.alive||g.player.mode!=='walk'||g.ai.alert!=='calm'||c.life.alerted||
-     c.occupation?.wanted||c.occupation?.heat||c.occupation?.trackedPlate)return false;
-  return !cover(g,a)
+  // Nearby forces can prevent a surrender, not lock an abandoned cab.
+  // They still witness the seizure, track the plate and engage normally.
+  return !!g.player.alive&&g.player.mode==='walk'
  }
  function takeTemporary(a,k){
   if(!k?.m?.temporary||!temporary(a)||k.id!=='patrol-ride-'+(a.army==='apc'?'apc':'shuttle')||
@@ -51,5 +48,13 @@ export function installCapture(g,traffic,transport,withdraw,patrols){
   retire(a);withdraw(a);
   g.city.requestSave?.()
  });
- return {eligible,canTake,bind,temporary,takeTemporary}
+ function restriction(a){
+  if(a.fire>0||a.detonate)return 'Unsafe hull';
+  if(Math.abs(a.speed)>.2)return 'Wait for a full stop';
+  if(a.prisoners||a.berth||a.held)return 'Transport on duty';
+  if(a.crew?.away)return 'Secure the crew';
+  if(a.extra&&g.city.hijack?.patrolInUse)return 'Leave the last patrol ride out of sight';
+  return a.extra?'Ignition locked':'Cab empty'
+ }
+ return {eligible,canTake,bind,temporary,takeTemporary,restriction}
 }

@@ -108,22 +108,32 @@ export function installHijack(g){
  // clears the slot on vehicle:seized; nothing here changes the traffic record.
  const seized=id=>S.cars.find(k=>k.id===seizedPrefix+id)||null;
  const convoy=()=>survey?(city()?.life?.traffic||[]).filter(t=>CAPTURE[t.id]):[];
- const intact=t=>!t.wreck&&!!t.driverOut&&!!t.crew?.empty&&!(t.speed>.2)&&t.health>=t.max*.3;
+ const intact=t=>!t.wreck&&!!t.driverOut&&!!t.crew?.empty&&Math.abs(t.speed)<=.2&&t.health>=t.max*.3;
  const seizable=t=>!!t&&!!CAPTURE[t.id]&&intact(t)&&!seized(t.id);
  const patrol=t=>t?.extra&&(t.army==='apc'?CAPTURE['boulevard-apc']:t.army==='truck'?CAPTURE['boulevard-truck']:null);
- const temporary=t=>!!(survey&&patrol(t)&&intact(t)&&Math.abs(t.speed)<=.2&&!S.cars.some(k=>k.m.temporary)&&city()?.life?.capture?.temporary?.(t));
+ const previous=()=>S.cars.find(k=>k.m.temporary);
+ function replaceable(k){
+  return !k||k!==S.mine&&!k.burning&&k.body.pos.distanceToSquared(P.pos)>THEFT.apart**2&&
+   !!city()?.armyDay?.unseen?.(k.body.pos,5,Infinity)
+ }
+ const temporary=t=>!!(survey&&patrol(t)&&intact(t)&&city()?.life?.capture?.temporary?.(t)&&replaceable(previous()));
  const onFoot=()=>P.mode==='walk'&&!P.carrying&&!P.handsBusy&&!S.mine&&!pull;
  function seizeTemporary(t){
   if(!onFoot()||!temporary(t))return null;
   const [kind,label]=patrol(t),m=t.mesh,pos=m.position.clone();
   m.updateWorldMatrix(true,false);
   const ahead=a.set(0,0,1).transformDirection(m.matrixWorld);
+  // Stage the swap outside the live list. The old ride remains intact
+  // until the convoy accepts the transfer, even for same-kind replacements.
+  const old=previous(),index=old?S.cars.indexOf(old):-1;
+  if(old)S.cars.splice(index,1);
   const k=S.adopt({id:'patrol-ride-'+kind,paint:kind,label:'temporary '+label.toLowerCase()+' · until reload',
    taken:true,temporary:true,pos,yaw:Math.atan2(-ahead.x,-ahead.z)});
-  if(!k)return null;
+  if(!k){if(old)S.cars.splice(index,0,old);return null}
   k.health=HULL.health*Math.min(1,t.health/t.max);k.blind=t.blind||0;
   // Retire the source and report witnesses before the driver takes over.
-  if(!city().life.capture.takeTemporary(t,k)){scrap(k);return null}
+  if(!city().life.capture.takeTemporary(t,k)){scrap(k);if(old)S.cars.splice(index,0,old);return null}
+  if(old){S.cars.push(old);scrap(old)}
   return k
  }
  const patrolDoors=[];
@@ -154,8 +164,8 @@ export function installHijack(g){
   for(const t of convoy()){
    const at=V();doors.set(t,at);
    P.addInteractable?.({kind:'vehicle',id:seizedPrefix+t.id,pos:at,radius:2.6,once:false,hold:THEFT.pull,text:'Take the '+CAPTURE[t.id][1].toLowerCase(),
-    enabled:()=>P.mode==='walk'&&!P.carrying&&!P.handsBusy&&seizable(t)&&H.eligible(t),
-    onUse:()=>{const k=seize(t);if(k)S.driver.enter(k);return !!k}})
+    enabled:()=>onFoot()&&seizable(t)&&H.eligible(t),
+    onUse:()=>{if(!onFoot())return false;const k=seize(t);if(k)S.driver.enter(k);return !!k}})
   }
  }
 
@@ -227,6 +237,7 @@ export function installHijack(g){
   S.driver.enter(k);return true
  }
  function scrap(k){
+  for(const remove of k.doorOffers||[])remove?.();
   if(k.m.temporary&&S.releaseTemporary)S.releaseTemporary(k);
   else if(S.driver.car===k)S.driver.leave?.({force:true});
   k.wreck=true; // its door no longer answers
@@ -266,6 +277,16 @@ export function installHijack(g){
   eligible:()=>false,seizable,seize,seized,temporary,seizeTemporary,
   // a point on the ground outside the driver's door, for a record of the convoy
   door(t,out=V()){const [x,y,z]=(CAPTURE[t.id]||patrol(t))[2];t.mesh.updateWorldMatrix(true,false);return t.mesh.localToWorld(out.set(x,y,z))},
+  nearestDoor(t,out=V()){
+   H.door(t,out);
+   // Traffic models face +Z. Mirror only the lateral offset in local space.
+   if(t.mesh.worldToLocal(b.copy(P.pos)).x<0){
+    const [x,y,z]=(CAPTURE[t.id]||patrol(t))[2];
+    t.mesh.localToWorld(out.set(-x,y,z))
+   }
+   return out
+  },
+  get patrolInUse(){return !replaceable(previous())},
   drag,ready,offer,kerb,borrow,get runner(){return runner},
   update(dt){
    kerb?.update();
@@ -275,8 +296,8 @@ export function installHijack(g){
     // the driver's door is on its left; from the pavement he reaches in on the other side
     if(beside){const c=Math.cos(beside.yaw),n=Math.sin(beside.yaw),s=(P.pos.x-beside.x)*c-(P.pos.z-beside.z)*n>0?1:-1;handle.set(beside.x+c*s*1.15,beside.y,beside.z-n*s*1.15)}
    }
-   for(const {t,pos} of patrolDoors)if(t.driverOut&&!t.away&&!t.captured)H.door(t,pos);
-   for(const t of convoy())if(t.driverOut&&doors.has(t))H.door(t,doors.get(t));
+   for(const {t,pos} of patrolDoors)if(t.driverOut&&!t.away&&!t.captured)H.nearestDoor(t,pos);
+   for(const t of convoy())if(t.driverOut&&doors.has(t))H.nearestDoor(t,doors.get(t));
    for(const t of traffic()){
     const p=door(t);
     // a driver waits for somebody standing at his door

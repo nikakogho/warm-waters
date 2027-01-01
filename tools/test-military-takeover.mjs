@@ -27,9 +27,9 @@ async function encounter(sim){
  };
  const look=q=>{const d=q.clone().sub(P.eye());P.yaw=Math.atan2(-d.x,-d.z);P.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z))};
  const beside=a=>{
-  const q=a.mesh.localToWorld(new g.THREE.Vector3(2.58,0,a.i?1.55:1.12));
+  const q=a.mesh.localToWorld(new g.THREE.Vector3(a.i?-2.58:2.58,0,a.i?1.55:1.12));
   P.teleport(q.setY(w.groundAt(q.x,q.z)+.05));
-  const aim=()=>look(H.door(a).add(new g.THREE.Vector3(0,1,0)));
+  const aim=()=>look(H.nearestDoor(a).add(new g.THREE.Vector3(0,1,0)));
   aim();step(.35);aim();step(.25)
  };
  try{
@@ -51,7 +51,7 @@ async function encounter(sim){
     const q=road.pts[j+16];if(!q||j<60||p.v<9||q.v<9||Math.abs(q.y-p.y)>.7||p.distanceTo(q)<23)return false;
     return starts.every(v=>v.distanceTo(p)>350)&&
      g.ai.enemies.every(e=>!e.alive||e.pos.distanceTo(p)>130)&&
-     S.cars.every(k=>k.body.pos.distanceTo(p)>48)&&L.traffic.slice(2).every(t=>t.mesh.position.distanceTo(p)>95)
+     !H.kerb?.row.some(k=>Math.hypot(k.x-p.x,k.z-p.z)<12)&&S.cars.every(k=>k.body.pos.distanceTo(p)>48)&&L.traffic.slice(2).every(t=>t.mesh.position.distanceTo(p)>95)
    });
    check(j>=0,'No clear supply road');starts.push(road.pts[j]);
   }
@@ -71,8 +71,12 @@ async function encounter(sim){
    const can=()=>L.capture.canTake(a);
    check(!can(),'Occupied vehicle is available');
    key('interact',1.75);check(!S.mine&&!a.captured&&!events.some(([id])=>id===a.id),'Taken from occupied seat');
-   a.crew.restore({driver:0,second:2,wait:6});step(.25);
+   a.crew.restore({driver:0,second:2,wait:.75});step(.25);
    check(!can(),'Relief change made vehicle available');
+   step(.65);
+   const relief=a.crew.snapshot();
+   check(relief.driver===2&&!relief.second&&!can(),'Relief driver did not take over the wheel');
+   log('relief',a);
    a.crew.restore({driver:0,second:0});step(.2);
    if(a.i){
     L.transport.restore({stop:500,manifest:[{type:'heavy',id:'post-parliament'}]});

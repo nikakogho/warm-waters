@@ -19,7 +19,7 @@ test('range readout stops at a wall, smoke or intervening vehicle',()=>{
 test('cargo, driver safety and wrecks take priority over empty cab',()=>{
  const life={capture:{canTake:()=>true}},a={i:1,crew:{empty:true},health:100,max:200};
  const read=()=>readHull(a,life,{});
- assert.match(read(),/Take at/);
+ assert.match(read(),/E at either cab door/);
  a.crew.driverOutside=true;assert.match(read(),/Secure/);
  life.transport={manifest:[{}]};assert.match(read(),/Troops/);
  a.wreck=true;assert.match(read(),/Wreck/)

@@ -38,7 +38,7 @@ for(const [i,kind] of [[2,'apc'],[3,'shuttle']])test(kind+' retires once before 
  const source=t.mesh.position.clone(),id='patrol-ride-'+kind;
  const use=[...offers].find(d=>d.id==='take-'+t.id);
  assert.ok(capture.canTake(t)&&use.enabled());
- assert.match(use.text,/Temporary .*until reload/);assert.deepEqual(use.pos,H.door(t));
+ assert.match(use.text,/Temporary .*until reload/);assert.deepEqual(use.pos,H.nearestDoor(t));
  assert.ok(use.onUse());const [k]=S.cars;
  assert.deepEqual(events,[['retire',t.id],['seized',id],['enter',id]]);
  assert.equal(k.id,id);assert.equal(k.m.temporary,true);assert.equal(k.m.paint,kind);
@@ -70,4 +70,24 @@ test('eligibility is rechecked at use and a failed handoff rolls back the new hu
  player.mode='drive';assert.ok(!door.onUse());player.mode='walk';
  capture.takeTemporary=()=>false;
  assert.equal(H.seizeTemporary(t),null);assert.equal(S.cars.length,0);assert.deepEqual(events,[])
+});
+
+test('both cab doors work while wanted, distant abandoned rides are replaceable without duplication',()=>{
+ const {H,S,g,offers,player,capture,traffic}=fixture(),[a,b]=traffic.slice(2);
+ g.city.occupation={wanted:true,trackedPlate:'taxi'};g.ai.alert='combat';g.city.life.alerted=true;
+ const door=[...offers].find(d=>d.id==='take-'+a.id);
+ for(const side of [-1,1]){
+  player.pos.copy(a.mesh.localToWorld(new Vector3(2.6*side,0,1)));
+  H.update(.1);assert.ok(door.enabled());assert.ok(door.pos.distanceTo(player.pos)<1)
+ }
+ assert.ok(door.onUse());const first=S.cars[0];
+ g.city.armyDay={unseen:()=>true};assert.ok(!H.temporary(b),'previous still close');
+ player.pos.copy(b.mesh.position);g.city.armyDay.unseen=()=>false;
+ assert.ok(!H.temporary(b),'in sight');assert.match(capture.restriction(b),/last patrol/);
+ first.wreck=true;g.city.armyDay.unseen=()=>true;
+ const take=capture.takeTemporary;capture.takeTemporary=()=>false;
+ assert.equal(H.seizeTemporary(b),null);assert.deepEqual(S.cars,[first]);
+ capture.takeTemporary=take;
+ const second=H.seizeTemporary(b);assert.ok(second);assert.deepEqual(S.cars,[second]);
+ assert.equal(H.snapshot(),null);assert.deepEqual(saveCars(S.cars),[])
 });

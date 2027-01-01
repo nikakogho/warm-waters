@@ -117,9 +117,8 @@ for(const kind of ['apc','truck'])test(kind+' can be taken once after tying the 
  assert.equal(r.ai.enemies.length,1);assert.ok(r.ai.enemies[0].tied);assert.equal(r.ai.enemies[0].id,e.id);
  assert.ok(r.a.away)
 });
-test('armed support, hot plates, inspections, scripts and unsafe hulls keep the ignition locked',()=>{
+test('inspections, scripts and unsafe hulls keep the ignition locked',()=>{
  for(const alter of [s=>s.g.city.chapters={inside:true},s=>s.g.city.occupation={inspection:{active:true}},
-   s=>s.g.city.occupation={wanted:true},s=>s.g.city.occupation={trackedPlate:'taxi'},s=>s.b.mesh.position.z=25,
    s=>s.a.prisoners=1,s=>s.a.speed=-1,s=>s.a.health=80,s=>s.a.detonate=true,s=>s.a.fire=1,
    s=>s.a.away=true,s=>s.g.city.armyRaids={scene:{}},s=>s.a.berth={},s=>s.g.replayId='stairs']){
   const s=setup('apc',false,true);s.a.crew.hit(0,50,'player');
@@ -144,4 +143,14 @@ test('temporary obstructions keep investigator state without serializing the tem
  s.block(5.2);const saved=s.custody.snapshot();
  assert.equal(saved.reservation.members[0].crew.away.blocker,'');
  assert.doesNotMatch(JSON.stringify(saved),/patrol-ride-/)
+});
+
+test('a search, tracked plate and nearby armed escort do not lock an abandoned patrol cab',()=>{
+ const s=setup('apc',false,true);
+ s.a.crew.hit(0,50,'player');
+ s.ai.alert='combat';s.g.city.life.alerted=true;
+ s.g.city.occupation={wanted:true,heat:3,trackedPlate:'taxi'};s.b.mesh.position.z=25;
+ assert.ok(s.g.city.life.capture.temporary(s.a));
+ s.a.crew.restore({driver:0,second:1,wait:2});
+ assert.ok(!s.g.city.life.capture.temporary(s.a))
 });
