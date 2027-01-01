@@ -12,7 +12,7 @@ if(!name){
  });
  for(const key of cases){
   const matches=rows.filter(r=>r.name===key),last=matches[0],won=matches.find(r=>r.ok);
-  console.log(key,last?(last.ok?'pass '+last.t+'s, '+last.kills+' deaths':last.reason)+' @'+last.revision+' '+last.mode:'untried',won&&won!==last?'prior pass @'+won.revision:'')
+  console.log(key,last?(last.ok?'pass '+last.t+'s, '+last.kills+(last.kills===1?' kill':' kills'):last.reason)+' @'+last.revision+' '+last.mode:'untried',won&&won!==last?'prior pass @'+won.revision:'')
  }
 }else{
  if(!cases.includes(name)||process.argv.length!==3)throw Error('Choose one of '+cases.join(', '));

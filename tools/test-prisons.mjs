@@ -1,4 +1,4 @@
-// WW_PACKAGED=1 node tools/gpu.mjs tools/test-prisons.mjs [--annex] [--site=id] [--street [--careful]] [--single] [--riot [--crowd]]
+// WW_PACKAGED=1 node tools/gpu.mjs tools/test-prisons.mjs [--annex [--west]] [--site=id] [--street [--careful]] [--single] [--riot [--crowd]]
 // Fresh Stairs clear. Default: stage at the key desk inside. --riot: stage at
 // the bell. --street: walk from outside the west wicket (local -23,37).
 // --single: unlock another cell separately. No adjustment to enemy AI.
@@ -8,7 +8,7 @@ import {annexWalk,westExit} from './lib/annex-walk.mjs';
 import assert from 'node:assert/strict';
 import {mkdirSync,writeFileSync} from 'node:fs';
 
-async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex,westExit){
+async function exercise({site,riot,street,single,crowdShot,west},carefulWalk,annex,westExit){
  const g=window.__game,{city:c,input:i,player:p}=g;
  const {wait,walk}= (await import('/src/player/tests/ghost.js')).controls(g);
  const draw=g.render,steps=[],events=[],start=g.time;
@@ -128,12 +128,13 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex,we
    const q=route.map(v=>local(v)).sort((a,b)=>Math.hypot(a[0]-x,a[1]-z)-Math.hypot(b[0]-x,b[1]-z))[0];
    return q||[x,z]
   }
-  async function bolt(role){
+  async function bolt(role,opening){
    const e=guard(role),W=g.weapons;
    i.tap('slot4');wait(1);
    for(let k=0;k<5;k++){draw(1/30);wait(1/30)}
    check(!W.holstered&&W.current.id==='crossbow','No crossbow');
    i.set('aim',true);
+   if(opening)check(wait(80,()=>g.physics.lineOfSight(p.eye(),e.eye)&&opening(local(e.pos))),'Patrol never crossed the doorway');
    for(let j=0;j<2&&e.alive;j++){
     check(g.physics.lineOfSight(p.eye(),e.eye),role+' out of sight');
     const range=p.eye().distanceTo(e.eye);
@@ -166,7 +167,13 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex,we
   if(annex){
    await annex({g,s,kind:'prison',go,wait,check,log:record,aim,shot,action});
    if(id==='baths')check(s.state.ventGate,'Wrong workshop vent');
-   if(!['stairs','rustaveli'].includes(id)){
+   if(id==='liberty'){
+    // The registry officer doubles back in time to catch the escort in
+    // the alley. Hold the second workshop door, away from the cell wing.
+    go(-24.7,-6);go(-27,-6,.14);aim(at(-22,-6),1.5);
+    await bolt('service',([x,z])=>x>-23.5&&Math.abs(z+6)<1.45);
+    go(-24.7,-6);go(-24.7,-12,.12)
+   }else if(!['stairs','rustaveli'].includes(id)){
     // Watch the narrow strip framed by the workshop door. If a patrol
     // passes, cross behind its return toward the staff gate.
     const e=guard('service');
@@ -237,7 +244,11 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex,we
    }
    go(-22,-10);go(-17.1,-10);
   }
-  if(annex||street&&id==='stairs'){
+  if(annex&&id==='rustaveli'){
+   // The amber switch summons two responders into the yard. Look down
+   // the empty hall and move now, before they return to the cell block.
+   aim(at(-10,-12),1.3);wait(.2);record('stagehouse');await shot('stagehouse')
+  }else if(annex||street&&id==='stairs'){
    // Peek through the side door. Leave as the heavy starts his short
    // eastbound leg, rather than entering halfway through his round.
    go(-18,-11.5,.08);
@@ -276,7 +287,7 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex,we
   go(-13,-12);go(-22,-12);go(-22,-6);
   check(wait(4,()=>target.pos.distanceTo(p.pos)<3)&&target.pos.distanceTo(target.home)>9,'Escort stuck in wing');
   aim(target.pos);wait(.2);record('escort',{target:local(target.pos)});await shot('escort');
-  if(annex&&id!=='stairs'){
+  if(annex&&(id!=='stairs'||west)){
    if(!g.weapons.holstered){i.tap('holster');wait(.32)}
    check(g.weapons.holstered,'Drawn weapon in service lane');
    westExit(go);
@@ -290,6 +301,15 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex,we
    go(-22,4);go(-22,14);go(-22,23);go(-23,26);go(-23,30)
   }
   check(wait(6,()=>snapshot().done&&target.state==='escaped'),'Extraction failed at '+local(target.pos));
+  // The surviving wicket guard's home is within 10m of the gate.
+  // Step clear of his restore position before requesting a checkpoint.
+  if(west){
+   check(!events.some(e=>e[1]==='enemy:killed'),'Unexpected casualty');
+   go(-23,35);wait(.4)
+  }
+  if(annex&&id==='rustaveli'&&g.ai.alert!=='calm'){
+   go(-23,35);wait(35,()=>g.ai.alert==='calm')
+  }
   check(p._.move.rescues.length===rescues,'Physics recovery on prison route');
   record('exit',{target:local(target.pos),rescues:p._.move.rescues.length-rescues});await shot('exit');
   if(street)check(!events.some(([,key])=>key==='ai:sighting'||key==='city:trespass'),'Noticed on the way');
@@ -310,7 +330,8 @@ const site=process.argv.find(a=>a.startsWith('--site='))?.slice(7),riot=process.
 const crowdShot=process.argv.includes('--crowd');
 const annex=process.argv.includes('--annex'),street=annex||process.argv.includes('--street'),single=process.argv.includes('--single');
 assert.ok(!riot||!street&&!single,'Riot starts separately at the bell');
-const planned=process.argv.includes('--careful');
+const planned=process.argv.includes('--careful'),west=process.argv.includes('--west');
+assert.ok(!west||annex&&site==='stairs','--west is the alternate --annex --site=stairs escort');
 assert.ok(!annex||!planned&&!single,'Annex starts separately');
 assert.ok(!planned||street,'--careful requires --street');
 const {app,p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'prisons',args:['--ww-hidden','--mute-audio']});
@@ -327,7 +348,7 @@ try{
   });
   writeFileSync(dir+'/'+(riot?'riot-':street?'street-':'escape-')+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=annex?await p.evaluate(`(${exercise})(${JSON.stringify({site,riot,street,single,crowdShot})},null,${annexWalk},${westExit})`):planned?await p.evaluate(`(${exercise})(${JSON.stringify({site,riot,street,single,crowdShot})},${carefulWalk})`):
+ const result=annex?await p.evaluate(`(${exercise})(${JSON.stringify({site,riot,street,single,crowdShot,west})},null,${annexWalk},${westExit})`):planned?await p.evaluate(`(${exercise})(${JSON.stringify({site,riot,street,single,crowdShot})},${carefulWalk})`):
   await p.evaluate(exercise,{site,riot,street,single,crowdShot});
  console.log(JSON.stringify(result));assert.deepEqual([...errors,...result.errors],[]);assert.ok(!result.error,result.error);
  if(!riot){
