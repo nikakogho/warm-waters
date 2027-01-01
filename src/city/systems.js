@@ -1,4 +1,5 @@
 import {installShowroom} from './showroom.js';
+import {installHonestFrame} from './honest-frame.js';
 import {installSecondKey} from './second-key.js';
 import {installHotelLift} from './hotel-lift.js';
 import {installNurseryFern} from './nursery-fern.js';
@@ -153,6 +154,7 @@ const factories=[
  ['hotelLift',installHotelLift],
  ['secondKey',installSecondKey],
  ['showroom',installShowroom],
+ ['honestFrame',installHonestFrame],
 ];
 export function installSystems(g){
  const live=[];

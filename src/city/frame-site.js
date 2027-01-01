@@ -17,7 +17,7 @@ export function frameSite(g){
   desk:at(41.9,-12.5),tail:at(40.6,-9.7),counter:at(41.5,-11.65),wreck:at(38,-10.45),
   deskYaw:face(41.9,-1),intro:at(76.5,12.7),introYaw:face(76.5,1),
   press:at(15,12.7),audit:at(22,12.7),pressYaw:face(15,1),
-  stop:at(-50,-8.6),shop:at(-50,-12.7),service:at(-46,-12.7),shopYaw:face(-50,-1)};
+  stop:at(-74,-8.6),shop:at(-76,-12.7),service:at(-72,-12.7),shopYaw:face(-74,-1)};
 }
 
 

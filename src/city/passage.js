@@ -14,6 +14,7 @@ export function refusal(g,id){
  if(!p.alive||p.mode!=='walk'||!p.grounded||p.handsBusy||c.funicular?.active||g.metro?.active)return 'Stand on foot with hands free.';
  if(!g.weapons.holstered)return 'Holster your weapon with 0.';
  if(c.secondKey?.active)return 'Finish the handover or walk away first.';
+ if(c.honestFrame?.active)return 'Deliver the cloth roll first.';
  if(c.occupation?.wanted||c.occupation?.inspection?.active||g.ai.alert!=='calm'||!g.canTravel())return 'Lose your pursuers first.';
  return ''
 }

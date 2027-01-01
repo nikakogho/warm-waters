@@ -49,8 +49,8 @@ export function installChapters(g){
  // A request is optional. Show the way back to it before anyone holds E
  // on a departure that cannot start, including walk-through entrances.
  const requestCue='Finish or return the current request · M → R';
- const escortCue=()=>g.city.secondKey?.active?'Finish the handover or walk away first':g.city.bases?.active?'Carry the prototype out first':'Get the prisoner to safety first';
- const escort=()=>g.city.bases?.active||g.city.prisons?.active||g.city.secondKey?.active;
+ const escortCue=()=>g.city.secondKey?.active?'Finish the handover or walk away first':g.city.honestFrame?.active?'Deliver the cloth roll first':g.city.bases?.active?'Carry the prototype out first':'Get the prisoner to safety first';
+ const escort=()=>g.city.bases?.active||g.city.prisons?.active||g.city.secondKey?.active||g.city.honestFrame?.active;
  const onRequest=()=>!!g.city.activities?.snapshot().active;
  function blocked(revisit=false){
   if(escort()){g.ui.toast(escortCue(),'warn');return true}

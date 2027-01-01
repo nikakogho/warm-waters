@@ -1,14 +1,16 @@
 # Warm Water mission register
 
-**Live Windows build 5622a6ff · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
+**Live Windows build (One Honest Frame) · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs (including One Honest Frame, After Hours, Under the Line, Delivery 38 and Last Departure), 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
 
-**Rollback 2f68861d.** After Hours adds [Night Bell](changes/night-bell.md) and [Two Hares](changes/two-hares.md), [Empty Shift](changes/empty-shift.md) and [the tiler’s returns](changes/line-prints.md).
+**Rollback 5622a6ff.** [One Honest Frame](changes/one-honest-frame.md) adds a two-path photography and military lorry recovery job at Camera gate on Rustaveli, plus two persistent services (Press desk gate reports and Needle Co-op daily dressings).
 
-**Earlier in 2f68861d.** [Detailed railway coaches](changes/metro-fittings.md) now run in the passenger halls and service tunnel. [Bedrooms](changes/bedrooms.md) changed without moving the physical obstacles. Both rail jobs have [guided play evidence](changes/line-jobs.md). The live package includes the revised coupé and seats, 29 packaged camera checks and the wedding theft, exit and garage reload evidence in the [release record](LOG.md). The new package adds lead discovery (8b166f49), chassis and driver changes (2f78aee3, 57c01bd7), street fleet and theft persistence (8a18886e), and a [dark red coupé](changes/coupe.md) in Vera before the wedding (80450ca3, 9945f40a). Taking a street car never advances the wedding.
+## One Honest Frame · Full-scale after The Stairs
 
-**New in 668a20d2.** [Under the Line](changes/under-the-line.md) opens a shared rail corridor, two jobs and the revised wedding encounter.
+Use **M → Story & jobs → One Honest Frame** on Shota Rustaveli Ave near Camera gate. Compact preserves saved state without spawning the site, and mission replay stays isolated.
 
-**Earlier in 4e06869e.** [Delivery 38 and Last Departure](#two-new-free-roam-jobs) are integrated after the fleet package. Neither changes the [campaign registry](../src/missions/index.js) or the board count. See [release evidence and asset credits](changes/station-release.md). [Studio backlog](#studio-backlog) tracks reviewed scripts. [IDEAS.md](IDEAS.md) tracks separate recurring pitches.
+| Start | Player choice | Permanent result |
+| --- | --- | --- |
+| Read Dali’s clipping opposite Camera gate (`E`) | Open binoculars (`B`) from either pavement while the live inspector handles the red cloth bolt, frame white cuff + red cloth + tailboard together and press `E` to expose before moving the lorry; then publish at the press and/or drive the marked military lorry past Camera gate to Needle Co-op (`M → Shops & leisure`). If the lorry is wrecked, carry the single salvaged roll on foot (`no` garage rebuild). | Publishing opens the **Press desk** (live gate staffing reports) and displays your captured photograph on the Special Edition board. Delivering the lorry reopens **Needle Co-op** (first dressing free, then ₾28/day); a salvaged roll grants one free dressing. One shared 180 XP reward (`job:honest-frame`). |
 
 ## After Hours · Full-scale after The Stairs
 

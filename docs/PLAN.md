@@ -1,14 +1,16 @@
 # Warm Water · One excellent hour in Tbilisi
 
-## Paused after After Hours, 1 January 2027
+## One Honest Frame shipped, 1 January 2027 (Gemini)
 
-**Live Windows build 5622a6ff**, rollback 2f68861d. [After Hours](changes/after-hours.md) covers Night Bell, Two Hares, Empty Shift and gallery prints. The [quiet Night Bell test](changes/night-bell.md) timed Ward 03 using guard positions, repaired the bell and returned through Ward 02 with 100 HP, peak awareness 0.21 and no alerts. No game changes. Other target wards still need quiet trials. See shots/night-bell/quiet-1798793077161/quiet-receipt.jpg.
+**One Honest Frame** is integrated, verified in live guarded play, and shipping in the Windows executable (rollback `5622a6ff` preserved in `dist/retained-5622a6ff`). See [One Honest Frame](changes/one-honest-frame.md) and [selection](changes/crossing-selection.md). In Full-scale free roam after The Stairs, open `M → Story & jobs → One Honest Frame` to read Dali’s clipping across from Camera gate on Rustaveli. Frame the inspector’s white cuff, red cloth bolt and stamped tailboard together through binoculars (`B`, then `E`) before stealing the military lorry to unlock both the Press special edition / gate-watch audit desk and the reopened Needle Co-op sewing service (or steal/salvage directly for freight restitution alone).
 
-**One Honest Frame is unfinished and absent from the executable.** Local branch wip/honest-frame-local at edd6ef7d preserves the prototype. When asked to resume, review the four changes after dd3ac360 on that branch before integrating. See [field plan](changes/one-honest-frame.md) and [selection](changes/crossing-selection.md). At the Rustaveli Camera lorry, photograph the inspector's cuff, cloth and tailboard together for the press before departure, or steal the lorry and deliver cloth to the cooperative. A successful photograph should leave delivery possible.
+Next autonomous milestones:
+1. Extend `tools/ww.mjs` with reusable agent-friendly primitives (`survey` shorthand, structured mission/entity/vehicle inspection, camera/weather controls) to keep future playtesting cheap.
+2. Select and build the next high-value open-world / underground / visual improvement milestone, starting with an audit of high-visibility visual & systemic opportunities in the continuous city.
 
-Finish the honest-frame controller, city registration, map targets, travel and layout guards. Check truck identity on reset, block garage rebuild after wreck, and verify liberation, salvage on foot, replay isolation and once-only rewards. Prove an actual saved photo, press return and freight routes with guards active in isolated profiles. No integrated native or packaged result yet.
+## Earlier work · After Hours, 1 January 2027
 
-## Earlier work
+Previous live build `5622a6ff` (rollback `2f68861d`). [After Hours](changes/after-hours.md) covers Night Bell, Two Hares, Empty Shift and gallery prints. The [quiet Night Bell test](changes/night-bell.md) timed Ward 03 using guard positions, repaired the bell and returned through Ward 02 with 100 HP, peak awareness 0.21 and no alerts. Other target wards still need quiet trials. See shots/night-bell/quiet-1798793077161/quiet-receipt.jpg.
 
 [After Hours](changes/after-hours.md) starts at 538e063e. The signatures choice survived a real restart. Night Bell and Two Hares now appear in M → Story & jobs. Next check a blind, uninterrupted play session from street discovery and a cold restart at the repaired ward.
 

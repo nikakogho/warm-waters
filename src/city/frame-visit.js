@@ -20,7 +20,7 @@ export function frameVisit(g,site,make){
   !c.secondKey?.active&&!c.deadLetter?.active&&!c.activities?.summary?.()&&!c.funicular?.active&&!c.boxing?.active&&
   !['loaded','across'].includes(c.smuggling?.phase)&&!c.occupation?.inspection?.active;
  const walking=()=>p.alive&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&!p.carrying&&!p.blocked&&!p.binoculars;
- const calm=()=>g.ai.alert==='calm';
+ const calm=()=>g.ai.alert==='calm'&&!c.occupation?.wanted&&!c.occupation?.inspection?.active;
  const save=()=>c.requestSave?.();
  const say=line=>ui.subtitle('Dali · Needle Co-op',line,7);
  const spill=site.wreck.clone();
@@ -85,11 +85,11 @@ export function frameVisit(g,site,make){
   offer('return',site.shop,.95,()=>s.carrying?'Give the last roll to the machinists':'Unload the truck · reopen Needle Co-op',
    ()=>!s.delivered&&calm()&&(s.carrying||atBay()),()=>finish(s.carrying?'roll':'truck'))
  }
- bus.on('reset',()=>{actions=[]});
+ bus.on('reset',()=>{actions=[];camera?.restore?.()});
  function update(dt){
   if(!(dt>0)||!g.vehicles)return;
   if(!parts){
-   cars=make.cars(g,site,s);
+   cars=make.cars(g,site,s,canShoot);
    inspector=make.inspector(g,site,s,cars);
    inspector.restore();
    camera=make.camera(g,site,s,cars,inspector,expose);
@@ -105,7 +105,7 @@ export function frameVisit(g,site,make){
    if(s.started)ui.toast('Truck lost · recover the last roll on foot')
   }
   if(roaming())inspector.update(dt);
-  camera.update(dt,!!(free()&&s.started&&!s.departed));
+  camera.update(dt,!!(free()&&s.started&&canShoot()));
   shop.update(dt)
  }
  function snapshot(){

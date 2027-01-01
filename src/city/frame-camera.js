@@ -44,7 +44,7 @@ function contact(g,marks){
 function finder(){
  const host=globalThis.document?.querySelector?.('.hud .optic.bino');
  if(!host)return;
- const status=h('div',{style:'position:absolute;top:77%;left:50%;transform:translateX(-50%);background:#161310e8;padding:.32em .75em;white-space:nowrap;font-weight:700;font-size:.88rem'});
+ const status=h('div',{style:'position:absolute;top:68%;left:50%;transform:translateX(-50%);background:#161310e8;padding:.32em .75em;white-space:nowrap;font-weight:700;font-size:.88rem'});
  const ticks=Object.fromEntries(Object.keys(labels).map(id=>[id,h('span',{
   style:'position:absolute;transform:translate(-50%,-50%);padding:.13em .4em;font-size:.77rem;font-weight:700;white-space:nowrap;background:#100f0de8;border-left:.22em solid currentColor'
  })]));

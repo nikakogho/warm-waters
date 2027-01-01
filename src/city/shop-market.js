@@ -38,7 +38,9 @@ export function createMarket(g){
     break;
    case 'car':{
     const fleet=g.vehicles?.cars||[];
-    const cars=fleet.filter(k=>!k.m?.temporary&&!k.m?.showroomLocked?.()&&!k.wreck&&Math.hypot(k.body.pos.x-site.x,k.body.pos.z-site.z)<18);
+    const locked=k=>k.m?.showroomLocked?.()||(typeof k.m?.garageLocked==='function'?k.m.garageLocked():k.m?.garageLocked);
+    const noRebuild=k=>typeof k.m?.noRebuild==='function'?k.m.noRebuild():k.m?.noRebuild;
+    const cars=fleet.filter(k=>!k.m?.temporary&&!locked(k)&&!k.wreck&&Math.hypot(k.body.pos.x-site.x,k.body.pos.z-site.z)<18);
     for(const k of cars){
      // A belt is separate from mechanical repairs. Partial top-ups cost
      // the same per round, including the depot's captured stock discount.
@@ -64,7 +66,7 @@ export function createMarket(g){
     // Wreck recovery and delivery share a single physical bay.
     // Align the rebuild bay with the local kerb.
     const {x,z,yaw}=site.bay??{x:site.x-9,z:site.z-1.6,yaw:Math.PI/2};
-    for(const k of fleet.filter(c=>!c.m?.temporary&&!c.m?.showroomLocked?.()&&c.wreck)){
+    for(const k of fleet.filter(c=>!c.m?.temporary&&!locked(c)&&!noRebuild(c)&&c.wreck)){
      const blocked=fleet.some(c=>c!==k&&Math.hypot(c.body.pos.x-x,c.body.pos.z-z)<7);
      line('rebuild.'+k.id,'Rebuild · '+k.id.replaceAll('-',' '),specs(k)+(site.bay?' · Garage bay':' · West of counter'),530,()=>{
       const point=k.body.pos.clone().set(x,g.world.groundAt(x,z)+CAR.ride,z);

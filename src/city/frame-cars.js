@@ -64,27 +64,28 @@ function recovery(g,pos,fallback){
  for(const lane of u.lanes||[])line(lane.points,5.7);
  return best||fallback.clone()
 }
-export function frameCars(g,site,s){
+export function frameCars(g,site,s,canShoot=()=>!s.departed){
  const v=g.vehicles,{load,roll}=payload(),tail=new T.Vector3(),outward=new T.Vector3();
  let truck,spill;
  const denied={deny:'Read the clipping across the street first'};
  const warns={text:'Take the truck · Lose the photograph',hold:.9};
  const entry=()=>!s.started?denied:s.carrying?{deny:'Deliver the roll on foot'}:
-  !s.negative&&!s.departed&&!s.delivered?warns:null;
+  !s.negative&&canShoot()&&!s.delivered?warns:null;
  function snapshot(){
   if(!truck)return;
-  s.car={garage:saveCars([truck],g.world.uptown.layoutVersion)[0],spill:spill?.toArray()}
+  s.car={garage:saveCars([truck],g.world.uptown?.layoutVersion)[0],spill:spill?.toArray()}
  }
  function update(){
   const b=truck.body;
   outward.set(0,0,1).applyQuaternion(b.q);
   tail.copy(b.pos).addScaledVector(outward,3.78).addScaledVector(up.clone().applyQuaternion(b.q),1.56-CAR.ride);
   load.visible=!truck.wreck&&!s.delivered&&g.player.pos.distanceToSquared(b.pos)<105**2;
+  if(!truck.wreck&&spill)spill=null;
   if(truck.wreck&&!s.delivered&&!spill){
    spill=recovery(g,b.pos,site.wreck);snapshot();g.city.requestSave?.()
   }
   roll.visible=!!spill&&!s.delivered;
-  if(!roll.visible)return;
+  if(!roll.visible){roll.removeFromParent();return}
   if(s.carrying){
    if(roll.parent!==g.camera)g.camera.add(roll);
    roll.position.set(.18,-.32,-.59);roll.rotation.set(.08,1.37,.12)
@@ -95,7 +96,9 @@ export function frameCars(g,site,s){
  }
  function restore(){
   g.city.army?.claimVehicle?.('army-camera-b');
-  truck=v.adopt({id,paint:'shuttle',label:'Cloth truck',pos:site.truck.clone(),yaw:site.yaw,entry});
+  if(v.mine?.id===id)v.driver?.reset?.();
+  truck=v.adopt({id,paint:'shuttle',label:'Cloth truck',pos:site.truck.clone(),yaw:site.yaw,entry,
+   noRebuild:true,garageLocked:()=>!s.started});
   truck.view.root.add(load);
   if(s.car?.garage)restoreCars([truck],[s.car.garage],g.world.bounds,g.world.uptown);
   const a=s.car?.spill;

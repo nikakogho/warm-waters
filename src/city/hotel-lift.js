@@ -224,7 +224,7 @@ export function installHotelLift(g){
    !g.vehicles?.mine&&!g.metro?.active&&!g.city.chapters?.inside&&!g.story?.talking&&!p.blocked
  }
  function escort(){
-  return g.city.secondKey?.active||g.city.prisons?.active||g.city.extraction?.active||g.city.fatherRide?.active
+  return g.city.secondKey?.active||g.city.honestFrame?.active||g.city.prisons?.active||g.city.extraction?.active||g.city.fatherRide?.active
  }
  function add(i,key,pos,radius,ready,use){
   const valid=()=>usable()&&Math.abs(p.pos.y-s.y-levels[i])<.45&&p.pos.distanceToSquared(pos)<radius**2;
