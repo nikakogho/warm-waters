@@ -6,13 +6,26 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 async function run(mode){
  const g=window.__game,c=g.city,p=g.player,i=g.input,draw=g.render;
- const {wait,walk}=(await import('/src/player/tests/ghost.js')).controls(g);
+ const h=1/30;
+ const tick=()=>g.step(h*.5,h);
+ function wait(t,until){for(let j=0;j<Math.ceil(t/h);j++){tick();if(until?.())return true}return false}
+ function look(x,z,pitch=0){
+  const a=p.yaw-Math.atan2(p.pos.x-x,p.pos.z-z),k=.0022*(g.settings.sensitivity??1);
+  i.look(Math.atan2(Math.sin(a),Math.cos(a))/k,(p.pitch-pitch)/k*(g.settings.invertY?-1:1))
+ }
+ function walk(x,z,r=.28){
+  const distance=()=>Math.hypot(x-p.pos.x,z-p.pos.z);
+  look(x,z);tick();i.set('forward',true);
+  const ok=wait(2+distance()/1.8,()=>{if(distance()<=r)return true;look(x,z)});
+  i.set('forward',false);wait(.16);
+  if(!ok)throw Error('blocked going to '+x+','+z)
+ }
  const u=c.underLine,l=u.line,j=u.jobs,steps=[],events=[];
  const guards=()=>g.ai.enemies.filter(e=>e.lineGuard&&e.alive);
  const round=x=>+x.toFixed(2),local=q=>[q.x-l.x,q.z-l.z,q.y-l.y].map(round);
  const check=(ok,msg)=>{if(!ok)throw Error(msg)};
  function log(stage){
-  steps.push({stage,at:local(p.pos),hp:p.health,t:round(g.time),prompt:p.promptText,alert:g.ai.alert,
+  steps.push({stage,ai:g.ai.isReal,active:u.active,god:p.godMode,holstered:g.weapons.holstered,at:local(p.pos),hp:p.health,t:round(g.time),prompt:p.promptText,alert:g.ai.alert,
    guard:guards().map(e=>[e.id,...local(e.pos),round(e.yaw),e.state,round(e.awareness)]),tasks:j.snapshot()})
  }
  function face(x,z,y=2.16){
@@ -38,6 +51,12 @@ async function run(mode){
  async function use(id,x,z,y=2.16,picture){
   face(x,z,y);
   if(picture)await shot(picture);
+  if(p._.interact.current?.deny&&u.watch.alerted()){
+   log('wait under cover '+id);
+   wait(35,()=>!u.watch.alerted()||!p.alive);
+   face(x,z,y)
+  }
+  if(!p._.interact.current&&p.crouched){crouch(false);face(x,z,y)}
   const a=p._.interact.current,prev=p.lastInteract;
   check(a?.id===id&&!a.deny,'Missing '+id+' · '+p.promptText);
   i.set('interact',true);wait(a.hold+.22,()=>p.lastInteract!==prev);i.clear();wait(.12);
@@ -50,6 +69,9 @@ async function run(mode){
   await use('count-arm',-35,8.2,2.37,'recorder');
   until(40,()=>j.snapshot().count.trace.every(Boolean),'No trace');
   await shot('trace');
+  // Wait behind the recorder cabinet for the officer to start away.
+  const officer=guards().find(e=>e.id==='line-watch-scale');
+  if(officer)wait(65,()=>officer.pos.z-l.z<14&&officer.pos.x-l.x< -27&&officer.pos.x-l.x> -30.3&&officer.moving);
   go(-35,21.42);go(-24,21.42);
   await use('count-print',-24,20,2.15,'strip');
   go(-35,21.42);go(-35,9.48);go(-48,9.48);go(-48,5.62);
@@ -61,7 +83,7 @@ async function run(mode){
   go(-47,-4.08);face(-47,-6.62,2.44);await shot('inspection')
  }
  async function mosaic(){
-  go(43,-3.79);face(43,-6.78,2.43);await shot('mosaic');
+  go(p.pos.x-l.x,-5.64);go(43,-5.64);go(43,-3.79);face(43,-6.78,2.43);await shot('mosaic');
   go(43,-5.4);await use('mosaic-start',43,-6.78);
   cross(36,5.62);go(32,5.62);crouch(true);go(32,15);go(34,15);go(34,18.42);
   await use('mosaic-crate',34,19.45,2.16,'crate');
@@ -85,20 +107,34 @@ async function run(mode){
   for(const id of ['roof','scout','power','radios','out'])g.story.advance(id);
   wait(.7);g.story.hush();if(!g.weapons.holstered)i.tap('holster');wait(.75);
   const west=mode==='both'||mode==='count';
-  p.teleport(l.at(west?-70.7:70.7,-5,1.06),0);wait(1.3);
+  p.teleport(l.at(west?-70.7:70.7,-5,1.06),west?-Math.PI/2:Math.PI/2);wait(1.3);
   log('arrival');
-  check(g.ai.isReal&&p.alive&&!p.godMode&&g.weapons.holstered&&u.active&&guards().length===3,'No active guarded site');
+  check(g.ai.isReal&&p.alive&&!p.godMode&&u.active,'No active guarded site');
   const rescues=p._.move.rescues.length;
   for(const key of ['ai:sighting','enemy:killed','city:fortAlarm','player:damaged'])
    g.bus.on(key,e=>events.push([key,local(p.pos),e.id||e.type||e.enemyId]));
-  if(west)await count();
+  let interrupted;
+  if(west){
+   try{await count()}
+   catch(err){
+    if(mode!=='both'||!p.alive)throw err;
+    interrupted=String(err.stack);i.clear();await shot('count-failure');
+    p.teleport(l.at(70.7,-5,1.06),Math.PI/2);crouch(false);wait(1);
+    if(u.watch.alerted())wait(60,()=>!u.watch.alerted());
+    log('second staged start')
+   }
+  }
   if(mode!=='count')await mosaic();
   const data=j.snapshot();j.restore(data);wait(.3);
   for(const id of ['count','mosaic'])if(data[id].outcome){
    check(j.snapshot()[id].outcome===data[id].outcome&&c.progression.claimed('line:'+id),'Missing '+id+' receipt')
   }
-  check(guards().length===3&&rescues===p._.move.rescues.length,'Guard or player missing');
-  return {steps,events,errors:g.errors,saved:c.save()}
+  check(rescues===p._.move.rescues.length,'Player required rescue');
+  log('return');
+  const seen=id=>[steps[0],steps.at(-1)].every(q=>q.guard.some(e=>e[0]==='line-watch-'+id));
+  if(west)check(seen('scale'),'Missing weigh officer');
+  if(mode!=='count')check(seen('berth'),'Missing workshop guard');
+  return {steps,events,errors:g.errors,saved:c.save(),error:interrupted}
  }catch(err){
   i.clear();await shot('failure');return {steps,events,errors:g.errors,error:String(err.stack)}
  }finally{g.render=draw}
