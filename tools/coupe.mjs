@@ -115,6 +115,20 @@ for(const part of pieces){
   }
   continue
  }
+ // Exclude the opaque sun strip across the upper windscreen. Keep the
+ // original roof skin, glass, side posts and lower rubber seal in place.
+ if(n==='body_black-metal_0'){
+  const kept=[];
+  for(let i=0;i<part.index.length;i+=3){
+   const face=part.index.slice(i,i+3);
+   if(face.every(j=>{
+    const [x,y,z]=part.v[j].p;
+    return Math.abs(x)<.608&&y>1.18&&z>-.44
+   }))continue;
+   kept.push(...face)
+  }
+  part.index=kept
+ }
  if(n.startsWith('glass-')||n.startsWith('window-'))set=glass;
  else if(/^tire-low_|^wheel-full_|^brake-disc_/.test(n)){set=wheel;t=n.startsWith('wheel-')?7:n.startsWith('brake-')?2:1}
  else if(/^brake-caliper/.test(n))t=4;
