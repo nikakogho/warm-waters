@@ -33,7 +33,7 @@ test('doors, stairs and labels all lie on the sheet',()=>{
  for(const [part,mine] of [['town',q=>!ours(q)&&!below(q)],['clinic',ours],['pump',below]]){
   const {view,labels}=sheet.parts[part],inside=within(view),mouths=sub.mouths.filter(mine),doors=sub.doors.filter(mine);
   for(const q of [...mouths.map(m=>m.pos),...doors.map(d=>d.pos),part==='town'?sub.relay:sub[part]])assert.ok(inside(q.x,q.z),part);
-  assert.equal(labels.length,mouths.length+doors.length+{town:3,clinic:2,pump:3}[part]);for(const [t,a,b] of labels)assert.ok(t&&inside(a,b),t)
+  assert.equal(labels.length,mouths.length+doors.length+{town:4,clinic:2,pump:3}[part]);for(const [t,a,b] of labels)assert.ok(t&&inside(a,b),t)
  }
  assert.ok(sheet.parts.town.labels.some(([t])=>t==='Shelter'));
  assert.ok(sheet.when(sub.station.desk));
@@ -48,6 +48,7 @@ test('doors, stairs and labels all lie on the sheet',()=>{
 test('the folded-out map follows him through the network and its labels keep clear of each other',()=>{
  const at=(x,y,z)=>{ctx.player={pos:{x,y,z}};return sheet.part};
  assert.equal(at(-747,10,-400),'town');assert.equal(at(-909,16.5,-786),'town');assert.equal(at(-500,2.2,-213),'pump');assert.equal(at(-747,7,-346),'town');assert.equal(at(-1200,22.5,-1322),'line');assert.equal(at(-1683,26,-1741),'clinic');
+ for(const d of [-1,1])assert.equal(at(...sub.line.at(70*d,-5).toArray()),'track');
  delete ctx.player;
  // drawBig at 720p and 1080p: u is the text unit, letters about 0.55 of the size wide
  for(const [W,H,u] of [[1280,720,12],[1920,1080,18]])for(const [id,{view,labels}] of Object.entries(sheet.parts)){
