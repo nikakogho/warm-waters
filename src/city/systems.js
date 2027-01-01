@@ -1,3 +1,4 @@
+import {installReadingRoom} from './reading-room.js';
 import {installTank} from './tank.js';
 import {installFighters} from './fighters.js';
 import {installDeadLetter} from './dead-letter.js';
@@ -129,6 +130,7 @@ const factories=[
  ['fatherRide',installFatherRide],
  ['extraction',installExtraction],
  ['deadLetter',installDeadLetter],
+ ['readingRoom',installReadingRoom],
 ];
 export function installSystems(g){
  const live=[];

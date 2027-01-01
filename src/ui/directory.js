@@ -24,6 +24,7 @@ export function destinations(g,field=true){
  add('Family','O','#ffce87',city.fatherRide?.locations);
  add('Courier','▣','#ffda55',city.smuggling?.locations);
  add('Infiltration','★','#a0e6dc',city.guestbook?.locations);
+ add('Infiltration','★','#ffcf63',city.readingRoom?.locations);
  add('Free press','P',city.press?.liberated?'#7ee5bf':'#ffad80',city.press?.locations);
  if(survey)for(const q of city.bases?.locations||[])
   add('Research base','▲',q.status==='Captured'?'#96dfb9':'#ff9070',[{...q,base:q.id}]);
@@ -138,7 +139,7 @@ export function directory(g,board){
  const report=districtPanel(g,board);
  const survey=g.world?.uptown?.survey;
  // The map and street call boxes use the same route at the time of request.
- function pin({x,z,label,transport,dropFor,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide,deadLetter,extraction,detour,parked,prison,base}){
+ function pin({x,z,label,transport,dropFor,incident,escape,parcel,request,crewTip,detained,passage,cargo,fatherRide,deadLetter,readingRoom,extraction,detour,parked,prison,base}){
   if(parcel!=null){
    // The carrier may have moved or been intercepted since the last map draw.
    const live=g.city.seizures?.marker;
@@ -162,6 +163,7 @@ export function directory(g,board){
   if(request)g.city.pin.request=request;
   if(cargo)g.city.pin.cargo=true;
   if(deadLetter)g.city.pin.deadLetter=true;
+  if(readingRoom)g.city.pin.readingRoom=true;
   if(extraction)g.city.pin.extraction=true;
   if(detour)g.city.pin.detour=true;
   if(fatherRide)g.city.pin.fatherRide=true;
