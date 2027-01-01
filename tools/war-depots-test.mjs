@@ -229,6 +229,7 @@ function quarantine(t,id,s){
 test('each district has a physical inspection form and a quiet exit, no blast or free receipt on reload',()=>{
  for(const id of ['stairs-supply','vera-supply','mast-supply','rustaveli-supply']){
   const t=town(),s=stampAt(t,id);
+  t.g.ai.alert='suspicious'; // A rock can turn a head without a sighting.
   quarantine(t,id,s);
   const reset=t.again();reset.go(id,30);assert(!reset.g.city.war.done(id));
   assert(!reset.item(id,'reject').enabled());
@@ -248,7 +249,8 @@ test('a spotted, violent, abandoned or competing attempt leaves the shipment liv
  for(const interrupt of [
   t=>t.g.bus.emit('ai:sighting',{}),t=>t.g.bus.emit('shot',{by:'player',suppressed:true}),
   t=>t.g.bus.emit('enemy:killed',{by:'player'}),t=>t.g.weapons.holstered=false,
-  t=>t.g.city.prisons={active:true},t=>t.g.city.activities={summary:()=>({})},t=>t.go(id,60)
+  t=>t.g.city.prisons={active:true},t=>t.g.city.activities={summary:()=>({})},
+  t=>t.g.ai.alert='combat',t=>t.go(id,60)
  ]){
   const t=town(),s=stampAt(t,id);quarantine(t,id,s);interrupt(t);t.step(.1);t.go(id,25);
   assert(!t.g.city.war.done(id)&&!t.w.state(id).rejected);

@@ -43,8 +43,10 @@ export function rejectedShipment(g,sites,of,over,finish){
  function reset(){
   job=null;for(const s of markers.keys())sync(s)
  }
+ // A rock turns sentries suspicious without exposing the player. Positive
+ // identification aborts immediately, even during the delay before a shout.
  const calm=()=>p.alive&&p.mode==='walk'&&g.weapons.holstered&&!p.carrying&&
-  g.ai.alert==='calm'&&!c.occupation?.wanted&&!c.life?.alerted&&!c.chapters?.running&&
+  g.ai.alert!=='combat'&&!c.occupation?.wanted&&!c.life?.alerted&&!c.chapters?.running&&
   !c.prisons?.active&&!c.deadLetter?.active&&!c.extraction?.active&&!c.fatherRide?.active&&
   !c.activities?.summary?.()&&!['loaded','across'].includes(c.smuggling?.phase)&&!g.metro?.active&&!g.replayId;
  const clean=s=>!over(s)&&!of(s).burnt&&of(s).charge==='hut'&&calm();

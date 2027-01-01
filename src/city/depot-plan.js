@@ -5,7 +5,7 @@ export const LOT={supply:[8,4.5],lockup:[8,4.5],reserve:[7,4.25],tower:[3,2.25]}
 export const NAME={supply:'Supply dump',tower:'Signal tower',lockup:'Lockup',reserve:'Reserve post'};
 // What he is told the first time he comes near: the loud way and the quiet one
 export const HINT={
- supply:'Hut desk · Crouch unarmed for the stamp or stand for the charge',
+ supply:'Hut desk Â· Stow your gun and crouch for the stamp or stand for the charge',
  tower:'Cut the cable, climb for the transmitter, or blow the generator',
  lockup:'One guard has the keys. The lock can be shot',
  reserve:'Ruin both trucks. The men in the tent are asleep'
