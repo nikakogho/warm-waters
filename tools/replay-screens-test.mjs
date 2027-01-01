@@ -183,14 +183,15 @@ test('Campaign gear reads current unlocks and toggles optics in place',()=>{
 
 test('Gear pins use the actual walker and a captured lab in free roam only',async()=>{
  const {gearTarget}=await import('../src/ui/gear.js');
- const g={player:{pos:{x:0,z:0}},story:{roaming:true},city:{walker:{rear:{x:22,z:12}},bases:{sites:[
+ const g={player:{pos:{x:0,z:0}},story:{roaming:true},city:{prototypes:{has:id=>id==='baths'},walker:{rear:{x:22,z:12}},bases:{sites:[
   {label:'Occupied',captured:false,lab:{x:0,z:1}},
-  {label:'Hospital',captured:true,lab:{x:50,z:0},at:(x,z)=>({x:x+50,z})}
+  {id:'baths',label:'Pulse Lab',captured:true,lab:{x:80,z:0}},
+  {id:'vera',label:'Hospital',captured:true,lab:{x:50,z:0},at:(x,z)=>({x:x+50,z})}
  ]}}};
  const pin=(id,known=true)=>gearTarget(g,{known,id});
  assert.equal(pin('mast',false),undefined);
  assert.deepEqual(pin('mast'),{x:22,z:12,label:'Walker'});
- assert.deepEqual(pin('baths'),{x:50,z:0,label:'Lab · Hospital'});
+ assert.deepEqual(pin('baths'),{x:80,z:0,label:'Lab · Pulse Lab'});
  assert.deepEqual(pin('vera'),{x:30.75,z:-42,label:'Side bench · Hospital'});
  g.story.roaming=false;
  assert.equal(pin('mast'),undefined)

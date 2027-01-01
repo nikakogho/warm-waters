@@ -55,7 +55,7 @@ export function gearTarget(g,row){
  }
  if(!row.known||!['baths','vera'].includes(row.id))return;
  const p=g.player.pos,dist=q=>Math.hypot(q.x-p.x,q.z-p.z);
- const lab=c.bases.sites.filter(s=>s.captured).sort((a,b)=>dist(a.lab)-dist(b.lab))[0];
+ const lab=c.bases.sites.filter(s=>s.captured&&(row.id!=='baths'||c.prototypes.has(s.id))).sort((a,b)=>dist(a.lab)-dist(b.lab))[0];
  if(!lab)return;
  const bench=row.id==='vera';
  const {x,z}=bench?[-1,1].map(side=>lab.at(side*19.25,-42,.1)).sort((a,b)=>dist(a)-dist(b))[0]:lab.lab;
