@@ -210,3 +210,48 @@ test('a rearmed guard and a guard below one HP both survive a save',()=>{
  assert.equal(again.men(id).find(e=>e.id===a.id).health,a.maxHealth);
  assert.equal(again.men(id).find(e=>e.id===b.id).health,1)
 });
+
+function stampAt(t,id){
+ const s=t.go(id,38),{P}=t;
+ P.crouched=P.grounded=true;
+ P.pos.copy(s.at(6,-2.22));P.pos.y=s.charge.y;
+ const stamp=t.item(id,'stamp');
+ assert(stamp.enabled());assert(!t.item(id,'charge').enabled());
+ stamp.onUse();t.step(.1);assert(!stamp.enabled());return s
+}
+function quarantine(t,id,s){
+ const reject=t.item(id,'reject'),[x,z]=s.local(reject.pos.x,reject.pos.z);
+ const sign=Math.sign(z+2.1);
+ t.P.pos.copy(s.at(x,-2.1-sign*1.65));assert(!reject.enabled(),'wrong side');
+ t.P.pos.copy(s.at(x,-2.1+sign*1.65));assert(reject.enabled());
+ reject.onUse();t.step(.1);assert(!t.g.city.war.done(id));
+}
+test('each district has a physical inspection form and a quiet exit, no blast or free receipt on reload',()=>{
+ for(const id of ['stairs-supply','vera-supply','mast-supply','rustaveli-supply']){
+  const t=town(),s=stampAt(t,id);
+  quarantine(t,id,s);
+  const reset=t.again();reset.go(id,30);assert(!reset.g.city.war.done(id));
+  assert(!reset.item(id,'reject').enabled());
+  t.go(id,22);assert(!t.g.city.war.done(id));
+  t.go(id,25);
+  assert(t.g.city.war.done(id)&&t.w.state(id).rejected&&!t.w.state(id).burnt);
+  assert.equal(t.paid.length,1);
+  assert(lit(s,'stack')&&!lit(s,'ash'));
+  const reloaded=t.again(),q=reloaded.go(id,32);
+  assert(reloaded.w.state(id).rejected&&lit(q,'stack')&&!lit(q,'ash'));
+  assert(!reloaded.item(id,'charge').enabled()&&!reloaded.item(id,'stamp').enabled());
+  assert.equal(reloaded.paid.length,0)
+ }
+});
+test('a spotted, violent, abandoned or competing attempt leaves the shipment live and the charge available',()=>{
+ const id='stairs-supply';
+ for(const interrupt of [
+  t=>t.g.bus.emit('ai:sighting',{}),t=>t.g.bus.emit('shot',{by:'player',suppressed:true}),
+  t=>t.g.bus.emit('enemy:killed',{by:'player'}),t=>t.g.weapons.holstered=false,
+  t=>t.g.city.prisons={active:true},t=>t.g.city.activities={summary:()=>({})},t=>t.go(id,60)
+ ]){
+  const t=town(),s=stampAt(t,id);quarantine(t,id,s);interrupt(t);t.step(.1);t.go(id,25);
+  assert(!t.g.city.war.done(id)&&!t.w.state(id).rejected);
+  assert(t.item(id,'charge').enabled())
+ }
+});

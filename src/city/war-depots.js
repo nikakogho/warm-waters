@@ -1,3 +1,4 @@
+import {rejectedShipment} from './rejected-shipment.js';
 // Supply dumps, signal towers, lockups and reserve posts: what the player can do there, quietly or loudly, and what is left of
 // them afterwards. That a place is dealt with is the war's receipt (war.take); here is only how it ended and what is half done.
 import * as T from 'three';
@@ -10,7 +11,7 @@ import {drumRange} from './fuel-drums.js';
 import {LOT,NAME,HINT} from './depot-plan.js';
 
 const SHOW=230,FUSE=20,BURN=1.55,CHAIN=.7,COLUMN=170;   // metres; seconds: the charge, a hit drum, a drum beside it, smoke over ashes
-const fresh=()=>({charge:'hut',fuse:0,ammo:false,key:false,order:false,trucks:[0,0],cable:false,radio:false,gen:false,open:false,burnt:false,smoke:0});
+const fresh=()=>({charge:'hut',rejected:false,fuse:0,ammo:false,key:false,order:false,trucks:[0,0],cable:false,radio:false,gen:false,open:false,burnt:false,smoke:0});
 
 export function buildDepots(G,B,C,u){u.depots=depotSites(G,C,u)}
 
@@ -36,6 +37,7 @@ export function installDepots(g){
   if(s.lamp){const a=new T.Mesh(bulb,red),b=new T.Sprite(glow);b.scale.setScalar(2.2);for(const o of [a,b]){o.position.copy(s.lamp);s.group.add(o)}s.bulb=[a,b]}
   s.near=false
  }
+ const rejection=rejectedShipment(g,sites,of,over,finish);
  function shown(s){
   const q=of(s),off=over(s),free=war.free(s.district);
   return {base:true,stack:!q.burnt,ash:q.burnt,charge:q.charge==='hut',set:q.charge==='set'&&!q.burnt,ammo:!q.ammo,
@@ -43,7 +45,7 @@ export function installDepots(g){
    board:!(s.kind==='lockup'?off:free),home:s.kind==='lockup'&&off,list:!g.city.progression.claimed('list:'+s.id)||q.order&&!order?.collected,ru:!off,ge:free}
  }
  function dress(s){
-  const on=shown(s);if(s.light)s.light.off=over(s);           // a dead tower gives no light, to the eye or to the guards
+  rejection.sync(s);const on=shown(s);if(s.light)s.light.off=over(s);           // a dead tower gives no light, to the eye or to the guards
   for(const [k,list] of Object.entries(s.meshes))for(const m of list)m.visible=!!on[k];
   // a solid is there exactly as long as its model is drawn
   for(const [k,ids] of Object.entries(s.parts))for(const id of ids)physics.setPart(id,s.near&&(on[k]??true));
@@ -104,8 +106,9 @@ export function installDepots(g){
   for(const s of sites){
    const q=()=>of(s),on=()=>active()&&s.near,add=(id,o)=>p.addInteractable({id:'depot-'+s.id+'-'+id,once:false,radius:2,...o,enabled:()=>on()&&o.enabled()});
    if(s.kind==='supply'){
+    const usingStamp=rejection.offers(s,add);
     add('ammo',{kind:'ammo',pos:s.ammo,text:'Take ammunition',enabled:()=>!q().ammo,onUse(){q().ammo=true;dress(s);save()}});
-    add('charge',{kind:'depot',pos:s.charge,text:'Take the charge',enabled:()=>q().charge==='hut'&&!q().burnt,onUse(){q().charge='held';sound('pickup',s.charge);say('Charge taken · Set it at the marked stack');dress(s);save()}});
+    add('charge',{kind:'depot',pos:s.charge,text:'Take the charge',enabled:()=>q().charge==='hut'&&!q().burnt&&!usingStamp(),onUse(){q().charge='held';sound('pickup',s.charge);say('Charge taken · Set it at the marked stack');dress(s);save()}});
     add('set',{kind:'depot',pos:s.fuse,hold:1.6,radius:2.3,text:'Set the charge',enabled:()=>q().charge==='held'&&!q().burnt,onUse(){q().charge='set';q().fuse=FUSE;sound('ui_confirm',s.fuse,.6);say('Charge set · '+FUSE+' seconds · Get clear','warn');dress(s);save()}})
    }
    if(s.kind==='tower'){
@@ -161,7 +164,7 @@ export function installDepots(g){
    if(s.bulb){const on=!over(s)&&clock%1.7<1;for(const b of s.bulb)b.visible=on}
    if(s.keyman&&!q.key){const e=guards.man(s.keyman).enemy;if(e){const b=!e.alive&&g.ai.debug?.bodies?.find(b=>b.enemy===e)?.pos;s.belt.copy(b||e.pos)}}
   }
-  guards.tick();people.update(dt);
+  rejection.update(live);guards.tick();people.update(dt);
   if(live)order?.update(dt);
   if((slow-=dt)>0)return;slow=.4;
   for(const s of sites){
@@ -180,11 +183,11 @@ export function installDepots(g){
   if(live&&!g.metro?.active){guards.stream(first);people.stream(sites,held);first=false}
  }
  function settle(){
-  order?.reset();
+  order?.reset();rejection.reset();
   for(const s of sites){
    const q=of(s);
    // dealt with in a save that does not say how
-   if(war.done(s.id)){if(s.kind==='supply')q.burnt=true;if(s.kind==='lockup')q.open=true;if(s.kind==='reserve')q.trucks=q.trucks.map(k=>k||1);if(s.kind==='tower'&&!q.radio&&!q.gen)q.cable=true}
+   if(war.done(s.id)){if(s.kind==='supply'){if(q.rejected)q.charge='gone';else q.burnt=true}if(s.kind==='lockup')q.open=true;if(s.kind==='reserve')q.trucks=q.trucks.map(k=>k||1);if(s.kind==='tower'&&!q.radio&&!q.gen)q.cable=true}
    if(q.burnt){q.charge='gone';q.fuse=0}
    s.fire=s.kind==='reserve'?s.trucks[q.trucks.indexOf(2)]?.pos:null;s.loop?.h?.stop?.(0);s.loop=null;s.pops=0;
    s.near=s.group.visible=Math.hypot(s.x-p.pos.x,s.z-p.pos.z)<SHOW;dress(s)
