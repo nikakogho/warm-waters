@@ -57,8 +57,8 @@ export function installSmuggling(g,makeModel=smugglingProp){
  }
  function load(){
   change('loaded');
-  const hint=c.occupation.papers?.available?.()?'Show your manifest while rolling at 3–15 km/h.':
-   'Distract the watch or cut street power and drive slowly with lights off at night.';
+  const hint=c.occupation.papers?.available?.()?'Roll at 3-15 km/h and hold Y, then stop at the guard.':
+   'Wait for daylight. Use a forged manifest or recover the bag after a search.';
   g.ui.subtitle('Rustaveli radio','A search costs us the batteries. '+hint,7)
  }
  const atRelay=()=>near(van.body.pos,relay,14);

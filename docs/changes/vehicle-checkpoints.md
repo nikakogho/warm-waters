@@ -11,3 +11,5 @@ A clearance lasts up to 20 simulation seconds for one car, one direction and one
 Run node --test tools/vehicle-checkpoint-test.mjs for the controller with real calm AI and movement against a flat test road. Native proof uses tools/test-checkpoint-drive.mjs through the GPU queue.
 
 With WW_DESCENT_NAV=1, run node --test tools/checkpoint-guard-nav-test.mjs to walk 144 guard routes on the shipped Full graph against the real survey colliders.
+
+The older blackout crossing described in Carbon Copy, Rustaveli batteries and VEH-029 no longer bypasses a staffed vehicle stop. Street lighting and plate detection still affect stealth. The historic second run of tools/test-smuggling.mjs expected unchallenged night passage and does not establish clearance under these rules. The updated tools/test-papers.mjs separates rolling presentation from stopped clearance.

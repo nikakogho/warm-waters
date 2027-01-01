@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {Vector3} from 'three';
+import {installPapers} from '../src/city/papers.js';
 import {installInspection} from '../src/city/inspection.js';
 import {thinkCalm} from '../src/ai/calm.js';
 import {move} from '../src/ai/move.js';
@@ -20,7 +21,8 @@ function setup(id='sedan',side=1,compact=false){
   activities:{summary(){return {id:'active-job'}}}};
  const g={city,ai,player:{mode:'drive',alive:true,pos,vel},vehicles:{mine:car},story:{roaming:true},mission:{id:'stairs'},
   world:{uptown:{survey:!compact},groundAt(){return 0}},bus:{on(){},emit(k,v){events.push([k,v])}}};
- const inspection=installInspection(g),cp=inspection.checkpoint;
+ const papers=installPapers(g);
+ const inspection=installInspection(g,null,papers),cp=inspection.checkpoint;
  function step(dt=.05){
   inspection.update(dt,'',false);
   thinkCalm(ai,e,.05);ai.frame++;move(ai,e,.05)
@@ -30,7 +32,7 @@ function setup(id='sedan',side=1,compact=false){
   assert.equal(cp.active?.stage,stage)
  }
  function drive(m,r){pos.copy(at(m,r));step()}
- return {e,q,g,city,dailyAnswer,events,reports,inspection,cp,step,until,drive}
+ return {e,q,g,papers,city,dailyAnswer,events,reports,inspection,cp,step,until,drive}
 }
 for(const side of [-1,1])for(const open of [0,1]){
  test('sweep both endpoints outside approach, direction '+side+', open '+open,()=>{
@@ -88,4 +90,25 @@ test('tracked delivery retains order across a save, clears with papers',()=>{
  inspection.restore([],saved);assert.deepEqual(inspection.pending(),saved);
  until('clear');assert.equal(inspection.hasPass('camera','east-transport'),true);
  assert.deepEqual(events.filter(([k])=>k==='city:inspection').map(([,v])=>v.stage),['ordered','cancelled','ordered','cleared'])
+});
+
+test('a rolling forged manifest protects cargo only after the guard checks the cab',()=>{
+ const {g,papers,step,events,until,inspection}=setup('east-transport');
+ let held=false;
+ g.state='playing';g.ai.alert='calm';g.weapons={hidden:true};g.input={down:k=>k==='order'&&held};
+ papers.restore('ready');
+ const body=g.vehicles.mine.body;
+ body.vel.x=2;step();held=true;
+ for(let i=0;i<10;i++)step();
+ assert.equal(papers.snapshot(),'spent');
+ assert.equal(inspection.hasPass('camera','east-transport'),false);
+ body.vel.x=0;until('clear');
+ assert.equal(inspection.hasPass('camera','east-transport'),true);
+ assert.ok(events.some(([k,e])=>k==='city:inspection'&&e.stage==='cleared'&&e.manifest))
+});
+test('unlit vehicle in a blackout does not bypass a staffed night post or consume a manifest',()=>{
+ const {g,city,papers,until,drive,reports}=setup('east-transport');
+ g.vehicles.mine.dark=true;city.weather={hour:1,daylight:0};city.grid={outAt:()=>true,darkAt:()=>true};
+ papers.restore('ready');until('refused');drive(3);
+ assert.equal(reports.length,1);assert.equal(papers.snapshot(),'ready')
 });
