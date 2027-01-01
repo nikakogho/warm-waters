@@ -78,7 +78,7 @@ export function localOperation(ops,district,player,war){
 
 // Labels use deterministic lanes. Reserve room for the selected report
 // first and stagger a temporary event at the same site as a permanent flag.
-export function fieldLabels(g,points,selected,view,k,u,w,h,font){
+export function fieldLabels(g,points,selected,view,k,u,w,h,font,hit){
  const marked=p=>p.site?selected?.site===p.site:selected?.incident===p.incident;
  const taken=[];
  g.save();g.lineJoin='round';g.textAlign='center';g.textBaseline='middle';
@@ -98,6 +98,7 @@ export function fieldLabels(g,points,selected,view,k,u,w,h,font){
    cx=a;cy=b;break find
   }
   if(cx==null)continue;
+  hit?.(p,cx,cy,width,1.56*u);
   taken.push([cx,cy,width]);
   g.strokeStyle=active?'#fff4dc':p.color;g.lineWidth=u*(active?.15:.08);
   g.beginPath();g.moveTo(x,y);g.lineTo(cx,cy);g.stroke();

@@ -386,3 +386,19 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .dossiers article p:last-child{padding-bottom:.8rem;color:var(--turq)}
 @media(max-width:760px){.dossiers section{grid-template-columns:1fr}}
 @media(max-height:700px){[data-name=dossiers] .head,[data-name=gear] .head,[data-name=guide] .head{height:3rem}.dossiers article p{padding:.22rem .8rem;line-height:1.32}}
+
+/* Full map input is restricted to the visible chart and its controls. */
+.bigmap.on{pointer-events:auto}
+.bigmap header .close{cursor:pointer;padding:.28rem .5rem}
+.bigmap header .close:hover{background:#fff1cc26;color:#ffce79}
+.bigmap canvas.big{touch-action:none}
+.map-zoom,.map-choice,.map-hover{position:absolute;z-index:4;color:#ffefdc;background:#11211df5;box-shadow:0 .1rem .45rem #0007;border:1px solid #c7e3d960;border-radius:.24rem}
+.map-zoom{top:calc(var(--bar) + .6rem);right:calc(var(--pad) + .6rem)}
+.map-zoom button,.map-choice button{display:block;background:transparent;color:inherit;border:none;font:700 .88rem system-ui;cursor:pointer;margin:0;text-align:left;padding:.48rem .75rem}
+.map-zoom button{font-size:1.32rem;padding:.1rem .44rem;min-height:2rem;min-width:2.3rem;text-align:center}
+.map-zoom button:last-child{font-size:.86rem}
+.map-zoom button:hover,.map-choice button:hover{color:#132526;background:#ffc969}
+.map-hover,.map-choice{max-width:min(24rem,80%);font:700 .92rem system-ui}
+.map-hover{padding:.42rem .66rem;pointer-events:none}
+.map-choice{max-height:48%;overflow:auto}
+.map-choice button{width:100%}

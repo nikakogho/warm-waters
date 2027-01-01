@@ -1,3 +1,4 @@
+import {mapPointer} from './map-pointer.js';
 import {choosingDescent,drawDescents} from './baths-descent.js';
 import {densify} from '../world/geo.js';
 import {approachPath} from './approach-path.js';
@@ -225,7 +226,7 @@ function satchel(g,q,u,edge,occupied,selected,color){
  g.strokeRect(-.21,-.51,.42,.32);
  g.fillStyle=color;g.fillRect(-.54,-.3,1.08,.72);g.strokeRect(-.54,-.3,1.08,.72);
  g.fillStyle=C.ink;g.fillRect(-.54,-.05,1.08,.09);g.fillRect(-.1,-.12,.2,.29);
- g.restore()
+ g.restore();return at
 }
 export async function createMap(ctx,root){
  const survey=ctx.world?.uptown?.survey;
@@ -288,6 +289,20 @@ export async function createMap(ctx,root){
   zone.hidden=false
  }
  let acc=1,open=false,span=55;
+ const pointer=index?mapPointer(ctx,bm,big,index,()=>{acc=1}):null;
+ function toggle(v=!open){
+  if(v&&!pick())return;
+  if(!v){index?.reset();pointer?.disable()}
+  else if(!open&&!ctx.city?.pin&&choosingDescent(ctx))index?.focusPlayer();
+  if(v!==open){
+   ctx.input?.mapMode?.(v,ctx.state==='playing');
+   ctx.audio?.play?.('ui_page')
+  }
+  open=v;cls(bm,'on',open);acc=1
+ }
+ const close=bm.querySelector('header .close');
+ close.onclick=()=>toggle(false);
+ ctx.bus?.on('state',({state})=>{if(state!=='playing'&&open)toggle(false)});
  const approach=survey?approachPath(ctx):null;
  let lastPath=null,marked=null;
  function travelLine(g,x,z,k,u,hint){
@@ -303,7 +318,7 @@ export async function createMap(ctx,root){
   g.setLineDash(hint?[.01,u*.46/k]:[u*.35/k,u*.36/k]);g.lineWidth=u*.17/k;g.stroke(marked);
   g.restore()
  }
- function pick(){const s=sheets.find(q=>(!q.when||q.when(ctx.player.pos))&&(!q.known||q.known()))||null;if(s===sheet)return s;sheet=s;bm.classList.toggle('below',!!s?.lower);mm.style.display=s?'':'none';if(!s){if(open){open=false;cls(bm,'on',false)}return s}s.base||=bake(s);name.textContent=s.title[0];nameKa.textContent=s.title[1];for(const k of['bath','holy','step'])keys[k].style.display=(s.keys||[]).includes(k)?'':'none';span=s.span||55;return s}
+ function pick(){const s=sheets.find(q=>(!q.when||q.when(ctx.player.pos))&&(!q.known||q.known()))||null;if(s===sheet)return s;sheet=s;bm.classList.toggle('below',!!s?.lower);mm.style.display=s?'':'none';if(!s){if(open){toggle(false)}return s}s.base||=bake(s);name.textContent=s.title[0];nameKa.textContent=s.title[1];for(const k of['bath','holy','step'])keys[k].style.display=(s.keys||[]).includes(k)?'':'none';span=s.span||55;return s}
  const arrow=(g,s)=>{g.beginPath();g.moveTo(0,-s);g.lineTo(s*.72,s*.8);g.lineTo(0,s*.42);g.lineTo(-s*.72,s*.8);g.closePath();g.fillStyle=C.paper;g.strokeStyle=C.ink;g.lineWidth=s*.24;g.stroke();g.fill()};
  // rot: map rotation; k: screen px per metre; cx,cz: world centre
  const goals=[],goalPoints=[];
@@ -321,6 +336,10 @@ export async function createMap(ctx,root){
    if(occupied&&destination&&destination.parcel==null)occupied.push(place(destination,true));
    const badge=(pos,metro,car)=>{
     const q=place(pos);if(!q)return;
+    if(large&&!metro&&!index.filtered&&!index.field){
+     const point=points.find(p=>p.parked===car.id);
+     if(!point)pointer.hit({x:pos.x,z:pos.z,label:car.body.kit?.bike?'Parked bike':'Parked car',custom:true},...q,1.4*u,1.4*u,'Vehicle')
+    }
     occupied?.push(q);
     g.save();g.translate(...q);g.scale(u,u);g.lineWidth=.1;g.strokeStyle=C.ink;
     g.beginPath();g.arc(0,0,.54,0,7);g.fillStyle=metro?C.red:'#5fd0cd';g.fill();g.stroke();
@@ -340,7 +359,7 @@ export async function createMap(ctx,root){
    };
    // Stops and their parked vehicles sit only metres apart. Use the
    // neighbourhood zoom for individual vehicles at these stops.
-   const overview=survey&&g===big.g&&!index.focus;
+   const overview=survey&&large&&!pointer?.detail;
    if(overview&&park&&!index.field){
     const q=place(ctx.world.uptown.mast.at(-151,-40));
     g.save();g.font='bold '+u*.78+'px '+getFont();g.textBaseline='bottom';g.textAlign='center';
@@ -353,7 +372,7 @@ export async function createMap(ctx,root){
     if(overview&&index.points.some(t=>t.kind==='Route'&&Math.hypot(t.x-car.body.pos.x,t.z-car.body.pos.z)*k<1.5*u))continue;
     badge(car.body.pos,false,car)
    }
-   if(!survey||g!==big.g||index.focus)for(const stop of ctx.metro?.stops||[])badge(stop.pos,true);
+   if(!survey||g!==big.g||pointer.detail)for(const stop of ctx.metro?.stops||[])badge(stop.pos,true);
    if(!survey)for(const gate of gates){
     const q=place(gate);if(!q)continue;
     g.save();g.translate(...q);g.scale(u,u);
@@ -367,9 +386,10 @@ export async function createMap(ctx,root){
     if(p===parcel)continue;
     const selected=large&&index.selected===p;
     const q=place(p);if(!q)continue;
-    if(survey&&large&&!index.focus&&p.kind!=='Route'&&p.kind!=='Convoy'&&!index.field&&!selected)continue;
+    if(overview&&!index.filtered&&p.kind!=='Route'&&p.kind!=='Convoy'&&!index.field&&!selected)continue;
     occupied?.push(q);
-    if(survey&&large&&!index.field&&(selected||(p.kind==='Route'||p.kind==='Convoy')&&!index.focus)){
+    if(large)pointer.hit(p,...q);
+    if(survey&&large&&!index.field&&(selected||(p.kind==='Route'||p.kind==='Convoy')&&overview)){
      if(Math.abs(q[0])>big.w/2||Math.abs(q[1])>big.h/2)continue;
      const label=p.label;
      g.save();g.font='bold '+u*.78+'px '+getFont();g.textBaseline='middle';
@@ -384,6 +404,7 @@ export async function createMap(ctx,root){
      const y=offsets.map(d=>q[1]+d*u).find(clear);
      if(y!=null||selected){
       const top=y??Math.max(-dy,Math.min(dy,q[1]-.8*u));
+      pointer.hit(p,x,top,ww,u*1.24);
       labels.push({x,y:top,ww});reserved?.push([x,top,ww/2,u*.7]);
       g.translate(x,top);
       g.fillStyle='#122c30e8';g.fillRect(-ww/2,-u*.62,ww,1.24*u);
@@ -394,7 +415,7 @@ export async function createMap(ctx,root){
     }
     g.save();g.translate(...q);g.scale(u,u);
     if(selected){g.strokeStyle='#fff';g.lineWidth=.14;g.beginPath();g.arc(0,0,.97,0,7);g.stroke()}
-    if(p.kind!=='Metro'){
+    if(p.kind!=='Metro'||overview){
      g.fillStyle=p.color;g.strokeStyle=C.ink;g.lineWidth=.11;
      g.beginPath();g.arc(0,0,.58,0,7);g.fill();g.stroke();
      g.fillStyle=C.ink;g.font='bold .82px sans-serif';g.textBaseline='middle';g.textAlign='center';
@@ -405,9 +426,9 @@ export async function createMap(ctx,root){
    if(parcel){
     const selected=large&&index.selected===parcel;
     parcelPinned=destination?.parcel===parcel.parcel;
-    if(selected||parcelPinned||ctx.player.mode==='walk'||large&&index.focus){
+    if(selected||parcelPinned||ctx.player.mode==='walk'||large&&pointer.detail){
      const q=place(parcel,parcelPinned);
-     if(q)satchel(g,q,u,edge,occupied,selected||parcelPinned,parcel.color)
+     if(q){const at=satchel(g,q,u,edge,occupied,selected||parcelPinned,parcel.color);if(large)pointer.hit(parcel,...at)}
     }
    }
   }
@@ -419,6 +440,11 @@ export async function createMap(ctx,root){
   for(const o of goals){
    const q=place(o.pos,true);
    if(isMini&&o.optional)splitMini(q,goalPoints,u,edge);
+   if(!isMini&&pointer&&!sheet.lower){
+    const item=index.points.find(p=>Math.hypot(p.x-o.pos.x,p.z-o.pos.z)<1);
+    if(item)pointer.hit(item,...q);
+    else pointer.hit({label:destination?.label||o.text||'Current objective'},...q,u*1.5,u*1.5,'Objective')
+   }
    goalPoints.push(q);
   }
   // Paint gold last. The full chart retains exact coordinates for navigation.
@@ -431,10 +457,12 @@ export async function createMap(ctx,root){
  function drawBig(u){
   const {g,s,w,h:hh}=big,P=ctx.player;
   const streets=index&&!sheet.lower;
+  if(!streets)pointer?.disable();
   if(streets){
    index.draw();
    name.textContent=index.atlas?'Geographic reference':index.report.active?'District control':index.field?'Operations':sheet.title[0];
    if(index.atlas){
+    pointer.disable();
     g.setTransform(s,0,0,s,0,0);g.fillStyle='#222c2a';g.fillRect(0,0,w,hh);
     bm.dataset.painted=String(drawAtlas(g,w,hh,index.region));
     return
@@ -442,31 +470,32 @@ export async function createMap(ctx,root){
   }
   const control=streets&&index.report.active;
   const center=control||sheet.lower?null:index?.focus===1?index.selected:index?.focus===2?P.pos:null;
-  const VIEW=center?{x:center.x,z:center.z,w:258,h:235}:sheet.view;
-  const k=(MAP.city?Math.min:Math.max)(w/VIEW.w,hh/VIEW.h);
+  const frame=streets?pointer.start(sheet,center,u):null;
+  const VIEW=frame?.view||sheet.view,detail=!!frame?.detail;
+  const k=frame?.k??(MAP.city?Math.min:Math.max)(w/VIEW.w,hh/VIEW.h);
   g.setTransform(s,0,0,s,w/2*s,hh/2*s);g.fillStyle='#2a211c';g.fillRect(-w,-hh,w*2,hh*2);background(g,sheet,VIEW.x,VIEW.z,k,Math.max(w,hh)/(2*k));
-  if(streets&&tint)tint(g,index.report,VIEW,k,u,!!center);
+  if(streets&&tint)tint(g,index.report,VIEW,k,u,detail);
   if(control){
-   controlLayer(g,index.report,w,hh,k,VIEW,u,getFont());
+   controlLayer(g,index.report,w,hh,k,VIEW,u,getFont(),(r,x,y,a,b)=>pointer.hit(r,x,y,a,b,'District'));
   }else{
-  if(streets&&center&&survey)perimeters(g,ctx,VIEW.x,VIEW.z,k,Math.max(w,hh)/k);
+  if(streets&&detail&&survey)perimeters(g,ctx,VIEW.x,VIEW.z,k,Math.max(w,hh)/k);
   if(streets)travelLine(g,VIEW.x,VIEW.z,k,u);
-  const reserved=!sheet.lower&&!index?.field&&choosingDescent(ctx)&&(!MAP.city||center)?
+  const reserved=!sheet.lower&&!index?.field&&choosingDescent(ctx)&&(!MAP.city||detail)?
    [[(P.pos.x-VIEW.x)*k,(P.pos.z-VIEW.z)*k],[-w/2+u,-hh/2+2*u,2*u,u],[-w/2,hh/2,25*k+2*u,3*u]]:null;
   g.font=`600 ${u*(MAP.city?.79:.86)}px ${getFont()}`;g.textAlign='center';g.lineJoin='round';for(const[t,x,z]of sheet.labels||[]){const X=(x-VIEW.x)*k,Y=(z-VIEW.z)*k;reserved?.push([X,Y-u*.3,g.measureText(t).width/2+.2*u,.65*u]);g.strokeStyle='rgba(15,10,8,.85)';g.lineWidth=u*.26;g.strokeText(t,X,Y);g.fillStyle=C.paper;g.fillText(t,X,Y)}
   dots(g,k,u*1.15,0,VIEW.x,VIEW.z,1e4,false,reserved);
   if(reserved)drawDescents(g,VIEW,k,u,w,hh,reserved);
-  if(streets&&index.field)fieldLabels(g,index.points,index.selected,VIEW,k,u,w,hh,getFont());
+  if(streets&&index.field)fieldLabels(g,index.points,index.selected,VIEW,k,u,w,hh,getFont(),pointer.hit);
   }
   g.save();g.translate((P.pos.x-VIEW.x)*k,(P.pos.z-VIEW.z)*k);g.rotate(-P.yaw);arrow(g,u*.75);g.restore();
   if(index){
    g.save();g.translate(-w/2+u,hh/2-u);g.fillStyle='#171f20df';
-   const d=sheet.scale?sheet.scale:sheet.lower?10:center?25:survey?500:100;
+   const d=frame?.scale??sheet.scale??10;
    g.fillRect(-.6*u,-1.7*u,d*k+1.2*u,2.3*u);
    g.font='bold '+u*.8+'px sans-serif';g.fillStyle=C.paper;g.fillText(d+' m',d*k/2,-.6*u);g.fillRect(0,-.2*u,d*k,.16*u);
    g.translate(0,-hh+2.25*u);g.textAlign='left';g.fillText('↑  N',0,0);g.restore()
   }
  }
- let u=16;return{el:mm,get open(){return open},toggle(v=!open){if(v&&!pick())return;if(!v)index?.reset();else if(!open&&!ctx.city?.pin&&choosingDescent(ctx))index?.focusPlayer();if(v!==open)ctx.audio?.play?.('ui_page');open=v;cls(bm,'on',open);acc=1},fit(r){u=r;mini.fit(Math.round(10.4*u),Math.round(10.4*u));const hh=Math.min(innerHeight-(MAP.city?13:15.2)*u,48*u); // leaves room for subtitles underneath
+ let u=16;return{el:mm,get open(){return open},toggle,fit(r){u=r;mini.fit(Math.round(10.4*u),Math.round(10.4*u));const hh=Math.min(innerHeight-(MAP.city?13:15.2)*u,48*u); // leaves room for subtitles underneath
   const W=Math.round(Math.min(hh*(MAP.city&&ctx.world.uptown?1.13:1.32),innerWidth*.6)),Y=Math.round(hh),pad=Math.round(u),bar=Math.round(2.9*u);big.fit(W,Y);bm.style.setProperty('--pad',pad+'px');bm.style.setProperty('--bar',bar+'px');bm.style.left=Math.round((innerWidth-W)/2)-pad+'px';bm.style.top=Math.max(Math.round(1.6*u),Math.round((innerHeight-Y)/2)-bar-Math.round((MAP.city?4:3)*u))+'px';font='';acc=1},
   update(dt){if(!open)showZone(dt);acc+=dt;if(acc<(open?.05:.032))return;acc=0;if(!pick())return;if(open)drawBig(u);else drawMini(u)}}}
