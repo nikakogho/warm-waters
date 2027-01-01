@@ -1,0 +1,43 @@
+# Recurring playable ideas
+
+## Resume here
+
+Round 1, 1 January 2027. Independent proposals reviewed against ad4cddce and propart's critique. studiojudge sent all three decisions to the owners and shiftlead. These are source checks and test plans. No playable results or release claims yet.
+
+| Owner under /root/shiftlead | One approved feature | Status and next evidence |
+|---|---|---|
+| phone | Moving blind spots | Approved. Show a sentry losing and regaining sight as a van passes with hearing fixed. |
+| recon | Passing convoy | Approved. Prove the baseline guard hears the run before testing masking. |
+| rooflead | The Crooked Sling | Approved. Show the donation, physical treatment, interruption and reload. |
+
+**Recovery.** shiftlead coordinates integration. phone, recon and rooflead each own their feature and proof. propart challenges each round. studiojudge selects one per owner, informs each and shiftlead directly and keeps this register current. After interruption check [the log](LOG.md), [plan](PLAN.md), HQ status and inbox, commits, worktree and current assignments with shiftlead. Resume the first missing proof for each active owner. Names identify roles. Check availability before duplicating work. The [mission studio](changes/studio-handoff.md) has its own assignments.
+
+**Next rounds.** Keep the original pitches. Append a dated round with independent proposals, critique, decisions and reasons before implementation. For each selection record commit, focused tests, native evidence path, observed result and remaining limits. Distinguish approved, implemented, verified and released. Bring failures back to review. Deferred ideas remain unassigned. Follow [test instructions](../AGENTS.md) and the GPU queue.
+
+## Round 1
+
+### phone · Moving blind spots
+
+1. **Selected.** Cross behind a passing van or bus, or crouch behind a parked vehicle where standing exposes Tako through glass.
+2. Cold start. Push an empty stalled compact downhill to clear a lane. Defer until rolling collisions and stopping are safe.
+3. Blackout courier. Drive through curfew with lights off and signal a hidden recipient. Existing smuggling already covers a similar delivery.
+
+Propart rated this the strongest repeatable opportunity. The player can see the opening approach and choose when to move. Limit to guards seeing a player on foot. [Perception](../src/ai/perception.js) samples chest and head separately and then checks torch sight. Use bounded checks against nearby solid vehicle parts, preserving glass and gaps. No per-guard scene mesh scans, seated driver invisibility, pursuit resets or changes to bullets, sound or presets. Test standing, crouching, torch, active pursuit, vehicle departure and reacquisition. Measure cost with traffic present. Concealment alone makes no promise of ballistic protection.
+
+### recon · Passing convoy
+
+1. **Selected with narrower scope.** Time a run to a passing military engine. Mask player footsteps only. Defer door rattles.
+2. Stolen laundry spool. Build a noisy persistent roof zipline. Defer until it solves a demonstrated route gap.
+3. Bell cord. Ring a roof cord to draw a sentry below, or cut it. Rocks already draw an investigator.
+
+Propart challenged whether a real route has an audible vehicle and a guard who ordinarily hears the player. Public passage and street posts already ignore some steps. Establish heard equals step and awareness above 0.3 first. Apply masking per listener in [hear](../src/ai/perception.js) on nearby exterior streets. Global player noise also affects visual contact. Preserve close listeners, gunshots, combat, roofs, underground rooms and presets. A stopped or destroyed vehicle gives no benefit.
+
+**Shared proof.** phone owns vision and recon owns hearing in the same file. Coordinate edits and commits. Hold the actual traffic path constant. First isolate vision with a silent player. Then repeat the same run outside the sentry's view with and without masking. Finally run both together. Record timing, guard state and the first sight or hearing event. Removing the vehicle changes both variables.
+
+### rooflead · The Crooked Sling
+
+1. **Selected.** Ketevan binds a passing neighbour's injured arm after Tako gives a medkit. He tucks his dressed arm and resumes walking.
+2. Keep the Seat. Hide a letter under Vano's nardi pieces before a raid, then have Davit collect it. Patrol timing and table routines do not yet establish the encounter.
+3. Rain on the Linen. Save a parcel at the laundry hatch before rain and see a walker return. Defer the combined weather, deadline and collection dependencies.
+
+Propart calls this a one-time decision with a recurring visible consequence. [Residents](../src/city/residents.js) already charges one kit, grants the existing award and saves helped n1. Use the existing interaction. Check walker w6 on the actual path, including the narrower 10–20 shift inside Ketevan's 05–22 day. Let fear interrupt treatment and resume safely. Compare no donation, donation while the walker is away, departure mid-treatment, reload before completion and an older helped save. Show one charge, one award and a dressed arm on a later visit. No added prompt or reward.
