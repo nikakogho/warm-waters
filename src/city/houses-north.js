@@ -1,3 +1,4 @@
+import {mountPrints,roomPrints} from './room-prints.js';
 // Four homes one can enter in Rustaveli and Vera: real openings in the surveyed ground floor, a back door to the yard
 // and the same doors, crockery, furniture and panes as the houses of the Old Town (world/homes.js). The storeys above
 // stay with frontage.js. People live here and are away: every room keeps something they were in the middle of.
@@ -158,13 +159,17 @@ export function homeFrame({plan,poly}){
  const at=(u,d)=>f.at(u,-d),local=(x,z)=>[(x-P[0][0])*f.tx+(z-P[0][1])*f.tz,-((x-P[0][0])*f.nx+(z-P[0][1])*f.nz)];
  return {P,f,ry:f.ry,at,local}
 }
-export function buildNorthHomes(G,B,C,u){
+export function buildNorthHomes(G,B,C,u,scene){
  const built=u.northHomes||[];if(!built.length)return;
  // street-only probes come without the lists of a playable world
  const g=Object.create(G);for(const k of ['decks','navLinks','panes','breakables'])g[k]=G[k]??[];
  g.scan=G.scan??{put(){}};g.bldAt=()=>null;G.homeItems??=[];G.homes??=[];
  const H=(x,z)=>u.ground(x,z),yards=decor(B,C,g,u);
- for(const site of built)raise(g,G,B,C,u,site,H,yards);
+ const prints=roomPrints(u,scene);
+ for(const site of built){
+  raise(g,G,B,C,u,site,H,yards);
+  mountPrints(B,prints,{...homeFrame(site),plan:site.plan,floor:site.floor})
+ }
  const before=u.navWhere;
  u.navWhere=(x,z)=>!!before?.(x,z)||built.some(s=>s.walk(x,z));
  // Older saves know the walls as solid; steps and two washing poles are new outside each.

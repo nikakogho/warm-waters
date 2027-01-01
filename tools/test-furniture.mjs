@@ -4,7 +4,7 @@
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
-const dir='shots/furniture',tag=process.argv.includes('--before')?'before':'after';
+const dir='shots/furniture',tag=process.argv.includes('--prints')?'prints':process.argv.includes('--before')?'before':'after';
 mkdirSync(dir,{recursive:true});
 const {p,close}=await open({page:'?city=1&survey=1&mission=baths&hold=1&auto=1',tag:'furniture',args:['--ww-hidden','--mute-audio']});
 try{
@@ -37,5 +37,21 @@ try{
  console.log(rows);
  for(const row of rows)assert.deepEqual(row.errors,[]);
  const {northBedrooms}=await import('./lib/north-bedrooms.mjs');
- await northBedrooms(p)
+ await northBedrooms(p);
+ if(tag==='prints')await p.evaluate(async()=>{
+  const {PRINTS}=await import('/src/city/room-prints.js');
+  const g=__game,P=g.player;
+  for(const {id,u,y} of PRINTS){
+   const home=g.world.uptown.northHomes.find(h=>h.plan.id===id);
+   const V=(a,b,c)=>{const [x,z]=home.at(a,b);return new g.THREE.Vector3(x,home.floor+c,z)};
+   // Aim from the free aisle beside each bed. Avoid clipping into the pillow.
+   const offset=id===30667?.76:-.85;
+   P.teleport(V(u+offset,home.depth-1.95,.03),0);g.step(.6);
+   const d=V(u,home.depth-.34,y).sub(P.eye());
+   P.yaw=Math.atan2(-d.x,-d.z);P.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));g.step(.25);
+   for(let j=0;j<4;j++)g.render(.016);
+   await window.bedShot('detail-'+id,g.renderer.domElement.toDataURL('image/jpeg',.95))
+  }
+  if(g.errors.length)throw Error(g.errors.join())
+ })
 }finally{await close()}

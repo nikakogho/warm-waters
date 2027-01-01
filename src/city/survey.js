@@ -73,7 +73,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  await loadStreetArt();
  buildFrontage(G,B,C,mats,scene,data,u);
  buildWalkups(B,C,u);
- buildNorthHomes(G,B,C,u);
+ buildNorthHomes(G,B,C,u,scene);
  buildLandmarks(G,B,C,mats,scene,data,u);
  buildForecourts(G,B,u,scene);
  shopCounters(C,u.ground,u);
