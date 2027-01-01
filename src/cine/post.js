@@ -7,6 +7,7 @@ import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js';
 import {createAO} from './ao.js';
 import {createShafts} from './shafts.js';
 import {uniforms as GI} from './gi.js';
+import {cityDepth} from './city-depth.js';
 import {pass,target,LIN} from './fsq.js';
 import {COMP,TAA,DOF,LUM,EXPO,FINAL} from './grade.js';
 const V2=THREE.Vector2,v2=()=>({value:new V2()}),M4=()=>new THREE.Matrix4();
@@ -25,12 +26,17 @@ class ScenePass extends Pass{constructor(bg,scene,cam,far,P){super();Object.assi
   R.info.autoReset=false;R.info.reset();if(P.mirror)P.mirror(R,f);
   if(P.o.taa){const j=JIT[P.frame&15],x=2*j[0]/read.width,y=2*j[1]/read.height;e[8]+=x;e[9]+=y;f.projectionMatrix.elements[8]+=x;f.projectionMatrix.elements[9]+=y}
   R.setRenderTarget(read);R.setClearColor(0x000000,1);R.clear(true,true,true);
-  // The near scene replaces the entire depth buffer. Skip resolving sky
-  // depth from MSAA to a texture nobody reads before clearDepth().
-  const resolve=read.resolveDepthBuffer;
-  read.resolveDepthBuffer=false;
-  try{R.render(this.bg,f)}finally{read.resolveDepthBuffer=resolve}
-  R.clearDepth();R.render(this.scene,c);P.cascades?.bind();
+  if(P.cityDepth&&P.city()){
+   R.render(this.bg,f);P.cityDepth(R,read,f,c,P.quality==='high')
+  }else{
+   // The near scene replaces the entire depth buffer. Skip resolving sky
+   // depth from MSAA to a texture nobody reads before clearDepth().
+   const resolve=read.resolveDepthBuffer;
+   read.resolveDepthBuffer=false;
+   try{R.render(this.bg,f)}finally{read.resolveDepthBuffer=resolve}
+   R.clearDepth()
+  }
+  R.render(this.scene,c);P.cascades?.bind();
   R.info.autoReset=true;this.calls=R.info.render.calls;this.tris=R.info.render.triangles;R.autoClear=a;P.depth=read.depthTexture}}
 
 class CinePass extends Pass{constructor(P,ctx){super();this.P=P;this.ctx=ctx;this.needsSwap=false}
@@ -64,8 +70,8 @@ export function createPost(ctx,bg){
   taa:pass(TAA,{tC:{value:null},tH:{value:null},ivp:{value:M4()},pvp:{value:M4()},eye:{value:new THREE.Vector3()},px,reset:{value:1}}),
   dof:pass(DOF,{tC:{value:null},px,amt:{value:0},focus:{value:10},asp:U.asp}),lum:pass(LUM,{tC:{value:null}}),expo:pass(EXPO,{tL:{value:null},tE:{value:null},k:{value:1}}),final:pass(FINAL,U)};
  T.l.setSize(32,18);T.e.forEach(e=>e.setSize(1,1));T.expo.u.tL.value=T.l.texture;
- const P={quality:null,o:QUALITY.high,far,u:U,composer:null,T,frame:0,frameU:0,time:0,vp:M4(),ivp:M4(),prevVP:M4(),cut:true,first:true,dof:{amount:0,focus:10},mirror:null,cascades:null,
-  apply(q){if(!QUALITY[q])q='high';P.quality=q;const o=P.o=QUALITY[q],k=ctx.settings.renderScale||1;P.scale=k;R.setPixelRatio(Math.min(devicePixelRatio||1,o.pr)*k*(q==='low'&&devicePixelRatio<=1?.8:1));R.setSize(innerWidth,innerHeight,false);
+ const P={cityDepth:cityDepth(T.a),city:()=>!!ctx.world?.uptown?.survey,quality:null,o:QUALITY.high,far,u:U,composer:null,T,frame:0,frameU:0,time:0,vp:M4(),ivp:M4(),prevVP:M4(),cut:true,first:true,dof:{amount:0,focus:10},mirror:null,cascades:null,
+  apply(q){if(!QUALITY[q])q='high';P.quality=q;if(q!=='high')P.cityDepth?.release();const o=P.o=QUALITY[q],k=ctx.settings.renderScale||1;P.scale=k;R.setPixelRatio(Math.min(devicePixelRatio||1,o.pr)*k*(q==='low'&&devicePixelRatio<=1?.8:1));R.setSize(innerWidth,innerHeight,false);
    P.composer?.passes.forEach(p=>p.dispose?.());P.composer?.dispose();
    // Bloom is called manually by CinePass and is outside the composer list.
    // r180's cleanup misses the separate threshold shader.
