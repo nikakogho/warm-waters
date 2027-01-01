@@ -3,8 +3,8 @@
 import {Vector3} from 'three';
 
 const poses={
- entry:[-11,-17],counter:[-10,-22],invoice:[5,-22],red:[-12,-26],blue:[6,-26],
- quiet:[-10,-29],alarm:[4,-18],fleet:[0,-27],demo:[-6,-22],family:[7,-30],
+ entry:[-11,-17],counter:[-10,-22],invoice:[5,-22],red:[-13.58,-26],blue:[6,-26],
+ quiet:[-11.6,-29.55],alarm:[4,-17.25],fleet:[0,-27],demo:[-6,-22],family:[7,-30],
  alcove:[-11,-30],watch:[3,-24],check:[-9,-27],road:[0,-5]
 };
 
