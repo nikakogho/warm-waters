@@ -196,8 +196,3 @@ for(const [name,set,target] of [['body',body,17800],['wheel',[wheel],1050],['cab
 const out=process.argv.includes('--install')?'assets/vehicles/van.glb':dir+'delivery.glb';
 const source='Mint, White Delivery Van https://mint.gg/free-3d-models/white-delivery-van CC0 1.0. Adapted for game, new glass, cabin, steering, LOD and paint.';
 console.log(out,await save(out,nodes,{color:await pic(color,1024),orm:await pic(orm,512)},{asset:source,metalness:1}));
-
-
-
-
-

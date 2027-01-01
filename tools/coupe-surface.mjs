@@ -70,4 +70,3 @@ if(process.argv.includes('--check'))for(const {part,mm,areaP95} of results){
  assert.ok(mm[2]<5,part+' P99 displacement exceeds 5 mm');
  assert.ok(areaP95<10,part+' area-weighted P95 normal direction exceeds 10 degrees')
 }
-
