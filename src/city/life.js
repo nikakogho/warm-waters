@@ -154,7 +154,7 @@ export function installLife(g,survey=null){
   if(a&&!a.wreck&&!a.driverOut)a.lamps?.thanks()
  });
  convoy.restore(null,road.length,58);
- const patrols=groups.length?groupTraffic(g,traffic,groups):null;patrols?.reset();
+ const patrols=groups.length?groupTraffic(g,traffic,groups,turretSight(),mouth):null;patrols?.reset();
  // Campaign restore precedes startMission's reset. Preserve this one restored
  // cooldown without carrying a previous session's schedule into a fresh game.
  let restoredSchedule;
@@ -252,6 +252,7 @@ export function installLife(g,survey=null){
  }
  if(base)bus.on('reset',()=>P.addInteractable({kind:'camera',id:'boulevard',pos:base,hold:1.2,radius:2.6,text:'Disconnect traffic camera',enabled:()=>!cameraOff,onUse:disable}));
  bus.on('city:transmission',alarm);
+ if(!survey)bus.on('city:checkpointReport',alarm);
  const ray=new T.Ray(),sphere=new T.Sphere(panel,.47),hit=V();
  bus.on('shot',({by,pos,dir,suppressed})=>{
   if(by!=='player'||!pos||!dir)return;
@@ -465,6 +466,9 @@ export function installLife(g,survey=null){
    if(a.captured||a.away)continue;
    const path=a.road||road;
    a.limit=path.pts[Math.floor(a.s/path.step)%path.pts.length].v;
+   // Only the responding carrier accelerates, before ordinary yielding,
+   // braking, obstacles, fuel limits and crew loss take precedence.
+   if(a.chasing&&a.limit>9&&path.pts[Math.floor((a.s+16)/path.step)%path.pts.length].v>9)a.limit=19;
    // On a broad two-way avenue a vehicle crossing the centre line to
    // turn around must first yield to oncoming through traffic.
    if(car&&path.turns){

@@ -3,6 +3,7 @@
 // Every group stays on a round inside one district (army-sites.js). It comes and goes only where nobody can see it.
 import * as T from 'three';
 import {districtAt} from './occupation.js';
+import {gatePursuit} from './gate-pursuit.js';
 import {patrolCustody} from './patrol-custody.js';
 import {installSeats} from './crew-seats.js';
 import {shape,cabPanes} from '../vehicles/army.js';
@@ -62,9 +63,12 @@ export function berth(a,traffic){
  return b.shift*(1-ease(-d/RUN))
 }
 
-export function groupTraffic(g,traffic,groups){
+export function groupTraffic(g,traffic,groups,optic,mouth){
  const loops=g.world.uptown.army.loops,P=g.player,eye=new T.Vector3(),q=new T.Vector3();
- const custody=patrolCustody(g,groups,loops);
+ // Keep existing reservation indices; a patrol blocked after a pursuit
+ // can also surrender and be saved on the cross-town lane.
+ const supply=optic&&traffic[0]?.road;
+ const custody=patrolCustody(g,groups,supply?[...loops,supply]:loops);
  let poll=0,fresh=true;
  // Share one timetable across all local freight, including escorted trucks.
  // The cross-town supply pair and requested raids never wait for this.
@@ -112,6 +116,7 @@ export function groupTraffic(g,traffic,groups){
  // nobody sees the place: behind a house. Which way he looks does not matter, he can turn round
  const hidden=p=>!g.physics.lineOfSight(eye.copy(P.eye()),q.copy(p).setY(p.y+1.8))&&!g.physics.lineOfSight(eye,q.setY(p.y+3));
  const gone=(p,r)=>{const d=p.distanceToSquared(P.pos);return d>r*r||d>75*75&&hidden(p)};
+ const chase=gatePursuit(g,traffic,solos,supply,enter,gone,optic,mouth);
  function retire(a){a.away=true;a.jam=a.ghost=0;a.speed=0;a.stop=0;a.detonate=null;a.fire=0;a.berth=null;a.held=false;a.veer=0;a.prisoners=0;a.mesh.visible=false;a.mesh.position.set(1e6+a.i*50,-1e4,1e6);a.lamps?.reset()}
  function leave(o){
   custody.retire(o);
@@ -190,7 +195,7 @@ export function groupTraffic(g,traffic,groups){
    soloDelay:Math.max(soloDelay,freight.some(out)?25:0,solos.some(out)?60:0),soloNext
   }),
   reset(saved){
-   fresh=true;poll=0;custody.reset();for(const o of groups){leave(o);o.wait=0}
+   chase.reset();fresh=true;poll=0;custody.reset();for(const o of groups){leave(o);o.wait=0}
    custody.reset(saved?.reservation);
    delay=Number.isFinite(saved?.delay)?Math.min(280,Math.max(0,saved.delay)):30;
    next=Number.isInteger(saved?.next)&&saved.next>=0&&saved.next<freight.length?saved.next:0;
@@ -200,6 +205,7 @@ export function groupTraffic(g,traffic,groups){
   // a hit on one stops the others of its group
   partners:a=>groups.find(o=>o.members.includes(a))?.members||[a],
   update(dt){
+   chase.update(dt);
    if((poll-=dt)>0)return;poll=.5;
    if(!g.city?.territories||g.mission?.id!=='stairs'||!g.story?.roaming||g.metro?.active){fresh=false;return}
    custody.update();
@@ -208,7 +214,7 @@ export function groupTraffic(g,traffic,groups){
    // out-of-sight checks for deliveries even when a save had no delay left.
    for(const o of groups){
     if(o.state==='away'&&o.army)continue;
-    if(o.call&&(o.state==='away'||o.busy)||custody.hold(o))continue;
+    if(o.call&&(o.state==='away'||o.busy)||custody.hold(o)||chase.hold(o))continue;
     if(o.state==='away'){if((o.wait-=.5)<=0&&!place(o))o.wait=1.5;continue}
     // the district has changed hands, or the army has grown too weak in it: off the street as soon as nobody looks
     // End a routine run after the first close pass, once the road is hidden.

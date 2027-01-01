@@ -238,10 +238,20 @@ export function installOccupation(g){
   }
   return ''
  }
- // Through a closed barrier: the same report as driving past an inspection (inspection.js), if the guard saw the car.
- function ranBarrier(e,pos){
+ // Only an on-duty witness with a clear view can identify a vehicle.
+ // A staffed crossing or failed challenge reaches pursuit even in a
+ // sympathetic district. The old unstaffed boom retains its lower heat.
+ function ranBarrier(e,pos,check){
+  if(!e?.alive||e.asleep||e.held||e.yielded||e.disarmed||g.state!=='playing'||!p.alive)return false;
+  if(check&&(!check.car?.id||(check.car.id==='tank'?!p.tankSeat:check.car!==g.vehicles?.mine)))return false;
   if(!clearSight(g,from.copy(e.pos).setY(e.pos.y+1.6),chest.copy(pos).setY(pos.y+.65)))return false;
-  file(pos,37,true);ai.challengePost?.(e.id,pos);
+  file(pos,check?55:37,true,check?.car);ai.challengePost?.(e.id,pos);
+  if(check){
+   seen=time;
+   const {gate,side,reason,raised,broken}=check;
+   bus.emit('city:checkpointReport',{gate,side,reason:reason==='wrong'?'wrong':'ran',
+    raised:!!raised,broken:!!broken,plate:check.car.id,witness:e.id,pos:pos.clone()})
+  }
   g.ui?.toast?.('Checkpoint reported your plate','warn');return true
  }
  // Apply the same range, facing and sight checks to a military takeover.
