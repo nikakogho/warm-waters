@@ -76,6 +76,8 @@ export function installMetro(ctx){
  let from=stops[a],to=stops[1-a];
  const cam=new T.PerspectiveCamera(71,1,.035,120);cam.rotation.order='YXZ';
  const root=document.getElementById('ui');
+ // Keep both striped jambs visible until the player commits to the crossing.
+ const landing=18.25;
  let side=0,opening=0;
  let stage='',t=0,rail,ui,sound,x,z,yaw,pitch,startX,startZ,startYaw;
  function go(next){stage=next;t=0;ctx.bus.emit('metro:phase',{stage,from:from.id,to:to.id})}
@@ -96,7 +98,7 @@ export function installMetro(ctx){
   rail.depart(i,side);ui=display(from,to);
   ctx.audio.stopAll?.();sound=traction(ctx.audio.mixer);root.style.display='none';
   if(returning){
-   x=side*19.35;z=4.5;yaw=side*Math.PI/2;pitch=-.03;
+   x=side*landing;z=4.5;yaw=side*Math.PI/2;pitch=-.03;
    rail.train.position.x=0;rail.open(1);I.clear();go('wait');return
   }
   x=-2.6;z=5.65;yaw=-.52;pitch=-.03;
@@ -138,9 +140,9 @@ export function installMetro(ctx){
   if(stage==='approach'||stage==='wait'){
    if(back){leave();I.endFrame();return true}
    const k=I.axis(),d=dt*3.4;walk=Math.hypot(k.x,k.y);
-   x=clamp(x+d*(Math.cos(yaw)*k.x-Math.sin(yaw)*k.y),side<0?-19.4:-16,side>0?19.4:16);
+   x=clamp(x+d*(Math.cos(yaw)*k.x-Math.sin(yaw)*k.y),side<0?-landing:-16,side>0?landing:16);
    z=clamp(z-d*(Math.sin(yaw)*k.x+Math.cos(yaw)*k.y),2.14,6.15);
-   const reach=side&&x*side>=18.1&&Math.abs(z-4.5)<1.3&&-side*Math.sin(yaw)>.56;
+   const reach=side&&x*side>=17.85&&Math.abs(z-4.5)<1.3&&-side*Math.sin(yaw)>.56;
    const dx=20*side-x,dz=4.5-z;
    const hint=side?'\n'+pointTo(yaw,dx,dz)+'   Track access    ·    '+Math.ceil(Math.hypot(dx,dz))+' m':'';
    if(stage==='approach'){
@@ -166,7 +168,7 @@ export function installMetro(ctx){
    ui.show('Mind the tracks');
    if(t>=.75){
     if(ctx.city.underLine.enter(from.id)){leave();I.endFrame();return false}
-    x=side*19.35;pos.x=0;rail.open(1);go('wait')
+    x=side*landing;pos.x=0;rail.open(1);go('wait')
    }
   }else if(stage==='board'){
    const approach=fade(t/1.2),cross=fade((t-1.2)/1.4),turn=fade((t-2.3)/1.3);
