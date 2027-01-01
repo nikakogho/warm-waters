@@ -276,7 +276,7 @@ export function installCity(g){
  g.city.changeLayout=()=>{
   if(g.replayId)return 'Return to the menu to change replay map';
   if(g.city.chapters?.running||g.city.chapters?.inside)return 'Finish the operation and return to the street first';
-  if(g.city.bases?.active)return 'Extract the prototype through either gate on foot';
+  if(g.city.bases?.active)return 'Extract on foot through either gate or the tunnel';
   if(g.city.prisons?.active)return 'Escort the prisoner to safety or ask them to wait';
   if(g.city.deadLetter?.active)return 'Warn Nino before changing city layout';
   if(g.city.extraction?.active)return 'Drop off Natia or walk away from the parked car first';

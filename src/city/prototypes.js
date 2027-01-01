@@ -40,7 +40,7 @@ export function installPrototypes(g){
   if(!enabled)return [];
   return c.bases.sites.map(({id,label,reward:name,state})=>{
    if(!has(id))return {id,name,known:false,status:(state?.taken?'Carrying':'Locked')+' · '+label,
-    hint:id==='mast'?'Take the walker codes in the hangar vault.':'Take the prototype from the lab and leave through either gate on foot.'};
+    hint:id==='mast'?'Take the walker codes in the hangar vault.':'Take the prototype from the lab and leave on foot through either gate or the tunnel.'};
    const row={id,name,known:true,status:status(id),hint:hint(id)};
    if(id==='stairs'){row.action=thermal?'Switch off':'Switch on';row.run=toggle}
    return row
