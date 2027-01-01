@@ -21,9 +21,9 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
  const name=k=>k.m.label||k.body.kit?.label;
  function offer(one){for(const k of one?[one]:S.cars){const add=o=>{
     const remove=P.addInteractable?.(o);
-    if(k.m.temporary)k.doorOffers.push(remove)
+    if(k.m.temporary||k.id==='showroom-goblin')k.doorOffers.push(remove)
    };
-   if(k.m.temporary)k.doorOffers=[];
+   if(k.m.temporary||k.id==='showroom-goblin')k.doorOffers=[];
    k.door=k.door||V();add({kind:'vehicle',id:k.id,pos:k.door,radius:2.5,once:false,text:'Drive',enabled(){if(car||P.carrying||!free(k))return false;
     if(k.m?.entry){const o=k.m.entry();this.deny=o?.deny;this.hold=o?.hold||0;if(o){this.text=o.text||o.deny;return true}}
     const t=S.theft?.(k);this.text=(t?'Steal ':k.body.down?'Lift and ride ':k.body.kit?.bike?'Ride ':'Drive ')+(name(k)||'')+(t?.cost?' · reputation -'+t.cost:'');this.text=this.text.trim();return true},onUse:()=>enter(k)});

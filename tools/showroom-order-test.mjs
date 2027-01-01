@@ -34,3 +34,22 @@ test('pre-order and post-sale saves differ, damage and position survive once',()
  assert.equal(back.goblin.health,55);assert.equal(g.vehicles.cars.length,1);
  assert.deepEqual(back.goblin.body.pos,o.goblin.body.pos)
 })
+test('rollback before payment removes the car, then a paid save restores exactly one worn car',()=>{
+ const {order:o,g,s}=setup();
+ const before=structuredClone(s);
+ s.sale.goblin=true;assert.ok(o.deliverGoblin());
+ o.goblin.health=46;o.goblin.body.pos.x+=27;o.snapshot();
+ const paid=structuredClone(s),events=[];
+ const k=o.goblin,v=g.vehicles;
+ k.doorOffers=[()=>events.push('door'),()=>events.push('tyre')];
+ k.view.root={removeFromParent(){events.push('mesh')}};
+ k.voice={stop(){events.push('sound')}};
+ v.mine=k;v.driver={leave(){v.mine=null;events.push('driver')}};
+ v.alight=()=>events.push('passenger');
+ Object.assign(s,before);o.restore();o.restore();
+ assert.equal(v.cars.length,0);assert.equal(o.goblin,undefined);assert.equal(o.goblinReady(),true);
+ assert.deepEqual(events,['driver','passenger','door','tyre','sound','mesh']);
+ Object.assign(s,paid);o.restore();o.restore();
+ assert.equal(v.cars.length,1);assert.equal(o.goblin.health,46);
+ assert.deepEqual(o.goblin.body.pos,k.body.pos);assert.equal(o.deliverGoblin(),false)
+})

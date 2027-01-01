@@ -26,8 +26,18 @@ export function showroomOrder(g,site,s){
    pos:site.goblin.clone(),yaw:site.goblinYaw,showroomLocked:()=>false})
  }
  function restore(){
-  if(!s.sale?.goblin)return;
-  car??=v.cars.find(k=>k.id===id);
+  car=v.cars.find(k=>k.id===id);
+  if(s.sale?.goblin!==true){
+   if(!car)return;
+   // Returning to an earlier receipt in the same scene must also revoke
+   // the driver, passenger and repair prompts registered by adopt().
+   if(v.mine===car)v.driver?.leave({force:true});
+   v.alight?.(car,{force:true});
+   for(const off of car.doorOffers||[])off?.();
+   car.voice?.stop();car.view.root?.removeFromParent();
+   v.cars.splice(v.cars.indexOf(car),1);car=undefined;
+   return
+  }
   if(!car)adopt();
   restoreCars([car],[s.sale.vehicle],g.world.bounds,g.world.uptown)
  }
