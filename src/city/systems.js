@@ -50,6 +50,7 @@ import {installArmyRoofs} from './army-roofs.js';
 import {installArmyRoutine} from './army-routine.js';
 import {installRoofCheck} from './roof-check.js';
 import {installProgression} from './progression.js';
+import {installDailyAnswer} from './daily-answer.js';
 import {installWeather} from './weather.js';
 import {installTrespass} from './trespass.js';
 import {installOccupation} from './occupation.js';
@@ -77,6 +78,7 @@ const factories=[
  ['smokeBolt',installSmokeBolt],
  ['consequences',installConsequences],
  ['weather',installWeather],
+ ['dailyAnswer',installDailyAnswer],
  ['grid',installGrid],
  ['caches',installCaches],
  ['occupation',installOccupation],
