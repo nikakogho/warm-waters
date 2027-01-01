@@ -65,5 +65,10 @@ test('real R46 opens onto a clear boarding lane, with no seats or poles at eye h
   const hits=cast(x,y);
   assert.equal(hits.length,0,JSON.stringify({x,y,hit:hits[0]?.point,part:hits[0]?.object.name}))
  }
+ for(const side of [-1,1]){
+  const eye=new T.Vector3(0,1.58,0),direction=new T.Vector3(0,2.028,.91*side).sub(eye).normalize();
+  const hits=new T.Raycaster(eye,direction,0,2).intersectObject(s.group);
+  assert.equal(hits[0]?.object.name,'M1 roller blinds')
+ }
  s.dispose()
 });

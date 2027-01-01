@@ -5,7 +5,8 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // legible from the standing camera when looking up from inside the coach.
 function blinds(route){
  const uv=[],xyz=[],indices=[];
- for(const x of [-6,-2,2,6])for(const [z,w,h,y] of [[1.413,2.2,.213,3.116],[1.13,1.95,.19,3.09],[-1.13,1.95,.19,3.09]]){
+ for(const x of [-6,-2,2,6])for(const [z,w,h,y] of [[1.395,2.1,.206,3.114],[.91,1.68,.16,2.973],[-.91,1.68,.16,2.973]]){
+  if(z>1.3&&Math.abs(x)>3)continue;
   const k=xyz.length/3,a=(z>1.3||z<0?1:-1)*w/2;
   xyz.push(x-a,y-h/2,z,x+a,y-h/2,z,x+a,y+h/2,z,x-a,y+h/2,z);
   uv.push(.002,.802,.998,.802,.998,.998,.002,.998);
@@ -51,6 +52,20 @@ export function passengerSet(kit,route){
  const group=new T.Group(),leaves=[],signs=blinds(route);
  group.name='R46 passenger consist';
  const template=new T.Group();
+ const trim=[];
+ for(const x of [-6,-2,2,6]){
+  trim.push(new T.BoxGeometry(1.11,.05,.23).translate(x,1.014,1.445));
+  if(Math.abs(x)<3)trim.push(new T.BoxGeometry(2.146,.247,.186).translate(x,3.114,1.298));
+  for(const j of [-1,1])trim.push(new T.BoxGeometry(1.74,.205,.14).translate(x,2.98,j*.986))
+ }
+ const frame=new T.Mesh(mergeGeometries(trim),new T.MeshStandardMaterial({color:0x453d2b,roughness:.57,metalness:.33}));
+ frame.name='Platform sills and destination frames';template.add(frame);
+ for(const [key,part] of Object.entries(kit)){
+  if(!part?.isMesh)continue;
+  if(key.startsWith('glass')){
+   part.material.color.setHex(0x314553);part.material.opacity=.21;part.material.forceSinglePass=true
+  }else if(key==='body'||key==='roof'||key==='doors'||key==='left0'||key==='right0')kit.enamel?.(part.material)
+ }
  for(const id of ['body','roof','interior','glass','doors'])template.add(kit[id].clone());
  template.add(signs);
  // Merge all four leaves that share a material and direction. The three
@@ -67,22 +82,26 @@ export function passengerSet(kit,route){
   car.position.set(j*18+2,-.945,0);group.add(car);
   for(const leaf of car.children)if(leaf.userData.slide)leaves.push({leaf,dir:leaf.userData.slide})
  }
- const ambient=new T.HemisphereLight(0xfff4dc,0x9ba8bf,2.45);
- const top=new T.DirectionalLight(0xffefd0,1.85);
+ const ambient=new T.HemisphereLight(0xfff3dc,0x8197b7,1.88);
+ const top=new T.DirectionalLight(0xffefd0,1.62);
  top.position.set(4,7,6);
  group.add(ambient,top,top.target);
  const rolling=kit.wheel&&rollingStock(group,kit);
  return {group,roll:rolling?.roll,
   open(aperture){for(const {leaf,dir} of leaves)leaf.position.x=dir*.565*aperture},
-  dispose(){rolling?.dispose();group.removeFromParent();signs.geometry.dispose();signs.material.dispose();for(const g of sliding)g.dispose();kit.dispose()}
+  dispose(){
+   rolling?.dispose();group.removeFromParent();signs.geometry.dispose();signs.material.dispose();
+   frame.geometry.dispose();frame.material.dispose();for(const g of sliding)g.dispose();
+   kit.dispose()
+  }
  }
 }
 
 async function read(){
- const [{loadR46},{wheel,lamps},{lineBogie}]=await Promise.all([
-  import('./r46.js'),import('../city/line-train-art.js'),import('../city/line-bogie.js')
+ const [{loadR46},{wheel,lamps},{lineBogie},{enamel}]=await Promise.all([
+  import('./r46.js'),import('../city/line-train-art.js'),import('../city/line-bogie.js'),import('../city/line-r46.js')
  ]);
- return Object.assign(await loadR46(true),{wheel,lamps,lineBogie})
+ return Object.assign(await loadR46(true),{wheel,lamps,lineBogie,enamel})
 }
 
 // Acquire on entry only. Once an approaching fallback is visible, keep that
