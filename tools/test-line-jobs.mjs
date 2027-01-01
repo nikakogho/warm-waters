@@ -85,7 +85,7 @@ async function run(mode){
   for(const id of ['roof','scout','power','radios','out'])g.story.advance(id);
   wait(.7);g.story.hush();if(!g.weapons.holstered)i.tap('holster');wait(.75);
   const west=mode==='both'||mode==='count';
-  p.teleport(l.at(west?-53:49,-5,1.06),0);wait(1.3);
+  p.teleport(l.at(west?-70.7:70.7,-5,1.06),0);wait(1.3);
   log('arrival');
   check(g.ai.isReal&&p.alive&&!p.godMode&&g.weapons.holstered&&u.active&&guards().length===3,'No active guarded site');
   const rescues=p._.move.rescues.length;
