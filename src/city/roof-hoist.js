@@ -3,6 +3,7 @@
 import {Group,Vector3} from 'three';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
+import {pailRig} from './hoist-pail.js';
 import {Motor} from '../player/motor.js';
 
 const smooth=x=>x*x*(3-2*x),X=4.6,Z=2.45;
@@ -82,16 +83,18 @@ function structure(g,{s,stops,deck}){
 export function installRoofHoist(g){
  const u=g.world.uptown,p=g.player;
  if(!u?.walkups?.some(t=>t.id===45395))return {};
- let site,art,ride,travel,park;
+ let site,art,ride,travel,park,pail;
  const targets=[];
  function place(y,extension=0){
   art.cage.position.y=y-site.deck[0].y;
   art.lip.visible=extension>0;
-  art.lip.scale.z=extension
+  art.lip.scale.z=extension;
+  if(pail&&!pail.busy)pail.ready()
  }
  function stop(){
   ride=null;
-  if(site&&art)place(park)
+  if(site&&art)place(park);
+  pail?.reset()
  }
  function arrive(){
   const i=1-ride.from;
@@ -101,7 +104,7 @@ export function installRoofHoist(g){
   ride=null
  }
  function begin(i){
-  if(ride||!p.alive||p.mode!=='walk'||!p.grounded||!p._.move.setCrouch(false))return;
+  if(ride||pail.busy||!p.alive||p.mode!=='walk'||!p.grounded||!p._.move.setCrouch(false))return;
   const motor=new Motor(g.physics),target=site.stops[i],at=new Vector3();
   for(let k=0;k<=10;k++)if(!motor.fits(at.lerpVectors(p.pos,target,k/10),1.8))return;
   ride={from:i,t:0,origin:p.pos.clone(),y:art.cage.position.y+site.deck[0].y};
@@ -121,22 +124,26 @@ export function installRoofHoist(g){
   park=site.deck[0].y+3.2;
   art??=structure(g,site);
   place(park);
+  pail??=pailRig(g,site,art,place);
+  pail.reset();
+  pail.register(targets,()=>!!ride);
   site.stops.forEach((pos,i)=>targets.push(p.addInteractable({
    id:'facade-'+i,kind:'hoist',pos,radius:1.45,hold:.55,once:false,
-   text:i?'Ride noisy hoist to street':'Ride noisy hoist to roof',
-   enabled:()=>!ride&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&!p.sliding,
+   text:(i?'Ride noisy hoist to street':'Ride noisy hoist to roof')+' · Blue lever for decoy',
+   enabled:()=>!ride&&!pail.busy&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&!p.sliding,
    onUse:()=>begin(i)
   })))
  }
  g.bus.on('reset',setup);
  g.bus.on('state',({state})=>{
-  if(!ride||!['dead','menu','complete'].includes(state))return;
-  if(state!=='dead'&&p.alive&&p.mode==='scene')p.teleport(site.stops[ride.from]);
+  if(!ride&&!pail?.busy||!['dead','menu','complete'].includes(state))return;
+  if(ride&&state!=='dead'&&p.alive&&p.mode==='scene')p.teleport(site.stops[ride.from]);
   stop()
  });
  function update(dt){
   if(!site||!dt||g.state!=='playing')return;
   art.root.visible=p.pos.distanceToSquared(site.deck[0])<180*180;
+  if(!ride&&pail.busy){pail.update(dt);return}
   if(!ride){
    // Return the empty cradle to its rack, clear of both footpaths.
    const delta=3.2-art.cage.position.y;
@@ -166,5 +173,5 @@ export function installRoofHoist(g){
    arrive()
   }
  }
- return {update,get active(){return !!ride}}
+ return {update,get active(){return !!ride},get decoy(){return pail}}
 }
