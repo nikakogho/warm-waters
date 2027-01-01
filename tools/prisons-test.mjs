@@ -5,17 +5,20 @@ import {Bus} from '../src/core/bus.js';
 import {Physics} from '../src/core/physics.js';
 import {Batch,Colliders} from '../src/world/batch.js';
 import {buildWing} from '../src/city/prison-hall.js';
+import {buildSiteTunnel} from '../src/city/site-tunnels.js';
+import {buildAnnex} from '../src/city/site-architecture.js';
 import {yard} from '../src/city/prison-yard.js';
 import {installPrisons} from '../src/city/prisons.js';
 import {createInteract} from '../src/player/interact.js';
 import {transferLayout} from '../src/city/transfer.js';
 import {ledger} from '../src/city/progression.js';
 
-function fixture(data,replayId){
+function fixture(data,replayId,workshop){
  const at=(x,z,y=0)=>new THREE.Vector3(x,y,z);
- const site={id:'vera',district:'vera',x:0,y:0,z:0,yaw:0,at,local:(x,z)=>[x,z],showYardKeys:q=>site.keysShown=q,inside:(x,z)=>Math.max(Math.abs(x),Math.abs(z))<=32};
+ const site={id:workshop||'vera',district:workshop||'vera',x:0,y:0,z:0,yaw:0,at,local:(x,z)=>[x,z],showYardKeys:q=>site.keysShown=q,inside:(x,z)=>Math.max(Math.abs(x),Math.abs(z))<=32};
  const b=new Batch(),C=new Colliders();
  b.at(0,0,0,0,()=>{yard(b,C,site);buildWing(b,C,site)});
+ if(workshop){buildAnnex(b,C,site,'prison');buildSiteTunnel(b,C,site,'prison')}
  const physics=new Physics();physics.build(C.build());
  const reports=[],drawn=[],intel=[],enemies=[],bus=new Bus();
  bus.on('city:fortAlarm',e=>reports.push(e));
@@ -32,19 +35,20 @@ function fixture(data,replayId){
   scene:new THREE.Scene(),actors:{spawn:()=>({root:new THREE.Group(),play(){},setWeaponVisible(){},setMove(){},dispose(){}})},
   nav:{path:()=>[]}
  };
+ if(workshop){player.grounded=true;g.weapons={holstered:true}}
  const interact=createInteract(g,player,{},{}),api=city.prisons=installPrisons(g);
  api.restore(data);interact.reset();bus.emit('reset');api.update(.05);
- function use(key,x,z,expected){
-  player.pos.copy(at(x,z));const q=key.startsWith('lock-')?site.locks[Number(key.slice(5))]:site[key];
+ function use(key,x,z,expected,y=0){
+  player.pos.copy(at(x,z,y));const q=key.startsWith('lock-')?site.locks[Number(key.slice(5))]:site[key];
   player.yaw=Math.atan2(x-q.x,z-q.z);
   interact.update(.1);const cur=interact.current;
   if(!expected)return assert.equal(cur,null);
-  assert.equal(cur?.id,'vera-'+key);assert.equal(cur.hold,expected);
+  assert.equal(cur?.id,site.id+'-'+key);assert.equal(cur.hold,expected);
   down=true;interact.update(expected-.01);assert.ok(interact.current);
   interact.update(.02);down=false;interact.update(.1);
   assert.equal(player.lastInteract.id,cur.id)
  }
- return {g,site,api,use,reports,drawn,intel,player,state:()=>api.snapshot().sites.vera}
+ return {g,site,api,use,reports,drawn,intel,player,state:()=>api.snapshot().sites[site.id]}
 }
 
 test('quiet yard keys, interrupted report, real lock and escort through two reloads',()=>{
@@ -229,3 +233,19 @@ test('steam, solid cover and a cut fuse independently prevent escape reports',()
   assert.equal(a.reports.length,0)
  }
 });
+
+for(const district of ['baths','stairs','liberty','rustaveli','vera','mast']){
+ test(district+' workshop · sight, hold, reload, unlock only 01',()=>{
+  const a=fixture(undefined,undefined,district);
+  a.use('cache',-26.6,-7,1.1,-4.4);
+  if(district!=='liberty')a.use('station',-27,-18.25,1);
+  if(district==='vera'||district==='liberty')a.use('stationB',-27,-4.75,1.5);
+  assert.equal(a.site.people.prisoners[0].state,'locked');
+  const b=fixture(JSON.parse(JSON.stringify(a.api.snapshot())),undefined,district);
+  b.use('lock',-13,-14.5,district==='stairs'?3.4:1.3);
+  assert.ok(b.api.active&&!b.state().forced&&!b.state().keys);
+  assert.equal(b.g.city.progression.xp,0);
+  b.use('lock-1',-8.5,-14.5,2.5);
+  assert.ok(b.state().forced)
+ })
+}
