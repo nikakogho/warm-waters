@@ -1,6 +1,7 @@
 // node tools/gpu.mjs tools/test-line-prints.mjs
 // Stage each saved impression for a matched view. Start on the pavement,
 // use ordinary movement to the gallery forks and back. No map transitions.
+import {controls} from '../src/player/tests/ghost.js';
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -10,9 +11,8 @@ const {p,close}=await open({page:'?mission=stairs&city=1&hold=1&auto=1&survey=1'
 try{
  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:240000});
  await p.exposeFunction('postPhoto',(name,data)=>writeFileSync(dir+'/'+name+'.jpg',Buffer.from(data.split(',')[1],'base64')));
- const result=await p.evaluate(async()=>{
+ const run=async controls=>{
   const g=window.__game,{player:P,input:I,city:c}=g,sub=g.world.uptown.subsurface;
-  const {controls}=await import('/src/player/tests/ghost.js');
   const {wait,walk,look}=controls(g),draw=g.render,log=[];
   const mouth=sub.mouths.find(m=>m.id==='collector-north').pos;
   const job=c.underLine.jobs.mosaic,before=job.snapshot();
@@ -55,7 +55,8 @@ try{
    walk(-723,-518);
    return {log,alive:P.alive,at:P.pos.toArray(),rescues:P._.move.rescues.length-rescues,errors:g.errors}
   }finally{I.clear();g.render=draw;job.restore(before)}
- });
+ };
+ const result=await p.evaluate('('+run+')('+controls+')');
  console.log(result);writeFileSync(dir+'/walk.json',JSON.stringify(result,null,2));
  assert.ok(result.alive&&result.rescues===0);assert.deepEqual(result.errors,[]);
  assert.deepEqual(result.log.slice(0,3).map(q=>q.outcome),['','name','signatures']);
