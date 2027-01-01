@@ -55,7 +55,7 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
   const bike=k.body.kit?.bike;bob(k,dt);if(bike){seat.x=cl(seat.x,-.09,.09);seat.z*=.5}
   // on the motorcycle he bends over the tank to look down
   crane=bike?THREE.MathUtils.smoothstep(-P.pitch,.45,.95):0;
-  const eye=k.body.kit?.eye||CAR.eye;a.set(eye[0]+seat.x,eye[1]+seat.y+bobY-.05*crane,eye[2]+seat.z-.26*crane).applyQuaternion(R.quaternion).add(R.position);
+  const eye=k.view.eye||k.body.kit?.eye||CAR.eye;a.set(eye[0]+seat.x,eye[1]+seat.y+bobY-.05*crane,eye[2]+seat.z-.26*crane).applyQuaternion(R.quaternion).add(R.position);
   q1.setFromAxisAngle(UP,-y);tilt.copy(R.quaternion).multiply(q1);q.copy(ID).slerp(tilt,bike?.55:.8);q1.setFromEuler(e.set(cl(P.pitch,-1.3,1.2),P.yaw,0));q.multiply(q1);e.setFromQuaternion(q);const c=P.cam||(P.cam={pos:V(),pitch:0,yaw:0,roll:0});c.pos.copy(a);c.pitch=e.x;c.yaw=e.y;c.roll=e.z;
   P.crouched=true;P.height=1.12;P.grounded=true;P.sprinting=P.sliding=false;P.speed=k.body.speed;P.vel.copy(k.body.vel);P.pos.set(a.x,a.y-1,a.z);P.surface='metal';P.inWater=false}
  // standing behind the gun: he looks where he likes, whatever the car does under him, and the gun follows his eyes within its mount
@@ -73,7 +73,7 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
  Object.defineProperty(P,'oneHand',{configurable:true,get:one});
  const steer=steeringGrip(),grip=[V(),V()],fd=V(),td=V();
  function hands(dt){const H=P._.hands,A=H.arms;const single=one();H.root.visible=P.alive&&(!out||single);A.right.visible=!out;A.left.visible=true;if(!H.root.visible)return;camera.updateMatrixWorld();m4.copy(camera.matrixWorld).invert();if(post){grips(A);return}if(car.view.bars){bars(A,dt);return}
-  steer(A,car.view,m4,car.body.kit?.eye||CAR.eye,out)}
+  steer(A,car.view,m4,car.view.eye||car.body.kit?.eye||CAR.eye,out)}
  // on the bars of a motorcycle
  let twist=0; // the right wrist drops as he opens the throttle
  function bars(A,dt){const M=car.view.bars.matrixWorld,l=car.body.kit.grip;twist+=(Math.max(0,car.body.in.throttle)-twist)*damp(9,dt);for(const i of out?[0]:[0,1]){const s=i?1:-1,arm=i?A.right:A.left,g=grip[i].set(s*l[0],l[1],l[2]).applyMatrix4(M).applyMatrix4(m4);if(out&&(g.z>-.12||g.length()>1.0)){arm.visible=false;continue}

@@ -10,6 +10,12 @@ const clothes=[[1,1],[3,8],[0,5],[5,3],[4,4],[0,6],[2,3]];
 const front={...SEATS.saloon,hip:[0,.52,0],floor:.27,feet:[[.1,.27,-.66],[-.12,.27,-.61]],
  hands:[[.156,.84,-.44],[-.156,.84,-.44]],tip:.21};
 const back={...front,feet:[[.1,.27,-.43],[-.12,.27,-.45]],hands:[[.11,.62,-.33],[-.11,.62,-.33]]};
+// Low sill and the rear bench of the two-door. Mission art faces +Z,
+// but hold() works with each rotated actor's local -Z forward.
+const sportFront={...front,low:true,hip:[0,.26,0],floor:.18,feet:[[.10,.18,-.74],[-.11,.18,-.72]],
+ hands:[[.148,.73,-.285],[-.148,.73,-.285]],tip:.20};
+const sportRear={...back,low:true,hip:[0,.28,0],floor:.18,feet:[[.11,.18,-.47],[-.11,.18,-.47]],
+ hands:[[.12,.5,-.29],[-.12,.5,-.29]],tip:.14};
 const xz=v=>[v.x,v.z],valid=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const face=(a,b)=>Math.atan2(a.x-b.x,a.z-b.z);
 function unseat(g,q){
@@ -21,7 +27,9 @@ function unseat(g,q){
 }
 function sit(q,car,driver,x,z){
  if(q.ride)return;
- const a=q.actor,seat=driver?front:back;
+ const a=q.actor,coupe=car.style==='coupe';
+ const seat=coupe?(driver?sportFront:sportRear):(driver?front:back);
+ if(coupe){x=Math.sign(x)*(driver?(q.keySon?.33:.38):.34);z=driver?-.236:-.78}
  a.setMove(0);a.play('idle');q.ride=hold(a,seat);car.mesh.add(a.root);
  a.root.position.set(x,seat.floor,z);a.root.rotation.set(0,Math.PI,0);
  a.root.userData.keySeat=q.keySon?'son':'civilian';

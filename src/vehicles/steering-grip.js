@@ -19,25 +19,26 @@ export function steeringGrip(){
    const s=i?1:-1,arm=i?A.right:A.left;
    if(i&&out){arm.visible=false;continue}
    const stroke=s*turn,travel=stroke>0?.73:.69;
-   const t=.31+travel*Math.tanh(stroke/travel),x=s*Math.cos(t),y=Math.sin(t);
+   const t=.31+travel*Math.tanh(stroke*(coupe?.75:1)/travel),x=s*Math.cos(t),y=Math.sin(t);
    const g=arm.pos.set(.185*x,.185*y,.001).applyMatrix4(column);
    if(out&&(g.z>-.16||g.length()>.95)){arm.visible=false;continue}
    arm.visible=true;
    thumb.set(-s*y,s*x,0).transformDirection(column);
-   const lift=close?.02+.45*y:coupe?-.31+.34*y:-.18+.12*y;
-   finger.set(-s*(close?.30:.18),lift-.15,-1).transformDirection(body);
+   const lift=close?.02+.45*y:coupe?.43+.40*y:-.18+.12*y;
+   finger.set(-s*(close?.30:coupe?.32:.18),lift-.15,-1).transformDirection(body);
    arm.orient(finger,thumb);
-   arm.radius=coupe?.015:.012;arm.fingers('grip');
+   arm.radius=coupe?.017:.012;arm.fingers('grip');
    // The radius of the rim falls away from the fingertips on both sides.
-   arm.curls.pinky[0]=coupe?.72:close?1:.92;
+   arm.curls.pinky[0]=coupe||close?1:.92;
    arm.curls.ring[0]=1.17;
-   arm.curls.middle[0]=coupe?1.2:close?.97:1.1;
-   arm.curls.index[0]=coupe?.98:close?.55-.14*y:.92-.07*y;
+   arm.curls.middle[0]=coupe?.89:close?.97:1.1;
+   arm.curls.index[0]=coupe?.575-.17*y:close?.55-.14*y:.92-.07*y;
 
+   if(coupe){arm.curls.index[1]=.61+.4*y;arm.curls.index[2]=.41+.18*y}
    // Place the elbow a forearm's length behind the wrist, then fit the
    // upper arm toward its socket. All dimensions match actors/arms.js.
    wrist.set(-s*(.018+arm.radius),-.002,-.078).applyQuaternion(arm.quat).negate().add(g);
-   reach.set(-s*(close?.40:.21),lift,-1).transformDirection(body);
+   reach.set(-s*(close?.40:coupe?.44:.21),lift,-1).transformDirection(body);
    elbow.copy(wrist).addScaledVector(reach,-.262);
    upper.set(eye[0]+.202*s,eye[1]-.215,eye[2]+.055).applyMatrix4(body).sub(elbow).normalize();
    socket[i].copy(arm.shoulder);pole[i].copy(arm.pole);

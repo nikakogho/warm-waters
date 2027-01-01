@@ -16,6 +16,7 @@ const cl=(v,a,b)=>v<a?a:v>b?b:v,damp=(k,dt)=>1-Math.exp(-k*dt),wrap=a=>Math.atan
 const SIT={tip:.20,bend:-.10,knee:-.10,lift:1,roll:-.7,flex:.15,curl:.35,duck:{tip:-.62,bend:-.80,head:.1}};
 export const SEATS={
  saloon:{...SIT,tip:.15,bend:-.06,hip:[.38,.70,.13],floor:.60,feet:[[.47,.60,-.60],[.30,.60,-.58]],hands:[[.48,.87,-.13],[.28,.87,-.12]]},
+ coupe:{...SIT,low:true,hip:[.38,.30,.236],floor:.18,feet:[[.48,.18,-.49],[.28,.18,-.47]],hands:[[.49,.51,-.08],[.27,.51,-.07]]},
  hatch:{...SIT,hip:[.39,.77,.12],floor:.63,feet:[[.48,.63,-.68],[.31,.63,-.66]],hands:[[.49,.93,-.14],[.29,.93,-.13]]},
  tall:{...SIT,hip:[.38,1.12,-.80],floor:.61,feet:[[.47,.61,-1.42],[.30,.61,-1.40]],hands:[[.48,1.32,-1.06],[.28,1.32,-1.05]]},
  scout:{...SIT,hip:[.38,.85,.30],floor:.545,feet:[[.47,.545,-.36],[.30,.545,-.34]],hands:[[.48,1.00,.04],[.28,1.00,.05]]},
@@ -27,6 +28,7 @@ export function seatOf(car){
  if(car?.m?.temporary)return null;
  const kit=car?.body?.kit;
  if(!kit)return SCOUTS.includes(car?.m?.paint??'sand')?SEATS.scout:null;
+ if(car.view?.style==='coupe')return SEATS.coupe;
  if(kit.military)return SEATS[kit.military]||null;
  return kit.bike?SEATS.bike:kit.hatch?SEATS.hatch:kit.tall?SEATS.tall:SEATS.saloon
 }
@@ -35,12 +37,12 @@ export const RIDE={near:7,still:1,roll:1.5,apart:60}; // metres to the door; spe
 // Holds the rig of one actor in a seat. The pose is solved around a still point, so speed never reaches his feet;
 // limbs go to fixed places in the vehicle whatever his size. release() gives the rig back as it was.
 export function hold(actor,seat){
- const r=actor.rig,s=actor.scale||1,names=['update','solve','ik'],own=names.map(n=>Object.hasOwn(r,n)?r[n]:null);
+ const r=actor.rig,s=actor.scale||1,names=['update','solve','ik','skirts'],own=names.map(n=>Object.hasOwn(r,n)?r[n]:null);
  const update=r.update.bind(r),solve=r.solve.bind(r),ik=r.ik.bind(r),was={vis:r.weaponVis,mode:r.mode,aim:r.aimOn,target:r.target};
  const still={position:new THREE.Vector3(),rotation:{y:0}},flat=(x,y)=>y,aim=new THREE.Vector3(),q=new THREE.Quaternion();
  const [hx,hy,hz]=seat.hip,at=p=>[(p[0]-hx)/s,(p[1]-seat.floor)/s,(p[2]-hz)/s],feet=seat.feet.map(at),hands=seat.hands.map(at);
  // knees up, not apart, with the legs stretched out; a long skirt would balloon, so those stay low
- const lift=(r.spec?.lap?Math.min(0,seat.lift):seat.lift)||0;
+ const lift=(r.spec?.lap&&!seat.low?Math.min(0,seat.lift):seat.lift)||0;
  // beside her he may talk with his hands; behind her he holds on
  const talking=()=>!!r.clip&&!seat.behind&&o.duck<.1;
  const o={duck:0,sway:0,nod:0,release(){
@@ -48,6 +50,8 @@ export function hold(actor,seat){
   r.resetStride();r.setMode(was.mode);r.weaponVis=was.vis;r.aimOn=was.aim;r.target=was.target
  }};
  r.resetStride();r.weaponVis=false;r.setMode('sit');r.aimOn=false;r.target=null;
+ // In the low bucket seat the coat's back hem folds beneath the thighs.
+ if(seat.low)r.skirts=()=>{r.set(B.skirtF,1.53,0,0);r.set(B.skirtB,1.55,0,0)};
  r.update=(dt,root,ground,lite)=>{
   const t=r.target;if(t)r.target=aim.copy(t).sub(root.position).applyQuaternion(q.copy(root.quaternion).invert());
   update(dt,still,flat,true);r.target=t
