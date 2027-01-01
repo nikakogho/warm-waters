@@ -1,3 +1,4 @@
+import {installNurseryFern} from './nursery-fern.js';
 import {installWorkshopWindows} from './workshop-window.js';
 import {installReadingRoom} from './reading-room.js';
 import {installTank} from './tank.js';
@@ -133,6 +134,7 @@ const factories=[
  ['deadLetter',installDeadLetter],
  ['readingRoom',installReadingRoom],
  ['workshopWindows',installWorkshopWindows],
+ ['nurseryFern',installNurseryFern],
 ];
 export function installSystems(g){
  const live=[];
