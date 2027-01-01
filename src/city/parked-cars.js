@@ -6,6 +6,9 @@ import {crossings} from './pavement.js';
 import {obstacles} from './survey-life.js';
 import {rng} from '../world/geo.js';
 import {districtAt} from './occupation.js';
+import {CAR} from '../vehicles/tune.js';
+import {vehicleProfile} from '../vehicles/profiles.js';
+import {mmcPaint} from '../vehicles/mmc-paint.js';
 import {streetStyle,modernStreet} from '../vehicles/modern.js';
 import {ladaStreet} from '../vehicles/lada.js';
 import {sedan} from '../vehicles/sedan.js';
@@ -65,12 +68,35 @@ export function parkedRow(u){
 // without the model's file: the saloon built in code
 function plain(){const g=sedan(0xffffff,'saloon'),material=new T.MeshStandardMaterial({vertexColors:true,roughness:.74});return {material,near:{paint:g},far:{paint:g}}}
 export function parkedSolids(C,row){
- for(const q of row){C.box(part(q.id),q.x,q.y-.25,q.z,SIZE[0],1.1,SIZE[2],q.yaw);C.box(part(q.id),q.x-Math.sin(q.yaw)*.3,q.y+.8,q.z-Math.cos(q.yaw)*.3,1.35,SIZE[1]-.8,2.1,q.yaw)}
+ const assigned=parkedStyles(row,true);
+ for(const q of row){
+  const style=assigned.get(q.id);
+  if(['coupe','exotic','offroader','van'].includes(style)){
+   const {box,roof}=vehicleProfile('sedan',style),[bottom,top]=box;
+   // Body-local -Z forward, parked artwork +Z forward. Bake from fixed
+   // assignments even on a headless builder without the optional GLBs.
+   const belt=bottom[4]+CAR.ride,offset=(top[2]+top[5])/2;
+   C.box(part(q.id),q.x,q.y-.25,q.z,2*bottom[3],belt+.25,2*bottom[5],q.yaw);
+   C.box(part(q.id),q.x-Math.sin(q.yaw)*offset,q.y+belt-.04,q.z-Math.cos(q.yaw)*offset,2*top[3],roof-belt+.04,top[5]-top[2],q.yaw);
+   continue
+  }
+  C.box(part(q.id),q.x,q.y-.25,q.z,SIZE[0],1.1,SIZE[2],q.yaw);C.box(part(q.id),q.x-Math.sin(q.yaw)*.3,q.y+.8,q.z-Math.cos(q.yaw)*.3,1.35,SIZE[1]-.8,2.1,q.yaw)}
 }
 
 // Per ten stable hash buckets, cumulative executive and SUV cutoffs.
 const mix={stairs:[2,3],liberty:[4,6],rustaveli:[6,8],vera:[5,8],mast:[3,4]};
-export function parkedStyles(row){
+// Stable surveyed slots keep the luxury fleet sparse and longer vans in clear gaps.
+const coupes=['parked-0r943','parked-0l1436','parked-0r2239','parked-0l2889'];
+const exotics=['parked-0l1020','parked-0l1887','parked-0r2779'];
+const vans=['parked-0r613','parked-0r771','parked-1l49','parked-0l373','parked-0r129'];
+export function parkedColor(q,style){
+ if(style==='coupe'&&coupes.includes(q.id))return mmcPaint(2+coupes.indexOf(q.id));
+ if(style==='exotic')return [0xff6514,0xffbb1a,0x258fb2][exotics.indexOf(q.id)]??q.color;
+ if(style==='offroader'&&q.id==='parked-0l285')return 0x95b7c9;
+ if(style==='van')return 0xe6e8e7;
+ return q.color
+}
+export function parkedStyles(row,bake=false){
  const styles=new Map();
  let prior,run=0,side;
  for(const q of row){
@@ -80,11 +106,15 @@ export function parkedStyles(row){
   let h=0;for(const ch of id)h=(Math.imul(h,31)+ch.charCodeAt(0))>>>0;
   const n=h%10;
   let style=n<executive?'executive':n<modern?'suv':'classic';
+  if(coupes.includes(id))style='coupe';
+  else if(exotics.includes(id))style='exotic';
+  else if(vans.includes(id))style='van';
+  else if(id==='parked-0l285'||style==='suv'&&Math.floor(h/10)%3===1)style='offroader';
   if(kerb===side&&run===2&&prior===style){
    style=Math.floor(h/10)%3===0&&style!=='suv'?'suv':style==='executive'?'classic':'executive'
   }
   run=kerb===side&&prior===style?run+1:1;prior=style;side=kerb;
-  styles.set(id,streetStyle(id,style))
+  styles.set(id,bake?style:streetStyle(id,style))
  }
  return styles
 }
@@ -98,11 +128,11 @@ export function installParked(g,row=g.world.uptown?.parked||[]){
   groups.get(style).indices.push(i)
  });
  for(const [style,{kit,indices}] of groups)for(const lod of ['near','far'])for(const [name,geo] of Object.entries(kit[lod])){
-  const m=new T.InstancedMesh(geo,kit.material,indices.length);m.name='Parked cars '+lod+' '+name+(style?' '+style:'');m.count=0;m.receiveShadow=true;m.castShadow=lod==='near'&&name==='paint';m.matrixAutoUpdate=false;
+  const m=new T.InstancedMesh(geo,name==='glass'&&kit.glassMaterial||kit.material,indices.length);m.name='Parked cars '+lod+' '+name+(style?' '+style:'');m.count=0;m.receiveShadow=true;m.castShadow=lod==='near'&&name==='paint';m.matrixAutoUpdate=false;
   m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(indices.length*3).fill(1),3);m.raycast=()=>{};
   g.scene.add(m);sets.push({m,lod,indices,tint:name==='paint'})
  }
- const e=new T.Euler(0,0,0,'YXZ'),mats=row.map(q=>new T.Matrix4().makeRotationFromEuler(e.set(q.pitch,q.yaw,0)).setPosition(q.x,q.y,q.z)),tint=row.map(q=>new T.Color(q.color));
+ const e=new T.Euler(0,0,0,'YXZ'),mats=row.map(q=>new T.Matrix4().makeRotationFromEuler(e.set(q.pitch,q.yaw,0)).setPosition(q.x,q.y,q.z)),tint=row.map(q=>new T.Color(parkedColor(q,styles.get(q.id))));
  let dirty=true,lx=1e9,lz=1e9,lk=0;
  return {row,gone,part,style:id=>styles.get(id),
   visible(id,on=true){if(on===!gone.has(id))return;on?gone.delete(id):gone.add(id);g.physics?.setPart?.(part(id),on);dirty=true},

@@ -1,6 +1,7 @@
 // Taking cars that belong to somebody. City system: installHijack(g), listed in src/city/systems.js.
 // The owner's rules (2026-12-29): an empty civilian car is free to take in an occupied district and costs reputation in a
 // liberated one; a car with its driver inside can be taken anywhere, and costs a lot. The driver is pulled out, never hurt, and runs.
+import {mmcPaint} from './mmc-paint.js';
 import {streetName,streetStyle} from './modern.js';
 import {Vector3} from 'three';
 import {HULL,THEFT} from './tune.js';
@@ -8,11 +9,14 @@ import {districtAt} from '../city/occupation.js';
 import {boulevardCircuit} from '../city/survey-life.js';
 import {saveCars,restoreCars} from '../city/garage.js';
 import {armyRide} from '../city/military-ride.js';
-import {installParked} from '../city/parked-cars.js';
+import {installParked,parkedColor} from '../city/parked-cars.js';
 
 const civilian=['sedan','compact','taxi','bus'];
 // traffic car -> what the player drives; colours as in src/city/life.js
-export const STREET={saloon:['sedan',0x596c75,'Saloon'],taxi:['taxi',0xded7bc,'Taxi'],compact:['compact',0x8b4341,'Hatchback']};
+export const STREET={
+ 'local-Kostava':['sedan',mmcPaint(1),'Sport coup\u00e9'],
+ 'local-Kirile Ukleba':['sedan',0x95b7c9,'4x4'],
+ saloon:['sedan',0x596c75,'Saloon'],taxi:['taxi',0xded7bc,'Taxi'],compact:['compact',0x8b4341,'Hatchback']};
 const prefix='street-';
 // convoy vehicle -> what the player drives once its crew is gone, see military.js; where its door is, in its own axes (+Z ahead)
 export const CAPTURE={'boulevard-truck':['shuttle','Army truck',[1.85,0,1.35]],'boulevard-apc':['apc','Carrier',[1.9,0,1.1]]};
@@ -231,7 +235,8 @@ export function installHijack(g){
  // Unmarked saves predate modern traffic. Restore those saloons as classics.
  function adoptStreet(m,style){
   if(m.paint==='sedan'){
-   m.streetBody=style==='executive'||style==='suv'?style:'classic';
+   m.streetBody=['executive','suv','van','exotic','offroader','coupe'].includes(style)?style:'classic';
+   if(m.streetBody==='van')m.paint='truck';
    m.label=streetName(m.id,m.streetBody);
    // A same-slot reload normally reuses the body. Rebuild only across styles.
    const old=S.cars.find(k=>k.id===m.id);
@@ -243,7 +248,7 @@ export function installHijack(g){
   return S.adopt(m)
  }
  const adoptRow=(q,style=parkedStyle(q.id))=>{
-  return adoptStreet({id:q.id,paint:'sedan',color:q.color,taken:true,pos:V().set(q.x,q.y,q.z),yaw:q.yaw+Math.PI},style);
+  return adoptStreet({id:q.id,paint:'sedan',color:parkedColor(q,style),taken:true,pos:V().set(q.x,q.y,q.z),yaw:q.yaw+Math.PI},style);
  };
  function borrow(q){
   if(!q||kerb.gone.has(q.id))return false;

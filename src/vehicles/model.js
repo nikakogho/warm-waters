@@ -1,4 +1,5 @@
-import {sportHelm,SPORT_IVORY,streetStyle,modernScan,modernBody,modernWheel,modernGlass,modernLights,cabinFor} from './modern.js';
+import {MMC_RED} from './mmc-paint.js';
+import {sportHelm,streetStyle,modernScan,modernBody,modernWheel,modernGlass,modernLights,cabinFor} from './modern.js';
 import {fleetGeometry} from './fleet.js';
 // The one vehicle: an invented, unmarked, open-top light off-roader. Built in code; heights here are above the ground, shifted to the centre of mass at the end.
 import * as THREE from 'three';
@@ -86,8 +87,9 @@ function ladaBody(kit,paint,color=paint==='taxi'?0xf1bd30:0x40637b,G){
 }
 import {createWindows} from './windows.js';import {buildBike} from './bike.js';
 import {armed,gunParts} from './mounted.js';import {MOUNT} from './tune.js';
+import {vehicleProfile} from './profiles.js';
 function cityBody(s,kit,color,sport){
- if(s.extras.style==='coupe')return modernBody(s,kit,color);
+ if(s.parts.cabin)return modernBody(s,kit,color);
  const dash=kit.eye[2]-.78,box=(x,y,z,w,h,d,c)=>G(new THREE.BoxGeometry(w,h,d),c,[x,y,z]);
  const cab=interior(cabinFor(s.extras.style),{wheel:false});
  return modernBody(s,kit,color,cab,[box(0,.925,dash-.02,1.44,.15,.33,0x202328),
@@ -96,14 +98,24 @@ function cityBody(s,kit,color,sport){
 export function buildCar(ctx,paint='sand',color,id,streetBody){
  if(!shared){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15,side:THREE.DoubleSide});if(ctx.mats?.apply(m,'metal_painted',{normalScale:.5})){m.map=null;m.metalness=.25}m.name='vehicle';const burnt=new THREE.MeshStandardMaterial({color:0x2a2521,vertexColors:true,roughness:.95,metalness:.1,side:THREE.DoubleSide});shared={m,burnt,wheel:wheel(),rim:rim(),body:{}}}
  const S=shared;if(variants[paint]?.bike)return buildBike(S,{G,slab,cyl,tube});if(variants[paint]?.military)return buildMilitary(S,paint);const root=new THREE.Group(),mk=(g,p=root)=>{const m=new THREE.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;p.add(m);return m};root.name='vehicle';
- const kit=variants[paint],street=paint==='sedan'||paint==='taxi',style=paint==='sedan'?streetStyle(id,streetBody):null,modern=modernScan(style),real=street&&!modern?lada():null; // the scanned saloon, see lada.js
- const sport=id==='key-sport'&&style==='executive';if(id==='key-sport')color??=SPORT_IVORY;
- const b=mk(S.body[(sport?'sport':style||paint)+(color??'')+(real?' scan':'')]||=(modern?cityBody(modern,kit,color,sport):kit?.hatch?hatch(kit,{G,color}):real?ladaBody(kit,paint,color,G):kit?coachwork(paint,kit,{G,plate,slab,cyl,color}):body(PAINT[paint]))),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(modern?(S[style+'Wheel']??=modernWheel(modern)):real?drivenWheel():street?(S.streetWheel??=wheel(true)):S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...(kit?.wheelAt||CAR.wheelAt));col.rotation.x=-.62;root.add(col);const coupe=style==='coupe',sw=mk(coupe?(S.coupeRim??=sportHelm(modern)):S.rim,col);
+ const style=paint==='sedan'||paint==='truck'&&streetBody==='van'?streetStyle(id,streetBody):null;
+ const kit=vehicleProfile(paint,style),street=paint==='sedan'||paint==='taxi'||!!style,modern=modernScan(style),real=street&&!modern?lada():null;
+ const sport=id==='key-sport'&&style==='executive';if(id==='key-sport')color??=MMC_RED;
+ const b=mk(S.body[(sport?'sport':style||paint)+(color??'')+(real?' scan':'')]||=(modern?cityBody(modern,kit,color,sport):kit?.hatch?hatch(kit,{G,color}):real?ladaBody(kit,paint,color,G):kit?coachwork(paint,kit,{G,plate,slab,cyl,color}):body(PAINT[paint]))),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(modern?(S[style+'Wheel']??=modernWheel(modern)):real?drivenWheel():street?(S.streetWheel??=wheel(true)):S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...(kit?.wheelAt||CAR.wheelAt));col.rotation.x=-.62;root.add(col);const sw=mk(modern?.parts.cabin?(S[style+'Rim']??=sportHelm(modern)):S.rim,col);
  let dash=null;
- if(coupe){
-  sw.material=modern.material;col.rotation.x=-.40;col.position.set(-.38,.096,-.035);
+ if(modern?.parts.cabin){
+  sw.material=modern.material;col.rotation.x=-.40;col.position.set(...kit.wheelAt);
   // Seat the shared live speed and hull gauges in the smaller binnacle.
-  dash=new THREE.Group();dash.scale.set(.55,.64,1);dash.position.set(-.171,-.114,.282);root.add(dash)
+  // The shared dashboard is positioned from the base paint in instruments.js.
+  // Map its two dial centres onto each model's instrument cluster.
+  const [x,y,z,sx,sy]={
+   coupe:[.38,.7588,.203,.55,.64],exotic:[.36,.7328,.386,.55,.64],
+   van:[.428,1.294,1.408,.84,.94],offroader:[.34,1.343,.483,.8,.94]
+  }[style];
+  const base=variants[paint];
+  dash=new THREE.Group();dash.scale.set(sx,sy,1);
+  dash.position.set(-x+.38*sx,y-CAR.ride-((base.tall?1.26:.99)+.045-CAR.ride)*sy,.575-z-base.eye[2]);
+  root.add(dash)
  }
  sw.castShadow=false;
  if(real||modern)for(const m of [b,...wheels.map(w=>w.m)])m.material=(real||modern).material;const own=new Map([b,sw,...wheels.map(w=>w.m)].map(m=>[m,m.material]));
@@ -119,5 +131,5 @@ export function buildCar(ctx,paint='sand',color,id,streetBody){
  }
  let mount=null,post=null,barrel=null;if(armed(paint)){const p=S.gun??=(q=>({post:mergeGeometries(q.post).translate(0,Y,0),gun:mergeGeometries(q.gun)}))(gunParts({G,slab,cyl,tube}));post=mk(p.post);mount=new THREE.Group();mount.position.set(...MOUNT.pivot);mount.rotation.order='YXZ';mount.name='mounted gun';root.add(mount);barrel=mk(p.gun,mount)}
  const armor=paint==='green'?mk(S.armor??=fleetGeometry('scout','street').rotateY(Math.PI).translate(0,Y,0)):null;
- return{root,style,dash,eye:coupe?[-.38,.384,.36]:undefined,modernLights:modern&&modernLights(modern,kit),lada:!!real,windows,mount,recoil:0,body:b,wheels,rim:sw,column:col,burn(on){if(glass)glass.visible=!on;if(armor)armor.material=on?S.burnt:S.m;for(const m of[b,sw,...wheels.map(w=>w.m),...(mount?[post,barrel]:[])])m.material=on?S.burnt:own.get(m)||S.m;sw.visible=!on},
-  sync(B,k){B.pose(k,root.position,root.quaternion);if(barrel){barrel.position.z=this.recoil;this.recoil*=.7}if(armor)armor.visible=!ctx.camera||ctx.camera.position.distanceToSquared(root.position)<110*110;B.wheels.forEach((w,i)=>{const g=wheels[i];g.g.position.set(w.x,w.y,w.z);if(coupe){g.g.position.x=Math.sign(w.x)*.724;g.g.position.y-=CAR.wheel.r-.328}g.g.scale.set(1+.14*(1-w.air),1-TYRE.drop/CAR.wheel.r*(1-w.air),1);g.g.rotation.y=w.front?B.steer:0;g.m.rotation.x=(i%2===0?-1:-1)*w.spin});sw.rotation.z=B.steer*3.4;root.updateMatrixWorld(true)}}}
+ return{root,style,dash,eye:modern?kit.eye:undefined,modernLights:modern&&modernLights(modern,kit),lada:!!real,windows,mount,recoil:0,body:b,wheels,rim:sw,column:col,burn(on){if(glass)glass.visible=!on;if(armor)armor.material=on?S.burnt:S.m;for(const m of[b,sw,...wheels.map(w=>w.m),...(mount?[post,barrel]:[])])m.material=on?S.burnt:own.get(m)||S.m;sw.visible=!on},
+  sync(B,k){B.pose(k,root.position,root.quaternion);if(barrel){barrel.position.z=this.recoil;this.recoil*=.7}if(armor)armor.visible=!ctx.camera||ctx.camera.position.distanceToSquared(root.position)<110*110;B.wheels.forEach((w,i)=>{const g=wheels[i];g.g.position.set(w.x,w.y,w.z);g.g.scale.set(1+.14*(1-w.air),1-TYRE.drop/(kit?.wheelRadius||CAR.wheel.r)*(1-w.air),1);g.g.rotation.y=w.front?B.steer:0;g.m.rotation.x=(i%2===0?-1:-1)*w.spin});sw.rotation.z=B.steer*3.4;root.updateMatrixWorld(true)}}}

@@ -7,7 +7,9 @@ import {FILES,readScan,setScan,scan} from '../src/vehicles/scans.js';
 import {modernStreet,streetStyle,streetName} from '../src/vehicles/modern.js';
 import {sedan} from '../src/vehicles/sedan.js';
 import {occupant} from '../src/vehicles/occupant.js';
-import {installParked,parkedStyles} from '../src/city/parked-cars.js';
+import {vehicleProfile} from '../src/vehicles/profiles.js';
+import {mmcPaint} from '../src/vehicles/mmc-paint.js';
+import {installParked,parkedStyles,parkedColor,parkedSolids} from '../src/city/parked-cars.js';
 import {buildCar} from '../src/vehicles/model.js';
 import {installHijack} from '../src/vehicles/hijack.js';
 import {Body} from '../src/vehicles/body.js';
@@ -15,13 +17,14 @@ import {variants} from '../src/vehicles/transport.js';
 import {propFilter} from './lib/package-props.mjs';
 import {join} from 'node:path';
 const V=(...args)=>new T.Vector3(...args),tris=g=>g.index.count/3;
+const added=['offroader','van','exotic'];
 const models=['executive','suv'],color=0x596c75,keep=propFilter(join(import.meta.dirname,'../src'));
 const row=models.map((style,i)=>({id:'parked-iveria-'+style,x:i*36-18,y:0,z:0,yaw:Math.PI,pitch:0,color}));
-for(const style of [...models,'coupe']){
+for(const style of [...models,'coupe',...added]){
  const b=readFileSync(new URL('../'+FILES[style],import.meta.url)),end=20+b.readUInt32LE(12),j=JSON.parse(b.subarray(20,end));
  if(style==='coupe')assert.match(j.asset.copyright,/MMC Works.*CC BY 4.0/);
  else assert.match(j.asset.copyright,/mint\.gg.*CC0/);
- assert.ok(keep(FILES[style].slice('assets/'.length)));assert.ok(b.length<(style==='coupe'?2000000:500000));assert.equal(j.images.length,2);
+ assert.ok(keep(FILES[style].slice('assets/'.length)));assert.ok(b.length<(added.includes(style)?10000000:style==='coupe'?2000000:500000));assert.equal(j.images.length,2);
  // Node has no image decoder. Preserve all buffer offsets and load the actual topology.
  j.materials=[{}];delete j.images;delete j.textures;b.fill(32,20,end);b.write(JSON.stringify(j),20);
  setScan(style,await readScan(Uint8Array.from(b).buffer));
@@ -146,7 +149,7 @@ test('same kerb never runs three identical bodies and district choices stay dete
  for(const styles of [a,b]){
   const list=[...styles.values()];
   for(let i=2;i<list.length;i++)assert.ok(list[i]!==list[i-1]||list[i]!==list[i-2]);
-  assert.equal(new Set(list).size,3)
+  assert.equal(new Set(list).size,4)
  }
  const count=(m,style)=>[...m.values()].filter(s=>s===style).length;
  assert.ok(count(a,null)>count(b,null));
@@ -234,4 +237,48 @@ test('the surveyed mission offers the coupé at its actual door, saves the stole
  assert.deepEqual(restored.body.pos.toArray(),k.body.pos.toArray());
  assert.ok(!b.sport.active&&!b.sport.mesh.visible&&!b.offer.enabled());
  a.api.dispose();b.api.dispose()
+});
+
+test('adopt and reload four separate MMC finishes, exotic, delivery van and lifted 4x4',()=>{
+ const cases=['0r943','0l1436','0r2239','0l2889','0l1020','0r613','0l285'];
+ for(const [i,suffix] of cases.entries()){
+  const q={...row[0],id:'parked-'+suffix},style=i<4?'coupe':['exotic','van','offroader'][i-4];
+  const paint=style==='van'?'truck':'sedan',kit=vehicleProfile(paint,style);
+  const color=i<4?mmcPaint(2+i):[0xff6514,0xe6e8e7,0x95b7c9][i-4];
+  const boxes=[];
+  parkedSolids({box:(...args)=>boxes.push(args)},[q]);
+  assert.equal(boxes.length,2);assert.equal(boxes[0][6],2*kit.extents[1]);
+  assert.ok(Math.abs(boxes[1][2]+boxes[1][5]-kit.roof)<1e-6);
+  const vehicles={cars:[],driver:{enter(){}},adopt(m){
+   const view=buildCar({},m.paint,m.color,m.id,m.streetBody);
+   const k={id:m.id,m,view,body:new Body({},vehicleProfile(m.paint,view.style)),health:250};
+   k.body.place(m.pos,m.yaw);this.cars.push(k);return k
+  }};
+  const bus=new EventEmitter(),g={vehicles,bus,scene:new T.Scene(),world:{uptown:{survey:true,parked:[q]}},player:{pos:V()},city:{}};
+  const H=installHijack(g);
+  assert.equal(H.kerb.style(q.id),style);assert.equal(parkedColor(q,style),color);
+  assert.ok(H.borrow(q));vehicles.cars[0].view.windows.break(2);
+  const snap=JSON.parse(JSON.stringify(H.snapshot()));
+  H.restore(null);bus.emit('reset');H.restore(snap);bus.emit('reset');
+  assert.equal(vehicles.cars.length,1);assert.ok(H.kerb.gone.has(q.id));
+  const [k]=vehicles.cars;
+  assert.equal(k.m.paint,paint);assert.equal(k.m.color,color);assert.equal(k.view.style,style);
+  assert.deepEqual(k.view.eye,kit.eye);assert.deepEqual(k.view.column.position.toArray(),kit.wheelAt);
+  assert.equal(k.view.modernLights.length,4);assert.ok(k.view.windows.panes[2].broken);
+  const eye=V(...kit.eye),mesh=new T.Mesh(k.view.body.geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));
+  assert.equal(new T.Raycaster(eye,V(0,0,-1),0,8).intersectObject(mesh).length,0,style);
+  assert.equal(k.view.windows.cross(eye,V(0,0,-1),5,true)?.i,0);
+  assert.equal(k.body.radius,kit.wheelRadius);
+ }
+});
+test('parked paint masks stop at body vertices in both levels of detail',()=>{
+ for(const style of [...added,'coupe']){
+  const s=scan(style),kit=modernStreet(style);
+  for(const [level,part] of [['near','body'],['far','distant']]){
+   const mask=kit[level].paint.attributes.bodyPaint;
+   assert.equal(mask.array.reduce((a,b)=>a+b,0),s.parts[part].attributes.position.count);
+   assert.ok(mask.count>s.parts[part].attributes.position.count);
+   assert.equal(mask.getX(mask.count-1),0)
+  }
+ }
 });
