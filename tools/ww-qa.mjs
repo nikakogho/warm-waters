@@ -39,6 +39,8 @@ export function strip(g,shots){
    if(p0)g.player.pos.set(s.pos[0],s.pos[1]-1.6,s.pos[2]);
    cam.position.set(...s.pos);cam.up.copy(up);cam.lookAt(look.set(...s.look));cam.updateMatrixWorld();
    g.world?.stream?.update?.(cam,null);
+   if(g.world?.scans){g.world.scans.dirty=true;g.world.scans.update()}
+   g.world?.lod?.update?.();
    for(let j=0;j<6;j++)g.render(1/60);
    const x=(i%cols)*w,y=Math.floor(i/cols)*(h+pad);
    c.drawImage(view,x,y,w,h);
