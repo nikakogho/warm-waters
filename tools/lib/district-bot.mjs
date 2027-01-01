@@ -127,7 +127,7 @@ export function district(route){
    const w=g.weapons.current;if(!w.mag){I.set('fire',false);if(!w.reserve)return 'empty';if(!g.weapons.reloading)I.tap('reload');await tick();if(!quiet&&threats().length)return 'reload';continue}
    if(k%6===0){v.copy(e.pos).sub(p0).multiplyScalar(1/(6*H));p0.copy(e.pos)}
    const d=P.pos.distanceTo(e.pos),q=(m||e.eye.clone()).clone();
-   if(w.id==='crossbow'){q.addScaledVector(v,d/62);q.y+=d*d*.00091-(q.y>e.pos.y+1.3?.42:0)}
+   if(w.id==='crossbow'){q.addScaledVector(v,d/62);q.y+=Math.max(0,d-25)**2*.00091-(q.y>e.pos.y+1.3?.42:0)}
    else if(d>22&&w.id==='ak')q.y-=.28;
    const err=face(q),ready=g.weapons.aiming&&!g.weapons.reloading&&g.time-start>REACT+.3;
    const good=ready&&m&&err<Math.max(.004,.16/d);

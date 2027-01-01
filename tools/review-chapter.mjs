@@ -75,7 +75,7 @@ try{
     const close=vis.filter(e=>dist(e)<55);crouch(close.length>0||g.ai.alert!=='calm'&&g.ai.enemies.some(e=>e.alive&&dist(e)<30));
     const wary=close.find(e=>e.awareness>.3);if(wary){waitT+=dt;if(waitT<6){if(!hide&&waitT<.1){ev('wary',{id:wary.id,m:r1(dist(wary)),aw:r1(wary.awareness)});pic('wary')}hold('back');return}}else waitT=Math.max(0,waitT-dt*.5);
     const mate=e=>g.ai.enemies.some(q=>q!==e&&q.alive&&q.pos.distanceTo(e.pos)<11&&Math.abs(q.pos.y-e.pos.y)<4),shy=close.find(e=>dist(e)<30&&!e.ride&&e.type!=='heavy'&&!mate(e));
-    if(shy&&gun('crossbow')&&g.weapons.current?.mag>0){const c=chest(shy);c.y+=dist(shy)*.004;lookAt(c,dt,3);const on=Math.abs(bearing(c))<.012&&Math.abs(Math.atan2(c.y-P.eye().y,dist(shy))-P.pitch)<.015&&g.weapons.aiming;if(on&&now-shotAt>1500){shotAt=now;I.tap('fire');ev('bolt',{id:shy.id,m:r1(dist(shy))})}return hold('aim')}
+    if(shy&&gun('crossbow')&&g.weapons.current?.mag>0){const c=chest(shy);c.y+=Math.max(0,dist(shy)-25)**2*.0009;lookAt(c,dt,3);const on=Math.abs(bearing(c))<.012&&Math.abs(Math.atan2(c.y-P.eye().y,dist(shy))-P.pitch)<.015&&g.weapons.aiming;if(on&&now-shotAt>1500){shotAt=now;I.tap('fire');ev('bolt',{id:shy.id,m:r1(dist(shy))})}return hold('aim')}
    }else if(!hot)crouch(false);
    if(!goal)return hold();
    const d=Math.hypot(goal.x-P.pos.x,goal.z-P.pos.z);

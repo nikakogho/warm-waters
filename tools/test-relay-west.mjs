@@ -53,7 +53,7 @@ async function exercise(){
    const t=p.eye().distanceTo(e.eye)/62;
    const lead=e.eye.clone().sub(prev).multiplyScalar(30*t).clampLength(0,.65);
    prev.copy(e.eye);
-   return e.eye.clone().add(lead).setY(e.eye.y-.03+3.5*t*t)
+   return e.eye.clone().add(lead).setY(e.eye.y-.03+3.5*Math.max(0,t-25/62)**2)
   };
   i.set('aim',true);wait(.42,()=>{aim(target())});
   if(!e.alive||!g.physics.lineOfSight(p.eye(),e.eye)){i.clear();return}

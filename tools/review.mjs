@@ -1,14 +1,17 @@
 // Inspect the packaged player's local log without opening their profile in Electron.
+// node tools/review.mjs [path] --summary      deaths, sightings and time by mission and level
 // node tools/review.mjs [path] [--run 0] [--at 12.5] [--view observer|player] [--out shots/why.png]
 import fs from 'node:fs';
 import path from 'node:path';
 import {request} from './ww-pipe.mjs';
+import {summarise,text} from './lib/play-summary.mjs';
 const args=process.argv.slice(2);
 function arg(k,d){const j=args.indexOf(k);return j<0?d:args[j+1]}
 const file=args[0]&&!args[0].startsWith('--')?args[0]:path.join(process.env.APPDATA||'.','Warm Water','play-log.json');
 if(!fs.existsSync(file))throw Error('No local play log at '+file+'. Supply the path as the first argument.');
 const runs=JSON.parse(fs.readFileSync(file,'utf8')).reverse();
-if(!args.includes('--run')){
+if(args.includes('--summary'))console.log(text(summarise(runs)));
+else if(!args.includes('--run')){
  console.table(runs.map(({mission,difficulty,started,time,result,events,frames},i)=>({i,mission,difficulty,started,seconds:Math.round(time),result,sightings:events.filter(e=>e.type==='ai:sighting').length,worstMs:frames.maxMs})));
 }else{
  const run=runs[Number(arg('--run',0))];if(!run)throw Error('No such run');

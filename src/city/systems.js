@@ -14,6 +14,9 @@ import {installBaseWalker} from './base-walker.js';
 import {installBaseDecoy} from './base-decoy.js';
 import {installBaseWinch} from './base-winch.js';
 import {installRelay} from './relay.js';
+import {installClinic} from './clinic.js';
+import {installPumpHouse} from './pump-house.js';
+import {installPostFeatures} from './post-features.js';
 import {installRoofHoist} from './roof-hoist.js';
 import {tunnelLocks} from './tunnel-locks.js';
 import {installSiteRelief} from './site-relief-art.js';
@@ -40,8 +43,10 @@ import {installArmyDay} from './army-day.js';
 import {installArmyRaids} from './army-raids.js';
 import {installArmyRoofs} from './army-roofs.js';
 import {installArmyRoutine} from './army-routine.js';
+import {installRoofCheck} from './roof-check.js';
 import {installProgression} from './progression.js';
 import {installWeather} from './weather.js';
+import {installTrespass} from './trespass.js';
 import {installOccupation} from './occupation.js';
 import {installFunicular} from './funicular.js';
 import {installShops} from './shops.js';
@@ -83,7 +88,10 @@ const factories=[
  ['armyRoofs',installArmyRoofs],
  ['armyRaids',installArmyRaids],
  ['armyRoutine',installArmyRoutine],
+ ['roofCheck',installRoofCheck],
  ['warOutposts',installOutposts],
+ ['trespass',installTrespass],
+ ['postFeatures',installPostFeatures],
  ['warDepots',installDepots],
  ['prisons',installPrisons],
  ['bases',installBases],
@@ -91,6 +99,8 @@ const factories=[
  ['roofHoist',installRoofHoist],
  ['tunnels',g=>tunnelLocks(g,g.world.uptown?.subsurface?.bind(g))],
  ['relay',installRelay],
+ ['clinic',installClinic],
+ ['pumpHouse',installPumpHouse],
  ['prototypes',installPrototypes],
  ['sterilizer',installBaseSterilizer],
  ['thermal',installBaseOptics],

@@ -37,7 +37,8 @@ export function installShelter(g,finish){
  const u=g.world.uptown,scene=u.shelter;
  if(!scene)return null;
  const gate=landing(u,'vera'),p=g.player,guards=watches(),more=companions(g,guards);
- const inside=()=>p.pos.y<0&&scene.inside(p.pos.x,p.pos.z);
+ const covered=q=>q.y<0&&scene.inside(q.x,q.z),inside=()=>covered(p.pos);
+ g.world.closedDark=covered;   // guards see down here as on Vera Park's own map (ai/dark.js)
  let running=false,complete=false,bits=0,read=0,off=false,health={},check=0,loaded=false;
  let inserts,queue=[],delay=0,tape=null,announcing=false,line=0,tail=0,light=null,gia,vet,nine,noise,hum,air;
  const save=()=>g.city.requestSave?.();
@@ -81,7 +82,7 @@ export function installShelter(g,finish){
   nine.position.copy(at(-19.86,57.78,.845));g.scene.add(nine);
   light=torches(g,{dark:inside});g.torch=light;
   const base=g.world.lightAt;
-  g.world.lightAt=q=>q.y<0&&scene.inside(q.x,q.z)?scene.lightAt?.(q)??(off ? .01 : .25):base?.(q)??-1
+  g.world.lightAt=q=>covered(q)?scene.lightAt?.(q)??(off ? .01 : .25):base?.(q)??-1
  }
  function ambient(){
   if(!loaded)return;

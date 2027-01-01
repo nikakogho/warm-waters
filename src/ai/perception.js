@@ -22,13 +22,16 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
   e.fortGuard&&A.ctx.city?.forts?.restricted(e.fortGuard,P.pos)||
   e.outpostGuard&&A.ctx.city?.warOutposts?.restricted?.(e.outpostGuard,P.pos)||
   e.relayGuard&&A.ctx.city?.relay?.restricted?.(e.relayGuard,P.pos)||
+  e.clinicGuard&&A.ctx.city?.clinic?.restricted?.(e.clinicGuard,P.pos)||
+  e.pumpGuard&&A.ctx.city?.pumpHouse?.restricted?.(e.pumpGuard,P.pos)||
   e.baseGuard&&A.ctx.city?.bases?.restricted?.(e.baseGuard,P.pos)||
   e.prisonGuard&&A.ctx.city?.prisons?.restricted?.(e.prisonGuard,P.pos)||
   e.depotGuard&&A.ctx.city?.warDepots?.restricted(e.depotGuard,P.pos)||
   e.dispatchGuard&&ops?.avenue?.running&&d3(e.pos,P.pos)<22||
   e.mastGuard&&ops?.mast?.guards.restricted(P.pos)||
   e.kitchenGuard&&ops?.kitchen?.running||e.shelterGuard&&ops?.shelter?.running;
- const neutral=!restricted&&!hot&&!P.carry&&!A.ctx.city?.occupation?.wanted&&(e.streetPost||publicPassage(A,e));
+ const trespass=A.ctx.city?.trespass;   // a stolen uniform, and civilians who strayed onto army ground (city/trespass.js)
+ const neutral=!hot&&trespass?.passes(e)||!restricted&&!hot&&!P.carry&&!A.ctx.city?.occupation?.wanted&&(e.streetPost||publicPassage(A,e));
  if(P.active&&!e.asleep&&!neutral){const d=d3(e.eye,P.eye),recent=A.t-e.lastSeen<1.5,vis=recent?Math.max(P.vis,.35):P.vis;
   const keen=hot||e.state==='search',range=Math.min(T.range*(hot?1.35:keen?1.2:warm?1.1:1)*(.28+.72*vis),cap(A,e,keen));
   limit=range;if(d<range&&!(P.hidden&&d>3.2&&!recent)){
@@ -50,6 +53,7 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
  e.rate=rate;
  if(rate>0){e.awareness=Math.min(1,e.awareness+rate*dt);e.calmT=0;
   if(e.awareness>=1||e.awareness>.3)remember(A,e,P.pos);
+  if(e.awareness>=1&&restricted&&!hot&&trespass?.meet(e))return;   // he shouts first
   if(e.awareness>=1){
    if(A.t-e.lastSeen>1.5||!e.lastSighting){
     const deg=180/Math.PI;
@@ -73,16 +77,19 @@ export function hear(A,pos,radius,kind='noise',src=null){if(!(radius>0)||!A.runn
  last.kind=kind;last.t=A.t;last.x=pos.x;last.z=pos.z;
  const loud=LOUD.test(kind),step=STEP.test(kind);let near=null,nd=1e9;
  for(const e of A.enemies){if(!e.alive||e===src||A.apart(e.pos,pos))continue;
+  if(step&&e.state!=='combat'&&e.state!=='alarm'&&A.ctx.city?.trespass?.passes(e)&&d3(pos,A.ctx.player.pos)<3)continue;
   if((kind==='step'||kind==='engine')&&publicPassage(A,e,kind)&&d3(pos,A.ctx.player.pos)<3)continue;
   if(e.streetPost&&(step||kind==='engine')&&e.state!=='combat'&&!A.ctx.city?.occupation?.wanted){
    const intrusion=e.mastGuard&&A.ctx.city?.chapters?.mast?.guards.restricted(pos)||
     step&&e.relayGuard&&A.ctx.city?.relay?.restricted?.(e.relayGuard,pos)||
+    step&&e.clinicGuard&&A.ctx.city?.clinic?.restricted?.(e.clinicGuard,pos)||
+    step&&e.pumpGuard&&A.ctx.city?.pumpHouse?.restricted?.(e.pumpGuard,pos)||
     e.baseGuard&&A.ctx.city?.bases?.restricted?.(e.baseGuard,pos)||
     step&&e.pressGuard&&A.ctx.city?.press?.restricted(pos)||
     step&&e.hotelGuard&&A.ctx.city?.guestbook?.restricted(pos);
    if(!intrusion)continue
   }
-  let d=d3(e.eye,pos)*(e.asleep?2:1);if(d>radius)continue;
+  let d=d3(e.eye,pos)*(e.asleep?2:1);if(d>radius||A.earth?.(e.pos,pos))continue;
   a.copy(pos);a.y+=.5;const eff=radius*(d<2||A.los(e.eye,a)?1:loud?.75:.55);if(d>eff)continue;
   if(e.asleep)A.wake(e);const s=1-d/eff;                                                  // 0 barely audible .. 1 on top of it
   if(loud){A.heardFight(e,pos,d,kind);continue}

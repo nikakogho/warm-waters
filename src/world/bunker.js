@@ -8,6 +8,13 @@ import {pierce} from './interior.js';
 import {CELL,cellUv} from './bunker-tex.js';
 import {hash} from './geo.js';
 export const GRASS=24.8;
+// Failed circuits in the west gallery and south return. Keep the control room, entrance and red battery lights.
+export function failCircuits(data){
+ for(const l of data.lamps){
+  const x=l.pos.x-data.at[0],z=l.pos.z-data.at[2];
+  if(l.kind==='cage'&&((x<-47&&x>-53&&z<20)||(x<-45&&x>-54&&z>61)))l.power=0;
+ }
+}
 // id:[x0,z0,x1,z1,floor,height,style,height of the vault's springing over the floor (none: flat),'x' if that vault runs along x]. C?: corridors and passages, N??: rooms with their number on the plan. W, E: dead ends behind a grille and a stuck door
 // age: how much paint is off (.3 lived in, .8 left alone); sheet: corrugated lining on the long walls, from that x on; h: height of the lower paint
 // the grade adds colour, so tints go in duller than they should look

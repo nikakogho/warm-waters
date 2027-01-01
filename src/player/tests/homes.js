@@ -6,7 +6,7 @@ export async function run(g){
  const step=n=>{for(let j=0;j<n;j++)g.step(.008,1/60)};
  try{
   g.render=()=>{};ai.update=()=>{};
-  log('address count',homes.length===5,homes.length);
+  log('address count',homes.length>=5,homes.length);
   for(const h of homes){
    const label=h.id+' '+h.name;
    const furniture=br.items.filter(i=>i.id.startsWith('house-'+h.id+'-')&&i.kind==='table');

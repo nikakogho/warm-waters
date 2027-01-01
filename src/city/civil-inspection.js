@@ -33,6 +33,7 @@ export function civilInspection(g,submit,papers,passes,visible,ready){
      ai.alert!=='calm'||c.chapters?.running||c.life?.alerted||c.bases?.active||c.prisons?.active||c.extraction?.active||g.metro?.active||
      c.caches?.choosing||(!check&&(passes.get('civil:recent')||0)>t))return cancel();
   const foot=!car;
+  if(foot&&c.trespass?.dressed())return cancel();
   if(check&&check.car!==car)return cancel();
   if(foot?p.mode!=='walk'||!w?.holstered||p.hidden||(!check&&p.carrying):
      p.mode!=='drive'||!w?.hidden||car.mount||['apc','shuttle','truck'].includes(car.m?.paint)||g.vehicles.driver?.post)return cancel();

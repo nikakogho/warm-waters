@@ -3,7 +3,7 @@ import {broadcastSource} from '../audio/recordings.js';
 // Used by the sandbox (stubs/bunker.js, ?gym=bunker) and by the Vera Park map (vera.js). g(x,z): height of the ground; the hatch itself is always at GRASS.
 import * as THREE from 'three';
 import {hash} from './geo.js';import {alarmUnit} from './alarm-art.js';
-import {L} from './textures.js';import {Batch} from './batch.js';import {bunker,GRASS,DOORS} from './bunker.js';import {RoomBatch,createCull} from './bunkercull.js';import {Scans} from './scans.js';import {bunkerMarks,PLATE_ON} from './bunker-art.js';import {wallPlan} from './bunkerplan.js';import {doors} from './doors.js';import {bunkerLight} from './bunkerlight.js';import {bunkerSound} from './bunkersound.js';import {torches} from './torch.js';import {cameras} from './cameras.js';import {createWatch} from '../ai/watch.js';import {broadcast,commotion} from './broadcast.js';import {pierce} from './interior.js';
+import {L} from './textures.js';import {Batch} from './batch.js';import {bunker,GRASS,DOORS,failCircuits} from './bunker.js';import {RoomBatch,createCull} from './bunkercull.js';import {Scans} from './scans.js';import {bunkerMarks,PLATE_ON} from './bunker-art.js';import {wallPlan} from './bunkerplan.js';import {doors} from './doors.js';import {bunkerLight} from './bunkerlight.js';import {bunkerSound} from './bunkersound.js';import {torches} from './torch.js';import {cameras} from './cameras.js';import {createWatch} from '../ai/watch.js';import {broadcast,commotion} from './broadcast.js';import {pierce} from './interior.js';
 const Y=GRASS;
 // a small building with walls that have openings: [edge n e s w, from, to, y0, y1]; Y: its floor
 export function hutBuilder(B,C){
@@ -36,11 +36,7 @@ export function shelter(ctx,G,B,C,{scan,g,cable=[-40.8,10.6]}){const{scene,bus}=
  const pc=document.createElement('canvas');pc.width=pc.height=128;{const c=pc.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,128,128);c.filter='blur(7px)';c.fillStyle='#fff';c.beginPath();for(let k=0;k<=40;k++){const a=k/40*6.2832,r=44+7*Math.sin(a*3+1)+5*Math.sin(a*5+4);c.lineTo(64+Math.cos(a)*r,64+Math.sin(a)*r)}c.fill()}
  const pa=new THREE.CanvasTexture(pc),sheet={color:0x0d100f,roughness:.07,metalness:0,transparent:true,opacity:.5,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1},flood=new THREE.MeshStandardMaterial(sheet),pm=new THREE.MeshStandardMaterial({...sheet,opacity:.62,alphaMap:pa}),pg=new THREE.Group();pg.name='puddles';const cull=createCull(ctx,data,D);for(const m of RB.build(scene,mats))cull.mesh(m);for(const[h,r]of data.scans)cull.add(r,v=>{h.visible=v});for(const d of D.list){const q=DOORS.find(o=>o[0]===d.id);if(q)cull.add(q[1]+'+'+q[2],v=>{d.g.visible=v})}
  for(const[x0,z0,x1,z1,y,k,room]of data.puddles){const n=k>=1?1:Math.max(2,Math.round((x1-x0)*(z1-z0)*k*.22));for(let i=0;i<n;i++){const a=hash(i+x0*7|0,z0*5|0),b=hash(z0*9|0,i+x1|0),r=.35+hash(i,x0|0)*.75,m=new THREE.Mesh(k>=1?new THREE.PlaneGeometry(x1-x0,z1-z0):new THREE.PlaneGeometry(2.3,2.3),k>=1?flood:pm);m.rotation.x=-Math.PI/2;m.renderOrder=1;if(k>=1)m.position.set((x0+x1)/2,y,(z0+z1)/2);else{const l=x1-x0>=z1-z0,s=l?[r*1.7,Math.min(r,(z1-z0)/2)]:[Math.min(r,(x1-x0)/2),r*1.7];m.scale.set(s[0],s[1],1);m.position.set(x0+s[0]+a*Math.max(0,x1-x0-2*s[0]),y+i*.0004,z0+s[1]+b*Math.max(0,z1-z0-2*s[1]))}pg.add(m);cull.add(room,v=>{m.visible=v})}}scene.add(pg);
- // Failed circuits in the west gallery and south return. Keep the control room, entrance and red battery lights.
- for(const l of data.lamps){
-  const {x,z}=l.pos;
-  if(l.kind==='cage'&&((x<-47&&x>-53&&z<20)||(x<-45&&x>-54&&z>61)))l.power=0;
- }
+ failCircuits(data);
  const light=bunkerLight(ctx,data,{vols:[{min:V(-93,15,-2.5),max:V(14,23,34.5),when:p=>p.x>.85&&p.x<4&&p.z>17&&p.z<21.5||p.y>7},{min:V(-93,1,-2.5),max:V(98,84,4.5)}],grass:GRASS,sky:[{pos:V(3.4,19.2,25.3),power:9,reach:9}]});light.glass(mats,cull);
  const units=boxes.map(al=>{const u=alarmUnit('wall').finish(mats);u.group.position.copy(al.pos);u.group.rotation.y=al.yaw+(al.id==='alarmDuty'?Math.PI:0);/* its yaw looks at the wall */scene.add(u.group);return[al.id,u]});
  // the padlock on its hasp; gone once it is broken

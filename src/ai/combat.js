@@ -14,11 +14,16 @@ function findSpot(A,e,lo,hi,ideal){const C=[],T=e.mem.pos;const add=(p,bonus)=>{
  C.sort((x,y)=>x[0]-y[0]);for(let i=0;i<Math.min(6,C.length);i++){const s=rate(A,e,C[i][1]);if(s)return s}return null}
 function retreatSpot(A,e){eyeAt(e.mem.pos,1.55,t);const d0=d2(e.pos,e.mem.pos);let best=null,bs=1e9;for(let i=0;i<10;i++){const p=A.paths.near(e.pos,18,new Vector3()),d=d2(p,e.mem.pos);if(d<Math.min(d0,14)||A.los(eyeAt(p,1.2,a),t))continue;const s=d2(p,e.pos)-d*.4;if(s<bs){bs=s;best=p}}return best}
 export function enterCombat(A,e){halt(A,e);e.chat=null;e.claim=null;e.curious=false;e.awareness=1;e.role=null;e.coverUntil=0;e.spot=null;e.spotCd=rnd(0,.5);e.phase='';e.crouch=false;e.canShoot=true;e.flankCd=rnd(3,7);e.charge=0;e.bursts=0;e.shotsHere=0;e.suppressN=2;A.enter(e,'combat');e.actor.play?.('aim')}
+// A street post's rear man (city/war-outposts.js) holds his station while the fight is elsewhere. What he has seen himself, a last
+// known place close by, a wound, a fuse or a lost crew sends him back to the ordinary rules
+export const keepsRear=(A,e,at=e.mem.pos)=>!!e.rear&&e.type==='rifleman'&&!e.aid&&!e.held&&!e.script&&!e.egress&&!e.disarmed&&!e.yielded&&!e.fled&&
+ !(e.sees>0)&&!(A.t-e.lastSeen<6)&&d2(e.rear.at,at)>=14&&e.rear.ok();
 const sameRole=(e,r)=>{if(e.role===r)return;e.role=r;e.phase='';e.spot=null;e.canShoot=r!=='retreat';e.crouch=false};
-export function assign(A){const S=A.squad,age=A.t-S.t,D=A.D,L=[];let guards=0,flank=0,hunt=0;
+export function assign(A){const S=A.squad,age=A.t-S.t,D=A.D,L=[];let guards=0,flank=0,hunt=0,rear=0;
  for(const e of A.enemies){if(!e.alive||e.state!=='combat'||e.aid)continue;if(e.type==='heavy'||e.type==='sniper'){e.role=e.type;continue}
   const d=d2(e.pos,e.mem.pos);if(!e.role)sameRole(e,d>58&&!e.reinf?'guard':'hold');
-  if(e.role==='retreat'||e.phase==='duck')continue;if(e.role==='guard'){if(e.sees>0&&d<55)sameRole(e,'hold');else{guards++;continue}}
+  if(e.role==='retreat'||e.phase==='duck')continue;if(keepsRear(A,e)){sameRole(e,'rear');rear++;continue}if(e.role==='rear')sameRole(e,'hold');
+  if(e.role==='guard'){if(e.sees>0&&d<55)sameRole(e,'hold');else{guards++;continue}}
   if(e.type==='officer')continue;if(e.role==='flank')flank++;if(e.role==='hunt')hunt++;L.push(e)}
  L.sort((x,y)=>d2(x.pos,S.pos)-d2(y.pos,S.pos));
  const wantHunt=age>4.2?Math.min(1+D.flankers,Math.max(1,Math.ceil(L.length*.6))):0;
@@ -26,7 +31,7 @@ export function assign(A){const S=A.squad,age=A.t-S.t,D=A.D,L=[];let guards=0,fl
  for(const e of L)if(hunt<wantHunt&&e.role==='hold'&&e.reload<=0){sameRole(e,'hunt');e.flankSide=hunt%2?(e.n&1?1:-1):0;hunt++;A.bark(e,'hunt')}
  if(!wantHunt&&flank<D.flankers&&L.length>1&&A.combatT>4&&S.known!==false&&!(A.nextFlank>A.t))pairFlank(A,L);
  // pull distant guards in one at a time as the fight drags on or thins out
- A.pullT-=1;if(guards&&(A.pullT<=0||L.length<3)){A.pullT=9;let g=null,gd=1e9;for(const e of A.enemies)if(e.alive&&!e.aid&&e.state==='combat'&&e.role==='guard'){const d=d2(e.pos,S.pos);if(d<gd){gd=d;g=e}}if(g){sameRole(g,'hold')}}}
+ A.pullT-=1;if(guards&&(A.pullT<=0||L.length+rear<3)){A.pullT=9;let g=null,gd=1e9;for(const e of A.enemies)if(e.alive&&!e.aid&&e.state==='combat'&&e.role==='guard'){const d=d2(e.pos,S.pos);if(d<gd){gd=d;g=e}}if(g){sameRole(g,'hold')}}}
 // Reserve a soldier who can actually cover the crossing. The nearest
 // soldier might be reloading. Use only observed contact and shared memory.
 const ready=e=>e.role==='hold'&&!e.held&&!e.egress&&!e.script&&!e.disarmed&&
@@ -114,6 +119,7 @@ export function thinkCombat(A,e,dt){if(A.ctx.world.takeAlive?.(A,e,dt))return;co
  switch(e.role){
  case'retreat':if(e.arrived&&!e.waiting){e.crouch=true;if(e.pt2<=0||(e.sees>0&&d<9))sameRole(e,'hold')}return;
  case'guard':e.canShoot=true;if(e.pt2<=0&&!e.path&&e.sees<=0){e.pt2=rnd(5,9)}return;
+ case'rear':return rear(A,e);
  case'heavy':return heavy(A,e,d,age);
  case'sniper':return sniper(A,e,d);
  case'flank':return flank(A,e,d);
@@ -137,6 +143,10 @@ function hold(A,e,dt,d,age){const T=TYPES[e.type],far=e.type==='officer';e.wait-
 function flank(A,e,d){if(e.phase===''){const ang=Math.atan2(e.pos.z-e.mem.pos.z,e.pos.x-e.mem.pos.x);let ok=false;for(const k of[1.6,1.2,2,.8]){const y=ang+k*e.flankSide,R=clamp(d*.75,9,15);a.set(e.mem.pos.x+Math.cos(y)*R,e.mem.pos.y,e.mem.pos.z+Math.sin(y)*R);if(A.paths.snap(a,b,4)&&Math.abs(b.y-e.mem.pos.y)<6){ok=true;break}}
    if(!ok){e.flankCd=9;sameRole(e,'hold');return}e.phase='run';e.canShoot=false;go(A,e,b.clone(),TYPES[e.type].run*.92,{avoid:{pos:e.mem.pos.clone(),r:10}});return}
  if((e.arrived&&!e.waiting)||(e.sees>=.6&&d<13&&e.st>2)){halt(A,e);e.flankCd=rnd(11,17);sameRole(e,'hold');e.spotCd=1.5}}
+function rear(A,e){
+ if(!keepsRear(A,e)){sameRole(e,'hold');return}
+ e.canShoot=true;e.crouch=false;
+ if(d2(e.pos,e.rear.at)>2){if(!e.path&&!e.waiting&&e.pt2<=0){e.pt2=2;go(A,e,e.rear.at,2.8)}}else if(e.path)halt(A,e)}
 function hunt(A,e,d){if(e.sees>0){halt(A,e);sameRole(e,'hold');e.spotCd=1.2;return}
  if(e.phase===''){e.phase='go';e.huntPos=e.mem.pos.clone();go(A,e,e.mem.pos,2.5,e.flankSide?{avoid:{pos:e.mem.pos.clone().setX(e.mem.pos.x+e.flankSide*4),r:9}}:{});return}
  if(d2(e.huntPos,e.mem.pos)>3){e.phase='';return}

@@ -14,6 +14,7 @@ const travel=path('M8 45Q47-18 82 48',red,2.4)+path('M73 43l9 5 1-10',red,2.4);
 const boom=shape('M18 54L32 47 14 23 40 36 45 6 56 32 81 14 66 40 87 38 70 54Z',red)+shape('M34 54L32 43 44 47 48 32 56 44 67 39 60 54Z',paper);
 const mine=shape('M28 51L34 42H62L68 51V55H28Z',ink)+path('M48 31V40',ink,4)+dot(48,29,3,red);
 const wall=shape('M0 18H29V55H0Z',sea)+path('M0 30H29M0 42H29M14 30V42',paper,1);
+const ledge=shape('M0 26H32V60H0Z',sea)+path('M0 40H32M14 28V40M22 40V54',paper,1);
 const aid=shape('M24 19H72V51H24Z',sea)+path('M40 19V12H56V19',sea,4)+path('M48 26V44M39 35H57',paper,6);
 const steps=shape('M0 50H19V40H38V30H57V20H76V10H96V60H0Z',sea);
 const slope=shape('M0 12L96 48V60H0Z',paper)+path('M0 12L96 48',sea,3);
@@ -26,6 +27,7 @@ const jeep=car+path('M54 20V11H80',ink,4);
 const bag=shape('M32 26H64V50H32Z','#efba45')+path('M32 26H64V50H32ZM40 26V20H56V26M33 33H63M47 32V39',ink,2.5);
 const phone=shape('M30 15H65V53H30Z','#246597')+path('M36 21L41 21V30L38 33V38L41 41V48H36L34 44V25ZM49 24H60M49 30H60M49 36H60',paper,2.5);
 const rail=path('M3 55V27H33V55M10 26L17 17M24 26L31 17','#e57928',6)+path('M17 26L24 17',paper,6);
+const box=shape('M56 14H82V48H56Z',red)+dot(69,27,6,paper)+path('M62 40H76',paper,3);
 const wheel=dot(48,30,20,red)+dot(48,30,16,paper)+path('M48 13V47M31 30H65',red,4)+dot(48,30,5,ink);
 const cloud=shape('M16 49Q3 36 20 28Q14 9 38 16Q55 -1 63 20Q88 13 81 34Q94 48 72 50Z',sea)+
  path('M34 41C48 32 24 27 38 22M51 40C64 31 42 28 55 19M66 43Q73 36 67 28',paper,2);
@@ -54,26 +56,32 @@ const diagrams={
  glide:[rail+person(19,.45),shape('M12 15L45 23L67 12L54 31L76 45L47 39L36 51L34 34Z',sea)+dot(50,22,5),path('M17 22Q49-10 79 22L48 49ZM31 22L48 49L65 22',ink,1.5)+shape('M16 23Q48-12 80 23Q60 17 48 24Q36 17 16 23Z',red)+dot(48,47,6)],
 
  scout:[person(14,.45)+person(60,.55)+person(82,.45),person(48,.92)+glass(),person(48,1.1)+tag(48)],
+ alarm:[box+person(24,.8,sea)+path('M34 32H54',sea,4),box+path('M6 30H50',ink,3)+path('M44 24L52 30L44 36',ink,3),box+path('M51 9L87 53M87 9L51 53',ink,5)],
  rock:[person(72)+dot(22,28,8,red),travel+dot(48,14,5),person(59)+dot(86,51,4,red)+path('M79 41q-8 8 0 14M72 35q-12 12 0 20',red)],
  sneak:[person(23,.7,sea)+person(78),person(48,.7,sea)+person(71),wall+person(18,.55,paper)+path('M36 51h43',ink,6)+dot(84,50,5)],
+ drop:[ledge+person(18,.55,paper)+person(66,.6),ledge+path('M26 6Q52 -2 62 24',red,3)+path('M54 19l8 6 4-9',red,3)+person(66,.6),path('M8 54H88',ink,3)+shape('M30 51Q44 42 66 47L74 52H28Z',sea)+dot(77,49,4,sea)],
  grenade:[dot(47,36,16)+path('M42 19v-6h13l13 18',ink,4)+dot(39,12,4,red),travel+dot(47,14,7),wall+boom],
  trap:[mine+path('M24 17H72M48 7V24',red),mine+path('M8 44l8-7V20M88 44l-8-7V20',sea,3),boom],
  aid:[wall+person(49,.72),aid,path('M21 19v24m13-24v24m13-24v24m13-24v24m13-24v24',sea,9)],
  dark:[steps+person(15,.72),wall+person(15,.75,paper),shape('M20 36L96 8V60Z','#efba45')+person(15,.8)+person(78)],
+ uniform:[path('M20 48H76',sea,9)+person(48,.8),wall+person(49,.72),person(26,.8)+person(70,.8)+path('M40 14h16',red,4)],
  skis:[slope+arrow,slope+path('M28 4l26 24M66 15L39 24',red,4),person(38)+path('M63 5v47M70 5v47',sea,4)]
 };
 // Labels under the three frames double as the text alternative to each drawing.
 const pages=[
  ['scout','Binoculars & tagging','დაზვერვა','Tap B to raise or lower the glasses. Centre a guard until the mark appears, or left-click to tag at once.', ['B','Raise'],['Wheel','Zoom'],['Click','Tag']],
- ['loadout','Switch weapons','\u10d8\u10d0\u10e0\u10d0\u10e6\u10d8','The suppressed pistol starts on 1. Press a number again to cycle weapons that share a slot. Crossbow bolts drop about 60 cm at 25 m. Aim higher and lead moving targets.', ['2','Rifle'],['3','Carbine'],['4','Crossbow']],
- ['holster','Passing patrols','პატრული','In the city, patrols and convoys can report a visible gun. Press 0 to holster it before passing, then 0 to draw again. Even on calm streets, you may face ID checks. Guards can still spot you in restricted areas. Holstering won’t end a search.', ['0','Holster'],['W','Pass by'],['Gate','Restricted']],
+ ['loadout','Switch weapons','\u10d8\u10d0\u10e0\u10d0\u10e6\u10d8','The suppressed pistol starts on 1. Press a number again to cycle weapons that share a slot. Crossbow bolts fly straight for 25 m, then start to drop. Lead moving targets.', ['2','Rifle'],['3','Carbine'],['4','Crossbow']],
+ ['holster','Passing patrols','პატრული','In the city, patrols and convoys can report a visible gun. Press 0 to holster it before passing, then 0 to draw again. Even on calm streets, you may face ID checks. In restricted areas they shout first, then aim: walk out. Holstering won’t end a search.', ['0','Holster'],['W','Pass by'],['Gate','Restricted']],
+ ['uniform','A stolen uniform','ფორმა','Hold K over a soldier you tied or took by hand. Then walk upright and do not aim. Guards at a gate ask you something: prisoners and papers know the answers. Hold K again to change back.', ['Hold K','Take it'],['W','Walk in'],['1 2 3','Answer']],
  ['rock','Draw a guard away','ყურადღება','Aim past the guard. Release to throw a stone, then slip past while he checks the sound. Right-click to cancel.', ['Hold T','Aim'],['Release','Throw'],['C','Sneak']],
- ['sneak','Quiet takedown','ჩუმად','Approach an isolated guard from behind. Even a heavy is vulnerable. Hold E over the body to move it out of sight.', ['C','Crouch'],['F','Take down'],['Hold E','Carry']],
+ ['sneak','Quiet takedown','ჩუმად','Approach an isolated guard from behind. Even a heavy is vulnerable. From an edge above him, F drops you onto him. Hold E over the body to move it out of sight.', ['C','Crouch'],['F','Take down'],['Hold E','Carry']],
+ ['drop','From above','ზემოდან','Stand on an edge, two to five metres above a soldier and close to him. When the prompt shows, F steps off and drops you onto him. It does not work over a railing, or once he is fighting you.', ['Edge','Stand over him'],['F','Drop'],['Hold E','Hide him']],
  ['grenade','Grenades','ყუმბარა','Hold G to see the arc. Q switches between available throwables. Release to throw, or press R to cancel.', ['Hold G','Aim'],['Release','Throw'],['C','Take cover']],
  ['trap','Remote mines','ნაღმები','Aim at the ground. Q switches between a mine and a tripwire. Release X to set it, or R to cancel. Z fires all remote mines at once.', ['Hold X','Preview'],['Release','Place'],['Z','Detonate']],
  ['aid','Bandages','დახმარება','Get behind cover before healing. Stay out of fire while you wrap the wound. Watch the kit count beside your health.', ['C','Duck'],['H','Bandage'],['Wait','Recover']],
  ['dark','In the dark','სიბნელე','Move slowly through shade. The torch helps you see but its light can draw a guard. Tap L again to switch it off.', ['C','Crouch'],['W','Move'],['L','Torch']],
  ['phone','False orders','ცრუ ბრძანება','Capture a yard for a duty code. Scout another yard and call from the blue street phone while things are quiet. Watch the patrol move. The sniper stays put.', ['B','Find phone'],['0','Stow gun'],['Hold E','Call']],
+ ['alarm','Alarm boxes','განგაში','A soldier who sees you may run to the red alarm box and call more men. Cut its wire by hand, or break the box with a quiet shot, a bolt or the knife. It then stays dead.', ['Hold E','Cut'],['Click','Shoot it'],['F','Break it']],
  ['bleed','Steam in the yard','ორთქლი','Look in the grass west of the south alarm before liberating the Baths. Turn the red wheel once. The hiss draws attention. Cross before the steam clears. Guards can still hear you and fire through it.', ['Hold E','Open valve'],['W','Cross'],['C','Stay low']],
  ['smoke','Smoke bolt','კვამლი','At level 6, fit a smoke head from Vera to a loaded crossbow in Full-scale free roam. Press 9 again to remove it. Aim at the ground. The impact makes noise and obscures sight for five seconds. Old tags remain.', ['9','Fit head'],['Click','Fire'],['5 sec','Break sight']],
  ['courier','Seized batteries','ბატარეები','Watch a papers check in Full-scale streets. If a guard takes the yellow bag, recover it at the post, the stopped truck or the receiving yard. A burning wreck costs you the batteries.', ['B','Observe'],['M','Find bag'],['Hold E','Recover']],
@@ -154,6 +162,8 @@ export function createGuide(ctx,root){
    [tip,tip&&!p.binoculars&&ctx.story?.roaming&&!ctx.city?.chapters?.running],
    ['blackout',ctx.city?.weather?.daylight<.16&&ctx.city?.grid?.darkAt?.(p.pos)],
    ['bleed',ctx.city?.steam?.base&&ctx.mission.id==='baths'&&!ctx.story.roaming&&!ctx.city.steam.snapshot()&&p.pos.distanceToSquared(ctx.city.steam.base)<6**2],
+   ['alarm',armed&&ctx.world?.markers?.alarms?.some(a=>!ctx.ai?.alarmDisabled?.(a.id)&&p.pos.distanceToSquared(a.pos)<14**2)],
+   ['drop',p.grounded&&p._?.combat?.above],
    ['skis',p.mode==='ski'],['scout',p.binoculars],['trap',p.placing],['rock',p.rockAim],
    ['grenade',w.throwing],['aid',p.medkits>0&&p.health<p.maxHealth*.8],
    ['dark',ctx.torch&&p.lit>=0&&p.lit<.45],

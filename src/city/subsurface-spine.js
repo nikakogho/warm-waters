@@ -1,12 +1,14 @@
 import {Vector3} from 'three';
 import {L} from '../world/textures.js';
 import {buildRelay} from './subsurface-relay.js';
+import {buildClinic} from './subsurface-clinic.js';
+import {buildPump} from './subsurface-pump.js';
 
 const amber=0xe1a54b,green=0x40978d,blue=0x5482a3,red=0xb7543d;
 
 // Service galleries are 4m across. Each turn shares a landing so neither
 // the walls nor the graded floor cross the mouth of another passage.
-export function buildSpine(B,C,u,{run,apron,gate},north){
+export function buildSpine(B,C,u,{run,apron,gate,legs},north,south){
  const mouths=[],gates=[],landings=[],lanes=[];
  const end=(x,z,y)=>({x,z,y});
  function room(x,z,y){
@@ -64,6 +66,13 @@ export function buildSpine(B,C,u,{run,apron,gate},north){
  passage(spur,vent,red);passage(vent,end(-846,-723,15),red);
  const west=room(-885,-735,15),bend=room(-885,-786,16),foot=room(-909,-786,16.5);
  passage(end(-870,-735,15),west);passage(west,bend);passage(bend,foot);passage(foot,rustaveli);
+ // The way to Vera leaves the foot of the Rustaveli stairs by the open side, so it needs no door.
+ const vera=room(-921,-786,16.5);
+ passage(foot,vera);passage(vera,end(-921,-862,17.5));
+ const clinic=buildClinic(B,C,u,{run,apron,gate,legs});
+ mouths.push(clinic.mouth);
+ const pump=buildPump(B,C,u,{run,apron,gate,legs,room,passage},south-6.6);
+ mouths.push(...pump.mouths);
  for(const q of landings)draw(q);
  gates.push(gate(B,C,-735,'card',amber,{x:-835,y:15,branch:'relay'}));
  gates.push(gate(B,C,-716,'blast',red,{x:-846,y:15,branch:'relay',alongZ:true}));
@@ -71,9 +80,10 @@ export function buildSpine(B,C,u,{run,apron,gate},north){
  // The surface road mask has gaps under the blocks. Extend only along
  // the occupied space so the baked grid includes the full linked route.
  const old=u.navWhere;
- u.navWhere=(x,z)=>old(x,z)||(x>=-912&&x<=-720&&z>=-822&&z<=-434&&(
+ u.navWhere=(x,z)=>old(x,z)||clinic.where(x,z)||pump.where(x,z)||(x>=-923&&x<=-720&&z>=-862&&z<=-434&&(
   x>=-870&&x<=-840&&z>=-747&&z<=-723||
   lanes.some(([w,e,n,s])=>x>=w&&x<=e&&z>=n&&z<=s)
  ));
- return {mouths,gates,relay:buildRelay(B,C,u)}
+ gates.push(...clinic.gates,...pump.gates);
+ return {mouths,gates,relay:buildRelay(B,C,u),clinic:clinic.clinic,pump:pump.pump,signs(g){clinic.bind(g.scene);pump.bind(g)}}
 }

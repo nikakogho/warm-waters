@@ -515,3 +515,26 @@ test('an unmanned APC hatch loses its wide arc, and an absent driver cannot subs
  emit('city:convoyHit',{id:'carrier',pos:e.pos});assert.equal(desk.trackedPlate,'');
  desk.restore(null);a.gunnerOut=false;fire();assert.equal(desk.trackedPlate,'cab')
 });
+
+test('a base or prison alarm brings one patrol from the street, after the time of a call',()=>{
+ const street=gate.clone().setZ(gate.z+20),keep=()=>false;
+ const make=(over={})=>{const f=fixture();f.g.story={roaming:true};f.g.city.territories={status:()=>({state:over.free?'liberated':'occupied'}),liberated:()=>!!over.free};
+  f.g.city.resistance={jammed:()=>!!over.jammed};f.g.city.forts={offline:()=>!!over.radio};
+  f.outside=[];f.g.ai.respondToReport=(at,i,n,p,o)=>{if(!o)return 0;f.outside.push(at.clone());return 2};return f};
+ const f=make();f.emit('city:fortAlarm',{street,keep});f.advance(7);assert.equal(f.outside.length,0);f.advance(2);
+ assert.equal(f.outside.length,1);assert.deepEqual(f.outside[0],street);f.advance(40);assert.equal(f.outside.length,1);
+ const late=make({radio:true});late.emit('city:fortAlarm',{street,keep});late.advance(16);assert.equal(late.outside.length,0);late.advance(3);assert.equal(late.outside.length,1);
+ for(const o of [{jammed:true},{free:true}]){const q=make(o);q.emit('city:fortAlarm',{street,keep});q.advance(40);assert.equal(q.outside.length,0,JSON.stringify(o))}
+ const fort=make();fort.emit('city:fortAlarm');fort.advance(40);assert.equal(fort.outside.length,0,'forts keep their own rules')
+});
+test('the patrol from outside is placed in the street even while the garrison searches, and stays out of the yard',async()=>{
+ const {create}=await import('../src/ai/index.js'),{g}=fixture();
+ g.world.MAP={city:true};g.story={roaming:true};g.difficulty={enemyHealth:1};g.physics.lineOfSight=()=>false;
+ g.actors={spawn:()=>({root:{position:new Vector3(),rotation:{y:0}}})};
+ const ai=create(g);ai.debug.running=true;ai.debug.paths={snap:v=>v.clone(),cancel(){}};
+ const own={id:'base-x',type:'rifleman',alive:true,state:'search',pos:gate.clone(),health:90};ai.enemies.push(own);
+ assert.equal(ai.respondToReport(gate,0,3),0);
+ const keep=(x,z)=>z<gate.z;assert.equal(ai.respondToReport(gate,0,3,false,{keep}),2);
+ const pair=ai.enemies.filter(e=>e!==own);assert.equal(pair.length,2);assert.equal(own.state,'search');
+ for(const e of pair){assert.ok(!keep(e.pos.x,e.pos.z));assert.ok(e.cordon.at.equals(gate)&&e.cordon.keep===keep)}
+});

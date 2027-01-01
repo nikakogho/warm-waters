@@ -32,3 +32,18 @@ test('the illustrated public street advice stays in the reference book',()=>{
   for(let i=0;i<200;i++){guide.update(.25,false);assert.notEqual(root.kids[0].topic,'holster')}
  }finally{delete globalThis.document}
 });
+test('the first alarm box nearby is explained once, a dead one never',()=>{
+ class Node{kids=[];append(child){this.kids.push(child)}setAttribute(k,v){this[k]=v}replaceChildren(row){this.topic=row['data-topic']}}
+ globalThis.document={createElement:()=>new Node()};const saved=globalThis.localStorage;
+ const show=dead=>{const root=new Node(),far=v=>({distanceToSquared:()=>v**2});
+  const guide=createGuide({mission:{id:'baths'},city:{},ai:{alert:'calm',alarmDisabled:()=>dead},story:{},settings:{},weapons:{},world:{markers:{alarms:[{id:'a',pos:{}}]}},
+   player:{mode:'walk',alive:true,pos:far(9)}},root);let shown=false;for(let i=0;i<40;i++){guide.update(.25,false);shown||=root.kids[0].topic==='alarm'}return shown};
+ try{assert.equal(show(true),false);assert.equal(show(false),true)}finally{delete globalThis.document;if(saved)globalThis.localStorage=saved}
+});
+test('the drop onto a soldier is explained the first time an edge offers it',()=>{
+ class Node{kids=[];append(child){this.kids.push(child)}setAttribute(k,v){this[k]=v}replaceChildren(row){this.topic=row['data-topic']}}
+ globalThis.document={createElement:()=>new Node()};const saved=globalThis.localStorage;
+ const show=(above,grounded)=>{const root=new Node(),guide=createGuide({mission:{id:'baths'},city:{},ai:{alert:'calm'},story:{},settings:{},weapons:{},
+   player:{mode:'walk',alive:true,grounded,_:{combat:{above}}}},root);let shown=false;for(let i=0;i<40;i++){guide.update(.25,false);shown||=root.kids[0].topic==='drop'}return shown};
+ try{assert.equal(show(false,true),false);assert.equal(show(true,false),false);assert.equal(show(true,true),true)}finally{delete globalThis.document;if(saved)globalThis.localStorage=saved}
+});

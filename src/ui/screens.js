@@ -6,6 +6,7 @@ import {replayRoute,replayExit,isHostedReplay} from '../core/replay-route.js';
 import {latestReplay,replaySave} from '../core/replay-storage.js';
 import {nextTrip,tripName,tripLabel,returnTrip,trips,fieldTrip,departureURL} from '../city/trips.js';
 import {citySave,openCampaign,exitCampaign} from './campaign.js';
+import {kept,swap} from '../city/campaign-shelf.js';
 import {fieldGuide} from './guide.js';
 import{h,ka}from'./dom.js';import{QUALITIES}from'./settings.js';import{DIFFICULTY}from'../core/difficulty.js';import{lettering,facadeHead,poster,domesArt}from'./ornament.js';import{FLAGS,createResults}from'../story/results.js';import{visible,missionOf,textOf}from'../missions/index.js';
 const DIFF=[
@@ -14,7 +15,7 @@ const DIFF=[
  ['partisan','Partisan','პარტიზანი','Sharp eyes, hard hits, slow recovery, and twice the reinforcements. Go quietly.']];
 const SKI_KEYS=[['Skis: on, off','V'],['Skis: pole, tuck','W'],['Skis: carve','A D'],['Skis: plough','S'],['Skis: hard stop','S with A or D'],['Skis: jump (hold: higher)','Space'],['In the air: tricks (hold)','Space again'],['Flip forwards, back','Space with W or S'],['Spin','Space with A or D'],['Grab','Space with a mouse button'],['Skis: skate','Left Shift with W']];
 const KEYS=[['Move','W A S D'],['Look','Mouse'],['Fire','Left mouse'],['Aim','Right mouse (hold)'],['Reload','R'],['Sprint','Left Shift'],['Crouch','C or Ctrl'],['Jump, climb','Space'],
- ['Interact, enter or exit vehicle','E'],['Drive, steer and reverse','W A S D'],['Handbrake','Space'],['Horn while driving','H'],['Automatic lights or blackout','L'],['Cut or restart engine','X'],['Scout gun or driver seat','C'],['Wingsuit at striped rail (hold)','E'],['Open parachute','Space'],['Carry a body (hold)','E'],['Take down, slash, fight for his rifle','F'],['Binoculars','B'],['Heal on foot','H'],['Throw rock (hold to aim)','T'],['Grenade (hold to aim)','G'],['Place a trap (hold)','X'],['Set off mines','Z'],['Torch, where you carry one','L'],['Weapons','1 2 3 4 5'],['Holster or draw in the city','0'],['Demand surrender or question','Y'],['Release a prisoner','U'],['Next weapon','Q or wheel'],['Map','M'],['Campaign character sheet','I'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
+ ['Interact, enter or exit vehicle','E'],['Drive, steer and reverse','W A S D'],['Handbrake','Space'],['Horn while driving','H'],['Automatic lights or blackout','L'],['Cut or restart engine','X'],['Scout gun or driver seat','C'],['Wingsuit at striped rail (hold)','E'],['Open parachute','Space'],['Carry a body (hold)','E'],['Take down, slash, fight for his rifle','F'],['Binoculars','B'],['Heal on foot','H'],['Throw rock (hold to aim)','T'],['Grenade (hold to aim)','G'],['Place a trap (hold)','X'],['Set off mines','Z'],['Torch, where you carry one','L'],['Weapons','1 2 3 4 5'],['Holster or draw in the city','0'],['Demand surrender or question','Y'],['Release a prisoner','U'],['Take, put on or take off a uniform','Hold K'],['Next weapon','Q or wheel'],['Map','M'],['Campaign character sheet','I'],['Objectives','Tab'],['Skip a scene','Enter'],['Pause','Esc or P']];
 const DISTRICTS={
  baths:['Abanotubani','აბანოთუბანი'],
  stairs:['Sololaki','სოლოლაკი'],
@@ -133,14 +134,15 @@ export function createScreens(ctx,root,store,story){
  const newCity=()=>{picked='baths';campaign=true;fullCity=true;show('layout')};
  const chapter=s=>!s.checkpoint?.story?.roaming?missionOf(s.mission).title:
   s.mission==='baths'?'Betlemi rendezvous':nextTrip(s.chapters)?tripName(nextTrip(s.chapters)):s.jobs?.bits!==15?'Roll call':s.home?.phase===5?'Free roam':'Homecoming';
+ const keptButton=()=>{const s=kept();return !!s&&!!missionOf(s.mission)&&confirmBtn('Earlier campaign','ადრინდელი',chapter(s)+' · Swap? Press again',()=>{if(swap())show('menu')})};
  const campaignButtons=s=>s?[
   btn(['Continue campaign',h('small',{},chapter(s)+' · '+diffName(s.difficulty)+(s.survey?' · Full-scale':' · Compact'))],'გაგრძელება',()=>{
    const t=fieldTrip(s);
    if(t)return location.replace(departureURL(location.href,t.id,s.difficulty));
    openCampaign(s)
   },'primary'),
-  confirmBtn('New campaign','დაწყება','Replace save? Press again',newCity)
- ]:btn(['New campaign',h('small',{},'Old Tbilisi to Mtatsminda')],'დაწყება',newCity,'primary');
+  confirmBtn('New campaign','დაწყება','Start over? This one is kept',newCity),keptButton()
+ ]:[btn(['New campaign',h('small',{},'Old Tbilisi to Mtatsminda')],'დაწყება',newCity,'primary'),keptButton()];
  const quitBtn=label=>!!window.desktop?.quit&&confirmBtn(label,'გასვლა','Quit? Press again',()=>window.desktop.quit());
  function beginCampaign(film){
   ctx.city.opening=false;

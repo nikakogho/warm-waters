@@ -14,15 +14,15 @@ export function relayDetail(s){
 
 // Prefer one live intercept per district. Don't burn a slot on a cleared,
 // scouted or mandatory target. Clinic couriers also logged supply caches.
-function intercept(c){
+export function intercept(c,places=districts){
  const w=c.war,marks=[];
- const options=districts.map(d=>w?.free(d)?[]:(w?.list(d)||[]).filter(t=>
+ const options=places.map(d=>w?.free(d)?[]:(w?.list(d)||[]).filter(t=>
   ['supply','tower','reserve','lockup'].includes(t.kind)&&!w.known(t.id)));
  for(const i of [0,1])for(const list of options){
   const t=list[i];
   if(t&&marks.length<2){w.know(t.id);marks.push(t.label)}
  }
- for(const d of districts)if(marks.length<2){
+ for(const d of places)if(marks.length<2){
   const name=c.caches?.markSupply?.(d);
   if(name)marks.push(name+' cache')
  }

@@ -4,39 +4,57 @@ import {roadHeight} from './ribbon.js';
 
 // The same solid roof polygons as frontage.js. Paired fire escapes give
 // the player a way out without dropping onto the patrol below.
+// [name, block, first corner, [edge, part of the edge, {onto, clear}]...]. Survey numbers repeat, the corner settles it.
+// onto: the foot stands on that block's roof. clear: metres from wall to rungs, more where a cornice sticks out.
 const routes=[
- ['prison',59234,[[0,.63],[3,.61]]],
- ['barracks',30127,[[2,.65],[4,.43]]]
+ ['prison',59234,null,[0,.63],[3,.61]],
+ ['barracks',30127,null,[2,.65],[4,.43]],
+ // Two tall roofs over army posts. The same ladder is the way back.
+ ['rustaveli',12415,[-856.6,-912.1],[19,1/9]],   // the pier between two garage doors
+ ['vera',29047,[-1782.8,-1785.5],[3,.1317]],
+ // Roofs a player can jump down to but not leave: see docs/changes/roof-ladders.md
+ ['off-37118',37118,[-1198.6,-1037.7],[3,.457]],
+ ['off-64292',53826,null,[0,.5,{onto:64292}]],
+ ['off-40683',40683,[-1699.3,-2029.3],[3,1/3,{onto:40681}]],
+ ['off-40681',40681,null,[3,.5,{onto:40700,clear:.48}]],
+ ['off-40700',40700,null,[0,.072]]
 ];
+const block=(u,seed,corner)=>u.footprintsSurvey.find(([id,,,[[x,z]]])=>id===seed&&(!corner||Math.hypot(x-corner[0],z-corner[1])<.2));
+const roofOf=(u,[,n,,poly])=>Math.max(...poly.map(([x,z])=>u.ground(x,z)??roadHeight(x,z)))+3.2*n;
 
+// One fire escape on a wall from a to b (the outside is on the right hand): drawing and climb, no collider.
+export function roofLadder(G,B,{site,a:[ax,az],b:[bx,bz],t,roof,floor,clear=.23}){
+ const x=ax+(bx-ax)*t,z=az+(bz-az)*t,shift=clear-.23;
+ const normal=new Vector3(az-bz,0,bx-ax).normalize();
+ const at=(across,y,out)=>new Vector3(x+normal.x*out+normal.z*across,y,z+normal.z*out-normal.x*across);
+ const point=(across,y,out=.23)=>at(across,y,out+shift);   // everything on the street side of the parapet
+ const bottom=point(0,0,.78),top=at(0,roof,-.96);
+ const base=bottom.y=floor(bottom.x,bottom.z);
+ const end=roof+.86,step=.32,first=point(0,base+.32);
+ const bar=(a,b,r,color=0x5a605c)=>B.beam(a.toArray(),b.toArray(),r,r,L.metalWorn,color);
+ // Close the rail ends. The player sees these elbow joints at eye level.
+ const rail=(a,b)=>B.beam(a.toArray(),b.toArray(),.052,.052,L.paint,0xedb14d,{caps:true});
+ for(const side of [-.24,.24]){
+  bar(point(side,base-.08),point(side,roof),.052);
+  rail(point(side,roof),point(side,end-.085));
+  rail(point(side,end-.11),point(side,end,.12));
+  rail(point(side,end,.138),at(side,end,-.158));
+  rail(at(side,end,-.14),at(side,end-.11,-.25));
+  rail(at(side,end-.085,-.25),at(side,roof,-.25));
+  for(let y=base+.38;y<roof;y+=2.2)bar(at(side,y,-.02),point(side,y),.048)
+ }
+ for(let y=first.y;y<end;y+=step)
+  bar(point(-.24,y),point(.24,y),.037,y<base+1.1||y>roof-.18?0xedb14d:0x98988b);
+ const climb={roofSite:site,normal,bottom,top,hold:point(0,base,.65),surface:'metal',rungs:{first,step,end}};
+ (G.climbs??=[]).push(climb);
+ return climb
+}
 export function roofEntry(G,B,u){
- G.climbs??=[];
- for(const [site,seed,ends] of routes){
-  const [,n,,poly]=u.footprintsSurvey.find(([id])=>id===seed);
-  const roof=Math.max(...poly.map(([x,z])=>u.ground(x,z)??roadHeight(x,z)))+3.2*n;
-  for(const [edge,t] of ends){
-   const [ax,az]=poly[edge],[bx,bz]=poly[edge+1];
-   const x=ax+(bx-ax)*t,z=az+(bz-az)*t;
-   const normal=new Vector3(az-bz,0,bx-ax).normalize();
-   const point=(across,y,out=.23)=>new Vector3(x+normal.x*out+normal.z*across,y,z+normal.z*out-normal.x*across);
-   const bottom=point(0,0,.78),top=point(0,roof,-.96);
-   const base=bottom.y=u.ground(bottom.x,bottom.z);
-   const end=roof+.86,step=.32,first=point(0,base+.32);
-   const bar=(a,b,r,color=0x5a605c)=>B.beam(a.toArray(),b.toArray(),r,r,L.metalWorn,color);
-   // Close the rail ends. The player sees these elbow joints at eye level.
-   const rail=(a,b)=>B.beam(a.toArray(),b.toArray(),.052,.052,L.paint,0xedb14d,{caps:true});
-   for(const side of [-.24,.24]){
-    bar(point(side,base-.08),point(side,roof),.052);
-    rail(point(side,roof),point(side,end-.085));
-    rail(point(side,end-.11),point(side,end,.12));
-    rail(point(side,end,.138),point(side,end,-.158));
-    rail(point(side,end,-.14),point(side,end-.11,-.25));
-    rail(point(side,end-.085,-.25),point(side,roof,-.25));
-    for(let y=base+.38;y<roof;y+=2.2)bar(point(side,y,-.02),point(side,y),.048)
-   }
-   for(let y=first.y;y<end;y+=step)
-    bar(point(-.24,y),point(.24,y),.037,y<base+1.1||y>roof-.18?0xedb14d:0x98988b);
-   G.climbs.push({roofSite:site,normal,bottom,top,hold:point(0,base,.65),surface:'metal',rungs:{first,step,end}})
+ for(const [site,seed,corner,...ends] of routes){
+  const own=block(u,seed,corner),poly=own[3],roof=roofOf(u,own);
+  for(const [edge,t,{onto,clear}={}] of ends){
+   const y=onto&&roofOf(u,block(u,onto));
+   roofLadder(G,B,{site,a:poly[edge],b:poly[(edge+1)%poly.length],t,roof,clear,floor:onto?()=>y:u.ground})
   }
  }
 }

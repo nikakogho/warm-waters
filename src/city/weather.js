@@ -110,6 +110,11 @@ function streetLights(g){
  return {update,illuminate}
 }
 
+// Sololaki is a night mission (owner, 2026-12-31). Hours to skip on arrival: none if it is dark for long enough already.
+export const NIGHT=21.65,LATEST=4.6;
+export const untilNight=hour=>hour>=NIGHT||hour<2.5?0:NIGHT-hour;
+// While it lasts the clock stops shortly before dawn. A save from a daylight attempt keeps its day
+export const heldNight=(time,step)=>{const h=time%24;return h<=LATEST+.02&&h+step>LATEST?Math.max(time,time-h+LATEST):time+step};
 export function installWeather(g){
  const clock=document.createElement('div');
  clock.style.cssText='position:absolute;bottom:12.65rem;left:1.5rem;width:10.6rem;text-align:center;color:#fff1d5;font:600 .91rem system-ui;letter-spacing:.05em;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000;background:linear-gradient(90deg,transparent,#181b21bb 18%,#181b21bb 82%,transparent);pointer-events:none';
@@ -124,7 +129,7 @@ export function installWeather(g){
   return Math.max(v,geo.power?.lightAt(p)??0,lights.illuminate(p))
  };
  function update(dt){
-  if(dt>0)time+=dt/120;
+  if(dt>0)time=g.mission?.id==='stairs'&&g.story?.roaming===false&&!g.replayId?heldNight(time,dt/120):time+dt/120;
   s=conditions(time);
   const {daylight:day,high,dusk,cloud,hour}=s;
   const name=s.rainfall>.1?'Rain':cloud>.3?'Cloud':day<.2?'Night':hour<7?'Dawn':dusk>.5?'Dusk':'Clear';

@@ -14,7 +14,7 @@ function usable(g){
  return p.mode==='walk'&&p.alive&&!p.carrying&&!g.vehicles?.mine
 }
 export function permittedEntry(g,s,pos){
- if(s.state.captured)return true;
+ if(s.state.captured||!s.suspect&&g.city.trespass?.dressed())return true;
  return !!(g.weapons?.holstered&&usable(g)&&!g.city.occupation?.wanted&&!s.suspect&&s.state.cards[clearance(s,pos)])
 }
 export function officerCheck(g,s,guards,dt){

@@ -118,6 +118,6 @@ test('No loadout cue for an absent crossbow, and the binocular lesson still goes
  g.weapons.owns=()=>true;tick(8);assert.equal(box.topic,'scout');
  g.weapons.owns=id=>id!=='crossbow';tick(85);assert.ok(box.hidden);
  const page=fieldGuide().kids.find(e=>e.attrs['data-topic']==='loadout');
- assert.match(page.kids[2].kids[0],/60 cm at 25 m.*lead moving targets/);
+ assert.match(page.kids[2].kids[0],/straight for 25 m.*Lead moving targets/);
  assert.deepEqual(page.kids[1].kids.map(panel=>panel.kids.slice(1).map(q=>q.kids[0])),[['2','Rifle'],['3','Carbine'],['4','Crossbow']])
 });

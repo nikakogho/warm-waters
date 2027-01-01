@@ -38,14 +38,16 @@ export async function create(ctx){
   hand(left=false,out=new THREE.Vector3()){this.pose();return this.world(left?B.handL:B.handR,0,-.08,0,out)}
   hitZones(){this.pose();const z=this.zones,w=(i,k,b,x=0,y=0,q=0)=>this.world(b,x,y,q,z[i][k]);w(0,'c',B.head,0,.10,-.005);w(1,'a',B.hips,0,-.02,0);w(1,'b',B.chest,0,.03,0);w(2,'a',B.chest,-.07,.10,0);w(2,'b',B.chest,.07,.10,0);
    w(3,'a',B.thighR);w(3,'b',B.shinR);w(4,'a',B.thighL);w(4,'b',B.shinL);w(5,'a',B.shinR);w(5,'b',B.footR,0,-.02,-.03);w(6,'a',B.shinL);w(6,'b',B.footL,0,-.02,-.03);w(7,'a',B.armR);w(7,'b',B.foreR);w(8,'a',B.armL);w(8,'b',B.foreL);w(9,'a',B.foreR);w(9,'b',B.handR,0,-.07,0);w(10,'a',B.foreL);w(10,'b',B.handL,0,-.07,0);return z}
-  die(o={}){if(this.dead)return;this.pose();this.dead=true;const d=o?.isVector3?{dir:o}:(o||{});this.rag=new Ragdoll(this,ctx.physics,d);this.mesh.boundingSphere.radius=2.6}
+  die(o={}){if(this.dead)return;this.pose();this.dead=true;const d=o?.isVector3?{dir:o}:(o||{});this.rag=new Ragdoll(this,ctx.physics,d);this.mesh.boundingSphere.radius=2.6
+   // Taken from behind: he is held upright with his hands at his throat until the knife is in, and only then falls.
+   if(d.hold>0){this.grip={t:d.hold,d};this.rig.freeGun=false;this.rig.play('takedown')}}
   highlight(on){if(!on){if(this.sil){this.root.remove(this.sil);this.sil=null}return}const c=on===true?0xff5a2a:on;if(!this.sil){const s=this.sil=new THREE.SkinnedMesh(this.mesh.geometry,silMat(c));s.bindMode=THREE.DetachedBindMode;s.bind(this.pal,new THREE.Matrix4());s.boundingSphere=this.mesh.boundingSphere;s.boundingBox=this.mesh.boundingBox;s.scale.copy(this.mesh.scale);s.renderOrder=.5;s.castShadow=false;s.raycast=()=>{};this.root.add(s)}else this.sil.material=silMat(c)}
   setWeaponVisible(b){this.rig.weaponVis=!!b}
   dispose(){if(this.gone)return;this.gone=true;actors.delete(this);this.root.removeFromParent();this.pal.dispose()}
   update(dt,near){const r=this.root;if(!r.visible&&!this.dead){this.acc=0;return}
    const wp=r.position,d=wp.distanceTo(camP)*near;sphere.center.copy(wp);sphere.center.y+=1;sphere.radius=2.4;const vis=frustum.intersectsSphere(sphere);this.vis=vis;
    const L=this.lod,want=infantryDetail(d,L);if(want!==L||this.fresh!==true){this.fresh=true;this.lod=want;this.mesh.geometry=this.geo(want)}if(this.sil)this.sil.geometry=this.geo(2);this.mesh.castShadow=wp.distanceTo(camP)<75;
-   this.acc+=dt;const every=vis?(d<40?1:d<90?2:3):(d<12?2:4);if(this.posed&&(frame+this.skip)%every)return;const h=Math.min(this.acc,.12);this.acc=0;if(this.dead){if(this.rag.update(h))this.pal.dirty=true;return}
+   this.acc+=dt;const every=vis?(d<40?1:d<90?2:3):(d<12?2:4);if(this.posed&&(frame+this.skip)%every)return;const h=Math.min(this.acc,.12);this.acc=0;if(this.dead){if(this.grip){if((this.grip.t-=h)>0){this.rig.dt=h;this.rig.update(h,r,ground,d>40);this.afterPose?.(this,d);this.pal.dirty=true;return}const o=this.grip.d;this.grip=null;if(!this.rag.held)this.rag.start(this,ctx.physics,o)}if(this.rag.update(h))this.pal.dirty=true;return}
    this.rig.dt=h;this.rig.update(h,r,ground,d>40);this.afterPose?.(this,d);this.posed=true;this.pal.dirty=true}}
  let serial=0;
  const api={list:actors,material:mat,

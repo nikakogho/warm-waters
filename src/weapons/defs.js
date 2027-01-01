@@ -12,7 +12,7 @@ export const DEFS={
  carbine:{id:'carbine',name:'Hunting Carbine',ka:'ბაბუა',mag:5,reserve:20,maxReserve:40,crate:10,dmg:105,rate:1.15,auto:false,loud:75,range:420,falloff:[150,350,.8],
   hipSpread:3.4,adsSpread:.02,bloom:1.5,moveSpread:2.4,zoom:4.2,scope:true,adsT:.30,adsZ:.175,hip:[.135,-.180,-.31],hipR:[.012,.04,-.03],vmFov:60,adsFov:50,
   recoil:[[2.5,.25],[2.5,-.25]],kick:{z:.06,p:.075,r:.03},drawT:.55,cycle:.92,perRound:.52,byRound:true,manual:true,big:1.5,reload:{tac:0,empty:0},casing:1.35},
- crossbow:{id:'crossbow',name:'Khevsur Crossbow',ka:'ხევსური',mag:1,reserve:14,maxReserve:24,crate:8,dmg:120,rate:.3,auto:false,suppressed:true,loud:3,range:120,falloff:[200,300,1],projectile:62,
+ crossbow:{id:'crossbow',name:'Khevsur Crossbow',ka:'ხევსური',mag:1,reserve:14,maxReserve:24,crate:8,dmg:120,rate:.3,auto:false,suppressed:true,loud:3,range:120,falloff:[200,300,1],projectile:62,straight:25,
   hipSpread:1.7,adsSpread:.03,bloom:0,moveSpread:1.4,zoom:1.5,adsT:.26,adsZ:.40,hip:[.135,-.170,-.32],hipR:[.02,.045,-.04],vmFov:60,adsFov:36,
   recoil:[[.7,.1]],kick:{z:.018,p:-.02,r:.02},drawT:.5,reload:{tac:1.9,empty:1.9},casing:0},
  // found in the level (W.give). Shotgun: dmg is one pellet; cone = pellet spread [hip,aimed]; stagger: up to range m, seconds (heavies less)

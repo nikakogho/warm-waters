@@ -27,6 +27,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   squad:{pos:new Vector3(),vel:new Vector3(),t:-99,known:false},search:{on:false,center:new Vector3(),t0:0,done:[]},
   los:(a,b)=>physics.lineOfSight(a,b),
   apart:(a,b)=>{const f=ctx.world.sector;return f?f(a)!==f(b):false}, // places that know nothing of each other (the park and the bunker below it)
+  earth:(a,b)=>!!ctx.world.uptown?.subsurface?.earth?.(a,b), // neither shots nor shouts carry from the deep galleries to the street
   wake(e){if(!e.asleep)return;e.asleep=false;e.duty=null;e.actor.play?.('idle')}};
  const reply=resistanceReply(A),aid=fieldAid(A);
  const barks=barker(A);A.bark=barks.say;const yields=A.yields=surrender(A);let grenades=null;
@@ -36,12 +37,12 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
  A.engage=(e,{quiet=false}={})=>{if(!e.alive||e.state==='combat')return;if(e.disarmed)return yields.yield(e);const first=A.level!=='combat';if(first&&!quiet){A.flankSign=Math.random()<.5?-1:1;A.combatT=0;runnerCd=A.D.runnerDelay}
   enterCombat(A,e);e.shoutT=quiet?-1:A.D.comms;if(!quiet)A.bark(e,e.sees>0?'spotted':'shot',true);A.search.on=false};
  // the shout reached the others: near ones at once, the rest only while an officer with a radio is alive
- const shout=e=>{const officer=A.enemies.some(q=>q.alive&&q.type==='officer');for(const q of A.enemies)if(q!==e&&q.alive&&RANK[q.state]<2&&!A.apart(q.pos,e.pos)){A.wake(q);const d=d3(q.pos,e.pos);if(d<42||(officer&&d<110))A.joins.push({e:q,t:A.t+rnd(.3,1)+d*.02})}};
+ const shout=e=>{const officer=A.enemies.some(q=>q.alive&&q.type==='officer');for(const q of A.enemies)if(q!==e&&q.alive&&RANK[q.state]<2&&!A.apart(q.pos,e.pos)&&!A.earth(q.pos,e.pos)){A.wake(q);const d=d3(q.pos,e.pos);if(d<42||(officer&&d<110))A.joins.push({e:q,t:A.t+rnd(.3,1)+d*.02})}};
  A.heardFight=(e,pos,d,kind)=>{if(e.state==='combat'||e.state==='alarm'){if(kind!=='allyshot'&&A.t-e.lastSeen>1){remember(A,e,pos,1+d*.1);A.report(e,true)}return}
   if(kind==='allyshot'){if(!A.joins.some(j=>j.e===e))A.joins.push({e,t:A.t+rnd(.6,1.8)});return}
   e.stim.copy(pos);remember(A,e,pos,1.5+d*.14);e.awareness=Math.max(e.awareness,.9);
   if(/explo|grenade/.test(kind)){if(e.state!=='search'&&!A.joins.some(j=>j.e===e))A.joins.push({e,t:A.t+rnd(.3,1),search:true})}else if(!A.joins.some(j=>j.e===e))A.joins.push({e,t:A.t+rnd(.25,.9),own:true})};
- A.bodyFound=(e,b)=>{if(b.enemy.yielded)return yields.found(e,b);A.bark(e,'body',true);const who=[e];for(const q of A.enemies)if(q!==e&&q.alive&&RANK[q.state]<2&&d3(q.pos,e.pos)<38&&!A.apart(q.pos,e.pos)&&!q.asleep)who.push(q);e.actor.play?.('point');bus.emit('enemy:body',{enemy:e,body:b.enemy,pos:b.pos});A.bodyAlarm=true;runnerCd=Math.max(runnerCd,A.D.runnerDelay);startSearch(A,b.pos,who)};
+ A.bodyFound=(e,b)=>{if(b.enemy.yielded)return yields.found(e,b);A.bark(e,'body',true);const who=[e];for(const q of A.enemies)if(q!==e&&q.alive&&RANK[q.state]<2&&d3(q.pos,e.pos)<38&&!A.apart(q.pos,e.pos)&&!A.earth(q.pos,e.pos)&&!q.asleep)who.push(q);e.actor.play?.('point');bus.emit('enemy:body',{enemy:e,body:b.enemy,pos:b.pos});A.bodyAlarm=true;runnerCd=Math.max(runnerCd,A.D.runnerDelay);startSearch(A,b.pos,who)};
  // somebody reached the last known position and nobody is there
  A.lost=e=>{const who=A.enemies.filter(q=>q.alive&&q.state==='combat');startSearch(A,A.squad.known?A.squad.pos:e.pos,who,A.squad.vel);A.squad.known=false;A.squad.t=-99};
  // ---- alarm and reinforcements
@@ -174,11 +175,19 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
    if(nearby.length)startSearch(A,pos,nearby)
   },
   unloadTransport:(truck,report,serial)=>unload(A,truck,report,serial),
-  respondToReport(report,serial,level,pursuit=false){
-   if(!ctx.world.MAP?.city||!A.running||!A.paths||A.enemies.some(e=>e.alive&&e.state==='search'))return 0;
+  // outside {keep}: an alarm inside a walled site. The garrison has its own orders; this team comes from the street (city/occupation.js)
+  respondToReport(report,serial,level,pursuit=false,outside=null){
+   // a street, not a closed courtyard: on foot to the entrance in reasonable time, and not across the yard
+   const walkable=(a,b,keep)=>{
+    if(!ctx.nav?.path)return true;
+    const way=ctx.nav.path(a,b,{maxNodes:30000});if(!way?.length)return false;
+    let sum=0;for(let i=1;i<way.length;i++){sum+=d3(way[i-1],way[i]);if(keep(way[i].x,way[i].z))return false}
+    return sum<130&&d3(way.at(-1),b)<8
+   };
+   if(!ctx.world.MAP?.city||!A.running||!A.paths||!outside&&A.enemies.some(e=>e.alive&&e.state==='search'))return 0;
    // Keep scripted garrisons intact. A report can draw a local post away
    // from its route without increasing a mission's remaining enemy count.
-   const available=A.enemies.filter(e=>e.alive&&!e.script&&!e.asleep&&!e.baseMount&&
+   const available=outside?[]:A.enemies.filter(e=>e.alive&&!e.script&&!e.asleep&&!e.baseMount&&
     e.type==='rifleman'&&/^(patrol|post|return)$/.test(e.state)&&d3(e.pos,report)<52);
    if(available.length){
     available.sort((a,b)=>d3(a.pos,report)-d3(b.pos,report));
@@ -215,10 +224,11 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
      if(Math.hypot(report.x-x,report.z-z)<65)approaches.push([x,z])
    }
    for(let k=0;k<12;k++){
-    const a=k*Math.PI/6,r=34+k%3*5;
+    const a=k*Math.PI/6,r=(outside?42:34)+k%3*5;
     approaches.push([report.x+Math.cos(a)*r,report.z+Math.sin(a)*r])
    }
    for(const [x,z] of approaches){
+    if(outside?.keep(x,z))continue;
     const a=Math.atan2(z-report.z,x-report.x);
     if(ctx.world.uptown?.survey){
      if(!ctx.nav?.b?.containsPoint(new Vector3(x,report.y,z)))continue
@@ -227,9 +237,10 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
     if(!Number.isFinite(y))continue;
     const origin=new Vector3(x,y,z);
     const points=[-1,1].map(i=>A.paths.snap(origin.clone().add(new Vector3(Math.sin(a)*1.4*i,0,-Math.cos(a)*1.4*i)),new Vector3(),3));
-    if(points.some(q=>!q||Math.abs(q.y-origin.y)>2||q.distanceToSquared(eye)<24**2||
+    if(points.some(q=>!q||outside?.keep(q.x,q.z)||Math.abs(q.y-origin.y)>2||q.distanceToSquared(eye)<24**2||
       A.enemies.some(e=>e.alive&&e.pos.distanceToSquared(q)<1.5)||
       A.los(eye,new Vector3(q.x,q.y+1.6,q.z)))||points[0].distanceToSquared(points[1])<1)continue;
+    if(outside&&!walkable(points[0],report,outside.keep))continue;
     for(const [i,p] of points.entries()){
      const {id,e}=slots[i];
      if(e){
@@ -243,7 +254,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
      }
      pair.push(make({id,type:level>=5&&i===1?'heavy':'rifleman',yaw:yawTo(p,report)},p,true))
     }
-    if(pair.length){startSearch(A,report,pair);break}
+    if(pair.length){startSearch(A,report,pair,null,outside&&{at:report.clone(),keep:outside.keep});break}
    }
    return pair.length
   },
@@ -276,7 +287,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   noise(pos,radius,kind='noise'){hear(A,pos,radius,kind)},takedownTarget:(p,y)=>T.takedownTarget(A,p,y),
   // a fight over his rifle (player/struggle.js): he stands and pushes; won, he is open to a takedown for a moment; lost, he steps back and shoots
   grapple(e){halt(A,e);e.held=true;e.burst=0;e.token=0;e.actor.play?.('struggle')},release(e,kind){e.held=false;e.actor.play?.('aim');e.pt=0;e.stagger=kind==='win'?1.7:.55;if(kind==='win'){e.open=A.t+1.7;e.robbed=A.t+7}},
-  takedown(e,{drop=false,dir}={}){T.kill(A,e,{drop,dir,part:'takedown',weapon:'knife',by:'player',takedown:true})},
+  takedown(e,{drop=false,dir,duration=0}={}){T.kill(A,e,{drop,dir,hold:drop?0:duration*.42,part:'takedown',weapon:'knife',by:'player',takedown:true})},
   disableAlarm(id){if(id==null||A.off.has(id))return;A.off.add(id);ctx.world.setAlarmDisabled?.(id);bus.emit('alarm:disabled',{id})},alarmDisabled:id=>A.off.has(id),
   get reinforcementsPending(){return A.pending.length>0},get alarmRaised(){return A.raised},get alarmRang(){return A.rang??null}, // the box that called them
   get reinforcementsIn(){return A.pending.length?Math.max(0,Math.min(...A.pending.map(w=>w.t))-A.t):null},get grenades(){return grenades?.live||[]},
@@ -306,7 +317,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
     if(e.script&&e.script(e,dt)){if(!e.ghost)move(A,e,dt);continue} // a mission's script has him (winter/finale.js); ghost: it moves him too
     if(e.shoutT>0&&(e.shoutT-=dt)<=0)shout(e);
     e.pt-=hdt;if(e.pt<=0){const h=e.state==='combat'?.11:.14,step=h-e.pt;e.pt=h;e.busy=!!e.chat;look(A,e,Math.min(step,.3));if(e.freeing&&e.state==='search')yields.free(e,Math.min(step,.3));else if(e.alive&&!e.aid)THINK[e.state](A,e,Math.min(step,.3));if(e.state==='combat'||e.disarmed&&e.state==='alarm')yields.consider(e,Math.min(step,.3));if(!e.alive)continue;if(e.type==='officer')radio(e,step)}
-    if(e.state==='combat'){fighting=true;if(!e.aid){const run=e.path&&e.speedWant>3.2&&!e.canShoot;e.faceYaw=run?null:yawTo(e.pos,e.mem.pos);if(run)e.actor.aimAt?.(null);else e.actor.aimAt?.(e.sees>0?A.P.chest:v.copy(e.mem.pos).setY(e.mem.pos.y+1.2));fireControl(A,e,dt,e.canShoot&&e.busyT<=0)}}
+    if(e.state==='combat'){fighting=true;if(!e.aid){const run=e.path&&e.speedWant>3.2&&!e.canShoot;const back=e.role==='rear'&&e.rear&&!e.path&&!(e.sees>0);e.faceYaw=run?null:yawTo(e.pos,back?e.rear.look:e.mem.pos);if(run)e.actor.aimAt?.(null);else e.actor.aimAt?.(e.sees>0?A.P.chest:back?e.rear.look:v.copy(e.mem.pos).setY(e.mem.pos.y+1.2));fireControl(A,e,dt,e.canShoot&&e.busyT<=0)}}
     move(A,e,hdt);let r=RANK[e.state];if(r===2&&e.shoutT>0&&A.level!=='combat')r=1;if(r>top)top=r}   // until he has shouted, only he knows: drop him now and nobody was alerted
    if(reply.active)reply.update();
    A.paths.update(.6);yields.update();runnerCd-=dt;

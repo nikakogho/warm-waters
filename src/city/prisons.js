@@ -71,7 +71,7 @@ export function installPrisons(g){
    bus.emit('city:prisonAlarm',{id:s.id,district:s.district,pos:runner});
    toast('Prison alarm · Guards searching for escapees','warn')
   }else{
-   bus.emit('city:fortAlarm',{id:s.id,district:s.district,pos:s.fuse.clone()});
+   bus.emit('city:fortAlarm',{id:s.id,district:s.district,pos:s.fuse.clone(),street:s.at(0,40),keep:(x,z)=>s.inside(x,z,3)});
    toast('Prison alarm · City on alert','warn')
   }
   save()

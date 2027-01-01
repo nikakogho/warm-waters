@@ -187,7 +187,7 @@ export function installForts(g){
    const {site:s,h}=f;
    const add=(key,text,hold,enabled,use)=>{
     const pos=h[key].clone();pos.y-=1;
-    p.addInteractable({id:'fort-'+s.id+'-'+key,kind:'fort',once:false,pos,radius:2.35,text,hold,
+    p.addInteractable({id:'fort-'+s.id+'-'+key,kind:'fort',once:false,pos,radius:2.35,text,hold,girth:key==='flag'?.35:0,
      enabled:()=>active()&&!s.captured&&enabled()&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&nearSite(h,p.pos,32),onUse:()=>use(f)})
    };
    if(h.phone){

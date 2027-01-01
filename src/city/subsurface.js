@@ -1,16 +1,17 @@
 import {buildSpine} from './subsurface-spine.js';
+import {pumpCut} from './subsurface-pump.js';
 import {gateBarrier} from './gate-nav.js';
 import {Vector3,PlaneGeometry,CanvasTexture,Mesh,MeshBasicMaterial,SRGBColorSpace} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
 
-// The survey uses 6 m cells. Replace exactly two, preserving all four heights
+// The survey uses 6 m cells. Replace exactly one for each stair, preserving all four heights
 // around the opening. No horizontal travel through a terrain triangle.
 const SOUTH=-747,NORTH=-723,LEVEL=10,GATE_X=-735;
 export function subsurfaceCut(x,z){
  return x===SOUTH-3&&z===-336||x===NORTH-3&&z===-516||
-  x===-804&&z===-654||x===-912&&z===-822
+  x===-804&&z===-654||x===-912&&z===-822||x===-1692&&z===-1776||pumpCut(x,z)
 }
 const iron=0x414846,ochre=0xe5a43e,teal=0x3a9789;
 function apron(B,C,u,x,z,dir,tint){
@@ -101,7 +102,7 @@ function crossing(B,C,x,z,dx,dz,tint){
  B.box(x,LEVEL+.003,z,1.82,.012,.19,L.paint,tint)
 }
 
-function gate(B,C,z,method,colour,{x=GATE_X,y=LEVEL,branch='collector',alongZ=false}={}){
+function gate(B,C,z,method,colour,{x=GATE_X,y=LEVEL,branch='collector',alongZ=false,district='liberty',tier=1}={}){
  const part='metal#door-sub-'+(branch==='collector'?'':branch+'-')+method;
  const ry=alongZ?-Math.PI/2:0;
  // Local X is the face normal. The blast spur turns the entire gate
@@ -119,7 +120,7 @@ function gate(B,C,z,method,colour,{x=GATE_X,y=LEVEL,branch='collector',alongZ=fa
  });
  let barrier,mesh;
  const normal=alongZ?new Vector3(0,0,1):new Vector3(1,0,0);
- const door={id:branch+'-'+method,district:'liberty',tier:1,method,
+ const door={id:branch+'-'+method,district,tier,method,
   pos:new Vector3(x,y,z),normal,
   setOpen(value){barrier.set(!value);mesh.visible=!value}};
  function bind(g){
@@ -186,7 +187,7 @@ function plates(scene,mouths){
   }
  }
  const right=Math.PI/2;
- for(const [i,{pos:{x,y,z}}] of mouths.slice(2).entries()){
+ for(const [i,{pos:{x,y,z}}] of mouths.slice(2,4).entries()){
   const d=i?1:-1;
   face(i?7:5,x,y+2.615,z-d*.141,i?Math.PI:0,3.03);
   face(i?4:1,x,y+2.615,z+d*.141,i?0:Math.PI,3.03);
@@ -203,7 +204,7 @@ function plates(scene,mouths){
   [6,-846,16.72,-708.02,Math.PI],[2,-821,16.72,-736.98,0],
   [4,-886.98,16.72,-735,right],[5,-885,16.72,-733.02,Math.PI],
   [4,-885,17.72,-787.98,0],[5,-883.02,17.72,-786,-right],
-  [4,-910.98,18.22,-786,right],[5,-909,18.22,-784.02,Math.PI]
+  [4,-899,18.2,-787.97,0],[5,-909,18.22,-784.02,Math.PI]
  ])face(i,x,y,z,a,3.04);
  const map=new CanvasTexture(sheet);
  map.colorSpace=SRGBColorSpace;map.anisotropy=4;
@@ -212,20 +213,23 @@ function plates(scene,mouths){
 }
 
 export function buildSubsurface(B,C,u){
+ // Every passage is written down as it is built. The map and the depth check follow the same list.
+ const legs=[],pass=(B,C,x,z,dx,dz,n,y,end,tint,stairs=false)=>{
+  legs.push({x,z,dx,dz,n,y,end,tint,stairs});run(B,C,x,z,dx,dz,n,y,end,tint,stairs)
+ };
  const south=apron(B,C,u,SOUTH,-330,-1,ochre),north=apron(B,C,u,NORTH,-516,1,teal);
- run(B,C,SOUTH,-330,0,-1,12,south,south-6.6,ochre,true);
- run(B,C,NORTH,-516,0,1,12,north,north-6.6,teal,true);
- run(B,C,SOUTH,-342,0,-1,70,south-6.6,LEVEL,ochre);
- const spine=buildSpine(B,C,u,{run,apron,gate},north);
+ pass(B,C,SOUTH,-330,0,-1,12,south,south-6.6,ochre,true);
+ pass(B,C,NORTH,-516,0,1,12,north,north-6.6,teal,true);
+ const spine=buildSpine(B,C,u,{run:pass,apron,gate,legs},north,south);
  for(const [x,d,tint] of [[SOUTH,1,ochre],[NORTH,-1,teal]]){
-  run(B,C,x,-416,0,-1,14,LEVEL,LEVEL,tint);
+  pass(B,C,x,-416,0,-1,14,LEVEL,LEVEL,tint);
   crossing(B,C,x,-414,d,x===NORTH?-1:0,tint);
   crossing(B,C,x,-432,d,x===SOUTH?1:0,tint)
  }
- run(B,C,SOUTH+2,-414,1,0,20,LEVEL,LEVEL,ochre);
- run(B,C,SOUTH+2,-432,1,0,20,LEVEL,LEVEL,teal);
+ pass(B,C,SOUTH+2,-414,1,0,20,LEVEL,LEVEL,ochre);
+ pass(B,C,SOUTH+2,-432,1,0,20,LEVEL,LEVEL,teal);
  const gates=[gate(B,C,-414,'card',ochre),gate(B,C,-432,'oneway',teal),...spine.gates];
- const doors=gates.map(k=>k.door);
+ const doors=gates.filter(k=>!k.story).map(k=>k.door);
  const mouths=[
   {id:'collector-south',district:'stairs',pos:new Vector3(SOUTH,south,-330)},
   {id:'collector-north',district:'liberty',pos:new Vector3(NORTH,north,-516)},...spine.mouths
@@ -235,7 +239,7 @@ export function buildSubsurface(B,C,u){
  function resume(pos){
   const [x,y,z]=pos;
   for(const [i,m] of mouths.entries()){
-   const a=m.pos,d=i%2?1:-1,w=Math.abs(x-a.x),t=(z-a.z)*d;
+   const a=m.pos,d=m.dir??(i%2?1:-1),w=Math.abs(x-a.x),t=(z-a.z)*d;
    if(w>2.59||t<-.31||t>6.57||y<a.y-.52||y>=a.y+3.10)continue;
    // A pavement save over the new void should not fall onto the flight.
    if(w>1.68||t>5.68||y>a.y+1.1||t>1&&Math.abs(y-u.ground(x,z))<.25){
@@ -245,6 +249,20 @@ export function buildSubsurface(B,C,u){
   }
   return pos
  }
- return {mouths,doors,resume,relay:spine.relay,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
-  bind(g){plates(g.scene,mouths);for(const k of gates)k.bind(g);return doors}}
+ // Below the street and inside a passage, a landing (2 m past either end), the exchange, the clinic or the pump house. The top steps still count as street.
+ function covers(x,y,z){
+  for(const s of [spine.relay,spine.clinic,spine.pump])if(s.inside(x,z)&&Math.abs(y-s.y)<3)return true;
+  for(const l of legs){
+   const s=(x-l.x)*l.dx+(z-l.z)*l.dz;
+   if(s<-2.1||s>l.n+2.1||Math.abs((x-l.x)*l.dz-(z-l.z)*l.dx)>2.1)continue;
+   const floor=l.y+(l.end-l.y)*Math.max(0,Math.min(1,s/l.n));
+   if(y>floor-1&&y<floor+2.9&&y<u.ground(x,z)-1.8)return true
+  }
+  return false
+ }
+ // Earth between two people: one deep in the galleries, the other well above him. Along the stairs voices still carry.
+ const deep=p=>p.y<u.ground(p.x,p.z)-5&&covers(p.x,p.y,p.z);
+ const earth=(a,b)=>Math.abs(a.y-b.y)>5&&deep(a)!==deep(b);
+ return {mouths,doors,legs,covers,earth,resume,relay:spine.relay,clinic:spine.clinic,pump:spine.pump,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
+  bind(g){plates(g.scene,mouths);spine.signs(g);for(const k of gates)k.bind(g);return doors}}
 }

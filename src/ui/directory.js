@@ -33,6 +33,20 @@ export function destinations(g,field=true){
  if(survey&&!g.replayId&&g.story.roaming&&g.mission?.id==='stairs'){
   const open=['collector-card','collector-oneway'].some(id=>city.tunnels?.isOpen(id));
   for(const {id,district,pos} of g.world.uptown.subsurface?.mouths||[]){
+   if(id==='clinic-vera'){
+    const brief=city.clinic?.locations?.[0];
+    add('Foot escape','↘','#9ae9d7',[{x:pos.x,z:pos.z-1,label:'Vera · West Clinic',status:brief?.status||'Underground',
+     summary:'Stairs into the basement of the disused hospital. Its hall leads on to the long gallery to Rustaveli.'}]);
+    continue
+   }
+   if(id?.startsWith('pump-')){
+    const low=id==='pump-lower',brief=city.pumpHouse?.locations?.[0],shut=low&&!city.chapters?.finished?.('cups');
+    add('Foot escape','↘','#9ae9d7',[{x:pos.x,z:pos.z+(low?-1:1),label:(low?'Betlemi road':'Sololaki, below the yard')+' · Pump House',
+     status:shut?'Shut':brief?.status||'Underground',
+     summary:shut?'These stairs are chained shut below until Two Cups is over.':
+      'Stairs into the old Betlemi water works. The tunnel goes on to '+(low?'the bend below the detention yard':'the Betlemi road')+' and to the Lermontov stairs.'}]);
+    continue
+   }
    if(id?.startsWith('relay-')){
     const west=district==='rustaveli',brief=city.relay?.locations?.[0];
     add('Foot escape','↘','#9ae9d7',[{x:pos.x,z:pos.z+(west?-1:1),

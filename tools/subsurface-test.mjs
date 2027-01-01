@@ -20,8 +20,8 @@ try{
 const route=u.subsurface;
 const ph=new Physics();
 ph.build(C.build());
-const [south,north,liberty,rustaveli]=route.mouths;
-const flights=[[south,-1],[north,1],[liberty,-1],[rustaveli,1]];
+const [south,north,liberty,rustaveli,vera,upper,lower]=route.mouths;
+const flights=[[south,-1],[north,1],[liberty,-1],[rustaveli,1],[vera,1],[upper,-1],[lower,1]];
 const at=(x,z,y)=>new Vector3(x,y??u.ground(x,z),z);
 const points=z=>[at(-747,-328),at(-747,z,10),at(-723,z,10),at(-723,-518)];
 function walk(points){
@@ -38,7 +38,7 @@ function walk(points){
  }
 }
 test('each 6m opening replaces one verge tile, leaves street height and provides walkable stairs',()=>{
- assert.equal(route.mouths.length,4);
+ assert.equal(route.mouths.length,7);
  for(const [k,d] of flights){
   const {x,z,y}=k.pos;
   assert.equal(y,u.ground(x,z));
@@ -161,7 +161,7 @@ test('the new branches join both older stairs and the Liberty entrance at walkin
 });
 
 test('both card and blast routes lead to the occupied switchboard and unrestricted Rustaveli exit',()=>{
- const doors=route.bind({physics:ph,scene,world:{materials}}).slice(2);
+ const doors=route.bind({physics:ph,scene,world:{materials}}).slice(2,4);
  assert.deepEqual(doors.map(d=>d.id),['relay-card','relay-blast']);
  const r=route.relay;
  const east=[at(-801,-646),at(-801,-666,15),at(-821,-666,15),at(-821,-710,15)];
@@ -212,7 +212,7 @@ test('baked bunker floors connect to the avenue exit, and active relay locks res
  const nav=new Nav(ph),r=route.relay;
  route.prepNav(ph);
  await nav.build({min:new Vector3(-916,0,-827),max:new Vector3(-815,100,-705)},{where:u.navWhere});
- const doors=route.bind({physics:ph,scene,world:{materials},nav}).slice(2);
+ const doors=route.bind({physics:ph,scene,world:{materials},nav}).slice(2,4);
  const west=r.at(-6,2.8),junction=at(-821,-710,15);
  assert.ok(nav.path(west,at(-909,-824)),'the west passage must reach Rustaveli');
  for(const d of doors){

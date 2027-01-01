@@ -1,6 +1,7 @@
 import {Vector3} from 'three';
 import {TYPES,clamp,wrap,yawTo,d2,d3,rnd} from './types.js';
 import {go,halt} from './move.js';
+import {keepsRear} from './combat.js';
 // Everything that is not a firefight: posts, patrols, small talk, "what was that?", organised searches, running for the alarm.
 const v=new Vector3(),w=new Vector3();
 // a direction worth looking at (not a wall two metres away)
@@ -62,18 +63,25 @@ export function thinkInvestigate(A,e,dt){if(doorstep(A,e,dt,e.rate>0?e.mem.pos:e
  if(e.phase==='look'){if(d2(e.goal,e.stim)>3.5){e.phase='walk';go(A,e,e.stim,1.9);e.goalAt=A.t;return}e.wait-=dt;if(e.rate<=0)glance(A,e,dt,e.baseYaw,2.2,.9,1.7);if(e.wait<=0&&e.awareness<.85){A.bark(e,'nothing');e.wary=true;goHome(A,e)}}
  if(e.st>45)goHome(A,e)}
 // Search: one shared area, every man claims the point farthest from the others' claims, the circle widens with time.
-export function startSearch(A,center,who,vel=null){const S=A.search;S.on=true;S.t0=A.t;S.center.copy(center);if(vel&&vel.lengthSq()>1){v.copy(center).addScaledVector(vel,1.6);if(A.paths.snap(v,w,3))S.center.copy(w)}S.done.length=0;
- for(const e of who){if(!e.alive||e.state==='alarm')continue;e.curious=false;halt(A,e);e.crouch=false;e.claim=null;e.watch=e.type==='sniper'||(e.role==='guard'&&d2(e.pos,center)>45);A.enter(e,'search');e.awareness=Math.max(Math.min(e.awareness,.7),.55);e.wait=rnd(.2,1.5);e.phase='look';e.baseYaw=yawTo(e.pos,center);e.lookT=0;e.wary=true;e.actor.aimAt?.(null);e.actor.play?.('aim')}
+// post {at,keep}: a team called to a walled site from outside. It searches round the entrance and leaves the yard, keep(x,z), to the garrison.
+export function startSearch(A,center,who,vel=null,post=null){const S=A.search,joins=!!post&&S.on&&A.enemies.some(e=>e.alive&&e.state==='search'&&!who.includes(e));if(!post)who=who.filter(e=>!(e.alive&&e.cordon&&e.state==='search')); // called from outside: they keep to the entrance when the garrison starts anew
+ for(const e of who)e.cordon=post;
+ if(!joins){S.on=true;S.t0=A.t;S.center.copy(center);if(vel&&vel.lengthSq()>1){v.copy(center).addScaledVector(vel,1.6);if(A.paths.snap(v,w,3))S.center.copy(w)}S.done.length=0}
+ for(const e of who){if(!e.alive||e.state==='alarm')continue;e.curious=false;halt(A,e);e.crouch=false;e.claim=null;e.watch=e.type==='sniper'||!post&&(e.state==='combat'&&keepsRear(A,e,center)||e.role==='guard'&&d2(e.pos,center)>45);A.enter(e,'search');e.awareness=Math.max(Math.min(e.awareness,.7),.55);e.wait=rnd(.2,1.5);e.phase='look';e.baseYaw=yawTo(e.pos,center);e.lookT=0;e.wary=true;e.actor.aimAt?.(null);e.actor.play?.('aim')}
  if(who[0])A.bark(who[0],'search',true)}
-function claim(A,e){const S=A.search,r=Math.min(38,9+(A.t-S.t0)*.75);let best=null,bs=-1e9;
- for(let i=0;i<9;i++){const p=new Vector3();const hz=A.hides.length&&i<2?A.hides[Math.random()*A.hides.length|0]:null;if(hz&&d2(hz,S.center)<r+4){if(!A.paths.snap(hz,p,3))continue}else A.paths.near(S.center,r,p);const no=shunned(A,p);if(no)p.copy(no.back);
+function claim(A,e){const S=A.search,r=Math.min(38,9+(A.t-S.t0)*.75);let best=null,bs=-1e9;const cordon=e.cordon,C=cordon?cordon.at:S.center;
+ for(let i=0;i<9;i++){const p=new Vector3();const hz=!cordon&&A.hides.length&&i<2?A.hides[Math.random()*A.hides.length|0]:null;if(hz&&d2(hz,S.center)<r+4){if(!A.paths.snap(hz,p,3))continue}else A.paths.near(C,r,p);if(cordon?.keep(p.x,p.z))continue;const no=shunned(A,p);if(no)p.copy(no.back);
   let s=-d2(p,e.pos)*.25;for(const q of A.enemies)if(q!==e&&q.alive&&q.claim)s+=Math.min(d2(p,q.claim),12)-12;for(const q of S.done)s+=(Math.min(d2(p,q),7)-7)*1.5;if(s>bs){bs=s;best=p}}
  e.claim=best;return best}
 export function thinkSearch(A,e,dt){const S=A.search;
  if(e.rate>0){halt(A,e);e.phase='look';e.wait=1.5;e.faceYaw=yawTo(e.pos,e.mem.pos);return}
+ const back=e.watch&&e.type!=='sniper'&&e.rear;
+ if(back&&!back.ok()){e.watch=false;e.wait=0;e.phase='look'}else if(back&&e.curious&&d2(e.stim,back.at)>=14)e.curious=false;
  if(e.shun||e.curious){const c=e.curious;e.curious=false;if(doorstep(A,e,dt,c?e.stim:null))return;e.curious=c}
  if(e.curious){e.curious=false;e.claim=e.stim.clone();e.phase='walk';go(A,e,e.claim,2.8)}
  if(A.t-S.t0>A.D.searchTime+(e.n%5)*1.3){e.claim=null;A.bark(e,'lost');goHome(A,e);return}
+ if(e.watch&&back){if(d2(e.pos,back.at)>2){e.faceYaw=null;if(!e.path&&!e.waiting&&(e.wait-=dt)<=0){e.wait=2;go(A,e,back.at,2.7)}return}
+  if(e.path)halt(A,e);glance(A,e,dt,yawTo(e.pos,back.look),.6,1.2,2.6);return}
  if(e.watch){glance(A,e,dt,yawTo(e.pos,S.center),1.1,1.2,2.6);return}
  if(e.phase==='walk'){e.faceYaw=null;if(!e.arrived||e.waiting)return;e.phase='look';e.wait=rnd(1.6,3.4);e.lookT=0;e.baseYaw=e.yaw;S.done.push(e.goal.clone());if(S.done.length>14)S.done.shift();return}
  e.wait-=dt;glance(A,e,dt,e.baseYaw,2.4,.7,1.3);if(e.wait<=0){const p=claim(A,e);if(p){e.phase='walk';go(A,e,p,2.7);if(Math.random()<.25)A.bark(e,'search')}else e.wait=2}}

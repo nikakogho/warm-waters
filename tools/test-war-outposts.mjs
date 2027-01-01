@@ -1,31 +1,11 @@
 import {PLACES} from '../src/city/war-plan.js';
 // The mini outposts in the running game: pictures of every layout, a walk into all fourteen, one taken without a sound, one loudly,
 // with a save between them, and what they cost per frame.
-// node --no-warnings tools/gpu.mjs tools/test-war-outposts.mjs [look|enter|play|call|cost] [outpost,outpost] [story|rebel|partisan]     pictures: shots/outposts/
-import {open} from './lib/open.mjs';import fs from 'node:fs';import assert from 'node:assert/strict';
+// node --no-warnings tools/gpu.mjs tools/test-war-outposts.mjs [look|enter|quiet|play|keeper|call|cost] [outpost,outpost] [story|rebel|partisan]     pictures: shots/outposts/
+import {open} from './lib/open.mjs';import {quietBot} from './lib/quiet-bot.mjs';import {tools} from './lib/post-page.mjs';import fs from 'node:fs';import assert from 'node:assert/strict';
 const [part='play',names='',level='rebel']=process.argv.slice(2);
 const {p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1&diff='+level,tag:'outposts',args:['--ww-hidden','--mute-audio']});
 const ready=()=>p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
-const tools=()=>{const g=__game,V=(...a)=>new g.THREE.Vector3(...a),P=g.player,I=g.input,W=g.world,u=W.uptown,O=g.city.warOutposts,real=g.render,ai=g.ai;
- const step=(t,d=1/60)=>{g.render=()=>{};g.step(t,d);g.render=real},H=(x,z)=>W.groundAt(x,z),post=id=>O.posts.find(f=>f.id===id);
- const aim=(x,y,z)=>{const e=P.eye();P.yaw=Math.atan2(-(x-e.x),-(z-e.z));P.pitch=Math.atan2(y-e.y,Math.hypot(x-e.x,z-e.z))};
- const shots={},shot=(name,look)=>{for(let i=0;i<14;i++){W.update(.016,.016);look?.();g.render(1/60)}const c=document.createElement('canvas');c.width=1280;c.height=720;c.getContext('2d').drawImage(g.renderer.domElement,0,0,1280,720);shots[name]=c.toDataURL('image/jpeg',.88).split(',')[1]};
- const hour=h=>{g.city.weather.advance((h-g.city.weather.hour+24)%24);step(.1)};
- const begin=(h=13)=>{for(let i=0;i<6;i++)g.step(.03,.03);for(const k of ['roof','scout','power','radios','out'])g.story.advance(k);step(.65);g.story.hush();hour(h);if(!g.weapons.holstered)I.tap('holster');step(.5)};
- const face=q=>aim(q.x,q.y??P.eye().y,q.z);
- const go=(q,r=.3,left=900)=>{I.set('forward',true);let ok=true;while(Math.hypot(q.x-P.pos.x,q.z-P.pos.z)>r){if(!left--){ok=false;break}P.yaw=Math.atan2(P.pos.x-q.x,P.pos.z-q.z);P.pitch=0;step(1/60)}I.set('forward',false);return ok};
- const way=(q,r=.4)=>{const L=g.nav.path(P.pos,q);if(!L)return go(q,r);for(const k of L.slice(1))if(!go(k,.45))return false;return go(q,r)};
- // from far off, with the back turned first, so that the men are there as in a real approach
- const arrive=(id,at)=>{const s=post(id).site,q=at||s.P(0,16);const far=u.roads.flat().map(([x,z])=>[x,z,Math.hypot(x-s.x,z-s.z)]).filter(r=>r[2]>95&&r[2]<170).sort((a,b)=>a[2]-b[2])[0];
-  if(far){P.teleport(V(far[0],H(far[0],far[1])+.05,far[1]));for(let i=0;i<8;i++){P.yaw+=1.3;step(.45,1/30)}}P.teleport(V(q.x,H(q.x,q.z)+.05,q.z));step(.3);return O.garrison(id).map(m=>m.e).filter(e=>e?.alive)};
- const use=t=>{I.set('interact',true);I.tap('interact');step(t);I.set('interact',false);step(.2)};
- // a place to shoot from with a corner to step back behind, as a player would look for one: [where he sees them, where nobody sees him]
- const vantage=(id,men,min,max,h=1.55)=>{const s=post(id).site,los=(x,z,e)=>g.physics.lineOfSight(V(x,H(x,z)+h,z),e.eye),out=[];
-  for(let r=min;r<=max;r+=3)for(let k=0;k<40;k++){const a=k*Math.PI/20,x=s.x+Math.cos(a)*r,z=s.z+Math.sin(a)*r;if(u.distance(x,z)>17||!Number.isFinite(H(x,z)))continue;const n=g.nav.nearest(V(x,H(x,z),z),1);if(!n||Math.abs(n.y-H(x,z))>.6)continue;
-   const see=men.filter(e=>los(n.x,n.z,e)).length;if(!see)continue;
-   for(const [i,j] of [[2,0],[-2,0],[0,2],[0,-2],[1.6,1.6],[-1.6,1.6],[1.6,-1.6],[-1.6,-1.6]]){const q=g.nav.nearest(V(n.x+i,n.y,n.z+j),1);if(q&&q!==n&&Math.hypot(q.x-n.x,q.z-n.z)>1&&!men.some(e=>los(q.x,q.z,e))){out.push({at:V(n.x,n.y,n.z),hide:V(q.x,q.y,q.z),see,r});break}}}
-  return out.sort((a,b)=>a.see-b.see||b.r-a.r)[0]};
- return {vantage,g,V,P,I,W,u,H,O,post,step,aim,shot,shots,begin,hour,face,go,way,arrive,use,ai}};
 const run=(fn,...a)=>p.evaluate(`(${fn})(...${JSON.stringify(a)})`);p.on('console',m=>/^@/.test(m.text())&&console.log(m.text()));
 let failed=false;const save=s=>{fs.mkdirSync('shots/outposts',{recursive:true});for(const [k,v] of Object.entries(s||{}))fs.writeFileSync(`shots/outposts/${k}.jpg`,Buffer.from(v,'base64'))};
 const start=async()=>{await ready();await p.evaluate(`window.__t=(${tools})();0`)};
@@ -81,25 +61,74 @@ try{await start();const pick=names?names.split(','):null;
   assert.deepEqual(r.out.map(q=>q.id).sort(),[...requested].sort(),'All requested outposts must actually load');
   for(const q of r.out){assert.ok(q.front&&q.round&&q.quiet,q.id);assert.ok(q.looted,q.id+' chest '+JSON.stringify(q.attempts));if('up' in q)assert.ok(Math.abs(q.up)<.1,q.id+' ladder')}
  }
+ // A shot from the street, then out of sight: who comes, who stays, and what he sees of a man who tries the back way meanwhile
+ if(part==='keeper'){
+  const r=await run(pick=>{const {g,P,I,H,V,O,post,step,go,begin,arrive,shot,shots,aim,ai,vantage}=__t,out=[];begin(13);P.godMode=true;
+   const turn=a=>Math.abs(Math.atan2(Math.sin(a),Math.cos(a))),face=(e,q)=>+turn(Math.atan2(e.pos.x-q.x,e.pos.z-q.z)-e.yaw).toFixed(2);
+   for(const id of pick||['liberty-outpost-2','rustaveli-outpost-1','liberty-outpost-1']){
+    const s=post(id).site,row={id,layout:s.layout,log:[]};out.push(row);const men=arrive(id,s.P(0,32)),rear=men.find(e=>e.rear);row.men=men.length;row.rear=rear?.id.slice(-1)??null;
+    const v=vantage(id,men.filter(e=>e!==rear),20,45);if(!v){row.error='no corner';continue}
+    P.teleport(v.at.clone().setY(v.at.y+.05));step(.6);if(g.weapons.holstered){I.tap('holster');step(.8)}g.weapons.select('ak');step(1.4);row.gun=[g.weapons.current.id,g.weapons.holstered];
+    const from=new Map(men.map(e=>[e,e.pos.clone()]));for(let i=0;i<12&&!men.some(e=>e.state==='combat');i++){aim(s.x,s.y+4,s.z);I.set('fire',true);step(.12);I.set('fire',false);step(.7)}
+    row.fight=men.filter(e=>e.state==='combat').length;go(v.hide,.35,200);const t0=g.time;
+    for(let i=0;i<16;i++){step(2);const all=men.filter(e=>e.alive);
+     row.log.push([Math.round(g.time-t0),all.map(e=>e.id.slice(-1)+':'+(e.state==='combat'?e.role:e.state)+' '+e.pos.distanceTo(e.rear?e.rear.at:from.get(e)).toFixed(0)).join(' | '),rear?face(rear,rear.rear.look):null,rear?[+Math.hypot(rear.rear.at.x-rear.mem.pos.x,rear.rear.at.z-rear.mem.pos.z).toFixed(1),+(ai.debug.t-rear.lastSeen).toFixed(1)]:null]);
+     if(i===3||i===10){const q=rear?rear.pos:s.men[0].pos;const cam=()=>{const c=s.quiet.at(-2);g.camera.position.set(c.x,H(c.x,c.z)+1.75,c.z);g.camera.lookAt(q.x,q.y+1.1,q.z);g.camera.updateMatrixWorld(true)};shot('keeper-'+id+'-'+i,cam)}}
+    row.near=men.map(e=>e.alive&&+e.pos.distanceTo(P.pos).toFixed(0));
+    // now the back way, crouched, while the rest are out looking
+    const q=s.quiet.at(-2),seen=[];const off=g.bus.on('ai:sighting',e=>seen.push([e.enemyId.slice(-1),+(g.time-t1).toFixed(1)]));let t1=g.time;
+    P.teleport(V(q.x,H(q.x,q.z)+.05,q.z));if(!P.crouched)I.tap('crouch');step(3);row.atWall=[...seen];const end=s.quiet.at(-1);
+    I.set('forward',true);for(let n=0;n<10&&Math.hypot(end.x-P.pos.x,end.z-P.pos.z)>.5;n++){aim(end.x,P.eye().y-.3,end.z);I.tap('jump');for(let i=0;i<36&&Math.hypot(end.x-P.pos.x,end.z-P.pos.z)>.5;i++){aim(end.x,P.eye().y-.3,end.z);step(1/60)}}I.set('forward',false);
+    row.inside=s.inside(P.pos.x,P.pos.z);step(3);row.seen=seen;off?.();row.after=men.filter(e=>e.alive).map(e=>e.id.slice(-1)+':'+(e.state==='combat'?e.role:e.state)).join(' ');
+    g.ai.reset();g.bus.emit('reset');step(1)}
+   return {out,errors:g.errors,shots}},pick);
+  save(r.shots);for(const q of r.out)console.log(JSON.stringify(q));assert.deepEqual(r.errors,[]);
+  for(const q of r.out){assert.ok(!q.error,q.id+' '+q.error);if(q.layout==='box'||q.layout==='camp')assert.equal(q.rear,null);else{
+   // held whenever nothing released him: last known place 14 m off or more, nothing seen by himself for 6 s (one assignment a second)
+   const bad=q.log.filter(l=>l[1].includes(q.rear+':hold')||l[1].includes(q.rear+':flank')||l[1].includes(q.rear+':hunt')).filter(l=>l[2+1][0]>=14.2&&l[3][1]>7.2);assert.deepEqual(bad,[],q.id+' left the back without a reason');assert.ok(q.fight,q.id+' no fight')}}
+ }
+ // posts with something of their own (city/post-features.js): pictures, then the real soldiers' answer
+ if(part==='features'){
+  const r=await run(()=>{const {g,P,V,H,O,post,step,begin,arrive}=__t,out=[],F=g.city.postFeatures,men=id=>O.garrison(id).filter(m=>m.e?.alive).map(m=>m.e);
+   for(const [id,far] of [['vera-outpost-3',[12,-9]],['stairs-outpost-2',[2.3,-14]]]){begin(1.5);P.godMode=true;const s=post(id).site;arrive(id,s.P(...far));step(2);const q=F.list.find(f=>f.id===id),row={id,men:men(id).length,start:men(id).map(e=>e.state+(e.asleep?' asleep':''))};
+    const at=P.pos.clone();
+    if(q.kind==='fuse'){P.teleport(q.foot.clone().setY(q.foot.y+.05));step(.3);const e=P.eye();P.yaw=Math.atan2(-(q.at.x-e.x),-(q.at.z-e.z));P.pitch=0;step(.2);row.prompt=P.promptText;g.input.set('interact',true);step(.8);g.input.set('interact',false);row.off=q.state;P.teleport(at)}
+    else row.rattled=F.rattle(id);
+    let went=new Set(),near=99,back=null;for(let i=0;i<120;i++){step(.5);for(const e of men(id)){if(/investigate|suspicious/.test(e.state))went.add(e.id);near=Math.min(near,e.pos.distanceTo(q.foot))}if(q.kind==='fuse'&&q.state==='set'&&back===null)back=i/2}
+    Object.assign(row,{went:[...went],near:+near.toFixed(1),reset:back,end:men(id).map(e=>e.state),alert:g.ai.alert});out.push(row)}
+   return {out,errors:g.errors}});for(const q of r.out)console.log(JSON.stringify(q));assert.deepEqual(r.errors,[])
+  const pic=async(id,name,at,to,o={})=>{await run(([id,at,to,o])=>{const {g,P,V,H,O,post,step,begin,aim}=__t,s=post(id).site;begin(o.hour??13);P.godMode=true;if(o.taken){for(const m of O.garrison(id)){m.hp=0;if(m.e){m.e.alive=false;m.e.actor.root.visible=false}}O.capture(id);step(3)}const q=s.P(...at),k=s.P(...to);P.teleport(V(q.x,H(q.x,q.z)+.05,q.z));if(o.off)g.city.postFeatures.list.find(f=>f.id===id).state='off';if(P.crouched!==!!o.low)g.input.tap('crouch');step(.6);aim(k.x,k.y+(o.up??1.1),k.z);step(.2)},[id,at,to,o]);await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));await p.waitForTimeout(150);await run(()=>{for(let i=0;i<10;i++)__game.step(1/30,1/30)});await p.waitForTimeout(150);await p.screenshot({path:`shots/outposts/feature-${name}.png`})};
+  await pic('stairs-outpost-1','line',[9,5.5],[5.5,1.6]);await pic('stairs-outpost-1','line-low',[6.5,1.7],[2,2.2],{low:true});
+  await pic('vera-outpost-3','fuse',[4,-2.6],[4.7,-7],{up:1.5});await pic('vera-outpost-3','fuse-far',[9,4],[1,-3],{up:2});await pic('vera-outpost-3','fuse-night',[9,4],[1,-3],{up:2,hour:23,off:true});
+  await pic('stairs-outpost-2','cans',[2.3,-6],[2.3,-3.4],{up:.9});await pic('stairs-outpost-2','cans-off',[2.3,-6],[2.3,-3.4],{up:.7,off:true});
+  await pic('stairs-outpost-1','line-after',[9,5.5],[5.5,1.6],{taken:true});await pic('stairs-outpost-2','cans-after',[2.3,-6],[2.3,-3.4],{up:.9,taken:true});await pic('vera-outpost-3','fuse-after',[4,-2.6],[4.7,-7],{up:1.5,taken:true});
+ }
+ // the flag prompt at an emptied post (men removed by hand), from eight sides, standing and crouched
+ if(part==='flag'){
+  const r=await run(pick=>{const {g,P,V,H,O,post,step,begin,arrive,aim}=__t,out=[];begin(13);P.godMode=true;
+   for(const id of pick||O.posts.map(f=>f.id)){const s=post(id).site;arrive(id,s.P(0,16));for(const m of O.garrison(id)){m.hp=0;if(m.e){m.e.alive=false;m.e.actor.root.visible=false}}step(1);const row={id,layout:s.layout,left:O.state(id).remaining,ok:0,all:0,bad:[]};
+    for(const low of [false,true])for(let k=0;k<8;k++){const a=k*Math.PI/4,x=s.pole.x+Math.cos(a)*1.15,z=s.pole.z+Math.sin(a)*1.15,n=g.nav.nearest(V(x,H(x,z),z),.5);if(!n||Math.hypot(n.x-s.pole.x,n.z-s.pole.z)>1.6)continue;P.teleport(V(n.x,n.y+.05,n.z));if(P.crouched!==low)g.input.tap('crouch');step(.4);aim(s.pole.x,s.pole.y+1.2,s.pole.z);step(.3);row.all++;const c=P._.interact.current;if(c?.id==='outpost-'+id+'-flag')row.ok++;else row.bad.push([k,low,+Math.hypot(P.pos.x-s.pole.x,P.pos.z-s.pole.z).toFixed(2),+(s.pole.y-P.pos.y).toFixed(2),P.grounded,!!P.handsBusy,P.mode,c?.id??P.promptText,g.physics.lineOfSight(P.eye(),V(s.pole.x,s.pole.y+1,s.pole.z)),g.city.occupation.wanted?'wanted':''])}
+    out.push(row);if(P.crouched)g.input.tap('crouch');step(.3)}
+   return {out,errors:g.errors}},pick);for(const q of r.out)console.log(JSON.stringify(q));assert.deepEqual(r.errors,[]);assert.ok(r.out.every(q=>q.ok),'a flag nobody can change')
+ }
+ if(part==='quiet'){
+  // every post from a fresh start, by night or (hour as the 5th word) by day
+  const at=+(process.argv[5]||1.5),rows=[],all=pick||PLACES.filter(q=>q.kind==='outpost').map(q=>q.id);fs.mkdirSync('shots/outposts',{recursive:true});
+  // several tries each, as a player would have: stops at the first one that is taken unseen, keeps the best
+  const tries=+(process.argv[6]||1);let first=true;const worth=o=>(o.done?100:0)+(o.alive?20:0)+(o.seen?0:10)-(o.left??9);
+  for(const id of all){let best=null;const log=[];
+   for(let n=0;n<tries;n++){
+    if(!first){await p.reload();await start()}first=false;
+    const {o,shots}=await run(quietBot,id,level,false,at);o.try=n+1;log.push([o.men?.length,o.left??null,!!o.alive,o.seen||0,o.done?1:0]);if(!best||worth(o)>worth(best)){best=o;save(shots)}
+    if(o.done&&!o.seen)break
+   }
+   best.tries=log;rows.push(best);console.log(JSON.stringify(best));fs.writeFileSync('shots/outposts/quiet-'+at+'.json',JSON.stringify(rows,null,1))
+  }
+  console.log('taken',rows.filter(o=>o.done).length,'of',rows.length,'unseen',rows.filter(o=>o.done&&!o.seen).length);for(const o of rows)assert.deepEqual(o.errors,[])
+ }
  if(part==='play'){
   const quiet=pick?.[0]||'liberty-outpost-1',loud=pick?.[1]||'liberty-outpost-3';
-  const r=await run((id,level)=>{const {g,P,I,H,V,O,post,step,go,way,arrive,begin,hour,use,shot,shots,aim,ai}=__t;begin(1.5);P.godMode=level!=='rebel';
-   const o={id},s=post(id).site;let men=arrive(id,s.P(8,28));o.men=men.map(e=>e.type+(e.asleep?' asleep':''));const t0=g.time;let worst='calm';g.bus.on('ai:sighting',e=>{o.seen=(o.seen||0)+1;(o.by??=[]).push([e.enemyId?.slice(-1),+(g.time-t0).toFixed(1)])});
-   g.weapons.select('crossbow');if(g.weapons.holstered)I.tap('holster');step(1);I.tap('crouch');step(.3);
-   const hit=e=>{for(let n=0;n<4&&e.alive&&P.alive;n++){const d=e.pos.distanceTo(P.pos);I.set('aim',true);step(.55);aim(e.eye.x,e.eye.y-.03+d*d*.0013,e.eye.z);step(1/60);aim(e.eye.x,e.eye.y-.03+d*d*.0013,e.eye.z);I.set('fire',true);step(.06);I.set('fire',false);step(.35);I.set('aim',false);if(e.alive)step(2.6)}step(1.6);return !e.alive};
-   // he goes round the outside, shoots whoever he can see alone, and takes the rest from behind
-   const wrap=a=>Math.atan2(Math.sin(a),Math.cos(a)),lone=(e,all)=>all.filter(q=>q!==e&&!q.asleep&&q.pos.distanceTo(e.pos)<16&&(q.pos.distanceTo(e.pos)<3||Math.abs(wrap(Math.atan2(q.pos.x-e.pos.x,q.pos.z-e.pos.z)-q.yaw))<1.3)&&g.physics.lineOfSight(q.eye,e.eye)).length;
-   const spots=[s.P(8,28),s.P(-6,29),s.P(1,29),...s.quiet.slice(0,-1),s.quiet.at(-1),s.P(1.5,1),s.front[0]];o.log=[];
-   for(const [i,q] of spots.entries()){if(i&&!go(q,.45,700))way(q,.6);
-    let idle=0;for(let k=0;k<7&&P.alive;k++){men=O.garrison(id).map(m=>m.e).filter(e=>e?.alive);if(!men.length)break;
-     const near=men.filter(e=>g.physics.lineOfSight(P.eye(),e.eye)).sort((a,b)=>lone(a,men)-lone(b,men)||P.pos.distanceTo(a.pos)-P.pos.distanceTo(b.pos))[0];
-     if(near&&lone(near,men)&&idle<45){idle+=.5;k--;step(.5);continue}if(!near){if(idle<12&&i<3){idle++;k--;step(1);continue}break}const d=P.pos.distanceTo(near.pos);
-     if(near.asleep&&d<7){const L=g.nav.path(P.pos,near.pos);for(const k of (L||[]).slice(1))go(k,.5,200);go(near.pos,1.15,200);aim(near.pos.x,near.pos.y+.9,near.pos.z);step(.15);const t=P.promptText;I.tap('melee');step(3.2);o.log.push(['takedown',near.id.slice(-1),!near.alive,t]);if(near.alive)hit(near)}
-     else o.log.push(['bolt',near.id.slice(-1),hit(near),+d.toFixed(1),+(g.time-t0).toFixed(0)]);if(ai.alert!=='calm')worst=ai.alert}}
-   o.bolts=g.weapons.current?.reserve;o.alive=P.alive;o.left=O.state(id).remaining;o.worst=worst;o.seconds=+(g.time-t0).toFixed(0);o.wanted=!!g.city.occupation.wanted;o.called=O.state(id).called;if(!P.crouched)I.tap('crouch');I.tap('crouch');
-   way(s.P(s.plan.pole[0]-1,s.plan.pole[1]-.6),.5);aim(s.pole.x,s.pole.y+1.2,s.pole.z);step(.4);o.prompt=P.promptText;use(2.8);o.done=g.city.war.done(id);step(3);shot('silent-taken');
-   way(s.crate,1.2);aim(s.crate.x,s.crate.y+.4,s.crate.z);step(.3);o.chest=P.promptText;const med=P.medkits;P.medkits=0;use(.3);o.got=P.medkits;
-   o.saved=O.snapshot().posts;o.kept=g.city.save();o.minutes=+((g.time-t0)/60).toFixed(1);o.health=P.health;o.errors=g.errors;return {o,shots}},quiet,level);
+  const r=await run(quietBot,quiet,level,true);
   save(r.shots);console.log(JSON.stringify(r.o));assert.deepEqual(r.o.errors,[]);
   await p.reload();await start();
   const l=await run((id,loud)=>{const {g,P,I,H,V,O,post,step,go,way,arrive,begin,hour,use,shot,shots,aim,ai}=__t;step(1);g.story.hush();const o={kept:g.city.war.done(id),men:arrive(id).length,keepers:post(id).scene?.length};hour(14);

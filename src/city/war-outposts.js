@@ -9,7 +9,7 @@ import {startSearch} from '../ai/calm.js';
 import {d2} from '../ai/types.js';
 import {CLIPS} from '../actors/poses.js';
 import {outpostSites,POLE} from './outpost-geometry.js';
-import {crew} from './outpost-plan.js';
+import {LAYOUT,crew} from './outpost-plan.js';
 import {printPaint,sheet,wind} from './outpost-prints.js';
 import './routine-kit.js';                   // its gestures: eating, smoking, sleeping
 
@@ -47,9 +47,9 @@ export function installOutposts(g){
  function spot(m){
   const s=S(m.now).site;
   if(m.now!==m.own){const h=s.help[m.slot%s.help.length];return {pos:h.pos,yaw:h.yaw}}
-  const {a}=m,z=night();
+  const {a}=m,z=night()||m.nap;                  // nap: he believes his watch is over (city/post-features.js)
   if(a.seat&&z&&a.bunk)return {pos:a.bunk,yaw:a.bed,sit:.45,clip:'rtSleep',asleep:true};
-  if(a.seat)return z&&m.i===2?{pos:a.pos,yaw:a.yaw,sit:.44,clip:'rtSleep',asleep:true}:{pos:a.pos,yaw:a.yaw,sit:.44,clip:a.clip};
+  if(a.seat)return z&&(m.i===2||m.nap)?{pos:a.pos,yaw:a.yaw,sit:.44,clip:'rtSleep',asleep:true}:{pos:a.pos,yaw:a.yaw,sit:.44,clip:a.clip};
   return {pos:a.pos,yaw:a.yaw}
  }
  const at=(m,q=spot(m))=>new T.Vector3(q.pos.x,m.a.up&&m.now===m.own?q.pos.y:floor(q.pos),q.pos.z);
@@ -77,6 +77,12 @@ export function installOutposts(g){
    e.asleep=!!q.asleep
   }
  }
+ // In a fight he covers the quiet way from his own station (ai/combat.js), as long as two others are left to do the rest
+ function rear(m){
+  const f=S(m.own),s=f.site;if(m.now!==m.own||LAYOUT[s.layout].rear!==m.i)return null;
+  const at=m.a.pos.clone(),look=s.quiet.at(-1).clone();at.y=floor(at);look.y=floor(look)+1.2;
+  return {at,look,ok:()=>m.now===m.own&&!f.taken&&here(f).length>2}
+ }
  function place(m,arrival){
   const q=spot(m),pos=at(m,q),e=ai.placePost({id:m.id,type:m.type,pos,yaw:q.yaw,patrol:m.now===m.own?m.a.walk:[]},arrival);if(!e)return null;
   if(!arrival&&!m.a.walk.length||q.sit&&!arrival){e.pos.copy(pos);e.gy=pos.y;e.eye?.set(pos.x,pos.y+1.64,pos.z)}
@@ -84,6 +90,7 @@ export function installOutposts(g){
   // The fort mark keeps the street's own reports away from him (occupation.js): he has a telephone, and it can be cut
   e.outpostGuard=m.now;e.fortGuard='outpost';e.radioed=true;m.e=e;
   if(q.sit)e.duty=rest(m);
+  e.rear=rear(m);
   if(m.hp>0)e.health=Math.min(e.maxHealth,m.hp);if(Number.isFinite(m.armor))e.armor=Math.min(e.armor??0,m.armor);
   return e
  }
@@ -180,7 +187,7 @@ export function installOutposts(g){
   sent.forEach((m,k)=>{
    m.now=f.id;m.slot=k;
    // one who stands in the player's world already runs from where he is
-   if(m.e?.alive){if(m.e.asleep)ai.debug.wake(m.e);strip(m.e);m.e.duty=null;m.e.outpostGuard=f.id;m.e.home.copy(at(m));m.e.route.length=0;startSearch(ai.debug,f.site.pole,[m.e])}
+   if(m.e?.alive){if(m.e.asleep)ai.debug.wake(m.e);strip(m.e);m.e.duty=m.e.rear=null;m.e.outpostGuard=f.id;m.e.home.copy(at(m));m.e.route.length=0;startSearch(ai.debug,f.site.pole,[m.e])}
    else m.due=clock+Math.max(12,Math.min(40,far/4.4))+k*1.5
   });
   g.ui?.toast?.((sent.length===1?'One man':'Two men')+' on the way · '+next.label,'warn');save();return sent.length
@@ -238,7 +245,7 @@ export function installOutposts(g){
    const {site}=f,free=()=>active()&&p.mode==='walk'&&p.grounded&&!p.handsBusy;
    const add=(key,q,o)=>{const pos=q.clone();p.addInteractable({id:'outpost-'+f.id+'-'+key,kind:'outpost',once:false,pos,...o,enabled:()=>free()&&o.enabled()})};
    add('phone',site.phone,{radius:1.9,hold:1.25,text:'Cut the telephone wire',enabled:()=>!f.taken&&!f.muted,onUse:()=>mute(f)});
-   add('flag',site.pole,{radius:2.1,hold:2.5,text:'Change the flag',enabled:()=>!f.taken&&!here(f).length,onUse:()=>capture(f)});
+   add('flag',site.pole,{radius:2.1,girth:.3,hold:2.5,text:'Change the flag',enabled:()=>!f.taken&&!here(f).length,onUse:()=>capture(f)});
    add('chest',v.copy(site.crate).setY(site.crate.y-.5),{radius:1.9,text:'Take ammunition and a dressing',enabled:()=>stocked(f),onUse:()=>chest(f)})
   }
  });

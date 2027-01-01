@@ -95,6 +95,24 @@ test('the lot is forbidden, the pavement is not, unless he carries a rifle in hi
  k.claimed.add('war:'+s.id);k.run(1);assert.ok(!k.w.restricted(s.id,V(s.x,s.y,s.z)))
 });
 const sight=(k,e)=>{e.state='combat';e.sees=1;e.pos.copy(k.w.posts.find(f=>f.id===e.outpostGuard).site.phone)};
+test('one man at each kiosk and yard has the back way, nobody at a camp or box; losses, a transfer or the flag release him',()=>{
+ for(const presence of [.8,1,1.4]){
+  const t=game({presence});
+  for(const s of sites){
+   const crew=t.go(s.id),rear=crew.filter(e=>e.rear),want=LAYOUT[s.layout].rear;
+   assert.deepEqual(rear.map(e=>e.id),want===undefined?[]:['fort-out-'+s.id+'-'+want],s.id);
+   if(want===undefined)continue;
+   const e=rear[0],{at,look,ok}=e.rear;
+   assert.equal(e.type,'rifleman');assert.equal(e.maxHealth,100);assert.equal(e.armor,0);
+   assert.ok(Math.hypot(at.x-s.men[want].pos.x,at.z-s.men[want].pos.z)<.01&&Math.abs(look.y-1.2-floor(s.quiet.at(-1)))<.01);
+   assert.ok(ok());for(const o of crew.filter(o=>o!==e).slice(0,crew.length-3))t.kill(o);
+   assert.ok(ok(),s.id+' three men');t.kill(crew.find(o=>o!==e&&o.alive));assert.ok(!ok(),s.id+' two men')
+  }
+  assert.ok(!JSON.stringify(t.w.snapshot()).includes('rear'))
+ }
+ const t=game(),men=t.go('liberty-outpost-2'),e=men.find(e=>e.rear),post=t.w.posts.find(f=>f.id==='liberty-outpost-2');
+ assert.ok(e.rear.ok());const held=e.rear;for(const m of post.men)if(m.e===e)m.now='liberty-outpost-1';assert.ok(!held.ok(),'sent next door')
+});
 test('a call takes its time, brings two men of the next post, and they are missing there',()=>{
  const k=game(),id='rustaveli-outpost-4',near='rustaveli-outpost-2',men=k.go(id);sight(k,men[0]);k.run(3);assert.equal(k.w.garrison(id).length,5);k.run(4);
  assert.equal(k.w.garrison(id).length,7);assert.equal(k.w.garrison(near).length,3);assert.equal(k.w.state(near).remaining,3);assert.ok(k.said.some(t=>/Two men on the way/.test(t)),k.said.join('|'));

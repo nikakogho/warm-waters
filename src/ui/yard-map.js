@@ -7,9 +7,13 @@ export function yards(g){
 export function warning(g,x,z){
  const sites=yards(g);
  if(!sites)return;
- const relay=g.world.uptown.subsurface?.relay;
- if(relay&&Math.abs(g.player?.pos?.y-relay.y)<2.4&&relay.inside(x,z))
-  return {label:'Relay No. 6',inside:true,underground:true};
+ const {relay,clinic,pump}=g.world.uptown.subsurface||{},y=g.player?.pos?.y;
+ if(relay&&Math.abs(y-relay.y)<2.4&&relay.inside(x,z))
+  return {label:'Relay No. 6',street:'Underground exchange',inside:true,underground:true};
+ if(clinic&&Math.abs(y-clinic.y)<2.4&&clinic.inside(x,z))
+  return {label:'West Clinic',street:'Hospital basement',inside:true,underground:true};
+ if(pump&&Math.abs(y-pump.y)<2.4&&pump.inside(x,z))
+  return {label:'Betlemi Pump House',street:'Old water works',inside:true,underground:true};
  let closest;
  for(const q of g.city.chapters?.mast?.guards.zones||[]){
   const d=(x-q.pos.x)**2+(z-q.pos.z)**2;

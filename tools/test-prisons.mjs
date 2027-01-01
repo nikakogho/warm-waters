@@ -116,9 +116,14 @@ async function exercise({site,riot,street,single,crowdShot}){
    const e=guard(role),q=at(x,z);
    return e.pos.distanceTo(q)<8&&e.speed>.45&&e.goal.distanceTo(q)>15
   }
-  function takeDown(role){
+  // where his own round turns nearest to this place: the rounds differ from prison to prison (occupation-variants.js)
+  function turn(role,x,z){
+   const q=guard(role).route.map(v=>local(v)).sort((a,b)=>Math.hypot(a[0]-x,a[1]-z)-Math.hypot(b[0]-x,b[1]-z))[0];
+   return q||[x,z]
+  }
+  function takeDown(role,s=45){
    const e=guard(role);aim(e.pos);wait(.12);i.set('forward',true);
-   const ready=wait(14,()=>{aim(e.pos);return p._.combat.target===e&&e.pos.distanceTo(p.pos)<1.56});
+   const ready=wait(s,()=>{aim(e.pos);return p._.combat.target===e&&e.pos.distanceTo(p.pos)<1.56});
    i.clear();check(ready,'Missed '+role+' guard at '+local(e.pos));
    i.tap('melee');wait(2);check(!e.alive,'Failed takedown '+role);
    record(role,{guard:local(e.pos)})
@@ -146,7 +151,7 @@ async function exercise({site,riot,street,single,crowdShot}){
    watch('yard',-15,6,([x],[prev])=>x< -11&&x>prev,100);
    go(-17,22.6);
    watch('service',-22,21,([,z],[,prev])=>z>18&&z<prev,56)
-  }else check(wait(56,()=>returning('service',-22,19)),'No guard turn');
+  }else check(wait(150,()=>returning('service',...turn('service',-22,19))),'No guard turn');
   go(-21,23.8);takeDown('service');
   go(-22,4);go(-20.15,4);await action('fuse');check(snapshot().fuse,'Live alarm box');
   go(-22,4);go(-22,-10);go(-17.1,-10);
@@ -170,7 +175,7 @@ async function exercise({site,riot,street,single,crowdShot}){
     return prev&&last[0]<-11&&last[0]>prev[0]
    }),'No visible hall opening');
    record('watch-hall',{last})
-  }else check(wait(54,()=>returning('hall',-13,-12)),'No hall opening');
+  }else check(wait(150,()=>returning('hall',...turn('hall',-13,-12))),'No hall opening');
   go(-17,-12);go(-13,-12);
   if(single){
    go(-13,-9.85);await use('individual',s.locks[6],id+'-lock-6');

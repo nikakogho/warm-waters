@@ -67,14 +67,18 @@ export function installOccupation(g){
  bus.on('ai:sighting',({target,enemyId,source})=>{
   if(source==='vehicle-local')return;
   // A yard witness must get a call through the local alarm first.
-  if(enemyId?.startsWith?.('relay6-')||enemyId?.startsWith?.('base-')||enemyId?.startsWith?.('prison-')||enemyId?.startsWith?.('fort-')||enemyId?.startsWith?.('mast-'))return;
+  if(enemyId?.startsWith?.('relay6-')||enemyId?.startsWith?.('clinic-')||enemyId?.startsWith?.('pump-')||enemyId?.startsWith?.('base-')||enemyId?.startsWith?.('prison-')||enemyId?.startsWith?.('fort-')||enemyId?.startsWith?.('mast-'))return;
   if(!Array.isArray(target))return;
   file(eye.fromArray(target),time-seen>3?18:4,true);seen=time
  });
- bus.on('city:fortAlarm',({pos})=>{
+ // An alarm in a base or prison brings a patrol from the street besides the garrison (owner, 2026-12-31). It needs the time of a call.
+ let called=null;
+ const CALL=8;
+ bus.on('city:fortAlarm',({pos,street,keep})=>{
   // A completed call can summon one response even under maximum local
   // influence. Search the reported alarm box, not the unseen player.
-  file(pos,55)
+  file(pos,55);
+  if(street&&keep&&roaming()&&!called)called={at:street.clone(),keep,from:time+CALL,until:time+CALL+45}
  });
  bus.on('alarm:triggered',({pos})=>file(pos,32));
  bus.on('city:cameraOff',()=>{cameraOff=true});
@@ -135,6 +139,7 @@ export function installOccupation(g){
    return observerAtChest()
   }
   const w=g.weapons;
+  if(g.city.trespass?.dressed())return '';   // a soldier with his rifle
   if(!w||w.holstered!==false||w.hidden||!p.alive||p.binoculars||p.handsBusy||p.hidden||
     p.mode!=='walk'||g.vehicles?.mine)return '';
   chest.copy(p.eye());chest.y-=.32;
@@ -207,7 +212,7 @@ export function installOccupation(g){
   for(const e of ai.enemies){
    if(taggedOnly&&!e.tagged)continue;
    if(point&&(e===victim||e.ride||e.egress||e.script||e.ghost))continue;
-   const local=!!(e.fortGuard||e.relayGuard||e.baseGuard||e.prisonGuard||e.mastGuard||e.hotelGuard||!e.streetPost);
+   const local=!!(e.fortGuard||e.relayGuard||e.clinicGuard||e.pumpGuard||e.baseGuard||e.prisonGuard||e.mastGuard||e.hotelGuard||!e.streetPost);
    if(local!==localOnly||!e.alive||e.asleep||e.held||e.yielded||e.disarmed)continue;
    // The surprised co-driver turns toward the shout. Defer his automatic
    // open-carry report only while he resolves that order. Other eyes count.
@@ -266,7 +271,7 @@ export function installOccupation(g){
  function watch(){
   inspect();
   // A soldier in contact can refresh a report. An alerted but blinded soldier cannot.
-  const observer=ai.enemies.find(e=>!e.fortGuard&&!e.relayGuard&&!e.baseGuard&&!e.prisonGuard&&!e.mastGuard&&!e.hotelGuard&&e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known&&
+  const observer=ai.enemies.find(e=>!e.fortGuard&&!e.relayGuard&&!e.clinicGuard&&!e.pumpGuard&&!e.baseGuard&&!e.prisonGuard&&!e.mastGuard&&!e.hotelGuard&&e.alive&&e.sees>0&&e.state==='combat'&&e.mem?.known&&
     !(p.mode==='drive'&&e.lastSighting?.source==='vehicle-local'));
   if(observer&&time-seen>=2.5){
    // A maintained visual fix confirms a pursuit after one radio interval.
@@ -324,7 +329,16 @@ export function installOccupation(g){
   const war=!secured&&g.city?.war?.active?g.city.war:null,deaf=!!war&&!war.works('tower',district),alone=!!war&&!war.works('reserve',district);
   const ordinary=waves<(!secured&&n===5&&!alone?2:1);
   const pursuit=local&&!alone&&n>=3&&time-seen<3&&!p.hidden&&occupied(district);
-  if(!unloading&&local&&n>=(secured?5:3)&&!cold&&time>=next&&(ordinary||pursuit)&&!g.city.resistance?.jammed?.(district)){
+  if(called){
+   // the same things hold it up as any other call: a jammed or destroyed radio, a lost signal tower, a freed district
+   const late=g.city.forts?.offline?.('radio')||deaf?10:0,id=districtAt(called.at,survey);
+   if(!n||time>called.until+late||!occupied(id)||g.city.resistance?.jammed?.(id))called=null;
+   else if(time>=called.from+late&&ai.respondToReport?.(called.at,dispatch,Math.max(3,n),dispatch>=3,called)>0){
+    called=null;waves++;dispatch=Math.min(3,dispatch+1);next=time+22;
+    g.ui.toast?.('Patrol coming from outside · It will hold the entrance','warn')
+   }
+  }
+  if(!unloading&&!called&&local&&n>=(secured?5:3)&&!cold&&time>=next&&(ordinary||pursuit)&&!g.city.resistance?.jammed?.(district)){
    next=time+8;
    const count=ai.respondToReport?.(report,dispatch,n,pursuit);
    if(count){
@@ -350,7 +364,7 @@ export function installOccupation(g){
     orders:inspection.pending(),pressure:{...pressure},tracked:temporary?'':tracked,plateTime:temporary?0:Math.max(0,plateTime),cameraOff,dispatch}
   },
   restore(s){
-   papers.restore(s?.manifest);inspection.restore(s?.passes,s?.orders);inspectionText='';unloading=null;
+   papers.restore(s?.manifest);inspection.restore(s?.passes,s?.orders);inspectionText='';unloading=called=null;
    // Campaign checkpoints are only issued when a search has ended.
    lastViolence=-60;reportedCar='';
    points=time=check=previous=next=waves=0;last=seen=hit=readAt=reported=-60;challenged='';aimReport=false;

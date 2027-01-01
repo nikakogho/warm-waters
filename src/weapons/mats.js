@@ -1,7 +1,7 @@
 // View-model materials. They render inside the normal scene (same lights, shadows, fog, post) but a vertex-shader
 // patch squeezes their depth into the nearest 4% of the range, so the gun never cuts into walls, and applies its own FOV.
 import * as THREE from 'three';
-export const VM={vmK:{value:1},vmHide:{value:0},vmSun:{value:1}};
+export const VM={vmK:{value:1},vmHide:{value:0},vmSun:{value:1}},DRESS={vmDress:{value:0}};   // 1: the sleeves of a stolen army coat
 // Vera's streets and underground rooms share one scene. Their directional
 // sun must not illuminate the camera rig beneath the shelter roof. Leave
 // spotlights, room irradiance and local muzzle lights intact.
@@ -15,7 +15,7 @@ export function viewShader(s){
 // would. Use its existing scanned texels and bind-space normals for relief.
 // The NPC shader and draw count stay unchanged.
 export function armViewShader(s){
- viewShader(s);
+ viewShader(s);Object.assign(s.uniforms,DRESS);s.fragmentShader='uniform float vmDress;\n'+s.fragmentShader;
  s.fragmentShader=s.fragmentShader.replace('#include <lights_physical_fragment>',`
  {
   float cuffWidth=max(.0001,fwidth(vRest.y));
@@ -30,6 +30,12 @@ export function armViewShader(s){
    diffuseColor.rgb*=1.+grain*(glove?.62:.48)+rim*(glove?.42:.16);
    if(glove)roughnessFactor=clamp(roughnessFactor*.84-.10*grain,.35,.8);
    else {
+    if(vmDress>.5){ // the soldiers' own pattern (actors/kit.js), on the weave of this sleeve
+     vec3 q=vRest*vec3(1.,1.15,1.)+vec3(cn(vRest*30.),cn(vRest*30.+9.),cn(vRest*30.+17.))*.030;
+     float k1=smoothstep(.50,.53,cn(q*vec3(15.,20.,15.)+3.)),k2=smoothstep(.56,.59,cn(q*vec3(18.,25.,18.)+21.)),k3=smoothstep(.66,.69,cn(q*vec3(32.,41.,32.)+40.));
+     vec3 cloth=mix(mix(mix(vec3(.20,.21,.115),vec3(.075,.105,.045),k1),vec3(.115,.070,.038),k2),vec3(.022,.024,.018),k3);
+     diffuseColor.rgb=cloth*(.6+2.2*dot(diffuseColor.rgb,vec3(.3,.6,.1)));
+    }
     // Faded cuff piping follows the cloth as the forearm bends.
     float cuff=abs(vRest.y-.061);
     float thread=1.-smoothstep(.00065,.00065+cuffWidth,cuff);

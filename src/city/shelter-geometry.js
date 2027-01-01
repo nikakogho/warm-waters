@@ -1,6 +1,6 @@
 import * as T from 'three';
 import {RoomBatch,createCull} from '../world/bunkercull.js';
-import {bunker} from '../world/bunker.js';
+import {bunker,failCircuits} from '../world/bunker.js';
 import {bunkerMarks} from '../world/bunker-art.js';
 import {wallPlan} from '../world/bunkerplan.js';
 import {Scans} from '../world/scans.js';
@@ -18,6 +18,7 @@ export function buildShelter(B,C,u,mats,scene){
  const rb=new RoomBatch(),coll=new Colliders();
  const scans=new Scans(null);
  const data=bunker({scan:scans},rb,coll,{at});
+ failCircuits(data);
  // Close the service shaft below the terrain. Vertical walls are shortened,
  // entirely buried shaft grates do not become surface navigation decks.
  const cap=at[1]+5;

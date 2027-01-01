@@ -49,7 +49,7 @@ export function installBases(g){
   !c.activities?.summary?.()&&!['loaded','across'].includes(c.smuggling?.phase)&&!c.funicular?.active&&!c.boxing?.active&&!c.occupation?.inspection?.active;
  function alarm(s){
   if(over(s)||defense.muted(s))return;
-  s.state.alarm=true;s.suspect=18;bus.emit('city:fortAlarm',{id:'base-'+s.id,district:s.district,pos:s.gates[0].pos.clone()});
+  s.state.alarm=true;s.suspect=18;bus.emit('city:fortAlarm',{id:'base-'+s.id,district:s.district,pos:s.gates[0].pos.clone(),street:s.at(0,64),keep:(x,z)=>s.inside(x,z,3)});
   say('Base alarm · City on alert','warn');save()
  }
  function breach(s,tier,pos=s.gates.find(t=>t.tier===tier)?.pos){

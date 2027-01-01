@@ -13,8 +13,8 @@ export default{id:'baths',title:'Warm Water',ka:'თბილი წყალი
   {id:'officer',type:'officer',as:{towel:true},at:[-15.5,4],look:[-10,20],patrol:[[-14,16],[-15,-3]]},
   {id:'square1',type:'rifleman',at:[11.5,-18],look:[9,-14],patrol:[[-13,8],[-12.5,22]]},
   {id:'cageGuard',type:'rifleman',as:'kruchin',at:[-13.5,37],look:[-10,20],patrol:[[-13.4,29.8],[-13.5,43]]},
-  {id:'southHeavy',type:'heavy',at:[-10.5,51],look:[6,70],patrol:[[3,52.5],[-12,46]]},
-  {id:'sniper',type:'sniper',at:'sniper',look:[0,60]},
+  {id:'southHeavy',type:'heavy',at:[-10.5,51],look:[6,70],patrol:[[3,52.5]]},
+  {id:'sniper',type:'sniper',at:'sniper',look:[30,75]},   // the south street: the western grass behind the cages stays a quiet way in (docs/changes/baths-watch.md)
   {id:'roof',type:'rifleman',at:'roofA',look:[-14,10],patrol:['roofB']},
   {id:'street1',type:'rifleman',at:[-43,24],look:[-43,60],patrol:[[-43,4],[-47,52]]},
   {id:'street2',type:'rifleman',at:[-59,81],look:[-75,102],patrol:[[-73,100],[-53,65]]},

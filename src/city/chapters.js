@@ -152,7 +152,7 @@ export function installChapters(g){
   return {x:t.x,z:t.z,label:tripName(t)+' · '+t.label}
  }
  return {
-  avenue,kitchen,shelter,mast,get nextId(){return current()?.id},get running(){return !!running()},get inside(){return !!shelter?.inside},
+  avenue,kitchen,shelter,mast,finished:id=>done.includes(id),get nextId(){return current()?.id},get running(){return !!running()},get inside(){return !!shelter?.inside},
   get locations(){if(running())return running().locations();const t=current();return t?[{x:t.x,z:t.z,label:tripName(t)}]:[]},
   stage,target,snapshot:()=>({done:[...done],pending,away,...(avenue?{avenue:avenue.snapshot()}:{}),
    kitchen:kitchen?.snapshot(),shelter:shelter?.snapshot(),...(mast||storedMast?{mast:mast?.snapshot()??storedMast}:{}),...returnView(),...(conduct.length?{conduct}:{})}),

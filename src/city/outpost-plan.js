@@ -21,6 +21,7 @@ export const SITES={
 };
 // men, in the order in which they are there: four on story, five on rebel, six on partisan.
 //  at, look: where he stands and what he watches; walk: his round; seat: he sits there by day; bunk: and sleeps there at night
+// rear: the man who stays to cover the quiet way in a fight. Without one (camp, box) everybody comes out and the back is left open
 // front, quiet: the two ways in, from outside to inside. keep: the two people who look after the place later. help: men sent from next door
 const round=[[0,1.5],[0,4.7],[-3.9,4.8],[0,4.7],[3.9,4.8]];
 export const LAYOUT={
@@ -31,7 +32,7 @@ export const LAYOUT={
    {type:'officer',at:[-.35,.9],look:[2,14]},{type:'heavy',at:[-3.9,2.1],look:[-3,14]}],
   front:[[0,6.5],[0,1.2]],quiet:[[6.1,2.6],[6.1,-1],[3.9,-1]],
   pole:[3.7,2.3],phone:[-.15,-2.75],crate:[3.8,-2.75],stove:[1.9,-.3],keep:[[.9,2.2],[1.0,.7]],help:[[-1.4,1.9],[2.8,1.3]]},
- kiosk:{
+ kiosk:{rear:3,
   men:[{type:'rifleman',at:[-1.45,2.4],look:[-1,14]},{type:'rifleman',at:[.3,1.5],look:[0,14],walk:round},
    {type:'rifleman',seat:[2.2,-1.75],look:[3.3,-1.75],clip:'rtPlay'},{type:'rifleman',seat:[4.2,-1.75],look:[3,-1.75],clip:'rtTalk'},
    {type:'heavy',at:[-2.6,.65],look:[-3.5,14]},{type:'rifleman',at:[3.4,2.2],look:[4.5,14]}],
@@ -44,7 +45,7 @@ export const LAYOUT={
    {type:'officer',at:[-.4,.4],look:[1,14]},{type:'rifleman',at:[4.05,1.5],look:[4.6,14]}],
   front:[[.4,6.5],[.4,1.2]],quiet:[[6.1,2.5],[6.1,-1.6],[3.6,-1.6]],
   pole:[-4.45,2.6],phone:[1.0,-.42],crate:[-3.95,-1.75],stove:[3.2,-.1],keep:[[1.5,2.3],[2.3,.7]],help:[[-.8,2.1],[3.2,1.4]]},
- yard:{
+ yard:{rear:2,
   men:[{type:'rifleman',at:[-1.8,2.35],look:[-.5,14]},{type:'rifleman',at:[0,1.5],look:[0,14],walk:round},
    {type:'rifleman',seat:[-.25,-1.75],look:[-.95,-1],bunk:[4.05,1.3],bed:[1,1.3],clip:'rtSmoke'},
    {type:'rifleman',seat:[-.1,-.25],look:[-.95,-1],clip:'rtEat'},

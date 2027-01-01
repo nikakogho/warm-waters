@@ -8,7 +8,9 @@ const LINK=[[0,9,1],[0,10,1],[9,10,1],[3,4,1],[1,3,1],[1,4,1],[0,1,.8],[9,3,.45]
 const MIN=[[2,3,.19],[2,4,.19],[2,0,.52],[7,0,.17],[8,0,.17],[7,1,.20],[8,1,.20],[11,12,.17],[13,14,.15],[9,13,.36],[10,14,.36],[3,7,.22],[4,8,.22],[5,0,.24],[6,0,.24],[11,1,.40],[12,1,.40],[7,8,.12]];
 const o=new Vector3(),d=new Vector3(),down=new Vector3(0,-1,0),tq=new Float32Array(16);
 export class Ragdoll{
- constructor(actor,physics,info){this.a=actor;this.ph=physics;const rig=actor.rig,s=this.s=actor.scale,p=this.p=new Float32Array(N*3),q=this.q=new Float32Array(N*3);this.gy=new Float32Array(N).fill(-1e9);this.gn=new Float32Array(N*3);this.hit=new Uint8Array(N);this.t=0;this.acc=0;this.still=0;this.done=false;this.turn=0;this.n=rig.gun&&rig.weaponVis?17:15;
+ constructor(actor,physics,info){this.start(actor,physics,info)}
+ // also run again when a man who was held upright is let go: the same body, from the pose he is in now (Actor.die, `hold`)
+ start(actor,physics,info){this.a=actor;this.ph=physics;const rig=actor.rig,s=this.s=actor.scale,p=this.p=new Float32Array(N*3),q=this.q=new Float32Array(N*3);this.gy=new Float32Array(N).fill(-1e9);this.gn=new Float32Array(N*3);this.hit=new Uint8Array(N);this.t=0;this.acc=0;this.still=0;this.done=false;this.turn=0;this.n=rig.gun&&rig.weaponVis?17:15;
   const v=new Vector3();for(let i=0;i<15;i++){actor.world(SRC[i],0,i===2?.09:0,0,v);p[i*3]=v.x;p[i*3+1]=v.y;p[i*3+2]=v.z}if(this.n>15){actor.world(B.weapon,0,.02,.0,v);p.set([v.x,v.y,v.z],45);actor.world(B.weapon,0,.05,rig.gun.muzzle[2]*.8,v);p.set([v.x,v.y,v.z],48);rig.freeGun=true}
   this.len=LINK.map(([a,b])=>hypot(p[a*3]-p[b*3],p[a*3+1]-p[b*3+1],p[a*3+2]-p[b*3+2]));this.glen=this.n>15?hypot(p[45]-p[48],p[46]-p[49],p[47]-p[50]):0;
   // body lengths come from the skeleton, not from the clamped pose

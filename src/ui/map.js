@@ -4,6 +4,7 @@ import {approachPath} from './approach-path.js';
 import {activeGoals,splitMini} from './objective-layout.js';
 import {parkChart} from './park-chart.js';
 import {warning,perimeters} from './yard-map.js';
+import {tunnelSheet} from './tunnel-map.js';
 import {fieldLabels} from './operations-map.js';
 import {territoryPaint} from './sector-fill.js';
 import {districtAt} from '../city/occupation.js';
@@ -244,6 +245,7 @@ export async function createMap(ctx,root){
   sheets[0].when=()=>!below();
   sheets.unshift(plan)
  }
+ if(survey&&ctx.world.uptown.subsurface)sheets.unshift(tunnelSheet(ctx));
  sheets||=[];for(const s of sheets)if(!s.when&&!s.known&&!s.base)s.base=bake(s); // the others are drawn when first needed
  let sheet=null;const mini=surface('mini'),big=surface('big'),star=new Path2D('M'+starPoints(1,0).split(' ').join('L')+'Z');
  const mm=h('div',{class:'minimap'},mini.c,h('i',{class:'rim'}));let name,nameKa;const keys={},key=(k,t)=>keys[k]=h('span',{},h('i',{class:'k '+k}),t),bm=h('div',{class:MAP.city?'bigmap campaign-map':'bigmap'},h('header',{},name=h('b',{}),nameKa=h('span',{class:'ka',lang:'ka'}),h('span',{class:'close'},h('kbd',{},'M'),' Close')),big.c,
@@ -265,8 +267,11 @@ export async function createMap(ctx,root){
   const court=survey&&u.courtyards?.find(c=>c.inside(x,z,4));
   street=!survey||ctx.city.chapters?.inside?'':court?court.id[0].toUpperCase()+court.id.slice(1)+' yard':u.streetName?.(x,z,street)||'';
   if(park&&u.mast.inside(x,z))street='Mtatsminda Park';
-  const yard=survey&&warning(ctx,x,z);
-  if(yard?.underground)street='Underground exchange';
+  // Nothing on the pavement overhead concerns a man in the galleries.
+  const below=survey&&u.subsurface?.covers(x,ctx.player.pos.y,z);
+  const near=survey&&warning(ctx,x,z),yard=below&&!near?.underground?null:near;
+  if(yard?.underground)street=yard.street;
+  else if(below)street='Service gallery';
   const key=id+state+street+(yard?yard.label+yard.inside:'');
   if(previousZone===key)return;
   previousZone=key;
@@ -303,7 +308,7 @@ export async function createMap(ctx,root){
  // rot: map rotation; k: screen px per metre; cx,cz: world centre
  const goals=[],goalPoints=[];
  function dots(g,k,u,rot,cx,cz,edge,isMini=false,reserved=null){const co=Math.cos(rot),si=Math.sin(rot),place=(p,cl)=>{const x=(p.x-cx)*k,y=(p.z-cz)*k;let a=x*co-y*si,b=x*si+y*co;const l=Math.hypot(a,b);if(l>edge){if(!cl)return null;a*=edge/l;b*=edge/l}if(reserved&&Math.abs(a)<big.w/2+u&&Math.abs(b)<big.h/2+u)reserved.push([a,b]);return[a,b]};
-  const destination=sheet.lower?ctx.city.chapters.shelter.target():ctx.city?.target?.();
+  const destination=sheet.target?sheet.target():sheet.lower?ctx.city.chapters.shelter.target():ctx.city?.target?.();
   let parcelPinned=false;
   if(ctx.city&&!sheet.lower){
    const large=g===big.g,points=large?index.points:destinations(ctx,false);
@@ -406,8 +411,9 @@ export async function createMap(ctx,root){
     }
    }
   }
-  for(const e of ctx.ai?.enemies||[]){if(!e.alive||!e.tagged||survey&&!!sheet.lower!==!!e.shelterGuard)continue;const q=place(e.pos);if(!q)continue;g.save();g.translate(q[0],q[1]);g.rotate(rot-(e.yaw||0));g.beginPath();g.moveTo(0,0);g.arc(0,0,u*.95,-Math.PI/2-.5,-Math.PI/2+.5);g.closePath();g.fillStyle='rgba(244,234,216,.38)';g.fill();g.beginPath();g.arc(0,0,u*.27,0,7);g.fillStyle=C.red;g.strokeStyle=C.paper;g.lineWidth=u*.09;g.fill();g.stroke();g.restore()}
+  for(const e of ctx.ai?.enemies||[]){if(!e.alive||!e.tagged||(sheet.sees?!sheet.sees(e):survey&&!!sheet.lower!==!!e.shelterGuard))continue;const q=place(e.pos);if(!q)continue;g.save();g.translate(q[0],q[1]);g.rotate(rot-(e.yaw||0));g.beginPath();g.moveTo(0,0);g.arc(0,0,u*.95,-Math.PI/2-.5,-Math.PI/2+.5);g.closePath();g.fillStyle='rgba(244,234,216,.38)';g.fill();g.beginPath();g.arc(0,0,u*.27,0,7);g.fillStyle=C.red;g.strokeStyle=C.paper;g.lineWidth=u*.09;g.fill();g.stroke();g.restore()}
   if(parcelPinned)return;
+  sheet.marks?.(g,u,place);
   activeGoals(goals,destination?[{pos:destination,state:'active'}]:ctx.story?.objectives);
   goalPoints.length=0;
   for(const o of goals){
@@ -455,7 +461,7 @@ export async function createMap(ctx,root){
   g.save();g.translate((P.pos.x-VIEW.x)*k,(P.pos.z-VIEW.z)*k);g.rotate(-P.yaw);arrow(g,u*.75);g.restore();
   if(index){
    g.save();g.translate(-w/2+u,hh/2-u);g.fillStyle='#171f20df';
-   const d=sheet.lower?10:center?25:survey?500:100;
+   const d=sheet.scale?sheet.scale:sheet.lower?10:center?25:survey?500:100;
    g.fillRect(-.6*u,-1.7*u,d*k+1.2*u,2.3*u);
    g.font='bold '+u*.8+'px sans-serif';g.fillStyle=C.paper;g.fillText(d+' m',d*k/2,-.6*u);g.fillRect(0,-.2*u,d*k,.16*u);
    g.translate(0,-hh+2.25*u);g.textAlign='left';g.fillText('↑  N',0,0);g.restore()

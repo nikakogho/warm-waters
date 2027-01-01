@@ -12,10 +12,12 @@ import {installSystems} from './systems.js';
 import {installHome} from './home.js';
 import {installJobs} from './jobs.js';
 import {installLife} from './life.js';
+import {NIGHT,untilNight} from './weather.js';
 import {installSurveyLife} from './survey-life.js';
 import {installGarage} from './garage.js';
 
 import {cityKey as KEY} from './trips.js';
+import {shelve} from './campaign-shelf.js';
 const meetup={label:'The Stairs · Betlemi rendezvous',x:-464,z:-131.5};
 function read(){
  try{return JSON.parse(localStorage.getItem(KEY))}catch{return null}
@@ -113,7 +115,7 @@ export function installCity(g){
  }
  // A civilian must finish or leave an ID check before a quiet save.
  // The next load may defer that sentry until the player leaves the corner.
- const busy=()=>g.city?.occupation?.inspection?.civilian||life.alerted||g.city?.occupation?.wanted||g.city?.funicular?.active||g.metro?.active;
+ const busy=()=>g.city?.trespass?.active||g.city?.occupation?.inspection?.civilian||life.alerted||g.city?.occupation?.wanted||g.city?.funicular?.active||g.metro?.active;
  function save(){
   if(single)return false;
   if(!started||g.city.reloading||busy()||!cp.quiet(true))return false;
@@ -132,10 +134,13 @@ export function installCity(g){
   const fresh=q.get('cityNew')==='1';
   if(fresh){
    const url=new URL(location.href);url.searchParams.delete('cityNew');history.replaceState(null,'',url);
+   if(!g.replayId)shelve();
    localStorage.removeItem(KEY)
   }
   const data=fresh?null:read(),s=data?.checkpoint;
   const resume=s&&!!data.survey===survey&&s.mission===g.mission.id&&cp.valid(s);
+  // the next save would replace a campaign that cannot go on from here (the address names another mission)
+  if(s&&!resume&&!single&&!g.replayId)shelve();
   if(resume){otherLayout=data.otherLayout;prior=data.prior;home.restore(data.home);jobs.restore(data.jobs);life.restore(data.life);systems.restore(upgradeCity(data))}
   // Replays have no real campaign receipts. A blank war would otherwise
   // count every site as held and multiply the chapter's guard roster.
@@ -170,8 +175,10 @@ export function installCity(g){
   if(g.mission.id!=='stairs')return false;
   p.teleport(pos,s.player.yaw);p.pitch=s.player.pitch;cp.restoreGear(s);
   w.restore(s.extra.world);liberated();
+  const wait=untilNight(g.city.weather?.hour??NIGHT);
+  if(wait>0){g.city.weather.advance(wait);g.ui.fade?.(1,.001)?.then?.(()=>g.ui.fade(0,2.4))}
   handoff=true;started=false;pending=true;countdown=.5;
-  g.ui.toast?.('The Stairs · Look for a ladder behind the long house','good');return true
+  g.ui.toast?.((wait>0?'After dark · ':'')+'The Stairs · Look for a ladder behind the long house','good');return true
  }
  function complete(){
   pending=true;countdown=.25;call.announce();
@@ -189,7 +196,7 @@ export function installCity(g){
   // even with an optional job still running on the other side of town.
   if(atMeeting())
    return {...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':busy()||g.ai.alert!=='calm'?'Lose your pursuers':call.prompt()};
-  const relay=g.city.relay?.target?.();
+  const relay=g.city.relay?.target?.()||g.city.clinic?.target?.()||g.city.pumpHouse?.target?.();
   if(relay&&!g.city.deadLetter?.active&&!g.city.prisons?.active&&!g.city.bases?.active)return relay;
   const base=g.city.bases?.target?.();
   if(base&&(g.city.bases.active||!g.city.pin||g.city.pin.base===base.base))return base;

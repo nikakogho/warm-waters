@@ -7,11 +7,11 @@ import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
 import {dynamicGeometry} from '../vehicles/fleet.js';
 import {go,halt} from '../ai/move.js';
-import {wrap,yawTo,d2,rnd} from '../ai/types.js';
+import {d2,rnd} from '../ai/types.js';
+import {roofWatch} from './roof-watch.js';
 
 export const ROUND=840,AGAIN=1200;          // seconds from one relief to the next; until a dead man is replaced. Both shorter on a higher difficulty
 const PLACE=240,LEAVE=255,FAR=185,DRAW=330; // metres; from FAR on a man is a speck and may come and go
-const LEASH=14,PATIENCE=4;           // metres on the roof, seconds in his sight until it is trespass
 const hash=(i,n)=>Math.abs(Math.sin(i*12.9898+n*78.233)*43758.5453)%1;
 // The part of every round a post is manned: a third on story, half on rebel, three quarters on partisan.
 // In between by the state of the war in the district (war.js)
@@ -24,8 +24,8 @@ export function installArmyRoofs(g){
  const {player:p,bus,ai}=g,day=g.city.armyDay,posts=g.world?.uptown?.roofPosts;
  if(!posts||!day||!ai?.placePost)return {};
  const all=posts.map((q,i)=>({...q,i,free:undefined,e:null,mate:null,spot:q.mate,men:[{id:'roof-'+q.id},{id:'roof-'+q.id+'-2'}]}));
- const things=typeof document==='undefined'?null:gear(g.scene),men=new Map(),to=new T.Vector3();
- let clock=rnd(0,ROUND),tick=0,dirty=true,fresh=true,lx=1e9,lz=1e9,told=-99;
+ const things=typeof document==='undefined'?null:gear(g.scene),men=new Map(),sense=roofWatch(g,'Army roof · Get down, or he will shoot');
+ let clock=rnd(0,ROUND),tick=0,dirty=true,fresh=true,lx=1e9,lz=1e9;
  // the share of manned posts follows the war in the district of the post, not in the player's
  const held=q=>g.city.war?.active?Math.max(.2,g.city.war.density(q.district)):1;
  const on=i=>manned(i,clock,day.level*held(posts[i]),ROUND/day.level),round=i=>Math.floor(turn(i,clock,ROUND/day.level));
@@ -83,24 +83,8 @@ export function installArmyRoofs(g){
   q.e=man(q,0,'sniper',q.pos);
   if(q.e&&hash(q.i,round(q.i))<.4&&!dead(q.men[1].id))q.mate=man(q,1,'rifleman',q.spot)
  }
- // His roof. Sight of ai/perception.js stays switched off for a calm street post, so this is the one thing he watches himself.
- function watch(dt){
-  for(const q of all)for(const e of [q.e,q.mate]){
-   if(!e?.alive||e.yielded||e.held||e.state==='combat'||g.city.occupation?.wanted)continue;
-   const d=e.pos.distanceTo(p.pos);
-   if(d>LEASH||Math.abs(e.pos.y-p.pos.y)>1.6||!p.alive||p.mode==='climb'||p.mode==='takedown'){e.intruder=Math.max(0,(e.intruder||0)-dt*.5);continue}
-   const a=Math.abs(wrap(yawTo(e.pos,p.pos)-e.yaw)),sees=a<(e.chat?.55:.9)&&g.physics.lineOfSight(e.eye,to.copy(p.eye()));
-   const hears=!p.crouched&&p.speed>5&&d<6.5;
-   // His mind is on the street, or on the man he talks to: somebody at the edge of his eye takes a moment, longer far off or crouched
-   if(!sees&&!hears)e.glimpse=Math.max(0,(e.glimpse||0)-dt*.5);
-   else e.glimpse=Math.min(1.2,(e.glimpse||0)+dt*(hears||d<3?2:(a<.5?1.4:.7)*(p.crouched?.5:1)*(d>8?.7:1)*(e.chat?.6:1)));
-   if(e.glimpse>=1&&(sees||hears)){
-    e.stim.copy(p.pos);e.calmT=0;e.awareness=Math.max(e.awareness,.42);   // stops, turns and stares (ai/calm.js)
-    if(sees&&(e.intruder=(e.intruder||0)+dt*(g.weapons&&!g.weapons.holstered?2:1))>.5&&clock-told>20){told=clock;g.ui?.toast?.('Army roof · Get down, or he will shoot','warn')}
-   }else e.intruder=Math.max(0,(e.intruder||0)-dt*.25);
-   if(e.intruder>PATIENCE){e.intruder=e.glimpse=0;const A=ai.debug;e.mem.pos.copy(p.pos);e.mem.t=A.t;e.mem.known=true;A.report(e)}
-  }
- }
+ // His roof (roof-watch.js)
+ function watch(dt){for(const q of all){sense(q.e,dt,clock);sense(q.mate,dt,clock)}}
  function draw(){
   if(!things||!dirty&&Math.hypot(p.pos.x-lx,p.pos.z-lz)<20)return;
   dirty=false;lx=p.pos.x;lz=p.pos.z;things.fill(all.filter(q=>away(q)<DRAW))

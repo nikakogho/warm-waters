@@ -1,6 +1,9 @@
 import {degree,neighbour,edgeCost} from '../core/nav-edges.js';
 import {Vector3} from 'three';
 const A1=new Vector3(),B1=new Vector3();
+// How many squares one request may look at. A goal behind a wall can be joined only round half the city: that search took half a minute, and
+// everybody else stood waiting for it. Ordinary ways need a small part of this.
+export const reach=d=>4000+350*d;
 // Time-sliced A* over the shared nav grid: requests queue up and never cost more than the per-frame budget.
 export class Paths{
  // areas: places that are not joined to each other but all in use (world.navAreas); by default only the biggest connected piece counts
@@ -31,11 +34,11 @@ export class Paths{
  clear2(p,q){const dx=q.x-p.x,dz=q.z-p.z,l=Math.hypot(dx,dz)||1,ox=-dz/l*.26,oz=dx/l*.26;for(const s of[1,-1]){A1.set(p.x+ox*s,p.y+.55,p.z+oz*s);B1.set(q.x+ox*s,q.y+.55,q.z+oz*s);if(!this.nav.ph.lineOfSight(A1,B1))return false}return true}
  smooth(L){const out=[];let i=0;while(i<L.length-1){let j=i+1;for(const k of[8,5,3,2])if(i+k<L.length&&!L.slice(i+1,i+k).some(p=>p.link)&&this.nav.walkable(L[i],L[i+k])&&this.clear2(L[i],L[i+k])){j=i+k;break}out.push(L[j]);i=j}return out}
  update(ms=.7){if(!this.job&&!this.q.length)return;const t0=performance.now(),N=this.nav.nodes;
-  for(;;){if(!this.job){if(!this.q.length)return;const j=this.job=this.q.shift();this.stamp++;this.hf.length=this.hi.length=0;this.g[j.a.id]=0;this.seen[j.a.id]=this.stamp;this.from[j.a.id]=-1;this.push(0,j.a.id)}
+  for(;;){if(!this.job){if(!this.q.length)return;const j=this.job=this.q.shift();this.stamp++;this.hf.length=this.hi.length=0;this.g[j.a.id]=0;this.seen[j.a.id]=this.stamp;this.from[j.a.id]=-1;this.push(0,j.a.id);j.n=0;j.max=reach(Math.hypot(j.a.x-j.b.x,j.a.z-j.b.z))}
    const j=this.job,S=this.stamp,b=j.b,av=j.avoid;
-   for(let k=0;k<40;k++){if(!this.hf.length){this.job=null;j.cb(null);break}
-    const id=this.pop();if(this.done[id]===S)continue;this.done[id]=S;const n=N[id];
-    if(n===b){const L=[];for(let q=id;q>=0;q=this.from[q]){const m=N[q];const p=new Vector3(m.x,m.y,m.z);p.link=m.link;L.push(p)}L.reverse();this.job=null;j.cb(this.smooth(L));break}
+   for(let k=0;k<40;k++){if(!this.hf.length||j.n>j.max){if(j.n>j.max){this.given=(this.given||0)+1;this.onGiveUp?.(j)}this.job=null;j.cb(null);break}
+    const id=this.pop();if(this.done[id]===S)continue;this.done[id]=S;j.n++;const n=N[id];
+    if(n===b){const L=[];for(let q=id;q>=0;q=this.from[q]){const m=N[q];const p=new Vector3(m.x,m.y,m.z);p.link=m.link;L.push(p)}L.reverse();this.job=null;this.onFound?.(j);j.cb(this.smooth(L));break}
     const gn=this.g[id];for(let e=0,len=degree(n);e<len;e++){const m=neighbour(n,e);let t=gn+edgeCost(n,e,m,this.nav.cell);if(this.fit(m)===2)t+=9;if(av){const d=Math.hypot(m.x-av.pos.x,m.z-av.pos.z);if(d<av.r)t+=4*(1-d/av.r)+1}
      if(this.seen[m.id]!==S||t<this.g[m.id]){this.seen[m.id]=S;this.g[m.id]=t;this.from[m.id]=id;this.push(t+1.15*Math.hypot(m.x-b.x,m.y-b.y,m.z-b.z),m.id)}}}
    if(performance.now()-t0>ms)return}}}

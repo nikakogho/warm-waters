@@ -161,12 +161,14 @@ test('F cycles both tunnel street entrances after The Stairs, with the lock stat
  g.world.uptown.subsurface={mouths:[{district:'stairs',pos:new Vector3(10,3,-330)},{district:'liberty',pos:new Vector3(12,4,-516)}]};
  g.world.uptown.subsurface.mouths.push(
   {id:'relay-liberty',district:'liberty',pos:new Vector3(-801,22,-648)},
-  {id:'relay-rustaveli',district:'rustaveli',pos:new Vector3(-909,24,-822)});
+  {id:'relay-rustaveli',district:'rustaveli',pos:new Vector3(-909,24,-822)},
+  {id:'clinic-vera',district:'vera',pos:new Vector3(-1689,34,-1776)});
  city.tunnels={isOpen:()=>false};
  screen.draw();key('KeyF');assert.match(screen.selected.summary,/north bolt/);
  key('KeyF');assert.match(screen.selected.summary,/Unbolt/);
  key('Enter');assert.equal(city.pin.z,-517);
  key('KeyF');assert.match(screen.selected.summary,/Recovery Works/);key('Enter');assert.equal(city.pin.z,-647);
  key('KeyF');assert.match(screen.selected.summary,/clinic records/);key('Enter');assert.equal(city.pin.z,-823);
+ key('KeyF');assert.match(screen.selected.label,/West Clinic/);assert.match(screen.selected.summary,/long gallery/);key('Enter');assert.equal(city.pin.z,-1777);
  city.tunnels.isOpen=()=>true;screen.draw();key('KeyF');assert.equal(screen.selected.status,'Tunnel open')
 });
