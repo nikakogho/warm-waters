@@ -1,12 +1,22 @@
 # Warm Water · One excellent hour in Tbilisi
 
-## One Honest Frame shipped, 1 January 2027 (Gemini)
+## Handoff to Claude after Gemini batch, 1 January 2027
 
-**One Honest Frame** is integrated, verified in live guarded play, and shipping in the Windows executable (rollback `5622a6ff` preserved in `dist/retained-5622a6ff`). See [One Honest Frame](changes/one-honest-frame.md) and [selection](changes/crossing-selection.md). In Full-scale free roam after The Stairs, open `M → Story & jobs → One Honest Frame` to read Dali’s clipping across from Camera gate on Rustaveli. Frame the inspector’s white cuff, red cloth bolt and stamped tailboard together through binoculars (`B`, then `E`) before stealing the military lorry to unlock both the Press special edition / gate-watch audit desk and the reopened Needle Co-op sewing service (or steal/salvage directly for freight restitution alone).
+Gemini completed and shipped four milestones on `main` and paused to preserve Gemini usage per owner request (Claude to resume next). Live Windows build updated from committed HEAD, rollback `5622a6ff` preserved in `dist/retained-5622a6ff` (22.3+ GiB of redundant old `dist/` builds, stale `assets/baked/` caches, and scratch tar/rollback captures pruned safely).
 
-Next autonomous milestones:
-1. Extend `tools/ww.mjs` with reusable agent-friendly primitives (`survey` shorthand, structured mission/entity/vehicle inspection, camera/weather controls) to keep future playtesting cheap.
-2. Select and build the next high-value open-world / underground / visual improvement milestone, starting with an audit of high-visibility visual & systemic opportunities in the continuous city.
+**Shipped in this batch:**
+1. **One Honest Frame** (`9579296b`): Full-scale two-path photo & military lorry recovery job at Camera gate on Rustaveli, relocated Needle Co-op/Sewing stalls off Besiki St onto Shota Rustaveli Ave (`m = -76 / -72`), Giorgi garage `noRebuild` guard, and travel/layout/UI fixes. See [One Honest Frame](changes/one-honest-frame.md).
+2. **Agent Testing CLI (`tools/ww.mjs`)** (`431a56f9`): Added Full-scale targets (`survey`, `survey-stairs`, `survey-new`), `roam [hour]`, `time`, `hold`, `view`, `inspect vehicles|interactables`, and multi-viewpoint `strip` contact sheets.
+3. **Rustaveli & Vera Streetscape Visual Leap** (`4b1921b1`): Enabled stone planting wells on all 293 avenue plane trees, added dressed-stone verge curbs (`d = 15.08`) + 1,480+ roadside grass/wildflower/shrub tufts + cast-iron kerbside litter bins next to avenue benches, and added wrought-iron Tbilisi Juliet balconies and limestone window hoods to upper storeys (`0` new textures, `collisions: 15,440` unchanged, Ultra 1080p `14.4 ms` median vs `15.4 ms` baseline).
+4. **Subsurface Signal Hijack + Rocketbox `heavy`/`sniper`/`named_section` + Prison PA Muster & Dynamic Riot**:
+   - **Subsurface Signal Hijack** (`src/city/subsurface-hijack.js`): Repeatable 90 s district trunk blackout (120 s cooldown) at Relay No. 6 (`rustaveli`, `liberty`) & West Clinic (`vera`, `rustaveli`) disabling automated base MGs, muting fort alarms/repairs, suppressing war-tower reinforcements, and dimming street lamps; repeatable 45 s convoy kerb-berth reroute (180 s cooldown, gated on Relay decode / Clinic ledger) pulling live military traffic to tunnel exits for ambush/hijack.
+   - **Rocketbox Soldier Upgrade** (`src/actors/types.js`, `src/actors/people.js`): Rebased `heavy`, `sniper`, and `named_section` onto Rocketbox human meshes with fitted ballistic armour/visor/pauldrons/ammo pack (`heavy`), hooded ghillie mantle/optic scarf (`sniper`), and grey greatcoat (`named_section`) — `0 MB` new assets, lighter LOD0 tris than `rifleman`, verified in `gym.mjs` (`shots/soldiers.png`).
+   - **Prison PA Override & Dynamic Cellblock Breakout** (`src/city/prison-pa.js`, `prisons.js`, `prison-guards.js`, `prison-people.js`): Interactive PA muster console (`PA_LOCAL = [24.8, 22.75]`, 60 s cooldown, denied when fuse cut) turning both tower snipers and drawing patrols to the main gate for 25 s; two-lane staggered yard breakout with active guard pull onto runners and fuse-silenced `prisonAlarm` escalation.
+
+**Recommended next steps for Claude:**
+- Playtest uninterrupted end-to-end stealth/action runs using the new emergent loops (Relay No. 6 blackout → fort/base assault, convoy reroute tunnel-mouth ambush, prison PA muster + covert extraction, and blind discovery of One Honest Frame).
+- Place unused multi-LOD scanned props already in `assets/props/` (`water_manhole_cover`, `old_military_crate`, `portable_generator`, `security_light`, `exterior_aircon_unit`) across Rustaveli & military forts (`0 MB` cost), and inspect front-angle `heavy`/`sniper` poses in live combat.
+- Ask owner before pruning the 3 retained historical `dist/Baseline-*` builds (~3.69 GiB) or older sibling worktrees (~5.95 GiB).
 
 ## Earlier work · After Hours, 1 January 2027
 
