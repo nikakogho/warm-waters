@@ -7,7 +7,7 @@ import {FILES,readScan,setScan,scan} from '../src/vehicles/scans.js';
 import {modernStreet,streetStyle,streetName} from '../src/vehicles/modern.js';
 import {sedan} from '../src/vehicles/sedan.js';
 import {occupant} from '../src/vehicles/occupant.js';
-import {installParked} from '../src/city/parked-cars.js';
+import {installParked,parkedStyles} from '../src/city/parked-cars.js';
 import {buildCar} from '../src/vehicles/model.js';
 import {installHijack} from '../src/vehicles/hijack.js';
 import {Body} from '../src/vehicles/body.js';
@@ -83,7 +83,7 @@ test('parked batches switch at the original zoom, never draw a borrowed car twic
 });
 test('both hotel cars retain style and window damage through hijack snapshot and replay',()=>{
  const vehicles={cars:[],driver:{enter(){}},adopt(m){
-  const k={id:m.id,m,body:new Body({},variants[m.paint]),view:buildCar({},m.paint,m.color,m.id),health:250};
+  const k={id:m.id,m,body:new Body({},variants[m.paint]),view:buildCar({},m.paint,m.color,m.id,m.streetBody),health:250};
   k.body.place(m.pos,m.yaw);this.cars.push(k);return k
  }};
  const bus=new EventEmitter(),g={vehicles,bus,scene:new T.Scene(),world:{uptown:{survey:true,parked:row}},player:{pos:V()},city:{}};
@@ -97,6 +97,21 @@ test('both hotel cars retain style and window damage through hijack snapshot and
   assert.ok(H.kerb.gone.has(k.id)&&k.view.windows.panes[0].broken);
   assert.equal(k.view.style,streetStyle(k.id));assert.equal(k.m.label,streetName(k.id))
  }
+ // Simulate a pre-modern save at the same IDs. No stale SUV shell,
+ // and switching back to the new save must rebuild just one car per ID.
+ const old=structuredClone(snap);
+ for(const v of old.cars)delete v.streetBody;
+ old.cars.push({...old.cars[0],id:'street-saloon'});
+ H.restore(old);bus.emit('reset');
+ assert.equal(vehicles.cars.length,3);
+ for(const k of vehicles.cars){
+  assert.equal(k.view.style,null);assert.equal(k.m.label,'Saloon');
+  assert.equal(k.m.streetBody,'classic');assert.ok(k.view.windows.panes[0].broken)
+ }
+ H.restore(snap);bus.emit('reset');
+ assert.equal(vehicles.cars.length,2);
+ assert.deepEqual(vehicles.cars.map(k=>k.view.style).sort(),models);
+ assert.deepEqual(H.snapshot().cars.map(v=>v.streetBody).sort(),models)
 });
 
 test('sports trim survives adoption, escort driver alone is a hit surface, spare car is unmarked',async()=>{
@@ -118,5 +133,33 @@ test('sports trim survives adoption, escort driver alone is a hit surface, spare
   car.sync(.1,16,{});assert.equal(glass.visible,true);
   if(car===suv)assert.equal(driver.visible,true);
   car.dispose()
+ }
+});
+
+test('same kerb never runs three identical bodies and district choices stay deterministic',()=>{
+ const streets=(x,z)=>Array.from({length:200},(_,i)=>({id:'parked-0l'+(100+i),x,z}));
+ const old=streets(-220,-250),business=streets(-500,-1000);
+ const a=parkedStyles(old),b=parkedStyles(business);
+ assert.deepEqual(parkedStyles(old),a);
+ for(const styles of [a,b]){
+  const list=[...styles.values()];
+  for(let i=2;i<list.length;i++)assert.ok(list[i]!==list[i-1]||list[i]!==list[i-2]);
+  assert.equal(new Set(list).size,3)
+ }
+ const count=(m,style)=>[...m.values()].filter(s=>s===style).length;
+ assert.ok(count(a,null)>count(b,null));
+ assert.ok(count(b,'executive')>count(a,'executive'))
+});
+
+test('Second Key walk past a parked car tolerates an older kerb without a style lookup',()=>{
+ const q={id:'parked-0l2205',x:-1665,y:0,z:-1710,yaw:0,pitch:0,color};
+ for(const stale of [undefined,'old']){
+  const bus=new EventEmitter(),offers=[];
+  const g={state:'playing',scene:new T.Scene(),camera:new T.PerspectiveCamera(75),
+   world:{uptown:{survey:true,parked:[q]}},player:{mode:'walk',pos:V(q.x+1.7,0,q.z),addInteractable:o=>offers.push(o)},
+   city:{},bus,vehicles:{cars:[],adopt:m=>({id:m.id,m}),driver:{enter(){}}}};
+  const H=installHijack(g);bus.emit('reset');H.kerb.style=stale;H.update(1/60);
+  const action=offers.find(o=>o.id==='kerb');assert.ok(action.enabled());assert.match(action.text,/Steal Saloon/);
+  assert.equal(action.onUse(),true);assert.ok(H.kerb.gone.has(q.id))
  }
 });

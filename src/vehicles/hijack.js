@@ -1,7 +1,7 @@
 // Taking cars that belong to somebody. City system: installHijack(g), listed in src/city/systems.js.
 // The owner's rules (2026-12-29): an empty civilian car is free to take in an occupied district and costs reputation in a
 // liberated one; a car with its driver inside can be taken anywhere, and costs a lot. The driver is pulled out, never hurt, and runs.
-import {streetName} from './modern.js';
+import {streetName,streetStyle} from './modern.js';
 import {Vector3} from 'three';
 import {HULL,THEFT} from './tune.js';
 import {districtAt} from '../city/occupation.js';
@@ -97,7 +97,7 @@ export function installHijack(g){
   if(i<0)return null;
   t.s=i*lane.step;t.shift=0;t.stop=0;t.speed=0;t.health=t.max;t.fire=0;const blind=t.blind||0;t.blind=0;
   m.visible=false;m.position.copy(lane.pts[i]);m.material.color?.setScalar(1);
-  const k=S.adopt({id,paint,color,label:paint==='sedan'?streetName(id):label,taken:true,pos,yaw});
+  const k=adoptStreet({id,paint,color,label,taken:true,pos,yaw},streetStyle(id));
   k.health=HULL.health*part;k.blind=blind;
   // The slot is recycled only after a successful adoption. A failed pull
   // must leave the old car and its registration intact.
@@ -221,12 +221,27 @@ export function installHijack(g){
  // ---- the row at the kerb, see src/city/parked-cars.js: one door that follows him along it
  const kerb=survey?installParked(g):null,handle=V();let beside=null;
  const fromRow=id=>typeof id==='string'?kerb?.row.find(q=>q.id===id):null;
+ const parkedStyle=id=>typeof kerb?.style==='function'?kerb.style(id):streetStyle(id);
  const free=()=>price({liberated:liberated(beside)});
  function offerRow(){
   if(kerb?.row.length)P.addInteractable?.({kind:'vehicle',id:'kerb',pos:handle,radius:2.3,once:false,text:'Steal Saloon',onUse:()=>borrow(beside),
-   enabled(){if(!beside||pull||P.mode!=='walk'||P.carrying||P.handsBusy)return false;const cost=free();this.text='Steal '+streetName(beside.id)+(cost?' · reputation -'+cost:'');return true}})
+   enabled(){if(!beside||pull||P.mode!=='walk'||P.carrying||P.handsBusy)return false;const cost=free();this.text='Steal '+streetName(beside.id,parkedStyle(beside.id))+(cost?' · reputation -'+cost:'');return true}})
  }
- const adoptRow=(q,pos=V().set(q.x,q.y,q.z))=>{kerb.visible(q.id,false);return S.adopt({id:q.id,paint:'sedan',color:q.color,label:streetName(q.id),taken:true,pos,yaw:q.yaw+Math.PI})};
+ // Unmarked saves predate modern traffic. Restore those saloons as classics.
+ function adoptStreet(m,style){
+  if(m.paint==='sedan'){
+   m.streetBody=style==='executive'||style==='suv'?style:'classic';
+   m.label=streetName(m.id,m.streetBody);
+   // A same-slot reload normally reuses the body. Rebuild only across styles.
+   const old=S.cars.find(k=>k.id===m.id);
+   if(old&&(old.m.streetBody||'classic')!==m.streetBody)scrap(old)
+  }
+  return S.adopt(m)
+ }
+ const adoptRow=(q,style=parkedStyle(q.id))=>{
+  const k=adoptStreet({id:q.id,paint:'sedan',color:q.color,taken:true,pos:V().set(q.x,q.y,q.z),yaw:q.yaw+Math.PI},style);
+  kerb.visible(q.id,false);return k
+ };
  function borrow(q){
   if(!q||kerb.gone.has(q.id))return false;
   // three of them at most: the one he left furthest behind is parked again
@@ -258,12 +273,12 @@ export function installHijack(g){
   if(!s||s.survey!==survey||!Array.isArray(s.cars))return;
   for(const v of s.cars){
    const q=fromRow(v?.id);
-   if(q){if(Array.isArray(v.at)&&v.at.length===3&&v.at.every(Number.isFinite))adoptRow(q);continue}
+   if(q){if(Array.isArray(v.at)&&v.at.length===3&&v.at.every(Number.isFinite))adoptRow(q,v.streetBody??'classic');continue}
    const army=typeof v?.id==='string'&&v.id.startsWith(seizedPrefix),id=typeof v?.id==='string'?v.id.slice(v.id.startsWith(prefix)?prefix.length:army?seizedPrefix.length:1e9):'';
    if(!Object.hasOwn(army?CAPTURE:STREET,id)||!Array.isArray(v.at)||v.at.length!==3||!v.at.every(Number.isFinite))continue;
    if(!g.world.bounds?.containsPoint(a.fromArray(v.at))&&g.world.bounds)continue;
    const [paint,color,label]=army?[CAPTURE[id][0],undefined,CAPTURE[id][1]]:STREET[id];
-   S.adopt({id:v.id,paint,color,label:paint==='sedan'?streetName(v.id):label,taken:true,pos:a.clone(),yaw:0})
+   adoptStreet({id:v.id,paint,color,label,taken:true,pos:a.clone(),yaw:0},v.streetBody)
   }
   restoreCars(taken(),s.cars,g.world.bounds)
  }
@@ -312,7 +327,12 @@ export function installHijack(g){
    }
    flee(dt)
   },
-  snapshot:()=>taken().length?{survey,cars:saveCars(taken())}:null,
+  snapshot(){
+   const list=taken();if(!list.length)return null;
+   const cars=saveCars(list);
+   for(const [i,k] of list.entries())if(k.m.streetBody)cars[i].streetBody=k.m.streetBody;
+   return {survey,cars}
+  },
   // before the first reset of a loaded game
   restore(s){
    for(const k of S.cars.filter(k=>k.m.temporary))scrap(k);

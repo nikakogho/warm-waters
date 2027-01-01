@@ -5,6 +5,7 @@ import {along} from './survey-sites.js';
 import {crossings} from './pavement.js';
 import {obstacles} from './survey-life.js';
 import {rng} from '../world/geo.js';
+import {districtAt} from './occupation.js';
 import {streetStyle,modernStreet} from '../vehicles/modern.js';
 import {ladaStreet} from '../vehicles/lada.js';
 import {sedan} from '../vehicles/sedan.js';
@@ -67,12 +68,32 @@ export function parkedSolids(C,row){
  for(const q of row){C.box(part(q.id),q.x,q.y-.25,q.z,SIZE[0],1.1,SIZE[2],q.yaw);C.box(part(q.id),q.x-Math.sin(q.yaw)*.3,q.y+.8,q.z-Math.cos(q.yaw)*.3,1.35,SIZE[1]-.8,2.1,q.yaw)}
 }
 
+// Per ten stable hash buckets, cumulative executive and SUV cutoffs.
+const mix={stairs:[2,3],liberty:[4,6],rustaveli:[6,8],vera:[5,8],mast:[3,4]};
+export function parkedStyles(row){
+ const styles=new Map();
+ let prior,run=0,side;
+ for(const q of row){
+  const {id}=q,kerb=id.match(/^parked-\d+[lr]/)?.[0];
+  if(!kerb){styles.set(id,streetStyle(id));continue}
+  const [executive,modern]=mix[districtAt(q,true)]??mix.stairs;
+  let h=0;for(const ch of id)h=(Math.imul(h,31)+ch.charCodeAt(0))>>>0;
+  const n=h%10;
+  let style=n<executive?'executive':n<modern?'suv':'classic';
+  if(kerb===side&&run===2&&prior===style){
+   style=Math.floor(h/10)%3===0&&style!=='suv'?'suv':style==='executive'?'classic':'executive'
+  }
+  run=kerb===side&&prior===style?run+1:1;prior=style;side=kerb;
+  styles.set(id,streetStyle(id,style))
+ }
+ return styles
+}
 // visible(id,on): the car has been driven away, or is back
 export function installParked(g,row=g.world.uptown?.parked||[]){
- const gone=new Set(),sets=[],groups=new Map();
+ const gone=new Set(),sets=[],groups=new Map(),styles=parkedStyles(row);
  // Choose once. Updates visit only the indices belonging to a batch.
  row.forEach((q,i)=>{
-  const style=streetStyle(q.id);
+  const style=styles.get(q.id);
   if(!groups.has(style))groups.set(style,{kit:style?modernStreet(style):ladaStreet()??plain(),indices:[]});
   groups.get(style).indices.push(i)
  });
@@ -83,7 +104,7 @@ export function installParked(g,row=g.world.uptown?.parked||[]){
  }
  const e=new T.Euler(0,0,0,'YXZ'),mats=row.map(q=>new T.Matrix4().makeRotationFromEuler(e.set(q.pitch,q.yaw,0)).setPosition(q.x,q.y,q.z)),tint=row.map(q=>new T.Color(q.color));
  let dirty=true,lx=1e9,lz=1e9,lk=0;
- return {row,gone,part,
+ return {row,gone,part,style:id=>styles.get(id),
   visible(id,on=true){if(on===!gone.has(id))return;on?gone.delete(id):gone.add(id);g.physics?.setPart?.(part(id),on);dirty=true},
   // the closest one within r metres
   near(pos,r){let best=null,d=r*r;for(const q of row)if(!gone.has(q.id)){const n=(q.x-pos.x)**2+(q.z-pos.z)**2+(q.y-pos.y)**2;if(n<d){d=n;best=q}}return best},

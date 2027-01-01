@@ -92,10 +92,10 @@ function cityBody(s,kit,color,sport){
  return modernBody(s,kit,color,cab,[box(0,.925,dash-.02,1.44,.15,.33,0x202328),
   box(-.38,1.025,dash+.10,.43,.17,.17,0x171a1d),...dials(G,cyl,1.035,dash)],sport)
 }
-export function buildCar(ctx,paint='sand',color,id){
+export function buildCar(ctx,paint='sand',color,id,streetBody){
  if(!shared){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15,side:THREE.DoubleSide});if(ctx.mats?.apply(m,'metal_painted',{normalScale:.5})){m.map=null;m.metalness=.25}m.name='vehicle';const burnt=new THREE.MeshStandardMaterial({color:0x2a2521,vertexColors:true,roughness:.95,metalness:.1,side:THREE.DoubleSide});shared={m,burnt,wheel:wheel(),rim:rim(),body:{}}}
  const S=shared;if(variants[paint]?.bike)return buildBike(S,{G,slab,cyl,tube});if(variants[paint]?.military)return buildMilitary(S,paint);const root=new THREE.Group(),mk=(g,p=root)=>{const m=new THREE.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;p.add(m);return m};root.name='vehicle';
- const kit=variants[paint],street=paint==='sedan'||paint==='taxi',style=paint==='sedan'?streetStyle(id):null,modern=modernScan(style),real=street&&!modern?lada():null; // the scanned saloon, see lada.js
+ const kit=variants[paint],street=paint==='sedan'||paint==='taxi',style=paint==='sedan'?streetStyle(id,streetBody):null,modern=modernScan(style),real=street&&!modern?lada():null; // the scanned saloon, see lada.js
  const sport=id==='key-sport'&&style==='executive';if(sport)color??=SPORT_IVORY;
  const b=mk(S.body[(sport?'sport':style||paint)+(color??'')+(real?' scan':'')]||=(modern?cityBody(modern,kit,color,sport):kit?.hatch?hatch(kit,{G,color}):real?ladaBody(kit,paint,color,G):kit?coachwork(paint,kit,{G,plate,slab,cyl,color}):body(PAINT[paint]))),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(modern?(S[style+'Wheel']??=modernWheel(modern)):real?drivenWheel():street?(S.streetWheel??=wheel(true)):S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...(kit?.wheelAt||CAR.wheelAt));col.rotation.x=-.62;root.add(col);const sw=mk(S.rim,col);sw.castShadow=false;
  if(real||modern)for(const m of [b,...wheels.map(w=>w.m)])m.material=(real||modern).material;const own=new Map([b,...wheels.map(w=>w.m)].map(m=>[m,m.material]));

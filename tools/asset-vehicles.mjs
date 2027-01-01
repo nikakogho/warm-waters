@@ -88,9 +88,9 @@ if(process.argv.includes('--native')){
    scans.setScan('ladaDistant',null);
    const candidate=await (0,eval)('('+code+')')(parts,original,scans,lada);
    const P=g.player,K=g.city.hijack.kerb,V=(...a)=>new g.THREE.Vector3(...a),meshes=[],images={};
-   g.scene.traverse(o=>{if(o.name.startsWith('Parked cars '))meshes.push([o,o.geometry])});
+   g.scene.traverse(o=>{if(/^Parked cars (near|far) (paint|trim)$/.test(o.name))meshes.push([o,o.geometry])});
    if(meshes.length!==4||scans.scan('lada')!==original)throw Error('Unexpected parked car setup');
-   const q=K.row.find(a=>a.z<-380&&a.z>-480),c=Math.cos(q.yaw),s=Math.sin(q.yaw);
+   const q=K.row.find(a=>a.z<-380&&a.z>-480&&!K.style?.(a.id))??K.row.find(a=>!K.style?.(a.id)),c=Math.cos(q.yaw),s=Math.sin(q.yaw);
    const ray=()=>g.physics.raycast(V(q.x+4*c,q.y+.6,q.z-4*s),V(-c,0,s),6)?.distance;
    const baseline=lada.ladaStreet();
    const swap=on=>{for(const [o,before] of meshes){const [,,lod,key]=o.name.split(' ');o.geometry=on===null?before:farOnly?(on?candidate:baseline).far[key]:on?candidate[lod][key]:before;o.computeBoundingSphere()}};

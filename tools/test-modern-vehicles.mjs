@@ -22,7 +22,7 @@ try{
   for(const k of ['roof','scout','power','radios','out'])g.story.advance(k);
   step(.65);g.story.hush();g.city.weather.advance((13-g.city.weather.hour+24)%24);
   const cars=K.row.filter(q=>q.id.startsWith('parked-iveria-')),results=[];
-  const counts={};for(const q of K.row){const s=streetStyle(q.id)||'classic';counts[s]=(counts[s]||0)+1}
+  const counts={};for(const q of K.row){const s=K.style(q.id)||'classic';counts[s]=(counts[s]||0)+1}
   const passenger=g.actors.spawn('civilian',{look:'otarwell'});passenger.setWeaponVisible(false);passenger.play('idle');
   for(const q of cars){
    const style=streetStyle(q.id),c=Math.cos(q.yaw),s=Math.sin(q.yaw);

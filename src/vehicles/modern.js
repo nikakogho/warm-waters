@@ -9,15 +9,11 @@ const profiles={
  executive:{low:.706,high:.567,belt:1.056,rail:1.382,cowl:.869,top:.33,back:-1.108,tail:-1.50},
  suv:{low:.72,high:.604,belt:1.025,rail:1.559,cowl:.941,top:.498,back:-1.722,tail:-1.932}
 };
-export function streetStyle(id){
+export function streetStyle(id,saved){
  let type;
  if(id==='street-saloon'||id==='parked-iveria-suv'||id==='key-escort')type='suv';
  else if(id==='parked-iveria-executive'||id==='key-sport'||id==='key-staff')type='executive';
- else if(typeof id==='string'&&id.startsWith('parked-')){
-  let hash=0;for(const ch of id)hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;
-  const n=hash%10;
-  type=n>=8?'suv':n<5?'executive':null
- }
+ if(saved!==undefined)type=saved;
  return type&&modernScan(type)?type:null
 }
 export function modernScan(style){
@@ -26,7 +22,7 @@ export function modernScan(style){
  if(!s?.extras?.axle||!s.extras.swatch||!['body','glass','wheel','near','far'].every(k=>s.parts[k]))return null;
  return s
 }
-export const streetName=id=>streetStyle(id)==='suv'?'SUV':'Saloon';
+export const streetName=(id,saved)=>streetStyle(id,saved)==='suv'?'SUV':'Saloon';
 function lenses(style){
  const suv=style==='suv',y=suv?.893:.748,f=suv?1.924:1.941,b=suv?-1.971:-1.967;
  return both.flatMap(s=>{
