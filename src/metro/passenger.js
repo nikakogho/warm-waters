@@ -5,7 +5,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 // legible from the standing camera when looking up from inside the coach.
 function blinds(route){
  const uv=[],xyz=[],indices=[];
- for(const x of [-6,-2,2,6])for(const [z,w,h,y] of [[1.395,2.1,.206,3.114],[.91,1.68,.16,2.973],[-.91,1.68,.16,2.973]]){
+ for(const x of [-6,-2,2,6])for(const [z,w,h,y] of [[1.395,2.1,.206,3.114],[.91,1.54,.14,2.93],[-.91,1.54,.14,2.93]]){
   if(z>1.3&&Math.abs(x)>3)continue;
   const k=xyz.length/3,a=(z>1.3||z<0?1:-1)*w/2;
   xyz.push(x-a,y-h/2,z,x+a,y-h/2,z,x+a,y+h/2,z,x-a,y+h/2,z);
@@ -56,7 +56,7 @@ export function passengerSet(kit,route){
  for(const x of [-6,-2,2,6]){
   trim.push(new T.BoxGeometry(1.11,.05,.23).translate(x,1.014,1.445));
   if(Math.abs(x)<3)trim.push(new T.BoxGeometry(2.146,.247,.186).translate(x,3.114,1.298));
-  for(const j of [-1,1])trim.push(new T.BoxGeometry(1.74,.205,.14).translate(x,2.98,j*.986))
+  for(const j of [-1,1])trim.push(new T.BoxGeometry(1.59,.18,.14).translate(x,2.93,j*.986))
  }
  const frame=new T.Mesh(mergeGeometries(trim),new T.MeshStandardMaterial({color:0x453d2b,roughness:.57,metalness:.33}));
  frame.name='Platform sills and destination frames';template.add(frame);
