@@ -1,21 +1,17 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {Vector3,Box3} from 'three';
-import {buildLineRooms} from '../src/city/subsurface-line-rooms.js';
+import {Box3} from 'three';
+import {buildLine} from '../src/city/subsurface-line.js';
 import {Batch,Colliders} from '../src/world/batch.js';
 import {Physics} from '../src/core/physics.js';
 import {Motor} from '../src/player/motor.js';
 import {Nav} from '../src/core/nav.js';
 
 test('line halls support four exits, patrols and screened workstations',async()=>{
- const x=-848,y=9,z=-525,at=(a,b,h=1)=>new Vector3(x+a,y+h,z+b);
  const B=new Batch(),C=new Colliders(),ph=new Physics();
- let rooms;
- B.at(x,y,z,0,()=>rooms=buildLineRooms(B,C,{at}));
+ const {x,z,at,rooms}=buildLine(B,C);
  assert.ok(rooms.inside(x+3,z+15)&&!rooms.inside(x+3,z+5));
  assert.ok(rooms.walls.every(w=>w.length===4&&w.every(Number.isFinite)));
- // Model the last two metres of platform outside the four entrances.
- C.box('stone',x-10,y,z+6,100,1,2);
  ph.build(C.build());
  const nav=new Nav(ph);
  await nav.build(new Box3(at(-61,4,0),at(41,27,5)),{skip:['ceiling']});
@@ -37,6 +33,7 @@ test('line halls support four exits, patrols and screened workstations',async()=
  for(const [x,z,a,b,h] of [[-35,9.5,-35,8.23,2.4],[-24,21.3,-24,20,2.08],[10,13.75,10,14.66,2.07],[34,18.5,34,19.45,2.17]]){
   assert.ok(ph.lineOfSight(at(x,z,2.6),at(a,b,h)),'work surface '+x)
  }
+ assert.ok(ph.lineOfSight(at(-36.5,9.5,2.6),at(-36.5,0,2.6)),'track visible through scale window');
  assert.ok(!ph.lineOfSight(at(-31,13,2.6),at(-35,9.5,2.6)));
  assert.ok(!ph.lineOfSight(at(19,17,2.6),at(10,13.75,2.6)));
  assert.ok(!ph.lineOfSight(at(27,22,2.6),at(34,18.5,2.6)));
