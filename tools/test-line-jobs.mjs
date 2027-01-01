@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/test-line-jobs.mjs [both|count|east|signatures|mosaic]
+// node tools/gpu.mjs tools/test-line-jobs.mjs [both|count|east|signatures|mosaic|timed]
 // Stage story completion and one public platform start. Use the ordinary
 // movement, sight, guard, hazard and interaction rules from then on.
 import {open} from './lib/open.mjs';
@@ -84,26 +84,43 @@ async function run(mode){
   go(-47,-4.08);face(-47,-6.62,2.44);await shot('inspection')
  }
  async function mosaic(){
+  const progress=()=>j.snapshot().mosaic;
   go(p.pos.x-l.x,-5.64);go(43,-5.64);go(43,-3.79);face(43,-6.78,2.43);await shot('mosaic');
-  go(43,-5.4);await use('mosaic-start',43,-6.78);
-  cross(36,5.62);go(32,5.62);crouch(true);go(32,15);go(34,15);go(34,18.42);
-  await use('mosaic-crate',34,19.45,2.16,'crate');
-  go(34,15);go(32,15);go(32,5.62);
-  const sentry=guards().find(e=>e.id==='line-watch-platform');
-  if(sentry)wait(55,()=>sentry.pos.x-l.x<10&&sentry.pos.x-l.x>4&&sentry.moving&&Math.sin(sentry.yaw)>0);
-  go(19.5,5.62);
+  if(!progress().started){go(43,-5.4);await use('mosaic-start',43,-6.78)}
   const berth=guards().find(e=>e.id==='line-watch-berth');
-  if(berth)wait(60,()=>berth.pos.z-l.z>21.5&&berth.pos.x-l.x>20&&berth.pos.x-l.x<23&&berth.moving&&Math.sin(berth.yaw)<0);
-  log('patrol away');
-  go(16,5.62);go(16,8.6);go(10,8.6);go(10,14.14);
-  await use('mosaic-desk',10,14.66,2.13,'desk');
-  go(10,8.6);go(16,8.6);go(16,5.62);cross(36,-5.62);
+  async function desk(){
+   go(20,5.58);crouch(true);
+   if(berth)wait(58,()=>berth.pos.z-l.z>21.2&&berth.pos.x-l.x>20&&berth.pos.x-l.x<23&&berth.moving&&Math.sin(berth.yaw)<0);
+   log('berth heading toward crate');
+   go(16,5.62);go(16,8.4);go(10,8.4);go(10,14.13);
+   await use('mosaic-desk',10,14.66,2.13,'desk');
+   go(10,8.4);go(16,8.4);go(16,5.62);go(20,5.62);
+   check(progress().pieces&1,'Desk interrupted')
+  }
+  async function crate(){
+   go(35.5,5.6);crouch(true);
+   if(berth)wait(58,()=>berth.pos.z-l.z<18.2&&berth.pos.x-l.x>23.5&&berth.moving&&Math.sin(berth.yaw)>0);
+   log('berth heading away from crate');
+   go(32,5.62);go(32,14);go(34,14);go(34,18.63);
+   await use('mosaic-crate',34,19.45,2.16,'crate');
+   go(34,14);go(32,14);go(32,5.62);go(35.5,5.6);
+   check(progress().pieces&2,'Crate interrupted')
+  }
+  if(progress().pieces!==3){
+   cross(36,5.62);
+   if(mode==='signatures'&&!(progress().pieces&2))await crate();
+   if(!(progress().pieces&1))await desk();
+   if(!(progress().pieces&2))await crate();
+   cross(36,-5.62)
+  }
   go(43,-5.4);face(43,-6.78);
   const still=()=>u.train.crossing(43)==='safe';
-  until(32,()=>!still(),'No vibration warning');
-  until(16,still,'No fresh interval');
-  await use('mosaic-fit',43,-6.78);
-  until(40,()=>j.snapshot().mosaic.rubbed,'No rubbing');
+  if(!progress().fitted){
+   until(32,()=>!still(),'No vibration warning');
+   until(16,still,'No fresh interval');
+   await use('mosaic-fit',43,-6.78)
+  }
+  until(40,()=>progress().rubbed,'No rubbing');
   await shot('rubbing');until(16,still,'No interval after pass');
   const choice=mode==='signatures'?'signatures':'name',x=mode==='signatures'?44.48:41.52;
   go(x,-5.4);await use('mosaic-'+choice,x,-6.78);
@@ -162,6 +179,23 @@ try{
   writeFileSync(dir+'/'+mode+'-'+name+'.jpg',Buffer.from(data,'base64'))
  });
  let result=await p.evaluate(run,mode);
+ if(mode==='timed'){
+  // Retain failures separately. The first two attempts are from scratch.
+  // Later retries restore only actual fragment progress from this run.
+  let best;
+  for(let n=1;result.error&&n<=3;n++){
+   writeFileSync(dir+'/timed-trial-'+n+'.json',JSON.stringify(result,null,2));
+   const current=result.steps.at(-1).tasks;
+   if(!best||current.mosaic.pieces===3||!best.mosaic.pieces)best=current;
+   console.log('interruption',n,result.steps.at(-1),result.error);
+   await p.evaluate(data=>{
+    const g=window.__game;
+    g.startMission(g.difficultyId,{from:window.lineCheckpoint,skipIntro:true});
+    g.city.underLine.restore({jobs:data})
+   },n===1?null:best);
+   result=await p.evaluate(run,n%2?'signatures':'timed')
+  }
+ }
  if(mode==='east'&&result.error){
   writeFileSync(dir+'/east-first.json',JSON.stringify(result,null,2));
   await p.evaluate(()=>{
