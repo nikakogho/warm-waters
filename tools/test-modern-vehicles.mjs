@@ -35,6 +35,7 @@ try{
    results.push(result);if(!k)continue;
    await pic(style+'-seat');
    passenger.root.position.copy(k.body.pos).add(V(1,0,0));
+   result.boardBlock=S.canBoard(k,passenger);result.speed=k.body.speed;result.rideHeight=k.body.pos.y-q.y;
    result.board=S.board(k,passenger,{who:'otar'});step(.25);
    const yaw=P.yaw;P.yaw-=1.1;P.pitch=-.15;step(.05);await pic(style+'-passenger');P.yaw=yaw;P.pitch=0;
    const from=k.body.pos.clone();

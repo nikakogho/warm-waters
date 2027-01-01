@@ -236,11 +236,13 @@ export function installHijack(g){
    const old=S.cars.find(k=>k.id===m.id);
    if(old&&(old.m.streetBody||'classic')!==m.streetBody)scrap(old)
   }
+  // scrap() restores the parked collider. Hide it before adopt samples
+  // the road height or the new chassis lands on its own roof.
+  if(fromRow(m.id))kerb.visible(m.id,false);
   return S.adopt(m)
  }
  const adoptRow=(q,style=parkedStyle(q.id))=>{
-  const k=adoptStreet({id:q.id,paint:'sedan',color:q.color,taken:true,pos:V().set(q.x,q.y,q.z),yaw:q.yaw+Math.PI},style);
-  kerb.visible(q.id,false);return k
+  return adoptStreet({id:q.id,paint:'sedan',color:q.color,taken:true,pos:V().set(q.x,q.y,q.z),yaw:q.yaw+Math.PI},style);
  };
  function borrow(q){
   if(!q||kerb.gone.has(q.id))return false;
