@@ -8,7 +8,7 @@ import {planeTree} from '../src/city/street-trees.js';
 import {Batch,Colliders} from '../src/world/batch.js';
 import {L} from '../src/world/textures.js';
 
-test('Parliament tree pits sit on the true walk, clear of both kerb and lawn',()=>{
+test('Avenue tree pits sit on the true walk, clear of both kerb and lawn',()=>{
  const data=JSON.parse(readFileSync(new URL('../src/world/tbilisi-route.json',import.meta.url)));
  const noop={quad(){}},u=buildRibbon({heightAt:()=>8.52},noop,noop,null,null,data);
  const scene=new T.Scene(),m=new T.MeshBasicMaterial();
@@ -33,7 +33,7 @@ test('Parliament tree pits sit on the true walk, clear of both kerb and lawn',()
    min=Math.min(min,mid[1]-u.ground(mid[0],mid[2]))
   }
  }
- assert.ok(first<11&&n>=80&&n<=240,'include the close tree and bound the number of beds');
+ assert.ok(first<11&&n>=900&&n<=1400,'include the close tree and bound the number of beds');
  assert.ok(min>.003,'buried soil '+min)
 });
 
