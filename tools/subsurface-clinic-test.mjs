@@ -158,3 +158,26 @@ test('neither shots nor shouts pass through the ground, but they carry along the
  assert.ok(!sub.earth(at(x,z+6,y-3.2),street(x,z-2)),'half-way down the stairs');
  assert.ok(!sub.earth(at(x,z+11,y-6.3),at(x,z+4,y-2)),'from the foot of the stairs to a man on them')
 });
+
+import {nightBellSite} from '../src/city/night-bell-site.js';
+test('Night Bell · Vera stair to all three wards, both controls and full pull clearance, locked clinic',()=>{
+ shut();
+ assert.equal(nightBellSite({world:{}}),null);
+ const {board,cups,pulls,cut}=nightBellSite({world:{uptown:u}});
+ const see=(from,to)=>assert.ok(ph.lineOfSight(from,to),'blocked view '+from.toArray()+' to '+to.toArray());
+ const step=board.clone();step.x+=1.42;
+ see(step.clone().add(new Vector3(0,1.6,0)),board.clone().add(new Vector3(0,1.55,0)));
+ const desk=c.at(-1,-2.3);
+ both([vera[3],step,vera[2],vera[1],c.at(-6,-2.3),desk]);
+ for(const cup of cups)see(c.at(-1,-2.3,1.15),cup.clone().add(new Vector3(0,1.15,0)));
+ for(const [i,door] of [-12,0,12].entries()){
+  const via=i===2?1.55:-3.5;
+  for(const handle of [pulls[i],cut[i]]){
+   const x=handle.x-c.x,aim=handle.clone().add(new Vector3(0,1.15,0));
+   const path=[desk,c.at(via,-2.3),c.at(via,1.75),c.at(door,1.75),c.at(door,5.45),c.at(x,6.2),c.at(x,11.06),c.at(x,11.86)];
+   both(path,1.85);both(path,1.2,2);
+   for(const z of [11.06,11.86])see(c.at(x,z,1.05),aim);
+   assert.ok(Math.hypot(pulls[i].x-cut[i].x,.72)>.94);
+  }
+ }
+});
