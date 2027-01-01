@@ -17,10 +17,10 @@ export async function inGame(g,cmd,args) {
  }
  markers.set('spawn',M.playerSpawn);
  if(g.city){
-  for(const [id,[x,z]] of Object.entries(g.world.uptown.locations))
+  for(const [id,[x,z]] of Object.entries(g.world.uptown?.locations||{}))
    markers.set('city.'+id,new g.THREE.Vector3(x,g.world.groundAt(x,z),z));
-  for(const c of g.vehicles.cars)markers.set('car.'+c.id,c.body.pos);
-  const t=g.city.target();
+  for(const c of g.vehicles?.cars||[])markers.set('car.'+c.id,c.body.pos);
+  const t=g.city.target?.();
   if(t)markers.set('city.goal',new g.THREE.Vector3(t.x,g.world.groundAt(t.x,t.z),t.z))
  }
  const target=id=>{
@@ -45,6 +45,11 @@ export async function inGame(g,cmd,args) {
   }
   if(arg==='markers')return Object.fromEntries([...markers].filter(([k,m])=>m&&(!m.id||k===m.id)).map(([k,m])=>[k,(m.pos||m).toArray()]));
   if(arg==='enemies')return enemies();
+  if(arg==='vehicles')return (g.vehicles?.cars||[]).map(c=>({id:c.id,paint:c.m?.paint,label:c.m?.label,hp:c.health,wreck:!!c.wreck,speed:c.body.speed,pos:c.body.pos.toArray(),distance:P.pos.distanceTo(c.body.pos)})).sort((a,b)=>a.distance-b.distance);
+  if(arg==='interactables'){
+   const list=[...(P._?.interact?.extra||[])].filter(a=>{try{return !a.enabled||a.enabled()}catch{return false}});
+   return {prompt:P.promptText,count:list.length,near:list.filter(a=>a.pos&&P.pos.distanceTo(a.pos)<12).map(a=>({id:a.id,kind:a.kind,text:a.text,deny:a.deny,d:P.pos.distanceTo(a.pos)}))}
+  }
   if(arg==='log')return g.journal?.recent()?.at(-1)?.events?.slice(-12)||[];
   const enemy=enemies().find(e=>e.id===arg);
   if(enemy)return {...enemy,sighting:E.find(e=>e.id===arg).lastSighting};
@@ -58,6 +63,57 @@ export async function inGame(g,cmd,args) {
   return log.findLast(q=>JSON.stringify(q).includes('ai:sighting')&&(!arg||arg==='last_detection'||JSON.stringify(q).includes(arg)))||'No recorded sighting in this run.'
  }
  if(cmd==='fresh')return summary();
+ if(cmd==='roam'){
+  if(!g.city)throw Error('Load city or survey first');
+  P.godMode=false;
+  const draw=g.render;
+  try{
+   if(draw)g.render=()=>{};
+   g.step(.5,1/60);
+   if(!g.story.roaming&&g.mission?.id==='stairs')for(const k of ['roof','scout','power','radios','out'])g.story.advance(k);
+   g.step(.3,1/60);
+   if(g.weapons&&!g.weapons.holstered)g.input.tap?.('holster');
+   g.step(.6,1/60);g.story.hush?.();
+   if(arg!==undefined&&g.city.weather?.hour!=null){
+    const h=Number(arg);
+    if(!Number.isFinite(h)||h<0||h>=24)throw Error('Hour must be 0..23.99');
+    const d=(h-g.city.weather.hour+24)%24;
+    if(d>.02)g.city.weather.advance(d);
+    g.step(.1,1/60)
+   }
+  }finally{if(draw){g.render=draw;g.render(0)}}
+  return {...summary(),roaming:g.story.roaming,holstered:!!g.weapons?.holstered,hour:g.city.weather?.hour}
+ }
+ if(cmd==='time'){
+  const w=g.city?.weather,h=Number(arg);
+  if(!w||w.hour==null)throw Error('City weather unavailable');
+  if(!Number.isFinite(h)||h<0||h>=24)throw Error('Hour must be 0..23.99');
+  const d=(h-w.hour+24)%24;
+  if(d>.02)w.advance(d);
+  g.step(.05,1/60);
+  return {hour:w.hour,daylight:w.daylight}
+ }
+ if(cmd==='hold'){
+  const keys=(arg||'').split(',').filter(Boolean),n=Number(value??.6);
+  if(!keys.length||!Number.isFinite(n)||n<=0||n>30)throw Error('hold keys seconds (0 < seconds <= 30)');
+  const draw=g.render;
+  try{
+   if(draw)g.render=()=>{};
+   for(const k of keys)g.input.set(k,true);
+   for(let i=0;i<Math.round(n*60);i++)g.step(1/60,1/60)
+  }finally{for(const k of keys)g.input.set(k,false);if(draw)g.render=draw}
+  g.step(.05,1/60);
+  return {...summary(),prompt:P.promptText}
+ }
+ if(cmd==='view'){
+  const from=arg?.split(',').map(Number),to=value?.split(',').map(Number);
+  if(from?.length!==3||to?.length!==3||!from.every(Number.isFinite)||!to.every(Number.isFinite))throw Error('view x,y,z lx,ly,lz');
+  P.teleport(new g.THREE.Vector3(...from));
+  const d=new g.THREE.Vector3(...to).sub(P.eye());
+  P.yaw=Math.atan2(-d.x,-d.z);P.pitch=Math.atan2(d.y,Math.hypot(d.x,d.z));
+  g.step(.04,1/60);g.render?.(0);
+  return summary()
+ }
  if(cmd==='step'){
   const n=Number(arg);
   if(!Number.isFinite(n)||n<=0||n>120)throw Error('step takes 0 < seconds <= 120');

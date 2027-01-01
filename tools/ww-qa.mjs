@@ -19,6 +19,29 @@ export function sheet(g){
  }finally{cam.quaternion.copy(original);g.render(0)}
 }
 
+// Multi-view contact sheet from arbitrary world camera poses without mutating
+// simulation state. Renders up to 6 views into one compact PNG for cheap visual QA.
+export function strip(g,shots){
+ const cam=g.camera,pos0=cam.position.clone(),q0=cam.quaternion.clone(),view=g.renderer.domElement;
+ const list=shots.slice(0,6),cols=list.length>1?2:1,rows=Math.ceil(list.length/cols);
+ const w=640,h=Math.round(w*view.height/view.width),pad=26;
+ const canvas=document.createElement('canvas');
+ canvas.width=w*cols;canvas.height=(h+pad)*rows;
+ const c=canvas.getContext('2d');c.fillStyle='#151b24';c.fillRect(0,0,canvas.width,canvas.height);
+ c.font='15px system-ui';c.fillStyle='#f0f4f8';
+ const up=new g.THREE.Vector3(0,1,0),look=new g.THREE.Vector3();
+ try{
+  list.forEach((s,i)=>{
+   cam.position.set(...s.pos);cam.up.copy(up);cam.lookAt(look.set(...s.look));cam.updateMatrixWorld();
+   for(let j=0;j<6;j++)g.render(1/60);
+   const x=(i%cols)*w,y=Math.floor(i/cols)*(h+pad);
+   c.drawImage(view,x,y,w,h);
+   c.fillText(s.label,x+10,y+h+18);
+  });
+  return {png:canvas.toDataURL('image/png').split(',')[1],count:list.length,errors:g.errors}
+ }finally{cam.position.copy(pos0);cam.quaternion.copy(q0);cam.updateMatrixWorld();g.render(0)}
+}
+
 export function perf(g,frames=90){
  if(!Number.isInteger(frames)||frames<10||frames>600)throw Error('Choose 10 to 600 frames');
  if(!g.hold||g.state!=='playing')throw Error('Use fresh first');

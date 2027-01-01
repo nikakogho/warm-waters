@@ -41,8 +41,12 @@ temporary game. They cannot show what the owner did in a separate profile.
 ## Choose a command
 
 - `context stealth` scans current docs, source and tools, ranking filenames and matching lines. Runs offline.
-- `load ID` reloads the page, using the latest sources. Use `fresh [story|rebel|partisan]` afterwards to skip the opening. A fresh run retains live edits to difficulty and type constants. Reload the page for full isolation.
-- `inspect [player|enemies|markers|log|ID]` gives summary, player state, soldiers sorted by distance, named targets, the last 12 current-run events or an individual record.
+- `load ID` reloads the page, using the latest sources. Targets include `city`, `city-stairs`, `survey` (Full-scale Baths), `survey-stairs` (Full-scale Stairs), `survey-new` (fresh Full-scale save), or any mission ID. Use `fresh [story|rebel|partisan]` to skip the opening, or `roam [hour]` in Full-scale Stairs to enter free roam holstered with live damage (`godMode=false`).
+- `time HOUR` advances the city weather clock to `0..23.99`.
+- `inspect [player|enemies|vehicles|interactables|markers|log|city|ID]` gives summary, player state, soldiers or vehicles sorted by distance, nearby enabled interactables, named targets, the last 12 current-run events or an individual record.
+- `view x,y,z lx,ly,lz` places the player at exact coordinates aiming at `lx,ly,lz` without nav-snapping (for reproducible visual QA angles).
+- `hold keys seconds` holds comma-separated actions (e.g. `interact 1.2`) at 60 Hz with rendering suppressed during inner ticks, then releases and renders.
+- `strip out.png label:x,y,z->lx,ly,lz ...` renders up to 6 arbitrary world camera angles into one labeled contact-sheet PNG without mutating player pose.
 - `explain [enemyID]` shows a confirmed sighting, including elevation, visible body fraction, distance, illumination and awareness rate if recorded. This cannot reconstruct earlier frames.
 - `goto ID [faceID]` teleports to nearby navigation mesh. `face ID` turns towards an object. Targets accept a marker, enemy or quoted `"x,y,z"` triplet. These commands and `set` advance a few frames.
 - `step 0.5 forward,sprint` advances at 60 Hz and releases the requested actions. Durations round to the nearest tick.

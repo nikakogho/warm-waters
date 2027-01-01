@@ -71,4 +71,26 @@ test('city diagnostics expose live vehicle and destination without saving',async
  assert.deepEqual(await call('inspect','city.vera'),[-300,10,-523]);
  assert.deepEqual(await call('inspect','city.goal'),[12,10,-14]);
  assert.deepEqual(await call('inspect','car.scout'),[2,3,4]);
+ const veh=await call('inspect','vehicles');
+ assert.equal(veh[0].id,'scout');
+});
+test('time, hold, view, roam and interactables work cleanly offline',async()=>{
+ const {g,call,held}=fixture();
+ let hour=6,tapped=[];
+ g.city={weather:{get hour(){return hour},daylight:1,advance(d){hour=(hour+d)%24}}};
+ g.story.roaming=false;g.story.advance=()=>{g.story.roaming=true};
+ g.mission.id='stairs';g.weapons={holstered:false};
+ g.input.tap=k=>{tapped.push(k);if(k==='holster')g.weapons.holstered=true};
+ g.player._={interact:{extra:[{id:'a',kind:'test',text:'Use',pos:new Vector3(1,0,0),enabled:()=>true}]}};
+ const rm=await call('roam','11');
+ assert.equal(rm.roaming,true);assert.equal(rm.holstered,true);assert.equal(rm.hour,11);
+ assert.deepEqual(tapped,['holster']);
+ assert.equal((await call('time','22')).hour,22);
+ await assert.rejects(call('time','25'));
+ const heldRes=await call('hold','interact','0.25');
+ assert.equal(held.size,0);assert.equal(heldRes.mission,'stairs');
+ const inter=await call('inspect','interactables');
+ assert.equal(inter.count,1);assert.equal(inter.near[0].id,'a');
+ await call('view','1,2,3','1,2,0');
+ assert.deepEqual(g.player.pos.toArray(),[1,2,3]);
 });
