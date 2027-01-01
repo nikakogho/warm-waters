@@ -1,0 +1,7 @@
+# Wedding coupé · source shape check
+
+[Source, licence and conversion](coupe.md). Live build 3a5d948b. The former converter raised the roof and stretched the windscreen to fit an ordinary car. This was present before damage. Uniform scaling preserves the artist’s body proportions. The driver and four character placements follow the car. The windshield now slopes 24.615° vs 24.618° in the original and about 52° before correction. The revised model is 1,778,300 bytes.
+
+Run `node tools/coupe-surface.mjs <original.glb> --check` with the original MMC file. Each source triangle contributes its centroid, measured against the nearest matching part. At the 99th percentile, the shell changed from 365.849 mm to 0.169 mm. New hood, door, wing, bumper, trunk and glazing distances are 0.342, 0.193, 0.401, 0.542, 0.118 and 0.272 mm. This is a sample, not an upper bound. Tiny hidden facets and hard edges can still have different normals. The far mesh trades accuracy for distance.
+
+Local staged frames under `shots/benchmark/bodyC` include matched.jpg, detail.jpg and seats.jpg. Compare the first two with `bodyA` for the previous build. Exterior cameras match, cabin height changed deliberately. Rebuild with `node tools/gpu.mjs tools/test-coupe.mjs bodyCheck <original.glb>`. Panes recover on repair. The independent review found lower handle contrast in pearl paint and a small dark notch high at the left pillar. The visibility check is separate from actual gameplay and persistence in `tools/test-second-key.mjs --coupe-only`.

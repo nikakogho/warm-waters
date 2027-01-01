@@ -4,6 +4,8 @@ Read this before HANDOFF.md and NEXT.md. Git and dist/Warm Water/version.txt det
 
 ## Where to start
 
+[Mission register](MISSIONS.md) lists playable stories, how to start them, and what remains on the drawing board. [Gameplay ideas](IDEAS.md) tracks proposals, reviews and implementation.
+
 Read [PLAN.md](PLAN.md) for the current pause or resume point, priorities and mid-run changes. Earlier approvals do not override a later pause.
 
 
@@ -745,3 +747,8 @@ The packaged Wedding hire probe staged the chapter receipts and approach. After 
 Each hand now follows the steering column through the forearm. At 61 steering positions per rig, the largest sleeve-to-palm angle measured on the saloon fell from 64.1 to 8.9 degrees. Truck, carrier and coupé measured 9.4, 10.0 and 9.0 degrees after the change. The packaged driver-view check rendered both arms in six parked vehicles at five positions. The stepped comparison is at shots/benchmark/steering-5c4e2f55/steering-comparison.mp4 locally. The existing saloon instrument housing still overlaps part of the upper rim from a steep downward angle. Camera and steering response are unchanged.
 
 The [quiet route guide](changes/quiet-routes.md) covers 12 undetected routes with save and reload across development revisions, including 10 with no kills. Sololaki also passed extraction without a kill but the safe-save check refused at the wicket. Liberty used a single crossbow kill. These routes start from staged approaches and validate one named rescue at each prison. The native cargo trials established all three checkpoint outcomes. Unloading and payment remain CPU evidence only.
+
+
+## 2027-01-01 · Coupé correction
+
+Live 3a5d948b. Rollback 5c4e2f55. [Shape evidence](changes/coupe-shape.md). Native package checks include all 29 car views, the second key theft, a 5.115 m drive, turning, getting out and matching on-disk receipts at drive and recall. Confirmed 987 source files and nine baked graph names. A local 46-file vehicle and related regression run during integration passed 355 tests. The mission and ideas registers describe future work separately.

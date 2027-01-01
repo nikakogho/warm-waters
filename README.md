@@ -4,6 +4,8 @@
 
 A first-person stealth and action game set in a fictional occupation of Tbilisi. Start in the sulphur baths of Abanotubani, follow a missing radio through the city and climb the TV tower above Mtatsminda Park. The streets follow real map data. The characters, military positions and operations are fictional.
 
+[Mission register](docs/MISSIONS.md) lists playable stories, how to start them, and what remains on the drawing board. [Gameplay ideas](docs/IDEAS.md) tracks proposals, reviews and implementation.
+
 ## Play on Windows
 
 Install [Node.js](https://nodejs.org) 22 or later and [Python 3](https://www.python.org/). Allow several GB for dependencies, downloaded scans and build files. From the repository root run

@@ -2,7 +2,11 @@
 
 ## Resume here
 
-**Latest Windows build 5c4e2f55.** Rollback 86895b29. Open M to browse the city with mouse or keyboard. Click a marker to inspect, click again to pin, or click a street directly. Use Clear, right-click or Backspace. Scroll to zoom and drag to pan. Esc → Gear shows stolen prototypes and pins. Both Gear and Field guide open the [base and prison dossiers](changes/site-puzzles.md). This build also contains the [stair and ladder expansion](changes/roof-census.md), four northern interiors and [geometry updates](changes/asset-review.md).
+Next verify the van, offroader, exotic, chassis profiles, city interactions and mission leads. Check unowned garage eligibility and old damaged saves before the dealership. Build Delivery No. 38 after its site and guard routes clear the survey bake. The next Metro increment connects a playable shelter with a street and the existing underground, with a choice over an evacuation register. Keep historic sources distinct from fictional shelter numbers. Require streaming measurements and an asset license review before any station kit goes in.
+
+[Mission register](MISSIONS.md) lists playable stories, how to start them, and what remains on the drawing board. [Gameplay ideas](IDEAS.md) tracks proposals, reviews and implementation.
+
+**Latest Windows build 3a5d948b.** Rollback 5c4e2f55. [Coupé correction and shape measurements](changes/coupe-shape.md). Open M to browse the city with mouse or keyboard. Click a marker to inspect, click again to pin, or click a street directly. Use Clear, right-click or Backspace. Scroll to zoom and drag to pan. Esc → Gear shows stolen prototypes and pins. Both Gear and Field guide open the [base and prison dossiers](changes/site-puzzles.md). This build also contains the [stair and ladder expansion](changes/roof-census.md), four northern interiors and [geometry updates](changes/asset-review.md).
 
 For the new tower select **Shops & leisure → Iveria Hotel** in Full-scale. Walk in from Rustaveli Avenue at the Vera boundary. Call the [lift](changes/hotel-lift.md) with E, walk in and aim at one of its two brass buttons to choose your destination. The lobby, floor 19 and roof are playable. At the forecourt, E at a parked car door steals it. See [modern vehicles](changes/modern-vehicles.md), [wardrobe](changes/nearby-people.md) and [package costs](changes/asset-costs.md).
 
