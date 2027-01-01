@@ -98,3 +98,25 @@ test('both hotel cars retain style and window damage through hijack snapshot and
   assert.equal(k.view.style,streetStyle(k.id));assert.equal(k.m.label,streetName(k.id))
  }
 });
+
+test('sports trim survives adoption, escort driver alone is a hit surface, spare car is unmarked',async()=>{
+ const {keyModels,keyStaff}=await import('../src/city/key-models.js');
+ const {sport,suv}=keyModels({}),staff=keyStaff({});
+ const seat=m=>m.mesh.children.find(o=>o.userData.keySeat==='driver');
+ assert.equal(seat(sport),undefined);assert.equal(seat(staff),undefined);
+ const driver=seat(suv);assert.ok(driver?.visible);
+ assert.ok(sport.mesh.geometry.index.count>staff.mesh.geometry.index.count);
+ const taken=buildCar({},'sedan',0xf1ead8,'key-sport'),plain=buildCar({},'sedan',0xf1ead8,'key-staff');
+ assert.equal(taken.style,'executive');
+ assert.equal(tris(taken.body.geometry)-tris(plain.body.geometry),tris(sport.mesh.geometry)-tris(staff.mesh.geometry));
+ for(const car of [sport,suv,staff]){
+  const glass=car.mesh.children.find(o=>o.userData.keyGlass);
+  assert.ok(glass);const hits=[];glass.raycast(null,hits);assert.equal(hits.length,0);
+  car.sync(.1,16,{speed:4});assert.equal(car.mesh.children.filter(m=>m.rotation.x!==0).length,4);
+  car.sync(.1,16,{driverOut:true});if(car===suv)assert.equal(driver.visible,false);
+  car.sync(.1,16,{wreck:true});assert.equal(glass.visible,false);
+  car.sync(.1,16,{});assert.equal(glass.visible,true);
+  if(car===suv)assert.equal(driver.visible,true);
+  car.dispose()
+ }
+});

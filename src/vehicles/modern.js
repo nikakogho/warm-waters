@@ -11,8 +11,8 @@ const profiles={
 };
 export function streetStyle(id){
  let type;
- if(id==='street-saloon'||id==='parked-iveria-suv')type='suv';
- else if(id==='parked-iveria-executive')type='executive';
+ if(id==='street-saloon'||id==='parked-iveria-suv'||id==='key-escort')type='suv';
+ else if(id==='parked-iveria-executive'||id==='key-sport'||id==='key-staff')type='executive';
  else if(typeof id==='string'&&id.startsWith('parked-')){
   let hash=0;for(const ch of id)hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;
   const n=hash%10;
@@ -80,10 +80,33 @@ function fit(s,kit){
  const [,,f,r]=s.extras.axle;
  return [1,s.extras.style==='suv'?1:1.095,2*kit.axle/(f-r)]
 }
-export function modernBody(s,kit,color,cabin,extra){
+// The commander's road car keeps its trim after it becomes player-driven.
+export const SPORT_IVORY=0xf1ead8;
+export function sportTrim(s){
+ const parts=[],red=0x9c2125,dark=0x212327;
+ const box=(x,y,z,w,h,d,c,rx=0)=>{
+  const g=new T.BoxGeometry(w,h,d).rotateX(rx).translate(x,y,z);
+  parts.push(swatched(painted(g,c),s.extras.swatch))
+ };
+ for(const side of both){
+  box(.846*side,.275,.063,.049,.078,1.687,dark);
+  box(.87*side,.290,.063,.009,.024,1.684,red);
+  box(.863*side,.371,.066,.018,.018,1.669,red);
+  box(.49*side,1.107,-1.855,.042,.16,.096,dark,-.2);
+  box(.741*side,1.193,-1.888,.019,.082,.231,red,.12);
+  box(.508*side,.261,1.959,.33,.045,.10,dark);
+  box(.508*side,.279,2.007,.33,.015,.012,red)
+ }
+ box(0,1.187,-1.888,1.469,.038,.172,dark,.12);
+ box(0,1.193,-1.969,1.468,.021,.018,red,.12);
+ box(0,.254,2.019,.712,.043,.145,dark);
+ box(0,.264,2.091,.707,.014,.008,red);
+ return mergeGeometries(parts)
+}
+export function modernBody(s,kit,color,cabin,extra,sport=false){
  const turn=g=>g.translate(0,0,-centre(s)).rotateY(Math.PI).scale(...fit(s,kit));
  const sw=g=>swatched(g,s.extras.swatch);
- return mergeGeometries([turn(painted(s.parts.body,color).clone()),turn(sw(cabin)),...extra.map(sw)]).translate(0,-CAR.ride,0)
+ return mergeGeometries([turn(painted(s.parts.body,color).clone()),turn(sw(cabin)),...(sport?[turn(sportTrim(s))]:[]),...extra.map(sw)]).translate(0,-CAR.ride,0)
 }
 export function modernWheel(s){
  const [x,r,front]=s.extras.axle,k=CAR.wheel.r/r;
