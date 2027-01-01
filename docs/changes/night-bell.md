@@ -17,3 +17,21 @@ After repair the adjacent control turns green and reads RING. Hold E there for 1
 `node --test tools/night-bell-test.mjs` uses the real interaction selector with staged positions, synthetic input and clear sightlines. Each ward is tested for mistaken calls, stationary holds, missed releases, interruption, repair, severance and restoration. A separate hearing check exercises the regular listener code with a nearby patrol and a distant one. The repaired signal was exercised on each ward, including an interrupted hold and a restored cooldown. With the actual clinic walls and ordinary hearing, a patrol on the open hall route reacted. The nearer listener in records remained unaware behind masonry. The objective check uses the clinic ledger in both sealed rooms. A scope check archives the result on Compact and isolates replays.
 
 These checks exercise controller restoration in memory. They do not establish the difficulty of an unassisted approach or persistence across a cold restart.
+
+### Guarded playthroughs
+
+The survey collision test in `tools/subsurface-clinic-test.mjs` walks from Vera to the desk and each of the six handles with the three inner doors locked. It checks standing and crouched clearance in the wards, a full 0.8 m retreat, sight to the controls and the cabinet’s cover across the central hall. All 12 clinic tests passed.
+
+The native probe uses `node tools/gpu.mjs tools/test-night-bell.mjs fixed`, with `cut` and `quiet` as alternate arguments. Each run stages completion of The Stairs and places the player once on the pavement outside Vera. It then sends movement, look, crouch and interaction inputs. The script reads patrol positions and the randomly chosen fault to guide the route. It keeps all three guards, health, collisions, hearing and sight active. This measures whether the route and controls work with opposition. It cannot measure how readily a new player identifies the spoon.
+
+Local evidence is under `shots/night-bell/`. The two development attempts informed adjustments to the timing and the approach to the cabinet.
+
+| Build | Ward | Observed result | Local trace |
+| --- | --- | --- | --- |
+| Development 91bec839 | 01 | The hall guard saw the player waiting at the spoon comparison point. The run timed out there with 23 HP. | `hall-interrupted.json` |
+| Development 29150161 | 02 | A 41.2 cm E + S pull repaired the bell. The player died on the way back to admissions. | `ward-two-interrupted.json` |
+| Packaged a04ccf3f | 03 | Guards stayed on patrol through the desk comparison, then detected the crossing. The 41.2 cm pull succeeded. The player returned with 50 HP and saw flag 03 and the green REPAIRED strip. | `a04ccf3f-03-fixed.json` |
+| Packaged candidate 5622a6ff | 02 | The separate 1.3 s cutter hold disconnected the bed and earned the receipt. The player returned with 50 HP and saw flag 02 and the red DISCONNECTED strip. The alarm preceded the cut, so this run cannot attribute detection to the snap. | `cut.json` |
+| Live package 5622a6ff | 03 | One paced attempt crossed the hall unseen. The ward guard spotted the player just inside the doorway. The player died 23 cm into the pull, short of the green band. No flag dropped and no outcome was recorded. | `quiet.json` |
+
+The two successful round trips retained all three guards, needed no player rescue and reported no game errors. Their street-board captures are `a04ccf3f-03-fixed-receipt.jpg` and `cut-receipt.jpg`. A completely undetected round trip remains unverified. Neither successful playthrough used the optional RING control or restarted the game.
