@@ -196,9 +196,9 @@ function plates(scene,mouths){
  }
  // Repeat a destination on the wall facing each approaching turn.
  for(const [i,x,y,z,a] of [
-  [1,-721.02,15.23,-498,-right],[5,-742.98,15.32,-498,right],
+  [1,-721.02,15.23,-498,-right],[5,-741,15.32,-496.02,Math.PI],
   [5,-741,15.72,-574.98,0],[1,-739.02,15.72,-573,-right],
-  [5,-790.98,16.02,-573,right],[1,-789,16.02,-571.02,Math.PI],
+  [5,-790.98,16.02,-573,right],[1,-790.98,15.52,-573,right],
   [5,-789,16.72,-667.98,0],[1,-787.02,16.72,-666,-right],
   [5,-822.98,16.72,-666,right],[1,-821,16.72,-664.02,Math.PI],
   [6,-846,16.72,-708.02,Math.PI],[2,-821,16.72,-736.98,0],
@@ -251,7 +251,7 @@ export function buildSubsurface(B,C,u){
  }
  // Below the street and inside a passage, a landing (2 m past either end), the exchange, the clinic or the pump house. The top steps still count as street.
  function covers(x,y,z){
-  for(const s of [spine.relay,spine.clinic,spine.pump,spine.station])if(s.inside(x,z)&&Math.abs(y-s.y)<3)return true;
+  for(const s of [spine.relay,spine.clinic,spine.pump,spine.station,spine.line])if(s.inside(x,z)&&Math.abs(y-s.y)<3)return true;
   for(const l of legs){
    const s=(x-l.x)*l.dx+(z-l.z)*l.dz;
    if(s<-2.1||s>l.n+2.1||Math.abs((x-l.x)*l.dz-(z-l.z)*l.dx)>2.1)continue;
@@ -263,6 +263,6 @@ export function buildSubsurface(B,C,u){
  // Earth between two people: one deep in the galleries, the other well above him. Along the stairs voices still carry.
  const deep=p=>p.y<u.ground(p.x,p.z)-5&&covers(p.x,p.y,p.z);
  const earth=(a,b)=>Math.abs(a.y-b.y)>5&&deep(a)!==deep(b);
- return {mouths,doors,legs,covers,earth,resume,station:spine.station,relay:spine.relay,clinic:spine.clinic,pump:spine.pump,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
+ return {mouths,doors,legs,covers,earth,resume,line:spine.line,station:spine.station,relay:spine.relay,clinic:spine.clinic,pump:spine.pump,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
   bind(g){plates(g.scene,mouths);spine.signs(g);for(const k of gates)k.bind(g);return doors}}
 }

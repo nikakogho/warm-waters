@@ -2,6 +2,7 @@ import {Vector3} from 'three';
 import {L} from '../world/textures.js';
 import {buildRelay} from './subsurface-relay.js';
 import {buildClinic} from './subsurface-clinic.js';
+import {buildLine} from './subsurface-line.js';
 import {buildStation} from './subsurface-station.js';
 import {buildPump} from './subsurface-pump.js';
 
@@ -58,11 +59,17 @@ export function buildSpine(B,C,u,{run,apron,gate,legs},north,south){
  passage(end(-723,-504,north-6.6),split,green);
  passage(split,end(-723,-434,10),green);
  const join=room(-801,-666,15),spur=room(-821,-710,15);
- const path=[split,room(-741,-498,13.6),room(-741,-573,14),
-  room(-789,-573,14.3),room(-789,-666,15),join,room(-821,-666,15),
+ const square=room(-741,-498,13.6),turn=room(-789,-573,14.3);
+ const path=[split,square,room(-741,-573,14),
+  turn,room(-789,-666,15),join,room(-821,-666,15),
   spur,room(-821,-735,15),end(-840,-735,15)];
  for(let i=1;i<path.length;i++)passage(path[i-1],path[i]);
  passage(liberty,join,green);
+ // Two independent foot approaches on the public side of the relay locks.
+ const line=buildLine(B,C),loop=room(-789,-553,13.6),bay=room(-864,-553,10.6);
+ passage(turn,loop,amber);passage(loop,bay,amber);passage(bay,end(-864,-532,10),amber);
+ const store=room(-784,-498,10.5);
+ passage(square,store,amber);passage(store,end(-784,-518,10),amber);
  const vent=room(-846,-710,15);
  passage(spur,vent,red);passage(vent,end(-846,-723,15),red);
  const west=room(-885,-735,15),bend=room(-885,-786,16),foot=room(-909,-786,16.5);
@@ -86,10 +93,10 @@ export function buildSpine(B,C,u,{run,apron,gate,legs},north,south){
  // The surface road mask has gaps under the blocks. Extend only along
  // the occupied space so the baked grid includes the full linked route.
  const old=u.navWhere;
- u.navWhere=(x,z)=>old(x,z)||station.inside(x,z)||clinic.where(x,z)||pump.where(x,z)||(x>=-923&&x<=-720&&z>=-862&&z<=-434&&(
+ u.navWhere=(x,z)=>old(x,z)||line.inside(x,z)||station.inside(x,z)||clinic.where(x,z)||pump.where(x,z)||(x>=-923&&x<=-720&&z>=-862&&z<=-434&&(
   x>=-870&&x<=-840&&z>=-747&&z<=-723||
   lanes.some(([w,e,n,s])=>x>=w&&x<=e&&z>=n&&z<=s)
  ));
  gates.push(...clinic.gates,...pump.gates);
- return {mouths,gates,station,relay:buildRelay(B,C,u),clinic:clinic.clinic,pump:pump.pump,signs(g){clinic.bind(g.scene);pump.bind(g);station.bind(g.scene)}}
+ return {mouths,gates,line,station,relay:buildRelay(B,C,u),clinic:clinic.clinic,pump:pump.pump,signs(g){clinic.bind(g.scene);pump.bind(g);station.bind(g.scene);line.bind(g.scene)}}
 }
