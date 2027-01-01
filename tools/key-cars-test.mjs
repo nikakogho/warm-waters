@@ -51,6 +51,17 @@ test('player physically blocks lane, only an armed blockade secures a surrender'
  g.weapons.holstered=false;advance(5);
  assert.equal(s.phase,'yielded');assert.equal(sport.speed,0);assert.ok(s.foot)
 });
+test('a culled car still obstructs live traffic, a suspended appointment does not',()=>{
+ const {api,g,sport,suv}=setup();
+ g.player.pos.copy(sport.at(305,0));
+ api.update(.1,false);
+ assert(!sport.mesh.visible&&sport.speed>0);
+ assert(g.city.keyTraffic.includes(sport)&&g.city.keyTraffic.includes(suv));
+ g.player.pos.copy(sport.at(410,0));api.update(.1,true);
+ assert(!g.city.keyTraffic);
+ g.player.pos.copy(sport.at(10,0));api.update(.1,false);
+ assert(sport.mesh.visible&&g.city.keyTraffic.includes(sport))
+});
 test('escort loss does not destroy the appointment or re-create a guard',()=>{
  const {g,s,advance,suv}=setup();
  g.bus.emit('explosion',{pos:suv.at(0,0),radius:3});

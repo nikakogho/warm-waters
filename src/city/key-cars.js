@@ -166,8 +166,11 @@ export function keyCars(g,SITE,s,models=keyModels(g)){
    q.left=true;a.active=a.mesh.visible=false;save()
   }
  }
- function update(dt){
+ function update(dt,suspended=false){
   if(!(dt>0))return;
+  // A live, culled car still owns its place in traffic. A frozen one
+  // cannot advance and would hold the avenue until the player returned.
+  c.keyTraffic=suspended?null:cars;
   if(s.phase==='drive'&&s.car==='ok'){
    if(!guard&&q.outside&&!q.guard&&s.escort==='ok')q.outside=suv.driverOut=false;
    if(guard&&guard.alive&&!guard.yielded&&guard.pos.distanceToSquared(suv.door)<4&&ai.withdrawPost(guard)){

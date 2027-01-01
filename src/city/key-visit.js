@@ -92,7 +92,7 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
    cars=keyCars(g,SITE,s);people=keyPeople(g,SITE,s);review=keyReview(g,SITE,s)
   }
   const before=s.phase,car=s.car,escort=s.escort;
-  cars.update(dt);
+  cars.update(dt,remote);
   if(before==='drive'&&s.phase==='visit'){s.remaining=45;s.visits++}
   advanceKey(s,dt);people.update(dt);review.update(dt);
   if(s.phase==='dead')s.dead=true;
