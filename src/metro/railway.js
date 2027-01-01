@@ -103,6 +103,31 @@ export function sign(group,station){
  });
  panel(group,t,0,2.48,.071,1,1);panel(group,t,0,2.48,-.071,1,1,Math.PI);
 }
+// The service throat sits against the existing end wall. It is created only
+// for a departure that has a connected walkable line in the city.
+function servicePortal(scene){
+ const throat=new T.Group();scene.add(throat);
+ const b=batch(throat),black=0x191919,yellow=0xffb733;
+ b(20.81,1.25,4.5,.05,2.5,2.2,0x080e14);
+ for(const side of [-1,1]){
+  const z=4.5+side*1.18;
+  b(20.4,1.25,z,.82,2.5,.16,black);
+  for(let i=0;i<7;i++)b(19.98,.18+i*.35,z,.05,.17,.17,yellow);
+  b(20.39,1.22,z-side*.107,.8,.045,.05,0xe59d39)
+ }
+ b(20.4,2.86,4.5,.82,.72,2.66,black);
+ b(20.4,.018,4.5,.82,.028,2.2,0x373c42);
+ b(19.98,.02,4.5,.1,.03,2.2,yellow);
+ b.finish();
+ const name=paint(512,112,(c,w,h)=>{
+  c.fillStyle='#103a44';c.fillRect(0,0,w,h);
+  c.fillStyle='#90ffed';c.fillRect(0,0,w,6);c.fillRect(0,h-6,w,6);
+  c.textAlign='center';c.font='bold 39px "Warm Sans"';c.fillText('გვირაბი',256,50);
+  c.font='700 32px "Warm Sans"';c.fillText('TRACK ACCESS',256,91)
+ });
+ panel(throat,name,19.97,2.86,4.5,2.56,.56,-Math.PI/2);
+ return throat
+}
 export function railway(origin,dest){
  const scene=new T.Scene(),train=new T.Group(),doors=[],distance=174;
  scene.background=new T.Color(0x0d1018);
@@ -124,7 +149,14 @@ export function railway(origin,dest){
  }
  b.finish();
  const route=paint(1024,512,()=>{});
- function depart(i){
+ let throat;
+ function depart(i,side=0){
+  if(side){
+   throat??=servicePortal(scene);
+   throat.position.set(0,0,side>0?0:9);
+   throat.rotation.y=side>0?0:Math.PI
+  }
+  if(throat)throat.visible=!!side;
   halls[i].position.x=0;halls[1-i].position.x=distance;
   const stop=i?origin:dest,c=route.image.getContext('2d'),w=route.image.width;
   c.fillStyle='#112733';c.fillRect(0,0,w,104);c.fillStyle='#ffc15a';c.font='700 57px "Warm Sans"';c.textAlign='center';
