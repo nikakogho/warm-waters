@@ -2,9 +2,13 @@
 
 ## Resume here
 
-**Latest Windows build c6be067d.** Rollback 025d86ad. Open M to browse the city with mouse or keyboard. Click a marker to inspect, click again to pin, or click a street directly. Use Clear or Backspace. Scroll to zoom and drag to pan. Esc → Gear shows stolen prototypes and pins. Both Gear and Field guide open the [base and prison dossiers](changes/site-puzzles.md). This build also contains the [stair and ladder expansion](changes/roof-census.md), four northern interiors and [geometry updates](changes/asset-review.md).
+**Latest Windows build 3469d1a3.** Rollback c6be067d. Open M to browse the city with mouse or keyboard. Click a marker to inspect, click again to pin, or click a street directly. Use Clear, right-click or Backspace. Scroll to zoom and drag to pan. Esc → Gear shows stolen prototypes and pins. Both Gear and Field guide open the [base and prison dossiers](changes/site-puzzles.md). This build also contains the [stair and ladder expansion](changes/roof-census.md), four northern interiors and [geometry updates](changes/asset-review.md).
 
-In development are the [Iveria](changes/modern-hotel.md), [modern cars](changes/modern-vehicles.md), civilian wardrobes, right-click clear and the [mission studio](changes/studio-vetting.md). See [asset accounting](changes/asset-costs.md). Keep the earlier [street guide](changes/city-play.md), past unverified heists and camera obstruction checks separate. Do not import private handoff branches.
+For the new tower select **Shops & leisure → Iveria Hotel** in Full-scale. Walk in from Rustaveli Avenue at the Vera boundary. Call the [lift](changes/hotel-lift.md) with E, walk in and aim at one of its two brass buttons to choose your destination. The lobby, floor 19 and roof are playable. At the forecourt, E at a parked car door steals it. See [modern vehicles](changes/modern-vehicles.md), [wardrobe](changes/nearby-people.md) and [package costs](changes/asset-costs.md).
+
+After One More Turn, choose **Story & jobs → The Second Key · Wedding hire** in Full-scale. Stow the weapon with 0 and use E at the posted hire order. See the [mission routes and evidence](changes/studio-handoff.md). The current escort uses a modified executive saloon.
+
+Next verify the [staffed checkpoint inspections](changes/vehicle-checkpoints.md), especially loaded deliveries, midnight and multiple crossings. Review the dedicated sports car conversion and driver wrist changes in matched views. Finish the remaining prison routes with live opposition. Keep the earlier [street guide](changes/city-play.md), past unverified heists and camera obstruction checks separate. Do not import private handoff branches.
 
 ### Occupation and passage roadmap
 
