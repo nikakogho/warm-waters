@@ -33,7 +33,15 @@ const cloud=shape('M16 49Q3 36 20 28Q14 9 38 16Q55 -1 63 20Q88 13 81 34Q94 48 72
  path('M34 41C48 32 24 27 38 22M51 40C64 31 42 28 55 19M66 43Q73 36 67 28',paper,2);
 const bolt=path('M12 45L77 16M16 42L7 39M23 40L14 36M20 42L15 50M28 39L23 47',ink,3)+path('M67 20L80 14',red,8);
 const pistol=shape('M14 20H76V30H46L35 49H23L30 30H14Z');
+const train=shape('M13 45V18Q13 8 22 8H74Q83 8 83 18V45Z',sea)+
+ path('M20 19H36M60 19H76',paper,10)+path('M41 45V14H55V45M48 14V45',ink)+
+ dot(24,36,3,paper)+dot(72,36,3,paper)+path('M22 46L14 56M74 46L82 56',ink,4);
+const doorway=shape('M53 53V7H82V53Z',ink)+path('M53 53V7H82V53','#efba45',5)+
+ path('M50 23L56 17M50 36L56 30M79 23L85 17M79 36L85 30M10 31H41L31 21M41 31L31 41',ink,4);
+const signal=shape('M25 6H71V45H25Z',ink)+path('M48 44V56',ink,5);
 const diagrams={
+ metro:[dot(48,29,24,red)+path('M33 42V17L48 34L63 17V42',paper,5),train,doorway],
+ line:[shape('M8 14L35 7L60 15L88 7V46L60 54L35 46L8 54Z',sea)+path('M35 7V46M60 15V54M18 40L40 22L55 36L77 17',paper,2)+dot(77,17,5,red),signal+path('M37 15L59 36M37 36L59 15','#ff6846',6),signal+path('M34 25H62','#59ffad',7)],
  holster:[pistol+path('M16 9L79 53',red,5),
   dot(19,23,5)+path('M19 32V42L12 52M19 42L27 52M10 38L19 31L28 39',ink,5)+path('M36 35H86L76 25M86 35L76 45',sea,5),
   person(73,.85)+path('M8 30H57M14 30V54M51 30V54',ink,5)+path('M13 26L20 34M29 26L36 34M45 26L52 34',red,4)],
@@ -71,6 +79,8 @@ const diagrams={
 const pages=[
  ['scout','Binoculars & tagging','დაზვერვა','Tap B to raise or lower the glasses. Centre a guard until the mark appears, or left-click to tag at once.', ['B','Raise'],['Wheel','Zoom'],['Click','Tag']],
  ['loadout','Switch weapons','\u10d8\u10d0\u10e0\u10d0\u10e6\u10d8','The suppressed pistol starts on 1. Press a number again to cycle weapons that share a slot. Crossbow bolts fly straight for 25 m, then start to drop. Lead moving targets.', ['2','Rifle'],['3','Carbine'],['4','Crossbow']],
+ ['metro','Metro & track access','მეტრო','M → Streets & travel. Hold E at either Metro entrance when calm. Press E at the centre car to board and again on arrival. R leaves before boarding. In Full-scale free roam, follow the Track access arrow to the platform end. Face the striped door and hold E.', ['Hold E','Enter'],['E','Ride'],['Hold E','Track door']],
+ ['line','Under the Line','გვირაბი','M → Story & jobs. On the north wall, Rustaveli is west and Liberty Square east. Find the EMPTY board (The Count Is Wrong) or the mosaic (Hold Still). Wait behind the yellow stripe on a red X. Cross at a ramp on a green bar. Once calm, hold E at either end door to return.', ['M','Find jobs'],['Red X','Train coming'],['Green bar','Cross']],
  ['holster','Passing patrols','პატრული','Press 0 to holster your gun. Expect ID checks. Walk out of restricted areas. Holstering won’t end a search. In a car, stop 5–10 m before the checkpoint until cleared. Civilian drivers must turn back from 22:00 to 06:00.', ['0','Holster'],['W','Pass by'],['Gate','Restricted']],
  ['uniform','A stolen uniform','ფორმა','Hold K over a soldier you tied or took by hand. Then walk upright and do not aim. Guards at a gate ask you something: prisoners and papers know the answers. Hold K again to change back.', ['Hold K','Take it'],['W','Walk in'],['1 2 3','Answer']],
  ['rock','Draw a guard away','ყურადღება','Aim past the guard. Release to throw a stone, then slip past while he checks the sound. Right-click to cancel.', ['Hold T','Aim'],['Release','Throw'],['C','Sneak']],
