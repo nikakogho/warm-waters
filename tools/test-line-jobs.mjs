@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/test-line-jobs.mjs [both|count|mosaic|signatures]
+// node tools/gpu.mjs tools/test-line-jobs.mjs [both|count|east|signatures|mosaic]
 // Stage story completion and one public platform start. Use the ordinary
 // movement, sight, guard, hazard and interaction rules from then on.
 import {open} from './lib/open.mjs';
@@ -91,9 +91,13 @@ async function run(mode){
   go(34,15);go(32,15);go(32,5.62);
   const sentry=guards().find(e=>e.id==='line-watch-platform');
   if(sentry)wait(55,()=>sentry.pos.x-l.x<10&&sentry.pos.x-l.x>4&&sentry.moving&&Math.sin(sentry.yaw)>0);
-  go(16,5.62);go(16,12);go(10,12);go(10,13.64);
+  go(19.5,5.62);
+  const berth=guards().find(e=>e.id==='line-watch-berth');
+  if(berth)wait(60,()=>berth.pos.z-l.z>21.5&&berth.pos.x-l.x>20&&berth.pos.x-l.x<23&&berth.moving&&Math.sin(berth.yaw)<0);
+  log('patrol away');
+  go(16,5.62);go(16,8.6);go(10,8.6);go(10,14.14);
   await use('mosaic-desk',10,14.66,2.13,'desk');
-  go(10,12);go(16,12);go(16,5.62);cross(36,-5.62);
+  go(10,8.6);go(16,8.6);go(16,5.62);cross(36,-5.62);
   go(43,-5.4);face(43,-6.78);
   const still=()=>u.train.crossing(43)==='safe';
   until(32,()=>!still(),'No vibration warning');
@@ -157,7 +161,16 @@ try{
   });
   writeFileSync(dir+'/'+mode+'-'+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(run,mode);
+ let result=await p.evaluate(run,mode);
+ if(mode==='east'&&result.error){
+  writeFileSync(dir+'/east-first.json',JSON.stringify(result,null,2));
+  await p.evaluate(()=>{
+   const g=window.__game;
+   g.startMission(g.difficultyId,{from:window.lineCheckpoint,skipIntro:true});
+   g.city.underLine.restore()
+  });
+  result=await p.evaluate(run,'signatures')
+ }
  if(mode==='mosaic'){
   console.log('mosaic',JSON.stringify({last:result.steps.at(-1),events:result.events,error:result.error}));
   writeFileSync(dir+'/mosaic.json',JSON.stringify(result,null,2));
