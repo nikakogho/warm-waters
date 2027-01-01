@@ -196,7 +196,7 @@ export function installCity(g){
   // even with an optional job still running on the other side of town.
   if(atMeeting())
    return {...meetup,prompt:p.mode!=='walk'?'Leave the vehicle to meet your contact':busy()||g.ai.alert!=='calm'?'Lose your pursuers':call.prompt()};
-  const relay=g.city.stationShelter?.target?.()||g.city.relay?.target?.()||g.city.clinic?.target?.()||g.city.pumpHouse?.target?.();
+  const relay=g.city.underLine?.target?.()||g.city.stationShelter?.target?.()||g.city.relay?.target?.()||g.city.clinic?.target?.()||g.city.pumpHouse?.target?.();
   if(relay&&!g.city.deadLetter?.active&&!g.city.prisons?.active&&!g.city.bases?.active)return relay;
   const base=g.city.bases?.target?.();
   if(base&&(g.city.bases.active||!g.city.pin||g.city.pin.base===base.base))return base;

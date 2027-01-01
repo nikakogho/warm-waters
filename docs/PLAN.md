@@ -2,6 +2,8 @@
 
 ## Resume here
 
+[Under the line](changes/under-the-line.md) follows 4e06869e. Concurrent work covers the Anton and Viktor story, metro street furnishings and two civilian car families with distinct handling and persistent finishes.
+
 [Delivery 38 and Last Departure](changes/station-release.md) are playable in Full-scale free roam after The Stairs. The passenger platforms have separate new interiors. For subsequent review, test unaided discovery and uninterrupted shelter exits after a cold reload. Do not count the two new jobs as chapters or board requests.
 
 [Mission register](MISSIONS.md) lists playable stories, how to start them, and what remains on the drawing board. [Gameplay ideas](IDEAS.md) tracks proposals, reviews and implementation.

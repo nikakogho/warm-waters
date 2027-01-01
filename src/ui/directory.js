@@ -29,6 +29,7 @@ export function destinations(g,field=true){
    summary:relay?'Approach the radio box on foot. Hold E to work on the line. Finish Roll call to start Homecoming.':
    'The radio line is open. Follow Nanuli’s lead on foot. Face her or look down at the papers and press E.'}])
  }
+ add('Infiltration','M','#a0e6dc',city.underLine?.locations);
  add('Search order','D','#ffe199',city.deadLetter?.locations);
  add('Extraction','C','#92e1cc',city.extraction?.locations);
  add('Family','O','#ffce87',city.fatherRide?.locations);
