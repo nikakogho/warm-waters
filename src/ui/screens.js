@@ -130,7 +130,9 @@ export function createScreens(ctx,root,store,story){
  };
  function cityOrders(){
   const c=ctx.city,r=c.progression,t=c.target(),story=c.chapters.locations[0]||(ctx.mission.id==='baths'?c.meetup:null);
+  const answer=c.dailyAnswer?.read().answer;
   return h('aside',{class:'orders'},h('h3',{},'Across the city'),
+   answer&&h('p',{},'Checkpoint · '+answer+' until midnight'),
    h('p',{},t?.label||'Explore the city.'),
    story&&story.x!==t?.x&&h('p',{},'Next story stop · '+story.label),
    h('p',{},'I   Fieldbook   ·   Level '+r.level+'   ·   ₾'+r.cash),

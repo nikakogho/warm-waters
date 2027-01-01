@@ -21,7 +21,7 @@ export function gearPanel(g,btn){
   pinButtons.push(b);
   return b
  }
- const rows=prototypes.gear();
+ const rows=prototypes.gear(),daily=c.dailyAnswer?.read();
  const cards=rows.map(row=>{
   const status=h('strong',{role:'status'},row.status);
   const hint=h('p',{},row.hint);
@@ -41,7 +41,9 @@ export function gearPanel(g,btn){
    }}
  });
  return h('div',{class:'gear-list scroll',tabindex:0,'data-focus':true},
-  h('p',{class:'gear-note'},gearCount(rows)+' recovered · Use in city free roam.',pinStatus),
+  h('p',{class:'gear-note'},gearCount(rows)+' recovered · Use in city free roam.',pinStatus,
+   daily&&h('span',{style:'display:block;color:var(--saffron)'},daily.known?
+    'Checkpoint · '+daily.answer+' until midnight':'Checkpoint · Tie a soldier who surrendered today.')),
   cards.map(card=>card.el))
 }
 
