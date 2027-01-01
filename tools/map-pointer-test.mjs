@@ -32,14 +32,15 @@ function fixture(t){
  globalThis.document={createElement:el};
  const board=el(),big={c:el(),w:400,h:400},pins=[],selected=[];
  const index={focus:0,points:[],report:{select:id=>selected.push(id)},pin:q=>pins.push(q),select(q){this.selected=q}};
- const api=mapPointer({city:{},world,nav:{nearest:q=>q}},board,big,index,()=>{});
+ const city={};
+ const api=mapPointer({city,world,nav:{nearest:q=>q}},board,big,index,()=>{});
  function frame(){api.start({view:{x:0,z:-240,w:400,h:400}},null,12)}
  frame();
  const [tip,menu]=board.children;
  function click(x,y){
   for(const type of ['pointerdown','pointerup'])big.c.events[type]({button:0,pointerId:1,clientX:x+30,clientY:y+50,preventDefault(){}})
  }
- return {api,index,click,frame,pins,selected,tip,menu}
+ return {api,index,click,frame,pins,selected,tip,menu,city,canvas:big.c}
 }
 
 test('single click inspects refreshed rows and second click pins only if unlocked',t=>{
@@ -67,4 +68,18 @@ test('street click pins while district mode and disabled sheets never route',t=>
  index.report.active=true;index.report.rows=[{id:'stairs'}];frame();api.hit(index.report.rows[0],0,0,60,25,'District');
  click(200,200);assert.deepEqual(selected,['stairs']);
  api.disable();click(200,200);assert.equal(pins.length,1)
+});
+
+test('right click clears the route without changing story state or acting after close',t=>{
+ const {api,index,city,canvas}=fixture(t);
+ const e={preventDefault(){}};
+ let draws=0;
+ index.draw=()=>draws++;
+ city.pin={x:1,z:2,custom:true};city.footpath=[1];city.objective='rescue';
+ canvas.events.contextmenu(e);
+ assert.deepEqual(city,{pin:null,footpath:null,objective:'rescue'});
+ assert.equal(draws,1);
+ city.pin={x:3,z:4};api.disable();canvas.events.contextmenu(e);
+ assert.equal(city.pin.x,3);
+ assert.equal(draws,1)
 });

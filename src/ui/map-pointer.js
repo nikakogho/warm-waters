@@ -57,6 +57,13 @@ export function mapPointer(g,board,big,index,dirty){
   bar.append(btn)
  }
  const hide=()=>{tip.hidden=menu.hidden=true;camera.setHover(false)};
+ big.c.addEventListener('contextmenu',e=>{
+  if(!frame||index.atlas||!g.city)return;
+  e.preventDefault();hide();
+  if(!g.city.pin)return;
+  g.city.pin=null;g.city.footpath=null;chosen='';
+  index.draw();dirty()
+ });
  board.addEventListener('pointerdown',e=>{if(!menu.contains(e.target)&&e.target!==big.c)hide()});
  board.addEventListener('wheel',e=>{if(!menu.contains(e.target))hide()},{passive:true});
  function place(el,x,y){
