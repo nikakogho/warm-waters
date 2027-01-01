@@ -24,7 +24,12 @@ export function checkpointUI(g){
   choices=node(panel,'div','display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.3em');
   body=node(panel,'div','margin-top:.2em');
   globalThis.addEventListener?.('keydown',key,true);
-  node(panel,'style','').textContent='.map-open #checkpoint-ui,.menu-open #checkpoint-ui,.cine #checkpoint-ui{display:none}'
+  // The city destination normally sits in this same strip at 6rem. It
+  // resumes automatically when inspection ends, with its pin undisturbed.
+  node(panel,'style','').textContent=`
+   .map-open #checkpoint-ui,.menu-open #checkpoint-ui,.cine #checkpoint-ui{display:none}
+   #ui:has(> #checkpoint-ui:not([hidden])) > [data-city-compass]{visibility:hidden}
+  `
  }
  function draw(){
   if(!root)return;
