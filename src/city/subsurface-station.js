@@ -65,9 +65,10 @@ function signs(scene){
  ],()=>['#11454b','#ffebc3']);
  const east=Math.PI/2;
  // Face the person coming down the avenue stairs, then guide each turn.
- sheet.face(6,-909,18.48,-784.03,Math.PI,3.35);
- sheet.face(7,-883.03,18,-786,-east,3.35);
- sheet.face(7,-886.97,17,-735,east,3.35);
+ // Above the existing gallery plates on these three walls.
+ sheet.face(6,-909,18.85,-784.03,Math.PI,3.35);
+ sheet.face(7,-883.03,18.35,-786,-east,3.35);
+ sheet.face(7,-886.97,17.35,-735,east,3.35);
  for(const d of [-1,1]){
   sheet.face(0,-883.03,Y-d*.3+1.92,Z+14*d,-east,3.45);
   sheet.face(d<0?4:5,X+12.95,Y+3.4,Z+14*d,-east,3.8)

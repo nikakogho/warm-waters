@@ -164,7 +164,7 @@ function plates(scene,mouths){
   ['რუსთაველი','RUSTAVELI AVE'],
   ['კავშირგაბმულობა','RELAY No. 6'],
   ['ასაფეთქებელი','BREACH   /   CHARGES'],
-  ['თავისუფლების მოედანი','FREEDOM SQUARE   /   RELAY No. 6']
+  ['თავშესაფარი • თავისუფლების მოედანი','SHELTER   /   FREEDOM SQ   /   RELAY 6']
  ].entries()){
   const y=i*64;
   pen.fillStyle=i%2?'#195653':'#754422';pen.fillRect(0,y,512,64);
