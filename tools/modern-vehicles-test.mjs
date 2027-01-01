@@ -199,3 +199,36 @@ test('the Key coupé fits four seats, uses a cheaper unzoomed shell and shatters
  }finally{setScan('coupe',s)}
  sport.dispose();models.suv.dispose()
 });
+
+test('the surveyed mission offers the coupé at its actual door, saves the stolen car and restores one damaged hull',async()=>{
+ const {keyCars}=await import('../src/city/key-cars.js'),{SITE}=await import('../src/city/key-site.js');
+ const {keyState}=await import('../src/city/key-state.js'),{Bus}=await import('../src/core/bus.js');
+ function create(saved){
+  const s=keyState(saved),pos=SITE.road.pts[0].clone(),offers=new Map();
+  const g={state:'playing',bus:new Bus(),scene:new T.Scene(),city:{},story:{roaming:true},weapons:{holstered:true},world:{},
+   ai:{enemies:[]},player:{pos,mode:'walk',alive:true,grounded:true,addInteractable(o){offers.set(o.id,o);return ()=>offers.delete(o.id)}},
+   vehicles:{cars:[],raycast(){return null},adopt(m){
+    const k={id:m.id,m,body:new Body({},variants[m.paint]),view:buildCar({},m.paint,m.color,m.id)};
+    k.body.place(m.pos,m.yaw);this.cars.push(k);return k
+   },driver:{enter(k){g.vehicles.mine=k}}}};
+  const api=keyCars(g,SITE,s);
+  return {g,s,api,sport:s.fleet.sport,offer:offers.get('take-key-sport')}
+ }
+ const a=create({phase:'visit',foot:SITE.walk[0],cars:{distance:0}});
+ const {sport,offer,g}=a;
+ const root=sport.mesh.clone(false);root.position.set(0,0,0);root.rotation.set(0,0,0);
+ const box=new T.Box3().setFromObject(root,true);
+ for(const p of [box.min,box.max])assert.ok(Math.abs(p.x)<=sport.width&&Math.abs(p.z)<=sport.half);
+ g.player.pos.copy(sport.door);assert.ok(offer.enabled());offer.onUse();
+ const k=g.vehicles.mine;assert.equal(k.view.style,'coupe');assert.equal(k.m.label,'Wedding coupé');
+ assert.ok(!sport.active&&!sport.mesh.visible&&!offer.enabled());
+ assert.ok(k.body.B.dot(sport.dir)<-.999);
+ k.body.pos.x+=2;k.view.windows.break(1);a.api.snapshot();
+ const b=create(JSON.parse(JSON.stringify(a.s)));
+ assert.equal(b.g.vehicles.cars.length,1);
+ const restored=b.g.vehicles.cars[0];
+ assert.equal(restored.view.style,'coupe');assert.ok(restored.view.windows.panes[1].broken);
+ assert.deepEqual(restored.body.pos.toArray(),k.body.pos.toArray());
+ assert.ok(!b.sport.active&&!b.sport.mesh.visible&&!b.offer.enabled());
+ a.api.dispose();b.api.dispose()
+});

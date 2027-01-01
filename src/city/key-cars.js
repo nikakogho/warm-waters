@@ -92,7 +92,7 @@ export function keyCars(g,SITE,s,models=keyModels(g)){
  }
  function adopt(){
   const pos=sport.mesh.position.clone();
-  stolen=V.adopt({id:sport.id,paint:'sedan',label:'Wedding saloon',taken:true,color:0xf1ead8,pos,yaw:sport.yaw+Math.PI});
+  stolen=V.adopt({id:sport.id,paint:'sedan',label:'Wedding coupé',taken:true,color:0xf1ead8,pos,yaw:sport.yaw+Math.PI});
   stolen.health=HULL.health*q.hp/150;
   if(q.garage)restoreCars([stolen],[q.garage],g.world.bounds,g.world.uptown);
   sport.active=sport.mesh.visible=false
