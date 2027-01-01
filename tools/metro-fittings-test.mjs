@@ -27,3 +27,36 @@ test('one compact station dressing draw clears rail and boarding lanes',async()=
  }
  assert.equal(groups.size,6);
 });
+
+import * as T from 'three';
+import {platformFittings} from '../src/metro/platform.js';
+test('both halls release once, ignore late loads and acquire fresh fittings',async()=>{
+ const queued=[],asset=platformFittings(()=>new Promise(resolve=>queued.push(resolve)));
+ for(let i=0;i<2;i++)asset.halls.push(new T.Group().add(new T.Object3D()));
+ function supply(){
+  const mesh=new T.Mesh(new T.BoxGeometry(),new T.MeshBasicMaterial({map:new T.Texture()}));
+  const disposed=[0,0,0];
+  [mesh.geometry,mesh.material,mesh.material.map].forEach((obj,i)=>obj.addEventListener('dispose',()=>disposed[i]++));
+  queued.shift()(mesh);
+  return disposed;
+ }
+ const first=asset.acquire();
+ assert.equal(asset.acquire(),first);
+ asset.release();
+ const second=asset.acquire(),stale=supply(),active=supply();
+ assert.equal(await first,false);
+ assert.equal(await second,true);
+ assert.deepEqual(stale,[1,1,1]);
+ assert.deepEqual(active,[0,0,0]);
+ const meshes=asset.halls.map(h=>h.children[1].children[0]);
+ assert.equal(meshes[0].geometry,meshes[1].geometry);
+ assert.equal(meshes[0].material,meshes[1].material);
+ asset.release();asset.release();
+ assert.deepEqual(active,[1,1,1]);
+ assert.ok(asset.halls.every(h=>h.children.length===1&&h.children[0].visible));
+ const next=asset.acquire(),fresh=supply();
+ assert.ok(await next);
+ assert.notEqual(asset.halls[0].children[1].children[0].geometry,meshes[0].geometry);
+ asset.release();
+ assert.deepEqual(fresh,[1,1,1]);
+});

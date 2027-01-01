@@ -75,6 +75,7 @@ export function installMetro(ctx){
  function go(next){stage=next;t=0;ctx.bus.emit('metro:phase',{stage,from:from.id,to:to.id})}
  function leave(){
   if(!stage)return;
+  rail?.releaseFittings?.();
   stage='';I.clear();sound.stop();ui.el.remove();root.style.display='';ctx.audio.applySettings?.();
  }
  function enter(i){

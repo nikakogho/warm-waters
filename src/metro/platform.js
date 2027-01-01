@@ -171,15 +171,46 @@ function fittings(group,shared,batch){
  }
  b.finish();
  if(typeof document==='undefined'||!document.createElementNS)return;
- shared.fittings??=readFittings().catch(e=>{console.warn('Metro fittings unavailable',e.message)});
  holder.name='Platform fittings';
- holder.userData.ready=shared.fittings.then(mesh=>{
-  if(!mesh)return false;
-  for(const child of holder.children){child.geometry.dispose();child.material.dispose()}
-  holder.clear();
-  const lod=new T.LOD();
-  lod.addLevel(mesh.clone(),0);
-  lod.addLevel(new T.Object3D(),39,.05);
-  holder.add(lod);return true;
- });
+ shared.fittings??=platformFittings();
+ shared.fittings.halls.push(holder);
+}
+
+// Keep the cheap fallback attached to the cached halls. A late, cancelled
+// load owns only its own resources and cannot replace a subsequent trip.
+export function platformFittings(load=readFittings){
+ const halls=[];
+ let pending,active;
+ function dispose(mesh){
+  mesh.geometry.dispose();
+  mesh.material.map.dispose();
+  mesh.material.map.image?.close?.();
+  mesh.material.dispose();
+ }
+ function acquire(){
+  if(pending)return pending;
+  const request=load().then(mesh=>{
+   if(request!==pending){dispose(mesh);return false}
+   active=mesh;
+   for(const hall of halls){
+    const lod=new T.LOD();
+    lod.addLevel(mesh.clone(),0);
+    lod.addLevel(new T.Object3D(),39,.05);
+    hall.children[0].visible=false;
+    hall.add(lod);
+   }
+   return true;
+  }).catch(e=>{console.warn('Metro fittings unavailable',e.message);return false});
+  return pending=request;
+ }
+ function release(){
+  pending=null;
+  if(!active)return;
+  for(const hall of halls){
+   hall.remove(hall.children[1]);
+   hall.children[0].visible=true;
+  }
+  dispose(active);active=null;
+ }
+ return {halls,acquire,release};
 }

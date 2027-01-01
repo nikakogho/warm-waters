@@ -129,7 +129,7 @@ export function railway(origin,dest){
   const stop=i?origin:dest,c=route.image.getContext('2d'),w=route.image.width;
   c.fillStyle='#112733';c.fillRect(0,0,w,104);c.fillStyle='#ffc15a';c.font='700 57px "Warm Sans"';c.textAlign='center';
   c.fillText(stop.ka+'    /    '+stop.en.toUpperCase(),512,72,970);
-  route.needsUpdate=true
+  route.needsUpdate=true;return shared.fittings?.acquire()
  }
  // Reuse all mesh buffers across coaches and both directions. Independent
  // group transforms keep the doors animated without duplicating geometry.
@@ -140,5 +140,5 @@ export function railway(origin,dest){
   if(i===1)leadingCab(coach,route);
   for(const d of coach.children)if(d.userData.door)doors.push({d,...d.userData.door})
  }
- return {scene,train,distance,depart,open(q){for(const {d,k,x} of doors)d.position.x=x+.77*k*q}};
+ return {scene,train,distance,depart,releaseFittings:shared.fittings?.release,open(q){for(const {d,k,x} of doors)d.position.x=x+.77*k*q}};
 }

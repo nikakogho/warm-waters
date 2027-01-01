@@ -7,8 +7,13 @@ export async function inspectRailway(p,dir,errors){
   const {railway}=await import('/src/metro/railway.js');
   const rail=railway(...g.metro.stops),rows=[];
   const uploaded=[];
-  rail.scene.traverse(o=>{if(o.name==='Platform fittings')uploaded.push(o.userData.ready)});
-  if(uploaded.length!==2||!(await Promise.all(uploaded)).every(Boolean))throw Error('Missing metro fixtures');
+  rail.scene.traverse(o=>{if(o.name==='Platform fittings')uploaded.push(o)});
+  const attached=()=>uploaded.every(h=>h.children.length===2&&!h.children[0].visible);
+  if(uploaded.length!==2||!await rail.depart(0)||!attached())throw Error('Missing metro fixtures');
+  const first=uploaded[0].children[1].children[0].geometry;
+  rail.releaseFittings();
+  if(uploaded.some(h=>h.children.length!==1||!h.children[0].visible))throw Error('Retained metro fixtures');
+  if(!await rail.depart(1)||!attached()||uploaded[0].children[1].children[0].geometry===first)throw Error('Metro fixtures did not reload');
   const c=document.createElement('canvas');c.width=1280;c.height=Math.round(1280*innerHeight/innerWidth);
   const take=async(name,x,z,yaw,pitch,train=-51)=>{
    rail.train.position.x=train;rail.open(train===0?1:0);
@@ -32,6 +37,7 @@ export async function inspectRailway(p,dir,errors){
   }
   await take('doors',1,0,Math.PI,0,1);await take('cab',-2.6,5.65,.4,-.03,-33);
   await take('car',0,0,Math.PI,0,0);await take('seats',0,0,-Math.PI/2,0,0);
+  rail.releaseFittings();
   return {rows,errors:g.errors}
  });
  console.log(metrics);writeFileSync(dir+'/counts.json',JSON.stringify(metrics,null,2));
