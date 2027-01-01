@@ -33,7 +33,6 @@ Local evidence is under `shots/night-bell/`. The two development attempts inform
 | Packaged a04ccf3f | 03 | Guards stayed on patrol through the desk comparison, then detected the crossing. The 41.2 cm pull succeeded. The player returned with 50 HP and saw flag 03 and the green REPAIRED strip. | `a04ccf3f-03-fixed.json` |
 | Packaged candidate 5622a6ff | 02 | The separate 1.3 s cutter hold disconnected the bed and earned the receipt. The player returned with 50 HP and saw flag 02 and the red DISCONNECTED strip. The alarm preceded the cut, so this run cannot attribute detection to the snap. | `cut.json` |
 | Live package 5622a6ff | 03 | One paced attempt crossed the hall unseen. The ward guard spotted the player just inside the doorway. The player died 23 cm into the pull, short of the green band. No flag dropped and no outcome was recorded. | `quiet.json` |
-
 | Development 606853f7 | 03 | A crouched approach and a return through Ward 02 left all three guards on patrol. Repair succeeded with 100 HP at the street board. | `quiet-1798793077161/quiet.json` |
 
 All three successful round trips needed no player rescue and reported no game errors. The street-board captures for the first two are `a04ccf3f-03-fixed-receipt.jpg` and `cut-receipt.jpg`. No run tested the optional RING control or a cold restart.
