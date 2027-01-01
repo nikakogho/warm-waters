@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/test-panel-bays.mjs [--railway]
+// node tools/gpu.mjs tools/test-panel-bays.mjs [--railway] [--forecourt]
 // One launch, same camera and traffic in both frames.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -12,7 +12,7 @@ try{
  const rows=await p.evaluate(async()=>{
   const g=__game,P=g.player,r=g.render,view=g.renderer.domElement,u=g.world.uptown,rows=[];
   if(g.errors.length)throw Error(g.errors.join());
-  g.step(.4);g.render=()=>{};g.ai.update=()=>{};
+  window.renderDoorFrame=r;g.step(.4);g.render=()=>{};g.ai.update=()=>{};
   for(const key of ['roof','scout','power','radios','out'])g.story.advance(key);
   g.step(.5);if(!g.weapons.holstered)g.input.tap('holster');g.step(.55);
   const layers=[];
@@ -46,6 +46,7 @@ try{
  });
  console.log(rows);
  for(const row of rows){assert.deepEqual(row.errors,[]);assert.ok(row.pixels>20)}
+ if(process.argv.includes('--forecourt'))await (await import('./lib/inspect-forecourt.mjs')).inspectForecourts(p);
  if(process.argv.includes('--railway')){
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message));

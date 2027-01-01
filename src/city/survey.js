@@ -31,6 +31,7 @@ import {buildWalkups} from './sadarbazo.js';
 import {buildFrontage} from './frontage.js';
 import {buildNorthHomes} from './houses-north.js';
 import {loadStreetArt} from './street-art.js';
+import {buildForecourts} from '../metro/forecourt.js';
 import {buildLandmarks} from './survey-landmarks.js';
 import {shopCounters} from './shop-sites.js';
 
@@ -74,6 +75,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  buildWalkups(B,C,u);
  buildNorthHomes(G,B,C,u);
  buildLandmarks(G,B,C,mats,scene,data,u);
+ buildForecourts(G,B,u,scene);
  shopCounters(C,u.ground,u);
  chapterEntries(C,u);
  streetEntries(B,u);
