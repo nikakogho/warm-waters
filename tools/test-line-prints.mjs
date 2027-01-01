@@ -35,6 +35,14 @@ try{
    c.weather.advance((13-c.weather.hour+24)%24);
    const start=mouth.clone();start.x-=.84;start.z-=1.48;start.y=g.world.groundAt(start.x,start.z)+.05;
    P.teleport(start,Math.PI);wait(2);if(!g.weapons.holstered)I.tap('holster');wait(1);
+   // The weapon mask settles on rendered frames, not simulation ticks.
+   g.render=draw;
+   try{
+    for(let j=0;j<3;j++){
+     g.step(1/30,1/30);g.render(1/30);
+     await new Promise(done=>setTimeout(done,35))
+    }
+   }finally{g.render=()=>{}}
    const rescues=P._.move.rescues.length;
    for(const outcome of ['','name','signatures']){
     restore(outcome);await shot(outcome||'before',mouth.x+1.88,mouth.y+1.61,mouth.z+2.21)
