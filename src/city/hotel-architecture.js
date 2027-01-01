@@ -6,6 +6,43 @@ import {buildLounge} from './hotel-lounge.js';
 import {buildHotelLift} from './hotel-lift.js';
 
 const bronze=0xb88b52,ink=0x26363d,teal=0x35626b,frost=0xe6dfce,oak=0x8b6244,light=0xffdc9a;
+// Smooth stitched edges on a small mesh. The base and oak
+// headboard share the existing guest-room solids and leave the aisle clear.
+function suiteLinen(B,x,y,tint){
+ B.at(x,y,2.25,0,()=>{
+  const cloth=(a,b,c,d,tone,nrm)=>B.quad(a,b,c,d,L.cloth,tone,{ln:true,nrm,age:.02});
+  const up=[0,1,0];
+  function cushion(cx,b,w,d,h,r,tone){
+   const rim=[[-w,-d+r,-1,0],[-w+r,-d,0,-1],[w-r,-d,0,-1],[w,-d+r,1,0],
+    [w,d-r,1,0],[w-r,d,0,1],[-w+r,d,0,1],[-w,d-r,-1,0]];
+   const outline=rim.map(([u,v])=>[cx+u,b,v]);
+   const top=rim.map(([u,v])=>[cx+u*.91,b+h*.75,v*.94]);
+   const side=rim.map(([u,v,a,c])=>[a,.06,c]);
+   const curve=rim.map(([u,v,a,c])=>[a*.48,.875,c*.48]);
+   const mid=[cx,b+h,0];
+   for(let i=0;i<8;i++){
+    const j=(i+1)%8;
+    cloth(outline[i],top[i],top[j],outline[j],tone,[side[i],curve[i],curve[j],side[j]]);
+    cloth(top[i],mid,top[j],top[j],tone,[curve[i],up,curve[j],curve[j]])
+   }
+  }
+  for(const k of [-1,1])B.at(0,0,k*.79,k*.042,()=>cushion(1.01,.665,.391,.722,.203,.108,0xfff5dd));
+  // A striped runner falls over the two long sides with rolled edges.
+  const path=[[-1.696,.31],[-1.694,.685],[-1.63,.704],[1.63,.704],[1.694,.685],[1.696,.31]];
+  const N=[[0,0,-1],[0,.62,-.78],[0,.98,-.19],[0,.98,.19],[0,.62,.78],[0,0,1]];
+  const band=(a,b,c,offset)=>{
+   const p=(u,i)=>[u,path[i][1]+offset*N[i][1],path[i][0]+offset*N[i][2]];
+   for(let i=1;i<path.length;i++)cloth(p(a,i-1),p(a,i),p(b,i),p(b,i-1),c,[N[i-1],N[i],N[i],N[i-1]])
+  };
+  band(-1.36,-.49,tint,0);
+  for(const u of [-1.28,-.62])band(u,u+.044,0xe7c88e,.006);
+  // Linen turn-down and a shadowed welt against the wooden plinth.
+  B.box(.38,.68,0,.28,.044,3.32,L.cloth,0xfff6e5,{skip:'b'});
+  B.box(0,.006,0,3.015,.295,3.38,L.woodTrim,0x573f32,{skip:'bt'});
+  B.box(0,.301,0,3.018,.032,3.382,L.metal,bronze,{skip:'bt'})
+ })
+}
+
 export function buildHotel(B,C,s,scene,mats){
  const box=(x,y,z,w,h,d,c,l=L.paint,em=0)=>B.box(x,s.y+y,z,w,h,d,l,c,{skip:y>0?'':'b',em,age:0});
  function solid(x,y,z,w,h,d,col,layer=L.concrete,surf='stone'){
@@ -31,22 +68,24 @@ export function buildHotel(B,C,s,scene,mats){
  const glass=(x,z,yaw,width,n)=>{
   B.at(x,0,z,yaw,()=>{
    const bay=width/n;
+   // Omit the backs of the mullions against the opaque facade.
+   const trim=(x,y,z,w,h,d,c,l,em=0)=>B.box(x,s.y+y,z,w,h,d,l,c,{skip:'k',em});
    for(let i=0;i<n;i++){
     const u=(i+.5)*bay-width/2,blue=[0x5995a1,0x3e7e90,0x7ca0a6,0x498193][(i*7+3)%4];
     face(u,6.3,0,0,bay,57.24,1,17,blue,L.glass,.03+(i%5===1?.18:0));
     const f=i%4===1;
-    box(u-bay/2+.06,6.22,.073,f?.21:.096,57.55,f?.33:.18,f?bronze:ink,L.metal);
+    trim(u-bay/2+.06,6.22,.073,f?.21:.096,57.55,f?.33:.18,f?bronze:ink,L.metal);
     face(u+bay*.35,6.3,.022,0,bay*.29,57.24,1,1,blue,L.paint,.04)
    }
    for(let j=0;j<=17;j++){
     const h=6.3+57.24*j/17;
     face(0,h-.114,.049,0,width,.21,1,1,ink,L.metal);
-    if(j%4===1)box(0,h-.39,.146,width,.28,.26,teal,L.paint)
+    if(j%4===1)trim(0,h-.39,.146,width,.28,.26,teal,L.paint)
    }
    // An opaque crown holds plant behind narrow bronze louvres.
    face(0,68.45,.021,0,width,3.29,n,1,teal,L.glass,.24);
-   box(0,68.34,.14,width,.18,.29,bronze,L.metal);
-   box(0,71.76,.12,width,.117,.25,light,L.paint,.53)
+   trim(0,68.34,.14,width,.18,.29,bronze,L.metal);
+   trim(0,71.76,.12,width,.117,.25,light,L.paint,.53)
   })
  };
  glass(0,12,0,44,18);
@@ -176,8 +215,8 @@ export function buildHotel(B,C,s,scene,mats){
     face(x+1.079*k,64,-2.149,Math.PI,.11,2.67,1,1,bronze,L.metal,.26)
    }
    face(x,66.65,-1.855,0,2.19,.054,1,1,bronze,L.metal,.22);
-   for(const d of [-.8,.8])box(x+5.66,64.68,2.25+d,.68,.17,1.29,frost,L.cloth);
-   box(x+3.56,64.68,2.25,.82,.12,3.46,0x875443,L.cloth);
+   for(const z of [.75,2.25,3.75])face(x+6.08,64.69,z,-Math.PI/2,.038,.77,1,1,bronze,L.metal,.07);
+   suiteLinen(B,x+4.6,s.y+64,x<0?0x953f35:x>0?0x315a66:0x345e51);
    box(x-3.7,64.9,4.6,3.49,.057,1.32,bronze,L.woodTrim,.046);
    box(x-4.76,64.962,4.6,.08,.5,.08,bronze);
    box(x-4.76,65.37,4.6,.45,.38,.45,light,L.cloth,.39);
