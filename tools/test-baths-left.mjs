@@ -4,6 +4,7 @@ import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 const out='shots/benchmark/baths-left-'+(process.argv[2]||'after');
 mkdirSync(out,{recursive:true});
+let failures=0;
 for(const mode of process.argv.slice(3).length?process.argv.slice(3):['full','replay','compact','compact-replay']){
  const survey=!mode.startsWith('compact'),replay=mode.endsWith('replay');
  const {app,p,close}=await open({page:'?mission=baths&hold=1&auto=1&survey='+Number(survey)+(replay?'&replay=baths':'&city=1'),tag:'baths-left',args:['--ww-hidden','--mute-audio']});
@@ -27,7 +28,9 @@ for(const mode of process.argv.slice(3).length?process.argv.slice(3):['full','re
    P.yaw=.21;P.pitch=-.64;g.step(.2);const frames=[shot()],trace=[];
    for(const key of ['forward','back']){
     I.set(key,true);
-    for(let i=0;i<11;i++){g.step(.1);trace.push(P.pos.toArray().map(q=>+q.toFixed(2)));if(i===5||i===10)frames.push(shot())}
+    // Backpedalling is slower than walking. Return all the way to spawn.
+    const steps=key==='forward'?11:15;
+    for(let i=0;i<steps;i++){g.step(.1);trace.push(P.pos.toArray().map(q=>+q.toFixed(2)));if(i===5||i===steps-1)frames.push(shot())}
     I.set(key,false)
    }
    return {frames,trace,errors:g.errors}
@@ -64,5 +67,6 @@ for(const mode of process.argv.slice(3).length?process.argv.slice(3):['full','re
    assert.notEqual(follow.phase,follow.after);
    assert.ok(follow.resumed&&Math.abs(follow.restored[1]-45)<.2&&Math.abs(follow.restored[2]-15.91)<.2,'rescued a buried checkpoint in place');
   }
- }finally{await close()}
+ }catch(error){console.error(mode,error);failures++}finally{await close()}
 }
+assert.equal(failures,0);
