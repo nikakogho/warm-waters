@@ -123,11 +123,7 @@ export function station(group,s,shared,{batch,panel,paint}){
   b(x,4.22,8.15,.05,.5,.05,ledge);
   b(x,3.94,8.15,2.4,.09,.25,gold);b(x,3.85,8.15,2.3,.09,.22,0xffedbc)
  }
- for(let x=-12;x<=12;x+=12){
-  for(const j of [-1,1])b(x+j*.89,.24,8.42,.16,.5,.52,ledge);
-  for(let j=0;j<5;j++)b(x,.51,8.16+.13*j,2.4,.1,.117,0xb7774b);
-  for(let j=0;j<3;j++)b(x,.68+.145*j,8.74,2.4,.12,.08,0x965330)
- }
+ fittings(group,shared,batch);
  for(const side of [-1,1]){
   const x=side*21;
   b(x,2,5.81,.3,8,7.54,ivory?0xccbaa2:0x8b4134);
@@ -143,4 +139,47 @@ export function station(group,s,shared,{batch,panel,paint}){
   b(x-side*.27,1.55,2.84,.08,.22,.23,0xf78044)
  }
  b.finish()
+}
+
+// Alex Murias (Xlay3D), CC BY 4.0. See docs/changes/metro-fittings.md.
+// Both halls share one quantized prop mesh, material and texture per railway.
+// The railway is constructed on first boarding and reused in both directions.
+async function readFittings(){
+ const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+ const {scene}=await new GLTFLoader().loadAsync('assets/street/platform-fittings.glb');
+ const mesh=scene.getObjectByName('fittings');
+ const g=mesh.geometry,n=g.attributes.normal,p=g.attributes.position;
+ const c=new Float32Array(p.count*3);
+ for(let i=0;i<p.count;i++){
+  const y=p.getY(i)*mesh.scale.y+mesh.position.y;
+  const light=(.88+.31*n.getY(i)-.13*Math.abs(n.getX(i)))*(.51+.49*Math.min(y*2,1));
+  c.set([light,.96*light,.93*light],3*i);
+ }
+ g.setAttribute('color',new T.BufferAttribute(c,3));
+ const old=mesh.material;
+ mesh.material=new T.MeshBasicMaterial({map:old.map,vertexColors:true});
+ old.dispose();
+ return mesh;
+}
+function fittings(group,shared,batch){
+ const holder=new T.Group();group.add(holder);
+ const b=batch(holder);
+ for(let x=-12;x<=12;x+=12){
+  for(const j of [-1,1])b(x+j*.89,.24,8.42,.16,.5,.52,0x392e21);
+  for(let j=0;j<5;j++)b(x,.51,8.16+.13*j,2.4,.1,.117,0xb7774b);
+  for(let j=0;j<3;j++)b(x,.68+.145*j,8.74,2.4,.12,.08,0x965330);
+ }
+ b.finish();
+ if(typeof document==='undefined'||!document.createElementNS)return;
+ shared.fittings??=readFittings().catch(e=>{console.warn('Metro fittings unavailable',e.message)});
+ holder.name='Platform fittings';
+ holder.userData.ready=shared.fittings.then(mesh=>{
+  if(!mesh)return false;
+  for(const child of holder.children){child.geometry.dispose();child.material.dispose()}
+  holder.clear();
+  const lod=new T.LOD();
+  lod.addLevel(mesh.clone(),0);
+  lod.addLevel(new T.Object3D(),39,.05);
+  holder.add(lod);return true;
+ });
 }

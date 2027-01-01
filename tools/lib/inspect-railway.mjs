@@ -6,6 +6,9 @@ export async function inspectRailway(p,dir,errors){
   const g=window.__game,R=g.renderer,cam=new g.THREE.PerspectiveCamera(71,innerWidth/innerHeight,.035,120);
   const {railway}=await import('/src/metro/railway.js');
   const rail=railway(...g.metro.stops),rows=[];
+  const uploaded=[];
+  rail.scene.traverse(o=>{if(o.name==='Platform fittings')uploaded.push(o.userData.ready)});
+  if(uploaded.length!==2||!(await Promise.all(uploaded)).every(Boolean))throw Error('Missing metro fixtures');
   const c=document.createElement('canvas');c.width=1280;c.height=Math.round(1280*innerHeight/innerWidth);
   const take=async(name,x,z,yaw,pitch,train=-51)=>{
    rail.train.position.x=train;rail.open(train===0?1:0);
@@ -17,6 +20,10 @@ export async function inspectRailway(p,dir,errors){
   };
   for(const [i,s] of g.metro.stops.entries()){
    rail.depart(i);
+   if(i===0){
+    await take('waiting-area',.68,5.78,Math.PI-.235,-.345);
+    await take('fire-box',2.13,4.46,-Math.PI+.44,-.10);
+   }
    await take(s.id+'-arrival',-2.6,5.65,-.52,-.03);
    await take(s.id+'-gallery',-10,4,-1.89,.05);
    await take(s.id+'-portal',9,4.5,-1.25,.06);
