@@ -9,3 +9,5 @@ Stop 5-10 metres before the line until a soldier walks over and faces the window
 A clearance lasts up to 20 simulation seconds for one car, one direction and one lane. It ends on use, retreat, reset, loss of the inspecting guard, new pursuit, civilian curfew or military day rollover. The boom may remain open for the back of the vehicle or for other traffic. The swept crossing check is independent of its animation, even on reverse crossings or when a frame spans the entire approach.
 
 Run node --test tools/vehicle-checkpoint-test.mjs for the controller with real calm AI and movement against a flat test road. Native proof uses tools/test-checkpoint-drive.mjs through the GPU queue.
+
+With WW_DESCENT_NAV=1, run node --test tools/checkpoint-guard-nav-test.mjs to walk 144 guard routes on the shipped Full graph against the real survey colliders.
