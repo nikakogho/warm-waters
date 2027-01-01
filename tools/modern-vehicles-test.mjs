@@ -1,0 +1,100 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {EventEmitter} from 'node:events';
+import * as T from 'three';
+import {FILES,readScan,setScan,scan} from '../src/vehicles/scans.js';
+import {modernStreet,streetStyle,streetName} from '../src/vehicles/modern.js';
+import {sedan} from '../src/vehicles/sedan.js';
+import {occupant} from '../src/vehicles/occupant.js';
+import {installParked} from '../src/city/parked-cars.js';
+import {buildCar} from '../src/vehicles/model.js';
+import {installHijack} from '../src/vehicles/hijack.js';
+import {Body} from '../src/vehicles/body.js';
+import {variants} from '../src/vehicles/transport.js';
+import {propFilter} from './lib/package-props.mjs';
+import {join} from 'node:path';
+const V=(...args)=>new T.Vector3(...args),tris=g=>g.index.count/3;
+const models=['executive','suv'],color=0x596c75,keep=propFilter(join(import.meta.dirname,'../src'));
+const row=models.map((style,i)=>({id:'parked-iveria-'+style,x:i*36-18,y:0,z:0,yaw:Math.PI,pitch:0,color}));
+for(const style of models){
+ const b=readFileSync(new URL('../'+FILES[style],import.meta.url)),end=20+b.readUInt32LE(12),j=JSON.parse(b.subarray(20,end));
+ assert.match(j.asset.copyright,/mint\.gg.*CC0/);
+ assert.ok(keep(FILES[style].slice('assets/'.length)));assert.ok(b.length<500000);assert.equal(j.images.length,2);
+ // Node has no image decoder. Preserve all buffer offsets and load the actual topology.
+ j.materials=[{}];delete j.images;delete j.textures;b.write(JSON.stringify(j).padEnd(end-20),20);
+ setScan(style,await readScan(Uint8Array.from(b).buffer));
+}
+test('two independent models, no changes to authored vehicles, per-model fallback',()=>{
+ assert.equal(streetStyle('street-saloon'),'suv');
+ for(const id of ['street-compact','street-taxi','liberty-saloon','seized-boulevard-truck'])assert.equal(streetStyle(id),null);
+ for(const [i,q] of row.entries()){
+  const style=models[i],original=scan(style);
+  assert.equal(streetStyle(q.id),style);assert.equal(streetName(q.id),i?'SUV':'Saloon');
+  try{setScan(style,null);assert.equal(streetStyle(q.id),null);assert.equal(streetStyle(row[1-i].id),models[1-i])}
+  finally{setScan(style,original)}
+  const kit=modernStreet(style);
+  assert.ok(tris(kit.near.paint)<6000&&tris(kit.far.paint)<1600);
+  for(const geo of [kit.near.paint,kit.far.paint]){
+   const {min,max}=geo.boundingBox;
+   assert.ok(min.x>=-1.01&&max.x<=1.01&&min.z>=-2.15&&max.z<=2.15&&Math.abs(min.y)<.01&&max.y<=1.72);
+   for(const a of Object.values(geo.attributes))assert.ok(a.array.every(Number.isFinite))
+  }
+ }
+});
+test('street driver keeps identity, close bodies keep the sealed ray target',()=>{
+ const g=sedan(color,'suv'),m=new T.Mesh(g,g.userData.material.clone()),o=occupant(m,{seed:2});
+ const hit=()=>new T.Raycaster(V(.34,1.29,4),V(0,0,-1)).intersectObject(m,true)[0]?.distance;
+ const before=hit();assert.ok(before>0);
+ o.sync(.1,4);assert.equal(o.who,2);assert.ok(o.head.visible&&o.glass.visible);
+ assert.equal(hit(),before);assert.notEqual(m.geometry,g);
+ o.out=true;o.sync(.1,4);assert.equal(o.head.visible,false);assert.equal(hit(),before);
+ o.change(5);o.out=false;o.sync(.1,4);assert.equal(o.who,5);assert.equal(o.head.visible,true);
+ o.sync(.1,1200);assert.equal(m.geometry,g)
+});
+test('driver and passenger forward visibility, aligned lights, rolling wheels and four working panes',()=>{
+ for(const q of [...row,{id:'street-saloon'}]){
+  const k=buildCar({},'sedan',color,q.id),body=new T.Mesh(k.body.geometry,new T.MeshBasicMaterial({side:T.DoubleSide}));
+  assert.equal(k.style,streetStyle(q.id));assert.equal(k.wheels.length,4);
+  for(const side of [-1,1]){
+   const eye=V(...variants.sedan.eye).setX(.38*side);
+   for(let i=-12;i<=5;i++)for(const y of [-.1,0,.05]){
+    const d=V(i*.05*side,y,-1).normalize();
+    assert.equal(new T.Raycaster(eye,d,0,12).intersectObject(body).length,0,q.id+' blocked '+d.toArray())
+   }
+   assert.ok(new T.Raycaster(eye,V(0,1,0)).intersectObject(body).length);
+   assert.equal(k.windows.cross(eye,V(0,0,-1),5,true)?.i,0)
+  }
+  for(let i=0;i<4;i++)assert.ok(k.windows.break(i));
+  k.windows.mend();assert.ok(k.windows.panes.every(p=>!p.broken));
+  for(const l of k.modernLights.filter(l=>l.role==='head'||l.role==='rear')){
+   const surface=new T.Raycaster(V(l.x,l.y,l.z+l.dir),V(0,0,-l.dir)).intersectObject(body)[0];
+   assert.ok(surface&&Math.abs(surface.distance-1)<.05)
+  }
+ }
+});
+test('parked batches switch at the original zoom, never draw a borrowed car twice',()=>{
+ const g={camera:new T.PerspectiveCamera(75),scene:new T.Scene()},K=installParked(g,row);
+ const count=()=>{K.update();return g.scene.children.reduce((n,m)=>n+m.count,0)};
+ assert.equal(count(),2);g.camera.position.z=80;assert.equal(count(),2);
+ assert.ok(g.scene.children.every(m=>!m.count||tris(m.geometry)<1600));
+ g.camera.fov=20;assert.equal(count(),2);assert.ok(g.scene.children.every(m=>!m.count||tris(m.geometry)>5000));
+ K.visible(row[0].id,false);assert.equal(count(),1);K.visible(row[0].id,true);assert.equal(count(),2)
+});
+test('both hotel cars retain style and window damage through hijack snapshot and replay',()=>{
+ const vehicles={cars:[],driver:{enter(){}},adopt(m){
+  const k={id:m.id,m,body:new Body({},variants[m.paint]),view:buildCar({},m.paint,m.color,m.id),health:250};
+  k.body.place(m.pos,m.yaw);this.cars.push(k);return k
+ }};
+ const bus=new EventEmitter(),g={vehicles,bus,scene:new T.Scene(),world:{uptown:{survey:true,parked:row}},player:{pos:V()},city:{}};
+ const H=installHijack(g);
+ for(const q of row){assert.ok(H.borrow(q));assert.equal(H.borrow(q),false)}
+ for(const k of vehicles.cars)k.view.windows.break(0);
+ const snap=JSON.parse(JSON.stringify(H.snapshot()));
+ H.restore(null);bus.emit('reset');assert.equal(vehicles.cars.length,0);
+ H.restore(snap);bus.emit('reset');assert.equal(vehicles.cars.length,2);
+ for(const k of vehicles.cars){
+  assert.ok(H.kerb.gone.has(k.id)&&k.view.windows.panes[0].broken);
+  assert.equal(k.view.style,streetStyle(k.id));assert.equal(k.m.label,streetName(k.id))
+ }
+});

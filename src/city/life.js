@@ -12,6 +12,7 @@ import {troopCarrier} from './troop-carrier.js';
 import {installConvoy} from './convoy.js';
 import * as T from 'three';
 import {sedan} from '../vehicles/sedan.js';
+import {streetStyle} from '../vehicles/modern.js';
 import {trafficLamps} from '../vehicles/traffic-lamps.js';
 import {trafficScare} from './traffic-scare.js';
 import {occupant} from '../vehicles/occupant.js';
@@ -106,7 +107,7 @@ export function installLife(g,survey=null){
  const base=survey?null:at(-292,-349),post=base&&cameraPost(g,base),panel=base&&base.clone().add(V(-.18,1.15,0));
  const mat=new T.MeshStandardMaterial({vertexColors:true,roughness:.74});
  const btr=carrier(),ural=armyTruck();
- const traffic=[btr?.near.hull??fleetGeometry('apc','near'),ural?.near??fleetGeometry('shuttle','near'),sedan(0x596c75,'saloon'),sedan(0xded7bc,'taxi'),sedan(0x8b4341,'compact')].map((geo,i)=>{
+ const traffic=[btr?.near.hull??fleetGeometry('apc','near'),ural?.near??fleetGeometry('shuttle','near'),sedan(0x596c75,survey&&streetStyle('street-saloon')||'saloon'),sedan(0xded7bc,'taxi'),sedan(0x8b4341,'compact')].map((geo,i)=>{
   const mesh=new T.Mesh(geo,geo.userData.material||i<2&&armyMaterial(i?'shuttle':'apc')||mat),box=i<2&&size(i?'shuttle':'apc');mesh.name='Boulevard '+['carrier','truck','saloon','taxi','compact'][i];
   mesh.receiveShadow=true;g.scene.add(mesh);
   return {mesh,offset:(survey?.offsets??[0,-18,-97,-224,-323])[i],half:box?box[1]:i<2?3.5:2.2,width:box?box[0]:i<2?1.45:.92,dir:V(),i}

@@ -5,6 +5,7 @@
 // in src/city/life.js, which also owns collision.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {modernScan,modernCar} from './modern.js';
 import {lada,ladaCar} from './lada.js';
 
 export const WHEEL={x:.827,z:1.37,r:.326};
@@ -26,6 +27,7 @@ export const SHAPES={
 // open: the same car without its painted-on glass, lined inside. The panes and
 // the cabin's measures go into userData for src/vehicles/occupant.js.
 export function sedan(color,variant='saloon',{open:clearGlass=false,wheels=true}={}){
+ if(modernScan(variant))return modernCar(variant,color,{open:clearGlass});
  const S=SHAPES[variant];
  if(!S)throw Error('Unknown car: '+variant);
  // the real model, when its file is there; the lines below are the saloon and taxi without it

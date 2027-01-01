@@ -8,6 +8,8 @@
 // collision do not depend on what is drawn.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {modernScan,modernPanes} from './modern.js';
+import {swatched} from './scans.js';
 import {sedan} from './sedan.js';
 import {ladaCabin,ladaPanes,onSwatch} from './lada.js';
 import {daylit} from './lamps.js';
@@ -141,6 +143,13 @@ function scanned(shell,who){
 }
 export function parts(source,seed=0){
  const {variant,scan}=source.userData,who=person(seed),shell=shellOf(source);
+ const modern=modernScan(scan);
+ if(modern){
+  const sw=g=>swatched(g,modern.extras.swatch);
+  const cabin=once(cabins,modern,()=>({empty:sw(interior(shell.userData.cabin)),glass:modernPanes(modern),taken:new Map()}));
+  const body=once(people,modern.material.uuid+who,()=>({torso:sw(torso(DRIVERS[who])),head:sw(headOf(DRIVERS[who]))}));
+  return {shell,empty:cabin.empty,glass:cabin.glass,head:body.head,taken:once(cabin.taken,who,()=>mergeGeometries([cabin.empty,body.torso]))}
+ }
  if(scan)return scanned(shell,who);
  const cabin=once(cabins,variant,()=>({empty:interior(shell.userData.cabin),glass:glazing(shell.userData.cabin.panes),taken:new Map()}));
  const body=once(people,who,()=>({torso:torso(DRIVERS[who]),head:headOf(DRIVERS[who])}));

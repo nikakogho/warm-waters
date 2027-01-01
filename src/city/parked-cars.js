@@ -1,10 +1,11 @@
-// Ladas left at the kerb along both avenues. parkedRow() places them, parkedSolids() makes them solid, installParked() draws
-// them all as two shared meshes per distance. src/vehicles/hijack.js turns the one he takes into a car that drives.
+// Civilian cars left at the kerb along both avenues. parkedRow() places them, parkedSolids() makes them solid, installParked() draws
+// them in shared instanced batches per distance. src/vehicles/hijack.js turns the one he takes into a car that drives.
 import * as T from 'three';
 import {along} from './survey-sites.js';
 import {crossings} from './pavement.js';
 import {obstacles} from './survey-life.js';
 import {rng} from '../world/geo.js';
+import {streetStyle,modernStreet} from '../vehicles/modern.js';
 import {ladaStreet} from '../vehicles/lada.js';
 import {sedan} from '../vehicles/sedan.js';
 
@@ -50,6 +51,14 @@ export function parkedRow(u){
    }
   }
  }
+ // Keep the two middle bays free. Parked art faces +Z, driving uses -Z.
+ const hotel=u.iveria;
+ if(hotel?.parking?.length===4){
+  for(const [bay,style,color] of [[0,'executive',0xd4d4ce],[3,'suv',0x303c4a]]){
+   const {x,y,z}=hotel.parking[bay];
+   out.push({id:'parked-iveria-'+style,x,y,z,yaw:hotel.yaw+Math.PI,pitch:0,color})
+  }
+ }
  return out
 }
 // without the model's file: the saloon built in code
@@ -60,11 +69,17 @@ export function parkedSolids(C,row){
 
 // visible(id,on): the car has been driven away, or is back
 export function installParked(g,row=g.world.uptown?.parked||[]){
- const gone=new Set(),kit=row.length?ladaStreet()??plain():null,sets=[];
- if(kit)for(const lod of ['near','far'])for(const [name,geo] of Object.entries(kit[lod])){
-  const m=new T.InstancedMesh(geo,kit.material,row.length);m.name='Parked cars '+lod+' '+name;m.count=0;m.receiveShadow=true;m.castShadow=lod==='near'&&name==='paint';m.matrixAutoUpdate=false;
-  m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(row.length*3).fill(1),3);m.raycast=()=>{};
-  g.scene.add(m);sets.push({m,lod,tint:name==='paint'})
+ const gone=new Set(),sets=[],groups=new Map();
+ // Choose once. Updates visit only the indices belonging to a batch.
+ row.forEach((q,i)=>{
+  const style=streetStyle(q.id);
+  if(!groups.has(style))groups.set(style,{kit:style?modernStreet(style):ladaStreet()??plain(),indices:[]});
+  groups.get(style).indices.push(i)
+ });
+ for(const [style,{kit,indices}] of groups)for(const lod of ['near','far'])for(const [name,geo] of Object.entries(kit[lod])){
+  const m=new T.InstancedMesh(geo,kit.material,indices.length);m.name='Parked cars '+lod+' '+name+(style?' '+style:'');m.count=0;m.receiveShadow=true;m.castShadow=lod==='near'&&name==='paint';m.matrixAutoUpdate=false;
+  m.instanceMatrix.setUsage(T.DynamicDrawUsage);m.instanceColor=new T.InstancedBufferAttribute(new Float32Array(indices.length*3).fill(1),3);m.raycast=()=>{};
+  g.scene.add(m);sets.push({m,lod,indices,tint:name==='paint'})
  }
  const e=new T.Euler(0,0,0,'YXZ'),mats=row.map(q=>new T.Matrix4().makeRotationFromEuler(e.set(q.pitch,q.yaw,0)).setPosition(q.x,q.y,q.z)),tint=row.map(q=>new T.Color(q.color));
  let dirty=true,lx=1e9,lz=1e9,lk=0;
@@ -77,9 +92,10 @@ export function installParked(g,row=g.world.uptown?.parked||[]){
    const p=g.camera.position,k=Math.tan(g.camera.fov*Math.PI/360)/.767;
    if(!dirty&&Math.hypot(p.x-lx,p.z-lz)<3&&Math.abs(k-lk)<.04)return;
    dirty=false;lx=p.x;lz=p.z;lk=k;
-   for(const {m,lod,tint:paint} of sets){
+   for(const {m,lod,indices,tint:paint} of sets){
     let n=0;
-    for(const [i,q] of row.entries()){
+    for(const i of indices){
+     const q=row[i];
      const d=Math.hypot(q.x-p.x,q.z-p.z);
      if(gone.has(q.id)||d>RANGE||(d*k<NEAR)!==(lod==='near'))continue;
      m.setMatrixAt(n,mats[i]);if(paint)m.setColorAt(n,tint[i]);n++

@@ -1,0 +1,105 @@
+// Modern civilian saloons and SUVs. The car's stable street id determines
+// its skin both before and after adoption. Chassis and saves stay civilian.
+import * as T from 'three';
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
+import {CAR} from './tune.js';
+import {scan,painted,swatched} from './scans.js';
+const both=[-1,1],white=0xffffff;
+const profiles={
+ executive:{low:.706,high:.567,belt:1.056,rail:1.382,cowl:.869,top:.33,back:-1.108,tail:-1.50},
+ suv:{low:.72,high:.604,belt:1.025,rail:1.559,cowl:.941,top:.498,back:-1.722,tail:-1.932}
+};
+export function streetStyle(id){
+ let type;
+ if(id==='street-saloon'||id==='parked-iveria-suv')type='suv';
+ else if(id==='parked-iveria-executive')type='executive';
+ else if(typeof id==='string'&&id.startsWith('parked-')){
+  let hash=0;for(const ch of id)hash=(Math.imul(hash,31)+ch.charCodeAt(0))>>>0;
+  const n=hash%10;
+  type=n>=8?'suv':n<5?'executive':null
+ }
+ return type&&modernScan(type)?type:null
+}
+export function modernScan(style){
+ if(!Object.hasOwn(profiles,style))return null;
+ const s=scan(style);
+ if(!s?.extras?.axle||!s.extras.swatch||!['body','glass','wheel','near','far'].every(k=>s.parts[k]))return null;
+ return s
+}
+export const streetName=id=>streetStyle(id)==='suv'?'SUV':'Saloon';
+function lenses(style){
+ const suv=style==='suv',y=suv?.893:.748,f=suv?1.924:1.941,b=suv?-1.971:-1.967;
+ return both.flatMap(s=>{
+  const side=s>0?'left':'right';
+  return [
+   {role:'head',x:s*.576,y,z:f,w:.108,h:.038,dir:1},
+   {role:side,x:s*.73,y:y+.02,z:f-.069,w:.037,h:.035,dir:1},
+   {role:'rear',x:s*.614,y:suv?1.085:.886,z:b,w:.11,h:.045,dir:-1},
+   {role:side,x:s*.72,y:suv?1.085:.886,z:b+.046,w:.032,h:.04,dir:-1}
+  ]
+ })
+}
+const centre=s=>(s.extras.axle[2]+s.extras.axle[3])/2;
+function wheels(s,far){
+ const [x,r,front,rear]=s.extras.axle;
+ return both.flatMap(side=>[front,rear].map(z=>{
+  if(far){
+   const g=new T.CylinderGeometry(r,r,.19,12).rotateZ(Math.PI/2);
+   const c=new T.Color(0x17191b),a=new Float32Array(g.attributes.position.count*3);
+   for(let i=0;i<a.length;i+=3)c.toArray(a,i);
+   g.setAttribute('color',new T.BufferAttribute(a,3));
+   return swatched(g.translate(side*x,r,z),s.extras.swatch)
+  }
+  const g=s.parts.wheel.clone().translate(-x,-r,-front);
+  if(side<0)g.rotateY(Math.PI);
+  return painted(g.translate(side*x,r,z),white)
+ }))
+}
+export function modernCar(style,color,{open=false,far=false}={}){
+ const s=modernScan(style),part=open?'body':far?'far':'near';
+ const g=mergeGeometries([painted(s.parts[part],color),...wheels(s,far)]);
+ g.computeBoundingBox();g.computeBoundingSphere();
+ g.userData={color,variant:style,scan:style,material:s.material,cabin:profiles[style],
+  lamps:[...lenses(style),{role:'pool',x:0,y:.1,z:5.55,w:1.75,h:3.3,dir:1}]};
+ return g
+}
+export function modernStreet(style){
+ return {near:{paint:modernCar(style,white)},far:{paint:modernCar(style,white,{far:true})},material:modernScan(style).material}
+}
+export function modernPanes(s){
+ const g=s.parts.glass.clone(),p=g.attributes.position;
+ g.deleteAttribute('normal');g.deleteAttribute('uv');
+ const a=new Float32Array(p.count*4);
+ for(let i=0;i<p.count;i++)a.set([.21,.28,.34,.14],4*i);
+ g.setAttribute('color',new T.BufferAttribute(a,4));return g
+}
+export const cabinFor=style=>profiles[style];
+// +Z facing traffic -> -Z facing chassis. Keep wheel hubs on the same
+// suspension hard points used by tyre damage, steering and repair.
+function fit(s,kit){
+ const [,,f,r]=s.extras.axle;
+ return [1,s.extras.style==='suv'?1:1.095,2*kit.axle/(f-r)]
+}
+export function modernBody(s,kit,color,cabin,extra){
+ const turn=g=>g.translate(0,0,-centre(s)).rotateY(Math.PI).scale(...fit(s,kit));
+ const sw=g=>swatched(g,s.extras.swatch);
+ return mergeGeometries([turn(painted(s.parts.body,color).clone()),turn(sw(cabin)),...extra.map(sw)]).translate(0,-CAR.ride,0)
+}
+export function modernWheel(s){
+ const [x,r,front]=s.extras.axle,k=CAR.wheel.r/r;
+ return painted(s.parts.wheel.clone().translate(-x,-r,-front).scale(1,k,k),white)
+}
+export function modernLights(s,kit){
+ const [,sy,sz]=fit(s,kit);
+ return lenses(s.extras.style).map(l=>({...l,x:-l.x,y:l.y*sy-CAR.ride,z:-(l.z-centre(s))*sz,dir:-l.dir}))
+}
+export function modernGlass(s,kit){
+ const k=profiles[s.extras.style],[,sy,sz]=fit(s,kit),z=q=>-(q-centre(s))*sz;
+ const b=k.belt*sy-.02,y=k.rail*sy+.01,w=k.low,v=k.high;
+ const g=new T.BufferGeometry();
+ g.setAttribute('position',new T.Float32BufferAttribute([
+  -w,b,z(k.cowl),w,b,z(k.cowl),w,b,z(k.tail),-w,b,z(k.tail),
+  -v,y,z(k.top),v,y,z(k.top),v,y,z(k.back),-v,y,z(k.back)],3));
+ g.setIndex([0,4,1,1,4,5,1,5,2,2,5,6,2,6,3,3,6,7,3,7,0,0,7,4]);
+ g.computeVertexNormals();return g.translate(0,-CAR.ride,0)
+}

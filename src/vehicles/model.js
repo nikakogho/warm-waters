@@ -1,3 +1,4 @@
+import {streetStyle,modernScan,modernBody,modernWheel,modernGlass,modernLights,cabinFor} from './modern.js';
 import {fleetGeometry} from './fleet.js';
 // The one vehicle: an invented, unmarked, open-top light off-roader. Built in code; heights here are above the ground, shifted to the centre of mass at the end.
 import * as THREE from 'three';
@@ -85,13 +86,19 @@ function ladaBody(kit,paint,color=paint==='taxi'?0xf1bd30:0x40637b,G){
 }
 import {createWindows} from './windows.js';import {buildBike} from './bike.js';
 import {armed,gunParts} from './mounted.js';import {MOUNT} from './tune.js';
-export function buildCar(ctx,paint='sand',color){
+function cityBody(s,kit,color){
+ const dash=kit.eye[2]-.78,box=(x,y,z,w,h,d,c)=>G(new THREE.BoxGeometry(w,h,d),c,[x,y,z]);
+ const cab=interior(cabinFor(s.extras.style),{wheel:false});
+ return modernBody(s,kit,color,cab,[box(0,.925,dash-.02,1.44,.15,.33,0x202328),
+  box(-.38,1.025,dash+.10,.43,.17,.17,0x171a1d),...dials(G,cyl,1.035,dash)])
+}
+export function buildCar(ctx,paint='sand',color,id){
  if(!shared){const m=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.62,metalness:.15,side:THREE.DoubleSide});if(ctx.mats?.apply(m,'metal_painted',{normalScale:.5})){m.map=null;m.metalness=.25}m.name='vehicle';const burnt=new THREE.MeshStandardMaterial({color:0x2a2521,vertexColors:true,roughness:.95,metalness:.1,side:THREE.DoubleSide});shared={m,burnt,wheel:wheel(),rim:rim(),body:{}}}
  const S=shared;if(variants[paint]?.bike)return buildBike(S,{G,slab,cyl,tube});if(variants[paint]?.military)return buildMilitary(S,paint);const root=new THREE.Group(),mk=(g,p=root)=>{const m=new THREE.Mesh(g,S.m);m.castShadow=m.receiveShadow=true;p.add(m);return m};root.name='vehicle';
- const kit=variants[paint],street=paint==='sedan'||paint==='taxi',real=street?lada():null; // the scanned saloon, see lada.js
- const b=mk(S.body[paint+(color??'')+(real?' scan':'')]||=(kit?.hatch?hatch(kit,{G,color}):real?ladaBody(kit,paint,color,G):kit?coachwork(paint,kit,{G,plate,slab,cyl,color}):body(PAINT[paint]))),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(real?drivenWheel():street?(S.streetWheel??=wheel(true)):S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...(kit?.wheelAt||CAR.wheelAt));col.rotation.x=-.62;root.add(col);const sw=mk(S.rim,col);sw.castShadow=false;
- if(real)for(const m of [b,...wheels.map(w=>w.m)])m.material=real.material;const own=new Map([b,...wheels.map(w=>w.m)].map(m=>[m,m.material]));
- const glass=kit?new THREE.Mesh(kit.hatch?hatchGlass():real?drivenGlass():glazing(paint,kit),S.glass??=daylit(new THREE.MeshBasicMaterial({color:0x3f6076,transparent:true,opacity:.53,depthWrite:false}))):null;
+ const kit=variants[paint],street=paint==='sedan'||paint==='taxi',style=paint==='sedan'?streetStyle(id):null,modern=modernScan(style),real=street&&!modern?lada():null; // the scanned saloon, see lada.js
+ const b=mk(S.body[(style||paint)+(color??'')+(real?' scan':'')]||=(modern?cityBody(modern,kit,color):kit?.hatch?hatch(kit,{G,color}):real?ladaBody(kit,paint,color,G):kit?coachwork(paint,kit,{G,plate,slab,cyl,color}):body(PAINT[paint]))),wheels=CAR.hull&&[0,1,2,3].map(i=>{const g=new THREE.Group(),m=mk(modern?(S[style+'Wheel']??=modernWheel(modern)):real?drivenWheel():street?(S.streetWheel??=wheel(true)):S.wheel,g);if(i%2===0)m.scale.x=-1;root.add(g);return{g,m}}),col=new THREE.Group();col.position.set(...(kit?.wheelAt||CAR.wheelAt));col.rotation.x=-.62;root.add(col);const sw=mk(S.rim,col);sw.castShadow=false;
+ if(real||modern)for(const m of [b,...wheels.map(w=>w.m)])m.material=(real||modern).material;const own=new Map([b,...wheels.map(w=>w.m)].map(m=>[m,m.material]));
+ const glass=kit?new THREE.Mesh(modern?modernGlass(modern,kit):kit.hatch?hatchGlass():real?drivenGlass():glazing(paint,kit),S.glass??=daylit(new THREE.MeshBasicMaterial({color:0x3f6076,transparent:true,opacity:.53,depthWrite:false}))):null;
  const windows=glass?createWindows(glass.geometry):null;if(glass)root.add(glass);
  if(street){
   // Tint after the shatter geometry has appended its edge shards.
@@ -103,5 +110,5 @@ export function buildCar(ctx,paint='sand',color){
  }
  let mount=null,post=null,barrel=null;if(armed(paint)){const p=S.gun??=(q=>({post:mergeGeometries(q.post).translate(0,Y,0),gun:mergeGeometries(q.gun)}))(gunParts({G,slab,cyl,tube}));post=mk(p.post);mount=new THREE.Group();mount.position.set(...MOUNT.pivot);mount.rotation.order='YXZ';mount.name='mounted gun';root.add(mount);barrel=mk(p.gun,mount)}
  const armor=paint==='green'?mk(S.armor??=fleetGeometry('scout','street').rotateY(Math.PI).translate(0,Y,0)):null;
- return{root,lada:!!real,windows,mount,recoil:0,body:b,wheels,rim:sw,column:col,burn(on){if(glass)glass.visible=!on;if(armor)armor.material=on?S.burnt:S.m;for(const m of[b,sw,...wheels.map(w=>w.m),...(mount?[post,barrel]:[])])m.material=on?S.burnt:own.get(m)||S.m;sw.visible=!on},
+ return{root,style,modernLights:modern&&modernLights(modern,kit),lada:!!real,windows,mount,recoil:0,body:b,wheels,rim:sw,column:col,burn(on){if(glass)glass.visible=!on;if(armor)armor.material=on?S.burnt:S.m;for(const m of[b,sw,...wheels.map(w=>w.m),...(mount?[post,barrel]:[])])m.material=on?S.burnt:own.get(m)||S.m;sw.visible=!on},
   sync(B,k){B.pose(k,root.position,root.quaternion);if(barrel){barrel.position.z=this.recoil;this.recoil*=.7}if(armor)armor.visible=!ctx.camera||ctx.camera.position.distanceToSquared(root.position)<110*110;B.wheels.forEach((w,i)=>{const g=wheels[i];g.g.position.set(w.x,w.y,w.z);g.g.scale.set(1+.14*(1-w.air),1-TYRE.drop/CAR.wheel.r*(1-w.air),1);g.g.rotation.y=w.front?B.steer:0;g.m.rotation.x=(i%2===0?-1:-1)*w.spin});sw.rotation.z=B.steer*3.4;root.updateMatrixWorld(true)}}}

@@ -1,6 +1,7 @@
 // Taking cars that belong to somebody. City system: installHijack(g), listed in src/city/systems.js.
 // The owner's rules (2026-12-29): an empty civilian car is free to take in an occupied district and costs reputation in a
 // liberated one; a car with its driver inside can be taken anywhere, and costs a lot. The driver is pulled out, never hurt, and runs.
+import {streetName} from './modern.js';
 import {Vector3} from 'three';
 import {HULL,THEFT} from './tune.js';
 import {districtAt} from '../city/occupation.js';
@@ -96,7 +97,7 @@ export function installHijack(g){
   if(i<0)return null;
   t.s=i*lane.step;t.shift=0;t.stop=0;t.speed=0;t.health=t.max;t.fire=0;const blind=t.blind||0;t.blind=0;
   m.visible=false;m.position.copy(lane.pts[i]);m.material.color?.setScalar(1);
-  const k=S.adopt({id,paint,color,label,taken:true,pos,yaw});
+  const k=S.adopt({id,paint,color,label:paint==='sedan'?streetName(id):label,taken:true,pos,yaw});
   k.health=HULL.health*part;k.blind=blind;
   // The slot is recycled only after a successful adoption. A failed pull
   // must leave the old car and its registration intact.
@@ -223,9 +224,9 @@ export function installHijack(g){
  const free=()=>price({liberated:liberated(beside)});
  function offerRow(){
   if(kerb?.row.length)P.addInteractable?.({kind:'vehicle',id:'kerb',pos:handle,radius:2.3,once:false,text:'Steal Saloon',onUse:()=>borrow(beside),
-   enabled(){if(!beside||pull||P.mode!=='walk'||P.carrying||P.handsBusy)return false;const cost=free();this.text='Steal Saloon'+(cost?' · reputation -'+cost:'');return true}})
+   enabled(){if(!beside||pull||P.mode!=='walk'||P.carrying||P.handsBusy)return false;const cost=free();this.text='Steal '+streetName(beside.id)+(cost?' · reputation -'+cost:'');return true}})
  }
- const adoptRow=(q,pos=V().set(q.x,q.y,q.z))=>{kerb.visible(q.id,false);return S.adopt({id:q.id,paint:'sedan',color:q.color,label:'Saloon',taken:true,pos,yaw:q.yaw+Math.PI})};
+ const adoptRow=(q,pos=V().set(q.x,q.y,q.z))=>{kerb.visible(q.id,false);return S.adopt({id:q.id,paint:'sedan',color:q.color,label:streetName(q.id),taken:true,pos,yaw:q.yaw+Math.PI})};
  function borrow(q){
   if(!q||kerb.gone.has(q.id))return false;
   // three of them at most: the one he left furthest behind is parked again
@@ -262,7 +263,7 @@ export function installHijack(g){
    if(!Object.hasOwn(army?CAPTURE:STREET,id)||!Array.isArray(v.at)||v.at.length!==3||!v.at.every(Number.isFinite))continue;
    if(!g.world.bounds?.containsPoint(a.fromArray(v.at))&&g.world.bounds)continue;
    const [paint,color,label]=army?[CAPTURE[id][0],undefined,CAPTURE[id][1]]:STREET[id];
-   S.adopt({id:v.id,paint,color,label,taken:true,pos:a.clone(),yaw:0})
+   S.adopt({id:v.id,paint,color,label:paint==='sedan'?streetName(v.id):label,taken:true,pos:a.clone(),yaw:0})
   }
   restoreCars(taken(),s.cars,g.world.bounds)
  }
