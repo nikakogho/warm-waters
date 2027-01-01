@@ -27,12 +27,13 @@ export function installSteam(g){
   cloud.mesh.visible=true;cloud.u.amount.value=density;cloud.u.time.value=time
  });
  const smoke=portableScreen(g),burn=blastSmoke(g),u=g.world.uptown;
+ let annex;
  const gates=(u.army?.gates||[]).map(q=>({x:q.x,y:Math.max(q.at(0,9.9).y,q.at(0,-9.9).y)+BOARD[2],z:q.z,dx:q.dx,dz:q.dz,w:BOARD[0],h:BOARD[1]}));
  const leaves=leafCover(u.crowns,[...gates,...clothBoards(u.outposts)]);
- return {base,vent,screen:smoke.start,burn:burn.start,snapshot:api.snapshot,
-  blocks:(a,b)=>api.blocks(a,b)||smoke.blocks(a,b)||burn.blocks(a,b)||leaves.blocks(a,b),leaves,
-  update(dt){api.update(dt);smoke.update(dt);burn.update(dt)},
-  restore(value){smoke.end();burn.end();api.restore(value)}
+ return {base,vent,annex(pos){annex??=portableScreen(g,28,[.82,.79,.73]);annex.start(pos)},screen:smoke.start,burn:burn.start,snapshot:api.snapshot,
+  blocks:(a,b)=>api.blocks(a,b)||smoke.blocks(a,b)||burn.blocks(a,b)||!!annex?.blocks(a,b)||leaves.blocks(a,b),leaves,
+  update(dt){api.update(dt);smoke.update(dt);burn.update(dt);annex?.update(dt)},
+  restore(value){smoke.end();burn.end();annex?.end();api.restore(value)}
  }
 }
 

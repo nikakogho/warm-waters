@@ -1,3 +1,4 @@
+import {baseInfiltration} from './base-infiltration.js';
 import {baseGuards} from './base-guards.js';
 import {baseDefense} from './base-defense.js';
 import {installBaseGates} from './base-yard-gates.js';
@@ -41,14 +42,16 @@ export function installBases(g){
  }
  const save=()=>c.requestSave?.(),say=(t,k)=>g.ui?.toast?.(t,k);
  const permitted=(s,pos)=>permittedEntry(g,s,pos);
- const guards=baseGuards(g,sites,over,alarm,s=>defense.muted(s));
+ const muted=s=>defense.muted(s)||infiltration.muted(s);
+ const guards=baseGuards(g,sites,over,alarm,muted);
  const defense=baseDefense(g,sites,guards,permitted,over);
+ const infiltration=baseInfiltration(g,guards,defense,breach);
  const haul=()=>sites.find(carrying);
  const foot=()=>p.alive&&p.mode==='walk'&&!p.carrying&&!g.vehicles?.mine;
  const free=()=>roaming()&&!c.prisons?.active&&!c.fatherRide?.active&&!c.extraction?.active&&!c.deadLetter?.active&&
   !c.activities?.summary?.()&&!['loaded','across'].includes(c.smuggling?.phase)&&!c.funicular?.active&&!c.boxing?.active&&!c.occupation?.inspection?.active;
  function alarm(s){
-  if(over(s)||defense.muted(s))return;
+  if(over(s)||muted(s))return;
   s.state.alarm=true;s.suspect=18;bus.emit('city:fortAlarm',{id:'base-'+s.id,district:s.district,pos:s.gates[0].pos.clone(),street:s.at(0,64),keep:(x,z)=>s.inside(x,z,3)});
   say('Base alarm · City on alert','warn');save()
  }
@@ -57,6 +60,11 @@ export function installBases(g){
   s.state.open[tier]=true;s.suspect=18;
   g.audio?.playAt?.('impact_metal',pos,{volume:3,pitch:.62});
   guards.challenge(s,pos,3);geometry(s,true);save();return true
+ }
+ function surfaced(s){
+  const top=s.tunnel?.entrance;
+  if(!top||p.pos.distanceToSquared(top)>2.5**2||Math.abs(p.pos.y-top.y)>.55)return false;
+  return s.local(p.pos.x,p.pos.z)[1]>=56&&g.physics.lineOfSight(p.eye(),top.clone().setY(top.y+1.25))
  }
  function reward(s){
   if(s.state.extracted)return;
@@ -75,6 +83,7 @@ export function installBases(g){
     onUse(){if(ok()&&allowed(this)&&!this.deny){act();geometry(s,true);save()}}
    }))
   }
+  infiltration.attach(s,offer);
   s.officers.forEach((id,i)=>{
    const tier=i+1,pos=s.men.find(m=>m.id===id).pos.clone();
    s.pockets.push({id,pos,tier});
@@ -106,7 +115,7 @@ export function installBases(g){
   },()=>{
    q.taken=true;
    if(s.district==='mast')reward(s);
-   else say('Take '+s.reward+' through either outer gate on foot')
+   else say('Carry '+s.reward+' out through '+(s.tunnel?'the tunnel or either gate':'either outer gate'))
   });
   offer('console',s.console,'Secure '+s.label,2.5,item=>{
    if(over(s))return false;
@@ -122,15 +131,15 @@ export function installBases(g){
   for(const off of s.controls)off();
   s.controls.length=0;s.pockets.length=0;s.near=false
  }
- bus.on('reset',()=>sites.forEach(detach));
+ bus.on('reset',()=>{infiltration.reset();sites.forEach(detach)});
  function update(dt){
   const on=roaming();
-  guards.update(dt,on);defense.update(dt,on);
+  infiltration.update(dt,on);guards.update(dt,on);defense.update(dt,on);
   for(const s of sites){
    const d=d2(s);
    if(carrying(s)&&on&&p.alive){
     if(d>250**2){s.state.taken=false;say('Prototype lost · Returned to '+s.label,'warn');save()}
-    else if(foot()&&p.grounded&&(p.pos.distanceToSquared(s.exit)<16||p.pos.distanceToSquared(s.covert)<16))reward(s)
+    else if(foot()&&p.grounded&&(p.pos.distanceToSquared(s.exit)<16||p.pos.distanceToSquared(s.covert)<16||surfaced(s)))reward(s)
    }
    geometry(s,on);
    if(!on||d>125**2){if(s.near)detach(s);continue}
@@ -150,6 +159,7 @@ export function installBases(g){
    {...s.state,cards:tiers(s.state.cards),open:tiers(s.state.open)}]))}
  }
  function restore(data){
+  infiltration.reset();
   for(const s of sites){
    detach(s);s.suspect=s.scrutiny=0;
    const row=data?.sites?.[s.id],captured=row?.captured===true,extracted=row?.extracted===true;
@@ -163,11 +173,15 @@ export function installBases(g){
   const s=haul()||sites.find(t=>t.near&&d2(t)<82**2&&(!over(t)||!t.state.extracted));
   if(!s||!carrying(s)&&!free())return null;
   const q=s.state,point=(v,label)=>({base:s.id,x:v.x,z:v.z,label});
+  if(carrying(s)&&s.tunnel&&d2(s)<95**2&&(p.pos.y<s.y-2||p.pos.distanceToSquared(s.tunnel.exit)<18**2))
+   return point(p.pos.y<s.y-2?s.tunnel.entrance:s.tunnel.exit,'Escape through the tunnel with '+s.reward);
   if(carrying(s))return point(s.exit.distanceToSquared(p.pos)<s.covert.distanceToSquared(p.pos)?s.exit:s.covert,
     d2(s)>180**2?'Return now · Prototype lost beyond 250 m':'Carry '+s.reward+' out on foot');
   if(q.extracted)return point(s.console,guards.cleared(s)?'Secure '+s.label:'Optional · Neutralise the garrison');
+  const hint=infiltration.hint(s);
+  if(hint)return point(s.station,hint);
   for(const tier of [1,2,3]){
-   if(q.open[tier])continue;
+   if(q.open[tier]||tier===1&&s.tunnel&&s.inside(p.pos.x,p.pos.z)&&s.local(p.pos.x,p.pos.z)[1]<53)continue;
    const officer=guards.man(s.officers[tier-1]);
    if(!q.cards[tier]&&officer.at&&foot()&&g.ai.alert!=='combat'){
     const cue=officer.fallen?'Recover pass ':g.weapons.holstered?'Steal from behind · pass ':'Holster to steal pass ';
