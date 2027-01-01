@@ -2,6 +2,7 @@ import {Vector3} from 'three';
 import {L} from '../world/textures.js';
 import {buildRelay} from './subsurface-relay.js';
 import {buildClinic} from './subsurface-clinic.js';
+import {buildStation} from './subsurface-station.js';
 import {buildPump} from './subsurface-pump.js';
 
 const amber=0xe1a54b,green=0x40978d,blue=0x5482a3,red=0xb7543d;
@@ -65,7 +66,12 @@ export function buildSpine(B,C,u,{run,apron,gate,legs},north,south){
  const vent=room(-846,-710,15);
  passage(spur,vent,red);passage(vent,end(-846,-723,15),red);
  const west=room(-885,-735,15),bend=room(-885,-786,16),foot=room(-909,-786,16.5);
- passage(end(-870,-735,15),west);passage(west,bend);passage(bend,foot);passage(foot,rustaveli);
+ passage(end(-870,-735,15),west);
+ const entryA=room(-885,-746,15.2),entryB=room(-885,-774,15.8);
+ passage(west,entryA);passage(entryA,entryB);passage(entryB,bend);
+ passage(entryA,end(-891,-746,15.5),green);passage(entryB,end(-891,-774,15.5),green);
+ const station=buildStation(B,C);
+ passage(bend,foot);passage(foot,rustaveli);
  // The way to Vera leaves the foot of the Rustaveli stairs by the open side, so it needs no door.
  const vera=room(-921,-786,16.5);
  passage(foot,vera);passage(vera,end(-921,-862,17.5));
@@ -80,10 +86,10 @@ export function buildSpine(B,C,u,{run,apron,gate,legs},north,south){
  // The surface road mask has gaps under the blocks. Extend only along
  // the occupied space so the baked grid includes the full linked route.
  const old=u.navWhere;
- u.navWhere=(x,z)=>old(x,z)||clinic.where(x,z)||pump.where(x,z)||(x>=-923&&x<=-720&&z>=-862&&z<=-434&&(
+ u.navWhere=(x,z)=>old(x,z)||station.inside(x,z)||clinic.where(x,z)||pump.where(x,z)||(x>=-923&&x<=-720&&z>=-862&&z<=-434&&(
   x>=-870&&x<=-840&&z>=-747&&z<=-723||
   lanes.some(([w,e,n,s])=>x>=w&&x<=e&&z>=n&&z<=s)
  ));
  gates.push(...clinic.gates,...pump.gates);
- return {mouths,gates,relay:buildRelay(B,C,u),clinic:clinic.clinic,pump:pump.pump,signs(g){clinic.bind(g.scene);pump.bind(g)}}
+ return {mouths,gates,station,relay:buildRelay(B,C,u),clinic:clinic.clinic,pump:pump.pump,signs(g){clinic.bind(g.scene);pump.bind(g);station.bind(g.scene)}}
 }

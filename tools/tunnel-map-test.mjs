@@ -33,8 +33,10 @@ test('doors, stairs and labels all lie on the sheet',()=>{
  for(const [part,mine] of [['town',q=>!ours(q)&&!below(q)],['clinic',ours],['pump',below]]){
   const {view,labels}=sheet.parts[part],inside=within(view),mouths=sub.mouths.filter(mine),doors=sub.doors.filter(mine);
   for(const q of [...mouths.map(m=>m.pos),...doors.map(d=>d.pos),part==='town'?sub.relay:sub[part]])assert.ok(inside(q.x,q.z),part);
-  assert.equal(labels.length,mouths.length+doors.length+{town:2,clinic:2,pump:3}[part]);for(const [t,a,b] of labels)assert.ok(t&&inside(a,b),t)
+  assert.equal(labels.length,mouths.length+doors.length+{town:3,clinic:2,pump:3}[part]);for(const [t,a,b] of labels)assert.ok(t&&inside(a,b),t)
  }
+ assert.ok(sheet.parts.town.labels.some(([t])=>t==='Shelter'));
+ assert.ok(sheet.when(sub.station.desk));
  const long=sheet.parts.line,all=within(long.view);
  for(const l of sub.legs)if(l.x<=-921)for(const k of [0,l.n]){const p=floor(l,k);assert.ok(all(p.x,p.z))}
  for(const [t,a,b] of long.labels)assert.ok(all(a,b),t);

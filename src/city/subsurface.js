@@ -251,7 +251,7 @@ export function buildSubsurface(B,C,u){
  }
  // Below the street and inside a passage, a landing (2 m past either end), the exchange, the clinic or the pump house. The top steps still count as street.
  function covers(x,y,z){
-  for(const s of [spine.relay,spine.clinic,spine.pump])if(s.inside(x,z)&&Math.abs(y-s.y)<3)return true;
+  for(const s of [spine.relay,spine.clinic,spine.pump,spine.station])if(s.inside(x,z)&&Math.abs(y-s.y)<3)return true;
   for(const l of legs){
    const s=(x-l.x)*l.dx+(z-l.z)*l.dz;
    if(s<-2.1||s>l.n+2.1||Math.abs((x-l.x)*l.dz-(z-l.z)*l.dx)>2.1)continue;
@@ -263,6 +263,6 @@ export function buildSubsurface(B,C,u){
  // Earth between two people: one deep in the galleries, the other well above him. Along the stairs voices still carry.
  const deep=p=>p.y<u.ground(p.x,p.z)-5&&covers(p.x,p.y,p.z);
  const earth=(a,b)=>Math.abs(a.y-b.y)>5&&deep(a)!==deep(b);
- return {mouths,doors,legs,covers,earth,resume,relay:spine.relay,clinic:spine.clinic,pump:spine.pump,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
+ return {mouths,doors,legs,covers,earth,resume,station:spine.station,relay:spine.relay,clinic:spine.clinic,pump:spine.pump,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
   bind(g){plates(g.scene,mouths);spine.signs(g);for(const k of gates)k.bind(g);return doors}}
 }

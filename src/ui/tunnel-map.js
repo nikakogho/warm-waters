@@ -9,13 +9,13 @@ const hex=c=>'#'+c.toString(16).padStart(6,'0');
 const WEST=-1590,EAST=-925,branch=(x,z)=>x>-744&&z>-350;
 
 export function tunnelSheet(ctx){
- const u=ctx.world.uptown,sub=u.subsurface,{legs,relay,clinic,pump,mouths,doors}=sub;
+ const u=ctx.world.uptown,sub=u.subsurface,{legs,relay,clinic,pump,station,mouths,doors}=sub;
  const ends=l=>[[l.x,l.z],[l.x+l.dx*l.n,l.z+l.dz*l.n]];
  let w=1e9,e=-1e9,n=1e9,s=-1e9;
  for(const l of legs)if(ends(l).every(([x,z])=>x>=EAST&&!(pump&&branch(x,z))))for(const [x,z] of ends(l)){w=Math.min(w,x);e=Math.max(e,x);n=Math.min(n,z);s=Math.max(s,z)}
  const name=m=>NAMES[m.id]||m.district,need=(d,x,z)=>[NEEDS[d.method],d.pos.x+x,d.pos.z+z],ours=q=>q.id.startsWith('clinic-'),below=q=>q.id.startsWith('pump-');
  const parts={town:{view:{x:(w+e)/2,z:(n+s)/2,w:e-w+190,h:s-n+44},scale:50,
-  labels:[...mouths.filter(m=>!ours(m)&&!below(m)).map(m=>[name(m),m.pos.x+(m.id==='relay-liberty'?-76:54),m.pos.z+3]),...(relay?[['Relay No. 6',relay.x-58,relay.z+3]]:[]),...(pump?[['Pump House 300 m',-678,-356]]:[]),
+  labels:[...mouths.filter(m=>!ours(m)&&!below(m)).map(m=>[name(m),m.pos.x+(m.id==='relay-liberty'?-76:54),m.pos.z+3]),...(station?[['Shelter',station.x-59,station.z-7]]:[]),...(relay?[['Relay No. 6',relay.x-58,relay.z+3]]:[]),...(pump?[['Pump House 300 m',-678,-356]]:[]),
    ...doors.filter(d=>!ours(d)).map(d=>need(d,d.method==='blast'?-34:d.id.startsWith('relay')?28:36,d.method==='blast'?10:3))]}};
  if(clinic){
   const m=mouths.find(ours),r=mouths.find(q=>q.id==='relay-rustaveli');
@@ -51,6 +51,7 @@ export function tunnelSheet(ctx){
    g.lineCap='square';g.strokeStyle=EDGE;g.lineWidth=wide*1.4;g.stroke(all);
    if(relay){g.fillStyle=EDGE;g.fillRect(relay.x-15.8,relay.z-12.8,31.6,25.6)}
    if(clinic){const {halfX:a,halfZ:b}=clinic;g.fillStyle=EDGE;g.fillRect(clinic.x-a-.8,clinic.z-b-.8,2*a+1.6,2*b+1.6)}
+   if(station){g.fillStyle=EDGE;g.fillRect(station.x-13.8,station.z-20.8,27.6,41.6)}
    if(pump){g.fillStyle=EDGE;g.fillRect(pump.x-pump.halfX-.8,pump.z-pump.halfZ-.8,2*pump.halfX+1.6,2*pump.halfZ+1.6)}
    g.strokeStyle=FLOOR;g.lineWidth=wide;g.stroke(all);
    if(relay){g.fillStyle='#b9ab88';g.fillRect(relay.x-15,relay.z-12,30,24);g.fillStyle=FLOOR;g.fillRect(relay.x-15,relay.z-4,30,8);g.fillStyle=EDGE;g.fillRect(relay.x-.55,relay.z-1.8,1.1,3.6)}
@@ -58,6 +59,10 @@ export function tunnelSheet(ctx){
     const {x:a,z:b,halfX:c,halfZ:d}=clinic;
     g.fillStyle='#b9ab88';g.fillRect(a-c,b-d,2*c,2*d);g.fillStyle=FLOOR;g.fillRect(a-c,b-4,2*c,8);g.fillRect(a-8,b-d,4,d);
     g.fillStyle=EDGE;for(const [p,q,m,n] of clinic.walls)g.fillRect(a+p,b+q,m,n)
+   }
+   if(station){
+    g.fillStyle='#b9ab88';g.fillRect(station.x-13,station.z-20,26,40);
+    g.fillStyle=EDGE;for(const [p,q,m,n] of station.walls)g.fillRect(station.x+p,station.z+q,m,n)
    }
    if(pump){
     g.fillStyle='#b9ab88';g.fillRect(pump.x-pump.halfX,pump.z-pump.halfZ,2*pump.halfX,2*pump.halfZ);
