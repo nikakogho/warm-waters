@@ -32,5 +32,5 @@ Record build, actual approach and return, exposed failure, interruption, opposit
 
 | Mission | Current evidence | Next review |
 |---|---|---|
-| Count | Selected. No implementation reviewed. | Verify the pass, mismatch cost, legibility and persistent inspection. |
-| Hold Still | Selected. No implementation reviewed. | Verify physical placement, interruption and distinct restored walls. |
+| Count | Implemented. [Instrument and receipts](line-jobs.md) cover coach order, interrupted and rejected evidence. | Check unaided reading and a cold reload after printing. |
+| Hold Still | Implemented. [Mosaic and tests](line-jobs.md) cover two recovered pieces, train contact and mutually exclusive inscriptions. | Check recognition at walking speed and a cold reload with one remaining piece. |

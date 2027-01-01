@@ -6,6 +6,17 @@
 
 **New in 4e06869e.** [Delivery 38 and Last Departure](#two-new-free-roam-jobs) are integrated after the fleet package. Neither changes the [campaign registry](../src/missions/index.js) or the board count. See [release evidence and asset credits](changes/station-release.md). [Studio backlog](#studio-backlog) tracks reviewed scripts. [IDEAS.md](IDEAS.md) tracks separate recurring pitches.
 
+## Under the Line · Full-scale city after The Stairs
+
+Two independent commissions worth 140 XP each. Both are optional, with separate progress and one award per job. Compact archives the state. Replays do not start either job. M → Story & jobs pins the appropriate passenger entrance. Follow **Track access** instead of boarding the centre car and hold E at the end door. The station scene transfers to a shared fictional 144 m passage. On this side, patrols, moving trains and city physics are live. The end doors return to passenger service while calm. Both sides also connect to [older galleries](changes/live-line-geometry.md) on foot.
+
+| Start | Task | Permanent result |
+| --- | --- | --- |
+| The Count Is Wrong · Rustaveli Metro, north wall west inspection board | Cross to the guarded weigh room, arm the scale, stay close for a complete reading, print the strip and match the overloaded coach by symbol | The empty declaration becomes an inspection order. A wrong report needs another measurement. |
+| Hold Still · Liberty Square Metro, north wall east mosaic | Recover two pieces from the workshop, fit them between trains, then let a passing train press the rubbing | The restored panel preserves the station name or the workers’ signatures. |
+
+See [player directions](changes/under-the-line.md), [mission detail](changes/line-jobs.md), [design selection](changes/line-selection.md) and [recurring ownership](IDEAS.md). Test blind discovery separately from scripted walks.
+
 ## Find a mission
 
 Start **New campaign → Full-scale streets** for the complete city. Use **M → Story & jobs**. Click once to inspect, again to pin, or select with arrows and Enter. **S** in the street index returns to the story lead. Walk to a marker and look at the actual person, paper or door. Use **E** at its prompt, holding it if a progress ring appears. **0** stows a weapon. **B** scouts. **Esc → Recent messages** recovers missed dialogue this session. Check Papers for documents.
@@ -33,6 +44,8 @@ Full-scale plays chapters 4–7 in the live city. Compact uses the street phones
 **Shipped as optional Full-scale free-roam missions in one saved visit.** Neither occupies a chapter-select slot. Compact carries the visit as data. The two missions share a record but require separate decisions. [Visit controller](../src/city/key-visit.js), [signature rules](../src/city/key-state.js), [review](../src/city/key-review.js) and [handoff](changes/studio-handoff.md).
 
 ### The Second Key · Wedding hire
+
+The same story received a new scene in 0d244d94. The son asks for a portrait with the commandeered red coupé. This request is optional to witness. The armed escort, custody, deal and refusal branches remain available. Later the colonel remembers the earlier decision.
 
 1. Finish One More Turn. Clear other escorts, requests, Dead Letter and active operations. Leave the Metro, funicular or boxing session. On M choose **Story & jobs → K · The Second Key · Wedding hire** on Rustaveli. Look for the outdoor Hire 47 desk, not an interior hall.
 2. Press 0, then use a fresh E at the posted driver’s copy. The paired dispatch radio needs both Last Dispatch and One More Turn. Use E there for a quiet recall, including with random surrender disabled. An ordinary visit lasts 45 seconds before another lap if the car is usable. A partial legacy record without the radio pair still allows publication at the appointment.
