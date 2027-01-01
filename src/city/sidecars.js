@@ -1,4 +1,6 @@
-import {Vector3} from 'three';
+import {Mesh,Vector3} from 'three';
+import {modernCar,modernScan} from '../vehicles/modern.js';
+import {mmcPaint} from '../vehicles/mmc-paint.js';
 import {along} from './survey-sites.js';
 
 // The boulevard has its own convoy and junction reservations. Local drivers
@@ -83,8 +85,12 @@ export function appendSidecars(g,traffic){
  for(const [i,lane] of (g.world.uptown.lanes||[]).entries()){
   const road=localCircuit(lane,g.world.groundAt);
   if(!road)continue;
-  // Share the three city car geometries. Convoy assigns independent damage paint.
-  const mesh=traffic[2+i%3].mesh.clone();
+  // Keep stable lane IDs and driver slots. Start with the distant mesh,
+  // occupant() swaps to its open shell and seated driver up close.
+  const style=lane.label==='Kostava'?'coupe':lane.label==='Kirile Ukleba'?'offroader':null;
+  const geo=style&&modernScan(style)&&modernCar(style,style==='coupe'?mmcPaint(1):0x95b7c9,{far:true});
+  const mesh=geo?new Mesh(geo,geo.userData.material):traffic[2+i%3].mesh.clone();
+  mesh.receiveShadow=true;
   mesh.name='Local car · '+lane.label;g.scene.add(mesh);
   traffic.push({mesh,i:traffic.length,id:'local-'+lane.label,dir:new Vector3(),width:.92,half:2.23,
    lane:lane.label,road,offset:road.length*((.17+i*.191)%1)})

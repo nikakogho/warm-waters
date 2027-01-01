@@ -1,3 +1,4 @@
+import {MMC_RED} from '../vehicles/mmc-paint.js';
 // The Second Key has its own visit record. Neither vehicle borrows a
 // military patrol slot. Only actual theft transfers a car to the garage.
 import {Vector3} from 'three';
@@ -92,7 +93,7 @@ export function keyCars(g,SITE,s,models=keyModels(g)){
  }
  function adopt(){
   const pos=sport.mesh.position.clone();
-  stolen=V.adopt({id:sport.id,paint:'sedan',label:'Wedding coupé',taken:true,color:0xf1ead8,pos,yaw:sport.yaw+Math.PI});
+  stolen=V.adopt({id:sport.id,paint:'sedan',label:'Wedding coupé',taken:true,color:MMC_RED,pos,yaw:sport.yaw+Math.PI});
   stolen.health=HULL.health*q.hp/150;
   if(q.garage)restoreCars([stolen],[q.garage],g.world.bounds,g.world.uptown);
   sport.active=sport.mesh.visible=false

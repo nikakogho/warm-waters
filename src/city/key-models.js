@@ -1,8 +1,9 @@
+import {MMC_RED} from '../vehicles/mmc-paint.js';
 // Key mission vehicles. Local +Z points down the road. The mission owns
 // movement, damage, the officer and any dismount. Only the escort seats a rifleman.
 import * as T from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {modernScan,modernPanes,cabinFor,sportTrim,SPORT_IVORY} from '../vehicles/modern.js';
+import {modernScan,modernPanes,cabinFor,sportTrim} from '../vehicles/modern.js';
 import {painted,swatched} from '../vehicles/scans.js';
 import {sedan} from '../vehicles/sedan.js';
 import {interior} from '../vehicles/occupant.js';
@@ -70,6 +71,6 @@ function keyCar(g,id,color){
  return {mesh,style,sync,dispose}
 }
 export function keyModels(g){
- return {sport:keyCar(g,'key-sport',SPORT_IVORY),suv:keyCar(g,'key-escort',0x495044)}
+ return {sport:keyCar(g,'key-sport',MMC_RED),suv:keyCar(g,'key-escort',0x495044)}
 }
 export function keyStaff(g){return keyCar(g,'key-staff',0x303841)}
