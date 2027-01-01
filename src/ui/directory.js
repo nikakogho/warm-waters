@@ -30,6 +30,10 @@ export function destinations(g,field=true){
    'The radio line is open. Follow Nanuli’s lead on foot. Face her or look down at the papers and press E.'}])
  }
  add('Infiltration','M','#a0e6dc',city.underLine?.locations);
+ if(survey&&!g.replayId&&g.story.roaming&&g.mission?.id==='stairs'){
+  add('Infiltration','B','#a0e6dc',city.nightBell?.locations);
+  add('Job lead','☾','#ffcf63',city.twoHares?.locations)
+ }
  add('Search order','D','#ffe199',city.deadLetter?.locations);
  add('Extraction','C','#92e1cc',city.extraction?.locations);
  add('Family','O','#ffce87',city.fatherRide?.locations);

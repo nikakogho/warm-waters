@@ -23,6 +23,8 @@ import {installShelter} from './station-shelter.js';
 import {installUnderLine} from './under-line.js';
 import {installRelay} from './relay.js';
 import {installClinic} from './clinic.js';
+import {installNightBell} from './night-bell.js';
+import {installTwoHares} from './two-hares.js';
 import {installPumpHouse} from './pump-house.js';
 import {installPostFeatures} from './post-features.js';
 import {installRoofHoist} from './roof-hoist.js';
@@ -113,6 +115,8 @@ const factories=[
  ['stationShelter',installShelter],
  ['underLine',installUnderLine],
  ['clinic',installClinic],
+ ['nightBell',installNightBell],
+ ['twoHares',installTwoHares],
  ['pumpHouse',installPumpHouse],
  ['prototypes',installPrototypes],
  ['motorCover',installMotorCover],
