@@ -46,3 +46,11 @@ test('real driver looks through windshield, all detachable glazing lies across o
   assert.equal(info.panesEnd.findIndex(j=>j>hit.faceIndex*3),pane);
  }
 });
+test('both live gauges have a dashboard backing below the windscreen',()=>{
+ for(const x of [.333,.523]){
+  const ray=new T.Raycaster(new T.Vector3(x,1.294,1.408),new T.Vector3(0,0,1));
+  const hit=ray.intersectObject(parts.cabin)[0];
+  assert.ok(hit&&Math.abs(hit.distance-.013)<.002);
+  assert.ok(ray.intersectObject(parts.glass)[0].distance>hit.distance+.025);
+ }
+});

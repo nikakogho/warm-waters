@@ -123,16 +123,9 @@ for(const k of [-1,1]){
 // Cowl, instrument binnacle, glove box, heater controls and narrow vents.
 box(0,1.023,1.543,1.46,.351,.34,2,.059);
 box(0,1.177,1.548,1.455,.079,.34,1,.036);
-box(.428,1.207,1.487,.468,.156,.187,1,.046);
-for(const x of [.331,.512]){
- rod(x,1.21,1.386,.076,.018,4);
- rod(x,1.21,1.376,.066,.008,3);
- for(let i=0;i<12;i++){
-  const a=2.4-i*.44;
-  box(x+.053*Math.sin(a),1.21+.053*Math.cos(a),1.371,.005,.006,.003,6);
- }
- box(x-.017,1.225,1.368,.039,.005,.004,8);
-}
+// Leave the faces clear for live instruments. Keep the top inside the sloped windscreen.
+box(.428,1.294,1.4335,.418,.182,.025,1,.012);
+box(.428,1.207,1.454,.42,.046,.104,1,.012);
 for(const x of [-.607,-.067,.075,.653]){
  box(x,1.099,1.365,.114,.068,.022,3);
  for(let i=-1;i<=1;i++)box(x,1.099+.015*i,1.351,.102,.004,.008,4);
