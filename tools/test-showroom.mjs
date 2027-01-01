@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/test-showroom.mjs [quiet|alarm|switch|witness|sale]
+// node tools/gpu.mjs tools/test-showroom.mjs [quiet|alarm|switch|witness|sale] [--reload]
 // Stage The Stairs completion and pavement start. Sale alone stages the wallet.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -16,7 +16,7 @@ try{
   });
   writeFileSync(dir+'/'+mode+'-'+name+'.jpg',Buffer.from(data,'base64'))
  });
- const result=await p.evaluate(async mode=>{
+ const result=await p.evaluate(async ({mode,reload})=>{
   const g=window.__game,c=g.city,P=g.player,i=g.input,draw=g.render,j=c.showroom,S=j.site,at=S.at,log=[];
   const wait=t=>{for(let k=0;k<Math.round(30*t);k++)g.step(1/30,1/30)};
   const dist=q=>Math.hypot(P.pos.x-q.x,P.pos.z-q.z);
@@ -104,10 +104,31 @@ try{
    if(mode==='quiet')check(!s.alarm&&!s.watch.witness&&g.ai.alert==='calm','Detected');
    if(mode==='witness')check(s.alarm&&s.watch.witness,'No witness');
    check(g.vehicles.cars.filter(v=>v.id===k.id).length===1,'Duplicate car');
+   if(reload){
+    const {cityKey}=await import('/src/city/trips.js');
+    i.set('jump',true);wait(1);i.clear();wait(.3);i.tap('interact');wait(1.1);
+    check(P.mode==='walk'&&c.save(),'No quiet save after exit');
+    const disk=JSON.parse(localStorage.getItem(cityKey)).showroom;
+    check(disk?.escaped===!sale&&disk?.sold===sale,'No receipt on disk');
+    record('saved')
+   }
    return {log,errors:g.errors}
   }catch(err){
    await shot('failure');return {log,error:String(err),errors:g.errors}
   }finally{g.render=draw}
- },mode);
+ },{mode,reload:process.argv.includes('--reload')});
  console.log(JSON.stringify(result));assert.ifError(result.error);assert.deepEqual(result.errors,[])
+ if(process.argv.includes('--reload')){
+  await p.reload();
+  await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+  const receipt=await p.evaluate(mode=>{
+   const g=window.__game;
+   for(let k=0;k<12;k++)g.step(1/30,1/30);
+   const j=g.city.showroom,s=j.snapshot(),car=mode==='sale'?j.cars.demo:j.cars.fleet;
+   return {escaped:s.escaped,sold:s.sold,at:j.site.local(car.body.pos),
+    count:g.vehicles.cars.filter(k=>k.id===car.id).length,errors:g.errors}
+  },mode);
+  console.log('reloaded',receipt);assert.equal(receipt.count,1);assert.ok(receipt.at[1]>-14.5);
+  assert.equal(receipt.sold,mode==='sale');assert.equal(receipt.escaped,mode!=='sale');assert.deepEqual(receipt.errors,[])
+ }
 }finally{await close()}
