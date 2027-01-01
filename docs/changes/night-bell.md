@@ -34,4 +34,14 @@ Local evidence is under `shots/night-bell/`. The two development attempts inform
 | Packaged candidate 5622a6ff | 02 | The separate 1.3 s cutter hold disconnected the bed and earned the receipt. The player returned with 50 HP and saw flag 02 and the red DISCONNECTED strip. The alarm preceded the cut, so this run cannot attribute detection to the snap. | `cut.json` |
 | Live package 5622a6ff | 03 | One paced attempt crossed the hall unseen. The ward guard spotted the player just inside the doorway. The player died 23 cm into the pull, short of the green band. No flag dropped and no outcome was recorded. | `quiet.json` |
 
-The two successful round trips retained all three guards, needed no player rescue and reported no game errors. Their street-board captures are `a04ccf3f-03-fixed-receipt.jpg` and `cut-receipt.jpg`. A completely undetected round trip remains unverified. Neither successful playthrough used the optional RING control or restarted the game.
+| Development 606853f7 | 03 | A crouched approach and a return through Ward 02 left all three guards on patrol. Repair succeeded with 100 HP at the street board. | `quiet-1798793077161/quiet.json` |
+
+All three successful round trips needed no player rescue and reported no game errors. The street-board captures for the first two are `a04ccf3f-03-fixed-receipt.jpg` and `cut-receipt.jpg`. No run tested the optional RING control or a cold restart.
+
+### Returning quietly from Ward 03
+
+Crouch in admissions. Let the hall guard walk west past the middle ward before approaching the spoons. After comparing, tuck in against the cabinet until he nears Ward 01. Round the east end of the cabinet and cross diagonally toward Ward 03. On this pass the guard between the beds had turned west and cleared Ward 03. At the cord, hold E, back up and release in green. Avoid RING. Follow the guard at a distance through the connecting doorway into Ward 02. By then the hall guard had crossed east past the middle ward. Leave through the middle door, turn west toward admissions and take the stairs back up.
+
+The development probe sampled all three guards about every half second. Across 164 samples and interaction checkpoints, every guard was on patrol, the alert stayed calm and peak recorded awareness was 0.21. The 41.2 cm pull dropped flag 03. The board showed REPAIRED at 93.03 seconds. The event log recorded no sighting, alarm, damage or kill. No stones, screens or changes to guards were needed.
+
+This is one timed route on the randomly drawn Ward 03. The probe reads guard positions, and the relative timing of the two patrols can vary. Quiet returns from Wards 01 and 02 are unverified. New runs print a timestamped subdirectory under `shots/night-bell/` so the original failures remain available for comparison.

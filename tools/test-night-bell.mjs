@@ -7,7 +7,11 @@ async function run(mode){
  const quiet=mode==='quiet';
  const g=window.__game,c=g.city,p=g.player,i=g.input,draw=g.render;
  const h=1/30;
- const tick=()=>g.step(h*.5,h);
+ let recording=false,nextSample=0;
+ const tick=()=>{
+  g.step(h*.5,h);
+  if(recording&&g.time>=nextSample){log('pace');nextSample=g.time+.5}
+ };
  function wait(t,until){for(let j=0;j<Math.ceil(t/h);j++){tick();if(until?.())return true}return false}
  function look(x,z,pitch=0){
   const a=p.yaw-Math.atan2(p.pos.x-x,p.pos.z-z),k=.0022*(g.settings.sensitivity??1);
@@ -80,6 +84,7 @@ async function run(mode){
    g.bus.on(key,e=>events.push([key,local(p.pos),e.id||e.type||e.enemyId]));
   const rescues=p._.move.rescues.length;
   check(g.ai.isReal&&p.alive&&!p.godMode&&guards().length===3,'No live guard roster');
+  recording=quiet;
   const stair=()=>go(-6.4,m.z-l.z+.7);
   stair();await use('board',q.board,1.72,'board');check(s.started,'Missing start');
   go(-6,-7);crouch(true);
@@ -98,17 +103,48 @@ async function run(mode){
   const n=s.fault,x=12*n-12,via=n===2?1.55:-3.5,loud=mode==='cut';
   const spot=(loud?q.cut:q.pulls)[n],hx=spot.x-l.x;
   // Step against the cabinet. A stationary observer at the comparison point is visible around both ends.
-  go(-1,-1.16);patrol('hall',via,n===0?1:-1);
-  if(g.ai.alert==='combat')crouch(false);
-  go(via,-1.35);go(via,1.75);go(x,1.75);go(x,5.45);
-  patrol('wards',hx,n===0?1:n===2?-1:0);
-  if(g.ai.alert==='combat')crouch(false);
+  go(-1,-1.16);
+  if(quiet){
+   // Cross behind the hall patrol. The far ward entrance is a trap
+   // until the ward patrol has turned back toward the middle beds.
+   const hall=guards().find(e=>e.id.endsWith('-hall'));
+   const dir=n===0?1:-1,lead=n===1?5:10;
+   until(58,()=>{
+    const progress=(hall.pos.x-l.x)*dir;
+    return progress>=lead&&progress<lead+3&&-Math.sin(hall.yaw)*dir>.9
+   },'Missed the crossing');
+   log('cross hall');
+   const edge=n===1?1.35:via;
+   go(edge,-1.35);go(edge,1.6);go(x,3.25);go(x,4.9);
+   log('cross wards')
+  }else{
+   patrol('hall',via,n===0?1:-1);
+   if(g.ai.alert==='combat')crouch(false);
+   go(via,-1.35);go(via,1.75);go(x,1.75);go(x,5.45);
+   patrol('wards',hx,n===0?1:n===2?-1:0);
+   if(g.ai.alert==='combat')crouch(false);
+  }
   go(hx,6.2);go(hx,10.9);crouch(true);face(spot,1.2);await shot('cord');
   go(hx,11.86);await use((loud?'cut-':'pull-')+n,spot,1.14,'handle');
   check(s.outcome===(loud?'cut':'fixed')&&s.flags[n]&&c.progression.claimed('clinic:nightBell'),'Missing '+mode);
   await shot('result');
   check(guards().length===3&&p.alive&&p._.move.rescues.length===rescues,'Guard or player lost');
-  {
+  if(quiet){
+   // Return through the middle ward behind the transverse patrol,
+   // then round the west side of the cabinet into admissions.
+   go(hx,8.45);
+   if(n===1){
+    go(5.38,4.64);
+    const ward=guards().find(e=>e.id.endsWith('-wards'));
+    until(22,()=>ward.pos.x-l.x<1.8,'Ward patrol did not pass');
+    log('leave corner');go(0,4.7)
+   }else{
+    go(0,8.45);log('middle ward');go(0,4.7)
+   }
+   go(0,3.23);go(-6,2.8);go(-6,-7);stair();
+   face(q.board,1.72);await shot('receipt');
+   check(guards().length===3&&p.alive&&p._.move.rescues.length===rescues,'Guard lost or rescue during exit')
+  }else{
    if(g.ai.alert==='combat')crouch(false);
    if(loud)crouch(false);
    else patrol('wards',hx,n===0?1:n===2?-1:0);
@@ -118,13 +154,18 @@ async function run(mode){
    face(q.board,1.72);await shot('receipt');
    check(p.alive&&p._.move.rescues.length===rescues,'Rescue during exit')
   }
-  if(quiet)check(!events.some(([key])=>key==='ai:sighting'||key==='city:fortAlarm'||key==='player:damaged'),'Detected during quiet attempt');
+  if(quiet){
+   check(events.length===0,'Sighting, alarm, damage or kill during quiet attempt');
+   check(steps.every(r=>r.ai&&!r.god&&r.hp===steps[0].hp&&r.guard.length===3&&
+    r.guard.every(g=>g[5]==='patrol')),'Quiet run lost health or interrupted a patrol')
+  }
   return {steps,events,errors:g.errors}
  }catch(err){
   i.clear();await shot('failure');return {steps,events,errors:g.errors,error:String(err.stack)}
  }finally{g.render=draw}
 }
-const mode=process.argv[2]||'fixed',dir='shots/night-bell';
+const mode=process.argv[2]||'fixed',dir='shots/night-bell/'+mode+'-'+Date.now();
+console.log(dir);
 assert.ok(['fixed','cut','quiet'].includes(mode));
 const page='?city=1&survey=1&mission=stairs&auto=1&hold=1';
 const {app,p,close}=await open({page,tag:'night-bell',args:['--ww-hidden','--mute-audio']});
