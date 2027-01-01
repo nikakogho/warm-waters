@@ -1,3 +1,4 @@
+import {buildSiteTunnel} from './site-tunnels.js';
 import {L} from '../world/textures.js';
 import {Vector3} from 'three';
 import {along} from './survey-sites.js';
@@ -30,16 +31,16 @@ export function baseSites(u){
   road('mast',1,1157,-1,88)
  ]
 }
-export function buildBaseSites(B,C,u){
+export function buildBaseSites(B,C,u,G){
  const sites=u.bases??=baseSites(u);
  for(const s of sites){
   const {x,y,z,yaw}=s;
   const depth=30;
-  B.box(x,y-depth,z,112,depth,112,L.ashlar,0x968a7c,{ry:yaw,top:L.concrete,topColor:0x979787,ao:.48});
+  B.box(x,y-depth,z,112,depth,112,L.ashlar,0x968a7c,{ry:yaw,skip:'bt',ao:.48});
   // Solid but no second, navigable floor under the yard.
   const corners=[[-56,56],[56,56],[56,-56],[-56,-56]].map(([m,n])=>s.at(m,n));
   C.walls('stone',corners.map(p=>[p.x,p.z]),y-depth,y);
-  C.quad('stone',...corners.map(p=>p.toArray()));
+  buildSiteTunnel(B,C,s,'base',G);
   C.quad('ceiling',...corners.reverse().map(p=>[p.x,y-depth,p.z]));
   // Keep the return walk clear and meet both ends of the apron rails.
   for(const [m,n,w,d] of [[-55.86,0,.28,112],[55.86,0,.28,112],[0,-55.86,111.44,.28],[-48.86,55.86,13.72,.28],[32.86,55.86,45.72,.28]]){

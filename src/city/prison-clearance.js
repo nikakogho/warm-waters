@@ -44,7 +44,13 @@ export function prisonOverlap(sites,ring,zIndex=1){
 // Five-metre Old Town DEM triangles continue past the fine street grid.
 // Cut only high ground and feather back into the botanical hillside.
 export function bathsGrade(site,x,z,y){
- if(!site||z<=175||y<=site.y-.4)return y;
+ if(!site||z<=175||y<=site.y-7)return y;
+ // The first five-metre row interpolates from the unchanged seam at
+ // z=175, so allow extra depth there to clear the foot of the ladder.
+ const [m,n]=site.local(x,z);
+ if((Math.abs(m+27)<7&&n>=-21&&n<=27)||(m>=-34&&m<=-7&&n>=13&&n<=27)||
+    (Math.abs(m+14)<7&&n>=13&&n<=38))return Math.min(y,site.y-(z<=180?7:4.7));
+ if(y<=site.y-.4)return y;
  const d=Math.max(Math.abs(x-site.x),Math.abs(z-site.z));
  if(d>=59)return y;
  const t=Math.max(0,(d-37)/22);

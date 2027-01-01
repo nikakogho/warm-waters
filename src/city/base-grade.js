@@ -11,7 +11,10 @@ export function baseGrade(s,x,z,y){
  const shoulder=ledge<36&&m< -61.4?fade(ledge/36):1;
  const edge=Math.min(d-62,Math.max(-48-m,m-16,n-72,50-n));
  if(edge<38){
-  const top=s.y-.5;
+  // Coarse five-metre cells touching the west drain or the front shaft.
+  const trench=(Math.abs(m+47)<10&&n>=-35&&n<=42)||
+   (m>=-57&&m<=-23&&n>=22&&n<=42)||(Math.abs(m+33)<10&&n>=22&&n<=65);
+  const top=s.y-(trench?4.7:.5);
   if(y>top)y-=(y-top)*(1-fade(Math.max(0,edge/38)))*shoulder;
  }
  if(n>60&&Math.abs(m)<17){

@@ -1,3 +1,4 @@
+import {tunnelPlan} from './site-tunnels.js';
 import {seatBases} from "./base-grade.js";
 import {prisonOverlap,scenicSites} from './prison-clearance.js';
 // Terrain and land use baked by tools/geo/skyridge.py. Background pass only.
@@ -222,6 +223,21 @@ export async function buildSkyridge(u){
    if(f<1)pos[3*k+1]=mix(coarse(x,z),Y(k),f);
   }
   seatBases(pos,u.bases);
+  // Only lower corners of the coarse relief cells spanning a gallery.
+  // At a bend two neighbouring runs may share the same terrain cell.
+  for(const kind of ['base','prison'])for(const site of u[kind+'s']||[]){
+   if(site.id==='baths')continue;
+   const {path}=tunnelPlan(site,kind);
+   for(let j=1;j<path.length;j++){
+    const a=site.at(...path[j-1]),b=site.at(...path[j]);
+    const lo=locate(X,Math.min(a.x,b.x)-2),hi=locate(X,Math.max(a.x,b.x)+2)+1;
+    const back=locate(Z,Math.min(a.z,b.z)-2),front=locate(Z,Math.max(a.z,b.z)+2)+1;
+    for(let row=back;row<=front;row++)for(let i=lo;i<=hi;i++){
+     const k=3*(row*W+i)+1;
+     pos[k]=Math.min(pos[k],site.y-4.7)
+    }
+   }
+  }
   const plateauGap=u.cityMast&&u.mast?seatPlateau(u.mast,pos):null;
   const g=new THREE.BufferGeometry();
   g.setAttribute('position',new THREE.BufferAttribute(pos,3));

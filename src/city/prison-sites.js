@@ -1,3 +1,4 @@
+import {buildSiteTunnel} from './site-tunnels.js';
 import {L} from '../world/textures.js';
 import {Vector3} from 'three';
 import {along} from './survey-sites.js';
@@ -29,19 +30,19 @@ export function prisonSites(u){
   road('mast',1,600,1,42)
  ]
 }
-export function buildPrisonSites(B,C,u){
+export function buildPrisonSites(B,C,u,G){
  const sites=u.prisons??=prisonSites(u);
  for(const s of sites){
   const {x,y,z,yaw}=s;
   // The yard, walls and towers all share this load-bearing datum. Sink
   // retaining stonework below the visible slope, including at the corners.
   const depth=s.district==='mast'?18:14;
-  B.box(x,y-depth,z,64,depth,64,L.ashlar,0x968a7c,{ry:yaw,top:L.concrete,topColor:0xa39c8c,ao:.48});
+  B.box(x,y-depth,z,64,depth,64,L.ashlar,0x968a7c,{ry:yaw,skip:'bt',ao:.48});
   // Preserve the solid base but mark its underside as non-walkable so
   // layered navigation does not build a second yard inside the stone.
   const corners=[[-32,32],[32,32],[32,-32],[-32,-32]].map(([m,n])=>s.at(m,n));
   C.walls('stone',corners.map(p=>[p.x,p.z]),y-depth,y);
-  C.quad('stone',...corners.map(p=>p.toArray()));
+  buildSiteTunnel(B,C,s,'prison',G);
   C.quad('ceiling',...corners.reverse().map(p=>[p.x,y-depth,p.z]));
   // Leave a narrow return walk outside the wall for rooftop landings.
   // An uninterrupted route around the perimeter leads back to the apron.
