@@ -1,4 +1,4 @@
-// node tools/gpu.mjs tools/test-panel-bays.mjs
+// node tools/gpu.mjs tools/test-panel-bays.mjs [--railway]
 // One launch, same camera and traffic in both frames.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
@@ -46,4 +46,13 @@ try{
  });
  console.log(rows);
  for(const row of rows){assert.deepEqual(row.errors,[]);assert.ok(row.pixels>20)}
+ if(process.argv.includes('--railway')){
+  const errors=[];
+  p.on('pageerror',e=>errors.push(e.message));
+  p.on('console',m=>{if(m.type()==='error'&&/shader/i.test(m.text()))errors.push(m.text())});
+  const dest='shots/benchmark/metro-final';
+  mkdirSync(dest,{recursive:true});
+  const {inspectRailway}=await import('./lib/inspect-railway.mjs');
+  await inspectRailway(p,dest,errors)
+ }
 }finally{await close()}
