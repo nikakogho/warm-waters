@@ -1,12 +1,25 @@
 # Warm Water mission register
 
-**Live Windows build 2f68861d · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
+**Live Windows build 5622a6ff · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
 
-**Rollback 668a20d2.** [Detailed railway coaches](changes/metro-fittings.md) now run in the passenger halls and service tunnel. [Bedrooms](changes/bedrooms.md) changed without moving the physical obstacles. Both rail jobs have [guided play evidence](changes/line-jobs.md). The live package includes the revised coupé and seats, 29 packaged camera checks and the wedding theft, exit and garage reload evidence in the [release record](LOG.md). The new package adds lead discovery (8b166f49), chassis and driver changes (2f78aee3, 57c01bd7), street fleet and theft persistence (8a18886e), and a [dark red coupé](changes/coupe.md) in Vera before the wedding (80450ca3, 9945f40a). Taking a street car never advances the wedding.
+**Rollback 2f68861d.** After Hours adds [Night Bell](changes/night-bell.md) and [Two Hares](changes/two-hares.md), [Empty Shift](changes/empty-shift.md) and [the tiler’s returns](changes/line-prints.md).
+
+**Earlier in 2f68861d.** [Detailed railway coaches](changes/metro-fittings.md) now run in the passenger halls and service tunnel. [Bedrooms](changes/bedrooms.md) changed without moving the physical obstacles. Both rail jobs have [guided play evidence](changes/line-jobs.md). The live package includes the revised coupé and seats, 29 packaged camera checks and the wedding theft, exit and garage reload evidence in the [release record](LOG.md). The new package adds lead discovery (8b166f49), chassis and driver changes (2f78aee3, 57c01bd7), street fleet and theft persistence (8a18886e), and a [dark red coupé](changes/coupe.md) in Vera before the wedding (80450ca3, 9945f40a). Taking a street car never advances the wedding.
 
 **New in 668a20d2.** [Under the Line](changes/under-the-line.md) opens a shared rail corridor, two jobs and the revised wedding encounter.
 
 **Earlier in 4e06869e.** [Delivery 38 and Last Departure](#two-new-free-roam-jobs) are integrated after the fleet package. Neither changes the [campaign registry](../src/missions/index.js) or the board count. See [release evidence and asset credits](changes/station-release.md). [Studio backlog](#studio-backlog) tracks reviewed scripts. [IDEAS.md](IDEAS.md) tracks separate recurring pitches.
+
+## After Hours · Full-scale after The Stairs
+
+Use M → Story & jobs between assignments. Compact retains completed state, and mission replay leaves both activities out. These are independent of the seven story chapters.
+
+| Start | Player choice | Return |
+| --- | --- | --- |
+| Night Bell · Vera, West Clinic street stair | Read Lamara’s note and compare the three spoons. Hold E and step back at the matching ward. Release in the green band or use the permanent red cutter. | The repaired bed can still call the nurses’ desk. The green RING button can draw a guard. A severed cord stays dead. Both outcomes pay 120 XP once. |
+| Two Hares · Iveria forecourt after dark | Park with a headlamp shadow centred in each moon. Change the shutter on foot with E for a solo show. | Watch the silhouettes, then find the resulting print in the lobby. The maker’s workshop appears on the map after the first performance. Both prints can be collected. |
+
+The [pitch decision](changes/after-hours-selection.md) records the other four ideas and their dependencies. See [playtest notes](changes/after-hours.md) for initial reader confusion and the stages of both jobs.
 
 ## Under the Line · Full-scale city after The Stairs
 

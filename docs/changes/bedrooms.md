@@ -19,3 +19,9 @@ Run node --test tools/furniture-test.mjs tools/houses-north-test.mjs tools/bed-m
 ## Room comparisons
 
 The packaged run used 12 identical placements on 668a20d2 and 41e5af2e. The Baths boarding house and cupboard show the change most clearly in the local sheet `shots/benchmark/city-furniture-paired.jpg`. The full sets in `shots/furniture/before.jpg` and `after.jpg` include the five beds in the Sololaki dormitory, the four northern apartments and two views of the Iveria rooms. Some northern corners are still bare. This was a camera comparison. Player routes and guard cover were checked separately on CPU.
+
+## Personal prints
+
+Four framed illustrations identify the trades around the north bedrooms. The marionette maker has a handbill for The Moon Thief, the teacher a keyboard, the photographer a family portrait, and the confectioner a walnut and grape label. One 512 × 512 sheet supplies all of them. The four near rooms together occupy 1,072,724 CPU vertex bytes, below the existing 1,092,000 limit. The new prints add 11,904 bytes to the previous room total. This excludes the disposable Iveria show cards and GPU texture storage.
+
+The repeated room test caught the portrait overlapping its title. Clipping the artwork to the film frame fixed it. Local comparison and close-ups are in `shots/furniture/prints.jpg`. After the [Two Hares performance](two-hares.md), use the workshop map lead to find the puppet maker’s carving bench.
