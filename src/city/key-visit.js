@@ -24,7 +24,10 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
    toast(paired()?'Radio for a review or publish the order at the appointment':'Dispatch pair unavailable · Publish at the appointment')
   }
   if(id==='recall')say('Wheel operator',s.phase==='drive'?'Dispatch heard you. The lieutenant will stop on his next lap.':'He expects a formal review. If you take him, bring him to our contact on foot.');
-  if(id==='take')say('Lt Sokolov','Where’s the review office? Let me call my father.');
+  if(id==='take'){
+   say('Lt Sokolov','Where’s the review office? Let me call my father.');
+   toast('Follow K on the map · Stay with the officer')
+  }
   if(id==='deliver')g.ui.note({title:'One signature before closing',author:'Col Viktor Sokolov · District Transport',
    body:(s.car==='ok'?'Return both keys to the driver.':'Send my staff car for the couple.')+' The other eleven claims stay open.\n\nOr grant all drivers a hearing. The couple walk home. A hearing promises no payment.\n\nRelease my son alive on signature.'});
   if(id==='deliver')say('Contact','One order before closing. Give them a ride now, or they walk home and all the drivers get a hearing. No promise of payment.');
@@ -127,6 +130,18 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
   if(s.phase==='drive')markers.push(pin(SITE.stop,s.requested?'Dispatch review · Next lap':'Publish at the next appointment'));
   return markers
  }
- return {update,snapshot,restore,get review(){return review},get people(){return people},get cars(){return cars},get locations(){return locations()},
+ function target(){
+  if(!roaming()||c.pin)return null;
+  if(s.phase==='custody')return gap(here(),s.foot)>9?pin(s.foot,'Return to the officer'):pin(SITE.contact,'Bring the officer alive');
+  if(s.phase==='exchange')return {...pin(SITE.contact,'The Second Key'),prompt:'Choose one · Brass keys for a ride · Paper forms for a hearing'};
+  if(s.read&&!s.outcome&&gap(here(),SITE.desk)<75&&available()){
+   if(s.phase==='yielded'||s.phase==='recalled')return pin(s.foot,'Lt Sokolov · E to take custody');
+   if(s.phase==='dead')return pin(SITE.publish,'Publish the signed exception');
+   if(s.requested)return pin(SITE.stop,'Dispatch review · Next lap');
+   return {...pin(SITE.desk,'The Second Key'),prompt:paired()?'Dispatch radio for review · Red stand to publish at the appointment':'Red stand · Publish at the appointment'}
+  }
+  return null
+ }
+ return {update,snapshot,restore,target,get review(){return review},get people(){return people},get cars(){return cars},get locations(){return locations()},
   get active(){return ['custody','exchange'].includes(s.phase)}}
 }

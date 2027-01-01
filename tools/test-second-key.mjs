@@ -21,7 +21,7 @@ try{
   const {SITE:S}=await import('/src/city/key-site.js');
   const staged=!c.secondKey;
   if(staged)c.secondKey=(await import('/src/city/second-key.js')).installSecondKey(g);
-  const j=c.secondKey;
+  const j=c.secondKey;let handover,appointment;
   const wait=t=>{for(let k=0;k<Math.round(30*t);k++){g.step(1/30,1/30);if(staged)j.update(1/30)}};
   const point=([x,z])=>new g.THREE.Vector3(x,g.world.groundAt(x,z)+.05,z);
   const dist=([x,z])=>Math.hypot(P.pos.x-x,P.pos.z-z);
@@ -31,7 +31,7 @@ try{
    log.push({name,phase:s.phase,metres:s.cars.distance,suv:s.cars.escortDistance,escort:s.escort,departed:s.cars.departed,after:s.after,car:s.car,foot:s.foot,hp:P.health,alert:g.ai.alert,at:P.pos.toArray(),prompt:P.promptText,outcome:s.outcome})
   };
   async function shot(name){
-   record(name);for(let k=0;k<5;k++)draw(1/30);
+   wait(.1);record(name);for(let k=0;k<5;k++)draw(1/30);
    await new Promise(r=>setTimeout(r,180));await window.keyShot(name)
   }
   function walk(q,r=1.12){
@@ -39,8 +39,8 @@ try{
    i.clear();face(q);wait(.3);
    if(dist(q)>r+.65)throw Error('Blocked '+q)
   }
-  async function press(id,q){
-   walk(q);await shot(id);
+  async function press(id,q,shotName=id){
+   walk(q);await shot(shotName);
    if(P._.interact.current?.id!==id)throw Error('Missing prompt '+id);
    i.tap('interact');wait(.4);
    if(P.lastInteract?.id!==id)throw Error('Rejected '+id)
@@ -61,7 +61,7 @@ try{
     if(k===8){watch();await shot('drive')}
    }
    face(S.stop);await shot('parked');
-   j.restore(j.snapshot());wait(.25);
+   appointment=j.snapshot();j.restore(appointment);wait(.25);
    if(branch==='published')await press('publish',S.publish);
    else{
     await press('take',j.snapshot().foot);
@@ -72,29 +72,47 @@ try{
      if(q===S.walk[3]){face(j.snapshot().foot);await shot('walk')}
     }
     wait(2);await press('deliver',S.contact);
-    j.restore(j.snapshot());wait(.5);
+    handover=j.snapshot();j.restore(handover);wait(.5);
     if(branch==='hearing')await press('hearing',S.hearing);
     else await press('return',S.keys)
    }
    face(S.stop);wait(2.3);await shot('departure');
    j.restore(j.snapshot());wait(branch==='staff'?25:16);await shot('restored');
    const locations=j.locations;
-   let pressure;
+   let pressure,alternatives=[];
    if(branch==='keys'){
+    // Reuse the same handover and stage an unavailable car for the backup.
+    async function alternate(data,id,at,t){
+     j.restore(data);wait(.4);
+     await press(id,at,'alt-choice-'+id);face(S.stop);wait(t);
+     const s=j.snapshot();
+     alternatives.push({outcome:s.outcome,car:s.car,people:s.people,metres:s.cars.staffDistance,departed:s.cars.departed});
+     await shot('alt-'+id)
+    }
+    await alternate(handover,'hearing',S.hearing,5);
+    await alternate({...handover,car:'wrecked'},'return',S.keys,25);
+    for(const q of S.walk.slice(2).reverse())walk(q,.9);
+    await alternate(appointment,'publish',S.publish,5);
     // Independent staged pressure check. Start a fresh visit, outside the crowd.
+    const guard=g.ai.enemies.find(e=>e.id==='key-escort-rifleman');
+    if(guard)g.ai.withdrawPost(guard);
     j.restore(initial);wait(.25);
     P.teleport(sport.at(0,3.2,.06),0);watch();wait(.35);
     if(g.weapons.holstered)i.tap('holster');
     for(let k=0;k<70&&j.snapshot().phase==='drive';k++)wait(.1);
-    pressure={phase:j.snapshot().phase,arm:!g.weapons.holstered,foot:j.snapshot().foot,alert:g.ai.alert};
+    pressure={guards:g.ai.enemies.filter(e=>e.id==='key-escort-rifleman').length,phase:j.snapshot().phase,arm:!g.weapons.holstered,foot:j.snapshot().foot,alert:g.ai.alert};
     for(let k=0;k<5;k++)draw(1/30);
     await new Promise(r=>setTimeout(r,180));await window.keyShot('block')
    }
-   return {staged,log,errors:g.errors,locations,pressure}
-  }catch(e){await shot('failure');return {staged,log,errors:g.errors,reason:String(e),state:j.snapshot()}}
+   return {staged,log,errors:g.errors,locations,pressure,alternatives}
+  }catch(e){await shot('failure');return {staged,log,errors:g.errors,reason:String(e.stack||e),state:j.snapshot()}}
  },{branch,surrender});
  console.log(JSON.stringify(r));assert.equal(r.reason,undefined);assert.deepEqual(r.errors,[]);
- assert.equal(r.log.at(-1).outcome,branch);
- assert.equal(r.log.at(-1).alert,'calm');
- if(branch==='keys')assert.equal(r.pressure.phase,'yielded')
+ const primary=r.log.find(q=>q.name==='restored');assert.equal(primary.outcome,branch);
+ assert.equal(primary.alert,'calm');
+ if(branch==='keys'){
+  assert.equal(r.pressure.phase,'yielded');
+  assert.deepEqual(r.alternatives.map(q=>q.outcome),['hearing','staff','published']);
+  assert.equal(primary.departed,true);assert.equal(r.alternatives[1].departed,true)
+ }
 }finally{await close()}

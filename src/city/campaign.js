@@ -217,6 +217,8 @@ export function installCity(g){
   if(ride?.active&&(p.mode!=='drive'||!g.city.pin||g.city.pin.fatherRide))return ride.target();
   if(g.city.pin)return g.city.funicular?.nextStop?.(g.city.pin)??g.city.pin;
   if(side)return side;
+  const visit=g.city.secondKey?.target?.();
+  if(visit)return visit;
   const cargo=g.city.smuggling?.target?.();
   if(cargo)return cargo;
   const press=g.city.press?.target?.();
@@ -278,6 +280,7 @@ export function installCity(g){
   if(g.city.chapters?.running||g.city.chapters?.inside)return 'Finish the operation and return to the street first';
   if(g.city.bases?.active)return 'Extract on foot through either gate or the tunnel';
   if(g.city.prisons?.active)return 'Escort the prisoner to safety or ask them to wait';
+  if(g.city.secondKey?.active)return 'Finish the handover or walk away before changing city layout';
   if(g.city.deadLetter?.active)return 'Warn Nino before changing city layout';
   if(g.city.extraction?.active)return 'Drop off Natia or walk away from the parked car first';
   if(g.city.fatherRide?.active)return 'Take Otar to the baths or walk away from the parked car first';
@@ -295,7 +298,7 @@ export function installCity(g){
    location.replace(url)
   }catch{return 'Cannot switch routes. Check available storage.'}
  };
- g.canTravel=()=>!g.city.bases?.active&&!g.city.prisons?.active&&!g.city.deadLetter?.active&&!g.city.extraction?.active&&!g.city.fatherRide?.active&&!busy()&&cp.quiet(true);
+ g.canTravel=()=>!g.city.secondKey?.active&&!g.city.bases?.active&&!g.city.prisons?.active&&!g.city.deadLetter?.active&&!g.city.extraction?.active&&!g.city.fatherRide?.active&&!busy()&&cp.quiet(true);
  const systems=installSystems(g);
  g.city.requestSave=()=>{pending=true;countdown=.35};
  for(const event of ['city:home','city:relay','city:convoyDown','city:trade','city:reward','city:activity'])g.bus.on(event,g.city.requestSave);
