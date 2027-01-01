@@ -17,3 +17,22 @@ node --test tools/metro-fittings-test.mjs
 ```
 
 The railway inspection harness waits for both platforms and adds waiting-area and fire-box views. CPU checks validate occupied bounds, attribution, atlas size and mesh budget.
+
+## Under the Line
+
+The same [Alex Murias source](https://sketchfab.com/3d-models/free-subway-station-r46-subway-ae5aadde1c6f48a19b32b309417a669b) and [CC BY 4.0 license](https://creativecommons.org/licenses/by/4.0/) cover the service line’s adapted paired loudspeakers, wall control cabinet, conduit runs, tunnel signal posts and suspension frames. The new layout joins the conduits to the local steel carriers. No NYC route text, advertisements, portraits, train livery or city-specific signs were imported. Equipment is scenic. Moving wheelsets, rail warnings, player access and collisions use the existing authored systems.
+
+These additions reuse one wall assembly and one signal across both throats. Their 157,764-byte GLB carries 14-bit positions, 8-bit normals, 12-bit UVs and one shared 512² JPEG atlas (about 1.33 MiB with RGBA8 mipmaps). One wall assembly draws 3,464 triangles. A signal draws 1,966. A CPU walk sweeping all 145 integer positions along the track enables at most four draws, 13,856 triangles before camera culling. The initial layout has zero of those equipment draws. The scene starts loading near the lower level. A 31-metre lateral gate hides distant copies. Leaving the vicinity or resetting releases both meshes, material and texture. A cancelled load cannot reattach the equipment.
+
+The train adds a reduced 876-triangle frame, 506 vertices per bogie sourced from 1,696 triangles. It reuses a single geometry buffer for six instances (one draw, 5,256 triangles). The underframe retains the local train's wheel spacing and appearance by baking the original material into linear vertex colors. The generated JavaScript module is 22,052 bytes. Geometry is allocated only when needed and released with the train. The browser may retain the imported module. Including the earlier 180,244-byte passenger platform batch, R46 geometry and textures total 360,060 shipped bytes. This count excludes loading code and credits.
+
+The full tunnel shell and track bundles were considered. Their dimensions differ from the traversable line and duplicating the rails would conflict with live crossings. The original cab, coach bodies and upholstery would replace existing local art and obstruct the sliding-door cutouts. The overhead light banks compete with the city light rows and hanging supports, so these were excluded too.
+
+Rebuild the additional parts with the original USDZ outside the repo.
+
+```powershell
+blender -b --factory-startup -t 2 --python-exit-code 1 -P tools/extract-platform.py -- "$HOME/Downloads/FREE__Subway_Station__R46_Subway.usdz" --line
+node tools/line-bogie.mjs
+node tools/line-fittings.mjs --install
+node --test tools/line-fittings-test.mjs tools/line-train-test.mjs tools/subsurface-line-test.mjs
+```
