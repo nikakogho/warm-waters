@@ -35,7 +35,9 @@ export function showroomOrder(g,site,s){
    v.alight?.(car,{force:true});
    for(const off of car.doorOffers||[])off?.();
    car.voice?.stop();car.view.root?.removeFromParent();
-   v.cars.splice(v.cars.indexOf(car),1);car=undefined;
+   const index=v.cars.indexOf(car);
+   if(index>=0)v.cars.splice(index,1);
+   car=undefined;
    return
   }
   if(!car)adopt();

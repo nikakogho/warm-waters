@@ -53,3 +53,15 @@ test('rollback before payment removes the car, then a paid save restores exactly
  assert.equal(v.cars.length,1);assert.equal(o.goblin.health,46);
  assert.deepEqual(o.goblin.body.pos,k.body.pos);assert.equal(o.deliverGoblin(),false)
 })
+test('revocation tolerates pool removal before and during prompt cleanup',()=>{
+ for(const before of [true,false]){
+  const {g,s,order:o}=setup();
+  s.sale.goblin=true;o.deliverGoblin();
+  const fleet=g.vehicles.cars,other={id:'unrelated'};
+  fleet.push(other);
+  const remove=()=>fleet.splice(0,1);
+  if(before)remove();else o.goblin.doorOffers=[remove];
+  s.sale={};o.restore();
+  assert.deepEqual(fleet,[other]);assert.equal(o.goblin,undefined)
+ }
+})
