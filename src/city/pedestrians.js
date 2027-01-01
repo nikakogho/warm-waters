@@ -33,7 +33,7 @@ export const crowdOf=g=>crowds.get(g);
 // city save. Conversations, reactions and brief stops are local to a visit.
 export function streetCrowd(g,walkers){
  const {world,player:p,bus}=g,active=[],pool=[];
- let poll=0,count=0,nextGreeting=0;
+ let poll=0,nextGreeting=0;
  const eye=new Vector3(),pack=groceries(),cover=umbrellas(),observe=curbside(g);
  let now=0,refreshed=0,peekAt=0,cursor=0,incoming;
  const source=new Vector3(),nearMiss=new Vector3();
@@ -71,11 +71,17 @@ export function streetCrowd(g,walkers){
   w.hatch?.show();
   const need=w.pair?2:1;
   for(let i=0;i<need;i++){
-   let a=pool.pop();
+   // Clothes belong to a route and companion, never to the pooled rig.
+   // Prefer the same face on return without allocating extra bodies.
+   const variant=(w.seed+3*i)%6,outfit=(w.seed*7+5*i)%10;
+   const partner=w.actors[0]?.key;
+   let k=pool.findIndex(a=>a.key==='civilian'+variant&&a.key!==partner);
+   if(k<0&&i)k=pool.findIndex(a=>a.key!==partner);
+   let a=k<0?pool.pop():pool.splice(k,1)[0];
    if(!a){
-    a=g.actors.spawn('civilian',{variant:count++%6});
+    a=g.actors.spawn('civilian',{variant:partner==='civilian'+variant?(variant+1)%6:variant,outfit});
     a.setWeaponVisible?.(false)
-   }
+   }else a.setOutfit?.(outfit);
    a.rig?.resetStride?.();
    const hour=g.city?.weather?.hour??8;
    if(!w.pair&&!w.cross&&rainCover(w))cover(a,w.seed);

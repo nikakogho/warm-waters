@@ -185,7 +185,10 @@ export function installResidents(g){
    if(!show&&q.actor){q.actor.dispose();q.actor=null}
    if(!awake&&!show)continue;
    if(show&&!q.actor){
-    q.actor=g.actors.spawn('civilian',{variant:q.variant,id:'resident-'+q.id});
+    // The first walker passes Vakhtang at the Baths spawn. Give him a
+    // different face and scarf, keeping q.variant for his original pauses.
+    const variant=q.id==='w0'?3:q.variant;
+    q.actor=g.actors.spawn('civilian',{variant,id:'resident-'+q.id});
     q.actor.setWeaponVisible(false);q.actor.root.position.copy(q.pos);
     q.actor.root.rotation.y=q.id==='n5'?-Math.PI/2:q.id==='n6'?Math.PI/2:0;
     q.panic=false;q.actor.play('idle')
