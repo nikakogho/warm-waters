@@ -145,6 +145,13 @@ function upper(B,w,n,bays,seed,h,style,sd,shops){
   }
  }
 }
+// Above a house one can enter: its real ground floor is built in houses-north.js.
+export function upperTrim(B,w,n,bays,seed,shops,h,style,sd){
+ const bay=w/bays,k=paint[seed%paint.length],step=h/n;
+ upper(B,w,n,bays,seed,h,style,sd,shops);
+ if(style===2)gallery(B,0,Math.max(3.15,step),Math.min(8,w-.45),k,style,seed);
+ else if(!shops&&style!==3)gallery(B,0,Math.max(3.15,step),Math.min(bay*2-.3,w-.48),k,style,seed)
+}
 // art: scanned service doors and spray tags (street-art.js), none in tests and where the files are missing
 export function trim(B,w,n,bays,seed,shops,h,style,sd,drawShop,art=null){
  const store=shops?drawShop(B,w,bays,seed):null;

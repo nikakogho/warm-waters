@@ -75,11 +75,15 @@ export function home(G,b,polygon){
  for(let x=Math.floor(b.c[0]-b.r);x<=b.c[0]+b.r;x++)
   for(let z=Math.floor(b.c[1]-b.r);z<=b.c[1]+b.r;z++)
    if(inside(polygon,x,z))y=Math.max(y,G.heightAt(x,z));
- const key='house-'+b.id,items=G.homeItems??=[];
+ return fitHome(G,b.id,plan,y+.14)
+}
+// Doors, furniture and the save ids of one open house. floor: the height one stands on inside.
+export function fitHome(G,id,plan,floor){
+ const key='house-'+id,items=G.homeItems??=[];
  let n=0;
  const add=(kind,pos,yaw=0,s=1,on)=>{const id=key+'-'+kind+'-'+n++;items.push({id,kind,pos,yaw,s,on});return id};
- const record={id:b.id,name:plan.name,expected:plan.doors.length,doors:[]};(G.homes??=[]).push(record);
- return {...plan,floor:y+.14,
+ const record={id,name:plan.name,expected:plan.doors.length,doors:[]};(G.homes??=[]).push(record);
+ return {...plan,floor,
   entrance(B,F,c,w,ref,ry,i){
    const id=key+'-door-'+i, pos=F(c,ref+.01,-.15);
    items.push({id,kind:'door',pos,yaw:ry,side:-1,w:w-.04,h:2.38});
@@ -101,7 +105,7 @@ export function home(G,b,polygon){
   },
   put(K,top){
    const y=K.y;
-   plan.place({...K,height:top-y,
+   plan.place({...K,height:top-y,add,
     basket:(x,z)=>K.put('wicker_basket_01',x,y,z,1,1.15),
     plant:(x,z)=>K.put('potted_plant_02',x,y,z,.5,.92),
     barrel:(x,z)=>K.put('wine_barrel_01',x,y,z,.5,1),

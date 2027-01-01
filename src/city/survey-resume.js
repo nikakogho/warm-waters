@@ -17,11 +17,12 @@ function inRotunda(x,z,r,n){
   Math.max(0,len*Math.abs(Math.sin(a))-r*Math.sin(half))**2<R*R
 }
 export function installSurveyResume(u){
- u.layoutVersion=u.walkups?.length?13:u.quay?11:10;
+ u.layoutVersion=u.walkups?.some(s=>s.v>=15)?15:u.northHomes?.length?14:u.walkups?.length?13:u.quay?11:10;
  u.bypassBlocked=bypassCollision(u);
  u.resumePosition=(pos,version)=>{
   if(u.subsurface)pos=u.subsurface.resume(pos);
-  if(!(version>=13))pos=resumeWalkup(u.walkups,pos,version);
+  if(!(version>=14))pos=u.northResume?.(pos)??pos;
+  if(!(version>=15))pos=resumeWalkup(u.walkups,pos,version);
   const [x,y,z]=pos;
   if(z>=-180&&u.quay&&!(version>=11))return u.quay.resume(pos);
   if(version>=10||z>=-180)return pos;

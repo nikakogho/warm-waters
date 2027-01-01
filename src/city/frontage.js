@@ -4,7 +4,8 @@ import {StaticMapLayer} from '../world/static-scene.js';
 import {planeTree} from './street-trees.js';
 import {shopfronts} from './shopfronts.js';
 import {spanLights} from './span-lights.js';
-import {trim} from './frontage-trim.js';
+import {trim,upperTrim} from './frontage-trim.js';
+import {northHome} from './houses-north.js';
 import {streetArt} from './street-art.js';
 import {front} from '../world/facade.js';
 // Real footprint shells on the geographic city routes. OSM coordinates are
@@ -141,7 +142,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  const geo=makeSurvey(data),height=(x,z)=>uptown.ground(x,z)??roadHeight(x,z);
  const walls=new Batch({chunk:155,name:'frontage-'}),shell=new Batch({chunk:155,name:'avenue-'});
  const stores=shopfronts(uptown,scene),art=streetArt(height);
- let solid=0,fronts=0,planters=0,plinths=0;
+ let solid=0,fronts=0,homes=0,planters=0,plinths=0;
  const footprints=approachFrontage(buildings,uptown.bases);
  for(const [seed,n,flags,poly] of footprints){
   const ys=poly.map(([x,z])=>height(x,z)),low=Math.min(...ys)-1;
@@ -156,6 +157,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
   }
   const rear=y-3.2*Math.min(31-n,Math.round((y-foot-1)/3.2));
   let near=false;
+  const home=northHome(seed,poly),split=top-3.2*(n-1);   // its ground floor is built in houses-north.js
   const core=surveyWalkup(seed,poly,top,height);
   const holes=wallOpenings(seed,poly);   // a covered passage leaves part of the ground floor open
   for(let i=0;i<poly.length;i++){
@@ -187,7 +189,7 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     const grade=street?0:Math.max(ys[i],ys[(i+1)%poly.length],height(mx,mz));
     // A setback entrance opens directly onto the lawn. The continuous
     // plinth and pilasters on blind walls would cover the actual door.
-    const stepped=!entrance&&(setback||!street&&w>1.9&&geo.local(mx,mz)<26&&(grade>rear+.22||!!(flags&1)));
+    const stepped=!entrance&&!home&&(setback||!street&&w>1.9&&geo.local(mx,mz)<26&&(grade>rear+.22||!!(flags&1)));
     const floor=entrance&&setback?core.y:street?height(mx+dx*door,mz+dz*door):stepped?Math.min(grade,top-2.5):rear;
     const base=stepped?floor+.32:foot;
     if(stepped){
@@ -200,14 +202,14 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
     }
     const h=top-floor,floors=Math.max(1,Math.round(h/3.2)),bottom=(base-floor)*floors/h;
     const hole=holes?.[i],over=hole&&lintel(top,height(x+dx*(hole[0]+hole[1])/2,z+dz*(hole[0]+hole[1])/2));
-    const panels=entrance?entryRuns(w,core.centre-run*w,base,core):hole?[[0,hole[0],base],[hole[0],hole[1],over],[hole[1],1,base]]:[[0,1,base]];
+    const panels=home?[[0,1,split]]:entrance?entryRuns(w,core.centre-run*w,base,core):hole?[[0,hole[0],base],[hole[0],hole[1],over],[hole[1],1,base]]:[[0,1,base]];
     for(const [s,e,lo] of panels){
      if(e-s<.001)continue;
      const A=[a+(f-a)*s,b+(g-b)*s],D=[a+(f-a)*e,b+(g-b)*e],v=bottom+(lo-base)*floors/h;
      walls.quad([A[0],lo,A[1]],[D[0],lo,D[1]],[D[0],top,D[1]],[A[0],top,A[1]],(w<1.9?4:style)+8*floors,color,{
-      ao:street?undefined:[.58,.58,1,1],uv:[bays*s,v,bays*e,v,bays*e,floors,bays*s,floors],em:(seed%255)/255,wind:w/bays/10,streak:(street&&!entrance?flags|8:stepped?flags&~1:flags)/255
+      ao:street?undefined:[.58,.58,1,1],uv:[bays*s,v,bays*e,v,bays*e,floors,bays*s,floors],em:(seed%255)/255,wind:w/bays/10,streak:(street&&!entrance&&!home?flags|8:stepped?flags&~1:flags)/255
      });
-     if(onEdge||near&&hole)C.walls('plaster',[A,D],lo===base?low:lo,top,false)
+     if(onEdge||home||near&&hole)C.walls('plaster',[A,D],lo===base?low:lo,top,false)
     }
     if(setback&&!entrance&&w>=24&&style!==3){
      // Align stone pilasters with existing bay divisions, preserving
@@ -230,7 +232,10 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
      const bare=front(seed%255,w/bays,style);
      B.at(mx,grade,mz,-Math.atan2(dz,dx),()=>{for(let k=0;k<bays;k++)if(bare.blank(k,0))art.tag(B,((k+.5)/bays-.5)*w,seed+i*5+k*7,Math.min(2.7,w/bays))})
     }
-    if(street&&!entrance){
+    if(home&&street){
+     homes++;
+     B.with(1,()=>B.at(mx,floor,mz,-Math.atan2(dz,dx),()=>upperTrim(B,w,floors,bays,seed+i,flags&1,h,style,seed%255)))
+    }else if(street&&!entrance){
      fronts++;
      if(w>5&&seed%3===1&&geo.local(mx,mz)<14){
       const t=.93/w,px=a+t*(f-a)-.55*dz/width,pz=b+t*(g-b)+.55*dx/width;
@@ -266,7 +271,14 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
    const m=sizeOf(layer);
    shell.tri(a,b,c,layer,tint,{uv:[a,b,c,c].flatMap(([x,,z])=>[x/m,-z/m])});
   }))shell.poly(poly,top,layer,tint);
-  if(near){if(!holes)C.walls('plaster',poly,low,top);else poly.forEach((p,i)=>holes[i]||C.walls('plaster',[p,poly[(i+1)%poly.length]],low,top,false));C.poly('plaster',poly,top);solid++}
+  if(home)(uptown.northHomes??=[]).push({plan:home,poly,y,top,split,low:foot,color});
+  if(near){
+   if(!home){
+    if(!holes)C.walls('plaster',poly,low,top);
+    else poly.forEach((p,i)=>holes[i]||C.walls('plaster',[p,poly[(i+1)%poly.length]],low,top,false))
+   }
+   C.poly('plaster',poly,top);solid++
+  }
  }
  if(uptown.walkups?.length)uptown.navWhere=walkupMask(uptown.walkups,uptown.navWhere);
  const resident=G.MAP?.city?new StaticMapLayer(scene):scene;
@@ -277,6 +289,6 @@ export function buildFrontage(G,B,C,mats,scene,data,uptown){
  const suspended=spanLights(shell,height,uptown.streetLamps??[]);
  shell.build(resident,mats);
  uptown.footprintsSurvey=footprints;
- uptown.frontage={blocks:footprints.length,solid,fronts,trees,garden,suspended,planters,plinths,shops:stores.shops,...art.build(resident)};
+ uptown.frontage={blocks:footprints.length,solid,fronts,homes,trees,garden,suspended,planters,plinths,shops:stores.shops,...art.build(resident)};
  return uptown.frontage
 }

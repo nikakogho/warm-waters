@@ -1,4 +1,5 @@
 // Houses you can enter: real openings, an inside skin, a floor and a ceiling, a partition, furniture. house() in buildings.js calls this when opt.enter is set.
+// ceiling: collider surface overhead; 'ceiling' keeps the navigation out of the closed storeys above.
 // opt.enter={back:edge index for the second door, part:[[x,z],[x,z],door at u,width], put:(K)=>{} furniture}
 import {L} from './textures.js';
 import {shade} from './batch.js';
@@ -10,12 +11,12 @@ export function pierce(u0,u1,y0,y1,holes,quad){const q=(a,b,c,d)=>{if(b-a>.005&&
 // colliders of one outside face: the wall around its holes, and the four sides of each hole
 export function shell(C,F,len,base,eave,holes){pierce(0,len,base,eave,holes,(...p)=>C.quad('plaster',...p.map(([u,y])=>F(u,y))));
  for(const[a,b,y0,y1]of holes){const D=-WALL,s=(p,q)=>C.quad('stone',F(...p,0),F(...q,0),F(...q,D),F(...p,D));s([a,y0],[b,y0]);s([a,y1],[b,y1]);s([a,y0],[a,y1]);s([b,y0],[b,y1])}}
-export function interior(G,B,C,P,E,{y,top,seed,col,wood,part,put,door}){const I=offset(P,-WALL),n=P.length,dim=.62;
+export function interior(G,B,C,P,E,{y,top,seed,col,wood,part,put,door,ceiling='plaster'}){const I=offset(P,-WALL),n=P.length,dim=.62;
  const wall=(f,u0,u1,holes,c)=>pierce(u0,u1,y,top,holes,(p,q,r,s)=>{B.quad(f(...p),f(...q),f(...r),f(...s),L.plaster,c,{ao:[dim*.8,dim*.8,dim,dim]});C.quad('plaster',f(...p),f(...q),f(...r),f(...s))});
  for(let i=0;i<n;i++){const a=I[i],b=I[(i+1)%n],f=face(b,a),e=E[i],H=(e?.holes||[]).map(([h0,h1,y0,y1])=>{const m=u=>{const p=e.at(u,-WALL);return(p[0]-b[0])*f.tx+(p[1]-b[1])*f.tz};return[m(h1),m(h0),y0,y1]});if(f.len<.02)continue;wall(f.F,0,f.len,H,col);
   // skirting, broken at the doors
   let u=0;for(const h of[...H.filter(h=>h[2]<y+.2).sort((p,q)=>p[0]-q[0]),[f.len,f.len]]){if(h[0]-u>.05)B.quad(f.F(u,y,.02),f.F(h[0],y,.02),f.F(h[0],y+.13,.02),f.F(u,y+.13,.02),L.woodTrim,shade(wood,.5));u=h[1]}}
- B.poly(I,y,L.planks,0x9a7a58,{ao:.6});C.poly('wood',I,y);B.poly(I,top,L.plaster,0xe4dccb,{up:false,ao:dim});C.poly('plaster',I,top);G.decks.push({in:(x,z)=>inside(I,x,z),y});
+ B.poly(I,y,L.planks,0x9a7a58,{ao:.6});C.poly('wood',I,y);B.poly(I,top,L.plaster,0xe4dccb,{up:false,ao:dim});C.poly(ceiling,I,top);G.decks.push({in:(x,z)=>inside(I,x,z),y});
  // ceiling beams along x
  const X=I.map(p=>p[0]),Z=I.map(p=>p[1]);for(let z=Math.min(...Z)+.6;z<Math.max(...Z)-.3;z+=1.15){let a=null;for(let x=Math.min(...X);x<=Math.max(...X)+.1;x+=.1){const k=inside(I,x,z);if(k&&a===null)a=x;if(!k&&a!==null){B.box((a+x-.1)/2,top-.16,z,x-.1-a,.17,.14,L.planks,0x9a7450,{skip:'t',ao:dim});a=null}}}
  if(part){const[p,q,u,w]=part,T=.08,f=face(p,q),g=face(q,p),h=[u-w/2,u+w/2,y-.01,y+2.15];wall((a,b)=>f.F(a,b,T),0,f.len,[h],col);wall((a,b)=>g.F(a,b,T),0,f.len,[[f.len-h[1],f.len-h[0],h[2],h[3]]],col);

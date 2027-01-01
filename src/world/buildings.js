@@ -87,7 +87,7 @@ export function wallCell(B,F,u0,u1,y0,y1,lay,col,ao,win){const q=(ua,ub,ya,yb)=>
  if(shut)for(const[p,e]of(win.closed?[[l,c-.005],[c+.005,r]]:[[l-w*.5-.02,l-.02],[r+.02,r+w*.5+.02]])){if(p<u0||e>u1)continue;B.quad(F(p,b,.05),F(e,b,.05),F(e,t,.05),F(p,t,.05),L.shutter,shut,{uv:[0,0,1,0,1,1,0,1]})}B.detail=dt}
 
 // Steps under a door: the top slab is flush with the ground on the uphill side; on the downhill side and in front, lower slabs run out until they meet the slope.
-function doorSteps(B,C,F,at,H,c,w,top,len,G){const R=.165,T=.27,sw=w/2+.16,sd=.36,g=(u,d)=>H(...at(u,d));let l=c-sw,r=c+sw,d=sd,y=top-.015;const col=[0xb4aa9a,0xaaa090,0xbcb09c];
+export function doorSteps(B,C,F,at,H,c,w,top,len,G){const R=.165,T=.27,sw=w/2+.16,sd=.36,g=(u,d)=>H(...at(u,d));let l=c-sw,r=c+sw,d=sd,y=top-.015;const col=[0xb4aa9a,0xaaa090,0xbcb09c];
  for(let n=0;n<7;n++){const gl=g(l,d*.6),gr=g(r,d*.6),gf=Math.min(g(l,d),g(c,d),g(r,d)),lo=Math.min(gl,gr,gf,g(l,.05),g(r,.05))-.2,S=(a,ao)=>B.quad(...a,L.concrete,col[n%3],{ao});
   S([F(l,y,d),F(r,y,d),F(r,y,0),F(l,y,0)]);const e=[.72,.72,1,1];S([F(l,lo,d),F(r,lo,d),F(r,y,d),F(l,y,d)],e);S([F(l,lo,0),F(l,lo,d),F(l,y,d),F(l,y,0)],e);S([F(r,lo,d),F(r,lo,0),F(r,y,0),F(r,y,d)],e);
   const m=at((l+r)/2,d/2),p=at(0,0),q=at(1,0);C?.box('stone',m[0],lo,m[1],r-l,y-lo,d,Math.atan2(-(q[1]-p[1]),q[0]-p[0]));

@@ -15,6 +15,7 @@ import {buildings} from '../world/frontage-data.js';
 import {doorSafeRuns} from './sadarbazo.js';
 import {walkupLot} from './sadarbazo-sites.js';
 import {wallOpenings} from './side-routes.js';
+import {northHome} from './houses-north.js';
 
 const POOL=4,IN=.081,WOOD=[0x3e7a7b,0x893e38,0x557548,0x365478,0xb96939,0x8c5b46,0x22645b,0x5e3348];
 
@@ -23,6 +24,7 @@ export function doorPlaces(u,list=buildings){
  if(u.doorPlaces)return u.doorPlaces;
  const out=[],scans=u.frontage?.service||[];
  for(const [seed,n,flags,poly] of list){
+  if(northHome(seed,poly))continue;   // these doors are real and belong to the house
   // Real vestibules have no painted door. Raids can't use an open staircase
   // as a scripted doorway where people disappear.
   const holes=wallOpenings(seed,poly),lot=walkupLot(seed,poly);
