@@ -2,13 +2,13 @@
 
 **Windows build 5c4e2f55 · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
 
-This register covers the [shipped source](../src/missions/index.js) and the [release record](LOG.md). “Shipped” means present and wired in that revision. Test coverage varies by route. Source-only at this audit, e1febf19 and c92e1159 revise the coupé shape and seat poses. Record the next discovery changes here once verified. [Studio backlog](#studio-backlog) tracks specific reviewed scripts. [IDEAS.md](IDEAS.md) is the separate recurring original-pitch register.
+This register covers the [shipped source](../src/missions/index.js) and the [release record](LOG.md). “Shipped” means present and wired in that revision. Test coverage varies by route. Changes e1febf19 and c92e1159 revise the coupé shape and seat poses on main after this build. Record the next discovery changes here once verified. [Studio backlog](#studio-backlog) tracks specific reviewed scripts. [IDEAS.md](IDEAS.md) is the separate recurring original-pitch register.
 
 ## Find a mission
 
 Start **New campaign → Full-scale streets** for the complete city. Use **M → Story & jobs**. Click once to inspect, again to pin, or select with arrows and Enter. **S** in the street index returns to the story lead. Walk to a marker and look at the actual person, paper or door. Use **E** at its prompt, holding it if a progress ring appears. **0** stows a weapon. **B** scouts. **Esc → Recent messages** recovers missed dialogue this session. Check Papers for documents.
 
-If a lead is missing, check the chapter, layout, alert and current escort first. Finish a board request or return it with **M → R** and the return prompt. Carry a stolen prototype out, get a prisoner safe or finish the handover before travel. Save on foot after breaking contact and check the confirmation. Mission replay has separate checkpoints and results. It grants no campaign receipts.
+If a lead is missing, check the chapter, layout, alert and current escort first. Finish a board request or return it with **M → R → Delete → Enter**. Carry a stolen prototype out, get a prisoner safe or finish the handover before travel. Save on foot after breaking contact and check the confirmation. Mission replay has separate checkpoints and results. It grants no campaign receipts.
 
 ## Campaign order
 
@@ -110,7 +110,7 @@ Design records only. Read [initial pitches and revisions](changes/studio-proposa
 
 ### Dealership studio · separate design round
 
-[Independent critique](changes/showroom-critique.md) f728ecfd and the working [proposal](changes/showroom-proposals.md) favour **Delivery No. 38**. This is a joint recommendation, absent from 5c4e2f55. The studio pair combined Number 38 and The Delivery Photograph. A portrait wall shows repeated military handovers while a family waits. No Sokolov dependency. Before implementation, verify a real parcel, two clear exits and civilian safety. Validate a genuine civilian sale separately from a quiet tag-matching diversion and an alarmed shutter route. One saved car identity must survive damage, theft and reload.
+[Independent critique](changes/showroom-critique.md) f728ecfd and the working proposal `changes/showroom-proposals.md` favour **Delivery No. 38**. This is a joint recommendation, absent from 5c4e2f55. The studio pair combined Number 38 and The Delivery Photograph. A portrait wall shows repeated military handovers while a family waits. No Sokolov dependency. Before implementation, verify a real parcel, two clear exits and civilian safety. Validate a genuine civilian sale separately from a quiet tag-matching diversion and an alarmed shutter route. One saved car identity must survive damage, theft and reload.
 
 The Trade-in and The Trade-in Allowance are reserve approaches for a smaller yard. Winter Package needs a drivable low ridge. Rain on the Roof requires a viable split ramp and comes last. Reject layouts needing new suspension physics. Demo loans and breakaway glass are deferred. The studio judge and integrator should record a selection and implementation owners before changing this status.
 
