@@ -1,3 +1,4 @@
+import {installSecondKey} from './second-key.js';
 import {installHotelLift} from './hotel-lift.js';
 import {installNurseryFern} from './nursery-fern.js';
 import {installWorkshopWindows} from './workshop-window.js';
@@ -137,6 +138,7 @@ const factories=[
  ['workshopWindows',installWorkshopWindows],
  ['nurseryFern',installNurseryFern],
  ['hotelLift',installHotelLift],
+ ['secondKey',installSecondKey],
 ];
 export function installSystems(g){
  const live=[];

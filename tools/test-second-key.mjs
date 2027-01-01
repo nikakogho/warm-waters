@@ -1,0 +1,100 @@
+// node tools/gpu.mjs tools/test-second-key.mjs [keys|hearing|published|staff] [0|1|2]
+// Stage chapter completion and a pavement starting point. Use W and E thereafter.
+// staff additionally stages loss of the car with the officer safely on foot.
+import {open} from './lib/open.mjs';
+import {mkdirSync,writeFileSync} from 'node:fs';
+import assert from 'node:assert/strict';
+const branch=process.argv[2]||'keys',surrender=Number(process.argv[3]??0);
+const {app,p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1',tag:'second-key',args:['--ww-hidden','--mute-audio']});
+try{
+ mkdirSync('shots/second-key',{recursive:true});
+ await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
+ await p.exposeFunction('keyShot',async name=>{
+  const data=await app.evaluate(async({BrowserWindow})=>{
+   const wc=BrowserWindow.getAllWindows()[0].webContents;
+   return (await wc.capturePage(undefined,{stayHidden:true,stayAwake:true})).resize({width:1280}).toJPEG(91).toString('base64')
+  });
+  writeFileSync('shots/second-key/'+branch+'-'+name+'.jpg',Buffer.from(data,'base64'))
+ });
+ const r=await p.evaluate(async({branch,surrender})=>{
+  const g=window.__game,c=g.city,P=g.player,i=g.input,draw=g.render,log=[];
+  const {SITE:S}=await import('/src/city/key-site.js');
+  const staged=!c.secondKey;
+  if(staged)c.secondKey=(await import('/src/city/second-key.js')).installSecondKey(g);
+  const j=c.secondKey;
+  const wait=t=>{for(let k=0;k<Math.round(30*t);k++){g.step(1/30,1/30);if(staged)j.update(1/30)}};
+  const point=([x,z])=>new g.THREE.Vector3(x,g.world.groundAt(x,z)+.05,z);
+  const dist=([x,z])=>Math.hypot(P.pos.x-x,P.pos.z-z);
+  const face=([x,z])=>{P.yaw=Math.atan2(P.pos.x-x,P.pos.z-z);P.pitch=-.19};
+  const record=name=>{
+   const s=j.snapshot();
+   log.push({name,phase:s.phase,metres:s.cars.distance,suv:s.cars.escortDistance,escort:s.escort,departed:s.cars.departed,after:s.after,car:s.car,foot:s.foot,hp:P.health,alert:g.ai.alert,at:P.pos.toArray(),prompt:P.promptText,outcome:s.outcome})
+  };
+  async function shot(name){
+   record(name);for(let k=0;k<5;k++)draw(1/30);
+   await new Promise(r=>setTimeout(r,180));await window.keyShot(name)
+  }
+  function walk(q,r=1.12){
+   for(let k=0;k<130&&P.alive&&dist(q)>r;k++){face(q);i.set('forward',true);wait(.1)}
+   i.clear();face(q);wait(.3);
+   if(dist(q)>r+.65)throw Error('Blocked '+q)
+  }
+  async function press(id,q){
+   walk(q);await shot(id);
+   if(P._.interact.current?.id!==id)throw Error('Missing prompt '+id);
+   i.tap('interact');wait(.4);
+   if(P.lastInteract?.id!==id)throw Error('Rejected '+id)
+  }
+  try{
+   wait(.35);g.render=()=>{};g.mission.surrender=surrender;
+   for(const id of ['roof','scout','power','radios','out'])g.story.advance(id);
+   wait(6);if(!g.weapons.holstered)i.tap('holster');wait(.65);
+   P.teleport(point(S.walk[1]),0);c.chapters.restore({done:['winter','cups','vera','rustaveli','mast']});wait(.75);
+   const sport=c.keyTraffic.find(a=>a.id==='key-sport');
+   const watch=()=>{const q=sport.mesh.position;face([q.x,q.z]);P.pitch=-.055};
+   watch();await shot('arrival');const initial=j.snapshot();
+   j.restore(j.snapshot());wait(.3);
+   await press('read',S.desk);
+   if(branch!=='published')await press('recall',S.radio);
+   for(let k=0;k<250&&j.snapshot().phase==='drive';k++){
+    wait(.2);
+    if(k===8){watch();await shot('drive')}
+   }
+   face(S.stop);await shot('parked');
+   j.restore(j.snapshot());wait(.25);
+   if(branch==='published')await press('publish',S.publish);
+   else{
+    await press('take',j.snapshot().foot);
+    const saved=j.snapshot();if(branch==='staff')saved.car='wrecked';
+    j.restore(saved);wait(.4);
+    for(const q of S.walk.slice(1)){
+     walk(q,.7);wait(.45);
+     if(q===S.walk[3]){face(j.snapshot().foot);await shot('walk')}
+    }
+    wait(2);await press('deliver',S.contact);
+    j.restore(j.snapshot());wait(.5);
+    if(branch==='hearing')await press('hearing',S.hearing);
+    else await press('return',S.keys)
+   }
+   face(S.stop);wait(2.3);await shot('departure');
+   j.restore(j.snapshot());wait(branch==='staff'?25:16);await shot('restored');
+   const locations=j.locations;
+   let pressure;
+   if(branch==='keys'){
+    // Independent staged pressure check. Start a fresh visit, outside the crowd.
+    j.restore(initial);wait(.25);
+    P.teleport(sport.at(0,3.2,.06),0);watch();wait(.35);
+    if(g.weapons.holstered)i.tap('holster');
+    for(let k=0;k<70&&j.snapshot().phase==='drive';k++)wait(.1);
+    pressure={phase:j.snapshot().phase,arm:!g.weapons.holstered,foot:j.snapshot().foot,alert:g.ai.alert};
+    for(let k=0;k<5;k++)draw(1/30);
+    await new Promise(r=>setTimeout(r,180));await window.keyShot('block')
+   }
+   return {staged,log,errors:g.errors,locations,pressure}
+  }catch(e){await shot('failure');return {staged,log,errors:g.errors,reason:String(e),state:j.snapshot()}}
+ },{branch,surrender});
+ console.log(JSON.stringify(r));assert.equal(r.reason,undefined);assert.deepEqual(r.errors,[]);
+ assert.equal(r.log.at(-1).outcome,branch);
+ assert.equal(r.log.at(-1).alert,'calm');
+ if(branch==='keys')assert.equal(r.pressure.phase,'yielded')
+}finally{await close()}

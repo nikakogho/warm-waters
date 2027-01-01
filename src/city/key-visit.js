@@ -7,15 +7,15 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
   return {locations:[],snapshot:()=>archive,restore(data){archive=data}}
  }
  const s=keyState(),here=()=>[p.pos.x,p.pos.z];
- const roaming=()=>g.mission.id==='stairs'&&g.story.roaming&&!c.chapters?.running&&c.chapters?.finished('mast');
+ const roaming=()=>!g.replayId&&g.mission?.id==='stairs'&&g.story?.roaming&&!c.chapters?.running&&c.chapters?.finished('mast');
  const paired=()=>c.chapters?.finished('rustaveli')&&c.chapters?.finished('mast');
- const available=()=>roaming()&&!c.bases?.active&&!c.prisons?.active&&!c.deadLetter?.active&&
+ const available=()=>roaming()&&!c.activities?.summary?.()&&!c.bases?.active&&!c.prisons?.active&&!c.deadLetter?.active&&
   !c.fatherRide?.active&&!c.extraction?.active&&!g.metro?.active&&!c.funicular?.active&&!c.boxing?.active;
  const walking=()=>p.alive&&p.grounded&&p.mode==='walk'&&!p.handsBusy;
  const save=()=>c.requestSave?.();
  const say=(who,line)=>g.ui.subtitle(who,line,7);
  const toast=line=>g.ui.toast(line);
- let cars,people,review,actions=[],distant=false,hinted=false;
+ let cars,people,review,actions=[],distant=false,hinted=false,sleeping=false;
  function announce(id){
   if(id==='read'){
    say('Tako','Same trick as the baths. Our driver gets turned away. Lieutenant Anton Sokolov signs himself a wedding car.');
@@ -73,10 +73,18 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
  function restore(data){
   Object.assign(s,keyState(data));
   cars?.restore?.();people?.restore?.();review?.restore?.();
-  hinted=false;distant=false
+  hinted=false;distant=false;sleeping=false
  }
  function update(dt){
   if(dt<=0||!roaming())return;
+  // Suspend the appointment outside its streaming radius. Give every
+  // renderer one last update to unregister the actors before sleeping.
+  const remote=gap(here(),SITE.desk)>345&&gap(here(),s.foot)>180;
+  if(remote&&(!cars&&!s.outcome&&!['custody','exchange'].includes(s.phase)||sleeping)){
+   if(s.outcome)s.after+=dt;
+   return
+  }
+  sleeping=remote;
   if(!cars){
    cars=keyCars(g,SITE,s);people=keyPeople(g,SITE,s);review=keyReview(g,SITE,s)
   }
@@ -85,6 +93,9 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
   if(before==='drive'&&s.phase==='visit'){s.remaining=45;s.visits++}
   advanceKey(s,dt);people.update(dt);review.update(dt);
   if(s.phase==='dead')s.dead=true;
+  if((s.phase==='custody'||s.phase==='exchange')&&gap(here(),s.foot)>65){
+   s.phase='yielded';toast('No agreement signed · Return to the officer or publish at the desk')
+  }
   if(s.phase!==before||s.car!==car||s.escort!==escort){
    if(gap(here(),SITE.desk)<120){
     if(s.phase==='drive')toast('Appointment missed · Next visit after one lap');
@@ -108,7 +119,8 @@ export function keyVisit(g,keyCars,keyPeople,keyReview){
  function locations(){
   if(!roaming())return [];
   if(s.outcome)return [review?.location?.()].filter(Boolean);
-  if(!s.read)return [pin(SITE.desk,'The Second Key · Hire desk · '+(paired()?'Dispatch available':'Publication only'))];
+  if(!s.read)return [{...pin(SITE.desk,'The Second Key · Wedding hire'),status:paired()?'Dispatch available':'Publication only',
+   summary:'At the ribboned car, stow your weapon with 0. Read the driver’s copy with E. '+(paired()?'Call for a review by radio or publish the exception at his appointment.':'The dispatch pair is missing. Publish the order at his appointment.')}];
   if(s.phase==='exchange')return keyOptions(s,SITE,paired()).map(o=>pin(o.at,o.label));
   if(s.phase==='custody')return [pin(SITE.contact,'Bring the officer alive'),pin(s.foot,'Lt Sokolov')];
   const markers=keyOptions(s,SITE,paired()).map(o=>pin(o.at,o.label));

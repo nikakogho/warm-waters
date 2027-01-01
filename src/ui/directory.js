@@ -20,6 +20,7 @@ export function destinations(g,field=true){
    out.push({...p,kind,mark,color})
  };
  add('Story','★','#ffcb68',city.chapters?.locations);
+ add('Story','K','#ffcb68',city.secondKey?.locations);
  add('Search order','D','#ffe199',city.deadLetter?.locations);
  add('Extraction','C','#92e1cc',city.extraction?.locations);
  add('Family','O','#ffce87',city.fatherRide?.locations);
