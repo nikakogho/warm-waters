@@ -12,4 +12,12 @@ Run node --test tools/vehicle-checkpoint-test.mjs for the controller with real c
 
 With WW_DESCENT_NAV=1, run node --test tools/checkpoint-guard-nav-test.mjs to walk 144 guard routes on the shipped Full graph against the real survey colliders.
 
-The older blackout crossing described in Carbon Copy, Rustaveli batteries and VEH-029 no longer bypasses a staffed vehicle stop. Street lighting and plate detection still affect stealth. The historic second run of tools/test-smuggling.mjs expected unchallenged night passage and does not establish clearance under these rules. The updated tools/test-papers.mjs separates rolling presentation from stopped clearance.
+The older blackout crossing described in Carbon Copy, Rustaveli batteries and VEH-029 no longer bypasses a staffed vehicle stop. Street lighting and plate detection still affect stealth. The revised tools/test-smuggling.mjs checks a real curfew refusal during a blackout and a legal daytime delivery. The updated tools/test-papers.mjs separates rolling presentation from stopped clearance.
+
+## Single clearance and the daily answer
+
+At a staffed crossing brake in your own lane. Wait at the window and for the arm to rise. A clearance is for one crossing, in that lane and direction, within 20 seconds. You cannot follow another car on its clearance or reuse your own on a return trip. Reverse out after a refusal. The arm may rise for a taxi even when you have no clearance.
+
+For a military vehicle, secure a soldier who surrendered today. Demand surrender with Y at close range if the soldier is vulnerable. Hold E for 1.5 seconds to tie their hands. This records the answer automatically. The optional Y question and U release remain separate actions. You can review the word with Esc on both maps, and also under Gear on Full-scale. Use 1–3 or the matching number pad keys to answer the guard. With no code all words offered are false. Choose 4 to leave, then back away. Midnight cancels the answer, even after a reload. You cannot keep one prisoner to collect future codes.
+
+A witnessed violation identifies your plate. Breaking the barrier and slipping through an open arm can both bring pursuit. On Full-scale a crewed patrol uses the reported road and can lose contact around corners. Radio interference and regional control matter. On Compact the existing boulevard response handles the alert. Leaving the vehicle can end the vehicle chase while you are still wanted.

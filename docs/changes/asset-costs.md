@@ -13,3 +13,7 @@ For memory, add each mip level at four bytes per texel assuming RGBA8. For examp
 * Windows c6be067d totals 991,669,627 bytes, 945.73 MiB. Runtime 357.61 MiB, game code 14.25, materials 276.03, baked maps 124.72, props 114.56, other assets 58.55 including vehicles 3.46 and people 19.25.
 * [Two modern cars](modern-vehicles.md) add 868,260 bytes of binary assets. The original Mint files total 3,926,624 bytes and are excluded. Mipped texture estimates fall from about 128 MiB to 13.33 MiB for both styles together. They share buffers within each style. The maps, cabin and other models still consume memory.
 * [Workshop windows and valves, clothing, foliage, parked cars and weapons](asset-review.md) include matched comparisons and rejected candidates. Avoid paying repeatedly for a new texture on every instance.
+
+## Iveria and Wedding hire
+
+The 3469d1a3 Windows candidate measured 992,765,389 bytes (946.77 MiB), up 1,095,762 bytes from c6be067d. The two new GLBs account for 868,260 bytes. The remainder includes code and navigation. There are 1,644 files including the runtime. All 981 packaged desktop, library, source and package files matched the archive after exclusions. The nine navigation filenames matched the current bake index. No Sketchfab sports coupé is included in this measurement. The wedding car here uses a modified executive saloon.
