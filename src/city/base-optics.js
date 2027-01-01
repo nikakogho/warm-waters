@@ -9,7 +9,7 @@ function lens(){
  const host=document.querySelector('.hud .optic.bino');
  if(!host)return;
  const marks=Array.from({length:2},()=>h('i',{style:'position:absolute;left:0;top:0;width:1.55rem;height:.58rem;margin:-.29rem 0 0 -.775rem;border-inline:.22rem solid #ffbc69;border-radius:.15rem;filter:drop-shadow(0 1px 2px #1c0d08)'}));
- const badge=h('small',{style:'position:absolute;left:50%;top:71%;transform:translateX(-50%);padding:.15em .55em;background:#140e08cc;color:#ffbc69;font-weight:700;letter-spacing:.06em'},'THERMAL · '+RANGE+' m');
+ const badge=h('small',{style:'position:absolute;left:50%;top:28%;transform:translateX(-50%);padding:.15em .55em;background:#140e08cc;color:#ffbc69;font-weight:700;letter-spacing:.06em'},'THERMAL · '+RANGE+' m');
  const root=h('div',{class:'gear-optics','aria-hidden':'true'},badge,marks);
  host.append(root);return {root,marks,badge}
 }
