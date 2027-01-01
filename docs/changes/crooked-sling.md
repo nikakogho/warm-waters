@@ -1,0 +1,5 @@
+# The Crooked Sling
+
+In Sololaki, approach Ketevan with a bandage and press E. Her neighbour comes back along his usual route, holds his bent arm out, then walks off in the sling. The receipt is the existing n1 favour. The visit costs no further supplies and gives no extra reward. His route runs 10–20. A donation outside those hours waits until they meet. Fear pauses treatment, and a saved pending visit restarts the approach after loading. An old n1 receipt without a pending visit counts as treatment completed.
+
+Run node tools/sling-visit-test.mjs for CPU cases. The native test uses a staged noon approach, controlled time and an actual E handoff via node tools/gpu.mjs tools/test-sling.mjs. Both layouts passed handoff and binding with one bandage spent, 41 contact samples, at most 7.73 cm between the palm grip point and wrap centre. The extended return check was also run on full. See shots/benchmark/sling/full-bind24.jpg and full-return.jpg. The camera tracks the patient for inspection.

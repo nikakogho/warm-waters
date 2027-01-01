@@ -43,12 +43,23 @@ for(const mode of process.argv.slice(2).length?process.argv.slice(2):['full','co
      }
      if(!res.snapshot().bandagePending&&w.d>2){look(w.pos);step(.05);await shot('leaving');break}
     }
-    return {...result,maxStep,gap:Math.max(...gap),samples:gap.length,leaving:w.d,pending:!!res.snapshot().bandagePending,paid:res.snapshot().helped.includes('n1')}
+    const leaving=w.d;
+    let turned=false,returned=false;
+    for(let i=0;i<900;i++){
+     step();maxStep=Math.max(maxStep,previous.distanceTo(w.pos));previous.copy(w.pos);
+     if(w.d>w.track.length-.1)turned=true;
+     if(turned&&w.dir<0&&w.d<1.4){
+      look(w.pos);step(.04);await shot('return');
+      returned=!!w.actor.root.getObjectByName('Ketevan sling')?.visible;
+      break
+     }
+    }
+    return {...result,maxStep,gap:Math.max(...gap),samples:gap.length,leaving,returned,pending:!!res.snapshot().bandagePending,paid:res.snapshot().helped.includes('n1')}
    }finally{g.render=draw}
   });
   for(const [k,v] of Object.entries(r.shots))writeFileSync(dir+'/'+mode+'-'+k+'.jpg',Buffer.from(v,'base64'));
   delete r.shots;console.log(mode,r);writeFileSync(dir+'/'+mode+'.json',JSON.stringify(r,null,2));
-  assert.deepEqual(r.errors,[]);assert.equal(r.before-r.after,1);assert.ok(r.paid&&!r.pending&&r.leaving>2&&r.maxStep<.16);
+  assert.deepEqual(r.errors,[]);assert.equal(r.before-r.after,1);assert.ok(r.returned&&r.paid&&!r.pending&&r.leaving>2&&r.maxStep<.16);
   assert.ok(r.samples===41&&r.gap<.15)
  }finally{await close()}
 }
