@@ -1,5 +1,6 @@
 // Requisitioned works yards. All positions are metres in the local frame of
 // the platform. The prisoners and their escorts need the centreline clear.
+import {yardPartitions} from './yard-passages.js';
 import {Batch} from '../world/batch.js';
 import {L} from '../world/textures.js';
 import {yardDetails} from './prison-yard-details.js';
@@ -99,9 +100,7 @@ export function yard(B,C,t){
  // from cover. Ground lanes at x=-22, z=-12 join the service entrance.
  steel(-19,16, .18,2.48,13);
  steel(-19,-2,.18,2.42,11.2);
- steel(-25,-6, .2,2.2,6);
- steel(17,15,.2,2.43,12);
- steel(14,21,6,2.43,.2);
+ yardPartitions(steel,t);
  solid(14,11,2.7,1.21,1.4,L.planks,oak,'wood');
  solid(-12,20,2,1.87,2,L.planks,oak,'wood');
  solid(-9,21,1.76,.94,1.06,L.planks,oak,'wood');
