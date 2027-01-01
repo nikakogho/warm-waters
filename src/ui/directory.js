@@ -21,6 +21,7 @@ export function destinations(g,field=true){
  };
  add('Story','★','#ffcb68',city.chapters?.locations);
  add('Story','K','#ffcb68',city.secondKey?.locations);
+ add('Story','38','#ffcb68',city.showroom?.locations);
  add('Job lead','K','#b8b3a3',city.secondKey?.preview);
  if(g.story.roaming&&g.mission.id==='stairs'&&!g.replayId){
   const relay=city.jobs.target(),side=relay||city.home.target();
