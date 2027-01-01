@@ -119,5 +119,10 @@ function signs(scene){
  face(3,X+64,Y+4.22,Z+6.97,Math.PI,3.88);
  face(2,-790.98,16.57,-573,Math.PI/2,3.3);
  face(2,-741,15.9,-496.02,Math.PI,3.3);
+ // Repeat the destination at each bend. These are the walls opposite
+ // the arriving walker, beyond the junction stripe.
+ face(2,-785.96,12.48,-498,Math.PI/2,3.3);
+ face(2,-789,15.58,-551.04,Math.PI,3.3);
+ face(2,-865.96,12.58,-553,Math.PI/2,3.3);
  sheet.hang(scene,'Live line enamel signs')
 }

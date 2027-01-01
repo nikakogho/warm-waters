@@ -1,5 +1,5 @@
 // Enter at the south link, inspect the running line map, cross on green
-// and leave via the other link. Only the start at the junction is staged.
+// and leave via the other link. Only the pavement start at Freedom Square is staged.
 import {open} from './lib/open.mjs';
 import {mkdirSync,writeFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
@@ -34,8 +34,12 @@ try{
    for(const stage of ['roof','scout','power','radios','out'])g.story.advance(stage);
    step(.65);g.story.hush();
    if(!g.weapons.holstered)I.tap('holster');step(.5);
-   P.teleport(new g.THREE.Vector3(-741,13.65,-498),Math.PI/2);step(.5);
+   const start=sub.mouths.find(m=>m.id==='collector-north').pos.clone();
+   start.z-=2.25;start.y=g.world.groundAt(start.x,start.z)+.08;
+   P.teleport(start,Math.PI);step(.5);
    const rescues=P._.move.rescues.length;
+   await shot('stairs');go(-723,-498);go(-741,-498);
+   ctl.look(-741,-495,.16);step(.22);
    await shot('gallery');
    go(-784,-498);go(-784,s.z+5.85);
    ctl.look(s.x+36,s.z+1);step(.18);
