@@ -55,7 +55,7 @@ export function installArmyPresence(g){
   if(q.guards){
    for(const s of q.occupied)s.visible=!on;for(const s of q.free_)s.visible=on;
    for(const a of q.arms){a.open=on?1:0;a.broken=0}
-  }else if(q.shown){for(const s of q.shown)s.visible=!on}
+  }else if(q.shown){for(const s of q.shown)s.visible=!on&&!q.claimed}
  }
  // a solid is there exactly as long as its model is drawn
  function harden(){const e=g.camera.getWorldPosition(to);for(const q of things)for(const s of q.parts||[])physics.setPart(s.id,drawn(s,plan.scan,e.x,e.y,e.z))}
@@ -205,11 +205,20 @@ export function installArmyPresence(g){
    draw()
   },
   gates,vehicles,roster,placed,checkpoint,
+  // A job may replace a scenery vehicle with a live hull. Release the
+  // static collider before the garage casts its first ground ray.
+  claimVehicle(id){
+   const q=vehicles.find(v=>v.id===id);
+   if(!q)return;
+   q.claimed=true;
+   for(const m of q.shown||[])m.visible=false;
+   for(const p of q.parts||[])physics.setPart(p.id,false)
+  },
   // for the tests: everything a driver could see, whether he does or not
   things(){
    const out=[];
    for(const q of gates)out.push({id:q.id,kind:q.free?'freeplaces':'places',x:q.x,y:q.y,z:q.z,h:5.4,range:170});
-   for(const q of vehicles)if(!q.free)out.push({id:q.id,kind:'parked',x:q.x,y:q.y,z:q.z,h:q.kind==='apc'?2.6:3.4,range:130});
+   for(const q of vehicles)if(!q.free&&!q.claimed)out.push({id:q.id,kind:'parked',x:q.x,y:q.y,z:q.z,h:q.kind==='apc'?2.6:3.4,range:130});
    for(const [i,q] of lamps.entries())if(q.flag)out.push({id:'flag'+i,kind:q.free?'freeflags':'flags',x:q.x+Math.sin(q.yaw),y:q.y,z:q.z+Math.cos(q.yaw),h:-1.2,range:90});
    for(const o of [scene,walk])for(const [i,a] of (o?.cast||[]).entries())out.push({id:(o.q||o.b).id+i,kind:a.type==='rebel'?'rebels':'neighbours',...a.actor.root.position,h:1.3,range:110});
    return out
