@@ -75,11 +75,22 @@ export function routinePlaces(g){
   const t0=performance.now();
   while(i<list.length){const m=list[i];if(m.wall===undefined)m.wall=wallAt(m);else if(m.run===undefined)m.run=runAt(m);else{i++;continue}if(performance.now()-t0>ms)return}
  }
+ // Resolve the war receipt when a route is requested. The geometry cache
+ // outlives both liberation and loading an earlier save.
+ function reserved(q,pad=0){
+  const war=g.city.war,sites=g.city.warDepots?.sites;
+  if(!sites||!war?.active)return false;
+  for(const s of sites)if(s.kind==='supply'&&(q.x-s.x)**2+(q.z-s.z)**2<(65+pad)**2&&
+    !war.done(s.id)&&!war.free(s.district))return true;
+  return false
+ }
+ // Leave room for the last untested step and the outside file of a squad.
+ const pass=m=>m?.run&&!reserved(m,STEP+3);
  // the whole clear stretch round a mark
  function stretch(m){
-  if(!m?.run)return null;let a=m,b=m;
-  while(a.prev?.run&&a.prev.district===m.district)a=a.prev;while(b.next?.run&&b.next.district===m.district)b=b.next;
+  if(!pass(m))return null;let a=m,b=m;
+  while(pass(a.prev)&&a.prev.district===m.district)a=a.prev;while(pass(b.next)&&b.next.district===m.district)b=b.next;
   return {st:m.st,side:m.side,from:a.s,to:b.s+STEP,district:m.district}
  }
- return {marks,streets,doors,scan,floor,stretch,point,near,get list(){return list},wallAt,runAt}
+ return {marks,streets,doors,reserved,scan,floor,stretch,point,near,get list(){return list},wallAt,runAt}
 }

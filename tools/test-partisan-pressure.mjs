@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import {spawnSync} from 'node:child_process';
 import {existsSync} from 'node:fs';
 
-function probe(){
+function probe(walk){
  const g=window.__game,{city:c,player:p,world:w}=g,u=w.uptown,L=c.life;
  for(let i=0;i<8;i++)g.step(.03,.03);
  if(!g.weapons.holstered)g.input.tap('holster');
@@ -53,7 +53,20 @@ function probe(){
  try{
   g.render=()=>{};
   // Look across the street from the Griboedov dump. Do not alert its guards.
-  place(5,426,-4);interval('supply',24);
+  if(walk){
+   place(5,326,-4);
+   const [a,b]=u.along(u.lines[5],426,-4);
+   g.input.set('forward',true);
+   for(let i=0;i<360&&g.state==='playing';i++){
+    if(Math.hypot(p.pos.x-a,p.pos.z-b)<.65)break;
+    p.yaw=Math.atan2(p.pos.x-a,p.pos.z-b);step(.1);
+    if(i%10===9)count('walk',(i+1)/10)
+   }
+   g.input.set('forward',false);step(.35);
+   const miss=Math.hypot(p.pos.x-a,p.pos.z-b);
+   if(miss>2)throw Error('Walk fell short by '+miss+' m at '+p.pos.toArray())
+  }else place(5,426,-4);
+  interval('supply',24);
   place(0,1300,10.3);
   // Place the real pair on its own lane about 25 m ahead, then let it drive.
   const [lead,truck]=L.traffic,road=truck.road,s=L.snapshot();
@@ -77,9 +90,9 @@ async function run(){
  const {p,close}=await open({page:'?city=1&survey=1&mission=stairs&auto=1&hold=1&diff=partisan',tag:'partisan-pressure',args:['--ww-hidden','--mute-audio']});
  try{
   await p.waitForFunction(()=>window.__game?.ready||window.__game?.errors?.length,null,{timeout:210000});
-  const result=await p.evaluate(probe),{samples,hit,range}=result;
+  const result=await p.evaluate(probe,process.argv.includes('--walk')),{samples,hit,range}=result;
   console.log({hit,range,alive:result.alive});
-  for(const scene of ['supply','approach','hit']){
+  for(const scene of ['walk','supply','approach','hit']){
    const rows=samples.filter(q=>q.scene===scene);
    if(!rows.length)continue;
    const mean=k=>+(rows.reduce((sum,q)=>sum+q[k],0)/rows.length).toFixed(2);

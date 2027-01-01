@@ -46,7 +46,7 @@ export function routineScenes(g,{places,men,kit,day}){
  }
  const talk=(s,list,every=16)=>{if((s.talk=(s.talk??rnd(1,5))-s.dt)>0)return;s.talk=rnd(every*.7,every*1.6);const e=pick(s.men.filter(calm));if(e)say(e,list)};
  // ---- a scene
- function begin(kind,site,r,n){const l=day.take('routine',{x:site.x,z:site.z,r,men:n});return l&&{kind,site,lease:l,men:[],props:[],held:[],wait:0,t:0,dt:0,x:site.x,z:site.z,life:260,over:false,broken:false}}
+ function begin(kind,site,r,n){if(places.reserved(site,r))return null;const l=day.take('routine',{x:site.x,z:site.z,r,men:n});return l&&{kind,site,lease:l,men:[],props:[],held:[],wait:0,t:0,dt:0,x:site.x,z:site.z,life:260,over:false,broken:false}}
  function man(s,type,at,yaw,act){
   const y=at.y??places.floor(at.x,at.z,H(at.x,at.z),.6);if(y===null)return null;
   const e=men.place(type,at.x,y,at.z,yaw,act);if(e){e.litter=s.props;s.men.push(e)}return e
@@ -65,7 +65,7 @@ export function routineScenes(g,{places,men,kit,day}){
  // marks of the street round him, best first
  function around(fit,lo,hi,tries=60){
   const l=[],own=mine();
-  for(const m of places.list){if(m.d>hi+40)break;const d=dist(m);if(d<lo||d>hi||!fit(m)||!day.occupied(m)||scenes.lost(m))continue;if(!onWay(m,own))continue;const f=ahead(m);l.push([(f>.5?1.2:f)+(m.st===own?.9:0)-d/hi*.5+Math.random()*.6,m])}
+  for(const m of places.list){if(m.d>hi+40)break;const d=dist(m);if(d<lo||d>hi||places.reserved(m)||!fit(m)||!day.occupied(m)||scenes.lost(m))continue;if(!onWay(m,own))continue;const f=ahead(m);l.push([(f>.5?1.2:f)+(m.st===own?.9:0)-d/hi*.5+Math.random()*.6,m])}
   return l.sort((a,b)=>b[0]-a[0]).slice(0,tries).map(q=>q[1])
  }
  const clearOf=q=>!scenes.files().some(f=>f.st===q.st&&f.side===q.side&&q.s>Math.min(f.from,f.to)-4&&q.s<Math.max(f.from,f.to)+4);

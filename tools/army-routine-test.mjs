@@ -127,3 +127,23 @@ test('a staffed site or passing column postpones new scenes without withdrawing 
  step(.6);
  assert.ok([...guards,...present].every(e=>g.ai.enemies.includes(e)&&e.alive))
 });
+
+test('uncleared dumps reserve both the approach and planned marches until the war receipt changes',()=>{
+ const {p,r,g,step}=city({often:1.6}),q=r.places;
+ q.scan(100);
+ const m=q.list.find(m=>m.run&&q.stretch(m).to-m.s>=95);
+ assert.ok(m);
+ const end=q.stretch(m).to;
+ const s={id:'supply-test',kind:'supply',district:m.district,x:m.x,z:m.z};
+ g.city.warDepots={sites:[s]};
+ let done=false,free=false;
+ g.city.war={active:true,done:id=>id===s.id&&done,free:d=>d===m.district&&free,holds:()=>true,density:()=>1.5};
+ assert.equal(q.stretch(m),null);
+ const other=q.list.find(t=>t.run&&t.st===m.st&&t.side===m.side&&t.s>=m.s+85&&t.s<end);
+ assert.ok(other&&q.stretch(other).from>m.s+65);
+ p.pos.x=s.x;p.pos.z=s.z;step(35);assert.equal(r.list.length,0);
+ done=true;assert.equal(q.stretch(m).to,end);
+ done=false;free=true;assert.equal(q.stretch(m).to,end);
+ free=false;assert.equal(q.stretch(m),null);
+ s.kind='tower';assert.equal(q.stretch(m).to,end)
+});

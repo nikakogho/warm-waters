@@ -53,7 +53,7 @@ export function installArmyRoutine(g){
  // scheduling time. Existing scenes keep their routes, including witnesses.
  function busyStreet(){
   const life=g.city.life;
-  if(life?.alerted)return true;
+  if(life?.alerted||places.reserved(p.pos))return true;
   for(const a of life?.traffic||[]){
    if((a.i<2||a.army)&&!a.away&&!a.captured&&!a.wreck&&a.crew&&!a.crew.empty&&
       a.mesh.position.distanceToSquared(p.pos)<90*90)return true
