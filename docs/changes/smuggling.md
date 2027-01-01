@@ -16,3 +16,5 @@ An ordinary paperwork check exposes the load. The yellow bag can be recovered fr
 ## Native evidence
 
 Development build 8118196b showed a confiscation at 8.7 m, a safe refusal during a blackout, then the sheet retained and the occupied van waved through with the case. The test stalled in opposing traffic 63 m past the line before unloading. The revised route approaches the relay near the centre of the road. A separate attempt lost pickup eligibility during the interaction. The fixture now stages an NPC courier cooldown at Camera as well as the other four posts, leaving the player inspection active.
+
+The last native rerun at 5219d3b4 confirmed the routine seizure but lost pickup eligibility during the second load. The district had zero intel and a radio jam in progress, with no prior pass, seizure marker or pursuit. The fixture now stages two intel reports and the existing operation cooldown to prevent the crew spending its last lead mid-hold. This fixture adjustment has not been rerun. Final unloading and the single reward are verified in the CPU tests only for this revision.

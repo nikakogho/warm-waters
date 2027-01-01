@@ -42,7 +42,9 @@ async function probe(sim){
  }
  function demand(){
   const ledger=c.resistance.snapshot();
-  Object.assign(ledger.blocks.rustaveli,{intel:1,tools:0,jam:0,pressure:0,cool:0,refill:110});
+  // Give the crew two reports and stage its operation cooldown. Otherwise
+  // a random radio jam can spend the last lead during the pickup hold.
+  Object.assign(ledger.blocks.rustaveli,{intel:2,tools:0,jam:0,pressure:0,cool:180,refill:110});
   c.resistance.restore(ledger);
   // Avoid a concurrent NPC battery delivery taking the same pickup slot.
   c.roadInspections.restore({camera:80,parliament:60,park:60,hill:60,square:60})
