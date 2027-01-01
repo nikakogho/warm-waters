@@ -162,16 +162,18 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex,we
    i.tap('melee');wait(2);check(!e.alive,'Failed takedown '+role);
    record(role,{guard:local(e.pos),overlooked:careful?.overlooked(e.pos)})
   }
+  const deep=annex&&['liberty','vera','mast'].includes(id);
   if(annex){
    await annex({g,s,kind:'prison',go,wait,check,log:record,aim,shot,action});
    if(id==='baths')check(s.state.ventGate,'Wrong workshop vent');
-   if(id!=='stairs'){
+   if(!['stairs','rustaveli'].includes(id)){
     // Watch the narrow strip framed by the workshop door. If a patrol
     // passes, cross behind its return toward the staff gate.
     const e=guard('service');
+    if(deep)go(-27.3,-12,.12);
     aim(at(-22,-12),1.3);
     let last=null,seen=false;
-    const window=wait(9,()=>{
+    const window=wait(deep?65:9,()=>{
      if(!g.physics.lineOfSight(p.eye(),e.eye)){last=null;return false}
      const [x,z]=local(e.pos);
      if(Math.abs(z+12)>2.1||x<=-23){last=null;return false}
@@ -247,7 +249,9 @@ async function exercise({site,riot,street,single,crowdShot},carefulWalk,annex,we
     return e.tagged
    }),'Hall tag failed');
    i.tap('binoculars');wait(.08);
-   go(-17.1,-10);aim(at(-13,-12),1.4);
+   if(deep)go(-16.75,-8.65,.16);
+   else go(-17.1,-10);
+   aim(at(-13,-12),1.4);
    let last=null;
    check(wait(70,()=>{
     if(!e.tagged&&!g.physics.lineOfSight(p.eye(),e.eye)){last=null;return false}

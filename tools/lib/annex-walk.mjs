@@ -42,8 +42,8 @@ export async function annexWalk({g,s,kind,go,wait,check,log,aim,shot,action}){
   go(x,z);go(0,z);
   return
  }
- if(!['liberty','baths'].includes(s.id)){go(-27,-18.5,.16);await action('station')}
- if(['stairs','vera','liberty','baths'].includes(s.id)){
+ if(!['liberty','baths','rustaveli'].includes(s.id)){go(-27,-18.5,.16);await action('station')}
+ if(['stairs','vera','liberty','baths','rustaveli'].includes(s.id)){
   go(-24.7,-15.8);go(-24.7,-4.52);go(-27,-4.52,.16);await action('stationB');
   go(-24.7,-4.52)
  }else go(-24.7,-15.8);

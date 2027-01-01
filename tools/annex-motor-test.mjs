@@ -80,7 +80,8 @@ for(const [kind,sites] of [['base',baseSites(u)],['prison',prisonSites(u)]])for(
  await annexWalk({g,s,kind,go,wait,check:assert.ok,log(){},aim,shot(){},action});
  if(!base){
   assert.equal(!!s.state.ventGate,s.id==='baths');
-  go(-22,-12);go(-13,-12);go(-13,-14.3);
+  go(-27.3,-12,.12);go(-22,-12);go(-18,-11.5,.08);
+  go(-16.75,-8.65,.16);go(-17,-12);go(-13,-12);go(-13,-14.3);
   physics.setPart('metal#door-prison-'+s.id+'-0',false);
   assert.ok(s.people.follow(0));
   assert.ok(wait(3,()=>s.people.escort.pos.distanceTo(p.pos)<1.8));
