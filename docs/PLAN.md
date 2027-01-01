@@ -2,7 +2,7 @@
 
 ## Resume here
 
-**Latest Windows build 0acbfa9.** Rollback 50f2b95. Full-scale now has 40 stairwells, a Rustaveli hoist and four gallery entrances across three districts. Compact retains five stairs. See [street controls](changes/street-passages.md), [remaining lots](changes/roof-census.md) and [Relay No. 6](changes/relay.md). The crossbow and kiosk changes on Claude’s separate branches were excluded. Review those separately with the guide and live ballistics evidence.
+**Latest Windows build 5392cb3.** The packaged city includes West Clinic, Betlemi Pump House, the underground map, rooftop reconnaissance, all fourteen post diversions, uniforms and gate challenges, the crossbow range change and rear sentry. Public integration 3e4d076 has identical runtime files. Keep local handoff history separate. First verify the Baths left-hand trap, distance rendering, occupied vehicle tags and seizure, free fall, lower ambient patrol frequency and supply interception. Then check new military staffing against genuinely quiet approaches.
 
 ### Occupation and passage roadmap
 
