@@ -245,7 +245,11 @@ async function exercise({p,key,step,state,shot,check,initial,fresh}){
   }
   const s=await shot('waypoint');
   check('custom street waypoint',s.custom&&s.pin==='Street waypoint'&&s.route>1,[s.pin,s.route]);
-  if(s.pin)await click(pane.locator('.map-clear'));
+  if(s.pin){
+   await p.mouse.click(...point(center),{button:'right'});await step();
+   check('right click clears waypoint',!(await state()).pin);
+   await noLeak('clear without aiming')
+  }
   await zoom('home');
  });
  await p.keyboard.down('KeyW');await p.keyboard.down('KeyR');await noLeak('movement and reload isolated');

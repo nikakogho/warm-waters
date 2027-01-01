@@ -1,0 +1,15 @@
+# Model and package accounting
+
+Use `node tools/model-cost.mjs assets/vehicles/executive.glb assets/vehicles/suv.glb "dist/Warm Water"`. Supply a completed source GLB from local scratch to compare. The reader only inspects local binary glTF with embedded images. It checks the declared file length and BIN chunk, measures compressed image bytes and reports pixels, triangle lists and mesh primitives. It never follows a URI. Package totals use actual file lengths and exclude adjacent candidates and rollback folders.
+
+Report the source URL, author, licence and derivative rights, source bytes, compressed images, converted file bytes, old files replaced and actual installed delta. Keep raw catalog downloads, variant exports and comparisons outside assets in ignored scratch. Verify the release contents. The package copies supported runtime assets, including untracked ones, so merely ignoring a file does not exclude it. The release filter omits raw model directories, unused photo inputs and inactive bake variants. Review the remaining props separately. No claim that every shipped legacy asset is indispensable.
+
+For a street car, start around 500,000 installed bytes, 6,000 parked near triangles and 1,600 far, with one instanced colour draw per active style and band. Prefer a shared 1024² colour map plus 512² material map. Check zoom, occupants, driving, broken glass and theft before accepting lower detail. Treat these as targets. A one-off hero car may justify more detail if it is visible at ordinary distances and unloaded when absent. Evaluate a 37.8 MB transfer like any other source. The transfer size alone cannot tell which pieces are textures, geometry or unused variants.
+
+For memory, add each mip level at four bytes per texel assuming RGBA8. For example a single 4096² texture costs about 85.3 MiB with mips even if its JPEG takes only a few MB. This is an estimate, independent of the compressed disk size. Count distinct geometry attributes and indices once per shared allocation, then show per-instance bytes and per-view calls separately. Count repeated wheels again for submitted triangles. The tool reports stored meshes including alternative levels and hidden parts. Do not sum these as a scene. Compare paired cameras before making any performance claim.
+
+## Measured examples
+
+* Windows c6be067d totals 991,669,627 bytes, 945.73 MiB. Runtime 357.61 MiB, game code 14.25, materials 276.03, baked maps 124.72, props 114.56, other assets 58.55 including vehicles 3.46 and people 19.25.
+* [Two modern cars](modern-vehicles.md) add 868,260 bytes of binary assets. The original Mint files total 3,926,624 bytes and are excluded. Mipped texture estimates fall from about 128 MiB to 13.33 MiB for both styles together. They share buffers within each style. The maps, cabin and other models still consume memory.
+* [Workshop windows and valves, clothing, foliage, parked cars and weapons](asset-review.md) include matched comparisons and rejected candidates. Avoid paying repeatedly for a new texture on every instance.

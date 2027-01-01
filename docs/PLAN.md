@@ -2,9 +2,9 @@
 
 ## Resume here
 
-**Latest Windows build 025d86ad.** Rollback 03f021be. Open Esc → Gear in the Full-scale campaign to inspect prototype unlocks, switch thermal sensing or set a destination. Older free-roam saves with prototype receipts work. Thermal sensing uses B at night, O toggles it and T sends the decoy when available.
+**Latest Windows build c6be067d.** Rollback 025d86ad. Open M to browse the city with mouse or keyboard. Click a marker to inspect, click again to pin, or click a street directly. Use Clear or Backspace. Scroll to zoom and drag to pan. Esc → Gear shows stolen prototypes and pins. Both Gear and Field guide open the [base and prison dossiers](changes/site-puzzles.md). This build also contains the [stair and ladder expansion](changes/roof-census.md), four northern interiors and [geometry updates](changes/asset-review.md).
 
-Testing the [twelve workshop routes](changes/site-puzzles.md), [walk-up expansion](changes/roof-census.md), four northern interiors and mouse map. Keep the prior [street guide](changes/city-play.md). Remaining checks include the protection of existing mission pins, a truly quiet patrol theft with a save, and the camera obstruction sweep for takedown variants. Keep original handoff branches and sibling worktrees separate.
+In development are the [Iveria](changes/modern-hotel.md), [modern cars](changes/modern-vehicles.md), civilian wardrobes, right-click clear and the [mission studio](changes/studio-vetting.md). See [asset accounting](changes/asset-costs.md). Keep the earlier [street guide](changes/city-play.md), past unverified heists and camera obstruction checks separate. Do not import private handoff branches.
 
 ### Occupation and passage roadmap
 
