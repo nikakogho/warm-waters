@@ -7,6 +7,7 @@ import {latestReplay,replaySave} from '../core/replay-storage.js';
 import {nextTrip,tripName,tripLabel,returnTrip,trips,fieldTrip,departureURL} from '../city/trips.js';
 import {citySave,openCampaign,exitCampaign} from './campaign.js';
 import {kept,swap} from '../city/campaign-shelf.js';
+import {gearPanel,gearCount} from './gear.js';
 import {fieldGuide} from './guide.js';
 import{h,ka}from'./dom.js';import{QUALITIES}from'./settings.js';import{DIFFICULTY}from'../core/difficulty.js';import{lettering,facadeHead,poster,domesArt}from'./ornament.js';import{FLAGS,createResults}from'../story/results.js';import{visible,missionOf,textOf}from'../missions/index.js';
 const DIFF=[
@@ -266,6 +267,8 @@ export function createScreens(ctx,root,store,story){
      h('nav',{'aria-label':'City districts'},routes),status),backBtn()))
   },
   guide:()=>h('div',{class:'screen left'},facade('ledger',heading('Field guide','გზამკვლევი'),choice('Show tips in play','guide'),fieldGuide(),backBtn())),
+  gear:()=>h('div',{class:'screen left'},facade('ledger',heading('Prototype gear','აღჭურვილობა'),
+   gearPanel(ctx,btn),backBtn())),
   pause:()=>{
    if(!replay&&ctx.city?.opening)return h('div',{class:'screen left'},facade('',
     heading('Abanotubani','აბანოთუბანი'),
@@ -276,8 +279,11 @@ export function createScreens(ctx,root,store,story){
      btn(['Begin story',h('small',{},'Press Enter during the opening to skip')],'დაწყება',resume,'primary'),
      btn('Skip opening','გამოტოვება',()=>beginCampaign(false)),
      btn('Controls','მართვა',()=>show('controls')))));
+   const gear=inCity()&&!trip&&ctx.city.prototypes?.gear?.();
    const papers=ctx.story?.collected?.length||0;return h('div',{class:'screen left'},facade('',replayOpening()?heading(replay.title,replay.ka):heading('Paused','პაუზა'),h('nav',{class:'items scroll','aria-label':'Pause menu'},
-    btn(replayOpening()?['Begin mission',h('small',{},'Press Enter during the opening to skip')]:'Resume','გაგრძელება',resume,'primary'),replayOpening()&&btn('Skip opening',null,()=>beginReplay(false)),trip?confirmBtn('Return to city','ქალაქში დაბრუნება','Leave operation? Press again',backToCity):inCity()?[saveBtn(),layoutBtn()]:!replay&&DISTRICTS[ctx.mission.id]&&ctx.travel&&btn('Districts','უბნები',()=>show('districts')),btn('Field guide','გზამკვლევი',()=>show('guide')),ctx.ui?.recent?.length>0&&btn('Recent messages','\u10e8\u10d4\u10e2\u10e7\u10dd\u10d1\u10d8\u10dc\u10d4\u10d1\u10d4\u10d1\u10d8',()=>show('recent')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
+    btn(replayOpening()?['Begin mission',h('small',{},'Press Enter during the opening to skip')]:'Resume','გაგრძელება',resume,'primary'),
+    gear?.length>0&&btn('Gear · '+gearCount(gear),'აღჭურვილობა',()=>show('gear')),
+    replayOpening()&&btn('Skip opening',null,()=>beginReplay(false)),trip?confirmBtn('Return to city','ქალაქში დაბრუნება','Leave operation? Press again',backToCity):inCity()?[saveBtn(),layoutBtn()]:!replay&&DISTRICTS[ctx.mission.id]&&ctx.travel&&btn('Districts','უბნები',()=>show('districts')),btn('Field guide','გზამკვლევი',()=>show('guide')),ctx.ui?.recent?.length>0&&btn('Recent messages','\u10e8\u10d4\u10e2\u10e7\u10dd\u10d1\u10d8\u10dc\u10d4\u10d1\u10d4\u10d1\u10d8',()=>show('recent')),papers>0&&btn(`Papers found (${papers})`,'საბუთები',()=>show('papers')),btn('Settings','პარამეტრები',()=>show('settings')),btn('Controls','მართვა',()=>show('controls')),
     ctx.recorder&&[btn(ctx.recorder.recording?'Stop recording':ctx.recorder.busy?'Saving…':'Record game','F8',()=>ctx.recorder.toggle()),btn('Open recordings','ვიდეოები',()=>ctx.recorder.openFolder())],
     inCity()?confirmBtn('Reload campaign','ჩატვირთვა','Reload? Press again',retryCity):confirmBtn('Restart the mission','თავიდან','Restart? Press again',()=>start(ctx.difficultyId||'rebel',true)),!trip&&confirmBtn('Quit to menu','მენიუ','Quit? Press again',toMenu),quitBtn('Quit to desktop')),h('div',{class:'domes',html:domesArt()})),
     hosted?h('aside',{class:'orders'},h('h3',{},replay.title),h('p',{},ctx.city?.chapters?.target?.()?.label||D().mission?.brief||'')):

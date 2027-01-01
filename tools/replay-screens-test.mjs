@@ -158,3 +158,40 @@ test('Difficulty focus ignores a stationary pointer until a deliberate mouse mov
  story.onpointermove({currentTarget:story,pointerType:'mouse',movementX:1,movementY:0});
  assert.equal(document.activeElement,story)
 });
+
+test('Campaign gear reads current unlocks and toggles optics in place',()=>{
+ const {g,show,button,click,current}=screen();
+ let on=true;
+ g.world={uptown:{survey:true}};
+ g.city={prototypes:{gear:()=>[
+  {id:'stairs',name:'Thermal goggles',known:true,status:on?'Night only':'Off',hint:'B at night',
+   action:on?'Switch off':'Switch on',run:()=>{on=!on}},
+  {id:'mast',name:'Walker',known:false,status:'Locked',hint:'Extract at Mast',action:'Drive',run:()=>assert.fail()}
+ ]}};
+ show('pause');click('Gear · 1 / 2');
+ assert.match(current().text,/Thermal gogglesNight onlyB at night/);
+ assert.match(current().text,/WalkerLockedExtract at Mast/);
+ assert.ok(!button('Drive'));
+ const toggle=button('Switch off');
+ click('Switch off');
+ assert.equal(button('Switch on'),toggle);
+ assert.match(current().text,/Thermal gogglesOff/);
+ click('Back');click('Gear');click('Switch on');assert.equal(on,true);
+ g.city.prototypes.gear=()=>[];
+ show('pause');assert.ok(!button('Gear'))
+});
+
+test('Gear pins use the actual walker and a captured lab in free roam only',async()=>{
+ const {gearTarget}=await import('../src/ui/gear.js');
+ const g={player:{pos:{x:0,z:0}},story:{roaming:true},city:{walker:{rear:{x:22,z:12}},bases:{sites:[
+  {label:'Occupied',captured:false,lab:{x:0,z:1}},
+  {label:'Hospital',captured:true,lab:{x:50,z:0},at:(x,z)=>({x:x+50,z})}
+ ]}}};
+ const pin=(id,known=true)=>gearTarget(g,{known,id});
+ assert.equal(pin('mast',false),undefined);
+ assert.deepEqual(pin('mast'),{x:22,z:12,label:'Walker'});
+ assert.deepEqual(pin('baths'),{x:50,z:0,label:'Lab · Hospital'});
+ assert.deepEqual(pin('vera'),{x:30.75,z:-42,label:'Side bench · Hospital'});
+ g.story.roaming=false;
+ assert.equal(pin('mast'),undefined)
+});

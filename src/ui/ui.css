@@ -359,3 +359,16 @@ html{font-size:clamp(14px,calc(8.6px + 1.02vh),34px);font-size:round(clamp(14px,
 .range .convoy-readout:empty{display:none}
 
 .paper.recent strong{color:#892917;margin-right:.4rem}.paper.recent p+p{border-top:1px solid #60402036;padding-top:.55rem}
+
+/* Pause ledger. Keep the controls with their field conditions. */
+.gear-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem;padding:.35rem}
+.gear-note{grid-column:1/-1;text-align:center;color:var(--dim)}
+.gear-list article{padding:.75rem 1rem;background:#272320;border-top:.15rem solid var(--turq)}
+.gear-list .locked{border-color:#6c5a4c;color:var(--dim)}
+.gear-list h3{font-size:1.18rem}
+.gear-list strong{display:block;margin:.15rem 0 .35rem;color:var(--saffron)}
+.gear-list .locked strong{color:inherit}
+.gear-list .gear-switch{width:auto;margin-top:.5rem;border:1px solid var(--turq);min-height:2.25rem}
+.gear-switch .en{font-size:1rem}
+@media(max-width:760px){.gear-list{grid-template-columns:1fr}}
+.gear-list .pinned{background:#184541}
