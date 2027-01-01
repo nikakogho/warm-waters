@@ -39,8 +39,8 @@ async function exercise({site,riot,street,single,crowdShot}){
   for(const stage of ['roof','scout','power','radios','out'])g.story.advance(stage);
   wait(.7);g.story.hush();if(!g.weapons.holstered)i.tap('holster');wait(1);
   check(g.story.roaming&&g.ai.isReal&&p.alive&&!p.godMode&&g.weapons.holstered,'Invalid roaming start');
-  for(const key of ['interact','ai:sighting','alarm:triggered','enemy:killed','city:prisonEscape'])
-   g.bus.on(key,e=>events.push([time(),key,e.id||e.enemyId||e.enemy?.id||e.site,e.index]));
+  for(const key of ['interact','ai:sighting','alarm:triggered','enemy:killed','city:prisonEscape','city:trespass'])
+   g.bus.on(key,e=>events.push([time(),key,e.id||e.enemyId||e.enemy?.id||e.site,key==='city:trespass'?e.stage:e.index]));
   const prisons=c.prisons,sites=prisons.sites;
   check(sites.length===6&&new Set(sites.map(s=>s.district)).size===6,'Incomplete city roster');
   for(const s of sites)check(s.people.prisoners.length===12&&s.men.length>=7,'Bad roster '+s.id);
@@ -192,6 +192,7 @@ async function exercise({site,riot,street,single,crowdShot}){
   go(-22,4);go(-22,14);go(-22,23);go(-23,26);go(-23,30);
   check(wait(6,()=>snapshot().done&&target.state==='escaped'),'Extraction failed at '+local(target.pos));
   record('exit',{target:local(target.pos)});await shot('exit');
+  if(street)check(!events.some(([,key])=>key==='ai:sighting'||key==='city:trespass'),'Noticed on the way');
   check(!snapshot().clean,'Fatal service takedown rewarded as clean');
   if(single)check(people.prisoners[6].state==='escaped','Individual did not escape');
   check(!snapshot().alarm&&!snapshot().forced&&guards().length>0,'Alarm or forced lock');

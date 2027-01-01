@@ -93,8 +93,8 @@ async function exercise({site,loud}){
   log('nav',{nav,main:paths.main});
   check(nav.every((r,j)=>r.places===system.sites[j].men.length&&[r.pass,r.inside,r.vault].every(n=>n?.[2]&&n[0]===r.road?.[0])),'Disconnected garrison');
   check(wait(3,()=>alive().length===s.men.length),'Guard count '+alive().length+'/'+s.men.length);
-  for(const k of ['interact','ai:sighting','city:fortAlarm','enemy:killed','city:baseReward'])
-   g.bus.on(k,e=>events.push([time(),k,e.enemyId||e.id||e.enemy?.id]));
+  for(const k of ['interact','ai:sighting','city:fortAlarm','enemy:killed','city:baseReward','city:trespass'])
+   g.bus.on(k,e=>events.push([time(),k,e.enemyId||e.id||e.enemy?.id||e.site,e.stage]));
   face(at(0,55));wait(.1);log('approach',{count:alive().length,site,hour:c.weather.hour});
   await shot('approach');
   if(loud){
@@ -116,7 +116,7 @@ async function exercise({site,loud}){
   await shot('outside');
   go(0,66);wait(.4);
   check(p._.move.rescues.length===rescues,'Physics recovery during route');
-  check(g.ai.alert==='calm'&&alive().length===s.men.length&&!events.some(([,k])=>k==='enemy:killed'||k==='ai:sighting'),'Compromised');
+  check(g.ai.alert==='calm'&&alive().length===s.men.length&&!events.some(([,k])=>k==='enemy:killed'||k==='ai:sighting'||k==='city:trespass'),'Compromised');
   check(events.filter(([,k])=>k==='city:baseReward').length===1,'Wrong reward count');
   check(c.save()||wait(5,()=>c.save()),'No quiet save');
   return {steps,events,errors:g.errors,position:p.pos.toArray()}
