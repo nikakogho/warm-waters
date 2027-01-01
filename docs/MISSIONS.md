@@ -2,7 +2,7 @@
 
 **Windows build 5c4e2f55 · 1 January 2027.** Seven campaign chapters. Two linked optional missions follow the finale on Full-scale streets. The city also has standalone jobs, 21 Full-scale notice-board requests (20 in Compact), local encounters and military operations. These are different ways of counting content. A map pin, alternate ending or extra approach does not add a chapter.
 
-This register covers the [shipped source](../src/missions/index.js) and the [release record](LOG.md). “Shipped” means present and wired in that revision. Test coverage varies by route. Changes e1febf19 and c92e1159 revise the coupé shape and seat poses on main after this build. Record the next discovery changes here once verified. [Studio backlog](#studio-backlog) tracks specific reviewed scripts. [IDEAS.md](IDEAS.md) is the separate recurring original-pitch register.
+This register covers the [shipped source](../src/missions/index.js) and the [release record](LOG.md). “Shipped” means present and wired in that revision. Test coverage varies by route. Changes e1febf19 and c92e1159 revise the coupé shape and seat poses on main after this build. The discovery changes below were tested in development after this build. [Studio backlog](#studio-backlog) tracks specific reviewed scripts. [IDEAS.md](IDEAS.md) is the separate recurring original-pitch register.
 
 ## Find a mission
 
@@ -52,6 +52,7 @@ After **any** recorded outcome, wait eight seconds of game time. Return to the s
 
 | Responsibility | Evidence and remaining work |
 | --- | --- |
+| Discovery | 8b166f49 adds a pause hint, one quiet notice per offer, prerequisites under **M → Story & jobs**, and details for Roll call and Homecoming. Pins expire when their action disappears. [Ten focused checks](../tools/key-leads-test.mjs) cover saves, replays, blocked offers and pin continuity. [Native controls](../tools/test-key-leads.mjs) passed at 1280 × 720 on development ac31c499 with staged chapter and hearing receipts. Check the next packaged build and ask a player to find both leads without instructions. |
 | Visit designer and campaign integrator | 0412b2a8, fa62bc3d, 92635f18, 39066fa7. Five focused suites passed 30 checks including legacy and Compact data, seat transitions and surrender settings. Recheck safe saves after leaving the guard, interrupted custody, concurrent patrol ownership and reloads after each outcome. An immediate custody save was refused in the native test. |
 | Site and route owner driveguide, vehicles owner phone, cast owner props | 06474474 packaged appointment, walking exchange, signed keys save and reload. Alternate branches reused staged states. Obstruction proof stopped at surrender. 472b546d changed distant traffic later. 8118196b and 5c4e2f55 brought the [premium coupé](changes/coupe.md) and a packaged theft, 5.115 m drive and garage save. Repeat an uninterrupted street interception through signing in traffic. |
 | Review owner critic | e1c09702 and [handoff evidence](changes/studio-handoff.md#verification). A staged keys outcome led to a 77 m walk, contract acceptance and calm ledger challenge. Native arrest and combat outcomes remain to be checked. Run a blind discovery trial before claiming players understand the dispute or find the second offer. |
