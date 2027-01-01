@@ -18,7 +18,7 @@ export function installUnderLine(g){
  });
  const roaming=()=>g.mission.id==='stairs'&&!!g.story?.roaming&&!c.chapters?.running&&!c.chapters?.inside;
  const active=()=>roaming()&&!g.metro?.active;
- const free=()=>roaming()&&!c.bases?.active&&!c.prisons?.active&&!c.fatherRide?.active&&!c.extraction?.active&&
+ const free=()=>roaming()&&!p.carrying&&!c.occupation?.wanted&&!c.bases?.active&&!c.prisons?.active&&!c.fatherRide?.active&&!c.extraction?.active&&
   !c.deadLetter?.active&&!c.secondKey?.active&&!c.activities?.summary?.()&&!['loaded','across'].includes(c.smuggling?.phase)&&
   !c.funicular?.active&&!c.boxing?.active&&!c.occupation?.inspection?.active;
  const available=id=>!g.metro?.active&&free()&&portals.some(q=>q.id===id);
@@ -31,6 +31,8 @@ export function installUnderLine(g){
   return true
  }
  const foot=()=>active()&&p.alive&&p.grounded&&p.mode==='walk'&&!p.handsBusy&&!p.carrying&&!p.binoculars;
+ const denied=()=>c.occupation?.wanted||!g.canTravel()?'Wait until the patrols are calm':
+  !free()?'Finish the current job before returning to the platform':null;
  bus.on('player:died',train.reset);
  bus.on('reset',()=>{
   train.reset();decor.dispose();
@@ -39,11 +41,11 @@ export function installUnderLine(g){
    text:'Return to '+(id==='stairs'?'Liberty Square':'Rustaveli')+' platform',
    enabled(){
     if(!foot())return false;
-    this.deny=g.canTravel()?null:'Lose pursuit before returning to the platform';
+    this.deny=denied();
     return true
    },
    onUse(){
-    if(foot()&&p.pos.distanceToSquared(pos)<=2.15**2&&g.canTravel())g.metro.returnFromLine(id)
+    if(foot()&&p.pos.distanceToSquared(pos)<=2.15**2&&!denied())g.metro.returnFromLine(id)
    }
   })
  });
