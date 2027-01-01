@@ -1,0 +1,31 @@
+# Delivery No. 38 | prototype handoff
+
+[Independent vetting](showroom-vetting.md) selected the [gallery proposal](showroom-proposals.md) and the [Number 38 critique](showroom-critique.md). This is a build brief. Native proof remains pending.
+
+## What a player can try
+
+A family has waited two winters. The delivery portraits show one officer collecting a car nearly every month. A paid fleet invoice matches the dashboard of the dark green saloon. Granit owns that one. A child's drawing identifies the family's car. A blue demonstrator is for sale. No story dependency or shared actors with The Second Key or In Person.
+
+Enter the civilian dealership during Full-scale free roam. Use E at the counter, W and S to browse, Enter to pay, Escape to leave. The price is ₾420 or ₾357 with Bargain. No purchase, prior mission or disguise is required to help the family. The military vehicle is never stock for sale.
+
+For quiet play, read the two delivery tags and match them in order at the red cloth and blue leather samples. The salesperson corrects mistakes. Call ticket 38 into the pedestrian alcove and see the family receive keys. The guard checks the ticket behind the divider. Staff open the preparation exit. Hold E at the fleet saloon and drive through the shutter under ordinary guard vision and hearing. Allow another inspection without giving out another car. A completed handover advances the queue to 39.
+
+Use the emergency release at any time for the loud route, even halfway through tag matching. Staff retreat to safety. Leave the shutters open over stopped cars. Only the actual stolen car crossing into the street resolves the job. Preserve garage ownership, damage and local alarm consequences. No civilian targets, difficulty changes, temporary patrol slots, automatic immunity or teleportation.
+
+## Site and staff
+
+The frame at road 0 arc 1875 uses metres m along the avenue and offset o toward the street. Adapt footprint 19223. Two openings centred at m=-6 and 0 give the demonstrator and fleet car independent straight exits. The customer door is at m=-11. Both approaches release the military bay. No rear street or cross-bay turn is needed.
+
+- tunnels owns showroom-site.js and showroom-shell.js, physical routes, shutters, collision and navigation.
+- ideas owns showroom-art.js, signs, portraits, the family car, protected visitors and visible handover.
+- ideascritic owns showroom-cars.js, the real showroom-fleet and showroom-demo cars, driver interactions, garage records and threshold crossing.
+- studiojudge owns showroom-sale.js, the custom market, civilian sale and counter checks.
+- propart owns showroom-watch.js, the actual guard, sight checks, repeat inspection and alarms.
+- designer owns the shared visit, E interactions, map entry, integration and combined checks. Unlinked modules only until release clearance.
+
+Factories take (g,site,s), with cars as the fourth argument for sales and watch. All site points are Vector3. The shared record keeps tags (0, 1 or 2), repeat, handover, delivered, service, alarm, sold, stolen and escaped. Four private JSON records hold art, cars, sale and watch. Preserve the shared object's identity on restore. Compact archives the visit without spawning occupants.
+
+## Proof
+
+Compare an honest sale, insufficient balance, no intervention, unseen departure, witnessed theft, a partial match followed by alarm and immediate alarm. Check the stopped shutter, a previously captured patrol, repair, old saves, Compact and chapter return. Save before entry, during interruption and after the threshold. Verify The Second Key and In Person still work. Report staged mechanics separately from continuous native walks and drives.
+
