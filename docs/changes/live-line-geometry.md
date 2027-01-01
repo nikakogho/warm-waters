@@ -1,0 +1,15 @@
+# Freedom Square service bore
+
+In the full survey, descend the existing Freedom Square collector stairs at (-723, -516), turn right at the foot and continue west through the junction at (-741, -498). Follow the ochre stripe past the bend into the south walkway. The north walkway returns through a second gallery, which meets the old network at (-789, -573). Both links lie on the public side of the relay locks. From a passenger platform the marked service threshold transfers to the corresponding end of the north walkway. The two platform scenes use the same compact fictional service bore. Its 144 m playable section does not represent the actual distance between the passenger stations.
+
+The track runs east at y=9, with a 1 m rise to the platforms. The rail centre is (-848, 9, -525). The running gauge is clear for 180 m. Black and yellow markers stand at the player limits 72 m either side of centre. Trains continue through the portals. Three six-metre-wide crossings descend on 1 in 3 ramps. Yellow edging marks the drop elsewhere. Four bays behind staggered walls shelter a standing player on the north side. The south side has two separately entered work halls. Open the underground map in the bore for a closer plan of the ramps, work halls, refuges and exits.
+
+The previous proposed track would have extended outside the road survey. At this site a quarter-metre ground sample gave 19.77 m minimum. A foundation at y=15.965 meets the east end's footprint. The slab tops out at y=14.8. No pre-existing survey collider triangle bounding box overlapped the main footprint between 7.7 and 15.85 m. Existing surface gaps and gate states are unchanged.
+
+## Checks
+
+The integrated CPU run passed 20 cases across tools/subsurface-line-test.mjs, tools/subsurface-test.mjs, tools/subsurface-station-test.mjs and tools/tunnel-map-test.mjs. These include standing movement in both directions, continuous navigation, cover in the refuge bays, gauge sightlines, legacy gate restrictions and label spacing at 720p and 1080p.
+
+Use node tools/gpu.mjs tools/test-line-walk.mjs for the native walk. It stages Stairs free roam and a pavement start at Freedom Square. Forward movement and look input drive the player down the stairs and through both connections. The probe opens the map, waits at the east crossing for a train, crosses on green and returns through the north passage. It checks for a live return to the old galleries without a movement rescue.
+
+On development revision 668a20d2 the native probe completed all ten waypoints at 100 health. The service map opened over the active line and showed the three crossings, refuge bays, both work halls and exits. The overhead marker changed from a red stop symbol to a green bar as the tail cleared the east crossing. The player rejoined the old gallery at (-789, -573) with no rescues or game errors. See shots/benchmark/live-line-walk/ for stairs.jpg, gallery.jpg, arrival.jpg, map.jpg, train.jpg, green.jpg, return.jpg and walk.json. The street stair retains its original Sololaki and Lermontov Street destination sign. The Live Track signs begin below.
