@@ -72,7 +72,7 @@ T.named_maro=()=>({scale:.94,build(k){const d={fem:.9,sh:.96,ch:1.0,wa:1.05,hi:1
 T.named_eteri=()=>({scale:.90,build(k){const d={fem:.8,sh:.91,ch:.98,wa:1.08,hi:1.05,limb:.9},J=0x4c5a48;Bd.legs(k,d,{c:0x2f2c33,s:S.wool});Bd.boots(k,{c:0x2a2020,h:.18});Bd.torso(k,d,{c:J,s:S.wool,pad:.026,hem:.95,collar:'stand'});Bd.skirt(k,d,{c:J,s:S.wool,top:1.02,bottom:.34,flare:.09,pad:.028,split:true});Bd.arms(k,d,{c:J,s:S.wool,loose:1.1,glove:0x6a5a4a});H.head(k,{skin:SKIN[2],fem:1,old:1.2,browC:0xaaa49a});H.hair(k,{style:'bun',grey:.95,front:.17});G.glasses(k,0x2a241f);G.scarf(k,{c:0x8a3a44,chunky:1.1})}});
 export const NAMED=['boy','gia','tako','otarwell','otarhands','otar','luka','zaira','nanuli','belsky','sedov','vetrov','ostrovoy','kruchin','petya','gela','lyutov','section','vazha','maro','eteri'];
 // Gia, 55, the lineman under Vera Park; the boy with the bicycle
-T.shield=()=>({gun:'pistol',scale:1.03,build(k){const d={sh:1.06,ch:1.08,wa:1.04};Bd.legs(k,d,{c:0x2b3036,s:S.canvas});Bd.boots(k,{c:0x161412,h:.24});Bd.torso(k,d,{c:0x343a40,pad:.024,hem:.90,collar:'stand'});Bd.arms(k,d,{c:0x343a40,glove:0x1c1e20});H.head(k,{skin:SKIN[2],jaw:1.05});G.helmet(k,0x262b30);shieldPlate(k);gun(k,'pistol')}});
+T.shield=()=>({gun:'pistol',shield:true,scale:1.03,build(k){const d={sh:1.06,ch:1.08,wa:1.04};Bd.legs(k,d,{c:0x2b3036,s:S.canvas});Bd.boots(k,{c:0x161412,h:.24});Bd.torso(k,d,{c:0x343a40,pad:.024,hem:.90,collar:'stand'});Bd.arms(k,d,{c:0x343a40,glove:0x1c1e20});H.head(k,{skin:SKIN[2],jaw:1.05});G.helmet(k,0x262b30);shieldPlate(k);gun(k,'pistol')}});
 T.named_gia=()=>({...T.civilian(0),scale:1.0});T.named_sedov=T.named_vetrov=T.named_ostrovoy=()=>T.officer(0);T.named_boy=()=>({...T.named_luka(),scale:.8});
 // ---- the same people on imported bodies (people.js, tools/people): what each wears of which set, and what the kit adds. Everything above is the stand-in when the files are missing.
 const P=(set,parts,tint)=>({set,parts,tint}),SHIRT={T:Bd.SHIRT},FEM={T:Bd.FEM};
@@ -206,25 +206,35 @@ function sniperExtras(k){
    k.tube([[x*.96,h+.03,z*.96,.004],[x*1.09,h-.01,z*1.09,.010],[x*1.11,h-.06,z*1.09,.002]],{c:CL[i%4],s:S.cloth,seg:4,flat:.3,round:false,up:[cs,0,sn]})}})});
  k.dirt=0;gun(k,'long',{})
 }
-// Heavy ballistic steel riot shield braced across the chest & left flank (recessed armored glass viewport + white tactical stripe; right pistol arm clears the right edge).
+// Exact chest-local ballistic riot-shield slab & rear handle contract (shared with tools/shield-clipping-test.mjs).
+// RX[B.chest] = (0, 1.25, 0.005). Shield sits left-of-centre (x in [-0.45, +0.05]) leaving right side (+X) completely clear for one-handed pistol aim.
+export const SHIELD_SPEC={
+ center:[-0.20,1.16,-0.415],      // character-rest space center (chest-local: [-0.20, -0.09, -0.420])
+ half:[0.25,0.47,0.018],          // slab half-extents (0.50 m x 0.94 m x 0.036 m; spans 0.69..1.63 m, clears knees on all seeds!)
+ handle:[-0.20,-0.11,-0.255]      // rear vertical grip bar center in chest-local frame (14.7 cm behind shield rear face!)
+};
+// Heavy ballistic steel riot shield braced in front of the left flank & chest; left hand grips rear tubular handle, right hand aims pistol outside right edge!
 function shieldPlate(k){
  const prevDirt=k.dirt;k.dirt=.08;
- k.bone(B.chest,()=>k.at(K(-.11,1.10,-.35,0,.14,0),()=>{
-  // Main ballistic steel body (spans thighs ~0.58 m to brow ~1.62 m)
-  k.box(.54,1.04,.036,{c:0x22272c,s:S.paint,b:.014});
-  // Perimeter reinforced steel frame rails (top, bottom, left, right)
-  k.at(K(0,.49,-.018),()=>k.box(.54,.065,.022,{c:0x363d44,s:S.paint,b:.006}));
-  k.at(K(0,-.49,-.018),()=>k.box(.54,.065,.022,{c:0x363d44,s:S.paint,b:.006}));
-  k.at(K(-.245,0,-.016),()=>k.box(.052,.94,.020,{c:0x363d44,s:S.paint,b:.005}));
-  k.at(K(.245,0,-.016),()=>k.box(.052,.94,.020,{c:0x363d44,s:S.paint,b:.005}));
-  // Recessed ballistic glass viewport at eye height (~1.42 m) with steel surround & corner rivets
-  k.at(K(0,.31,-.018),()=>k.box(.34,.145,.018,{c:0x464e56,s:S.paint,b:.005}));
-  k.at(K(0,.31,-.026),()=>k.box(.27,.090,.012,{c:0x1b3444,s:S.glass,b:.003}));
-  // Crisp high-contrast white/amber tactical stripe + center boss
-  k.at(K(0,.05,-.021),()=>k.box(.46,.062,.008,{c:0xe4e0d4,s:S.paint,b:.002}));
-  k.at(K(0,-.08,-.021),()=>k.box(.32,.024,.008,{c:0xc9a038,s:S.paint,b:.002}));
-  // Rear forearm handle brace
-  k.at(K(-.04,-.02,.038),()=>k.box(.18,.045,.050,{c:0x1b1e21,s:S.nylon,b:.006}))
+ const [cx,cy,cz]=SHIELD_SPEC.center;
+ k.bone(B.chest,()=>k.at(K(cx,cy,cz),()=>{
+  // Main ballistic steel body (spans x=[-0.45,+0.05], y=[0.67,1.63], z=[-0.413,-0.377])
+  k.box(.50,.96,.036,{c:0x22272c,s:S.paint,b:.012});
+  // Perimeter reinforced steel frame rails
+  k.at(K(0,.45,-.016),()=>k.box(.50,.062,.020,{c:0x363d44,s:S.paint,b:.005}));
+  k.at(K(0,-.45,-.016),()=>k.box(.50,.062,.020,{c:0x363d44,s:S.paint,b:.005}));
+  k.at(K(-.225,0,-.015),()=>k.box(.050,.86,.018,{c:0x363d44,s:S.paint,b:.004}));
+  k.at(K(.225,0,-.015),()=>k.box(.050,.86,.018,{c:0x363d44,s:S.paint,b:.004}));
+  // Recessed ballistic glass viewport at eye height (~1.44 m) with steel frame
+  k.at(K(0,.28,-.016),()=>k.box(.32,.140,.016,{c:0x464e56,s:S.paint,b:.004}));
+  k.at(K(0,.28,-.024),()=>k.box(.26,.088,.010,{c:0x1b3444,s:S.glass,b:.003}));
+  // High-contrast white & amber tactical stripes
+  k.at(K(0,.03,-.020),()=>k.box(.42,.060,.007,{c:0xe4e0d4,s:S.paint,b:.002}));
+  k.at(K(0,-.10,-.020),()=>k.box(.30,.024,.007,{c:0xc9a038,s:S.paint,b:.002}));
+  // Bolted rear steel standoff brackets + vertical tubular grip handle (local +0.155 behind plate -> chest-local z = -0.260)
+  k.at(K(0,.04,.086),()=>k.box(.036,.024,.145,{c:0x2a2f34,s:S.metal,b:.004}));
+  k.at(K(0,-.12,.086),()=>k.box(.036,.024,.145,{c:0x2a2f34,s:S.metal,b:.004}));
+  k.at(K(0,-.04,.155),()=>k.box(.028,.19,.028,{c:0x191c1f,s:S.rubber,b:.010}))
  }));
  k.dirt=prevDirt
 }

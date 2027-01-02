@@ -59,10 +59,45 @@ function paintAtlas(){
     const x=768+j*33,h=33+((j*29+y)%27);
     const color=['#743731','#354c48','#875626','#425574'][(j+y)%4];
     if(trade==='wine'){
-     const k=j%3?'#23271a':'#47231b';
-     fill(x-4,y-h,8,h, k);fill(x-10,y-h+19,20,h-19,k);
-     oval(x,y-h+19,10,6,k);fill(x-9,y-22,18,14,cream);
-     fill(x-4,y-h,8,6,gold);fill(x-7,y-h+19,2,h-21,'#fff4')
+     // Shapely Georgian wine bottles (Saperavi dark emerald, Qvevri amber, Kindzmarauli ruby)
+     const topY=y-h-4,neckH=Math.max(12,h*.30),shY=topY+neckH,bodyW=9.2,neckW=3.1;
+     const pal=[['#122416','#234227','#7a1a22'],['#341812','#5c291d','#b6722a'],['#1a2117','#2d3b26','#8c242e']][j%3];
+     // Soft shelf contact shadow
+     oval(x+1,y-1,bodyW+2,3,'rgba(0,0,0,0.42)');
+     // Curved Burgundy/Bordeaux silhouette with smooth shoulders
+     const bGrad=g.createLinearGradient?g.createLinearGradient(x-bodyW,shY,x+bodyW,shY):null;
+     if(bGrad){bGrad.addColorStop(0,'#0c120d');bGrad.addColorStop(.32,pal[1]);bGrad.addColorStop(.68,pal[0]);bGrad.addColorStop(1,'#090d0a')}
+     if(g.bezierCurveTo&&g.quadraticCurveTo){
+      g.beginPath();
+      g.moveTo(x-neckW,topY);g.lineTo(x+neckW,topY);
+      g.lineTo(x+neckW,shY-3);
+      g.bezierCurveTo(x+neckW+.5,shY+4,x+bodyW,shY+4,x+bodyW,shY+13);
+      g.lineTo(x+bodyW,y-2);
+      g.quadraticCurveTo(x,y+1,x-bodyW,y-2);
+      g.lineTo(x-bodyW,shY+13);
+      g.bezierCurveTo(x-bodyW,shY+4,x-neckW-.5,shY+4,x-neckW,shY-3);
+      g.closePath();g.fillStyle=bGrad||pal[0];g.fill();
+     }else{
+      fill(x-neckW,topY,neckW*2,shY-topY,pal[0]);fill(x-bodyW,shY+4,bodyW*2,y-shY-6,pal[0])
+     }
+     // Foil capsule & cork lip at neck top
+     const capCol=j%2?'#8c1f2b':'#c99c42';
+     fill(x-neckW-.5,topY,neckW*2+1,7.5,capCol);
+     fill(x-neckW-1,topY+1.5,neckW*2+2,1.6,'#e8c474');
+     // Warm translucent wine-level glint + curved glass specular reflection
+     if(g.quadraticCurveTo&&g.stroke){
+      g.beginPath();g.moveTo(x-bodyW+2.2,shY+12);g.quadraticCurveTo(x-bodyW+3.5,shY+5,x-neckW+1,shY-1);
+      g.strokeStyle='rgba(255,248,230,0.34)';g.lineWidth=1.7;g.stroke();
+     }
+     fill(x-bodyW+2.1,shY+13,1.8,Math.max(4,y-shY-17),'rgba(255,248,230,0.22)');
+     fill(x+bodyW-3.2,shY+14,1.2,Math.max(4,y-shY-18),'rgba(220,235,215,0.12)');
+     // Cream parchment Georgian label with gold trim & crimson crest
+     const ly=y-23,lh=15.5,lw=bodyW*1.76;
+     fill(x-lw/2,ly,lw,lh,'#efe1c2');
+     if(g.strokeRect){g.strokeStyle=gold;g.lineWidth=.9;g.strokeRect(x-lw/2+.5,ly+.5,lw-1,lh-1)}
+     oval(x,ly+4.5,3.2,2.2,pal[2]);
+     fill(x-lw*.32,ly+9,lw*.64,1.3,'#4a2822');
+     fill(x-lw*.24,ly+11.8,lw*.48,1.1,'#7d5b3e')
     }else if(trade==='bakery'){
      oval(x,y-26,11,25,j%2?'#cc8038':'#e8ac51',.35);
      for(let t=0;t<3;t++)oval(x+4-t*2,y-37+t*11,9,2,'#985126',.43)

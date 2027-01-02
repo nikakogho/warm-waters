@@ -248,7 +248,7 @@ test('7. Occupation Recon Quadcopter Drones patrol Military Bases, hunt at Wante
  assert.equal(rd.destroyed.has(rd.drones[0].id),true);
 });
 
-test('8. Anchor-Point Grappling Hook reels up to Tbilisi Hotel balcony -> furnished Suite 204 -> Hotel Hallway',()=>{
+test('8. Anchor-Point Grappling Hook (LMB climb up / RMB rappel down) -> high 4th-floor Hotel balcony -> Suite 404 -> Hotel Hallway',()=>{
  const bus=makeBus();
  const scene=new THREE.Scene();
  const hotel={
@@ -256,18 +256,19 @@ test('8. Anchor-Point Grappling Hook reels up to Tbilisi Hotel balcony -> furnis
   at:(lx,lz,ly=0)=>new THREE.Vector3(lx,ly,lz)
  };
  const P={
-  pos:new THREE.Vector3(0,0,18),vel:new THREE.Vector3(),yaw:0,pitch:0.42,
+  pos:new THREE.Vector3(0,0,18),vel:new THREE.Vector3(),yaw:0,pitch:0.55,
   mode:'walk',alive:true,grounded:true,handsBusy:false,carrying:false,promptText:null,
   eye:()=>P.pos.clone().add(new THREE.Vector3(0,1.6,0)),
   _:{move:{teleport(v){P.pos.copy(v)}}},
   addInteractable:()=>()=>{}
  };
+ let holdFire=false,holdAim=false;
  const g={
   bus,scene,state:'playing',
   mission:{id:'stairs'},story:{roaming:true},
-  world:{uptown:{survey:true,hotel},markers:{climbs:[]}},
+  world:{uptown:{survey:true,hotel,ground:()=>0},markers:{climbs:[]}},
   player:P,
-  input:{pressed:()=>false,down:()=>false},
+  input:{pressed:()=>false,down:(k)=>k==='fire'?holdFire:k==='aim'?holdAim:false},
   physics:{lineOfSight:()=>true},
   audio:{play(){},playAt(){}},
   ui:{prompt(){},toast(){}},
@@ -275,20 +276,37 @@ test('8. Anchor-Point Grappling Hook reels up to Tbilisi Hotel balcony -> furnis
  };
  const suite=installHotelBalconyRoom(g);
  g.city.hotelBalconyRoom=suite;
+ assert.ok(suite.balconyMesh,'physical 4th-floor projecting balcony with open bedroom doors is built');
+ assert.ok(suite.balconyPos.y>=11.0,'4th-floor balcony sits high (~11 m above street)');
  const gr=installGrapple(g);
  bus.emit('reset');
  gr.update(0.05);
 
  const hotelAnchor=gr.anchors.find(a=>a.id==='hotel-balcony-204');
- assert.ok(hotelAnchor,'Hotel Suite 204 balcony grapple anchor mounted');
- assert.equal(gr.fire(hotelAnchor),true,'grapple fired onto hotel balcony');
+ assert.ok(hotelAnchor&&hotelAnchor.pos.y>=12.0,'Hotel Suite 404 high 4th-floor grapple anchor mounted (~12 m)');
+ assert.equal(gr.fire(hotelAnchor),true,'grapple fired onto 4th-floor hotel balcony');
  assert.equal(P.mode,'grapple');
- for(let i=0;i<25;i++)gr.update(0.06);
- assert.equal(P.mode,'walk','landed smoothly on 2nd-floor balcony');
- assert.ok(P.pos.distanceTo(suite.balconyPos)<0.3,'player arrived at Hotel Suite 204 balcony door');
 
- // Enter furnished Hotel Suite 204 (bed, TV, lamp) from balcony -> open interior door to Hotel Hallway!
- assert.equal(suite.enterFromBalcony(),true,'entered furnished Suite 204 from balcony');
+ // Holding LMB climbs UP the rope
+ holdFire=true;
+ const len0=gr.active.len;
+ for(let i=0;i<14;i++)gr.update(0.08);
+ assert.ok(gr.active&&gr.active.len<len0-4.0,'holding LMB climbs high up the grapple rope');
+ const lenAfterClimb=gr.active.len;
+
+ // Holding RMB rappels DOWN the rope mid-air
+ holdFire=false;holdAim=true;
+ for(let i=0;i<4;i++)gr.update(0.08);
+ assert.ok(gr.active&&gr.active.len>lenAfterClimb+1.0,'holding RMB rappels down the grapple rope');
+
+ // Hold LMB all the way to the top to mantle cleanly onto the 4th-floor balcony!
+ holdAim=false;holdFire=true;
+ for(let i=0;i<50&&P.mode==='grapple';i++)gr.update(0.06);
+ assert.equal(P.mode,'walk','mantled cleanly onto 4th-floor balcony at top of rope');
+ assert.ok(P.pos.distanceTo(suite.balconyPos)<0.3,'player arrived on Hotel Suite 404 4th-floor balcony');
+
+ // Enter furnished Hotel Suite 404 (bed, TV, lamp) from balcony -> open interior door to Hotel Hallway!
+ assert.equal(suite.enterFromBalcony(),true,'entered furnished Suite 404 from balcony');
  assert.equal(suite.inside,true);
  assert.equal(suite.exitToHallway(),true,'opened bedroom door into Tbilisi Hotel hallway');
  assert.equal(suite.inside,false);
@@ -315,10 +333,15 @@ test('9. Shootable Brass Padlocks (bullet & knife) & Explosive-Breachable Cracke
  assert.equal(bl.gates.length,1);
  assert.equal(bl.walls.length,1);
 
- // Shooting padlock snaps lock and opens gate
+ // Shooting padlock snaps lock -> transitions to visible broken padlock & opens gate
+ assert.equal(bl.gates[0].vis.lock.visible,true,'intact padlock visible before shot');
+ assert.equal(bl.gates[0].vis.brokenLock.visible,false,'broken padlock hidden before shot');
  bl.gates[0].trap.hit();
  assert.equal(bl.opened.has(bl.gates[0].id),true);
  bl.update(0.5);
+ assert.equal(bl.gates[0].vis.lock.visible,false,'intact padlock hidden after breaking');
+ assert.equal(bl.gates[0].vis.brokenLock.visible,true,'snapped broken padlock displayed on latch after opening');
+ assert.equal(bl.gates[0].vis.brokenFloor.visible,true,'broken brass padlock fragments shown at base of gate');
  assert.ok(bl.gates[0].openAmt>0.5,'gate swings open smoothly');
 
  // Explosion (Remote Mine / RPG) permanently breaches cracked masonry wall

@@ -21,6 +21,7 @@ export function relaxed(P,a){const t=a.t+a.seed*10,s=sin(t*.43),b=sin(t*1.75);P.
  P[I.hx]=.018*s;P[I.hrz]=-.028*s;P[I.sz]=.03*s;P[I.hy]=-.002-.003*abs(s);P[I.sx]=-.02+.010*b;P[I.shrug]=.012*b;P[I.hry]=.03*sin(t*.31);P[I.hdy]=.10*sin(t*.37+1)*max(0,sin(t*.13));P[I.hdx]=.03*sin(t*.53);
  rh(P,.246,-.31+.003*b,-.065,-.30,.0,.32,0);lh(P,-.246,-.31+.003*b,-.05,.30,0,.32,0);if(a.hold==='pistol')wp(P,.175,-.50,.005,-1.45,0,0);else wp(P,.06,-.20,-.20,-.45,.95,.1)}
 export function carry(P,a){relaxed(P,a);const t=a.t+a.seed*10,b=sin(t*1.75),s=sin(t*.43);P[I.wr]=P[I.wl]=1;
+ if(a.shield){P[I.wl]=0;lh(P,-.20,-.11,-.230,0,0,.96,.15);wp(P,.28,-.14,-.22,-.45,.04,0);return}
  if(a.hold==='pistol'){if(a.officer){if(a.spec.towel){P[I.wr]=P[I.wl]=0;lh(P,-.13,-.17,-.24,-1.5,0,.5,.1);rh(P,.05,-.21,.205,1.6,.2,.6,-.4);P[I.hdx]-=.06;return}P[I.wl]=0;P[I.wr]=0;lh(P,-.05,-.20,.20,-1.6,.2,.6,.4);rh(P,.05,-.21,.205,1.6,.2,.6,-.4);P[I.sx]=-.05;return}P[I.wl]=0;wp(P,.24,-.30,-.12,-1.05,.12,0);return}
  if(a.hold==='mg'){wp(P,.17,-.155+.004*b,-.10,-.22,.52,0);return}
  if(a.sniper){wp(P,.17,-.13+.004*b,-.135,-.42,.85,.12);return}

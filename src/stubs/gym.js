@@ -19,7 +19,10 @@ export async function create(ctx){const{scene,renderer}=ctx,nx=FX.x1-FX.x0+1,nz=
   rifleman:[actor('rifleman',.4),2.1],rifleback:[actor('rifleman',3.5),2.1],heavy:[actor('heavy',.4),2.1],officer:[actor('officer',.4),2.1],sniper:[actor('sniper',.4),2.1],
   heavybare:[(x,z)=>{late.push(()=>{const a=ctx.actors.spawn('heavy');a.root.position.set(x,0,z);a.root.rotation.y=.4;a.pose();a.detachArmor('chest',new THREE.Vector3(.5,0,.7));a.detachArmor('helmet',new THREE.Vector3(-.6,0,.6));for(let i=0;i<180;i++)ctx.actors.armorDrops.update(1/60);a.play('aim');people.push(a)})},2.1],
   disarmpistol:[(x,z)=>{late.push(()=>{const a=ctx.actors.spawn('rifleman');a.root.position.set(x,0,z);a.root.rotation.y=.4;a.setSidearm('pistol');a.play('aim');people.push(a)})},2.1],
-  disarmknife:[(x,z)=>{late.push(()=>{const a=ctx.actors.spawn('rifleman');a.root.position.set(x,0,z);a.root.rotation.y=.4;a.setSidearm('knife');a.play('knifeReady');people.push(a)})},2.1]};
+  disarmknife:[(x,z)=>{late.push(()=>{const a=ctx.actors.spawn('rifleman');a.root.position.set(x,0,z);a.root.rotation.y=.4;a.setSidearm('knife');a.play('knifeReady');people.push(a)})},2.1],
+  shield:[actor('shield',3.14),2.1],
+  shieldaim:[(x,z)=>{late.push(()=>{const a=ctx.actors.spawn('shield');a.root.position.set(x,0,z);a.root.rotation.y=3.14;a.play('aim');people.push(a)})},2.1],
+  shieldside:[(x,z)=>{late.push(()=>{const a=ctx.actors.spawn('shield');a.root.position.set(x,0,z);a.root.rotation.y=2.35;a.play('aim');people.push(a)})},2.1]};
  const want=(new URLSearchParams(location.search).get('gym')||'').split(',').filter(n=>SHOW[n]),names=want.length?want:Object.keys(SHOW).filter(n=>!/^rb|face$|^r\d|^rside/.test(n)),show={};names.forEach((n,i)=>{const x=(i%6-2.5)*16,z=(i/6|0)*16-20;SHOW[n][0](x,z);show[n]={x,z,size:SHOW[n][1]}});
  for(let i=-14;i<14;i++)for(let j=-14;j<14;j++)B.quad([i*8,0,j*8+8],[i*8+8,0,j*8+8],[i*8+8,0,j*8],[i*8,0,j*8],(i+j)&1?L.cobble:L.dirt,0xffffff);C.box('stone',0,-1,0,224,1,224);
  const lod=new Lod(ctx,mats);lod.add(B.build(scene,mats));await scan.finish(scene);for(const f of rockets)await f();const sun=new THREE.DirectionalLight(0xffd2a0,3.2);sun.position.set(170,72,105);sun.castShadow=true;scene.add(sun,sun.target);const hemi=new THREE.HemisphereLight(0xbcd0e8,0x8a6a4a,1.5);scene.add(hemi);

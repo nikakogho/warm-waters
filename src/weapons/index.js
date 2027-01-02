@@ -14,7 +14,7 @@ export function create(ctx){
  const o=V(),d=V(),m=V(),t1=V(),t2=V(),right=V(),up=V(),arcPts=[...Array(28)].map(V);
  // throw arc: dotted line + landing ring
  const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.BufferAttribute(new Float32Array(28*3),3));const arc=new THREE.Points(ag,new THREE.PointsMaterial({color:new THREE.Color(1.7,1.25,.7),size:.07,transparent:true,opacity:.85,depthWrite:false}));arc.frustumCulled=false;arc.visible=false;const ring=new THREE.Mesh(new THREE.RingGeometry(.22,.28,32),new THREE.MeshBasicMaterial({color:new THREE.Color(1.7,1.2,.6),transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));ring.visible=false;scene.add(arc,ring);
- const def=()=>eff[cur.id],busyHands=()=>!!ctx.player.handsBusy;
+ const def=()=>eff[cur.id],busyHands=()=>!!ctx.player.handsBusy||ctx.player.mode==='grapple';
  const W={dress:on=>{DRESS.vmDress.value=on?1:0},holstered:false,slots,fx,viewRoot:vm.root,vm,ball,smoke:ball.smoke,slicks:ball.slicks,aiming:false,zoom:1,scope:null,spread:0,reloading:false,throwing:false,get cooking(){return thr?.cooking?{active:true,fuse:Math.max(0,thr.cook)}:null},get current(){return cur},get throwables(){return stock},get throwable(){return kind},get grenades(){return stock[kind]},get hidden(){return hidden},
   groups:SLOTS,def:id=>eff[id],
   // attachments: W.attach('ak','suppressor'), W.has('ak','suppressor'); detach/toggleSuppressor allows field screw/unscrew of owned suppressors

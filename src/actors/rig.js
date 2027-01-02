@@ -15,7 +15,7 @@ const PALM=new Float32Array(3);
 rot(PALM,0,HANDQ,4,-.044,.078,-.002);
 export class Rig{
  constructor(spec,skinOut,civilian=false){this.civilian=civilian;this.spec=spec;this.out=skinOut;this.P=new Float32Array(N);this.Q=new Float32Array(NB*4);this.X=new Float32Array(NB*3);for(let i=0;i<NB;i++)this.Q[i*4+3]=1;
-  this.gun=spec.gun?GUN[spec.gun]:null;this.armed=!!spec.gun;this.hold=this.gun?.hold;this.sniper=spec.gun==='long';this.scale=spec.scale||1;this.officer=spec.officer;this.shX=spec.shX??0;
+  this.gun=spec.gun?GUN[spec.gun]:null;this.armed=!!spec.gun;this.hold=this.gun?.hold;this.sniper=spec.gun==='long';this.shield=!!spec.shield;this.scale=spec.scale||1;this.officer=spec.officer;this.shX=spec.shX??0;
   this.seed=Math.random();this.style=this.seed>.62?1:0;this.t=this.seed*50;this.mode='normal';this.modeT=0;this.base=0;
   this.vf=0;this.vs=0;this.vx=0;this.vz=0;this.crouch=0;this.crouchW=0;this.gait=0;this.phase=this.seed;this.aimW=0;this.aimOn=false;this.look=0;this.yaw=0;this.pitch=0;this.ly=0;this.lp=0;this.dirL={x:0,y:0,z:-1};
   this.clip=null;this.clipT=0;this.clipW=0;this.sp=new Float32Array(12);this.kick=0;this.kickV=0;this.blink=2+this.seed*3;this.magT=-1;this.weaponVis=true;this.sitting=false;this.shift=0;
@@ -59,7 +59,7 @@ export class Rig{
   const walk=this.civilian&&!this.gun&&!this.clip&&m==='normal'&&!this.parcelGrip?
     ss(fwd,.55,.95)*(1-ss(speed,2.1,3.4))*(1-cw):0;
   if(m!=='sit'){ // crouch and locomotion on top of the stance
-   if(cw>.01){D[I.hy]-=(.34-.06*g)*cw;D[I.hz]+=.05*cw;D[I.sx]-=(.30-.1*this.aimW)*cw;D[I.hrx]-=.10*cw;D[I.hdx]+=.28*cw;D[I.hry]-=.22*cw*(1-g)}
+   if(cw>.01){D[I.hy]-=(this.shield?.08:(.34-.06*g))*cw;D[I.hz]+=(this.shield?.25:.05)*cw;D[I.sx]-=(this.shield?.02:(.30-.1*this.aimW))*cw;D[I.hrx]-=.10*cw;D[I.hdx]+=.28*cw;D[I.hry]-=.22*cw*(1-g)}
    if(g>.01){
     // The right foot lands at phase zero and supports the body until
     // roughly halfway through the cycle. Swing its arm back at contact,
@@ -131,7 +131,7 @@ export class Rig{
   for(let i=0;i<2;i++){const f=this.foot[i],sd=i?-1:1;let x,y,z,p=0,yw=0;
    // idle stance target
    const narrow=1-.35*run;let ix=sd*(.098+.03*cw+.022*aim),iz=0,iy=(i?.12:-.20);let ip=0;
-   if(aim>.02||cw>.02){const k=max(aim*.8,cw);iz=i?-.17*k:.17*k;if(cw>.3&&!i){ip=-.75*cw;iz+=.10*cw}}iy=(i?.10:-.20-.28*aim);
+   if(aim>.02||cw>.02){const k=max(aim*.8,cw);iz=this.shield&&cw>.02?(i?.08*k:.28*k):(i?-.17*k:.17*k);if(cw>.3&&!i){ip=-.75*cw;iz+=.10*cw}}iy=(i?.10:-.20-.28*aim);
    if(moving||g>.9&&speed>.1){const u0=(this.phase+(i?.5:0))%1,nx=sd*(.092*narrow+.02*cw)+(abs(ux)>.6?sd*.03:0);let al,lift=0;
      // At 24 fps a walker can skip the first 5% of stance. Reset
      // on any planted sample so each new swing probes its own landing.
@@ -178,7 +178,8 @@ export class Rig{
   const Wq=B.weapon*4,Wx=B.weapon*3,cq=B.chest*4,cx=B.chest*3;
   if(this.gun){if(!this.freeGun){rot(t3,0,Q,cq,P[I.wx],P[I.wy],P[I.wz]);t3[0]+=X[cx];t3[1]+=X[cx+1];t3[2]+=X[cx+2];qEuler(tq,4,P[I.wrx],P[I.wry],P[I.wrz]);qMul(tq,0,Q,cq,tq,4);
     if(aw>.001){const rk=this.kick,G=this.gun;qEuler(tq,8,ap+rk*(pistol?2.6:.55),ay+(mg?.03:0),0);
-     if(pistol){const e=B.head*3;rot(t3,3,Q,B.head*4,0,.075,-.05);t3[3]+=X[e];t3[4]+=X[e+1];t3[5]+=X[e+2];rot(t3,6,tq,8,.01,-.082,-.47+rk*.6);t3[3]+=t3[6];t3[4]+=t3[7];t3[5]+=t3[8]}
+     if(this.shield&&pistol){const syaw=cl(ay-chestYaw,-.38,.45),spit=cl(ap-bx,-.65,.65);qEuler(tq,12,spit+rk*2.0,syaw,0);qMul(tq,8,Q,cq,tq,12);rot(t3,3,Q,cq,.28,.06,-.42+rk*.45);t3[3]+=X[cx];t3[4]+=X[cx+1];t3[5]+=X[cx+2]}
+     else if(pistol){const e=B.head*3;rot(t3,3,Q,B.head*4,0,.075,-.05);t3[3]+=X[e];t3[4]+=X[e+1];t3[5]+=X[e+2];rot(t3,6,tq,8,.01,-.082,-.47+rk*.6);t3[3]+=t3[6];t3[4]+=t3[7];t3[5]+=t3[8]}
      else{if(mg)rot(t3,3,Q,cq,.185,-.02,-.02);else rot(t3,3,Q,cq,.118,.185,-.118);t3[3]+=X[cx];t3[4]+=X[cx+1];t3[5]+=X[cx+2];rot(t3,6,tq,8,-G.butt[0],-G.butt[1],-G.butt[2]+rk*.55);t3[3]+=t3[6];t3[4]+=t3[7];t3[5]+=t3[8]}
      const k=ss(aw,0,1);t3[0]+=(t3[3]-t3[0])*k;t3[1]+=(t3[4]-t3[1])*k;t3[2]+=(t3[5]-t3[2])*k;qSlerp(tq,0,tq,0,tq,8,k)}
     X[Wx]=t3[0];X[Wx+1]=t3[1];X[Wx+2]=t3[2];Q[Wq]=tq[0];Q[Wq+1]=tq[1];Q[Wq+2]=tq[2];Q[Wq+3]=tq[3]}
@@ -201,8 +202,9 @@ export class Rig{
    // magazine comes out and back in during a reload
    const u=this.magT,mb=B.mag,out=u>.18&&u<.60;if(u>=0)this.magOut=out?1:0;else this.magOut=0;qMul(Q,mb*4,Q,Wq,ID,0);this.at(mb)}
   // arms
-  for(let i=0;i<2;i++){const sd=i?-1:1,a=i?B.armL:B.armR,F=a+1,H=a+2,o=i?I.lx:I.rx,roll=P[o+3],flex=P[o+4],curl=P[o+5],el=P[o+6];let w=this.gun&&this.weaponVis&&!this.freeGun?(i?P[I.wl]:P[I.wr]):0;if(this.gun&&this.weaponVis&&!this.freeGun&&!(i&&this.clip===CLIPS.reload)&&!this.clip?.fnFree)w=max(w,aw);w=ss(w,0,1);
-   rot(t3,12,Q,cq,P[o]+sd*ck*(P[o+1]<0?1:.6),P[o+1],P[o+2]);let x=t3[12]+X[cx],y=t3[13]+X[cx+1],z=t3[14]+X[cx+2];
+  for(let i=0;i<2;i++){const sd=i?-1:1,a=i?B.armL:B.armR,F=a+1,H=a+2,o=i?I.lx:I.rx,roll=P[o+3],flex=P[o+4],curl=P[o+5],el=P[o+6];const shieldHold=i&&this.shield&&this.mode==='normal';let w=this.gun&&this.weaponVis&&!this.freeGun&&!shieldHold?(i?P[I.wl]:P[I.wr]):0;if(this.gun&&this.weaponVis&&!this.freeGun&&!shieldHold&&!(i&&this.clip===CLIPS.reload)&&!this.clip?.fnFree)w=max(w,aw);w=ss(w,0,1);
+   if(shieldHold)rot(t3,12,Q,cq,-.20,-.11,-.225);else rot(t3,12,Q,cq,P[o]+sd*ck*(P[o+1]<0?1:.6),P[o+1],P[o+2]);
+   let x=t3[12]+X[cx],y=t3[13]+X[cx+1],z=t3[14]+X[cx+2];
    if(w>.001){const G=this.gun,s=i?G.fore:ZERO,hqi=i?(pistol?2:1):0,rad=i?(pistol?.040:.026):.014;qMul(tq,16,Q,Wq,HANDQ,hqi*4);rot(t3,15,Q,Wq,s[0],s[1]+(i&&!pistol?-.006:0),s[2]);rot(t3,18,tq,16,sd*(.018+rad),.078,-.002);
     const gx=X[Wx]+t3[15]+t3[18],gy=X[Wx+1]+t3[16]+t3[19],gz=X[Wx+2]+t3[17]+t3[20];x+=(gx-x)*w;y+=(gy-y)*w;z+=(gz-z)*w}
    // Paired vertical handles stay with the traversing gun, independent
@@ -228,17 +230,17 @@ export class Rig{
     z+=(h.z-.006-t3[38]-z)*linen
    }
    // elbow pole in the chest frame, swung by `el`
-   const e0=i&&this.gun?w*(.5-.85*aw):0,ce=cos(el*sd+e0*sd),se=sin(el*sd+e0*sd),kx0=sd*(.42+(i?0:.22*aw*(mg||pistol?0:1))),ky0=-.75,kz0=.55;rot(t3,21,Q,cq,kx0*ce-ky0*se,kx0*se+ky0*ce,kz0);
+   const e0=i&&this.gun?w*(.5-.85*aw):0,ce=cos(el*sd+e0*sd),se=sin(el*sd+e0*sd),kx0=this.shield?(i?-.38:.62):sd*(.42+(i?0:.22*aw*(mg||pistol?0:1))),ky0=this.shield&&i?-.82:-.75,kz0=this.shield&&i?.70:.55;rot(t3,21,Q,cq,kx0*ce-ky0*se,kx0*se+ky0*ce,kz0);
    if(linen){
     const side=linen*lift;
     t3[21]+=(-1-t3[21])*side;t3[22]+=(.30-t3[22])*side;t3[23]+=(.15-t3[23])*side
    }
    this.ik(a,F,LEN.upper,LEN.fore,x,y,z,t3[21],t3[22],t3[23],-1);
    // hand orientation: free = forearm frame with roll + flex, held = grip frame
-   qEuler(tq,20,flex,0,0);qEuler(tq,24,0,-roll*1,0);qMul(tq,28,tq,24,tq,20);qMul(tq,20,Q,F*4,tq,28);if(linen)qSlerp(Q,H*4,tq,20,tq,40,linen);else if(w>.001)qSlerp(Q,H*4,tq,20,tq,16,w);else{Q[H*4]=tq[20];Q[H*4+1]=tq[21];Q[H*4+2]=tq[22];Q[H*4+3]=tq[23]}
+   qEuler(tq,20,flex,0,0);qEuler(tq,24,0,-roll*1,0);qMul(tq,28,tq,24,tq,20);qMul(tq,20,Q,F*4,tq,28);if(shieldHold){qMul(tq,44,Q,cq,HANDQ,0);Q[H*4]=tq[44];Q[H*4+1]=tq[45];Q[H*4+2]=tq[46];Q[H*4+3]=tq[47]}else if(linen)qSlerp(Q,H*4,tq,20,tq,40,linen);else if(w>.001)qSlerp(Q,H*4,tq,20,tq,16,w);else{Q[H*4]=tq[20];Q[H*4+1]=tq[21];Q[H*4+2]=tq[22];Q[H*4+3]=tq[23]}
    // share half of the wrist twist with the forearm
    {const q=F*4,h=H*4,ax=-Q[q],ay2=-Q[q+1],az=-Q[q+2],aw2=Q[q+3];const ry=ay2*Q[h+3]+aw2*Q[h+1]+az*Q[h]-ax*Q[h+2],rw=aw2*Q[h+3]-ax*Q[h]-ay2*Q[h+1]-az*Q[h+2];let tw=2*atan2(ry,rw);tw=wrap(tw)*.45;tq[32]=0;tq[33]=sin(tw/2);tq[34]=0;tq[35]=cos(tw/2);qMul(tq,36,Q,q,tq,32);Q[q]=tq[36];Q[q+1]=tq[37];Q[q+2]=tq[38];Q[q+3]=tq[39]}
-   const g=w>.5?(i?(pistol?.75:.82):1):curl,fa=H+1,pt=curl<-.5&&w<.5;const c1=pt?1.3:g*1.35+.04,c2=pt?1.6:g*1.75+.08-(i&&!pistol?w*.46:0);this.set(fa,0,0,-sd*c1);this.set(H+2,0,0,-sd*c2);// Extend the left thumb along the wood, easing out for a reload.
+   const g=shieldHold?.96:w>.5?(i?(pistol?.75:.82):1):curl,fa=H+1,pt=curl<-.5&&w<.5&&!shieldHold;const c1=pt?1.3:g*1.35+.04,c2=pt?1.6:g*1.75+.08-(i&&!pistol?w*.46:0);this.set(fa,0,0,-sd*c1);this.set(H+2,0,0,-sd*c2);// Extend the left thumb along the wood, easing out for a reload.
    const support=i&&!pistol?w:0,tx=pt?.2:-.15*g,tz=-sd*(.25+.25*g);
    this.set(H+3,tx+(-.15-tx)*support,0,tz+(-.23-tz)*support)}
   // legs

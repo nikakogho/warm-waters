@@ -28,7 +28,7 @@ function buildPadlockGate(pos,yaw,mats){
   const bar=new THREE.Mesh(new THREE.CylinderGeometry(.016,.016,1.94,6),mats.iron);
   bar.position.set(.14+i*.205,1.09,0);leaf.add(bar)
  }
- // Gleaming 3D brass padlock + shackle at right latch
+ // Gleaming 3D intact brass padlock + shackle at right latch
  const lock=new THREE.Group();
  lock.position.set(1.44,1.08,.07);
  const body=new THREE.Mesh(new THREE.BoxGeometry(.13,.15,.065),mats.brass);
@@ -36,9 +36,30 @@ function buildPadlockGate(pos,yaw,mats){
  shackle.position.set(0,.075,0);
  lock.add(body,shackle);
  leaf.add(lock);
- grp.add(leaf);
+ // Broken padlock state: bent/snapped shackle hanging askew on the latch + split brass body fallen on ground below!
+ const brokenLock=new THREE.Group();
+ brokenLock.name='broken-padlock';
+ const snappedShackle=new THREE.Mesh(new THREE.TorusGeometry(.045,.012,6,10,Math.PI*.72),mats.steel);
+ snappedShackle.position.set(1.44,1.11,.07);
+ snappedShackle.rotation.set(.35,.25,1.15);
+ const brokenLoop=new THREE.Mesh(new THREE.BoxGeometry(.09,.07,.055),mats.brass);
+ brokenLoop.position.set(1.42,1.02,.08);
+ brokenLoop.rotation.set(.2,.15,-.65);
+ brokenLock.add(snappedShackle,brokenLoop);
+ leaf.add(brokenLock);
+ const brokenFloor=new THREE.Group();
+ brokenFloor.name='broken-padlock-floor';
+ const halfA=new THREE.Mesh(new THREE.BoxGeometry(.11,.065,.09),mats.brass);
+ halfA.position.set(.64,.035,.22);halfA.rotation.set(.1,.65,.22);
+ const halfB=new THREE.Mesh(new THREE.BoxGeometry(.065,.055,.07),mats.brass);
+ halfB.position.set(.82,.028,.34);halfB.rotation.set(-.15,1.4,.4);
+ const looseArc=new THREE.Mesh(new THREE.TorusGeometry(.042,.011,6,10,Math.PI*.8),mats.steel);
+ looseArc.position.set(.52,.02,.32);looseArc.rotation.set(Math.PI/2,0,.7);
+ brokenFloor.add(halfA,halfB,looseArc);
+ brokenLock.visible=false;brokenFloor.visible=false;
+ grp.add(leaf,brokenFloor);
  grp.visible=false;
- return {grp,leaf,lock}
+ return {grp,leaf,lock,brokenLock,brokenFloor}
 }
 
 function makeCrackedBrickTexture(){
@@ -188,6 +209,8 @@ export function installBreachLocks(g){
   if(!gate||opened.has(id))return false;
   opened.add(id);
   if(gate.vis?.lock)gate.vis.lock.visible=false;
+  if(gate.vis?.brokenLock)gate.vis.brokenLock.visible=true;
+  if(gate.vis?.brokenFloor)gate.vis.brokenFloor.visible=true;
   const T=g.weapons?.ball?.traps;
   if(T){const idx=T.indexOf(gate.trap);if(idx>=0)T.splice(idx,1)}
   g.weapons?.fx?.puffs?.(gate.lockWorld,'metal',UP,1.3);
@@ -259,11 +282,18 @@ export function installBreachLocks(g){
    if(gate.vis){
     gate.vis.grp.visible=vis;
     const isOpen=opened.has(gate.id);
-    if(isOpen&&gate.openAmt<1){
-     gate.openAmt=Math.min(1,gate.openAmt+dt*3.2);
-     gate.vis.leaf.rotation.y=-gate.openAmt*1.65
-    }else if(!isOpen){
-     gate.openAmt=0;gate.vis.leaf.rotation.y=0;gate.vis.lock.visible=true
+    if(isOpen){
+     if(gate.openAmt<1){
+      gate.openAmt=Math.min(1,gate.openAmt+dt*3.2);
+      gate.vis.leaf.rotation.y=-gate.openAmt*1.65
+     }
+     gate.vis.lock.visible=false;
+     if(gate.vis.brokenLock)gate.vis.brokenLock.visible=true;
+     if(gate.vis.brokenFloor)gate.vis.brokenFloor.visible=true
+    }else{
+     gate.openAmt=0;gate.vis.leaf.rotation.y=0;gate.vis.lock.visible=true;
+     if(gate.vis.brokenLock)gate.vis.brokenLock.visible=false;
+     if(gate.vis.brokenFloor)gate.vis.brokenFloor.visible=false
     }
    }
   }

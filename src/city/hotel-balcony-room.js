@@ -158,6 +158,81 @@ function buildSuiteRoom(){
  return grp
 }
 
+function buildExteriorBalcony(h){
+ // Always-visible (LOD0) 4th-floor projecting Tbilisi Balcony + Open French Balcony Doors on Hotel Lile!
+ // Positioned at y = 10.95 m (~11 m above Rustaveli Ave) so grappling up feels genuinely high and leads right into a visible lit room!
+ const grp=new THREE.Group();
+ grp.name='hotel-4f-balcony';
+ grp.position.set(h.x,h.y,h.z);
+ grp.rotation.y=h.yaw;
+
+ const stoneMat=new THREE.MeshStandardMaterial({color:0xf2ddb6,roughness:.85});
+ const ironMat=new THREE.MeshStandardMaterial({color:0x232629,roughness:.48,metalness:.65});
+ const woodMat=new THREE.MeshStandardMaterial({color:0x2c5c50,roughness:.68});
+ const trimMat=new THREE.MeshStandardMaterial({color:0x4e3220,roughness:.62});
+ const brassMat=new THREE.MeshStandardMaterial({color:0xd8a84a,roughness:.32,metalness:.78});
+ const glassMat=new THREE.MeshStandardMaterial({color:0xa8d2dc,transparent:true,opacity:.42,roughness:.18});
+ const warmWall=new THREE.MeshStandardMaterial({color:0xf2e2c6,emissive:0xffcf80,emissiveIntensity:.55,roughness:.85});
+ const warmFloor=new THREE.MeshStandardMaterial({color:0x8c5c36,emissive:0x603814,emissiveIntensity:.35,roughness:.75});
+ const rugEdge=new THREE.MeshStandardMaterial({color:0x9c2832,emissive:0x4a1016,emissiveIntensity:.35,roughness:.9});
+ const curtainMat=new THREE.MeshStandardMaterial({color:0xe8dcc8,emissive:0x6a5840,emissiveIntensity:.28,roughness:.9});
+ const potMat=new THREE.MeshStandardMaterial({color:0xb86848,roughness:.85});
+ const leafMat=new THREE.MeshStandardMaterial({color:0x3f6e38,roughness:.8});
+
+ const add=(geo,mat,x,y,z,rx=0,ry=0)=>{
+  const m=new THREE.Mesh(geo,mat);
+  m.position.set(x,y,z);m.rotation.set(rx,ry,0);
+  m.castShadow=true;m.receiveShadow=true;
+  grp.add(m);return m
+ };
+
+ const y0=10.95,zWall=7.12,zFront=8.42;
+ // Projecting ashlar stone balcony deck (5.4 m wide x 1.38 m deep) + 3 decorative corbel brackets underneath
+ add(new THREE.BoxGeometry(5.5,.18,1.42),stoneMat,0,y0-.04,zWall+.68);
+ add(new THREE.BoxGeometry(5.65,.08,1.50),stoneMat,0,y0+.06,zWall+.70);
+ for(const cx of [-2.1,0,2.1])add(new THREE.BoxGeometry(.26,.46,1.08),stoneMat,cx,y0-.34,zWall+.52);
+
+ // Wrought-iron Georgian balcony railing (front & two returns)
+ const railY=y0+.10;
+ add(new THREE.BoxGeometry(5.42,.055,.055),ironMat,0,railY+.96,zFront);
+ add(new THREE.BoxGeometry(5.42,.04,.04),ironMat,0,railY+.16,zFront);
+ add(new THREE.BoxGeometry(5.42,.04,.04),ironMat,0,railY+.82,zFront);
+ for(let i=-10;i<=10;i++)add(new THREE.BoxGeometry(.032,.96,.032),ironMat,i*.26,railY+.48,zFront);
+ for(const s of [-1,1]){
+  add(new THREE.BoxGeometry(.055,.055,1.32),ironMat,s*2.70,railY+.96,zWall+.66);
+  add(new THREE.BoxGeometry(.04,.04,1.32),ironMat,s*2.70,railY+.16,zWall+.66);
+  for(let k=1;k<=4;k++)add(new THREE.BoxGeometry(.032,.96,.032),ironMat,s*2.70,railY+.48,zWall+k*.26);
+  add(new THREE.SphereGeometry(.055,8,6),brassMat,s*2.70,railY+1.03,zFront);
+  // Terracotta balcony planter pot + greenery flanking the open bedroom doors
+  add(new THREE.CylinderGeometry(.20,.14,.32,10),potMat,s*1.92,railY+.16,zFront-.35);
+  add(new THREE.DodecahedronGeometry(.26,0),leafMat,s*1.92,railY+.46,zFront-.35)
+ }
+
+ // Warm-lit recessed Bedroom Suite 404 doorway alcove visible from the street and while grappling!
+ // Sits proud of the flat window surface (zWall + 0.04..0.28) with deep glowing backdrop & open French doors!
+ add(new THREE.BoxGeometry(2.12,2.38,.26),woodMat,0,railY+1.19,zWall+.12);          // outer timber frame
+ add(new THREE.BoxGeometry(1.86,2.20,.06),warmWall,0,railY+1.12,zWall+.24);         // warm glowing interior room backdrop
+ add(new THREE.BoxGeometry(1.84,.08,.34),warmFloor,0,railY+.06,zWall+.22);          // interior oak threshold floor
+ add(new THREE.BoxGeometry(1.10,.02,.28),rugEdge,0,railY+.11,zWall+.22);            // Georgian rug peek
+ // Visible interior silhouette: framed sunset picture & warm lamp glow inside the open suite!
+ add(new THREE.BoxGeometry(.72,.52,.04),trimMat,0,railY+1.45,zWall+.27);
+ add(new THREE.SphereGeometry(.14,10,8),new THREE.MeshBasicMaterial({color:0xffe4a0}),0,railY+1.96,zWall+.28);
+ for(const s of [-1,1]){
+  // Draped linen curtains framing the doorway
+  add(new THREE.BoxGeometry(.26,2.14,.09),curtainMat,s*.78,railY+1.12,zWall+.27);
+  // Open French double door leaves swung outward onto the balcony (+-55 deg)
+  const leaf=new THREE.Group();
+  leaf.position.set(s*.94,railY+1.10,zWall+.24);
+  leaf.rotation.y=s*-.95;
+  const stile=new THREE.Mesh(new THREE.BoxGeometry(.88,2.14,.06),woodMat);stile.position.set(-s*.44,0,0);
+  const pane=new THREE.Mesh(new THREE.BoxGeometry(.66,1.62,.07),glassMat);pane.position.set(-s*.44,.12,0);
+  const handle=new THREE.Mesh(new THREE.SphereGeometry(.04,8,6),brassMat);handle.position.set(-s*.80,-.06,.05);
+  leaf.add(stile,pane,handle);
+  grp.add(leaf)
+ }
+ return grp
+}
+
 export function installHotelBalconyRoom(g){
  const h=g.world?.uptown?.hotel;
  if(!h||g.replayId){
@@ -166,12 +241,16 @@ export function installHotelBalconyRoom(g){
  const {player:p,scene,bus}=g;
  const room=scene?buildSuiteRoom():null;
  if(room)scene.add(room);
+ const balconyMesh=scene?buildExteriorBalcony(h):null;
+ if(balconyMesh)scene.add(balconyMesh);
 
- const balconyPos=h.at(0,7.62,4.62);
+ // 4th-floor projecting Tbilisi balcony (~11.05 m above street) -> Suite 404 -> Hotel Hallway!
+ const balconyPos=h.at(0,7.80,11.06);
  const hallwayPos=h.at(-6.0,4.5,0);
  const suiteBalconyDoor=SUITE_ORIGIN.clone().add(new THREE.Vector3(0,0,1.85));
  const suiteHallDoor=SUITE_ORIGIN.clone().add(new THREE.Vector3(0,0,-1.85));
  const stashPos=SUITE_ORIGIN.clone().add(new THREE.Vector3(.55,.46,1.42));
+ const cosY=Math.cos(h.yaw),sinY=Math.sin(h.yaw);
 
  let inside=false,looted=false,prevCamClamp=false;
  const active=()=>g.mission?.id==='stairs'&&!!g.story?.roaming&&!g.city?.chapters?.inside&&!g.metro?.active;
@@ -189,7 +268,7 @@ export function installHotelBalconyRoom(g){
   if(room){room.visible=true;if(room.userData.light)room.userData.light.intensity=7.5}
   placePlayer(SUITE_ORIGIN.clone().add(new THREE.Vector3(0,0,1.35)),0);
   g.audio?.play?.('cloth');
-  g.ui?.toast?.('Hotel Suite 204 · Hallway door ahead leads inside the hotel','info');
+  g.ui?.toast?.('Hotel Suite 404 · Hallway door ahead leads inside the hotel','info');
   bus?.emit?.('hotel:suite',{inside:true,from:'balcony'});
   return true
  }
@@ -200,7 +279,7 @@ export function installHotelBalconyRoom(g){
   if(room){room.visible=true;if(room.userData.light)room.userData.light.intensity=7.5}
   placePlayer(SUITE_ORIGIN.clone().add(new THREE.Vector3(0,0,-1.35)),Math.PI);
   g.audio?.play?.('cloth');
-  g.ui?.toast?.('Hotel Suite 204 · Balcony door ahead overlooks Rustaveli Ave','info');
+  g.ui?.toast?.('Hotel Suite 404 · Open 4th-floor balcony doors overlook Rustaveli Ave','info');
   bus?.emit?.('hotel:suite',{inside:true,from:'hallway'});
   return true
  }
@@ -221,14 +300,24 @@ export function installHotelBalconyRoom(g){
   if(room){room.visible=false;if(room.userData.light)room.userData.light.intensity=0}
   placePlayer(hallwayPos,h.yaw+Math.PI);
   g.audio?.play?.('cloth');
-  g.ui?.toast?.('Entered Tbilisi Hotel hallway via Suite 204','good');
+  g.ui?.toast?.('Entered Tbilisi Hotel hallway via Suite 404','good');
   bus?.emit?.('hotel:suite',{inside:false,to:'hallway'});
   return true
  }
 
- // Keep player smoothly bounded inside Suite 204 floor (no falling through isolated runtime room!)
+ // Keep player smoothly bounded inside Suite 404 floor OR supported on the 4th-floor projecting balcony deck!
  function update(){
-  if(!inside)return;
+  if(!inside){
+   // Support standing/walking cleanly on the 4th-floor projecting balcony slab (x in [-2.6, 2.6], z in [7.15, 8.38], y = 11.06)
+   if(active()&&p?.alive&&p.mode==='walk'){
+    const dx=p.pos.x-h.x,dz=p.pos.z-h.z;
+    const lx=dx*cosY-dz*sinY,lz=dx*sinY+dz*cosY,ly=p.pos.y-h.y;
+    if(Math.abs(lx)<=2.62&&lz>=7.12&&lz<=8.36&&ly>=10.35&&ly<=11.75&&p.vel.y<=.1){
+     p.pos.y=h.y+11.06;p.vel.y=0;p.grounded=true
+    }
+   }
+   return
+  }
   if(!active()||!p.alive){
    inside=false;
    if(room){room.visible=false;if(room.userData.light)room.userData.light.intensity=0}
@@ -243,19 +332,19 @@ export function installHotelBalconyRoom(g){
  function registerDoors(){
   p?.addInteractable?.({
    id:'hotel-suite-balcony-in',kind:'door',pos:balconyPos,radius:2.4,once:false,
-   text:'Enter Hotel Suite 204 (Balcony door)',
+   text:'Enter Hotel Suite 404 (Open balcony doors)',
    enabled:()=>active()&&!inside&&p.mode==='walk'&&!p.handsBusy&&!p.carrying,
    onUse:enterFromBalcony
   });
   p?.addInteractable?.({
    id:'hotel-suite-hall-in',kind:'door',pos:hallwayPos,radius:2.2,once:false,
-   text:'Take stairs up to Suite 204',
+   text:'Take stairs up to Suite 404',
    enabled:()=>active()&&!inside&&p.mode==='walk'&&!p.handsBusy&&!p.carrying,
    onUse:enterFromHallway
   });
   p?.addInteractable?.({
    id:'hotel-suite-balcony-out',kind:'door',pos:suiteBalconyDoor,radius:2.2,once:false,blind:true,
-   text:'Step out onto 2nd-floor balcony',
+   text:'Step out onto 4th-floor balcony',
    enabled:()=>inside&&p.mode==='walk'&&!p.handsBusy,
    onUse:exitToBalcony
   });
@@ -286,7 +375,7 @@ export function installHotelBalconyRoom(g){
  });
 
  return {
-  room,balconyPos,hallwayPos,SUITE_ORIGIN,
+  room,balconyMesh,balconyPos,hallwayPos,SUITE_ORIGIN,
   get inside(){return inside},
   enterFromBalcony,enterFromHallway,exitToBalcony,exitToHallway,
   update,

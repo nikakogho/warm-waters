@@ -1,12 +1,11 @@
-// Far Cry 4 / Dying Light Anchor-Point Grappling Hook across Tbilisi balconies, roof cornices & compound overlooks.
-// Curated, nav-verified brass/steel anchor brackets with visible yellow tactical ribbons (0 MB assets).
-// Aiming within 16 deg of an anchor (4.5-28 m) shows a grapple prompt; firing launches a taut braided rope + 3-prong claw
-// and smoothly reels Tako up onto the balcony/rooftop landing pad (including Hotel Suite 204's 2nd-floor balcony!).
+// Far Cry 4 / Dying Light Anchor-Point Grappling Hook across high Tbilisi balconies, roof cornices & compound overlooks.
+// Aiming within 18 deg of a high anchor (4.5-34 m) shows a grapple prompt; pressing [E] fires a taut braided rope + 3-prong claw.
+// While hanging on the rope: hold [LMB] to climb UP, hold [RMB] to rappel DOWN, [WASD] to swing, [Space] to vault/release!
 import * as THREE from 'three';
 
-const MIN_D=4.0,MAX_D=28.0,AIM_COS=Math.cos(17*Math.PI/180),REEL_SPEED=12.0;
+const MIN_D=4.0,MAX_D=34.0,AIM_COS=Math.cos(18*Math.PI/180),CLIMB_SPEED=7.2,RAPPEL_SPEED=6.8;
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z);
-const UP=V(0,1,0),dir=V(),toA=V(),mid=V();
+const UP=V(0,1,0),dir=V(),toA=V(),mid=V(),rightV=V(),fwdV=V();
 
 function buildAnchorMesh(pos,mats){
  const g=new THREE.Group();
@@ -70,30 +69,30 @@ export function installGrapple(g){
  function buildAnchors(){
   if(built)return;
   built=true;
-  // 1. Tbilisi Hotel 2nd-floor Balcony Grapple Anchors -> direct entry into Furnished Suite 204 & Hotel Hallway!
+  // 1. Tbilisi Hotel Lile 4th-floor projecting balcony (~12 m high!) -> Open French doors into Furnished Suite 404 & Hotel Hallway!
   if(u.hotel){
    const h=u.hotel;
-   addAnchor('hotel-balcony-204','Hotel Suite 204 balcony',h.at(0,8.05,5.55),h.at(0,7.62,4.62));
-   addAnchor('hotel-balcony-west','Hotel west balcony',h.at(-7.5,8.05,5.55),h.at(-7.5,7.62,4.62));
-   addAnchor('hotel-balcony-east','Hotel east balcony',h.at(7.5,8.05,5.55),h.at(7.5,7.62,4.62))
+   addAnchor('hotel-balcony-204','Hotel Suite 404 · 4th-floor balcony',h.at(0,8.42,12.06),h.at(0,7.80,11.06));
+   addAnchor('hotel-roof-west','Hotel Lile west roof cornice',h.at(-8.5,7.42,13.68),h.at(-8.5,6.4,13.78));
+   addAnchor('hotel-roof-east','Hotel Lile east roof cornice',h.at(8.5,7.42,13.68),h.at(8.5,6.4,13.78))
   }
-  // 2. Curated compound overlooks on Forts, Prisons & Military Bases (perimeter tactical roofs/towers)
+  // 2. High compound overlooks on Forts, Prisons & Military Bases (tower decks & roof ledges >= 8 m high)
   for(const f of (u.forts||[]).slice(0,5)){
-   addAnchor('fort-grapple-'+f.id,`${f.label||f.id} wall`,f.at(-9.2,1.6,4.2),f.at(-8.0,1.2,3.1))
+   addAnchor('fort-grapple-'+f.id,`${f.label||f.id} tower`,f.at(-9.2,1.6,8.4),f.at(-8.0,1.2,7.2))
   }
   for(const pr of (u.prisons||[]).slice(0,4)){
-   addAnchor('prison-grapple-'+pr.id,`${pr.label||pr.id} tower`,pr.at(26,22.8,7.9),pr.at(26,24.2,5.9))
+   addAnchor('prison-grapple-'+pr.id,`${pr.label||pr.id} watchtower`,pr.at(26,22.8,10.2),pr.at(26,24.2,8.4))
   }
   for(const bs of (u.bases||[]).slice(0,4)){
-   addAnchor('base-grapple-'+bs.id,`${bs.label||bs.id} lodge roof`,bs.at(13.5,41.6,4.4),bs.at(13.5,43.0,3.1))
+   addAnchor('base-grapple-'+bs.id,`${bs.label||bs.id} HQ roof`,bs.at(13.5,41.6,8.8),bs.at(13.5,43.0,7.5))
   }
-  // 3. Up to 10 high Tbilisi rooftop cornices from existing validated climb tops (chains straight into roof ziplines!)
-  const climbs=(g.world?.markers?.climbs||[]).filter(c=>!c.tunnel&&c.top&&c.bottom&&c.top.y-c.bottom.y>=4.5);
+  // 3. Up to 10 high Tbilisi rooftop cornices from existing validated climb tops (min 7 m rise!)
+  const climbs=(g.world?.markers?.climbs||[]).filter(c=>!c.tunnel&&c.top&&c.bottom&&c.top.y-c.bottom.y>=7.0);
   let roofN=0;
   for(const c of climbs){
    if(roofN>=10)break;
    if(anchors.some(a=>a.pos.distanceToSquared(c.top)<25*25))continue;
-   addAnchor('roof-grapple-'+roofN,'Tbilisi rooftop',c.top.clone().add(V(0,.55,0)),c.top.clone().add(V(0,.05,0)));
+   addAnchor('roof-grapple-'+roofN,'Tbilisi high rooftop',c.top.clone().add(V(0,.55,0)),c.top.clone().add(V(0,.05,0)));
    roofN++
   }
  }
@@ -107,8 +106,8 @@ export function installGrapple(g){
    toA.subVectors(a.pos,eye);
    const d=toA.length();
    if(d<MIN_D||d>MAX_D)continue;
-   // Grapple pulls upward or across balconies (target above feet)
-   if(a.pos.y<p.pos.y+1.4)continue;
+   // High-elevation grappling: target must be meaningfully above the player (>= 3.5 m)
+   if(a.pos.y<p.pos.y+3.5)continue;
    const dot=toA.dot(dir)/d;
    if(dot<AIM_COS)continue;
    if(physics?.lineOfSight&&!physics.lineOfSight(eye,a.pos))continue;
@@ -121,9 +120,22 @@ export function installGrapple(g){
  function fire(anchor=target){
   if(!anchor||ride||!p?.alive)return false;
   const start=p.pos.clone(),end=anchor.land.clone();
-  const dist=Math.max(1,start.distanceTo(end));
-  ride={anchor,start,end,t:0,dur:Math.max(.38,dist/REEL_SPEED)};
+  const groundY=u.ground?u.ground(start.x,start.z):start.y;
+  const hangPos=start.clone();
+  // Lift feet smoothly off the pavement when latching onto the taut rope
+  hangPos.y=Math.max(start.y+.65,groundY+.55);
+  const ropeVec=hangPos.clone().sub(anchor.pos);
+  const len=Math.max(2.0,ropeVec.length());
+  // Unit hang direction pointing from anchor down toward the player
+  const hangDir=ropeVec.divideScalar(Math.max(.001,ropeVec.length()));
+  ride={
+   anchor,start,end,groundY,
+   len,minLen:1.65,maxLen:Math.max(len+3.0,anchor.pos.y-groundY+1.0),
+   hangDir,swing:V(),t:0
+  };
+  p.pos.copy(hangPos);
   p.mode='grapple';p.sprinting=p.sliding=p.crouched=false;
+  p.vel.set(0,0,0);p.grounded=false;
   g.audio?.play?.('impact_metal');
   g.audio?.play?.('cloth');
   bus?.emit?.('player:grapple',{on:true,id:anchor.id,pos:anchor.pos.clone()});
@@ -141,6 +153,7 @@ export function installGrapple(g){
   ride=null;cooldown=.45;
   if(p.mode==='grapple')p.mode='walk';
   if(ropeMesh)ropeMesh.visible=false;
+  g.ui?.prompt?.(null);
   bus?.emit?.('player:grapple',{on:false,id:a.id,landed})
  }
 
@@ -165,17 +178,49 @@ export function installGrapple(g){
   if(cooldown>0)cooldown=Math.max(0,cooldown-dt);
 
   if(ride){
-   if(!p.alive||g.state!=='playing'||input?.pressed?.('jump')){cancel(false);return}
+   if(!p.alive||g.state!=='playing'){cancel(false);return}
+   if(input?.pressed?.('jump')){cancel(ride.len<=3.0);return}
    ride.t+=dt;
-   const u0=Math.min(1,ride.t/ride.dur);
-   const ease=u0*u0*(3-2*u0);
-   p.pos.lerpVectors(ride.start,ride.end,ease);
-   // Subtle upward swing arc so player clears balcony railings cleanly
-   p.pos.y+=Math.sin(u0*Math.PI)*.95;
+   const climbing=!!input?.down?.('fire');
+   const rappelling=!!input?.down?.('aim');
+   if(climbing&&!rappelling)ride.len=Math.max(ride.minLen,ride.len-CLIMB_SPEED*dt);
+   else if(rappelling&&!climbing)ride.len=Math.min(ride.maxLen,ride.len+RAPPEL_SPEED*dt);
+
+   // Gentle pendulum damping toward straight-down under the anchor (with slight wall standoff) + WASD lateral swing
+   const horiz=Math.hypot(ride.hangDir.x,ride.hangDir.z);
+   const pullIn=climbing?Math.min(1,dt*2.4):Math.min(1,dt*.9);
+   if(horiz>.22){
+    const targetHoriz=Math.max(.18,horiz*(1-pullIn*.45));
+    const scale=targetHoriz/horiz;
+    ride.hangDir.x*=scale;ride.hangDir.z*=scale
+   }
+   const strafe=(input?.down?.('right')?1:0)-(input?.down?.('left')?1:0);
+   if(strafe){
+    rightV.set(Math.cos(p.yaw),0,-Math.sin(p.yaw));
+    ride.hangDir.addScaledVector(rightV,strafe*dt*.42)
+   }
+   if(ride.hangDir.y>-.35)ride.hangDir.y=-.35;
+   ride.hangDir.normalize();
+
+   // Position player cleanly at the end of the taut rope
+   p.pos.copy(ride.anchor.pos).addScaledVector(ride.hangDir,ride.len);
+   const floorY=u.ground?u.ground(p.pos.x,p.pos.z):ride.groundY;
+   if(rappelling&&p.pos.y<=floorY+.18){
+    p.pos.y=floorY;p.vel.set(0,0,0);p.grounded=true;
+    cancel(false);return
+   }
+   if(p.pos.y<floorY+.15)p.pos.y=floorY+.15;
    p.vel.set(0,0,0);p.grounded=false;
-   const hand=p.eye?p.eye().add(V(0,-.22,0)):p.pos.clone().add(V(0,1.35,0));
+
+   // Anchor rope cleanly from player's raised grapple hand up to the 3-prong claw hooked on the balcony rail
+   rightV.set(Math.cos(p.yaw),0,-Math.sin(p.yaw));
+   fwdV.set(-Math.sin(p.yaw),0,-Math.cos(p.yaw));
+   const hand=(p.eye?p.eye():p.pos.clone().add(V(0,1.55,0))).addScaledVector(rightV,-.20).addScaledVector(fwdV,.26).add(V(0,-.22,0));
    updateRope(hand,ride.anchor.pos);
-   if(u0>=1)cancel(true);
+   g.ui?.prompt?.('Hold [LMB] Climb up  ·  Hold [RMB] Rappel down  ·  [Space] Release');
+
+   // Mantle cleanly onto the balcony/rooftop once reeled all the way up!
+   if(climbing&&ride.len<=ride.minLen+.05){cancel(true);return}
    return
   }
 

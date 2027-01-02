@@ -44,47 +44,58 @@ export function dressBoulevardAndFoliage(G,u){
    if(u.distance(cx+nx,cz+nz)>=d-.45)continue;
    const tx=dx/width,tz=dz/width;
    const ry=Math.atan2(nx,nz);
-   // Place vignette at 0.28 along edge (away from centre doorway at 0.5)
-   const vx=x0+dx*.26+nx*.92,vz=z0+dz*.26+nz*.92;
-   if(u.distance(vx,vz)<13.2||nearReserve(vx,vz,5))continue;
-   if(placed.some(([a,b])=>(a-vx)**2+(b-vz)**2<64))continue;
+   // Place café & street vignettes along street-facing edges (tight clearance >= 2.2 m pedestrian corridor).
+   // Measure-verified footprints: painted_wooden_table @ 0.78 => 1.88 m x 0.89 m (halfX 0.94, halfZ 0.44);
+   // painted_wooden_chair_01 @ 0.88 => 0.38 m x 0.47 m (halfZ 0.24). Chairs sit cleanly outside table legs!
+   const slots=width>=13.5?[0.24,0.74]:[0.28];
+   for(const slotT of slots){
+    const vx=x0+dx*slotT+nx*1.05,vz=z0+dz*slotT+nz*1.05;
+    if(u.distance(vx,vz)<13.0||nearReserve(vx,vz,4.5))continue;
+    if(placed.some(([a,b])=>(a-vx)**2+(b-vz)**2<26))continue;
 
-   const trade=(Math.abs(seed*17+i*7))%6;
-   const vy=H(vx,vz);
-   if(trade===0||trade===3){
-    // Tbilisi sidewalk café terrace: table + 2 facing chairs + potted greenery
-    if(put('painted_wooden_table',vx,vy,vz,ry,.92,{range:R_CAFE})){
-     put('painted_wooden_chair_01',vx-tx*.72,H(vx-tx*.72,vz-tz*.72),vz-tz*.72,ry+Math.PI*.5,.92,{range:R_CAFE});
-     put('painted_wooden_chair_01',vx+tx*.72,H(vx+tx*.72,vz+tz*.72),vz+tz*.72,ry-Math.PI*.5,.92,{range:R_CAFE});
-     const px=vx+tx*1.35-nx*.35,pz=vz+tz*1.35-nz*.35;
-     put(POTS[seed%POTS.length],px,H(px,pz),pz,R()*6.28,.95,{range:R_CAFE});
-     if(!u.boulevardCafe)u.boulevardCafe={x:vx,y:vy,z:vz,nx,nz,tx,tz};
-     placed.push([vx,vz]);counts.cafes++
-    }
-   }else if(trade===1){
-    // Marani (wine cellar): oak wine barrel pair + vintage crate
-    if(put('wine_barrel_01',vx,vy,vz,ry,.92,{range:R_CAFE})){
-     const bx=vx+tx*.82,bz=vz+tz*.82;
-     put('wine_barrel_01',bx,H(bx,bz),bz,ry+.6,.88,{range:R_CAFE});
-     const cx2=vx-tx*.85,cz2=vz-tz*.85;
-     put('wooden_crate_01',cx2,H(cx2,cz2),cz2,ry+.15,.85,{range:R_CAFE});
-     placed.push([vx,vz]);counts.barrels++
-    }
-   }else if(trade===2||trade===4){
-    // Flower shop / bakery display: planter box + clay pots + wicker basket
-    if(put('planter_box_01',vx,vy,vz,ry,.95,{range:R_CAFE})){
-     const fx=vx+tx*1.05,fz=vz+tz*1.05;
-     put(POTS[(seed+1)%POTS.length],fx,H(fx,fz),fz,R()*6.28,1.05,{range:R_CAFE});
-     const bx=vx-tx*.95,bz=vz-tz*.95;
-     put(trade===2?'wicker_basket_01':'watering_can_metal_01',bx,H(bx,bz),bz,ry+.4,1.0,{range:R_CAFE});
-     placed.push([vx,vz]);counts.planters++
-    }
-   }else{
-    // Bookshop / atelier flank: twin potted plants framing facade
-    if(put(POTS[seed%POTS.length],vx,vy,vz,R()*6.28,1.0,{range:R_CAFE})){
-     const fx=vx+tx*1.2,fz=vz+tz*1.2;
-     put(POTS[(seed+2)%POTS.length],fx,H(fx,fz),fz,R()*6.28,.9,{range:R_CAFE});
-     placed.push([vx,vz]);counts.planters++
+    const trade=(Math.abs(seed*17+i*7+(slotT>.5?3:0)))%6;
+    const vy=H(vx,vz);
+    if(trade===0||trade===2||trade===3){
+     // Tbilisi sidewalk café terrace: scaled wooden table + properly spaced chairs pulled clear of table legs!
+     if(put('painted_wooden_table',vx,vy,vz,ry,.78,{range:R_CAFE})){
+      // Two end chairs outside the table ends (±1.36 m > 0.94 + 0.24 + 0.18 clearance)
+      const lx=vx-tx*1.36,lz=vz-tz*1.36;
+      const rx2=vx+tx*1.36,rz2=vz+tz*1.36;
+      put('painted_wooden_chair_01',lx,H(lx,lz),lz,ry+Math.PI*.5,.88,{range:R_CAFE});
+      put('painted_wooden_chair_01',rx2,H(rx2,rz2),rz2,ry-Math.PI*.5,.88,{range:R_CAFE});
+      // Front sidewalk chair pulled well back from the table edge (+0.82 m > 0.44 + 0.24 + 0.14 clearance)
+      const fx=vx+nx*.82-tx*.32,fz=vz+nz*.82-tz*.32;
+      if(u.distance(fx,fz)>=12.5)put('painted_wooden_chair_01',fx,H(fx,fz),fz,ry+Math.PI,.88,{range:R_CAFE});
+      const px=vx+tx*1.92-nx*.25,pz=vz+tz*1.92-nz*.25;
+      put(POTS[seed%POTS.length],px,H(px,pz),pz,R()*6.28,.95,{range:R_CAFE});
+      if(!u.boulevardCafe)u.boulevardCafe={x:vx,y:vy,z:vz,nx,nz,tx,tz};
+      placed.push([vx,vz]);counts.cafes++
+     }
+    }else if(trade===1){
+     // Marani (wine cellar): oak wine barrel pair + vintage crate
+     if(put('wine_barrel_01',vx,vy,vz,ry,.92,{range:R_CAFE})){
+      const bx=vx+tx*.88,bz=vz+tz*.88;
+      put('wine_barrel_01',bx,H(bx,bz),bz,ry+.6,.88,{range:R_CAFE});
+      const cx2=vx-tx*.92,cz2=vz-tz*.92;
+      put('wooden_crate_01',cx2,H(cx2,cz2),cz2,ry+.15,.85,{range:R_CAFE});
+      placed.push([vx,vz]);counts.barrels++
+     }
+    }else if(trade===4){
+     // Flower shop / bakery display: planter box + clay pots + wicker basket
+     if(put('planter_box_01',vx,vy,vz,ry,.95,{range:R_CAFE})){
+      const fx=vx+tx*1.12,fz=vz+tz*1.12;
+      put(POTS[(seed+1)%POTS.length],fx,H(fx,fz),fz,R()*6.28,1.05,{range:R_CAFE});
+      const bx=vx-tx*1.05,bz=vz-tz*1.05;
+      put('wicker_basket_01',bx,H(bx,bz),bz,ry+.4,1.0,{range:R_CAFE});
+      placed.push([vx,vz]);counts.planters++
+     }
+    }else{
+     // Bookshop / atelier flank: twin potted plants framing facade
+     if(put(POTS[seed%POTS.length],vx,vy,vz,R()*6.28,1.0,{range:R_CAFE})){
+      const fx=vx+tx*1.25,fz=vz+tz*1.25;
+      put(POTS[(seed+2)%POTS.length],fx,H(fx,fz),fz,R()*6.28,.9,{range:R_CAFE});
+      placed.push([vx,vz]);counts.planters++
+     }
     }
    }
   }
