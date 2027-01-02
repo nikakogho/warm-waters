@@ -9,7 +9,7 @@ export function create(ctx){const{THREE}=ctx;
   mode:'walk',sprinting:false,sliding:false,grounded:false,speed:0,surface:'stone',bobPhase:0,bobAmp:0,lean:0,binoculars:false,binocZoom:2.5,tagProgress:0,tagTarget:null,healing:0,lowHealth:false,blocked:false,rockAim:false,interactProgress:0,
   carrying:null,loadK:1,stoop:0, // the enemy on the shoulder, speed factor, bending down 0..1
   stepOffset:0,landDip:0,mantleT:0,tdT:0,shoveT:0,slash:0,grip:null,throwT:0,cam:null,rockLanding:new THREE.Vector3(),
-  get zoom(){return P.binoculars?P.binocZoom:1},get handsBusy(){return P.binoculars||P.mode!=='walk'&&!P.ski?.gunOut||P.healing>0||P.rockAim||P.throwT>0||P.shoveT>0||P.placing||!!P.carrying||!P.alive}};
+  get zoom(){return P.binoculars?P.binocZoom:1},get oneHand(){return P.mode==='zip'&&P.alive&&!P.binoculars},get handsBusy(){return P.binoculars||(P.mode!=='walk'&&P.mode!=='zip'&&!P.ski?.gunOut)||P.healing>0||P.rockAim||P.throwT>0||P.shoveT>0||P.placing||!!P.carrying||!P.alive}};
  const move=createMovement(ctx,P),view=createView(ctx,P,move),stealth=createStealth(ctx,P,move);
  const health=createHealth(ctx,P,view),combat=createCombat(ctx,P,move,view),gadgets=createGadgets(ctx,P,move,view),interact=createInteract(ctx,P,move,combat),loot=createLoot(ctx,P),carry=createCarry(ctx,P,move,view),hands=createHands(ctx,P),traps=createTraps(ctx,P,view);
  P.eye=()=>view.eye(new THREE.Vector3());P.addRecoil=(p,y=0)=>view.recoil(p,y);P.stopSprint=()=>move.stopSprint();P.teleport=(p,yaw)=>{P.flight.reset();move.teleport(p);if(yaw!=null)P.yaw=yaw};P._={move,view,stealth,health,combat,gadgets,interact,loot,carry,hands,traps};

@@ -72,6 +72,7 @@ T.named_maro=()=>({scale:.94,build(k){const d={fem:.9,sh:.96,ch:1.0,wa:1.05,hi:1
 T.named_eteri=()=>({scale:.90,build(k){const d={fem:.8,sh:.91,ch:.98,wa:1.08,hi:1.05,limb:.9},J=0x4c5a48;Bd.legs(k,d,{c:0x2f2c33,s:S.wool});Bd.boots(k,{c:0x2a2020,h:.18});Bd.torso(k,d,{c:J,s:S.wool,pad:.026,hem:.95,collar:'stand'});Bd.skirt(k,d,{c:J,s:S.wool,top:1.02,bottom:.34,flare:.09,pad:.028,split:true});Bd.arms(k,d,{c:J,s:S.wool,loose:1.1,glove:0x6a5a4a});H.head(k,{skin:SKIN[2],fem:1,old:1.2,browC:0xaaa49a});H.hair(k,{style:'bun',grey:.95,front:.17});G.glasses(k,0x2a241f);G.scarf(k,{c:0x8a3a44,chunky:1.1})}});
 export const NAMED=['boy','gia','tako','otarwell','otarhands','otar','luka','zaira','nanuli','belsky','sedov','vetrov','ostrovoy','kruchin','petya','gela','lyutov','section','vazha','maro','eteri'];
 // Gia, 55, the lineman under Vera Park; the boy with the bicycle
+T.shield=()=>({gun:'pistol',scale:1.03,build(k){const d={sh:1.06,ch:1.08,wa:1.04};Bd.legs(k,d,{c:0x2b3036,s:S.canvas});Bd.boots(k,{c:0x161412,h:.24});Bd.torso(k,d,{c:0x343a40,pad:.024,hem:.90,collar:'stand'});Bd.arms(k,d,{c:0x343a40,glove:0x1c1e20});H.head(k,{skin:SKIN[2],jaw:1.05});G.helmet(k,0x262b30);shieldPlate(k);gun(k,'pistol')}});
 T.named_gia=()=>({...T.civilian(0),scale:1.0});T.named_sedov=T.named_vetrov=T.named_ostrovoy=()=>T.officer(0);T.named_boy=()=>({...T.named_luka(),scale:.8});
 // ---- the same people on imported bodies (people.js, tools/people): what each wears of which set, and what the kit adds. Everything above is the stand-in when the files are missing.
 const P=(set,parts,tint)=>({set,parts,tint}),SHIRT={T:Bd.SHIRT},FEM={T:Bd.FEM};
@@ -205,8 +206,38 @@ function sniperExtras(k){
    k.tube([[x*.96,h+.03,z*.96,.004],[x*1.09,h-.01,z*1.09,.010],[x*1.11,h-.06,z*1.09,.002]],{c:CL[i%4],s:S.cloth,seg:4,flat:.3,round:false,up:[cs,0,sn]})}})});
  k.dirt=0;gun(k,'long',{})
 }
+// Heavy ballistic steel riot shield braced across the chest & left flank (recessed armored glass viewport + white tactical stripe; right pistol arm clears the right edge).
+function shieldPlate(k){
+ const prevDirt=k.dirt;k.dirt=.08;
+ k.bone(B.chest,()=>k.at(K(-.11,1.10,-.35,0,.14,0),()=>{
+  // Main ballistic steel body (spans thighs ~0.58 m to brow ~1.62 m)
+  k.box(.54,1.04,.036,{c:0x22272c,s:S.paint,b:.014});
+  // Perimeter reinforced steel frame rails (top, bottom, left, right)
+  k.at(K(0,.49,-.018),()=>k.box(.54,.065,.022,{c:0x363d44,s:S.paint,b:.006}));
+  k.at(K(0,-.49,-.018),()=>k.box(.54,.065,.022,{c:0x363d44,s:S.paint,b:.006}));
+  k.at(K(-.245,0,-.016),()=>k.box(.052,.94,.020,{c:0x363d44,s:S.paint,b:.005}));
+  k.at(K(.245,0,-.016),()=>k.box(.052,.94,.020,{c:0x363d44,s:S.paint,b:.005}));
+  // Recessed ballistic glass viewport at eye height (~1.42 m) with steel surround & corner rivets
+  k.at(K(0,.31,-.018),()=>k.box(.34,.145,.018,{c:0x464e56,s:S.paint,b:.005}));
+  k.at(K(0,.31,-.026),()=>k.box(.27,.090,.012,{c:0x1b3444,s:S.glass,b:.003}));
+  // Crisp high-contrast white/amber tactical stripe + center boss
+  k.at(K(0,.05,-.021),()=>k.box(.46,.062,.008,{c:0xe4e0d4,s:S.paint,b:.002}));
+  k.at(K(0,-.08,-.021),()=>k.box(.32,.024,.008,{c:0xc9a038,s:S.paint,b:.002}));
+  // Rear forearm handle brace
+  k.at(K(-.04,-.02,.038),()=>k.box(.18,.045,.050,{c:0x1b1e21,s:S.nylon,b:.006}))
+ }));
+ k.dirt=prevDirt
+}
+function shieldExtras(k){
+ const d=SOLDIER;k.dirt=.18;
+ G.belt(k,d,{c:0x222528,pad:.014,y:.965,h:.045,s:S.nylon});
+ k.bone(B.head,()=>G.helmet(k,0x252a2e));
+ shieldPlate(k);
+ k.dirt=0;gun(k,'pistol')
+}
 const LOOK={
  heavy0:()=>({body:[P('rifleman',['body'],{color:0x767c72}),P('rifleman',['face'])],skin:1,extras:heavyExtras}),
+ shield0:()=>({body:[P('rifleman',['body'],{color:0x383e45}),P('rifleman',['face'])],skin:1,extras:shieldExtras}),
  sniper0:()=>({body:[P('rifleman',['body'],{color:0xadb69c}),P('rifleman',['face'])],skin:1,extras:sniperExtras}),
  named_section:()=>({body:[P('officer',['body','legs','gloves'],{top:0x595d63,legs:0x33363a}),P('man',['head'])],extras(k){coat(k,0x595d63,{bottom:.40,flare:.11,pad:.024,peaked:false});onNeck(k,()=>G.gaiter(k,{c:0x2c2f33,s:S.knit,up:false}),1.12);onHead(k,()=>G.beanie(k,0x3c4046),1.10);nape(k,0xa27856);gun(k,'rifle',{furn:0x2a2624})}}),
  rebel0:resistance([P('gela',['body'],{top:0x805337,legs:0x38475c}),P('man',['head'])],k=>{

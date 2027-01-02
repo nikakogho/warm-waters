@@ -112,7 +112,7 @@ export function installMetro(ctx){
    rail.train.position.x=0;rail.open(1);I.clear();go('wait');return
   }
   if(viaStairs){
-   x=-6;z=15.0;yaw=0;pitch=-.18;
+   x=-6.95;z=15.0;yaw=0;pitch=-.18;
   }else{
    x=-2.6;z=5.65;yaw=-.52;pitch=-.03;
   }
@@ -181,23 +181,25 @@ export function installMetro(ctx){
    const inStairMouth=nx>=-7.55&&nx<=-4.45;
    if(z>6.35){
     x=clamp(nx,-7.5,-4.5);
-    z=clamp(nz,2.14,16.4)
+    // Real escalator conveyor velocity: right lane (x >= -6) rides UP (+z), left lane (x < -6) rides DOWN (-z).
+    const conv=z>9.35&&z<16.3?(x>=-6?1.05:-1.05)*dt:0;
+    z=clamp(nz+conv,2.14,16.4)
    }else{
     x=clamp(nx,side<0?-landing:-16,side>0?landing:16);
     z=clamp(nz,2.14,inStairMouth?16.4:6.15)
    }
-   // Walking up the grand marble exit stairs returns seamlessly to the street stairwell.
+   // Riding up the Tbilisi Metro UP escalator returns seamlessly to the street vestibule.
    if(z>=15.8&&x>=-7.6&&x<=-4.4){leave(true);I.endFrame();return true}
    const reach=side&&x*side>=17.85&&Math.abs(z-4.5)<1.3&&-side*Math.sin(yaw)>.56;
    const dx=20*side-x,dz=4.5-z;
    const hint=side?'\n'+pointTo(yaw,dx,dz)+'   Track access    ·    '+Math.ceil(Math.hypot(dx,dz))+' m':'';
    if(stage==='approach'){
     const u=clamp(t/5,0,1);speed=(1-u)*.88;pos.x=-51*(1-u)**2;hiss=Math.sin(Math.PI*clamp(t-5,0,1));
-    rail.open(fade(t-5));ui.show('Train arriving   ·   WASD  Walk     Exit stairs / R  Street'+hint);
+    rail.open(fade(t-5));ui.show('Train arriving   ·   WASD  Walk     Exit escalator / R  Street'+hint);
     if(t>=6)go('wait');
    }else{
     const near=Math.abs(x)<=3.2&&z<=6.2;
-    ui.show((near?'[E]  Board for '+to.en:pointTo(yaw,-x,0)+'   Walk to the centre car')+'     Exit stairs / [R]  Street'+(city?hint:'\nTravel saves your place here and starts or resumes the next district.'));
+    ui.show((near?'[E]  Board for '+to.en:pointTo(yaw,-x,0)+'   Walk to the centre car')+'     Exit escalator / [R]  Street'+(city?hint:'\nTravel saves your place here and starts or resumes the next district.'));
     if(use&&near){startX=x;startZ=z;startYaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));go('board')}
    }
    if(reach){

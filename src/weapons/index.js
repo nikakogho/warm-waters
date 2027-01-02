@@ -1,7 +1,7 @@
 // Weapons system: player arsenal state machine + public combat API. See defs.js for tuning.
 import {fireGuard} from './fire-guard.js';
 import * as THREE from 'three';
-import {DEFS,ORDER,SLOTS,ATTACH,THROW,ANIM} from './defs.js';
+import {DEFS,ORDER,SLOTS,ONE_HAND,ATTACH,THROW,ANIM} from './defs.js';
 import {createViewModel} from './viewmodel.js';import {DRESS} from './mats.js';import {createFx} from './fx.js';import {createBallistics} from './ballistics.js';import {createScope} from './scope.js';import {createFinds} from './finds.js';
 const D2R=Math.PI/180;
 export function create(ctx){
@@ -15,7 +15,7 @@ export function create(ctx){
  // throw arc: dotted line + landing ring
  const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.BufferAttribute(new Float32Array(28*3),3));const arc=new THREE.Points(ag,new THREE.PointsMaterial({color:new THREE.Color(1.7,1.25,.7),size:.07,transparent:true,opacity:.85,depthWrite:false}));arc.frustumCulled=false;arc.visible=false;const ring=new THREE.Mesh(new THREE.RingGeometry(.22,.28,32),new THREE.MeshBasicMaterial({color:new THREE.Color(1.7,1.2,.6),transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));ring.visible=false;scene.add(arc,ring);
  const def=()=>eff[cur.id],busyHands=()=>!!ctx.player.handsBusy;
- const W={dress:on=>{DRESS.vmDress.value=on?1:0},holstered:false,slots,fx,viewRoot:vm.root,vm,ball,smoke:ball.smoke,aiming:false,zoom:1,scope:null,spread:0,reloading:false,throwing:false,get cooking(){return thr?.cooking?{active:true,fuse:Math.max(0,thr.cook)}:null},get current(){return cur},get throwables(){return stock},get throwable(){return kind},get grenades(){return stock[kind]},get hidden(){return hidden},
+ const W={dress:on=>{DRESS.vmDress.value=on?1:0},holstered:false,slots,fx,viewRoot:vm.root,vm,ball,smoke:ball.smoke,slicks:ball.slicks,aiming:false,zoom:1,scope:null,spread:0,reloading:false,throwing:false,get cooking(){return thr?.cooking?{active:true,fuse:Math.max(0,thr.cook)}:null},get current(){return cur},get throwables(){return stock},get throwable(){return kind},get grenades(){return stock[kind]},get hidden(){return hidden},
   groups:SLOTS,def:id=>eff[id],
   // attachments: W.attach('ak','suppressor'), W.has('ak','suppressor'); detach/toggleSuppressor allows field screw/unscrew of owned suppressors
   attach(id,a){if(!ATTACH[a]?.fits[id]||W.has(id,a))return false;const di=detached[id]?.indexOf(a);if(di>=0)detached[id].splice(di,1);att[id].push(a);refit(id);bus.emit('weapon:attach',{id,attachment:a});return true},
@@ -119,6 +119,12 @@ export function create(ctx){
    }else if(W.holstered&&(input.wheel||input.pressed('nextWeapon')||input.pressed('aim')||input.pressed('fire')||input.pressed('grenade')||!ctx.city?.trespass?.asking&&SLOTS.some((_,i)=>input.pressed('slot'+(i+1)))))W.holstered=false
   }
   const busy=occupied||W.holstered;cd-=dt;cyc=Math.max(0,cyc-dt/(D.auto?Math.min(.085,D.rate*.9):.11));sinceShot+=dt;buffer-=dt;emptyT-=dt;bloom*=Math.exp(-dt*(sinceShot>.12?7:1.2));if(sinceShot>.28)shotI=0;
+  // Mid-zipline one-hand shooting: click/hold LMB or RMB while zipping to draw a one-handed sidearm (left hand stays on trolley).
+  if(P.mode==='zip'){
+   if(input.pressed('fire')||input.down('fire')||input.down('aim')){P.zipGunT=1.6;P.zipGun=true}
+   else if((P.zipGunT=(P.zipGunT||0)-dt)<=0)P.zipGun=false;
+   if(P.zipGun&&!ONE_HAND.includes((next||cur).id)&&!thr){const side=ONE_HAND.find(W.owns);if(side)W.select(side)}
+  }else if(P.zipGun){P.zipGun=false;P.zipGunT=0}
   // recoil is fed to the view over a few frames so it reads as a push, not a jump
   if(rec[0]||rec[1]){const k=1-Math.exp(-dt*38),p=rec[0]*k,y=rec[1]*k;rec[0]-=p;rec[1]-=y;P.addRecoil?.(p,y);if(Math.abs(rec[0])<1e-5)rec[0]=rec[1]=0}
   if(!busy){if(!ctx.city?.trespass?.asking)for(let i=0;i<SLOTS.length;i++)if(input.pressed('slot'+(i+1)))slotKey(i);if(!thr&&(input.wheel||input.pressed('nextWeapon'))){const i=slots.indexOf(next||cur),k=input.wheel?Math.sign(input.wheel):1;W.select(slots[(i+k+slots.length)%slots.length].id)}}

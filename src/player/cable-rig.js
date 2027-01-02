@@ -51,6 +51,8 @@ export function cableHands(T,root,P,arms,camera){
  frame.position.copy(mesh.position);frame.quaternion.copy(mesh.quaternion);
  for(const side of sides){
   const hand=arms[side],sign=side==='left'?-1:1;
+  // Both hands grip the trolley by default; when firing/aiming mid-zip (P.zipGun), right hand drops to hold the sidearm!
+  hand.visible=side==='left'||!P.zipGun;
   hand.shoulder.set(sign*.285,-.68,.44);
   hand.pos.set(sign*.156,barY,0);
   hand.radius=.016;

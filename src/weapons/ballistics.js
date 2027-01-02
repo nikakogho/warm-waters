@@ -4,13 +4,14 @@ import {DEFS,THROW} from './defs.js';
 import {struck} from './strike.js';
 import {boltModel} from './models/crossbow.js';import {rocket} from './models/launcher.js';import {grenade,molotov,smoke} from './models/throwables.js';
 import {createSmoke} from './smoke.js';
+import {createFuelSlicks} from './fuel-slick.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
 const PEN_GUNS=/^(ak|carbine|lmg)$/,PEN_MATS=/^(wood|glass|cloth|plaster)$/,PEN_THICK=.28,PEN_SCALE=.6;
 export function createBallistics(ctx,vm,fx){
  const{bus,physics,scene}=ctx,W={};for(const k in vm.M)if(vm.M[k].isMaterial){const o=vm.M[k].clone();o.name='world-'+k;W[k]=o}
  const a=V(),b=V(),c=V(),d2=V(),q=new THREE.Quaternion(),NZ=V(0,0,-1);const gone=new Set(),pending=[],hurtT=new Map();
  const mk=f=>{const g=f();const r=g.root||g;r.visible=false;scene.add(r);r.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.renderOrder=0;m.castShadow=true}});return r};
- const smokeCloud=createSmoke(ctx,fx);
+ const smokeCloud=createSmoke(ctx,fx),slicks=createFuelSlicks(ctx,fx);
  const pools={bolt:[...Array(8)].map(()=>mk(()=>boltModel(W))),grenade:[...Array(4)].map(()=>mk(()=>grenade(W))),molotov:[...Array(3)].map(()=>mk(()=>molotov(W))),smoke:[...Array(3)].map(()=>mk(()=>smoke(W))),rocket:[...Array(2)].map(()=>mk(()=>rocket(W,true)))};const live=[],stuck=[],fires=[];
  const take=k=>{let o=pools[k].find(o=>!o.visible);if(!o){const i=stuck.findIndex(s=>s.o.userData.k===k);if(i>=0)o=stuck.splice(i,1)[0].o;else return pools[k][0]}o.userData.k=k;o.visible=true;return o};
  // --- explosive barrels: capsule test around the marker
@@ -67,7 +68,7 @@ export function createBallistics(ctx,vm,fx){
   if(x.arm)return x.arm(by,source);
   gone.add(x.id);pending.push({t:delay,x,by})};
  const enemyAlive=()=>{const s=new Set();for(const e of ctx.ai.enemies||[])if(e.alive)s.add(e);return s};
- function hitEnemy(h,def,dir,amount,dist){const e=h.enemy;if(!e.alive)return;const before=e.health;const plate=e.armor||0,helm=e.helmet||0;ctx.ai.damage(e,{amount,part:h.part,point:h.point.clone(),dir:dir.clone(),weapon:def,by:'player'});if(plate>(e.armor||0)||helm>(e.helmet||0)){const normal=dir.clone().negate();fx.puffs(h.point,'metal',normal,1.5);bus.emit('impact',{point:h.point,normal,surface:'metal'})}else fx.flesh(h.point,dir);ctx.stats.hits=(ctx.stats.hits||0)+1;bus.emit('weapon:hit',{part:h.part,killed:!e.alive,distance:dist,amount:before-e.health});return true}
+ function hitEnemy(h,def,dir,amount,dist){const e=h.enemy;if(!e.alive)return;const before=e.health;const plate=e.armor||0,helm=e.helmet||0;const info={amount,part:h.part,point:h.point.clone(),dir:dir.clone(),weapon:def,by:'player'};ctx.ai.damage(e,info);if(info.shieldBlocked||plate>(e.armor||0)||helm>(e.helmet||0)){const normal=dir.clone().negate();fx.puffs(h.point,'metal',normal,1.5);bus.emit('impact',{point:h.point,normal,surface:'metal'})}else fx.flesh(h.point,dir);ctx.stats.hits=(ctx.stats.hits||0)+1;bus.emit('weapon:hit',{part:info.shieldBlocked?'shield':h.part,killed:!e.alive,distance:dist,amount:before-e.health});return true}
  // The vehicle damage listener needs 'car'. Tell audio when its separate
  // glass or tyre effect already owns the sound, including pane/wheel zero.
  function worldImpact(w){
@@ -75,7 +76,7 @@ export function createBallistics(ctx,vm,fx){
   if(w.surface==='car'&&(w.pane>=0||w.wheel>=0))hit.vehicleDetail=true;
   bus.emit('impact',hit)
  }
- const B={gone,barrel,panel,slashed,live,fires,stuck,traps,smoke:smokeCloud,mats:W,mk,
+ const B={gone,barrel,panel,slashed,live,fires,stuck,traps,smoke:smokeCloud,slicks,mats:W,mk,
   // One trigger pull of a shotgun: def.pellets rays in a cone (radians) around d. Damage is added up per enemy, so it counts as one hit
   pellets(def,o,d,m,cone){const bag={hits:new Map(),n:0,civ:false},pts=[],r=V().crossVectors(d,UP).normalize(),u=V().crossVectors(r,d),t0=Math.random()*6.283,n=def.pellets;
    for(let i=0;i<n;i++){const s=Math.sqrt((i+Math.random())/n)*Math.tan(cone),t=t0+i*2.4;pts.push(B.fire(def,o,d.clone().addScaledVector(r,Math.cos(t)*s).addScaledVector(u,Math.sin(t)*s).normalize(),m,bag).point)}
@@ -92,6 +93,7 @@ export function createBallistics(ctx,vm,fx){
    else if(w){
     fx.impact(w.point,w.normal,w.surface,bag?.6:def.id==='carbine'?1.35:1);
     if(!minor)worldImpact(w);
+    if(!def.suppressed||def.id!=='crossbow')slicks.ignite(w.point,1.3,'player');
     // Single-pass thin-cover penetration for rifles/carbines/LMG through thin wood, glass, cloth, or plaster (<= 0.28 m).
     if(!bag&&PEN_GUNS.test(def.id)&&PEN_MATS.test(w.surface)&&wd+PEN_THICK+.1<def.range){
      const pOut=w.point.clone().addScaledVector(d,PEN_THICK+.02);
@@ -134,11 +136,11 @@ export function createBallistics(ctx,vm,fx){
    }else if(!hit&&w){fx.impact(w.point,w.normal,w.surface);worldImpact(w)}
    if(!hit){const t=d2.subVectors(eye,o).dot(d);if(t>1&&t<wd+1){d2.copy(o).addScaledVector(d,t);const n=d2.distanceTo(eye);if(n<2.6)bus.emit('nearmiss',{pos:d2.clone(),distance:n,from:o.clone()})}}
    bus.emit('shot',{by:'enemy',pos:o.clone(),dir:d.clone(),loudness:type==='pistol'?50:70,weapon:type,enemy});return hit},
-  explode(pos,r=6,dmg=120,by){pos=pos.clone();const g=physics.raycast(a.copy(pos).setY(pos.y+.4),b.set(0,-1,0),3);by=(typeof by==='object'?by?.by:by)||(ctx.ai.ownBlast?'enemy':'player');fx.explosion(pos,r,g);const was=by==='player'?enemyAlive():null;
+  explode(pos,r=6,dmg=120,by){pos=pos.clone();const g=physics.raycast(a.copy(pos).setY(pos.y+.4),b.set(0,-1,0),3);by=(typeof by==='object'?by?.by:by)||(ctx.ai.ownBlast?'enemy':'player');fx.explosion(pos,r,g);slicks.ignite(pos,r*1.05,by);const was=by==='player'?enemyAlive():null;
    ctx.ai.explosion?.(pos.clone(),r,dmg);bus.emit('explosion',{pos:pos.clone(),radius:r,by});if(was){let k=0;for(const e of was)if(!e.alive)k++;if(k)bus.emit('weapon:hit',{part:'body',killed:true,count:k})}
    const P=ctx.player,e=P.eye(),D=Math.min(e.distanceTo(pos),P.pos.distanceTo(pos));if(P.alive!==false&&D<r*1.15&&(physics.lineOfSight(a.copy(pos).setY(pos.y+.5),e)||D<1.2)){const k=1-Math.max(0,D-1)/(r*1.15);P.damage(dmg*.62*Math.max(0,k),{from:pos.clone(),type:'explosion'})}
    for(const x of ctx.world.markers?.explosives||[]){if(gone.has(x.id))continue;const D=x.pos.distanceTo(pos);if(D<r*1.1)detonate(x,by,.10+D*.045+Math.random()*.08,pos)}},
-  ignite(pos,normal){const g=normal.y>.4?{point:pos}:physics.raycast(a.copy(pos).addScaledVector(normal,.25),b.set(0,-1,0),12);const p=(g?g.point:pos).clone();if(fires.length>=5)fires.shift();fx.splash(pos);const f={p,t:0,dur:8.5,tick:0,pts:[],r:THROW.molotov.radius};for(let i=0;i<16;i++){const A=i*2.4,R=Math.sqrt(i/16)*f.r;a.set(p.x+Math.cos(A)*R,p.y+.7,p.z+Math.sin(A)*R);const h=physics.raycast(a,b.set(0,-1,0),2.4);if(h&&h.surface!=='water'&&physics.lineOfSight(d2.copy(p).setY(p.y+.6),a))f.pts.push(h.point)}if(!f.pts.length)f.pts.push(p.clone());fires.push(f);const h=physics.raycast(a.copy(p).setY(p.y+.4),b.set(0,-1,0),2);if(h)fx.decal(h.point,h.normal,6,f.r*1.7,null,.75);
+  ignite(pos,normal){const g=normal.y>.4?{point:pos}:physics.raycast(a.copy(pos).addScaledVector(normal,.25),b.set(0,-1,0),12);const p=(g?g.point:pos).clone();slicks.ignite(p,THROW.molotov.radius+1.2,'player');if(fires.length>=5)fires.shift();fx.splash(pos);const f={p,t:0,dur:8.5,tick:0,pts:[],r:THROW.molotov.radius};for(let i=0;i<16;i++){const A=i*2.4,R=Math.sqrt(i/16)*f.r;a.set(p.x+Math.cos(A)*R,p.y+.7,p.z+Math.sin(A)*R);const h=physics.raycast(a,b.set(0,-1,0),2.4);if(h&&h.surface!=='water'&&physics.lineOfSight(d2.copy(p).setY(p.y+.6),a))f.pts.push(h.point)}if(!f.pts.length)f.pts.push(p.clone());fires.push(f);const h=physics.raycast(a.copy(p).setY(p.y+.4),b.set(0,-1,0),2);if(h)fx.decal(h.point,h.normal,6,f.r*1.7,null,.75);
    bus.emit('noise',{pos:p.clone(),radius:18,kind:'fire'});ctx.audio.playAt?.('impact_glass',p,{volume:1.3})},
   burn(f,dt){f.t+=dt;const k=f.t>f.dur-1.6?Math.max(0,(f.dur-f.t)/1.6):Math.min(1,f.t*4+.3);let r=dt*85*k;while(r>0){if(Math.random()<r){const p=f.pts[(Math.random()*f.pts.length)|0];a.set(p.x+(Math.random()-.5)*.8,p.y+.06,p.z+(Math.random()-.5)*.8);fx.flame(a,1.9*k+.5,1)}r-=1}if(Math.random()<dt*3.5*k){a.copy(f.p).setY(f.p.y+1.1);fx.smoke(a,.7,.10)}
    f.tick-=dt;if(f.tick<=0){f.tick=.33;const T=THROW.molotov;for(const e of ctx.ai.enemies||[])if(e.alive&&Math.abs(e.pos.y-f.p.y)<1.6&&Math.hypot(e.pos.x-f.p.x,e.pos.z-f.p.z)<f.r+.3){ctx.ai.damage(e,{amount:T.dmg,part:'body',point:e.pos.clone().setY(e.pos.y+.8),dir:V(0,1,0),weapon:'molotov',by:'player'});bus.emit('weapon:hit',{part:'body',killed:!e.alive})}
@@ -152,9 +154,9 @@ export function createBallistics(ctx,vm,fx){
    for(let i=stuck.length-1;i>=0;i--){const s=stuck[i];if(s.e){if(!s.e.actor?.root?.parent){s.o.visible=false;stuck.splice(i,1);continue}}
     if((s.t+=dt)>40){s.o.visible=false;stuck.splice(i,1);continue}
     if(canReclaim&&s.t>.25&&s.o.userData.k==='bolt'){const p=s.o.position;if(Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<1.65&&Math.abs(p.y-(P.pos.y+.9))<1.65&&ctx.weapons.take('crossbow',1)>0){s.o.visible=false;stuck.splice(i,1);ctx.audio?.play?.('cloth');ctx.ui?.toast?.('+1 crossbow bolt','info');bus.emit('pickup',{kind:'bolt_reclaim',id:'wall',got:{crossbow:1},pos:P.pos.clone()})}}}
-   smokeCloud.update(dt);
+   smokeCloud.update(dt);slicks.update(dt);
    let F=null,best=1e9;for(let i=fires.length-1;i>=0;i--){if(!B.burn(fires[i],dt)){fires.splice(i,1);continue}const D=fires[i].p.distanceToSquared(ctx.camera.position);if(D<best){best=D;F=fires[i]}}if(F)fx.setFire(a.copy(F.p).setY(F.p.y+.8),32*Math.min(1,F.t*3,(F.dur-F.t)/1.5));else fx.setFire(null,0)},
-  reset(){for(const k in pools)for(const o of pools[k])o.visible=false;live.length=stuck.length=fires.length=pending.length=0;gone.clear();smokeCloud.reset()},
+  reset(){for(const k in pools)for(const o of pools[k])o.visible=false;live.length=stuck.length=fires.length=pending.length=0;gone.clear();smokeCloud.reset();slicks.reset()},
   warm(on){for(const k in pools){const o=pools[k][0];o.visible=on;if(on)o.position.set(0,-900,0)}}};
  function place(o,k){const f=Math.max(0,1-o.t*4.5);o.o.position.copy(o.p).addScaledVector(o.off,f)}
  function flyRocket(o,dt){const T=o.def,s=Math.min(T.projectile,24+o.t*190),n=Math.max(1,Math.ceil(s*dt/2)),h=dt/n,boom=(p,dir,k)=>{o.o.visible=false;B.explode(p.clone().addScaledVector(dir,-k),T.radius,T.dmg,'player');return true};

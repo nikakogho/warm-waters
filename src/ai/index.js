@@ -252,7 +252,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
       bus.emit('city:reserveRetired',{enemy:e});
       e.actor.dispose?.()
      }
-     pair.push(make({id,type:level>=5&&i===1?'heavy':'rifleman',yaw:yawTo(p,report)},p,true))
+     pair.push(make({id,type:level>=5&&i===1?'heavy':level>=3&&level<5&&i===0?'shield':'rifleman',yaw:yawTo(p,report)},p,true))
     }
     if(pair.length){startSearch(A,report,pair,null,outside&&{at:report.clone(),keep:outside.keep});break}
    }

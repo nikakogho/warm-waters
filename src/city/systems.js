@@ -31,6 +31,11 @@ import {installSubsurfaceHijack} from './subsurface-hijack.js';
 import {installCompoundLights} from './compound-lights.js';
 import {installTowerSearchlights} from './tower-searchlights.js';
 import {installBusStops} from './bus-stops.js';
+import {installCompoundCctv} from './compound-cctv.js';
+import {installReconDrones} from './recon-drones.js';
+import {installHotelBalconyRoom} from './hotel-balcony-room.js';
+import {installGrapple} from './grapple.js';
+import {installBreachLocks} from './breach-locks.js';
 import {installCompoundGenerators} from './compound-generators.js';
 import {installCarAlarms} from './car-alarms.js';
 import {installFortLiberation} from './fort-liberation.js';
@@ -112,6 +117,11 @@ const factories=[
  ['compoundLights',installCompoundLights],
  ['towerSearchlights',installTowerSearchlights],
  ['busStops',installBusStops],
+ ['compoundCctv',installCompoundCctv],
+ ['reconDrones',installReconDrones],
+ ['hotelBalconyRoom',installHotelBalconyRoom],
+ ['grapple',installGrapple],
+ ['breachLocks',installBreachLocks],
  ['compoundGenerators',installCompoundGenerators],
  ['carAlarms',installCarAlarms],
  ['radioCallers',installRadioCallers],

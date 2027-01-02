@@ -56,6 +56,7 @@ export function installFuelDrums(g,art=drumArt){
     if(d.state==='lit'){if(by==='player'&&!source&&d.left>.08)d.left=.05;return}
     if(source&&source.distanceToSquared(d.mid)>1&&!g.physics.lineOfSight(raised(source,.14),d.mid))return;
     d.state='lit';d.by=by==='enemy'?'enemy':'player';d.chained=!!source;d.left=source?chain:fuse;d.puff=0;
+    g.weapons?.slicks?.spill?.(d.pos,null,{id:'drum:'+d.id,length:6.5});
     g.audio?.playAt?.('impact_metal',d.mid,{volume:.8,pitch:.68});
     g.bus.emit('noise',{pos:d.mid.clone(),radius:12,kind:'fire'});
     draw(d);save()

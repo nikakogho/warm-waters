@@ -71,7 +71,7 @@ export function createDriver(ctx,S){const{input,bus,camera}=ctx,P=ctx.player,V=(
   P.crouched=false;P.height=1.7;P.grounded=true;P.sprinting=P.sliding=false;P.speed=k.body.speed;P.vel.copy(k.body.vel);P.pos.set(a.x,a.y-1.62,a.z);P.surface='metal';P.inWater=false}
  // hands at ten and two, turning with the wheel; with the pistol up the left one stays there, unless he reloads, throws or looks away
  // weapons read P.oneHand and then show the gun in the right hand alone
- const one=()=>!!car&&out&&P.alive&&!ctx.weapons.reloading&&!ctx.weapons.throwing;
+ const one=()=>((!!car&&out)||P.mode==='zip')&&P.alive&&!ctx.weapons.reloading&&!ctx.weapons.throwing;
  Object.defineProperty(P,'oneHand',{configurable:true,get:one});
  const steer=steeringGrip(),grip=[V(),V()],fd=V(),td=V();
  function hands(dt){const H=P._.hands,A=H.arms;const single=one();H.root.visible=P.alive&&(!out||single);A.right.visible=!out;A.left.visible=true;if(!H.root.visible)return;camera.updateMatrixWorld();m4.copy(camera.matrixWorld).invert();if(post){grips(A);return}if(car.view.bars){bars(A,dt);return}

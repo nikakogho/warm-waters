@@ -14,6 +14,12 @@ export function raycast(A,o,d,max=300){r.origin.copy(o);r.direction.copy(d).norm
 // Frontal rifle fire is heavily absorbed until each piece shatters and detaches; rear flank shots bypass the plate with a 1.5x bonus.
 export const PLATE=110,HELMET=90;
 export function resolvePlate(e,i,raw){
+ if(e.type==='shield'&&!e.yielded&&i.dir&&!/^(knife|rock|explosion|molotov|melee|vehicle|takedown)$/.test(i.weapon?.id??i.weapon)){
+  if(['body','torso','chest','arms','arm'].includes(i.part)){
+   const front=Math.sin(e.yaw)*i.dir.x+Math.cos(e.yaw)*i.dir.z;
+   if(front>.22){i.shieldBlocked=true;return 0}
+  }
+ }
  if(e.type!=='heavy'||!i.dir||/^(knife|rock|explosion|molotov|melee|vehicle)$/.test(i.weapon?.id??i.weapon))return raw;
  if(i.part==='head'){
   if(!(e.helmet>0))return raw;
@@ -50,8 +56,15 @@ export function damage(A,e,i={}){if(!e.alive&&!e.yielded||inBurstGrace(A,e,i))re
  }
  // A second rebel hitting during recovery still does damage. It cannot
  // chain-stagger a sentry or keep restarting his aim on the player.
- // Intact heavy armour absorbs frontal rifle impacts without stunlocking him; shattering a piece briefly staggers him.
- const absorbedOnly=e.type==='heavy'&&((armorHit&&!armorBroke)||(helmHit&&!helmBroke));
+ if(i.shieldBlocked){
+  A.ctx.bus.emit('shield:hit',{id:e.id,point:i.point});
+  if(i.point){
+   A.ctx.weapons?.fx?.puffs?.(i.point,'metal',i.dir?.clone().negate()||new Vector3(0,1,0),1.6);
+   A.ctx.audio?.playAt?.('impact_metal',i.point,{volume:.85,pitch:1.15})
+  }
+ }
+ // Intact heavy armour and riot shields absorb frontal rifle impacts without stunlocking.
+ const absorbedOnly=!!i.shieldBlocked||(e.type==='heavy'&&((armorHit&&!armorBroke)||(helmHit&&!helmBroke)));
  const flinch=!absorbedOnly&&(i.by!=='resistance'||!(e.rebelRecover>A.t));
  if(flinch){
   const hit=e.type==='heavy'?(armorBroke||helmBroke?.55:.08):.38;

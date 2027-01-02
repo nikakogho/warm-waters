@@ -21,7 +21,7 @@ export function createMovement(ctx,P){
     P.flight.update(dt);airTop=P.pos.y;sinceJump=9;sinceGround=9;ledge=null;ledgeT=0;
     return
    }
-   if(P.mode==='mantle')return mantleStep(dt);if(P.mode==='climb')return climbStep(dt);if(P.mode==='zip')return zipStep(dt);if(P.mode==='takedown'||P.mode==='struggle'||P.mode==='scene'||P.mode==='turret')return;
+   if(P.mode==='mantle')return mantleStep(dt);if(P.mode==='climb')return climbStep(dt);if(P.mode==='zip')return zipStep(dt);if(P.mode==='takedown'||P.mode==='struggle'||P.mode==='scene'||P.mode==='turret'||P.mode==='grapple')return;
    walk(dt);recover(dt)}};
  const canStand=()=>motor.fits(P.pos,STAND,.05)&&motor.headroom(P.pos,STAND);
  const fwd=o=>o.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));

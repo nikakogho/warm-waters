@@ -227,10 +227,10 @@ function makeHallCrowd(hall,baseSeed,actors){
 
    if(p.role==='stairs'){
     if(p.dir<0){
-     if(p.z>6.2)moveToward(p.lane,6.0);
-     else{p.dir=1;p.lane=p.lane<STAIR_X?STAIR_X+.92:STAIR_X-.92}
+     if(p.z>6.2)moveToward(STAIR_X-.95,6.0);
+     else{p.dir=1;p.lane=STAIR_X+.95}
     }else{
-     if(moveToward(p.lane,16.8)){p.z=16.8;p.dir=-1;p.lane=p.lane>STAIR_X?STAIR_X-.85:STAIR_X+.85}
+     if(moveToward(STAIR_X+.95,16.8)){p.z=16.8;p.dir=-1;p.lane=STAIR_X-.95}
     }
    }else if(p.role==='stroll'){
     const targetX=p.dir>0?p.maxX:p.minX;
@@ -250,16 +250,17 @@ function makeHallCrowd(hall,baseSeed,actors){
      if(p.stage===0){
       if(moveToward(p.doorX,4.6,1.35))p.stage=1
      }else if(p.stage===1){
-      if(moveToward(STAIR_X+(p.doorX>0?.85:-.85),9.4,1.25))p.stage=2
+      if(moveToward(STAIR_X+.95,9.4,1.25))p.stage=2
      }else{
-      if(moveToward(STAIR_X+(p.doorX>0?.85:-.85),16.9,1.25))p.rig.root.visible=false
+      if(moveToward(STAIR_X+.95,16.9,1.05))p.rig.root.visible=false
      }
     }
    }
 
+   const onEsc=p.z>9.4&&p.z<16.8&&Math.abs(p.x-STAIR_X)<2.0;
    p.rig.root.position.set(p.x,stairY(p.z,p.x),p.z);
    p.rig.root.rotation.y=p.rig.skinned?p.yaw+Math.PI:p.yaw;
-   poseWalk(p.rig,p.phase,moving,false,dt,p.speed)
+   poseWalk(p.rig,p.phase,moving&&!onEsc,false,dt,onEsc?0:p.speed)
   }
  }
 
@@ -306,6 +307,7 @@ export function installMetroCommuters(halls,train,actors){
    if(!(dt>0))return;
    const doorsOpen=open>.65;
    const activeIdx=(stage==='ride'||stage==='arrived'||stage==='alight')?1-origin:origin;
+   halls[activeIdx]?.userData?.stepEscalators?.(dt);
    crowds[activeIdx]?.step(dt,doorsOpen&&stage!=='ride',px,pz);
    riders.step(dt,speed)
   }

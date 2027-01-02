@@ -8,6 +8,7 @@ import {buildBaseIdentity} from './base-identity.js';
 import {buildBaseYards} from './base-yard.js';
 import {buildBaseLabs} from './base-lab.js';
 import {dressScannedCity} from './scanned-dressing.js';
+import {dressBoulevardAndFoliage} from './boulevard-life.js';
 import {prepBaseGates} from './base-yard-gates.js';
 import {prepVaultGate} from './base-interior.js';
 import {buildPrisonSites} from './prison-sites.js';
@@ -129,6 +130,7 @@ export async function buildSurvey(G,B,C,mats,scene){
  u.prepBase=(ph,t)=>{prepBaseGates(ph,t);prepVaultGate(ph,t)};
  u.parked=parkedRow(u);parkedSolids(C,u.parked);
  dressScannedCity(G,u);
+ dressBoulevardAndFoliage(G,u);
  buildSkyblocks(u,mats,scene);
  return u
 }

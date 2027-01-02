@@ -88,31 +88,81 @@ export function station(group,s,shared,{batch,panel,paint}){
  b(-14.425,1.6,9.6,13.15,5,.2,0x584942);b(8.425,1.6,9.6,25.15,5,.2,0x584942);
  b(-6,3.6,9.6,3.7,1.4,.2,0x584942);
  b(0,1.12,-2.56,42,5.2,.2,0x504643);
- // Grand Tbilisi Metro exit stairwell centred at x = -6 (z = 9.4 -> 17.4, rising smoothly y = 0 -> 3.5 m).
- // Smooth sloped marble ceiling soffit + continuous sloped bronze handrails + 16 wide granite steps.
+ // Twin Animated Tbilisi Metro Escalators centred at x = -6 (z = 9.4 -> 17.4, rising y = 0 -> 3.5 m).
+ // Left lane (x = -6.95) descends toward platform; right lane (x = -5.05) ascends toward street.
+ // Fluted bronze central balustrade with 5 iconic warm glowing spherical Tbilisi globe lamps.
  for(const side of [-1,1]){
   b(-6+side*1.92,2.6,13.4,.24,6.4,8.2,ivory?0xd6cab8:0x7d3a2f);
   b(-6+side*1.76,1.2,13.4,.07,.16,7.8,gold);
-  // Continuous smooth sloped bronze handrail + 5 vertical balusters.
-  const rx=-6+side*1.64,hw=.032,hh=.032;
+  // Outer brushed-steel balustrade + dark moving rubber handrail
+  const rx=-6+side*1.72,hw=.042,hh=.034;
   const y0=.92,y1=4.42,z0=9.45,z1=17.25;
-  b.face([rx-hw,y0+hh,z0],[rx+hw,y0+hh,z0],[rx+hw,y1+hh,z1],[rx-hw,y1+hh,z1],gold,1.05);
-  b.face([rx-side*hw,y0-hh,z0],[rx-side*hw,y0+hh,z0],[rx-side*hw,y1+hh,z1],[rx-side*hw,y1-hh,z1],gold,.88);
-  for(let k=0;k<=4;k++){
-   const f=k/4,rz=z0+f*(z1-z0),ry=y0+f*(y1-y0);
-   b(rx,ry-.45,rz,.038,.9,.038,ledge)
-  }
+  b.face([rx-hw,y0+hh,z0],[rx+hw,y0+hh,z0],[rx+hw,y1+hh,z1],[rx-hw,y1+hh,z1],0x1a1c1e,1.0);
+  b.face([rx-side*hw,y0-.55,z0],[rx-side*hw,y0+hh,z0],[rx-side*hw,y1+hh,z1],[rx-side*hw,y1-.55,z1],0x7c8084,.95);
  }
- // Smooth continuous sloped marble soffit overhead (no jagged stepped blocks) + 3 flush light coves.
+ // Central fluted bronze balustrade dividing DOWN (-6.95) and UP (-5.05) escalators + twin dark rubber handrails.
+ {
+  const cx=-6,bw=.22,y0=.92,y1=4.42,z0=9.42,z1=17.28;
+  b.face([cx-bw,y0,z0],[cx+bw,y0,z0],[cx+bw,y1,z1],[cx-bw,y1,z1],gold,1.08);
+  for(const s of [-1,1]){
+   b.face([cx+s*bw,y0-.88,z0],[cx+s*bw,y0,z0],[cx+s*bw,y1,z1],[cx+s*bw,y1-.88,z1],0x6f5538,.92);
+   const hx=cx+s*.17;
+   b.face([hx-.035,y0+.04,z0],[hx+.035,y0+.04,z0],[hx+.035,y1+.04,z1],[hx-.035,y1+.04,z1],0x1a1c1e,1.0)
+  }
+  // Yellow comb-plate landing thresholds at bottom (z = 9.42) and top (z = 17.30)
+  b(-6,.012,9.42,3.55,.024,.28,0xd4a437);
+  b(-6,3.512,17.28,3.55,.024,.28,0xd4a437);
+ }
+ // Smooth continuous sloped marble soffit overhead + 3 flush light coves.
  b.face([-7.85,3.02,9.4],[-4.15,3.02,9.4],[-4.15,6.52,17.4],[-7.85,6.52,17.4],white,.92);
  for(const f of [.22,.52,.82]){
   const lz=9.4+f*8.0,ly=2.99+f*3.5;
   b.face([-6.85,ly,lz-.14],[-5.15,ly,lz-.14],[-5.15,ly+.06,lz+.14],[-6.85,ly+.06,lz+.14],0xffedbc,1.25)
  }
- // 16 crisp alternating granite steps + sunlit upper landing.
- for(let k=0;k<16;k++){
-  const sz=9.5+k*.48,sy=((k+1)/16)*3.5;
-  b(-6,sy-.14,sz,3.6,.28,.50,k%2?0x8a8278:0x7b746c)
+ // Under-step dark steel chassis ramp so moving treads never expose gaps.
+ b.face([-7.65,-.08,9.42],[-4.35,-.08,9.42],[-4.35,3.42,17.28],[-7.65,3.42,17.28],0x25282c,.8);
+ // 5 iconic warm glowing Tbilisi Metro spherical globe lamps on brass pedestals down the centre balustrade (0 textures!).
+ {
+  const stemGeo=new T.CylinderGeometry(.03,.042,.26,8);
+  const globeGeo=new T.SphereGeometry(.145,12,10);
+  const stemMat=new T.MeshBasicMaterial({color:0xb88f4a});
+  const globeMat=new T.MeshBasicMaterial({color:0xfff1c8,toneMapped:false});
+  for(let k=0;k<5;k++){
+   const f=.10+k*.20,lz=9.45+f*7.8,ly=.94+f*3.5;
+   const stem=new T.Mesh(stemGeo,stemMat);stem.position.set(-6,ly+.13,lz);group.add(stem);
+   const globe=new T.Mesh(globeGeo,globeMat);globe.position.set(-6,ly+.34,lz);group.add(globe)
+  }
+ }
+ // 32 animated grooved steel escalator steps (16 UP right lane x = -5.05, 16 DOWN left lane x = -6.95) in 1 InstancedMesh.
+ {
+  const stepCount=16,stepGeo=new T.BoxGeometry(1.36,.22,.46);
+  const stepMat=new T.MeshBasicMaterial({color:0x4b5158});
+  const treads=new T.InstancedMesh(stepGeo,stepMat,stepCount*2);
+  treads.name='Metro escalator treads';
+  treads.frustumCulled=false;
+  const edgeGeo=new T.BoxGeometry(1.36,.024,.045);
+  const edgeMat=new T.MeshBasicMaterial({color:0xe2b644});
+  const edges=new T.InstancedMesh(edgeGeo,edgeMat,stepCount*2);
+  edges.frustumCulled=false;
+  group.add(treads,edges);
+  const m4=new T.Matrix4();
+  let phase=0;
+  const syncTreads=()=>{
+   for(let k=0;k<stepCount;k++){
+    const fUp=((k+phase)%stepCount+stepCount)%stepCount/stepCount;
+    const fDn=((k-phase)%stepCount+stepCount)%stepCount/stepCount;
+    const zUp=9.55+fUp*7.65,yUp=fUp*3.45+.09;
+    m4.makeTranslation(-5.05,yUp,zUp);treads.setMatrixAt(k,m4);
+    m4.makeTranslation(-5.05,yUp+.115,zUp-.21);edges.setMatrixAt(k,m4);
+    const zDn=9.55+fDn*7.65,yDn=fDn*3.45+.09;
+    m4.makeTranslation(-6.95,yDn,zDn);treads.setMatrixAt(stepCount+k,m4);
+    m4.makeTranslation(-6.95,yDn+.115,zDn-.21);edges.setMatrixAt(stepCount+k,m4)
+   }
+   treads.instanceMatrix.needsUpdate=true;
+   edges.instanceMatrix.needsUpdate=true
+  };
+  syncTreads();
+  group.userData.stepEscalators=dt=>{if(!(dt>0))return;phase=(phase+dt*2.15)%stepCount;syncTreads()}
  }
  b(-6,5.2,17.45,3.8,3.6,.22,ivory?0xf0e8d8:0xe8dcc8);
  panel(group,arrow,-6,3.26,9.26,2.95,.55,Math.PI);

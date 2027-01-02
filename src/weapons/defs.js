@@ -35,7 +35,7 @@ export const ATTACH={
  reddot:{name:'Red dot sight',fits:{ak:{adsSpread:.09,adsT:.19,zoom:1.45},smg:{adsSpread:.18,adsT:.14,zoom:1.35},shotgun:{adsSpread:.08,adsT:.2,zoom:1.3}}},
  bigmag:{name:'Large magazine',fits:{ak:{mag:45},smg:{mag:50}}}};
 // What a dead soldier's gun gives, by enemy type (player/loot.js). A mission may set enemy.loot={weapon,n,nade} instead; any gun in DEFS works, also one the player does not own yet.
-export const LOOT={rifleman:{weapon:'ak',n:18},heavy:{weapon:'ak',n:45,nade:.35},officer:{weapon:'pistol',n:12,nade:.5},sniper:{weapon:'carbine',n:4}};
+export const LOOT={rifleman:{weapon:'ak',n:18},heavy:{weapon:'ak',n:45,nade:.35},shield:{weapon:'pistol',n:12,nade:.2},officer:{weapon:'pistol',n:12,nade:.5},sniper:{weapon:'carbine',n:4}};
 export const THROW={grenade:{n:3,max:5,fuse:3.1,speed:15,radius:7,dmg:170},molotov:{n:2,max:4,speed:13.5,radius:2.7,dmg:14},smoke:{n:2,max:3,fuse:1.4,speed:15.5,radius:6.2,dur:14}};
 // Animation tracks. Times are fractions of the action duration. root: [t, x,y,z, rx,ry,rz]; mag likewise (weapon space);
 // hand: [t, anchor] with s=support, m=on magazine, o=out of view, b=bolt handle/slide, p=round at the breech. bolt: [t,0..1]

@@ -366,7 +366,13 @@ export function installOccupation(g){
  }
  // a neighbour on the phone (war-informants.js): the place, and who it is
  const tip=pos=>{file(pos,28,true);seen=Math.max(seen,time-2)};
- return {update,tip,ranBarrier,taggedWatch,witnessTheft,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
+ function clearPlate(carId){
+  let cleared=false;
+  if(!carId||tracked===carId){tracked='';plateTime=0;plateWatch.restore(null,'',0);cleared=true}
+  if(level()<=1&&time-seen>5&&points>0){points=0;show(0);cleared=true}
+  return cleared
+ }
+ return {update,tip,clearPlate,ranBarrier,taggedWatch,witnessTheft,inspection,papers,plateWatch,get heat(){return level()},get wanted(){return points>0},
   get trackedPlate(){return tracked},
   snapshot(){
    const temporary=temporaryRide(tracked);

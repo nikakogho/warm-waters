@@ -2,6 +2,7 @@ import {smokeCost,smokeLevel} from './smoke-bolt.js';
 import {DEFS,ATTACH} from '../weapons/defs.js';
 import {flatTyres} from '../vehicles/tyres.js';
 import {CAR,HULL,MOUNT} from '../vehicles/tune.js';
+import {nextFinish,applyRespray,applyBullbar} from './garage-custom.js';
 
 import {vehicleStats} from '../vehicles/profiles.js';
 function specs(k){
@@ -62,6 +63,22 @@ export function createMarket(g){
      line(k.id,'Repair · '+k.id.replaceAll('-',' '),Math.round(100*k.health/HULL.health)+'% hull · '+(defects.join(' · ')||specs(k)),cost,()=>{
       g.vehicles.overhaul(k);k.health=HULL.health;k.fire=0;k.burning=false;k.view.burn(false);
      },!missing&&!defects.length?'Undamaged':k.body.speed>1?'Park first':'')
+     const fin=nextFinish(k.custom?.color),hotPlate=g.city.occupation?.trackedPlate===k.id;
+     line('respray.'+k.id,'Respray & fresh plates · '+fin.name,
+      k.id.replaceAll('-',' ')+(hotPlate?' · Wipes checkpoint warrant':' · New coat & clean plates'),120,()=>{
+       applyRespray(k,fin.id);
+       g.city.occupation?.clearPlate?.(k.id);
+       g.audio?.playAt?.('cloth',k.body.pos,{volume:.8});
+       g.ui?.toast?.(`Resprayed ${fin.name} · Clean plates fitted`,'good')
+      },k.body.speed>1?'Park first':'');
+     if(!k.body.kit?.bike){
+      line('bullbar.'+k.id,'Welded steel bullbar · '+k.id.replaceAll('-',' '),
+       '+45% hull & crash armour · Heavy ramming bar',280,()=>{
+        applyBullbar(k,true);
+        g.audio?.playAt?.('impact_metal',k.body.pos,{volume:.8});
+        g.ui?.toast?.('Welded bullbar & side armour rails bolted on','good')
+       },k.custom?.bullbar?'Fitted':k.body.speed>1?'Park first':'')
+     }
     }
     // Wreck recovery and delivery share a single physical bay.
     // Align the rebuild bay with the local kerb.
