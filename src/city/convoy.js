@@ -8,6 +8,7 @@ import {bare} from '../vehicles/army.js';
 import {HULL} from '../vehicles/tune.js';
 import {breakHead,readHeads} from '../vehicles/headlights.js';
 import {patrolCrew} from './army-traffic.js';
+import {initEngineState,isEngineWeakpoint,damageEngine,stepDisabledVehicle} from './convoy-disable.js';
 // Raycaster descends invisible parents. Ignore folded, dismounted and
 // hidden LOD branches before deciding whether the hull or a person won.
 function exposed(hit){
@@ -28,7 +29,7 @@ export function installConvoy(g,traffic,react){
  let weapon='',foe=false,riding;
  for(const a of traffic){
   a.id=a.id||ids[a.i];a.health=a.max=a.army?health[a.army==='apc'?0:1]:health[a.i]??130;a.fire=a.smoke=a.stop=a.shift=0;
-  a.speed=8;a.wreck=false;
+  a.speed=8;a.wreck=false;initEngineState(a);
   const m=a.mesh.material=a.mesh.material.clone();
   for(const child of a.mesh.children)child.material=m;
   if(a.army)a.crew=patrolCrew(g,a,helm,a.army==='truck'?riding??=bare(fleetGeometry('helm-passenger','near')):helm);
@@ -104,8 +105,11 @@ export function installConvoy(g,traffic,react){
   const h=impacts.get(point);if(!h||h.a.captured)return;
   impacts.delete(point);
   // A headlight shot out stays out. The hull takes the bullet as before.
+  let weak=false;
   if(!h.part&&!h.turret&&!h.a.wreck){
-   const lost=breakHead(h.a,h.a.lamps?.at?.(local.copy(point).applyMatrix4(back.copy(h.a.mesh.matrixWorld).invert()))||0);
+   local.copy(point).applyMatrix4(back.copy(h.a.mesh.matrixWorld).invert());
+   const lost=breakHead(h.a,h.a.lamps?.at?.(local)||0);
+   weak=isEngineWeakpoint(h.a,local);
    if(lost)g.ai?.noise?.(point.clone(),10,'glass')
   }
   const damage=foe?HULL.bullet.enemy:(HULL.bullet[weapon]||9);
@@ -125,7 +129,9 @@ export function installConvoy(g,traffic,react){
    bus.emit('city:convoyHit',{id:h.a.id,pos:h.a.mesh.position.clone(),by,health:h.a.health});
    react(h.a,false,by,true);return
   }
-  hit(h.a,damage*(h.turret?1.6:h.a.i===0||h.a.army==='apc'?.82:1),foe?'enemy':'player',h.turret)
+  const by=foe?'enemy':'player';
+  if(weak)damageEngine(g,h.a,damage*1.4,point,by);
+  hit(h.a,damage*(h.turret?1.6:weak?1.35:h.a.i===0||h.a.army==='apc'?.82:1),by,h.turret)
  });
  bus.on('explosion',({pos,radius=6,by='player'})=>{
   for(const a of traffic){
@@ -168,11 +174,12 @@ export function installConvoy(g,traffic,react){
    if(a.captured||a.away)continue;
    const m=a.mesh,p=m.position;
    a.crew?.update(dt);
+   stepDisabledVehicle(g,a,dt,v=>hit(v,v.health,'player'));
    if(a.detonate){
     const by=a.detonate;a.detonate=null;
     W.explode?.(p.clone().setY(p.y+.9),a.i<2||a.army?5.5:3.5,105,by)
    }
-   if(a.health>=a.max*.62)continue;
+   if(a.health>=a.max*.62&&!a.engineLimp&&!a.engineDead)continue;
    a.fire=Math.max(0,a.fire-dt);
    if(!m.visible||a.wreck&&!a.fire)continue;
    if((a.smoke-=dt)>0)continue;
@@ -193,6 +200,7 @@ export function installConvoy(g,traffic,react){
    const q=Array.isArray(saved)?saved.find(v=>v?.id===a.id):null;
    const value=(field,min,max,def=0)=>Number.isFinite(q?.[field])?clamp(q[field],min,max):def;
    a.health=value('health',0,a.max,a.max);a.wreck=!a.health;a.blind=readHeads(q?.lamps);
+   initEngineState(a);if(a.wreck)a.engineHp=0;
    a.captured=a.i<2&&!a.wreck&&q?.captured===true;
    paint(a);a.crew?.restore(a.captured?{...q?.crew,driver:0,second:0,wait:0}:q?.crew);
    a.fire=value('fire',0,9);a.detonate=null;

@@ -28,6 +28,9 @@ import {installNightBell} from './night-bell.js';
 import {installTwoHares} from './two-hares.js';
 import {installPumpHouse} from './pump-house.js';
 import {installSubsurfaceHijack} from './subsurface-hijack.js';
+import {installCompoundLights} from './compound-lights.js';
+import {installCarAlarms} from './car-alarms.js';
+import {installFortLiberation} from './fort-liberation.js';
 import {installPostFeatures} from './post-features.js';
 import {installRoofHoist} from './roof-hoist.js';
 import {tunnelLocks} from './tunnel-locks.js';
@@ -98,6 +101,9 @@ const factories=[
  ['activities',installActivities],
  ['chapters',installChapters],
  ['forts',installForts],
+ ['fortLiberation',installFortLiberation],
+ ['compoundLights',installCompoundLights],
+ ['carAlarms',installCarAlarms],
  ['army',installArmyPresence],
  ['armyDay',installArmyDay],
  ['armyRoofs',installArmyRoofs],

@@ -11,6 +11,7 @@ import {gallery,onLine,plateSheet} from './subsurface-kit.js';
 const amber=0xe1a54b,red=0xb7543d,teal=0x40978d,iron=0x414846;
 
 export function buildBreach(B,C,u,{gate,legs,room,passage},spur){
+ if(!u?.lines?.length)return {gates:[],where:()=>false,bind(){}};
  const lp=prisonSites(u).find(p=>p.id==='liberty');
  if(!lp)return {gates:[],where:()=>false,bind(){}};
 

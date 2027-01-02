@@ -33,7 +33,7 @@ const rustaveli=[at(-909,-824),at(-909,-786,16.5),at(-921,-786,16.5),...LINE.map
 const vera=[c.at(-6,1.9),c.at(-6,-13),at(STREET.x,STREET.z+12,sub.mouths[4].pos.y-6.6),at(STREET.x,STREET.z-2)];
 const hall=[c.at(15,0),c.at(12,1.9),c.at(-6,1.9)];
 const open=()=>sub.prepNav(ph);
-const shut=(extra={})=>sub.bind({physics:ph,scene,world:{materials},...extra}).slice(4);
+const shut=(extra={})=>sub.bind({physics:ph,scene,world:{materials},...extra}).filter(d=>d.id.startsWith('clinic-'));
 
 test('the Vera opening is an ordinary verge cell, clear of posts, compounds, the metro and churches',()=>{
  const {pos,dir,district}=sub.mouths[4],far=(x,z)=>Math.hypot(x-pos.x,z-pos.z);

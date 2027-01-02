@@ -408,6 +408,7 @@ export function installLife(g,survey=null){
    if(a.road)for(const pos of footTraffic)avoid(pos,.48,.4,false);
    const kerb=a.berth?berth(a,traffic):null;
    if(kerb!==null){shift=kerb;limit=Math.min(limit,a.berth?.limit??limit)}
+   if(a.engineLimp)limit=Math.min(limit,4.2);
    if((a.stop-=dt)>0)limit=0;else a.stop=0;
    if(a.crew?.roadblock?.(dt,blocker)){
     // Hold the cab still until the investigating passenger returns.

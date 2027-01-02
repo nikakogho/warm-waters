@@ -10,6 +10,15 @@ export function dressScannedCity(G,u){
  const scan=G?.scan;
  if(!scan?.put)return {manholes:0,aircons:0,powerBoxes:0,utilityBoxes:0,generators:0,crates:0,lights:0};
  const counts={manholes:0,aircons:0,powerBoxes:0,utilityBoxes:0,generators:0,crates:0,lights:0};
+ const compoundLights=[];
+ const addLight=(kind,site,idx,lx,lz,lh,ry)=>{
+  const p=site.at(lx,lz,lh);
+  if(put('security_light',p.x,p.y,p.z,ry,kind==='base'?1.1:kind==='prison'?1.05:1,{range:R_LIGHT})){
+   counts.lights++;
+   compoundLights.push({id:`${kind}-${site.id}-light-${idx}`,kind,siteId:site.id,district:site.district,
+    pos:[p.x,p.y,p.z],dir:[Math.sin(ry),Math.cos(ry)],yaw:ry})
+  }
+ };
  const R=rng(202701);
  const H=u.ground;
  const put=(id,x,y,z,ry,s,o)=>{
@@ -111,13 +120,7 @@ export function dressScannedCity(G,u){
   if(put('old_military_crate',crate.x,crate.y,crate.z,t.yaw+.15,.95,{range:R_CRATE}))counts.crates++;
   const box=t.at(10.5,-6.82,1.48);
   if(put('power_box_01',box.x,box.y,box.z,t.yaw,.9,{range:R_BOX}))counts.powerBoxes++;
-  for(const [lx,lz,lh,ry] of [
-   [-12,-6.82,2.08,t.yaw],[12,-6.82,2.08,t.yaw],
-   [-18.82,-4,2.12,t.yaw+Math.PI/2],[18.82,-4,2.12,t.yaw-Math.PI/2]
-  ]){
-   const p=t.at(lx,lz,lh);
-   if(put('security_light',p.x,p.y,p.z,ry,1,{range:R_LIGHT}))counts.lights++
-  }
+  [[-12,-6.82,2.08,t.yaw],[12,-6.82,2.08,t.yaw],[-18.82,-4,2.12,t.yaw+Math.PI/2],[18.82,-4,2.12,t.yaw-Math.PI/2]].forEach(([lx,lz,lh,ry],i)=>addLight('fort',t,i,lx,lz,lh,ry))
  }
 
  // 4. Prisons (6 sites): field generator next to the breaker cabinet, military crate near requisition depot, tower & gate security lights.
@@ -128,12 +131,7 @@ export function dressScannedCity(G,u){
   if(put('old_military_crate',crate.x,crate.y,crate.z,t.yaw+.12,.95,{range:R_CRATE}))counts.crates++;
   const box=t.at(-24.8,-22.85,1.55);
   if(put('power_box_01',box.x,box.y,box.z,t.yaw,.9,{range:R_BOX}))counts.powerBoxes++;
-  for(const [lx,lz,lh,ry] of [
-   [26,22.92,2.9,t.yaw+Math.PI],[-26,-22.92,2.9,t.yaw],[0,29.65,4.55,t.yaw+Math.PI]
-  ]){
-   const p=t.at(lx,lz,lh);
-   if(put('security_light',p.x,p.y,p.z,ry,1.05,{range:R_LIGHT}))counts.lights++
-  }
+  [[26,22.92,2.9,t.yaw+Math.PI],[-26,-22.92,2.9,t.yaw],[0,29.65,4.55,t.yaw+Math.PI]].forEach(([lx,lz,lh,ry],i)=>addLight('prison',t,i,lx,lz,lh,ry))
  }
 
  // 5. Military Bases (6 sites): generators at inner gate & lookout, military crates, and gatehouse floodlights.
@@ -144,14 +142,10 @@ export function dressScannedCity(G,u){
   }
   const crate=t.at(-7.5,26.1);
   if(put('old_military_crate',crate.x,crate.y,crate.z,t.yaw+.08,1,{range:R_CRATE}))counts.crates++;
-  for(const [lx,lz,lh,ry] of [
-   [-4.2,53.58,4.85,t.yaw+Math.PI],[4.2,53.58,4.85,t.yaw+Math.PI],[0,26.68,4.35,t.yaw+Math.PI]
-  ]){
-   const p=t.at(lx,lz,lh);
-   if(put('security_light',p.x,p.y,p.z,ry,1.1,{range:R_LIGHT}))counts.lights++
-  }
+  [[-4.2,53.58,4.85,t.yaw+Math.PI],[4.2,53.58,4.85,t.yaw+Math.PI],[0,26.68,4.35,t.yaw+Math.PI]].forEach(([lx,lz,lh,ry],i)=>addLight('base',t,i,lx,lz,lh,ry))
  }
 
  u.scannedDressing=counts;
+ u.compoundLights=compoundLights;
  return counts
 }

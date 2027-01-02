@@ -237,7 +237,7 @@ export function groupTraffic(g,traffic,groups,optic,mouth){
  function enter(o,best){
   o.members.forEach((a,k)=>{
    a.road=best.road;a.s=((best.i-k*best.back+best.n*4)%best.n)*best.road.step;
-   a.away=a.wreck=false;a.health=a.max;a.fire=a.smoke=a.stop=a.shift=0;a.detonate=null;a.blind=0;a.held=false;a.berth=null;a.veer=0;a.still=0;a.speed=8;
+   a.away=a.wreck=false;a.health=a.max;a.fire=a.smoke=a.stop=a.shift=0;a.detonate=null;a.blind=0;a.held=false;a.berth=null;a.veer=0;a.still=0;a.speed=8;a.engineHp=a.engineMax;a.engineLimp=a.engineDead=a.bailed=false;a.cookoff=0;
    a.mesh.material.color.setScalar(1);if(a.glass)a.glass.visible=true;a.crew?.restore();
    // there at once: the next group placed in this same moment must see it, or it is put on top of this one
    {const i=Math.round(a.s/a.road.step)%best.n,p=a.road.pts[i];a.mesh.position.copy(p);a.dir.subVectors(a.road.pts[(i+1)%best.n],p).normalize()}
