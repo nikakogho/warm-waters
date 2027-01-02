@@ -1,6 +1,7 @@
 import {passengerFleet} from './passenger.js';
 import {station} from './platform.js';
 import {car,leadingCab} from './train-art.js';
+import {installMetroCommuters} from './commuters.js';
 // Local platforms and cars, x along the rails, +z towards the street. Colours are
 // baked into batches here so there is no coupling to the outdoor shadow atlas.
 import * as T from 'three';
@@ -151,7 +152,10 @@ export function railway(origin,dest){
  b.finish();
  const route=paint(1024,512,()=>{});
  let throat;
+ let originIdx=0,openAmount=0;
  function depart(i,side=0){
+  originIdx=i;openAmount=0;
+  commuters.reset();
   if(side){
    throat??=servicePortal(scene);
    throat.position.set(0,0,side>0?0:9);
@@ -174,9 +178,11 @@ export function railway(origin,dest){
   if(i===1)leadingCab(coach,route);
   for(const d of coach.children)if(d.userData.door)doors.push({d,...d.userData.door})
  }
+ const commuters=installMetroCommuters(halls,train);
  const fleet=shared.fittings&&passengerFleet(train,route);
- return {scene,train,distance,depart,present:fleet?.present,
+ return {scene,train,distance,depart,commuters,present:fleet?.present,
   releaseFittings(){fleet?.release();shared.fittings?.release()},
-  open(q){fleet?.open(q);for(const {d,k,x} of doors)d.position.x=x+.77*k*q}
+  open(q){openAmount=q;fleet?.open(q);for(const {d,k,x} of doors)d.position.x=x+.77*k*q},
+  update(dt,state={}){commuters.update(dt,{origin:originIdx,open:openAmount,...state})}
  };
 }

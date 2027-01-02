@@ -3,6 +3,7 @@
 import * as T from 'three';
 import {portals,pointAt} from './entrances.js';
 import {sign,doorSign,railway} from './railway.js';
+import {stairY} from './commuters.js';
 import {missionOf} from '../missions/index.js';
 
 const line=[
@@ -78,20 +79,29 @@ export function installMetro(ctx){
  const root=document.getElementById('ui');
  // Keep both striped jambs visible until the player commits to the crossing.
  const landing=18.25;
- let side=0,opening=0;
+ let side=0,opening=0,exitCool=0,blockCool=0;
  let stage='',t=0,rail,ui,sound,x,z,yaw,pitch,startX,startZ,startYaw;
  function go(next){stage=next;t=0;ctx.bus.emit('metro:phase',{stage,from:from.id,to:to.id})}
- function leave(){
+ function leave(viaStairs=false){
   if(!stage)return;
   rail?.releaseFittings?.();
+  if(viaStairs&&from?.door&&P?.teleport){
+   const [sx,sz]=pointAt(from.door,-.95);
+   const sy=ctx.world.groundAt(sx,sz);
+   P.teleport(new T.Vector3(sx,sy,sz),from.door.yaw);P.pitch=0;
+   exitCool=1.8
+  }
   stage='';I.clear();sound.stop();ui.el.remove();root.style.display='';ctx.audio.applySettings?.();
  }
- function enter(i){
+ function enter(i,viaStairs=false){
   if(stage||ctx.state!=='playing'||!P.alive)return;
-  if(!(ctx.canTravel?.()??ctx.story.checkpoint.quiet(true))){ctx.ui.toast?.('Return when the streets are quiet');return}
-  openStation(i,false)
+  if(!(ctx.canTravel?.()??ctx.story.checkpoint.quiet(true))){
+   if(blockCool<=0){ctx.ui.toast?.('Return when the streets are quiet');blockCool=2.5}
+   return
+  }
+  openStation(i,false,viaStairs)
  }
- function openStation(i,returning){
+ function openStation(i,returning,viaStairs=false){
   from=stops[i];to=stops[1-i];
   side=(returning||ctx.city?.underLine?.available(from.id))?(i?-1:1):0;opening=0;
   rail??=railway(stops[0],stops[1]);
@@ -101,7 +111,11 @@ export function installMetro(ctx){
    x=side*landing;z=4.5;yaw=side*Math.PI/2;pitch=-.03;
    rail.train.position.x=0;rail.open(1);I.clear();go('wait');return
   }
-  x=-2.6;z=5.65;yaw=-.52;pitch=-.03;
+  if(viaStairs){
+   x=-6;z=15.0;yaw=0;pitch=-.18;
+  }else{
+   x=-2.6;z=5.65;yaw=-.52;pitch=-.03;
+  }
   rail.train.position.x=-51;rail.open(0);I.clear();go('approach');
  }
  function returnFromLine(id){
@@ -129,7 +143,29 @@ export function installMetro(ctx){
   R.setRenderTarget(null);R.clear();if(rail.present?.()!==false)R.render(rail.scene,cam);
  }
  function tick(dt,draw){
-  if(!stage||ctx.state!=='playing')return false;
+  if(exitCool>0)exitCool=Math.max(0,exitCool-dt);
+  if(blockCool>0)blockCool=Math.max(0,blockCool-dt);
+  // Seamless street-stair entry: walking down the open vestibule steps enters the metro automatically.
+  if(!stage){
+   if(ctx.state==='playing'&&P.alive&&P.mode==='walk'&&!P.handsBusy&&!P.binoculars&&exitCool<=0&&P.pos){
+    for(let i=0;i<stops.length;i++){
+     const door=stops[i].door;
+     if(!door)continue;
+     const dx=P.pos.x-door.x,dz=P.pos.z-door.z;
+     if(dx*dx+dz*dz>81)continue;
+     const fwd=dx*Math.sin(door.yaw)+dz*Math.cos(door.yaw);
+     const lat=dx*Math.cos(door.yaw)-dz*Math.sin(door.yaw);
+     if(Math.abs(lat)<1.65&&fwd<-2.1&&fwd>-4.2){
+      if(ctx.ai?.alert&&ctx.ai.alert!=='calm'){
+       if(blockCool<=0){ctx.ui.toast?.('Lose pursuers before entering the metro');blockCool=2.5}
+      }else enter(i,true);
+      break
+     }
+    }
+   }
+   return false
+  }
+  if(ctx.state!=='playing')return false;
   t+=dt;
   const use=I.pressed('interact'),back=I.pressed('reload'),pos=rail.train.position;
   let speed=0,hiss=0,walk=0;
@@ -138,20 +174,30 @@ export function installMetro(ctx){
    yaw-=I.dx*sens;pitch=clamp(pitch-I.dy*sens*(ctx.settings.invertY?-1:1),-1.33,1.33);
   }
   if(stage==='approach'||stage==='wait'){
-   if(back){leave();I.endFrame();return true}
+   if(back){leave(false);I.endFrame();return true}
    const k=I.axis(),d=dt*3.4;walk=Math.hypot(k.x,k.y);
-   x=clamp(x+d*(Math.cos(yaw)*k.x-Math.sin(yaw)*k.y),side<0?-landing:-16,side>0?landing:16);
-   z=clamp(z-d*(Math.sin(yaw)*k.x+Math.cos(yaw)*k.y),2.14,6.15);
+   const nx=x+d*(Math.cos(yaw)*k.x-Math.sin(yaw)*k.y);
+   const nz=z-d*(Math.sin(yaw)*k.x+Math.cos(yaw)*k.y);
+   const inStairMouth=nx>=-7.55&&nx<=-4.45;
+   if(z>6.35){
+    x=clamp(nx,-7.5,-4.5);
+    z=clamp(nz,2.14,16.4)
+   }else{
+    x=clamp(nx,side<0?-landing:-16,side>0?landing:16);
+    z=clamp(nz,2.14,inStairMouth?16.4:6.15)
+   }
+   // Walking up the grand marble exit stairs returns seamlessly to the street stairwell.
+   if(z>=15.8&&x>=-7.6&&x<=-4.4){leave(true);I.endFrame();return true}
    const reach=side&&x*side>=17.85&&Math.abs(z-4.5)<1.3&&-side*Math.sin(yaw)>.56;
    const dx=20*side-x,dz=4.5-z;
    const hint=side?'\n'+pointTo(yaw,dx,dz)+'   Track access    ·    '+Math.ceil(Math.hypot(dx,dz))+' m':'';
    if(stage==='approach'){
     const u=clamp(t/5,0,1);speed=(1-u)*.88;pos.x=-51*(1-u)**2;hiss=Math.sin(Math.PI*clamp(t-5,0,1));
-    rail.open(fade(t-5));ui.show('Train arriving   ·   WASD  Walk     R  Return to street'+hint);
+    rail.open(fade(t-5));ui.show('Train arriving   ·   WASD  Walk     Exit stairs / R  Street'+hint);
     if(t>=6)go('wait');
    }else{
-    const near=Math.abs(x)<=3.2;
-    ui.show((near?'[E]  Board for '+to.en:pointTo(yaw,-x,0)+'   Walk to the centre car')+'     [R]  Return to street'+(city?hint:'\nTravel saves your place here and starts or resumes the next district.'));
+    const near=Math.abs(x)<=3.2&&z<=6.2;
+    ui.show((near?'[E]  Board for '+to.en:pointTo(yaw,-x,0)+'   Walk to the centre car')+'     Exit stairs / [R]  Street'+(city?hint:'\nTravel saves your place here and starts or resumes the next district.'));
     if(use&&near){startX=x;startZ=z;startYaw=Math.atan2(Math.sin(yaw),Math.cos(yaw));go('board')}
    }
    if(reach){
@@ -187,12 +233,20 @@ export function installMetro(ctx){
    else ui.show('[E]  Exit at '+to.en);
    if(use&&(city||!ctx.recorder?.busy)){startYaw=Math.atan2(Math.sin(yaw-Math.PI),Math.cos(yaw-Math.PI));go('alight')}
   }else if(stage==='alight'){
-   yaw=Math.PI+startYaw*(1-fade(t/.53));pitch*=Math.exp(-dt*6);z=5.22*fade((t-.48)/2.1);walk=1;
+   // Step off the coach, angle into the grand marble exit stairs at x = -6, and climb smoothly toward the street.
+   const uStep=fade((t-.35)/2.25);
+   const uTurn=fade((t-.45)/1.0);
+   x=mix(rail.distance,rail.distance-6,uTurn);
+   z=15.6*uStep;
+   yaw=Math.PI+startYaw*(1-fade(t/.45))+.26*Math.sin(Math.PI*uTurn);
+   pitch=mix(pitch,.14,clamp(dt*3,0,1));walk=1;
    ui.show(to.ka+'   /   '+to.en);
    if(city&&t>=2.7){
-    const [x,z]=to.door?pointAt(to.door,2.35):[to.pos.x+1.8,to.pos.z];
-    P.teleport(new T.Vector3(x,ctx.world.groundAt(x,z),z),(to.door?.yaw??Math.PI/2)-Math.PI);P.pitch=0;
-    leave();I.endFrame();
+    const [sx,sz]=to.door?pointAt(to.door,-.85):[to.pos.x+1.8,to.pos.z];
+    const sy=ctx.world.groundAt(sx,sz);
+    P.teleport(new T.Vector3(sx,sy,sz),to.door?.yaw??Math.PI/2);P.pitch=0;
+    exitCool=1.8;
+    leave(false);I.endFrame();
     ctx.city?.requestSave?.();
     ctx.bus.emit('metro:arrive',{from:from.id,to:to.id});
     ctx.journal?.mark('metro',{from:from.id,to:to.id});
@@ -205,7 +259,10 @@ export function installMetro(ctx){
    }
   }
   if(stage!=='loading')sound.sound(speed,hiss,false);
-  cam.position.set(x,1.58+.027*walk*Math.sin(t*11)+.009*speed*Math.sin(t*23),z);
+  const localX=x>rail.distance*.5?x-rail.distance:x;
+  rail.update?.(dt,{stage,speed,px:localX,pz:z});
+  const baseY=stairY(z,localX);
+  cam.position.set(x,baseY+1.58+.027*walk*Math.sin(t*11)+.009*speed*Math.sin(t*23),z);
   cam.rotation.set(pitch,yaw,speed*.004*Math.sin(t*5),'YXZ');
   I.endFrame();if(draw)render();return true;
  }

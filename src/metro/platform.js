@@ -83,13 +83,58 @@ export function station(group,s,shared,{batch,panel,paint}){
  b(0,.006,2,42,.01,.15,0xffca42);b(0,.006,1.68,42,.01,.15,0xebe3c5);
  b(0,-.12,1.58,42,.16,.04,0x1f2325);
  for(let x=-20;x<=20;x++)b(x,-.12,1.55,.32,.076,.035,0xffc35e);
- b(0,1.6,9.6,42,5,.2,0x584942);b(0,1.12,-2.56,42,5.2,.2,0x504643);
+ // Open grand archway in rear wall at x = -6 (clear of pillars at -9/-3 and benches at -12/0/+12).
+ // Rear wall spans x in [-21, +21]; gap x in [-7.85, -4.15] (width 3.7 m).
+ b(-14.425,1.6,9.6,13.15,5,.2,0x584942);b(8.425,1.6,9.6,25.15,5,.2,0x584942);
+ b(-6,3.6,9.6,3.7,1.4,.2,0x584942);
+ b(0,1.12,-2.56,42,5.2,.2,0x504643);
+ // Grand Tbilisi Metro exit stairwell centred at x = -6 (z = 9.4 -> 17.4, rising smoothly y = 0 -> 3.5 m).
+ // Smooth sloped marble ceiling soffit + continuous sloped bronze handrails + 16 wide granite steps.
+ for(const side of [-1,1]){
+  b(-6+side*1.92,2.6,13.4,.24,6.4,8.2,ivory?0xd6cab8:0x7d3a2f);
+  b(-6+side*1.76,1.2,13.4,.07,.16,7.8,gold);
+  // Continuous smooth sloped bronze handrail + 5 vertical balusters.
+  const rx=-6+side*1.64,hw=.032,hh=.032;
+  const y0=.92,y1=4.42,z0=9.45,z1=17.25;
+  b.face([rx-hw,y0+hh,z0],[rx+hw,y0+hh,z0],[rx+hw,y1+hh,z1],[rx-hw,y1+hh,z1],gold,1.05);
+  b.face([rx-side*hw,y0-hh,z0],[rx-side*hw,y0+hh,z0],[rx-side*hw,y1+hh,z1],[rx-side*hw,y1-hh,z1],gold,.88);
+  for(let k=0;k<=4;k++){
+   const f=k/4,rz=z0+f*(z1-z0),ry=y0+f*(y1-y0);
+   b(rx,ry-.45,rz,.038,.9,.038,ledge)
+  }
+ }
+ // Smooth continuous sloped marble soffit overhead (no jagged stepped blocks) + 3 flush light coves.
+ b.face([-7.85,3.02,9.4],[-4.15,3.02,9.4],[-4.15,6.52,17.4],[-7.85,6.52,17.4],white,.92);
+ for(const f of [.22,.52,.82]){
+  const lz=9.4+f*8.0,ly=2.99+f*3.5;
+  b.face([-6.85,ly,lz-.14],[-5.15,ly,lz-.14],[-5.15,ly+.06,lz+.14],[-6.85,ly+.06,lz+.14],0xffedbc,1.25)
+ }
+ // 16 crisp alternating granite steps + sunlit upper landing.
+ for(let k=0;k<16;k++){
+  const sz=9.5+k*.48,sy=((k+1)/16)*3.5;
+  b(-6,sy-.14,sz,3.6,.28,.50,k%2?0x8a8278:0x7b746c)
+ }
+ b(-6,5.2,17.45,3.8,3.6,.22,ivory?0xf0e8d8:0xe8dcc8);
+ panel(group,arrow,-6,3.26,9.26,2.95,.55,Math.PI);
  for(const z of [9.39,-2.36]){
-  b(0,.28,z,42,.62,.18,ledge);b(0,.7,z,42,.24,.18,band);
-  for(const y of [.57,.8,3.22])b(0,y,z,42,.045,.23,gold);
-  b(0,3.35,z,42,.18,.23,band);
-  for(let i=-20;i<=20;i++)b(i,1.995,z,.987,2.35,.12,[0xc9c0af,0xd6c9b5,0xbeb19f,0xd2c8bc][(i+20)%4]);
+  const rear=z>0;
+  if(rear){
+   for(const [sx,sw] of [[-14.425,13.15],[8.425,25.15]]){
+    b(sx,.28,z,sw,.62,.18,ledge);b(sx,.7,z,sw,.24,.18,band);
+    for(const y of [.57,.8,3.22])b(sx,y,z,sw,.045,.23,gold);
+    b(sx,3.35,z,sw,.18,.23,band)
+   }
+  }else{
+   b(0,.28,z,42,.62,.18,ledge);b(0,.7,z,42,.24,.18,band);
+   for(const y of [.57,.8,3.22])b(0,y,z,42,.045,.23,gold);
+   b(0,3.35,z,42,.18,.23,band)
+  }
+  for(let i=-20;i<=20;i++){
+   if(rear&&i>=-7&&i<=-5)continue;
+   b(i,1.995,z,.987,2.35,.12,[0xc9c0af,0xd6c9b5,0xbeb19f,0xd2c8bc][(i+20)%4])
+  }
   for(let x=-18;x<=18;x+=6){
+   if(rear&&x===-6)continue;
    const main=x%12===0,w=main?8.4:2.95,h=main?2.1:.55,dir=z>0?-1:1;
    b(x,1.99,z+dir*.105,w+.13,h+.14,.105,main?gold:ledge);
    panel(group,main?name:arrow,x,1.99,z+dir*.165,w,h,z>0?Math.PI:0)

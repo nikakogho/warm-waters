@@ -65,6 +65,7 @@ export function buildForecourts(G,B,u,scene){
    }
    // Kick plates, paired thumb plates and long scuff strips on the door stiles.
    for(let j=-3;j<=3;j++){
+    if(Math.abs(j)<=1)continue;
     const x=j*1.01;
     B.box(x,.18,.054,.929,.19,.031,L.metal,0x795337);
     B.box(x+.36,.78,.056,.126,.787,.051,L.metal,dark);
