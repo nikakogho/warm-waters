@@ -94,6 +94,7 @@ export function damageEngine(g,a,amount,point,by='player'){
   a.stop=Math.max(a.stop||0,COOKOFF_TIME+4);
   a.cookoff=COOKOFF_TIME;
   a.fire=Math.max(a.fire||0,COOKOFF_TIME);
+  if(a.mesh?.position)g.weapons?.smoke?.deploy?.(a.mesh.position,{id:'convoy:'+a.id,radius:5.2,dur:6.0,dense:false});
   const bailed=bailCrew(g,a,by);
   if(by==='player')g.ui?.toast?.(bailed?'Engine disabled · Crew bailing out!':'Engine disabled · Vehicle burning','good');
   return true
@@ -119,6 +120,7 @@ export function salvageEngine(g,a){
 export function stepDisabledVehicle(g,a,dt,onCookoff){
  if(!a.engineDead||a.wreck||a.captured)return;
  a.stop=Math.max(a.stop||0,2);
+ if(a.mesh?.position)g.weapons?.smoke?.deploy?.(a.mesh.position,{id:'convoy:'+a.id,radius:5.2,dur:3.5,dense:false});
  if(a.cookoff>0){
   a.cookoff=Math.max(0,a.cookoff-dt);
   if(a.cookoff===0)onCookoff(a)

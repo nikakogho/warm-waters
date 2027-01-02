@@ -4,7 +4,7 @@ import {grips,cartridge,shell,cylinderRound,rocketGrip} from './grip-poses.js';
 import * as THREE from 'three';
 import {createMaterials,weaponReflections,armViewShader,VM} from './mats.js';
 import {DEFS as BASE,ANIM,sample} from './defs.js';
-import {pistol} from './models/pistol.js';import {ak} from './models/ak.js';import {carbine} from './models/carbine.js';import {crossbow,boltModel} from './models/crossbow.js';import {launcher} from './models/launcher.js';import {shotgun} from './models/shotgun.js';import {smg} from './models/smg.js';import {grenade,molotov} from './models/throwables.js';
+import {pistol} from './models/pistol.js';import {ak} from './models/ak.js';import {carbine} from './models/carbine.js';import {crossbow,boltModel} from './models/crossbow.js';import {launcher} from './models/launcher.js';import {shotgun} from './models/shotgun.js';import {smg} from './models/smg.js';import {grenade,molotov,smoke} from './models/throwables.js';
 import {createArms} from '../actors/arms.js';
 const damp=(k,dt)=>1-Math.exp(-k*dt),mix=(a,b,k)=>a+(b-a)*k,ss=t=>{t=t<0?0:t>1?1:t;return t*t*(3-2*t)};
 class Spring{constructor(k,d){this.k=k;this.d=d;this.x=0;this.v=0}step(dt){const n=Math.max(1,Math.ceil(dt/.008)),h=dt/n;for(let i=0;i<n;i++){this.v+=(-this.k*this.x-this.d*this.v)*h;this.x+=this.v*h}return this.x}zero(){this.x=this.v=0}}
@@ -30,7 +30,7 @@ export function createViewModel(ctx){
   A.fingers(fingers,dt>0?1-Math.exp(-dt*16):1)
  }
  // throwables
- const thr={grenade:grenade(M),molotov:molotov(M)};for(const k in thr){thr[k].root.visible=false;root.add(thr[k].root)}
+ const thr={grenade:grenade(M),molotov:molotov(M),smoke:smoke(M)};for(const k in thr){thr[k].root.visible=false;root.add(thr[k].root)}
  // muzzle flash (view space, additive)
  const fc=document.createElement('canvas');fc.width=fc.height=128;{const x=fc.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,255,240,1)');g.addColorStop(.18,'rgba(255,225,150,.95)');g.addColorStop(.45,'rgba(255,140,40,.35)');g.addColorStop(1,'rgba(255,80,0,0)');x.fillStyle='#000';x.fillRect(0,0,128,128);x.globalCompositeOperation='lighter';for(let i=0;i<6;i++){x.save();x.translate(64,64);x.rotate(i*1.047+.3*(i%2));x.scale(1,.16+.05*(i%3));x.translate(-64,-64);x.fillStyle=g;x.fillRect(0,0,128,128);x.restore()}x.save();x.translate(64,64);x.scale(.5,.5);x.translate(-64,-64);x.fillStyle=g;x.fillRect(0,0,128,128);x.restore()}
  const ft=new THREE.CanvasTexture(fc);ft.colorSpace=THREE.SRGBColorSpace;const fm=new THREE.MeshBasicMaterial({map:ft,color:new THREE.Color(3.4,2.5,1.7),transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});fm.onBeforeCompile=s=>{Object.assign(s.uniforms,VM);s.vertexShader='uniform float vmK,vmHide;\n'+s.vertexShader.replace('#include <project_vertex>','#include <project_vertex>\n gl_Position.xy*=vmK;gl_Position.z=gl_Position.z*.04-gl_Position.w*.96;if(vmHide>.5)gl_Position=vec4(3.,3.,3.,1.);')};fm.customProgramCacheKey=()=>'vmflash';

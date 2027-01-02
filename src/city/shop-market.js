@@ -108,9 +108,11 @@ export function createMarket(g){
      'Spare magazine for '+def.name+' and one dressing',75,()=>skills.pack(id),
      skills.packed?'Already packed':id==='launcher'?'Choose a smaller weapon':'');
     for(const [key,a] of Object.entries(ATTACH)){
-     const weapon=a.fits[id]?id:Object.keys(a.fits).find(x=>w.owns(x)&&!w.has(x,key));
-     if(weapon)line(key,a.name,'Fit to '+DEFS[weapon].name,{reddot:180,bigmag:270,suppressor:350}[key],()=>w.attach(weapon,key),w.has(weapon,key)?'Installed':'')
+     const hasOwn=(id0,k)=>w.ownsAttach?w.ownsAttach(id0,k):w.has(id0,k);
+     const weapon=a.fits[id]?id:Object.keys(a.fits).find(x=>w.owns(x)&&!hasOwn(x,key));
+     if(weapon)line(key,a.name,'Fit to '+DEFS[weapon].name+(key==='suppressor'?' · [I] toggle in field':''),{reddot:180,bigmag:270,suppressor:350}[key],()=>w.attach(weapon,key),hasOwn(weapon,key)?'Installed':'')
     }
+    line('smokeCan','Smoke canister','[G] + [Q]/wheel · 14 s LOS-blocking tactical smoke',65,()=>w.take('smoke',1),!w.room('smoke')?'Bag full':'');
     const smoke=g.city.smokeBolt;
     if(smoke?.available)line('smokeBolt','Crossbow · Smoke head','[9] Fit to a loaded bolt · 5 s cover · No damage',smokeCost,()=>smoke.buy(),
      smoke.stocked?'Packed':account.level<smokeLevel?'Level '+smokeLevel:'');

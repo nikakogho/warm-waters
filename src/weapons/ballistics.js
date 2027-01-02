@@ -2,14 +2,16 @@
 import * as THREE from 'three';
 import {DEFS,THROW} from './defs.js';
 import {struck} from './strike.js';
-import {boltModel} from './models/crossbow.js';import {rocket} from './models/launcher.js';import {grenade,molotov} from './models/throwables.js';
+import {boltModel} from './models/crossbow.js';import {rocket} from './models/launcher.js';import {grenade,molotov,smoke} from './models/throwables.js';
+import {createSmoke} from './smoke.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
 const PEN_GUNS=/^(ak|carbine|lmg)$/,PEN_MATS=/^(wood|glass|cloth|plaster)$/,PEN_THICK=.28,PEN_SCALE=.6;
 export function createBallistics(ctx,vm,fx){
  const{bus,physics,scene}=ctx,W={};for(const k in vm.M)if(vm.M[k].isMaterial){const o=vm.M[k].clone();o.name='world-'+k;W[k]=o}
  const a=V(),b=V(),c=V(),d2=V(),q=new THREE.Quaternion(),NZ=V(0,0,-1);const gone=new Set(),pending=[],hurtT=new Map();
  const mk=f=>{const g=f();const r=g.root||g;r.visible=false;scene.add(r);r.traverse(m=>{if(m.isMesh){m.frustumCulled=false;m.renderOrder=0;m.castShadow=true}});return r};
- const pools={bolt:[...Array(8)].map(()=>mk(()=>boltModel(W))),grenade:[...Array(4)].map(()=>mk(()=>grenade(W))),molotov:[...Array(3)].map(()=>mk(()=>molotov(W))),rocket:[...Array(2)].map(()=>mk(()=>rocket(W,true)))};const live=[],stuck=[],fires=[];
+ const smokeCloud=createSmoke(ctx,fx);
+ const pools={bolt:[...Array(8)].map(()=>mk(()=>boltModel(W))),grenade:[...Array(4)].map(()=>mk(()=>grenade(W))),molotov:[...Array(3)].map(()=>mk(()=>molotov(W))),smoke:[...Array(3)].map(()=>mk(()=>smoke(W))),rocket:[...Array(2)].map(()=>mk(()=>rocket(W,true)))};const live=[],stuck=[],fires=[];
  const take=k=>{let o=pools[k].find(o=>!o.visible);if(!o){const i=stuck.findIndex(s=>s.o.userData.k===k);if(i>=0)o=stuck.splice(i,1)[0].o;else return pools[k][0]}o.userData.k=k;o.visible=true;return o};
  // --- explosive barrels: capsule test around the marker
  const barrel=(o,d,max)=>{let best=null;for(const x of ctx.world.markers?.explosives||[]){if(gone.has(x.id))continue;
@@ -73,7 +75,7 @@ export function createBallistics(ctx,vm,fx){
   if(w.surface==='car'&&(w.pane>=0||w.wheel>=0))hit.vehicleDetail=true;
   bus.emit('impact',hit)
  }
- const B={gone,barrel,panel,slashed,live,fires,stuck,traps,mats:W,mk,
+ const B={gone,barrel,panel,slashed,live,fires,stuck,traps,smoke:smokeCloud,mats:W,mk,
   // One trigger pull of a shotgun: def.pellets rays in a cone (radians) around d. Damage is added up per enemy, so it counts as one hit
   pellets(def,o,d,m,cone){const bag={hits:new Map(),n:0,civ:false},pts=[],r=V().crossVectors(d,UP).normalize(),u=V().crossVectors(r,d),t0=Math.random()*6.283,n=def.pellets;
    for(let i=0;i<n;i++){const s=Math.sqrt((i+Math.random())/n)*Math.tan(cone),t=t0+i*2.4;pts.push(B.fire(def,o,d.clone().addScaledVector(r,Math.cos(t)*s).addScaledVector(u,Math.sin(t)*s).normalize(),m,bag).point)}
@@ -150,8 +152,9 @@ export function createBallistics(ctx,vm,fx){
    for(let i=stuck.length-1;i>=0;i--){const s=stuck[i];if(s.e){if(!s.e.actor?.root?.parent){s.o.visible=false;stuck.splice(i,1);continue}}
     if((s.t+=dt)>40){s.o.visible=false;stuck.splice(i,1);continue}
     if(canReclaim&&s.t>.25&&s.o.userData.k==='bolt'){const p=s.o.position;if(Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<1.65&&Math.abs(p.y-(P.pos.y+.9))<1.65&&ctx.weapons.take('crossbow',1)>0){s.o.visible=false;stuck.splice(i,1);ctx.audio?.play?.('cloth');ctx.ui?.toast?.('+1 crossbow bolt','info');bus.emit('pickup',{kind:'bolt_reclaim',id:'wall',got:{crossbow:1},pos:P.pos.clone()})}}}
+   smokeCloud.update(dt);
    let F=null,best=1e9;for(let i=fires.length-1;i>=0;i--){if(!B.burn(fires[i],dt)){fires.splice(i,1);continue}const D=fires[i].p.distanceToSquared(ctx.camera.position);if(D<best){best=D;F=fires[i]}}if(F)fx.setFire(a.copy(F.p).setY(F.p.y+.8),32*Math.min(1,F.t*3,(F.dur-F.t)/1.5));else fx.setFire(null,0)},
-  reset(){for(const k in pools)for(const o of pools[k])o.visible=false;live.length=stuck.length=fires.length=pending.length=0;gone.clear()},
+  reset(){for(const k in pools)for(const o of pools[k])o.visible=false;live.length=stuck.length=fires.length=pending.length=0;gone.clear();smokeCloud.reset()},
   warm(on){for(const k in pools){const o=pools[k][0];o.visible=on;if(on)o.position.set(0,-900,0)}}};
  function place(o,k){const f=Math.max(0,1-o.t*4.5);o.o.position.copy(o.p).addScaledVector(o.off,f)}
  function flyRocket(o,dt){const T=o.def,s=Math.min(T.projectile,24+o.t*190),n=Math.max(1,Math.ceil(s*dt/2)),h=dt/n,boom=(p,dir,k)=>{o.o.visible=false;B.explode(p.clone().addScaledVector(dir,-k),T.radius,T.dmg,'player');return true};
@@ -180,5 +183,5 @@ export function createBallistics(ctx,vm,fx){
      else if(w){const v=o.v.dot(w.normal);o.p.addScaledVector(dir,Math.max(0,w.distance-R));o.v.addScaledVector(w.normal,-v*1.42).multiplyScalar(w.surface==='grass'||w.surface==='dirt'?.62:.74);o.w.multiplyScalar(.7);if(-v>.8){o.n++;ctx.audio.playAt?.('grenade_bounce',o.p,{volume:Math.min(1,-v/8)});bus.emit('noise',{pos:o.p.clone(),radius:7,kind:'grenade'})}else if(w.normal.y>.75&&o.v.lengthSq()<.35){o.rest=1;o.v.set(0,0,0)}}
      else o.p.addScaledVector(dir,l)}}}
   if(!o.rest){const w=o.w.length();q.setFromAxisAngle(a.copy(o.w).divideScalar(w||1),w*dt);o.o.quaternion.premultiply(q)}place(o);
-  if(o.k==='molotov'&&Math.random()<dt*40)fx.flame(a.copy(o.o.position).setY(o.o.position.y+.1),.55,.4);if(o.k==='grenade'&&o.t>=o.fuse){o.o.visible=false;const T=THROW.grenade;B.explode(o.p,T.radius,T.dmg,'player');return true}if(o.t>9||o.p.y<-60){o.o.visible=false;return true}}
+  if(o.k==='molotov'&&Math.random()<dt*40)fx.flame(a.copy(o.o.position).setY(o.o.position.y+.1),.55,.4);if(o.k==='grenade'&&o.t>=o.fuse){o.o.visible=false;const T=THROW.grenade;B.explode(o.p,T.radius,T.dmg,'player');return true}if(o.k==='smoke'&&o.t>=o.fuse){o.o.visible=false;const T=THROW.smoke;smokeCloud.deploy(o.p,{radius:T.radius,dur:T.dur,dense:true});return true}if(o.t>9||o.p.y<-60){o.o.visible=false;return true}}
  return B}

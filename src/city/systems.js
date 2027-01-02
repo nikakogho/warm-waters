@@ -29,6 +29,8 @@ import {installTwoHares} from './two-hares.js';
 import {installPumpHouse} from './pump-house.js';
 import {installSubsurfaceHijack} from './subsurface-hijack.js';
 import {installCompoundLights} from './compound-lights.js';
+import {installTowerSearchlights} from './tower-searchlights.js';
+import {installBusStops} from './bus-stops.js';
 import {installCompoundGenerators} from './compound-generators.js';
 import {installCarAlarms} from './car-alarms.js';
 import {installFortLiberation} from './fort-liberation.js';
@@ -108,6 +110,8 @@ const factories=[
  ['forts',installForts],
  ['fortLiberation',installFortLiberation],
  ['compoundLights',installCompoundLights],
+ ['towerSearchlights',installTowerSearchlights],
+ ['busStops',installBusStops],
  ['compoundGenerators',installCompoundGenerators],
  ['carAlarms',installCarAlarms],
  ['radioCallers',installRadioCallers],

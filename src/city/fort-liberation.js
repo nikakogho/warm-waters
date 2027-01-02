@@ -149,6 +149,9 @@ export function installFortLiberation(g){
    if(g.weapons?.throwables&&Number.isFinite(g.weapons.throwables.grenade)&&g.weapons.throwables.grenade<4){
     g.weapons.throwables.grenade=Math.min(4,g.weapons.throwables.grenade+2);did=true
    }
+   if(g.weapons?.throwables&&Number.isFinite(g.weapons.throwables.smoke)&&g.weapons.throwables.smoke<3){
+    g.weapons.throwables.smoke=Math.min(3,g.weapons.throwables.smoke+1);did=true
+   }
    if(Number.isFinite(p?.mines)&&p.mines<3){p.mines=Math.min(3,p.mines+1);did=true}
   }
   if(!did){

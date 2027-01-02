@@ -44,8 +44,8 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
     // Snipers scan a wider arc. Preserve downhill sight from balconies and towers.
     if(warm||recent||touch||elev<=(e.type==='sniper'?.9:.62)){
     const cloud=A.ctx.city?.steam;
-    const chest=!cloud?.blocks?.(e.eye,P.chest)&&A.los(e.eye,P.chest)&&!vehicleScreens(A.ctx,e.eye,P.chest);
-    const head=!cloud?.blocks?.(e.eye,P.eye)&&A.los(e.eye,P.eye)&&!vehicleScreens(A.ctx,e.eye,P.eye);
+    const chest=!cloud?.blocks?.(e.eye,P.chest)&&!A.ctx.weapons?.smoke?.blocks?.(e.eye,P.chest)&&A.los(e.eye,P.chest)&&!vehicleScreens(A.ctx,e.eye,P.chest);
+    const head=!cloud?.blocks?.(e.eye,P.eye)&&!A.ctx.weapons?.smoke?.blocks?.(e.eye,P.eye)&&A.los(e.eye,P.eye)&&!vehicleScreens(A.ctx,e.eye,P.eye);
     seen=chest?(head?1:.6):(head?.4:0);
     if(seen){const x=1-d/range,focus=ang<inner?1:.42*(1-(ang-inner)/(outer-inner))+.08;
      rate=(.05+1.35*Math.pow(x,2.2))*(.12+.88*vis)*focus*(.5+.5*seen)*(hot?1.7:keen?1.4:1)*(e.wary?1.25:1)*(Math.abs(elev)>.45&&!warm?.55:1)*(e.busy?.75:1)*D.detection;
@@ -70,7 +70,7 @@ export function look(A,e,dt){const P=A.P,D=A.D,T=TYPES[e.type],hot=e.state==='co
   if(e.calmT>1.2&&e.awareness>floor)e.awareness=Math.max(floor,e.awareness-dt*(e.state==='investigate'||e.state==='suspicious'?.07:.16))}
  // Bodies share the visual cover test with live targets. Temporary smoke
  // interrupts a look without changing a body's persistent concealment.
- if(!hot&&A.bodies.length){let hit=null;for(const b of A.bodies){if(b.found||b.carried)continue;const d=d3(e.eye,b.pos);if(e.asleep||d>(b.hidden?3.5:bodyCap(A,b.pos)))continue;if(Math.abs(wrap(yawTo(e.eye,b.pos)-e.yaw))>1.1&&d>1.5)continue;a.copy(b.pos);a.y+=.35;if(A.ctx.city?.steam?.blocks?.(e.eye,a)||!A.los(e.eye,a))continue;hit=b;e.bodyT+=dt*(1.3-d/24);break}
+ if(!hot&&A.bodies.length){let hit=null;for(const b of A.bodies){if(b.found||b.carried)continue;const d=d3(e.eye,b.pos);if(e.asleep||d>(b.hidden?3.5:bodyCap(A,b.pos)))continue;if(Math.abs(wrap(yawTo(e.eye,b.pos)-e.yaw))>1.1&&d>1.5)continue;a.copy(b.pos);a.y+=.35;if(A.ctx.city?.steam?.blocks?.(e.eye,a)||A.ctx.weapons?.smoke?.blocks?.(e.eye,a)||!A.los(e.eye,a))continue;hit=b;e.bodyT+=dt*(1.3-d/24);break}
   if(hit&&e.bodyT>.55){hit.found=true;e.bodyT=0;A.bodyFound(e,hit)}else if(!hit)e.bodyT=Math.max(0,e.bodyT-dt)}}
 // kinds that mean "someone is shooting / blowing things up" versus "what was that?"
 const LOUD=/shot|gun|explo|grenade|fight/,STEP=/step|foot|run|walk|land|jump|slide/;

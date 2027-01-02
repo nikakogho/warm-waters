@@ -52,6 +52,7 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
    if(P.blocked||P.mode==='mantle'||P.binoculars||!P.alive){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=null;hold=0;P.interactProgress=0;return show(null)}
    const sp=P.ski?.prompt(dt);if(P.mode==='lift'){if(input.pressed('interact')&&!latch){latch=true;P.ski.lift.use()}return show(sp)}
    if(P.mode==='climb')return show(k('Space / E','Let go'),undefined,{action:'jump'});
+   if(P.mode==='turret')return show(k('E / Space','Leave machine gun'),undefined,{action:'interact'});
    if(P.mode==='zip'){const ztd=combat.target;if(ztd&&combat.above)return show(k('F','Drop takedown'),undefined,{action:'melee'});return show(k('Space','Drop'),undefined,{action:'jump'})}
    if(P.carrying){cur=null;hold=0;P.interactProgress=0;if(P._.carry.phase!=='carry')return show(null);if(input.pressed('interact')&&!latch){latch=true;P.putDown();return show(null)}return show(k('E','Put him down'),undefined,{action:'interact'})} // with a body on the shoulder [E] means one thing only
    // Urgent live enemy grenade throw-back: takes priority over ordinary props/loot when one lands at your feet.

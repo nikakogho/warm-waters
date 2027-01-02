@@ -28,7 +28,7 @@ export function createPower(ctx,G,B,C){const D=MAP.power;if(!D)return null;const
  function cut(quiet){if(!on)return false;on=false;if(quiet){k=0;lit(0);return true}ctx.audio?.playAt?.('wire_cut',gp,{occlude:false});ctx.audio?.playAt?.('siren_down',gp,{volume:.35});bus.emit('power:cut',{pos:gp.clone()});ctx.ai?.noise?.(gp.clone(),16,'thud');return true}
  Object.assign(api,{lamps,generator:gen,cut,
   // the beam that has this point in it, if any: inside the cone and nothing in between
-  beamAt(p){if(!on)return null;for(const q of lamps){for(const h of[1.5,.6]){a.copy(p);a.y+=h;b.copy(a).sub(q.o);const d=b.length();if(d>REACH||d<1||b.dot(q.d)/d<q.cos)continue;b.copy(q.o).addScaledVector(q.d,.6);if(ctx.physics.lineOfSight(b,a))return q}}return null},
+  beamAt(p){if(!on||ctx.weapons?.smoke?.inside?.(p))return null;for(const q of lamps){for(const h of[1.5,.6]){a.copy(p);a.y+=h;b.copy(a).sub(q.o);const d=b.length();if(d>REACH||d<1||b.dot(q.d)/d<q.cos)continue;if(ctx.weapons?.smoke?.blocks?.(q.o,a))continue;b.copy(q.o).addScaledVector(q.d,.6);if(ctx.physics.lineOfSight(b,a))return q}}return null},
   lightAt(p){if(api.beamAt(p))return 1;let m=0;for(const l of G.lampsLit||[]){if(l.off)continue;const d=Math.hypot(l[0]-p.x,l[2]-p.z);if(d<7&&Math.abs(l[1]-p.y)<5)m=Math.max(m,.6*(1-d/7))}return m}});
  Object.defineProperty(api,'on',{get:()=>on,enumerable:true});
  bus.on('interact',e=>{if(e.kind==='power')cut()});bus.on('explosion',({pos})=>{if(on&&pos&&ctx.state==='playing'&&pos.distanceTo(gp)<5)cut()});bus.on('alarm:triggered',()=>{fast=1.7});

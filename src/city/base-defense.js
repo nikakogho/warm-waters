@@ -1,6 +1,8 @@
 import {Quaternion,BoxGeometry,BufferAttribute,Color,CylinderGeometry,Mesh,MeshStandardMaterial,Vector3} from 'three';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {clearSight} from './street-sight.js';
+import {cycle,gauge} from '../vehicles/mounted.js';
+import {MOUNT} from '../vehicles/tune.js';
 
 // One shared field carriage and one traversing receiver, no additional
 // texture or shadow passes. The ordinary infantryman is the hit target.
@@ -51,12 +53,15 @@ const angle=v=>Math.atan2(v.x,v.z),wrap=v=>Math.atan2(Math.sin(v),Math.cos(v));
 const clamp=(v,m)=>Math.max(-m,Math.min(v,m));
 export function baseDefense(g,sites,guards,permitted,over){
  const {city:c,player:p}=g,assets=sites.length&&hardware();
- const rows=new Map(),target=new Vector3(),direction=new Vector3(),muzzle=new Vector3(),delta=new Vector3();
- let incoming,previous,time=0;
+ const rows=new Map(),target=new Vector3(),direction=new Vector3(),muzzle=new Vector3(),delta=new Vector3(),right=new Vector3(),up=new Vector3(),camPos=new Vector3();
+ const hmgDef={id:'lmg',name:'Base heavy machine gun',suppressed:false,...MOUNT.def,dmg:36};
+ const rounds=typeof document!=='undefined'?gauge():()=>{};
+ let incoming,previous,time=0,manned=null;
  g.bus.on('shot',shot=>{
   if(shot.by==='player'&&shot.dir){incoming=shot;previous=g.weapons.lastShot}
  });
  function resetAim(r){r.lock=0;r.burst=0}
+ function freshMount(){return {belt:150,heat:0,jam:false,cd:0,idle:9}}
  for(const s of sites){
   const stand=s.at(-27,33),axis=s.at(0,48).sub(stand).normalize(),yaw=angle(axis);
   const base=assets.base.clone(),gun=assets.gun.clone(),lever=s.at(-13,45.36,1.1);
@@ -67,7 +72,7 @@ export function baseDefense(g,sites,guards,permitted,over){
   base.name='Base tripod';gun.name='Base machine gun';
   g.scene.add(base,gun);
   const grips={points:[new Vector3(),new Vector3()],yaw:0};
-  rows.set(s,{stand,base,gun,lever,yaw,grips,cut:false,lock:0,burst:0,next:0})
+  rows.set(s,{stand,base,gun,lever,yaw,grips,cut:false,lock:0,burst:0,next:0,mount:freshMount(),gunnerActive:false,manRemove:null})
  }
  const blackout=s=>!!(c.subsurfaceHijack?.blackoutActive?.(s.district)||c.compoundGenerators?.powerOff?.('base',s.id));
  const muted=s=>!!(rows.get(s)?.cut||over(s)||blackout(s)||c.prototypes?.jammed(rows.get(s).gun.position));
@@ -85,6 +90,88 @@ export function baseDefense(g,sites,guards,permitted,over){
     g.ui.toast('Machine gun offline · Crew still armed','good');
     c.requestSave?.()
    }})
+ }
+ // Hijackable enemy base tripod HMG: once no active enemy gunner is on the gun, Tako can man it manually
+ // (works even when the automated drive lever or generator blackout is active!).
+ function enterTurret(s,r){
+  if(manned||r.gunnerActive||!p.alive||p.mode!=='walk'||p.carrying||g.vehicles?.mine)return false;
+  manned={s,r,bloom:0,exitCd:.35};
+  p.mode='turret';p.sliding=p.sprinting=p.crouched=false;p.vel.set(0,0,0);
+  // Align player look direction (+Z barrel -> camera -Z forward = gun.rotation.y + PI)
+  p.yaw=wrap(r.gun.rotation.y+Math.PI);
+  p.pitch=clamp(-r.gun.rotation.x,.36);
+  g.weapons?.setHidden?.(true);
+  g.audio?.playAt?.('weapon_switch',r.gun.position,{volume:.85});
+  g.ui?.toast?.(r.mount.belt?'Manning base HMG · [LMB] Fire · [E/Space] Leave':'Base HMG belt empty · [E/Space] Leave','info');
+  g.bus.emit('base:turret',{id:s.id,on:true});
+  return true
+ }
+ function leaveTurret(){
+  if(!manned)return false;
+  const {s,r}=manned;manned=null;
+  rounds(null);
+  if(p.mode==='turret')p.mode='walk';
+  p.cam=null;p.height=1.78;
+  g.weapons?.setHidden?.(false);
+  g.bus.emit('base:turret',{id:s.id,on:false});
+  return true
+ }
+ function stepManned(dt){
+  if(!manned)return;
+  const {s,r}=manned;
+  if(!p.alive||g.state==='dead'||p.mode!=='turret'){leaveTurret();return}
+  manned.exitCd=Math.max(0,manned.exitCd-dt);
+  if(manned.exitCd<=0&&(g.input?.pressed?.('interact')||g.input?.pressed?.('jump'))){leaveTurret();return}
+  // Traverse clamped to tripod arc around r.yaw; camera faces -Z while gun barrel points +Z.
+  const wantGunYaw=wrap(p.yaw-Math.PI);
+  const rel=clamp(wrap(wantGunYaw-r.yaw),.95);
+  const pitch=clamp(p.pitch,.38);
+  r.gun.rotation.y=wrap(r.yaw+rel);
+  r.gun.rotation.x=-pitch;
+  p.yaw=wrap(r.gun.rotation.y+Math.PI);
+  p.pitch=pitch;
+  camPos.set(0,.22,-.66).applyEuler(r.gun.rotation).add(r.gun.position);
+  const cam=p.cam||(p.cam={pos:new Vector3(),pitch:0,yaw:0,roll:0});
+  cam.pos.copy(camPos);cam.pitch=p.pitch;cam.yaw=p.yaw;cam.roll=0;
+  p.pos.set(camPos.x,r.stand.y,camPos.z);p.grounded=true;p.speed=0;p.vel.set(0,0,0);
+  const m=r.mount,wasJam=m.jam,trig=g.state==='playing'&&!!g.input?.down?.('fire');
+  const steady=!!g.input?.down?.('aim');
+  const shots=cycle(m,dt,trig);
+  manned.bloom=Math.max(0,manned.bloom-dt*3);
+  rounds(g.state==='playing'?m:null);
+  if(shots>0){
+   const fx=g.weapons?.fx;
+   for(let i=0;i<shots;i++){
+    direction.set(-Math.sin(p.yaw)*Math.cos(p.pitch),Math.sin(p.pitch),-Math.cos(p.yaw)*Math.cos(p.pitch)).normalize();
+    right.set(Math.cos(p.yaw),0,-Math.sin(p.yaw));
+    up.crossVectors(right,direction).normalize();
+    const sp=(MOUNT.spread[steady?1:0]+MOUNT.bloom*manned.bloom)*Math.PI/180;
+    const ang=Math.random()*6.283,rad=Math.sqrt(Math.random())*Math.tan(sp);
+    direction.addScaledVector(right,Math.cos(ang)*rad).addScaledVector(up,Math.sin(ang)*rad).normalize();
+    muzzle.set(0,0,1.06).applyEuler(r.gun.rotation).add(r.gun.position);
+    manned.bloom=Math.min(1,manned.bloom+.14);
+    if(g.stats)g.stats.shots=(g.stats.shots||0)+1;
+    g.bus.emit('shot',{by:'player',pos:camPos.clone(),dir:direction.clone(),loudness:MOUNT.loud,weapon:'lmg',suppressed:false,mounted:'base:'+s.id});
+    g.weapons?.ball?.fire?.(hmgDef,camPos.clone(),direction.clone(),muzzle.clone());
+    fx?.muzzle?.(muzzle,direction,{big:1.25,light:false});
+    fx?.light?.(muzzle.clone().addScaledVector(direction,.35),11,.05);
+    g.audio?.playAt?.('shot_lmg',muzzle,{volume:.85});
+    p.addRecoil?.((MOUNT.kick+Math.random()*.12)*Math.PI/180,(Math.random()-.5)*.28*Math.PI/180)
+   }
+  }
+  if(m.jam&&!wasJam)g.ui?.toast?.('Barrel overheated · Let it cool','warn');
+  if(m.belt===0&&shots)g.ui?.toast?.('Base HMG belt empty','warn')
+ }
+ function connectMan(s,r){
+  r.manRemove=p.addInteractable({kind:'base',id:'base-hmg-'+s.id,pos:r.stand,once:false,radius:2.3,
+   text:'Man heavy machine gun',
+   enabled(){
+    if(!r.manRemove||manned||r.gunnerActive||!p.alive||!p.grounded||p.mode!=='walk'||p.handsBusy||p.carrying||g.vehicles?.mine)return false;
+    this.text=r.mount.belt?'Man heavy machine gun':'Man heavy machine gun · empty';
+    return true
+   },
+   onUse:()=>enterTurret(s,r)
+  })
  }
  // Two near misses inside one short burst interrupt the crew. Check the
  // resolved hitscan endpoint so shooting into cover never pins the gun.
@@ -158,9 +245,15 @@ export function baseDefense(g,sites,guards,permitted,over){
    if(near&&!r.cut){if(!r.remove)connect(s,r)}
    else if(r.remove){r.remove();r.remove=null}
    const e=guards.placed.get(s.gunner);
+   r.gunnerActive=!!(e?.alive&&e.baseMount&&!e.yielded&&!e.disarmed&&!e.held&&!e.asleep);
+   const canOfferMan=on&&!r.gunnerActive&&d<5**2;
+   if(canOfferMan){if(!r.manRemove)connectMan(s,r)}
+   else if(r.manRemove){if(typeof r.manRemove==='function')r.manRemove();r.manRemove=null}
    if(e?.actor?.rig)e.actor.rig.mountGrips=null;
+   if(manned&&manned.r===r)continue;
+   cycle(r.mount,dt,false);
    if(!on||d>=185**2){resetAim(r);continue}
-   if(!e?.alive||!e.baseMount||e.yielded||e.disarmed||e.held||e.asleep){
+   if(!r.gunnerActive){
     resetAim(r);continue
    }
    if(r.cut||over(s)){
@@ -178,13 +271,17 @@ export function baseDefense(g,sites,guards,permitted,over){
     e.actor.rig.mountGrips=grips
    }
   }
+  stepManned(dt);
   incoming=previous=null
  }
  function restore(data){
+  leaveTurret();
   incoming=previous=null;
   for(const [s,r] of rows){
    r.remove?.();r.remove=null;
-   r.duck=r.recover=r.next=0;r.miss=-Infinity;r.down=false;
+   if(typeof r.manRemove==='function')r.manRemove();r.manRemove=null;
+   r.duck=r.recover=r.next=0;r.miss=-Infinity;r.down=false;r.gunnerActive=false;
+   r.mount=freshMount();
    r.gun.rotation.set(0,r.yaw,0,'YXZ');
    setPower(s,r,data?.[s.id]===true)
   }
@@ -193,5 +290,5 @@ export function baseDefense(g,sites,guards,permitted,over){
  // Mission reset follows campaign restore. Clear transient controls and
  // tracking without reconnecting a previously sabotaged drive.
  g.bus.on('reset',()=>restore(snapshot()));
- return {update,muted,restore,snapshot}
+ return {update,muted,restore,snapshot,rows,enterTurret,leaveTurret,get manned(){return manned}}
 }
