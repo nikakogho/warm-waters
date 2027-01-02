@@ -37,11 +37,25 @@ export function buildPrisonSites(B,C,u,G){
   // The yard, walls and towers all share this load-bearing datum. Sink
   // retaining stonework below the visible slope, including at the corners.
   const depth=s.district==='mast'?18:14;
-  B.box(x,y-depth,z,64,depth,64,L.ashlar,0x968a7c,{ry:yaw,skip:'bt',ao:.48});
-  // Preserve the solid base but mark its underside as non-walkable so
-  // layered navigation does not build a second yard inside the stone.
   const corners=[[-32,32],[32,32],[32,-32],[-32,-32]].map(([m,n])=>s.at(m,n));
-  C.walls('stone',corners.map(p=>[p.x,p.z]),y-depth,y);
+  if(s.id==='liberty'){
+   // Cut the underground breach portal (x in [-21.4,-18.6], y in [y-4.4,y-1.8]) out of the +Z retaining wall.
+   const face=(a,b,lo,hi)=>{
+    const p=s.at(a,32,lo).toArray(),q=s.at(b,32,lo).toArray(),r=s.at(b,32,hi).toArray(),t=s.at(a,32,hi).toArray();
+    B.quad(p,q,r,t,L.ashlar,0x968a7c,{ao:.48});
+    C.quad('stone',p,q,r,t)
+   };
+   face(-32,-21.4,-depth,0);face(-18.6,32,-depth,0);
+   face(-21.4,-18.6,-depth,-4.4);face(-21.4,-18.6,-1.8,0);
+   for(let i=1;i<4;i++){
+    const a=corners[i],b=corners[(i+1)%4];
+    B.quad([a.x,y-depth,a.z],[b.x,y-depth,b.z],[b.x,y,b.z],[a.x,y,a.z],L.ashlar,0x968a7c,{ao:[.48,.48,1,1]});
+    C.walls('stone',[[a.x,a.z],[b.x,b.z]],y-depth,y,false)
+   }
+  }else{
+   B.box(x,y-depth,z,64,depth,64,L.ashlar,0x968a7c,{ry:yaw,skip:'bt',ao:.48});
+   C.walls('stone',corners.map(p=>[p.x,p.z]),y-depth,y)
+  }
   buildSiteTunnel(B,C,s,'prison',G);
   C.quad('ceiling',...corners.reverse().map(p=>[p.x,y-depth,p.z]));
   // Leave a narrow return walk outside the wall for rooftop landings.

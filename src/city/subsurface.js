@@ -263,6 +263,6 @@ export function buildSubsurface(B,C,u){
  // Earth between two people: one deep in the galleries, the other well above him. Along the stairs voices still carry.
  const deep=p=>p.y<u.ground(p.x,p.z)-5&&covers(p.x,p.y,p.z);
  const earth=(a,b)=>Math.abs(a.y-b.y)>5&&deep(a)!==deep(b);
- return {mouths,doors,legs,covers,earth,resume,line:spine.line,station:spine.station,relay:spine.relay,clinic:spine.clinic,pump:spine.pump,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
+ return {mouths,doors,legs,covers,earth,resume,line:spine.line,station:spine.station,relay:spine.relay,clinic:spine.clinic,pump:spine.pump,breach:spine.breach,prepNav(ph){for(const k of gates)ph.setPart(k.part,false)},
   bind(g){plates(g.scene,mouths);spine.signs(g);for(const k of gates)k.bind(g);return doors}}
 }

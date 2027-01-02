@@ -16,7 +16,7 @@ export function tunnelSheet(ctx){
  const name=m=>NAMES[m.id]||m.district,need=(d,x,z)=>[NEEDS[d.method],d.pos.x+x,d.pos.z+z],ours=q=>q.id.startsWith('clinic-'),below=q=>q.id.startsWith('pump-');
  const parts={town:{view:{x:(w+e)/2,z:(n+s)/2,w:e-w+190,h:s-n+44},scale:50,
   labels:[...mouths.filter(m=>!ours(m)&&!below(m)).map(m=>[name(m),m.pos.x+(m.id==='relay-liberty'?-76:54),m.pos.z+3]),...(track?[['Live track',track.x,track.z-17]]:[]),...(station?[['Shelter',station.x-59,station.z-7]]:[]),...(relay?[['Relay No. 6',relay.x-58,relay.z+3]]:[]),...(pump?[['Pump House 300 m',-678,-356]]:[]),
-   ...doors.filter(d=>!ours(d)).map(d=>need(d,d.method==='blast'?-34:d.id.startsWith('relay')?28:36,d.method==='blast'?10:3))]}};
+   ...doors.filter(d=>!ours(d)).map(d=>need(d,d.id.startsWith('breach-')?28:d.method==='blast'?-34:d.id.startsWith('relay')?28:36,d.id.startsWith('breach-')?3:d.method==='blast'?10:3))]}};
  if(clinic){
   const m=mouths.find(ours),r=mouths.find(q=>q.id==='relay-rustaveli');
   parts.line={view:{x:(clinic.x+relay.x)/2,z:(clinic.z+relay.z)/2,w:relay.x-clinic.x+360,h:relay.z-clinic.z+190},scale:200,

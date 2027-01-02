@@ -5,6 +5,7 @@ import {buildClinic} from './subsurface-clinic.js';
 import {buildLine} from './subsurface-line.js';
 import {buildStation} from './subsurface-station.js';
 import {buildPump} from './subsurface-pump.js';
+import {buildBreach} from './subsurface-breach.js';
 
 const amber=0xe1a54b,green=0x40978d,blue=0x5482a3,red=0xb7543d;
 
@@ -86,6 +87,7 @@ export function buildSpine(B,C,u,{run,apron,gate,legs},north,south){
  mouths.push(clinic.mouth);
  const pump=buildPump(B,C,u,{run,apron,gate,legs,room,passage},south-6.6);
  mouths.push(...pump.mouths);
+ const breach=buildBreach(B,C,u,{gate,legs,room,passage},spur);
  for(const q of landings)draw(q);
  gates.push(gate(B,C,-735,'card',amber,{x:-835,y:15,branch:'relay'}));
  gates.push(gate(B,C,-716,'blast',red,{x:-846,y:15,branch:'relay',alongZ:true}));
@@ -93,10 +95,10 @@ export function buildSpine(B,C,u,{run,apron,gate,legs},north,south){
  // The surface road mask has gaps under the blocks. Extend only along
  // the occupied space so the baked grid includes the full linked route.
  const old=u.navWhere;
- u.navWhere=(x,z)=>old(x,z)||line.inside(x,z)||station.inside(x,z)||clinic.where(x,z)||pump.where(x,z)||(x>=-923&&x<=-720&&z>=-862&&z<=-434&&(
+ u.navWhere=(x,z)=>old(x,z)||line.inside(x,z)||station.inside(x,z)||clinic.where(x,z)||pump.where(x,z)||breach.where(x,z)||(x>=-923&&x<=-720&&z>=-862&&z<=-434&&(
   x>=-870&&x<=-840&&z>=-747&&z<=-723||
   lanes.some(([w,e,n,s])=>x>=w&&x<=e&&z>=n&&z<=s)
  ));
- gates.push(...clinic.gates,...pump.gates);
- return {mouths,gates,line,station,relay:buildRelay(B,C,u),clinic:clinic.clinic,pump:pump.pump,signs(g){clinic.bind(g.scene);pump.bind(g);station.bind(g.scene);line.bind(g.scene)}}
+ gates.push(...clinic.gates,...pump.gates,...breach.gates);
+ return {mouths,gates,line,station,relay:buildRelay(B,C,u),clinic:clinic.clinic,pump:pump.pump,breach,signs(g){clinic.bind(g.scene);pump.bind(g);station.bind(g.scene);line.bind(g.scene);breach.bind(g.scene)}}
 }
