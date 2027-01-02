@@ -6,7 +6,7 @@ import * as T from 'three';
 import {create} from '../src/actors/index.js';
 import {bindScans} from '../src/actors/cloth.js';
 import {Kit} from '../src/actors/kit.js';
-import {resolved} from '../src/actors/types.js';
+import {resolved,heavyChestPlate,heavyHelmet} from '../src/actors/types.js';
 import {hasBody,withBody} from '../src/actors/people.js';
 import {B} from '../src/actors/bones.js';
 import {GUN} from '../src/actors/guns.js';
@@ -15,6 +15,7 @@ import {rot} from '../src/actors/vmath.js';
 function radialClearance(type,opts){
  const {spec}=resolved(type,opts);
  const k=new Kit({lod:0});spec.extras(k);
+ if(type==='heavy'){heavyChestPlate(k);heavyHelmet(k)}
  const kg=k.build(),kitN=kg.attributes.position.count;
  const g=withBody(kg,spec.body,0);
  const pos=g.attributes.position.array,si=g.attributes.skinIndex.array;
@@ -46,13 +47,15 @@ test('heavy, sniper and winter escort build Rocketbox meshes across all LODs wit
  assert.equal(hv.scale,1.07);
  assert.equal(hv.spec.gun,'mg');
  assert.equal(hv.spec.shX,.205);
- assert.ok(Array.isArray(hv.mesh.material)&&hv.mesh.material.length===2);
+ assert.ok(Array.isArray(hv.mesh.material)&&hv.mesh.material.length===3);
  assert.equal(hv.mesh.material[1].color.getHex(),0x767c72);
+ assert.equal(hv.mesh.material[2].color.getHex(),0xffffff);
+ assert.ok(hv.armorPieces?.chest?.intact&&hv.armorPieces?.helmet?.intact,'heavy mounts detachable chest plate and Altyn helmet');
  assert.ok(Math.abs(hv.zones[0].r-.145*1.07)<1e-6,'heavy head radius preserved');
  assert.ok(Math.abs(hv.zones[1].r-.20*1.07*1.3)<1e-6,'heavy torso radius preserved');
  for(const lod of [0,1,2]){
   const g=hv.geo(lod);
-  assert.ok(g.groups.length===2&&g.index.count/3<19000,'heavy LOD'+lod+' tris='+g.index.count/3);
+  assert.ok(g.groups.length===3&&g.index.count/3<19000,'heavy LOD'+lod+' tris='+g.index.count/3);
   assert.ok([...g.attributes.position.array].every(Number.isFinite));
  }
  const hc=radialClearance('heavy',{});

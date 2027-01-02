@@ -42,11 +42,12 @@ export function surrender(A){const{ctx}=A,{bus}=ctx;let later=[],guns=new Map(),
    if(!state||!e?.streetPost||!e.alive||!A.enemies.includes(e))return false;
    G.yield(e,{quiet:true,gun:false});prisonerState(e,state);return true
   },
-  yield(e,{quiet=false,gun=null}={}){if(!e.alive)return;halt(A,e);if(e.held)e.held=false;e.alive=false;e.yielded=true;e.tied=false;A.alive--;e.state='surrender';e.st=0;e.token=e.burst=e.sees=e.awareness=0;e.spot=e.claim=e.chat=e.alarm=e.role=null;e.crouch=e.canShoot=e.asleep=false;e.open=0;e.shoutT=-1;e.aloneT=0;A.glint?.off(e);
-   e.graceUntil=!quiet&&ctx.input?.down('fire')?A.t+.45:0;
-   e.giveT=0;e.orderedUntil=0;
-   e.actor.highlight?.(false);e.tagged=false;e.actor.aimAt?.(null);e.actor.setMove?.(0,0,false);e.actor.play('surrender');
-   if(!e.disarmed){e.disarmed=true;const mesh=gun===false?null:layGun(e,gun);e.actor.setWeaponVisible(false);if(mesh){
+  dropPrimaryGun(e,{quiet=false,gun=null}={}){
+   if(e.primaryLost||e.disarmed)return null;
+   e.primaryLost=true;
+   const mesh=gun===false?null:layGun(e,gun);
+   e.actor.setWeaponVisible(false);
+   if(mesh){
     const pos=mesh.position.clone();
     bus.emit('enemy:disarmed',{enemy:e,mesh,pos,quiet});
     if(!quiet&&Math.abs(e.pos.y-pos.y)<1.4){
@@ -54,7 +55,19 @@ export function surrender(A){const{ctx}=A,{bus}=ctx;let later=[],guns=new Map(),
      mesh.position.y+=height;
      falling.set(e,{mesh,at:A.t,ground:pos.y,height})
     }
-   }}
+   }
+   return mesh
+  },
+  yield(e,{quiet=false,gun=null}={}){if(!e.alive)return;halt(A,e);if(e.held)e.held=false;e.alive=false;e.yielded=true;e.tied=false;A.alive--;e.state='surrender';e.st=0;e.token=e.burst=e.sees=e.awareness=0;e.spot=e.claim=e.chat=e.alarm=e.role=null;e.crouch=e.canShoot=e.asleep=false;e.open=0;e.shoutT=-1;e.aloneT=0;A.glint?.off(e);
+   e.graceUntil=!quiet&&ctx.input?.down('fire')?A.t+.45:0;
+   e.giveT=0;e.orderedUntil=0;
+   e.actor.highlight?.(false);e.tagged=false;e.actor.aimAt?.(null);e.actor.setMove?.(0,0,false);e.actor.play('surrender');
+   if(e.sidearm){e.actor.dropSidearm?.();e.sidearm=null}
+   if(!e.disarmed){
+    if(!e.primaryLost)G.dropPrimaryGun(e,{quiet,gun});
+    else e.actor.setWeaponVisible(false);
+    e.disarmed=true
+   }
    A.bodies.push({pos:e.pos.clone(),found:false,enemy:e,carried:false,by:null,where:concealed(A,e.pos),get hidden(){return!!this.where}});prompt(e);count();if(quiet)return;
    bus.emit('enemy:surrender',{enemy:e,pos:e.pos.clone(),robbed:!!e.robbed});speak(e.robbed>A.t?'robbed':'surrender',e,.25);
    const near=A.enemies.filter(q=>q.alive&&q.state==='combat'&&d3(q.pos,e.pos)<30&&A.los(q.eye,e.eye)),boss=near.find(q=>q.type==='officer');if(boss)speak('rebuke',boss,2.4);else if(near.length){speak('friend',e,3);for(const q of near)q.urged=A.t+12}

@@ -2,17 +2,23 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import {resolvePlate,PLATE,takedownTarget} from '../targets.js';
+import {resolvePlate,PLATE,HELMET,takedownTarget} from '../targets.js';
 import {look} from '../perception.js';
 import {createCombat} from '../../player/combat.js';
 const v=(...a)=>new THREE.Vector3(...a);
-test('exposed parts bypass the plate, every compass direction',()=>{
+test('exposed parts bypass the plate and helmet absorbs frontal headshots until broken, every compass direction',()=>{
  for(const yaw of [0,Math.PI/2,Math.PI,-Math.PI/2]){
-  const e={type:'heavy',yaw,armor:PLATE};
+  const e={type:'heavy',yaw,armor:PLATE,helmet:HELMET};
   const hit=(sign,part='body',weapon='ak')=>resolvePlate(e,{part,weapon,dir:v(Math.sin(yaw)*sign,0,Math.cos(yaw)*sign)},40);
-  assert.equal(hit(-1),60);assert.equal(hit(1,'head'),60);assert.equal(hit(1,'arms'),40);assert.equal(hit(1,'body','explosion'),40);
-  assert.equal(e.armor,PLATE);
-  assert.equal(hit(1)+hit(1)+hit(1),120-PLATE);assert.equal(e.armor,0);assert.equal(hit(1),40);
+  // Rear flank bypasses front plate with 1.5x bonus; limbs and explosives bypass both plates.
+  assert.equal(hit(-1),60);assert.equal(hit(1,'arms'),40);assert.equal(hit(1,'body','explosion'),40);
+  assert.equal(e.armor,PLATE);assert.equal(e.helmet,HELMET);
+  // Intact Altyn helmet absorbs 80% of headshot damage until broken, then exposed head takes full damage.
+  assert.equal(hit(1,'head')+hit(1,'head')+hit(1,'head'),120-HELMET);
+  assert.equal(e.helmet,0);assert.equal(hit(1,'head'),40);
+  // Intact chest plate absorbs 75% of frontal chest hits until shattered, then exposed torso takes full damage.
+  assert.equal(hit(1)+hit(1)+hit(1)+hit(1),160-PLATE);
+  assert.equal(e.armor,0);assert.equal(hit(1),40);
  }
 });
 test('a heavy must be flanked even before he notices you',()=>{

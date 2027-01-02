@@ -4,7 +4,7 @@
 import {angDiff} from './view.js';
 const APART=.92,TAP=.115,START=.45,MAX=6,clamp=(v,a,b)=>v<a?a:v>b?b:v;
 export function createStruggle(ctx,P,move,view){const{THREE,bus,input}=ctx,a=new THREE.Vector3();let s=null;
- const can=e=>e.type!=='heavy'&&e.actor.rig.armed&&e.actor.rig.hold!=='pistol'&&e.state==='combat'&&e.sees>0&&e.reload<=0&&e.stagger<=0&&!e.held&&Math.abs(e.pos.y-P.pos.y)<.5&&!(e.gripCd>ctx.time);
+ const can=e=>e.type!=='heavy'&&!e.sidearm&&!e.primaryLost&&e.actor.rig.armed&&e.actor.rig.hold!=='pistol'&&e.state==='combat'&&e.sees>0&&e.reload<=0&&e.stagger<=0&&!e.held&&Math.abs(e.pos.y-P.pos.y)<.5&&!(e.gripCd>ctx.time);
  function end(kind){const q=s;s=null;P.grip=null;P.mode='walk';P.cam=null;P.blocked=false;move.motor.grounded=true;P.grounded=true;P.setHands();if(kind){P.yaw=q.yaw;P.pitch=q.pitch}
   if(q.e.alive)ctx.ai.release?.(q.e,kind);if(!kind)return;q.e.gripCd=ctx.time+7;a.copy(P.pos).sub(q.e.pos).setY(0).normalize();bus.emit('player:struggle',{phase:kind,enemy:q.e});
   if(kind==='lose'){P.vel.set(a.x*4.5,0,a.z*4.5);view.punch(.16,-.12);ctx.cine?.shake?.(.5,.3);P.damage(Math.min(26*(ctx.difficulty?.enemyDamage??1),Math.max(0,P.health-4)),{from:q.e.pos.clone(),type:'melee',enemy:q.e})} // the blow itself never kills; what he does next may

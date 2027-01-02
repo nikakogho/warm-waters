@@ -104,6 +104,22 @@ export const CLIPS={
   rh(P,x+.13*pocket,y,z,-.1,.1,.55,.18);lh(P,-x+.13*pocket,y,z,.1,.1,.55,.18);
   P[I.hdx]=-.46*(1-shut)
  }},
+ // Disarmed soldier melee knife guard and diagonal lunge slash (inspired by Two Cups knife pose).
+ knifeReady:{loop:true,mask:UPPER,in:.18,out:.22,fn(P,t){
+  const b=sin(t*3.8)*.008;
+  P[I.wr]=P[I.wl]=0;
+  rh(P,.22,-.04+b,-.31,.12,-.12,.92,-.18);
+  lh(P,-.22,-.06-b,-.34,.55,.08,.45,.18);
+  P[I.sx]-=.08;P[I.sy]=-.14;P[I.shrug]=.04
+ }},
+ knifeSlash:{dur:.72,mask:UPPER,in:.06,out:.18,fn(P,t){
+  const w=R(t,.0,.32),s=R(t,.34,.50),f=R(t,.52,.72);
+  P[I.wr]=P[I.wl]=0;
+  const x=.22+.12*w-.30*s+.14*f,y=-.02+.36*w-.42*s+.06*f,z=-.24+.10*w-.34*s+.18*f;
+  rh(P,x,y,z,1.35*w+.35*s-.4*f,-.18,.95,-.35);
+  lh(P,-.24,-.08-.04*s,-.26+.08*w,.45,.08,.5,.2);
+  P[I.sx]=.08*w-.28*s+.14*f;P[I.sy]=-.34*w+.64*s-.22*f
+ }},
  // Kneeling field aid. Retain the rifle in the right hand and press,
  // regrip and tighten with the left rather than aiming at the casualty.
  dressWound:{dur:3,mask:BODY,in:.24,out:.32,fnFree:true,fn(P,t){

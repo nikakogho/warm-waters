@@ -118,6 +118,29 @@ const resistance=(body,gear,neck=1.13)=>()=>({body,extras(k){
 }});
 // Torso profile measured on rifleman.bin (`body` quadrant without loose pouches), for heavy armour and sniper cloak.
 const SOLDIER={T:[[.84,.190,.165,.120,0],[.92,.198,.182,.118,0],[1,.208,.168,.138,0],[1.08,.204,.168,.154,0],[1.16,.194,.160,.202,0],[1.25,.196,.154,.248,0],[1.33,.188,.150,.252,0],[1.39,.192,.158,.214,0],[1.43,.204,.150,.190,0],[1.462,.206,.116,.168,0],[1.487,.192,.112,.150,0]]};
+// Detachable heavy armor pieces: authored in rest space, mounted live to chest/head bones and launched on destruction.
+export function heavyChestPlate(k){
+ const C2=0x30342d,d=SOLDIER;k.dirt=.32;
+ k.bone(B.chest,()=>{
+  G.onBody(k,d,1.29,0,.052,()=>{
+   k.box(.31,.28,.048,{c:C2,s:S.paint,b:.030,taper:.84,tz:1});
+   k.mid(()=>{
+    k.at(K(0,-.088,-.025),()=>k.box(.25,.030,.012,{c:shade(C2,.74),s:S.paint,b:.004}));
+    k.at(K(0,.036,-.025),()=>k.box(.21,.105,.012,{c:shade(C2,1.26),s:S.paint,b:.008,taper:.9}));
+    k.both(()=>k.at(K(.102,.094,-.023),()=>k.box(.024,.024,.012,{c:0x7c7e70,s:S.metal,b:.004})))
+   })
+  })
+ });
+ k.dirt=0
+}
+export function heavyHelmet(k){
+ k.dirt=.28;
+ k.at(K(0,.043,.010,0,0,0,1.09,.97,1.14),()=>{
+  G.helmet(k,{c:0x565f4b,band:0x232620,goggles:false,strap:false,big:1.05,cover:false});
+  G.visor(k,{c:0x383e35})
+ });
+ k.dirt=0
+}
 function heavyExtras(k){
  const C1=0x454b3e,C2=0x30342d,C3=0x3f4337,d=SOLDIER,pad=.020;k.dirt=.40;
  // Ballistic vest shell + thick shoulder yokes over the soldier torso.
@@ -125,8 +148,14 @@ function heavyExtras(k){
  k.loft(V,{seg:28,c:C1,s:S.molle,wf:Bd.torsoW,cap0:false,cap1:false});
  k.bone(B.chest,()=>{
   k.both(()=>k.tube([[.096,1.37,-.172,.030],[.106,1.435,-.128,.032],[.112,1.485,-.030,.032],[.108,1.472,.085,.032],[.098,1.39,.205,.030]],{c:shade(C1,.82),s:S.nylon,seg:8,flat:.40,up:[1,0,0]}));
-  // Prominent bevelled front ballistic chest plate (telegraphs chest-armor gameplay at 40 m).
-  G.onBody(k,d,1.29,0,.052,()=>{k.box(.31,.28,.048,{c:C2,s:S.paint,b:.030,taper:.84,tz:1});k.mid(()=>{k.at(K(0,-.088,-.025),()=>k.box(.25,.030,.012,{c:shade(C2,.74),s:S.paint,b:.004}));k.at(K(0,.036,-.025),()=>k.box(.21,.105,.012,{c:shade(C2,1.26),s:S.paint,b:.008,taper:.9}));k.both(()=>k.at(K(.102,.094,-.023),()=>k.box(.024,.024,.012,{c:0x7c7e70,s:S.metal,b:.004})))})});
+  // Recessed Kevlar backing harness visible once the outer front steel chest plate shatters and detaches.
+  G.onBody(k,d,1.29,0,.022,()=>{
+   k.box(.26,.23,.016,{c:0x665e4c,s:S.canvas,b:.008});
+   k.mid(()=>{
+    for(const y of [-.065,.065])k.at(K(0,y,-.009),()=>k.box(.25,.026,.008,{c:0x23251f,s:S.nylon,b:.002}));
+    k.both(()=>k.at(K(.085,0,-.009),()=>k.box(.026,.22,.008,{c:0x23251f,s:S.nylon,b:.002})))
+   })
+  });
   // Sturdy ballistic gorget collar with a clean break below the helmet faceplate.
   k.loft([{y:1.43,rx:.162,rf:.136,rb:.148,z:.010,ao:.65},{y:1.475,rx:.146,rf:.132,rb:.142,z:.010},{y:1.545,rx:.136,rf:.128,rb:.134,z:.008},{y:1.562,rx:.128,rf:.122,rb:.126,z:.008,sharp:true},{y:1.50,rx:.108,rf:.102,rb:.106,z:.010,ao:.4}],{seg:24,c:0x242822,s:S.nylon,cap0:false,cap1:false});
   // Large ammo drum pack swallowing the soldier's back hump.
@@ -146,9 +175,8 @@ function heavyExtras(k){
   k.bone(T2,()=>k.at(K(.138,.74,-.065,0,-.55),()=>{k.box(.15,.24,.046,{c:C1,s:S.nylon,b:.022,taper:1.1,tz:1});k.mid(()=>k.at(K(0,-.068,-.025),()=>k.box(.13,.020,.006,{c:shade(C1,.7),s:S.nylon,b:.002})))}));
   k.bone(K2,()=>{k.at(K(.098,.315,-.082,.05),()=>k.box(.125,.26,.048,{c:C2,s:S.paint,b:.022,taper:1.1,tz:1}));k.at(K(.100,.495,-.092),()=>k.ball(.068,.074,.044,{c:C1,s:S.paint,seg:12,rings:8}))})});
  k.bone(B.armL,()=>k.loft([{y:1.225,rx:.072,rz:.080,x:-.192,z:.010},{y:1.230,rx:.078,rz:.086,x:-.192,z:.010},{y:1.298,rx:.080,rz:.088,x:-.192,z:.010},{y:1.303,rx:.072,rz:.080,x:-.192,z:.010}].map(r=>({...r,sharp:true})),{seg:18,c:KIT.arm,s:S.cloth,cap0:false,cap1:false}));
- // Heavy assault helmet, lowered full-face armoured visor and dark rear ballistic nape curtain.
+ // Dark rear ballistic nape curtain stays on the suit while the Altyn helmet + visor mount as a detachable piece.
  k.bone(B.head,()=>k.loft([{y:1.54,rx:.110,rf:.04,rb:.128,z:.008},{y:1.61,rx:.112,rf:.04,rb:.130,z:.008},{y:1.685,rx:.108,rf:.04,rb:.126,z:.008}],{seg:16,arc:[.02*Math.PI,.98*Math.PI],c:0x232620,s:S.nylon,cap0:false,cap1:false}));
- k.at(K(0,.043,.010,0,0,0,1.09,.97,1.14),()=>{G.helmet(k,{c:0x565f4b,band:0x232620,goggles:false,strap:false,big:1.05,cover:false});G.visor(k,{c:0x383e35})});
  k.dirt=0;gun(k,'mg',{furn:0x2f332a})
 }
 function sniperExtras(k){
@@ -178,7 +206,7 @@ function sniperExtras(k){
  k.dirt=0;gun(k,'long',{})
 }
 const LOOK={
- heavy0:()=>({body:P('rifleman',['body','face'],{color:0x767c72}),skin:1,extras:heavyExtras}),
+ heavy0:()=>({body:[P('rifleman',['body'],{color:0x767c72}),P('rifleman',['face'])],skin:1,extras:heavyExtras}),
  sniper0:()=>({body:[P('rifleman',['body'],{color:0xadb69c}),P('rifleman',['face'])],skin:1,extras:sniperExtras}),
  named_section:()=>({body:[P('officer',['body','legs','gloves'],{top:0x595d63,legs:0x33363a}),P('man',['head'])],extras(k){coat(k,0x595d63,{bottom:.40,flare:.11,pad:.024,peaked:false});onNeck(k,()=>G.gaiter(k,{c:0x2c2f33,s:S.knit,up:false}),1.12);onHead(k,()=>G.beanie(k,0x3c4046),1.10);nape(k,0xa27856);gun(k,'rifle',{furn:0x2a2624})}}),
  rebel0:resistance([P('gela',['body'],{top:0x805337,legs:0x38475c}),P('man',['head'])],k=>{

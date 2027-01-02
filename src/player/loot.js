@@ -15,7 +15,7 @@ export function createLoot(ctx,P){const{THREE,bus}=ctx,items=[];
  bus.on('city:reserveRetired',({enemy})=>{
   for(let k=items.length-1;k>=0;k--)if(items[k].enemy===enemy){items[k].off?.();items.splice(k,1)}
  });
- bus.on('enemy:killed',({enemy:e})=>{const L=e?.loot||LOOT[e?.type];if(!L||!e.actor?.rag||e.disarmed||items.some(i=>i.enemy===e))return;items.push({enemy:e,actor:e.actor,weapon:L.weapon,n:L.n,nade:Math.random()<(L.nade||0)?1:0,pos:new THREE.Vector3(),body:new THREE.Vector3(),t:0,off:null})});
+ bus.on('enemy:killed',({enemy:e})=>{const L=e?.loot||LOOT[e?.type];if(!L||!e.actor?.rag||e.disarmed||e.primaryLost||items.some(i=>i.enemy===e))return;items.push({enemy:e,actor:e.actor,weapon:L.weapon,n:L.n,nade:Math.random()<(L.nade||0)?1:0,pos:new THREE.Vector3(),body:new THREE.Vector3(),t:0,off:null})});
  // a man who gave up laid his gun down (ai/surrender.js); it is gone again if he gets it back
  bus.on('enemy:disarmed',({enemy:e,mesh})=>{const L=e.loot||LOOT[e.type];if(L)items.push({enemy:e,actor:e.actor,mesh,weapon:L.weapon,n:L.n,nade:0,pos:mesh.position.clone(),body:mesh.position.clone(),t:0,off:null})});
  bus.on('enemy:rearmed',({enemy:e})=>{const k=items.findIndex(i=>i.enemy===e&&i.mesh);if(k>=0){items[k].off?.();items.splice(k,1)}});

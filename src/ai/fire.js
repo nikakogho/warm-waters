@@ -6,11 +6,12 @@ export const hasToken=e=>e.token>0;
 export function askToken(A,e){if(e.token>0)return true;if(e.tokenCd>0)return false;let n=0;for(const q of A.enemies)if(q.alive&&q.token>0)n++;
  if(n>=A.D.tokens)return false;e.token=e.type==='heavy'?rnd(4,6):rnd(2.6,4.2);return true}
 export function dropToken(e,cd=rnd(.9,1.8)){if(e.token>0){e.token=0;e.tokenCd=cd}}
-export function hitChance(A,e,d){const P=A.P,T=TYPES[e.type],k=clamp(e.ramp,0,1);
+const weaponSpec=e=>e.sidearm==='pistol'?TYPES.officer:TYPES[e.type];
+export function hitChance(A,e,d){const P=A.P,T=weaponSpec(e),k=clamp(e.ramp,0,1);
  let p=T.acc*A.D.enemyAccuracy*(.04+.96*Math.pow(k,1.5));
  p*=1/(1+(d/(e.type==='sniper'?140:48))**2);p*=.45+.55*e.sees;p*=1/(1+P.speed*(e.type==='sniper'?.1:.085));if(P.crouched)p*=.85;if(e.speed>.6)p*=.6;if(e.dazzle>A.t)p*=.3;
  if(d<6)p=Math.max(p,T.acc*.9*k);return clamp(p,0,.92)}
-export function shoot(A,e,{hit,suppress=false,damage}){const P=A.P,T=TYPES[e.type],M=e.actor.muzzle?.();if(M)m.copy(M);else m.copy(e.eye);
+export function shoot(A,e,{hit,suppress=false,damage}){const P=A.P,T=weaponSpec(e),M=e.actor.muzzle?.();if(M)m.copy(M);else m.copy(e.eye);
  if(suppress)t.copy(e.mem.pos).setY(e.mem.pos.y+rnd(.7,1.5));else t.copy(e.sees>=.6?P.chest:P.eye);
  dir.subVectors(t,m);const d=dir.length()||1;side.set(-dir.z,0,dir.x).normalize();
  if(hit){t.x+=rnd(-.08,.08);t.y+=rnd(-.1,.06);t.z+=rnd(-.08,.08)}
@@ -20,7 +21,7 @@ export function shoot(A,e,{hit,suppress=false,damage}){const P=A.P,T=TYPES[e.typ
  if(!e.fireAnim){e.fireAnim=true;}e.actor.play?.('fire');A.lastFight=A.t}
 export function friendInWay(A,e,to){aim.subVectors(to,e.eye);const L=aim.length();aim.divideScalar(L||1);for(const q of A.enemies){if(q===e||!q.alive)continue;t.subVectors(q.eye,e.eye);const s=t.dot(aim);if(s<.4||s>L-1)continue;if(t.lengthSq()-s*s<.3)return true}return false}
 // Runs every frame for enemies in combat. canShoot is decided by the behaviour (standing at the peek spot, not running...).
-export function fireControl(A,e,dt,canShoot){const T=TYPES[e.type],P=A.P,D=A.D;
+export function fireControl(A,e,dt,canShoot){if(e.sidearm==='knife'){e.burst=0;return}const T=weaponSpec(e),P=A.P,D=A.D;
  if(e.token>0&&(e.token-=dt)<=0){e.token=0;e.tokenCd=rnd(.8,1.8)}e.tokenCd-=dt;e.burstCd-=dt;
  if(e.reload>0){e.reload-=dt;if(e.reload<=0)e.mag=T.mag;return}
  const sees=e.sees>0;

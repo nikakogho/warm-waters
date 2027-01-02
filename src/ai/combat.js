@@ -13,14 +13,14 @@ function findSpot(A,e,lo,hi,ideal){const C=[],T=e.mem.pos;const add=(p,bonus)=>{
  for(let i=0;i<7;i++)add(A.paths.near(e.pos,14,new Vector3()),0);
  C.sort((x,y)=>x[0]-y[0]);for(let i=0;i<Math.min(6,C.length);i++){const s=rate(A,e,C[i][1]);if(s)return s}return null}
 function retreatSpot(A,e){eyeAt(e.mem.pos,1.55,t);const d0=d2(e.pos,e.mem.pos);let best=null,bs=1e9;for(let i=0;i<10;i++){const p=A.paths.near(e.pos,18,new Vector3()),d=d2(p,e.mem.pos);if(d<Math.min(d0,14)||A.los(eyeAt(p,1.2,a),t))continue;const s=d2(p,e.pos)-d*.4;if(s<bs){bs=s;best=p}}return best}
-export function enterCombat(A,e){halt(A,e);e.chat=null;e.claim=null;e.curious=false;e.awareness=1;e.role=null;e.coverUntil=0;e.spot=null;e.spotCd=rnd(0,.5);e.phase='';e.crouch=false;e.canShoot=true;e.flankCd=rnd(3,7);e.charge=0;e.bursts=0;e.shotsHere=0;e.suppressN=2;A.enter(e,'combat');e.actor.play?.('aim')}
+export function enterCombat(A,e){halt(A,e);e.chat=null;e.claim=null;e.curious=false;e.awareness=1;e.role=e.sidearm==='knife'?'melee':null;e.coverUntil=0;e.spot=null;e.spotCd=rnd(0,.5);e.phase='';e.crouch=false;e.canShoot=e.sidearm!=='knife';e.flankCd=rnd(3,7);e.charge=0;e.bursts=0;e.shotsHere=0;e.suppressN=2;A.enter(e,'combat');e.actor.play?.(e.sidearm==='knife'?'knifeReady':'aim')}
 // A street post's rear man (city/war-outposts.js) holds his station while the fight is elsewhere. What he has seen himself, a last
 // known place close by, a wound, a fuse or a lost crew sends him back to the ordinary rules
 export const keepsRear=(A,e,at=e.mem.pos)=>!!e.rear&&e.type==='rifleman'&&!e.aid&&!e.held&&!e.script&&!e.egress&&!e.disarmed&&!e.yielded&&!e.fled&&
  !(e.sees>0)&&!(A.t-e.lastSeen<6)&&d2(e.rear.at,at)>=14&&e.rear.ok();
 const sameRole=(e,r)=>{if(e.role===r)return;e.role=r;e.phase='';e.spot=null;e.canShoot=r!=='retreat';e.crouch=false};
 export function assign(A){const S=A.squad,age=A.t-S.t,D=A.D,L=[];let guards=0,flank=0,hunt=0,rear=0;
- for(const e of A.enemies){if(!e.alive||e.state!=='combat'||e.aid)continue;if(e.type==='heavy'||e.type==='sniper'){e.role=e.type;continue}
+ for(const e of A.enemies){if(!e.alive||e.state!=='combat'||e.aid)continue;if(e.sidearm==='knife'){e.role='melee';e.canShoot=false;continue}if(e.type==='heavy'||e.type==='sniper'){e.role=e.type;continue}
   const d=d2(e.pos,e.mem.pos);if(!e.role)sameRole(e,d>58&&!e.reinf?'guard':'hold');
   if(e.role==='retreat'||e.phase==='duck')continue;if(keepsRear(A,e)){sameRole(e,'rear');rear++;continue}if(e.role==='rear')sameRole(e,'hold');
   if(e.role==='guard'){if(e.sees>0&&d<55)sameRole(e,'hold');else{guards++;continue}}
@@ -122,6 +122,7 @@ export function thinkCombat(A,e,dt){if(A.ctx.world.takeAlive?.(A,e,dt))return;co
  case'rear':return rear(A,e);
  case'heavy':return heavy(A,e,d,age);
  case'sniper':return sniper(A,e,d);
+ case'melee':return meleePlan(A,e,d);
  case'flank':return flank(A,e,d);
  case'hunt':return hunt(A,e,d);
  default:return hold(A,e,dt,d,age)}}
@@ -155,3 +156,50 @@ function heavy(A,e,d,age){e.canShoot=true;e.crouch=false;if(e.sees>0&&d<11){if(e
  if(age>5&&e.arrived&&!e.waiting&&d<4){A.lost(e);return}
  if(e.pt2<=0&&(!e.path||d2(e.goal,e.mem.pos)>2.5)&&!e.waiting&&d>3){e.pt2=1.6;go(A,e,e.mem.pos,e.sees>0?1.5:TYPES.heavy.run);if(Math.random()<.3)A.bark(e,'advance')}}
 function sniper(A,e,d){e.canShoot=!e.path;if(e.shotsHere>=3&&e.sees<=0&&!e.path&&!e.waiting){e.shotsHere=0;A.paths.near(e.home,7,b);go(A,e,b.clone(),3)}}
+// Generic melee combat role (used by disarmed soldiers who draw a combat knife).
+function meleePlan(A,e,d){
+ e.canShoot=false;e.crouch=false;
+ if(e.meleePhase==='swing')return;
+ if(d>1.85&&e.pt2<=0&&(!e.path||d2(e.goal,e.mem.pos)>1.2)&&!e.waiting){
+  e.pt2=.45;
+  go(A,e,e.mem.pos,TYPES[e.type].run);
+  e.actor.play?.('knifeReady')
+ }
+}
+export function meleeTick(A,e,dt){
+ if(e.sidearm!=='knife'||!e.alive||e.aid)return;
+ e.canShoot=false;e.crouch=false;
+ if(e.stagger>0||!A.P.active||A.P.grapple||e.busyT>0){
+  if(e.meleePhase==='swing'){e.meleePhase='';e.meleeT=0;e.meleeHit=false}
+  return
+ }
+ const d=d2(e.pos,A.P.pos),dy=Math.abs(e.pos.y-A.P.pos.y);
+ if(e.meleePhase==='swing'){
+  e.meleeT+=dt;
+  e.faceYaw=yawTo(e.pos,A.P.pos);
+  if(!e.meleeHit&&e.meleeT>=.38){
+   e.meleeHit=true;
+   const facing=Math.abs(wrap(yawTo(e.pos,A.P.pos)-e.yaw))<1.15;
+   if(d<2.35&&dy<1.3&&facing&&A.ctx.player?.mode==='walk'&&A.los(e.eye,A.P.chest)){
+    const dmg=18*(A.D?.enemyDamage??1);
+    A.ctx.player.damage?.(dmg,{from:e.pos.clone(),type:'knife',enemy:e});
+    A.ctx.audio?.playAt?.('melee_hit',A.P.pos,{volume:.65,pitch:1.35});
+    A.ctx.player._?.view?.punch?.(.06,-.05);
+    A.ctx.cine?.shake?.(.28,.2)
+   }
+  }
+  if(e.meleeT>=.72){
+   e.meleePhase='recover';e.meleeT=0;e.meleeCd=.85;
+   e.actor.play?.('knifeReady')
+  }
+  return
+ }
+ e.meleeCd=Math.max(0,(e.meleeCd||0)-dt);
+ if(d<2.05&&dy<1.2&&e.meleeCd<=0&&e.sees>0){
+  halt(A,e);
+  e.meleePhase='swing';e.meleeT=0;e.meleeHit=false;
+  e.actor.play?.('knifeSlash');
+  A.ctx.audio?.playAt?.('melee_swing',e.pos,{volume:.75});
+  A.lastFight=A.t
+ }
+}

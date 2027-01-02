@@ -37,3 +37,21 @@ export function gun(k,type,{furn=0x3b3f33,wood=null}={}){const fc=wood||furn,fs=
   k.mid(()=>{for(const[z,c]of[[-.50,0x6d6a48],[-.56,0x57613f],[-.70,0x6d6a48]])k.rod(0,.070,z,z-.05,.0145,{c,s:S.cloth,seg:8})});
   mag(()=>bx(0,.006,-.15,.024,.055,.07,0x26282a))}
 })}
+// Combat knife held in the right palm (authored in B.handR bone space: palm at y=-0.075, blade pointing -Z).
+export function combatKnife(k){
+ k.bone(B.weapon,()=>{
+  const bx=(x,y,z,w,h,d,c,s)=>k.at(M(x,y,z),()=>k.box(w,h,d,{c,s,b:.003}));
+  // Rubberized tactical grip centred in the curled right fist.
+  k.at(M(-.014,-.074,.012,0,0,0),()=>k.box(.024,.030,.115,{c:0x232520,s:S.rubber,b:.008}));
+  // Steel pommel cap & crossguard.
+  bx(-.014,-.074,.072,.026,.032,.014,0x34383d,S.metal);
+  bx(-.014,-.074,-.048,.018,.056,.012,0x3a3e44,S.metal);
+  // 17 cm dark-steel tactical blade with bright honed edge along -Z.
+  k.at(M(-.014,-.074,-.138,-Math.PI/2),()=>k.loft([
+   {y:-.088,rx:.0038,rz:.0165},
+   {y:.015,rx:.0034,rz:.0155},
+   {y:.062,rx:.0026,rz:.0115},
+   {y:.088,rx:.0012,rz:.0022}
+  ],{seg:8,c:0x8c949c,s:S.metal,n:3}));
+ })
+}

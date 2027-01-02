@@ -64,7 +64,7 @@ export function createBallistics(ctx,vm,fx){
   if(x.arm)return x.arm(by,source);
   gone.add(x.id);pending.push({t:delay,x,by})};
  const enemyAlive=()=>{const s=new Set();for(const e of ctx.ai.enemies||[])if(e.alive)s.add(e);return s};
- function hitEnemy(h,def,dir,amount,dist){const e=h.enemy;if(!e.alive)return;const before=e.health;const plate=e.armor;ctx.ai.damage(e,{amount,part:h.part,point:h.point.clone(),dir:dir.clone(),weapon:def,by:'player'});if(plate>e.armor){const normal=dir.clone().negate();fx.puffs(h.point,'metal',normal,1.4);bus.emit('impact',{point:h.point,normal,surface:'metal'})}else fx.flesh(h.point,dir);ctx.stats.hits=(ctx.stats.hits||0)+1;bus.emit('weapon:hit',{part:h.part,killed:!e.alive,distance:dist,amount:before-e.health});return true}
+ function hitEnemy(h,def,dir,amount,dist){const e=h.enemy;if(!e.alive)return;const before=e.health;const plate=e.armor||0,helm=e.helmet||0;ctx.ai.damage(e,{amount,part:h.part,point:h.point.clone(),dir:dir.clone(),weapon:def,by:'player'});if(plate>(e.armor||0)||helm>(e.helmet||0)){const normal=dir.clone().negate();fx.puffs(h.point,'metal',normal,1.5);bus.emit('impact',{point:h.point,normal,surface:'metal'})}else fx.flesh(h.point,dir);ctx.stats.hits=(ctx.stats.hits||0)+1;bus.emit('weapon:hit',{part:h.part,killed:!e.alive,distance:dist,amount:before-e.health});return true}
  // The vehicle damage listener needs 'car'. Tell audio when its separate
  // glass or tyre effect already owns the sound, including pane/wheel zero.
  function worldImpact(w){

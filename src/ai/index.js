@@ -14,7 +14,7 @@ import {makeGlint} from './glint.js';
 import {barker} from './barks.js';
 import * as T from './targets.js';
 import {home,thinkCalm,thinkSuspicious,thinkInvestigate,thinkSearch,thinkAlarm,startSearch,sendRunner,goHome} from './calm.js';
-import {enterCombat,thinkCombat,assign} from './combat.js';
+import {enterCombat,thinkCombat,assign,meleeTick} from './combat.js';
 import {surrender} from './surrender.js';
 // The garrison. A = shared blackboard for all modules; the returned object is the public ctx.ai interface.
 // enemy.state: post patrol return | suspicious investigate search | combat alarm | dead | surrender tied (alive=false, yielded=true; surrender.js)
@@ -63,7 +63,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
  // ---- spawning
  let serial=0;const make=(s,p,reinf=false)=>{const type=TYPES[s.type]?s.type:'rifleman',actor=ctx.actors.spawn(type,s);actor.root.position.copy(p);actor.root.rotation.y=s.yaw||0;const n=serial++,mh=TYPES[type].health*ctx.difficulty.enemyHealth;
   const route=(s.patrol||[]).map(q=>A.paths.snap(q)).filter(Boolean);
-  const e={id:s.id,n,type,...s.loot&&{loot:s.loot},...s.surrender!==undefined&&{surrender:+s.surrender},actor,pos:actor.root.position,yaw:s.yaw||0,health:mh,maxHealth:mh,armor:type==='heavy'?T.PLATE:0,alive:true,state:'',awareness:0,tagged:false,sees:0,rate:0,calmT:9,lastSeen:-99,lostT:-99,had:false,mem:{pos:new Vector3().copy(p),vel:new Vector3(),t:-99,known:false},
+  const e={id:s.id,n,type,...s.loot&&{loot:s.loot},...s.surrender!==undefined&&{surrender:+s.surrender},actor,pos:actor.root.position,yaw:s.yaw||0,health:mh,maxHealth:mh,armor:type==='heavy'?T.PLATE:0,helmet:type==='heavy'?T.HELMET:0,sidearm:null,primaryLost:false,meleePhase:'',meleeT:0,meleeCd:0,meleeHit:false,alive:true,state:'',awareness:0,tagged:false,sees:0,rate:0,calmT:9,lastSeen:-99,lostT:-99,had:false,mem:{pos:new Vector3().copy(p),vel:new Vector3(),t:-99,known:false},
    stim:new Vector3().copy(p),heard:'',curious:false,wary:false,bodyT:0,home:p.clone(),postYaw:s.yaw||0,route,ri:0,gait:rnd(.92,1.1),eye:new Vector3(p.x,p.y+1.64,p.z),gy:p.y,speed:0,speedWant:0,path:null,pi:0,goal:p.clone(),arrived:true,waiting:false,noPath:false,avoid:null,stuck:0,stuckT:0,lastD:1e9,lastPath:null,segW:null,segY:p.y,segL:1,
    faceYaw:null,lookT:rnd(.5,3),baseYaw:s.yaw||0,wait:rnd(1,14),st:0,crouch:false,chat:null,chatCd:rnd(1,20),chatT:0,talkT:0,glanceT:0,speaks:false,away:false,moving:false,phase:'',claim:null,watch:false,alarm:null,
    role:null,spot:null,spotCd:0,flankCd:0,flankSide:0,fled:false,pt2:0,canShoot:false,token:0,tokenCd:0,burst:0,burstCd:0,bursts:0,shotT:0,mag:TYPES[type].mag,reload:0,react:0,ramp:0,suppress:false,suppressN:0,charge:0,coolS:0,shotsHere:0,shots:0,stagger:0,hitT:-9,busyT:0,busy:false,barkT:0,shoutT:-1,reinf,radioed:false,radioT:0,pt:Math.random()*.15};
@@ -289,14 +289,36 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   },
   damage:(e,i)=>e?.keyDamage?e.keyDamage(i):T.damage(A,e,i),kill:(e,i)=>T.kill(A,e,i),explosion:(p,r,d)=>T.explosion(A,p,r,d),
   noise(pos,radius,kind='noise'){hear(A,pos,radius,kind)},takedownTarget:(p,y)=>T.takedownTarget(A,p,y),
-  // a fight over his rifle (player/struggle.js): he stands and pushes; won, he is open to a takedown for a moment; lost, he steps back and shoots
-  grapple(e){halt(A,e);e.held=true;e.burst=0;e.token=0;e.actor.play?.('struggle')},release(e,kind){e.held=false;e.actor.play?.('aim');e.pt=0;e.stagger=kind==='win'?1.7:.55;if(kind==='win'){e.open=A.t+1.7;e.robbed=A.t+7}},
+  // a fight over his rifle (player/struggle.js): he stands and pushes; won, he loses his rifle and switches randomly to a pistol or melee knife
+  grapple(e){halt(A,e);e.held=true;e.burst=0;e.token=0;e.actor.play?.('struggle')},
+  release(e,kind){
+   e.held=false;e.pt=0;e.stagger=kind==='win'?1.7:.55;
+   if(kind==='win'){
+    e.open=A.t+1.7;e.robbed=A.t+7;
+    if(!e.primaryLost&&!e.sidearm){
+     yields.dropPrimaryGun(e);
+     const pick=A.disarmPick?A.disarmPick(e):(Math.random()<.5?'pistol':'knife');
+     e.sidearm=pick;
+     e.actor.setSidearm?.(pick);
+     e.burst=0;e.reload=0;e.token=0;
+     if(pick==='pistol'){
+      e.mag=TYPES.officer.mag;e.canShoot=true;e.actor.play?.('aim');
+      ctx.ui?.toast?.('Disarmed · Soldier drew a pistol','info')
+     }else{
+      e.role='melee';e.canShoot=false;e.meleePhase='';e.meleeT=0;e.meleeCd=.5;
+      e.actor.play?.('knifeReady');
+      ctx.ui?.toast?.('Disarmed · Soldier drew a knife','warn')
+     }
+     bus.emit('enemy:sidearm',{enemy:e,sidearm:pick})
+    }else e.actor.play?.(e.sidearm==='knife'?'knifeReady':'aim')
+   }else e.actor.play?.('aim')
+  },
   takedown(e,{drop=false,dir,duration=0}={}){T.kill(A,e,{drop,dir,hold:drop?0:duration*.42,part:'takedown',weapon:'knife',by:'player',takedown:true})},
   disableAlarm(id){if(id==null||A.off.has(id))return;A.off.add(id);ctx.world.setAlarmDisabled?.(id);bus.emit('alarm:disabled',{id})},alarmDisabled:id=>A.off.has(id),
   get reinforcementsPending(){return A.pending.length>0},get alarmRaised(){return A.raised},get alarmRang(){return A.rang??null}, // the box that called them
   get reinforcementsIn(){return A.pending.length?Math.max(0,Math.min(...A.pending.map(w=>w.t))-A.t):null},get grenades(){return grenades?.live||[]},
-  tie:e=>yields.tie(e),snapshot:()=>({...yields.snapshot(),plates:A.enemies.filter(e=>e.type==='heavy'&&e.alive).map(e=>[e.id,e.armor])}),
-  restore(s){yields.restore(s);for(const [id,armor] of s?.plates||[]){const e=A.enemies.find(q=>q.id===id&&q.type==='heavy');if(e&&Number.isFinite(armor))e.armor=clamp(armor,0,T.PLATE)}}, // men who gave up, for checkpoints
+  tie:e=>yields.tie(e),snapshot:()=>({...yields.snapshot(),plates:A.enemies.filter(e=>e.type==='heavy'&&e.alive).map(e=>[e.id,e.armor,e.helmet])}),
+  restore(s){yields.restore(s);for(const [id,armor,helmet] of s?.plates||[]){const e=A.enemies.find(q=>q.id===id&&q.type==='heavy');if(e){if(Number.isFinite(armor))e.armor=clamp(armor,0,T.PLATE);if(Number.isFinite(helmet))e.helmet=clamp(helmet,0,T.HELMET);e.actor?.syncArmor?.(e.armor>0,e.helmet>0)}}}, // men who gave up, for checkpoints
   init(){A.paths=new Paths(ctx.nav,ctx.world.navAreas);grenades=new Grenades(A);A.glint=makeGlint(A);
    bus.on('interact',i=>{if(i.kind==='alarm')ai.disableAlarm(i.id)});bus.on('alarm:disabled',i=>{A.off.add(i.id)});
    bus.on('shot',s=>{if(!A.running)return;queueBurst(A,s);const l=s.loudness||50;if(s.by==='enemy')hear(A,s.pos,l*.8,'allyshot');else hear(A,s.pos,l,s.suppressed?'quiet':'shot')});
@@ -321,7 +343,7 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
     if(e.script&&e.script(e,dt)){if(!e.ghost)move(A,e,dt);continue} // a mission's script has him (winter/finale.js); ghost: it moves him too
     if(e.shoutT>0&&(e.shoutT-=dt)<=0)shout(e);
     e.pt-=hdt;if(e.pt<=0){const h=e.state==='combat'?.11:.14,step=h-e.pt;e.pt=h;e.busy=!!e.chat;look(A,e,Math.min(step,.3));if(e.freeing&&e.state==='search')yields.free(e,Math.min(step,.3));else if(e.alive&&!e.aid)THINK[e.state](A,e,Math.min(step,.3));if(e.state==='combat'||e.disarmed&&e.state==='alarm')yields.consider(e,Math.min(step,.3));if(!e.alive)continue;if(e.type==='officer')radio(e,step)}
-    if(e.state==='combat'){fighting=true;if(!e.aid){const run=e.path&&e.speedWant>3.2&&!e.canShoot;const back=e.role==='rear'&&e.rear&&!e.path&&!(e.sees>0);e.faceYaw=run?null:yawTo(e.pos,back?e.rear.look:e.mem.pos);if(run)e.actor.aimAt?.(null);else e.actor.aimAt?.(e.sees>0?A.P.chest:back?e.rear.look:v.copy(e.mem.pos).setY(e.mem.pos.y+1.2));fireControl(A,e,dt,e.canShoot&&e.busyT<=0)}}
+    if(e.state==='combat'){fighting=true;if(!e.aid){const run=e.path&&e.speedWant>3.2&&!e.canShoot&&e.sidearm!=='knife';const back=e.role==='rear'&&e.rear&&!e.path&&!(e.sees>0);e.faceYaw=run?null:yawTo(e.pos,back?e.rear.look:e.mem.pos);if(run||e.sidearm==='knife')e.actor.aimAt?.(null);else e.actor.aimAt?.(e.sees>0?A.P.chest:back?e.rear.look:v.copy(e.mem.pos).setY(e.mem.pos.y+1.2));if(e.sidearm==='knife')meleeTick(A,e,dt);else fireControl(A,e,dt,e.canShoot&&e.busyT<=0)}}
     move(A,e,hdt);let r=RANK[e.state];if(r===2&&e.shoutT>0&&A.level!=='combat')r=1;if(r>top)top=r}   // until he has shouted, only he knows: drop him now and nobody was alerted
    if(reply.active)reply.update();
    A.paths.update(.6);yields.update();runnerCd-=dt;

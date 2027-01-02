@@ -10,27 +10,51 @@ export function raycast(A,o,d,max=300){r.origin.copy(o);r.direction.copy(d).norm
   for(const z of e.actor.hitZones()){let q,D2;if(z.c){q=z.c;D2=r.distanceSqToPoint(z.c)}else{D2=r.distanceSqToSegment(z.a,z.b,a,b);q=b}
    if(D2>=z.r*z.r)continue;const t=c.copy(q).sub(o).dot(r.direction)-Math.sqrt(z.r*z.r-D2);if(t>-.2&&t<bt){bt=Math.max(t,0);best=e;part=z.part}}}
  return best?{enemy:best,part,distance:bt,point:r.at(bt,new Vector3())}:null}
-// A front plate absorbs up to 60 points of incoming fire. Rear quarter and head bypass it.
-export const PLATE=60;
+// Heavy armour: front ballistic chest plate (PLATE) and steel Altyn helmet (HELMET).
+// Frontal rifle fire is heavily absorbed until each piece shatters and detaches; rear flank shots bypass the plate with a 1.5x bonus.
+export const PLATE=110,HELMET=90;
 export function resolvePlate(e,i,raw){
  if(e.type!=='heavy'||!i.dir||/^(knife|rock|explosion|molotov|melee|vehicle)$/.test(i.weapon?.id??i.weapon))return raw;
- if(i.part==='head')return raw*1.5;
+ if(i.part==='head'){
+  if(!(e.helmet>0))return raw;
+  const stopped=Math.min(e.helmet,raw*.80);e.helmet-=stopped;return raw-stopped
+ }
  if(!['body','torso','chest'].includes(i.part))return raw;
  const front=Math.sin(e.yaw)*i.dir.x+Math.cos(e.yaw)*i.dir.z;
  if(front<-.5)return raw*1.5;
  if(front<.25||!(e.armor>0))return raw;
- const stopped=Math.min(e.armor,raw*.65);e.armor-=stopped;return raw-stopped
+ const stopped=Math.min(e.armor,raw*.75);e.armor-=stopped;return raw-stopped
 }
-export function damage(A,e,i={}){if(!e.alive&&!e.yielded||inBurstGrace(A,e,i))return;const mul=i.part==='head'?TYPES[e.type].head:PART[i.part]??1,old=e.armor,amount=resolvePlate(e,i,(i.amount||0)*mul);e.health-=amount;
- if(old>e.armor){
-  if(!e.armor)A.ctx.ui?.toast?.('Chest plate broken');
-  A.ctx.bus.emit('armor:hit',{id:e.id,remaining:e.armor,broken:e.armor===0,point:i.point})
+export function damage(A,e,i={}){if(!e.alive&&!e.yielded||inBurstGrace(A,e,i))return;const mul=i.part==='head'?TYPES[e.type].head:PART[i.part]??1,oldArmor=e.armor||0,oldHelmet=e.helmet||0,amount=resolvePlate(e,i,(i.amount||0)*mul);e.health-=amount;
+ // Heavy explosives also blast intact armor plates off his torso/head.
+ const weaponId=i.weapon?.id??i.weapon??'';
+ if(e.type==='heavy'&&weaponId==='explosion'&&amount>=45){
+  if(e.armor>0)e.armor=0;
+  if(amount>=75&&e.helmet>0)e.helmet=0
+ }
+ const armorHit=oldArmor>(e.armor||0),helmHit=oldHelmet>(e.helmet||0);
+ const armorBroke=oldArmor>0&&!(e.armor>0),helmBroke=oldHelmet>0&&!(e.helmet>0);
+ if(armorHit){
+  if(armorBroke){
+   A.ctx.ui?.toast?.('Chest plate shattered');
+   e.actor?.detachArmor?.('chest',i.dir)
+  }
+  A.ctx.bus.emit('armor:hit',{id:e.id,part:'chest',remaining:e.armor,broken:armorBroke,point:i.point})
+ }
+ if(helmHit){
+  if(helmBroke){
+   A.ctx.ui?.toast?.('Helmet knocked off');
+   e.actor?.detachArmor?.('helmet',i.dir)
+  }
+  A.ctx.bus.emit('armor:hit',{id:e.id,part:'helmet',remaining:e.helmet,broken:helmBroke,point:i.point})
  }
  // A second rebel hitting during recovery still does damage. It cannot
  // chain-stagger a sentry or keep restarting his aim on the player.
- const flinch=i.by!=='resistance'||!(e.rebelRecover>A.t);
+ // Intact heavy armour absorbs frontal rifle impacts without stunlocking him; shattering a piece briefly staggers him.
+ const absorbedOnly=e.type==='heavy'&&((armorHit&&!armorBroke)||(helmHit&&!helmBroke));
+ const flinch=!absorbedOnly&&(i.by!=='resistance'||!(e.rebelRecover>A.t));
  if(flinch){
-  const hit=e.type==='heavy'?(old>0&&!e.armor?.4:.08):.38;
+  const hit=e.type==='heavy'?(armorBroke||helmBroke?.55:.08):.38;
   if(i.by==='resistance'){
    e.rebelRecover=A.t+1.5;
    e.stagger=Math.max(e.stagger,Math.min(.22,hit))
