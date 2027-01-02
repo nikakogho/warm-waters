@@ -53,6 +53,7 @@ export function installCompoundLights(g){
  function isPowered(it){
   if(broken.has(it.id))return false;
   if(g.city?.subsurfaceHijack?.blackoutActive?.(it.district))return false;
+  if(g.city?.compoundGenerators?.powerOff?.(it.kind,it.siteId))return false;
   if(g.city?.grid?.blackout?.(it.district))return false;
   if(it.kind==='fort'&&g.city?.forts?.has?.(it.siteId))return false;
   if(it.kind==='prison'){

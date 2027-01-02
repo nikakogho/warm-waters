@@ -65,7 +65,7 @@ export function installPrisons(g){
   s.shutters=installShutters(g,s);
   lookup.set(s.id,s)
  }
- const guards=prisonGuards(g,sites,finished,report,s=>s.state.fuse);
+ const guards=prisonGuards(g,sites,finished,report,s=>s.state.fuse||!!g.city.compoundGenerators?.powerOff?.('prison',s.id));
  const workshop=prisonInfiltration(g,guards);
  const pa=prisonPA(g,guards);
  function report(s,runner){

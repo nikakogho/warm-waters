@@ -29,7 +29,7 @@ test('the sheet is up along every passage, landing and room, and nowhere on the 
  assert.ok(steps>1000)
 });
 test('doors, stairs and labels all lie on the sheet',()=>{
- const ours=q=>q.id.startsWith('clinic-'),below=q=>q.id.startsWith('pump-'),within=({x,z,w,h})=>(a,b)=>Math.abs(a-x)<w/2&&Math.abs(b-z)<h/2;
+ const ours=q=>q.id.startsWith('clinic-')||q.id.startsWith('vera-breach-'),below=q=>q.id.startsWith('pump-'),within=({x,z,w,h})=>(a,b)=>Math.abs(a-x)<w/2&&Math.abs(b-z)<h/2;
  for(const [part,mine] of [['town',q=>!ours(q)&&!below(q)],['clinic',ours],['pump',below]]){
   const {view,labels}=sheet.parts[part],inside=within(view),mouths=sub.mouths.filter(mine),doors=sub.doors.filter(mine);
   for(const q of [...mouths.map(m=>m.pos),...doors.map(d=>d.pos),part==='town'?sub.relay:sub[part]])assert.ok(inside(q.x,q.z),part);

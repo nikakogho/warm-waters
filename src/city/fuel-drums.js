@@ -1,8 +1,16 @@
 import {drumArt} from './fuel-drum-art.js';
 
-// Front and rear pairs. Keep well off the flag, the alarm cabinet, the
-// centre-line patrol and the console. The pairs cannot cook off across sites.
-const pairs={depot:[[10,.5],[14,2.35]],fuel:[[13.8,-4.75],[17.85,-1.3]]};
+// Front and rear pairs across forts, prisons & military bases. Keep well off
+// flags, alarm cabinets, centre-line patrols and consoles. Pairs cannot cook off across sites.
+const pairs={
+ depot:[[10,.5],[14,2.35]],
+ fuel:[[13.8,-4.75],[17.85,-1.3]],
+ radio:[[10.8,-5.2],[14.2,-1.8]],
+ barracks:[[-11.8,-4.6],[-15.2,-1.4]],
+ prison:[[12.6,-4.2],[15.8,-.8]]
+};
+const prisonPairs=[[14.5,16.5],[17.8,19.2]];
+const basePairs=[[12.5,42.5],[15.8,45.2],[-15.5,29.0],[-18.8,26.2]];
 const fuse=1.55,chain=.82,radius=5.55;
 const raised=(pos,h)=>pos.clone().setY(pos.y+h);
 
@@ -39,22 +47,30 @@ export function installFuelDrums(g,art=drumArt){
   else if(n<0)solids.push(d);
   d.paint(d.state,active()?p.pos.distanceToSquared(d.pos):Infinity)
  }
+ function addDrum(id,pos){
+  const d={id,pos,height:1.1,radius:.4,mid:raised(pos,.64),top:raised(pos,1.02),paint:art(g,pos),state:'ready',smoke:0,
+   intersect:(o,dir,max)=>active()&&d.state!=='spent'&&p.pos.distanceToSquared(pos)<=110**2?drumRange(pos,o,dir,max):Infinity,
+   arm(by,source){
+    if(!active()||d.state==='spent')return;
+    // Double-tapping an already-burning drum with a player shot detonates it immediately.
+    if(d.state==='lit'){if(by==='player'&&!source&&d.left>.08)d.left=.05;return}
+    if(source&&source.distanceToSquared(d.mid)>1&&!g.physics.lineOfSight(raised(source,.14),d.mid))return;
+    d.state='lit';d.by=by==='enemy'?'enemy':'player';d.chained=!!source;d.left=source?chain:fuse;d.puff=0;
+    g.audio?.playAt?.('impact_metal',d.mid,{volume:.8,pitch:.68});
+    g.bus.emit('noise',{pos:d.mid.clone(),radius:12,kind:'fire'});
+    draw(d);save()
+   }};
+  drums.push(d);draw(d)
+ }
  for(const fort of u.forts){
   if(!Object.hasOwn(pairs,fort.id))continue;
-  for(const [i,coords] of pairs[fort.id].entries()){
-   const pos=fort.at(...coords),id='drum-'+fort.id+'-'+i;
-   const d={id,pos,height:1.1,radius:.4,mid:raised(pos,.64),top:raised(pos,1.02),paint:art(g,pos),state:'ready',smoke:0,
-    intersect:(o,dir,max)=>active()&&d.state!=='spent'&&p.pos.distanceToSquared(pos)<=110**2?drumRange(pos,o,dir,max):Infinity,
-    arm(by,source){
-     if(!active()||d.state!=='ready')return;
-     if(source&&source.distanceToSquared(d.mid)>1&&!g.physics.lineOfSight(raised(source,.14),d.mid))return;
-     d.state='lit';d.by=by==='enemy'?'enemy':'player';d.chained=!!source;d.left=source?chain:fuse;d.puff=0;
-     g.audio?.playAt?.('impact_metal',d.mid,{volume:.8,pitch:.68});
-     g.bus.emit('noise',{pos:d.mid.clone(),radius:12,kind:'fire'});
-     draw(d);save()
-    }};
-   drums.push(d);draw(d)
-  }
+  for(const [i,coords] of pairs[fort.id].entries())addDrum('drum-'+fort.id+'-'+i,fort.at(...coords))
+ }
+ for(const site of u.prisons||[]){
+  for(const [i,coords] of prisonPairs.entries())addDrum('drum-prison-'+site.id+'-'+i,site.at(...coords))
+ }
+ for(const site of u.bases||[]){
+  for(const [i,coords] of basePairs.entries())addDrum('drum-base-'+site.id+'-'+i,site.at(...coords))
  }
  function sync(){
   for(const d of drums){

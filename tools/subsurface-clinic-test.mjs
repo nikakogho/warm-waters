@@ -54,7 +54,7 @@ test('pavement to pavement on foot, Rustaveli to Vera and back, standing, with n
 });
 test('four metres of earth over every ceiling, no cracks at the bends, no sight of the street',()=>{
  let least=99,steps=0;
- for(const l of sub.legs.filter(l=>l.x<=-921||l.x===STREET.x)){
+ for(const l of sub.legs.filter(l=>!l.breach&&(l.x<=-921||l.x===STREET.x))){
   if(l.stairs)continue;
   const last=l.end===c.y&&Math.abs(l.x+l.dx*l.n-c.x-c.halfX)<.01?2:0;          // there the side wall gives way to the hall
   for(let k=.5;k<l.n-last;k+=1.5){

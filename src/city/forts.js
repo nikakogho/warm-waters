@@ -78,6 +78,7 @@ export function installForts(g){
  }
  function mute(f){
   if(f.site.muted||f.site.captured)return;
+  if(f.report)bus.emit('city:radioCancel',{enemyId:f.report.spec.id,reason:'muted'});
   f.site.muted=true;f.h.mute(true);f.report=null;
   g.ui.toast(f.site.label+' · Alarm disabled','good');save()
  }
@@ -231,13 +232,16 @@ export function installForts(g){
  });
  function call(f,m,message){
   f.report=m;f.ring=3.5;
+  bus.emit('city:radioStart',{enemyId:m.spec.id,label:f.site.label,duration:f.ring});
   g.ui.toast(f.site.label+' · '+message,'warn')
  }
  function alarm(f,dt){
   if(!f.report)return;
   const e=ai.enemies.find(e=>e.id===f.report.spec.id);
   if(!e?.alive||e.held||e.yielded){
+   const prevId=f.report.spec.id;
    f.report=null;
+   bus.emit('city:radioCancel',{enemyId:prevId,reason:'interrupted'});
    // Simultaneous sightings are edge-triggered. A second sentry who kept
    // eyes on the player won't emit another sighting until contact breaks.
    // Only the garrison has a backup operator. No inherited call progress.
@@ -249,7 +253,8 @@ export function installForts(g){
   }
   if((f.ring-=dt)>0)return;
   f.report=null;
-  if(offline('radio')||g.city.resistance?.jammed?.(f.site.district)||g.city.subsurfaceHijack?.blackoutActive?.(f.site.district)){
+  bus.emit('city:radioEnd',{enemyId:e.id});
+  if(offline('radio')||g.city.resistance?.jammed?.(f.site.district)||g.city.subsurfaceHijack?.blackoutActive?.(f.site.district)||g.city.compoundGenerators?.powerOff?.('fort',f.site.id)){
    g.ui.toast('No reply on the guard channel','good');return
   }
   f.called=true;
@@ -371,7 +376,8 @@ export function installForts(g){
     s.musterUsed=!!q?.musterUsed;
     s.broken=!!q?.broken;
     s.muted=s.captured||s.broken||!!q?.muted;s.sabotaged=s.captured||!!q?.sabotaged;s.quiet=q?.quiet!==false;
-    f.report=null;f.called=false;
+   if(f.report)bus.emit('city:radioCancel',{enemyId:f.report.spec.id,reason:'muted'});
+   f.report=null;f.called=false;
     h.liberate(s.captured);h.sabotage(s.sabotaged);h.mute(s.muted);h.smash?.(s.broken);
     detail.forEach((m,i)=>{
      const a=q?.guards?.[i];

@@ -36,10 +36,26 @@ export function buildBaseSites(B,C,u,G){
  for(const s of sites){
   const {x,y,z,yaw}=s;
   const depth=30;
-  B.box(x,y-depth,z,112,depth,112,L.ashlar,0x968a7c,{ry:yaw,skip:'bt',ao:.48});
-  // Solid but no second, navigable floor under the yard.
   const corners=[[-56,56],[56,56],[56,-56],[-56,-56]].map(([m,n])=>s.at(m,n));
-  C.walls('stone',corners.map(p=>[p.x,p.z]),y-depth,y);
+  if(s.id==='vera'){
+   // Cut the underground breach portal (x in [-30.4,-27.6], y in [y-4.4,y-1.8]) out of the +Z retaining wall.
+   const face=(a,b,lo,hi)=>{
+    const p=s.at(a,56,lo).toArray(),q=s.at(b,56,lo).toArray(),r=s.at(b,56,hi).toArray(),t=s.at(a,56,hi).toArray();
+    B.quad(p,q,r,t,L.ashlar,0x968a7c,{ao:.48});
+    C.quad('stone',p,q,r,t)
+   };
+   face(-56,-30.4,-depth,0);face(-27.6,56,-depth,0);
+   face(-30.4,-27.6,-depth,-4.4);face(-30.4,-27.6,-1.8,0);
+   for(let i=1;i<4;i++){
+    const a=corners[i],b=corners[(i+1)%4];
+    B.quad([a.x,y-depth,a.z],[b.x,y-depth,b.z],[b.x,y,b.z],[a.x,y,a.z],L.ashlar,0x968a7c,{ao:[.48,.48,1,1]});
+    C.walls('stone',[[a.x,a.z],[b.x,b.z]],y-depth,y,false)
+   }
+  }else{
+   B.box(x,y-depth,z,112,depth,112,L.ashlar,0x968a7c,{ry:yaw,skip:'bt',ao:.48});
+   // Solid but no second, navigable floor under the yard.
+   C.walls('stone',corners.map(p=>[p.x,p.z]),y-depth,y)
+  }
   buildSiteTunnel(B,C,s,'base',G);
   C.quad('ceiling',...corners.reverse().map(p=>[p.x,y-depth,p.z]));
   // Keep the return walk clear and meet both ends of the apron rails.

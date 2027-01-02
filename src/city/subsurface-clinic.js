@@ -54,13 +54,14 @@ function rooms(B,C,walls){
  const alongX=(z,...gaps)=>{for(let i=0;i<gaps.length;i+=2)wall((gaps[i]+gaps[i+1])/2,z,gaps[i+1]-gaps[i],.24)};
  const alongZ=(x,...gaps)=>{for(let i=0;i<gaps.length;i+=2)wall(x,(gaps[i]+gaps[i+1])/2,.24,gaps[i+1]-gaps[i])};
  const lintel=(x,z,along)=>solid(x,z,along?2.4:.24,along?.24:2.4,TOP,L.metalWorn,ink,2.4);
- wall(-13,-HZ+.14,10,.28);wall(7,-HZ+.14,22,.28);wall(0,HZ-.14,36,.28);
+ wall(-16.6,-HZ+.14,2.8,.28);wall(-10.4,-HZ+.14,4.8,.28);wall(7,-HZ+.14,22,.28);wall(0,HZ-.14,36,.28);
  wall(-HX+.14,0,.28,26);wall(HX-.14,-7.5,.28,11);wall(HX-.14,7.5,.28,11);
  alongX(-4,-18,-15.2,-12.8,-7.2,-4.8,2.5,6.5,11.5,15.5,18);
  alongX(4,-18,-13.2,-10.8,-1.2,1.2,10.8,13.2,18);
  alongZ(-11,-13,-4);alongZ(0,-13,-10.5,-6.5,-4);alongZ(9,-13,-9.7,-7.3,-4);
  alongZ(-6,4,7.3,9.7,13);alongZ(6,4,7.3,9.7,13);
  for(const x of [-14,-6])lintel(x,-4,true);
+ lintel(-14,-HZ+.14,true);
  for(const x of [-12,0,12])lintel(x,4,true);
  lintel(9,-8.5,false);lintel(-6,8.5,false);lintel(6,8.5,false);
  // Nurses' station: breaks the long view down the hall and leaves three metres on either side

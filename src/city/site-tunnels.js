@@ -96,7 +96,7 @@ export function buildSiteTunnel(B,C,s,kind,G){
   const [u,v]=path[i];
   return [Math.min(x,u)-1.4,Math.max(x,u)+1.4,Math.min(z,v)-1.4,Math.min(half-.1,Math.max(z,v)+1.4)]
  });
- const breachPortal=kind==='prison'&&s.id==='liberty';
+ const breachX=kind==='prison'&&s.id==='liberty'?-20:kind==='base'&&s.id==='vera'?-29:null;
  const xs=cuts([...runs.flatMap(([a,b])=>[a,b]),...openings.flatMap(({x})=>[x-1,x+1])]);
  const zs=cuts([...runs.flatMap(([,,c,d])=>[c,d]),...openings.flatMap(({z,r})=>[z-r,z+r])]);
  const inside=(x,z)=>runs.some(([a,b,c,d])=>x>a&&x<b&&z>c&&z<d);
@@ -111,7 +111,7 @@ export function buildSiteTunnel(B,C,s,kind,G){
   if(!inside(a-.01,z))wall(a,d,a,c,floor,soffit);
   if(!inside(b+.01,z))wall(b,c,b,d,floor,soffit);
   if(!inside(x,c-.01))wall(a,c,b,c,floor,soffit);
-  if(!inside(x,d+.01)&&!(breachPortal&&Math.abs(d-31.9)<.01&&x>-21.4&&x<-18.6))wall(b,d,a,d,floor,soffit)
+  if(!inside(x,d+.01)&&!(breachX!==null&&Math.abs(d-(half-.1))<.01&&x>breachX-1.4&&x<breachX+1.4))wall(b,d,a,d,floor,soffit)
  }
  const climbs=[];
  for(const {x,z,r,n} of openings){

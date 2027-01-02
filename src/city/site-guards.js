@@ -58,6 +58,7 @@ export function siteGuards(g,sites,over,raise,muted,policy){
  }
  function call(s,e,runner=null){
   reports.set(s,{e,left:REPORT,runner});
+  g.bus.emit('city:radioStart',{enemyId:e.id,enemy:e,label:s.label||s.id,duration:REPORT});
   g.ui?.toast?.(policy.message(runner),'warn')
  }
  g.bus.on('ai:sighting',({enemyId})=>{
@@ -66,15 +67,17 @@ export function siteGuards(g,sites,over,raise,muted,policy){
  });
  function radio(dt){
   for(const [s,q] of reports){
-   if(!active||over(s)||muted(s)){reports.delete(s);continue}
+   if(!active||over(s)||muted(s)){reports.delete(s);g.bus.emit('city:radioCancel',{enemyId:q.e.id,reason:'muted'});continue}
    if(!able(q.e)){
     reports.delete(s);
+    g.bus.emit('city:radioCancel',{enemyId:q.e.id,reason:'interrupted'});
     const next=s.men.find(m=>{const e=placed.get(m.id);return able(e)&&e.sees>0});
     if(next)call(s,placed.get(next.id));
     continue
    }
    if((q.left-=dt)>0)continue;
    reports.delete(s);
+   g.bus.emit('city:radioEnd',{enemyId:q.e.id});
    if(q.runner){
     // An escape report is local. It can never identify the player, so
     // leave the radio available for an actual subsequent sighting.

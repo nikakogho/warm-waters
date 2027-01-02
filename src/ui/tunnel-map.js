@@ -13,17 +13,17 @@ export function tunnelSheet(ctx){
  const ends=l=>[[l.x,l.z],[l.x+l.dx*l.n,l.z+l.dz*l.n]];
  let w=1e9,e=-1e9,n=1e9,s=-1e9;
  for(const l of legs)if(ends(l).every(([x,z])=>x>=EAST&&!(pump&&branch(x,z))))for(const [x,z] of ends(l)){w=Math.min(w,x);e=Math.max(e,x);n=Math.min(n,z);s=Math.max(s,z)}
- const name=m=>NAMES[m.id]||m.district,need=(d,x,z)=>[NEEDS[d.method],d.pos.x+x,d.pos.z+z],ours=q=>q.id.startsWith('clinic-'),below=q=>q.id.startsWith('pump-');
+ const name=m=>NAMES[m.id]||m.district,need=(d,x,z)=>[NEEDS[d.method],d.pos.x+x,d.pos.z+z],ours=q=>q.id.startsWith('clinic-')||q.id.startsWith('vera-breach-'),below=q=>q.id.startsWith('pump-');
  const parts={town:{view:{x:(w+e)/2,z:(n+s)/2,w:e-w+190,h:s-n+44},scale:50,
   labels:[...mouths.filter(m=>!ours(m)&&!below(m)).map(m=>[name(m),m.pos.x+(m.id==='relay-liberty'?-76:54),m.pos.z+3]),...(track?[['Live track',track.x,track.z-17]]:[]),...(station?[['Shelter',station.x-59,station.z-7]]:[]),...(relay?[['Relay No. 6',relay.x-58,relay.z+3]]:[]),...(pump?[['Pump House 300 m',-678,-356]]:[]),
-   ...doors.filter(d=>!ours(d)).map(d=>need(d,d.id.startsWith('breach-')?28:d.method==='blast'?-34:d.id.startsWith('relay')?28:36,d.id.startsWith('breach-')?3:d.method==='blast'?10:3))]}};
+   ...doors.filter(d=>!ours(d)&&!d.id.startsWith('vera-breach-')).map(d=>need(d,d.id.startsWith('breach-')?28:d.method==='blast'?-34:d.id.startsWith('relay')?28:36,d.id.startsWith('breach-')?3:d.method==='blast'?10:3))]}};
  if(clinic){
   const m=mouths.find(ours),r=mouths.find(q=>q.id==='relay-rustaveli');
-  parts.line={view:{x:(clinic.x+relay.x)/2,z:(clinic.z+relay.z)/2,w:relay.x-clinic.x+360,h:relay.z-clinic.z+190},scale:200,
-   labels:[[name(m),m.pos.x-60,m.pos.z+6],['West Clinic',clinic.x-90,clinic.z+45],[name(r),r.pos.x+110,r.pos.z],['Relay No. 6',relay.x-110,relay.z+30]]};
-  parts.clinic={view:{x:clinic.x+22,z:clinic.z+8,w:150,h:126},scale:10,
+  parts.line={view:{x:(clinic.x+relay.x)/2,z:(clinic.z-280+relay.z)/2,w:relay.x-clinic.x+400,h:relay.z-(clinic.z-280)+210},scale:200,
+   labels:[[name(m),m.pos.x-60,m.pos.z+6],['West Clinic',clinic.x-90,clinic.z+45],['Vera Base',-1622,-2010],[name(r),r.pos.x+110,r.pos.z],['Relay No. 6',relay.x-110,relay.z+30]]};
+  parts.clinic={view:{x:clinic.x+16,z:clinic.z-16,w:170,h:168},scale:10,
    labels:[[name(m),m.pos.x+8,m.pos.z+2],['West Clinic',clinic.x,clinic.z+clinic.halfZ+6],['Rustaveli 1.2 km',WEST-46,clinic.z+49],
-    ...doors.filter(ours).map(d=>need(d,d.method==='oneway'?-6:0,d.method==='oneway'?1:5))]}
+    ...doors.filter(d=>ours(d)||d.id.startsWith('vera-breach-')).map(d=>need(d,d.id.startsWith('vera-breach-')?-12:d.method==='oneway'?-6:0,d.id.startsWith('vera-breach-')?2:d.method==='oneway'?1:5))]}
  }
  if(pump)parts.pump={view:{x:-614,z:-262,w:318,h:226},scale:16,
   labels:[...mouths.filter(below).map(m=>[name(m),m.pos.x+(m.id==='pump-upper'?0:14),m.pos.z+(m.id==='pump-upper'?16:21)]),['Pump House',pump.x-6,pump.z-20],['Lermontov St',-737,-322],['Freedom Square',-731,-362]]};

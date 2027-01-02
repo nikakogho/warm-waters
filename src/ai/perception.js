@@ -98,7 +98,7 @@ export function hear(A,pos,radius,kind='noise',src=null){if(!(radius>0)||!A.runn
   a.copy(pos);a.y+=.5;let eff=radius*(d<2||A.los(e.eye,a)?1:loud?.75:.55);if(d>eff)continue;
   // Only ordinary footsteps can be lost under a passing diesel. The
   // original radius, player noise and close-range perception are intact.
-  if(kind==='step'&&d>4&&A.ctx.city?.motorCover?.masks(e,pos)){
+  if(kind==='step'&&d>4&&(A.ctx.city?.motorCover?.masks(e,pos)||A.ctx.city?.compoundGenerators?.masks?.(e,pos))){
    eff=Math.max(4,eff*.35);if(d>eff)continue
   }
   if(e.asleep)A.wake(e);const s=1-d/eff;                                                  // 0 barely audible .. 1 on top of it

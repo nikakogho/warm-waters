@@ -69,7 +69,7 @@ export function baseDefense(g,sites,guards,permitted,over){
   const grips={points:[new Vector3(),new Vector3()],yaw:0};
   rows.set(s,{stand,base,gun,lever,yaw,grips,cut:false,lock:0,burst:0,next:0})
  }
- const blackout=s=>!!c.subsurfaceHijack?.blackoutActive?.(s.district);
+ const blackout=s=>!!(c.subsurfaceHijack?.blackoutActive?.(s.district)||c.compoundGenerators?.powerOff?.('base',s.id));
  const muted=s=>!!(rows.get(s)?.cut||over(s)||blackout(s)||c.prototypes?.jammed(rows.get(s).gun.position));
  function setPower(s,r,cut){
   r.cut=cut;r.blackout=blackout(s);s.powerOff?.(cut||over(s)||r.blackout);resetAim(r)
