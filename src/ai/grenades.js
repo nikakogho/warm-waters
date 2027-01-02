@@ -14,6 +14,8 @@ export class Grenades{
     if(h){g.pos.copy(h.point).addScaledVector(h.normal,.09);const vn=g.vel.dot(h.normal);g.vel.addScaledVector(h.normal,-1.35*vn).multiplyScalar(.5);if(Math.abs(vn)>1)A.ctx.audio.playAt?.('grenade_bounce',g.pos,{volume:.7});if(g.vel.length()<.5&&h.normal.y>.6)g.rest=true}else g.pos.add(d)}
    g.mesh.position.copy(g.pos);
    if(g.fuse<=0){g.mesh.removeFromParent();this.live.splice(i,1);A.ownBlast=true;A.ctx.weapons.explode?.(g.pos.clone(),5.5,80*A.D.enemyDamage,{by:'enemy'});A.ownBlast=false}}}
+ nearest(pos,maxDist=2.4){let best=null,bestD=maxDist;for(const g of this.live){if(g.fuse<=.12)continue;if(Math.abs(g.pos.y-pos.y)>1.9)continue;const hd=Math.hypot(g.pos.x-pos.x,g.pos.z-pos.z);if(hd<bestD){bestD=hd;best=g}}return best}
+ throwBack(g,origin,vel){const i=this.live.indexOf(g);if(i<0)return null;this.live.splice(i,1);g.mesh.removeFromParent();const A=this.A,fuse=Math.max(.45,g.fuse);const thrown=A.ctx.weapons.ball?.throw?.('grenade',origin,vel,null,{fuse,returned:true})||null;A.ctx.bus.emit('grenade:returned',{pos:origin.clone(),fuse});A.ctx.bus.emit('player:throw',{kind:'grenade',pos:origin.clone(),returned:true});return thrown}
  tryThrow(){if(this.A.P.grapple||this.A.ctx.world.play?.holdFire)return;const A=this.A,T=A.squad.pos;let best=null,bs=1e9;for(const e of A.enemies){if(!e.alive||e.aid||e.state!=='combat'||e.phase==='duck'||e.type==='sniper'||e.stagger>0||e.reload>0)continue;const D=d2(e.pos,T);if(D<11||D>32)continue;const s=Math.abs(D-20)+Math.random()*6;if(s<bs){bs=s;best=e}}
   if(!best){this.cd=1.5;return}const e=best,from=e.eye.clone();from.y+=.25;
   const to=T.clone();to.x+=rnd(-1.3,1.3);to.z+=rnd(-1.3,1.3);

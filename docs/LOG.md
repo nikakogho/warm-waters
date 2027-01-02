@@ -805,3 +805,14 @@ Live Windows 5622a6ff, rollback 2f68861d. Checked 1,040 code files and nine grap
 * **Prison PA Muster Override & Dynamic Riot**: Wired interactive PA muster console (`src/city/prison-pa.js`, `prisons.js`, `prison-guards.js`, `prison-people.js`) at all 6 prisons (`PA_LOCAL = [24.8, 22.75]`, 60 s cooldown, denied when fuse cut) to turn tower snipers and draw patrols to the main gate for 25 s; upgraded cellblock breakout to two-lane staggered yard waves with active guard investigation pull and fuse-silenced `prisonAlarm`. Verified via 118/118 CPU tests (`prison-riot-test.mjs` et al.) and live Full-scale Baths prison probe.
 * **Disk cleanup**: Freed **22.3+ GiB** by removing 22 superseded `dist/retained-*`/candidate/old folders (keeping `dist/Warm Water`, rollback `dist/retained-5622a6ff`, and historical `Baseline-*`), 43 stale unreferenced `assets/baked/` caches (`1.61 GiB`), and obsolete `shots/` rollback/tar/cache-history folders.
 * Refreshed `dist/Warm Water/Warm Water.exe` and verified packaged boot (`WW_PACKAGED=1`). Handing off to Claude per owner usage preference.
+
+## 2 January 2027 · Wave-4 Tactile Combat Loop & Recruitable Fort Rebel Copilot
+
+* **Tactile Combat Loop (`src/ai/grenades.js`, `src/ai/index.js`, `src/weapons/index.js`, `src/weapons/ballistics.js`, `src/player/interact.js`, `src/player/loot.js`)**:
+  * Urgent `[E] Throw back grenade` prompt within `2.4 m` of live enemy grenades, preserving remaining fuse (`>= 0.45 s`) and flipping blast ownership to the player across all story missions, replays, and open world.
+  * Optional grenade cooking: hold `[G]` + tap `[RMB]` to pull the pin and cook with audio clicks, red-pulsing trajectory arc, and countdown (overcooking explodes in hand).
+  * Retrievable crossbow bolts from both world `stuck[]` surfaces (walk-over reclaim) and bolt-killed enemy bodies (`boltLoot` in `loot.js`, including disarmed enemies).
+* **Recruitable Liberated-Fort Rebel Copilot & Scout-Jeep Mounted Gunner (`src/city/rebel-copilot.js`, `src/city/fort-liberation.js`, `src/vehicles/passenger.js`, `src/vehicles/driver.js`)**:
+  * Recruit 1 defender from any liberated fort via `[E]` on foot or `[H]` horn in any vehicle; detaches cleanly from fort `STREAM_OUT` without cloning a replacement; respects existing story passengers (`canBoard() === 'taken'`).
+  * Civilian-blend discipline: seated and weapon-holstered when calm; leans out firing AK bursts in regular vehicles or climbs onto the green scout jeep's roll-bar LMG in combat (yielding immediately to the player on `[C]`), then dismounts to fight alongside Tako until dismissed (`[E]`).
+* **Verification**: Full CPU suite `npm test` `2,627/2,627` pass (4 skipped), including `tools/wave4-combat-copilot-test.mjs` (4/4), live Electron `survey-stairs` load check, and packaged `dist/Warm Water/Warm Water.exe` refresh.

@@ -14,7 +14,7 @@ export function create(ctx){
  // throw arc: dotted line + landing ring
  const ag=new THREE.BufferGeometry();ag.setAttribute('position',new THREE.BufferAttribute(new Float32Array(28*3),3));const arc=new THREE.Points(ag,new THREE.PointsMaterial({color:new THREE.Color(1.7,1.25,.7),size:.07,transparent:true,opacity:.85,depthWrite:false}));arc.frustumCulled=false;arc.visible=false;const ring=new THREE.Mesh(new THREE.RingGeometry(.22,.28,32),new THREE.MeshBasicMaterial({color:new THREE.Color(1.7,1.2,.6),transparent:true,opacity:.8,depthWrite:false,side:THREE.DoubleSide}));ring.visible=false;scene.add(arc,ring);
  const def=()=>eff[cur.id],busyHands=()=>!!ctx.player.handsBusy;
- const W={dress:on=>{DRESS.vmDress.value=on?1:0},holstered:false,slots,fx,viewRoot:vm.root,vm,ball,aiming:false,zoom:1,scope:null,spread:0,reloading:false,throwing:false,get current(){return cur},get throwables(){return stock},get throwable(){return kind},get grenades(){return stock[kind]},get hidden(){return hidden},
+ const W={dress:on=>{DRESS.vmDress.value=on?1:0},holstered:false,slots,fx,viewRoot:vm.root,vm,ball,aiming:false,zoom:1,scope:null,spread:0,reloading:false,throwing:false,get cooking(){return thr?.cooking?{active:true,fuse:Math.max(0,thr.cook)}:null},get current(){return cur},get throwables(){return stock},get throwable(){return kind},get grenades(){return stock[kind]},get hidden(){return hidden},
   groups:SLOTS,def:id=>eff[id],
   // attachments: W.attach('ak','suppressor'), W.has('ak','suppressor'); fitFor(a) names the gun a found one would go to, W.fit(a) puts it there
   attach(id,a){if(!ATTACH[a]?.fits[id]||W.has(id,a))return false;att[id].push(a);refit(id);bus.emit('weapon:attach',{id,attachment:a});return true},
@@ -68,15 +68,30 @@ export function create(ctx){
   if(cur.id==='launcher'){fx.backblast(vm.toWorld(vm.models.launcher.rear,V.back||=V()).addScaledVector(d,-.25),d);ctx.cine?.shake?.(.45,.35)}
   fx.muzzle(m,d,{suppressed:D.suppressed,big:D.big||1,light:false});if(!D.suppressed){t1.copy(m).addScaledVector(d,.35).addScaledVector(up,.22);fx.light(t1,D.big?13:7,.06)}
   vm.kick();const R=D.recoil[Math.min(shotI,D.recoil.length-1-(shotI>=D.recoil.length?(shotI%4):0))],k=(P.crouched?.82:1)*(1-vm.aim*.12);rec[0]+=R[0]*D2R*k;rec[1]+=(R[1]+(Math.random()-.5)*.12)*D2R*k;shotI++;bloom=Math.min(D.hipSpread*1.6,bloom+D.bloom);if(D.casing&&!D.manual)eject();if(D.manual){if(cur.mag>0)startAct('cycle',D.cycle);else cur.rack=true}}
- function startThrow(){if(!stock.grenade&&!stock.molotov){ctx.ui.toast?.('Nothing left to throw','warn');return}if(!stock[kind])kind=kind==='grenade'?'molotov':'grenade';cancel();W.aiming=false;thr={t:0,k:0,swing:0,rel:false,done:false};ctx.audio.play?.(kind==='grenade'?'grenade_pin':'cloth')}
- function endThrow(){thr=null;arc.visible=ring.visible=false}
+ function setArcColor(r,g,b){arc.material.color.setRGB(r,g,b);ring.material.color.setRGB(r,g,b)}
+ function startThrow(){if(!stock.grenade&&!stock.molotov){ctx.ui.toast?.('Nothing left to throw','warn');return}if(!stock[kind])kind=kind==='grenade'?'molotov':'grenade';cancel();W.aiming=false;setArcColor(1.7,1.25,.7);thr={t:0,k:0,swing:0,rel:false,done:false,cooking:false,cook:THROW.grenade.fuse,tickAt:0};ctx.audio.play?.(kind==='grenade'?'grenade_pin':'cloth')}
+ function endThrow(){if(thr?.cooking)ctx.ui?.prompt?.(null);thr=null;arc.visible=ring.visible=false;setArcColor(1.7,1.25,.7)}
  function throwVel(out){camera.getWorldDirection(d);const T=THROW[kind];return out.copy(d).multiplyScalar(T.speed).add(t2.set(0,2.6,0)).addScaledVector(ctx.player.vel,.5)}
  function runThrow(dt,busy){const T=thr;T.t+=dt;if(!T.done)T.k=Math.min(1,T.k+dt/.2);const held=input.down('grenade');
-  if(!T.rel&&(busy||input.pressed('reload')))return endThrow();if(!T.rel&&(input.wheel||input.pressed('nextWeapon'))){const k=kind==='grenade'?'molotov':'grenade';if(stock[k]){kind=k;T.t=.05;ctx.audio.play?.('weapon_switch')}}
+  if(!T.rel&&!T.cooking&&(busy||input.pressed('reload')))return endThrow();
+  if(!T.rel&&!T.cooking&&(input.wheel||input.pressed('nextWeapon'))){const k=kind==='grenade'?'molotov':'grenade';if(stock[k]){kind=k;T.t=.05;ctx.audio.play?.('weapon_switch')}}
   camera.getWorldPosition(o);camera.matrixWorld.extractBasis(right,up,t1);m.copy(o).addScaledVector(right,.16).addScaledVector(up,-.04).addScaledVector(t1,-.35);if(ctx.physics.raycast(o,t2.copy(m).sub(o),.5))m.copy(o);
+  // Optional grenade cooking: tap RMB while holding [G] to pull the pin and cook the fuse.
+  if(!T.rel&&kind==='grenade'&&!T.cooking&&T.t>.1&&input.pressed('aim')){
+   T.cooking=true;T.cook=THROW.grenade.fuse;T.tickAt=T.cook-.5;
+   ctx.audio.play?.('grenade_pin');bus.emit('grenade:cook',{fuse:T.cook})
+  }
+  if(T.cooking&&!T.done){
+   T.cook-=dt;
+   if(T.cook<=T.tickAt){T.tickAt-=T.cook<1.1?.25:.5;ctx.audio.play?.('torch_click',{volume:.45})}
+   const hot=Math.max(0,Math.min(1,1-T.cook/THROW.grenade.fuse)),pulse=T.cook<1.2?(Math.sin(T.t*28)>0?1.35:.75):1;
+   setArcColor((1.7+.6*hot)*pulse,(1.25-1.0*hot)*pulse,(.7-.55*hot)*pulse);
+   if(!T.rel)ctx.ui?.prompt?.('Cooking grenade · '+Math.max(0,T.cook).toFixed(1)+'s');
+   if(T.cook<=0){stock.grenade=Math.max(0,stock.grenade-1);endThrow();ball.explode(m.clone(),THROW.grenade.radius,THROW.grenade.dmg,'player');return}
+  }
   if(!T.rel&&T.t>.24){const v=throwVel(V.tmp||=V()),r=ball.arc(m,v,arcPts);const p=ag.attributes.position;for(let i=0;i<28;i++){const q=arcPts[Math.min(i,r.n-1)];p.setXYZ(i,q.x,q.y,q.z)}p.needsUpdate=true;ag.setDrawRange(3,Math.max(0,r.n-3));arc.visible=true;ring.visible=!!r.hit;if(r.hit){ring.position.copy(r.hit.point).addScaledVector(r.hit.normal,.03);ring.quaternion.setFromUnitVectors(t1.set(0,0,1),r.hit.normal)}}
-  if(!T.rel&&T.t>.2&&!held){T.rel=true;arc.visible=ring.visible=false;bus.emit('player:throw',{kind,pos:ctx.player.pos})}
-  if(T.rel){T.swing=Math.min(1,T.swing+dt/.24);if(!T.done&&T.swing>.55){T.done=true;stock[kind]--;W.lastThrown=ball.throw(kind,m,throwVel(V.tmp||=V()),null);vm.springs.kz.v-=.3}if(T.done){T.k-=dt/.3;if(T.k<=0){endThrow();if(!stock[kind]){const k=kind==='grenade'?'molotov':'grenade';if(stock[k])kind=k}}}}}
+  if(!T.rel&&T.t>.2&&!held){T.rel=true;arc.visible=ring.visible=false;if(T.cooking)ctx.ui?.prompt?.(null);bus.emit('player:throw',{kind,pos:ctx.player.pos,cooked:T.cooking})}
+  if(T.rel){T.swing=Math.min(1,T.swing+dt/.24);if(!T.done&&T.swing>.55){T.done=true;stock[kind]--;W.lastThrown=ball.throw(kind,m,throwVel(V.tmp||=V()),null,T.cooking?{fuse:Math.max(.08,T.cook)}:undefined);vm.springs.kz.v-=.3}if(T.done){T.k-=dt/.3;if(T.k<=0){endThrow();if(!stock[kind]){const k=kind==='grenade'?'molotov':'grenade';if(stock[k])kind=k}}}}}
  function logic(dt,P){
   const D=def(),occupied=busyHands()||hidden||P.alive===false;
   // Intentional carry state survives binoculars, healing and vehicle changes.

@@ -317,6 +317,8 @@ export function create(ctx){const{physics,bus}=ctx,v=new Vector3();let clearedSe
   disableAlarm(id){if(id==null||A.off.has(id))return;A.off.add(id);ctx.world.setAlarmDisabled?.(id);bus.emit('alarm:disabled',{id})},alarmDisabled:id=>A.off.has(id),
   get reinforcementsPending(){return A.pending.length>0},get alarmRaised(){return A.raised},get alarmRang(){return A.rang??null}, // the box that called them
   get reinforcementsIn(){return A.pending.length?Math.max(0,Math.min(...A.pending.map(w=>w.t))-A.t):null},get grenades(){return grenades?.live||[]},
+  nearestGrenade:(pos,r)=>grenades?.nearest?.(pos,r)||null,
+  returnGrenade:(g,origin,vel)=>grenades?.throwBack?.(g,origin,vel)||null,
   tie:e=>yields.tie(e),snapshot:()=>({...yields.snapshot(),plates:A.enemies.filter(e=>e.type==='heavy'&&e.alive).map(e=>[e.id,e.armor,e.helmet])}),
   restore(s){yields.restore(s);for(const [id,armor,helmet] of s?.plates||[]){const e=A.enemies.find(q=>q.id===id&&q.type==='heavy');if(e){if(Number.isFinite(armor))e.armor=clamp(armor,0,T.PLATE);if(Number.isFinite(helmet))e.helmet=clamp(helmet,0,T.HELMET);e.actor?.syncArmor?.(e.armor>0,e.helmet>0)}}}, // men who gave up, for checkpoints
   init(){A.paths=new Paths(ctx.nav,ctx.world.navAreas);grenades=new Grenades(A);A.glint=makeGlint(A);

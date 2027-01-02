@@ -115,7 +115,7 @@ export function createBallistics(ctx,vm,fx){
   rocket(def,o,d,m){const g=take('rocket');live.push({k:'rocket',o:g,def,p:o.clone().addScaledVector(d,.3),v:d.clone().multiplyScalar(24),off:m.clone().sub(o),t:0,trail:0})},
   // Crossbow bolt: flies from the eye line, converging from the visible bow. True to the bead for def.straight metres, then it falls
   bolt(def,o,d,m,smoke=false){const g=take('bolt');live.push({k:'bolt',smoke,o:g,def,p:o.clone().addScaledVector(d,.25),v:d.clone().multiplyScalar(def.projectile),off:m.clone().sub(o),t:0,trail:0,flown:.25})},
-  throw(kind,o,v,m){const g=take(kind),T=THROW[kind];live.push({k:kind,o:g,p:o.clone(),v:v.clone(),off:m?m.clone().sub(o):V(),t:0,fuse:T.fuse,w:V(-9-Math.random()*5,Math.random()*3,Math.random()*4),rest:0,by:'player',n:0});ctx.audio.play?.('throw');return live[live.length-1]},
+  throw(kind,o,v,m,opts){const g=take(kind),T=THROW[kind],fuse=Number.isFinite(opts?.fuse)?Math.max(.08,opts.fuse):T.fuse;live.push({k:kind,o:g,p:o.clone(),v:v.clone(),off:m?m.clone().sub(o):V(),t:0,fuse,w:V(-9-Math.random()*5,Math.random()*3,Math.random()*4),rest:0,by:'player',returned:!!opts?.returned,n:0});ctx.audio.play?.('throw');return live[live.length-1]},
   enemyFire(o,d,{damage=8,type='rifle',enemy}={}){d=c.copy(d).normalize().clone();const P=ctx.player,w=physics.shot(o,d,180,20);
    // Only the physical city drums intercept incoming rounds. Legacy
    // mission clusters keep their original player-only shot behaviour.
@@ -146,7 +146,10 @@ export function createBallistics(ctx,vm,fx){
   update(dt){if(dt<=0)return;
    for(let i=pending.length-1;i>=0;i--){const x=pending[i];if((x.t-=dt)<=0){pending.splice(i,1);ctx.world.removeExplosive?.(x.x.id);B.explode(a.copy(x.x.pos).setY(x.x.pos.y+.4).clone(),6.5,150,x.by)}}
    for(let i=live.length-1;i>=0;i--){const o=live[i];o.t+=dt;const dead=o.k==='bolt'?flyBolt(o,dt):o.k==='rocket'?flyRocket(o,dt):toss(o,dt);if(dead)live.splice(i,1)}
-   for(let i=stuck.length-1;i>=0;i--){const s=stuck[i];if(s.e){if(!s.e.actor?.root?.parent){s.o.visible=false;stuck.splice(i,1);continue}}if((s.t+=dt)>40){s.o.visible=false;stuck.splice(i,1)}}
+   const P=ctx.player,canReclaim=P?.alive!==false&&ctx.weapons?.owns?.('crossbow')&&ctx.weapons?.room?.('crossbow')>0;
+   for(let i=stuck.length-1;i>=0;i--){const s=stuck[i];if(s.e){if(!s.e.actor?.root?.parent){s.o.visible=false;stuck.splice(i,1);continue}}
+    if((s.t+=dt)>40){s.o.visible=false;stuck.splice(i,1);continue}
+    if(canReclaim&&s.t>.25&&s.o.userData.k==='bolt'){const p=s.o.position;if(Math.hypot(p.x-P.pos.x,p.z-P.pos.z)<1.65&&Math.abs(p.y-(P.pos.y+.9))<1.65&&ctx.weapons.take('crossbow',1)>0){s.o.visible=false;stuck.splice(i,1);ctx.audio?.play?.('cloth');ctx.ui?.toast?.('+1 crossbow bolt','info');bus.emit('pickup',{kind:'bolt_reclaim',id:'wall',got:{crossbow:1},pos:P.pos.clone()})}}}
    let F=null,best=1e9;for(let i=fires.length-1;i>=0;i--){if(!B.burn(fires[i],dt)){fires.splice(i,1);continue}const D=fires[i].p.distanceToSquared(ctx.camera.position);if(D<best){best=D;F=fires[i]}}if(F)fx.setFire(a.copy(F.p).setY(F.p.y+.8),32*Math.min(1,F.t*3,(F.dur-F.t)/1.5));else fx.setFire(null,0)},
   reset(){for(const k in pools)for(const o of pools[k])o.visible=false;live.length=stuck.length=fires.length=pending.length=0;gone.clear()},
   warm(on){for(const k in pools){const o=pools[k][0];o.visible=on;if(on)o.position.set(0,-900,0)}}};
@@ -167,7 +170,7 @@ export function createBallistics(ctx,vm,fx){
    }
    if(box){breakPanel(box,o.p,dir);o.o.visible=false;return true}
    if(civ&&civ.distance<=Math.min(e?.distance??l,br?.distance??l,tr?.distance??l)){ctx.story.hurtCivilian?.(civ.civilian,'bolt');o.o.visible=false;return true}if(tr&&(!e||tr.distance<e.distance)&&(!br||tr.distance<br.distance)){tr.t.hit();o.o.visible=false;return true}if(br&&(!e||br.distance<e.distance)){detonate(br.x,'player',.05);o.o.visible=false;return true}
-   if(e){hitEnemy(e,o.def.id,dir,o.def.dmg,o.p.distanceTo(ctx.camera.position));o.o.visible=false;return true}
+   if(e){if(e.enemy)e.enemy.boltLoot=Math.min(2,(e.enemy.boltLoot||0)+1);hitEnemy(e,o.def.id,dir,o.def.dmg,o.p.distanceTo(ctx.camera.position));o.o.visible=false;return true}
    if(w){o.o.position.copy(w.point).addScaledVector(dir,-.27);o.o.quaternion.copy(q);fx.impact(w.point,w.normal,w.surface,.5);worldImpact(w);bus.emit('noise',{pos:w.point.clone(),radius:5,kind:'impact'});if(w.surface==='metal'||w.surface==='car'||w.surface==='glass'||w.surface==='water')o.o.visible=false;else{stuck.push({o:o.o,t:0});ctx.audio.playAt?.('impact_bolt',w.point)}return true}
    o.p.addScaledVector(dir,l)}
   o.o.quaternion.copy(q);place(o);if(o.t>4||o.p.y<-60){o.o.visible=false;return true}}

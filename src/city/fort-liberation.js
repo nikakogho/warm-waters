@@ -5,6 +5,7 @@
 //   3. A reusable Resistance Supply Cache ([E]) dresses wounds (+35 HP) and tops up reserve ammo (180 s cd).
 import * as THREE from 'three';
 import {yawTo} from '../ai/types.js';
+import {createRebelCopilot} from './rebel-copilot.js';
 
 const STREAM_IN=85,STREAM_OUT=105,FIRE_RANGE=48,RESTOCK_CD=180,SUPPLIED_CD=90,DELIVER_R=24;
 const tmp=new THREE.Vector3(),muzzle=new THREE.Vector3();
@@ -65,7 +66,7 @@ export function installFortLiberation(g){
  const layout=g.world?.uptown?.forts;
  if(!layout?.length||g.replayId){
   let archive;
-  return {posts:[],restockAt:()=>false,deliverAt:()=>false,update(){},snapshot:()=>archive,restore(s){archive=s}}
+  return {posts:[],copilot:{active:false,current:null,isHot:()=>false,recruit:()=>false,dismiss:()=>false,reset(){},update(){}},restockAt:()=>false,deliverAt:()=>false,recruitAt:()=>false,update(){},snapshot:()=>archive,restore(s){archive=s}}
  }
 
  const {bus,player:p,ai,scene}=g;
@@ -83,14 +84,16 @@ export function installFortLiberation(g){
   ];
   return {id:h.id,district:h.district,h,decor,cachePos,guardSpots,rebels:[],restockUntil:0,fireCd:0}
  });
+ const copilot=createRebelCopilot(g,posts,{active,captured});
 
  function despawnRebels(post){
-  for(const r of post.rebels)r.actor?.dispose?.();
+  for(const r of post.rebels){if(typeof r.offRecruit==='function')r.offRecruit();r.actor?.dispose?.()}
   post.rebels.length=0
  }
 
  function spawnRebels(post){
-  const want=supplied.has(post.id)?3:2;
+  const taken=copilot.current?.postId===post.id?1:0;
+  const want=Math.max(0,(supplied.has(post.id)?3:2)-taken);
   if(post.rebels.length>=want||!g.actors?.spawn)return;
   for(let i=post.rebels.length;i<want;i++){
    const s=post.guardSpots[i];
@@ -98,7 +101,14 @@ export function installFortLiberation(g){
    actor.root.position.copy(s.pos);
    actor.root.rotation.y=s.yaw;
    actor.play?.('idle');
-   post.rebels.push({actor,pos:s.pos.clone(),baseYaw:s.yaw,cd:.4+Math.random()*.5})
+   const rec={actor,pos:s.pos.clone(),baseYaw:s.yaw,cd:.4+Math.random()*.5,offRecruit:null};
+   rec.offRecruit=p?.addInteractable?.({
+    id:'fort-recruit-'+post.id+'-'+i,kind:'rebel',pos:rec.pos,radius:2.3,once:false,
+    text:'Recruit rebel copilot',
+    enabled:()=>active()&&captured(post.id)&&!copilot.active&&post.rebels.includes(rec)&&p.mode==='walk'&&p.grounded&&!p.handsBusy&&!p.carrying,
+    onUse:()=>copilot.recruit(post,rec)
+   })||null;
+   post.rebels.push(rec)
   }
  }
 
@@ -153,6 +163,7 @@ export function installFortLiberation(g){
  }
 
  bus?.on?.('reset',()=>{
+  copilot.reset();
   for(const post of posts){
    despawnRebels(post);
    post.restockUntil=0;
@@ -245,13 +256,16 @@ export function installFortLiberation(g){
     }
    }
   }
+  copilot.update(dt)
  }
 
  return {
   posts,
   supplied,
+  copilot,
   restockAt:id=>restock(posts.find(q=>q.id===id)),
   deliverAt:(id,car)=>deliver(posts.find(q=>q.id===id),car),
+  recruitAt:(id,car)=>{const post=posts.find(q=>q.id===id);return post?.rebels[0]?copilot.recruit(post,post.rebels[0],car):false},
   update,
   snapshot:()=>({v:1,supplied:[...supplied]}),
   restore(s){

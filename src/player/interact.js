@@ -54,6 +54,24 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
    if(P.mode==='climb')return show(k('Space / E','Let go'),undefined,{action:'jump'});
    if(P.mode==='zip'){const ztd=combat.target;if(ztd&&combat.above)return show(k('F','Drop takedown'),undefined,{action:'melee'});return show(k('Space','Drop'),undefined,{action:'jump'})}
    if(P.carrying){cur=null;hold=0;P.interactProgress=0;if(P._.carry.phase!=='carry')return show(null);if(input.pressed('interact')&&!latch){latch=true;P.putDown();return show(null)}return show(k('E','Put him down'),undefined,{action:'interact'})} // with a body on the shoulder [E] means one thing only
+   // Urgent live enemy grenade throw-back: takes priority over ordinary props/loot when one lands at your feet.
+   const liveNade=P.mode==='walk'&&!P.handsBusy&&ctx.ai?.nearestGrenade?.(P.pos,2.4);
+   if(liveNade){
+    b.set(P.pos.x,P.pos.y+(P.crouched?1:1.6),P.pos.z);
+    if(b.distanceTo(liveNade.pos)<1.5||ctx.physics.lineOfSight(b,liveNade.pos)){
+     cur=null;hold=0;P.interactProgress=0;
+     if(input.pressed('interact')&&!latch){
+      latch=true;
+      if(ctx.camera?.getWorldDirection)ctx.camera.getWorldDirection(f);
+      else f.set(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch)).normalize();
+      const origin=b.clone().addScaledVector(f,.38);
+      const vel=f.clone().multiplyScalar(17.5).add(a.set(0,2.7,0)).addScaledVector(P.vel||a.set(0,0,0),.35);
+      ctx.ai.returnGrenade(liveNade,origin,vel);
+      return show(null)
+     }
+     return show(k('E','Throw back grenade'),undefined,{action:'interact'})
+    }
+   }
    scan-=dt;if(scan<=0||(cur&&hold<=0)){scan=.06;let best=null,bs=0;for(const i of list){const s=score(i)+(i===cur?.15:0);if(s>bs&&score(i)){bs=s;best=i}}for(const i of extra)if(!i.low){const s=score(i);if(s>bs){bs=s;best=i}}
     for(const lv of[true,2])if(!best&&!offer())for(const i of extra)if(i.low===lv){const s=score(i);if(s>bs){bs=s;best=i}} // order: mission things, takedown and climbing, loot (low:true), carrying a body (low:2)
     if(best!==cur){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=best;hold=0}}

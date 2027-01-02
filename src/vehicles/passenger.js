@@ -55,7 +55,8 @@ export function hold(actor,seat){
  const lift=(r.spec?.lap&&!seat.low?Math.min(0,seat.lift):seat.lift)||0;
  // beside her he may talk with his hands; behind her he holds on
  const talking=()=>!!r.clip&&!seat.behind&&o.duck<.1;
- const o={duck:0,sway:0,nod:0,release(){
+ const armed=()=>!o.turret&&!seat.behind&&o.duck<.1&&o.shoot>.1;
+ const o={duck:0,sway:0,nod:0,shoot:0,turret:false,turretIk:null,release(){
   names.forEach((n,i)=>{if(own[i])r[n]=own[i];else delete r[n]});
   r.resetStride();r.setMode(was.mode);r.weaponVis=was.vis;r.aimOn=was.aim;r.target=was.target
  }};
@@ -63,13 +64,15 @@ export function hold(actor,seat){
  // In the low bucket seat the coat's back hem folds beneath the thighs.
  if(seat.low)r.skirts=()=>{r.set(B.skirtF,1.53,0,0);r.set(B.skirtB,1.55,0,0)};
  r.update=(dt,root,ground,lite)=>{
-  const t=r.target;if(t)r.target=aim.copy(t).sub(root.position).applyQuaternion(q.copy(root.quaternion).invert());
+  still.rotation.y=o.turret?root.rotation.y:0;
+  const t=r.target;if(t)r.target=o.turret?aim.copy(t).sub(root.position):aim.copy(t).sub(root.position).applyQuaternion(q.copy(root.quaternion).invert());
   update(dt,still,flat,true);r.target=t
  };
  r.solve=(...a)=>{
-  const P=r.P,d=o.duck,D=seat.duck,mix=n=>D?seat[n]+(D[n]-seat[n])*d:seat[n],tip=mix('tip'),bend=mix('bend')+o.nod+.010*Math.sin(r.t*1.6);
-  P[I.hx]=P[I.hz]=P[I.hry]=P[I.hrz]=0;P[I.hy]=(hy-seat.floor)/s-.97;P[I.hrx]=tip;P[I.sx]=bend;P[I.sz]=o.sway;P[I.fr]=P[I.fl]=1;
-  if(!talking()){
+  if(o.turret)return solve(...a);
+  const P=r.P,d=o.duck,D=seat.duck,mix=n=>D?seat[n]+(D[n]-seat[n])*d:seat[n],tip=mix('tip'),bend=mix('bend')+o.nod+.010*Math.sin(r.t*1.6),sh=armed()?o.shoot:0;
+  P[I.hx]=P[I.hz]=P[I.hry]=P[I.hrz]=0;P[I.hy]=(hy-seat.floor)/s-.97;P[I.hrx]=tip;P[I.sx]=bend;P[I.sz]=o.sway+.22*sh;P[I.fr]=P[I.fl]=1;
+  if(!talking()&&!sh){
    P[I.hdx]=-(tip+bend)*(1-d)*.85+(D?.head||0)*d;P[I.hdz]=-o.sway*.6;P[I.wr]=P[I.wl]=0;
    P[I.rroll]=seat.roll;P[I.lroll]=-seat.roll;P[I.rflex]=P[I.lflex]=seat.flex;P[I.rcurl]=P[I.lcurl]=seat.curl
   }
@@ -77,9 +80,10 @@ export function hold(actor,seat){
   return solve(...a)
  };
  r.ik=(j,mid,l1,l2,x,y,z,kx,ky,kz,sgn)=>{
+  if(o.turret)return o.turretIk?o.turretIk(ik,j,mid,l1,l2,x,y,z,kx,ky,kz,sgn):ik(j,mid,l1,l2,x,y,z,kx,ky,kz,sgn);
   const right=j===B.armR||j===B.thighR;
   if(j===B.thighR||j===B.thighL){kx+=(right?1:-1)*seat.knee;ky+=lift}
-  else if(!talking())[x,y,z]=hands[right?0:1];
+  else if(!talking()&&!armed())[x,y,z]=hands[right?0:1];
   return ik(j,mid,l1,l2,x,y,z,kx,ky,kz,sgn)
  };
  return o
@@ -161,7 +165,7 @@ export function createPassengers(ctx,S){
    const p=spot(r);if(p)return out(r,r.leaving,p);
    if((r.wait+=dt)>4)return drop(r,r.leaving)
   }else r.wait=0;
-  settle(r);
+  if(!o.turret)settle(r);
   // thrown about a little, and out of the line of fire
   const f=k.body.fwd,acc=cl((f-r.fwd)/dt,-14,14),m=r.seat.behind?.3:1;r.fwd=f;
   o.nod+=(cl(acc*.012,-.13,.07)*m-o.nod)*damp(7,dt);
