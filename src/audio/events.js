@@ -1,4 +1,15 @@
 // Everything the game says on the bus, turned into sound.
+import {def} from './registry.js';
+import {buf,env,norm} from './dsp.js';
+def('bullet_snap',{db:-7,ref:2,max:22,roll:1.4,cap:3,prio:8,send:.25},r=>{
+ const n=.075,x=buf(n),sr=x.length/n;
+ for(let i=0;i<x.length;i++){
+  const t=i/sr,crack=t<.008?Math.sin(t*3900)*(1-t/.008)*1.8:0;
+  const whip=(Math.random()*2-1)*Math.exp(-t*58);
+  x[i]=Math.tanh((crack+whip)*1.6)
+ }
+ return norm(env(x,t=>t<.001?t/.001:Math.exp(-t*42)),.92)
+});
 const SURF=new Set(['stone','brick','wood','metal','dirt','grass','water','glass','plaster']);
 const surf=s=>SURF.has(s)?s:s==='snow'?'dirt':'stone',rnd=(a,b)=>a+Math.random()*(b-a);
 export function gunName(w){w=String(w?.id||w||'').toLowerCase();return/cross|arbal|bow/.test(w)?'crossbow':/launch|rocket/.test(w)?'launcher':/pist|makar|\bpm\b|nagan|revol|tt/.test(w)?'pistol':/shot|toz|pump|izh/.test(w)?'shotgun':/snip|svd|mosin|scout|marks|carb/.test(w)?'sniper':/lmg|pkm|rpk|heavy|machine/.test(w)?'lmg':/smg|uzi|ppsh|bizon/.test(w)?'smg':'ak'}
@@ -25,7 +36,7 @@ export function bind(ctx,A){const{bus}=ctx,E=()=>A.engine,play=(n,o)=>A.play(n,o
   const revolver=(d.weapon?.id??d.weapon)==='revolver';
   if(mine){cancel();if(/carb/.test(String(d.weapon))){play('bolt',{delay:.42,volume:.9})}play(near,revolver?{pitch:.8,volume:1.2,send:1.12}:{send:quiet?.6:1});if(!revolver&&g!=='crossbow'&&g!=='launcher')at('casing',{x:E().ear.x+rnd(-.7,.9),y:E().ear.y-1.4,z:E().ear.z+rnd(-.7,.9)},{delay:rnd(.4,.6)+(g==='sniper'||g==='shotgun'?.35:0),occlude:false});if(!quiet){A.mixer.duck(.3,.12);A.ambience.startle()}return}
   if(!d.pos)return;const r=E().ear.distanceTo(d.pos),delay=r>25?r/343:0,k=Math.max(0,Math.min(1,(r-40)/70));if(k<1)at(near,d.pos,{volume:Math.cos(k*Math.PI/2),delay});if(k>0&&!quiet)at(`shot_${g}_far`,d.pos,{volume:Math.sin(k*Math.PI/2),delay,occlude:false});if(!quiet)A.ambience.startle();});
- on('nearmiss',({pos,distance=1,from})=>{if(pos)at('whiz',pos,{delay:from?E().ear.distanceTo(from)/750:0,pitch:rnd(.85,1.2),volume:1/(1+distance*.3),occlude:false})});
+ on('nearmiss',({pos,distance=1,from})=>{if(!pos)return;const delay=from?E().ear.distanceTo(from)/750:0;at('whiz',pos,{delay,pitch:rnd(.85,1.2),volume:1/(1+distance*.3),occlude:false});if(distance<1.9)at('bullet_snap',pos,{delay,pitch:rnd(.92,1.15),volume:Math.min(1,1.15-distance*.45),occlude:false})});
  on('explosion',({pos,radius=6})=>{if(!pos)return;const r=E().ear.distanceTo(pos),delay=r/343,k=Math.max(0,Math.min(1,(r-35)/90)),v=Math.min(1.3,.75+radius/20);if(k<1)at('explosion',pos,{volume:v*Math.cos(k*Math.PI/2),delay});if(k>0)at('explosion_far',pos,{volume:v*Math.sin(k*Math.PI/2),delay,occlude:false});A.mixer.duck(.65,.9);A.ambience.startle();if(r<radius*1.6+3){play('ear_ring',{delay:delay+.12});A.deafen(1-r/(radius*1.6+3))}});
  const burn=(pos,seconds)=>{const t=E().ac.currentTime;if(!pos||t-(S.burnT??-9)<.3)return;S.burnT=t;at('molotov_smash',pos);const h=at('fire',pos,{fade:.6});if(h.live)S.fires.push({h,t:seconds-1})};
  on('molotov',({pos,seconds=8})=>burn(pos,seconds));

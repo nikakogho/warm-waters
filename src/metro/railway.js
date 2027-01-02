@@ -130,9 +130,16 @@ function servicePortal(scene){
  panel(throat,name,19.97,2.86,4.5,2.56,.56,-Math.PI/2);
  return throat
 }
-export function railway(origin,dest){
+export function railway(origin,dest,actors){
  const scene=new T.Scene(),train=new T.Group(),doors=[],distance=174;
  scene.background=new T.Color(0x0d1018);
+ if(actors?.seatedBody){
+  // Warm station lighting for PBR skinned city civilian commuters (zero impact on MeshBasicMaterial hall/train).
+  const hemi=new T.HemisphereLight(0xfff3dd,0x584c42,2.1);
+  const key=new T.DirectionalLight(0xffe6bf,1.45);
+  key.position.set(14,18,22);
+  scene.add(hemi,key)
+ }
  const shared={},halls=[origin,dest].map(s=>{
   const group=new T.Group();scene.add(group);station(group,s,shared,{batch,panel,paint});return group
  });
@@ -178,7 +185,7 @@ export function railway(origin,dest){
   if(i===1)leadingCab(coach,route);
   for(const d of coach.children)if(d.userData.door)doors.push({d,...d.userData.door})
  }
- const commuters=installMetroCommuters(halls,train);
+ const commuters=installMetroCommuters(halls,train,actors);
  const fleet=shared.fittings&&passengerFleet(train,route);
  return {scene,train,distance,depart,commuters,present:fleet?.present,
   releaseFittings(){fleet?.release();shared.fittings?.release()},

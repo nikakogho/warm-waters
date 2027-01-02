@@ -104,7 +104,7 @@ export function installMetro(ctx){
  function openStation(i,returning,viaStairs=false){
   from=stops[i];to=stops[1-i];
   side=(returning||ctx.city?.underLine?.available(from.id))?(i?-1:1):0;opening=0;
-  rail??=railway(stops[0],stops[1]);
+  rail??=railway(stops[0],stops[1],ctx.actors);
   rail.depart(i,side);ui=display(from,to);
   ctx.audio.stopAll?.();sound=traction(ctx.audio.mixer);root.style.display='none';
   if(returning){

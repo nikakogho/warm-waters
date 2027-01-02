@@ -7,7 +7,7 @@ export const SUPPLIES=[{id:'launcher',near:m=>m.intel?.find(i=>i.id==='orders')?
 const CALM=/^(post|patrol|return)$/,OK=0x9dffb0,NO=0xff6a4a;
 export function createTraps(ctx,P,view){const{THREE,bus,input,physics,scene}=ctx,V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),W=()=>ctx.weapons,ball=ctx.weapons.ball,items=[];P.mines=0;P.placing=false;
  if(!ball?.mk)return{items,spots:{},reset(){},update(){}}; // weapons on a stand-in
- const M=ball.mats,UP=V(0,1,0),NZ=V(0,0,-1),DOWN=V(0,-1,0),o=V(),d=V(),a=V(),b=V(),c=V(),q=new THREE.Quaternion(),free={mine:[],wire:[]};
+ const M=ball.mats,UP=V(0,1,0),NZ=V(0,0,-1),DOWN=V(0,-1,0),o=V(),d=V(),a=V(),b=V(),c=V(),q=new THREE.Quaternion(),carRay=new THREE.Raycaster(),free={mine:[],wire:[]};
  const lampG=new THREE.SphereGeometry(.011,10,8),lampOn=new THREE.MeshBasicMaterial({color:new THREE.Color(5,.35,.15)}),lampOff=new THREE.MeshBasicMaterial({color:0x2a0b08});
  const make={mine(){const g=ball.mk(()=>mineModel(M)),l=new THREE.Mesh(lampG,lampOff);l.position.set(0,.060,0);g.add(l);g.userData.lamp=l;return g},
   wire(){const g=new THREE.Group(),w=ball.mk(()=>wireModel(M)),n=ball.mk(()=>grenadeModel(M));w.visible=n.visible=true;n.rotation.z=.25;g.add(w,n);g.userData={w,n};g.visible=false;scene.add(g);return g}};
@@ -17,9 +17,37 @@ export function createTraps(ctx,P,view){const{THREE,bus,input,physics,scene}=ctx
  const have=k=>k==='mine'?P.mines:W().throwables?.grenade||0,say=(t,k='info')=>{if(toastT<=0||k!=='warn')ctx.ui?.toast?.(t,k);if(k==='warn')toastT=1.5};
  const aim=()=>{view.eye(o);d.set(-Math.sin(P.yaw)*Math.cos(P.pitch),Math.sin(P.pitch),-Math.cos(P.yaw)*Math.cos(P.pitch))};
  const pose=(k,g,s)=>{if(k==='mine'){g.position.copy(s.p);g.quaternion.setFromUnitVectors(UP,s.n)}else{const{w,n}=g.userData;c.subVectors(s.q,s.p);const l=c.length();w.position.copy(s.p);w.quaternion.setFromUnitVectors(NZ,c.divideScalar(l));w.scale.set(1,1,l);n.position.copy(s.p).addScaledVector(s.n,.03);n.position.y-=.02}};
- // ---- where would it go? {p,n[,q]} or {no:reason[,p,n]}
- function spotMine(){aim();let h=physics.raycast(o,d,TRAP.reach);if(!h){a.copy(o).addScaledVector(d.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),1.3);if(!physics.raycast(o,d,1.3))h=physics.raycast(a,DOWN,2.6)}
-  if(!h)return{no:'Nothing in reach'};const s={p:h.point.clone(),n:h.normal.clone()};if(h.surface==='water')s.no='Not in the water';else if(s.n.y<-.4)s.no='Not up there';else if(items.some(i=>i.kind==='mine'&&i.at.p.distanceTo(s.p)<.3))s.no='Too close to the other one';return s}
+ // ---- where would it go? {p,n[,q][,car,lp,ln]} or {no:reason[,p,n]}
+ function spotMine(){
+  aim();let h=physics.raycast(o,d,TRAP.reach),carHit=null,bestD=h?h.distance:TRAP.reach;
+  // Allow attaching remote mines directly to drivable vehicles ("rolling fire-ship" ambush!).
+  if(ctx.vehicles?.cars?.length){
+   carRay.set(o,d);carRay.far=bestD;carRay.near=.05;
+   for(const car of ctx.vehicles.cars){
+    const root=car?.view?.root;
+    if(!root||!root.visible||car.wreck||o.distanceToSquared(root.position)>49)continue;
+    root.updateWorldMatrix(true,true);
+    const hits=carRay.intersectObject(root,true);
+    const ch=hits.find(x=>x.face&&x.distance<bestD);
+    if(ch){
+     bestD=ch.distance;carRay.far=bestD;
+     const wn=ch.face.normal.clone().transformDirection(ch.object.matrixWorld).normalize();
+     carHit={point:ch.point.clone(),normal:wn,surface:'car',car}
+    }
+   }
+  }
+  if(carHit)h=carHit;
+  if(!h){a.copy(o).addScaledVector(d.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),1.3);if(!physics.raycast(o,d,1.3))h=physics.raycast(a,DOWN,2.6)}
+  if(!h)return{no:'Nothing in reach'};
+  const s={p:h.point.clone(),n:h.normal.clone()};
+  if(h.car){
+   const root=h.car.view.root;
+   s.car=h.car;
+   s.lp=root.worldToLocal(s.p.clone());
+   s.ln=s.n.clone().applyQuaternion(root.quaternion.clone().invert()).normalize()
+  }
+  if(h.surface==='water')s.no='Not in the water';else if(s.n.y<-.4)s.no='Not up there';else if(items.some(i=>i.kind==='mine'&&i.at.p.distanceTo(s.p)<.3))s.no='Too close to the other one';return s
+ }
  const wall=h=>h&&Math.abs(h.normal.y)<.5;
  function spotWire(){aim();let h=physics.raycast(o,d,TRAP.reach+.4);if(!wall(h)){a.set(P.pos.x,P.pos.y+TRAP.wire.height,P.pos.z);h=physics.raycast(a,b.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw)),TRAP.reach)}if(!wall(h))return{no:'Aim at a wall or a post'};
   const n=h.normal.clone().setY(0).normalize();a.copy(h.point).addScaledVector(n,.25);const g=physics.raycast(a,DOWN,2.6);if(!g)return{no:'No ground under it'};a.y=g.point.y+TRAP.wire.height;h=physics.raycast(a,b.copy(n).negate(),.7);if(!wall(h))return{no:'Aim at a wall or a post'};
@@ -39,7 +67,19 @@ export function createTraps(ctx,P,view){const{THREE,bus,input,physics,scene}=ctx
  function arm(i,t){if(i.fuse>=0||!clear(i))return false;i.fuse=t;return true}
  function detonate(){const L=items.filter(i=>i.kind==='mine');if(!L.length)return say('No mines placed','warn');ctx.audio.play?.('ui_click');let n=0,held=0;for(const i of L)if(i.fuse>=0||arm(i,.05+n*.09))n++;else held++;if(held)say('Civilians too close to the blast','warn')}
  const crossed=(i,e)=>{const A=i.at.p,B=i.at.q,x=B.x-A.x,z=B.z-A.z,t=Math.min(1,Math.max(0,((e.pos.x-A.x)*x+(e.pos.z-A.z)*z)/(x*x+z*z))),y=A.y+(B.y-A.y)*t-e.pos.y;return y>-.25&&y<1.2&&Math.hypot(e.pos.x-A.x-x*t,e.pos.z-A.z-z*t)<.34};
- function run(dt){for(const i of items.slice()){if(i.kind==='mine')i.g.userData.lamp.material=i.fuse>=0||(ctx.time+i.p.x)%1.6<.12?lampOn:lampOff;
+ function syncCarMine(i){
+  const car=i.at?.car,root=car?.view?.root;
+  if(!car||!root)return;
+  if(car.wreck){if(i.fuse<0)arm(i,.04);return}
+  root.updateWorldMatrix(true,false);
+  i.at.p.copy(i.at.lp).applyMatrix4(root.matrixWorld);
+  i.at.n.copy(i.at.ln).applyQuaternion(root.quaternion).normalize();
+  pose('mine',i.g,i.at);
+  i.p.copy(i.at.p).addScaledVector(i.at.n,.03);
+  i.c.copy(i.at.p).addScaledVector(i.at.n,.2);
+  i.use.copy(i.c)
+ }
+ function run(dt){for(const i of items.slice()){if(i.kind==='mine'){if(i.at.car)syncCarMine(i);i.g.userData.lamp.material=i.fuse>=0||(ctx.time+i.p.x)%1.6<.12?lampOn:lampOff}
    if(i.fuse>=0){if((i.fuse-=dt)<0){if(!clear(i)){i.fuse=-1;continue}const T=TRAP[i.kind];remove(i);W().explode(i.c,T.radius,T.dmg,'player')}continue}
    if(i.kind==='wire')for(const e of ctx.ai?.enemies||[])if(e.alive&&e.state!=='surrender'&&crossed(i,e)){if(arm(i,TRAP.wire.delay))ctx.audio.playAt?.('grenade_pin',i.p);break}}
   // a calm soldier who walks up to one in the open may wonder what it is; one roll each
@@ -55,7 +95,7 @@ export function createTraps(ctx,P,view){const{THREE,bus,input,physics,scene}=ctx
   if(!open){if(!input.pressed('place')||others()||W().throwing)return;if(!have(kind)){const k=kind==='mine'?'wire':'mine';if(!have(k))return say('No mines and no grenades left','warn');kind=k}open=P.placing=true;W().setHidden?.(true);ctx.audio.play?.('cloth')}
   if(others()||input.pressed('reload'))return shut();if(input.wheel||input.pressed('nextWeapon')){kind=kind==='mine'?'wire':'mine';ctx.audio.play?.('weapon_switch')}
   const s=spot(),up=input.released('place');if(up||!input.down('place')){shut();if(up){if(s.no)say(s.no,'warn');else{place(kind,s);if(kind==='mine')P.mines--;else W().throwables.grenade--}}return}
-  for(const k in ghost)ghost[k].visible=k===kind&&!!s.p;if(s.p)pose(kind,ghost[kind],s);ghostM.color.set(s.no?NO:OK);const other=kind==='mine'?'tripwire':'mine';ctx.ui?.prompt?.('[X] '+(s.no||(kind==='mine'?'Release to place the mine':'Release to set the tripwire'))+' · wheel: '+other,undefined,{action:'place'})}
+  for(const k in ghost)ghost[k].visible=k===kind&&!!s.p;if(s.p)pose(kind,ghost[kind],s);ghostM.color.set(s.no?NO:OK);const other=kind==='mine'?'tripwire':'mine';ctx.ui?.prompt?.('[X] '+(s.no||(kind==='mine'?(s.car?'Release to attach mine to vehicle':'Release to place the mine'):'Release to set the tripwire'))+' · wheel: '+other,undefined,{action:'place'})}
  // ---- supplies: a low crate a step away from an existing marker, on open walkable ground
  function find(m){const all=[...(ctx.world.markers.ammoCrates||[]),...(ctx.world.markers.medkits||[]),...(ctx.world.markers.intel||[]).map(i=>i.pos),...(ctx.world.markers.alarms||[]).map(i=>i.pos)];
   for(const r of[1.9,2.4,3,3.8,5])for(let k=0;k<16;k++){const t=k*Math.PI/8,n=ctx.nav.nearest(a.set(m.x+Math.cos(t)*r,m.y,m.z+Math.sin(t)*r),.8);if(!n||Math.abs(n.y-m.y)>.7)continue;const g=physics.raycast(b.set(n.x,n.y+.6,n.z),DOWN,1.4);if(!g||g.normal.y<.96)continue;const p=g.point.clone();if(all.some(x=>x.distanceTo(p)<1.5))continue;

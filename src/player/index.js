@@ -1,4 +1,5 @@
 import {createFlight} from './flight.js';
+import {torches} from '../world/torch.js';
 // Player system. See docs/CONTRACT.md for the interface; internals are split by concern.
 import {createMovement} from './movement.js';import {createView} from './view.js';import {createStealth} from './stealth.js';import {createHealth} from './health.js';
 import {createCombat} from './combat.js';import {createGadgets} from './gadgets.js';import {createInteract} from './interact.js';import {createLoot} from './loot.js';import {createHands} from './hands.js';import {createTraps} from './traps.js';import {createCarry} from './carry.js';
@@ -13,13 +14,16 @@ export function create(ctx){const{THREE}=ctx;
  const health=createHealth(ctx,P,view),combat=createCombat(ctx,P,move,view),gadgets=createGadgets(ctx,P,move,view),interact=createInteract(ctx,P,move,combat),loot=createLoot(ctx,P),carry=createCarry(ctx,P,move,view),hands=createHands(ctx,P),traps=createTraps(ctx,P,view);
  P.eye=()=>view.eye(new THREE.Vector3());P.addRecoil=(p,y=0)=>view.recoil(p,y);P.stopSprint=()=>move.stopSprint();P.teleport=(p,yaw)=>{P.flight.reset();move.teleport(p);if(yaw!=null)P.yaw=yaw};P._={move,view,stealth,health,combat,gadgets,interact,loot,carry,hands,traps};
  P.flight=createFlight(ctx,P);
- P.reset=()=>{P.flight.reset();const s=ctx.world.markers.playerSpawn;P.pos.copy(s.pos);P.vel.set(0,0,0);P.yaw=s.yaw||0;P.pitch=-.08;P.blocked=false;P.cam=null;P.speed=0;P.landDip=0;P.mantleT=0;P.lean=0;carry.reset();move.reset();health.reset();stealth.reset();gadgets.reset();combat.reset();interact.reset();loot.reset();traps.reset();hands.reset();view.reset();P.ski?.reset()};
+ const ownTorch=!ctx.torch&&ctx.scene&&ctx.physics&&ctx.input?torches(ctx):null;
+ if(ownTorch){ownTorch.ownedByPlayer=true;ctx.torch=ownTorch}
+ P.reset=()=>{P.flight.reset();ownTorch?.reset();const s=ctx.world.markers.playerSpawn;P.pos.copy(s.pos);P.vel.set(0,0,0);P.yaw=s.yaw||0;P.pitch=-.08;P.blocked=false;P.cam=null;P.speed=0;P.landDip=0;P.mantleT=0;P.lean=0;carry.reset();move.reset();health.reset();stealth.reset();gadgets.reset();combat.reset();interact.reset();loot.reset();traps.reset();hands.reset();view.reset();P.ski?.reset()};
  P.update=dt=>{const st=ctx.state;
   if(st==='dead'){if(dt>0)view.dead(dt);hands.root.visible=false;return}
   if(st!=='playing'){hands.root.visible=st==='paused'&&hands.root.visible;return}
   if(dt<=0)return;dt=Math.min(dt,.05);
   // Tracked vehicles own movement and place the camera after the hull moves.
   if(P.tankSeat){view.look(dt);health.update(dt);return}
-  carry.before();view.look(dt);P.ski?.before(dt);move.update(dt);combat.update(dt);if(ctx.state!=='playing')return;gadgets.update(dt);interact.update(dt);loot.update(dt);traps.update(dt);health.update(dt);stealth.update(dt);view.update(dt);carry.update(dt);hands.update(dt)};
+  carry.before();view.look(dt);P.ski?.before(dt);move.update(dt);combat.update(dt);if(ctx.state!=='playing')return;gadgets.update(dt);interact.update(dt);loot.update(dt);traps.update(dt);health.update(dt);stealth.update(dt);view.update(dt);carry.update(dt);hands.update(dt);
+  if(ownTorch&&ctx.torch===ownTorch){ownTorch.update(dt);ownTorch.lateUpdate(dt)}};
  ctx.bus.on('state',({state})=>{if(state==='outro'||state==='complete'||state==='dead'||state==='menu'){P.flight.reset();hands.root.visible=false;ctx.ui?.prompt?.(null);if(P.binoculars)P.dropBinoculars()}});
  return P}

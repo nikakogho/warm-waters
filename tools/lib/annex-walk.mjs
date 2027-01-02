@@ -6,9 +6,14 @@ export async function annexWalk({g,s,kind,go,wait,check,log,aim,shot,action}){
  const [outer,inner]=s.tunnel.climbs,x=walk[0][0],z=base?62:37;
  const crouch=on=>{if(p.crouched!==on){i.tap('crouch');wait(.35)}check(p.crouched===on,'Stance')};
  function ladder(k,up){
-  aim(up?k.top:k.bottom,0);wait(.18);
-  check(p._.move.climbTarget?.k===k,'Not at ladder '+k.tunnel);
-  i.tap('interact');wait(.2);check(p._.move.activeClimb===k,'Did not grab '+k.tunnel);
+  if(p._.move.activeClimb!==k){
+   aim(up?k.top:k.bottom,0);wait(.18);
+   if(p._.move.activeClimb!==k){
+    check(p._.move.climbTarget?.k===k,'Not at ladder '+k.tunnel);
+    i.tap('interact');wait(.2)
+   }
+  }
+  check(p._.move.activeClimb===k,'Did not grab '+k.tunnel);
   i.set(up?'forward':'back',true);wait(7,()=>p.mode==='walk');i.clear();wait(.32);
   check(p.grounded&&Math.abs(p.pos.y-(up?k.top:k.bottom).y)<.3,'Failed climb '+k.tunnel)
  }

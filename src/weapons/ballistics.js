@@ -4,6 +4,7 @@ import {DEFS,THROW} from './defs.js';
 import {struck} from './strike.js';
 import {boltModel} from './models/crossbow.js';import {rocket} from './models/launcher.js';import {grenade,molotov} from './models/throwables.js';
 const V=(x=0,y=0,z=0)=>new THREE.Vector3(x,y,z),UP=V(0,1,0);
+const PEN_GUNS=/^(ak|carbine|lmg)$/,PEN_MATS=/^(wood|glass|cloth|plaster)$/,PEN_THICK=.28,PEN_SCALE=.6;
 export function createBallistics(ctx,vm,fx){
  const{bus,physics,scene}=ctx,W={};for(const k in vm.M)if(vm.M[k].isMaterial){const o=vm.M[k].clone();o.name='world-'+k;W[k]=o}
  const a=V(),b=V(),c=V(),d2=V(),q=new THREE.Quaternion(),NZ=V(0,0,-1);const gone=new Set(),pending=[],hurtT=new Map();
@@ -86,7 +87,29 @@ export function createBallistics(ctx,vm,fx){
    else if(tr&&tr.distance<=(h?h.distance:Infinity)&&tr.distance<=(br?br.distance:Infinity)){D=tr.distance;h=null;b.copy(o).addScaledVector(d,D);c.copy(d).negate();fx.impact(b,c,'metal');tr.t.hit()}
    else if(br&&br.distance<=(h?h.distance:Infinity)){D=Math.min(br.distance,wd);h=null;b.copy(o).addScaledVector(d,D);c.copy(d).negate();fx.impact(b,c,'metal');bus.emit('impact',{point:b.clone(),normal:c.clone(),surface:'metal'});detonate(br.x,'player',.05)}
    else if(h){D=h.distance;const[f0,f1,k]=def.falloff,t=Math.min(1,Math.max(0,(D-f0)/(f1-f0))),A=def.dmg*(1-(1-k)*t);if(!bag)hitEnemy(h,def.id,d,A,D);else{const x=bag.hits.get(h.enemy)||bag.hits.set(h.enemy,{h,D,sum:0,n:0,parts:{}}).get(h.enemy);x.sum+=A;x.n++;x.parts[h.part]=(x.parts[h.part]||0)+A}}
-   else if(w){fx.impact(w.point,w.normal,w.surface,bag?.6:def.id==='carbine'?1.35:1);if(!minor)worldImpact(w)}
+   else if(w){
+    fx.impact(w.point,w.normal,w.surface,bag?.6:def.id==='carbine'?1.35:1);
+    if(!minor)worldImpact(w);
+    // Single-pass thin-cover penetration for rifles/carbines/LMG through thin wood, glass, cloth, or plaster (<= 0.28 m).
+    if(!bag&&PEN_GUNS.test(def.id)&&PEN_MATS.test(w.surface)&&wd+PEN_THICK+.1<def.range){
+     const pOut=w.point.clone().addScaledVector(d,PEN_THICK+.02);
+     const rev=d.clone().negate();
+     const exit=physics.raycast(pOut,rev,PEN_THICK+.01);
+     if(exit){
+      fx.puffs?.(exit.point,w.surface,d,1.1);
+      const rem=def.range-wd-PEN_THICK-.02;
+      const w2=physics.shot(pOut,d,rem,def.dmg*PEN_SCALE),d2max=w2?w2.distance:rem;
+      const h2=ctx.ai.raycast(pOut,d,d2max);
+      if(h2){
+       const tot=wd+PEN_THICK+.02+h2.distance;
+       const[f0,f1,k]=def.falloff,t=Math.min(1,Math.max(0,(tot-f0)/(f1-f0))),A=def.dmg*PEN_SCALE*(1-(1-k)*t);
+       hitEnemy(h2,def.id,d,A,tot);h=h2;D=tot
+      }else if(w2){
+       fx.impact(w2.point,w2.normal,w2.surface,.7);D=wd+PEN_THICK+.02+d2max
+      }
+     }
+    }
+   }
    b.copy(o).addScaledVector(d,D);if(!def.suppressed&&!minor)fx.tracer(m,b,{speed:320,color:[6,3.8,1.6],len:4,width:.009});return{point:b.clone(),distance:D,enemy:h?.enemy,part:h?.part,surface:w?.surface}},
   // Launcher: leaves slowly, then the motor takes over
   rocket(def,o,d,m){const g=take('rocket');live.push({k:'rocket',o:g,def,p:o.clone().addScaledVector(d,.3),v:d.clone().multiplyScalar(24),off:m.clone().sub(o),t:0,trail:0})},

@@ -8,7 +8,7 @@ import {bare} from '../vehicles/army.js';
 import {HULL} from '../vehicles/tune.js';
 import {breakHead,readHeads} from '../vehicles/headlights.js';
 import {patrolCrew} from './army-traffic.js';
-import {initEngineState,isEngineWeakpoint,damageEngine,stepDisabledVehicle} from './convoy-disable.js';
+import {initEngineState,isEngineWeakpoint,damageEngine,salvageEngine,stepDisabledVehicle} from './convoy-disable.js';
 // Raycaster descends invisible parents. Ignore folded, dismounted and
 // hidden LOD branches before deciding whether the hull or a person won.
 function exposed(hit){
@@ -130,7 +130,7 @@ export function installConvoy(g,traffic,react){
    react(h.a,false,by,true);return
   }
   const by=foe?'enemy':'player';
-  if(weak)damageEngine(g,h.a,damage*1.4,point,by);
+  if(weak){const justDisabled=damageEngine(g,h.a,damage*1.4,point,by);if(justDisabled&&!h.a._patchBound&&g.player?.addInteractable){h.a._patchBound=true;const v=h.a,p=g.player;p.addInteractable({kind:'salvage-engine',id:'patch-engine:'+v.id,pos:v.mesh.position,once:false,low:true,hold:1.5,radius:4.5,text:'Patch engine & douse fire',enabled:()=>!v.captured&&!v.wreck&&!!v.engineDead&&v.cookoff>0&&p.mode==='walk'&&p.grounded&&!p.handsBusy,onUse(){salvageEngine(g,v)}})}}
   hit(h.a,damage*(h.turret?1.6:weak?1.35:h.a.i===0||h.a.army==='apc'?.82:1),by,h.turret)
  });
  bus.on('explosion',({pos,radius=6,by='player'})=>{
@@ -147,7 +147,7 @@ export function installConvoy(g,traffic,react){
  // Keep references to its live position and bind one reward to each vehicle.
  if(g.player?.addInteractable)bus.on('reset',()=>{
   for(const a of traffic.slice(0,2)){
-   const key='salvage:'+a.id,p=g.player;
+   const key='salvage:'+a.id,p=g.player;a._patchBound=false;
    const available=()=>!a.captured&&a.wreck&&a.fire<=0&&!a.detonate&&p.mode==='walk'&&p.grounded&&
     !p.handsBusy&&!g.city.progression.claimed(key);
    p.addInteractable({kind:'salvage',id:key,pos:a.mesh.position,once:false,low:true,hold:2.4,

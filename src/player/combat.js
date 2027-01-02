@@ -9,12 +9,12 @@ export function createCombat(ctx,P,move,view){const{THREE,bus,input}=ctx,V=()=>n
  // until contact, so a guard can step out of reach and an overhang still blocks the attack.
  let drop=null,above=false,ledge=false,leap=null;
  function below(committed=false){
-  if(P.grounded||P.vel.y>=0||P.vel.y< -16)return null;
-  let who=null,r=1.45;
+  if(P.grounded&&P.mode!=='zip'||P.mode!=='zip'&&(P.vel.y>=0||P.vel.y<-22))return null;
+  let who=null,r=committed?2.35:2.25;
   for(const e of ctx.ai?.enemies||[]){
    if(!upright(e)||e.sees>0&&e.state==='combat')continue;
    const h=P.pos.y-e.pos.y,l=Math.hypot(P.pos.x-e.pos.x,P.pos.z-e.pos.z);
-   if(h<(committed?.8:1.14)||h>5.8||l>=r)continue;
+   if(h<(committed?.8:1.14)||h>11.5||l>=r)continue;
    a.copy(P.pos);a.y+=.12;b.copy(e.pos);b.y+=1.42;
    // Glass admits sight, not a falling body.
    d.subVectors(b,a);
@@ -23,25 +23,27 @@ export function createCombat(ctx,P,move,view){const{THREE,bus,input}=ctx,V=()=>n
   }
   return who
  }
- // Standing on an edge with somebody close below it: [F] steps off towards him, the rest is the same drop as after a jump.
- // Nothing may stand between, neither a railing in front of the knees nor anything over his head.
+ // Standing on a rooftop, balcony or 2nd/3rd-floor ledge with an enemy below: [F] leaps over low
+ // parapets towards him and transitions straight into an aerial drop-takedown.
  function edge(){
   if(!P.grounded||P.sliding)return null;
-  let who=null,r=2.4;const s=Math.sin(P.yaw),c=Math.cos(P.yaw);
+  let who=null,r=4.5;const s=Math.sin(P.yaw),c=Math.cos(P.yaw);
   for(const e of ctx.ai?.enemies||[]){
    if(!upright(e)||e.sees>0&&e.state==='combat')continue;
    const h=P.pos.y-e.pos.y,x=e.pos.x-P.pos.x,z=e.pos.z-P.pos.z,l=Math.hypot(x,z);
-   if(h<2.1||h>5.6||l>=r||l<.35||(-x*s-z*c)/l<.35)continue;
+   if(h<1.9||h>11.0||l>=r||l<.35||(-x*s-z*c)/l<.28)continue;
+   // Clear chest/head above a rooftop parapet (<= 1.1 m) and clear airspace over the enemy.
    let free=true;
-   for(const up of [.35,1.1]){a.copy(P.pos);a.y+=up;d.set(x/l,0,z/l);if(ctx.physics.raycast(a,d,l+.25))free=false}
-   a.set(e.pos.x,P.pos.y+.35,e.pos.z);d.set(0,-1,0);
-   if(!free||ctx.physics.raycast(a,d,h+.35-1.9))continue;
+   a.copy(P.pos);a.y+=1.15;d.set(x/l,0,z/l);
+   if(ctx.physics.raycast(a,d,l+.25))free=false;
+   a.set(e.pos.x,P.pos.y+.45,e.pos.z);d.set(0,-1,0);
+   if(!free||ctx.physics.raycast(a,d,h+.45-1.9))continue;
    who=e;r=l
   }
   return who
  }
  function stepOff(e){
-  const h=P.pos.y-e.pos.y,x=e.pos.x-P.pos.x,z=e.pos.z-P.pos.z,l=Math.hypot(x,z),up=2.6,t=up/19+Math.sqrt(Math.max(.2,2*(h-1.67)/21)),v=Math.min(5.5,Math.max(1.6,(l-.25)/t));
+  const h=P.pos.y-e.pos.y,x=e.pos.x-P.pos.x,z=e.pos.z-P.pos.z,l=Math.hypot(x,z),up=3.2,t=up/19+Math.sqrt(Math.max(.2,2*(h-1.67)/21)),v=Math.min(6.4,Math.max(1.8,(l-.2)/t));
   P.vel.set(x/l*v,up,z/l*v);move.motor.grounded=P.grounded=false;P.sprinting=false;leap={e,t:0,y:P.pos.y,x:x/l,z:z/l};bus.emit('player:jump',{pos:P.pos})
  }
  function find(){targetChain=false;above=ledge=false;const under=below();if(under){above=true;return under}
@@ -63,13 +65,13 @@ export function createCombat(ctx,P,move,view){const{THREE,bus,input}=ctx,V=()=>n
  return{grip,reset(){grip.reset();drop=leap=null;above=ledge=false;P.slash=0;td=null;chain=cd=probe=0;target=null;P.tdT=0;P.shoveT=0;P.chain=0},get target(){return target},get above(){return above},get chaining(){return targetChain},
   update(dt){cd-=dt;chain=Math.max(0,chain-dt);P.chain=chain/CHAIN;P.shoveT=Math.max(0,P.shoveT-dt);if(td){target=null;return step(dt)}
    if(grip.active){target=null;cd=.35;return grip.update(dt)}
-   if(P.mode!=='walk'||P.carrying){drop=leap=target=null;return}
+   if(P.mode!=='walk'&&P.mode!=='zip'||P.carrying){drop=leap=target=null;return}
    if(leap){
     target=null;leap.t+=dt;const {e,t}=leap;
     const x=e.pos.x-P.pos.x,z=e.pos.z-P.pos.z,l=Math.hypot(x,z);
-    if(!upright(e)||t>1.4||P.grounded&&t>.05&&(P.pos.y-e.pos.y<2||l>2.6)){leap=null;return}
-    if(P.grounded&&t>.05){P.vel.x=leap.x*2.6;P.vel.z=leap.z*2.6;return} // a deep rim: one more step
-    if(P.pos.y<leap.y-.4&&below(true)===e){leap=null;drop=e}else return // clear of the rim
+    if(!upright(e)||t>1.8||P.grounded&&t>.08&&(P.pos.y-e.pos.y<1.9||l>4.8)){leap=null;return}
+    if(P.grounded&&t>.05){P.vel.x=leap.x*3.0;P.vel.z=leap.z*3.0;return} // a deep rim: one more step
+    if(P.pos.y<leap.y-.35&&below(true)===e){leap=null;drop=e}else return // clear of the rim
    }
    if(drop){
     const e=drop;target=null;
@@ -78,7 +80,9 @@ export function createCombat(ctx,P,move,view){const{THREE,bus,input}=ctx,V=()=>n
     return
    }
    probe-=dt;const press=input.pressed('melee');if(probe<=0||press){probe=.07;target=find()}if(target&&!target.alive)target=null;
-   if(!press||cd>0||P.healing>0)return;if(target&&ledge){cd=.3;return stepOff(target)}if(target&&above){if(P.pos.y-target.pos.y<1.85)return start(target,true);drop=target;return}
+   if(!press||cd>0||P.healing>0)return;
+   if(target&&P.mode==='zip'){move.dropZip?.();if(P.pos.y-target.pos.y<1.85)return start(target,true);drop=target;return}
+   if(target&&ledge){cd=.3;return stepOff(target)}if(target&&above){if(P.pos.y-target.pos.y<1.85)return start(target,true);drop=target;return}
    if(target)return start(target);
    a.set(P.pos.x,P.pos.y+1.2,P.pos.z);d.set(-Math.sin(P.yaw),0,-Math.cos(P.yaw));if(ctx.story?.raycastCivilian?.(a,d,1.6)){cd=.5;ctx.ui?.toast?.('Easy. They are with us.','warn');return} // no blade near our own
    const swing={from:a.clone(),dir:d.clone(),hit:false}; // the checks below reuse a and d

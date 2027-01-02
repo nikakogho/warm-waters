@@ -80,7 +80,7 @@ export function installShelter(g,finish){
   vet=person('vetrov','officer',VET,.94,'surrender');
   nine=new T.Mesh(new T.SphereGeometry(.045,9,6),new T.MeshStandardMaterial({color:0x4a230e,emissive:0xffac33}));
   nine.position.copy(at(-19.86,57.78,.845));g.scene.add(nine);
-  light=torches(g,{dark:inside});g.torch=light;
+  light=g.torch||torches(g,{dark:inside});g.torch=light;
   const base=g.world.lightAt;
   g.world.lightAt=q=>covered(q)?scene.lightAt?.(q)??(off ? .01 : .25):base?.(q)??-1
  }
@@ -98,7 +98,8 @@ export function installShelter(g,finish){
    air??=g.audio.play('bunker_air',{fade:1});
    if(!off)hum??=g.audio.play('bunker_hum',{fade:1})
   }else{
-   air?.stop?.(.5);air=null;light.reset();for(const l of light.pool)l.visible=false
+   air?.stop?.(.5);air=null;if(!light.ownedByPlayer){light.reset();for(const l of light.pool)l.visible=false}
+   else{for(const q of light.items.slice())if(q.e)light.give(q.e,false);light.items.length=0}
   }
   if(!here||off){hum?.stop?.(.4);hum=null}
  }

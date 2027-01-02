@@ -51,7 +51,8 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
    if(P.mode==='struggle'&&P.grip){cur=null;hold=0;return show(k('F',ctx.settings.struggleHold?'Hold: push the rifle away':'Tap: push the rifle away'),P.grip.p,{action:'melee',hold:true})}
    if(P.blocked||P.mode==='mantle'||P.binoculars||!P.alive){if(cur?.kind==='flag'&&hold>0)ctx.world.raiseFlag?.(0);cur=null;hold=0;P.interactProgress=0;return show(null)}
    const sp=P.ski?.prompt(dt);if(P.mode==='lift'){if(input.pressed('interact')&&!latch){latch=true;P.ski.lift.use()}return show(sp)}
-   if(P.mode==='climb')return show(k('Space','Let go'),undefined,{action:'jump'});if(P.mode==='zip')return show(k('Space','Drop'),undefined,{action:'jump'});
+   if(P.mode==='climb')return show(k('Space / E','Let go'),undefined,{action:'jump'});
+   if(P.mode==='zip'){const ztd=combat.target;if(ztd&&combat.above)return show(k('F','Drop takedown'),undefined,{action:'melee'});return show(k('Space','Drop'),undefined,{action:'jump'})}
    if(P.carrying){cur=null;hold=0;P.interactProgress=0;if(P._.carry.phase!=='carry')return show(null);if(input.pressed('interact')&&!latch){latch=true;P.putDown();return show(null)}return show(k('E','Put him down'),undefined,{action:'interact'})} // with a body on the shoulder [E] means one thing only
    scan-=dt;if(scan<=0||(cur&&hold<=0)){scan=.06;let best=null,bs=0;for(const i of list){const s=score(i)+(i===cur?.15:0);if(s>bs&&score(i)){bs=s;best=i}}for(const i of extra)if(!i.low){const s=score(i);if(s>bs){bs=s;best=i}}
     for(const lv of[true,2])if(!best&&!offer())for(const i of extra)if(i.low===lv){const s=score(i);if(s>bs){bs=s;best=i}} // order: mission things, takedown and climbing, loot (low:true), carrying a body (low:2)
@@ -63,7 +64,22 @@ export function createInteract(ctx,P,move,combat){const{THREE,bus,input}=ctx,M=(
      if(p>=1){const i=cur;latch=true;cur=null;hold=0;P.interactProgress=0;use(i);return show(null)}return show(k('E','Hold: '+soften(cur.text)),p,{action:'interact',hold:true,notice:cur.kind==='notice'||cur.kind==='errand'})}
     P.interactProgress=0;if(press){const i=cur;cur=null;latch=true;use(i);return show(null)}return show(k('E',cur.text),undefined,{action:'interact'})}
    hold=0;P.interactProgress=0;
-   if(ladder){if(input.pressed('interact')||(ladder.end==='mid'&&input.down('forward')&&P.vel.y<2)){latch=true;move.startClimb(ladder);return show(null)}return show(k('E',ladder.end==='top'?'Climb down':'Climb'),undefined,{action:'interact'})}
+   if(ladder){
+    let autoGrab=ladder.end==='mid'&&input.down('forward')&&P.vel.y<2;
+    if(!autoGrab&&ladder.end==='bottom'){
+     // Auto-attach when approaching the front face of a ladder and pushing into it (no [E] needed).
+     const kl=ladder.k,ax=input.axis(),S=Math.sin(P.yaw),C=Math.cos(P.yaw);
+     const wx=ax.x*C-ax.y*S,wz=-ax.x*S-ax.y*C;
+     let nx=kl.normal?.x??(kl.bottom.x-kl.top.x),nz=kl.normal?.z??(kl.bottom.z-kl.top.z);
+     const nl=Math.hypot(nx,nz)||1;nx/=nl;nz/=nl;
+     const dx=P.pos.x-kl.bottom.x,dz=P.pos.z-kl.bottom.z;
+     const inFront=dx*nx+dz*nz>-.30;
+     const pushingInto=wx*-nx+wz*-nz>.45;
+     if(inFront&&pushingInto)autoGrab=true
+    }
+    if(input.pressed('interact')||autoGrab){latch=true;move.startClimb(ladder);return show(null)}
+    return show(k('E',ladder.end==='top'?'Climb down':'Climb'),undefined,{action:'interact'})
+   }
    if(zip){if(input.pressed('interact')){latch=true;move.startZip(zip);return show(null)}return show(k('E','Ride the cable'),undefined,{action:'interact'})}
    if(td)return show(k('F',combat.above?'Drop takedown':combat.chaining?'Next one':'Takedown'),undefined,{action:'melee'});
    hintT=move.ledge&&move.ledge.h>.62&&P.grounded&&!P.sprinting?hintT+dt:0;if(hintT>.35)return show(k('Space',move.ledge.vault?'Vault':'Climb up'),undefined,{action:'jump'});

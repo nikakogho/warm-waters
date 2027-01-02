@@ -30,7 +30,7 @@ export function create(ctx){const{bus,physics,scene}=ctx,V=()=>new THREE.Vector3
   // a companion in the other seat, see passenger.js
   canBoard:(k,actor,o)=>riders.canBoard(k,actor,o),board:(k,actor,o)=>riders.board(k,actor,o),alight:(k,o)=>riders.alight(k,o),passenger:k=>riders?.passenger(k)||null,riding:actor=>riders?.riding(actor)||null,
   // before the player and the soldiers of this frame
-  update(dt){shotDmg=0;if(dt>0){crew.drive(dt);driver.control(dt);acc+=dt;let n=0;while(acc>=STEP&&n++<12){acc-=STEP;for(const k of cars)k.body.step(STEP);for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)collide(cars[i].body,cars[j].body)}if(n>12)acc=0;S.alpha=acc/STEP;for(const k of cars){k.view.sync(k.body,S.alpha);shine(k);leak(k,dt);if(run(k,dt)&&driver.car===k)ctx.ui?.toast?.('The engine cuts out','warn');wear(k,dt);ram(k)}if(riders.list.length)riders.update(dt)}
+  update(dt){shotDmg=0;const wet=ctx.city?.weather?.wet||0;if(dt>0){crew.drive(dt);driver.control(dt);acc+=dt;let n=0;while(acc>=STEP&&n++<12){acc-=STEP;for(const k of cars){k.body.wet=wet;k.body.step(STEP)}for(let i=0;i<cars.length;i++)for(let j=i+1;j<cars.length;j++)collide(cars[i].body,cars[j].body)}if(n>12)acc=0;S.alpha=acc/STEP;for(const k of cars){k.view.sync(k.body,S.alpha);shine(k);leak(k,dt);if(run(k,dt)&&driver.car===k)ctx.ui?.toast?.('The engine cuts out','warn');wear(k,dt);ram(k)}if(riders.list.length)riders.update(dt)}
    dim(ctx.city?.weather?.daylight);instruments(driver.car);sound.update(cars,driver.car,dt);driver.hud(dt)},
   damage(k,n,by='player'){if(k.wreck||!(n>0))return;k.health-=n/(k.body.profile?.armor||1);k.by=by;if(k.health<=0)blow(k)},
   // A hole in one tyre. The driver hears about it once per wheel.

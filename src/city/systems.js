@@ -33,6 +33,9 @@ import {installCompoundGenerators} from './compound-generators.js';
 import {installCarAlarms} from './car-alarms.js';
 import {installFortLiberation} from './fort-liberation.js';
 import {installRadioCallers} from './radio-callers.js';
+import {installRoofZiplines} from './roof-ziplines.js';
+import {installFlares} from './flares.js';
+import {installWeatherTactics} from './weather-tactics.js';
 import {installPostFeatures} from './post-features.js';
 import {installRoofHoist} from './roof-hoist.js';
 import {tunnelLocks} from './tunnel-locks.js';
@@ -108,6 +111,9 @@ const factories=[
  ['compoundGenerators',installCompoundGenerators],
  ['carAlarms',installCarAlarms],
  ['radioCallers',installRadioCallers],
+ ['roofZiplines',installRoofZiplines],
+ ['flares',installFlares],
+ ['weatherTactics',installWeatherTactics],
  ['army',installArmyPresence],
  ['armyDay',installArmyDay],
  ['armyRoofs',installArmyRoofs],

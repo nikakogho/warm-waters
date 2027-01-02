@@ -23,7 +23,7 @@ export function torches(ctx,{dark=()=>true}={}){const{scene,physics,bus,input}=c
   // is a point standing in a soldier's beam? body centre, with a sight line
   beamAt(p){let best=0;for(const q of items){a.copy(p);a.y+=1;a.sub(q.pos);const d=a.length();if(d>22||d<.01)continue;const c=a.dot(q.dir)/d;if(c<q.cos)continue;const k=clamp((c-q.cos)/.03,0,1)*clamp(1.4-d/16,0,1);if(k<=best)continue;b.copy(p);b.y+=1;if(physics.lineOfSight(q.pos,b))best=k}return best},
   reset(){T.on=false;T.spot=null;look=null;items.length=0;for(const s of shells)s.visible=false;for(const l of pool)l.intensity=0},
-  update(dt){const p=P();if(ctx.state==='playing'&&p.alive&&input.pressed('torch'))T.toggle();if(!p.alive&&T.on)T.toggle(false,true);
+  update(dt){const p=P();if(ctx.state==='playing'&&p.alive&&p.mode!=='drive'&&input.pressed('torch'))T.toggle();if((!p.alive||p.mode==='drive')&&T.on)T.toggle(false,true);
    if(T.on&&(castT-=dt)<=0){castT=.2;const h=physics.raycast(T.pos,T.dir,25);T.spot=h?(T.spot||V()).copy(h.point).addScaledVector(h.normal,.08):null}
    // a soldier with the beam in his eyes shoots wide for a second
    if(T.on&&(seenT-=dt)<=0){seenT=.12;for(const e of ctx.ai.enemies){if(!e.alive)continue;a.subVectors(e.eye,T.pos);const d=a.length();if(d>8||a.dot(T.dir)/d<.955)continue;if(Math.sin(-e.yaw)*a.x-Math.cos(e.yaw)*a.z>0)continue;if(physics.lineOfSight(T.pos,e.eye))e.dazzle=ctx.ai.debug.t+1}}},

@@ -16,7 +16,7 @@ export function createStealth(ctx,P,move){const{THREE,bus,physics}=ctx,p=new THR
     const day=ctx.world.MAP?.city?(ctx.city?.weather?.daylight??1):0;
     glow=Math.max(glow,shade<1?.04+.23*day:.20+.4*day)
    }
-   P.lit=glow;if(glow>=0&&ctx.city?.compoundLights?.lightAt)glow=P.lit=Math.max(glow,ctx.city.compoundLights.lightAt(P.pos));if(glow>=0&&ctx.torch)glow=P.lit=Math.max(glow,ctx.torch.beamAt(P.pos))}
+   P.lit=glow;if(glow>=0&&ctx.city?.compoundLights?.lightAt)glow=P.lit=Math.max(glow,ctx.city.compoundLights.lightAt(P.pos));if(glow>=0&&ctx.city?.flares?.lightAt)glow=P.lit=Math.max(glow,ctx.city.flares.lightAt(P.pos));if(glow>=0&&ctx.torch)glow=P.lit=Math.max(glow,ctx.torch.beamAt(P.pos))}
   const low=P.crouched||P.sliding,sp=P.speed;let v=low?.5:1;v*=.85+clamp(sp/7.3,0,1)*.35;v*=shade;
   if(P.inFoliage)v*=low?(sp<.3?.12:.25):.65;if(P.mode==='climb')v*=.8;if(P.lean)v*=.8;
   if(glow>=0){v*=.5+.5*Math.min(1,glow*1.6);if(ctx.world.MAP&&glow>.9)v=Math.max(v,P.inFoliage&&low?.35:.9);if(ctx.torch?.on)v=Math.max(v,.75)} // a dark place (ai/dark.js has the ranges); one's own torch gives one away

@@ -141,16 +141,16 @@ export async function create(ctx){
  const api={list:actors,material:mat,
   // Vehicle seats own their local transform and cadence. Reuse the same
   // warmed geometry and clothing as foot patrols, outside the AI actor list.
-  seatedBody(type,variant){
+  seatedBody(type,variant,outfit){
    const {key,spec}=resolve(type,{variant}),pal=new Palette();
    if(hasBody(spec.body))spec.shX=shoulders(spec.body)??spec.shX;
-   const geo=lod=>geometry(key,spec,lod),mesh=new THREE.SkinnedMesh(geo(1),matFor(spec));
+   const geo=lod=>geometry(key,spec,lod),mesh=new THREE.SkinnedMesh(geo(1),matFor(spec,key,outfitFor(key,{variant,outfit})));
    mesh.bindMode=THREE.DetachedBindMode;mesh.bind(pal,new THREE.Matrix4());
    mesh.boundingSphere=new THREE.Sphere(new THREE.Vector3(0,.75,0),1.25);
    mesh.boundingBox=mesh.geometry.boundingBox;mesh.castShadow=mesh.receiveShadow=true;mesh.renderOrder=1;
-   const rig=new Rig(spec,pal.boneMatrices);
+   const rig=new Rig(spec,pal.boneMatrices,key.startsWith('civilian'));
    rig.snap=true;mesh.scale.setScalar(rig.scale);
-   return {mesh,rig,key,geo}
+   return {mesh,rig,pal,key,geo}
   },
   // a loose thing made with the clothing kit, e.g. a cap that is taken off; authored in rest space, origin moved to joint `b`
   piece(fn,b=0){const k=new Kit({lod:0});fn(k);const g=k.build({ao:false});g.translate(-RX[b*3],-RX[b*3+1],-RX[b*3+2]);const m=new THREE.Mesh(g,mat);m.castShadow=m.receiveShadow=true;return m},spawn(type='civilian',opts={}){const a=new Actor(type,opts||{});a.skip=serial++;return a},

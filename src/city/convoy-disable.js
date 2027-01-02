@@ -101,6 +101,21 @@ export function damageEngine(g,a,amount,point,by='player'){
  return false
 }
 
+export function salvageEngine(g,a){
+ if(!a||!a.engineDead||a.wreck||a.captured)return false;
+ a.engineDead=false;
+ a.engineLimp=false;
+ a.cookoff=0;
+ a.fire=0;
+ a.stop=0;
+ a.engineHp=Math.max(25,Math.round((a.engineMax||85)*.45));
+ a.health=Math.max(a.health||0,Math.round((a.max||225)*.4));
+ g.audio?.playAt?.('impact_metal',a.mesh?.position||g.player?.pos,{volume:.75,pitch:.8});
+ g.ui?.toast?.('Engine patched & fire doused · Vehicle salvageable!','good');
+ g.bus?.emit?.('city:convoySalvaged',{id:a.id,pos:a.mesh?.position?.clone?.()});
+ return true
+}
+
 export function stepDisabledVehicle(g,a,dt,onCookoff){
  if(!a.engineDead||a.wreck||a.captured)return;
  a.stop=Math.max(a.stop||0,2);

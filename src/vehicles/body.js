@@ -44,7 +44,7 @@ export class Body{
     F.addScaledVector(n,N);T.add(t1.crossVectors(r,t2.copy(n).multiplyScalar(N)));
     // tyre axes on the ground: f forward, s right
     f.copy(this.B).negate();if(k.front)f.multiplyScalar(cs).addScaledVector(this.R,-sn);f.addScaledVector(n,-f.dot(n)).normalize();s.crossVectors(f,n);
-    const a=pv.dot(f),b=pv.dot(s),hb=I.hand&&!k.front&&!this.dead,mu=(k.front?G.front:G.rear)*(G.off[k.surface]??1)*(1-low*(1-TYRE.grip)),cap=M*.25/h*.38;
+    const a=pv.dot(f),b=pv.dot(s),hb=I.hand&&!k.front&&!this.dead,wetGrip=1-.22*(this.wet||0),mu=(k.front?G.front:G.rear)*(G.off[k.surface]??1)*(1-low*(1-TYRE.grip))*wetGrip,cap=M*.25/h*.38;
     const slip=atan2(abs(b),max(abs(a),1.6));let fy=-sign(b)*min(mu*N*(hb?G.handbrake:1)*tyre(slip,G),abs(b)*cap);k.slip=max(slip-G.peak,hb?abs(a)*.03:0)*min(1,sp/4);
     let fx=push*M*.5*(k.front?1-D.rear:D.rear)*(1-low*(1-TYRE.drive));const br=(hb?mu*N*D.hand:brake*M*.25)+low*TYRE.drag*N;if(br)fx-=sign(a)*min(br,abs(a)*cap);
     const q=hypot(fx,fy),m=mu*N*(hb?.85:1);if(q>m){fx*=m/q;fy*=m/q}

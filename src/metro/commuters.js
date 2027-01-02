@@ -1,6 +1,7 @@
 // Living Tbilisi Metro commuters for both station platforms, exit stairways, and inside R46 coaches.
-// Uses smooth sculpted rounded geometry (spheres/tapered cylinders + articulated knees) with warm baked
-// vertex shading and zero extra textures so metro texture budgets stay unchanged.
+// Uses the game's full-detail city civilian models (ctx.actors.seatedBody) in live play so platform
+// passengers match the visual fidelity of Tbilisi street pedestrians; falls back to lightweight
+// untextured sculpted figures in headless unit tests where actors aren't loaded.
 import * as T from 'three';
 
 const STAIR_X=-6,STAIR_Z0=9.3,STAIR_Z1=17.0,STAIR_H=3.5;
@@ -36,7 +37,17 @@ const sph=(k,r,hex,sx=1,sy=1,sz=1)=>tintGeo(k,()=>new T.SphereGeometry(r,10,8).s
 const box=(k,w,h,d,hex)=>tintGeo(k,()=>new T.BoxGeometry(w,h,d),hex);
 const mat=new T.MeshBasicMaterial({vertexColors:true});
 
-function makePerson(seed){
+function makePerson(seed,actors){
+ if(actors?.seatedBody){
+  const body=actors.seatedBody('civilian',seed%6,(seed*3)%10);
+  const root=new T.Group();
+  root.rotation.order='YXZ';
+  body.mesh.frustumCulled=false;
+  body.mesh.castShadow=false;
+  body.mesh.receiveShadow=false;
+  root.add(body.mesh);
+  return {root,skinned:true,body,seatedOnce:false}
+ }
  const pick=a=>a[seed%a.length];
  const coat=pick(COATS),pant=pick(PANTS),skin=pick(SKINS),hair=pick(HAIRS),scarf=SCARVES[(seed*3)%SCARVES.length];
  const scale=.94+(seed%5)*.032;
@@ -101,7 +112,25 @@ function makePerson(seed){
  return {root,torso,head,legL,legR,armL,armR}
 }
 
-function poseWalk(rig,phase,moving,seated=false){
+function poseWalk(rig,phase,moving,seated=false,dt=1/30,speed=1.2){
+ if(rig.skinned){
+  const {body,root}=rig;
+  body.rig.vf=moving?speed:0;
+  body.rig.vs=0;
+  body.rig.crouch=false;
+  if(seated){
+   if(!rig.seatedOnce){body.rig.play('sit');rig.seatedOnce=true}
+   body.rig.vf=0
+  }else if(rig.seatedOnce){
+   body.rig.play('idle');rig.seatedOnce=false
+  }
+  const y=root.position.y;
+  body.rig.dt=dt;
+  body.rig.update(dt,root,()=>y,false);
+  body.pal.dirty=true;
+  body.pal.update();
+  return
+ }
  if(seated){
   rig.torso.position.y=.51;
   rig.legL.hip.position.y=.51;rig.legR.hip.position.y=.51;
@@ -124,7 +153,7 @@ function poseWalk(rig,phase,moving,seated=false){
 // Door centers along the 3-car train (coach centers at -18.18, 0, +18.18).
 const DOORS=[-14.5,-5.8,5.8,14.5];
 
-function makeHallCrowd(hall,baseSeed){
+function makeHallCrowd(hall,baseSeed,actors){
  const group=new T.Group();
  group.name='Metro commuters';
  hall.add(group);
@@ -132,10 +161,11 @@ function makeHallCrowd(hall,baseSeed){
 
  const add=(role,x,z,yaw,extra={})=>{
   const idx=people.length;
-  const rig=makePerson(baseSeed+idx*7);
+  const rig=makePerson(baseSeed+idx*7,actors);
   rig.root.position.set(x,stairY(z,x),z);
-  rig.root.rotation.y=yaw;
+  rig.root.rotation.y=rig.skinned?yaw+Math.PI:yaw;
   group.add(rig.root);
+  poseWalk(rig,idx*1.3,false,role==='sit',0,0);
   people.push({role,rig,x,z,yaw,phase:idx*1.3,speed:1.15+(idx%4)*.14,tx:x,tz:z,...extra})
  };
 
@@ -170,7 +200,7 @@ function makeHallCrowd(hall,baseSeed){
     p.x=p.lane;p.z=p.dir<0?13.6:9.8
    }
    p.rig.root.position.set(p.x,stairY(p.z,p.x),p.z);
-   p.rig.root.rotation.y=p.yaw
+   p.rig.root.rotation.y=p.rig.skinned?p.yaw+Math.PI:p.yaw
   }
  }
 
@@ -178,7 +208,7 @@ function makeHallCrowd(hall,baseSeed){
   for(const p of people){
    p.phase+=dt*(p.role==='sit'?1.4:p.speed*4.2);
    if(p.role==='sit'){
-    poseWalk(p.rig,p.phase,false,true);continue
+    poseWalk(p.rig,p.phase,false,true,dt,0);continue
    }
    let moving=false;
    const moveToward=(gx,gz,spd=p.speed)=>{
@@ -228,8 +258,8 @@ function makeHallCrowd(hall,baseSeed){
    }
 
    p.rig.root.position.set(p.x,stairY(p.z,p.x),p.z);
-   p.rig.root.rotation.y=p.yaw;
-   poseWalk(p.rig,p.phase,moving,false)
+   p.rig.root.rotation.y=p.rig.skinned?p.yaw+Math.PI:p.yaw;
+   poseWalk(p.rig,p.phase,moving,false,dt,p.speed)
   }
  }
 
@@ -237,7 +267,7 @@ function makeHallCrowd(hall,baseSeed){
 }
 
 // Fellow passengers riding inside the 3-car R46 train (sway subtly with train speed).
-function makeTrainRiders(train){
+function makeTrainRiders(train,actors){
  const group=new T.Group();
  group.name='Metro riders';
  train.add(group);
@@ -247,26 +277,27 @@ function makeTrainRiders(train){
   [-16.5,-.74,0,true],[-19.5,.74,Math.PI,true],[16.4,-.74,0,true],[19.2,.68,Math.PI,false]
  ];
  spots.forEach(([x,z,yaw,seated],i)=>{
-  const rig=makePerson(91+i*11);
+  const rig=makePerson(91+i*11,actors);
   rig.root.position.set(x,.18,z);
-  rig.root.rotation.y=yaw;
-  poseWalk(rig,i*1.7,false,seated);
+  rig.root.rotation.y=rig.skinned?yaw+Math.PI:yaw;
+  poseWalk(rig,i*1.7,false,seated,0,0);
   group.add(rig.root);
   riders.push({rig,x,z,yaw,seated,phase:i*1.7})
  });
  function step(dt,speed){
   for(const r of riders){
    r.phase+=dt*(1.2+speed*2.4);
-   poseWalk(r.rig,r.phase,false,r.seated);
-   r.rig.torso.rotation.z=Math.sin(r.phase)*speed*.055
+   poseWalk(r.rig,r.phase,false,r.seated,dt,0);
+   if(r.rig.torso)r.rig.torso.rotation.z=Math.sin(r.phase)*speed*.055;
+   else r.rig.root.rotation.z=Math.sin(r.phase)*speed*.04
   }
  }
  return {group,riders,step}
 }
 
-export function installMetroCommuters(halls,train){
- const crowds=halls.map((h,i)=>makeHallCrowd(h,17+i*53));
- const riders=makeTrainRiders(train);
+export function installMetroCommuters(halls,train,actors){
+ const crowds=halls.map((h,i)=>makeHallCrowd(h,17+i*53,actors));
+ const riders=makeTrainRiders(train,actors);
  return {
   crowds,
   riders,

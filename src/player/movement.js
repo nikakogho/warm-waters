@@ -15,7 +15,7 @@ export function createMovement(ctx,P){
   stopSprint(){noSprint=.25},
   setCrouch(on){if(on===P.crouched)return true;if(!on&&!canStand())return false;P.crouched=on;P.height=on?CROUCH:STAND;return true},
   get ledge(){return ledge},get hold(){return man?.hold},get activeZip(){return zip},get activeClimb(){return climb?.k},get climbTarget(){return nearClimb()},get zipTarget(){return nearZip()},
-  startClimb,startZip,teleport(p){P.pos.copy(p);P.vel.set(0,0,0);motor.grounded=motor.over=false;P.mode='walk';man=climb=zip=null;const s=motor.support(P.pos,1.5,4);if(s.hit){P.pos.y=s.y;motor.grounded=true}motor.resolve(P.pos,P.height,false);airTop=P.pos.y},
+  startClimb,startZip,dropZip(){if(!zip)return;zip=null;P.mode='walk';climbCd=.6;motor.grounded=false;airTop=P.pos.y;P.vel.multiplyScalar(.65);P.vel.y=Math.min(P.vel.y,-1.5);P.setHands();bus.emit('player:zip',{on:false,pos:P.pos})},teleport(p){P.pos.copy(p);P.vel.set(0,0,0);motor.grounded=motor.over=false;P.mode='walk';man=climb=zip=null;const s=motor.support(P.pos,1.5,4);if(s.hit){P.pos.y=s.y;motor.grounded=true}motor.resolve(P.pos,P.height,false);airTop=P.pos.y},
   update(dt){climbCd-=dt;if(P.ski?.active)return P.ski.update(dt); // skis, chairlift (src/player/ski.js); only a world with snow has them
    if(P.mode==='flight'||P.flight?.tryFall?.()){
     P.flight.update(dt);airTop=P.pos.y;sinceJump=9;sinceGround=9;ledge=null;ledgeT=0;
@@ -109,14 +109,21 @@ export function createMovement(ctx,P){
  function startClimb(tg){const k=tg.k,n=V();if(k.normal)n.copy(k.normal).setY(0);if(n.lengthSq()<.01)n.set(k.bottom.x-k.top.x,0,k.bottom.z-k.top.z);if(n.lengthSq()<.01)n.set(0,0,1);n.normalize();
   const line=k.bottom.clone();a.copy(k.bottom);a.y+=1.4;b.copy(n).negate();const w=!k.hold&&physics.raycast(a,b,1.6);if(k.hold)line.copy(k.hold);else if(w)line.copy(w.point).addScaledVector(n,.42).setY(k.bottom.y);
   const H=k.top.y-k.bottom.y;climb={k,n,line,H,s:tg.end==='top'?H-.9:tg.end==='mid'?tg.t*H:.25,in:0,from:P.pos.clone(),rung:0,exit:null};P.mode='climb';P.vel.set(0,0,0);P.sliding=P.sprinting=false;M.setCrouch(false);P.crouched=false;P.height=STAND;P.stepOffset=0;P.faceYaw=Math.atan2(n.x,n.z);P.grounded=false;P.setHands();bus.emit('player:climb',{on:true,pos:P.pos})}
- function endClimb(vx=0,vy=0,vz=0){climb=null;P.mode='walk';climbCd=.45;motor.grounded=false;airTop=P.pos.y;P.vel.set(vx,vy,vz);P.setHands();bus.emit('player:climb',{on:false,pos:P.pos})}
+ function endClimb(vx=0,vy=0,vz=0,cd=.65){climb=null;P.mode='walk';climbCd=cd;motor.grounded=false;airTop=P.pos.y;P.vel.set(vx,vy,vz);P.setHands();bus.emit('player:climb',{on:false,pos:P.pos})}
  const turnTo=(y,k)=>{let q=(y-P.yaw)%6.28319;if(q>Math.PI)q-=6.28319;if(q<-Math.PI)q+=6.28319;P.yaw+=q*k};
  function climbStep(dt){const k=climb;if(k.in<1&&!k.exit)turnTo(P.faceYaw,1-Math.exp(-14*dt));if(k.exit){const e=k.exit;e.t+=dt/.55;const t=Math.min(1,e.t),u=smooth(Math.min(1,t*1.6)),f=smooth(clamp((t-.3)/.7,0,1));P.pos.set(e.from.x+(e.to.x-e.from.x)*f,e.from.y+(e.to.y-e.from.y)*u,e.from.z+(e.to.z-e.from.z)*f);if(e.t>=1){endClimb();P.pos.copy(e.to);const s=motor.support(P.pos,.6,.8);if(s.hit){P.pos.y=s.y;motor.grounded=true;P.grounded=true}motor.resolve(P.pos,STAND,false)}return}
-  const y=input.axis().y,v=y*(input.down('sprint')?k.k.fast||3.3:k.k.speed||2.5);k.s+=v*dt;P.speed=Math.abs(v);k.in=Math.min(1,k.in+dt*5);a.copy(k.line);a.y+=k.s;P.pos.lerpVectors(k.from,a,smooth(k.in));if(k.in<1)k.from.y+=v*dt;
+  const ax=input.axis(),y=ax.y,v=y*(input.down('sprint')?k.k.fast||3.3:k.k.speed||2.5);k.s+=v*dt;P.speed=Math.abs(v);k.in=Math.min(1,k.in+dt*5);a.copy(k.line);a.y+=k.s;P.pos.lerpVectors(k.from,a,smooth(k.in));if(k.in<1)k.from.y+=v*dt;
   k.rung+=Math.abs(v)*dt;if(k.rung>.55){k.rung=0;bus.emit('player:step',{surface:k.k.surface||'wood',speed:2,crouched:false,pos:P.pos,climb:true});P.makeNoise(3,'step')}
-  if(input.pressed('jump')&&k.in>=1){P.pos.addScaledVector(k.n,.1);return endClimb(k.n.x*3.2,2.6,k.n.z*3.2)}
-  if(input.pressed('crouch'))return endClimb(k.n.x*.6,0,k.n.z*.6);
-  if(k.s<=.02&&y<0){k.s=0;a.copy(k.k.bottom);P.pos.copy(a);endClimb();const s=motor.support(P.pos,1,1.2);if(s.hit){P.pos.y=s.y;motor.grounded=P.grounded=true}motor.resolve(P.pos,STAND,false);return}
+  // Jump or [E] always cleanly detaches from the ladder; crouch also drops off.
+  if((input.pressed('jump')||input.pressed('interact'))&&k.in>=.18){P.pos.addScaledVector(k.n,.18);return endClimb(k.n.x*(input.pressed('jump')?3.2:1.6),input.pressed('jump')?2.6:.2,k.n.z*(input.pressed('jump')?3.2:1.6),.65)}
+  if(input.pressed('crouch'))return endClimb(k.n.x*.8,0,k.n.z*.8,.65);
+  // Stepping away or strafing off near the bottom floor detaches smoothly onto ground (never stuck).
+  if(k.s<=.28&&(y<-.15||Math.abs(ax.x)>.65)){
+   k.s=0;a.copy(k.k.bottom).addScaledVector(k.n,.22);P.pos.copy(a);
+   endClimb(k.n.x*1.2,0,k.n.z*1.2,.65);
+   const s=motor.support(P.pos,1,1.2);if(s.hit){P.pos.y=s.y;motor.grounded=P.grounded=true}
+   motor.resolve(P.pos,STAND,false);return
+  }
   if(k.s>=k.H-.35&&y>0){const to=k.k.top.clone();if(Math.hypot(to.x-k.line.x,to.z-k.line.z)<.6)to.copy(k.line).addScaledVector(k.n,-.95).setY(k.k.top.y);let s=motor.support(to,1,1.5);if(!s.hit||s.steep||!motor.fits(to.clone().setY(s.y),CROUCH)){const n=ctx.nav?.nearest?.(k.k.top,3);if(n)to.set(n.x,n.y,n.z)}else to.y=s.y;k.exit={t:0,from:P.pos.clone(),to}}}
 
  // ---- ziplines

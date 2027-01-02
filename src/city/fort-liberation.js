@@ -6,8 +6,12 @@
 import * as THREE from 'three';
 import {yawTo} from '../ai/types.js';
 
-const STREAM_IN=85,STREAM_OUT=105,FIRE_RANGE=48,RESTOCK_CD=180;
+const STREAM_IN=85,STREAM_OUT=105,FIRE_RANGE=48,RESTOCK_CD=180,SUPPLIED_CD=90,DELIVER_R=24;
 const tmp=new THREE.Vector3(),muzzle=new THREE.Vector3();
+const isMilitaryCar=c=>!!c&&!c.wreck&&(
+ /^(seized-|east-transport|military|ural|btr|uaz)/.test(c.id||'')||
+ /^(shuttle|apc|truck|army)$/.test(c.m?.paint||'')
+);
 
 function buildDecor(h){
  const g=new THREE.Group();
@@ -41,6 +45,18 @@ function buildDecor(h){
  add(new THREE.BoxGeometry(.18,.05,.05),red,6.0,cy+.75,2.35,0,.18);
  add(new THREE.BoxGeometry(.05,.05,.18),red,6.0,cy+.75,2.35,0,.18);
  add(new THREE.BoxGeometry(.36,.18,.24),green,6.48,cy+.61,2.44,0,-.15);
+ // 4. Heavy Ordnance Rack (unlocked once a captured military truck/APC is delivered to this fort).
+ const rack=new THREE.Group();
+ rack.name='fort-ordnance-rack';
+ const oy=h.at(7.6,2.4).y;
+ const mCrate=new THREE.Mesh(new THREE.BoxGeometry(1.35,.64,.72),green);
+ mCrate.position.set(7.6,oy+.32,2.4);mCrate.castShadow=mCrate.receiveShadow=true;
+ const mTube=new THREE.Mesh(new THREE.CylinderGeometry(.07,.07,.95,8),new THREE.MeshStandardMaterial({color:0x3f4c36,roughness:.75}));
+ mTube.rotation.z=Math.PI/2;mTube.position.set(7.6,oy+.72,2.4);
+ rack.add(mCrate,mTube);
+ rack.visible=false;
+ g.add(rack);
+ g.userData.rack=rack;
  g.visible=false;
  return g
 }
@@ -48,10 +64,12 @@ function buildDecor(h){
 export function installFortLiberation(g){
  const layout=g.world?.uptown?.forts;
  if(!layout?.length||g.replayId){
-  return {posts:[],restockAt:()=>false,update(){}}
+  let archive;
+  return {posts:[],restockAt:()=>false,deliverAt:()=>false,update(){},snapshot:()=>archive,restore(s){archive=s}}
  }
 
  const {bus,player:p,ai,scene}=g;
+ const supplied=new Set();
  const active=()=>g.mission?.id==='stairs'&&!!g.story?.roaming&&!g.city?.chapters?.inside&&!g.metro?.active;
  const captured=id=>!!g.city?.forts?.has?.(id);
  const posts=layout.map((h,idx)=>{
@@ -60,7 +78,8 @@ export function installFortLiberation(g){
   const cachePos=h.at(6.2,2.4);
   const guardSpots=[
    {pos:h.at(-6.2,2.8),yaw:h.yaw+Math.PI,variant:idx%3},
-   {pos:h.at(5.0,3.2),yaw:h.yaw+Math.PI+.18,variant:(idx+1)%3}
+   {pos:h.at(5.0,3.2),yaw:h.yaw+Math.PI+.18,variant:(idx+1)%3},
+   {pos:h.at(-1.2,4.4),yaw:h.yaw+Math.PI-.12,variant:(idx+2)%3,extra:true}
   ];
   return {id:h.id,district:h.district,h,decor,cachePos,guardSpots,rebels:[],restockUntil:0,fireCd:0}
  });
@@ -71,8 +90,10 @@ export function installFortLiberation(g){
  }
 
  function spawnRebels(post){
-  if(post.rebels.length||!g.actors?.spawn)return;
-  for(const s of post.guardSpots){
+  const want=supplied.has(post.id)?3:2;
+  if(post.rebels.length>=want||!g.actors?.spawn)return;
+  for(let i=post.rebels.length;i<want;i++){
+   const s=post.guardSpots[i];
    const actor=g.actors.spawn('rebel',{variant:s.variant});
    actor.root.position.copy(s.pos);
    actor.root.rotation.y=s.yaw;
@@ -81,17 +102,32 @@ export function installFortLiberation(g){
   }
  }
 
+ function deliver(post,car){
+  if(!post||!captured(post.id)||supplied.has(post.id)||!isMilitaryCar(car))return false;
+  supplied.add(post.id);
+  post.restockUntil=0;
+  if(post.decor?.userData?.rack)post.decor.userData.rack.visible=true;
+  g.city?.progression?.award?.('fort-supply:'+post.id,{xp:120,cash:150,influence:12,district:post.district});
+  g.audio?.playAt?.('ui_confirm',post.cachePos,{volume:.9});
+  g.ui?.toast?.('Military vehicle delivered · Heavy ordnance rack & 3rd defender active!','good');
+  bus?.emit?.('city:fortSupplied',{id:post.id,district:post.district,vehicle:car.id});
+  g.city?.requestSave?.();
+  return true
+ }
+
  function restock(post){
   const now=g.time??0;
   if(!captured(post.id)||now<post.restockUntil)return false;
+  const heavy=supplied.has(post.id);
   let did=false;
   if(p&&Number.isFinite(p.health)&&p.health<100){
-   p.health=Math.min(100,p.health+35);
+   p.health=Math.min(100,p.health+(heavy?50:35));
    did=true
   }
   const slots=g.weapons?.slots;
   if(Array.isArray(slots)){
-   for(const [id,amt] of [['ak',30],['pistol',12]]){
+   const ammoList=heavy?[['ak',60],['pistol',24],['carbine',8],['launcher',1]]:[['ak',30],['pistol',12]];
+   for(const [id,amt] of ammoList){
     const s=slots.find(q=>q.id===id);
     if(s&&Number.isFinite(s.reserve)&&s.reserve<(s.maxReserve??210)){
      s.reserve=Math.min(s.maxReserve??210,s.reserve+amt);
@@ -99,14 +135,20 @@ export function installFortLiberation(g){
     }
    }
   }
+  if(heavy){
+   if(g.weapons?.throwables&&Number.isFinite(g.weapons.throwables.grenade)&&g.weapons.throwables.grenade<4){
+    g.weapons.throwables.grenade=Math.min(4,g.weapons.throwables.grenade+2);did=true
+   }
+   if(Number.isFinite(p?.mines)&&p.mines<3){p.mines=Math.min(3,p.mines+1);did=true}
+  }
   if(!did){
    g.ui?.toast?.('Full health and reserve ammo','info');
    return false
   }
-  post.restockUntil=now+RESTOCK_CD;
+  post.restockUntil=now+(heavy?SUPPLIED_CD:RESTOCK_CD);
   g.audio?.playAt?.('cloth',post.cachePos,{volume:.75});
-  g.ui?.toast?.('Resistance cache · Dressed wounds & topped up ammo','good');
-  bus?.emit?.('city:fortRestock',{id:post.id,district:post.district});
+  g.ui?.toast?.(heavy?'Heavy ordnance rack · Health, ammo, grenades & mine restocked':'Resistance cache · Dressed wounds & topped up ammo','good');
+  bus?.emit?.('city:fortRestock',{id:post.id,district:post.district,heavy});
   return true
  }
 
@@ -154,8 +196,19 @@ export function installFortLiberation(g){
   const px=p?.pos?.x??0,pz=p?.pos?.z??0;
   for(const post of posts){
    const owned=active()&&captured(post.id);
-   if(post.decor)post.decor.visible=owned;
+   if(post.decor){
+    post.decor.visible=owned;
+    if(post.decor.userData?.rack)post.decor.userData.rack.visible=owned&&supplied.has(post.id)
+   }
    if(!owned){despawnRebels(post);continue}
+   // Convoy-to-Fort Logistics Loop: driving a captured military truck/APC onto a liberated fort apron delivers it!
+   if(!supplied.has(post.id)){
+    const car=g.vehicles?.mine;
+    if(isMilitaryCar(car)&&car.body?.pos){
+     const cd2=(car.body.pos.x-post.h.x)**2+(car.body.pos.z-post.h.z)**2;
+     if(cd2<DELIVER_R*DELIVER_R&&car.body.speed<6.5)deliver(post,car)
+    }
+   }
    const d2=(post.h.x-px)**2+(post.h.z-pz)**2;
    if(d2<STREAM_IN*STREAM_IN)spawnRebels(post);
    else if(d2>STREAM_OUT*STREAM_OUT){despawnRebels(post);continue}
@@ -196,7 +249,14 @@ export function installFortLiberation(g){
 
  return {
   posts,
+  supplied,
   restockAt:id=>restock(posts.find(q=>q.id===id)),
-  update
+  deliverAt:(id,car)=>deliver(posts.find(q=>q.id===id),car),
+  update,
+  snapshot:()=>({v:1,supplied:[...supplied]}),
+  restore(s){
+   supplied.clear();
+   for(const id of Array.isArray(s?.supplied)?s.supplied.slice(0,16):[])if(typeof id==='string')supplied.add(id)
+  }
  }
 }
