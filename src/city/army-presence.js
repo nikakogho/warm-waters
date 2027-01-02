@@ -214,6 +214,14 @@ export function installArmyPresence(g){
    for(const m of q.shown||[])m.visible=false;
    for(const p of q.parts||[])physics.setPart(p.id,false)
   },
+  releaseVehicle(id){
+   const q=vehicles.find(v=>v.id===id);
+   if(!q||!q.claimed)return;
+   q.claimed=false;
+   const on=free(q);q.free=on;
+   for(const m of q.shown||[])m.visible=!on;
+   harden()
+  },
   // for the tests: everything a driver could see, whether he does or not
   things(){
    const out=[];

@@ -260,13 +260,53 @@ export function installHijack(g){
   g.bus.emit('vehicle:stolen',{id:q.id,driver:false,district,cost,lost,pos});city()?.requestSave?.();
   S.driver.enter(k);return true
  }
+ // ---- parked occupation BTR-80 Armored Carriers & Army Trucks at kerbs and checkpoints (army-presence.js)
+ const armyHandle=V();let besideArmy=null;
+ const armyVehicles=()=>city()?.army?.vehicles||[];
+ const fromArmy=id=>typeof id==='string'?armyVehicles().find(q=>q.id===id):null;
+ function offerParkedArmy(){
+  if(!survey)return;
+  P.addInteractable?.({
+   kind:'vehicle',id:'parked-army',pos:armyHandle,radius:3.0,once:false,
+   text:'Steal Armored Carrier',
+   enabled(){
+    if(!besideArmy||!onFoot())return false;
+    this.text=besideArmy.kind==='apc'?'Steal Armored Carrier':'Steal Army Truck';
+    return true
+   },
+   onUse:()=>stealParkedArmy(besideArmy)
+  })
+ }
+ function adoptParkedArmy(q){
+  city()?.army?.claimVehicle?.(q.id);
+  const paint=q.kind==='apc'?'apc':'shuttle';
+  const label=q.kind==='apc'?'Armored Carrier':'Army Truck';
+  return S.adopt({id:q.id,paint,label,taken:true,pos:V().set(q.x,q.y,q.z),yaw:q.yaw+Math.PI})
+ }
+ function stealParkedArmy(q){
+  if(!q||q.free||q.claimed||!onFoot())return false;
+  // Cap stolen parked army hulls to 2 at once; recycle the furthest abandoned one if needed
+  const old=S.cars.filter(k=>fromArmy(k.id)&&k!==S.mine&&k.body.pos.distanceToSquared(P.pos)>THEFT.apart**2)
+   .sort((c,d)=>d.body.pos.distanceToSquared(P.pos)-c.body.pos.distanceToSquared(P.pos));
+  if(S.cars.filter(k=>fromArmy(k.id)).length>=2&&old[0])scrap(old[0]);
+  const pos=V().set(q.x,q.y,q.z),district=districtAt(pos,survey);
+  const k=adoptParkedArmy(q);
+  if(!k)return false;
+  g.ai?.noise?.(pos.clone(),26,'engine');
+  g.ui?.toast?.(`Stole occupation ${q.kind==='apc'?'BTR-80 Armored Carrier':'Army Truck'}!`,'good');
+  g.bus.emit('vehicle:stolen',{id:q.id,driver:false,army:true,kind:q.kind,district,cost:0,lost:0,pos});
+  city()?.requestSave?.();
+  S.driver.enter(k);
+  return true
+ }
  function scrap(k){
   for(const remove of k.doorOffers||[])remove?.();
   if(k.m.temporary&&S.releaseTemporary)S.releaseTemporary(k);
   else if(S.driver.car===k)S.driver.leave?.({force:true});
   k.wreck=true; // its door no longer answers
   k.view.root.removeFromParent();S.cars.splice(S.cars.indexOf(k),1);
-  if(fromRow(k.id))kerb.visible(k.id,true)
+  if(fromRow(k.id))kerb.visible(k.id,true);
+  if(fromArmy(k.id))city()?.army?.releaseVehicle?.(k.id)
  }
  // nothing stands inside a car of his that was saved, or left, at the kerb
  function makeRoom(){for(const q of kerb?.row||[])kerb.visible(q.id,!S.cars.some(k=>k.id===q.id||Math.hypot(k.body.pos.x-q.x,k.body.pos.z-q.z)<4.4&&Math.abs(k.body.pos.y-q.y)<4))}
@@ -282,6 +322,8 @@ export function installHijack(g){
   for(const v of s.cars){
    const q=fromRow(v?.id);
    if(q){if(Array.isArray(v.at)&&v.at.length===3&&v.at.every(Number.isFinite))adoptRow(q,v.streetBody??'classic');continue}
+   const aq=fromArmy(v?.id);
+   if(aq){if(Array.isArray(v.at)&&v.at.length===3&&v.at.every(Number.isFinite))adoptParkedArmy(aq);continue}
    const army=typeof v?.id==='string'&&v.id.startsWith(seizedPrefix),id=typeof v?.id==='string'?v.id.slice(v.id.startsWith(prefix)?prefix.length:army?seizedPrefix.length:1e9):'';
    if(!Object.hasOwn(army?CAPTURE:STREET,id)||!Array.isArray(v.at)||v.at.length!==3||!v.at.every(Number.isFinite))continue;
    if(!g.world.bounds?.containsPoint(a.fromArray(v.at))&&g.world.bounds)continue;
@@ -294,7 +336,7 @@ export function installHijack(g){
   if(pull?.t.cabin)pull.t.cabin.out=false;pull=null;if(runner)runner.actor.root.visible=false;
   // a loaded game replaces what was taken; an ordinary reset keeps it
   if(saved!==undefined){const s=saved;saved=undefined;forget(s);if(s)recall(s)}
-  offer();offerConvoy();offerPatrol();offerRow();makeRoom()
+  offer();offerConvoy();offerPatrol();offerRow();offerParkedArmy();makeRoom()
  });
  const H={
   // set by the city: (traffic record) => may this one be taken now
@@ -311,7 +353,7 @@ export function installHijack(g){
    return out
   },
   get patrolInUse(){return !replaceable(previous())},
-  drag,ready,offer,kerb,borrow,get runner(){return runner},
+  drag,ready,offer,kerb,borrow,fromArmy,stealParkedArmy,get runner(){return runner},
   update(dt){
    kerb?.update();
    if(!(dt>0)||g.state!=='playing')return;
@@ -319,6 +361,23 @@ export function installHijack(g){
     beside=P.mode==='walk'?kerb.near(P.pos,3.4):null;
     // the driver's door is on its left; from the pavement he reaches in on the other side
     if(beside){const c=Math.cos(beside.yaw),n=Math.sin(beside.yaw),s=(P.pos.x-beside.x)*c-(P.pos.z-beside.z)*n>0?1:-1;handle.set(beside.x+c*s*1.15,beside.y,beside.z-n*s*1.15)}
+   }
+   // Track nearest occupied parked BTR-80 Carrier or Army Truck so player can board & drive it directly!
+   besideArmy=null;
+   if(survey&&onFoot()){
+    let bestD2=5.4*5.4;
+    for(const q of armyVehicles()){
+     if(q.free||q.claimed)continue;
+     if(q.shown?.length&&!q.shown.some(m=>m.visible))continue;
+     const d2=(q.x-P.pos.x)**2+(q.z-P.pos.z)**2;
+     if(d2<bestD2&&Math.abs(q.y-P.pos.y)<3.5){bestD2=d2;besideArmy=q}
+    }
+    if(besideArmy){
+     const c=Math.cos(besideArmy.yaw),n=Math.sin(besideArmy.yaw);
+     const side=(P.pos.x-besideArmy.x)*c-(P.pos.z-besideArmy.z)*n>=0?1:-1;
+     const lat=besideArmy.kind==='apc'?1.9:1.75,fwd=besideArmy.kind==='apc'?1.1:1.35;
+     armyHandle.set(besideArmy.x+c*side*lat+n*fwd,besideArmy.y,besideArmy.z-n*side*lat+c*fwd)
+    }
    }
    for(const {t,pos} of patrolDoors)if(t.driverOut&&!t.away&&!t.captured)H.nearestDoor(t,pos);
    for(const t of convoy())if(t.driverOut&&doors.has(t))H.nearestDoor(t,doors.get(t));
