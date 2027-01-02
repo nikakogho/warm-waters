@@ -255,6 +255,12 @@ test('8. Anchor-Point Grappling Hook (LMB climb up / RMB rappel down) -> high 4t
   x:0,y:0,z:0,yaw:0,
   at:(lx,lz,ly=0)=>new THREE.Vector3(lx,ly,lz)
  };
+ const roofPost={
+  id:'theatre',top:11.5,pos:new THREE.Vector3(50,11.5,-40),
+  on:(m,v)=>new THREE.Vector3(50+m,11.5,-40+v)
+ };
+ const prison={id:'mtatsminda',label:'Mtatsminda Prison',at:(lx,lz,ly=0)=>new THREE.Vector3(120+lx,ly,lz)};
+ const base={id:'vera-base',label:'Vera Base',at:(lx,lz,ly=0)=>new THREE.Vector3(-120+lx,ly,lz)};
  const P={
   pos:new THREE.Vector3(0,0,18),vel:new THREE.Vector3(),yaw:0,pitch:0.55,
   mode:'walk',alive:true,grounded:true,handsBusy:false,carrying:false,promptText:null,
@@ -266,7 +272,13 @@ test('8. Anchor-Point Grappling Hook (LMB climb up / RMB rappel down) -> high 4t
  const g={
   bus,scene,state:'playing',
   mission:{id:'stairs'},story:{roaming:true},
-  world:{uptown:{survey:true,hotel,ground:()=>0},markers:{climbs:[]}},
+  world:{
+   uptown:{survey:true,hotel,roofPosts:[roofPost],prisons:[prison],bases:[base],ground:()=>0},
+   markers:{climbs:[
+    {depot:'sig-1',bottom:new THREE.Vector3(80,0,0),top:new THREE.Vector3(80,9.2,0)},
+    {base:'vera-base',bottom:new THREE.Vector3(-100,0,0),top:new THREE.Vector3(-100,6.0,0)}
+   ]}
+  },
   player:P,
   input:{pressed:()=>false,down:(k)=>k==='fire'?holdFire:k==='aim'?holdAim:false},
   physics:{lineOfSight:()=>true},
@@ -281,6 +293,13 @@ test('8. Anchor-Point Grappling Hook (LMB climb up / RMB rappel down) -> high 4t
  const gr=installGrapple(g);
  bus.emit('reset');
  gr.update(0.05);
+
+ // Verify every purposeful landmark category has real anchors (Hotel Suite, Sniper Nest, Signal Tower, Base HQ Hatch, Prison & Base Watchtowers)
+ assert.ok(gr.anchors.some(a=>a.id==='roof-nest-theatre'),'army rooftop sniper nest grapple anchor mounted');
+ assert.ok(gr.anchors.some(a=>a.id==='tower-radio-sig-1'),'signal tower radio deck grapple anchor mounted');
+ assert.ok(gr.anchors.some(a=>a.id==='base-hatch-vera-base'),'military base HQ roof hatch grapple anchor mounted');
+ assert.ok(gr.anchors.some(a=>a.id.startsWith('prison-tower-mtatsminda')),'prison watchtower grapple anchor mounted');
+ assert.ok(gr.anchors.some(a=>a.id.startsWith('base-tower-vera-base')),'base sniper watchtower grapple anchor mounted');
 
  const hotelAnchor=gr.anchors.find(a=>a.id==='hotel-balcony-204');
  assert.ok(hotelAnchor&&hotelAnchor.pos.y>=12.0,'Hotel Suite 404 high 4th-floor grapple anchor mounted (~12 m)');

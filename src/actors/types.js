@@ -241,13 +241,14 @@ function shieldPlate(k){
 function shieldExtras(k){
  const d=SOLDIER;k.dirt=.18;
  G.belt(k,d,{c:0x222528,pad:.014,y:.965,h:.045,s:S.nylon});
- k.bone(B.head,()=>G.helmet(k,0x252a2e));
+ G.gaiter(k,{c:0x22262a,s:S.knit,up:false});
+ k.bone(B.head,()=>G.helmet(k,{c:0x22262a,goggles:false}));
  shieldPlate(k);
  k.dirt=0;gun(k,'pistol')
 }
 const LOOK={
  heavy0:()=>({body:[P('rifleman',['body'],{color:0x767c72}),P('rifleman',['face'])],skin:1,extras:heavyExtras}),
- shield0:()=>({body:[P('rifleman',['body'],{color:0x383e45}),P('rifleman',['face'])],skin:1,extras:shieldExtras}),
+ shield0:()=>({body:[P('rifleman',['body','equip'],{color:0x383e45}),P('rifleman',['face'])],skin:1,extras:shieldExtras}),
  sniper0:()=>({body:[P('rifleman',['body'],{color:0xadb69c}),P('rifleman',['face'])],skin:1,extras:sniperExtras}),
  named_section:()=>({body:[P('officer',['body','legs','gloves'],{top:0x595d63,legs:0x33363a}),P('man',['head'])],extras(k){coat(k,0x595d63,{bottom:.40,flare:.11,pad:.024,peaked:false});onNeck(k,()=>G.gaiter(k,{c:0x2c2f33,s:S.knit,up:false}),1.12);onHead(k,()=>G.beanie(k,0x3c4046),1.10);nape(k,0xa27856);gun(k,'rifle',{furn:0x2a2624})}}),
  rebel0:resistance([P('gela',['body'],{top:0x805337,legs:0x38475c}),P('man',['head'])],k=>{

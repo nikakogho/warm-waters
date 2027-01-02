@@ -69,31 +69,61 @@ export function installGrapple(g){
  function buildAnchors(){
   if(built)return;
   built=true;
-  // 1. Tbilisi Hotel Lile 4th-floor projecting balcony (~12 m high!) -> Open French doors into Furnished Suite 404 & Hotel Hallway!
+  const ROOF_NAMES={
+   yard:'Old Town sniper nest',bend:'Abano bend sniper nest',square:'Freedom Sq. sniper nest',
+   hillfoot:'Mtatsminda foot sniper nest',camera:'Rustaveli checkpoint nest',theatre:'Opera Theatre sniper nest',
+   metro:'Rustaveli Metro sniper nest',park:'Vera Park sniper nest',garden:'Philharmonic sniper nest',
+   climb:'Funicular climb sniper nest',hill:'Hillside sniper nest',station:'Lower Funicular sniper nest'
+  };
+  const dedupe=(pos)=>anchors.some(a=>a.pos.distanceToSquared(pos)<9);
+
+  // 1. Hotel Lile 4th-floor projecting balcony (~12 m high) -> Open French doors into Furnished Suite 404 & Hotel Hallway!
   if(u.hotel){
    const h=u.hotel;
-   addAnchor('hotel-balcony-204','Hotel Suite 404 · 4th-floor balcony',h.at(0,8.42,12.06),h.at(0,7.80,11.06));
-   addAnchor('hotel-roof-west','Hotel Lile west roof cornice',h.at(-8.5,7.42,13.68),h.at(-8.5,6.4,13.78));
-   addAnchor('hotel-roof-east','Hotel Lile east roof cornice',h.at(8.5,7.42,13.68),h.at(8.5,6.4,13.78))
+   addAnchor('hotel-balcony-204','Hotel Suite 404 · 4th-floor balcony',h.at(0,8.42,12.06),h.at(0,7.80,11.06))
   }
-  // 2. High compound overlooks on Forts, Prisons & Military Bases (tower decks & roof ledges >= 8 m high)
-  for(const f of (u.forts||[]).slice(0,5)){
-   addAnchor('fort-grapple-'+f.id,`${f.label||f.id} tower`,f.at(-9.2,1.6,8.4),f.at(-8.0,1.2,7.2))
+
+  // 2. All 12 Army Rooftop Sniper Nests across Tbilisi (real sandbagged parapet overlooks with sniper & supply crate!)
+  for(const rp of u.roofPosts||[]){
+   if(!rp?.pos||typeof rp.on!=='function')continue;
+   const edge=rp.on(0,.12).clone().setY(rp.top+1.05);
+   const land=rp.pos.clone().setY(rp.top+.06);
+   if(!dedupe(edge))addAnchor('roof-nest-'+rp.id,ROOF_NAMES[rp.id]||`${rp.id} sniper nest`,edge,land)
   }
-  for(const pr of (u.prisons||[]).slice(0,4)){
-   addAnchor('prison-grapple-'+pr.id,`${pr.label||pr.id} watchtower`,pr.at(26,22.8,10.2),pr.at(26,24.2,8.4))
-  }
-  for(const bs of (u.bases||[]).slice(0,4)){
-   addAnchor('base-grapple-'+bs.id,`${bs.label||bs.id} HQ roof`,bs.at(13.5,41.6,8.8),bs.at(13.5,43.0,7.5))
-  }
-  // 3. Up to 10 high Tbilisi rooftop cornices from existing validated climb tops (min 7 m rise!)
-  const climbs=(g.world?.markers?.climbs||[]).filter(c=>!c.tunnel&&c.top&&c.bottom&&c.top.y-c.bottom.y>=7.0);
-  let roofN=0;
+
+  // 3. Military Signal Towers & Base HQ Roof Infiltration Hatches (from validated world climbs!)
+  const climbs=g.world?.markers?.climbs||[];
   for(const c of climbs){
-   if(roofN>=10)break;
-   if(anchors.some(a=>a.pos.distanceToSquared(c.top)<25*25))continue;
-   addAnchor('roof-grapple-'+roofN,'Tbilisi high rooftop',c.top.clone().add(V(0,.55,0)),c.top.clone().add(V(0,.05,0)));
-   roofN++
+   if(c.tunnel||!c.top||!c.bottom)continue;
+   if(c.depot){
+    // Occupation Signal Tower catwalk -> sabotage radio dish directly without climbing exposed ladder
+    const aPos=c.top.clone().add(V(0,1.02,0));
+    const lPos=c.top.clone().add(V(0,.05,0));
+    if(!dedupe(aPos))addAnchor('tower-radio-'+c.depot,'Signal Tower radio deck',aPos,lPos)
+   }else if(c.base){
+    // Military Base HQ roof -> leads directly to the roof infiltration hatch into the secured base workshop!
+    const aPos=c.top.clone().add(V(0,.92,0));
+    const lPos=c.top.clone().add(V(0,.05,0));
+    if(!dedupe(aPos))addAnchor('base-hatch-'+c.base,'Base HQ roof hatch',aPos,lPos)
+   }
+  }
+
+  // 4. All 12 Prison Corner Sniper Watchtowers (walkable tower decks overlooking cell yards & searchlights)
+  for(const pr of u.prisons||[]){
+   for(const [idx,k] of [-1,1].entries()){
+    const aPos=pr.at(k*26,k*24.4,7.4);
+    const lPos=pr.at(k*26,k*25.0,5.9);
+    if(!dedupe(aPos))addAnchor(`prison-tower-${pr.id}-${idx}`,`${pr.label||pr.id} watchtower`,aPos,lPos)
+   }
+  }
+
+  // 5. All 12 Military Base Sniper Watchtowers (front & rear sniper decks overlooking compound courtyards)
+  for(const bs of u.bases||[]){
+   for(const [idx,[tx,tz]] of [[47,48],[-48,-46]].entries()){
+    const aPos=bs.at(tx,tz-.6,8.4);
+    const lPos=bs.at(tx,tz,6.05);
+    if(!dedupe(aPos))addAnchor(`base-tower-${bs.id}-${idx}`,`${bs.label||bs.id} sniper tower`,aPos,lPos)
+   }
   }
  }
 
